@@ -58,6 +58,22 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
   folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
   (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).
+- **Loot** (`loot.rs`; #2931 moved them here from core's loot tests, which check each rule on
+  rigged draws): over 50 finds a seed, made by core's public loot steps: how often a rare find
+  of item level 40 is a unique of the drop pool (with no finder, and one of +100 % `unique`),
+  how often a floor find of item level 4 is normal, magic, or rare, a magic find has two
+  affixes, a rare find rolls three or six and keeps three or more once trimmed (at item levels
+  1, 8, 32, and 40), a find's item level explodes, two finds of +25 % quantity are three, a long
+  sword and a stack of arrows of item level 20 are made finer, a spell scroll is its grimoire,
+  and a chest's purse holds more coins for a finder of +40 % coins.
+- **Tables** (`tables.rs`, `sound.rs`; #2931 likewise): the barrow's danger draws at danger 5
+  (a type not of its own folk, one out of depth, a dread one), creature gear (an orc warrior's
+  racial weapon, an orc archer's arrows, a duergar crossbowman's crossbow and bolts), a year's
+  weather blocks (clear, heavy rain, a change, a change of more than one step), the mean
+  temperature of Frostmere and Emberheat, new characters (a dwarf's Jewelcraft, a merchant's
+  and a half-elf's Bluff, a score of 8 or less, of 16 or more), an aristocrat's rapier being
+  magic, and the game's sounds with a noise drawn every sample held to themselves at 44.1 and
+  96 kHz (`docs/design/audio.md` §8.2).
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

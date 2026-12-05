@@ -390,6 +390,15 @@ pub(crate) fn rigged_stream(label: &str, wanted: impl FnMut(&mut Rng) -> bool) -
     Rng::stream(rig_seed(label, wanted), label)
 }
 
+/// [`rigged_stream`] with its first draws named: stream `label` of the first run seed under
+/// which each of `draws` in turn, a `below(n)`, comes to its value (`(n, value)`). A test of a
+/// rule handed its stream (a find's, a weighted pick's) rigs each draw at the edge it checks.
+pub(crate) fn drawing(label: &str, draws: &[(u32, u32)]) -> Rng {
+    rigged_stream(label, |r| {
+        draws.iter().all(|&(n, value)| r.below(n) == value)
+    })
+}
+
 /// [`rig_trial`] for a generated level: the first run seed (from 0) under which level `id` of
 /// `campaign`, made from `content` and entered from `entered_from`, shows `premise` (of the seed
 /// and the level: a stream of the seed may be asked too), and that level. A test rigs what a

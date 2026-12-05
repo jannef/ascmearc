@@ -1,5 +1,6 @@
 //! The orc tribe (#455): their stance toward the tribes they raid, and their weapons.
 
+use super::gear_roll_tests::{holds_what_takes_a_slot, rolls_no_weapon, wields_its_racial_weapon};
 use crate::test_support::builtin;
 
 /// Every orc type, and whether it is a beast (the wargs).
@@ -43,45 +44,47 @@ fn the_orcs_hunt_the_player_and_leave_the_tribes_they_raid_be() {
     }
 }
 
+/// Every orc type is shared, of no campaign.
 #[test]
-fn the_orcs_are_shared_and_wield_their_weapons() {
-    use crate::gear;
-    use crate::rng::Rng;
+fn the_orcs_are_shared() {
     let content = builtin();
-    for &(id, beast) in ORCS {
+    for &(id, _) in ORCS {
         let creature = content.creature_id(id).expect(id);
-        assert_eq!(content.creature(creature).campaign, None, "{id}: shared");
-        let mut armed = 0;
-        let mut quivers = 0;
-        for seed in 0..200 {
-            let pack = gear::roll(&content, &mut Rng::gear(seed, "test"), creature, 10);
-            let has =
-                |object: &str| (pack.items.iter()).any(|s| content.object(s.object).id == object);
-            if (has("short_bow") || has("composite_bow")) && has("arrow") {
-                quivers += 1;
-            }
-            for (i, stack) in pack.items.iter().enumerate() {
-                let object = content.object(stack.object);
-                if object.slot.is_some() {
-                    assert!(
-                        pack.equipment.holds(i),
-                        "{id} {seed}: {} not held",
-                        object.id
-                    );
-                }
-                if object.attack.is_some() || object.launches.is_some() {
-                    armed += 1;
-                }
-            }
-        }
-        // The racial weapon comes nine times in ten; the wargs carry nothing.
-        if beast {
-            assert_eq!(armed, 0, "{id}");
-        } else {
-            assert!(armed >= 160, "{id}: {armed} of 200 armed");
-        }
-        if id == "orc_archer" || id == "orc_bowman" {
-            assert!(quivers >= 150, "{id}: {quivers} of 200 with bow and arrows");
-        }
+        assert_eq!(content.creature(creature).campaign, None, "{id}");
+    }
+}
+
+/// Each orc with a racial weapon wields it when its line comes up (its draw rigged under the
+/// line's chance) and not when it misses (a draw of it). How often that is, and how often a bowman has bow and arrows, are balance
+/// probes (`cargo xtask balance --only gear_`).
+#[test]
+fn an_orc_wields_its_racial_weapon_when_its_line_comes_up() {
+    let content = builtin();
+    for &(id, beast) in ORCS.iter().filter(|(_, beast)| !beast) {
+        let creature = content.creature_id(id).expect(id);
+        assert!(
+            wields_its_racial_weapon(&content, creature),
+            "{id} (beast {beast})"
+        );
+    }
+}
+
+/// The wargs carry no weapon.
+#[test]
+fn the_wargs_roll_no_weapon() {
+    let content = builtin();
+    for &(id, _) in ORCS.iter().filter(|(_, beast)| *beast) {
+        let creature = content.creature_id(id).expect(id);
+        assert!(rolls_no_weapon(&content, creature), "{id}");
+    }
+}
+
+/// What an orc rolls for a slot, it holds.
+#[test]
+fn an_orc_holds_what_it_rolls_for_a_slot() {
+    let content = builtin();
+    for &(id, _) in ORCS {
+        let creature = content.creature_id(id).expect(id);
+        assert!(holds_what_takes_a_slot(&content, creature), "{id}");
     }
 }

@@ -2,75 +2,15 @@
 //! odds and the finder's `unique`, its draws (none for what is not rare, nothing more after a
 //! hit), and each unique at most once, in a find's run and on a generated level.
 
-use super::drop_pool::{member, open};
+use super::drop_pool::{self, member, open};
 use super::loot::{self, Finder, Origin, Spec};
 use super::{LootGrade, Rarity};
 use crate::content::{Content, MAX_ITEM_LEVEL};
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::test_support::CONTENT;
+use crate::talent::TalentMods;
+use crate::test_support::{CONTENT, drawing};
 use std::collections::BTreeSet;
-
-/// The uniques content places (the outlaws' four, Sigeric's Star, the pedlar's three) and the
-/// test world's own: none is of the pool.
-const PLACED: [&str; 9] = [
-    "widowmaker",
-    "unhalwed_bedes",
-    "turncoat",
-    "high_toby",
-    "sigerics_star",
-    "brosinga_mene",
-    "eorcanstan",
-    "grendles_grape",
-    "stonebiter",
-];
-
-/// The uniques of the drop pool, every one `pool = true` in its data.
-const POOL: &[&str] = &[
-    "beornhama",
-    "cracked_resurrection_stone",
-    "deep_night",
-    "demonsoul",
-    "dierne",
-    "domgeorn",
-    "entbana",
-    "eorthfaest",
-    "faegerfot",
-    "fambles",
-    "feolaga",
-    "frithwebbe",
-    "fyrwit",
-    "gar",
-    "gorb",
-    "gorthak",
-    "grandmother",
-    "haersceorp",
-    "hagolscur",
-    "hushfoot",
-    "kettle_hat",
-    "leohtfot",
-    "masterpiece",
-    "oath",
-    "onraes",
-    "radiant",
-    "satisfaction",
-    "scarhide",
-    "scrift",
-    "silverstrike",
-    "sindertread",
-    "smitte",
-    "smoulder",
-    "snaffle",
-    "sonneles",
-    "stampers",
-    "stick",
-    "swige",
-    "tiptoe",
-    "wergild",
-    "wrecend",
-    "wyrtruma",
-    "twifeald",
-];
 
 /// The built-in content with its every rare find a unique of the pool (`rare.unique` 10,000).
 pub(crate) fn sure() -> Content {
@@ -120,34 +60,53 @@ fn pool_ids(c: &Content) -> BTreeSet<String> {
         .collect()
 }
 
+/// A unique not of the pool (`pool = false`: one content places) is no member of it, and one
+/// of the pool is.
 #[test]
-fn the_placed_uniques_never_join_the_pool() {
+fn a_unique_is_a_member_of_the_pool_by_its_pool_flag() {
     let c = &**CONTENT;
-    for id in PLACED {
-        let def = c.unique(id).unwrap_or_else(|| panic!("unique `{id}`"));
-        assert!(!def.pool, "{id} is placed, never of the pool");
-        assert_eq!(member(c, &def.stack), None);
+    for def in c.uniques() {
+        let want = def.pool.then_some(def.id.as_str());
+        assert_eq!(member(c, &def.stack), want, "{}", def.id);
     }
-    let listed: BTreeSet<String> = POOL.iter().map(|id| id.to_string()).collect();
-    assert_eq!(pool_ids(c), listed);
-    let pool = pool_ids(c);
-    // At the top item level every unique of the pool is open, and nothing else.
+}
+
+/// At the top item level every unique of the pool is open, and nothing else.
+#[test]
+fn at_the_top_item_level_every_unique_of_the_pool_is_open() {
+    let c = &**CONTENT;
     let open: BTreeSet<String> = (open(c, MAX_ITEM_LEVEL, &BTreeSet::new()).into_iter())
         .map(|u| u.id.clone())
         .collect();
-    assert_eq!(open, pool);
-    // Placed uniques never come of a rare find, however sure the pool: every one is of it.
+    assert_eq!(open, pool_ids(c));
+}
+
+/// A rare find that is a unique is one of the pool, never one content places, however sure the
+/// pool (an invariant of each find).
+#[test]
+fn a_unique_found_is_of_the_pool() {
     let sure = sure();
-    for unique in rare_finds(&sure, MAX_ITEM_LEVEL, 300) {
+    for unique in rare_finds(&sure, MAX_ITEM_LEVEL, 100) {
         assert!(member(&sure, &unique).is_some(), "{unique:?}");
     }
-    // The cursed one comes cursed, as it is.
-    let stone = c.unique("cracked_resurrection_stone").expect("the stone");
-    assert!(stone.stack.magic().expect("magic").cursed(c));
-    let unique = rare_finds(&sure, stone.magic().level, 1000)
-        .into_iter()
-        .find(|u| member(&sure, u) == Some("cracked_resurrection_stone"))
-        .expect("the stone, from some stream");
+}
+
+/// A unique of the pool comes whole, as its data makes it: the cursed stone cursed.
+#[test]
+fn a_unique_from_the_pool_comes_as_its_data_makes_it() {
+    let sure = sure();
+    let stone = sure
+        .unique("cracked_resurrection_stone")
+        .expect("the stone");
+    let level = stone.magic().level;
+    let spec = Spec::new(Origin::Floor, level).grade(LootGrade::Rare);
+    let none = &Finder::NONE;
+    let find = |rng: &mut Rng| loot::find(&sure, &spec, none, &mut BTreeSet::new(), rng);
+    let mut rng = crate::test_support::rigged_stream("rares", |r| {
+        find(r).is_some_and(|s| member(&sure, &s) == Some(stone.id.as_str()))
+    });
+    let unique = find(&mut rng).expect("a find");
+    assert_eq!(unique, stone.stack);
     assert!(unique.magic().expect("magic").cursed(&sure));
 }
 
@@ -240,41 +199,67 @@ fn only_a_rare_find_of_a_pool_row_draws_and_never_for_a_unique_found() {
     }
 }
 
-#[test]
-fn one_rare_find_in_fifty_is_a_unique_and_the_finder_s_unique_scales_it() {
+/// The pool's chance for `finder` (`rare.unique` per 10 000, scaled by its `unique`).
+fn chance(c: &Content, finder: &Finder) -> u32 {
+    let chance = TalentMods::scaled(u64::from(c.affixes().unique_pool), finder.unique);
+    u32::try_from(chance).expect("per 10 000")
+}
+
+/// The pool's draw for `finder` on a stream whose chance draw comes to `draw` of 10 000.
+fn pool_draw(finder: &Finder, draw: u32) -> Option<Stack> {
     let c = &**CONTENT;
-    assert_eq!(c.affixes().unique_pool, 200, "the wiki says one in 50");
-    let spec = Spec::new(Origin::Floor, MAX_ITEM_LEVEL).grade(LootGrade::Rare);
-    let hits = |unique: i32| {
-        let finder = Finder {
-            unique,
-            ..Finder::NONE
-        };
-        (0..20_000u64)
-            .filter_map(|seed| {
-                let rng = &mut Rng::stream(seed, "pool");
-                loot::find(c, &spec, &finder, &mut BTreeSet::new(), rng)
-            })
-            .filter(|s| member(c, s).is_some())
-            .count()
+    let mut rng = drawing("pool", &[(10_000, draw)]);
+    drop_pool::draw(c, &mut rng, MAX_ITEM_LEVEL, finder, &mut BTreeSet::new())
+}
+
+/// A rare find is a unique of the pool on a chance draw under `rare.unique` (per 10 000), and
+/// stays rare on one of it. How often that comes, one rare find in so many, is a balance probe
+/// (`cargo xtask balance --only loot_unique`).
+#[test]
+fn a_rare_find_is_a_unique_on_a_draw_under_the_pools_chance() {
+    let chance = chance(&CONTENT, &Finder::NONE);
+    assert!(pool_draw(&Finder::NONE, chance - 1).is_some());
+    assert!(pool_draw(&Finder::NONE, chance).is_none());
+}
+
+/// The finder's `unique` scales the chance: a draw the plain chance misses is a unique for a
+/// finder of +100 %, up to its own chance.
+#[test]
+fn the_finders_unique_scales_the_pools_chance() {
+    let doubled = Finder {
+        unique: 100,
+        ..Finder::NONE
     };
-    // 2 % of 20,000 is 400; twice as likely, 800; never, none.
-    let plain = hits(0);
-    assert!((330..=470).contains(&plain), "{plain} of 20,000");
-    let doubled = hits(100);
-    assert!((700..=900).contains(&doubled), "{doubled} of 20,000");
-    assert_eq!(hits(-100), 0);
-    for seed in 0..200 {
-        let draw = || {
-            find(
-                c,
-                Origin::Floor,
-                (MAX_ITEM_LEVEL, LootGrade::Rare),
-                &mut Rng::stream(seed, "pool"),
-            )
-        };
-        assert_eq!(draw(), draw());
-    }
+    let chance = chance(&CONTENT, &doubled);
+    assert!(chance > self::chance(&CONTENT, &Finder::NONE));
+    assert!(pool_draw(&Finder::NONE, chance - 1).is_none());
+    assert!(pool_draw(&doubled, chance - 1).is_some());
+    assert!(pool_draw(&doubled, chance).is_none());
+}
+
+/// A finder's `unique` of -100 % leaves no chance: not even the lowest draw is a unique.
+#[test]
+fn a_finders_unique_of_minus_100_finds_no_unique() {
+    let never = Finder {
+        unique: -100,
+        ..Finder::NONE
+    };
+    assert!(pool_draw(&never, 0).is_none());
+}
+
+/// The same stream finds the same.
+#[test]
+fn a_rare_find_is_the_same_from_the_same_stream() {
+    let draw = || {
+        let rng = &mut Rng::stream(5, "pool");
+        find(
+            &CONTENT,
+            Origin::Floor,
+            (MAX_ITEM_LEVEL, LootGrade::Rare),
+            rng,
+        )
+    };
+    assert_eq!(draw(), draw());
 }
 
 #[test]
@@ -328,29 +313,47 @@ fn finds_give_each_unique_once_and_none_already_found() {
     assert!(pooled(&stacks).is_empty());
 }
 
-#[test]
-fn a_generated_level_lays_each_unique_once_and_none_the_run_has_found() {
-    let c = sure();
-    let first = pool_ids(&c).into_iter().next().expect("a pool");
-    let dropped = BTreeSet::from([first.clone()]);
+/// The pool's uniques laid on generated level `depths:8` of seed `seed` (on floors, in chests,
+/// carried), with the run's `dropped` found already.
+fn laid(c: &Content, seed: u64, dropped: &BTreeSet<String>) -> Vec<String> {
     let visit = crate::mapgen::Visit {
-        dropped: Some(&dropped),
+        dropped: Some(dropped),
         ..Default::default()
     };
-    let mut laid = 0;
-    for seed in 0..40 {
-        let t = crate::mapgen::generate_for(&c, ("showcase", seed), "depths:8", None, &visit)
-            .expect("level");
-        let piles = t.objects.values().flatten();
-        let held = t.chests.values().flat_map(|h| h.holds.iter());
-        let carried = t.creatures.iter().flat_map(|s| s.carry.iter());
-        let ids: Vec<&str> = (piles.chain(held).chain(carried))
-            .filter_map(|s| member(&c, s))
-            .collect();
-        let once: BTreeSet<&str> = ids.iter().copied().collect();
-        assert_eq!(once.len(), ids.len(), "seed {seed}: each once: {ids:?}");
-        assert!(!once.contains(first.as_str()), "seed {seed}: found already");
-        laid += ids.len();
-    }
-    assert!(laid > 0, "some rare find of forty levels is a unique");
+    let t = crate::mapgen::generate_for(c, ("showcase", seed), "depths:8", None, &visit)
+        .expect("level");
+    let piles = t.objects.values().flatten();
+    let held = t.chests.values().flat_map(|h| h.holds.iter());
+    let carried = t.creatures.iter().flat_map(|s| s.carry.iter());
+    (piles.chain(held).chain(carried))
+        .filter_map(|s| member(c, s).map(str::to_string))
+        .collect()
+}
+
+/// The first seed whose level `depths:8` lays a unique of the pool, none found yet, and the
+/// first it lays.
+fn laying(c: &Content) -> (u64, String) {
+    (0..500)
+        .find_map(|seed| Some(seed).zip(laid(c, seed, &BTreeSet::new()).into_iter().next()))
+        .expect("a seed whose level lays a unique")
+}
+
+/// A generated level lays each unique of the pool at most once.
+#[test]
+fn a_generated_level_lays_each_unique_once() {
+    let c = sure();
+    let (seed, _) = laying(&c);
+    let ids = laid(&c, seed, &BTreeSet::new());
+    let once: BTreeSet<&String> = ids.iter().collect();
+    assert_eq!(once.len(), ids.len(), "{ids:?}");
+}
+
+/// A unique the run has found is laid no more: the level that laid it lays it not, once it is
+/// found.
+#[test]
+fn a_generated_level_lays_none_the_run_has_found() {
+    let c = sure();
+    let (seed, first) = laying(&c);
+    let ids = laid(&c, seed, &BTreeSet::from([first.clone()]));
+    assert!(!ids.contains(&first), "{ids:?}");
 }

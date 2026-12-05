@@ -257,23 +257,6 @@ mod tests {
     }
 
     #[test]
-    fn deep_winter_freezes_and_high_summer_does_not() {
-        let climate = climate();
-        let mean_at = |month: u32| {
-            // The day's mean temperature at mid-month over many days of weather.
-            let samples: Vec<i64> = (0..30 * 24)
-                .map(|h| {
-                    let t = at(month, 1, 0, 0) + crate::time::Duration::hours(h);
-                    i64::from(outdoors(3, t, &climate, None).tenths())
-                })
-                .collect();
-            samples.iter().sum::<i64>() / samples.len() as i64
-        };
-        assert!(mean_at(1) < -40, "Frostmere {}", mean_at(1));
-        assert!(mean_at(7) > 180, "Emberheat {}", mean_at(7));
-    }
-
-    #[test]
     fn the_temperature_is_a_pure_function_of_seed_and_time_and_changes_smoothly() {
         let climate = climate();
         let start = at(11, 1, 0, 0);

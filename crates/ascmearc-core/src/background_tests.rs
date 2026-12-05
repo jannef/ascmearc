@@ -63,29 +63,27 @@ fn ids(story: &Story) -> Vec<String> {
 }
 
 #[test]
-fn tier_odds_hold_over_many_seeds() {
-    // Each chapter's own stream, its first draw: the tiers come as `[tiers]` says, within a
-    // tenth of each (20 000 seeds, every shared chapter).
+fn a_tier_is_the_band_its_roll_falls_in_by_the_tiers_odds() {
+    // A chapter's tier is its own stream's first draw of a thousand, read by `[tiers]`: each
+    // tier on the first and the last roll of its band, the rarest lowest.
     let b = CONTENT.background().expect("stories");
-    let spec: CharacterSpec = "human,female,warrior".parse().expect("a character");
-    let mut counts: BTreeMap<StoryTier, u32> = BTreeMap::new();
-    let mut draws = 0;
-    for seed in 0..20_000 {
-        for chapter in b.chapters_for("") {
-            let roll = Rng::background(seed, &spec, &chapter.id).below(1000);
-            *counts.entry(b.tiers.of(roll)).or_default() += 1;
-            draws += 1;
+    let mut from = 0;
+    for tier in [
+        StoryTier::Fateful,
+        StoryTier::Rare,
+        StoryTier::Uncommon,
+        StoryTier::Common,
+    ] {
+        let width = b.tiers.per_mille(tier);
+        if width == 0 {
+            continue;
         }
+        for roll in [from, from + width - 1] {
+            assert_eq!(b.tiers.of(roll), tier, "roll {roll}");
+        }
+        from += width;
     }
-    for tier in StoryTier::ALL {
-        let expected = f64::from(b.tiers.per_mille(tier)) * f64::from(draws) / 1000.0;
-        let got = f64::from(counts.get(&tier).copied().unwrap_or(0));
-        assert!(
-            (got - expected).abs() <= expected / 10.0,
-            "{}: {got} of {draws}, expected {expected}",
-            tier.id()
-        );
-    }
+    assert_eq!(from, 1000, "the bands fill the thousand");
 }
 
 #[test]
@@ -469,16 +467,18 @@ fn every_condition_reads_the_witness() {
 }
 
 #[test]
-fn the_same_seed_tells_the_same_story_and_another_seed_another() {
+fn the_same_seed_tells_the_same_story() {
     let seen = Seen::new(&CONTENT, "human,male,thief", 1, &[]);
     let w = seen.witness(&CONTENT, "ascmearc");
-    let stories: Vec<Story> = (0..10).map(|seed| tell(&CONTENT, seed, &w)).collect();
-    for (seed, story) in stories.iter().enumerate() {
-        assert_eq!(*story, tell(&CONTENT, seed as u64, &w));
+    for seed in 0..10 {
+        assert_eq!(tell(&CONTENT, seed, &w), tell(&CONTENT, seed, &w));
     }
-    let distinct: BTreeSet<Vec<String>> = stories.iter().map(ids).collect();
-    assert!(distinct.len() > 5, "{distinct:?}");
-    // Content without stories tells none.
+}
+
+#[test]
+fn content_without_stories_tells_none() {
+    let seen = Seen::new(&CONTENT, "human,male,thief", 1, &[]);
+    let w = seen.witness(&CONTENT, "ascmearc");
     let none = crate::background::storyless();
     assert_eq!(tell(&none, 1, &w), Story::default());
 }

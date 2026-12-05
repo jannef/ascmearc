@@ -690,7 +690,7 @@ mod tests {
     use crate::content::ContentFiles;
     use crate::dice::Dice;
     use crate::skills::SkillId;
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
 
     fn content() -> Content {
         Content::builtin().expect("builtin content")
@@ -878,26 +878,26 @@ mod tests {
     }
 
     #[test]
-    fn rolls_are_the_same_for_the_same_seed_and_choices() {
+    fn the_same_seed_and_choices_roll_the_same_character() {
         let content = content();
         let warrior = start(&content, "dwarf,female,warrior", 1);
         assert_eq!(warrior, start(&content, "dwarf,female,warrior", 1));
-        // The warrior's St 1d3+1 and To 1d3 (with the dwarf's To 1d2+2) vary from seed to seed,
-        // within what the dice allow; other choices roll their own.
-        let mut strength = BTreeSet::new();
-        let mut differ = 0;
-        for seed in 0..100 {
-            let a = start(&content, "dwarf,female,warrior", seed);
-            let b = start(&content, "dwarf,female,berserker", seed);
-            strength.insert(a.stats.score(Stat::Strength));
-            differ += usize::from(scores(&a.stats) != scores(&b.stats));
-        }
-        assert!(strength.len() >= 3, "{strength:?}");
-        assert!(differ > 50, "{differ}");
-        // The birth depends on the seed and the race only: the class does not move a birthday.
+    }
+
+    /// The birth depends on the seed and the race only: the class does not move a birthday.
+    #[test]
+    fn the_class_does_not_move_a_birthday() {
+        let content = content();
         let a = start(&content, "elf,male,wizard", 9);
         let b = start(&content, "elf,female,merchant", 9);
         assert_eq!(a.character.born, b.character.born);
+    }
+
+    /// Another seed, another birthday.
+    #[test]
+    fn another_seed_moves_the_birthday() {
+        let content = content();
+        let a = start(&content, "elf,male,wizard", 9);
         assert_ne!(
             a.character.born,
             start(&content, "elf,male,wizard", 10).character.born
@@ -934,33 +934,65 @@ mod tests {
         }
     }
 
-    #[test]
-    fn ages_and_birthdays_follow_the_race_and_count_back_from_the_start() {
+    /// Characters of every race, started from a few seeds on the default date.
+    fn born() -> Vec<(String, std::ops::RangeInclusive<u32>, Character)> {
         let content = content();
-        let today = start_date();
+        let mut all = Vec::new();
         for race in &content.races().list {
-            let mut ages = BTreeSet::new();
-            let mut months = BTreeSet::new();
-            for seed in 0..300 {
+            for seed in 0..20 {
                 let c = spec(&format!("{},male,commoner", race.id))
-                    .start(&content, seed, today)
+                    .start(&content, seed, start_date())
                     .expect("starts")
                     .character;
-                let age = c.age_on(today);
-                assert!(race.age.contains(&age), "{} {age}", race.id);
-                assert!((1..=12).contains(&c.born.month) && (1..=30).contains(&c.born.day));
-                // A birthday still to come this year was last year's age.
-                let not_yet = (c.born.month, c.born.day) > (11, 11);
-                assert_eq!(c.born.year, 1444 - i64::from(age) - i64::from(not_yet));
-                ages.insert(age);
-                months.insert(c.born.month);
+                all.push((race.id.clone(), race.age.clone(), c));
             }
-            assert_eq!(months.len(), 12, "{}", race.id);
-            assert!(
-                ages.len() > 10.min(race.age.clone().count()),
-                "{} {ages:?}",
-                race.id
-            );
+        }
+        all
+    }
+
+    /// A new character's age is within its race's (an invariant of each).
+    #[test]
+    fn an_age_is_within_the_races_range() {
+        for (race, ages, c) in born() {
+            let age = c.age_on(start_date());
+            assert!(ages.contains(&age), "{race} {age}");
+        }
+    }
+
+    /// A birthday is a day of the calendar (an invariant of each).
+    #[test]
+    fn a_birthday_is_a_day_of_the_calendar() {
+        for (_, _, c) in born() {
+            assert!((1..=12).contains(&c.born.month) && (1..=30).contains(&c.born.day));
+        }
+    }
+
+    /// The birth year counts back from the start: a birthday still to come this year was last
+    /// year's age (an invariant of each).
+    #[test]
+    fn the_birth_year_counts_back_from_the_start() {
+        for (_, _, c) in born() {
+            let age = c.age_on(start_date());
+            let not_yet = (c.born.month, c.born.day) > (11, 11);
+            assert_eq!(c.born.year, 1444 - i64::from(age) - i64::from(not_yet));
+        }
+    }
+
+    /// The age, the month, and the day are three even draws of the birth stream: a human of
+    /// the seed whose draws are each the first is of the race's least age, born on the first of
+    /// the first month; one whose draws are the last, of its most, on the last day of the last.
+    #[test]
+    fn the_birth_is_drawn_evenly_over_the_ages_and_the_calendar() {
+        let content = content();
+        let human = content.race("human").expect("human");
+        let (young, old) = (*human.age.start() as i32, *human.age.end() as i32);
+        for (age, month, day) in [(young, 1, 1), (old, 12, 30)] {
+            let seed = crate::test_support::rig_seed("character/birth/human", |r| {
+                r.range(young, old) == age && r.range(1, 12) == month && r.range(1, 30) == day
+            });
+            let c = start(&content, "human,male,commoner", seed).character;
+            assert_eq!((c.born.month, c.born.day), (month as u32, day as u32));
+            assert_eq!(c.age_on(start_date()), age as u32);
         }
     }
 
@@ -1031,36 +1063,74 @@ mod tests {
         assert!(check_name("Bra\nkka").is_err());
     }
 
+    /// A random name is one the race and gender offer (an invariant of each draw).
     #[test]
-    fn random_names_come_from_the_race_and_gender_and_the_seed() {
+    fn a_random_name_is_one_the_race_and_gender_offer() {
+        let content = content();
+        let females = content.names().offered("dwarf", Gender::Female);
+        for draw in 0..20 {
+            let name =
+                random_name(&content, 7, &spec("dwarf,female,warrior"), draw).expect("a name");
+            assert!(females.contains(&name.as_str()), "{name}");
+        }
+        let both = content.names().offered("dwarf", Gender::Other);
+        let other = random_name(&content, 7, &spec("dwarf,other,warrior"), 0).expect("a name");
+        assert!(both.contains(&other.as_str()), "{other}");
+    }
+
+    /// A name is one even draw among those offered: the first on the lowest draw, the last on
+    /// the highest.
+    #[test]
+    fn a_random_name_is_drawn_evenly_among_those_offered() {
+        let content = content();
+        let females = content.names().offered("dwarf", Gender::Female);
+        let n = females.len();
+        for at in [0, n - 1] {
+            let seed = crate::test_support::rig_seed("character/name/dwarf,female/0", |r| {
+                r.index(n) == at
+            });
+            let name = random_name(&content, seed, &spec("dwarf,female,warrior"), 0);
+            assert_eq!(name.as_deref(), Some(females[at]));
+        }
+    }
+
+    /// The same seed and draw, the same name; the class plays no part.
+    #[test]
+    fn a_random_name_follows_the_seed_and_not_the_class() {
         let content = content();
         let dwarf = spec("dwarf,female,warrior");
-        let females = content.names().offered("dwarf", Gender::Female);
-        let mut seen = BTreeSet::new();
-        for draw in 0..40 {
-            let name = random_name(&content, 7, &dwarf, draw).expect("a name");
-            assert!(females.contains(&name.as_str()), "{name}");
-            assert_eq!(random_name(&content, 7, &dwarf, draw), Some(name.clone()));
-            seen.insert(name);
-        }
-        assert!(seen.len() > 5, "draws vary: {seen:?}");
-        // The class plays no part; the seed does.
+        assert_eq!(
+            random_name(&content, 7, &dwarf, 3),
+            random_name(&content, 7, &dwarf, 3)
+        );
         let ascetic = spec("dwarf,female,ascetic");
         assert_eq!(
             random_name(&content, 7, &ascetic, 0),
             random_name(&content, 7, &dwarf, 0)
         );
-        let other = spec("dwarf,other,warrior");
-        let both = content.names().offered("dwarf", Gender::Other);
-        assert!(both.contains(&random_name(&content, 7, &other, 0).unwrap().as_str()));
-        // A new character starts with the first draw.
+    }
+
+    /// A new character starts with the first draw.
+    #[test]
+    fn a_new_character_takes_the_first_random_name() {
+        let content = content();
         let c = start(&content, "dwarf,female,warrior", 7).character;
-        assert_eq!(Some(c.name), random_name(&content, 7, &dwarf, 0));
-        // Without names to pick from there is none, and the character is nameless.
+        assert_eq!(
+            Some(c.name),
+            random_name(&content, 7, &spec("dwarf,female,warrior"), 0)
+        );
+    }
+
+    /// Without names to pick from there is none, and the character is nameless.
+    #[test]
+    fn without_names_a_character_is_nameless() {
         let mut files = ContentFiles::builtin();
         files.remove("data/names.toml");
         let bare = Content::load(&files).expect("valid");
-        assert_eq!(random_name(&bare, 7, &dwarf, 0), None);
+        assert_eq!(
+            random_name(&bare, 7, &spec("dwarf,female,warrior"), 0),
+            None
+        );
         assert_eq!(
             start(&bare, "dwarf,female,warrior", 7).character.name,
             NAMELESS
@@ -1355,357 +1425,397 @@ mod tests {
         without_optional(&["classes", "races"])
     }
 
-    #[test]
-    fn skills_are_rolled_after_everything_else_and_never_move_a_score() {
-        // The guaranteed skills: optional ones are the next test's, a class's skill choice the
-        // commoner's.
+    /// Every combination of the content with no optional skills and no skill choice, with and
+    /// without skills at all, from one seed: (the race, the class, with, without).
+    fn guaranteed() -> Vec<(RaceDef, ClassDef, Start, Start)> {
         let content = without(
             &["classes", "races"],
             &["optional_skills = ", "skill_choice = "],
         );
         let plain = skill_free_content();
-        assert!(plain.skills().is_empty());
+        let mut all = Vec::new();
         for race in &content.races().list {
             for class in content.classes() {
                 for gender in Gender::ALL {
                     let spec = CharacterSpec::new(&race.id, gender, &class.id);
-                    for seed in 0..3 {
-                        let with = spec.start(&content, seed, start_date()).expect("starts");
-                        let without = spec.start(&plain, seed, start_date()).expect("starts");
-                        // Scores, potentials, eyes, hit points, birth: all as before skills.
-                        assert_eq!(with.stats, without.stats, "{spec} seed {seed}");
-                        assert_eq!(with.character, without.character, "{spec} seed {seed}");
-                        assert_eq!((with.vision, with.hp), (without.vision, without.hp));
-                        assert!(without.skills.is_empty());
-                        // Trained in exactly what the race and the class train.
-                        let granted: BTreeSet<SkillId> = (race.skills.iter().chain(&class.skills))
-                            .map(|&(id, _)| id)
-                            .collect();
-                        let trained: BTreeSet<SkillId> =
-                            with.skills.iter().map(|(id, _)| id).collect();
-                        assert_eq!(trained, granted, "{spec}");
-                        // Each value within what the dice allow, both summed, plus a human's
-                        // extra class skill on one of them.
-                        let mut extra = 0;
-                        for (id, t) in with.skills.iter() {
-                            let dice: Vec<Dice> = (race.skills.iter().chain(&class.skills))
-                                .filter(|&&(s, _)| s == id)
-                                .map(|&(_, d)| d)
-                                .collect();
-                            let lo: i32 = dice.iter().map(Dice::min).sum();
-                            let hi: i32 = dice.iter().map(Dice::max).sum();
-                            let v = i32::from(t.value);
-                            if v > hi {
-                                extra += 1;
-                                assert!(v <= hi + race.class_skill.max(), "{spec} {id}");
-                            }
-                            assert!(v >= lo, "{spec} {id}: {v} < {lo}");
-                            assert_eq!(t.marks, 0);
-                        }
-                        assert!(extra <= 1, "{spec}");
-                    }
+                    let with = spec.start(&content, 1, start_date()).expect("starts");
+                    let without = spec.start(&plain, 1, start_date()).expect("starts");
+                    all.push((race.clone(), class.clone(), with, without));
                 }
             }
         }
-        // The same seed and choices, the same skills; another seed rolls others.
+        all
+    }
+
+    /// Skills are rolled after everything else: the scores, the potentials, the character, the
+    /// eyes, and the hit points are as without skills.
+    #[test]
+    fn skills_never_move_a_score_or_the_character() {
+        for (race, class, with, without) in guaranteed() {
+            let at = format!("{} {}", race.id, class.id);
+            assert_eq!(with.stats, without.stats, "{at}");
+            assert_eq!(with.character, without.character, "{at}");
+            assert_eq!((with.vision, with.hp), (without.vision, without.hp), "{at}");
+            assert!(without.skills.is_empty());
+        }
+    }
+
+    /// A character is trained in exactly what its race and its class train.
+    #[test]
+    fn a_character_is_trained_in_what_its_race_and_class_train() {
+        for (race, class, with, _) in guaranteed() {
+            let granted: BTreeSet<SkillId> = (race.skills.iter().chain(&class.skills))
+                .map(|&(id, _)| id)
+                .collect();
+            let trained: BTreeSet<SkillId> = with.skills.iter().map(|(id, _)| id).collect();
+            assert_eq!(trained, granted, "{} {}", race.id, class.id);
+        }
+    }
+
+    /// Each value is within what the dice allow, both summed, but for a race's extra class
+    /// skill on at most one; no marks.
+    #[test]
+    fn each_skill_starts_within_its_dice_and_one_extra_at_most() {
+        for (race, class, with, _) in guaranteed() {
+            let mut extra = 0;
+            for (id, t) in with.skills.iter() {
+                let dice: Vec<Dice> = (race.skills.iter().chain(&class.skills))
+                    .filter(|&&(s, _)| s == id)
+                    .map(|&(_, d)| d)
+                    .collect();
+                let lo: i32 = dice.iter().map(Dice::min).sum();
+                let hi: i32 = dice.iter().map(Dice::max).sum();
+                let v = i32::from(t.value);
+                if v > hi {
+                    extra += 1;
+                    assert!(v <= hi + race.class_skill.max(), "{} {id}", class.id);
+                }
+                assert!(v >= lo, "{} {id}: {v} < {lo}", class.id);
+                assert_eq!(t.marks, 0);
+            }
+            assert!(extra <= 1, "{} {}", race.id, class.id);
+        }
+    }
+
+    /// The same seed and choices, the same skills.
+    #[test]
+    fn the_same_seed_and_choices_roll_the_same_skills() {
+        let content = content();
         let thief = start(&content, "human,female,thief", 1);
         assert_eq!(
             thief.skills,
             start(&content, "human,female,thief", 1).skills
         );
-        let others =
-            (2..12).filter(|&s| start(&content, "human,female,thief", s).skills != thief.skills);
-        assert!(others.count() > 5);
     }
 
-    #[test]
-    fn optional_skills_come_by_chance_and_never_move_another_roll() {
+    /// Every pairing of a race and a class (female), with and without optional skills, from one
+    /// seed.
+    fn optional_pairs() -> Vec<(RaceDef, ClassDef, Start, Start)> {
         let content = content();
         let plain = no_optional_content();
-        assert!(
-            content
-                .classes()
-                .iter()
-                .all(|c| !c.optional_skills.is_empty())
-        );
-        // Per owner and skill: how often it came, and of how many characters. A skill both the
-        // class and the race may add (a half-elf merchant's Bluff) counts for neither: which one
-        // added it can't be told.
-        let mut came: BTreeMap<(String, SkillId), u32> = BTreeMap::new();
-        let mut rolled: BTreeMap<(String, SkillId), u32> = BTreeMap::new();
-        const SEEDS: u64 = 200;
+        let mut all = Vec::new();
         for race in &content.races().list {
             for class in content.classes() {
                 let spec = CharacterSpec::new(&race.id, Gender::Female, &class.id);
-                let shared = |id| {
-                    (class.optional_skills.iter()).any(|o| o.skill == id)
-                        && (race.optional_skills.iter()).any(|o| o.skill == id)
-                };
-                let owned = (class.optional_skills.iter().map(|o| (&class.id, o.skill)))
-                    .chain(race.optional_skills.iter().map(|o| (&race.id, o.skill)));
-                for (owner, id) in owned.filter(|&(_, id)| !shared(id)) {
-                    *rolled.entry((owner.clone(), id)).or_default() += SEEDS as u32;
-                }
-                for seed in 0..SEEDS {
-                    let with = spec.start(&content, seed, start_date()).expect("starts");
-                    let without = spec.start(&plain, seed, start_date()).expect("starts");
-                    // Nothing but the skills moves: scores, birth, weapon skills, the kit.
-                    assert_eq!(with.stats, without.stats, "{spec} seed {seed}");
-                    assert_eq!(with.character, without.character, "{spec} seed {seed}");
-                    assert_eq!(with.weapon_skills, without.weapon_skills, "{spec}");
-                    assert_eq!(with.kit, without.kit, "{spec} seed {seed}");
-                    // Every guaranteed skill as before, plus what an optional one added.
-                    for (id, t) in with.skills.iter() {
-                        let before = i32::from(without.skills.value(id).unwrap_or(0));
-                        let added = i32::from(t.value) - before;
-                        let of_class = (class.optional_skills.iter()).find(|o| o.skill == id);
-                        let of_race = (race.optional_skills.iter()).find(|o| o.skill == id);
-                        let optional = of_class.map(|o| (&class.id, o));
-                        let optional = optional.or(of_race.map(|o| (&race.id, o)));
-                        match optional {
-                            None => assert_eq!(added, 0, "{spec} {id}"),
-                            Some((owner, o)) if added > 0 => {
-                                // Both the class and the race may add it (a dwarf merchant's
-                                // Jewelcraft): their sum at most.
-                                let both = of_class.and(of_race).map_or(0, |r| r.dice.max());
-                                let most = o.dice.max() + both;
-                                assert!((o.dice.min()..=most).contains(&added), "{spec} {id}");
-                                if !shared(id) {
-                                    *came.entry((owner.clone(), id)).or_default() += 1;
-                                }
-                            }
-                            Some(_) => assert_eq!(added, 0),
-                        }
+                let with = spec.start(&content, 3, start_date()).expect("starts");
+                let without = spec.start(&plain, 3, start_date()).expect("starts");
+                all.push((race.clone(), class.clone(), with, without));
+            }
+        }
+        all
+    }
+
+    /// An optional skill never moves another roll: the scores, the birth, the weapon skills,
+    /// the kit, and every guaranteed skill are as without them.
+    #[test]
+    fn optional_skills_never_move_another_roll() {
+        for (race, class, with, without) in optional_pairs() {
+            let at = format!("{} {}", race.id, class.id);
+            assert_eq!(with.stats, without.stats, "{at}");
+            assert_eq!(with.character, without.character, "{at}");
+            assert_eq!(with.weapon_skills, without.weapon_skills, "{at}");
+            assert_eq!(with.kit, without.kit, "{at}");
+            for (id, _) in without.skills.iter() {
+                assert!(with.skills.get(id).is_some(), "{at} lost {id}");
+            }
+        }
+    }
+
+    /// What an optional skill adds is within its dice (both the class's and the race's when
+    /// both may add it), and nothing else is added.
+    #[test]
+    fn an_optional_skill_adds_within_its_dice_and_nothing_else_moves() {
+        for (race, class, with, without) in optional_pairs() {
+            for (id, t) in with.skills.iter() {
+                let added = i32::from(t.value) - i32::from(without.skills.value(id).unwrap_or(0));
+                let of_class = (class.optional_skills.iter()).find(|o| o.skill == id);
+                let of_race = (race.optional_skills.iter()).find(|o| o.skill == id);
+                match of_class.or(of_race) {
+                    None => assert_eq!(added, 0, "{} {} {id}", race.id, class.id),
+                    Some(o) if added > 0 => {
+                        let both = of_class.and(of_race).map_or(0, |r| r.dice.max());
+                        assert!(
+                            (o.dice.min()..=o.dice.max() + both).contains(&added),
+                            "{id}"
+                        );
                     }
-                    for (id, _) in without.skills.iter() {
-                        assert!(with.skills.get(id).is_some(), "{spec} lost {id}");
-                    }
+                    Some(_) => {}
                 }
             }
         }
-        // Each comes about as often as its chance says, for some characters and not others.
-        let optional = (content.classes().iter())
-            .flat_map(|c| c.optional_skills.iter().map(move |o| (&c.id, o)))
-            .chain(
-                (content.races().list.iter())
-                    .flat_map(|r| r.optional_skills.iter().map(move |o| (&r.id, o))),
-            );
-        for (owner, o) in optional {
-            let key = (owner.clone(), o.skill);
-            let n = came.get(&key).copied().unwrap_or(0);
-            let of = rolled.get(&key).copied().expect("rolled for someone");
-            let share = f64::from(n) / f64::from(of) * 100.0;
-            let chance = f64::from(o.chance);
-            assert!(
-                (share - chance).abs() < 6.0,
-                "{owner} {}: {share:.1}% for a {chance}% chance",
-                o.skill
-            );
+    }
+
+    /// The seed whose optional-skill stream for `spec` comes to `roll` on the chance of the
+    /// optional skill at `at` (of the class's then the race's), every one before it missing.
+    fn optional_roll(
+        race: &RaceDef,
+        class: &ClassDef,
+        spec: &CharacterSpec,
+        at: usize,
+        roll: u32,
+    ) -> u64 {
+        let all: Vec<_> = class
+            .optional_skills
+            .iter()
+            .chain(&race.optional_skills)
+            .collect();
+        crate::test_support::rig_seed(&format!("character/optional-skills/{spec}"), |r| {
+            all[..at]
+                .iter()
+                .all(|o| r.below(100) >= u32::from(o.chance))
+                && r.below(100) == roll
+        })
+    }
+
+    /// Each optional skill, every class's (a human's) and every race's (a warrior's), comes on a
+    /// roll under its chance and not on one of it. How often some come is a balance probe
+    /// (`cargo xtask balance --only character_`).
+    #[test]
+    fn an_optional_skill_comes_on_a_roll_under_its_chance() {
+        let content = content();
+        let plain = no_optional_content();
+        let human = content.race("human").expect("human");
+        let warrior = content.class("warrior").expect("warrior");
+        let pairs = (content.classes().iter().map(|c| (human, c)))
+            .chain(content.races().list.iter().map(|r| (r, warrior)));
+        for (race, class) in pairs {
+            let spec = CharacterSpec::new(&race.id, Gender::Female, &class.id);
+            let all: Vec<_> = class
+                .optional_skills
+                .iter()
+                .chain(&race.optional_skills)
+                .collect();
+            for (at, o) in all.iter().enumerate() {
+                if o.chance == 0 || o.chance >= 100 {
+                    continue;
+                }
+                for (roll, comes) in [
+                    (u32::from(o.chance) - 1, true),
+                    (u32::from(o.chance), false),
+                ] {
+                    let seed = optional_roll(race, class, &spec, at, roll);
+                    let with = spec.start(&content, seed, start_date()).expect("starts");
+                    let without = spec.start(&plain, seed, start_date()).expect("starts");
+                    let added = with.skills.value(o.skill) > without.skills.value(o.skill);
+                    assert_eq!(added, comes, "{spec} {} on {roll}", o.skill);
+                }
+            }
         }
-        // The same seed and choices, the same skills.
+    }
+
+    /// The same seed and choices, the same optional skills.
+    #[test]
+    fn the_same_seed_and_choices_roll_the_same_optional_skills() {
+        let content = content();
         let one = start(&content, "elf,male,commoner", 7);
         assert_eq!(one.skills, start(&content, "elf,male,commoner", 7).skills);
     }
 
-    #[test]
-    fn a_commoner_always_starts_with_one_profession_and_handle_animal() {
-        // #1406: one of the skill choice's skills, picked at random, and nothing else moves.
+    /// Commoners of every race from a few seeds, with and without the skill choice.
+    fn commoners() -> Vec<(Start, Start)> {
         let content = content();
         let plain = without(&["classes"], &["skill_choice = "]);
-        let commoner = content.class("commoner").expect("the commoner");
-        let choice = commoner.skill_choice.as_ref().expect("a skill choice");
-        // Every profession but Enchanting, which binds magic and works no trade's material
-        // (#1430): no commoner grew up an enchanter.
+        let mut all = Vec::new();
+        for race in &content.races().list {
+            let spec = CharacterSpec::new(&race.id, Gender::Female, "commoner");
+            for seed in 0..3 {
+                let with = spec.start(&content, seed, start_date()).expect("starts");
+                let before = spec.start(&plain, seed, start_date()).expect("starts");
+                all.push((with, before));
+            }
+        }
+        all
+    }
+
+    /// The commoner's skill choice is every profession but Enchanting, which binds magic and
+    /// works no trade's material (#1430): no commoner grew up an enchanter.
+    #[test]
+    fn the_commoners_choice_is_every_trade() {
+        let content = content();
+        let choice = (content
+            .class("commoner")
+            .and_then(|c| c.skill_choice.as_ref()))
+        .expect("a skill choice");
         let enchanting = content.skill_id("enchanting");
         let mut professions = content.recipes().professions();
         professions.retain(|&p| Some(p) != enchanting);
-        assert_eq!(choice.skills, professions, "the trades, all of them");
-        let handle = content.skill_id("handle_animal").expect("the skill");
-        let mut picked = BTreeSet::new();
-        for race in &content.races().list {
-            let spec = CharacterSpec::new(&race.id, Gender::Female, "commoner");
-            for seed in 0..12 {
-                let with = spec.start(&content, seed, start_date()).expect("starts");
-                let before = spec.start(&plain, seed, start_date()).expect("starts");
-                assert!(with.skills.get(handle).is_some(), "{spec} seed {seed}");
-                assert_eq!(with.stats, before.stats, "{spec} seed {seed}");
-                let mut grew = Vec::new();
-                for (id, t) in with.skills.iter() {
-                    let was = before.skills.value(id).unwrap_or(0);
-                    let gain = i32::from(t.value) - i32::from(was);
-                    if !choice.skills.contains(&id) {
-                        assert_eq!(gain, 0, "{spec} {id}");
-                    } else if gain > 0 {
-                        grew.push(id);
-                        let (lo, hi) = (choice.dice.min(), choice.dice.max());
-                        assert!((lo..=hi).contains(&gain), "{spec} {id}: {gain}");
-                    }
-                }
-                assert_eq!(grew.len(), 1, "{spec} seed {seed}: {grew:?}");
-                picked.insert(grew[0]);
-            }
+        assert_eq!(choice.skills, professions);
+    }
+
+    /// A commoner always starts with Handle Animal (#1406).
+    #[test]
+    fn a_commoner_always_starts_with_handle_animal() {
+        let handle = content().skill_id("handle_animal").expect("the skill");
+        for (with, _) in commoners() {
+            assert!(with.skills.get(handle).is_some());
         }
-        assert_eq!(picked.len(), choice.skills.len(), "every one is drawn");
-        // No other class picks one.
-        for class in content.classes() {
-            assert_eq!(
-                class.skill_choice.is_some(),
-                class.id == "commoner",
-                "{}",
-                class.id
+    }
+
+    /// A commoner starts with one profession more, within its dice, and nothing else moves.
+    #[test]
+    fn a_commoner_starts_with_one_profession_and_nothing_else_moves() {
+        let content = content();
+        let choice = (content
+            .class("commoner")
+            .and_then(|c| c.skill_choice.clone()))
+        .expect("a skill choice");
+        for (with, before) in commoners() {
+            assert_eq!(with.stats, before.stats);
+            let mut grew = Vec::new();
+            for (id, t) in with.skills.iter() {
+                let gain = i32::from(t.value) - i32::from(before.skills.value(id).unwrap_or(0));
+                if !choice.skills.contains(&id) {
+                    assert_eq!(gain, 0, "{id}");
+                } else if gain > 0 {
+                    grew.push(id);
+                    assert!(
+                        (choice.dice.min()..=choice.dice.max()).contains(&gain),
+                        "{id}: {gain}"
+                    );
+                }
+            }
+            assert_eq!(grew.len(), 1, "{grew:?}");
+        }
+    }
+
+    /// The profession is one even draw of the skill-choice stream: each on its own draw.
+    #[test]
+    fn each_profession_is_drawn_on_its_own_draw() {
+        let content = content();
+        let plain = without(&["classes"], &["skill_choice = "]);
+        let choice = (content
+            .class("commoner")
+            .and_then(|c| c.skill_choice.clone()))
+        .expect("a skill choice");
+        let spec = spec("human,female,commoner");
+        let n = choice.skills.len();
+        for (at, &skill) in choice.skills.iter().enumerate() {
+            let seed =
+                crate::test_support::rig_seed(&format!("character/skill-choice/{spec}"), |r| {
+                    r.index(n) == at
+                });
+            let with = spec.start(&content, seed, start_date()).expect("starts");
+            let before = spec.start(&plain, seed, start_date()).expect("starts");
+            assert!(
+                with.skills.value(skill) > before.skills.value(skill),
+                "{skill}"
             );
         }
     }
 
+    /// A race without optional skills draws nothing more: the class's optional rolls are where
+    /// they were; a race with them moves only its own (an invariant of each character).
     #[test]
-    fn a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move() {
+    fn a_races_optional_skills_move_only_its_own() {
         let content = content();
         let classes_only = without_optional(&["races"]);
-        let dwarf = content.race("dwarf").expect("dwarf");
-        let jewelcraft = content.skill_id("jewelcraft").expect("the skill");
-        assert_eq!(dwarf.optional_skills.len(), 1);
-        assert_eq!(dwarf.optional_skills[0].skill, jewelcraft);
-        let chance = u32::from(dwarf.optional_skills[0].chance);
-        let mut came = 0;
         for race in &content.races().list {
             for class in content.classes() {
                 let spec = CharacterSpec::new(&race.id, Gender::Male, &class.id);
-                for seed in 0..20 {
-                    let with = spec.start(&content, seed, start_date()).expect("starts");
-                    let before = spec
-                        .start(&classes_only, seed, start_date())
-                        .expect("starts");
-                    if race.optional_skills.is_empty() {
-                        // A race without optional skills draws nothing more: the class's
-                        // optional rolls are where they were.
-                        assert_eq!(with.skills, before.skills, "{spec} seed {seed}");
-                        continue;
-                    }
-                    // Only the race's own optional skills move (the half-elf's Bluff too),
-                    // each within its dice.
-                    for (id, t) in with.skills.iter() {
+                let with = spec.start(&content, 5, start_date()).expect("starts");
+                let before = spec.start(&classes_only, 5, start_date()).expect("starts");
+                for (id, t) in with.skills.iter() {
+                    let own = (race.optional_skills.iter()).any(|o| o.skill == id);
+                    if !own {
                         let was = before.skills.value(id).unwrap_or(0);
-                        let own = (race.optional_skills.iter()).find(|o| o.skill == id);
-                        match own {
-                            None => assert_eq!(t.value, was, "{spec} seed {seed} {id}"),
-                            Some(o) if t.value > was => {
-                                let added = i32::from(t.value - was);
-                                let dice = o.dice.min()..=o.dice.max();
-                                assert!(dice.contains(&added), "{spec} seed {seed} {id}");
-                                if id == jewelcraft {
-                                    came += 1;
-                                }
-                            }
-                            Some(_) => {}
-                        }
+                        assert_eq!(t.value, was, "{spec} {id}");
                     }
                 }
             }
         }
-        // About its chance of the dwarves, whatever their class.
-        let drawn = u32::try_from(content.classes().len() * 20).expect("small");
-        let share = came * 100 / drawn;
-        assert!(
-            share.abs_diff(chance) <= 12,
-            "{share}% of dwarves, {chance}%"
-        );
     }
 
+    /// A thief is always trained in Bluff (#2649, `docs/design/thief.md` §4.2).
     #[test]
-    fn bluff_is_always_the_thiefs_and_by_chance_the_merchants_and_the_half_elfs() {
-        // The thief design's Bluff access (#2649, `docs/design/thief.md` §4.2).
+    fn a_thief_is_always_trained_in_bluff() {
         let content = content();
         let bluff = content.skill_id("bluff").expect("the skill");
-        let spot = content.skill_id("spot").expect("the skill");
-        let thief = content.class("thief").expect("thief");
-        assert!(thief.optional_skills.iter().all(|o| o.skill != bluff));
-        assert!(!thief.known_for.contains(&bluff));
-        let merchant = content.class("merchant").expect("merchant");
-        assert!(merchant.skills.iter().all(|&(id, _)| id != bluff));
-        assert!(!merchant.known_for.contains(&bluff));
-        let half_elf = content.race("half_elf").expect("half-elf");
-        assert!(half_elf.skills.iter().all(|&(id, _)| id != bluff));
-        let (mut with, mut without) = (BTreeSet::new(), BTreeSet::new());
-        for seed in 0..40 {
-            // A thief always, at 2d4+4 (an elf: a human's extra class skill may add to it).
+        for seed in 0..10 {
             let s = start(&content, "elf,male,thief", seed);
-            let value = s.skills.value(bluff).expect("a thief is trained in Bluff");
-            assert!((6..=12).contains(&value), "seed {seed}: {value}");
-            // A merchant sometimes, at 2d4.
-            let s = start(&content, "elf,male,merchant", seed);
-            match s.skills.value(bluff) {
-                Some(v) => {
-                    assert!((2..=8).contains(&v), "seed {seed}: {v}");
-                    with.insert("merchant");
-                }
-                None => _ = without.insert("merchant"),
-            }
-            // A half-elf: Spot always, Bluff sometimes, at 1d4+2 (a warrior has none of its own).
+            assert!(s.skills.value(bluff).is_some(), "seed {seed}");
+        }
+    }
+
+    /// A half-elf is always trained in Spot.
+    #[test]
+    fn a_half_elf_is_always_trained_in_spot() {
+        let content = content();
+        let spot = content.skill_id("spot").expect("the skill");
+        for seed in 0..10 {
             let s = start(&content, "half_elf,male,warrior", seed);
             assert!(s.skills.value(spot).is_some(), "seed {seed}");
-            match s.skills.value(bluff) {
-                Some(v) => {
-                    assert!((3..=6).contains(&v), "seed {seed}: {v}");
-                    with.insert("half-elf");
-                }
-                None => _ = without.insert("half-elf"),
-            }
         }
-        assert_eq!(with.len(), 2, "{with:?}");
-        assert_eq!(without.len(), 2, "{without:?}");
     }
 
+    /// A human adds the extra class skill to the class's skill its draw picks: each of a
+    /// merchant's on its own draw (after the grants' dice).
     #[test]
-    fn humans_add_their_extra_class_skill_to_one_of_the_classs() {
+    fn a_humans_extra_class_skill_goes_to_the_class_skill_its_draw_picks() {
         let content = content();
         let human = content.race("human").expect("human");
-        assert!(human.skills.is_empty());
         let class = content.class("merchant").expect("merchant");
-        // Over many seeds, every one of the merchant's skills gets the extra now and then.
-        let mut boosted = BTreeSet::new();
-        for seed in 0..60 {
-            let s = start(&content, "human,male,merchant", seed);
-            for &(id, dice) in &class.skills {
-                if i32::from(s.skills.value(id).expect("trained")) > dice.max() {
-                    boosted.insert(id);
-                }
+        let n = class.skills.len();
+        let granted = |r: &mut Rng| {
+            let mut skills = Skills::default();
+            skills::roll_grants(&human.skills, &mut skills, r);
+            skills::roll_grants(&class.skills, &mut skills, r);
+            skills
+        };
+        for (at, &(skill, _)) in class.skills.iter().enumerate() {
+            let rng = crate::test_support::rigged_stream("extra", |r| {
+                granted(r);
+                r.index(n) == at
+            });
+            let plain = granted(&mut rng.clone());
+            let with = starting_skills(human, class, &mut rng.clone());
+            for &(other, _) in &class.skills {
+                let more = with.value(other) > plain.value(other);
+                assert_eq!(more, other == skill, "draw {at}: {other}");
             }
         }
-        assert_eq!(boosted.len(), class.skills.len(), "{boosted:?}");
     }
 
+    /// Every built-in combination starts with its scores within 4 to 22 and its potentials
+    /// between its score and 40 (a race's `potential_percent` may lift one to the top), its eyes
+    /// known, and a valid character (an invariant of each). How weak and how strong the scores
+    /// come is a balance probe (`cargo xtask balance --only character_`).
     #[test]
     fn every_builtin_combination_starts_within_range() {
         let content = content();
-        let mut lowest = BTreeMap::new();
-        let mut highest = BTreeMap::new();
         for race in &content.races().list {
             for gender in Gender::ALL {
                 for class in content.classes() {
                     let spec = CharacterSpec::new(&race.id, gender, &class.id);
-                    for seed in 0..4 {
-                        let start = spec.start(&content, seed, start_date()).expect("starts");
-                        for stat in Stat::ALL {
-                            let (s, p) = (start.stats.score(stat), start.stats.potential(stat));
-                            assert!((4..=22).contains(&s), "{spec} {stat:?} {s}");
-                            // A race's `potential_percent` may lift a potential to the top.
-                            assert!(p >= s && p <= 40, "{spec} {stat:?} {p}");
-                            let low = lowest.entry(stat).or_insert(s);
-                            *low = (*low).min(s);
-                            let high = highest.entry(stat).or_insert(s);
-                            *high = (*high).max(s);
-                        }
-                        assert!(content.vision(&start.vision).is_some());
-                        assert!(start.character.check(&content).is_ok());
+                    let start = spec.start(&content, 1, start_date()).expect("starts");
+                    for stat in Stat::ALL {
+                        let (s, p) = (start.stats.score(stat), start.stats.potential(stat));
+                        assert!((4..=22).contains(&s), "{spec} {stat:?} {s}");
+                        assert!(p >= s && p <= 40, "{spec} {stat:?} {p}");
                     }
+                    assert!(content.vision(&start.vision).is_some());
+                    assert!(start.character.check(&content).is_ok());
                 }
             }
         }
-        // Some characters are poor on purpose (by race, as classes lower no stat, #1800), some
-        // strong.
-        assert!(lowest.values().all(|&s| s <= 9), "{lowest:?}");
-        assert!(lowest.values().any(|&s| s <= 6), "{lowest:?}");
-        assert!(highest.values().all(|&s| s >= 13), "{highest:?}");
-        assert!(highest.values().any(|&s| s >= 18), "{highest:?}");
     }
 }

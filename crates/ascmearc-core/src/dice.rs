@@ -347,22 +347,39 @@ mod tests {
         }
     }
 
+    const TEXTS: [&str; 9] = [
+        "2d3+1", "1d4-1", "1d2", "-1d2", "-2d4+3", "3d6", "+2", "-1", "0",
+    ];
+
+    /// Every roll is within the dice's least and most (an invariant of each draw).
     #[test]
-    fn min_and_max_bound_every_roll_and_every_value_comes_up() {
-        for text in [
-            "2d3+1", "1d4-1", "1d2", "-1d2", "-2d4+3", "3d6", "+2", "-1", "0",
-        ] {
+    fn min_and_max_bound_every_roll() {
+        for text in TEXTS {
             let d = dice(text);
             let mut rng = Rng::stream(7, "dice-test");
-            let mut seen = BTreeMap::new();
-            for _ in 0..2000 {
+            for _ in 0..200 {
                 let v = d.roll(&mut rng);
                 assert!((d.min()..=d.max()).contains(&v), "{text}: {v}");
-                *seen.entry(v).or_insert(0) += 1;
             }
-            let all: Vec<i32> = (d.min()..=d.max()).collect();
-            assert_eq!(seen.keys().copied().collect::<Vec<_>>(), all, "{text}");
         }
+    }
+
+    /// Every value from the least to the most comes up on some draws (each found by a rigged
+    /// stream).
+    #[test]
+    fn every_value_comes_up_on_some_draws() {
+        for text in TEXTS {
+            let d = dice(text);
+            for v in d.min()..=d.max() {
+                let mut rng = crate::test_support::rigged_stream("dice-test", |r| d.roll(r) == v);
+                assert_eq!(d.roll(&mut rng), v, "{text}");
+            }
+        }
+    }
+
+    /// The least and the most of dice, with a bonus or a malus.
+    #[test]
+    fn min_and_max_are_the_dices_ends() {
         assert_eq!((dice("2d3+1").min(), dice("2d3+1").max()), (3, 7));
         assert_eq!((dice("1d4-1").min(), dice("1d4-1").max()), (0, 3));
         assert_eq!((dice("-1d2").min(), dice("-1d2").max()), (-2, -1));

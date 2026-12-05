@@ -10,7 +10,7 @@ use super::{LootGrade, Quality};
 use crate::content::{ObjectId, PER_MILLE};
 use crate::object::{Stack, add_to_inventory};
 use crate::rng::Rng;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, drawing};
 
 fn object(id: &str) -> ObjectId {
     CONTENT.object_id(id).expect(id)
@@ -64,78 +64,112 @@ fn one_quality_is_always_the_same_make() {
     );
 }
 
-/// Of a low item level, ammunition draws nothing; of a high one, a whole stack is improved by
-/// the item level's row's chances, never damaged, with no draw past the one.
+/// The item levels whose `[[item_level]]` row gives no make.
+fn plain_levels() -> Vec<u8> {
+    (1..=crate::content::MAX_ITEM_LEVEL)
+        .filter(|&l| CONTENT.gear_condition().at_item_level(l).odds().improved() == 0)
+        .collect()
+}
+
+/// Of an item level whose row gives nothing, ammunition draws nothing and stays as made.
 #[test]
-fn ammunition_of_a_high_item_level_is_better_made_and_a_low_one_draws_nothing() {
+fn ammunition_of_a_low_item_level_draws_nothing() {
     let arrows = of("arrow", 12, None);
-    for level in [1, 2] {
+    let levels = plain_levels();
+    assert!(!levels.is_empty(), "a row with no make");
+    for level in levels {
         let mut rng = Rng::stream(1, "make");
         let before = rng.clone();
         let mut made = arrows.clone();
         make(&CONTENT, &mut rng, level, &mut made);
-        assert_eq!((&made, rng), (&arrows, before));
-    }
-    let row = CONTENT.gear_condition().at_item_level(20);
-    let mut improved = [0u32; 3];
-    const N: u32 = 4000;
-    let mut rng = Rng::stream(1, "make");
-    for _ in 0..N {
-        let mut probe = rng.clone();
-        probe.below(PER_MILLE);
-        let mut made = arrows.clone();
-        make(&CONTENT, &mut rng, 20, &mut made);
-        assert_eq!(rng, probe, "one draw, whatever came of it");
-        assert_eq!(made.count, 12, "the whole stack");
-        if let Some(w) = made.worked() {
-            assert!(!w.damaged);
-            let n = u8::try_from(w.improvements()).expect("few");
-            assert_eq!(
-                Some(w),
-                ammunition_make(CONTENT.object(made.object), n, 3).as_ref()
-            );
-            improved[w.improvements() - 1] += 1;
-        }
-    }
-    let expected = [row.fine, row.marvellous, row.masterwork].map(|p| u32::from(p) * N / PER_MILLE);
-    for (got, want) in improved.into_iter().zip(expected) {
-        let slack = 4 * want.isqrt() + want / 10 + 1;
-        assert!(
-            got.abs_diff(want) <= slack,
-            "{improved:?} against {expected:?}"
-        );
+        assert_eq!((&made, rng), (&arrows, before), "level {level}");
     }
 }
 
-/// Through loot's whole making: arrows found at item level 1 are always plain; deep, some of
-/// them are made finer. A creature's gear (not loot) stays as it was.
+/// Each band of the row at item level 20 (improvements 1 to 3, by its fine, marvellous, and
+/// masterwork chances per mille): its first and last draw, and the improvements it gives.
+fn bands() -> Vec<(u32, u32, u8)> {
+    let row = CONTENT.gear_condition().at_item_level(20);
+    let odds = row.odds();
+    let mut from = u32::from(odds.damaged);
+    let mut bands = Vec::new();
+    for (n, chance) in [(1, odds.fine), (2, odds.marvellous), (3, odds.masterwork)] {
+        if chance > 0 {
+            bands.push((from, from + u32::from(chance) - 1, n));
+        }
+        from += u32::from(chance);
+    }
+    bands
+}
+
+/// A stack of arrows of item level 20 made on draw `draw` (of `PER_MILLE`).
+fn arrows_made_on(draw: u32) -> (Stack, Rng) {
+    let mut rng = drawing("make", &[(PER_MILLE, draw)]);
+    let mut made = of("arrow", 12, None);
+    make(&CONTENT, &mut rng, 20, &mut made);
+    (made, rng)
+}
+
+/// Ammunition takes the make of the band its draw falls in: on the first and the last draw of
+/// each, one quality, the whole stack at once. How often each comes is a balance probe (`cargo
+/// xtask balance --only make_arrows`).
 #[test]
-fn loot_arrows_take_a_make_by_their_level() {
-    let finer = |level: u8, origin: Origin| {
-        (0..400u64)
-            .filter(|&seed| {
-                let mut rng = Rng::stream(seed, "ammo");
-                let grade = LootGrade::default();
-                let spec = Spec::new(origin, level).grade(grade);
-                let made = loot::make(
-                    &CONTENT,
-                    &spec,
-                    object("arrow"),
-                    12,
-                    &Finder::NONE,
-                    &mut rng,
-                );
-                made.worked().is_some_and(|w| w.improvements() > 0)
-            })
-            .count()
-    };
-    assert_eq!(finer(1, Origin::Floor), 0);
-    assert!(
-        finer(20, Origin::Floor) > 100,
-        "{}",
-        finer(20, Origin::Floor)
-    );
-    assert_eq!(finer(20, Origin::Gear), 0);
+fn ammunition_takes_the_make_its_draw_falls_in() {
+    for (first, last, n) in bands() {
+        for draw in [first, last] {
+            let (made, _) = arrows_made_on(draw);
+            let want = ammunition_make(CONTENT.object(made.object), n, CONTENT.temper().most);
+            assert_eq!(made.worked(), want.as_ref(), "draw {draw}");
+            assert_eq!(made.count, 12, "the whole stack");
+        }
+    }
+}
+
+/// A draw past every band leaves the stack as made: never damaged.
+#[test]
+fn ammunition_past_the_bands_stays_as_made() {
+    let past = bands().last().map(|b| b.1 + 1).expect("a band");
+    let (made, _) = arrows_made_on(past);
+    assert_eq!(made, of("arrow", 12, None));
+}
+
+/// The make is one draw, whatever came of it.
+#[test]
+fn ammunitions_make_is_one_draw() {
+    for (first, _, _) in bands() {
+        let (_, rng) = arrows_made_on(first);
+        let mut one = drawing("make", &[(PER_MILLE, first)]);
+        one.below(PER_MILLE);
+        assert_eq!(rng, one, "draw {first}");
+    }
+}
+
+/// Arrows made as loot of `origin` at item level `level` from `rng`.
+fn loot_arrows(origin: Origin, level: u8, rng: &mut Rng) -> Stack {
+    let spec = Spec::new(origin, level).grade(LootGrade::default());
+    loot::make(&CONTENT, &spec, object("arrow"), 12, &Finder::NONE, rng)
+}
+
+/// Through loot's whole making, arrows found at an item level whose row gives nothing are
+/// always plain (an invariant of each find).
+#[test]
+fn loot_arrows_of_a_plain_level_are_plain() {
+    let level = plain_levels()[0];
+    for seed in 0..100 {
+        let made = loot_arrows(Origin::Floor, level, &mut Rng::stream(seed, "ammo"));
+        assert!(made.worked().is_none(), "seed {seed}");
+    }
+}
+
+/// A creature's gear (not loot) takes no make: on a stream that makes loot's arrows of item
+/// level 20 finer, the same arrows as gear stay plain.
+#[test]
+fn a_creatures_arrows_take_no_make_where_loots_would() {
+    let improved = |s: &Stack| s.worked().is_some_and(|w| w.improvements() > 0);
+    let rng = crate::test_support::rigged_stream("ammo", |r| {
+        improved(&loot_arrows(Origin::Floor, 20, r))
+    });
+    assert!(!improved(&loot_arrows(Origin::Gear, 20, &mut rng.clone())));
 }
 
 #[test]

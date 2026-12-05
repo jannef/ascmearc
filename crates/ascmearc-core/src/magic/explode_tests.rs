@@ -4,7 +4,7 @@
 use super::loot::{self, Origin, Spec};
 use crate::content::{Content, ContentFiles, Explode};
 use crate::rng::Rng;
-use crate::test_support::builtin;
+use crate::test_support::{builtin, rigged_stream};
 
 /// How many of `rolls` finds of `origin` at `level` came out at each number of steps higher.
 fn histogram(content: &Content, origin: Origin, level: u8, rolls: u32) -> Vec<u32> {
@@ -48,35 +48,48 @@ fn the_table_holds_every_step_whose_share_is_above_zero() {
     assert_eq!(explode.steps(0), 16);
 }
 
-/// Over many finds the steps are geometric at the data's chance: about 75% none, 18.75% one,
-/// 4.7% two, 1.2% three, each step a fresh 1 in 4 (each count within 5 standard deviations).
+/// A find of a row that explodes is raised by the steps its one draw reaches (`Explode::steps`):
+/// none, one, two, three, each rigged. How often each comes, the data's chance compounded, is a
+/// balance probe (`cargo xtask balance --only loot_item_level_raised`).
 #[test]
-fn the_steps_are_geometric_at_the_datas_chance() {
+fn a_find_rises_by_the_steps_its_draw_reaches() {
     let content = builtin();
-    let rolls = 200_000u32;
-    let steps = histogram(&content, Origin::Floor, 5, rolls);
-    for k in 0..6 {
-        let p = 0.75 * 0.25f64.powi(k as i32);
-        let want = f64::from(rolls) * p;
-        let sigma = (f64::from(rolls) * p * (1.0 - p)).sqrt();
-        let got = f64::from(steps[k]);
-        assert!(
-            (got - want).abs() <= 5.0 * sigma.max(1.0),
-            "step {k}: {got} of {rolls}, want about {want:.0}: {steps:?}"
-        );
+    let explode = &content.loot_sources().explode;
+    for steps in 0..4 {
+        let mut rng = rigged_stream("explode", |r| explode.steps(r.next_u32()) == steps);
+        let got = loot::item_level(&content, &Spec::new(Origin::Floor, 5), &mut rng);
+        assert_eq!(got, 5 + steps as u8, "{steps} steps");
     }
-    // Every row that says `explode` rolls so; no other draws or rises.
-    for origin in Origin::ALL {
-        let rule = origin.rule(&content);
-        let mut rng = Rng::stream(3, "explode/rows");
-        let before = rng.clone();
-        let raised = (0..400)
-            .map(|_| loot::item_level(&content, &Spec::new(origin, 5), &mut rng))
-            .any(|l| l > 5);
-        assert_eq!(raised, rule.explode, "{origin:?}");
-        if !rule.explode {
-            assert_eq!(rng, before, "{origin:?} draws nothing");
-        }
+}
+
+/// A draw that reaches a step: the stream every row is handed in the two tests below.
+fn rising() -> Rng {
+    let content = builtin();
+    let explode = &content.loot_sources().explode;
+    rigged_stream("explode", |r| explode.steps(r.next_u32()) > 0)
+}
+
+/// Every row that says `explode` rises on a draw that reaches a step.
+#[test]
+fn a_row_that_explodes_rises_on_a_rising_draw() {
+    let content = builtin();
+    for origin in Origin::ALL.into_iter().filter(|o| o.rule(&content).explode) {
+        let got = loot::item_level(&content, &Spec::new(origin, 5), &mut rising());
+        assert!(got > 5, "{origin:?}");
+    }
+}
+
+/// A row that does not say `explode` keeps its level on the same draw, and draws nothing.
+#[test]
+fn a_row_that_does_not_explode_draws_nothing_and_keeps_its_level() {
+    let content = builtin();
+    for origin in Origin::ALL
+        .into_iter()
+        .filter(|o| !o.rule(&content).explode)
+    {
+        let mut rng = rising();
+        let got = loot::item_level(&content, &Spec::new(origin, 5), &mut rng);
+        assert_eq!((got, rng), (5, rising()), "{origin:?}");
     }
 }
 
@@ -96,33 +109,33 @@ fn the_roll_is_one_draw_and_the_same_for_the_same_stream() {
     }
 }
 
-/// No cap at the item level 40 tables end at: a find of item level 40 still rises, and what it
-/// is made into at an item level past every table (55) is a valid item.
+/// No cap at the item level 40 tables end at: a find of item level 40 still rises on a rising
+/// draw.
 #[test]
-fn the_roll_goes_past_the_highest_table_and_makes_valid_items() {
+fn a_find_of_item_level_40_still_rises() {
     let content = builtin();
-    let steps = histogram(&content, Origin::Floor, 40, 4_000);
-    assert!(steps[1..].iter().sum::<u32>() > 600, "{steps:?}");
-    let spec = Spec::new(Origin::Floor, 55);
+    let got = loot::item_level(&content, &Spec::new(Origin::Floor, 40), &mut rising());
+    assert!(got > 40, "{got}");
+}
+
+/// What a find is made into at an item level past every table (55) is a valid item, made at
+/// that level (an invariant of each find).
+#[test]
+fn a_find_past_the_highest_table_is_a_valid_item() {
+    let content = builtin();
+    let spec = Spec::new(Origin::Floor, 55).grade(super::LootGrade::Magic);
     let mut found = std::collections::BTreeSet::new();
-    let mut magic = 0;
-    for seed in 0..400 {
+    for seed in 0..100 {
         let mut rng = Rng::stream(seed, "explode/55");
-        let Some(stack) = loot::find(&content, &spec, &loot::Finder::NONE, &mut found, &mut rng)
-        else {
-            panic!("seed {seed}: nothing found at item level 55");
-        };
-        if let Some(m) = stack.magic() {
-            magic += 1;
-            if m.unique.is_none() {
-                assert!(m.level >= 55, "seed {seed}: made at {}", m.level);
-            }
-            let def = content.object(stack.object);
-            m.check(def, &content)
-                .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        let stack = loot::find(&content, &spec, &loot::Finder::NONE, &mut found, &mut rng)
+            .unwrap_or_else(|| panic!("seed {seed}: nothing found at item level 55"));
+        let m = stack.magic().expect("magic");
+        if m.unique.is_none() {
+            assert!(m.level >= 55, "seed {seed}: made at {}", m.level);
         }
+        m.check(content.object(stack.object), &content)
+            .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
     }
-    assert!(magic > 0);
 }
 
 /// The chance is data: 0 never rises, and 1000 or more is refused.

@@ -453,14 +453,14 @@ mod tests {
         assert!(!Layer::WeaponSkills.is_dev_only());
     }
 
+    /// The showcase thief: the class's skills used as actions (Disable device's, disarming a
+    /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
+    /// with nothing beside the player to use them on, #1327; Listen's left out away from a
+    /// closed door), the shield bash, which needs a shield in hand; first their birth sign's
+    /// stare (a Basilisk).
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {
-        // The showcase thief: the class's skills used as actions (Disable device's, disarming a
-        // trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
-        // with nothing beside the player to use them on, #1327; Listen's left out away from a
-        // closed door), the shield bash, which needs a shield in hand;
-        // first their birth sign's stare (a Basilisk).
-        let mut world = showcase();
+        let world = showcase();
         assert_eq!(
             layer_rows(&world, Layer::Abilities),
             [
@@ -473,7 +473,12 @@ mod tests {
                 "Shield bash (weapon skill): you hold no shield",
             ]
         );
-        let value = json(&world, &[], false);
+    }
+
+    /// The JSON dump gives each ability's id, source, aim, and why not.
+    #[test]
+    fn the_json_dump_gives_each_abilitys_id_source_aim_and_why_not() {
+        let value = json(&showcase(), &[], false);
         assert_eq!(
             value["abilities"][5],
             json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
@@ -500,26 +505,46 @@ mod tests {
             json!({"id": "steal", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:mark"})
         );
-        // Below the hall's door: Pick lock may be used, in a direction, and Listen: every thief
-        // is trained in it (the thief design §4.4).
-        for action in crate::action::parse_actions("move:N*3").expect("actions") {
-            world.apply(&action);
-        }
+    }
+
+    /// Below the hall's door (put there, three cells north of the start): Pick lock may be
+    /// used, in a direction, and Listen, every thief being trained in it (the thief design
+    /// §4.4).
+    #[test]
+    fn below_a_door_pick_lock_and_listen_may_be_used() {
+        let mut world = showcase();
+        let at = world.state().player().pos;
+        crate::test_support::stand_at(&mut world, crate::geom::Pos::new(at.x, at.y - 3));
+        run(&mut world, "wait");
         let rows = layer_rows(&world, Layer::Abilities);
         assert_eq!(rows[3], "Listen at a door (skill): a direction");
         assert_eq!(rows[4], "Pick lock (skill): a direction");
-        // The storeroom's small shield in hand: with no foe beside, there is nobody to bash.
-        let walk = "open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-                    pickup:a equip:off_hand:b";
-        for action in crate::action::parse_actions(walk).expect("actions") {
-            world.apply(&action);
-        }
+    }
+
+    /// A small shield in hand (wished for) with no foe beside: there is nobody to bash.
+    #[test]
+    fn a_shield_in_hand_with_no_foe_beside_has_nobody_to_bash() {
+        let mut world = showcase();
+        run(&mut world, "wish:small_shield");
+        let shield = world
+            .content()
+            .object_id("small_shield")
+            .expect("a small shield");
+        let at = (world.state().player().inventory.iter())
+            .position(|s| s.object == shield)
+            .expect("the shield");
+        let letter = char::from(b'a' + at as u8);
+        run(&mut world, &format!("equip:off_hand:{letter}"));
         let rows = layer_rows(&world, Layer::Abilities);
         assert_eq!(rows[6], "Shield bash (weapon skill): no foe within reach");
         assert_eq!(
             json(&world, &[], false)["abilities"][6]["unavailable"],
             "no_target:foe"
         );
+    }
+
+    #[test]
+    fn the_abilities_layer_is_not_dev_only() {
         assert!(!Layer::Abilities.is_dev_only());
     }
 

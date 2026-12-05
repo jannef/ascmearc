@@ -62,8 +62,8 @@ the demon faction, and the called demons do not fight them.
 | drow matron (50) | 60 (20) | hezrou to nalfeshnee (30 to 50) | 1d3 | 30 s | 5 |
 
 The weaker priestess waits 45 s between callings; nothing she calls is above her level.
-`a_priestess_calls_forth_demons_that_stand_with_the_drow` (`drow_roster_tests`) checks the
-summoning and the faction.
+`drow_roster_tests` checks the summoning (`a_drow_priestess_calls_forth_demons`) and the
+faction (`the_demons_a_drow_priestess_calls_stand_with_the_drow`).
 
 ## Surprise (#686)
 

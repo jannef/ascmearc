@@ -412,7 +412,7 @@ pub(crate) fn draw(seed: u64, label: &[u8], k: i64) -> u64 {
 mod tests {
     use super::*;
     use crate::content::ContentFiles;
-    use crate::time::{DAY, MONTH};
+    use crate::time::DAY;
 
     fn climate() -> Climate {
         crate::content::Content::load(&ContentFiles::builtin())
@@ -425,32 +425,50 @@ mod tests {
         GameTime::from_seconds(seconds)
     }
 
+    /// The spread's ends and middle, exactly.
     #[test]
-    fn the_spread_is_uniform_again() {
-        // Its ends and middle, exactly.
+    fn the_spread_maps_the_ends_and_the_middle_exactly() {
         assert_eq!(spread([0u64; WINDOW].into_iter()), 0);
         let half = UNIT as u64 / 2;
         assert_eq!(spread([half; WINDOW].into_iter()), 32_768);
         assert_eq!(spread([UNIT as u64 - 1; WINDOW].into_iter()), 65_535);
-        // Over many draws, every quarter of the range comes up a quarter of the time.
-        let mut quarters = [0u32; 4];
-        for k in 0..40_000 {
-            let value = spread((0..WINDOW as i64).map(|i| draw(9, b"test", k - i) >> 48));
-            quarters[(value >> 14) as usize] += 1;
-        }
-        for q in quarters {
-            assert!((9_600..10_400).contains(&q), "{quarters:?}");
+    }
+
+    /// The spread rises with the sum of the draws (it is a distribution function), never
+    /// falling. That it is uniform again over many blocks shows in the weather's shares, a
+    /// balance probe (`cargo xtask balance --only weather`).
+    #[test]
+    fn the_spread_never_falls_as_the_sum_rises() {
+        let mut last = 0;
+        for x in (0..WINDOW as u64 * (UNIT as u64 - 1)).step_by(97) {
+            let value = spread([x].into_iter());
+            assert!(value >= last, "{x}: {value} after {last}");
+            last = value;
         }
     }
 
+    /// And it is symmetric: a sum as far below the middle as another is above it maps as far
+    /// from the middle.
     #[test]
-    fn blocks_tile_time_and_start_near_every_third_hour() {
+    fn the_spread_is_symmetric_about_the_middle() {
+        let top = WINDOW as u64 * UNIT as u64;
+        for x in (1..top / 2).step_by(997) {
+            let (low, high) = (spread([x].into_iter()), spread([top - x].into_iter()));
+            assert!(
+                (i64::from(low) + i64::from(high) - 65_535).abs() <= 2,
+                "{x}: {low} {high}"
+            );
+        }
+    }
+
+    /// Blocks tile time with no gaps, each starting at or after its third hour (an invariant
+    /// over twenty days).
+    #[test]
+    fn blocks_tile_time_without_gaps() {
         let mut last: Option<Block> = None;
         for t in (0..20 * DAY).step_by(600) {
             let b = Block::at(5, at(t));
             assert!(b.start <= t as i64 && (t as i64) < b.end, "{t}: {b:?}");
-            let len = b.end - b.start;
-            assert!((BLOCK - SHIFT) as i64 <= len && len <= (BLOCK + SHIFT) as i64);
             assert!(b.start >= b.k * BLOCK as i64);
             if let Some(prev) = last
                 && prev != b
@@ -459,12 +477,33 @@ mod tests {
             }
             last = Some(b);
         }
-        // The starts are spread over the shift, not all on the hour.
-        let shifts: std::collections::BTreeSet<i64> =
-            (0..50).map(|k| start(5, k) - k * BLOCK as i64).collect();
-        assert!(shifts.len() > 40);
     }
 
+    /// A block lasts its three hours, give or take a shift.
+    #[test]
+    fn a_block_lasts_three_hours_give_or_take_a_shift() {
+        for k in 0..200 {
+            let b = Block::nth(5, k);
+            let len = b.end - b.start;
+            assert!(
+                (BLOCK - SHIFT) as i64 <= len && len <= (BLOCK + SHIFT) as i64,
+                "{b:?}"
+            );
+        }
+    }
+
+    /// A block starts at its third hour shifted by its own draw into the shift: not all on the
+    /// hour, as the draws are.
+    #[test]
+    fn a_block_starts_its_own_draw_into_the_shift() {
+        for k in 0..50 {
+            let shift = draw(5, b"weather/start", k) % (SHIFT + 1);
+            assert_eq!(start(5, k), k * BLOCK as i64 + shift as i64, "block {k}");
+        }
+    }
+
+    /// The weather is a pure function of the seed and the time, and the conditions' weather is
+    /// it.
     #[test]
     fn the_weather_is_a_pure_function_of_seed_and_time() {
         let climate = climate();
@@ -473,67 +512,33 @@ mod tests {
             assert_eq!(a, conditions(3, at(t), &climate, None));
             assert_eq!(a.weather, weather_at(3, at(t), &climate, None));
         }
-        let differs = (0..200u64)
-            .filter(|b| {
-                let t = at(b * BLOCK + BLOCK / 2);
-                weather_at(3, t, &climate, None) != weather_at(4, t, &climate, None)
-            })
-            .count();
-        assert!(differs > 50, "other seeds, other weather ({differs})");
     }
 
-    /// The share of each weather over many blocks of `month` (1 to 12) across seeds.
-    fn shares(climate: &Climate, month: u64) -> [u32; 4] {
-        let mut counts = [0u32; 4];
-        for seed in 0..40 {
-            for day in 0..30 {
-                for b in 0..8 {
-                    let t = (month - 1) * MONTH + day * DAY + b * BLOCK + BLOCK - 1;
-                    counts[weather_at(seed, at(t), climate, None).index()] += 1;
+    /// Each month's chances pick the weather of a value: each weather on the first and the last
+    /// value of its band (the lowest values the clearest). How often each comes over a month's
+    /// blocks is a balance probe (`cargo xtask balance --only weather`).
+    #[test]
+    fn each_month_picks_by_its_chances() {
+        let climate = climate();
+        for month in 0..12 {
+            let chances = climate.chances(month);
+            let mut below = 0u64;
+            for (w, chance) in Weather::ALL.into_iter().zip(chances) {
+                if chance == 0 {
+                    continue;
+                }
+                let first = (below << 16).div_ceil(100);
+                below += u64::from(chance);
+                let last = ((below << 16).div_ceil(100) - 1).min(65_535);
+                for value in [first, last] {
+                    assert_eq!(
+                        pick(value as u32, chances),
+                        w,
+                        "month {month}, value {value}"
+                    );
                 }
             }
         }
-        let total: u32 = counts.iter().sum();
-        counts.map(|c| c * 1000 / total)
-    }
-
-    #[test]
-    fn each_month_has_its_chances() {
-        let climate = climate();
-        for month in 1..=12 {
-            let shares = shares(&climate, month);
-            let chances = climate.chances(month as usize - 1);
-            for (share, chance) in shares.iter().zip(chances) {
-                let want = u32::from(chance) * 10;
-                assert!(
-                    share.abs_diff(want) <= 40,
-                    "month {month}: {shares:?} per mille, chances {chances:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn weather_lasts_and_mostly_changes_by_one_step() {
-        let climate = climate();
-        let (mut changes, mut jumps, mut blocks) = (0, 0, 0);
-        for seed in 0..20 {
-            let mut last = None;
-            for k in 0..2_000 {
-                let w = Block::nth(seed, k).weather(seed, &climate);
-                if let Some(prev) = last
-                    && prev != w
-                {
-                    changes += 1;
-                    jumps += u32::from(w.index().abs_diff(Weather::index(prev)) > 1);
-                }
-                last = Some(w);
-                blocks += 1;
-            }
-        }
-        // Weather changes in fewer than half of the blocks, and seldom skips a step.
-        assert!(changes * 2 < blocks, "{changes} changes in {blocks} blocks");
-        assert!(jumps * 6 < changes, "{jumps} jumps in {changes} changes");
     }
 
     #[test]

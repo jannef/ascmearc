@@ -291,95 +291,128 @@ mod tests {
         CONTENT.weapon_skills().id(name).expect("a style")
     }
 
-    /// The seeds among the first 40 whose thief's style choice picked `picked` over `other`.
-    fn thieves_with(picked: &str, other: &str) -> Vec<u64> {
-        (0..40)
-            .filter(|&seed| {
-                let values = start(&CONTENT, "human,female,thief", seed).weapon_skills;
-                values.value(style(picked)) > values.value(style(other))
-            })
-            .collect()
+    /// The seed whose thief (a human woman) picked the style set holding `picked` (the style
+    /// stream's pick, after the class's own styles' dice).
+    fn thief_picking(picked: &str) -> u64 {
+        let class = CONTENT.class("thief").expect("thief");
+        let n = class.style_choice.len();
+        let at = (class.style_choice.iter())
+            .position(|set| set.iter().any(|&(id, _)| id == style(picked)))
+            .expect("a set of the style");
+        crate::test_support::rig_seed("character/styles/human,female,thief", |r| {
+            crate::weapon_skills::roll_values(&class.styles, r, &mut Vec::new());
+            r.index(n) == at
+        })
     }
 
+    /// A thief who picked Twin blades wields two daggers, and no stiletto.
     #[test]
-    fn twin_blades_wield_two_daggers_and_the_duelist_keeps_a_stiletto() {
-        let twins = thieves_with("twin_blades", "duelist");
-        let duelists = thieves_with("duelist", "twin_blades");
-        assert!(!twins.is_empty() && !duelists.is_empty());
-        for seed in twins {
-            let pack = start(&CONTENT, "human,female,thief", seed).kit;
-            let held = held(&pack);
-            assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
-            assert_eq!(held[1], ("dagger".into(), Some("off_hand".into())));
-            assert!(!held.iter().any(|(o, _)| o == "stiletto"), "{held:?}");
-        }
-        for seed in duelists {
-            let pack = start(&CONTENT, "human,female,thief", seed).kit;
-            let held = held(&pack);
-            assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
-            assert_eq!(held[1], ("stiletto".into(), None));
-            assert_eq!(held.iter().filter(|(o, _)| o == "dagger").count(), 1);
+    fn a_twin_blades_thief_wields_two_daggers() {
+        let held = held(&start(&CONTENT, "human,female,thief", thief_picking("twin_blades")).kit);
+        assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
+        assert_eq!(held[1], ("dagger".into(), Some("off_hand".into())));
+        assert!(!held.iter().any(|(o, _)| o == "stiletto"), "{held:?}");
+    }
+
+    /// A thief who picked Duelist keeps a stiletto beside one dagger.
+    #[test]
+    fn a_duelist_thief_keeps_a_stiletto() {
+        let held = held(&start(&CONTENT, "human,female,thief", thief_picking("duelist")).kit);
+        assert_eq!(held[0], ("dagger".into(), Some("main_hand".into())));
+        assert_eq!(held[1], ("stiletto".into(), None));
+        assert_eq!(held.iter().filter(|(o, _)| o == "dagger").count(), 1);
+    }
+
+    /// The seed whose berserker (a human man) picked the weapon skill set holding `picked` (the
+    /// weapon skill stream's pick, after the race's and the class's own dice).
+    fn berserker_picking(picked: &str) -> u64 {
+        let race = CONTENT.race("human").expect("human");
+        let class = CONTENT.class("berserker").expect("berserker");
+        let skill = CONTENT.weapon_skills().id(picked).expect("a weapon skill");
+        let n = class.weapon_skill_choice.len();
+        let at = (class.weapon_skill_choice.iter())
+            .position(|set| set.iter().any(|&(id, _)| id == skill))
+            .expect("a set of the skill");
+        crate::test_support::rig_seed("character/weapon-skills/human,male,berserker", |r| {
+            crate::weapon_skills::roll_values(&race.weapon_skills, r, &mut Vec::new());
+            crate::weapon_skills::roll_values(&class.weapon_skills, r, &mut Vec::new());
+            r.index(n) == at
+        })
+    }
+
+    /// A berserker who picked axes wields a great axe in the main hand.
+    #[test]
+    fn a_berserker_who_picked_axes_wields_a_great_axe() {
+        let s = start(&CONTENT, "human,male,berserker", berserker_picking("axes"));
+        assert_eq!(
+            held(&s.kit)[0],
+            ("great_axe".into(), Some("main_hand".into()))
+        );
+    }
+
+    /// One who picked great blades, a great sword.
+    #[test]
+    fn a_berserker_who_picked_great_blades_wields_a_great_sword() {
+        let s = start(
+            &CONTENT,
+            "human,male,berserker",
+            berserker_picking("great_blades"),
+        );
+        assert_eq!(
+            held(&s.kit)[0],
+            ("great_sword".into(), Some("main_hand".into()))
+        );
+    }
+
+    /// The great weapon is in both hands, either way.
+    #[test]
+    fn a_berserkers_great_weapon_takes_both_hands() {
+        for skill in ["axes", "great_blades"] {
+            let s = start(&CONTENT, "human,male,berserker", berserker_picking(skill));
+            assert_eq!(s.kit.equipment.slots_of(0).len(), 2, "{skill}");
         }
     }
 
+    /// A kit line of several alternatives and no preference picks each on its own draw: the
+    /// wizard's attack scroll.
     #[test]
-    fn the_berserkers_great_weapon_follows_the_weapon_skill_picked() {
-        let axes = CONTENT.weapon_skills().id("axes").expect("axes");
-        let blades = CONTENT
-            .weapon_skills()
-            .id("great_blades")
-            .expect("great blades");
-        let mut seen = [false; 2];
-        for seed in 0..30 {
-            let s = start(&CONTENT, "human,male,berserker", seed);
-            let held = held(&s.kit);
-            let weapon = &held[0];
-            assert_eq!(weapon.1.as_deref(), Some("main_hand"), "{held:?}");
-            match weapon.0.as_str() {
-                "great_axe" => {
-                    seen[0] = true;
-                    assert!(s.weapon_skills.value(axes) >= 20);
-                }
-                "great_sword" => {
-                    seen[1] = true;
-                    assert!(s.weapon_skills.value(blades) >= 20);
-                }
-                other => panic!("{other}"),
-            }
-            // Two-handed: in both hands, and only one great weapon.
-            assert_eq!(s.kit.equipment.slots_of(0).len(), 2);
+    fn a_kit_line_picks_its_alternative_by_one_even_draw() {
+        let s = start(&CONTENT, "gnome,other,wizard", 1);
+        let lines = lines(&CONTENT, &s);
+        let line = (lines.iter())
+            .find(|l| !l.prefer_trained && l.one_of.len() > 1)
+            .expect("a line of alternatives");
+        let n = u32::try_from(line.one_of.len()).expect("few");
+        for at in 0..n {
+            let mut rng = crate::test_support::drawing("pick", &[(n, at)]);
+            assert_eq!(line.pick(&CONTENT, &mut rng, &[]), at as usize);
         }
-        assert_eq!(seen, [true, true]);
     }
 
+    /// A wizard's kit holds its picked attack scroll, and perhaps the same spell's among the
+    /// random low ones: one or two of the three (an invariant of each).
     #[test]
-    fn choices_follow_the_seed_and_are_the_same_every_time() {
-        let scroll = |seed| {
-            let pack = start(&CONTENT, "gnome,other,wizard", seed).kit;
-            let spells = [
-                "scroll_of_fireball",
-                "scroll_of_frost",
-                "scroll_of_lightning",
-            ];
-            // A grimoire counts as its scroll: one in ten is (`with_grimoires`).
-            let found: Vec<_> = (pack.items.iter())
-                .map(|s| CONTENT.object(as_scroll(s.object)).id.as_str())
-                .filter(|o| spells.contains(o))
-                .map(str::to_string)
-                .collect();
-            // The kit's pick, and now and then the same spell's scroll among the random low
-            // ones (frost is below level 10).
-            assert!((1..=2).contains(&found.len()), "{found:?}");
-            found
-        };
-        let picked: std::collections::BTreeSet<String> = (0..40).flat_map(scroll).collect();
-        assert_eq!(picked.len(), 3, "{picked:?}");
+    fn a_wizards_kit_holds_one_or_two_of_its_attack_scrolls() {
+        let spells = [
+            "scroll_of_fireball",
+            "scroll_of_frost",
+            "scroll_of_lightning",
+        ];
         for seed in 0..10 {
-            assert_eq!(scroll(seed), scroll(seed));
-            let a = start(&CONTENT, "dwarf,male,aristocrat", seed);
-            let b = start(&CONTENT, "dwarf,male,aristocrat", seed);
-            assert_eq!(a.kit, b.kit);
+            let pack = start(&CONTENT, "gnome,other,wizard", seed).kit;
+            // A grimoire counts as its scroll (`with_grimoires`).
+            let found = (pack.items.iter())
+                .filter(|s| spells.contains(&CONTENT.object(as_scroll(s.object)).id.as_str()))
+                .count();
+            assert!((1..=2).contains(&found), "seed {seed}: {found}");
         }
+    }
+
+    /// The same seed and choices, the same kit.
+    #[test]
+    fn the_same_seed_and_choices_give_the_same_kit() {
+        let a = start(&CONTENT, "dwarf,male,aristocrat", 4);
+        assert_eq!(a.kit, start(&CONTENT, "dwarf,male,aristocrat", 4).kit);
     }
 
     /// `text` without its `kit` lines (one line or a block up to its closing `]`) and its
@@ -775,22 +808,37 @@ mod tests {
         }
     }
 
+    /// An aristocrat's heirloom ring, from a few seeds.
+    fn heirlooms() -> Vec<Stack> {
+        (0..10)
+            .map(|seed| {
+                let pack = start(&CONTENT, "human,female,aristocrat", seed).kit;
+                (pack
+                    .items
+                    .iter()
+                    .find(|s| s.object == id("gold_ring"))
+                    .cloned())
+                .expect("the ring")
+            })
+            .collect()
+    }
+
+    /// The heirloom is always magic or rare (an invariant of each). How often the aristocrat's
+    /// rapier is magic is a balance probe (`cargo xtask balance --only kit_`).
     #[test]
-    fn magic_kit_items_are_rolled_and_unidentified() {
-        let ring = id("gold_ring");
-        let rapier = id("rapier");
-        let mut rapiers = [0; 2];
-        for seed in 0..40 {
-            let pack = start(&CONTENT, "human,female,aristocrat", seed).kit;
-            let stack = |object| pack.items.iter().find(|s| s.object == object).unwrap();
-            // The heirloom is always magic or rare, and nobody knows what it does yet.
-            assert!(stack(ring).rarity() >= Rarity::Magic, "{seed}");
-            assert!(!stack(ring).is_identified() && stack(ring).known_magic().is_none());
-            assert!(stack(ring).describe(&CONTENT).contains("ring"));
-            rapiers[usize::from(stack(rapier).rarity() > Rarity::Normal)] += 1;
+    fn an_heirloom_is_always_magic_or_rare() {
+        for ring in heirlooms() {
+            assert!(ring.rarity() >= Rarity::Magic);
         }
-        // The rapier only perhaps.
-        assert!(rapiers[0] > 0 && rapiers[1] > 0, "{rapiers:?}");
+    }
+
+    /// Nobody knows what it does yet, and it is told as a ring (an invariant of each).
+    #[test]
+    fn an_heirloom_is_unidentified_and_told_as_a_ring() {
+        for ring in heirlooms() {
+            assert!(!ring.is_identified() && ring.known_magic().is_none());
+            assert!(ring.describe(&CONTENT).contains("ring"));
+        }
     }
 
     /// A grimoire as the spell scroll a kit names (`grimoire_of_X` is `scroll_of_X`); anything
@@ -808,26 +856,78 @@ mod tests {
         def.read.is_some() || def.grimoire.is_some()
     }
 
+    /// A kit's spell scrolls are each their grimoire on a draw under the grimoires' chance: a
+    /// stack of two, one each way, parts into a scroll and a grimoire. How often, one in so many,
+    /// is a balance probe (`cargo xtask balance --only grimoire`).
     #[test]
-    fn a_kits_spell_scrolls_are_grimoires_one_in_ten() {
-        let (mut scrolls, mut grimoires) = (0, 0);
-        for seed in 0..400 {
-            let pack = start(&CONTENT, "human,female,wizard", seed).kit;
-            for stack in &pack.items {
-                let def = CONTENT.object(stack.object);
-                if def.grimoire.is_some() {
-                    grimoires += stack.count;
-                } else if matches!(def.read, Some(crate::content::Reading::Cast(_))) {
-                    scrolls += stack.count;
+    fn a_kits_spell_scroll_is_its_grimoire_on_a_draw_under_the_chance() {
+        let scroll = id("scroll_of_frost");
+        let chance = u32::from(CONTENT.grimoires().chance);
+        let mut rng = crate::test_support::drawing("g", &[(100, chance), (100, chance - 1)]);
+        let given = with_grimoires(&CONTENT, &mut rng, Stack::new(scroll, 2));
+        assert_eq!(
+            given,
+            [
+                Stack::new(scroll, 1),
+                Stack::new(id("grimoire_of_frost"), 1)
+            ]
+        );
+    }
+
+    /// The random spell scrolls a class starts with: as many as its `random_scrolls` dice roll,
+    /// none for a class without them; each one its pool's, not a kit line's (an invariant of
+    /// each start).
+    #[test]
+    fn casters_start_with_random_spell_scrolls_of_their_pool_within_their_dice() {
+        for class in CONTENT.classes() {
+            let (least, most, pool) = match &class.random_scrolls {
+                Some(r) => (
+                    r.count.min() as u32,
+                    r.count.max() as u32,
+                    r.scrolls.clone(),
+                ),
+                None => (0, 0, Vec::new()),
+            };
+            for seed in 0..10 {
+                let s = start(&CONTENT, &format!("human,female,{}", class.id), seed);
+                let scrolls: u32 = (s.kit.items.iter())
+                    .filter(|st| readable(st.object))
+                    .map(|st| st.count)
+                    .sum();
+                let extra = scrolls - fixed_scrolls(&s);
+                assert!((least..=most).contains(&extra), "{}: {extra}", class.id);
+                let named = |o| {
+                    lines(&CONTENT, &s)
+                        .iter()
+                        .any(|l| l.one_of.iter().flatten().any(|st| st.object == o))
+                };
+                for stack in &s.kit.items {
+                    let scroll = as_scroll(stack.object);
+                    if CONTENT.object(scroll).read.is_some() && !named(scroll) {
+                        assert!(
+                            pool.contains(&scroll),
+                            "{}: {}",
+                            class.id,
+                            CONTENT.object(scroll).id
+                        );
+                    }
                 }
             }
         }
-        let share = grimoires * 100 / (scrolls + grimoires);
-        assert!(
-            (6..=14).contains(&share),
-            "{grimoires} of {}",
-            scrolls + grimoires
-        );
+    }
+
+    /// The pool: the scroll of each spell below difficulty 18, once.
+    #[test]
+    fn the_random_scroll_pool_is_every_spell_below_difficulty_18() {
+        let pool = &(CONTENT.class("wizard").expect("wizard").random_scrolls)
+            .as_ref()
+            .expect("the wizard's")
+            .scrolls;
+        let below = (CONTENT.spells().iter())
+            .filter(|s| s.difficulty < 18)
+            .count();
+        assert_eq!(pool.len(), below);
+        assert!(pool.contains(&id("scroll_of_light")) && !pool.contains(&id("scroll_of_fireball")));
     }
 
     /// How many scrolls the kit lines of `s` give (each line's first alternative: the wizard's
@@ -838,58 +938,6 @@ mod tests {
             .filter(|st| CONTENT.object(st.object).read.is_some())
             .map(|st| st.count)
             .sum()
-    }
-
-    #[test]
-    fn casters_start_with_random_low_spell_scrolls_within_their_dice() {
-        // The owner's table (#1104): every other class gets none.
-        let dice = |class: &str| match class {
-            "wizard" | "witch" => (1, 3),
-            "priest" | "druid" | "ranger" => (1, 2),
-            "bard" => (1, 4),
-            _ => (0, 0),
-        };
-        for class in CONTENT.classes() {
-            let (least, most) = dice(&class.id);
-            let mut seen = std::collections::BTreeSet::new();
-            for seed in 0..120 {
-                let s = start(&CONTENT, &format!("human,female,{}", class.id), seed);
-                let scrolls: u32 = (s.kit.items.iter())
-                    .filter(|st| readable(st.object))
-                    .map(|st| st.count)
-                    .sum();
-                let extra = scrolls - fixed_scrolls(&s);
-                assert!((least..=most).contains(&extra), "{}: {extra}", class.id);
-                seen.insert(extra);
-                // What a kit line does not name is a spell scroll below spell level 10.
-                let named = |o| {
-                    lines(&CONTENT, &s)
-                        .iter()
-                        .any(|l| l.one_of.iter().flatten().any(|st| st.object == o))
-                };
-                for stack in &s.kit.items {
-                    let Some(crate::content::Reading::Cast(cast)) =
-                        &CONTENT.object(as_scroll(stack.object)).read
-                    else {
-                        continue;
-                    };
-                    if !named(as_scroll(stack.object)) {
-                        assert!(CONTENT.spell(cast.spell).difficulty < 18, "{}", class.id);
-                    }
-                }
-            }
-            assert_eq!(seen, (least..=most).collect(), "{}", class.id);
-        }
-        // The pool: the scroll of each spell below difficulty 18, once.
-        let pool = &(CONTENT.class("wizard").expect("wizard").random_scrolls)
-            .as_ref()
-            .expect("the wizard's")
-            .scrolls;
-        let below = (CONTENT.spells().iter())
-            .filter(|s| s.difficulty < 18)
-            .count();
-        assert_eq!(pool.len(), below);
-        assert!(pool.contains(&id("scroll_of_light")) && !pool.contains(&id("scroll_of_fireball")));
     }
 
     #[test]
@@ -1052,24 +1100,43 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_run_with_a_kit_replays() {
+    /// A dwarf thief's run on the world with its kit, a few actions in.
+    fn kit_run() -> (World, Replay) {
         let spec: CharacterSpec = "dwarf,female,thief".parse().expect("a character");
         let mut world =
             World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
                 .expect("world");
         let mut replay = Replay::new(&world);
-        assert!(replay.kit && replay.to_json().contains("\"kit\": true"));
         for action in
             crate::action::parse_actions("move:E remove:main_hand drop:a wait").expect("actions")
         {
             world.apply(&action);
             replay.push(&action, &world);
         }
+        (world, replay)
+    }
+
+    #[test]
+    fn a_run_with_a_kit_replays() {
+        let (world, replay) = kit_run();
         let (again, divergence) = replay.play(CONTENT.clone()).expect("plays");
         assert!(divergence.is_none(), "{divergence:?}");
         assert_eq!(again.state_hash(), world.state_hash());
-        // The pick-axe readied in the Tool slot, as dwarves start.
+    }
+
+    /// The replay of a run with a kit says so.
+    #[test]
+    fn a_replay_of_a_run_with_a_kit_records_it() {
+        let (_, replay) = kit_run();
+        assert!(replay.kit && replay.to_json().contains("\"kit\": true"));
+    }
+
+    /// A dwarf starts with the pick-axe readied in the Tool slot.
+    #[test]
+    fn a_dwarf_starts_with_the_pick_axe_in_the_tool_slot() {
+        let spec: CharacterSpec = "dwarf,female,thief".parse().expect("a character");
+        let world = World::start_run(CONTENT.clone(), "world", Some(7), Some(&spec), None, true)
+            .expect("world");
         let player = world.state().player();
         let tool = CONTENT
             .slot_ids()
@@ -1077,8 +1144,13 @@ mod tests {
             .expect("a tool slot");
         let item = player.equipment.get(tool.0).expect("a tool");
         assert_eq!(player.inventory[item].object, id("pick_axe"));
-        // A replay without the flag (from before kits, or of a run on the scenario's own
-        // character) starts with the scenario's pack, as it was recorded.
+    }
+
+    /// A replay without the flag (from before kits, or of a run on the scenario's own
+    /// character) starts with the scenario's pack, as it was recorded.
+    #[test]
+    fn a_replay_without_the_kit_flag_starts_with_the_scenarios_pack() {
+        let (_, replay) = kit_run();
         let plain = Replay {
             kit: false,
             ..replay

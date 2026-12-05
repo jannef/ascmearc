@@ -131,80 +131,116 @@ pub const CONTEST_WAYS: u32 = 144 * 144;
 mod tests {
     use super::*;
 
+    /// 2d12 + 0 against 13: 78 of 144; every point of modifier is a point of difficulty.
     #[test]
-    fn checks_follow_the_attack_roll_without_its_sure_ends() {
-        // 2d12 + 0 against 13: 78 of 144; every point of modifier is a point of difficulty.
+    fn a_checks_ways_are_the_attack_rolls() {
         assert_eq!(ways(0, 13), 78);
         assert_eq!(ways(2, 15), 78);
-        // No sure ends (#2578): a difficulty out of reach is never made, not even on a natural
-        // 24, and one within reach always is, even on a natural 2.
+    }
+
+    /// No sure ends (#2578): a difficulty out of reach is never made, not even on a natural 24,
+    /// and one within reach always is, even on a natural 2.
+    #[test]
+    fn a_check_has_no_sure_ends() {
         assert_eq!(ways(-50, 40), 0);
         assert_eq!(ways(0, 25), 0);
         assert_eq!(ways(50, 1), 144);
         assert_eq!(ways(0, 2), 144);
         assert!(makes(combat::FUMBLE, 11, 13));
         assert!(!makes(combat::HIGHEST, -2, 23));
-        // The margin is the roll and the modifier less the difficulty, the one reading of both.
+    }
+
+    /// The margin is the roll and the modifier less the difficulty, the one reading of both.
+    #[test]
+    fn the_margin_is_the_roll_and_the_modifier_less_the_difficulty() {
         assert_eq!(margin(10, 3, 15), -2);
         assert_eq!(margin(combat::HIGHEST, 0, 20), 4);
         assert_eq!(margin(i32::MAX, 1, 0), i32::MAX);
-        // A fumble is failing by enough, never a success taken away.
+    }
+
+    /// A fumble is failing by enough, never a success taken away.
+    #[test]
+    fn a_fumble_is_failing_by_enough() {
         assert!(fumbled(-10, 10));
         assert!(fumbled(-11, 10));
         assert!(!fumbled(-9, 10));
         assert!(!fumbled(0, 0));
         assert!(fumbled(-1, 0));
-        // A band is how many floors the margin reaches.
+    }
+
+    /// A band is how many floors the margin reaches; a craft's worst failure is failed by `by`
+    /// or more, then by less, then made.
+    #[test]
+    fn a_band_is_how_many_floors_the_margin_reaches() {
         assert_eq!([-1, 0, 11, 40].map(|m| band(m, &[0, 6, 12])), [0, 1, 2, 3]);
         assert_eq!(band(5, &[]), 0);
-        // A craft's worst failure: failed by `by` or more, by less, made.
         assert_eq!(
             [-11, -10, -9, -1, 0].map(|m| band(m, &worst(10))),
             [0, 0, 1, 1, 2]
         );
-        // Steps past the difficulty: none for a failure, one every `every`.
-        assert_eq!([-3, 0, 4, 5, 14].map(|m| steps(m, 5)), [0, 0, 0, 1, 2]);
-        // One check is two draws: the same as an attack roll.
-        let mut a = Rng::stream(7, "check-test");
-        let mut b = a.clone();
-        let natural = combat::roll_natural(&mut b);
-        assert_eq!(check(&mut a, 0, 13), natural >= 13);
-        assert_eq!(a, b);
-        // Over many rolls, it succeeds as often as its ways say.
-        let mut rng = Rng::stream(1, "check-test");
-        let made = (0..14_400).filter(|_| check(&mut rng, 1, 15)).count();
-        let expected = 100 * ways(1, 15) as usize;
-        assert!(made.abs_diff(expected) < 400, "{made} of 14400, {expected}");
     }
 
+    /// Steps past the difficulty: none for a failure, one every `every`.
     #[test]
-    fn a_contest_is_a_check_against_the_other_sides_roll() {
-        // Even sides: a little better than half, ties going to the check.
+    fn steps_are_counted_past_the_difficulty() {
+        assert_eq!([-3, 0, 4, 5, 14].map(|m| steps(m, 5)), [0, 0, 0, 1, 2]);
+    }
+
+    /// One check is two draws, the same as an attack roll, made on the natural roll the ways
+    /// count: so it is made as often as its ways say.
+    #[test]
+    fn a_check_is_an_attack_rolls_two_draws() {
+        for seed in 0..50 {
+            let mut a = Rng::stream(seed, "check-test");
+            let mut b = a.clone();
+            let natural = combat::roll_natural(&mut b);
+            assert_eq!(check(&mut a, 1, 15), makes(natural, 1, 15), "seed {seed}");
+            assert_eq!(a, b);
+        }
+    }
+
+    /// Even sides: a little better than half, ties going to the check.
+    #[test]
+    fn an_even_contest_is_a_little_better_than_half() {
         let even = contest_ways(0, 0);
         assert!(
             even > CONTEST_WAYS / 2 && even < CONTEST_WAYS * 55 / 100,
             "{even}"
         );
-        // A modifier is worth as much on either side, and better odds never fall.
+    }
+
+    /// A modifier is worth as much on either side, and better odds never fall.
+    #[test]
+    fn a_modifier_is_worth_as_much_on_either_side_of_a_contest() {
         assert_eq!(contest_ways(3, 1), contest_ways(2, 0));
         assert!((-10..10).all(|m| contest_ways(m, 0) <= contest_ways(m + 1, 0)));
-        // No sure ends: a lopsided contest is never won, or always (#2578).
+    }
+
+    /// No sure ends: a lopsided contest is never won, or always (#2578); out of reach by one,
+    /// only both ends together win it (a natural 24 against a 2).
+    #[test]
+    fn a_contest_has_no_sure_ends() {
         assert_eq!(contest_ways(-50, 50), 0);
         assert_eq!(contest_ways(50, -50), CONTEST_WAYS);
-        // Out of reach by one: only both ends together win it (a natural 24 against a 2).
         assert_eq!(contest_ways(0, 22), 1);
-        // Four draws: the other side's natural roll, then the check's.
-        let mut a = Rng::stream(3, "check-test");
-        let mut b = a.clone();
-        let theirs = combat::roll_natural(&mut b);
-        let mine = combat::roll_natural(&mut b);
-        assert_eq!(contest(&mut a, 1, 2), makes(mine, 1, theirs + 2));
-        assert_eq!(a, b);
-        // Over many rolls, it is won as often as its ways say.
-        let mut rng = Rng::stream(5, "check-test");
-        let won = (0..20_736).filter(|_| contest(&mut rng, 2, 0)).count();
-        let expected = contest_ways(2, 0) as usize;
-        assert!(won.abs_diff(expected) < 500, "{won} of 20736, {expected}");
+    }
+
+    /// Four draws: the other side's natural roll, then the check's against it: so it is won as
+    /// often as its ways say.
+    #[test]
+    fn a_contest_is_a_check_against_the_other_sides_roll() {
+        for seed in 0..50 {
+            let mut a = Rng::stream(seed, "check-test");
+            let mut b = a.clone();
+            let theirs = combat::roll_natural(&mut b);
+            let mine = combat::roll_natural(&mut b);
+            assert_eq!(
+                contest(&mut a, 1, 2),
+                makes(mine, 1, theirs + 2),
+                "seed {seed}"
+            );
+            assert_eq!(a, b);
+        }
     }
 
     #[test]
