@@ -1326,12 +1326,12 @@ mod tests {
             "{noticing}"
         );
         assert!(
-            noticing.contains("| Drow assassin (+25) | 0% | 0% | 4.2% | 95.2% |"),
+            noticing.contains("| Drow assassin (+24) | 0% | 0% | 6.9% | 91.1% |"),
             "{noticing}"
         );
         // The darkling, hostile in one of the two courts it is drawn from, is listed.
         assert!(
-            noticing.contains("| Darkling (+19) | 0% | 10.4% | 31.2% | 47.2% |"),
+            noticing.contains("| Darkling (+17) | 0.69% | 19.4% | 45.8% | 25.6% |"),
             "{noticing}"
         );
         // Wildlife is not hostile to the player, who notices it with no check: the cat and the

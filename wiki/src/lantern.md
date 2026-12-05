@@ -30,7 +30,7 @@ watch creatures that carry their own light without being seen. See [Creatures](c
 A lit lantern also makes you a **beacon**: a creature that could see you is much more likely to
 [notice](skill-uses.md#being-noticed) you, and being far off or in the dark no longer helps you
 (see [Your light gives you away](light.md#your-light-gives-you-away)). Open, it counts against
-you nearly as much as a torch; hooded, only as much as a candle.
+you nearly as much as a torch; hooded, half as much as open.
 
 While you are [invisible](creature-tricks.md#when-you-are-invisible), the lantern gives no light,
 open or hooded. It shines again as soon as you can be seen.

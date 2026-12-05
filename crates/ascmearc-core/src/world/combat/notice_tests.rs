@@ -325,7 +325,7 @@ fn a_beacon_loses_its_bonuses_and_its_own_light_is_counted_once() {
             "torch"
         ]
         .map(beacon),
-        [Some(2), Some(6), Some(7), Some(2), Some(8)]
+        [Some(2), Some(6), Some(7), Some(3), Some(8)]
     );
 }
 
