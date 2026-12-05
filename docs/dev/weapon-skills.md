@@ -115,7 +115,8 @@ after the weapon skill. A profile adds the style's benefit right after the weapo
 the affixes and the stance. A kick (`World::player_kicks`, `door.rs`) is made whatever the hands
 hold: unarmed fighting alone (`AttackSkills::only`), in no style, so no style speeds it either. Two weapons: a
 `light_weapon` object fits every hand slot (`Content::fits`); `Actor::off_hand` is the second of
-two weapons in hand; `World::second_blow` (`fight.rs`) is the one place a melee attack's second
+two weapons in hand; an attack in that grip costs both hands' prices times the style's `pair`
+(`World::hands_cost`, `docs/dev/time.md`); `World::second_blow` (`fight.rs`) is the one place a melee attack's second
 blow is decided, on `Cue::First` (its other cues are the free blows, `docs/dev/combat.md`): the
 off hand's, `[two_weapons]` penalties eased by `TwoWeapons::eased`; else
 Sword and Board's chance of a shield bash after a hit, one keyed draw only when the chance is
