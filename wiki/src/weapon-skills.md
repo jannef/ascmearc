@@ -125,7 +125,8 @@ gives what 100 gives.
   of the dice, so a critical gets it twice or more.
 - **[Critical range](combat.md#criticals)** widens the rolls that threaten a critical. A dagger that threatens on 20 to
   24 threatens on 19 to 24 at one wider (see [Criticals](combat.md#criticals)).
-- **Time** takes that much off the time of each attack (a quick dagger). **Reload time** takes
+- **Time** takes that much off the time of each attack. It adds to your style's and the rest
+  (see [Damage](combat.md#damage)). **Reload time** takes
   that much off reloading a [crossbow](weapon-skills.md#weapon-skill-crossbows).
 - **[Parry](combat.md#defence)** adds to the Parry part of your [Defence](combat.md#defence) while you wield a weapon of the skill.
 - **[Shield](combat.md#defence)** adds to the Shield part of your Defence while you hold a shield.
@@ -134,8 +135,9 @@ gives what 100 gives.
   is a throw, so it gets none.
 
 Untrained (0) gives nothing. Up to 50 the benefits grow slowly. From 60 to 100 they grow much
-faster, above all in damage, with a wider critical range, quicker attacks, and more Parry. To hit
-rises only a little more. 100 is mastery.
+faster, above all in damage, with a wider critical range and more Parry. To hit rises only a
+little more. Time is the exception: it grows evenly, by the same for every point, so daggers
+take 7% off at 50 and 15% at 100. 100 is mastery.
 
 {{#include generated/weapon-benefits.md}}
 

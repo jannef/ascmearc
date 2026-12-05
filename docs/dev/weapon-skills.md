@@ -17,7 +17,10 @@ between points, rounded down, level after the last). A list in data is the 11-nu
 (the points at value 0, 10, ..., 100) or `[value, amount]` pairs, the first at 0, for a step off
 the tens; at every ten the shorthand reads its number, so a list that rises by 1 keeps its step
 there and one that jumps by 2 or more spreads finer (great blades' damage 9 at 90, 12 at 100: 10
-at 94). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
+at 94). Every `speed` (and Two Shields' `ease_slow`) is two points, `[[0, 0], [100, N]]`: a
+straight line, every point of value worth the same (#2834 §6, `docs/design/attack-speed.md`; the
+speed at 100 per skill and style is in `assets/data/weapon_skills.toml`; checked by
+`content::weapon_skill_speed_tests`). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
 skill's `[auto_at]` curve (by its `curve` name, the same shorthand or pairs, each point 1 or
 more), `gain()` the divisor curve; no code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),

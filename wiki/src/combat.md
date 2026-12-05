@@ -197,8 +197,8 @@ time: your [weapon skill](weapon-skills.md) and your [fighting style](fighting-s
 [Iron grip](talents-body.md#talent-iron-grip) (with a two-handed weapon) and
 [Thrower](talents-fighting.md#talent-thrower) (when you throw). Together they take off at most
 50%: no attack takes less than half its weapon's time from training and gear. A dagger blow
-(4.2 seconds) that your skill makes 30% quicker and Celerity 30% more would be 60% quicker; it
-counts as 50%, so the blow takes 2.1 seconds. What slows you or speeds you as a state is
+(4.2 seconds) that your skill makes 15% quicker, your style 10% more, and Celerity 30% more
+would be 55% quicker; it counts as 50%, so the blow takes 2.1 seconds. What slows you or speeds you as a state is
 reckoned after that: your [stance](stances.md#stances), rage, being
 [hasted](status-list.md#status-hasted) or [burdened](burden.md), and so on.
 

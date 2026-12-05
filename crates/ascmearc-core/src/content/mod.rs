@@ -288,6 +288,8 @@ mod wand;
 mod weapon_ability;
 mod weapon_skill;
 #[cfg(test)]
+mod weapon_skill_speed_tests;
+#[cfg(test)]
 mod weapon_tier_tests;
 mod weather;
 mod webs;

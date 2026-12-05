@@ -19,8 +19,8 @@ rolls to spend on it (see [Raising a weapon skill](weapon-skills.md#raising-a-we
 trains [Duelist](fighting-styles.md#style-duelist). The same dagger beside a sword trains [Twin Blades](fighting-styles.md#style-twin-blades). A shield alone is no style at
 all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an empty other hand.
 
-- **[Duelist](fighting-styles.md#style-duelist)**: one one-handed weapon and nothing in the other hand. You [parry](combat.md#defence) better and hit
-  more often.
+- **[Duelist](fighting-styles.md#style-duelist)**: one one-handed weapon and nothing in the other hand. You [parry](combat.md#defence) better, hit
+  more often, and strike faster.
 - **[Twin Blades](fighting-styles.md#style-twin-blades)**: a weapon in each hand. See below.
 - **[Great Weapon](fighting-styles.md#style-great-weapon)**: any two-handed weapon except a staff, such as the great sword or the great
   axe. You hit harder, your [criticals](combat.md#criticals) even more so, and you swing faster.
@@ -31,8 +31,8 @@ all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an em
   and take less time, and a crossbow reloads faster.
 - **[Skirmisher](fighting-styles.md#style-skirmisher)**: throwing anything at all. Throws hit more often and harder, and take less time.
   The style does not care what armour you wear or what you hold.
-- **[Brawler](fighting-styles.md#style-brawler)**: nothing in your hands at all. Fists hit more often and harder.
-- **[Staff Fighter](fighting-styles.md#style-staff-fighter)**: a staff in both hands. You [parry](combat.md#defence) better and hit more often.
+- **[Brawler](fighting-styles.md#style-brawler)**: nothing in your hands at all. Fists hit more often and harder, and strike faster.
+- **[Staff Fighter](fighting-styles.md#style-staff-fighter)**: a staff in both hands. You [parry](combat.md#defence) better, hit more often, and strike faster.
 
 Shooting and throwing are styles of their own. So a marksman with a sword at their side trains both
 [Marksman](fighting-styles.md#style-marksman) (with shots) and [Duelist](fighting-styles.md#style-duelist) (with blows). A kick is no style: you kick whatever your hands
@@ -78,7 +78,7 @@ your shields turn [staggers](status-list.md#status-staggered) its striker (*[Sta
 - a spell you cast with your own [mana](mana.md#how-much-mana-you-have) may fail, because your hands are full of shields. The
   mana and the time are spent all the same.
 
-The style eases all three, and from 90 none is left. A [scroll](scrolls.md) you read or a [wand](wands-and-rods.md#wands) you use never
+The style eases all three. From 90 the penalty to hit and the spell failure are gone; the slowness eases evenly and is gone at 100. A [scroll](scrolls.md) you read or a [wand](wands-and-rods.md#wands) you use never
 fails this way.
 
 ## More than two hands
@@ -138,7 +138,7 @@ benefits add to those of the weapon skill you fight with:
 {{#include generated/style-benefits.md}}
 
 Untrained (0) gives nothing. Up to 50 the benefits grow slowly, and from 60 to 100 much faster.
-100 is mastery.
+Time and the easing of Slower attacks grow evenly, by the same for every point. 100 is mastery.
 
 ## What a value teaches
 

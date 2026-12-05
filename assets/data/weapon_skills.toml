@@ -101,7 +101,8 @@ far = 5
 #   threat  how many natural rolls lower a critical threatens from (19-24 instead of 20-24)
 #   crit    added to a confirmed critical's damage multiplier (never past x5)
 #   speed   percent off the attack's cost (melee, shoot, throw; actions.toml; never a caster
-#           style's)
+#           style's), in the pool of "faster" (actions.toml `[attack_speed]`); always two points,
+#           `[[0, 0], [100, N]]`: every point of value worth the same (#2834 §6)
 #   parry   melee: added to the wielded weapon's Parry bonus to Defence
 #   reload  launcher: percent off the cost of reloading (a crossbow)
 #   shield  a shield style (sword_and_board, two_shields): added to the held shield's Shield
@@ -121,7 +122,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3]
-speed = [0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 30]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]
 sneak = [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]
 
@@ -134,7 +135,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 5]
 sneak = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
 
@@ -147,6 +148,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 6]
 
 [[skill]]
@@ -158,6 +160,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 20]]
 parry = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
 
 [[skill]]
@@ -169,6 +172,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "maces"
@@ -179,6 +183,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 5, 5, 6]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "spears"
@@ -189,6 +194,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
+speed = [[0, 0], [100, 15]]
 parry = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
 
 [[skill]]
@@ -200,6 +206,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 4, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "staves"
@@ -210,6 +217,7 @@ curve = "melee"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
 damage = [0, 0, 0, 1, 1, 1, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 15]]
 parry = [0, 1, 1, 1, 2, 2, 3, 4, 4, 5, 6]
 
 [[skill]]
@@ -223,7 +231,7 @@ attack_cost = 700
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 5, 10, 15, 20, 25, 30]
+speed = [[0, 0], [100, 20]]
 
 # Missile and thrown
 [[skill]]
@@ -235,7 +243,7 @@ curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "crossbows"
@@ -257,7 +265,7 @@ curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
-speed = [0, 0, 0, 0, 0, 5, 5, 10, 15, 20, 25]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "thrown"
@@ -270,7 +278,7 @@ attack_cost = 900
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
-speed = [0, 0, 0, 0, 0, 0, 5, 10, 15, 20, 30]
+speed = [[0, 0], [100, 20]]
 
 # Shields
 [[skill]]
@@ -283,6 +291,7 @@ attack_cost = 1000
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 4, 5, 6]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+speed = [[0, 0], [100, 10]]
 
 # Fighting styles, after AD&D 2e's Complete Fighter's Handbook: skills
 # of how weapons are held and used, with the same values, marks, curves, and benefits as weapon
@@ -342,6 +351,7 @@ role = "style"
 grip = "one_weapon"
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+speed = [[0, 0], [100, 10]]
 parry = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 
 [[skill]]
@@ -365,7 +375,7 @@ grip = "two_handed"
 curve = "melee"
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10]
 crit = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2]
-speed = [0, 0, 0, 0, 5, 5, 5, 10, 15, 15, 20]
+speed = [[0, 0], [100, 10]]
 
 [[skill]]
 id = "sword_and_board"
@@ -379,7 +389,8 @@ bash = [0, 0, 0, 5, 5, 10, 10, 15, 20, 25, 35]
 
 # A shield on each arm (#611): every blow a bash, the other shield following up. Hidden until
 # the first marks, given by no class: found by fighting so. The banes ([two_shields])
-# are gone at 90: no penalty to hit, no slowness, and no spell that fails.
+# are gone at 90: no penalty to hit and no spell that fails; the slowness eases evenly, gone at
+# 100 (#2834 §6).
 [[skill]]
 id = "two_shields"
 name = "Two Shields"
@@ -392,7 +403,7 @@ damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 shield = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 bash = [0, 0, 5, 5, 10, 10, 15, 20, 25, 30, 40]
 ease_bash = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 6]
-ease_slow = [0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 50]
+ease_slow = [[0, 0], [100, 50]]
 ease_spell = [0, 5, 10, 15, 20, 30, 40, 50, 60, 75, 75]
 
 [[skill]]
@@ -404,7 +415,7 @@ grip = "launcher"
 weapons = ["bows", "crossbows", "slings"]
 curve = "missile"
 to_hit = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6]
-speed = [0, 0, 0, 5, 5, 5, 10, 10, 15, 20, 25]
+speed = [[0, 0], [100, 15]]
 reload = [0, 0, 10, 10, 10, 20, 20, 30, 30, 40, 40]
 
 [[skill]]
@@ -416,7 +427,7 @@ grip = "thrown"
 curve = "missile"
 to_hit = [0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
-speed = [0, 0, 0, 5, 5, 10, 10, 15, 15, 20, 30]
+speed = [[0, 0], [100, 15]]
 
 [[skill]]
 id = "brawler"
@@ -427,6 +438,7 @@ grip = "unarmed"
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10]
+speed = [[0, 0], [100, 10]]
 
 [[skill]]
 id = "staff_fighter"
@@ -437,6 +449,7 @@ grip = "two_handed"
 weapons = ["staves"]
 curve = "melee"
 to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+speed = [[0, 0], [100, 10]]
 parry = [0, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7]
 
 # Caster styles (#571, #1251): how a spell is cast. In armour that hinders casting, every spell

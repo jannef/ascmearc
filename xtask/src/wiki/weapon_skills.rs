@@ -67,19 +67,32 @@ fn weapons_of(content: &Content, id: WeaponSkillId, role: Role) -> String {
     if text.is_empty() { "-".into() } else { text }
 }
 
-/// The skills in file order: what trains each, the weapons that draw on it, and the curve it
-/// trains along.
+/// The time skill or style `id` takes off an attack at values 0, 50, and 100 (#2834 §6):
+/// `0 / 7 / 15%`, or `-` for none.
+fn speed_steps(table: &WeaponSkillTable, id: WeaponSkillId) -> String {
+    let [none, half, most] = [0, 50, 100].map(|v| table.benefit(id, v).speed);
+    if most == 0 {
+        return "-".into();
+    }
+    format!("{none} / {half} / {most}%")
+}
+
+/// The skills in file order: what trains each, the weapons that draw on it, the curve it trains
+/// along, and the time it takes off an attack at 0, 50, and 100.
 pub fn skills(content: &Content) -> String {
     let table = content.weapon_skills();
-    let mut out = String::from("| Skill | Trained by | Weapons | Marks |\n|---|---|---|---|\n");
+    let mut out = String::from(
+        "| Skill | Trained by | Weapons | Marks | Time off at 0 / 50 / 100 |\n|---|---|---|---|:---:|\n",
+    );
     for (id, s) in weapons(table) {
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} |",
+            "| {} | {} | {} | {} | {} |",
             anchored(Term::WeaponSkill, &s.id, &s.name),
             trained_by(s.role),
             weapons_of(content, id, s.role),
-            s.curve
+            s.curve,
+            speed_steps(table, id)
         );
     }
     out
@@ -376,11 +389,14 @@ pub(super) fn grip_text(grip: Grip) -> &'static str {
 
 /// The fighting styles in file order but the caster styles (the schools page's,
 /// `schools::caster_style_benefits`): the configuration each is fought in, the weapon skills it
-/// is fought with, and the curve it trains along.
+/// is fought with, the curve it trains along, and the time it takes off an attack at 0, 50, and
+/// 100.
 pub fn styles(content: &Content) -> String {
     let table = content.weapon_skills();
-    let mut out = String::from("| Style | Fought with | Weapons | Marks |\n|---|---|---|---|\n");
-    for (_, s, style) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
+    let mut out = String::from(
+        "| Style | Fought with | Weapons | Marks | Time off at 0 / 50 / 100 |\n|---|---|---|---|:---:|\n",
+    );
+    for (id, s, style) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
         let names = |ids: &[WeaponSkillId]| -> Vec<String> {
             ids.iter().map(|&w| table.skill(w).name.clone()).collect()
         };
@@ -397,10 +413,11 @@ pub fn styles(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {weapons} | {} |",
+            "| {} | {} | {weapons} | {} | {} |",
             anchored(Term::Style, &s.id, &s.name),
             capital(grip_text(style.grip)),
-            s.curve
+            s.curve,
+            speed_steps(table, id)
         );
     }
     out
