@@ -185,7 +185,6 @@ not_so_many_crystals = { text = "Sinulla ei ole mukanasi niin montaa kristallia.
 not_trained = { text = "Et ole harjaantunut {skill:ill}.", of = "ae613c" }
 # A recipe that takes nothing (none does today).
 nothing = { text = "", of = "1c9d44" }
-nothing_left_to_cut = { text = "Hiottavaa ei ole enää jäljellä.", of = "006927" }
 nothing_left_to_recast = { text = "Uudelleen valettavaa ei jäisi mitään.", of = "aff1bb" }
 nothing_left_to_rig_with = { text = "Sinulla ei ole enää mitään, millä sen virittäisi.", of = "048a9c" }
 nothing_left_to_work_on = { text = "Sinulla ei ole enää mitään työstettävää.", of = "b41a9c" }
@@ -228,7 +227,7 @@ rig_takes_one = { text = "{what:counted_nom}", of = "fe9db7" }
 rig_takes_up_to = { text = "enintään {n:bare} {what:par}", of = "d60461" }
 rig_takes_with_knife = { text = "{takes:bare} ja veitsi", of = "4c331a" }
 rig_will_not_hold = { text = "Viritys ei pysy koossa.", of = "f0a30b" }
-rough_it_out = { text = "Hiot sen karkeaksi ja menetät enemmän kuin oli tarkoitus.", of = "60c605" }
+rough_it_out = { text = "Hiot sen karkeaksi.", of = "14fee2" }
 seal_already = { text = "Olet jo sinetöinyt sen.", of = "5c25e6" }
 # A seal step's option: `family`, a crystal family by its word (`seal_family:<category>`).
 seal_family = { text = "{family:bare}", of = "a7dd9e" }
