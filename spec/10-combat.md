@@ -16,6 +16,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Added elemental damage is never soaked.
 - Every weapon has a tier by how it handles (quick, light, standard, great) and its own attack cost within the tier's band; a weapon of a lighter material swings faster, a heavier one slower, by its weight, within a bound. Bare hands are quick, a throwing weapon thrown and a shield bash have costs of their own, and a creature type's own attack cost overrides its weapon's. Descriptions say the tier in words, never the numbers.
 - Everything that makes attacks quicker (the weapon skill and the style, the talents that add to them, attack-speed affixes) adds into one percent off the attack's cost, capped at half; what slows an attack and what quickens it as a state (stance, statuses, rage, burden) multiplies outside that pool.
+- A shield on the arm slows every blow and throw beside it by its size and its weight as made (so its material counts), never by more than half; Sword and Board takes up to half of that off. A shield's own bash and two shields (which have their own slowness) are not slowed so. A description says a shield slows blows only when it slows them much.
 - Resistance from every source adds up; at most 75 % counts. Immunity comes only from a creature type, never from gear.
 - A miss says why it missed (dodged, blocked, parried, glanced off), chosen by the bonus that made it miss.
 - Hit points rise linearly with Toughness, plus the race (or the creature type); a class adds none. Rising hit points never run away.

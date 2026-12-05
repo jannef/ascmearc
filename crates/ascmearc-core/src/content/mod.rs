@@ -222,6 +222,8 @@ mod seal_run_tests;
 mod seal_tests;
 mod search;
 mod shape_light;
+#[cfg(test)]
+mod shield_bulk_tests;
 mod shop;
 mod size;
 mod skill;
@@ -295,7 +297,7 @@ mod weather;
 mod webs;
 
 pub use action::{
-    ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, WeaponTier, WeaponTiers, price,
+    ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, Shields, WeaponTier, WeaponTiers, price,
 };
 pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,

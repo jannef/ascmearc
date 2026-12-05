@@ -232,6 +232,8 @@ rod_unknown = "Unidentified: what it does is unknown until it is used or identif
 shield = "Shield +{n:bare}"
 shoots = "Shoots up to {n:bare} cells"
 slow = "Slow to strike"
+# A shield that slows the blows and throws made beside it much (#2834).
+slows_blows = "Slows the blows and throws beside it"
 some_kind = "some kind of"
 # How much faster or slower, in words (speed numbers stay hidden).
 speed_faster = "faster"

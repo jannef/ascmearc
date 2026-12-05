@@ -216,10 +216,11 @@ fn a_shield_bash_costs_a_blow_with_the_shield() {
     wear(&mut w, "off_hand", shield);
     let plain_bash = bash_price(&w);
     // Neither the wielded weapon's own cost nor its affixes change a bash: a rapier's blows
-    // are quicker, and so are those of a sword of celerity, but the shield is neither.
+    // are quicker, and so are those of a sword of celerity (quick enough that the shield's
+    // slowness beside it, #2834 §8, leaves it quicker), but the shield is neither.
     for (object, affixes) in [
         ("rapier", &[][..]),
-        ("long_sword", &[("of_celerity", 8)][..]),
+        ("long_sword", &[("of_celerity", 20)][..]),
     ] {
         let weapon = magic(&w, object, affixes, true);
         wear(&mut w, "main_hand", weapon);

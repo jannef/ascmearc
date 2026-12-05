@@ -12,6 +12,7 @@ weight = 12000
 value = 120
 slot = "off_hand"
 shield = 3
+bulk = 10
 bash = "1d6"
 max_dex = 2
 kind = "shield"

@@ -55,7 +55,8 @@ picked (`AttackSkills`: the weapon skill and the fighting style); `Profile::with
 `Actor::melee`/`ranged`/`thrown`/`bash`/`kick` apply to-hit, damage, and threat; `Actor::defence` adds
 parry, and the style's `shield` (Sword and Board, Two Shields) to a held shield's (there is no
 shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost (in the one capped pool with Celerity and
-Iron grip, `World::attack_speed_pool`) and
+Iron grip, `World::attack_speed_pool`), Sword and Board's `ease_shield` its percent off the
+slowness of a shield beside a blow or a throw (`World::beside_shield`, `docs/dev/time.md`), and
 `World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
 style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: the weapon's `attack_cost`; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
 weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` skills' own,

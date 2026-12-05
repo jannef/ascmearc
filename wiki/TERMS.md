@@ -84,6 +84,7 @@ above.
 | Action cost, a normal pace | `turns.md#what-actions-cost` |
 | Speed (fast, slow) | `turns.md#speed` |
 | Weapon tier (quick, light, standard, great), how long a blow takes, light or heavy in the hand | `combat.md#damage` |
+| A shield's slowness, how much a shield slows the blows beside it | `combat.md#a-shield-slows-your-blows` |
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |
