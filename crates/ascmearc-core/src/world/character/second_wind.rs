@@ -34,6 +34,6 @@ impl World {
         me.hp = (me.hp + back).min(max).max(me.hp);
         self.say(msg::character::CATCH_SECOND_WIND);
         self.afflict(player, wind.cooldown, 1, None, events);
-        Spent::Turn(self.price_of(player, ActionKind::Wait))
+        Spent::Turn(self.price_of(player, ActionKind::HoldBack))
     }
 }

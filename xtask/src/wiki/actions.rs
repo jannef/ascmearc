@@ -18,6 +18,10 @@ pub(super) fn action_costs(content: &Content) -> String {
         let what = match kind {
             ActionKind::Step => "A step onto normal ground (other ground: see Terrain)",
             ActionKind::Wait => "A creature waiting, or a turn of resting",
+            ActionKind::HoldBack => {
+                "Holding back: a fighting ability that strikes no foe (Shield wall, Second wind, \
+                 Veteran's wind; Step of the wind and Stillness take no time)"
+            }
             ActionKind::OpenDoor => "Opening a door",
             ActionKind::CloseDoor => "Closing a door",
             ActionKind::OpenChest => "Opening a chest",

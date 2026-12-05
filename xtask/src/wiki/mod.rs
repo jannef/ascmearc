@@ -1643,7 +1643,7 @@ mod tests {
         // Helpful: a raise, what it keeps you from, and what follows it.
         for row in [
             "| Raging | Strength +2, Toughness +2, Intelligence \u{2212}2; you cannot read, \
-             study, decipher, eat, drink, shoot, or cast spells; Exhausted follows it; shows on others as \"raging\" | Holding \
+             study, decipher, eat, drink, shoot, cast spells, or hold back; Exhausted follows it; shows on others as \"raging\" | Holding \
              Rage | When rage ends (the Resources page) |",
             "| Exhausted | Strength \u{2212}1 | The end of Raging | After 2 minutes and 30 seconds |",
         ] {

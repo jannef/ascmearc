@@ -11,6 +11,9 @@ step = 1000
 # A creature's wait, a rest's turn, and the abilities priced as a wait. The player's own wait is a
 # turn of searching (`search` below; #1326).
 wait = 1000
+# A fighting ability that strikes no foe, done for your own sake: Shield wall, Veteran's wind,
+# Second wind, Step of the wind, Stillness. A wait's price; raging blocks it (status/).
+hold_back = 1000
 open_door = 1000
 close_door = 1000
 # Lifting the lid of a shut chest; a locked one opened with its key takes

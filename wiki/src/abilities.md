@@ -17,7 +17,8 @@ gave you and your birth sign did not (Frost breath, or Hate-wyrm's heart's Fire 
 - Beside each ability is what it asks for once you choose it, such as `in a direction`.
 - An ability you cannot use right now is greyed out, with the reason: `you hold no shield`, `not
   usable yet` for a [skill](skills.md) whose use is not in the game yet, or `you are winded` while a
-  [status effect](buffs.md) keeps you from it. One that works on
+  [status effect](buffs.md) keeps you from it (while [raging](rage.md#no-holding-back), every
+  ability that strikes no foe is: `you are raging`). One that works on
   something next to you is greyed out while there is nothing beside you to use it on: `no lock
   beside you`, `no foe within reach` (see [Something beside you](controls-prompts.md#something-beside-you)).
 - **Listen at a door** and **Wedge a door** are left out of the menu unless a closed

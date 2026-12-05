@@ -32,6 +32,17 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // A raging warrior with spear and shield (#2997): Shield wall, which strikes no foe, greyed
+    // out as raging; Lunge and Shield rush, which strike, only for want of a foe.
+    abilities_menu_raging: Case {
+        name: "abilities-menu-raging",
+        character: Some("human,male,warrior"),
+        kit: true,
+        actions: "weapon:spears:90 weapon:sword_and_board:90 wish:spear equip:main_hand:j \
+                  resource:rage",
+        screen: Some("abilities"),
+        ..BASE
+    },
     // A warrior at level 1 (#1466): Charge among the class abilities, its stamina by the pace,
     // asking for a cell.
     abilities_menu_charge: Case {

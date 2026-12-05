@@ -696,13 +696,12 @@ impl ClassActive {
     /// What it costs, as an action of this kind (`data/actions.toml`).
     pub const fn cost(self) -> ActionKind {
         match self {
-            ClassActive::Rage
-            | ClassActive::WarCry
-            | ClassActive::VeteransWind
-            | ClassActive::Sic
-            // It takes no time (`takes_no_time`): none block a wait.
-            | ClassActive::StepOfTheWind
-            | ClassActive::Stillness => ActionKind::Wait,
+            ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic => ActionKind::Wait,
+            // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
+            // The last two take no time (`takes_no_time`).
+            ClassActive::VeteransWind | ClassActive::StepOfTheWind | ClassActive::Stillness => {
+                ActionKind::HoldBack
+            }
             ClassActive::Smite
             | ClassActive::BrandingSmite
             | ClassActive::WrathfulSmite

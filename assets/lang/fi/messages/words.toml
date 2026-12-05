@@ -55,6 +55,7 @@ doing_eat = { text = "syödä", of = "6e2549" }
 doing_forage = { text = "etsiä syötävää", of = "338610" }
 doing_gather = { text = "kerätä", of = "855957" }
 doing_heal = { text = "hoitaa haavojasi", of = "4240dd" }
+doing_hold_back = { text = "hillitä itseäsi", of = "eadea9" }
 doing_hood = { text = "peittää valoa", of = "0f2c4a" }
 doing_intimidate = { text = "pelotella", of = "88a364" }
 doing_kick = { text = "potkaista", of = "1c13d9" }

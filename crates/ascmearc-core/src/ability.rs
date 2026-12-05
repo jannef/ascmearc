@@ -1068,7 +1068,8 @@ impl Ability {
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
             Ability::Heal => Some(ActionKind::Heal),
-            Ability::SecondWind | Ability::BloodMagic => Some(ActionKind::Wait),
+            Ability::SecondWind => Some(ActionKind::HoldBack),
+            Ability::BloodMagic => Some(ActionKind::Wait),
             Ability::ShieldBash => Some(ActionKind::Melee),
             // The prayer is a cast's time (an altar's its own, `world/fixtures/pray.rs`).
             Ability::Pray => Some(ActionKind::Cast),

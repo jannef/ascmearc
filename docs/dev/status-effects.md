@@ -230,7 +230,11 @@ Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are
 what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Consecrate and
 Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
-summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
+summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). Raging blocks `hold_back`
+(#2997, `docs/design/rage.md` §3.2): the fighting abilities that strike no foe are priced as it,
+not as a wait (Shield wall's `energy.action`, `ClassActive::cost` for Veteran's wind, Step of the
+wind and Stillness, `Ability::cost` and `kind_of` for Second wind), so the rage refuses and greys
+them out while every striking active, War cry, resting, and the Rage ability itself go on. A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
 degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`max = 3`,
 `stacking = "refresh"`) to the hostile hearers who fail its check, caused by the singer.
@@ -244,7 +248,7 @@ the player sees is `afflict`ed again at its severity plus a degree (`refresh`: h
 (any giver's hex; `malison.toml` lists them, a test checks it against `hex_statuses()`), and its
 tithe (`world/magic/malison.rs`, from `dies`) checks a dying creature for a hex of the player's.
 Built-in example: `raging` (penalty St +2, To +2, In −2; `blocks = ["read", "study", "decipher", "eat", "drink",
-"shoot", "cast"]`, `docs/design/rage.md` §3.1; `follows =
+"shoot", "cast", "hold_back"]`, `docs/design/rage.md` §3.1 and §3.2; `follows =
 "exhausted"`; no `eases`: the Rage resource brings it and ends it, `docs/dev/resources.md`) and
 `exhausted` (St −1). A followed status must end: it eases, is cured, or a resource brings it
 (`Content::check_follows_end`, after the resources load). `afflict:raging` is refused, as

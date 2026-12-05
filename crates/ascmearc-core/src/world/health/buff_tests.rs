@@ -14,7 +14,7 @@ use crate::status::Effect;
 use crate::test_support::{run, said as messages};
 use crate::world::*;
 
-/// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, one that blocks, and
+/// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, two that block, and
 /// one that wears off or is cured, followed by a cooldown.
 const STATUSES: &str = r#"
 [[status]]
@@ -52,6 +52,13 @@ name = "Fumbling"
 max = 1
 eases = 60
 blocks = ["melee", "read"]
+
+[[status]]
+id = "restless"
+name = "Restless"
+max = 1
+eases = 60
+blocks = ["hold_back"]
 
 [[status]]
 id = "warded"
@@ -390,6 +397,41 @@ fn the_built_in_rage_raises_and_lowers_scores_blocks_reading_and_is_followed_by_
     run(&mut w, "wait*2");
     assert_eq!(effect(&w, player, "exhausted"), None);
     assert_eq!(scores(&w), calm);
+}
+
+/// `action` by a restless player (a status that blocks `hold_back`): refused, taking no time.
+fn refused_holding_back(action: &str) {
+    let mut w = world(ALONE);
+    run(&mut w, "afflict:restless");
+    let time = w.state.time;
+    let out = run(&mut w, action).remove(0);
+    assert!(!out.took_turn);
+    assert_eq!(w.state.time, time);
+    assert_eq!(last_message(&w), "You cannot hold back while restless.");
+}
+
+#[test]
+fn a_status_blocking_hold_back_refuses_shield_wall() {
+    refused_holding_back("use:shield_wall");
+}
+
+#[test]
+fn a_status_blocking_hold_back_refuses_veterans_wind() {
+    refused_holding_back("use:veterans_wind");
+}
+
+#[test]
+fn a_status_blocking_hold_back_refuses_second_wind() {
+    refused_holding_back("use:second_wind");
+}
+
+#[test]
+fn raging_still_war_cries() {
+    let mut w = world(ALONE);
+    w.player_mut().talents.take("war_cry", None);
+    run(&mut w, "resource:rage");
+    let out = run(&mut w, "use:war_cry").remove(0);
+    assert!(out.took_turn, "{}", last_message(&w));
 }
 
 #[test]

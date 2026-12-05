@@ -24,7 +24,7 @@ Loader checks (well-formedness only, #1205): the skills exist (weapon skills or 
 `kind = "active"` has no `trigger`, needs `aim`, `stamina`, and `energy` (an
 `actions.toml` id and a `percent`), an optional `cooldown` (a status), and an active's effect, each with the aims and actions it
 fits (`active()`: a blow is `direction` and `melee`, a sweep `nothing` and `melee`, a buff
-`nothing` and `wait`, a shot `cell` and `shoot`; `ignore_protection` either a blow or a shot);
+`nothing` and `hold_back`, a shot `cell` and `shoot`; `ignore_protection` either a blow or a shot);
 an active's id is no spell's, class active's, or birth sign gift's (the action text reads those
 first); with any active, the `stamina` resource exists (`STAMINA`); a talent's
 `weapon_stamina { abilities }` names actives (`check_talents`, skipped for a content without
@@ -133,7 +133,8 @@ reads the direction as typed, in upper case, since a lower-case letter is a stac
 `use:identify:e`; `ne`, `se`, `sw`, `nw`, no letters, in either case); `use:shield_wall` and
 `use:piercing_shot:12,5` are `Action::Cast`, which `player_acts` sends to `World::use_weapon`
 when the id is no spell's but a weapon ability's (and `buff.rs::kind_of` prices and blocks as
-its `energy.action`, not `cast`: Raging blocks spells, not actives). `Ability::action` /
+its `energy.action`, not `cast`: Raging blocks spells and `hold_back`, so of the actives it
+refuses only Shield wall, whose `energy.action` is `hold_back`, the one that strikes no foe). `Ability::action` /
 `action_at` make the same actions, so a replay of the menu's use reads back the same.
 
 **Who may use one**: `Ability::Weapon`'s arm of `unavailable` (`ability.rs::weapon_unavailable`):
