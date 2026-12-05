@@ -33,7 +33,7 @@ fn fingerprint_is_stable_and_tracks_ids() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/spells/zzz_zap.toml",
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zap\"\nname = \"Zap\"\ndescription = \"x\"\nlevel = 0\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zap\"\nname = \"Zap\"\ndescription = \"x\"\ndifficulty = 8\n\
          school = \"evocation\"\nkind = \"damage\"\nshape = \"bolt\"\nresolution = \"auto\"\n\
          damage_type = \"electricity\"\nrange = 5\ndamage = \"1d4\"\n",
     );

@@ -1,7 +1,7 @@
 # A scroll of call the elements: read it (`r`), and it casts Call the
-# elements, a level-35 spell, at its own rungs, free of mana; its grimoire teaches the spell for
-# good, though it is very hard to learn (`study_difficulty`). Level and frequency by its spell's
-# level (README.toml): the lower, the commoner the scroll.
+# elements, a difficulty-43 spell, at its own rungs, free of mana; its grimoire teaches the spell for
+# good, though it is hard to learn (its difficulty). Level and frequency by its spell's
+# difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_call_the_elements"
 name = "scroll of call the elements"

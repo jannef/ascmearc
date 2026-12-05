@@ -6,7 +6,7 @@
 id = "identify"
 name = "Identify"
 description = "Learn the truth of one thing you carry: what it is, and what magic it holds."
-level = 6
+difficulty = 14
 school = "divination"
 kind = "utility"
 shape = "self"

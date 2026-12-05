@@ -4,7 +4,7 @@
 id = "benison"
 name = "Benison"
 description = "A blessing spoken over all beside you: hit points back to you and every ally within reach; it takes a while to say."
-level = 12
+difficulty = 20
 school = "restoration"
 kind = "heal"
 shape = "burst"

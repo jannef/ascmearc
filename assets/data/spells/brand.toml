@@ -3,7 +3,7 @@
 id = "brand"
 name = "Brand"
 description = "Your held weapon burns a while: your blows do fire besides, and the blade lights your way a little."
-level = 7
+difficulty = 15
 school = "transmutation"
 kind = "buff"
 shape = "self"

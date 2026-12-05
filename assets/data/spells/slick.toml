@@ -4,7 +4,7 @@
 id = "slick"
 name = "Slick"
 description = "The ground where you aim it turns slick as ice a while: whoever steps on it may slip and lose their footing."
-level = 6
+difficulty = 14
 school = "transmutation"
 kind = "hex"
 shape = "burst"

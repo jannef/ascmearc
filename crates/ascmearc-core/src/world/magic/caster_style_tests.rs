@@ -19,7 +19,7 @@ fn content_with_bolt(body: &str) -> Arc<Content> {
     let mut files = super::caster_tests::files();
     let text = format!(
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
+         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
     );
     files.insert("data/spells/arcane_bolt.toml", &text);
     Arc::new(Content::load(&files).expect("the spell loads"))

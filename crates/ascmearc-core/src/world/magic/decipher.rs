@@ -4,8 +4,9 @@
 //! A scroll of a spell the reader knows reads at once: no draw, and [`Use::Decipher`] still marks
 //! (a trained skill only, as any mark; a scroll they wrote themselves too). Failing that, one
 //! trained in Decipher script whose learning (`Actor::learning`, #1270) is at least the scroll's
-//! spell level reads it at once: no draw, no check's mark, no words (a read used up marks
-//! `read`, #1270). A scroll with no spell behind it counts as level 0. Everyone else makes a
+//! spell's level (its difficulty less `data/study.toml`'s `learning_from`) reads it at once: no
+//! draw, no check's mark, no words (a read used up marks `read`, #1270). A scroll with no spell
+//! behind it counts as difficulty `no_spell` (`data/rules/decipher.toml`). Everyone else makes a
 //! check, never a refusal: 2d12 + the Intelligence modifier + what
 //! talents add to its checks + Decipher script's points ([`Effect::Decipher`]; an untrained
 //! reader has none, whatever they wear that raises the skill), against
@@ -20,7 +21,7 @@
 //! check on a scroll of a type not yet identified ([`undeciphered`]), without reading it.
 //! `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action ([`World::work`], as a
 //! forage); a creature coming into view or a blow stops it and nothing comes of it. Done, the
-//! check is [`World::deciphers`] with the scroll's spell and level; made, the type is learned
+//! check is [`World::deciphers`] with the scroll's spell and difficulty; made, the type is learned
 //! (every scroll of it shows by its name from now on) and the scroll is kept, unread. Failed,
 //! the time is gone and the scroll stays a label: try again (no limit). The mark is the
 //! check's own. Refused, no time, with a stack that is not such a scroll.
@@ -41,9 +42,9 @@ use crate::world::crafting::work::{Job, Task, Work};
 use crate::world::{Spent, World};
 
 impl World {
-    /// Whether the player makes out a scroll of `spell` (`None`: no spell behind it, level 0) of
-    /// spell level `level` (module docs); `false` has said so.
-    pub(super) fn deciphers(&mut self, spell: Option<SpellId>, level: u8) -> bool {
+    /// Whether the player makes out a scroll of `spell` of `difficulty` (`None`: no spell
+    /// behind it, `no_spell`) (module docs); `false` has said so.
+    pub(super) fn deciphers(&mut self, spell: Option<SpellId>, difficulty: Option<u8>) -> bool {
         let content = self.content.clone();
         let Some(rules) = content.decipher() else {
             return true;
@@ -53,7 +54,9 @@ impl World {
             self.train(Use::Decipher);
             return true;
         }
-        if me.learning(&content).is_some_and(|l| l >= i32::from(level)) {
+        let read_as = difficulty.unwrap_or(rules.no_spell);
+        let level = (content.study_rules()).map_or(i32::from(read_as), |s| s.level_of(read_as));
+        if me.learning(&content).is_some_and(|l| l >= level) {
             return true;
         }
         // Untrained, the skill does nothing: not even what an item adds to it.
@@ -65,7 +68,7 @@ impl World {
         let made = crate::check::check(
             &mut draw!(self, "decipher/player"),
             bonus,
-            rules.difficulty(level),
+            rules.difficulty(difficulty),
         );
         self.train(Use::Decipher);
         if !made {
@@ -149,11 +152,14 @@ impl World {
             self.say(msg::magic::NOTHING_LEFT_TO_MAKE_OUT);
             return;
         }
-        let (spell, level) = match content.object(object).read.as_ref() {
-            Some(Reading::Cast(scroll)) => (Some(scroll.spell), content.spell(scroll.spell).level),
-            _ => (None, 0),
+        let (spell, difficulty) = match content.object(object).read.as_ref() {
+            Some(Reading::Cast(scroll)) => (
+                Some(scroll.spell),
+                Some(content.spell(scroll.spell).difficulty),
+            ),
+            _ => (None, None),
         };
-        if !self.deciphers(spell, level) {
+        if !self.deciphers(spell, difficulty) {
             return;
         }
         self.learn_scroll(object);

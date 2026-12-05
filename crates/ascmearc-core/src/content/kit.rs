@@ -22,8 +22,8 @@
 //!   of every kit is given, and is left out otherwise: a race's everyday clothes and shoes, worn
 //!   unless the class's kit dressed the character already ([`crate::kit::roll`]).
 //!
-//! A class may add `random_scrolls = { count = "1d3", below_level = 10 }`: that many spell
-//! scrolls more, each drawn uniformly among the scrolls of the spells below that spell level
+//! A class may add `random_scrolls = { count = "1d3", below_difficulty = 18 }`: that many spell
+//! scrolls more, each drawn uniformly among the scrolls of the spells below that difficulty
 //! ([`RandomScrolls`]).
 
 use super::{Content, WeaponSkillId, object};
@@ -216,8 +216,8 @@ impl Kit {
 pub struct RandomScrollsSpec {
     /// How many, rolled when the character is made.
     count: crate::dice::Dice,
-    /// Only scrolls of spells of a spell level below this one.
-    below_level: u8,
+    /// Only scrolls of spells of a difficulty below this one.
+    below_difficulty: u8,
 }
 
 /// Random spell scrolls a class's kit adds (the casters'): `count` of them, each one of
@@ -225,26 +225,26 @@ pub struct RandomScrollsSpec {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RandomScrolls {
     pub count: crate::dice::Dice,
-    /// The scroll objects that may come, one per spell below the level, in spell order.
+    /// The scroll objects that may come, one per spell below the difficulty, in spell order.
     pub scrolls: Vec<super::ObjectId>,
 }
 
-/// Resolves a class's `random_scrolls` against `content`: the scroll of each spell of a spell
-/// level below `below_level` ([`Content::scroll_of`]), in spell order.
+/// Resolves a class's `random_scrolls` against `content`: the scroll of each spell of a
+/// difficulty below `below_difficulty` ([`Content::scroll_of`]), in spell order.
 pub(super) fn resolve_scrolls(
     spec: &RandomScrollsSpec,
     content: &Content,
 ) -> Result<RandomScrolls, String> {
     let scrolls: Vec<super::ObjectId> = (0..content.spells().len())
         .map(|i| super::SpellId(u16::try_from(i).expect("spell ids fit")))
-        .filter(|&spell| content.spell(spell).level < spec.below_level)
+        .filter(|&spell| content.spell(spell).difficulty < spec.below_difficulty)
         .filter_map(|spell| content.scroll_of(spell))
         .collect();
     // The draw indexes the list.
     if scrolls.is_empty() {
         return Err(format!(
-            "`random_scrolls`: no spell scroll of a spell below level {}",
-            spec.below_level
+            "`random_scrolls`: no spell scroll of a spell below difficulty {}",
+            spec.below_difficulty
         ));
     }
     Ok(RandomScrolls {

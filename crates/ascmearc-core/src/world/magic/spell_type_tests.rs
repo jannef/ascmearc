@@ -310,7 +310,7 @@ fn a_burst_freezes_or_melts_by_its_type_with_no_field_on_the_spell() {
 #[test]
 fn a_spells_own_field_stands_in_for_its_types() {
     let mut files = files();
-    let text = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"frost\"\nname = \"Frost\"\ndescription = \"x\"\nlevel = 6\n\
+    let text = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"frost\"\nname = \"Frost\"\ndescription = \"x\"\ndifficulty = 14\n\
                 school = \"evocation\"\nkind = \"damage\"\nshape = \"burst\"\n\
                 resolution = \"area\"\ndamage_type = \"cold\"\nrange = 10\nradius = 2\n\
                 damage = \"2d6\"\n[spell.cast]\nfrost = 10\n";

@@ -876,18 +876,20 @@ mod tests {
                         continue;
                     };
                     if !named(as_scroll(stack.object)) {
-                        assert!(CONTENT.spell(cast.spell).level < 10, "{}", class.id);
+                        assert!(CONTENT.spell(cast.spell).difficulty < 18, "{}", class.id);
                     }
                 }
             }
             assert_eq!(seen, (least..=most).collect(), "{}", class.id);
         }
-        // The pool: the scroll of each spell below level 10, once.
+        // The pool: the scroll of each spell below difficulty 18, once.
         let pool = &(CONTENT.class("wizard").expect("wizard").random_scrolls)
             .as_ref()
             .expect("the wizard's")
             .scrolls;
-        let below = (CONTENT.spells().iter()).filter(|s| s.level < 10).count();
+        let below = (CONTENT.spells().iter())
+            .filter(|s| s.difficulty < 18)
+            .count();
         assert_eq!(pool.len(), below);
         assert!(pool.contains(&id("scroll_of_light")) && !pool.contains(&id("scroll_of_fireball")));
         for class in ["paladin", "warrior"] {

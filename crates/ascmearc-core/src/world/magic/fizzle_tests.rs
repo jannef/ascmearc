@@ -2,21 +2,24 @@
 //! paid, and a `fizzle` entry of the miscast table stops the spell there: it harms nothing, and
 //! the mana and the time are spent. The loader keeps fizzles in the protected half.
 
+use super::caster_tests::every_spell_at;
 use super::miscast_tests::{spark, wizard};
 use crate::content::ContentFiles;
 use crate::test_support::{builtin, said};
 use crate::world::*;
 
-/// The built-in content where every cast misses its check by far (`base` 1000) and the table
-/// is `fizz` as a fizzle over every total a miss reaches, then a harmless last row; all of it
-/// protected.
+/// The built-in content where every cast misses its check by far (every spell at difficulty
+/// 78) and the table is `fizz` as a fizzle over every total a miss reaches, then a harmless last
+/// row; all of it protected.
 fn fizzle_content() -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/miscast.toml",
-        "stat = \"intelligence\"\nbase = 1000\nper_level = 1\narmour_percent = 10\n\
-         rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 200000\nnear = 6\n",
+        "stat = \"intelligence\"\narmour_percent = 10\nrank_ease = 1\ndie = \"2d12\"\n\
+         per_margin = 5\nsafe_below = 200000\nnear = 6\nbackfire = { from = 8, every = 3 }\n\
+         backfire_full = { from = 8, every = 2 }\n",
     );
+    every_spell_at(&mut files, 78);
     for m in builtin().miscasts() {
         files.remove(&format!("data/miscasts/{}.toml", m.id));
     }

@@ -4,7 +4,7 @@
 id = "mirk"
 name = "Mirk"
 description = "A pall of darkness bursts where you aim it and lies there a while: no light reaches into it, and eyes that need light see nothing in it."
-level = 12
+difficulty = 20
 school = "evocation"
 kind = "hex"
 shape = "burst"

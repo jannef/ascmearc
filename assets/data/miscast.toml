@@ -6,7 +6,7 @@
 # The check rolls 2d12 + the modifier of `stat` + Spellcraft's `cast` points (skills.toml: +2 at
 # 20, +14 at 100, +22 at 200, +40 at 999; magic items and talents that raise Spellcraft count) against:
 #
-#   difficulty = base + per_level × the spell's level
+#   difficulty = the spell's difficulty (spells/README.toml)
 #                + 1 for each `armour_percent` percent the armour worn hinders a spell with a
 #                  somatic component (spells.toml `[somatic]`, after Battle caster's ease; a
 #                  spoken-only spell, none)
@@ -26,10 +26,9 @@
 # An entry whose `to` is below `safe_below` is protected: its harm never takes the caster below 1
 # hit point, and the loader refuses one that would backfire, drain, summon, lay a fire zone, or
 # put on a status that ticks (miscasts/README.toml), and a fizzle anywhere else. Only a spell
-# about ten levels beyond what the caster's Spellcraft and rank carry reaches the rows above it.
+# about ten points of difficulty beyond what the caster's Spellcraft and rank carry reaches the
+# rows above it.
 stat = "intelligence"
-base = 8
-per_level = 1
 armour_percent = 10
 rank_ease = 1
 die = "2d12"
@@ -42,3 +41,8 @@ near = 6
 # faction, not their own kind's: the berserk, hostile to everyone, the caster, the caster's foes,
 # and one another alike (#1311). Left out: their type's own faction.
 backfire_faction = "berserk"
+# A backfire's fallback harm (`backfire` on a spell with no backfire of its own;
+# `world/magic/backfire.rs`): its force in d6 by the spell's difficulty, one die and one more for
+# every `every` points above `from` (Fireball, 19: 4d6), and a `full` backfire's.
+backfire = { from = 8, every = 3 }
+backfire_full = { from = 8, every = 2 }

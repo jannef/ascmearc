@@ -4,7 +4,7 @@
 id = "shatter"
 name = "Shatter"
 description = "A clap of force that bursts where you aim it: it cracks walls, ice, shut doors, and shut chests, and batters everyone it reaches."
-level = 8
+difficulty = 16
 school = "evocation"
 kind = "damage"
 shape = "burst"

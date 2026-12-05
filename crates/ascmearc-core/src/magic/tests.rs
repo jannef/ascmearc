@@ -620,28 +620,28 @@ fn descriptions_say_base_stats_and_known_affixes_in_words() {
 #[test]
 fn spell_scrolls_drop_by_level() {
     let c = content();
-    // The spell level of the spell a stack's scroll teaches, if it is one.
+    // The difficulty of the spell a stack's scroll teaches, if it is one.
     let level = |s: &Stack| {
         let reading = c.object(s.object).read.as_ref()?;
-        Some(c.spell(reading.spell()?).level)
+        Some(c.spell(reading.spell()?).difficulty)
     };
-    // Shallow: no level-11 scroll (item level 6) yet, but cantrips.
+    // Shallow: no difficulty-19 scroll (item level 6) yet, but cantrips.
     let shallow: Vec<u8> = (roll_many(&c, 4000, 3, LootGrade::Any).iter())
         .filter_map(level)
         .collect();
     assert!(
-        shallow.iter().any(|&l| l <= 1) && !shallow.iter().any(|&l| l >= 11),
+        shallow.iter().any(|&l| l <= 9) && !shallow.iter().any(|&l| l >= 19),
         "{shallow:?}"
     );
-    // Deep: every level, the low ones commoner.
+    // Deep: every difficulty, the low ones commoner.
     let deep: Vec<u8> = (roll_many(&c, 8000, 8, LootGrade::Any).iter())
         .filter_map(level)
         .collect();
     let of =
         |levels: std::ops::RangeInclusive<u8>| deep.iter().filter(|d| levels.contains(d)).count();
-    assert!(of(11..=12) > 0, "{deep:?}");
+    assert!(of(19..=20) > 0, "{deep:?}");
     assert!(
-        of(0..=1) > of(11..=12) && of(3..=4) > of(11..=12),
+        of(8..=9) > of(19..=20) && of(11..=12) > of(19..=20),
         "{deep:?}"
     );
 }

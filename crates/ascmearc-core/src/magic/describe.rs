@@ -205,7 +205,6 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
     let def = content.spell(spell);
     let teaches = (Msg::new(msg::describe::GRIMOIRE_TEACHES)
         .role("spell", content.spell_phrase(def)))
-    .role("level", num(def.level))
     .role("about", Arg::said(data_line::spell_description(&def.id)));
     let mut out = vec![line(LineKind::Stat, teaches)];
     let most = crate::content::MAX_SPELL_RANK;
@@ -223,7 +222,7 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
 /// What a wand holds, as the player knows it: once its type is
 /// known, its spell and what it does in `user`'s hands at the wand's rung (`Holds Fireball: 4d6
 /// fire, radius 2`, [`wand_does`]), or the spell in words where it rolls nothing or nobody holds
-/// it (`Holds Sleep (level 7): ...`), else that it is unknown; its charges once it is identified
+/// it (`Holds Drowse: ...`), else that it is unknown; its charges once it is identified
 /// (`7 charges left`), else that they are unknown. Nothing for anything else.
 fn wand_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Line> {
     let content = lore.content;
@@ -239,7 +238,6 @@ fn wand_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Line> 
                 (Msg::new(msg::describe::WAND_HOLDS).role("spell", named)).role("does", does)
             }
             None => (Msg::new(msg::describe::WAND_HOLDS_SPELL).role("spell", named))
-                .role("level", num(spell.level))
                 .role("about", Arg::said(data_line::spell_description(&spell.id))),
         };
         out.push(line(LineKind::Stat, said));

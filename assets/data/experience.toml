@@ -123,8 +123,9 @@ zd = 16
 from = 60
 zd = 17
 
-# Learning a spell from its grimoire (or a lucky mishap's insight) gives per_level × the spell's level
-# (at least one level's worth) once; spells a class, race, talent, or dev action hands out give
+# Learning a spell from its grimoire (or a lucky mishap's insight) gives `xp` by the spell's
+# difficulty (spells/README.toml), straight between the points, once: 5 to difficulty 9, then 5 a
+# point more (Fireball, 19: 55); spells a class, race, talent, or dev action hands out give
 # nothing.
 [spell]
-per_level = 5
+xp = [[8, 5], [9, 5], [78, 350]]

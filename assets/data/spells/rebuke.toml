@@ -7,7 +7,7 @@
 id = "rebuke"
 name = "Rebuke"
 description = "Hold up your faith against the dead, and it burns them: every undead thing where you aim it is seared, and flees from you a while."
-level = 14
+difficulty = 22
 school = "abjuration"
 kind = "damage"
 shape = "burst"

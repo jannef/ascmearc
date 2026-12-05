@@ -4,7 +4,7 @@
 id = "mend"
 name = "Mend"
 description = "A touch that closes a scratch: a few hit points back, yours or another's beside you."
-level = 1
+difficulty = 9
 school = "restoration"
 kind = "heal"
 shape = "touch"

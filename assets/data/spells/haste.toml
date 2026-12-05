@@ -3,7 +3,7 @@
 id = "haste"
 name = "Haste"
 description = "The world slows around you a while: all you do takes a quarter less time."
-level = 11
+difficulty = 19
 school = "transmutation"
 kind = "buff"
 shape = "self"

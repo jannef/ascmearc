@@ -4,7 +4,7 @@
 id = "balefire"
 name = "Balefire"
 description = "A line of fire from before you toward a place you aim at: it burns a while, and all who stand in it or cross it."
-level = 16
+difficulty = 24
 school = "evocation"
 kind = "damage"
 shape = "line"

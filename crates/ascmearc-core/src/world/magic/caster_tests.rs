@@ -302,7 +302,11 @@ fn the_first_fan_does_not_outclass_magic_missile() {
         let fan = def(fan);
         assert!(rules.mana(fan, 0) > rules.mana(missile, 0), "{}", fan.id);
         assert_eq!((rules.mana(fan, 0), rules.mana(missile, 0)), (6, 4));
-        assert!(i32::from(fan.level) <= 1, "{} from level 1", fan.id);
+        assert!(
+            i32::from(fan.difficulty) <= 9,
+            "{} from difficulty 9",
+            fan.id
+        );
         assert!(fan.length.map(i32::from) < missile.range.map(i32::from));
         let rungs = |d: &crate::content::SpellData| {
             (0..=3)
@@ -315,7 +319,7 @@ fn the_first_fan_does_not_outclass_magic_missile() {
 }
 
 #[test]
-fn the_spells_are_abilities_by_level() {
+fn the_spells_are_abilities_by_difficulty() {
     let content = BUILTIN.clone();
     let every = Ability::every(&content);
     let spells: Vec<String> = (every.iter())
@@ -325,18 +329,18 @@ fn the_spells_are_abilities_by_level() {
     assert_eq!(
         spells,
         [
-            // Level 0.
+            // Difficulty 8.
             "Evil eye",
             "Light",
-            // Level 1.
+            // Difficulty 9.
             "Burning hands",
             "Grave breath",
             "Mend",
             "Ray of frost",
             "Spark",
-            // Level 2.
+            // Difficulty 10.
             "Flare",
-            // Level 3.
+            // Difficulty 11.
             "Acid splash",
             "Willow's sway",
             "Blessing",
@@ -344,17 +348,16 @@ fn the_spells_are_abilities_by_level() {
             "Curse of sloth",
             "Hex of weakness",
             "Magic missile",
-            // Level 4.
+            // Difficulty 12.
             "Cause wounds",
             "Fume",
             "Nightsight",
-            // Level 5.
+            // Difficulty 13.
             "Acid arrow",
-            "Call of the wild",
             "Mesmerise",
             "Sense the quick",
             "Water walking",
-            // Level 6.
+            // Difficulty 14.
             "Arcane bolt",
             "Blink",
             "Frost",
@@ -362,29 +365,30 @@ fn the_spells_are_abilities_by_level() {
             "Identify",
             "Drowse",
             "Slick",
-            // Level 7.
+            // Difficulty 15.
             "Blight",
             "Brand",
             "Scorching ray",
             "See invisible",
             "Thunderclap",
             "Web",
-            // Level 8.
+            // Difficulty 16.
             "Bramble",
             "Flay",
             "Glamour",
             "Pitch fire",
             "Shatter",
             "Unbinding",
-            // Level 9.
+            // Difficulty 17.
             "Bind",
+            "Call of the wild",
             "Charnel burst",
             "Rime",
-            // Level 10.
+            // Difficulty 18.
             "Fear",
             "Leech",
             "Renewal",
-            // Level 11.
+            // Difficulty 19.
             "Call lightning",
             "Fireball",
             "Gale",
@@ -393,30 +397,31 @@ fn the_spells_are_abilities_by_level() {
             "Remove disease",
             "Silence",
             "Soulglass",
-            // Level 12.
+            // Difficulty 20.
             "Benison",
             "Fire cloak",
             "Flame",
             "Mirk",
-            // Level 13.
+            // Difficulty 21.
             "Reek",
-            // Level 14.
+            // Difficulty 22.
             "Grave spear",
             "Rebuke",
-            // Level 15.
+            // Difficulty 23.
             "Slumber",
-            // Level 16.
+            // Difficulty 24.
             "Balefire",
             "Beguile",
-            // Level 20.
-            "Call of the forest",
+            // Difficulty 28.
             "Chain lightning",
             "Cloudburst",
-            // Level 24.
+            // Difficulty 30.
+            "Call of the forest",
+            // Difficulty 32.
             "Rouse the dead",
-            // Level 30.
+            // Difficulty 38.
             "Sunfire",
-            // Level 35.
+            // Difficulty 40.
             "Call the elements",
         ]
     );
@@ -926,4 +931,33 @@ fn a_cast_is_written_and_read_as_action_text() {
         text.parse::<Action>(),
         Ok(Action::Cast("frost".into(), Some(Pos::new(4, 7))))
     );
+}
+
+/// Sets every spell of `files` to `difficulty` (the miscast tests: 1, a cast that never fails;
+/// 78, one that always fails, by far), each at its built-in cost (its `mana` given outright, as
+/// the difficulty would move it), and the kits' random scrolls drawn below 79 so that some spell
+/// is still below their bound.
+pub(in crate::world) fn every_spell_at(files: &mut crate::content::ContentFiles, difficulty: u8) {
+    let builtin = crate::test_support::builtin();
+    let rules = builtin.spell_rules().expect("the cost table");
+    files.edit_table("classes", |text| {
+        text.replace("below_difficulty = 18", "below_difficulty = 79")
+    });
+    files.edit_table("spells", |text| {
+        let id = (text.lines())
+            .find_map(|l| l.strip_prefix("id = \""))
+            .map(|l| l.trim_end_matches('"').to_string());
+        let cost = (id.as_deref())
+            .and_then(|id| builtin.spell_id(id))
+            .filter(|&s| builtin.spell(s).mana.is_none())
+            .map(|s| rules.mana(builtin.spell(s), 0));
+        let lines = text.lines().map(|l| match l.starts_with("difficulty = ") {
+            true => match cost {
+                Some(cost) => format!("difficulty = {difficulty}\nmana = {cost}"),
+                None => format!("difficulty = {difficulty}"),
+            },
+            false => l.to_string(),
+        });
+        lines.collect::<Vec<_>>().join("\n") + "\n"
+    });
 }

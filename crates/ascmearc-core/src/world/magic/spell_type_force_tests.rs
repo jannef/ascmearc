@@ -35,14 +35,14 @@ const STOUT: &str = "\n[[terrain]]\nid = \"stout_door\"\nname = \"stout door\"\n
     fg = \"#c08040\"\nwalkable = false\ntransparent = false\nopens_to = \"door_open\"\n";
 
 /// Frost made a force burst with a blast, as the design's Shatter is.
-const CRACK: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"frost\"\nname = \"Crack\"\ndescription = \"x\"\nlevel = 6\n\
+const CRACK: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"frost\"\nname = \"Crack\"\ndescription = \"x\"\ndifficulty = 14\n\
     school = \"evocation\"\nkind = \"damage\"\nshape = \"burst\"\n\
     resolution = \"area\"\ndamage_type = \"force\"\nrange = 20\nradius = 3\n\
     damage = \"1d2\"\n[spell.cast]\nblast = 1000\n";
 
 /// Ray of frost made a force ray that hits for 120.
 const CLOUT: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"ray_of_frost\"\nname = \"Clout\"\ndescription = \"x\"\n\
-    level = 1\nschool = \"evocation\"\nkind = \"damage\"\nshape = \"ray\"\n\
+    difficulty = 9\nschool = \"evocation\"\nkind = \"damage\"\nshape = \"ray\"\n\
     resolution = \"auto\"\ndamage_type = \"force\"\nrange = 10\ndamage = \"+120\"\n\
     [spell.cast]\nnoun = \"clout\"\nverb = \"strikes\"\n";
 

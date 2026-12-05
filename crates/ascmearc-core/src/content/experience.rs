@@ -5,7 +5,7 @@
 //! (the first kill of a creature type, the first arrival on a level). Without the file the player
 //! stays at level 1, kills are scaled by a zero difference of 5, and nothing is discovered.
 
-use super::{Content, ContentError, RaceDef};
+use super::{Content, ContentError, DifficultyCurve, RaceDef};
 use crate::character::CharacterSpec;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
@@ -135,12 +135,12 @@ pub struct Discovery {
 }
 
 /// The reward for learning a spell by one's own effort (`[spell]`).
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SpellXp {
-    /// XP per spell level (at least this much, so a cantrip pays it once).
+    /// XP by the spell's difficulty (none without it).
     #[serde(default)]
-    pub per_level: u32,
+    pub xp: Option<DifficultyCurve>,
 }
 
 /// A character's experience factor: their race's `experience`, in percent, which scales every
@@ -296,7 +296,6 @@ impl Experience {
             k.scale.over,
             p.discovery.first_kill,
             p.discovery.arrival,
-            p.spell.per_level,
         ];
         if params.iter().any(|&v| v > MAX_PARAM) {
             return Err(err(format!(
@@ -465,9 +464,10 @@ impl Experience {
         u32::try_from(scaled).unwrap_or(u32::MAX)
     }
 
-    /// What learning a spell of `level` by study gives: `per_level` per level, at least once.
-    pub fn spell_xp(&self, level: u8) -> u32 {
-        self.spell.per_level * u32::from(level.max(1))
+    /// What learning a spell of `difficulty` by study gives: `[spell] xp` at it, at least 0.
+    pub fn spell_xp(&self, difficulty: u8) -> u32 {
+        let xp = self.spell.xp.as_ref().map_or(0, |c| c.at(difficulty));
+        u32::try_from(xp).unwrap_or(0)
     }
 
     /// What the player's first arrival on a level of danger `danger` gives: nothing at danger 0.
@@ -635,7 +635,7 @@ mod tests {
         assert_eq!(x.arrival_xp(4), 20, "a dungeon floor of danger 4");
         assert_eq!(x.arrival_xp(u32::MAX), u32::MAX, "saturates");
         assert_eq!(
-            (x.spell_xp(0), x.spell_xp(11), x.spell_xp(70)),
+            (x.spell_xp(8), x.spell_xp(19), x.spell_xp(78)),
             (5, 55, 350)
         );
         let none = Experience::parse("x", &SHIPPED.replace("[discovery]", "[nothing]"));

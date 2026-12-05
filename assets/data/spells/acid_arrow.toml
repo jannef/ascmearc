@@ -4,7 +4,7 @@
 id = "acid_arrow"
 name = "Acid arrow"
 description = "A dart of acid toward a place you aim at: it strikes the first creature in its way, if it hits, and keeps eating."
-level = 5
+difficulty = 13
 school = "evocation"
 kind = "damage"
 shape = "bolt"

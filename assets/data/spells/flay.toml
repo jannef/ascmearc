@@ -4,7 +4,7 @@
 id = "flay"
 name = "Flay"
 description = "Open a foe you see nearby: its skin splits and it bleeds."
-level = 8
+difficulty = 16
 school = "necromancy"
 kind = "damage"
 shape = "ray"

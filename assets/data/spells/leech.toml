@@ -3,7 +3,7 @@
 id = "leech"
 name = "Leech"
 description = "A ray of hunger toward a place you aim at: it strikes the first creature in its way, if it hits, and what it takes mends you."
-level = 10
+difficulty = 18
 school = "necromancy"
 kind = "damage"
 shape = "ray"

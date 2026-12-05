@@ -1,6 +1,6 @@
 # A scroll of water walking: read it (`r`), and it casts Water
-# walking, a level-5 spell, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# walking, a difficulty-13 spell, free of mana; its grimoire teaches the spell for good. Level and
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_water_walking"
 name = "scroll of water walking"

@@ -143,8 +143,8 @@ fn the_aim_is_named_a_corpse() {
     );
     // The spells layer has words for a rise, which rolls nothing.
     let spells = dump::ascii(&w, &[Layer::Spells]);
-    assert!(spells.contains("Rouse the dead (level 24"), "{spells}");
-    assert!(spells.contains("Charnel burst (level 9"), "{spells}");
+    assert!(spells.contains("Rouse the dead (difficulty 32"), "{spells}");
+    assert!(spells.contains("Charnel burst (difficulty 17"), "{spells}");
 }
 
 #[test]
@@ -668,7 +668,7 @@ fn the_rise_and_corpse_fields_are_checked_at_load() {
     let spell = |effect: &str, kind: &str, shape: &str| {
         let mut files = files();
         let text = format!(
-            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz\"\nname = \"Z\"\ndescription = \"x\"\nlevel = 1\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz\"\nname = \"Z\"\ndescription = \"x\"\ndifficulty = 9\n\
              school = \"necromancy\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
              resolution = \"{}\"\neffect = {effect}\n",
             if shape == "self" { "auto" } else { "touch" },

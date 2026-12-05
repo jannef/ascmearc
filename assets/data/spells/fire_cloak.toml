@@ -3,7 +3,7 @@
 id = "fire_cloak"
 name = "Fire cloak"
 description = "Flames wrap you a while without burning you: whoever strikes you in melee is burnt, and you shed a little light."
-level = 12
+difficulty = 20
 school = "abjuration"
 kind = "buff"
 shape = "self"

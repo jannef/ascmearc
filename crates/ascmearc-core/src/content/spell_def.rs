@@ -4,9 +4,11 @@
 //! each, [`SpellData`]), cast by the one cast path (`world/magic/cast.rs`). Not the bursts and bolts
 //! traps cast (`content/spell.rs`), whose code the cast path shares.
 //!
-//! - **Spell levels**: a spell has a level, 0 to [`MAX_SPELL_LEVEL`]: its base mana (at least
-//!   one) and the learning at which a scroll of it teaches for certain. A spell of level 0
-//!   or 1 is a cantrip. Nothing says how much a spell of a level may do (decision 16).
+//! - **Spell difficulty** (the spell difficulty design §4, #2903): a spell has a difficulty, 1 to
+//!   [`MAX_SPELL_DIFFICULTY`], the target number of its cast check; its base mana, study time,
+//!   learning experience, backfire, and scroll check are each read off it through their own data
+//!   (§10). Day one, 8 + the spell level it replaced. Nothing says how much a spell of a
+//!   difficulty may do (decision 16).
 //! - **The base and the ladders**: a spell's own roll and reach are its **base**, what anyone
 //!   who casts it does; `[spell.grows]` may give each dimension a ladder of the caster's
 //!   scores (`content/spell_ladder.rs`, [`Grows`]). No check reads how much a rung does.
@@ -20,7 +22,9 @@ use super::spell_component::{Component, checked};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
 use super::trap::TrapNoise;
-use super::{Content, ContentError, CreatureId, DamageTypeId, StatusId, duplicate_id};
+use super::{
+    Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, duplicate_id,
+};
 use crate::dice::Roll;
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::{PerStat, Stat};
@@ -29,8 +33,9 @@ use crate::weather::Weather;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The highest level a spell may have (the spell scaling design §5.1): 0 (a cantrip) to 70.
-pub const MAX_SPELL_LEVEL: u8 = 70;
+/// The highest difficulty a spell may have (the spell difficulty design §4): 1 to 78, the old
+/// spell levels 0 to 70 at 8 + level.
+pub const MAX_SPELL_DIFFICULTY: u8 = 78;
 /// The farthest a ray, bolt, or burst reaches and a line runs, in cells, however far it grows
 /// (`world/magic/spell_rung.rs` clamps to it).
 pub const MAX_REACH: u8 = 20;
@@ -313,16 +318,20 @@ struct ShapesSpec {
     burst: Vec<u16>,
 }
 
-/// `[mana]`: the floor under a spell's base mana (#1264).
+/// `[mana]`: a spell's base mana by its difficulty (#1264; the spell difficulty design §10).
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields, default)]
+#[serde(deny_unknown_fields)]
 struct ManaSpec {
-    floor: u16,
+    curve: DifficultyCurve,
 }
 
 impl Default for ManaSpec {
+    /// Without a `[mana]` table: one a point of difficulty above 8, at least 1.
     fn default() -> Self {
-        Self { floor: 1 }
+        let curve = vec![(8, 1), (9, 1), (MAX_SPELL_DIFFICULTY, 70)];
+        Self {
+            curve: DifficultyCurve::try_from(curve).expect("a valid curve"),
+        }
     }
 }
 
@@ -345,8 +354,8 @@ pub struct SpellRules {
     pub burst: Vec<u16>,
     /// Each resolution's cost, by [`Resolution::ALL`] order.
     resolutions: [Ratio; 4],
-    /// The floor under a spell's base mana: its level, at least this (`[mana] floor`; #1264).
-    pub floor: u16,
+    /// A spell's base mana by its difficulty (`[mana] curve`; #1264).
+    pub mana_curve: DifficultyCurve,
     /// What every spell of a damage type does beyond its damage (`[types]`).
     pub types: BTreeMap<DamageTypeId, SpellType>,
     /// How worn armour hinders a spell's gestures (`[somatic]`; none: nothing hinders).
@@ -371,7 +380,7 @@ impl SpellRules {
             shapes,
             burst: s.burst.clone(),
             resolutions,
-            floor: file.mana.floor.max(1),
+            mana_curve: file.mana.curve,
             types: BTreeMap::new(),
             somatic: None,
         })
@@ -404,12 +413,12 @@ impl SpellRules {
     }
 
     /// What `spell` costs a caster wearing armour that adds `armour` percent (the spell scaling
-    /// design §5.3), before its talents: its base mana (its level, at least 1, unless it names
+    /// design §5.3), before its talents: its base mana (`[mana] curve` at its difficulty, at least 1, unless it names
     /// `mana`) × its shape's percent (a burst's at its own `radius`) × its resolution's `cost`
     /// percent × (100 + `armour`) %, rounded to the nearest once at the end, at least 1: a known
     /// spell costs the same whoever casts it.
     pub fn mana(&self, spell: &SpellData, armour: u32) -> i32 {
-        // An explicit cost (Identify's) stands in for the level's, the shape's, and the
+        // An explicit cost (Identify's) stands in for the difficulty's, the shape's, and the
         // resolution's: only the armour is added.
         if let Some(mana) = spell.mana {
             let num = u64::from(mana) * (100 + u64::from(armour));
@@ -421,7 +430,7 @@ impl SpellRules {
             u64::from(self.ratio(spell.resolution).cost),
             100 + u64::from(armour),
         ];
-        let base = u64::from(spell.level).max(u64::from(self.floor));
+        let base = u64::try_from(self.mana_curve.at(spell.difficulty).max(1)).unwrap_or(1);
         let num = factors.iter().product::<u64>() * base;
         let den = 100u64.pow(3);
         i32::try_from((num + den / 2) / den)
@@ -443,7 +452,7 @@ struct SpellSpec {
     id: String,
     name: String,
     description: String,
-    level: u8,
+    difficulty: u8,
     school: School,
     kind: SpellPurpose,
     shape: Shape,
@@ -466,8 +475,6 @@ struct SpellSpec {
     /// A roll (`"2d6"`).
     damage: Option<String>,
     aim: Option<String>,
-    /// Added to the study check's difficulty (the owner's Q7 of #828).
-    study_difficulty: Option<i32>,
     effect: Option<EffectSpec>,
     cast: Option<CastSpec>,
     grows: Option<GrowsSpec>,
@@ -850,9 +857,10 @@ pub struct SpellData {
     pub name: String,
     /// One line.
     pub description: String,
-    /// Its spell level, 0 to [`MAX_SPELL_LEVEL`] (0 and 1: a cantrip): its base mana, and the
-    /// learning at which a scroll of it teaches for certain.
-    pub level: u8,
+    /// Its difficulty, 1 to [`MAX_SPELL_DIFFICULTY`]: the target number of its cast check, and
+    /// what its base mana, study time, learning experience, backfire, and scroll check are read
+    /// off (module docs).
+    pub difficulty: u8,
     pub school: School,
     pub kind: SpellPurpose,
     pub shape: Shape,
@@ -877,7 +885,7 @@ pub struct SpellData {
     /// Whether its damage type's `shove` holds for it (`false`: Magic missile's never does;
     /// `spell_type.rs`).
     pub shove: bool,
-    /// Its base mana cost given outright (Identify), in place of its level's: no shape or
+    /// Its base mana cost given outright (Identify), in place of its difficulty's: no shape or
     /// resolution counts; armour and the talents still do.
     pub mana: Option<u16>,
     /// How it shows and sounds.
@@ -894,9 +902,6 @@ pub struct SpellData {
     /// The stat whose modifier aims an `attack` or `touch` spell of its caster's own (default
     /// Dexterity; a scroll's or a wand's always Dexterity).
     pub aim: Stat,
-    /// Added to the study check's difficulty (0: none); a positive one makes the study a check
-    /// at any learning (`world/magic/learn.rs`).
-    pub study_difficulty: i32,
 }
 
 impl SpellData {
@@ -1055,7 +1060,12 @@ fn base_roll(name: &str, text: &str) -> Result<Roll, String> {
 
 /// One spell, checked.
 fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<SpellData, String> {
-    let level = spec.level;
+    let difficulty = spec.difficulty;
+    if !(1..=MAX_SPELL_DIFFICULTY).contains(&difficulty) {
+        return Err(format!(
+            "`difficulty` is 1 to {MAX_SPELL_DIFFICULTY}, not {difficulty}"
+        ));
+    }
     let components = checked(spec.components, "components", true)?;
     if !spec.resolution.fits(spec.shape) {
         return Err(format!(
@@ -1145,7 +1155,6 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         }
         _ => {}
     }
-    let study_difficulty = spec.study_difficulty.unwrap_or(0);
     if effect.zone.is_some() && !matches!(shape, Shape::Burst | Shape::Line) {
         return Err("a `zone` lies on a `burst`'s or a `line`'s cells".into());
     }
@@ -1222,7 +1231,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         id: spec.id,
         name: spec.name,
         description: spec.description,
-        level,
+        difficulty,
         school: spec.school,
         kind: spec.kind,
         shape,
@@ -1243,7 +1252,6 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         grows,
         ranks,
         aim,
-        study_difficulty,
     })
 }
 
@@ -1717,14 +1725,15 @@ mod tests {
         Ok(list)
     }
 
-    /// The magic design's first spell list (§7), as data, at the spell scaling design's levels.
+    /// The magic design's first spell list (§7), as data, at the spell scaling design's levels (as
+    /// difficulties, 8 + each).
     const FIRST_LIST: &str = r#"
 [[spell]]
 components = ["verbal", "somatic"]
 id = "ray_of_frost"
 name = "Ray of frost"
 description = "A thin beam of cold."
-level = 1
+difficulty = 9
 school = "evocation"
 kind = "damage"
 shape = "ray"
@@ -1738,7 +1747,7 @@ components = ["verbal", "somatic"]
 id = "spark"
 name = "Spark"
 description = "A snap of lightning."
-level = 1
+difficulty = 9
 school = "evocation"
 kind = "damage"
 shape = "bolt"
@@ -1752,7 +1761,7 @@ components = ["verbal", "somatic"]
 id = "mend"
 name = "Mend"
 description = "Closes a scratch."
-level = 1
+difficulty = 9
 school = "restoration"
 kind = "heal"
 shape = "touch"
@@ -1764,7 +1773,7 @@ components = ["verbal", "somatic"]
 id = "magic_missile"
 name = "Magic missile"
 description = "A dart of force that never misses."
-level = 3
+difficulty = 11
 school = "evocation"
 kind = "damage"
 shape = "bolt"
@@ -1778,7 +1787,7 @@ components = ["verbal", "somatic"]
 id = "burning_hands"
 name = "Burning hands"
 description = "A fan of flame."
-level = 4
+difficulty = 12
 school = "evocation"
 kind = "damage"
 shape = "cone"
@@ -1792,7 +1801,7 @@ components = ["verbal", "somatic"]
 id = "cause_wounds"
 name = "Cause wounds"
 description = "A touch that opens wounds."
-level = 4
+difficulty = 12
 school = "necromancy"
 kind = "damage"
 shape = "touch"
@@ -1805,7 +1814,7 @@ components = ["verbal", "somatic"]
 id = "cure_wounds"
 name = "Cure wounds"
 description = "Heals."
-level = 3
+difficulty = 11
 school = "restoration"
 kind = "heal"
 shape = "touch"
@@ -1817,7 +1826,7 @@ components = ["verbal", "somatic"]
 id = "bless"
 name = "Bless"
 description = "A boon."
-level = 3
+difficulty = 11
 school = "abjuration"
 kind = "buff"
 shape = "self"
@@ -1829,7 +1838,7 @@ components = ["verbal", "somatic"]
 id = "scorching_ray"
 name = "Scorching ray"
 description = "Rays of fire."
-level = 7
+difficulty = 15
 school = "evocation"
 kind = "damage"
 shape = "ray"
@@ -1843,7 +1852,7 @@ components = ["verbal", "somatic"]
 id = "fireball"
 name = "Fireball"
 description = "A ball of fire."
-level = 11
+difficulty = 19
 school = "evocation"
 kind = "damage"
 shape = "burst"
@@ -1862,7 +1871,7 @@ components = ["verbal", "somatic"]
 id = "lightning_bolt"
 name = "Lightning bolt"
 description = "A stroke of lightning."
-level = 11
+difficulty = 19
 school = "evocation"
 kind = "damage"
 shape = "line"
@@ -1953,7 +1962,7 @@ damage = "2d6"
             fireball.tags(&content),
             ["evocation", "damage", "burst", "fire"]
         );
-        assert_eq!(fireball.level, 11);
+        assert_eq!(fireball.difficulty, 19);
         assert_eq!(fireball.damage.expect("damage").max(), 12);
         let ladder = fireball.grows.damage.as_ref().expect("a damage ladder");
         assert_eq!(
@@ -2016,7 +2025,7 @@ damage = "2d6"
                 _ => "auto",
             };
             format!(
-                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nlevel = 5\n\
+                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\ndifficulty = 13\n\
                  school = \"evocation\"\nkind = \"{kind}\"\nshape = \"{shape}\"\n\
                  resolution = \"{resolution}\"\n{rest}\n"
             )
@@ -2142,7 +2151,7 @@ damage = "2d6"
                  school = \"evocation\"\nkind = \"damage\"\n{body}\n"
             )
         };
-        let good = "level = 11\nshape = \"burst\"\nresolution = \"area\"\ndamage_type = \"fire\"\n\
+        let good = "difficulty = 19\nshape = \"burst\"\nresolution = \"area\"\ndamage_type = \"fire\"\n\
                     range = 8\nradius = 2\ndamage = \"2d6\"";
         assert!(spells(&fireball(good)).is_ok());
         for (from, to, why) in [
@@ -2161,8 +2170,22 @@ damage = "2d6"
             ("\"2d6\"", "\"2x6\"", "bad roll"),
             ("\"2d6\"", "\"-3\"", "never roll below 0"),
             ("damage = \"2d6\"", "", "needs `damage`"),
-            ("level = 11\n", "", "missing field `level`"),
-            ("level = 11", "level = 11\ntier = 3", "unknown field `tier`"),
+            ("difficulty = 19\n", "", "missing field `difficulty`"),
+            (
+                "difficulty = 19",
+                "difficulty = 19\ntier = 3",
+                "unknown field `tier`",
+            ),
+            (
+                "difficulty = 19",
+                "difficulty = 79",
+                "`difficulty` is 1 to 78",
+            ),
+            (
+                "difficulty = 19",
+                "difficulty = 0",
+                "`difficulty` is 1 to 78",
+            ),
             (
                 "damage = \"2d6\"",
                 "damage = { dice = \"2d6\", per_levels = 4, max_dice = 3 }",
@@ -2185,8 +2208,8 @@ damage = "2d6"
                 "a `burst` has no `length`",
             ),
             (
-                "level = 11",
-                "level = 11\ncasts = 0",
+                "difficulty = 19",
+                "difficulty = 19\ncasts = 0",
                 "`casts` is at least 1",
             ),
             (
@@ -2222,7 +2245,12 @@ damage = "2d6"
             let e = spells(&fireball(&body)).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
-        assert!(spells(&fireball(&good.replace("level = 11", "level = 70"))).is_ok());
+        assert!(
+            spells(&fireball(
+                &good.replace("difficulty = 19", "difficulty = 78")
+            ))
+            .is_ok()
+        );
         let e = spells(&format!("{}{}", fireball(good), fireball(good))).unwrap_err();
         assert!(
             e.message.contains("duplicate spell id `fireball`"),
@@ -2234,13 +2262,23 @@ damage = "2d6"
         assert!(e.message.contains("need data/spells.toml"), "{}", e.message);
     }
 
+    #[test]
+    fn a_spell_file_with_level_is_refused() {
+        let file = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"fireball\"\n\
+            name = \"Fireball\"\ndescription = \"x\"\nschool = \"evocation\"\nkind = \"damage\"\n\
+            difficulty = 19\nlevel = 11\nshape = \"burst\"\nresolution = \"area\"\n\
+            damage_type = \"fire\"\nrange = 8\nradius = 2\ndamage = \"2d6\"\n";
+        let e = spells(file).unwrap_err();
+        assert!(e.message.contains("unknown field `level`"), "{}", e.message);
+    }
+
     /// The spell scaling design §6.3: a ladder only for a dimension the spell has, its stat
     /// known, its scores rising. Nothing reads how much a rung does (decision 16).
     #[test]
     fn ladders_are_checked_against_the_base_and_the_engine() {
         let spell = |body: &str, grows: &str| {
             format!(
-                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"s\"\nname = \"S\"\ndescription = \"x\"\nlevel = 3\n\
+                "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"s\"\nname = \"S\"\ndescription = \"x\"\ndifficulty = 11\n\
                  school = \"evocation\"\n{body}\n\n[spell.grows]\n{grows}\n"
             )
         };
@@ -2314,17 +2352,17 @@ damage = "2d6"
     }
 
     #[test]
-    fn a_cast_costs_by_level_shape_resolution_and_armour() {
+    fn a_cast_costs_by_difficulty_shape_resolution_and_armour() {
         let r = rules();
         let list = spells(FIRST_LIST).expect("the first list");
         let spell = |id: &str| list.iter().find(|s| s.id == id).expect("a spell").clone();
         let at = |id: &str, armour: u32| r.mana(&spell(id), armour);
         // (spell, armour %, mana): the spell scaling design §5.3 and §5.8, at the mana floor of
-        // 4 (#1264: a level below it counts as 4).
+        // 4 (#1264: a difficulty below 12 counts as 12).
         let table = [
-            ("spark", 0, 4),           // level 1, single target: the floor
-            ("magic_missile", 0, 4),   // level 3: the floor
-            ("scorching_ray", 0, 7),   // level 7
+            ("spark", 0, 4),           // difficulty 9, single target: the floor
+            ("magic_missile", 0, 4),   // difficulty 11: the floor
+            ("scorching_ray", 0, 7),   // difficulty 15
             ("burning_hands", 0, 6),   // a cone: 4 × 1.6 = 6.4
             ("cause_wounds", 0, 3),    // touch: 4 × 0.7 = 2.8
             ("fireball", 0, 26),       // a burst of radius 2: 11 × 2.4 = 26.4
@@ -2335,12 +2373,12 @@ damage = "2d6"
         for (id, armour, mana) in table {
             assert_eq!(at(id, armour), mana, "{id} in {armour} %");
         }
-        // Area is dearer than a single target of its level.
+        // Area is dearer than a single target of its difficulty.
         let ball = spell("fireball");
-        assert!(r.mana(&ball, 0) > i32::from(ball.level));
-        // A level-0 spell costs the floor; without a `[mana]` table the floor is 1.
+        assert!(r.mana(&ball, 0) > r.mana_curve.at(ball.difficulty));
+        // A difficulty-8 spell costs the floor; without a `[mana]` table the floor is 1.
         let light = SpellData {
-            level: 0,
+            difficulty: 8,
             ..spell("spark")
         };
         assert_eq!(r.mana(&light, 0), 4);
@@ -2351,94 +2389,93 @@ damage = "2d6"
              area = { cost = 100 }\ntouch = { cost = 70 }\n",
         )
         .expect("valid");
-        assert_eq!(plain.floor, 1);
         assert_eq!(plain.mana(&light, 0), 1);
     }
 
     #[test]
-    fn the_shipped_spells_are_at_the_designs_levels_and_costs() {
+    fn the_shipped_spells_are_at_the_designs_difficulties_and_costs() {
         let content = crate::test_support::builtin();
         let r = content.spell_rules().expect("the cost table");
-        // (spell, level, its base roll, mana, whether a class ability gives it; every other is
+        // (spell, difficulty, its base roll, mana, whether a class ability gives it; every other is
         // learned from scrolls only): the spell scaling design §5.8, §12.1.
         let table = [
-            ("acid_arrow", 5, Some("2d6"), 5, false),
-            ("acid_splash", 3, Some("2d4"), 7, false),
-            ("arcane_bolt", 6, Some("4d6"), 11, true),
-            ("balefire", 16, Some("4d6"), 29, false),
-            ("barkskin", 3, None, 4, true),
-            ("beguile", 18, None, 18, true),
-            ("benison", 12, Some("2d6"), 22, true),
-            ("bind", 9, None, 9, true),
-            ("blessing", 3, None, 4, true),
-            ("blight", 7, Some("4d6"), 17, true),
-            ("blink", 6, None, 6, true),
-            ("bramble", 8, None, 19, true),
-            ("brand", 7, None, 7, true),
-            ("burning_hands", 1, Some("2d4"), 6, true),
-            ("call_lightning", 11, Some("4d6"), 20, true),
-            ("call_of_the_forest", 20, Some("+1"), 20, true),
-            ("call_of_the_wild", 5, Some("+1"), 5, true),
-            ("chain_lightning", 20, Some("6d6"), 20, true),
-            ("charnel_burst", 9, Some("4d6"), 16, true),
-            ("call_the_elements", 35, Some("+1"), 35, true),
-            ("cause_wounds", 4, Some("2d6"), 3, true),
-            ("cloudburst", 20, None, 20, true),
-            ("cure_wounds", 3, Some("2d6"), 3, true),
-            ("curse_of_sloth", 3, None, 4, true),
-            ("evil_eye", 0, None, 4, true),
-            ("fear", 10, None, 18, true),
-            ("fire_cloak", 12, None, 12, false),
-            ("fireball", 11, Some("4d6"), 26, false),
-            ("flame", 12, Some("6d6"), 29, true),
-            ("flare", 2, None, 7, false),
-            ("flay", 8, Some("2d4"), 8, true),
-            ("frost", 6, Some("4d6"), 14, true),
-            ("fume", 4, None, 10, false),
-            ("gale", 11, None, 20, true),
-            ("glamour", 8, None, 8, false),
-            ("grave_breath", 1, Some("2d4"), 6, true),
-            ("grave_feast", 6, Some("2d6"), 4, true),
-            ("grave_spear", 14, Some("4d6"), 25, false),
-            ("leech", 10, Some("4d6"), 10, true),
-            ("haste", 11, None, 11, false),
-            ("hex_of_weakness", 3, None, 4, true),
-            ("light", 0, None, 4, false),
-            ("lightning_bolt", 11, Some("4d6"), 20, false),
-            ("magic_missile", 3, Some("2d4"), 4, true),
-            ("mend", 1, Some("1d3"), 3, true),
-            ("mesmerise", 5, None, 5, true),
-            ("mirk", 12, None, 29, false),
-            ("nightsight", 4, None, 4, true),
-            ("pitch_fire", 8, Some("2d6"), 14, false),
-            ("ray_of_frost", 1, Some("2d6"), 4, true),
-            ("rebuke", 14, Some("4d6"), 34, true),
-            ("identify", 6, None, 60, false),
-            ("reek", 13, Some("2d4"), 31, false),
-            ("remove_disease", 11, None, 11, true),
-            ("renewal", 10, None, 10, true),
-            ("rime", 9, Some("4d6"), 14, true),
-            ("rouse_the_dead", 24, None, 24, true),
-            ("scorching_ray", 7, Some("2d6"), 7, false),
-            ("see_invisible", 7, None, 7, false),
-            ("sense_the_quick", 5, None, 5, true),
-            ("shatter", 8, Some("4d6"), 14, true),
-            ("silence", 11, None, 20, true),
-            ("sleep", 6, None, 11, false),
-            ("slick", 6, None, 11, false),
-            ("slumber", 15, None, 15, false),
-            ("soulglass", 11, Some("3d6"), 11, true),
-            ("spark", 1, Some("2d4"), 4, true),
-            ("sunfire", 30, Some("10d6"), 90, true),
-            ("thunderclap", 7, Some("2d6"), 13, true),
-            ("unbinding", 8, None, 8, true),
-            ("water_walking", 5, None, 5, true),
-            ("web", 7, None, 13, false),
+            ("acid_arrow", 13, Some("2d6"), 5, false),
+            ("acid_splash", 11, Some("2d4"), 7, false),
+            ("arcane_bolt", 14, Some("4d6"), 11, true),
+            ("balefire", 24, Some("4d6"), 29, false),
+            ("barkskin", 11, None, 4, true),
+            ("beguile", 26, None, 18, true),
+            ("benison", 20, Some("2d6"), 22, true),
+            ("bind", 17, None, 9, true),
+            ("blessing", 11, None, 4, true),
+            ("blight", 15, Some("4d6"), 17, true),
+            ("blink", 14, None, 6, true),
+            ("bramble", 16, None, 19, true),
+            ("brand", 15, None, 7, true),
+            ("burning_hands", 9, Some("2d4"), 6, true),
+            ("call_lightning", 19, Some("4d6"), 20, true),
+            ("call_of_the_forest", 30, Some("+1"), 20, true),
+            ("call_of_the_wild", 17, Some("+1"), 5, true),
+            ("chain_lightning", 28, Some("6d6"), 20, true),
+            ("charnel_burst", 17, Some("4d6"), 16, true),
+            ("call_the_elements", 40, Some("+1"), 35, true),
+            ("cause_wounds", 12, Some("2d6"), 3, true),
+            ("cloudburst", 28, None, 20, true),
+            ("cure_wounds", 11, Some("2d6"), 3, true),
+            ("curse_of_sloth", 11, None, 4, true),
+            ("evil_eye", 8, None, 4, true),
+            ("fear", 18, None, 18, true),
+            ("fire_cloak", 20, None, 12, false),
+            ("fireball", 19, Some("4d6"), 26, false),
+            ("flame", 20, Some("6d6"), 29, true),
+            ("flare", 10, None, 7, false),
+            ("flay", 16, Some("2d4"), 8, true),
+            ("frost", 14, Some("4d6"), 14, true),
+            ("fume", 12, None, 10, false),
+            ("gale", 19, None, 20, true),
+            ("glamour", 16, None, 8, false),
+            ("grave_breath", 9, Some("2d4"), 6, true),
+            ("grave_feast", 14, Some("2d6"), 4, true),
+            ("grave_spear", 22, Some("4d6"), 25, false),
+            ("leech", 18, Some("4d6"), 10, true),
+            ("haste", 19, None, 11, false),
+            ("hex_of_weakness", 11, None, 4, true),
+            ("light", 8, None, 4, false),
+            ("lightning_bolt", 19, Some("4d6"), 20, false),
+            ("magic_missile", 11, Some("2d4"), 4, true),
+            ("mend", 9, Some("1d3"), 3, true),
+            ("mesmerise", 13, None, 5, true),
+            ("mirk", 20, None, 29, false),
+            ("nightsight", 12, None, 4, true),
+            ("pitch_fire", 16, Some("2d6"), 14, false),
+            ("ray_of_frost", 9, Some("2d6"), 4, true),
+            ("rebuke", 22, Some("4d6"), 34, true),
+            ("identify", 14, None, 60, false),
+            ("reek", 21, Some("2d4"), 31, false),
+            ("remove_disease", 19, None, 11, true),
+            ("renewal", 18, None, 10, true),
+            ("rime", 17, Some("4d6"), 14, true),
+            ("rouse_the_dead", 32, None, 24, true),
+            ("scorching_ray", 15, Some("2d6"), 7, false),
+            ("see_invisible", 15, None, 7, false),
+            ("sense_the_quick", 13, None, 5, true),
+            ("shatter", 16, Some("4d6"), 14, true),
+            ("silence", 19, None, 20, true),
+            ("sleep", 14, None, 11, false),
+            ("slick", 14, None, 11, false),
+            ("slumber", 23, None, 15, false),
+            ("soulglass", 19, Some("3d6"), 11, true),
+            ("spark", 9, Some("2d4"), 4, true),
+            ("sunfire", 38, Some("10d6"), 90, true),
+            ("thunderclap", 15, Some("2d6"), 13, true),
+            ("unbinding", 16, None, 8, true),
+            ("water_walking", 13, None, 5, true),
+            ("web", 15, None, 13, false),
         ];
-        for (id, level, roll, mana, given) in table {
+        for (id, difficulty, roll, mana, given) in table {
             let at = content.spell_id(id).expect("shipped");
             let spell = content.spell(at);
-            assert_eq!(spell.level, level, "{id}");
+            assert_eq!(spell.difficulty, difficulty, "{id}");
             assert_eq!(r.mana(spell, 0), mana, "{id}");
             let rolled = spell.roll().map(|d| d.to_string());
             assert_eq!(rolled.as_deref(), roll, "{id}");

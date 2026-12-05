@@ -17,9 +17,9 @@ use std::sync::Mutex;
 
 const SWIMS: &str = "The writing swims before your eyes.";
 
-/// Two scrolls of haste (level 11, read on oneself).
+/// Two scrolls of haste (difficulty 19, read on oneself).
 const HASTE: &str = "\"scroll_of_haste*2\"";
-/// A scroll of fireball (level 11, aimed).
+/// A scroll of fireball (difficulty 19, aimed).
 const FIREBALL: &str = "\"scroll_of_fireball\"";
 const RESTORATION: &str = "\"scroll_of_restoration\"";
 
@@ -87,8 +87,8 @@ fn marks(w: &World, id: &str) -> u32 {
 }
 
 /// The player's next decipher check, made at the world's clock (a read's), rigged by its natural
-/// roll: 24 makes it and 2 fails it at any modifier these tests give, against a level-11
-/// scroll's difficulty of 12 or a level-0 one's 10.
+/// roll: 24 makes it and 2 fails it at any modifier these tests give, against a difficulty-19
+/// scroll's check of 12 or a no-spell one's 10.
 fn rig_check(w: &mut World, made: bool) {
     use crate::combat::{FUMBLE, HIGHEST, roll_natural};
     let natural = if made { HIGHEST } else { FUMBLE };
@@ -118,18 +118,22 @@ fn the_numbers_are_the_designs() {
     let w = world("", UNTRAINED, 0);
     let rules = w.content.decipher().expect("the file ships");
     let table = [
-        (0, 10, [75, 93, 100]),
-        (4, 10, [75, 93, 100]),
-        (11, 12, [62, 85, 98]),
-        (35, 17, [25, 54, 81]),
-        (56, 21, [7, 25, 54]),
-        (70, 24, [1, 10, 31]),
+        (8, 10, [75, 93, 100]),
+        (12, 11, [69, 90, 99]),
+        (19, 12, [62, 85, 98]),
+        (43, 17, [25, 54, 81]),
+        (64, 21, [7, 25, 54]),
+        (78, 24, [1, 10, 31]),
     ];
-    for (level, difficulty, odds) in table {
-        assert_eq!(rules.difficulty(level), difficulty, "level {level}");
+    for (spell, difficulty, odds) in table {
+        assert_eq!(
+            rules.difficulty(Some(spell)),
+            difficulty,
+            "difficulty {spell}"
+        );
         for (modifier, want) in [0, 4, 8].into_iter().zip(odds) {
             let percent = (check::ways(modifier, difficulty) * 100 + 72) / 144;
-            assert_eq!(percent, want, "level {level}, modifier {modifier}");
+            assert_eq!(percent, want, "difficulty {spell}, modifier {modifier}");
         }
     }
     let skill = w.content.skill_id("decipher_script").expect("the skill");
@@ -297,7 +301,11 @@ fn decipher_scripts_points_are_on_the_check() {
     // natural roll, one short of what makes it untrained, fails untrained and is made at 55.
     let check_of = |reader: Reader| {
         let mut w = world(HASTE, reader, 0);
-        let difficulty = w.content.decipher().expect("the file ships").difficulty(11);
+        let difficulty = w
+            .content
+            .decipher()
+            .expect("the file ships")
+            .difficulty(Some(19));
         let bare = w
             .state
             .player()

@@ -4,7 +4,7 @@
 id = "light"
 name = "Light"
 description = "A pale, steady light gathers about you a while and goes where you go."
-level = 0
+difficulty = 8
 school = "evocation"
 kind = "buff"
 shape = "self"

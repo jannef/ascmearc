@@ -23,8 +23,8 @@ kit = [
     "bread",
     "gold_coin*15",
 ]
-# Spell scrolls more, each a random spell below spell level 10 (#1104).
-random_scrolls = { count = "1d3", below_level = 10 }
+# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+random_scrolls = { count = "1d3", below_difficulty = 18 }
 # The level table.
 # The spells: Ray of frost, Magic missile, Burning hands, and Arcane bolt are
 # the guaranteed spells, paid in mana; the rest come from scrolls.

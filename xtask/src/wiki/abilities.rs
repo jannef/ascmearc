@@ -55,8 +55,9 @@ pub(super) fn abilities(content: &Content) -> String {
                     format!("{who}, or whoever learns it from a scroll")
                 };
                 let spell = content.spell_of(spell).zip(content.spell_rules());
-                let (level, cost) = spell.map_or((0, 0), |(s, r)| (s.level, r.mana(s, 0)));
-                format!("{who} (a level-{level} spell, {cost} mana a cast)")
+                let (difficulty, cost) =
+                    spell.map_or((0, 0), |(s, r)| (s.difficulty, r.mana(s, 0)));
+                format!("{who} (a spell of difficulty {difficulty}, {cost} mana a cast)")
             }
             Ability::Skill(_) => "everyone trained in the skill".into(),
             Ability::Disarm => "everyone trained in Disable device".into(),
@@ -168,16 +169,20 @@ pub(super) fn abilities(content: &Content) -> String {
                 let seconds = place_seconds(content, a).unwrap_or_default();
                 (aim(a.aim(content)), format!("{seconds} seconds"))
             }
-            // A long action too: a study's turns of writing, by the spell's level.
+            // A long action too: a study's turns of writing, by the spell's difficulty.
             Some(_) if a == Ability::Class(ClassActive::Scribe) => {
-                let study = content.study_rules();
-                let (base, per) = study.map_or((0, 0), |r| (r.turns_base, r.turns_per_level));
+                let points = (content.study_rules()).map_or(String::new(), |r| {
+                    let at = r.turns.points().iter().map(|(d, t)| format!("{t} at {d}"));
+                    at.collect::<Vec<_>>().join(", ")
+                });
                 let turn = at_normal_pace(price(
                     content.action_costs().cost(ActionKind::Scribe),
                     BASE_TURN,
                 ));
-                let time =
-                    format!("{base} turns and {per} more a spell level, each {turn} (a study's)");
+                let time = format!(
+                    "turns by the spell's difficulty ({points}, straight between), each {turn} \
+                     (a study's)"
+                );
                 (aim(a.aim(content)), time)
             }
             // A long action too: the calling's turns.

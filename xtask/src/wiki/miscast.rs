@@ -1,5 +1,5 @@
-//! Miscasts (#1271): the Spellcraft check's difficulty by spell
-//! level and its chance of a miscast by bonus, what Spellcraft gives it, and the whole miscast
+//! Miscasts (#1271): the Spellcraft check's chance of a miscast by the spell's difficulty and
+//! bonus, what Spellcraft gives it, and the whole miscast
 //! table with its exact ranges, its fizzles marked (#2819).
 
 use super::util::stat_name;
@@ -15,28 +15,28 @@ pub(super) const TABLES: &[(&str, super::Table)] =
 /// The bonuses the chance table shows a column for.
 const BONUSES: [i32; 8] = [0, 3, 6, 10, 15, 20, 30, 40];
 
-/// The spell levels it shows a row for.
-const LEVELS: [u8; 10] = [0, 1, 3, 6, 11, 16, 20, 24, 30, 35];
+/// The spell difficulties it shows a row for.
+const DIFFICULTIES: [u8; 10] = [8, 9, 11, 14, 19, 24, 28, 32, 38, 43];
 
 /// The Spellcraft values the skill table shows.
 const SKILL_VALUES: [u16; 9] = [0, 17, 20, 40, 60, 80, 100, 150, 200];
 
-/// The difficulty by spell level, and the chance of a miscast at each bonus; then what
+/// The chance of a miscast by the spell's difficulty at each bonus; then what
 /// Spellcraft adds to the check and takes off the total.
 pub(super) fn chances(content: &Content) -> String {
     let Some(rules) = content.miscast_rules() else {
         return String::new();
     };
-    let mut out = String::from("| Spell level | Difficulty |");
+    let mut out = String::from("| Difficulty |");
     for b in BONUSES {
         let _ = write!(out, " Bonus {b:+} |");
     }
-    out.push_str("\n|:---:|:---:|");
+    out.push_str("\n|:---:|");
     out.push_str(&":---:|".repeat(BONUSES.len()));
     out.push('\n');
-    for level in LEVELS {
-        let difficulty = rules.difficulty(level, 0, 1);
-        let _ = write!(out, "| {level} | {difficulty} |");
+    for spell in DIFFICULTIES {
+        let difficulty = rules.difficulty(spell, 0, 1);
+        let _ = write!(out, "| {difficulty} |");
         for b in BONUSES {
             let fails = 144 - check::ways(b, difficulty);
             let percent = f64::from(fails) * 100.0 / 144.0;
@@ -144,13 +144,13 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
         MishapEffect::Backfire { full: false } => {
             format!(
                 "the spell goes off on you at its base strength: {}",
-                backfire_words(false)
+                backfire_words(content, false)
             )
         }
         MishapEffect::Backfire { full: true } => {
             format!(
                 "the spell goes off on you at the full strength you cast it with: {}",
-                backfire_words(true)
+                backfire_words(content, true)
             )
         }
         MishapEffect::Mana { percent } => format!("{percent} % of your mana left is lost"),
@@ -227,18 +227,17 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
 }
 
 /// What a backfire does by the spell's kind (`world/magic/backfire.rs`), at its base or `full`.
-fn backfire_words(full: bool) -> String {
-    let dice = if full {
-        "level ÷ 2 + 1"
-    } else {
-        "level ÷ 3 + 1"
-    };
+fn backfire_words(content: &Content, full: bool) -> String {
+    let dice = content.miscast_rules().map_or_else(String::new, |r| {
+        let d = if full { r.backfire_full } else { r.backfire };
+        format!("1 + (difficulty − {}) ÷ {}", d.from, d.every)
+    });
     format!(
         "a damage spell bursts around you, a hex falls on you, a heal mends the nearest foe you \
          see, a buff takes hold of that foe, and a summon's creatures come hostile to everyone, \
          you, your foes, and one another; \
          any other spell, a heal or buff with no foe in sight, or a summon with no room deals \
-         ({dice})d6 force to you, by the spell's level"
+         ({dice})d6 force to you, by the spell's difficulty, rounded down"
     )
 }
 

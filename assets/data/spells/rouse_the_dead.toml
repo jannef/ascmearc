@@ -4,13 +4,12 @@
 id = "rouse_the_dead"
 name = "Rouse the dead"
 description = "A corpse you see rises as what it was and fights beside you until it falls again, or ten minutes pass. Now and then it rises against everything, you too."
-level = 24
+difficulty = 32
 school = "necromancy"
 kind = "summon"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
-study_difficulty = 8
 effect = { rise = { most = 2, minutes = 10, hit_points = 50, berserk = 10, berserk_faction = "berserk", berserk_message = "The dead thing stands, and it knows no one." }, corpse = "consumed" }
 
 [spell.cast]

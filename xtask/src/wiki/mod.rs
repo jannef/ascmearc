@@ -1592,7 +1592,7 @@ mod tests {
             ),
             "{list}"
         );
-        assert!(text("wands.md").contains("| wand of fireball | Fireball | 11 | 7 | 4d6 to 8d6 |"));
+        assert!(text("wands.md").contains("| wand of fireball | Fireball | 19 | 7 | 4d6 to 8d6 |"));
         let learning = text("learning.md");
         assert!(
             learning.contains("| Decipher script | Learning |"),

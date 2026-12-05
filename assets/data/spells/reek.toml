@@ -4,7 +4,7 @@
 id = "reek"
 name = "Reek"
 description = "A cloud of foul vapour bursts where you aim it and hangs there a while: everyone in it is poisoned, and poisoned again while they stay."
-level = 13
+difficulty = 21
 school = "necromancy"
 kind = "damage"
 shape = "burst"

@@ -11,8 +11,8 @@ use crate::replay::Replay;
 use crate::test_support::{builtin, english_of, last, run};
 use crate::world::*;
 
-/// The pack: a, two grimoires of fireball (Fireball, level 11); b, one of lightning (Lightning
-/// bolt, level 11); c, two of frost (Frost, level 6); d, one of identify; e, a dagger; f, two
+/// The pack: a, two grimoires of fireball (Fireball, difficulty 19); b, one of lightning (Lightning
+/// bolt, difficulty 19); c, two of frost (Frost, difficulty 14); d, one of identify; e, a dagger; f, two
 /// scrolls of frost.
 const PACK: &str = "carry = [\"grimoire_of_fireball*2\", \"grimoire_of_lightning\", \
      \"grimoire_of_frost*2\", \"grimoire_of_identify\", \"dagger\", \"scroll_of_frost*2\"]";
@@ -190,7 +190,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let hash = w.state_hash();
     let out = run(&mut w, "read:c").remove(0);
     assert_ne!(w.state_hash(), hash);
-    // Frost is level 6: 100 + 6 × 20 = 220 turns, 22 minutes.
+    // Frost is difficulty 14: 100 + 6 × 20 = 220 turns, 22 minutes.
     assert_eq!(out.elapsed, crate::time::Duration::minutes(22));
     assert!(w.state.player().spells.contains_key(&sp("frost")));
     // A read that teaches uses its grimoire up: one of the stack of two (#1742).
@@ -449,7 +449,7 @@ fn the_dumps_say_the_spells_known_and_the_learning() {
     w.player_mut().spells.insert(sp("blessing"), 1);
     let rows = layer_rows(&w, spells);
     assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(rows[0].starts_with("Blessing (level 3, "), "{rows:?}");
+    assert!(rows[0].starts_with("Blessing (difficulty 11, "), "{rows:?}");
     let dev = layer_rows(&w, progress);
     assert!(
         dev.iter().any(|r| r == "learning 1 (Decipher script 0)"),
@@ -457,7 +457,7 @@ fn the_dumps_say_the_spells_known_and_the_learning() {
     );
     let value = json(&w, &[spells], false);
     assert_eq!(value["spells"][0]["id"], "blessing");
-    assert_eq!(value["spells"][0]["level"], 3);
+    assert_eq!(value["spells"][0]["difficulty"], 11);
     assert!(value.get("studies").is_none());
     // Untrained: the dev layer says why.
     w.player_mut().skills = crate::skills::Skills::default();
@@ -561,15 +561,6 @@ fn study_odds_read_decipher_script_a_priest_at_17_a_wizard_at_108() {
     let far = odds(&w, sp("fireball")).expect("odds");
     assert_eq!((far.overreach, far.check), (-25, None), "learning 36");
     assert_eq!(odds(&w, sp("call_lightning")).expect("odds").overreach, -25);
-    // A hard spell (the druid's calls) is a check at any learning, its overreach not counted
-    // when the learning passes its level.
-    for (spell, hard) in [("call_of_the_forest", 10), ("call_the_elements", 12)] {
-        let def = content.spell(sp(spell));
-        assert_eq!(def.study_difficulty, hard, "{spell}");
-        set_decipher(&mut w, 999);
-        let (_, top) = odds(&w, sp(spell)).expect("odds").check.expect("a check");
-        assert_eq!(top, 12 + hard, "{spell} at learning 70");
-    }
 }
 
 /// A reader trained in nothing, the grimoires and scrolls identified.
@@ -710,21 +701,25 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
 }
 
 #[test]
-fn learning_a_spell_from_a_grimoire_pays_five_experience_a_spell_level_once() {
+fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_over_8_once() {
     let mut w = identified(world());
     set_decipher(&mut w, 40);
     let before = w.state.experience;
-    // Frost is level 6.
+    // Frost is difficulty 14.
     run(&mut w, "read:c");
     assert!(w.state.player().spells.contains_key(&sp("frost")));
     assert_eq!(w.state.experience - before, 30);
-    // Fireball is level 11: 55. A level-0 spell pays 5.
-    let level = w.content.spell_of(sp("fireball")).expect("spell").level;
-    assert_eq!(level, 11);
+    // Fireball is difficulty 19: 55. A difficulty-8 spell pays 5.
+    let difficulty = w
+        .content
+        .spell_of(sp("fireball"))
+        .expect("spell")
+        .difficulty;
+    assert_eq!(difficulty, 19);
     let before = w.state.experience;
     w.learn_spell(sp("fireball"));
     assert_eq!(w.state.experience - before, 55);
-    assert_eq!(w.content.experience().spell_xp(0), 5);
+    assert_eq!(w.content.experience().spell_xp(8), 5);
     // Learned again (a lucky mishap insight): nothing more.
     let before = w.state.experience;
     w.learn_spell(sp("fireball"));

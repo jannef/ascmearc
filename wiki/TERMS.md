@@ -346,7 +346,7 @@ above.
 | Spending mana | `mana.md#spending-it` |
 | Magic, spells, casting | `magic.md`, `magic.md#the-spells` |
 | Learning (what a grimoire teaches for certain, Decipher script's curve) | `learning-spells.md#your-learning` |
-| Spell level, cantrip | `magic.md#spell-levels` |
+| Spell difficulty, cantrip | `magic.md#spell-difficulty` |
 | Ladder, rung, base | `magic.md#the-spells`, `spellcasting.md#how-a-spell-grows` |
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |

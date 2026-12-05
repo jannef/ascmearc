@@ -4,7 +4,7 @@
 id = "sleep"
 name = "Drowse"
 description = "A breath of slumber where you aim it: everyone it reaches grows drowsy, slow in all they do, a while."
-level = 6
+difficulty = 14
 school = "enchantment"
 kind = "hex"
 shape = "burst"

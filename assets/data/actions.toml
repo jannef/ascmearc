@@ -60,12 +60,11 @@ eat = 1000
 # item. The scroll is used up, unless the reader fails to make it out (rules/decipher.toml): the time is
 # spent all the same.
 read = 1000
-# A turn of reading a grimoire to learn its spell: a study takes study.toml's
-# turns_base of them and turns_per_level more for each level of the spell (100 and 20: 10
-# minutes and 2 a level).
+# A turn of reading a grimoire to learn its spell: a study takes study.toml's `turns` of them
+# by the spell's difficulty (100 at difficulty 8 and 20 more a point: 10 minutes and 2 a point).
 study = 1000
 # A turn of writing a scroll (the wizard's Scribe ability): a scroll takes as
-# many turns as reading its spell's grimoire would (study.toml's turns_base and turns_per_level).
+# many turns as reading its spell's grimoire would (study.toml's `turns`).
 scribe = 1000
 # A turn of calling a familiar (the witch's Call familiar): the ritual
 # takes familiars.toml's call_turns of these.

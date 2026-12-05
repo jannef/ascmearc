@@ -3,7 +3,7 @@
 id = "frost"
 name = "Frost"
 description = "A burst of bitter cold where you aim it: the water it reaches freezes."
-level = 6
+difficulty = 14
 school = "evocation"
 kind = "damage"
 shape = "burst"

@@ -28,7 +28,7 @@ fn zap(id: &str, more: &str) -> String {
         "auto"
     };
     format!(
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"{id}\"\nname = \"{id}\"\ndescription = \"A test.\"\nlevel = 1\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"{id}\"\nname = \"{id}\"\ndescription = \"A test.\"\ndifficulty = 9\n\
          school = \"evocation\"\nkind = \"damage\"\nresolution = \"{resolution}\"\n\
          damage_type = \"electricity\"\nrange = 16\ndamage = \"8\"\n{more}\n\
          [spell.cast]\nnoun = \"zap\"\nverb = \"strikes\"\n"

@@ -1,6 +1,6 @@
-# A scroll of brand: read it (`r`), and it casts Brand, a level-7
+# A scroll of brand: read it (`r`), and it casts Brand, a difficulty-15
 # spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
-# level (README.toml): the lower, the commoner the scroll.
+# difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_brand"
 name = "scroll of brand"

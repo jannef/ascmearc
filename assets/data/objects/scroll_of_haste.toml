@@ -1,6 +1,6 @@
-# A scroll of haste: read it (`r`), and it casts Haste, a level-11
+# A scroll of haste: read it (`r`), and it casts Haste, a difficulty-19
 # spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_haste"
 name = "scroll of haste"

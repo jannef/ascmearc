@@ -8,8 +8,8 @@
 //! base = 12             # the difficulty at overreach 0, before what is known and the bonuses
 //! per_overreach = 1     # harder per spell level of overreach
 //! known_per_point = 20  # the sum of the levels of the spells known, per point harder
-//! turns_base = 100      # turns of the `study` action for any spell (10 minutes)
-//! turns_per_level = 20  # and more per spell level (2 minutes each)
+//! learning_from = 8     # a spell's level against the learning: its difficulty less this
+//! turns = [[8, 100], [78, 1500]] # turns of the `study` action by the spell's difficulty
 //! bad_from = 6          # the overreach a failure's mishap is bad from (slight below)
 //! terrible_from = 15    # and terrible from
 //! crumble = 25          # percent: the chance a failed read uses the grimoire up (#1742)
@@ -40,14 +40,17 @@
 //! `radius`, `turns`), `rank_loss` (`ranks`), `forget` (`spells` or `all = true`), and
 //! `backfire`'s `full`; `learn` is the study's only.
 
-use super::{Content, ContentError, CreatureId, DamageTypeId, StatusId, ZoneKind, duplicate_id};
+use super::{
+    Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind,
+    duplicate_id,
+};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// The study check and its time (`data/study.toml`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StudyRules {
     pub base: i32,
     /// Harder per spell level of overreach.
@@ -56,9 +59,11 @@ pub struct StudyRules {
     pub known_per_point: i32,
     /// Harder per rank already held, for a deepening (#1264).
     pub per_rank: i32,
-    /// Turns of the `study` action for any spell, and more per spell level.
-    pub turns_base: u32,
-    pub turns_per_level: u32,
+    /// What the learning measures a spell by: its difficulty less this, its spell level as it
+    /// was (the spell difficulty design §4; the learning retires in its slice 2).
+    pub learning_from: u8,
+    /// Turns of the `study` action by the spell's difficulty.
+    pub turns: DifficultyCurve,
     /// The overreach a failure's mishap is bad from, and terrible from.
     pub bad_from: i32,
     pub terrible_from: i32,
@@ -77,8 +82,8 @@ struct StudyFile {
     per_overreach: i32,
     known_per_point: i32,
     per_rank: i32,
-    turns_base: u32,
-    turns_per_level: u32,
+    learning_from: u8,
+    turns: DifficultyCurve,
     bad_from: i32,
     terrible_from: i32,
     crumble: u8,
@@ -104,14 +109,20 @@ impl StudyRules {
             per_overreach: f.per_overreach,
             known_per_point: f.known_per_point,
             per_rank: f.per_rank,
-            turns_base: f.turns_base,
-            turns_per_level: f.turns_per_level,
+            learning_from: f.learning_from,
+            turns: f.turns,
             bad_from: f.bad_from,
             terrible_from: f.terrible_from,
             crumble: f.crumble,
             easy: f.easy,
             struggle: f.struggle,
         })
+    }
+
+    /// The spell level the learning measures a spell of `difficulty` by: `difficulty −
+    /// learning_from`, at least 0.
+    pub fn level_of(&self, difficulty: u8) -> i32 {
+        (i32::from(difficulty) - i32::from(self.learning_from)).max(0)
     }
 
     /// The study check's difficulty at `overreach` spell levels (after Overreach's cut) with
@@ -608,7 +619,7 @@ mod tests {
     use super::*;
 
     const RULES: &str = "base = 12\nper_overreach = 1\nknown_per_point = 20\nper_rank = 2\n\
-        turns_base = 100\nturns_per_level = 20\nbad_from = 6\nterrible_from = 15\ncrumble = 25\n\
+        learning_from = 8\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\nterrible_from = 15\ncrumble = 25\n\
         easy = 96\nstruggle = 36\n";
 
     #[test]

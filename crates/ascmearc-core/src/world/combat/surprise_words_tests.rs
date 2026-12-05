@@ -135,7 +135,7 @@ fn a_spell_that_rolls_to_hit_says_so_too() {
     files.insert(
         "data/spells/arcane_bolt.toml",
         "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
+         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
          shape = \"ray\"\nresolution = \"attack\"\nrange = 10\ndamage = \"3d6\"\n",
     );
     let content = Arc::new(Content::load(&files).expect("the spell loads"));
