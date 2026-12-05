@@ -10,6 +10,7 @@ lacking = { text = "{words:bare}", of = "b5a20e" }
 no_allies = { text = "täällä ei ole liittolaisia", of = "80f37c" }
 no_companion = { text = "seuralaisesi ei ole täällä", of = "280600" }
 no_free_hand = { text = "kätesi ovat täynnä", of = "576c55" }
+no_gem = { text = "ei tarpeeksi hienoa jalokiveä", of = "328e09" }
 no_knife = { text = "sinulla ei ole veistä", of = "3cd283" }
 no_mana = { text = "manasi ei riitä", of = "d2dc45" }
 no_shield = { text = "sinulla ei ole kilpeä", of = "e0344b" }
@@ -35,6 +36,7 @@ nothing_to_treat = { text = "ei mitään hoidettavaa", of = "b37020" }
 # `name`: the resource, too little of it held.
 short = { text = "liian vähän {name:par}", of = "85871c" }
 still = { text = "mielesi on jo tyyni", of = "39943e" }
+too_few_herbs = { text = "liian vähän yrttejä", of = "e77477" }
 unanswered = { text = "mikään ei vastaa sinulle täällä", of = "cc3f86" }
 # `skill`: the skill the actor is not trained in.
 untrained = { text = "et hallitse {skill:par}", of = "52e773" }

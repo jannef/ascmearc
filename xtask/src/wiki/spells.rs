@@ -6,7 +6,7 @@ use super::util::ladder_words;
 use super::util::{Term, anchored, capital, damage_link, link};
 use ascmearc_core::content::{
     BurstIce, Component, Content, CorpseUse, MAX_SPELL_RANK, Resolution, RodDoes, RodShape, RuinOf,
-    Shape, SpellData, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
+    Shape, SpellData, SpellMaterial, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
 };
 use ascmearc_core::talent::MagicEffect;
 use std::fmt::Write as _;
@@ -249,10 +249,15 @@ pub(super) fn components(content: &Content) -> String {
     spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from("| Spell | Difficulty | Needs | Material |\n|---|:---:|---|---|\n");
     for spell in spells {
-        let material = match spell.effect.corpse {
-            Some(CorpseUse::Consumed) => "a corpse you see, used up",
-            Some(CorpseUse::Kept) => "a corpse you see, left lying",
-            None => "none",
+        let material = match (spell.effect.corpse, spell.material) {
+            (Some(CorpseUse::Consumed), _) => "a corpse you see, used up".to_string(),
+            (Some(CorpseUse::Kept), _) => "a corpse you see, left lying".to_string(),
+            (None, Some(SpellMaterial::Gem(worth))) => {
+                format!("a gem worth at least {worth} gold, used up")
+            }
+            (None, Some(SpellMaterial::Herbs(1))) => "a herb, used up".to_string(),
+            (None, Some(SpellMaterial::Herbs(count))) => format!("{count} herbs, used up"),
+            (None, None) => "none".to_string(),
         };
         let _ = writeln!(
             out,
