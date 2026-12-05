@@ -1,8 +1,8 @@
 // What the scripts that drive a web build in headless Chromium share (`web-smoke.mjs`: the
 // game; `engine-web-smoke.mjs`: the engine's web host): the build directory served as a static
 // site (`node:http`, on a free port), Chromium started headless with WebGPU and driven over
-// CDP, the console's lines kept, and the end (the log written beside the screenshot, errors
-// logged failing the run).
+// CDP, the console's lines kept, and the end (the log and Chromium's own output written beside
+// the screenshot, errors logged failing the run).
 // Chromium's GPU flags: ANGLE on Metal on macOS; elsewhere (CI's Linux runner, no GPU) WebGPU on
 // SwiftShader, Chromium's own software Vulkan.
 // Chromium runs in its own process group, killed on every exit: the end, a failure, a throw,
@@ -59,17 +59,26 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
       '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader'];
   // Muted: a page's sound never reaches a speaker (the audio smoke test plays some). The
   // autoplay policy is the desktop browser's: a context runs only after the user's activation.
+  const started = Date.now();
   const proc = spawn(chrome, ['--headless=new', `--user-data-dir=${profile}`, '--enable-unsafe-webgpu',
     '--mute-audio', '--autoplay-policy=document-user-activation-required',
     ...gpu, ...flags, '--window-size=1280,720', '--remote-debugging-port=9333', 'about:blank'],
-    { stdio: 'ignore', detached: true });
+    { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
   // Chromium and every process it started (its group): none outlives the script, however it ends.
   process.on('exit', () => { try { process.kill(-proc.pid, 'SIGKILL'); } catch {} });
   process.on('SIGINT', () => process.exit(130));
   process.on('SIGTERM', () => process.exit(143));
+  // Chromium's own output (its stderr, read as it comes so the pipe never fills): the last
+  // 256 KiB of it are written beside the screenshot as `<out>-chromium.log`, so what it said
+  // when it did not start can be read.
+  let said = '';
+  proc.stderr.setEncoding('utf8');
+  proc.stderr.on('data', (text) => { said = (said + text).slice(-262144); });
   const logs = [];
   const finish = (failures) => {
-    try { writeFileSync(out.replace(/\.png$/, '') + '.log', logs.join('\n') + '\n'); } catch {}
+    const base = out.replace(/\.png$/, '');
+    try { writeFileSync(base + '.log', logs.join('\n') + '\n'); } catch {}
+    try { writeFileSync(base + '-chromium.log', said); } catch {}
     // A warning that a software adapter is slow is no failure: on CI's runner that is the point.
     const bad = [...failures, ...logs.filter((l) => /error|panic|EXCEPTION|warn/i.test(l)
       && !/only supports software rendering/.test(l) && !expected.some((e) => e.test(l)))].slice(0, 15);
@@ -78,12 +87,33 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   };
   // A step that never gets where it should: stop here, saying which and what was logged.
   const fail = (why) => finish([why, 'logs: ' + logs.slice(-20).join(' | ')]);
+  // Chromium's start, by its own signal: it prints `DevTools listening on ws://...` once its
+  // debugging port answers. A fixed budget can't tell a slow start from a dead one, and the
+  // first Chromium on a fresh CI runner sometimes took over 10 s while a second one on the same
+  // runner minutes later did not (#2910). So the script waits for the signal, or for
+  // Chromium's exit (a failure at once, with what it printed); START_MS only bounds a hang.
+  const START_MS = 60000;
+  const tail = () => said.trim().split('\n').slice(-10).join(' | ');
+  const listening = () => /DevTools listening on ws:/.test(said);
+  const up = await new Promise((r) => {
+    const timer = setTimeout(() => r('timeout'), START_MS);
+    const done = (how) => { clearTimeout(timer); r(how); };
+    if (listening()) done('up');
+    proc.stderr.on('data', () => { if (listening()) done('up'); });
+    proc.on('exit', (code, signal) => done(`exited (${signal ?? `code ${code}`})`));
+    proc.on('error', (e) => done(`could not start (${e.message})`));
+  });
+  if (up === 'timeout') fail(`Chromium did not answer on its debugging port in ${START_MS / 1000} s; it said: ${tail()}`);
+  if (up !== 'up') fail(`Chromium ${up} before its debugging port answered (is the binary right?); it said: ${tail()}`);
+  // Every run's start time is in its output: how long CI's runners take is read from there.
+  console.log(`Chromium answered after ${Date.now() - started} ms`);
+  // Its first page (`about:blank`), listed once the port answers.
   let target;
   for (let i = 0; i < 50 && !target; i++) {
-    await sleep(200);
     try { target = (await (await fetch(`${DEBUG}/json`)).json()).find((t) => t.type === 'page'); } catch {}
+    if (!target) await sleep(200);
   }
-  if (!target) fail('Chromium did not open a page to drive (is the binary right?)');
+  if (!target) fail(`Chromium listed no page to drive; it said: ${tail()}`);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r));
   let id = 0; const pending = new Map();

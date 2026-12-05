@@ -103,7 +103,11 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   is shown in Finnish: read the screenshot for English left over and for letters drawn as `?`
   (the web build's font is the subset, docs/dev/rendering.md "The font"). The server, Chromium's
   start and end, and the CDP connection are `xtask/web-driver.mjs`, which the engine's check
-  below shares; Chromium is muted (`--mute-audio`) and its autoplay policy the desktop's.
+  below shares; Chromium is muted (`--mute-audio`) and its autoplay policy the desktop's. Its
+  start is waited on by its own signal (`DevTools listening on` on its stderr) or its exit, at
+  most 60 s: the first Chromium on a fresh CI runner can take over 10 s (#2910). The output
+  says how long it took (`Chromium answered after N ms`), and Chromium's stderr is written
+  beside the screenshot (`<name>-chromium.log`).
   **The sound**: the run fails unless the page's sound runs after the first keys and the host
   logged `audio open: <rate> Hz`. Then `xtask/web-audio-smoke.mjs` serves a site of its own,
   `target/xtask/web-audio/`: the build's `audio.wasm` and scripts, the test's page
