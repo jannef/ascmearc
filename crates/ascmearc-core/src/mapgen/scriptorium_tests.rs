@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::content::ContentFiles;
+use crate::test_support::rig_level;
 
 /// The built-in content with every room of a generated level special and scriptoria drawn
 /// often; without their `loot` when `loot` is false.
@@ -36,57 +37,53 @@ fn count_in(level: &LevelTemplate, content: &Content, cells: &[Pos], class: &str
         .sum()
 }
 
-#[test]
-fn scriptoria_have_shelves_and_two_to_four_scrolls() {
+/// depths:2 with a scriptorium, and the same seed's level whose scriptoria lay no loot; and the
+/// scriptoria.
+fn with_and_without() -> (LevelTemplate, LevelTemplate, Vec<SpecialRoom>) {
     let (with, without) = (content(true), content(false));
-    let shelves = with.terrain_id("shelves").expect("shelves");
     let effect = with.room_effects().id("scriptorium").expect("scriptorium");
-    let (mut rooms, mut counts) = (0, [0u32; 5]);
-    for seed in 0..120 {
-        let level = generate(&with, ("showcase", seed), "depths:2", None).expect("level");
-        let plain = generate(&without, ("showcase", seed), "depths:2", None).expect("level");
-        assert_eq!(level.terrain, plain.terrain, "seed {seed}: the same map");
-        assert_eq!(
-            level.creatures, plain.creatures,
-            "seed {seed}: the same creatures"
-        );
-        for room in level.rooms.iter().filter(|r| r.effect == effect) {
-            rooms += 1;
-            let cells = room.cells();
-            let feature = (cells.iter())
-                .filter(|&&p| level.terrain.get(p) == Some(&shelves))
-                .count();
-            assert_eq!(feature, 1, "seed {seed}: one shelf a room");
-            let laid = count_in(&level, &with, &cells, "scrolls")
-                - count_in(&plain, &without, &cells, "scrolls");
-            assert!((2..=4).contains(&laid), "seed {seed}: {laid} scrolls");
-            counts[laid as usize] += 1;
-        }
-        assert!(connect::validate(&level, &with).is_ok(), "seed {seed}");
-    }
-    assert!(rooms >= 40, "{rooms} scriptoria");
-    assert!(counts[2..].iter().all(|&n| n > 0), "{counts:?}");
-}
-
-/// The scrolls `level`'s scriptoria hold, by cell.
-fn scrolls(level: &LevelTemplate, content: &Content) -> Vec<(Pos, Vec<Stack>)> {
-    let effect = content
-        .room_effects()
-        .id("scriptorium")
-        .expect("scriptorium");
-    (level.rooms.iter().filter(|r| r.effect == effect))
-        .flat_map(|r| r.cells())
-        .filter_map(|p| Some((p, level.objects.get(&p)?.clone())))
-        .collect()
+    let (seed, level) = rig_level(&with, ("showcase", "depths:2"), None, |_, l| {
+        l.rooms.iter().any(|r| r.effect == effect)
+    });
+    let plain = generate(&without, ("showcase", seed), "depths:2", None).expect("level");
+    let rooms = (level.rooms.iter().filter(|r| r.effect == effect).cloned()).collect();
+    (level, plain, rooms)
 }
 
 #[test]
-fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
-    // Once a den's hoard, a tempting hoard, and a room's own loot each started the swarm stream
-    // afresh, so on one level they drew the same sequence; now the room's loot goes on from where
-    // the hoard left the level's loot stream.
+fn a_scriptorium_stands_one_shelf() {
     let content = content(true);
-    let pal = Palette::resolve(&content).expect("palette");
+    let shelves = content.terrain_id("shelves").expect("shelves");
+    let (level, _, rooms) = with_and_without();
+    for room in rooms {
+        let feature = (room.cells().iter())
+            .filter(|&&p| level.terrain.get(p) == Some(&shelves))
+            .count();
+        assert_eq!(feature, 1, "one shelf a room");
+    }
+}
+
+#[test]
+fn a_scriptorium_lays_two_to_four_scrolls() {
+    let (with, without) = (content(true), content(false));
+    let (level, plain, rooms) = with_and_without();
+    for room in rooms {
+        let cells = room.cells();
+        let laid = count_in(&level, &with, &cells, "scrolls")
+            - count_in(&plain, &without, &cells, "scrolls");
+        assert!((2..=4).contains(&laid), "{laid} scrolls");
+    }
+}
+
+#[test]
+fn a_scriptoriums_scrolls_leave_the_map_and_its_creatures_as_they_were() {
+    let (level, plain, _) = with_and_without();
+    assert_eq!(level.terrain, plain.terrain, "the same map");
+    assert_eq!(level.creatures, plain.creatures, "the same creatures");
+}
+
+/// depths:2 with a scriptorium and a hoard made of its cells, its seed, and the scriptorium.
+fn hoard_and_scriptorium(content: &Content) -> (u64, LevelTemplate) {
     let (hoard, scriptorium) = (
         content.room_effects().id("hoard").expect("hoard"),
         content
@@ -94,44 +91,52 @@ fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
             .id("scriptorium")
             .expect("scriptorium"),
     );
+    let (seed, level) = rig_level(content, ("showcase", "depths:2"), None, |_, l| {
+        l.rooms.iter().any(|r| r.effect == scriptorium)
+    });
+    let room = (level.rooms.iter())
+        .find(|r| r.effect == scriptorium)
+        .expect("room");
+    let mut base = level.clone();
+    base.rooms.push(SpecialRoom::blob(hoard, room.cells()));
+    (seed, base)
+}
+
+/// Once a den's hoard, a tempting hoard, and a room's own loot each started the swarm stream
+/// afresh, so on one level they drew the same sequence; now each goes on from where the one
+/// before left the level's loot stream: a hoard's fill moves it on, and the room's loot moves it
+/// on again from there.
+#[test]
+fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
+    let content = content(true);
+    let pal = Palette::resolve(&content).expect("palette");
     let visit = Visit::default();
-    let (mut levels, mut differ) = (0, 0);
-    for seed in 0..60 {
-        let level = generate(&content, ("showcase", seed), "depths:2", None).expect("level");
-        // A level with a scriptorium, and a hoard made of the same room's cells.
-        let Some(room) = (level.rooms.iter()).find(|r| r.effect == scriptorium) else {
-            continue;
-        };
-        let mut base = level.clone();
-        base.rooms.push(SpecialRoom::blob(hoard, room.cells()));
-        let fill = |t: &mut LevelTemplate, loot: &mut Loot| {
-            hoard::fill(t, &content, (pal, 3), (&visit, loot));
-        };
-        // One stream, going on: the hoard's items, then the scrolls.
-        let mut on = base.clone();
-        let mut loot = Loot::new(seed, &on.id, &visit);
-        fill(&mut on, &mut loot);
-        room_loot::fill(&mut on, &content, pal, &mut loot);
-        // The old way: each pass from the stream's start.
-        let mut afresh = base.clone();
-        fill(&mut afresh, &mut Loot::new(seed, &base.id, &visit));
-        room_loot::fill(
-            &mut afresh,
-            &content,
-            pal,
-            &mut Loot::new(seed, &base.id, &visit),
-        );
-        levels += 1;
-        if scrolls(&on, &content) != scrolls(&afresh, &content) {
-            differ += 1;
-        }
-        // The same seed, the same loot.
-        let mut again = base.clone();
-        let mut loot = Loot::new(seed, &base.id, &visit);
-        fill(&mut again, &mut loot);
-        room_loot::fill(&mut again, &content, pal, &mut loot);
-        assert_eq!(again.objects, on.objects, "seed {seed}");
-    }
-    assert!(levels >= 20, "{levels} levels with a scriptorium");
-    assert!(differ * 10 >= levels * 9, "{differ} of {levels} differ");
+    let (seed, base) = hoard_and_scriptorium(&content);
+    let fresh = Loot::new(seed, &base.id, &visit).rng;
+    let mut on = base.clone();
+    let mut loot = Loot::new(seed, &on.id, &visit);
+    hoard::fill(&mut on, &content, (pal, 3), (&visit, &mut loot));
+    let after_hoard = loot.rng.clone();
+    assert_ne!(after_hoard, fresh, "the hoard drew from the stream");
+    room_loot::fill(&mut on, &content, pal, &mut loot);
+    assert_ne!(
+        loot.rng, after_hoard,
+        "the scrolls drew on from the hoard's place"
+    );
+}
+
+#[test]
+fn a_hoard_and_a_scriptorium_lay_the_same_loot_from_the_same_seed() {
+    let content = content(true);
+    let pal = Palette::resolve(&content).expect("palette");
+    let visit = Visit::default();
+    let (seed, base) = hoard_and_scriptorium(&content);
+    let lay = || {
+        let mut t = base.clone();
+        let mut loot = Loot::new(seed, &t.id, &visit);
+        hoard::fill(&mut t, &content, (pal, 3), (&visit, &mut loot));
+        room_loot::fill(&mut t, &content, pal, &mut loot);
+        t.objects
+    };
+    assert_eq!(lay(), lay());
 }

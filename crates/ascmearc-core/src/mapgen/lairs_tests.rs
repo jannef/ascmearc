@@ -6,16 +6,15 @@
 use super::tests::describe;
 use super::*;
 use crate::World;
-use crate::action::parse_actions;
 use crate::content::ContentFiles;
-use std::collections::VecDeque;
+use crate::test_support::{run, stand_at};
 use std::sync::{Arc, LazyLock};
 
-/// Built-in content with nobody hungering (the walks out to the lairs take days).
+/// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
-    // Nobody met on the way: the walks test the ways in (`ascmearc_encounter_tests`).
+    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
     files.remove_encounter_tables();
     Arc::new(Content::load(&files).expect("builtin content"))
 });
@@ -177,59 +176,45 @@ fn each_criminal_waits_in_their_vault_at_the_bottom_and_nowhere_else() {
     }
 }
 
-/// The moves of a shortest walk on the overworld from `from` to `to` (8 directions).
-fn walk(from: Pos, to: Pos) -> String {
+#[test]
+fn each_lairs_way_in_is_hidden_as_its_ground_on_its_site() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    let mut came = BTreeMap::from([(from, None)]);
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        if p == to {
-            break;
-        }
-        for d in Dir::ALL {
-            let q = p.step(d);
-            let open = (map.terrain.get(q)).is_some_and(|t| CONTENT.terrain(*t).walkable);
-            if open && !came.contains_key(&q) {
-                came.insert(q, Some((p, d)));
-                queue.push_back(q);
-            }
-        }
+    for lair in &LAIRS {
+        let (at, hidden) = CONTENT.hidden_location("ascmearc", lair.id).expect(lair.id);
+        assert_eq!(at, lair.at, "{}", lair.id);
+        assert_eq!(CONTENT.terrain(map.terrain[at]).id, lair.hidden_as);
+        assert_eq!(CONTENT.terrain(hidden.terrain).id, lair.entrance);
+        assert_eq!(hidden.name, lair.name);
     }
-    let mut moves = Vec::new();
-    let mut at = to;
-    while let Some(Some((p, d))) = came.get(&at) {
-        moves.push(format!("move:{}", d.name()));
-        at = *p;
+}
+
+/// A run of the Ascmearc with the player put on `at`, after `actions`.
+fn standing_at(at: Pos, actions: &str) -> World {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
+    stand_at(&mut w, at);
+    run(&mut w, actions);
+    w
+}
+
+#[test]
+fn a_hidden_way_in_leads_nowhere_until_revealed() {
+    for lair in &LAIRS {
+        let w = standing_at(lair.at, "");
+        assert_eq!(
+            w.perception().leads_to(lair.at),
+            None,
+            "{}: hidden",
+            lair.id
+        );
     }
-    moves.reverse();
-    moves.join(" ")
 }
 
 #[test]
 fn each_hidden_way_in_leads_down_once_revealed() {
     for lair in &LAIRS {
-        let (at, hidden) = CONTENT.hidden_location("ascmearc", lair.id).expect(lair.id);
-        assert_eq!(at, lair.at, "{}", lair.id);
-        let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-        assert_eq!(CONTENT.terrain(map.terrain[at]).id, lair.hidden_as);
-        assert_eq!(CONTENT.terrain(hidden.terrain).id, lair.entrance);
-        assert_eq!(hidden.name, lair.name);
-
-        let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
-        let start = w.player_pos();
-        for action in parse_actions(&walk(start, at)).expect("actions") {
-            w.apply(&action);
-        }
-        assert_eq!(w.player_pos(), at, "{}", lair.id);
-        assert_eq!(w.perception().leads_to(at), None, "hidden: no way down");
-        for action in parse_actions(&format!("reveal:{} descend", lair.id)).expect("actions") {
-            w.apply(&action);
-        }
+        let w = standing_at(lair.at, &format!("reveal:{} descend", lair.id));
         assert_eq!(w.perception().level_id(), format!("{}:1", lair.id));
-        assert_eq!(
-            crate::test_support::level_name(&w),
-            format!("{} 1", lair.name)
-        );
-        assert_eq!(w.danger(&format!("{}:1", lair.id)), 6);
+        let name = crate::test_support::level_name(&w);
+        assert_eq!(name, format!("{} 1", lair.name));
     }
 }

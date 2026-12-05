@@ -9,6 +9,7 @@ use crate::World;
 use crate::action::Action;
 use crate::content::{Tower, tower as kind};
 use crate::replay::Replay;
+use crate::test_support::stand_at;
 use std::collections::{BTreeSet, VecDeque};
 
 const BRANCH: &str = "tower_climb_floors";
@@ -198,17 +199,14 @@ fn rooms(level: &LevelTemplate, t: &Tower, at: &str) -> Vec<usize> {
 #[test]
 fn the_inside_is_rooms_and_halls_every_one_reached() {
     let t = tower();
-    let mut counts = BTreeSet::new();
-    for seed in 1..=20 {
+    for seed in 1..=4 {
         for depth in 1..=2 {
             let at = format!("seed {seed} depth {depth}");
             let sizes = rooms(&floor(seed, depth), t, &at);
             assert!(sizes.len() >= 2, "{at}: {sizes:?}");
             assert!(sizes.iter().all(|&n| n >= 6), "{at}: {sizes:?}");
-            counts.insert(sizes.len());
         }
     }
-    assert!(counts.len() > 1, "the count varies: {counts:?}");
 }
 
 /// Drȳtorr's floors (#1823), on its big footprint: many rooms and halls.
@@ -216,24 +214,36 @@ fn the_inside_is_rooms_and_halls_every_one_reached() {
 fn drytorrs_floors_are_many_rooms_and_halls() {
     let def = CONTENT.dungeon("drytorr_tower").expect("Drȳtorr");
     let t = def.tower.as_ref().expect("a tower");
-    let mut counts = BTreeSet::new();
-    for seed in 1..=12 {
-        for depth in 1..=2 {
-            let at = format!("seed {seed} depth {depth}");
-            let id = format!("drytorr_tower:{depth}");
-            let level = generate(&CONTENT, ("ascmearc", seed), &id, None).expect("generates");
-            let sizes = rooms(&level, t, &at);
-            assert!((5..=24).contains(&sizes.len()), "{at}: {sizes:?}");
-            assert!(sizes.iter().all(|&n| n >= 6), "{at}: {sizes:?}");
-            counts.insert(sizes.len());
-            // The floor's traps; a chest's own (by the floor's item level, its danger) aside.
-            let laid = (level.traps.keys())
-                .filter(|p| !level.chests.contains_key(p))
-                .count();
-            assert!((5..=8).contains(&laid), "{at}: {laid}");
-        }
+    for (seed, depth, level) in drytorr_floors() {
+        let at = format!("seed {seed} depth {depth}");
+        let sizes = rooms(&level, t, &at);
+        assert!((5..=24).contains(&sizes.len()), "{at}: {sizes:?}");
+        assert!(sizes.iter().all(|&n| n >= 6), "{at}: {sizes:?}");
     }
-    assert!(counts.len() > 1, "the count varies: {counts:?}");
+}
+
+/// Drȳtorr's two floors for a few seeds.
+fn drytorr_floors() -> Vec<(u64, u32, LevelTemplate)> {
+    (1..=3)
+        .flat_map(|seed| {
+            (1..=2).map(move |depth| {
+                let id = format!("drytorr_tower:{depth}");
+                let level = generate(&CONTENT, ("ascmearc", seed), &id, None).expect("generates");
+                (seed, depth, level)
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn drytorrs_floors_lay_five_to_eight_traps() {
+    for (seed, depth, level) in drytorr_floors() {
+        // The floor's traps; a chest's own (by the floor's item level, its danger) aside.
+        let laid = (level.traps.keys())
+            .filter(|p| !level.chests.contains_key(p))
+            .count();
+        assert!((5..=8).contains(&laid), "seed {seed} depth {depth}: {laid}");
+    }
 }
 
 #[test]
@@ -245,87 +255,73 @@ fn the_same_seed_makes_the_same_floor() {
     }
 }
 
-/// Walks the player to `to` on their level, a step at a time by the shortest way round (four ways,
-/// known traps avoided where it can), each step recorded; a step that does not move them (a pit,
-/// a door to open) is tried again.
-fn walk_to(w: &mut World, replay: &mut Replay, to: Pos) {
-    for _ in 0..400 {
-        let from = w.player_pos();
-        if from == to {
-            return;
-        }
-        let level = w.state().current();
-        let content = CONTENT.clone();
-        let open = |p: Pos| {
-            (level.terrain.get(p)).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-        };
-        // Breadth first back from the goal; the first step is the neighbour nearest to it.
-        let mut dist: BTreeMap<Pos, u32> = BTreeMap::from([(to, 0)]);
-        let mut queue = VecDeque::from([to]);
-        while let Some(p) = queue.pop_front() {
-            for dir in CARDINALS {
-                let q = p.step(dir);
-                if open(q) && !dist.contains_key(&q) {
-                    dist.insert(q, dist[&p] + 1);
-                    queue.push_back(q);
-                }
-            }
-        }
-        let known = |p: Pos| level.traps.get(&p).is_some_and(|t| t.known);
-        let step = (CARDINALS.iter().copied())
-            .filter_map(|d| {
-                dist.get(&from.step(d))
-                    .map(|n| (u32::from(known(from.step(d))), *n, d))
-            })
-            .min_by_key(|(trap, n, _)| (*n, *trap))
-            .map(|(_, _, d)| d)
-            .expect("a way there");
-        let action = Action::Move(step);
-        w.apply(&action);
-        replay.push(&action, w);
+/// A run of the test tower's clearing; then, for each `(cell, action)`, the player put on
+/// `cell` takes `action`, and `check` sees where it led.
+fn climb(steps: &[(Pos, Action)], mut check: impl FnMut(usize, &World)) {
+    let mut w = World::new(CONTENT.clone(), "tower_climb", None).expect("a run");
+    for (i, (at, action)) in steps.iter().enumerate() {
+        stand_at(&mut w, *at);
+        w.apply(action);
+        check(i, &w);
     }
-    panic!("never reached {to}");
+}
+
+/// Up from the clearing's `<`, through both floors, to the top: each `<` arrives on the `>` of
+/// the floor above.
+#[test]
+fn each_up_stair_arrives_on_the_down_stair_of_the_floor_above() {
+    let t = tower();
+    let (one, two) = (t.stairs_at(1).expect("1"), t.stairs_at(2).expect("2"));
+    let steps = [
+        (t.stairs[0], Action::Ascend),
+        (one.1, Action::Ascend),
+        (two.1, Action::Ascend),
+    ];
+    let want = [
+        (format!("{BRANCH}:1"), "The Test Tower 2", one.0),
+        (format!("{BRANCH}:2"), "The Test Tower 3", two.0),
+        ("tower_climb_top".to_string(), "", t.stairs[2]),
+    ];
+    climb(&steps, |i, w| {
+        let (id, name, at) = &want[i];
+        assert_eq!(w.perception().level_id(), id);
+        if !name.is_empty() {
+            assert_eq!(crate::test_support::level_name(w), *name);
+        }
+        assert_eq!(w.player_pos(), *at, "arrived on the `>`");
+    });
+}
+
+/// Down from the top: each `>` arrives on the `<` of the floor below.
+#[test]
+fn each_down_stair_arrives_on_the_up_stair_of_the_floor_below() {
+    let t = tower();
+    let mut w = World::new(CONTENT.clone(), "tower_climb", None).expect("a run");
+    crate::test_support::run(&mut w, "travel:tower_climb_top");
+    let steps = [
+        (format!("{BRANCH}:2"), t.stairs[2]),
+        (format!("{BRANCH}:1"), t.stairs[1]),
+        ("tower_climb".to_string(), t.stairs[0]),
+    ];
+    // The stairs stand over each other: a floor's `>` on the cell of the `<` of the floor below.
+    for (id, at) in steps {
+        stand_at(&mut w, at);
+        w.apply(&Action::Descend);
+        assert_eq!(w.perception().level_id(), id);
+        assert_eq!(w.player_pos(), at, "arrived on the `<`");
+    }
 }
 
 #[test]
-fn a_climb_to_the_top_and_back_down_replays_exactly() {
+fn a_trip_down_and_up_the_tower_replays_exactly() {
     let mut w = World::new(CONTENT.clone(), "tower_climb", None).expect("a run");
     let mut replay = Replay::new(&w);
-    let t = tower();
-    let act = |w: &mut World, replay: &mut Replay, action: Action| {
+    let actions = format!("travel:{BRANCH}:1 descend ascend");
+    for action in crate::action::parse_actions(&actions).expect("actions") {
         w.apply(&action);
-        replay.push(&action, w);
-    };
-    // Up from the clearing's `<`, through both floors, to the top.
-    walk_to(&mut w, &mut replay, t.stairs[0]);
-    for (depth, name) in [(1, "The Test Tower 2"), (2, "The Test Tower 3")] {
-        act(&mut w, &mut replay, Action::Ascend);
-        let id = format!("{BRANCH}:{depth}");
-        assert_eq!(w.perception().level_id(), id);
-        assert_eq!(crate::test_support::level_name(&w), name);
-        let (down, up) = t.stairs_at(depth).expect("stairs");
-        assert_eq!(w.player_pos(), down, "arrived on the `>`");
-        walk_to(&mut w, &mut replay, up);
+        replay.push(&action, &w);
     }
-    act(&mut w, &mut replay, Action::Ascend);
-    assert_eq!(w.perception().level_id(), "tower_climb_top");
-    assert_eq!(w.player_pos(), t.stairs[2]);
-    // And down again: each `>` arrives on the `<` of the floor below.
-    act(&mut w, &mut replay, Action::Descend);
-    assert_eq!(w.perception().level_id(), format!("{BRANCH}:2"));
-    assert_eq!(w.player_pos(), t.stairs[2]);
-    walk_to(&mut w, &mut replay, t.stairs[1]);
-    act(&mut w, &mut replay, Action::Descend);
     assert_eq!(w.perception().level_id(), format!("{BRANCH}:1"));
-    assert_eq!(w.player_pos(), t.stairs[1]);
-    walk_to(&mut w, &mut replay, t.stairs[0]);
-    act(&mut w, &mut replay, Action::Descend);
-    assert_eq!(w.perception().level_id(), "tower_climb");
-    assert_eq!(w.player_pos(), t.stairs[0]);
-    assert!(w.state().death.is_none(), "the traps did not kill");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

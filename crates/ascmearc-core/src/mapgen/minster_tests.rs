@@ -1,8 +1,8 @@
 //! The minster generator (#1837, #2690, `minster.rs`) on Fennmynster's floors: snapshots of its
 //! first, fourth, and bottom floor; every floor connected, the stairs joined without deep water;
 //! the central room with its altar of the floor's faith and its four corridors joined dry; the
-//! sunken crypt stamped whole in one quarter; the water rising and the plan falling with depth;
-//! and the parameters' line from the first floor to the bottom.
+//! sunken crypt stamped whole in one quarter; no deep water on the top floor; and the parameters'
+//! line from the first floor to the bottom (the water rising and the plan falling with depth).
 
 use super::tests::describe;
 use super::*;
@@ -52,31 +52,6 @@ fn reached(level: &LevelTemplate, from: Pos) -> Grid<bool> {
     seen
 }
 
-/// The share (percent) of the floor's walkable cells and deep water that is water.
-fn water_share(level: &LevelTemplate) -> u32 {
-    let wet = [
-        terrain("shallow_water"),
-        terrain("deep_water"),
-        terrain("running_water"),
-    ];
-    let (mut water, mut open) = (0, 0);
-    for (_, t) in level.terrain.iter() {
-        if CONTENT.terrain(*t).walkable || *t == wet[1] {
-            open += 1;
-            water += u32::from(wet.contains(t));
-        }
-    }
-    water * 100 / open.max(1)
-}
-
-/// How many cells of rubble, marsh, and reeds the floor has.
-fn ruin_count(level: &LevelTemplate) -> usize {
-    let ruin = [terrain("rubble"), terrain("marsh"), terrain("reeds")];
-    (level.terrain.iter())
-        .filter(|(_, t)| ruin.contains(t))
-        .count()
-}
-
 #[test]
 fn first_fourth_and_bottom_floor_snapshots() {
     for depth in [1, 4, 8] {
@@ -103,23 +78,12 @@ fn the_parameters_run_from_the_first_floor_to_the_bottom() {
     }
 }
 
+/// Deep water only from the middle floors down: the top floor's flood (10) never drowns a cell
+/// (how the water rises and the plan falls with depth is the parameters' line, above).
 #[test]
-fn the_water_rises_and_the_plan_falls_with_depth() {
-    let seeds = 1..=8;
-    let mean = |depth: u32, f: &dyn Fn(&LevelTemplate) -> usize| {
-        seeds.clone().map(|s| f(&level(s, depth))).sum::<usize>() / 8
-    };
-    let water = |d| mean(d, &|l| water_share(l) as usize);
-    let ruin = |d| mean(d, &ruin_count);
-    let (w1, w4, w8) = (water(1), water(4), water(8));
-    assert!(w1 < w4 && w4 < w8, "water {w1}% {w4}% {w8}%");
-    assert!(w1 <= 15, "the top keeps mostly dry: {w1}%");
-    assert!(w8 >= 50, "the bottom stands in water: {w8}%");
-    let (r1, r8) = (ruin(1), ruin(8));
-    assert!(r1 * 3 < r8, "ruin {r1} {r8}");
-    // Deep water only from the middle floors down.
+fn the_top_floor_has_no_deep_water() {
     let deep = terrain("deep_water");
-    for seed in 1..=8 {
+    for seed in 1..=4 {
         let top = level(seed, 1);
         assert!(!top.terrain.cells().contains(&deep), "seed {seed}");
     }

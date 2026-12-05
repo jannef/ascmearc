@@ -114,14 +114,18 @@ fn a_branch_s_allow_list_keeps_its_veins_and_shallow_floors_hold_no_precious_ore
 
 #[test]
 fn mithril_and_adamantium_veins_lie_only_very_deep() {
-    let content = content(100, 2, "");
-    let mut deep = std::collections::BTreeSet::new();
-    for seed in 0..40 {
-        let level =
-            generate(&content, ("showcase", seed), "grundleas:90", None).expect("generates");
-        deep.extend(veins(&content, &level).into_iter().map(|(_, m, _)| m));
+    let rules = CONTENT.mining().expect("mining.toml");
+    let in_table = |danger: u32, metal: &str| {
+        let m = CONTENT.material_id(metal).expect(metal);
+        (rules.vein_table(danger, None).iter())
+            .any(|&(row, w)| w > 0 && rules.finds[row].what == Mined::Ore(m))
+    };
+    // Deeper than any bounded branch reaches (a Pit of Hellegeat stands at 30 at most).
+    for (metal, from) in [("mithril", 60), ("adamantium", 80)] {
+        assert!(!in_table(from - 1, metal), "{metal} above {from}");
+        assert!(in_table(from, metal), "{metal} at {from}");
     }
-    assert!(deep.contains("mithril"), "{deep:?}");
+    // Grundlēas's floor 90 is that deep.
     assert!(CONTENT.floor_danger("grundleas:90", 0) >= 80);
 }
 

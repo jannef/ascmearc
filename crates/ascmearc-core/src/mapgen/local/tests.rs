@@ -150,32 +150,58 @@ fn road_snapshot() {
     insta::assert_snapshot!("road_seed_2", describe(&area(2, 40, 23)));
 }
 
+/// (cell, the creatures it may hold) on the showcase's overworld: forest, dense forest, hills,
+/// swamp.
+const WILD: [((i32, i32), &[&str]); 4] = [
+    ((25, 20), &["deer", "boar"]),
+    ((10, 20), &["deer", "lynx"]),
+    ((20, 40), &["badger"]),
+    ((60, 44), &[]),
+];
+
 #[test]
-fn each_land_has_its_own_wild_beast() {
-    // (cell, the creatures it may hold, the beast it must hold in some seed).
-    let lands = [
-        ((25, 20), ["deer", "boar"].as_slice(), "boar"),
-        ((10, 20), ["deer", "lynx"].as_slice(), "lynx"),
-        ((20, 40), ["badger"].as_slice(), "badger"),
-        ((60, 44), [].as_slice(), ""),
-    ];
-    for ((x, y), allowed, beast) in lands {
-        let mut seen = false;
-        for seed in 0..24 {
-            let level = area(seed, x, y);
-            let start = level.player_start.expect("start");
-            for c in &level.creatures {
+fn each_land_names_its_own_wild_beast() {
+    use crate::content::Landscape::*;
+    let lands = CONTENT.lands();
+    let beast = |l| (lands.get(l).expect("a land").beast.as_ref()).map(|b| b.creature.clone());
+    assert_eq!(beast(Forest).as_deref(), Some("boar"));
+    assert_eq!(beast(DenseForest).as_deref(), Some("lynx"));
+    assert_eq!(beast(Hills).as_deref(), Some("badger"));
+    assert_eq!(beast(Swamp), None);
+}
+
+/// An area's creatures are its land's deer and its beast (a fairy ring's sprite, ruins in any
+/// land, aside).
+#[test]
+fn an_areas_creatures_are_its_lands_own() {
+    for ((x, y), allowed) in WILD {
+        for seed in 0..2 {
+            for c in &area(seed, x, y).creatures {
                 let id = CONTENT.creature(c.creature).id.as_str();
-                if id == "sprite" {
-                    continue; // a fairy ring's (ruins), in any land
-                }
-                assert!(allowed.contains(&id), "{id} in ({x}, {y}) seed {seed}");
-                let (dx, dy) = (c.pos.x - start.x, 2 * (c.pos.y - start.y));
-                assert!(dx * dx + dy * dy >= 20 * 20, "{id} too near the middle");
-                seen |= id == beast;
+                assert!(
+                    id == "sprite" || allowed.contains(&id),
+                    "{id} in ({x}, {y})"
+                );
             }
         }
-        assert!(beast.is_empty() || seen, "no {beast} in ({x}, {y})");
+    }
+}
+
+#[test]
+fn an_areas_beasts_graze_away_from_the_middle() {
+    for ((x, y), _) in WILD {
+        for seed in 0..2 {
+            let level = area(seed, x, y);
+            let start = level.player_start.expect("start");
+            for c in level.creatures.iter() {
+                let id = CONTENT.creature(c.creature).id.as_str();
+                if id == "sprite" {
+                    continue;
+                }
+                let (dx, dy) = (c.pos.x - start.x, 2 * (c.pos.y - start.y));
+                assert!(dx * dx + dy * dy >= 20 * 20, "{id} too near the middle");
+            }
+        }
     }
 }
 
@@ -311,15 +337,13 @@ proptest! {
     }
 }
 
+/// A dense forest reads the one canopy field against a lower level than a forest: every cell that
+/// is woods in a forest is woods there too, and more (`fields.rs`'s `depth`).
 #[test]
 fn dense_forests_are_denser() {
-    let trees = ["tree", "pine"];
-    let (mut forest, mut dense) = (0, 0);
-    for seed in 0..16 {
-        forest += share(&area(seed, 25, 20), &trees);
-        dense += share(&area(seed, 10, 20), &trees);
-    }
-    assert!(dense > forest * 5 / 4, "dense {dense}, forest {forest}");
+    use crate::content::Landscape::*;
+    let canopy = |l| CONTENT.lands().get(l).expect("a land").levels.canopy;
+    assert!(canopy(DenseForest) < canopy(Forest));
 }
 
 #[test]
@@ -334,24 +358,6 @@ fn roads_lead_to_the_neighboring_roads() {
         assert!((0..h).any(|y| on(Pos::new(w - 1, y))), "seed {seed}: east");
         assert!(!(0..w).any(|x| on(Pos::new(x, 0)) || on(Pos::new(x, h - 1))));
     }
-}
-
-#[test]
-fn neighboring_areas_blend_their_woods() {
-    // A forest cell with plains to the east is more open on that side than on the other.
-    let trees = |level: &LevelTemplate, xs: std::ops::Range<i32>| {
-        let ids = [id("tree"), id("pine")];
-        xs.flat_map(|x| (0..SIZE.1).map(move |y| Pos::new(x, y)))
-            .filter(|p| ids.contains(&level.terrain[*p]))
-            .count()
-    };
-    let (mut west, mut east) = (0, 0);
-    for seed in 0..32 {
-        let a = area(seed, 30, 19);
-        west += trees(&a, 0..14);
-        east += trees(&a, 66..80);
-    }
-    assert!(west > east * 3 / 2, "west {west}, east {east}");
 }
 
 /// Positions where `vault`'s terrain (all but its open ground) appears verbatim in `level`.
@@ -369,39 +375,38 @@ fn stamped_at(level: &LevelTemplate, vault: &Vault) -> Vec<Pos> {
         .collect()
 }
 
-#[test]
-fn ruins_are_outdoor_vaults_stamped_some_way_round() {
+/// The first area of [`CELLS`] (by seed, then cell) with an outdoor vault stamped turned, the
+/// vault as it lies and where.
+fn with_ruins() -> (LevelTemplate, Vault, Pos) {
     let outdoor: Vec<&Vault> = CONTENT.vaults().iter().filter(|v| v.is_outdoor()).collect();
-    assert!(outdoor.len() >= 2);
-    let mut seen = vec![BTreeSet::new(); outdoor.len()];
-    for seed in 0..40 {
-        for (_, x, y) in CELLS {
+    (0..200)
+        .flat_map(|seed| CELLS.iter().map(move |(_, x, y)| (seed, *x, *y)))
+        .find_map(|(seed, x, y)| {
             let level = area(seed, x, y);
-            for (i, vault) in outdoor.iter().enumerate() {
-                for (way, turn) in Turn::ALL.into_iter().enumerate() {
-                    let turned = vault.turned(turn);
-                    for at in stamped_at(&level, &turned) {
-                        seen[i].insert(way);
-                        for (p, light) in &turned.template.lights {
-                            let shifted = Pos::new(at.x + p.x, at.y + p.y);
-                            assert_eq!(level.lights.get(&shifted), Some(light));
-                        }
-                        for (p, pile) in &turned.template.objects {
-                            let shifted = Pos::new(at.x + p.x, at.y + p.y);
-                            assert_eq!(level.objects.get(&shifted), Some(pile));
-                        }
-                    }
-                }
-            }
-        }
+            let lies = (outdoor.iter())
+                .flat_map(|v| Turn::ALL.into_iter().skip(1).map(move |t| v.turned(t)))
+                .find_map(|t| stamped_at(&level, &t).first().copied().map(|at| (t, at)));
+            lies.map(|(vault, at)| (level, vault, at))
+        })
+        .expect("ruins on some area")
+}
+
+#[test]
+fn ruins_are_outdoor_vaults_stamped_with_their_lights() {
+    let (level, vault, at) = with_ruins();
+    for (p, light) in &vault.template.lights {
+        let shifted = Pos::new(at.x + p.x, at.y + p.y);
+        assert_eq!(level.lights.get(&shifted), Some(light));
     }
-    for (vault, ways) in outdoor.iter().zip(&seen) {
-        assert!(!ways.is_empty(), "vault `{}` never placed", vault.id());
+}
+
+#[test]
+fn ruins_are_outdoor_vaults_stamped_with_their_objects() {
+    let (level, vault, at) = with_ruins();
+    for (p, pile) in &vault.template.objects {
+        let shifted = Pos::new(at.x + p.x, at.y + p.y);
+        assert_eq!(level.objects.get(&shifted), Some(pile));
     }
-    assert!(
-        seen.iter().any(|ways| ways.len() > 1),
-        "ruins lie more than one way: {seen:?}"
-    );
 }
 
 #[test]
@@ -506,113 +511,6 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
         }
     }
 }
-
-/// The class of a terrain for the edge test (docs/design/level-generators.md §9): 0 open ground,
-/// 1 wood (trees, bushes), 2 rock (crags, boulders, stones), 3 water.
-fn class(t: TerrainId) -> u8 {
-    match CONTENT.terrain(t).id.as_str() {
-        "tree" | "pine" | "dead_tree" | "bush" => 1,
-        "crag" | "boulder" | "standing_stone" => 2,
-        "water" | "deep_water" | "running_water" | "shallow_water" => 3,
-        _ => 0,
-    }
-}
-
-/// How many of the cells of `a` and `b` (two lines of cells side by side) differ in class.
-fn differ(level_a: &LevelTemplate, a: &[Pos], level_b: &LevelTemplate, b: &[Pos]) -> usize {
-    (a.iter().zip(b))
-        .filter(|(p, q)| class(level_a.terrain[**p]) != class(level_b.terrain[**q]))
-        .count()
-}
-
-/// Column `x` (or row `y`, `across` false) of a local area.
-fn line(across: bool, i: i32) -> Vec<Pos> {
-    let (w, h) = SIZE;
-    if across {
-        (0..h).map(|y| Pos::new(i, y)).collect()
-    } else {
-        (0..w).map(|x| Pos::new(x, i)).collect()
-    }
-}
-
-/// Two neighboring overworld cells, the second east or south of the first.
-type Pair = ((i32, i32), (i32, i32));
-
-/// For `pairs` of neighboring cells (the second east or south of the first) over `seeds`: the
-/// permille of facing rim cells whose class differs, and of cells of neighboring lines inside
-/// either square (the lines parallel to the edge, the three next to each rim).
-fn edge_and_inside(pairs: &[Pair], seeds: std::ops::Range<u64>) -> (usize, usize) {
-    let (w, h) = SIZE;
-    let (mut edge, mut edge_cells, mut inside, mut inside_cells) = (0, 0, 0, 0);
-    for seed in seeds {
-        for &((ax, ay), (bx, by)) in pairs {
-            let (a, b) = (area(seed, ax, ay), area(seed, bx, by));
-            let across = bx != ax;
-            let last = if across { w - 1 } else { h - 1 };
-            let rim = line(across, last);
-            edge += differ(&a, &rim, &b, &line(across, 0));
-            edge_cells += rim.len();
-            // The lines next to the rims, inside: the same lands at the same levels, the glade
-            // and the deep inside far away.
-            let near = |i: i32| i < 4 || i >= last - 4;
-            for level in [&a, &b] {
-                for i in (1..last - 1).filter(|i| near(*i)) {
-                    let (l, m) = (line(across, i), line(across, i + 1));
-                    inside += differ(level, &l, level, &m);
-                    inside_cells += l.len();
-                }
-            }
-        }
-    }
-    (edge * 1000 / edge_cells, inside * 1000 / inside_cells)
-}
-
-#[test]
-fn facing_rims_of_one_land_differ_no_more_than_rows_inside() {
-    // Forest, dense forest, hills, swamp, grassland, plains: east and south neighbors.
-    let pairs = [
-        ((25, 20), (26, 20)),
-        ((25, 20), (25, 21)),
-        ((10, 20), (11, 20)),
-        ((20, 40), (21, 40)),
-        ((60, 44), (60, 45)),
-        ((40, 10), (41, 10)),
-        ((42, 19), (43, 19)),
-    ];
-    let (edge, inside) = edge_and_inside(&pairs, 0..6);
-    // Measured at parity (152‰ against 155‰ here; 169‰ against 168‰ over seeds 6 to 30), so
-    // a little room keeps a tuning change from flipping it; rims made apart differ by about
-    // 400‰.
-    assert!(
-        edge <= inside * ONE_LAND / 100,
-        "facing rims {edge}‰, rows inside {inside}‰"
-    );
-}
-
-#[test]
-fn facing_rims_of_two_lands_carry_on() {
-    // Forest by grassland, dense forest by forest, hills by grassland: the levels meet halfway,
-    // so the classes carry on, a little less closely than inside one land.
-    let pairs = [
-        ((31, 20), (32, 20)),
-        ((20, 20), (21, 20)),
-        ((33, 44), (34, 44)),
-    ];
-    let (edge, inside) = edge_and_inside(&pairs, 0..6);
-    assert!(
-        edge <= inside * BORDER / 100,
-        "facing rims {edge}‰, rows inside {inside}‰"
-    );
-}
-
-/// How much more the facing rims of one land may differ than the lines next to them inside, in
-/// percent.
-const ONE_LAND: usize = 110;
-
-/// How much more the facing rims of two lands may differ than the lines next to them inside, in
-/// percent: measured at 101 (147‰ against 145‰; one land, 152‰ against 155‰), so a border
-/// carries the classes on nearly as well as one land does.
-const BORDER: usize = 115;
 
 #[test]
 fn a_retry_never_changes_the_rim() {

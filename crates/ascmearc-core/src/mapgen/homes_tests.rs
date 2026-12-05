@@ -5,7 +5,8 @@
 //! and Fyrdelf's bottom-floor armouries are where panoplies stand.
 
 use super::*;
-use crate::content::{ContentFiles, Swarm};
+use crate::content::{ContentFiles, Swarm, danger};
+use crate::test_support::rig_level;
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::LazyLock;
 
@@ -49,52 +50,85 @@ fn sleepers<'l>(level: &'l LevelTemplate, room: &SpecialRoom) -> Vec<&'l Creatur
         .collect()
 }
 
-/// Checks every home on `level`: its dressing along its walls, never beside a door, its walkable
-/// cells joined; its sleepers of its own population. Returns the homes' effects and sleepers.
-fn check_homes(content: &Content, level: &LevelTemplate) -> Vec<(RoomEffectId, Vec<CreatureId>)> {
-    let mut found = Vec::new();
-    for room in &level.rooms {
-        let def = content.room_effect(room.effect);
-        let Some(dressing) = def.dressing else {
-            continue;
-        };
-        let pieces: Vec<Pos> = (room.cells().into_iter())
-            .filter(|p| level.terrain.get(*p) == Some(&dressing.terrain))
-            .collect();
-        assert!(!pieces.is_empty(), "{}: no dressing in {room:?}", def.id);
-        let terrain = |p: Pos| level.terrain.get(p).map(|&t| content.terrain(t));
-        for &p in &pieces {
+/// The homes (rooms with dressing) of `level`.
+fn homes<'l>(content: &Content, level: &'l LevelTemplate) -> Vec<&'l SpecialRoom> {
+    (level.rooms.iter())
+        .filter(|r| content.room_effect(r.effect).dressing.is_some())
+        .collect()
+}
+
+/// The kobolds' floor from the first seed with both an armoury and a workshop.
+fn kobold_homes() -> LevelTemplate {
+    let content = &*FIXTURE;
+    let (armoury, workshop) = (effect(content, "armoury"), effect(content, "workshop"));
+    let has = |l: &LevelTemplate, e| l.rooms.iter().any(|r| r.effect == e);
+    let (_, level) = rig_level(content, ("showcase", "fixture_homes:1"), None, |_, l| {
+        has(l, armoury) && has(l, workshop)
+    });
+    level
+}
+
+/// The pieces of `room`'s dressing on `level`.
+fn pieces(content: &Content, level: &LevelTemplate, room: &SpecialRoom) -> Vec<Pos> {
+    let dressing = content.room_effect(room.effect).dressing.expect("dressing");
+    (room.cells().into_iter())
+        .filter(|p| level.terrain.get(*p) == Some(&dressing.terrain))
+        .collect()
+}
+
+#[test]
+fn a_homes_dressing_stands_along_its_walls_never_beside_a_door() {
+    let content = &*FIXTURE;
+    let level = kobold_homes();
+    let terrain = |p: Pos| level.terrain.get(p).map(|&t| content.terrain(t));
+    for room in homes(content, &level) {
+        let pieces = pieces(content, &level, room);
+        assert!(!pieces.is_empty(), "no dressing in {room:?}");
+        for p in pieces {
             let walled = [Dir::N, Dir::E, Dir::S, Dir::W]
                 .iter()
                 .any(|&d| terrain(p.step(d)).is_some_and(|t| !t.walkable));
-            assert!(walled, "{}: a piece at {p:?} stands off the walls", def.id);
+            assert!(walled, "a piece at {p:?} stands off the walls");
             let by_door =
                 (Dir::ALL.iter()).any(|&d| terrain(p.step(d)).is_some_and(|t| t.is_door()));
+            assert!(!by_door, "a piece at {p:?} stands beside a door");
+        }
+    }
+}
+
+#[test]
+fn a_homes_dressing_never_cuts_its_floor_apart() {
+    let content = &*FIXTURE;
+    let level = kobold_homes();
+    for room in homes(content, &level) {
+        let open: Vec<Pos> = (room.cells().into_iter())
+            .filter(|&p| (level.terrain.get(p)).is_some_and(|&t| content.terrain(t).walkable))
+            .collect();
+        assert!(joined(&open), "{room:?}: its floor is cut apart");
+    }
+}
+
+/// A branch of kobolds only still gets armouries and workshops full of animated things: a
+/// home's sleepers are its own population's, whatever the branch's.
+#[test]
+fn homes_in_a_branch_of_kobolds_hold_their_own_sleepers() {
+    let content = &*FIXTURE;
+    let level = kobold_homes();
+    for room in homes(content, &level) {
+        let def = content.room_effect(room.effect);
+        let swarm = def.swarm.as_ref().expect("a home is a den");
+        let sleepers = sleepers(&level, room);
+        assert!(!sleepers.is_empty(), "{}: an empty home", def.id);
+        for c in sleepers {
+            let family = content.family(c.creature);
+            let id = &content.creature(c.creature).id;
             assert!(
-                !by_door,
-                "{}: a piece at {p:?} stands beside a door",
+                swarm.kinds.contains(&family),
+                "{}: {id} is none of its own",
                 def.id
             );
         }
-        let open: Vec<Pos> = (room.cells().into_iter())
-            .filter(|&p| terrain(p).is_some_and(|t| t.walkable))
-            .collect();
-        assert!(joined(&open), "{}: its floor is cut apart", def.id);
-        let swarm = def.swarm.as_ref().expect("a home is a den");
-        let mut kinds = Vec::new();
-        for c in sleepers(level, room) {
-            let family = content.family(c.creature);
-            assert!(
-                swarm.kinds.contains(&family),
-                "{}: {} is none of its own",
-                def.id,
-                content.creature(c.creature).id
-            );
-            kinds.push(c.creature);
-        }
-        found.push((room.effect, kinds));
     }
-    found
 }
 
 /// Whether `cells` are all joined, 4-connected.
@@ -138,67 +172,52 @@ fn the_homes_name_their_own_populations_and_dressing() {
     assert_eq!(dressing("workshop").map(|d| d.terrain), Some(bench));
 }
 
-/// A branch of kobolds only still gets armouries and workshops full of animated things: a
-/// home's sleepers are its own population's, whatever the branch's.
-#[test]
-fn homes_in_a_branch_of_kobolds_hold_their_own_sleepers() {
-    let content = &*FIXTURE;
-    let (armoury, workshop) = (effect(content, "armoury"), effect(content, "workshop"));
-    let mut seen = BTreeMap::<RoomEffectId, usize>::new();
-    for seed in 0..40 {
-        let level = generate(content, ("showcase", seed), "fixture_homes:1", None).expect("gen");
-        for (effect, kinds) in check_homes(content, &level) {
-            assert!(!kinds.is_empty(), "seed {seed}: an empty home");
-            *seen.entry(effect).or_default() += kinds.len();
-        }
-    }
-    assert!(seen.get(&armoury).is_some_and(|&n| n > 10), "{seen:?}");
-    assert!(seen.get(&workshop).is_some_and(|&n| n > 10), "{seen:?}");
-}
-
 /// Too deep for every household thing (danger 30, all of them more than eight levels weaker), a
 /// workshop is never drawn; an armoury still is (its families reach level 70).
 #[test]
-fn a_home_is_drawn_only_where_its_population_weighs_something() {
+fn a_home_is_eligible_only_where_its_population_weighs_something() {
     let content = &*FIXTURE;
-    let (armoury, workshop) = (effect(content, "armoury"), effect(content, "workshop"));
-    let mut armouries = 0;
-    for seed in 0..20 {
+    let kobold = content.creature_id("kobold").expect("kobold");
+    let peopled = |id: &str| den::peopled(content, swarm(content, id), &[kobold], 30);
+    assert!(!peopled("workshop"));
+    assert!(peopled("armoury"));
+    let shallow = |id: &str| den::peopled(content, swarm(content, id), &[kobold], 3);
+    assert!(shallow("workshop") && shallow("armoury"));
+}
+
+#[test]
+fn no_workshop_stands_too_deep_for_its_population() {
+    let content = &*FIXTURE;
+    let workshop = effect(content, "workshop");
+    for seed in 0..3 {
         let id = "fixture_deep_homes:1";
         let level = generate(content, ("showcase", seed), id, None).expect("gen");
         assert!(
             level.rooms.iter().all(|r| r.effect != workshop),
             "seed {seed}"
         );
-        armouries += (level.rooms.iter()).filter(|r| r.effect == armoury).count();
-        check_homes(content, &level);
     }
-    assert!(armouries > 0);
 }
 
-/// Fyrdelf favours armouries; on its bottom floor (danger 16, drawn at 20) panoplies stand among
-/// the hollow armour and the blades.
+/// Fyrdelf favours armouries; on its bottom floor (danger 16, drawn at 20) panoplies weigh
+/// something among the hollow armour and the blades.
 #[test]
-fn fyrdelf_bottom_armouries_hold_panoplies() {
+fn fyrdelf_bottom_armouries_may_hold_panoplies() {
     let content = &*FIXTURE;
-    let armoury = effect(content, "armoury");
-    let panoply = content.creature_id("animated_panoply").expect("panoply");
-    let (mut rooms, mut panoplies) = (0, 0);
-    for seed in 1..=60 {
-        let level = generate(content, ("ascmearc", seed), "fyrdelf:12", Some("ascmearc"))
-            .expect("generates");
-        for (effect, kinds) in check_homes(content, &level) {
-            if effect != armoury {
-                continue;
-            }
-            rooms += 1;
-            panoplies += (kinds.iter())
-                .filter(|&&c| content.family(c) == panoply)
-                .count();
-        }
+    let armoury = swarm(content, "armoury");
+    let (rule, depth, _) = content.spawning("fyrdelf:12").expect("spawning");
+    let danger = rule.at(depth, 1);
+    let at = danger.saturating_add(armoury.danger);
+    assert_eq!((danger, at), (16, 20));
+    let none = Default::default();
+    let id = |c: CreatureId| content.creature(c).id.clone();
+    for kind in ["animated_panoply", "animated_armour", "animated_blade"] {
+        let family = content.family(content.creature_id(kind).expect(kind));
+        let candidate = (content.candidates(&armoury.kinds, &none).into_iter())
+            .find(|c| c.0 == family)
+            .unwrap_or_else(|| panic!("{} in the armoury", id(family)));
+        assert!(danger::weighs(candidate, at), "{kind} at {at}");
     }
-    assert!(
-        rooms > 0 && panoplies > 0,
-        "{rooms} armouries, {panoplies} panoplies"
-    );
+    let odds = (content.dungeon("fyrdelf").and_then(|d| d.room_odds(12))).expect("odds");
+    assert_eq!(odds.share(effect(content, "armoury")), Some(20), "favoured");
 }

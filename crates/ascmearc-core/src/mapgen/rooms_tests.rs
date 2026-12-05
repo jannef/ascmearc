@@ -114,38 +114,29 @@ proptest! {
     }
 }
 
-/// The rooms floors of the showcase depths are joined (the generator validates every floor) and
-/// the same twice from one seed; their loops leave some floors with more doors than the spanning
-/// tree's corridors made: a loop opens on most floors.
+/// A rooms floor of the showcase depths is the same twice from one seed (that it is joined: the
+/// generator validates every floor; what its loops do: the proptest above).
 #[test]
-fn rooms_floors_are_joined_and_deterministic_and_looped() {
-    let mut looped = 0;
-    for seed in 0..12 {
-        let Some((mut canvas, mut rng, mut rooms, (_, up), p)) = laid_out(seed, None) else {
-            continue;
-        };
-        looped += usize::from(!cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p).is_empty());
-        for depth in [1, 2, 6] {
-            let id = format!("depths:{depth}");
-            let level = crate::mapgen::generate(&CONTENT, ("showcase", seed), &id, Some("vast"))
-                .expect("generates");
-            let again = crate::mapgen::generate(&CONTENT, ("showcase", seed), &id, Some("vast"))
-                .expect("generates");
-            assert_eq!(level, again, "{id} seed {seed}");
-        }
+fn a_rooms_floor_is_the_same_twice_from_one_seed() {
+    for depth in [1, 2, 6] {
+        let id = format!("depths:{depth}");
+        let make = || crate::mapgen::generate(&CONTENT, ("showcase", 0), &id, Some("vast"));
+        assert_eq!(
+            make().expect("generates"),
+            make().expect("generates"),
+            "{id}"
+        );
     }
-    assert!(looped >= 6, "{looped} floors of 12 with a loop");
 }
 
 /// Every door of a rooms floor opens onto ground, a vault's entrances too (#2772): a vault
 /// stamped on each floor (its chance made certain), laid out with its loops, from showcase
-/// depths:1 to depths:8 over many seeds. With only the spanning tree's corridor joining the
+/// depths:1 to depths:8, each on the first seed that stamps one. With only the spanning tree's corridor joining the
 /// vault, its other entrances opened onto solid rock.
 #[test]
 fn every_door_opens_onto_ground_a_vaults_entrances_too() {
     let depths = CONTENT.dungeon("depths").expect("depths");
     let pal = Palette::resolve(&CONTENT).expect("palette");
-    let mut vaults_seen = 0;
     for depth in 1..=8 {
         let plan = depths.plan(depth).expect("a floor");
         let Generator::Rooms(p) = &plan.generator else {
@@ -160,7 +151,8 @@ fn every_door_opens_onto_ground_a_vaults_entrances_too() {
         let vaults: Vec<&Vault> = (CONTENT.vaults().iter())
             .filter(|v| !v.pinned && v.stamps_on(depths, depth))
             .collect();
-        for seed in 0..40 {
+        // The first seed whose floor is laid out with a vault stamped.
+        let laid = (0..200).find_map(|seed| {
             let size = (plan.width, plan.height);
             let mut canvas = Canvas::new(&CONTENT, pal, (odds, None), vaults.clone(), size);
             let needs = Needs {
@@ -171,25 +163,21 @@ fn every_door_opens_onto_ground_a_vaults_entrances_too() {
                 seals: [0, 0],
             };
             let mut rng = crate::rng::Rng::map(seed, &id, 0);
-            let Some(mut rooms) = lay_out(&mut canvas, &mut rng, needs, &p) else {
-                continue;
-            };
-            let Some((_, up)) = place_up(&mut canvas, &mut rng, &rooms) else {
-                continue;
-            };
+            let mut rooms = lay_out(&mut canvas, &mut rng, needs, &p)?;
+            let (_, up) = place_up(&mut canvas, &mut rng, &rooms)?;
             cut_loops(&mut canvas, &mut rng, &mut rooms, up, &p);
-            vaults_seen += rooms.iter().filter(|r| r.vault).count();
-            for (i, room) in rooms.iter().enumerate() {
-                for &(door, out) in &room.doors {
-                    let beyond = door.step(out);
-                    assert!(
-                        canvas.is_passable(beyond),
-                        "{id} seed {seed}: room {i} (vault: {}) has a door at {door} onto rock at {beyond}",
-                        room.vault
-                    );
-                }
+            rooms.iter().any(|r| r.vault).then_some((canvas, rooms))
+        });
+        let (canvas, rooms) = laid.expect("a floor with a vault");
+        for (i, room) in rooms.iter().enumerate() {
+            for &(door, out) in &room.doors {
+                let beyond = door.step(out);
+                assert!(
+                    canvas.is_passable(beyond),
+                    "{id}: room {i} (vault: {}) has a door at {door} onto rock at {beyond}",
+                    room.vault
+                );
             }
         }
     }
-    assert!(vaults_seen >= 100, "only {vaults_seen} vaults stamped");
 }

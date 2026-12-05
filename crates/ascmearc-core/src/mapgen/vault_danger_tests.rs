@@ -1,5 +1,6 @@
 //! A vault file's `danger = { from, to }` (#1073): what loads, what is refused, and that a vault
-//! drawn at random keeps to the floors of its range.
+//! drawn at random is offered only on the floors of its range (`spaced_vaults`, which a floor's
+//! random vaults come from).
 
 use super::*;
 use crate::content::{ContentFiles, DangerRange};
@@ -42,24 +43,28 @@ fn marked(content: &Content) -> &Vault {
         .expect("the vault")
 }
 
-/// Whether the vault stamped on floor `depth` of seed `seed`.
-fn stamped(content: &Content, seed: u64, depth: u32) -> bool {
-    let id = format!("graded:{depth}");
-    let level = generate(content, ("showcase", seed), &id, None).expect("the floor");
-    level.places.values().any(|p| p.name == "the marker")
+/// Whether the deal of seed `seed` offers the vault on floor `depth` (its danger the depth): the
+/// random vaults a floor may stamp (`spaced_vaults`).
+fn offered(content: &Content, seed: u64, depth: u32) -> bool {
+    let def = content.dungeon("graded").expect("the branch");
+    let danger = u8::try_from(depth).expect("a danger");
+    (spaced_vaults(content, seed, (def, depth), danger).iter()).any(|v| v.id() == "marked")
 }
 
-/// Over many seeds, the floors (by danger, which here is the depth) the vault stamped on.
-fn stamped_dangers(content: &Content) -> std::collections::BTreeSet<u32> {
-    let mut dangers = std::collections::BTreeSet::new();
-    for seed in 0..80 {
-        for depth in 1..=12 {
-            if stamped(content, seed, depth) {
-                dangers.insert(depth);
-            }
-        }
-    }
-    dangers
+/// The first seed whose deal puts the vault in the phase of floor `depth` (one floor in four),
+/// as the vault without a range is dealt: the deal is made before the danger is asked.
+fn dealt_to(depth: u32) -> u64 {
+    let free = content_with("").expect("content");
+    (0..100)
+        .find(|&seed| offered(&free, seed, depth))
+        .expect("a deal")
+}
+
+/// The floors, of twelve on each of eight seeds, whose deal offers the vault.
+fn offered_dangers(content: &Content) -> Vec<u32> {
+    (0..8)
+        .flat_map(|seed| (1..=12).filter(move |&depth| offered(content, seed, depth)))
+        .collect()
 }
 
 #[test]
@@ -82,19 +87,29 @@ fn the_field_parses_and_holds_its_ends() {
 }
 
 #[test]
-fn a_vault_from_a_danger_stamps_only_at_or_above_it() {
+fn a_vault_from_a_danger_is_offered_only_at_or_above_it() {
     let content = content_with("danger = { from = 6 }").expect("content");
-    let dangers = stamped_dangers(&content);
+    let dangers = offered_dangers(&content);
     assert!(dangers.iter().all(|d| *d >= 6), "{dangers:?}");
-    assert!(dangers.contains(&6) && dangers.len() > 3, "{dangers:?}");
 }
 
 #[test]
-fn a_vault_to_a_danger_stamps_only_at_or_below_it() {
+fn a_vault_from_a_danger_is_offered_at_it_where_the_deal_puts_it() {
+    let content = content_with("danger = { from = 6 }").expect("content");
+    assert!(offered(&content, dealt_to(6), 6));
+}
+
+#[test]
+fn a_vault_to_a_danger_is_offered_only_at_or_below_it() {
     let content = content_with("danger = { to = 6 }").expect("content");
-    let dangers = stamped_dangers(&content);
+    let dangers = offered_dangers(&content);
     assert!(dangers.iter().all(|d| *d <= 6), "{dangers:?}");
-    assert!(dangers.contains(&6) && dangers.len() > 3, "{dangers:?}");
+}
+
+#[test]
+fn a_vault_to_a_danger_is_offered_at_it_where_the_deal_puts_it() {
+    let content = content_with("danger = { to = 6 }").expect("content");
+    assert!(offered(&content, dealt_to(6), 6));
 }
 
 #[test]

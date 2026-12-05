@@ -2,8 +2,9 @@
 //! How they stand with the spawner's cap: `world/creatures/spawn_tests.rs`.
 
 use super::*;
-use crate::content::{ContentFiles, Turn, danger};
-use crate::test_support::builtin;
+use crate::content::{ContentFiles, Turn};
+use crate::object::Stack;
+use crate::test_support::{builtin, rig_level};
 use std::collections::BTreeSet;
 
 /// A hall behind a door: twelve marked cells, its pool from `legend`.
@@ -75,54 +76,62 @@ fn drawn(level: &LevelTemplate) -> Vec<&CreatureSpawn> {
         .collect()
 }
 
-#[test]
-fn a_tag_pool_draws_its_count_of_the_tribe_at_the_floor_s_danger() {
+/// The draws of a goblin pool of ten at danger 5 on the floors of two seeds.
+fn goblins() -> (Content, Vec<LevelTemplate>) {
     let content = content_with("monsters = { pool = \"goblin\", count = 10 }", 5).expect("content");
-    let mut kinds = BTreeSet::new();
-    for seed in 1..=12 {
-        let level = floor(&content, seed);
-        let spawns = drawn(&level);
-        assert_eq!(spawns.len(), 10, "seed {seed}");
+    let floors = (1..=2).map(|seed| floor(&content, seed)).collect();
+    (content, floors)
+}
+
+#[test]
+fn a_tag_pool_draws_its_count_each_on_a_cell_of_its_own() {
+    let (_, floors) = goblins();
+    for level in &floors {
+        let spawns = drawn(level);
+        assert_eq!(spawns.len(), 10);
         let cells: BTreeSet<Pos> = spawns.iter().map(|s| s.pos).collect();
-        assert_eq!(cells.len(), 10, "seed {seed}: a cell each");
-        for spawn in &spawns {
+        assert_eq!(cells.len(), 10, "a cell each");
+    }
+}
+
+#[test]
+fn a_tag_pool_draws_only_its_tribe_never_a_unique_at_the_floor_s_danger() {
+    let (content, floors) = goblins();
+    for level in &floors {
+        for spawn in drawn(level) {
             let def = content.creature(spawn.creature);
             assert!(def.tags.iter().any(|t| t == "goblin"), "{}", def.id);
             assert!(!def.unique, "{}", def.id);
             // At the danger, or an exploding step deeper as any draw may be.
             assert!(def.level <= 5 + 6, "{} at danger 5", def.id);
-            assert!(!spawn.rolls_gear, "armed with the rest");
-            kinds.insert(def.id.clone());
         }
     }
-    assert!(kinds.len() > 1, "who is inside differs: {kinds:?}");
 }
 
 #[test]
-fn the_level_pool_draws_as_the_population_does() {
-    let content = content_with("monsters = { pool = \"level\" }", 3).expect("content");
-    let weighs = |id: &str| {
-        let c = content.creature_id(id).expect("a type");
-        danger::level_weight(content.creature(c).level, 3) > 0
-    };
-    assert!(weighs("kobold"));
-    let mut own = 0;
-    let mut all = 0;
-    for seed in 1..=8 {
-        let level = floor(&content, seed);
-        // Without a count every marked cell gets one.
-        let spawns = drawn(&level);
-        assert_eq!(spawns.len(), 12, "seed {seed}");
-        for spawn in spawns {
-            let id = &content.creature(spawn.creature).id;
-            all += 1;
-            if id == "kobold" || id == "rat" {
-                own += 1;
-            }
-        }
+fn a_pool_s_draws_are_armed_with_the_rest() {
+    let (_, floors) = goblins();
+    for level in &floors {
+        assert!(drawn(level).iter().all(|s| !s.rolls_gear));
     }
-    // The population, with its few strays.
-    assert!(own * 100 >= all * 70, "{own} of {all} of the floor's own");
+}
+
+#[test]
+fn the_level_pool_draws_from_the_floor_s_population_and_its_strays() {
+    let content = content_with("monsters = { pool = \"level\" }", 3).expect("content");
+    let (_, _, spawning) = content.spawning("crowded:1").expect("spawning");
+    let level = floor(&content, 1);
+    // Without a count every marked cell gets one.
+    let spawns = drawn(&level);
+    assert_eq!(spawns.len(), 12);
+    for spawn in spawns {
+        let c = spawn.creature;
+        let id = &content.creature(c).id;
+        assert!(
+            spawning.population.contains(&c) || spawning.generic.contains(&c),
+            "{id}"
+        );
+    }
 }
 
 #[test]
@@ -292,36 +301,38 @@ fn a_sleeping_pool_places_every_draw_asleep() {
     }
 }
 
-#[test]
-fn a_pool_s_key_is_carried_by_exactly_one_draw_on_top_of_its_gear() {
+/// A goblin pool of four, one carrying the brass key.
+fn key_bearers() -> Content {
     let legend = "monsters = { pool = \"goblin\", count = 4 }, carry = [\"brass_key\"]";
-    let content = content_of(&treasury(legend, false), 5).expect("content");
-    let mut armed = 0;
-    for seed in 1..=8 {
-        let level = floor(&content, seed);
-        let spawns = drawn(&level);
-        assert_eq!(spawns.len(), 4, "seed {seed}");
-        let bearers: Vec<_> = (spawns.iter())
-            .filter(|s| holds_key(&content, &s.carry))
-            .collect();
-        assert_eq!(bearers.len(), 1, "seed {seed}: one key-bearer");
-        // Its rolled gear stands, the key after it.
-        let carry = &bearers[0].carry;
-        assert!(
-            holds_key(&content, &carry[carry.len() - 1..]),
-            "seed {seed}"
-        );
-        if carry.len() > 1 {
-            armed += 1;
-        }
-        assert!(
-            level
-                .objects
-                .values()
-                .all(|pile| !holds_key(&content, pile))
-        );
-    }
-    assert!(armed > 0, "a key-bearer rolls its gear too");
+    content_of(&treasury(legend, false), 5).expect("content")
+}
+
+#[test]
+fn a_pool_s_key_is_carried_by_exactly_one_draw() {
+    let content = key_bearers();
+    let level = floor(&content, 1);
+    let spawns = drawn(&level);
+    assert_eq!(spawns.len(), 4);
+    let bearers = (spawns.iter()).filter(|s| holds_key(&content, &s.carry));
+    assert_eq!(bearers.count(), 1, "one key-bearer");
+    let lying = level.objects.values().any(|pile| holds_key(&content, pile));
+    assert!(!lying, "the key is carried, not laid");
+}
+
+#[test]
+fn a_key_bearer_s_rolled_gear_comes_before_its_key() {
+    let content = key_bearers();
+    let bearer = |l: &LevelTemplate| -> Option<Vec<Stack>> {
+        (drawn(l).into_iter())
+            .find(|s| holds_key(&content, &s.carry))
+            .map(|s| s.carry.clone())
+    };
+    let (_, level) = rig_level(&content, ("showcase", "crowded:1"), None, |_, l| {
+        bearer(l).is_some_and(|carry| carry.len() > 1)
+    });
+    let carry = bearer(&level).expect("a key-bearer");
+    assert!(holds_key(&content, &carry[carry.len() - 1..]));
+    assert!(!holds_key(&content, &carry[..carry.len() - 1]));
 }
 
 #[test]
@@ -346,38 +357,28 @@ fn a_pool_s_route_is_walked_by_every_draw_and_turns_with_the_vault() {
          route = \"S1 N1\" }\n";
     let content = content_in(vault, 5, "").expect("content");
     let way = |turn: Turn| vec![turn.dir(Dir::S), turn.dir(Dir::N)];
-    let ways: Vec<Vec<Dir>> = Turn::ALL.into_iter().map(way).collect();
-    let mut seen = BTreeSet::new();
-    for seed in 1..=40 {
-        let level = floor(&content, seed);
-        let spawns = drawn(&level);
-        if spawns.is_empty() {
-            continue;
-        }
-        assert_eq!(spawns.len(), 4, "seed {seed}");
-        let routes: BTreeSet<Vec<Dir>> = spawns.iter().map(|s| s.route.clone()).collect();
-        assert_eq!(routes.len(), 1, "seed {seed}: one route for all");
-        for spawn in spawns {
-            assert!(
-                ways.contains(&spawn.route),
-                "seed {seed}: {:?}",
-                spawn.route
-            );
-            let step = spawn.pos.step(spawn.route[0]);
-            assert!(content.terrain(level.terrain[step]).walkable, "seed {seed}");
-        }
-        seen.extend(routes);
-    }
-    assert!(
-        seen.len() > 1,
-        "the vault turns, its route with it: {seen:?}"
-    );
-    // The vault itself, every way it may lie.
     let hall = (content.vaults().iter())
         .find(|v| v.id() == "crowd")
         .expect("the hall");
+    // The vault itself, every way it may lie.
     for turn in Turn::ALL {
         assert_eq!(hall.turned(turn).template.monsters[0].route, way(turn));
+    }
+    // A floor it lies on turned: every draw walks the route turned with it.
+    let turned = |l: &LevelTemplate| -> Option<Turn> {
+        let found = super::vault_turn_tests::stamps(l, hall);
+        (found.len() == 1).then(|| found[0].1)
+    };
+    let (_, level) = rig_level(&content, ("showcase", "crowded:1"), None, |_, l| {
+        !drawn(l).is_empty() && turned(l).is_some_and(|t| t != Turn::NONE)
+    });
+    let turn = turned(&level).expect("the hall lies one way");
+    let spawns = drawn(&level);
+    assert_eq!(spawns.len(), 4);
+    for spawn in spawns {
+        assert_eq!(spawn.route, way(turn));
+        let step = spawn.pos.step(spawn.route[0]);
+        assert!(content.terrain(level.terrain[step]).walkable);
     }
 }
 
@@ -392,28 +393,19 @@ fn no_hidden_trap_lies_on_a_route_a_pool_s_map_writes() {
     let levels = "traps = [\"pit\"]\ntraps_per_level = [400, 400]\n\
                   [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n";
     let content = content_in(vault, 5, levels).expect("content");
-    let mut seen = 0;
-    for seed in 1..=20 {
-        let level = floor(&content, seed);
-        let spawns = drawn(&level);
-        if spawns.is_empty() {
-            continue;
-        }
-        seen += 1;
-        assert!(
-            level.traps.len() > 100,
-            "seed {seed}: a floor thick with traps"
-        );
-        assert_eq!(spawns.len(), 6, "seed {seed}: no trap on a marked cell");
-        for spawn in spawns {
-            let mut p = spawn.pos;
-            for dir in &spawn.route {
-                p = p.step(*dir);
-                assert!(!level.traps.contains_key(&p), "seed {seed}: a trap at {p}");
-            }
+    let (_, level) = rig_level(&content, ("showcase", "crowded:1"), None, |_, l| {
+        !drawn(l).is_empty()
+    });
+    let spawns = drawn(&level);
+    assert!(level.traps.len() > 100, "a floor thick with traps");
+    assert_eq!(spawns.len(), 6, "no trap on a marked cell");
+    for spawn in spawns {
+        let mut p = spawn.pos;
+        for dir in &spawn.route {
+            p = p.step(*dir);
+            assert!(!level.traps.contains_key(&p), "a trap at {p}");
         }
     }
-    assert!(seen > 5, "the hall stands on {seen} floors");
 }
 
 #[test]

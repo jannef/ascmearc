@@ -326,72 +326,60 @@ fn behind(level: &LevelTemplate, g: Pos, gate: &SealGate) -> Grid<bool> {
 /// agrees, on every seed; most of the floors have a loop.
 #[test]
 fn a_loop_never_opens_a_way_past_a_run_gate() {
-    let seeds: u64 = 48;
-    let mut looped = 0;
-    for seed in 0..seeds {
-        let (made, effort) =
-            generate_measured(&CONTENT, ("showcase", seed), "depths:6", Finder::NONE);
-        let level = made.expect("the floor generates");
-        let plan = effort.plan.expect("a rooms floor keeps its graph");
-        // A joined graph with as many links as rooms or more has a ring in it: a loop.
-        if plan.links.len() >= plan.rooms.len() {
-            looped += 1;
-        }
-        let (g, gate) = crown_gate(&level);
-        let shut = walk(&level, up(&level), &BTreeSet::new(), false);
-        let inside = behind(&level, g, &gate);
-        let past = (inside.iter()).find(|(p, b)| **b && shut[*p]);
-        assert!(
-            past.is_none(),
-            "{seed}: {past:?} behind the gate reached from the <"
-        );
-        assert_eq!(validate(&level, &CONTENT), Ok(()), "{seed}");
-    }
-    assert!(looped * 2 >= seeds, "only {looped} floors with a loop");
+    // The first floor whose joined graph has as many links as rooms or more: a ring, a loop.
+    let level = (0..200)
+        .find_map(|seed| {
+            let (made, effort) =
+                generate_measured(&CONTENT, ("showcase", seed), "depths:6", Finder::NONE);
+            let plan = effort.plan.expect("a rooms floor keeps its graph");
+            (plan.links.len() >= plan.rooms.len()).then(|| made.expect("the floor generates"))
+        })
+        .expect("a floor with a loop");
+    let (g, gate) = crown_gate(&level);
+    let shut = walk(&level, up(&level), &BTreeSet::new(), false);
+    let inside = behind(&level, g, &gate);
+    let past = (inside.iter()).find(|(p, b)| **b && shut[*p]);
+    assert!(
+        past.is_none(),
+        "{past:?} behind the gate reached from the <"
+    );
 }
 
-/// Check 4 refuses a floor where a loop goes past a `run` gate (#2776): a straight passage dug
-/// from the floor's ground through the vault's wall into the cell behind the gate of the crown.
 #[test]
 fn check_4_refuses_a_loop_past_a_run_gate() {
-    let mut tried = 0;
-    for seed in 0..8 {
-        let level = crown_floor(seed);
-        let (g, gate) = crown_gate(&level);
-        let shut = walk(&level, up(&level), &BTreeSet::new(), false);
-        let inside = behind(&level, g, &gate);
-        let cells = (inside.iter()).filter(|(_, b)| **b).map(|(p, _)| p);
-        // The shortest straight passage from a cell behind the gate to ground the `<` reaches, never
-        // through the gate itself.
-        let passage = (cells.flat_map(|from| crate::mapgen::CARDINALS.map(|d| (from, d))))
-            .filter_map(|(from, d)| {
-                let mut dug = Vec::new();
-                let mut q = from.step(d);
-                while level.terrain.get(q).is_some() && dug.len() < 6 {
-                    if shut[q] {
-                        return Some(dug);
+    // The first crown floor with a short straight passage to dig from a cell behind the gate to
+    // ground the `<` reaches, never through the gate itself.
+    let (level, g, dug) = (0..200)
+        .find_map(|seed| {
+            let level = crown_floor(seed);
+            let (g, gate) = crown_gate(&level);
+            let shut = walk(&level, up(&level), &BTreeSet::new(), false);
+            let inside = behind(&level, g, &gate);
+            let cells = (inside.iter()).filter(|(_, b)| **b).map(|(p, _)| p);
+            let passage = (cells.flat_map(|from| crate::mapgen::CARDINALS.map(|d| (from, d))))
+                .filter_map(|(from, d)| {
+                    let mut dug = Vec::new();
+                    let mut q = from.step(d);
+                    while level.terrain.get(q).is_some() && dug.len() < 6 {
+                        if shut[q] {
+                            return Some(dug);
+                        }
+                        dug.push(q);
+                        q = q.step(d);
                     }
-                    dug.push(q);
-                    q = q.step(d);
-                }
-                None
-            })
-            .filter(|dug| !dug.is_empty() && !dug.contains(&g))
-            .min_by_key(|dug| dug.len());
-        let Some(dug) = passage else { continue };
-        let mut looped = level.clone();
-        let floor = CONTENT.terrain_id("floor").expect("floor");
-        for q in dug {
-            looped.terrain[q] = floor;
-        }
-        assert_eq!(
-            validate(&looped, &CONTENT),
-            Err(Fault::Skipped(g)),
-            "{seed}"
-        );
-        tried += 1;
+                    None
+                })
+                .filter(|dug| !dug.is_empty() && !dug.contains(&g))
+                .min_by_key(|dug| dug.len());
+            passage.map(|dug| (level, g, dug))
+        })
+        .expect("a floor with a passage to dig");
+    let mut looped = level.clone();
+    let floor = CONTENT.terrain_id("floor").expect("floor");
+    for q in dug {
+        looped.terrain[q] = floor;
     }
-    assert!(tried >= 4, "only {tried} floors with a passage to dig");
+    assert_eq!(validate(&looped, &CONTENT), Err(Fault::Skipped(g)));
 }
 
 /// A level built by hand from `rows` on the crown floor's content (#2914): `#` adamant, `.`

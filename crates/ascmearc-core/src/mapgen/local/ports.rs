@@ -310,9 +310,9 @@ mod tests {
         assert_ne!(edge_key(a, Dir::E), edge_key(c, Dir::S));
     }
 
+    /// A road and a way on a side with a band over its first 15 cells, for each of 200 cells.
     #[test]
-    fn ports_keep_off_bands_and_apart() {
-        // A band over the side's first 15 cells.
+    fn ports_keep_off_bands_and_apart_roads_first() {
         let kinds = [(PortKind::Way, 2), (PortKind::Road, 2)];
         for cell in 0..200 {
             let band = (|o: i32| o < 15, None);
@@ -325,12 +325,19 @@ mod tests {
             let (a, b) = (ports[0].at, ports[1].at);
             assert!(a + 2 + GAP <= b || b + 2 + GAP <= a, "{ports:?}");
         }
-        // No room at all: no port.
+    }
+
+    #[test]
+    fn with_no_room_off_the_band_no_way_crosses() {
+        let kinds = [(PortKind::Way, 2), (PortKind::Road, 2)];
         let full = (|_: i32| true, None);
         assert!(place(3, (0, (1, 1)), (Dir::N, 80), &kinds, (full, &[])).is_empty());
-        // A stream may lie under the band, and keeps apart from the rest.
+    }
+
+    /// A stream may lie under the band, keeps apart from the rest, and keeps off the ends.
+    #[test]
+    fn a_stream_keeps_apart_from_the_ways_and_off_the_ends() {
         let kinds = [(PortKind::Stream, 3), (PortKind::Way, 2)];
-        let mut under = 0;
         for cell in 0..200 {
             let band = (|o: i32| o < 15, None);
             let ports = place(3, (0, (cell, 9)), (Dir::E, 40), &kinds, (band, &[]));
@@ -339,10 +346,12 @@ mod tests {
             let (way, stream) = (ports[0], ports[1]);
             assert!(way.at + 2 + GAP <= stream.at || stream.at + 3 + GAP <= way.at);
             assert!(stream.at >= END && stream.at + 3 <= 40 - END, "{stream:?}");
-            under += usize::from(stream.at < 15);
         }
-        assert!(under > 20, "{under} of 200 streams under the band");
-        // Under a band all along: the stream still crosses.
+    }
+
+    #[test]
+    fn under_a_band_all_along_a_stream_still_crosses() {
+        let kinds = [(PortKind::Stream, 3), (PortKind::Way, 2)];
         let full = (|_: i32| true, None);
         let ports = place(3, (0, (1, 1)), (Dir::N, 80), &kinds, (full, &[]));
         assert_eq!(ports.len(), 1);

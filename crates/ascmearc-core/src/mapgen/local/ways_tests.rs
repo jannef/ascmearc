@@ -199,47 +199,38 @@ fn id(name: &str) -> crate::content::TerrainId {
 /// Mountains raise the rock towards their side: a square beside them has more crags along that
 /// side than along its others.
 #[test]
-fn mountains_close_most_of_their_side() {
-    let campaign = "ascmearc";
-    let map = CONTENT.overworld_of(campaign).expect("an overworld");
-    let mountains = id("mountains");
-    let crag = id("crag");
+fn mountains_lower_the_rock_level_towards_their_side() {
+    use crate::content::Landscape;
+    let mountains = CONTENT
+        .terrain(id("mountains"))
+        .levels
+        .expect("mountains' levels");
+    let kit = super::Kit::resolve(&CONTENT).expect("kit");
     let (w, h) = SIZE;
-    let side_cells = |side: Dir| -> Vec<Pos> {
-        (0..ports::length(SIZE, side))
-            .map(|o| ports::rim_cell((w, h), side, o))
-            .collect()
-    };
-    let (mut toward, mut away, mut cells) = (0, 0, 0);
-    'cells: for y in 0..map.terrain.height() {
-        for x in 0..map.terrain.width() {
-            let cell = Pos::new(x, y);
-            if CONTENT.local_area(campaign, &local_area_id(cell)).is_none() {
-                continue;
-            }
-            let beside = |d: Dir| map.terrain.get(cell.step(d)) == Some(&mountains);
-            let Some(side) = STRAIGHT.into_iter().find(|d| beside(*d)) else {
-                continue;
-            };
-            if beside(side.opposite()) {
-                continue;
-            }
-            let level = area(campaign, 1, cell);
-            let crags = |s: Dir| {
-                (side_cells(s).iter())
-                    .filter(|p| level.terrain[**p] == crag)
-                    .count()
-            };
-            toward += crags(side) * 1000 / side_cells(side).len();
-            away += crags(side.opposite()) * 1000 / side_cells(side).len();
-            cells += 1;
-            if cells == 20 {
-                break 'cells;
-            }
-        }
+    for land in [Landscape::Forest, Landscape::Plains, Landscape::Hills] {
+        let own = CONTENT.lands().get(land).expect("a land").levels;
+        // Rock is where the height field stands over the level (`fields.rs`'s `rock`): the
+        // mountains' level is the lowest, so more of the field stands over it.
+        assert!(mountains.height < own.height, "{land:?}");
+        let setting = Setting {
+            landscape: land,
+            ground: kit.grass,
+            roads: Vec::new(),
+            rivers: Vec::new(),
+            lakes: Vec::new(),
+            neighbors: vec![(Dir::E, mountains)],
+            crossings: Vec::new(),
+            world: super::noise::World {
+                seed: 1,
+                origin: Pos::new(0, 0),
+            },
+        };
+        let at = |x| fields::levels_at(&setting, own, SIZE, Pos::new(x, h / 2)).height;
+        // Halfway to the mountains' at their side, the land's own on the far one.
+        assert!(
+            (at(w - 1) - (own.height + mountains.height) / 2).abs() <= 1,
+            "{land:?}"
+        );
+        assert_eq!(at(0), own.height, "{land:?}");
     }
-    assert!(cells >= 10, "{cells}");
-    // Most of the side towards the mountains is crags, on average; far more than the other.
-    assert!(toward / cells > 450, "{} permille", toward / cells);
-    assert!(toward > 3 * away, "{toward} {away}");
 }

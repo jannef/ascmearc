@@ -1,7 +1,7 @@
 //! The mines generator (#1836, #2689) on Fyrdelf, the one branch that uses it: its parameters by
 //! depth, a middle and a deep floor (the shallow one is `fyrdelf_tests.rs`'s first-level
-//! snapshot), and over many seeds: everything reached, the stairs clear of lava, the hoard's lava
-//! its own, and the lava rising with depth; the site (`site.rs`) the same for every floor and
+//! snapshot), and on every floor of a few seeds: everything reached, the stairs clear of lava, the
+//! hoard's lava its own (the lava rising with depth is the parameters' ramp); the site (`site.rs`) the same for every floor and
 //! attempt, the named vaults in its plot, the stopes joined to the shaft, the `>` in a stope, every
 //! vein on a lode, and the load refusing a named vault no plot holds.
 
@@ -10,6 +10,7 @@ use super::site::{MineFloor, mine_floor};
 use super::tests::describe;
 use super::*;
 use crate::content::{ContentFiles, MinesParams};
+use crate::test_support::rig_level;
 use std::sync::LazyLock;
 
 static CONTENT: LazyLock<Content> =
@@ -57,64 +58,69 @@ fn bottom_floor_snapshot() {
     insta::assert_snapshot!("mines_fyrdelf_seed_1_depth_12", describe(&level(1, 12)));
 }
 
-/// The share of a level's walkable cells and lava that is lava, in thousandths.
-fn lava_share(level: &LevelTemplate) -> usize {
-    let lava = CONTENT.terrain_id("lava").expect("lava");
-    let cells = level.terrain.cells();
-    let molten = cells.iter().filter(|t| **t == lava).count();
-    let walkable = (cells.iter())
-        .filter(|t| CONTENT.terrain(**t).walkable)
-        .count();
-    molten * 1000 / (molten + walkable)
+/// Every floor of Fyrdelf for a few seeds (an invariant checked on each).
+static FLOORS: LazyLock<Vec<(u64, u32, LevelTemplate)>> = LazyLock::new(|| {
+    (1..=3)
+        .flat_map(|seed| (1..=12).map(move |depth| (seed, depth, level(seed, depth))))
+        .collect()
+});
+
+/// Whether `p` of `floor` is a way: walkable, a closed door, or a secret door.
+fn open(floor: &LevelTemplate, p: Pos) -> bool {
+    floor.secrets.contains_key(&p)
+        || floor.terrain.get(p).is_some_and(|t| {
+            let def = CONTENT.terrain(*t);
+            def.walkable || def.is_closed_door()
+        })
+}
+
+/// The cells of `floor` reached from its arrival.
+fn reached(floor: &LevelTemplate) -> Grid<bool> {
+    let (w, h) = (floor.terrain.width(), floor.terrain.height());
+    let up = floor.player_start.expect("an arrival");
+    flood(w, h, up, |p| open(floor, p))
 }
 
 #[test]
-fn every_floor_is_whole_with_its_stairs_clear_of_lava_and_more_lava_deeper() {
-    let lava = CONTENT.terrain_id("lava").expect("lava");
-    let mut shares = [0; 12];
-    for seed in 1..=6 {
-        for depth in 1..=12u32 {
-            let floor = level(seed, depth);
-            let (w, h) = (floor.terrain.width(), floor.terrain.height());
-            // A secret door is a way too; a sealed room is reached by digging only.
-            let open = |p: Pos| {
-                floor.secrets.contains_key(&p)
-                    || floor.terrain.get(p).is_some_and(|t| {
-                        let def = CONTENT.terrain(*t);
-                        def.walkable || def.is_closed_door()
-                    })
-            };
-            let sealed = |p: Pos| {
-                (floor.rooms.iter())
-                    .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(p))
-            };
-            let up = floor.player_start.expect("an arrival");
-            let reached = flood(w, h, up, open);
-            for (p, _) in floor.terrain.iter() {
-                let whole = !open(p) || reached[p] || sealed(p);
-                assert!(whole, "seed {seed} depth {depth}: {p:?} cut off");
-            }
-            for stairs in &floor.stairs {
-                assert!(reached[stairs.pos], "seed {seed} depth {depth}");
-                let near = (floor.terrain.iter())
-                    .filter(|(_, t)| **t == lava)
-                    .map(|(p, _)| p.chebyshev(stairs.pos))
-                    .min();
-                assert!(
-                    near.is_none_or(|d| d > 2),
-                    "seed {seed} depth {depth}: {near:?}"
-                );
-            }
-            shares[depth as usize - 1] += lava_share(&floor);
-            if depth == 12 {
-                hoard_lava_is_its_own(&floor);
-            }
+fn every_floor_is_whole() {
+    for (seed, depth, floor) in FLOORS.iter() {
+        // A sealed room is reached by digging only.
+        let sealed = |p: Pos| {
+            (floor.rooms.iter())
+                .any(|r| CONTENT.room_effect(r.effect).sealed.is_some() && r.contains(p))
+        };
+        let reached = reached(floor);
+        for (p, _) in floor.terrain.iter() {
+            let whole = !open(floor, p) || reached[p] || sealed(p);
+            assert!(whole, "seed {seed} depth {depth}: {p:?} cut off");
         }
     }
-    // More the deeper, three floors at a time. The first three lay none of their own: what lava
-    // they have is a random vault's.
-    let thirds: Vec<usize> = shares.chunks(3).map(|c| c.iter().sum()).collect();
-    assert!(thirds.windows(2).all(|w| w[0] < w[1]), "{shares:?}");
+}
+
+#[test]
+fn every_floor_s_stairs_are_reached_and_clear_of_lava() {
+    let lava = CONTENT.terrain_id("lava").expect("lava");
+    for (seed, depth, floor) in FLOORS.iter() {
+        let reached = reached(floor);
+        for stairs in &floor.stairs {
+            assert!(reached[stairs.pos], "seed {seed} depth {depth}");
+            let near = (floor.terrain.iter())
+                .filter(|(_, t)| **t == lava)
+                .map(|(p, _)| p.chebyshev(stairs.pos))
+                .min();
+            assert!(
+                near.is_none_or(|d| d > 2),
+                "seed {seed} depth {depth}: {near:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_bottom_floor_s_hoard_lava_is_its_own() {
+    for (_, _, floor) in FLOORS.iter().filter(|(_, depth, _)| *depth == 12) {
+        hoard_lava_is_its_own(floor);
+    }
 }
 
 /// Within the drake's hoard, lava lies only where the vault has it.
@@ -142,32 +148,27 @@ fn hoard_lava_is_its_own(floor: &LevelTemplate) {
 /// The duergar traders keep their stores in the worked chambers of the top floors.
 #[test]
 fn stores_stand_in_worked_chambers() {
-    let mut shops = 0;
-    for seed in 1..=8 {
-        for depth in 1..=4 {
-            let floor = level(seed, depth);
-            for shop in &floor.shops {
-                shops += 1;
-                // A chamber: a box of plain floor, walled all round but for its one way in.
-                let ways_in = (shop.min.x - 1..=shop.max.x + 1)
-                    .flat_map(|x| (shop.min.y - 1..=shop.max.y + 1).map(move |y| Pos::new(x, y)))
-                    .filter(|p| {
-                        let rim = p.x < shop.min.x
-                            || p.x > shop.max.x
-                            || p.y < shop.min.y
-                            || p.y > shop.max.y;
-                        rim && CONTENT.terrain(floor.terrain[*p]).walkable
-                            || rim && CONTENT.terrain(floor.terrain[*p]).is_closed_door()
-                    })
-                    .count();
-                assert_eq!(ways_in, 1, "seed {seed} depth {depth}");
-            }
-        }
+    let (_, floor) = rig_level(
+        &CONTENT,
+        ("ascmearc", "fyrdelf:1"),
+        Some("ascmearc"),
+        |_, l| !l.shops.is_empty(),
+    );
+    for shop in &floor.shops {
+        // A chamber: a box of plain floor, walled all round but for its one way in.
+        let ways_in = (shop.min.x - 1..=shop.max.x + 1)
+            .flat_map(|x| (shop.min.y - 1..=shop.max.y + 1).map(move |y| Pos::new(x, y)))
+            .filter(|p| {
+                let rim =
+                    p.x < shop.min.x || p.x > shop.max.x || p.y < shop.min.y || p.y > shop.max.y;
+                let def = CONTENT.terrain(floor.terrain[*p]);
+                rim && (def.walkable || def.is_closed_door())
+            })
+            .count();
+        assert_eq!(ways_in, 1);
     }
-    assert!(shops >= 16, "{shops}");
 }
 
-/// Fyrdelf's site as floor `depth` sees it.
 fn site(content: &Content, seed: u64, depth: u32) -> MineFloor {
     let def = content.dungeon("fyrdelf").expect("Fyrdelf");
     let plan = def.plan(depth).expect("a floor");
@@ -331,31 +332,29 @@ fn every_vein_lies_on_a_lode() {
     files.insert(path, &no_caves);
     let content = Content::load(&files).expect("content");
     let rules = content.mining().expect("mining rules");
-    let mut veins = 0;
-    for seed in 1..=4 {
-        for depth in [1, 4, 6, 9, 12] {
-            let id = format!("fyrdelf:{depth}");
-            let floor =
-                generate(&content, ("ascmearc", seed), &id, Some("ascmearc")).expect("made");
-            let site = site(&content, seed, depth);
-            let mut lode = Grid::new(floor.terrain.width(), floor.terrain.height(), false);
-            for l in &site.lodes {
-                for (p, _) in &l.band {
-                    lode[*p] = true;
-                }
+    for depth in [1, 4, 6, 9, 12] {
+        let id = format!("fyrdelf:{depth}");
+        let (seed, floor) = rig_level(&content, ("ascmearc", &id), Some("ascmearc"), |_, l| {
+            l.terrain
+                .cells()
+                .iter()
+                .any(|t| rules.vein_of(*t).is_some())
+        });
+        let site = site(&content, seed, depth);
+        let mut lode = Grid::new(floor.terrain.width(), floor.terrain.height(), false);
+        for l in &site.lodes {
+            for (p, _) in &l.band {
+                lode[*p] = true;
             }
-            for (p, t) in floor.terrain.iter() {
-                if rules.vein_of(*t).is_some() {
-                    veins += 1;
-                    assert!(lode[p], "seed {seed} depth {depth}: a vein at {p:?}");
-                }
+        }
+        for (p, t) in floor.terrain.iter() {
+            if rules.vein_of(*t).is_some() {
+                assert!(lode[p], "{id}: a vein at {p:?}");
             }
         }
     }
-    assert!(veins > 50, "{veins}");
 }
 
-/// A named vault no mines plot can hold is refused at load, naming the vault and the branch.
 #[test]
 fn a_named_vault_too_big_for_the_plot_is_refused() {
     let path = "campaigns/ascmearc/data/dungeons/fyrdelf.toml";

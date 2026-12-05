@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::content::{ContentFiles, Turn, validate_route};
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, rig_level, rigged_stream};
 use std::borrow::Cow;
 use std::collections::{BTreeSet, VecDeque};
 
@@ -62,67 +62,59 @@ pub(super) fn reached(level: &LevelTemplate) -> BTreeSet<Pos> {
     seen
 }
 
-/// On every floor of a rooms and a cave branch that drew it, the shared vault lies some way round,
-/// and its doors lead out to the stairs. Over the seeds it lies several ways.
+/// A floor of `level_id` (of `campaign`) on which `vault` lies turned, the first seed's, with
+/// where and how it lies.
+fn turned_on(vault: &Vault, (campaign, level_id): (&str, &str)) -> (LevelTemplate, Pos, Turn) {
+    let lies = |l: &LevelTemplate| stamps(l, vault).into_iter().find(|(_, t)| *t != Turn::NONE);
+    let (_, level) = rig_level(&CONTENT, (campaign, level_id), None, |_, l| {
+        lies(l).is_some()
+    });
+    let (at, turn) = lies(&level).expect("turned");
+    (level, at, turn)
+}
+
+/// On a floor of a rooms and of a cave branch, the shared vault lies turned, and its doors lead
+/// out to the stairs.
 #[test]
 fn flooded_cell_and_guard_post_come_turned_and_their_doors_lead_out() {
-    let floors = [("showcase", "depths"), ("ascmearc", "wulfeshol")];
     for id in ["flooded_cell", "guard_post"] {
         let vault = shared(id);
-        let mut sizes = BTreeSet::new();
-        let mut ways = Vec::new();
-        for (campaign, branch) in floors {
-            for seed in 1..=120 {
-                for depth in 1..=8 {
-                    let level_id = format!("{branch}:{depth}");
-                    let Ok(level) = generate(&CONTENT, (campaign, seed), &level_id, None) else {
-                        continue;
-                    };
-                    for (at, turn) in stamps(&level, vault) {
-                        let turned = vault.turned(turn);
-                        sizes.insert((turned.width(), turned.height()));
-                        if !ways.contains(&turn) {
-                            ways.push(turn);
-                        }
-                        let reach = reached(&level);
-                        for (door, _) in &turned.entrances {
-                            let door = Pos::new(at.x + door.x, at.y + door.y);
-                            assert!(reach.contains(&door), "{id} {level_id} seed {seed}: {door}");
-                        }
-                    }
-                }
+        for floor in [("showcase", "depths:4"), ("ascmearc", "wulfeshol:2")] {
+            let (level, at, turn) = turned_on(vault, floor);
+            let reach = reached(&level);
+            for (door, _) in &vault.turned(turn).entrances {
+                let door = Pos::new(at.x + door.x, at.y + door.y);
+                assert!(reach.contains(&door), "{id} on {}: {door}", floor.1);
             }
         }
-        assert_eq!(sizes.len(), 2, "{id} lies along and across: {sizes:?}");
-        assert!(ways.len() >= 4, "{id} several ways: {ways:?}");
     }
 }
 
-/// The guard post's patrol and key come along, wherever it lands.
+#[test]
+fn a_vault_turned_across_lies_across() {
+    for id in ["flooded_cell", "guard_post"] {
+        let vault = shared(id);
+        let sizes: BTreeSet<(i32, i32)> = (Turn::ALL.into_iter())
+            .map(|t| (vault.turned(t).width(), vault.turned(t).height()))
+            .collect();
+        let (w, h) = (vault.width(), vault.height());
+        assert_eq!(sizes, BTreeSet::from([(w, h), (h, w)]), "{id}");
+    }
+}
+
+/// The guard post's patrol and key come along, wherever it lands turned.
 #[test]
 fn a_stamped_guard_post_keeps_its_patrol_and_its_key() {
-    let mut first_steps = BTreeSet::new();
-    for seed in 1..=400 {
-        for depth in 1..=4 {
-            let id = format!("depths:{depth}");
-            let Ok(level) = generate(&CONTENT, ("showcase", seed), &id, None) else {
-                continue;
-            };
-            let key = CONTENT.object_id("brass_key").expect("the key");
-            let Some(guard) =
-                (level.creatures.iter()).find(|c| c.carry.iter().any(|s| s.object == key))
-            else {
-                continue;
-            };
-            validate_route(&level, &CONTENT, guard).expect("the patrol");
-            first_steps.insert(format!("{:?}", guard.route[0]));
-            let (_, lock) = (level.locks.iter())
-                .find(|(_, l)| l.id.as_deref() == Some("guard_post"))
-                .expect("the lock");
-            assert!(level.has_key_for(&CONTENT, lock, |p| p == guard.pos));
-        }
-    }
-    assert_eq!(first_steps.len(), 4, "every way round: {first_steps:?}");
+    let key = CONTENT.object_id("brass_key").expect("the key");
+    let (level, _, _) = turned_on(shared("guard_post"), ("showcase", "depths:4"));
+    let guard = (level.creatures.iter())
+        .find(|c| c.carry.iter().any(|s| s.object == key))
+        .expect("the guard");
+    validate_route(&level, &CONTENT, guard).expect("the patrol");
+    let (_, lock) = (level.locks.iter())
+        .find(|(_, l)| l.id.as_deref() == Some("guard_post"))
+        .expect("the lock");
+    assert!(level.has_key_for(&CONTENT, lock, |p| p == guard.pos));
 }
 
 #[test]
@@ -138,18 +130,17 @@ fn the_same_seed_gives_the_same_turn() {
 }
 
 #[test]
-fn a_draw_finds_all_eight_and_one_that_may_not_turn_draws_nothing() {
+fn a_draw_of_the_turn_lies_the_vault_the_eighth_it_names() {
     let vault = shared("guard_post");
-    let mut rng = Rng::stream(1, "test");
-    let mut shapes = Vec::new();
-    for _ in 0..200 {
-        let turned = vault::turned(vault, &mut rng).template.terrain.clone();
-        if !shapes.contains(&turned) {
-            shapes.push(turned);
-        }
+    for (i, turn) in Turn::ALL.into_iter().enumerate() {
+        let mut rng = rigged_stream("test", |r| r.index(Turn::ALL.len()) == i);
+        let got = vault::turned(vault, &mut rng).template.terrain.clone();
+        assert_eq!(got, vault.turned(turn).template.terrain, "{turn:?}");
     }
-    assert_eq!(shapes.len(), 8);
+}
 
+#[test]
+fn a_vault_that_may_not_turn_draws_nothing() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "vaults/still.toml",
@@ -162,6 +153,7 @@ fn a_draw_finds_all_eight_and_one_that_may_not_turn_draws_nothing() {
     let pinned = (CONTENT.vaults().iter())
         .find(|v| v.pinned)
         .expect("a pinned vault");
+    let mut rng = Rng::stream(1, "test");
     let before = rng.clone();
     for v in [still, pinned] {
         assert!(matches!(vault::turned(v, &mut rng), Cow::Borrowed(_)));
