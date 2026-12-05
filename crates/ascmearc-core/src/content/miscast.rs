@@ -6,14 +6,14 @@
 //! ```toml
 //! # data/miscast.toml
 //! stat = "intelligence" # the stat whose modifier the check adds, with Spellcraft's `cast`
-//! base = 8              # the difficulty of a spell of level 0
-//! per_level = 1         # and more per spell level
-//! armour_percent = 10   # +1 for each this many percent armour adds to a spell's cost
+//! armour_percent = 10   # +1 on the spell's difficulty for each this many percent of hindrance
 //! rank_ease = 1         # and less for each rank of the spell above the first
 //! die = "2d12"          # the table's die, a dice expression
 //! per_margin = 5        # the total's points for each point the check missed by
 //! safe_below = 75       # an entry ending below this is protected (below)
 //! backfire_faction = "berserk" # what a backfired summon's creatures come as (optional)
+//! backfire = { from = 8, every = 3 }      # a backfire's d6: 1 + (difficulty − from) ÷ every
+//! backfire_full = { from = 8, every = 2 } # and a full one's
 //! ```
 //!
 //! ```toml
@@ -58,10 +58,6 @@ use std::collections::BTreeMap;
 pub struct MiscastRules {
     /// The stat whose modifier the check adds.
     pub stat: Stat,
-    /// The difficulty of a spell of level 0.
-    pub base: i32,
-    /// Harder per spell level.
-    pub per_level: i32,
     /// One point harder for each this many percent the armour worn adds to a spell's cost.
     pub armour_percent: u32,
     /// Easier for each rank of the spell cast above the first.
@@ -74,6 +70,10 @@ pub struct MiscastRules {
     pub safe_below: i32,
     /// "Near the caster" for a swap and a boon, in steps (Chebyshev), in a clear line.
     pub near: i32,
+    /// The force of a backfire's fallback harm (`world/magic/backfire.rs`), by the spell's
+    /// difficulty, and of a `full` one's.
+    pub backfire: BackfireDice,
+    pub backfire_full: BackfireDice,
     /// The faction a backfired summon's creatures come in (`world/magic/backfire.rs`), hostile to
     /// everyone; `None`: their type's own.
     #[serde(skip)]
@@ -105,20 +105,50 @@ impl MiscastRules {
         if !(1..=40).contains(&parsed.near) {
             return Err(err("`near` must be 1 to 40"));
         }
+        if parsed.backfire.every < 1 || parsed.backfire_full.every < 1 {
+            return Err(err("a backfire's `every` must be at least 1"));
+        }
         Ok(parsed)
     }
 
-    /// The difficulty of casting a spell of `level`, known at `rank` (1 for a creature's), in
-    /// armour adding `armour` percent to its cost.
-    pub fn difficulty(&self, level: u8, armour: u32, rank: u8) -> i32 {
+    /// The difficulty of casting a spell of `difficulty`, known at `rank` (1 for a creature's),
+    /// in armour adding `armour` percent to its cost.
+    pub fn difficulty(&self, difficulty: u8, armour: u32, rank: u8) -> i32 {
         let armour = i32::try_from(armour / self.armour_percent).unwrap_or(i32::MAX);
         let ease = self.rank_ease * i32::from(rank.saturating_sub(1));
-        self.base + self.per_level * i32::from(level) + armour - ease
+        i32::from(difficulty) + armour - ease
+    }
+
+    /// How many d6 a backfire's fallback harm rolls for a spell of `difficulty`, `full` or not
+    /// (`backfire`, `backfire_full`).
+    pub fn backfire_dice(&self, difficulty: u8, full: bool) -> u32 {
+        let dice = if full {
+            self.backfire_full
+        } else {
+            self.backfire
+        };
+        dice.at(difficulty)
     }
 
     /// Whether `entry` is protected: it ends below `safe_below` (module docs).
     pub fn protects(&self, entry: &Miscast) -> bool {
         entry.to.is_some_and(|to| to < self.safe_below)
+    }
+}
+
+/// A backfire's force by the spell's difficulty: one d6, and one more for every `every` points
+/// above `from`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackfireDice {
+    pub from: u8,
+    pub every: u8,
+}
+
+impl BackfireDice {
+    /// The d6 at `difficulty`: `1 + (difficulty − from) ÷ every`, 1 at `from` or below.
+    pub fn at(self, difficulty: u8) -> u32 {
+        1 + u32::from(difficulty.saturating_sub(self.from) / self.every.max(1))
     }
 }
 
@@ -316,17 +346,18 @@ mod tests {
 
     #[test]
     fn the_rules_say_the_difficulty() {
-        let text = "stat = \"intelligence\"\nbase = 8\nper_level = 1\narmour_percent = 10\n\
-            rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\nnear = 6\n";
+        let text = "stat = \"intelligence\"\narmour_percent = 10\n\
+            rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\nnear = 6\n\
+            backfire = { from = 8, every = 3 }\nbackfire_full = { from = 8, every = 2 }\n";
         let none = Factions::default();
         let r = MiscastRules::parse("miscast.toml", text, &none).expect("valid");
         assert_eq!(r.backfire_faction, None, "left out: the type's own");
-        assert_eq!(r.difficulty(0, 0, 1), 8);
-        assert_eq!(r.difficulty(11, 0, 1), 19);
-        assert_eq!(r.difficulty(1, 25, 1), 11);
-        // Each rank above the first eases it by one: rank 10 is a spell nine levels lower.
-        assert_eq!(r.difficulty(11, 0, 10), 10);
-        assert_eq!(r.difficulty(11, 0, 0), 19, "rank 0 reads as the first");
+        assert_eq!(r.difficulty(8, 0, 1), 8);
+        assert_eq!(r.difficulty(19, 0, 1), 19);
+        assert_eq!(r.difficulty(9, 25, 1), 11);
+        // Each rank above the first eases it by one: rank 10 is a spell nine points easier.
+        assert_eq!(r.difficulty(19, 0, 10), 10);
+        assert_eq!(r.difficulty(19, 0, 0), 19, "rank 0 reads as the first");
         assert!(r.protects(&entry("a", 69, Some(70))));
         assert!(!r.protects(&entry("b", 71, Some(72))));
         assert!(
@@ -340,7 +371,7 @@ mod tests {
         let c = crate::test_support::builtin();
         let rules = c.miscast_rules().expect("rules");
         assert!(rules.backfire_faction.is_some(), "the built-in names one");
-        let text = "stat = \"intelligence\"\nbase = 8\nper_level = 1\narmour_percent = 10\n\
+        let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\
             backfire_faction = \"nobody\"\n";
         assert!(MiscastRules::parse("miscast.toml", text, c.factions()).is_err());

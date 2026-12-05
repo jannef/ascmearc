@@ -5,7 +5,7 @@
 id = "soulglass"
 name = "Soulglass"
 description = "A ray of grave-cold toward a place you aim at: it strikes the first creature in its way, if it hits, and one it kills leaves no corpse but a crystal of its nature."
-level = 11
+difficulty = 19
 school = "necromancy"
 kind = "damage"
 shape = "ray"

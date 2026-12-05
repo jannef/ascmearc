@@ -525,7 +525,10 @@ impl Ability {
             .filter(|&&a| content.class_active(a).is_some())
             .map(|&a| Ability::Class(a));
         // Every spell, by tier, then in path order: any may be learned.
-        let spells = content.spells_by_level().into_iter().map(Ability::Spell);
+        let spells = content
+            .spells_by_difficulty()
+            .into_iter()
+            .map(Ability::Spell);
         // Weapon skills and fighting styles: the shield bash, then what their values teach, by
         // skill in file order, then value, then path order.
         let mut taught: Vec<(WeaponSkillId, u16, WeaponAbilityId)> = (content.weapon_abilities())

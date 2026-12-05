@@ -746,8 +746,8 @@ and are **dev-only**.
   focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
   (profane)`, a profane bane `Withered (profane, bane)`; never what a value gives.
-- `spells`: the spells the player knows with spell level, rank, and cost and what each does now,
-  its roll and reach as they would cast it, `Fireball (level 11, rank 1, 26 mana): 4d6 fire,
+- `spells`: the spells the player knows with difficulty, rank, and cost and what each does now,
+  its roll and reach as they would cast it, `Fireball (difficulty 19, rank 1, 26 mana): 4d6 fire,
   burns one in four, range 11, radius 2`.
 - `recipes`: every profession's recipes as its screen lists them for the player, a
   `Metalcraft:` line, then `  Temper: a metal weapon or armour, an anvil, about 10 minutes (no

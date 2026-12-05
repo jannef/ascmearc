@@ -239,11 +239,11 @@
 #
 # Scrolls. A spell's scroll (`kind = "spell"`, teaching a spell of spells/) takes its loot
 # numbers by convention (the spell scaling design §5.7; a template, not a rule): an item level
-# about half its spell's level, rounded up, at least 1 (1 at spell levels 0 and 1, 2 at 3 and 4,
-# 4 at 6 and 7, 6 at 11 and 12; the druid's calls carry it on: 3 at 5, 10 at 20, 18 at 35); a
+# about half its spell's difficulty less 8, rounded up, at least 1 (1 at difficulties 8 and 9, 2
+# at 11 and 12, 4 at 14 and 15, 6 at 19 and 20; the druid's calls kept theirs: 3, 10, 18); a
 # frequency of 60 at item level 1 falling to 20 at 6 (35 at 3, 10 at 10, 5 at 18); a value of
 # 40 to 200 the same way (100, 320, 500). A wand's (`[object.wand]`): an item level about 3 + half its
-# spell's level (Fireball's 8), a frequency of 10 falling to 5, a value of 250 to 600.
+# spell's difficulty less 8 (Fireball's 8), a frequency of 10 falling to 5, a value of 250 to 600.
 #
 # Food: a ration feeds a human for about a day.
 #

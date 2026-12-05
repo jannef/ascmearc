@@ -679,9 +679,9 @@ fn spell_text(content: &Content, def: &SpellData) -> String {
     };
     let mana = content.spell_rules().map_or(0, |r| r.mana(def, 0));
     format!(
-        "the spell {} (level {}, {casts}, {mana} mana): {}",
+        "the spell {} (difficulty {}, {casts}, {mana} mana): {}",
         link(Term::Spell, &def.id, &def.name),
-        def.level,
+        def.difficulty,
         super::spells::does(content, def)
     )
 }

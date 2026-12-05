@@ -63,8 +63,8 @@ fn identify_costs_its_own_large_mana_whatever_its_level() {
     let content = &w.content;
     let rules = content.spell_rules().expect("the cost table");
     let def = content.spell(spell(&w));
-    assert_eq!((def.level, def.mana), (6, Some(60)));
-    // Neither its level nor the shape changes it; armour adds its share.
+    assert_eq!((def.difficulty, def.mana), (14, Some(60)));
+    // Neither its difficulty nor the shape changes it; armour adds its share.
     assert_eq!(rules.mana(def, 0), 60);
     assert_eq!(rules.mana(def, 10), 66);
     assert!(def.aims_item() && !def.aimed());

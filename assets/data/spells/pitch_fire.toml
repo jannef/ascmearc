@@ -5,7 +5,7 @@
 id = "pitch_fire"
 name = "Pitch fire"
 description = "Burning pitch that bursts where you aim it: it leaves a pool of fire that burns a while, and all who stand in it or cross it."
-level = 8
+difficulty = 16
 school = "evocation"
 kind = "damage"
 shape = "burst"

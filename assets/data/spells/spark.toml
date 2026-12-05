@@ -4,7 +4,7 @@
 id = "spark"
 name = "Spark"
 description = "A crackle of lightning from your fingers toward a place you aim at: it strikes the first creature in its way."
-level = 1
+difficulty = 9
 school = "evocation"
 kind = "damage"
 shape = "bolt"

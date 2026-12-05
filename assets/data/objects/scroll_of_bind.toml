@@ -1,6 +1,6 @@
-# A scroll of bind: read it (`r`), and it casts Bind, a level-9 spell,
+# A scroll of bind: read it (`r`), and it casts Bind, a difficulty-17 spell,
 # at its own rungs, free of mana; its grimoire teaches the spell for good. Level and frequency by
-# its spell's level (README.toml): the lower, the commoner the scroll.
+# its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_bind"
 name = "scroll of bind"

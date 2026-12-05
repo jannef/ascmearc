@@ -130,7 +130,7 @@ gem_rough = { text = "{size:bare} {gem:bare}, {cut:bare}", of = "aaedc0" }
 gem_worth = { text = "{line:bare} (arvo {worth:bare} kultaa)", of = "b30b29" }
 grimoire_known = { text = "Osaat sen tasolla {n:bare}/{most:bare}: sen lukeminen syventäisi taitoasi.", of = "0e9e1a" }
 grimoire_known_all = { text = "Osaat sen tasolla {most:bare}/{most:bare}: sillä ei ole enää mitään opetettavaa.", of = "18c584" }
-grimoire_teaches = { text = "Opettaa {spell:Acc} (taso {level:bare}): {about:bare}", of = "345910" }
+grimoire_teaches = { text = "Opettaa {spell:Acc}: {about:bare}", of = "cf512f" }
 grimoire_unknown = { text = "Et osaa sitä: sen lukeminen on opiskelua.", of = "9a50db" }
 hard = { text = "vaikea työstää", of = "9aa7e1" }
 hard_soft = { text = "pehmeä ja helppo työstää", of = "403921" }
@@ -248,7 +248,7 @@ wand_does_radius = { text = "{roll:bare}, säde {radius:bare}", of = "945df7" }
 wand_empty = { text = "Tyhjä: se ei tee nyt mitään.", of = "d9d78f" }
 # `does`: what it does in the user's hands.
 wand_holds = { text = "Sisältää {spell:Acc}: {does:bare}", of = "93db40" }
-wand_holds_spell = { text = "Sisältää {spell:Acc} (taso {level:bare}): {about:bare}", of = "f64889" }
+wand_holds_spell = { text = "Sisältää {spell:Acc}: {about:bare}", of = "f6b50a" }
 wand_unknown = { text = "Tunnistamaton: sen sisältämä loitsu on tuntematon, kunnes sitä käytetään tai se tunnistetaan.", of = "1c9e72" }
 worn = { text = "Puettuna: {slot:bare}", of = "3c8714" }
 worn_finger = { text = "Pidetään sormessa", of = "f7962a" }

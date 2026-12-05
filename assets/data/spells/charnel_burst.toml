@@ -5,7 +5,7 @@
 id = "charnel_burst"
 name = "Charnel burst"
 description = "Burst a corpse you see: its rot and bone tear everyone beside it."
-level = 9
+difficulty = 17
 school = "necromancy"
 kind = "damage"
 shape = "burst"

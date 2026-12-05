@@ -357,7 +357,10 @@ fn the_dumps_the_read_list_and_the_description_say_the_rank() {
     let spells = parse_layers("spells").expect("layer")[0];
     let w = knowing_frost(40, 3);
     let rows = layer_rows(&w, spells);
-    assert!(rows[0].starts_with("Frost (level 6, rank 3, "), "{rows:?}");
+    assert!(
+        rows[0].starts_with("Frost (difficulty 14, rank 3, "),
+        "{rows:?}"
+    );
     let value = json(&w, &[spells], false);
     assert_eq!(value["spells"][0]["id"], "frost");
     assert_eq!(value["spells"][0]["rank"], 3);
@@ -384,9 +387,7 @@ fn the_dumps_the_read_list_and_the_description_say_the_rank() {
     };
     let lines = text(&w, 2);
     assert!(
-        lines
-            .iter()
-            .any(|l| l.starts_with("Teaches Frost (level 6): ")),
+        lines.iter().any(|l| l.starts_with("Teaches Frost: ")),
         "{lines:?}"
     );
     assert!(

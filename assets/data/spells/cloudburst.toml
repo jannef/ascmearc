@@ -4,7 +4,7 @@
 id = "cloudburst"
 name = "Cloudburst"
 description = "Under the open sky you call the rain: it falls for an hour, puts out fires, and washes the burning clean."
-level = 20
+difficulty = 28
 school = "transmutation"
 kind = "utility"
 shape = "self"

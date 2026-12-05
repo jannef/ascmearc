@@ -1,7 +1,7 @@
 # A wand of shatter: ready it in the missile weapon slot and
 # use it as a missile weapon (`t`), and it casts Shatter at a rung of its own, a charge a cast
 # instead of mana. Its charges are its own; it is never recharged. Level and frequency by its
-# spell's level (objects/README.toml): the lower, the commoner the wand.
+# spell's difficulty (objects/README.toml): the lower, the commoner the wand.
 [[object]]
 id = "wand_of_shatter"
 name = "wand of shatter"

@@ -19,8 +19,8 @@ kit = [
     "apple*4",
     "gold_coin*3",
 ]
-# Spell scrolls more, each a random spell below spell level 10 (#1104).
-random_scrolls = { count = "1d2", below_level = 10 }
+# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table.
 # Call lightning and Flame and frost are spells paid in mana (the placeholders until the
 # spell system). Beast-friend is the Wayfarer talent, given (#790: a table names the pickable,

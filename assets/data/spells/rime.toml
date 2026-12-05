@@ -4,7 +4,7 @@
 id = "rime"
 name = "Rime"
 description = "A breath of killing frost from your hands toward a place you aim at: everyone in it is chilled and slowed, and the water in it freezes."
-level = 9
+difficulty = 17
 school = "evocation"
 kind = "damage"
 shape = "cone"

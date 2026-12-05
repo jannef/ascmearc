@@ -164,9 +164,9 @@ wielded where no slot takes it stays carried, `Pack::equip`); `RaceDef::kit`, `C
 `character/kit/<spec>`, the kits in `kits_of` order (class, race, animal, element), a line
 drawing only if `KitItem::applies` (one `rng.index` among alternatives, then
 `magic::loot::make` of the kit row at `kit::ITEM_LEVEL` for a `magic` line; `kit.rs::give`), every line but
-the `fill` ones, then the class's random spell scrolls (#1104: `ClassDef::random_scrolls`, `random_scrolls = { count = "1d3", below_level = 10 }`
+the `fill` ones, then the class's random spell scrolls (#1104: `ClassDef::random_scrolls`, `random_scrolls = { count = "1d3", below_difficulty = 18 }`
 in the class file, resolved by `content/kit.rs::resolve_scrolls` into `RandomScrolls { count,
-scrolls }`, the scroll of each spell below the level, `Content::scroll_of`, in spell order: the
+scrolls }`, the scroll of each spell below the difficulty, `Content::scroll_of`, in spell order: the
 count rolled, then one `rng.index` per scroll, each carried; the wizard and witch 1d3, the priest,
 druid, and ranger 1d2, the bard 1d4, none else), then last the `fill` lines in the same kit
 order (#1173): each draws its alternative, and its item is made only if

@@ -15,10 +15,11 @@
 //!   alone trains nobody.
 //!   Reading a scroll to cast it, and the spells a class grants, need none of this.
 //! - **Time**: turn after turn of the `study` action ([`World::keep_at`], like a meal),
-//!   `turns_base + turns_per_level × level` of them (`data/study.toml`), Quick study's `percent`
+//!   `turns` of them by the spell's difficulty (`data/study.toml`), Quick study's `percent`
 //!   less. It stops early as a rest does (a creature that disturbs a rest comes into view, a
 //!   message is said: a blow, a status); then the time is lost.
-//! - **The check** at the end: overreach is the spell's level less the learning. At 0 or less
+//! - **The check** at the end: overreach is the spell's level ([`StudyRules::level_of`] its
+//!   difficulty) less the learning. At 0 or less
 //!   the spell is learned, no draw. Above, a 2d12 check ([`check::check`]) with the bonuses
 //!   (Intelligence's modifier, the skills' `study` benefit (Decipher script), the
 //!   class's affinity with the school, Quick study) against [`StudyRules::difficulty`] (the
@@ -122,10 +123,10 @@ impl Actor {
             .map(|rank| rank + 1)
     }
 
-    /// The spells it knows that the content has, in menu order (by spell level, then path
+    /// The spells it knows that the content has, in menu order (by difficulty, then path
     /// order).
     pub fn known_spells(&self, content: &Content) -> Vec<SpellId> {
-        (content.spells_by_level().into_iter())
+        (content.spells_by_difficulty().into_iter())
             .filter(|&s| self.knows_spell(content, s))
             .collect()
     }
@@ -138,12 +139,12 @@ impl Actor {
             .then(|| self.skill_effect(content, Effect::Learn).max(1))
     }
 
-    /// The levels of the spells it knows, added up (the study check's small cumulative
-    /// penalty).
-    fn known_levels(&self, content: &Content) -> i32 {
+    /// The levels of the spells it knows ([`StudyRules::level_of`]), added up (the study
+    /// check's small cumulative penalty).
+    fn known_levels(&self, content: &Content, study: &StudyRules) -> i32 {
         (self.known_spells(content).into_iter())
             .filter_map(|s| content.spell_of(s))
-            .map(|d| i32::from(d.level))
+            .map(|d| study.level_of(d.difficulty))
             .sum()
     }
 }
@@ -170,15 +171,14 @@ pub fn study_odds(
     spell: SpellId,
 ) -> Option<Odds> {
     let (study, def) = (content.study_rules()?, content.spell_of(spell)?);
-    let overreach = i32::from(def.level) - actor.learning(content)?;
+    let overreach = study.level_of(def.difficulty) - actor.learning(content)?;
     let rank = if actor.knows_spell(content, spell) {
         Some(actor.rank_sought(content, spell)?)
     } else {
         None
     };
-    // A spell made hard to learn (`study_difficulty`, the owner's Q7 of #828) is a check at any
-    // learning, and so is a deepening.
-    if overreach <= 0 && def.study_difficulty <= 0 && rank.is_none() {
+    // A deepening is always a check.
+    if overreach <= 0 && rank.is_none() {
         return Some(Odds {
             overreach,
             rank,
@@ -192,8 +192,7 @@ pub fn study_odds(
         + mods.magic.study_bonus;
     // Overreach's third off, rounded down (the spell scaling design §7.2).
     let counted = overreach.max(0) * (100 + mods.magic.study_overreach_percent).max(0) / 100;
-    let difficulty = study.difficulty(counted, actor.known_levels(content))
-        + def.study_difficulty
+    let difficulty = study.difficulty(counted, actor.known_levels(content, study))
         + rank.map_or(0, |r| study.rank_difficulty(r));
     Some(Odds {
         overreach,
@@ -202,10 +201,10 @@ pub fn study_odds(
     })
 }
 
-/// How many turns studying a spell of `level` takes with Quick study's `percent`, at least 1:
-/// `turns_base + turns_per_level × level`, scaled.
-pub fn study_turns(rules: &StudyRules, level: u8, percent: i32) -> u32 {
-    let turns = u64::from(rules.turns_base) + u64::from(rules.turns_per_level) * u64::from(level);
+/// How many turns studying a spell of `difficulty` takes with Quick study's `percent`, at least
+/// 1: `turns` at the difficulty, scaled.
+pub fn study_turns(rules: &StudyRules, difficulty: u8, percent: i32) -> u32 {
+    let turns = u64::try_from(rules.turns.at(difficulty)).unwrap_or(0);
     let scaled = turns * u64::try_from((100 + percent).max(0)).unwrap_or(0) / 100;
     u32::try_from(scaled).unwrap_or(u32::MAX).max(1)
 }
@@ -253,7 +252,7 @@ impl World {
         };
         let percent = me.talent_mods(&content).magic.study_percent;
         // A deepening reads the whole book over, rank times.
-        let turns = study_turns(rules, def.level, percent) * u32::from(rank.unwrap_or(1));
+        let turns = study_turns(rules, def.difficulty, percent) * u32::from(rank.unwrap_or(1));
         let title = self.lore().title_phrase(&stack.single());
         self.say(Msg::new(msg::magic::BEGIN_TO_READ).role("what", title));
         Spent::Study(Lesson {
@@ -397,8 +396,8 @@ impl World {
         self.say(Msg::new(msg::magic::LEARNED_SPELL).role("spell", name.clone()));
         // A spell learned by one's own effort pays each time it is learned: once, unless a
         // miscast made the caster forget it.
-        let level = self.content.spell_of(spell).map_or(0, |d| d.level);
-        let xp = self.content.experience().spell_xp(level);
+        let difficulty = self.content.spell_of(spell).map_or(0, |d| d.difficulty);
+        let xp = self.content.experience().spell_xp(difficulty);
         if new && xp > 0 {
             let gain = Msg::new(msg::magic::GAIN_EXPERIENCE_FOR_LEARNING)
                 .role("xp", i64::from(xp))

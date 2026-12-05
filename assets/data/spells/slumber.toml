@@ -4,7 +4,7 @@
 id = "slumber"
 name = "Slumber"
 description = "A foe you see nearby falls asleep where it stands, until a noise, a blow, or a cry wakes it."
-level = 15
+difficulty = 23
 school = "enchantment"
 kind = "hex"
 shape = "ray"

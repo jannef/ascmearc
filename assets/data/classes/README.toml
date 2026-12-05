@@ -104,9 +104,9 @@
 #                 class's, else the race's `fill` lines), but for a race's `bare` slots (the
 #                 halflings' feet). Every scroll, potion, wand, and rod a run starts with (the
 #                 kit's, the scenario's) is known by type from the start.
-#   random_scrolls  `{ count = "1d3", below_level = 10 }`: that many spell scrolls more, rolled
-#                 when the character is made, each the scroll of a spell of a spell level below
-#                 `below_level`, drawn uniformly among them (duplicates stack); carried, after
+#   random_scrolls  `{ count = "1d3", below_difficulty = 18 }`: that many spell scrolls more, rolled
+#                 when the character is made, each the scroll of a spell of a difficulty below
+#                 `below_difficulty`, drawn uniformly among them (duplicates stack); carried, after
 #                 every kit line (the casters'; default none)
 #   abilities     the level table: `{ level = 6, talent = "fencing" }`
 #                 rows, lowest level first, each a talent the class gives at that level (a talent

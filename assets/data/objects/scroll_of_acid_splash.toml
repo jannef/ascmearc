@@ -1,6 +1,6 @@
 # A scroll of acid splash: read it (`r`) and aim, and it casts Acid
-# splash, a level-3 spell, at its own rungs, free of mana; its grimoire teaches the spell for good.
-# Level and frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# splash, a difficulty-11 spell, at its own rungs, free of mana; its grimoire teaches the spell for good.
+# Level and frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_acid_splash"
 name = "scroll of acid splash"

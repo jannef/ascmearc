@@ -18,7 +18,8 @@
 //!   level in play, never on the overworld.
 //! - Anything else (a cleanse, a utility, a rise, a heal or buff with no hostile in sight, a
 //!   summon with no room, a damage spell or hex with nothing to roll or lay): the **fallback
-//!   harm**, `(level ÷ 3 + 1)d6` force at base, `(level ÷ 2 + 1)d6` when `full`, through
+//!   harm**, force dice by the spell's difficulty (`data/miscast.toml`'s `backfire`, and
+//!   `backfire_full` when `full`: Fireball's 4d6 and 6d6), through
 //!   [`World::resisted`] and [`World::hurt`]. Backfire entries are never protected (the loader's
 //!   whitelist), so it may kill, and the miscast puts the death down to the spell.
 //!
@@ -92,7 +93,7 @@ impl World {
             SpellPurpose::Cleanse | SpellPurpose::Utility => false,
         };
         if !done {
-            self.backfire_harm(caster, def.level, full, events);
+            self.backfire_harm(caster, def.difficulty, full, events);
         }
     }
 
@@ -229,9 +230,17 @@ impl World {
         true
     }
 
-    /// The fallback harm (module docs): force dice by spell level `level`.
-    fn backfire_harm(&mut self, caster: ActorId, level: u8, full: bool, events: &mut Vec<Event>) {
-        let dice = Dice::of(fallback_dice(level, full), 6);
+    /// The fallback harm (module docs): force dice by the spell's `difficulty`.
+    fn backfire_harm(
+        &mut self,
+        caster: ActorId,
+        difficulty: u8,
+        full: bool,
+        events: &mut Vec<Event>,
+    ) {
+        let rules = self.content.miscast_rules();
+        let count = rules.map_or(1, |r| r.backfire_dice(difficulty, full));
+        let dice = Dice::of(count, 6);
         let mut rng = draw!(self, "backfire/harm/{}", self.state.actors.key(caster));
         let amount = dice.roll(&mut rng).max(1);
         let force = self.content.damage_type_id("force");
@@ -248,11 +257,4 @@ pub(super) fn hostile_creatures(who: Phrase) -> Arg {
     Msg::new(msg::magic::HOSTILE_CREATURES)
         .role("who", who)
         .into()
-}
-
-/// How many d6 the fallback harm rolls for a spell of `level`: `level ÷ 3 + 1`, or `level ÷ 2 +
-/// 1` when `full`.
-pub(super) fn fallback_dice(level: u8, full: bool) -> u32 {
-    let level = u32::from(level);
-    if full { level / 2 + 1 } else { level / 3 + 1 }
 }

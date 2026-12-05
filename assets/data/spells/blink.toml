@@ -4,7 +4,7 @@
 id = "blink"
 name = "Blink"
 description = "You are elsewhere: a few cells away in a direction you do not choose, free of whatever held you."
-level = 6
+difficulty = 14
 school = "transmutation"
 kind = "utility"
 shape = "self"

@@ -4,7 +4,7 @@
 id = "scorching_ray"
 name = "Scorching ray"
 description = "A ray of fire toward a place you aim at: it strikes the first creature in its way, if it hits, hotter as your power grows."
-level = 7
+difficulty = 15
 school = "evocation"
 kind = "damage"
 shape = "ray"

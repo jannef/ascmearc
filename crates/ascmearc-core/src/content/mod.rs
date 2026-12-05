@@ -52,6 +52,7 @@ mod decipher;
 mod demon_roster_tests;
 mod dialogue;
 mod dialogue_line;
+mod difficulty_curve;
 mod disease;
 pub mod dread;
 #[cfg(test)]
@@ -344,6 +345,7 @@ pub use dialogue::{
     ServantWords, Service, ServiceKind, ServiceTraining, Speaker, Topic,
 };
 pub use dialogue_line::{DIALOGUE_FORMS, DialogueLine};
+pub use difficulty_curve::DifficultyCurve;
 pub use disease::{DiseaseDef, DiseaseId, SOURCES, Wading};
 pub use drops::{Drop, DropFrom, DropGoods, TagDrops};
 pub use dummy::DummyTraining;
@@ -418,7 +420,7 @@ pub use material::{
 };
 pub use mind_and_eyes::MindEyesRules;
 pub use mining::{Mined, MiningBand, MiningFind, MiningRules, Vein, Veins};
-pub use miscast::{Miscast, MiscastRules, WHO as MISCAST_WHO};
+pub use miscast::{BackfireDice, Miscast, MiscastRules, WHO as MISCAST_WHO};
 pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
 #[cfg(test)]
 pub(crate) use mods::{pride_month, test_mod};
@@ -506,7 +508,7 @@ pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_component::Component;
 pub use spell_def::{
-    ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_LEVEL, OnlyTerrain, Ratio,
+    ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_DIFFICULTY, OnlyTerrain, Ratio,
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,
     SpellPurpose, SpellRise, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
 };

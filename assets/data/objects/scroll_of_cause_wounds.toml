@@ -1,6 +1,6 @@
 # A scroll of cause wounds: read it (`r`), and it casts Cause wounds,
-# a level-4 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level
-# and frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# a difficulty-12 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level
+# and frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_cause_wounds"
 name = "scroll of cause wounds"

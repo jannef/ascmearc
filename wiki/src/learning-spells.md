@@ -35,8 +35,9 @@ To learn at all you need some [mana](mana.md#how-much-mana-you-have), and traini
 takes no time ("You have no training in Decipher script; you cannot make sense of how to learn a
 spell from a grimoire.").
 
-Reading a grimoire takes time, by the spell's level: 10 minutes plus 2 more per level, at a normal
-pace. For Fireball, level 11, that is 32 minutes:
+Reading a grimoire takes time, by the spell's [difficulty](magic.md#spell-difficulty): 10 minutes
+at difficulty 8, plus 2 more for each point above it, at a normal pace. For Fireball, difficulty
+19, that is 32 minutes:
 
 {{#include generated/study-times.md}}
 
@@ -44,22 +45,19 @@ The world goes on around you while you read. A creature coming into view, a blow
 else that would stop a rest stops the reading. The time is lost. Once you begin, you cannot stop
 of your own accord.
 
-A spell whose level is at most your [learning](#your-learning) is learned for certain. Above that, every
-level too high (the **overreach**) makes it harder:
+A spell whose difficulty is at most your [learning](#your-learning) + 8 is learned for certain.
+Above that, every point too high (the **overreach**) makes it harder:
 
-- You roll 2d12 plus your bonus, and must reach the difficulty.
-- The difficulty is 12, plus 1 per level of overreach
-  (*[Overreach](talents-mind.md#talent-overreach)* counts a third fewer levels, rounded down), plus a
-  point for every 20 levels of the spells you already know, added together.
+- You roll 2d12 plus your bonus, and must reach the check's difficulty.
+- That difficulty is 12, plus 1 per point of overreach
+  (*[Overreach](talents-mind.md#talent-overreach)* counts a third fewer, rounded down), plus a
+  point for every 20 of the spells you already know, each counted as its difficulty less 8,
+  added together.
 - Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), a
   tenth of your *[Decipher script](skills.md#skill-decipher-script)* (at most +20), your class's affinity with
   the spell's school, and *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
 - Only the total counts (see [Checks and contests](stats.md#checks-and-contests)): a spell whose
   difficulty is more than 24 above your bonus cannot be learnt yet.
-
-A few spells are harder to learn than their level says. Their own difficulty is added to the check,
-and such a spell is never learned for certain, however high your learning (its overreach then
-counts as 0). [The spell list](magic.md#the-spells) says which, and by how much.
 
 The game tells you the chance in words: *certain*, *easy*, *a struggle*, or *far beyond you*.
 
@@ -70,7 +68,7 @@ The game tells you the chance in words: *certain*, *easy*, *a struggle*, or *far
 {{#include generated/study-affinities.md}}
 
 If you fail, a **mishap** befalls you. The farther the spell was beyond you, the worse it is:
-*slight* below 6 levels of overreach, *bad* from 6, and *terrible* from 15. A few lucky mishaps can
+*slight* below 6 points of overreach, *bad* from 6, and *terrible* from 15. A few lucky mishaps can
 come with any of them. A failure costs the time and the mishap, and the grimoire may crumble.
 
 {{#include generated/mishaps.md}}
@@ -85,8 +83,8 @@ trains it one time in four. Spellcraft does nothing else for now.
 
 ## Your learning
 
-Your **learning** is how far your study of magic reaches. A grimoire of a spell at or below your
-learning teaches you for certain. Above it, reading it is a check (see
+Your **learning** is how far your study of magic reaches. A grimoire of a spell whose
+[difficulty](magic.md#spell-difficulty) is at most your learning + 8 teaches you for certain. Above it, reading it is a check (see
 [Learning a spell](#learning-a-spell)).
 
 Learning never changes what a spell does or costs. Your [stats](stats.md) make a spell grow (see
@@ -96,7 +94,7 @@ holds you back.
 Learning comes from the [Decipher script](skills.md#skill-decipher-script) skill and nothing else. Take the
 skill's value, add what [magic items](magic-items.md) (*of the Scholar*) and [talents](talents.md)
 add to it, and read it on this curve; it is at least 1. The first fifty points buy the cantrips and
-the first spells. The soft cap of 100 reaches level 30, and 150 reaches the last spell level:
+the first spells. The soft cap of 100 reaches difficulty 38, and 150 reaches the hardest spells, 78:
 
 {{#include generated/learning.md}}
 
@@ -105,7 +103,7 @@ cantrip. Reading one is refused and takes no time. "Trained" means the skill is 
 [skills](skills.md); an item's or a talent's bonus to a skill you do not have does not train you.
 
 Without the skill you can still read a scroll to [cast it](scrolls.md#spell-scrolls), which needs
-[a check](scrolls.md#making-out-a-scroll) (with learning, you read a scroll at or below it with no
+[a check](scrolls.md#making-out-a-scroll) (with learning, you read a scroll of a spell of difficulty up to your learning + 8 with no
 check). Your class's own spells still come at their levels.
 
 Every class that casts starts trained in Decipher script, with the dice given in

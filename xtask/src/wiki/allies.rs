@@ -110,7 +110,7 @@ fn cells(n: i32) -> String {
     }
 }
 
-/// Every summon spell, by spell level, then name.
+/// Every summon spell, by difficulty, then name.
 pub(super) fn summon_spells(content: &Content) -> String {
     let Some(rules) = content.spell_rules() else {
         return String::new();
@@ -118,10 +118,10 @@ pub(super) fn summon_spells(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.kind == SpellPurpose::Summon)
         .collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from(
-        "| Spell | Level | School | Calls | How many | Minutes | At once | Grows with | Mana | Learning |\n\
-         |---|:---:|---|---|:---:|:---:|:---:|---|:---:|:---:|\n",
+        "| Spell | Difficulty | School | Calls | How many | Minutes | At once | Grows with | Mana |\n\
+         |---|:---:|---|---|:---:|:---:|:---:|---|:---:|\n",
     );
     for spell in spells {
         let Some(call) = &spell.effect.summon else {
@@ -142,15 +142,11 @@ pub(super) fn summon_spells(content: &Content) -> String {
         } else {
             call.count.to_string()
         };
-        let learning = match spell.study_difficulty {
-            0 => "—".to_string(),
-            n => format!("{n:+}"),
-        };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} | {count} | {} | {} | {} | {} | {learning} |",
+            "| {} | {} | {} | {} | {count} | {} | {} | {} | {} |",
             link(Term::Spell, &spell.id, &spell.name),
-            spell.level,
+            spell.difficulty,
             link(Term::School, spell.school.id(), &capital(spell.school.id())),
             pool.join(" or "),
             call.minutes,
@@ -171,24 +167,20 @@ pub(super) fn rise_spells(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.effect.rise.is_some())
         .collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from(
-        "| Spell | Level | School | Hit points | Minutes | At once | Berserk | Grows with | Mana | Learning |\n\
-         |---|:---:|---|:---:|:---:|:---:|:---:|---|:---:|:---:|\n",
+        "| Spell | Difficulty | School | Hit points | Minutes | At once | Berserk | Grows with | Mana |\n\
+         |---|:---:|---|:---:|:---:|:---:|:---:|---|:---:|\n",
     );
     for spell in spells {
         let Some(rise) = &spell.effect.rise else {
             continue;
         };
-        let learning = match spell.study_difficulty {
-            0 => "—".to_string(),
-            n => format!("{n:+}"),
-        };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} % | {} | {} | {} % | {} | {} | {learning} |",
+            "| {} | {} | {} | {} % | {} | {} | {} % | {} | {} |",
             link(Term::Spell, &spell.id, &spell.name),
-            spell.level,
+            spell.difficulty,
             link(Term::School, spell.school.id(), &capital(spell.school.id())),
             rise.hit_points,
             rise.minutes,
@@ -210,9 +202,9 @@ pub(super) fn charm_spells(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.effect.charm.is_some())
         .collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from(
-        "| Spell | Level | School | Range | Minutes | Never charms | Grows with | Mana |\n\
+        "| Spell | Difficulty | School | Range | Minutes | Never charms | Grows with | Mana |\n\
          |---|:---:|---|:---:|:---:|---|---|:---:|\n",
     );
     for spell in spells {
@@ -227,7 +219,7 @@ pub(super) fn charm_spells(content: &Content) -> String {
             out,
             "| {} | {} | {} | {} | {} | {} | {} | {} |",
             link(Term::Spell, &spell.id, &spell.name),
-            spell.level,
+            spell.difficulty,
             link(Term::School, spell.school.id(), &capital(spell.school.id())),
             spell
                 .base_range()

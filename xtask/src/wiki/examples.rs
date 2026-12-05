@@ -1148,8 +1148,8 @@ fn spellcasting_a_paladins_kit() {
     // Battle caster's ease at the paladin's start (value 10, a few percent off) leaves 10 to 19.
     let spark = content.spell(content.spell_id("spark").expect("spark"));
     let miscast = content.miscast_rules().expect("miscast.toml");
-    let harder =
-        miscast.difficulty(spark.level, hindrance, 1) - miscast.difficulty(spark.level, 0, 1);
+    let harder = miscast.difficulty(spark.difficulty, hindrance, 1)
+        - miscast.difficulty(spark.difficulty, 0, 1);
     says(&block, &format!("is {harder} harder to cast cleanly"));
     let blessing = content.spell(content.spell_id("blessing").expect("blessing"));
     assert!(

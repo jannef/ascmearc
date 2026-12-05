@@ -1,6 +1,6 @@
 # A scroll of mesmerise: read it (`r`), and it casts Mesmerise, a
-# level-5 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# difficulty-13 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_mesmerise"
 name = "scroll of mesmerise"

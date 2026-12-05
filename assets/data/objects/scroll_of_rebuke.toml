@@ -1,6 +1,6 @@
-# A scroll of rebuke: read it (`r`), and it casts Rebuke, a level-14
+# A scroll of rebuke: read it (`r`), and it casts Rebuke, a difficulty-22
 # spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
-# level (README.toml): the lower, the commoner the scroll.
+# difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_rebuke"
 name = "scroll of rebuke"

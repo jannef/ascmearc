@@ -3,7 +3,7 @@
 id = "water_walking"
 name = "Water walking"
 description = "Water bears you a while: wading costs you no more than a step on dry land, and ice never gives way under you."
-level = 5
+difficulty = 13
 school = "transmutation"
 kind = "buff"
 shape = "self"
