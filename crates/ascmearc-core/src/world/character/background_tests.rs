@@ -350,8 +350,8 @@ fn the_player_perceives_their_story_as_paragraphs() {
     assert!(plain.perception().story().is_empty(), "a scenario's own");
 }
 
-#[test]
-fn a_replay_and_a_save_keep_the_story() {
+/// A dwarf warrior's run of the campaign, two waits in, and its replay.
+fn told_run() -> (World, Replay) {
     let spec: CharacterSpec = "dwarf,female,warrior".parse().expect("a character");
     let mut world = World::start_run(
         BUILTIN.clone(),
@@ -367,18 +367,39 @@ fn a_replay_and_a_save_keep_the_story() {
         world.apply(&action);
         replay.push(&action, &world);
     }
+    (world, replay)
+}
+
+#[test]
+fn a_replay_keeps_the_story() {
+    let (world, replay) = told_run();
     let (again, divergence) = replay.play(BUILTIN.clone()).expect("plays");
     assert!(divergence.is_none(), "{divergence:?}");
     assert_eq!(story(&again), story(&world));
     assert_eq!(again.state_hash(), world.state_hash());
-    // A save keeps the ids and tells the text again from the content.
+}
+
+#[test]
+fn a_save_keeps_the_story() {
+    let (world, _) = told_run();
     let bytes = crate::save::encode(&world);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
     assert_eq!(loaded.state(), world.state());
+}
+
+#[test]
+fn a_saved_story_is_told_again_from_the_content() {
+    let (world, _) = told_run();
     let character = world.state().character.clone().expect("a character");
     let told = crate::background::retell(&BUILTIN, "ascmearc", &character);
     assert_eq!(told.len(), 4, "{told:?}");
-    // An edited sentence reaches the saved character; a save holding a line gone is refused.
+}
+
+#[test]
+fn an_edited_sentence_reaches_the_saved_character() {
+    let (world, _) = told_run();
+    let bytes = crate::save::encode(&world);
+    let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
     let chapter = BUILTIN
         .background()
@@ -396,6 +417,14 @@ fn a_replay_and_a_save_keep_the_story() {
         crate::background::retell(&edited, "ascmearc", c)[0]
             .starts_with("You were someone else entirely.")
     );
+}
+
+#[test]
+fn a_save_holding_a_line_gone_is_refused() {
+    let (world, _) = told_run();
+    let bytes = crate::save::encode(&world);
+    let character = world.state().character.clone().expect("a character");
+    let first = character.story[0].clone();
     let mut files = ContentFiles::builtin();
     let id = format!("id = \"{}\"", first.line);
     files.edit_table("background", |t| t.replace(&id, "id = \"renamed_line\""));

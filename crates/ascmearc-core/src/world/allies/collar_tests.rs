@@ -274,56 +274,119 @@ const SCENARIO: &str = "name = \"Nook\"\nstart_level = \"nook\"\n\
          character = { race = \"human\", gender = \"female\", class = \"witch\" }\n\
          carry = [\"jade_amulet*3\", \"dried_meat*3\"]\n";
 
+/// The witch who has tamed the nook's hound (Snel) with her familiar Tibb beside her: the
+/// world, the two, the ways to each, and the stack of jade amulets.
+struct Two {
+    w: World,
+    tibb: ActorId,
+    snel: ActorId,
+    to_tibb: Dir,
+    to_snel: Dir,
+    stack: usize,
+}
+
+fn two_beside() -> Two {
+    let mut w = tamer();
+    let tibb = w.familiar().expect("the witch begins with a familiar");
+    w.apply(&Action::Tame(Dir::N));
+    let snel = w.companion().expect("tamed");
+    let ways = allies_beside(&w.state);
+    let toward = |id| ways.iter().find(|(_, a)| a.id == id).map(|(d, _)| *d);
+    let (to_tibb, to_snel) = (toward(tibb).expect("beside"), toward(snel).expect("beside"));
+    let jade = BUILTIN.object_id("jade_amulet").expect("jade");
+    let stack = (w.state.player().inventory.iter())
+        .position(|s| s.object == jade)
+        .expect("carried");
+    Two {
+        w,
+        tibb,
+        snel,
+        to_tibb,
+        to_snel,
+        stack,
+    }
+}
+
+fn wears(w: &World, id: ActorId) -> bool {
+    let slot = w.content.slot_id("neck").expect("the neck slot");
+    w.state.actors[&id].equipment.get(slot).is_some()
+}
+
 #[test]
-fn a_witch_who_tames_a_beast_names_the_way_to_each_and_it_replays() {
+fn with_two_beasts_beside_the_game_asks_which() {
+    let t = two_beside();
+    assert_eq!(t.w.perception().kept_beside().len(), 2);
+}
+
+#[test]
+fn a_gift_given_the_familiars_way_goes_to_the_familiar() {
+    let mut t = two_beside();
+    t.w.apply(&Action::Give {
+        item: t.stack,
+        ally: Some(t.to_tibb),
+    });
+    assert!(
+        wears(&t.w, t.tibb) && !wears(&t.w, t.snel),
+        "{:?}",
+        said(&t.w)
+    );
+}
+
+#[test]
+fn a_gift_given_the_companions_way_goes_to_the_companion() {
+    let mut t = two_beside();
+    t.w.apply(&Action::Give {
+        item: t.stack,
+        ally: Some(t.to_snel),
+    });
+    assert!(
+        wears(&t.w, t.snel) && !wears(&t.w, t.tibb),
+        "{:?}",
+        said(&t.w)
+    );
+}
+
+#[test]
+fn a_way_with_no_beast_of_hers_is_refused_with_no_time() {
+    let mut t = two_beside();
+    let nobody = (Dir::ALL.into_iter()).find(|d| ![t.to_tibb, t.to_snel].contains(d));
+    let (time, count) = (t.w.time(), t.w.state.player().inventory[t.stack].count);
+    t.w.apply(&Action::Give {
+        item: t.stack,
+        ally: nobody,
+    });
+    assert_eq!(t.w.time(), time);
+    assert_eq!(t.w.state.player().inventory[t.stack].count, count);
+    assert!(said(&t.w).contains(&"No beast of yours stands that way.".to_string()));
+}
+
+#[test]
+fn a_tame_and_gifts_replay() {
     let mut w = tamer();
     let content = w.content().clone();
-    let tibb = w.familiar().expect("the witch begins with a familiar");
     let mut replay = Replay::new(&w);
     let mut act = |w: &mut World, action: Action| {
         w.apply(&action);
         replay.push(&action, w);
     };
     act(&mut w, Action::Tame(Dir::N));
-    let snel = w.companion().expect("tamed");
-    let ways = allies_beside(&w.state);
-    let toward = |id| ways.iter().find(|(_, a)| a.id == id).map(|(d, _)| *d);
-    let (to_tibb, to_snel) = (toward(tibb).expect("beside"), toward(snel).expect("beside"));
-    assert_eq!(w.perception().kept_beside().len(), 2, "the game asks");
     let jade = BUILTIN.object_id("jade_amulet").expect("jade");
-    let item = |w: &World| (w.state.player().inventory.iter()).position(|s| s.object == jade);
-    let slot = w.content.slot_id("neck").expect("the neck slot");
-    let wears = |w: &World, id| w.state.actors[&id].equipment.get(slot).is_some();
-    let stack = item(&w).expect("carried");
-    act(
-        &mut w,
-        Action::Give {
-            item: stack,
-            ally: Some(to_tibb),
-        },
-    );
-    assert!(wears(&w, tibb) && !wears(&w, snel), "{:?}", said(&w));
-    act(
-        &mut w,
-        Action::Give {
-            item: stack,
-            ally: Some(to_snel),
-        },
-    );
-    assert!(wears(&w, snel), "{:?}", said(&w));
-    // A way with no beast of hers: refused, no time, the stack kept.
-    let nobody = (Dir::ALL.into_iter()).find(|d| ![to_tibb, to_snel].contains(d));
-    let (time, count) = (w.time(), w.state.player().inventory[stack].count);
-    act(
-        &mut w,
-        Action::Give {
-            item: stack,
-            ally: nobody,
-        },
-    );
-    assert_eq!(w.time(), time);
-    assert_eq!(w.state.player().inventory[stack].count, count);
-    assert!(said(&w).contains(&"No beast of yours stands that way.".to_string()));
+    let stack = (w.state.player().inventory.iter())
+        .position(|s| s.object == jade)
+        .expect("carried");
+    let ways: Vec<Dir> = allies_beside(&w.state)
+        .into_iter()
+        .map(|(d, _)| d)
+        .collect();
+    for dir in ways {
+        act(
+            &mut w,
+            Action::Give {
+                item: stack,
+                ally: Some(dir),
+            },
+        );
+    }
     let replay = Replay::from_json(&replay.to_json()).expect("parses");
     let (played, divergence) = replay.play(content).expect("plays");
     assert!(divergence.is_none(), "{divergence:?}");

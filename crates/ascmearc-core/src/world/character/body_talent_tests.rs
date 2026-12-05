@@ -178,7 +178,7 @@ fn clotting_stanches_big_hits_and_criticals_and_bleeding_stops_sooner() {
 }
 
 #[test]
-fn strong_constitution_and_fever_proof_are_read_by_disease_checks() {
+fn strong_constitution_and_fever_proof_are_vigour_talents() {
     let mut w = world();
     give(&mut w, "strong_constitution");
     give(&mut w, "fever_proof");
@@ -190,25 +190,49 @@ fn strong_constitution_and_fever_proof_are_read_by_disease_checks() {
         ),
         (2, 1)
     );
-    // A disease that needs two good checks in a row goes after one with Fever-proof: a
-    // character this tough wins every check but a natural 2.
-    set_scores(&mut w, 40);
+}
+
+#[test]
+fn strong_constitution_adds_two_to_a_disease_check() {
+    let mut w = world();
     let fever = w.content().disease_id("filth_fever").expect("filth fever");
-    let incubation = w.content().disease(fever).incubation;
-    crate::test_support::rig(&mut w, "disease/incubation/player", |rng| {
-        incubation.roll(rng) <= 1
-    });
+    let stat = w.content().disease(fever).check;
+    let before = w.disease_modifier(w.state.player(), stat);
+    give(&mut w, "strong_constitution");
+    assert_eq!(w.disease_modifier(w.state.player(), stat), before + 2);
+}
+
+/// The player, with Fever-proof if `fever_proof`, carrying filth fever (two good checks in a
+/// row shake it off) shown, after one of its turns whose check is made (a natural 24): whether
+/// they still carry it.
+fn after_one_good_check(fever_proof: bool) -> bool {
+    let mut w = world();
+    if fever_proof {
+        give(&mut w, "fever_proof");
+    }
+    let fever = w.content().disease_id("filth_fever").expect("filth fever");
+    assert_eq!(w.content().disease(fever).recovery, 2);
     run(&mut w, "infect:filth_fever");
     let player = w.state.player;
-    let needs = w.content().disease(fever).recovery;
-    assert!(needs >= 2, "filth fever needs {needs}");
-    for _ in 0..40 {
-        if !w.state.player().diseases.has(fever) {
-            break;
-        }
-        run(&mut w, "rest:24h");
-    }
-    assert!(!w.state.actors[&player].diseases.has(fever), "shaken off");
+    (w.player_mut().diseases.get_mut(fever))
+        .expect("caught")
+        .shown = true;
+    crate::test_support::rig(&mut w, "disease/turn/player", |r| {
+        crate::combat::roll_natural(r) == crate::combat::HIGHEST
+    });
+    let now = w.time();
+    assert!(w.disease_turn(player, fever, now, &mut Vec::new()));
+    w.state.player().diseases.has(fever)
+}
+
+#[test]
+fn fever_proof_shakes_off_a_two_check_disease_after_one() {
+    assert!(!after_one_good_check(true));
+}
+
+#[test]
+fn without_fever_proof_one_good_check_leaves_it() {
+    assert!(after_one_good_check(false));
 }
 
 #[test]

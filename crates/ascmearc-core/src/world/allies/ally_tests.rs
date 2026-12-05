@@ -5,7 +5,7 @@ use crate::action::{Command, parse_actions};
 use crate::content::{ContentFiles, Stance};
 use crate::noise::SoundKind;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last as last_said, run, said};
+use crate::test_support::{builtin, last as last_said, plain_marks, rigged_stream, run, said};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -226,6 +226,25 @@ fn first_of<'w>(w: &'w World, kind: &str) -> Option<&'w Actor> {
     (w.state.actors.values()).find(|a| a.creature == id && a.ally.is_none())
 }
 
+/// Whether `outs` hold an attack of `attacker` at `target`.
+fn attacked(outs: &[crate::world::Outcome], attacker: ActorId, target: ActorId) -> bool {
+    (outs.iter().flat_map(|o| o.events.iter())).any(|e| {
+        matches!(e, Event::Attacked { attacker: a, target: t, .. } if *a == attacker && *t == target)
+    })
+}
+
+/// The first ally of the player.
+fn the_ally(w: &World) -> ActorId {
+    allies(w).first().expect("an ally").id
+}
+
+/// `victim` dies by `by`'s hand now (`World::dies`, the one way a kill is paid).
+fn killed_by(w: &mut World, victim: ActorId, by: ActorId) {
+    let now = w.time();
+    w.dies(victim, Some(by), None, now, &mut Vec::new());
+    assert!(!w.state.actors.contains_key(&victim));
+}
+
 #[test]
 fn the_dev_action_makes_followers_on_the_players_side() {
     let mut w = world();
@@ -291,59 +310,73 @@ fn an_ally_follows_within_heel_of_its_master() {
     assert_eq!(allies(&w)[0].pos, was);
 }
 
-#[test]
-fn an_ally_attacks_what_its_master_is_hostile_to_and_spares_the_rest() {
+/// The hall with the kobold and the deer, a wolf of the player's put between the two.
+fn wolf_between() -> (World, ActorId, ActorId, ActorId) {
     let mut w = world_of(FOES, Some(ALLIES));
-    let deer_hp = first_of(&w, "deer").expect("a deer").hp;
-    run(&mut w, "ally:wolf wait*12");
-    assert!(first_of(&w, "kobold").is_none(), "the kobold is slain");
-    let deer = first_of(&w, "deer").expect("the deer lives");
-    assert_eq!(
-        deer.hp, deer_hp,
-        "the deer, neutral to the master, is untouched"
+    run(&mut w, "ally:wolf");
+    let (kobold, deer) = (
+        first_of(&w, "kobold").expect("a kobold").id,
+        first_of(&w, "deer").expect("a deer").id,
     );
-    assert!(
-        said(&w).iter().any(|m| m.contains("wolf bites the kobold")),
-        "{:?}",
-        said(&w)
-    );
+    let wolf = the_ally(&w);
+    w.state.actors.get_mut(&wolf).expect("there").pos = Pos::new(7, 2);
+    (w, wolf, kobold, deer)
 }
 
 #[test]
-fn an_allys_kill_pays_its_master_as_their_own_blow_would() {
-    // The player's own kill: the kobold walks up and is struck down.
-    let mut own = world_of(FOES, Some(ALLIES));
-    let kobold = first_of(&own, "kobold").expect("a kobold").id;
-    for _ in 0..40 {
-        let at = own.state.actors.get(&kobold).map(|a| a.pos);
-        let Some(at) = at else { break };
-        let me = own.state.player().pos;
-        if at.chebyshev(me) <= 1 {
-            let dir = Dir::from_delta((at.x - me.x).signum(), (at.y - me.y).signum());
-            own.apply(&Action::Move(dir.expect("a direction")));
-        } else {
-            own.apply(&Action::Wait);
-        }
-    }
-    assert!(first_of(&own, "kobold").is_none(), "the player killed it");
-    let paid = own.state.experience;
-    assert!(paid > 0);
-    // At full pay the wolf's kill pays the same, tallies the quest log, and marks nothing of
-    // the wolf's.
+fn an_ally_attacks_what_its_master_is_hostile_to() {
+    let (mut w, wolf, kobold, _) = wolf_between();
+    let outs = run(&mut w, "wait");
+    assert!(attacked(&outs, wolf, kobold), "{:?}", said(&w));
+}
+
+#[test]
+fn an_ally_spares_what_its_master_is_not_hostile_to() {
+    let (mut w, wolf, _, deer) = wolf_between();
+    let hp = w.state.actors[&deer].hp;
+    let outs = run(&mut w, "wait");
+    assert!(!attacked(&outs, wolf, deer));
+    assert_eq!(w.state.actors[&deer].hp, hp, "the deer is untouched");
+}
+
+/// The experience and the quest log's kobold tally after the hall's kobold dies by the
+/// player's own hand (`by_ally` false) or a wolf's of theirs, under `allies.toml` `allies`.
+fn paid_for_the_kobold(allies: &str, by_ally: bool) -> (i64, u32) {
+    let mut w = world_of(FOES, Some(allies));
+    run(&mut w, "ally:wolf");
+    let kobold = first_of(&w, "kobold").expect("a kobold").id;
+    let by = if by_ally {
+        the_ally(&w)
+    } else {
+        w.state.player
+    };
+    killed_by(&mut w, kobold, by);
+    (
+        i64::from(w.state.experience),
+        w.state.quests.killed("kobold"),
+    )
+}
+
+#[test]
+fn an_allys_kill_at_full_pay_pays_as_the_masters_own() {
     let full = ALLIES.replace("ally_percent = 50 ", "ally_percent = 100 ");
     assert_ne!(full, ALLIES, "the shipped share is half");
-    let mut w = world_of(FOES, Some(&full));
-    run(&mut w, "ally:wolf wait*12");
-    assert!(first_of(&w, "kobold").is_none());
-    assert_eq!(w.state.experience, paid);
-    assert_eq!(w.state.quests.killed("kobold"), 1);
-    assert_eq!(own.state.quests.killed("kobold"), 1);
-    // At the shipped half pay (a run without a class), half; the quest tally in full.
-    let mut w = world_of(FOES, Some(ALLIES));
-    run(&mut w, "ally:wolf wait*12");
-    assert!(first_of(&w, "kobold").is_none());
-    assert_eq!(w.state.experience, paid / 2);
-    assert_eq!(w.state.quests.killed("kobold"), 1);
+    let (own, _) = paid_for_the_kobold(ALLIES, false);
+    assert!(own > 0);
+    assert_eq!(paid_for_the_kobold(&full, true).0, own);
+}
+
+#[test]
+fn an_allys_kill_at_the_shipped_share_pays_half() {
+    // A run without a class.
+    let (own, _) = paid_for_the_kobold(ALLIES, false);
+    assert_eq!(paid_for_the_kobold(ALLIES, true).0, own / 2);
+}
+
+#[test]
+fn an_allys_kill_tallies_the_quest_log_in_full() {
+    assert_eq!(paid_for_the_kobold(ALLIES, true).1, 1);
+    assert_eq!(paid_for_the_kobold(ALLIES, false).1, 1);
 }
 
 /// A run of the built-in content in the hall with the kobold and the deer, as `character`.
@@ -372,31 +405,57 @@ fn the_pet_classes_take_an_allys_kill_in_full_and_everyone_else_half() {
     ] {
         assert_eq!(built_in_as(character).ally_share(), share, "{character}");
     }
-    // A wolf's kill: the druid is paid in full, the commoner half; both tally it in full.
-    let mut paid = Vec::new();
-    for character in ["human,female,druid", "human,female,commoner"] {
+}
+
+/// The experience `character` earns when the hall's kobold dies by their own hand, and by a
+/// wolf of theirs, and the quest log's kobold tally after the wolf's.
+fn shares_of(character: &str) -> (i64, i64, u32) {
+    let paid = |by_ally: bool| {
         let mut w = built_in_as(character);
-        let kobold = first_of(&w, "kobold").expect("a kobold").id;
         run(&mut w, "ally:wolf");
-        for _ in 0..60 {
-            if !w.state.actors.contains_key(&kobold) {
-                break;
-            }
-            run(&mut w, "wait");
-        }
-        assert!(
-            !w.state.actors.contains_key(&kobold),
-            "{character}: the wolf kills it"
-        );
-        assert_eq!(w.state.quests.killed("kobold"), 1, "{character}");
-        paid.push(w.state.experience);
-    }
-    assert!(paid[0] > 0);
-    // Half, give or take the rounding of what talents add to experience after it.
-    assert!(
-        paid[1] < paid[0] && (paid[0] / 2).abs_diff(paid[1]) <= 1,
-        "{paid:?}"
-    );
+        let kobold = first_of(&w, "kobold").expect("a kobold").id;
+        let by = if by_ally {
+            the_ally(&w)
+        } else {
+            w.state.player
+        };
+        killed_by(&mut w, kobold, by);
+        (
+            i64::from(w.state.experience),
+            w.state.quests.killed("kobold"),
+        )
+    };
+    let ((own, _), (ally, tally)) = (paid(false), paid(true));
+    (own, ally, tally)
+}
+
+#[test]
+fn a_druid_is_paid_a_wolfs_kill_in_full() {
+    let (own, ally, tally) = shares_of("human,female,druid");
+    assert!(own > 0);
+    assert_eq!((ally, tally), (own, 1));
+}
+
+#[test]
+fn a_commoner_is_paid_half_a_wolfs_kill_and_tallies_it_in_full() {
+    // The kill's worth (the first-kill bonus too) at the share, rounded down, then what the
+    // talents add to experience (`grant_xp`), as for the player's own kill at the full worth.
+    let w = built_in_as("human,female,commoner");
+    let content = w.content().clone();
+    let kobold = content.creature(first_of(&w, "kobold").expect("a kobold").creature);
+    let rules = content.experience();
+    let worth = rules.kill_xp(kobold.kill_xp(), kobold.level, w.player_level())
+        + rules.first_kill_xp(kobold.kill_xp());
+    let talents = w.state.player().talent_mods(&content).growth.xp_percent;
+    let paid = |xp: u32| {
+        i64::try_from(crate::talent::TalentMods::scaled(u64::from(xp), talents).max(1))
+            .expect("fits")
+    };
+    assert_eq!(w.ally_share(), 50);
+    let (own, ally, tally) = shares_of("human,female,commoner");
+    assert_eq!(own, paid(worth));
+    assert_eq!(ally, paid(worth * 50 / 100));
+    assert_eq!(tally, 1);
 }
 
 #[test]
@@ -445,13 +504,24 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
 }
 
 #[test]
-fn a_holding_ally_holds_and_a_set_on_ally_goes_there_and_comes_back_to_heel() {
+fn a_holding_ally_holds_its_post() {
     let mut w = world();
     run(&mut w, "ally:wolf order:stay");
     let post = allies(&w)[0].pos;
-    run(&mut w, "move:E*8 wait*3");
+    run(&mut w, "goto:9,1 wait*3");
     assert_eq!(allies(&w)[0].pos, post, "it holds its post");
-    run(&mut w, "order:hunt:17,4 wait*20");
+}
+
+/// A wolf set on the hall's far corner, twenty waits on.
+fn set_on_the_far_corner() -> World {
+    let mut w = world();
+    run(&mut w, "ally:wolf order:hunt:17,4 wait*20");
+    w
+}
+
+#[test]
+fn a_set_on_ally_arrived_heels_and_looks_back() {
+    let w = set_on_the_far_corner();
     let wolf = allies(&w)[0];
     assert_eq!(
         wolf.ally.as_ref().unwrap().order,
@@ -463,33 +533,60 @@ fn a_holding_ally_holds_and_a_set_on_ally_goes_there_and_comes_back_to_heel() {
         "{:?}",
         said(&w)
     );
+}
+
+#[test]
+fn a_set_on_ally_comes_back_to_heel() {
+    let mut w = set_on_the_far_corner();
     let me = w.state.player().pos;
     run(&mut w, "wait*20");
     assert!(allies(&w)[0].pos.chebyshev(me) <= 2);
 }
 
 #[test]
-fn a_set_on_ally_fights_what_is_near_the_cell_it_was_sent_to() {
+fn a_set_on_ally_is_told_on_whom() {
     let mut w = world_of(FOES, Some(ALLIES));
     let kobold = first_of(&w, "kobold").expect("a kobold").pos;
     run(&mut w, "ally:wolf");
     w.apply(&Action::Order(Command::SetOn(kobold)));
     assert_eq!(last_said(&w), "You set your wolf on the kobold.");
-    run(&mut w, "wait*12");
-    assert!(first_of(&w, "kobold").is_none());
 }
 
 #[test]
-fn allies_beside_the_player_come_along_and_the_rest_are_left_behind() {
+fn a_set_on_ally_fights_what_is_near_the_cell_it_was_sent_to() {
+    // The going there is the subject; the fight is its first blow, landed or not.
+    let mut w = world_of(FOES, Some(ALLIES));
+    let kobold = first_of(&w, "kobold").expect("a kobold");
+    let (id, at) = (kobold.id, kobold.pos);
+    run(&mut w, "ally:wolf");
+    let wolf = the_ally(&w);
+    w.apply(&Action::Order(Command::SetOn(at)));
+    let outs = run(&mut w, "wait*12");
+    assert!(attacked(&outs, wolf, id), "{:?}", said(&w));
+}
+
+/// The hall with a wolf holding at the west end and another beside the stairs, the player put
+/// on the stairs and gone down: the world and the holder.
+fn gone_down_with_one() -> (World, ActorId) {
     let mut w = world();
-    // One holds at the west end; the other follows to the stairs.
-    run(&mut w, "ally:wolf order:stay ally:wolf");
+    run(&mut w, "ally:wolf order:stay ally:wolf goto:18,4");
     let held = (allies(&w).iter())
         .find(|a| matches!(a.ally.as_ref().unwrap().order, Order::Stay { .. }))
         .map(|a| a.id)
         .expect("the holder");
-    run(&mut w, "move:E*17 move:S*3 descend");
+    let follower = (allies(&w).iter())
+        .find(|a| a.id != held)
+        .map(|a| a.id)
+        .expect("the follower");
+    w.state.actors.get_mut(&follower).expect("there").pos = Pos::new(17, 4);
+    run(&mut w, "descend");
     assert_eq!(w.state.current_level, "below");
+    (w, held)
+}
+
+#[test]
+fn an_ally_beside_the_player_comes_along() {
+    let (w, _) = gone_down_with_one();
     let came: Vec<&Actor> = allies(&w)
         .into_iter()
         .filter(|a| a.level == "below")
@@ -498,49 +595,60 @@ fn allies_beside_the_player_come_along_and_the_rest_are_left_behind() {
     let me = w.state.player().pos;
     assert!(came[0].pos.chebyshev(me) <= 1, "placed beside the arrival");
     assert_eq!(came[0].ally.as_ref().unwrap().order, Order::Follow);
+    assert!(said(&w).iter().any(|m| m == "Your wolf comes with you."));
+}
+
+#[test]
+fn a_holding_ally_is_left_behind_and_said_to_be() {
+    let (w, held) = gone_down_with_one();
     assert_eq!(w.state.actors[&held].level, "hall", "the holder stays");
-    let lines = said(&w);
     assert!(
-        lines.iter().any(|m| m == "Your wolf comes with you."),
-        "{lines:?}"
+        said(&w).iter().any(|m| m == "Your wolf is left behind."),
+        "the holder was in view: {:?}",
+        said(&w)
     );
-    assert!(
-        lines.iter().any(|m| m == "Your wolf is left behind."),
-        "the holder was in view: {lines:?}"
-    );
-    // Back up: the follower comes again; the holder, frozen meanwhile, is where it was.
+}
+
+#[test]
+fn back_up_the_follower_comes_again_and_the_holder_is_where_it_was() {
+    let (mut w, held) = gone_down_with_one();
     let post = w.state.actors[&held].pos;
     run(&mut w, "ascend");
     assert_eq!(w.state.current_level, "hall");
     assert!(allies(&w).iter().all(|a| a.level == "hall"));
-    assert_eq!(w.state.actors[&held].pos, post);
+    assert_eq!(w.state.actors[&held].pos, post, "frozen meanwhile");
 }
 
 #[test]
-fn a_summons_time_runs_out_by_the_clock_here_and_elsewhere() {
+fn a_summons_time_is_set_by_the_clock() {
     let mut w = world();
     run(&mut w, "ally:wolf:1:1m");
     let until = allies(&w)[0].ally.as_ref().unwrap().until.expect("timed");
     assert_eq!(until, w.time() + Duration::minutes(1));
-    run(&mut w, "wait*5");
-    assert!(w.time() < until);
+}
+
+#[test]
+fn a_summons_stays_until_its_time() {
+    // The waiting is the subject.
+    let mut w = world();
+    run(&mut w, "ally:wolf:1:1m wait*5");
     assert_eq!(allies(&w).len(), 1, "half a minute in, it is still here");
-    run(&mut w, "wait*10");
-    assert!(w.time() >= until);
+}
+
+#[test]
+fn a_summons_fades_away_at_its_time_and_leaves_nothing() {
+    let mut w = world();
+    run(&mut w, "ally:wolf:1:1m wait*15");
     assert!(allies(&w).is_empty(), "a minute in, it is gone");
     assert_eq!(last_said(&w), "The wolf fades away.");
     assert!(w.state.current().objects_at(Pos::new(2, 1)).is_empty());
-    // Left behind, it keeps its time and is gone, silently, when the player returns.
+}
+
+#[test]
+fn a_summons_left_behind_keeps_its_time_and_goes_silently() {
     let mut w = world();
-    run(
-        &mut w,
-        "ally:wolf:1:5m order:stay move:E*17 move:S*3 descend",
-    );
-    assert_eq!(
-        allies(&w).len(),
-        1,
-        "two minutes' walk: it is still there, frozen"
-    );
+    run(&mut w, "ally:wolf:1:5m order:stay goto:18,4 descend");
+    assert_eq!(allies(&w).len(), 1, "still there, frozen");
     run(&mut w, "wait*60 ascend");
     assert!(allies(&w).is_empty());
     assert!(!said(&w).iter().any(|m| m.contains("fades away")));
@@ -589,43 +697,87 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
     assert!(def.systems.contains(&allies));
 }
 
-#[test]
-fn an_order_and_an_allys_kill_mark_handle_animal() {
+/// A human druid (her marks counted once) in the showcase with a rat of hers, the training
+/// stream's next even draw (Handle animal's) rigged to `wins`.
+fn druid_with_a_rat(wins: bool) -> World {
     let content = builtin();
     let spec: crate::character::CharacterSpec = "human,male,druid".parse().expect("a druid");
-    let mut w = World::start_run(
-        content.clone(),
-        "showcase",
-        Some(3),
-        Some(&spec),
-        None,
-        false,
-    )
-    .expect("world");
-    let skill = content.skill_id("handle_animal").expect("the skill");
-    let marks = |w: &World| w.state.player().skills.get(skill).expect("trained").marks;
-    assert_eq!(marks(&w), 0);
+    let mut w =
+        World::start_run(content, "showcase", Some(3), Some(&spec), None, false).expect("world");
+    plain_marks(&mut w);
     run(&mut w, "ally:rat");
-    for _ in 0..40 {
-        run(&mut w, "order:follow");
-    }
-    assert!(marks(&w) > 0, "forty orders leave marks");
+    w.state.training = rigged_stream("training", |r| r.chance(50) == wins);
+    w
+}
+
+fn handle_marks(w: &World) -> u32 {
+    let skill = w.content().skill_id("handle_animal").expect("the skill");
+    w.state.player().skills.get(skill).expect("trained").marks
 }
 
 #[test]
-fn the_retinue_crosses_the_overworld_and_steps_out_at_the_next_level() {
+fn an_order_marks_handle_animal_when_its_draw_wins() {
+    let mut w = druid_with_a_rat(true);
+    assert_eq!(handle_marks(&w), 0);
+    run(&mut w, "order:follow");
+    assert_eq!(handle_marks(&w), 1);
+}
+
+#[test]
+fn an_order_marks_nothing_when_its_draw_loses() {
+    let mut w = druid_with_a_rat(false);
+    run(&mut w, "order:follow");
+    assert_eq!(handle_marks(&w), 0);
+}
+
+#[test]
+fn an_allys_kill_marks_handle_animal() {
+    let mut w = druid_with_a_rat(true);
+    let rat = the_ally(&w);
+    let victim = (w.state.actors.values())
+        .find(|a| a.id != w.state.player && a.id != rat && a.level == w.state.current_level)
+        .map(|a| a.id)
+        .expect("someone to kill");
+    killed_by(&mut w, victim, rat);
+    assert_eq!(handle_marks(&w), 1);
+}
+
+/// A human commoner (no companion in the retinue, `companion_tests.rs`) on the overworld with
+/// the allies `allies` makes.
+fn on_the_road_with(allies: &str) -> World {
     let content = builtin();
-    // A commoner, not the scenario's ranger: no companion in the retinue (`companion_tests.rs`).
     let spec = crate::character::CharacterSpec {
         race: "human".into(),
         gender: crate::character::Gender::Male,
         class: "commoner".into(),
         talents: Vec::new(),
     };
-    let mut w = World::with_character(content.clone(), "world", None, Some(&spec)).expect("world");
+    let mut w = World::with_character(content, "world", None, Some(&spec)).expect("world");
     assert_eq!(w.state.current_level, "overworld");
-    // Two rats join the retinue at once; a third has a minute, which the road spends.
-    run(&mut w, "ally:rat:2 ally:rat:1:1m");
+    run(&mut w, allies);
+    w
+}
+
+/// The Hall's cell on the overworld.
+fn the_hall(w: &World) -> Pos {
+    (w.state.current().stairs.iter())
+        .find(|s| s.to.as_deref() == Some("hub"))
+        .expect("the Hall")
+        .pos
+}
+
+/// Two rats of the retinue, the player put on the Hall's cell and gone in.
+fn into_the_hall() -> World {
+    let mut w = on_the_road_with("ally:rat:2");
+    let hall = the_hall(&w);
+    run(&mut w, &format!("goto:{},{} descend", hall.x, hall.y));
+    assert_eq!(w.state.current_level, "hub");
+    w
+}
+
+#[test]
+fn allies_on_the_overworld_join_the_retinue_on_the_players_cell() {
+    let w = on_the_road_with("ally:rat:2 ally:rat:1:1m");
     let pack = allies(&w);
     assert_eq!(pack.len(), 3);
     assert!(
@@ -634,12 +786,15 @@ fn the_retinue_crosses_the_overworld_and_steps_out_at_the_next_level() {
     );
     let me = w.state.player().pos;
     assert!(pack.iter().all(|a| a.pos == me));
-    // Never drawn, never in the way: the view shows none of them, and the cell is free.
+}
+
+#[test]
+fn the_retinue_is_never_drawn_and_never_in_the_way() {
+    let w = on_the_road_with("ally:rat:2 ally:rat:1:1m");
+    let me = w.state.player().pos;
     assert!(
-        w.perception()
-            .actors()
-            .iter()
-            .all(|a| a.id == w.state.player)
+        (w.perception().actors().iter()).all(|a| a.id == w.state.player),
+        "the view shows none of them"
     );
     assert_eq!(w.perception().allies_with(), 3);
     assert!(
@@ -649,11 +804,30 @@ fn the_retinue_crosses_the_overworld_and_steps_out_at_the_next_level() {
     );
     let header = crate::dump::ascii(&w, &[]);
     assert!(header.contains(" allies 3 "), "{header}");
-    // Into the Hall: the two step out beside the player; the third's minute ran out on the way.
-    let hall = (w.state.current().stairs.iter())
-        .find(|s| s.to.as_deref() == Some("hub"))
-        .expect("the Hall")
-        .pos;
+}
+
+#[test]
+fn the_retinue_steps_out_beside_the_player_at_the_next_level() {
+    let w = into_the_hall();
+    let pack = allies(&w);
+    assert_eq!(pack.len(), 2);
+    let me = w.state.player().pos;
+    for a in &pack {
+        assert!(!a.in_retinue() && a.level == "hub");
+        assert!(a.pos.chebyshev(me) <= 2, "{:?} about {me:?}", a.pos);
+    }
+    assert!(
+        said(&w)
+            .iter()
+            .any(|m| m == "Your giant rats follow you in.")
+    );
+}
+
+#[test]
+fn a_timed_ally_whose_time_the_road_spends_does_not_step_out() {
+    // The road's minutes are the subject: three steps toward the Hall, then in.
+    let mut w = on_the_road_with("ally:rat:2 ally:rat:1:1m");
+    let hall = the_hall(&w);
     let before = w.time();
     for _ in 0..3 {
         let me = w.state.player().pos;
@@ -663,28 +837,18 @@ fn the_retinue_crosses_the_overworld_and_steps_out_at_the_next_level() {
         let dir = Dir::from_delta((hall.x - me.x).signum(), (hall.y - me.y).signum());
         w.apply(&Action::Move(dir.expect("a way")));
     }
-    assert_eq!(w.state.player().pos, hall, "from {me:?}: {:?}", said(&w));
+    assert_eq!(w.state.player().pos, hall, "{:?}", said(&w));
     assert!(
         w.time() >= before + Duration::minutes(1),
         "a step on the overworld takes minutes"
     );
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "hub");
-    let pack = allies(&w);
-    assert_eq!(pack.len(), 2, "the timed one did not step out");
-    let me = w.state.player().pos;
-    for a in &pack {
-        assert!(!a.in_retinue() && a.level == "hub");
-        assert!(a.pos.chebyshev(me) <= 2, "{:?} about {me:?}", a.pos);
-    }
-    assert!(
-        said(&w)
-            .iter()
-            .any(|m| m == "Your giant rats follow you in."),
-        "{:?}",
-        said(&w)
-    );
-    // And back out: they join the retinue again.
+    assert_eq!(allies(&w).len(), 2, "the timed one did not step out");
+}
+
+#[test]
+fn back_out_the_allies_join_the_retinue_again() {
+    let mut w = into_the_hall();
     run(&mut w, "ascend");
     assert_eq!(w.state.current_level, "overworld");
     let pack = allies(&w);
@@ -693,21 +857,37 @@ fn the_retinue_crosses_the_overworld_and_steps_out_at_the_next_level() {
     assert!(
         said(&w)
             .iter()
-            .any(|m| m == "Your giant rats come with you."),
-        "{:?}",
-        said(&w)
+            .any(|m| m == "Your giant rats come with you.")
     );
-    // The retinue survives a save.
+}
+
+#[test]
+fn the_retinue_survives_a_save() {
+    let mut w = into_the_hall();
+    run(&mut w, "ascend");
     let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
     assert_eq!(allies(&loaded).len(), 2);
 }
 
-#[test]
-fn the_dumps_tell_the_allies() {
+/// The hall with a timed wolf and another, both told to hold.
+fn two_holding() -> World {
     let mut w = world();
     run(&mut w, "ally:wolf:1:30m ally:wolf order:stay");
+    w
+}
+
+/// The Allies group's rows in the abilities menu.
+fn order_rows(w: &World) -> Vec<crate::ability::OwnAbility> {
+    (w.perception().abilities().into_iter())
+        .filter(|a| a.ability.source() == crate::ability::Source::Ally)
+        .collect()
+}
+
+#[test]
+fn the_actors_dump_tells_the_allies() {
+    let w = two_holding();
     let layers = crate::dump::parse_layers("actors").expect("layers");
     let text = crate::dump::ascii(&w, &layers);
     assert!(
@@ -715,6 +895,11 @@ fn the_dumps_tell_the_allies() {
         "{text}"
     );
     assert!(text.contains("ally of #0 (summoned; stay at ("), "{text}");
+}
+
+#[test]
+fn the_json_dump_tells_the_allies() {
+    let w = two_holding();
     let json = crate::dump::json(&w, &[], false);
     let listed = json["allies"].as_array().expect("allies");
     assert_eq!(listed.len(), 2);
@@ -728,30 +913,30 @@ fn the_dumps_tell_the_allies() {
         actors.iter().filter(|a| a["ally"] == true).count() == 2,
         "{actors:?}"
     );
-    // The orders are abilities of the Allies group, available while an ally is on the level.
-    let view = w.perception();
-    let orders: Vec<_> = (view.abilities().into_iter())
-        .filter(|a| a.ability.source() == crate::ability::Source::Ally)
-        .collect();
-    assert_eq!(orders.len(), 3);
-    assert!(orders.iter().all(|a| a.unavailable.is_none()));
-    // With none on the level, listed but not usable; with none at all, absent.
-    run(&mut w, "order:stay move:E*17 move:S*3 descend");
-    let view = w.perception();
-    let orders: Vec<_> = (view.abilities().into_iter())
-        .filter(|a| a.ability.source() == crate::ability::Source::Ally)
-        .collect();
-    assert_eq!(orders.len(), 3);
+}
+
+#[test]
+fn the_orders_are_abilities_while_an_ally_is_on_the_level() {
+    let rows = order_rows(&two_holding());
+    assert_eq!(rows.len(), 3);
+    assert!(rows.iter().all(|a| a.unavailable.is_none()));
+}
+
+#[test]
+fn with_no_ally_on_the_level_the_orders_are_listed_unusable() {
+    let mut w = two_holding();
+    run(&mut w, "goto:18,4 descend");
+    let rows = order_rows(&w);
+    assert_eq!(rows.len(), 3);
     assert!(
-        orders
-            .iter()
+        rows.iter()
             .all(|a| a.unavailable == Some(crate::ability::Unavailable::NoAllies))
     );
-    let w = world();
-    assert!(
-        (w.perception().abilities().into_iter())
-            .all(|a| a.ability.source() != crate::ability::Source::Ally)
-    );
+}
+
+#[test]
+fn with_no_ally_at_all_the_orders_are_absent() {
+    assert!(order_rows(&world()).is_empty());
 }
 
 #[test]

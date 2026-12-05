@@ -11,6 +11,7 @@ use crate::skills::{MAX_VALUE, SkillId, Trained};
 use crate::test_support::draws;
 use crate::test_support::plain_marks;
 use crate::test_support::said_text as said;
+use crate::test_support::{rig_trial, rigged_stream};
 use crate::world::*;
 
 /// A lit yard: the player in a corner, a peaceful rat standing in the far one.
@@ -163,6 +164,33 @@ fn value(w: &World, id: &str) -> Option<u16> {
 /// The training marks the player's skill `id` has gathered; `None` if untrained.
 fn marks(w: &World, id: &str) -> Option<u32> {
     (w.state.player().skills.get(skill(w, id))).map(|t| t.marks)
+}
+
+/// The training stream rigged so its next `chance` percent draw comes out `wins`.
+fn rig_mark(w: &mut World, chance: u32, wins: bool) {
+    w.state.training = rigged_stream("training", |r| r.chance(chance) == wins);
+}
+
+/// The dark room, the player trained in Listen at 5, rigged so the pacing rat is heard in the
+/// first turn of `action` (news then), and again, no news, in the second: the first turn taken.
+fn overheard_next(action: &Action) -> World {
+    let mut w = eager("dark");
+    set(&mut w, "listen", Some(5));
+    rig_trial(
+        &mut w,
+        |c| {
+            c.apply(action);
+            let heard = !c.perception().sounds().is_empty();
+            let lines = c.messages().len();
+            c.apply(action);
+            (heard, lines)
+        },
+        |c, (heard, lines)| {
+            heard && !c.perception().sounds().is_empty() && c.messages().len() == lines
+        },
+    );
+    w.apply(action);
+    w
 }
 
 #[test]
@@ -436,59 +464,70 @@ fn hearing_something_new_trains_listen() {
 }
 
 #[test]
-fn sounds_that_are_no_news_train_listen_only_at_rest() {
-    let mut w = eager("dark");
-    set(&mut w, "listen", Some(5));
-    // A rest with no sound trains nothing.
+fn a_rest_with_no_sound_trains_listen_nothing() {
     let mut quiet = eager("yard");
     set(&mut quiet, "listen", Some(5));
     quiet.apply(&Action::Rest(crate::action::Rest::For(Duration::minutes(
         5,
     ))));
     assert_eq!(marks(&quiet, "listen"), Some(0));
-    // A sound heard again (no news) while waiting marks it; walking, it does not.
-    let mut heard = false;
-    for _ in 0..60 {
-        w.apply(&Action::Wait);
-        if !w.perception().sounds().is_empty() {
-            heard = true;
-            break;
-        }
-    }
-    assert!(heard, "the pacing rat is heard");
-    // Heard on this perception already: the sound is no news now.
+}
+
+/// The dark room with the pacing rat heard this turn, so heard again it is no news.
+fn heard_once() -> World {
+    let mut w = eager("dark");
+    set(&mut w, "listen", Some(5));
+    rig_trial(
+        &mut w,
+        |c| c.apply(&Action::Wait),
+        |c, _| !c.perception().sounds().is_empty(),
+    );
+    w.apply(&Action::Wait);
+    w
+}
+
+#[test]
+fn a_sound_that_is_no_news_marks_listen_while_waiting() {
+    let mut w = heard_once();
     let before = marks(&w, "listen").expect("trained");
     w.waiting = true;
     w.hear();
-    assert_eq!(marks(&w, "listen"), Some(before + 1), "waiting: a mark");
+    assert_eq!(marks(&w, "listen"), Some(before + 1));
+}
+
+#[test]
+fn a_sound_that_is_no_news_marks_nothing_when_not_waiting() {
+    let mut w = heard_once();
+    let before = marks(&w, "listen").expect("trained");
     w.waiting = false;
     w.hear();
-    assert_eq!(marks(&w, "listen"), Some(before + 1), "not waiting: none");
+    assert_eq!(marks(&w, "listen"), Some(before));
+}
+
+#[test]
+fn untrained_ears_overhear_without_a_mark() {
     let mut untrained = eager("dark");
     untrained.waiting = true;
     untrained.hear();
     assert_eq!(marks(&untrained, "listen"), None);
 }
 
+// Through `apply` (#1326): a wait and a search are one action, and a turn of it is waiting. A
+// sound heard that is no news is not said: only Overhear marks Listen then.
 #[test]
-fn a_sound_heard_again_while_waiting_or_searching_trains_listen() {
-    // Through `apply` (#1326): a wait and a search are one action, and a turn of it is waiting.
-    for action in [Action::Wait, Action::Search(1)] {
-        let mut w = eager("dark");
-        set(&mut w, "listen", Some(5));
-        let mut overheard = false;
-        for _ in 0..60 {
-            let (before, said) = (marks(&w, "listen"), w.messages().len());
-            w.apply(&action);
-            // A sound heard that is no news is not said: only Overhear marks Listen then.
-            if !w.perception().sounds().is_empty() && w.messages().len() == said {
-                assert!(marks(&w, "listen") > before, "{action}: overheard, a mark");
-                overheard = true;
-                break;
-            }
-        }
-        assert!(overheard, "{action}: the pacing rat is heard again");
-    }
+fn a_sound_heard_again_while_waiting_trains_listen() {
+    let mut w = overheard_next(&Action::Wait);
+    let before = marks(&w, "listen");
+    w.apply(&Action::Wait);
+    assert!(marks(&w, "listen") > before);
+}
+
+#[test]
+fn a_sound_heard_again_while_searching_trains_listen() {
+    let mut w = overheard_next(&Action::Search(1));
+    let before = marks(&w, "listen");
+    w.apply(&Action::Search(1));
+    assert!(marks(&w, "listen") > before);
 }
 
 #[test]
@@ -517,26 +556,29 @@ fn turn_of_rest() -> Action {
     Action::Rest(crate::action::Rest::For(Duration::seconds(6)))
 }
 
+/// The snares with the rat in view, the training stream's next even draw rigged to `wins`:
+/// what Detect traps holds once the hidden trap under the rat goes off.
+fn sprung_under_the_rat(wins: bool) -> Option<u32> {
+    let mut w = eager("snares");
+    set(&mut w, "detect_traps", Some(0));
+    w.apply(&turn_of_rest());
+    rig_mark(&mut w, 50, wins);
+    let rat = *(w.state.actors.keys())
+        .find(|&&id| id != w.state.player)
+        .expect("rat");
+    let at = w.state.actors[&rat].pos;
+    w.spring_trap(at, rat, &mut Vec::new());
+    marks(&w, "detect_traps")
+}
+
 #[test]
-fn a_hidden_trap_under_a_creature_the_player_sees_trains_detect_traps_half_the_time() {
-    let mut total = 0;
-    for n in 0..60 {
-        let mut w = eager("snares");
-        set(&mut w, "detect_traps", Some(0));
-        w.apply(&turn_of_rest());
-        w.state.training = crate::rng::Rng::training(n);
-        let rat = *w
-            .state
-            .actors
-            .iter()
-            .find(|(id, _)| **id != w.state.player)
-            .expect("rat")
-            .0;
-        let at = w.state.actors[&rat].pos;
-        w.spring_trap(at, rat, &mut Vec::new());
-        total += marks(&w, "detect_traps").expect("trained");
-    }
-    assert!((15..=45).contains(&total), "{total} of 60");
+fn a_hidden_trap_under_a_creature_the_player_sees_trains_detect_traps_when_its_draw_wins() {
+    assert_eq!(sprung_under_the_rat(true), Some(1));
+}
+
+#[test]
+fn a_hidden_trap_under_a_creature_the_player_sees_trains_nothing_when_its_draw_loses() {
+    assert_eq!(sprung_under_the_rat(false), Some(0));
 }
 
 #[test]
@@ -549,18 +591,50 @@ fn disarming_and_searching_train_detect_traps_and_searching_trains_spot() {
     assert!(marks(&w, "spot") >= Some(1));
 }
 
-#[test]
-fn dodging_attacks_trains_dodging() {
+/// The bites of the giant rat at the player in `out`: what each came to.
+fn bites(w: &World, out: &crate::world::Outcome) -> Vec<crate::combat::Strike> {
+    (out.events.iter())
+        .filter_map(|e| match e {
+            Event::Attacked {
+                target,
+                strike: Some(s),
+                ..
+            } if *target == w.state.player => Some(*s),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The pit with the player at Dodging `dodging` (no armour, average stats) and 1000 hit
+/// points, noticed by the rat, rigged so every bite of the next wait comes to `came`: then the
+/// wait, and how many bites there were.
+fn bitten_at(dodging: u16, came: crate::combat::Strike) -> (World, usize) {
     let mut w = eager("pit");
-    // Defence 31 against a giant rat: it misses but for a natural 24, and the misses that would
-    // have hit an unarmoured, motionless target are dodges.
-    set(&mut w, "dodging", Some(500));
-    for _ in 0..10 {
-        w.apply(&Action::Wait);
-    }
-    assert!(marks(&w, "dodging") > Some(0), "{:?}", marks(&w, "dodging"));
-    // The dodges are said too.
-    assert!(said(&w, "You dodge the giant rat's bite."));
+    set(&mut w, "dodging", Some(dodging));
+    w.player_mut().hp = 1000;
+    crate::test_support::noticed(&mut w);
+    let every = |c: &World, out: &crate::world::Outcome| {
+        let bites = bites(c, out);
+        !bites.is_empty() && bites.iter().all(|&b| b == came)
+    };
+    rig_trial(&mut w, |c| c.apply(&Action::Wait), |c, out| every(c, &out));
+    let out = w.apply(&Action::Wait);
+    assert!(every(&w, &out));
+    let n = bites(&w, &out).len();
+    (w, n)
+}
+
+const DODGED: crate::combat::Strike = crate::combat::Strike::Missed {
+    by: Some(crate::combat::Category::Dodge),
+};
+const MISSED: crate::combat::Strike = crate::combat::Strike::Missed { by: None };
+
+#[test]
+fn a_dodged_attack_trains_dodging() {
+    // Defence 31 against a giant rat: the misses that would have hit an unarmoured, motionless
+    // target are dodges.
+    let (w, dodged) = bitten_at(500, DODGED);
+    assert_eq!(marks(&w, "dodging"), Some(dodged as u32), "a mark a dodge");
 }
 
 #[test]
@@ -617,58 +691,89 @@ fn journeys_train_survival() {
 }
 
 #[test]
-fn training_draws_from_its_own_stream_and_marks_gather() {
-    // The built-in chances: stealth gets a mark 15% of the time.
+fn a_skill_use_draws_from_the_training_stream_and_never_from_gameplay() {
     let mut w = world("yard");
     set(&mut w, "stealth", Some(0));
-    let gameplay = draws(&w);
-    let training = w.state.training.clone();
-    for _ in 0..200 {
-        w.train(crate::skills::Use::Sneak);
-    }
+    let (gameplay, training) = (draws(&w), w.state.training.clone());
+    w.train(crate::skills::Use::Sneak);
     assert_eq!(draws(&w), gameplay, "the gameplay stream is untouched");
     assert_ne!(w.state.training, training);
-    // About 30 marks, gathered for the next level-up roll; no points.
-    let trained = w
-        .state
-        .player()
-        .skills
-        .get(skill(&w, "stealth"))
-        .expect("trained");
-    assert!((15..=45).contains(&trained.marks), "{trained:?}");
-    assert_eq!(trained.value, 0);
-    // Uses no skill (nor stat) trains on change nothing.
+}
+
+#[test]
+fn a_mark_gathers_for_the_next_roll_and_raises_nothing() {
+    // The built-in chance: stealth gets a mark 15 % of the time; this draw wins.
+    let mut w = world("yard");
+    set(&mut w, "stealth", Some(0));
+    rig_mark(&mut w, 15, true);
+    w.train(crate::skills::Use::Sneak);
+    let trained = (w.state.player().skills.get(skill(&w, "stealth"))).expect("trained");
+    assert_eq!((trained.marks, trained.value), (1, 0));
+}
+
+#[test]
+fn a_skill_use_whose_draw_loses_marks_nothing() {
+    let mut w = world("yard");
+    set(&mut w, "stealth", Some(0));
+    rig_mark(&mut w, 15, false);
+    w.train(crate::skills::Use::Sneak);
+    assert_eq!(marks(&w, "stealth"), Some(0));
+}
+
+#[test]
+fn a_use_no_skill_trains_on_changes_nothing() {
+    let mut w = world("yard");
+    set(&mut w, "stealth", Some(0));
     let before = w.state.clone();
     w.train(crate::skills::Use::Hear);
     assert_eq!(w.state, before);
 }
 
 #[test]
-fn skills_and_marks_survive_a_save_and_replays_reproduce_training() {
-    let content = content(true);
-    // The scenario's player knows nothing; a character knows its race's and class's skills.
-    let plain = World::new(content.clone(), "yard", None).expect("world");
+fn a_scenarios_player_knows_no_skills() {
+    let plain = World::new(content(true), "yard", None).expect("world");
     assert!(plain.state.player().skills.is_empty());
+}
+
+/// A halfling thief who knows her race's and class's skills, in the dark room near the pacing
+/// rat that cannot see her, after steps it fails to hear; and the replay of them.
+fn sneaking_thief() -> (World, Replay) {
     let spec: CharacterSpec = "halfling,female,thief".parse().expect("a character");
-    // In the dark room, near the pacing rat that cannot see her: steps it fails to hear.
-    let mut a = World::with_character(content.clone(), "dark", None, Some(&spec)).expect("world");
+    let mut a = World::with_character(content(true), "dark", None, Some(&spec)).expect("world");
     let mut replay = Replay::new(&a);
     let actions = "move:E*3 move:S move:E*2 wait move:W move:E move:W";
     for action in parse_actions(actions).expect("actions") {
         a.apply(&action);
         replay.push(&action, &a);
     }
-    let stealth = marks(&a, "stealth").expect("a thief knows stealth");
-    assert!(stealth > 0, "{stealth}");
-    let played = replay.run(content.clone()).expect("the replay verifies");
+    assert!(marks(&a, "stealth").expect("a thief knows stealth") > 0);
+    (a, replay)
+}
+
+#[test]
+fn replays_reproduce_training() {
+    let (a, replay) = sneaking_thief();
+    let played = replay
+        .run(a.content().clone())
+        .expect("the replay verifies");
     assert_eq!(played.state(), a.state());
+}
+
+#[test]
+fn skills_and_marks_survive_a_save() {
+    let (a, _) = sneaking_thief();
     let bytes = crate::save::encode(&a);
-    let b = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let b = crate::save::decode(&bytes, a.content().clone()).expect("loads");
     assert_eq!(b.state(), a.state());
     assert_eq!(b.state_hash(), a.state_hash());
     assert_eq!(b.perception().own_skills(), a.perception().own_skills());
-    // A state that names a skill the content does not have is refused, not trusted.
-    let mut odd = a.state().clone();
+}
+
+#[test]
+fn a_state_naming_a_skill_the_content_lacks_is_refused() {
+    let w = World::new(content(true), "yard", None).expect("world");
+    let content = w.content().clone();
+    let mut odd = w.state().clone();
     let player = odd.player;
     let unknown = SkillId(content.skills().len() as u8);
     (odd.actors.get_mut(&player).expect("player").skills).add(unknown, 5);
@@ -814,42 +919,49 @@ fn burdened_acts_and_journeys_train_athletics() {
 }
 
 #[test]
-fn a_miss_dodge_had_no_part_in_is_no_dodge() {
+fn a_miss_dodge_had_no_part_in_is_never_said_as_a_dodge() {
     // Average stats, Dodging 0, no armour: the player's Defence has no Dexterity or Dodge in it,
     // so every miss is a plain one, never said as a dodge nor trained as one (#2575).
-    let mut w = eager("pit");
-    set(&mut w, "dodging", Some(0));
+    let (w, _) = bitten_at(0, MISSED);
     assert_eq!(w.perception().own_defence(), 10);
-    let mut missed = false;
-    for _ in 0..60 {
-        w.player_mut().hp = 1000;
-        w.apply(&Action::Wait);
-        missed |= said(&w, "The giant rat misses you.");
-    }
-    assert!(missed, "the rat missed at least once");
     assert!(!said(&w, "You dodge the giant rat's bite."));
-    assert_eq!(marks(&w, "dodging"), Some(0));
 }
 
 #[test]
-fn spending_mana_marks_spellcraft_only_when_trained() {
-    let mut w = world("showcase");
-    set(&mut w, "spellcraft", Some(20));
-    for _ in 0..80 {
-        w.player_mut().mana = 50;
-        assert!(w.spend_mana(w.player_id(), 1));
-    }
-    let got = marks(&w, "spellcraft").expect("trained");
-    assert!(
-        (5..=40).contains(&got),
-        "{got} marks from 80 spends at 25 %"
-    );
+fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
+    let (w, _) = bitten_at(0, MISSED);
+    assert_eq!(marks(&w, "dodging"), Some(0));
+}
 
+/// The showcase's player, marks counting once, Spellcraft at `value` (untrained with `None`),
+/// after spending a point of mana, Spellcraft's 25 % draw rigged to `wins`: the training
+/// stream's second draw, after Willpower's 30 % for the `cast` use.
+fn spent_mana(value: Option<u16>, wins: bool) -> Option<u32> {
     let mut w = world("showcase");
-    set(&mut w, "spellcraft", None);
+    plain_marks(&mut w);
+    set(&mut w, "spellcraft", value);
+    w.state.training = rigged_stream("training", |r| {
+        r.chance(30);
+        r.chance(25) == wins
+    });
     w.player_mut().mana = 50;
     assert!(w.spend_mana(w.player_id(), 1));
-    assert_eq!(marks(&w, "spellcraft"), None);
+    marks(&w, "spellcraft")
+}
+
+#[test]
+fn spending_mana_marks_spellcraft_when_its_draw_wins() {
+    assert_eq!(spent_mana(Some(20), true), Some(1));
+}
+
+#[test]
+fn spending_mana_marks_nothing_when_its_draw_loses() {
+    assert_eq!(spent_mana(Some(20), false), Some(0));
+}
+
+#[test]
+fn spending_mana_marks_no_untrained_spellcraft() {
+    assert_eq!(spent_mana(None, true), None);
 }
 
 /// Whether a sound made at `at` (nobody's, 62 loud) reaches the player by the door they listen

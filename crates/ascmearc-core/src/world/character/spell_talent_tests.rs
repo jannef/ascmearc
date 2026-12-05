@@ -127,36 +127,71 @@ fn cast_hurt(w: &mut World, spell: &str, target: ActorId, dx: i32) -> i32 {
     10_000 - w.state.actors[&target].hp
 }
 
-#[test]
-fn every_talent_combination_casts_with_nothing_holding_it() {
+/// The optional spell talents of decision 16, with their choices.
+const OPTIONAL: [(&str, Option<&str>); 5] = [
+    ("empower", None),
+    ("archmage", None),
+    ("scroll_adept", None),
+    ("overreach", None),
+    ("school_focus", Some("evocation")),
+];
+
+/// A level-60 wizard knowing the three spells.
+fn wizard() -> World {
     let mut w = world_with(BUILTIN.clone(), "wizard");
     reach(&mut w, 60);
     w.player_mut().mana_base = 500;
     for spell in ["fireball", "magic_missile", "ray_of_frost"] {
         w.player_mut().spells.insert(sp(spell), 1);
     }
-    let target = kobold(&mut w, 3, 10_000);
-    let optional: [(&str, Option<&str>); 5] = [
-        ("empower", None),
-        ("archmage", None),
-        ("scroll_adept", None),
-        ("overreach", None),
-        ("school_focus", Some("evocation")),
-    ];
-    for mask in 0..(1u32 << optional.len()) {
-        for (i, (id, _)) in optional.iter().enumerate() {
-            w.player_mut().talents.forget(id);
-            if mask & (1 << i) != 0 {
-                w.player_mut().talents.take(id, optional[i].1);
-            }
+    w
+}
+
+/// The player holds the optional talents of `mask` and no other of them.
+fn holding(w: &mut World, mask: u32) {
+    for (i, (id, choice)) in OPTIONAL.iter().enumerate() {
+        w.player_mut().talents.forget(id);
+        if mask & (1 << i) != 0 {
+            w.player_mut().talents.take(id, *choice);
         }
+    }
+}
+
+#[test]
+fn every_talent_combination_casts() {
+    let mut w = wizard();
+    let target = kobold(&mut w, 3, 10_000);
+    for mask in 0..(1u32 << OPTIONAL.len()) {
+        holding(&mut w, mask);
         for spell in ["fireball", "magic_missile", "ray_of_frost"] {
-            let mut most = 0;
-            for _ in 0..12 {
-                let hurt = cast_hurt(&mut w, spell, target, 3);
-                most = most.max(hurt);
-            }
-            assert!(most > 0, "{spell} with {mask:05b} was cast");
+            let mana = 500;
+            cast_hurt(&mut w, spell, target, 3);
+            assert!(
+                w.state.player().mana < mana,
+                "{spell} with {mask:05b} was cast"
+            );
+        }
+    }
+}
+
+#[test]
+fn no_talent_combination_holds_a_spells_roll_below_its_own() {
+    let mut plain = wizard();
+    holding(&mut plain, 0);
+    for mask in 0..(1u32 << OPTIONAL.len()) {
+        let mut w = plain.clone();
+        holding(&mut w, mask);
+        for spell in ["fireball", "magic_missile", "ray_of_frost"] {
+            let def = BUILTIN.spell(sp(spell));
+            let roll = |w: &World| {
+                (w.state.player().spell_roll(&BUILTIN, def, CastBy::Own)).expect("a roll")
+            };
+            assert!(
+                roll(&w).max() >= roll(&plain).max(),
+                "{spell} with {mask:05b}: {} against {}",
+                roll(&w),
+                roll(&plain)
+            );
         }
     }
 }
@@ -261,38 +296,48 @@ fn scroll_adept_reads_a_spell_scroll_a_rung_higher() {
     let def = BUILTIN.spell(sp("lightning_bolt"));
     let at = |w: &World| {
         let me = w.state.player();
-        let by = CastBy::Scroll(2);
-        me.spell_roll(&BUILTIN, def, by).map(|r| r.to_string())
+        me.spell_roll(&BUILTIN, def, CastBy::Scroll(2))
+            .map(|r| r.to_string())
     };
     assert_eq!(at(&w).as_deref(), Some("10d6"));
     w.player_mut().talents.forget("scroll_adept");
     assert_eq!(at(&w).as_deref(), Some("8d6"), "the scroll's own rung");
-    w.player_mut().talents.take("scroll_adept", None);
-    // Read for real: past the scroll's own 48.
+}
+
+#[test]
+fn a_scroll_read_with_scroll_adept_strikes_past_the_scrolls_own_rung() {
+    // Read for real, its decipher check made (a natural 24) and its bolt's draw rigged past the
+    // scroll's own 48: the kobold loses all of it.
+    let mut w = world_with(BUILTIN.clone(), "wizard");
+    crate::world::magic::cast_tests::scores(&mut w, &[]);
+    let def = BUILTIN.spell(sp("lightning_bolt"));
+    let ten = (w
+        .state
+        .player()
+        .spell_roll(&BUILTIN, def, CastBy::Scroll(2)))
+    .expect("a roll");
     let target = kobold(&mut w, 2, 10_000);
     let scroll = BUILTIN
         .object_id("scroll_of_lightning")
         .expect("the scroll");
     w.player_mut()
         .inventory
-        .push(crate::object::Stack::new(scroll, 1000));
+        .push(crate::object::Stack::new(scroll, 1));
     let item = w.state.player().inventory.len() - 1;
-    let mut most = 0;
-    for _ in 0..1000 {
-        let here = w.player_pos();
-        let kobold = w.state.actors.get_mut(&target).expect("the kobold");
-        kobold.pos = Pos::new(here.x + 2, here.y);
-        kobold.hp = 10_000;
-        let max = w.state.player().max_hp(w.content());
-        w.player_mut().hp = max;
-        let item = item.min(w.state.player().inventory.len() - 1);
-        let at = Pos::new(here.x + 2, here.y);
-        w.apply(&Action::Read {
-            item,
-            target: Some(crate::action::ReadTarget::Cell(at)),
-        });
-        let hurt = 10_000 - w.state.actors[&target].hp;
-        most = most.max(hurt);
-    }
-    assert!(most > 48, "past the scroll's own rung: {most}");
+    let label = "spell/bolt/player";
+    let past = |rng: &mut crate::rng::Rng| ten.roll(rng, 0) > 48;
+    let read =
+        |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) == crate::combat::HIGHEST;
+    crate::test_support::rig_each(&mut w, &[(label, &past), ("decipher/player", &read)]);
+    let rolled = ten.roll(&mut crate::test_support::peek(&w, label), 0);
+    assert!(rolled > 48, "past the scroll's own rung: {rolled}");
+    let here = w.player_pos();
+    w.apply(&Action::Read {
+        item,
+        target: Some(crate::action::ReadTarget::Cell(Pos::new(
+            here.x + 2,
+            here.y,
+        ))),
+    });
+    assert_eq!(10_000 - w.state.actors[&target].hp, rolled);
 }

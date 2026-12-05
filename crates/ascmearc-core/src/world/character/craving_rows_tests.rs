@@ -269,55 +269,96 @@ fn from_fifty_every_stance_fights_as_the_next_more_aggressive() {
     assert_eq!(w.perception().own_stance(), Defensive);
 }
 
+/// How much Weak takes off `who`'s Strength and Dexterity (and Toughness, which it spares).
+fn weak_takes(mut who: World) -> (i32, i32, i32) {
+    set_nutrition(&mut who, 3000);
+    let fed = who.perception().own_scores();
+    set_nutrition(&mut who, 500);
+    assert_eq!(hunger(&who), Hunger::Weak);
+    let weak = who.perception().own_scores();
+    let lost = |s: Stat| i32::from(fed[s]) - i32::from(weak[s]);
+    (
+        lost(Stat::Strength),
+        lost(Stat::Dexterity),
+        lost(Stat::Toughness),
+    )
+}
+
 #[test]
-fn from_a_hundred_hunger_hurts_twice_as_hard() {
-    let content_files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let mut w = crossed(world_of(&content_files, "ratfolk,female,thief"), 100);
-    let mut h = world_of(&content_files, "human,female,thief");
-    let mut before = crossed(world_of(&content_files, "ratfolk,female,thief"), 50);
-    // Weak: −2 Strength and −2 Dexterity, a human's −1 and −1.
-    for (who, by) in [(&mut w, 2), (&mut h, 1), (&mut before, 1)] {
-        set_nutrition(who, 3000);
-        let fed = who.perception().own_scores();
-        set_nutrition(who, 500);
-        assert_eq!(hunger(who), Hunger::Weak);
-        let weak = who.perception().own_scores();
-        assert_eq!(weak[Stat::Strength], fed[Stat::Strength] - by);
-        assert_eq!(weak[Stat::Dexterity], fed[Stat::Dexterity] - by);
-        assert_eq!(weak[Stat::Toughness], fed[Stat::Toughness]);
-    }
-    // Fainting at 50 % a turn is fainting at 100 %: every turn.
+fn from_a_hundred_weak_takes_two_strength_and_dexterity() {
+    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
+    let w = crossed(world_of(&files, "ratfolk,female,thief"), 100);
+    assert_eq!(weak_takes(w), (2, 2, 0));
+}
+
+#[test]
+fn before_a_hundred_and_for_a_human_weak_takes_one() {
+    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
+    let before = crossed(world_of(&files, "ratfolk,female,thief"), 50);
+    assert_eq!(weak_takes(before), (1, 1, 0));
+    assert_eq!(
+        weak_takes(world_of(&files, "human,female,thief")),
+        (1, 1, 0)
+    );
+}
+
+/// The faint chance a turn `who` has at the data's 50, hunger's harm applied.
+fn faint_chance(who: &World) -> i32 {
+    let mods = who.state.player().talent_mods(who.content());
+    mods.hunger.harm(50).clamp(0, 100)
+}
+
+#[test]
+fn from_a_hundred_fainting_at_half_is_fainting_every_turn() {
+    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
+    let mut w = crossed(world_of(&files, "ratfolk,female,thief"), 100);
+    assert_eq!(faint_chance(&w), 100);
     set_nutrition(&mut w, 200);
     assert_eq!(hunger(&w), Hunger::Fainting);
-    for _ in 0..10 {
-        w.apply(&Action::Wait);
-    }
-    assert_eq!(told(&w, "You faint from hunger."), 10);
-    set_nutrition(&mut h, 200);
-    for _ in 0..10 {
-        h.apply(&Action::Wait);
-    }
-    assert!(told(&h, "You faint from hunger.") < 10);
-    // Starving: 2 hit points every 10 minutes, a human's 1.
-    let still = hunger_edited(&[("chance = 5", "chance = 0")]);
-    let mut w = crossed(world_of(&still, "ratfolk,female,thief"), 100);
-    let mut h = world_of(&still, "human,female,thief");
-    let lost = |who: &mut World| {
-        set_nutrition(who, -1);
-        let full = who.state.player().max_hp(who.content());
-        who.player_mut().hp = full;
-        // Until the first tick takes its due (their speeds differ, the 10 minutes do not).
-        for _ in 0..500 {
-            if who.state.player().hp < full {
-                break;
-            }
-            who.apply(&Action::Wait);
+    w.apply(&Action::Wait);
+    assert_eq!(told(&w, "You faint from hunger."), 1);
+}
+
+#[test]
+fn a_humans_fainting_stays_at_its_chance() {
+    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
+    assert_eq!(faint_chance(&world_of(&files, "human,female,thief")), 50);
+}
+
+/// What the first tick of starving takes from `who` at full hit points (their speeds differ,
+/// the 10 minutes do not: the waiting is the subject).
+fn first_starving_tick(mut who: World) -> i32 {
+    set_nutrition(&mut who, -1);
+    let full = who.state.player().max_hp(who.content());
+    who.player_mut().hp = full;
+    for _ in 0..500 {
+        if who.state.player().hp < full {
+            break;
         }
-        full - who.state.player().hp
-    };
-    assert_eq!(lost(&mut w), 2, "a tick takes 2");
-    assert_eq!(lost(&mut h), 1);
-    // Bloated's slowness is overeating, not hunger: unchanged.
+        who.apply(&Action::Wait);
+    }
+    full - who.state.player().hp
+}
+
+#[test]
+fn from_a_hundred_starving_takes_two_hit_points_a_tick() {
+    let still = hunger_edited(&[("chance = 5", "chance = 0")]);
+    let w = crossed(world_of(&still, "ratfolk,female,thief"), 100);
+    assert_eq!(first_starving_tick(w), 2);
+}
+
+#[test]
+fn a_humans_starving_takes_one_hit_point_a_tick() {
+    let still = hunger_edited(&[("chance = 5", "chance = 0")]);
+    assert_eq!(
+        first_starving_tick(world_of(&still, "human,female,thief")),
+        1
+    );
+}
+
+#[test]
+fn from_a_hundred_bloated_is_unchanged() {
+    // Bloated's slowness is overeating, not hunger.
     let mut w = ratfolk_at(100);
     set_nutrition(&mut w, 6000);
     assert_eq!(hunger(&w), Hunger::Bloated);

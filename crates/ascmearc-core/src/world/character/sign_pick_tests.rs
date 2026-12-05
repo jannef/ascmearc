@@ -414,48 +414,86 @@ fn tentacles_strike_harder_with_the_off_hand() {
     );
 }
 
-#[test]
-fn hounds_bay_sends_lesser_foes_fleeing_then_leaves_you_hoarse() {
+/// A Barghest-born with Hound's bay (grown past level 2 by experience if `grown`), a kobold of 50
+/// hit points two cells east: the world and the kobold.
+fn baying_at(grown: bool) -> (World, ActorId) {
     let mut w = with("barghest", "fire", "hounds_bay");
-    let player = w.state.player;
+    if grown {
+        run(&mut w, "xp:20000 levelup:auto");
+        assert!(w.player_level() > 2);
+    }
     let me = w.player_pos();
-    let at = Pos::new(me.x + 2, me.y);
-    let kobold = foe_at(&mut w, at, 50);
+    let kobold = foe_at(&mut w, Pos::new(me.x + 2, me.y), 50);
     w.perceive(&mut Vec::new());
-    assert_eq!(own(&w, SignActive::HoundsBay), Some(None), "listed, usable");
-    // At level 1 a kobold (level 2) is no lesser foe: it hears and stands.
+    (w, kobold)
+}
+
+#[test]
+fn hounds_bay_is_listed_usable() {
+    let (w, _) = baying_at(false);
+    assert_eq!(own(&w, SignActive::HoundsBay), Some(None));
+}
+
+#[test]
+fn hounds_bay_is_a_howl_that_takes_a_turn() {
+    let (mut w, _) = baying_at(false);
     let out = w.apply(&Action::Gift(SignActive::HoundsBay, None));
     assert!(out.took_turn);
     assert!(said(&w, "You throw back your head and howl!"));
+}
+
+#[test]
+fn a_foe_not_lesser_hears_the_howl_and_stands() {
+    // At level 1 a kobold (level 2) is no lesser foe.
+    let (mut w, kobold) = baying_at(false);
+    w.apply(&Action::Gift(SignActive::HoundsBay, None));
     assert_eq!(severity(&w, kobold, "frightened"), 0);
+}
+
+#[test]
+fn the_howl_leaves_the_player_hoarse_and_greys_it() {
+    let (mut w, _) = baying_at(false);
+    let player = w.state.player;
+    w.apply(&Action::Gift(SignActive::HoundsBay, None));
     assert_eq!(severity(&w, player, "hoarse"), 1);
     assert_eq!(
         own(&w, SignActive::HoundsBay),
         Some(Some(Unavailable::While(status("hoarse"))))
     );
-    // Rested and grown past it: it cowers, and runs from the player.
-    let mut w = with("barghest", "fire", "hounds_bay");
-    run(&mut w, "xp:20000 levelup:auto");
-    assert!(w.player_level() > 2);
-    let kobold = foe_at(&mut w, at, 50);
-    w.perceive(&mut Vec::new());
-    let before = w.state.actors[&kobold].pos.chebyshev(me);
+}
+
+#[test]
+fn a_lesser_foe_cowers_frightened_by_the_player() {
+    let (mut w, kobold) = baying_at(true);
     let out = w.apply(&Action::Gift(SignActive::HoundsBay, None));
     assert!(out.took_turn, "{}", last(&w));
     assert!(said(&w, "The kobold cowers and flees from you."));
     let fear = w.state.actors[&kobold].effects.get(status("frightened"));
-    assert_eq!(
-        fear.and_then(|e| e.by),
-        Some(player),
-        "caused by the player"
-    );
+    assert_eq!(fear.and_then(|e| e.by), Some(w.state.player));
+}
+
+#[test]
+fn a_frightened_foe_runs_from_the_player() {
+    let (mut w, kobold) = baying_at(true);
+    let before = w.state.actors[&kobold].pos.chebyshev(w.player_pos());
+    w.apply(&Action::Gift(SignActive::HoundsBay, None));
     run(&mut w, "wait");
     let after = w.state.actors[&kobold].pos.chebyshev(w.player_pos());
     assert!(after > before, "it ran: {before} -> {after}");
-    // Its fear passes in a few turns.
-    run(&mut w, "wait*5");
+}
+
+#[test]
+fn the_fear_passes_in_a_few_turns() {
+    // The turns passing are the subject.
+    let (mut w, kobold) = baying_at(true);
+    w.apply(&Action::Gift(SignActive::HoundsBay, None));
+    run(&mut w, "wait*6");
     assert_eq!(severity(&w, kobold, "frightened"), 0);
-    // The howl is heard: a loud noise.
+}
+
+#[test]
+fn a_howl_is_heard_by_its_name() {
+    let (w, _) = baying_at(false);
     assert_eq!(
         crate::test_support::english_of(
             &w.content,

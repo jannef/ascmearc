@@ -5,11 +5,13 @@
 //! gives.
 
 use crate::character::CharacterSpec;
+use crate::content::ODDS_SCALE;
 use crate::content::{ContentFiles, StatDeed, TrapId};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
 use crate::test_support::spoken;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{rig, rigged_stream};
 use crate::time::DAWN;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -47,6 +49,60 @@ fn set_stats(world: &mut World, potential: u8) {
 
 fn set_nutrition(w: &mut World, n: i32) {
     w.player_mut().satiation = Some(crate::hunger::Satiation::new(n));
+}
+
+/// The player's faint chance a turn while Fainting (`data/hunger.toml`).
+fn faint_chance(w: &World) -> u32 {
+    u32::from(w.content().hunger().expect("hunger rules").faint.chance)
+}
+
+/// Fainting, the next faint's draw rigged to come (or not), and the training stream's next
+/// 20 % draw, a faint's Willpower mark, rigged to come (or not).
+fn fainting(faints: bool, marks: bool) -> World {
+    let mut w = world_with(BUILTIN.clone());
+    set_stats(&mut w, 18);
+    set_nutrition(&mut w, 100);
+    let chance = faint_chance(&w);
+    rig(&mut w, "hunger/faint/player", |r| {
+        r.chance(chance) == faints
+    });
+    w.state.training = rigged_stream("training", |r| r.chance(20) == marks);
+    w
+}
+
+/// A stream (`levels` or `training`) whose draw for `stat`, the check drawing for each stat in
+/// display order, is below `odds` when `moves`, and not otherwise.
+fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> crate::rng::Rng {
+    let at = Stat::ALL.iter().position(|&s| s == stat).expect("a stat");
+    rigged_stream(label, |r| {
+        (0..at).for_each(|_| _ = r.below(ODDS_SCALE));
+        (r.below(ODDS_SCALE) < odds) == moves
+    })
+}
+
+/// A level's check of `stat` rigged to move it (or not) against the odds of its pile.
+fn rig_check(w: &mut World, stat: Stat, moves: bool) {
+    let rules = w.content().stat_training().clone();
+    let p = w.state.player();
+    let (marks, score, potential) = (
+        p.stat_marks[stat],
+        p.stats.score(stat),
+        p.stats.potential(stat),
+    );
+    let price = rules.price_for(marks, score, potential).expect("a pile");
+    let odds = rules.odds(marks.unsigned_abs(), price);
+    assert!(odds > 0 && odds < ODDS_SCALE, "the check is a draw: {odds}");
+    w.state.levels_rng = Some(checked("levels", stat, odds, moves));
+}
+
+/// Strength at 14 (its potential 16) with `pile` marks.
+fn strength_at_fourteen(pile: i32) -> World {
+    let mut w = world_with(BUILTIN.clone());
+    let p = w.player_mut();
+    p.stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
+    p.stat_marks = PerStat::splat(0);
+    p.stat_marks[Stat::Strength] = pile;
+    w
 }
 
 /// The daily check, made now as if 06:00 had come.
@@ -128,23 +184,26 @@ fn starving_hit_points_cost_toughness_marks() {
 }
 
 #[test]
-fn a_faint_costs_willpower_marks() {
-    let mut w = world_with(BUILTIN.clone());
-    set_stats(&mut w, 18);
-    set_nutrition(&mut w, 100);
-    let mut fainted = 0;
-    for _ in 0..2000 {
-        if w.faint() > 0 {
-            fainted += 1;
-        }
-    }
-    // A mark at 20 % a faint.
-    let lost = -marks(&w, Stat::Willpower);
-    assert!(fainted > 20, "{fainted}");
-    assert!(
-        lost * 10 > fainted && lost * 3 < fainted,
-        "{lost} of {fainted}"
-    );
+fn a_faint_whose_draw_wins_costs_a_willpower_mark() {
+    let mut w = fainting(true, true);
+    assert!(w.faint() > 0, "fainted");
+    assert_eq!(marks(&w, Stat::Willpower), -1);
+}
+
+#[test]
+fn a_faint_whose_draw_loses_costs_nothing() {
+    let mut w = fainting(true, false);
+    assert!(w.faint() > 0, "fainted");
+    assert_eq!(marks(&w, Stat::Willpower), 0);
+}
+
+#[test]
+fn no_faint_draws_no_mark() {
+    let mut w = fainting(false, true);
+    let training = w.state.training.clone();
+    assert_eq!(w.faint(), 0, "no faint");
+    assert_eq!(w.state.training, training);
+    assert_eq!(marks(&w, Stat::Willpower), 0);
 }
 
 #[test]
@@ -233,36 +292,59 @@ fn a_deed_that_brings_a_drop_within_reach_warns_once_in_words() {
 }
 
 #[test]
-fn the_warning_always_precedes_the_drop_and_a_drop_pays_its_price_back() {
-    // A character Weak at every dawn: the design's §7.3, at 14 (L 75).
-    for seed in 0..40u64 {
-        let mut w = world_with(BUILTIN.clone());
-        w.state.training = crate::rng::Rng::training(seed);
-        let p = w.player_mut();
-        p.stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
-        p.stat_marks = PerStat::splat(0);
-        let mut dawns = 0;
-        while w.state.player().stats.score(Stat::Strength) == 14 {
-            set_nutrition(&mut w, 300);
-            dawn(&mut w);
-            dawns += 1;
-            assert!(dawns <= 30, "seed {seed}: no drop in a month");
-        }
-        assert!(dawns >= 2, "never before the second dawn");
-        let log = said(&w);
-        let warned = log
-            .iter()
-            .position(|m| m == "You feel your strength wasting.");
-        let fell = log.iter().position(|m| m == "You feel weaker.");
-        assert!(warned.is_some() && warned < fell, "seed {seed}: {log:?}");
-        let p = w.state.player();
-        assert_eq!(p.stats.potential(Stat::Strength), 16, "the potential stays");
-        let pile = p.stat_marks[Stat::Strength];
-        assert!(
-            (-75..=0).contains(&pile),
-            "paid back, never past zero: {pile}"
-        );
-    }
+fn a_hungry_dawn_warns_before_its_own_check_drops_the_stat() {
+    // At 14 a drop pays back 75: in play from -19 (a quarter of it). A Weak dawn takes 15 marks
+    // before its draws: from -10 to -25, within reach, and the check that follows may drop it.
+    let mut w = strength_at_fourteen(-10);
+    set_nutrition(&mut w, 300);
+    let rules = w.content().stat_training().clone();
+    assert_eq!(rules.drop_price(14), 75);
+    let odds = rules.odds(25, 75);
+    w.state.training = checked("training", Stat::Strength, odds, true);
+    dawn(&mut w);
+    assert_eq!(w.state.player().stats.score(Stat::Strength), 13);
+    let log = said(&w);
+    let warned = log
+        .iter()
+        .position(|m| m == "You feel your strength wasting.");
+    let fell = log.iter().position(|m| m == "You feel weaker.");
+    assert!(warned.is_some() && warned < fell, "{log:?}");
+}
+
+#[test]
+fn a_drop_lowers_the_score_and_leaves_the_potential() {
+    let mut w = strength_at_fourteen(-100);
+    rig_check(&mut w, Stat::Strength, true);
+    w.check_stats();
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Strength), 13);
+    assert_eq!(p.stats.potential(Stat::Strength), 16, "the potential stays");
+}
+
+#[test]
+fn a_drop_pays_its_price_back() {
+    let mut w = strength_at_fourteen(-100);
+    rig_check(&mut w, Stat::Strength, true);
+    w.check_stats();
+    assert_eq!(marks(&w, Stat::Strength), -100 + 75);
+}
+
+#[test]
+fn a_drop_short_of_its_price_leaves_the_pile_at_zero() {
+    let mut w = strength_at_fourteen(-30);
+    rig_check(&mut w, Stat::Strength, true);
+    w.check_stats();
+    assert_eq!(w.state.player().stats.score(Stat::Strength), 13);
+    assert_eq!(marks(&w, Stat::Strength), 0, "never past zero");
+}
+
+#[test]
+fn a_pile_that_does_not_drop_keeps_its_marks() {
+    let mut w = strength_at_fourteen(-30);
+    rig_check(&mut w, Stat::Strength, false);
+    w.check_stats();
+    assert_eq!(w.state.player().stats.score(Stat::Strength), 14);
+    assert_eq!(marks(&w, Stat::Strength), -30);
 }
 
 #[test]
@@ -322,23 +404,8 @@ fn noise_cancels() {
 #[test]
 fn a_round_trip_costs_more_than_it_gives() {
     let rules = BUILTIN.stat_training();
-    // Losing a point at 14 costs 75 marks of deeds; winning it back 150 of use.
+    // Losing a point at 14 costs 75 marks of deeds; winning it back 150 of use, at the plain
+    // price (the potential stays at 16, `a_drop_lowers_the_score_and_leaves_the_potential`).
     assert_eq!(rules.drop_price(14), 75);
     assert_eq!(rules.price(13, 16), 150);
-    // A drop at its price: the pile pays all of it and stands at zero.
-    let mut w = world_with(BUILTIN.clone());
-    let p = w.player_mut();
-    p.stats = Stats::new(PerStat::splat(14), PerStat::splat(16));
-    p.stat_marks = PerStat::splat(0);
-    let mut checks = 0;
-    while w.state.player().stats.score(Stat::Willpower) == 14 {
-        w.player_mut().stat_marks[Stat::Willpower] = -75;
-        w.check_stats();
-        checks += 1;
-        assert!(checks < 100);
-    }
-    let p = w.state.player();
-    assert_eq!(p.stat_marks[Stat::Willpower], 0);
-    assert_eq!(p.stats.potential(Stat::Willpower), 16);
-    assert_eq!(rules.price(13, 16), 150, "regained at the plain price");
 }

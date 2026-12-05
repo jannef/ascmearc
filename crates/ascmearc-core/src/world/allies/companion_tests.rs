@@ -3,11 +3,10 @@
 //! along (and the retinue), the nose through a closed door, the words, saves, and replays.
 
 use super::*;
-use crate::action::{Action, parse_actions};
+use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Category;
 use crate::content::{Content, ContentFiles, Stance};
-use crate::geom::Dir;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::{Order, stance_between};
@@ -266,43 +265,62 @@ fn allies(w: &World) -> Vec<&Actor> {
 // ---- the draw ------------------------------------------------------------------------------
 
 #[test]
-fn every_race_draws_from_its_list_or_the_rares_at_the_rare_odds() {
+fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameable() {
     let content = &*BUILTIN;
     let rules = content.companions().expect("companions.toml");
     assert_eq!(rules.start.rare_per_mille, 50);
     assert_eq!(rules.start.rare.len(), 4);
-    let mut draws = 0u32;
-    let mut rares = 0u32;
+    assert!((rules.start.rare.iter()).all(|&b| content.creature(b).tameable));
     for race in &content.races().list {
         let list = rules
             .start
             .list_of(&race.id)
             .expect("every shipped race has a list");
         assert!((1..=3).contains(&list.len()), "{}", race.id);
-        let spec = spec(&format!("{},male,ranger", race.id));
-        for seed in 0..400 {
-            let beast = super::draw(content, seed, &spec).expect("a beast");
-            assert!(content.creature(beast).tameable, "{}", race.id);
-            if rules.start.rare.contains(&beast) && !list.contains(&beast) {
-                rares += 1;
-            } else {
-                assert!(
-                    list.contains(&beast),
-                    "{}: {}",
-                    race.id,
-                    content.creature(beast).id
-                );
-            }
-            draws += 1;
-        }
+        assert!(
+            list.iter().all(|&b| content.creature(b).tameable),
+            "{}",
+            race.id
+        );
     }
-    // 5 % of the draws, give or take: the wolf, black hound, great boar, or panther.
-    let expected = f64::from(draws) * 0.05;
-    assert!(
-        (f64::from(rares) - expected).abs() < expected / 4.0,
-        "{rares} rares of {draws}, about {expected} expected"
-    );
-    // The same seed, the same beast (and a different class, a different stream).
+}
+
+/// For each race's ranger, the beast of the first run seed whose rare draw comes out `rare`
+/// (below the rare odds or not), with the race's list and the rares.
+fn drawn(rare: bool) -> Vec<(String, CreatureId, Vec<CreatureId>, Vec<CreatureId>)> {
+    let content = &*BUILTIN;
+    let rules = content.companions().expect("companions.toml");
+    let odds = rules.start.rare_per_mille;
+    (content.races().list.iter())
+        .map(|race| {
+            let spec = spec(&format!("{},male,ranger", race.id));
+            let seed = crate::test_support::rig_seed(&format!("companion/{spec}"), |r| {
+                (r.below(1000) < odds) == rare
+            });
+            let beast = super::draw(content, seed, &spec).expect("a beast");
+            let list = rules.start.list_of(&race.id).expect("a list").to_vec();
+            (race.id.clone(), beast, list, rules.start.rare.clone())
+        })
+        .collect()
+}
+
+#[test]
+fn a_draw_under_the_rare_odds_is_one_of_the_rares() {
+    for (race, beast, _, rares) in drawn(true) {
+        assert!(rares.contains(&beast), "{race}");
+    }
+}
+
+#[test]
+fn a_draw_over_the_rare_odds_is_one_of_the_races_list() {
+    for (race, beast, list, _) in drawn(false) {
+        assert!(list.contains(&beast), "{race}");
+    }
+}
+
+#[test]
+fn the_same_seed_draws_the_same_beast_and_name() {
+    let content = &*BUILTIN;
     let human = spec("human,male,ranger");
     assert_eq!(
         super::draw(content, 7, &human),
@@ -312,13 +330,13 @@ fn every_race_draws_from_its_list_or_the_rares_at_the_rare_odds() {
         super::name_for(content, 7, ActorId(1)),
         super::name_for(content, 7, ActorId(1))
     );
-    assert!(
-        content
-            .companions()
-            .unwrap()
-            .names
-            .contains(&super::name_for(content, 7, ActorId(1)))
-    );
+}
+
+#[test]
+fn a_companions_name_is_one_of_the_names() {
+    let content = &*BUILTIN;
+    let names = &content.companions().unwrap().names;
+    assert!(names.contains(&super::name_for(content, 7, ActorId(1))));
 }
 
 // ---- the start -----------------------------------------------------------------------------
@@ -575,88 +593,108 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
 
 // ---- following -----------------------------------------------------------------------------
 
-#[test]
-fn a_companion_comes_along_from_anywhere_and_a_summon_is_left_behind() {
+/// A companion (Snel the hound) and a lynx summoned, both holding at the west end, the player
+/// put on the stairs at the east end and gone down: the world and Snel.
+fn gone_down_from_afar() -> (World, ActorId) {
     let mut w = fixture(EMPTY);
     run(&mut w, "ally:hound ally:lynx order:stay");
     let snel = adopt(&mut w, "hound", "Snel");
-    // Both hold at the west end while the player walks to the stairs at the east end.
-    run(&mut w, "move:E*17 move:S*2");
+    run(&mut w, "goto:18,3");
     let me = w.state.player().pos;
     assert!(allies(&w).iter().all(|a| a.pos.chebyshev(me) > 3));
     run(&mut w, "descend");
     assert_eq!(w.state.current_level, "below");
+    (w, snel)
+}
+
+#[test]
+fn a_companion_comes_along_from_anywhere() {
+    let (w, snel) = gone_down_from_afar();
     let beast = &w.state.actors[&snel];
     assert_eq!(beast.level, "below");
     assert!(beast.pos.chebyshev(w.state.player().pos) <= 2);
     assert_eq!(beast.ally.as_ref().unwrap().order, Order::Follow);
-    let lynx = (allies(&w).into_iter())
-        .find(|a| a.id != snel)
-        .expect("the lynx");
-    assert_eq!(lynx.level, "hall", "a summon far off stays");
-    let said = said(&w);
-    assert!(
-        said.contains(&"Your lynx is left behind.".to_string()),
-        "{said:?}"
-    );
-    assert!(
-        said.contains(&"Snel comes with you.".to_string()),
-        "{said:?}"
-    );
+    assert!(said(&w).contains(&"Snel comes with you.".to_string()));
     assert_eq!(w.companion(), Some(snel), "always at hand");
 }
 
 #[test]
-fn the_retinue_carries_the_companion_across_the_overworld() {
+fn a_summon_far_off_is_left_behind() {
+    let (w, snel) = gone_down_from_afar();
+    let lynx = (allies(&w).into_iter())
+        .find(|a| a.id != snel)
+        .expect("the lynx");
+    assert_eq!(lynx.level, "hall", "a summon far off stays");
+    assert!(said(&w).contains(&"Your lynx is left behind.".to_string()));
+}
+
+/// The Hall's cell on the overworld.
+fn the_hall(w: &World) -> Pos {
+    (w.state.current().stairs.iter())
+        .find(|s| s.to.as_deref() == Some("hub"))
+        .expect("the Hall")
+        .pos
+}
+
+/// The scenario's ranger and their companion, put on the Hall's cell on the overworld and gone
+/// in: the world, the companion's id and name.
+fn into_the_hall() -> (World, ActorId, String) {
     let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
     let (beast, data) = companion_of(&w);
     let (id, name) = (beast.id, data.name.clone());
     assert!(beast.in_retinue());
-    let hall = (w.state.current().stairs.iter())
-        .find(|s| s.to.as_deref() == Some("hub"))
-        .expect("the Hall")
-        .pos;
-    let mut actions = Vec::new();
-    for _ in 0..3 {
-        let me = w.state.player().pos;
-        if me == hall {
-            break;
-        }
-        let dir = Dir::from_delta((hall.x - me.x).signum(), (hall.y - me.y).signum());
-        let action = Action::Move(dir.expect("a way"));
-        w.apply(&action);
-        actions.push(action);
-    }
-    assert_eq!(w.state.player().pos, hall);
-    run(&mut w, "descend");
+    let hall = the_hall(&w);
+    run(&mut w, &format!("goto:{},{} descend", hall.x, hall.y));
     assert_eq!(w.state.current_level, "hub");
+    (w, id, name)
+}
+
+#[test]
+fn the_retinue_carries_the_companion_into_a_level() {
+    let (w, id, _) = into_the_hall();
     let beast = &w.state.actors[&id];
     assert!(!beast.in_retinue() && beast.level == "hub");
     assert!(beast.pos.chebyshev(w.state.player().pos) <= 2);
+}
+
+#[test]
+fn the_companion_is_said_to_follow_in() {
+    let (w, _, name) = into_the_hall();
     assert!(
         said(&w).contains(&format!("{name} follows you in.")),
         "{:?}",
         said(&w)
     );
+}
+
+#[test]
+fn the_companion_dump_tells_the_companion() {
+    let (w, _, name) = into_the_hall();
     let layers = crate::dump::parse_layers("companion").unwrap();
     let text = crate::dump::ascii(&w, &layers);
     assert!(
         text.contains(&format!("{name}, ")) && text.contains(": unhurt, order follow"),
         "{text}"
     );
+}
+
+#[test]
+fn back_out_the_companion_joins_the_retinue_again() {
+    let (mut w, id, _) = into_the_hall();
     run(&mut w, "ascend");
     assert!(w.state.actors[&id].in_retinue());
-    // The same road, replayed, holds.
-    let mut again = World::new(BUILTIN.clone(), "world", None).expect("world");
-    let mut replay = Replay::new(&again);
-    for action in actions
-        .into_iter()
-        .chain(parse_actions("descend ascend").unwrap())
-    {
-        again.apply(&action);
-        replay.push(&action, &again);
+}
+
+#[test]
+fn the_retinue_replays() {
+    let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
+    let hall = the_hall(&w);
+    let mut replay = Replay::new(&w);
+    let actions = format!("goto:{},{} descend ascend", hall.x, hall.y);
+    for action in parse_actions(&actions).unwrap() {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
-    assert_eq!(again.state_hash(), w.state_hash());
     let replay = Replay::from_json(&replay.to_json()).expect("parses");
     let (played, divergence) = replay.play(BUILTIN.clone()).expect("plays");
     assert!(divergence.is_none(), "{divergence:?}");

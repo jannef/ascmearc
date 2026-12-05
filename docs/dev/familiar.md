@@ -125,7 +125,7 @@ say why. With one way the old rows hold.
 The collar (C3, #918, `docs/dev/companion.md`) reads the same `kept_beside()`: Give works on a
 familiar as on a companion, and with more than one beside the player its list's choice then asks
 the way (`InputMode::GiveWay`). A witch trained in Handle animal has both once she tames a beast
-(`collar_tests::a_witch_who_tames_a_beast_names_the_way_to_each_and_it_replays`, the screen case
+(`collar_tests::with_two_beasts_beside_the_game_asks_which`, the screen case
 `giving_with_two_kept_beasts_beside`).
 
 ## Familiar's senses (#932)

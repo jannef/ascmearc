@@ -40,13 +40,61 @@ fn strength_marks(spec: &str, uses: u32) -> i32 {
     w.state.player().stat_marks[Stat::Strength]
 }
 
+/// The training stream rigged so its next 25 % draw, the race's second count of a mark, comes
+/// out `twice`.
+fn rig_count(w: &mut World, twice: bool) {
+    w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(25) == twice);
+}
+
+/// Strength's marks after one sure blow's mark for `spec`, its count's draw rigged to `twice`.
+fn one_strength_mark(spec: &str, twice: bool) -> i32 {
+    let mut w = world_of(SURE.clone(), spec, 7);
+    w.player_mut().stat_marks = Default::default();
+    rig_count(&mut w, twice);
+    w.train_stat(StatUse::Blow);
+    w.state.player().stat_marks[Stat::Strength]
+}
+
+/// The marks of the first trained skill after one mark given, its count's draw rigged to `twice`.
+fn one_skill_mark(spec: &str, twice: bool) -> u32 {
+    let mut w = world_of(BUILTIN.clone(), spec, 11);
+    let (id, before) = (w.state.player().skills.iter())
+        .map(|(id, t)| (id, t.marks))
+        .next()
+        .expect("a trained skill");
+    rig_count(&mut w, twice);
+    assert!(w.mark_skill(id, 1));
+    w.state.player().skills.get(id).expect("trained").marks - before
+}
+
+const DOUBLERS: [&str; 2] = ["human,male,warrior", "half_orc,male,warrior"];
+
 #[test]
-fn humans_and_half_orcs_stat_marks_count_twice_one_time_in_four() {
-    // 400 sure marks: about 100 more for a human or a half-orc, none for anyone else.
-    for spec in ["human,male,warrior", "half_orc,male,warrior"] {
-        let got = strength_marks(spec, 400);
-        assert!((460..=540).contains(&got), "{spec}: {got}");
+fn a_humans_and_a_half_orcs_stat_mark_counts_twice_when_its_draw_wins() {
+    for spec in DOUBLERS {
+        assert_eq!(one_strength_mark(spec, true), 2, "{spec}");
     }
+}
+
+#[test]
+fn a_humans_and_a_half_orcs_stat_mark_counts_once_when_its_draw_loses() {
+    for spec in DOUBLERS {
+        assert_eq!(one_strength_mark(spec, false), 1, "{spec}");
+    }
+}
+
+#[test]
+fn the_doublers_count_their_marks_at_125_percent() {
+    for spec in DOUBLERS {
+        let w = world_of(BUILTIN.clone(), spec, 7);
+        let race = w.player_race().expect("a race");
+        assert_eq!(race.marks_percent[Stat::Strength], 125, "{spec}");
+        assert_eq!(race.skill_marks_percent, 125, "{spec}");
+    }
+}
+
+#[test]
+fn other_races_stat_marks_count_once() {
     for spec in [
         "dwarf,male,warrior",
         "half_elf,male,warrior",
@@ -58,12 +106,13 @@ fn humans_and_half_orcs_stat_marks_count_twice_one_time_in_four() {
 
 #[test]
 fn every_kind_of_stat_mark_goes_through_the_race_count() {
-    // A potion's count (`train_stat_times`) and a mishap's single mark both count the race's way.
+    // A potion's count (`train_stat_times`) and a mishap's single mark both count the race's way:
+    // a mark given at once to a human, its count's draw won, is two.
     let mut w = world_of(SURE.clone(), "human,female,warrior", 3);
     w.player_mut().stat_marks = Default::default();
-    w.gain_stat_marks(Stat::Presence, 400);
-    let got = w.state.player().stat_marks[Stat::Presence];
-    assert!((460..=540).contains(&got), "{got}");
+    rig_count(&mut w, true);
+    w.gain_stat_marks(Stat::Presence, 1);
+    assert_eq!(w.state.player().stat_marks[Stat::Presence], 2);
     let mut dwarf = world_of(SURE.clone(), "dwarf,female,warrior", 3);
     dwarf.player_mut().stat_marks = Default::default();
     dwarf.gain_stat_marks(Stat::Presence, 400);
@@ -83,11 +132,21 @@ fn skill_marks(spec: &str) -> u32 {
 }
 
 #[test]
-fn humans_and_half_orcs_skill_marks_count_twice_one_time_in_four() {
-    for spec in ["human,male,warrior", "half_orc,male,warrior"] {
-        let got = skill_marks(spec);
-        assert!((65..=90).contains(&got), "{spec}: {got}");
+fn a_humans_and_a_half_orcs_skill_mark_counts_twice_when_its_draw_wins() {
+    for spec in DOUBLERS {
+        assert_eq!(one_skill_mark(spec, true), 2, "{spec}");
     }
+}
+
+#[test]
+fn a_humans_and_a_half_orcs_skill_mark_counts_once_when_its_draw_loses() {
+    for spec in DOUBLERS {
+        assert_eq!(one_skill_mark(spec, false), 1, "{spec}");
+    }
+}
+
+#[test]
+fn other_races_skill_marks_count_once() {
     for spec in ["dwarf,male,warrior", "half_elf,male,warrior"] {
         assert_eq!(skill_marks(spec), 60, "{spec}");
     }

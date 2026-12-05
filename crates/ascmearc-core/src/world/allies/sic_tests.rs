@@ -1,7 +1,7 @@
 //! Sic 'em (`sic.rs`): the ranger's level 40, the hunt that follows its quarry,
 //! Savage's critical hits and speed, the refusals, and that it never crosses Hunter's bond.
 
-use crate::action::{Event, parse_actions};
+use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{ActionKind, CreatureSpawn, StatusId};
@@ -271,9 +271,9 @@ fn the_menu_says_when_there_is_no_companion_here() {
     assert_eq!(active.reach(w.content()), Some(10));
 }
 
-#[test]
-fn savage_makes_every_hit_a_critical_and_each_hit_spends_a_degree() {
-    // At level 60, by the table: Sic 'em, its stamina, and a beast that does not miss for long.
+/// At level 60 a ranger's Sic 'em on a kobold of a hundred thousand hit points: Savage at its
+/// three degrees on the pet; the world, the pet, and the kobold.
+fn savage_set() -> (World, ActorId, ActorId) {
     let mut w = plain_ranger();
     run(&mut w, "xp:90000000 levelup:auto");
     assert!(stamina(&w) >= 5, "Sic 'em's talent grants stamina, full");
@@ -285,46 +285,56 @@ fn savage_makes_every_hit_a_critical_and_each_hit_spends_a_degree() {
         Pos::new(9, 15),
         &mut events,
     );
-    let (id, status) = (pet(&w), savage(&w));
+    let id = pet(&w);
     assert_eq!(degrees(&w), 3);
-    let mut seen = 0;
-    for _ in 0..200 {
-        // Keep everyone up; nothing here is about who dies.
-        w.state.actors.get_mut(&id).unwrap().hp = 1000;
-        w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
-        w.player_mut().hp = 1000;
-        let before = degrees(&w);
-        let out = w.apply(&Action::Wait);
-        let hits: Vec<Strike> = (out.events.iter())
-            .filter_map(|e| match e {
-                Event::Attacked {
-                    attacker,
-                    strike: Some(s),
-                    ..
-                } if *attacker == id => Some(*s),
-                _ => None,
-            })
-            .filter(|s| s.is_hit())
-            .collect();
-        let eased = before.saturating_sub(degrees(&w));
-        // A minute's easing cannot come in these seconds: only hits spend it.
-        assert_eq!(usize::from(eased), hits.len().min(usize::from(before)));
-        for s in hits.iter().take(usize::from(before)) {
-            assert!(
-                matches!(
-                    s,
-                    Strike::Hit { critical: true } | Strike::Soaked | Strike::Resisted
-                ),
-                "{s:?} under Savage"
-            );
-            seen += 1;
-        }
-        if degrees(&w) == 0 {
-            break;
-        }
+    w.state.actors.get_mut(&id).unwrap().hp = 1000;
+    w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
+    (w, id, foe)
+}
+
+/// One blow of the pet at the kobold, rigged to come to `rolled`: what it came to.
+fn bite(
+    w: &mut World,
+    (id, foe): (ActorId, ActorId),
+    rolled: crate::test_support::Rolled,
+) -> Strike {
+    crate::test_support::rig_blow(w, (id, foe), rolled);
+    let profile = w.state.actors[&id].melee(w.content());
+    let kind = crate::action::AttackKind::Melee;
+    let blow = w.attack_with(id, foe, kind, Some(profile), &mut Vec::new());
+    blow.expect("a bite").strike
+}
+
+#[test]
+fn under_savage_a_hit_is_a_critical() {
+    // A hit rigged short of a critical (its confirmation a natural 2).
+    let (mut w, id, foe) = savage_set();
+    let s = bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
+    assert_eq!(s, Strike::Hit { critical: true }, "under Savage");
+}
+
+#[test]
+fn a_hit_spends_a_degree_of_savage() {
+    let (mut w, id, foe) = savage_set();
+    bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
+    assert_eq!(degrees(&w), 2);
+}
+
+#[test]
+fn a_miss_spends_no_degree_of_savage() {
+    let (mut w, id, foe) = savage_set();
+    bite(&mut w, (id, foe), crate::test_support::Rolled::Miss);
+    assert_eq!(degrees(&w), 3);
+}
+
+#[test]
+fn savage_is_gone_at_no_degree() {
+    let (mut w, id, foe) = savage_set();
+    for _ in 0..3 {
+        bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
     }
-    assert_eq!(seen, 3, "three hits, three degrees");
-    assert!(!w.state.actors[&id].effects.has(status), "gone at none");
+    assert_eq!(degrees(&w), 0);
+    assert!(!w.state.actors[&id].effects.has(savage(&w)));
 }
 
 #[test]

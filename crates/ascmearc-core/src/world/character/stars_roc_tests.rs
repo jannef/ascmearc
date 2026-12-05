@@ -127,33 +127,44 @@ fn daylight_phase(w: &World) -> crate::daylight::DayPhase {
 }
 
 #[test]
-fn hoard_sense_finds_magic_and_gems_more_often_from_the_same_draws() {
+fn hoard_sense_is_the_finders_rarity_and_gems() {
     let talents = mods(&born_under("griffin", "fire"));
-    let luck = Finder::of(&talents);
     assert_eq!(
-        luck,
+        Finder::of(&talents),
         Finder {
             rarity: 50,
             gems: 100,
             ..Finder::NONE
         }
     );
+}
+
+/// The gems in a creature's drop purse at item level 6 made from `rng` for a finder of `luck`.
+fn purse_gems(luck: &Finder, mut rng: Rng) -> usize {
     let content = &*BUILTIN;
-    // A creature's drop purse (a gem 5 times in 100): twice as often with Hoard sense.
-    let gems = |luck: Finder| {
-        let mut rng = Rng::stream(3, "stars-test");
-        let spec = crate::wealth::PurseSpec::of(content, crate::wealth::Source::Drop, 6, None);
-        (0..4000)
-            .flat_map(|_| crate::wealth::purse(content, &spec, &luck, rng.fork()))
-            .filter(|s| s.gem(content).is_some())
-            .count()
-    };
-    let (plain, lucky) = (gems(Finder::NONE), gems(luck));
-    assert!(
-        lucky > plain * 3 / 2,
-        "{plain} gems, {lucky} with hoard sense"
-    );
-    // The map is the same: only what the loot rolls changes.
+    let spec = crate::wealth::PurseSpec::of(content, crate::wealth::Source::Drop, 6, None);
+    (crate::wealth::purse(content, &spec, luck, rng.fork()).into_iter())
+        .filter(|s| s.gem(content).is_some())
+        .count()
+}
+
+#[test]
+fn hoard_sense_finds_a_gem_on_a_purses_draw_that_held_none() {
+    // A creature's drop purse holds a gem 5 times in 100, twice as often with Hoard sense: a
+    // draw of the gems' chance that falls between the two.
+    let luck = Finder::of(&mods(&born_under("griffin", "fire")));
+    let rng = crate::test_support::rigged_stream("stars-test", |r| {
+        purse_gems(&Finder::NONE, r.clone()) == 0 && purse_gems(&luck, r.clone()) > 0
+    });
+    assert_eq!(purse_gems(&Finder::NONE, rng.clone()), 0);
+    assert!(purse_gems(&luck, rng) > 0);
+}
+
+#[test]
+fn hoard_sense_leaves_the_map_as_it_is() {
+    // Only what the loot rolls changes.
+    let luck = Finder::of(&mods(&born_under("griffin", "fire")));
+    let content = &*BUILTIN;
     let id = "depths:2";
     let plain = crate::mapgen::generate(content, ("showcase", 5), id, None).expect("level");
     let lucky =

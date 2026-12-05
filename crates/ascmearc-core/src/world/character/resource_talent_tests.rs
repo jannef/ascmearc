@@ -146,26 +146,35 @@ fn zealot_builds_two_zeal_a_blow_taken_and_no_more_a_blow_given() {
     assert_eq!(held(&twin, "zeal"), Some(2));
 }
 
-#[test]
-fn a_rats_bites_build_a_zealot_more_zeal_in_the_same_fight() {
+/// The giant rat's bite at a paladin with no zeal (a zealot if `zealot`), rigged to land, from
+/// the fight's own path: the zeal it built.
+fn bitten(zealot: bool) -> Option<u16> {
     let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
-    let mut more = 0;
-    for seed in 0..20 {
-        let mut w =
-            World::with_character(CONTENT.clone(), "den", Some(seed), Some(&spec)).expect("world");
-        let mut twin = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
+    let mut w = World::with_character(CONTENT.clone(), "den", Some(0), Some(&spec)).expect("world");
+    if zealot {
         give(&mut w, "zealot");
-        for w in [&mut w, &mut twin] {
-            set(w, "zeal", 0);
-            run(w, "wait*5");
-        }
-        // Zeal draws nothing, so the twins fight the same fight.
-        assert_eq!(w.state.player().hp, twin.state.player().hp, "seed {seed}");
-        let (zealous, plain) = (held(&w, "zeal"), held(&twin, "zeal"));
-        assert!(zealous >= plain, "seed {seed}");
-        more += u32::from(zealous > plain);
     }
-    assert!(more > 0, "some bite built the second point");
+    set(&mut w, "zeal", 0);
+    let player = w.state.player;
+    let rat = *(w.state.actors.keys())
+        .find(|&&id| id != player)
+        .expect("the rat");
+    crate::test_support::rig_blow(&mut w, (rat, player), crate::test_support::Rolled::Hit);
+    let profile = w.state.actors[&rat].melee(w.content());
+    let kind = crate::action::AttackKind::Melee;
+    let blow = w.attack_with(rat, player, kind, Some(profile), &mut Vec::new());
+    assert!(blow.expect("a bite").strike.is_hit());
+    held(&w, "zeal")
+}
+
+#[test]
+fn a_bite_in_a_fight_builds_a_zealot_two_zeal() {
+    assert_eq!(bitten(true), Some(2));
+}
+
+#[test]
+fn a_bite_in_a_fight_builds_anyone_else_one() {
+    assert_eq!(bitten(false), Some(1));
 }
 
 #[test]
