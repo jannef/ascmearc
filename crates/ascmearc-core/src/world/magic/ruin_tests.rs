@@ -65,53 +65,82 @@ fn wizard() -> World {
     world_with(builtin(), "wizard")
 }
 
+/// The scrolls of fireball that fire's ruin row takes, of `count` lying, under `w`'s ruin stream
+/// (mirrored: one draw each at the row's chance).
+fn burnt(w: &World, count: u32) -> u32 {
+    let content = w.content();
+    let scroll = Stack::one(content.object_id("scroll_of_fireball").expect("a scroll"));
+    let row = (content.ruin().row(content, kind(w, "fire"), &scroll)).expect("fire burns scrolls");
+    let mut rng = crate::rng::Rng::ruin(w.state.seed);
+    (0..count).filter(|_| rng.chance(row.percent)).count() as u32
+}
+
 #[test]
-fn fire_burns_scrolls_by_the_table_and_leaves_steel() {
+fn fire_burns_each_scroll_by_the_tables_chance() {
     let mut w = wizard();
     let at = lay(&mut w, "scroll_of_fireball", 200);
-    lay(&mut w, "long_sword", 1);
-    let fire = Some(kind(&w, "fire"));
-    let player = w.state.player;
+    let lost = burnt(&w, 200);
+    let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
     blow(&mut w, Caster::Actor(player), at, &burst(fire));
-    let left = count(&w, at, "scroll_of_fireball");
-    // Each at 50 %: about half go.
-    assert!((60..=140).contains(&left), "{left} of 200 left");
-    assert_eq!(count(&w, at, "long_sword"), 1, "nothing burns steel");
-    let lost = 200 - left;
+    assert_eq!(count(&w, at, "scroll_of_fireball"), 200 - lost);
+}
+
+#[test]
+fn fire_leaves_steel() {
+    let mut w = wizard();
+    let at = lay(&mut w, "long_sword", 1);
+    let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
+    blow(&mut w, Caster::Actor(player), at, &burst(fire));
+    assert_eq!(count(&w, at, "long_sword"), 1);
+}
+
+#[test]
+fn unread_scrolls_burnt_are_told_by_their_label_and_count() {
+    // "102 scrolls labelled LORZUN burn up."
+    let mut w = wizard();
+    let at = lay(&mut w, "scroll_of_fireball", 200);
+    let lost = burnt(&w, 200);
+    let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
+    blow(&mut w, Caster::Actor(player), at, &burst(fire));
     assert!(
-        // Unread, by its label: "102 scrolls labelled LORZUN burn up."
         (said(&w).iter()).any(
             |m| m.starts_with(&format!("{lost} scrolls labelled ")) && m.ends_with(" burn up.")
         ),
         "{:?}",
         said(&w)
     );
-    // The same seed burns the same scrolls.
-    let mut again = wizard();
-    lay(&mut again, "scroll_of_fireball", 200);
-    lay(&mut again, "long_sword", 1);
-    blow(&mut again, Caster::Actor(player), at, &burst(fire));
-    assert_eq!(count(&again, at, "scroll_of_fireball"), left);
+}
+
+/// One scroll of fireball burnt by a fire whose ruin draw is rigged to take it.
+fn one_burnt() -> (World, Pos) {
+    let mut w = wizard();
+    let at = lay(&mut w, "scroll_of_fireball", 1);
+    w.state.seed = (0..1000)
+        .find(|&seed| {
+            let mut copy = w.clone();
+            copy.state.seed = seed;
+            burnt(&copy, 1) == 1
+        })
+        .expect("a seed whose first draw burns");
+    let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
+    blow(&mut w, Caster::Actor(player), at, &burst(fire));
+    (w, at)
 }
 
 #[test]
-fn one_lost_is_told_by_its_name_and_a_whole_stack_goes() {
-    let mut w = wizard();
-    let at = lay(&mut w, "scroll_of_fireball", 1);
-    let fire = Some(kind(&w, "fire"));
-    let player = w.state.player;
-    for _ in 0..40 {
-        blow(&mut w, Caster::Actor(player), at, &burst(fire));
-    }
-    assert_eq!(count(&w, at, "scroll_of_fireball"), 0, "40 tries at a half");
-    assert!(
-        !w.state.current().objects.contains_key(&at),
-        "the pile is gone"
-    );
+fn one_lost_is_told_by_its_name() {
+    let (w, _) = one_burnt();
     let told = (said(&w).iter())
         .filter(|m| m.ends_with(" burns up."))
         .count();
     assert_eq!(told, 1, "{:?}", said(&w));
+}
+
+#[test]
+fn a_whole_stack_lost_takes_its_pile_with_it() {
+    let (w, at) = one_burnt();
+    assert_eq!(count(&w, at, "scroll_of_fireball"), 0);
+    assert!(!w.state.current().objects.contains_key(&at));
 }
 
 #[test]

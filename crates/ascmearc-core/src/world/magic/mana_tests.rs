@@ -256,19 +256,44 @@ fn creature_types_may_have_mana_and_others_save_none() {
     assert!(!json.contains("mana"), "{json}");
 }
 
+/// Mana back for the player of `w` from 10 over `seconds` at the normal pace (`regain`, what
+/// every moment that passes calls).
+fn regained(w: &World, seconds: u64) -> i32 {
+    let mut me = w.state().player().clone();
+    me.mana = 10;
+    me.mana_regen = 0;
+    super::mana::regain(&mut me, w.content(), seconds, 100);
+    me.mana - 10
+}
+
 #[test]
-fn mana_comes_back_by_willpower_and_faster_resting() {
-    // Willpower 10: a point every 240 s, 15 an hour; resting three times as fast.
-    assert_eq!(an_hour(&mut world(), false), 15);
-    assert_eq!(an_hour(&mut world(), true), 45);
-    // Willpower 20: every 120 s.
-    let mut strong = world_as("mana = 100\nstats = { willpower = 20 }");
-    assert_eq!(an_hour(&mut strong, false), 30);
-    // Never past the maximum, and the progress is dropped there.
+fn mana_comes_back_a_point_every_willpowers_interval() {
+    // Willpower 10: a point every 240 s, 15 an hour; Willpower 20: every 120 s.
+    assert_eq!(regained(&world(), 3600), 15);
+    let strong = world_as("mana = 100\nstats = { willpower = 20 }");
+    assert_eq!(regained(&strong, 3600), 30);
+}
+
+#[test]
+fn waiting_brings_mana_back_at_its_pace() {
+    // 40 waits of 6 s: 240 s, a point at Willpower 10.
     let mut w = world();
-    set_mana(&mut w, 101);
-    run(&mut w, "wait*100");
-    let me = w.state().player();
+    set_mana(&mut w, 10);
+    run(&mut w, "wait*40");
+    assert_eq!(mana(&w), 11);
+}
+
+#[test]
+fn resting_brings_mana_back_three_times_as_fast() {
+    assert_eq!(an_hour(&mut world(), true), 45);
+}
+
+#[test]
+fn mana_never_comes_back_past_the_maximum_and_drops_its_progress_there() {
+    let w = world();
+    let mut me = w.state().player().clone();
+    me.mana = 101;
+    super::mana::regain(&mut me, w.content(), 600, 100);
     assert_eq!((me.mana, me.mana_regen), (102, 0));
 }
 
@@ -276,6 +301,18 @@ fn mana_comes_back_by_willpower_and_faster_resting() {
 fn time_cut_up_differently_ends_the_same() {
     // Waits of 6 s against waits of a minute: three minutes of a hex draining and easing, in a
     // dazed head, mana coming back as the hex lets it.
+    let (quick, slow) = hexed_three_minutes();
+    assert_eq!(quick.time(), slow.time(), "three minutes each");
+    let (a, b) = (quick.state().player(), slow.state().player());
+    assert_eq!(
+        (a.mana, a.mana_regen, &a.effects),
+        (b.mana, b.mana_regen, &b.effects)
+    );
+}
+
+/// From 40 mana, hexed at 2 and dazed, three minutes waited in 30 waits of 6 s and in 3 of a
+/// minute.
+fn hexed_three_minutes() -> (World, World) {
     let mut quick = world();
     let mut slow = World::new(
         content_with(
@@ -293,20 +330,19 @@ fn time_cut_up_differently_ends_the_same() {
     }
     run(&mut quick, "wait*30");
     run(&mut slow, "wait*3");
-    assert_eq!(quick.time(), slow.time(), "three minutes each");
-    let (a, b) = (quick.state().player(), slow.state().player());
-    assert_eq!(
-        (a.mana, a.mana_regen, &a.effects),
-        (b.mana, b.mana_regen, &b.effects)
-    );
-    // 2 degrees: a tick every 15 s for a minute (4 ticks), then 1: every 30 s (2 more); the
-    // last minute, dazed, is too short for a point back.
-    assert_eq!(
-        a.mana,
-        40 - 2 * 6,
-        "the hex drained it, and none came back meanwhile"
-    );
-    // An hour's rest in one action against waits.
+    (quick, slow)
+}
+
+#[test]
+fn a_hex_drains_a_point_a_tick_and_holds_mana_back_meanwhile() {
+    // 2 degrees: a tick every 15 s for a minute (4 ticks), then 1: every 30 s (2 more); the last
+    // minute, dazed, is too short for a point back.
+    let (quick, _) = hexed_three_minutes();
+    assert_eq!(quick.state().player().mana, 40 - 2 * 6);
+}
+
+#[test]
+fn an_hours_rest_in_one_action_makes_up_for_a_daze_and_waits_do_not() {
     let mut rested = world();
     let mut waited = world();
     for w in [&mut rested, &mut waited] {
@@ -336,28 +372,40 @@ fn a_hex_drains_mana_but_never_below_nothing() {
 }
 
 #[test]
-fn statuses_diseases_and_starving_slow_or_stop_it() {
+fn poison_slows_hit_points_and_not_mana() {
     let mut w = world();
     let player = w.player_id();
     assert_eq!(w.mana_rate(player), 100);
     afflict(&mut w, "poisoned", 1);
-    assert_eq!(
-        w.mana_rate(player),
-        100,
-        "poison slows hit points, not mana"
-    );
+    assert_eq!(w.mana_rate(player), 100);
+}
+
+#[test]
+fn the_slowest_status_sets_the_pace() {
+    let mut w = world();
+    afflict(&mut w, "poisoned", 1);
     afflict(&mut w, "dazed", 1);
-    assert_eq!(w.mana_rate(player), 50, "the slowest status counts");
-    // A disease, once it shows: the slower of Diseased's pace and its own.
+    assert_eq!(w.mana_rate(w.player_id()), 50);
+}
+
+#[test]
+fn a_disease_slows_mana_once_it_shows_and_not_while_it_incubates() {
+    // The slower of Diseased's pace and its own.
     let mut w = unfed_world(MAGE);
+    let player = w.player_id();
     let fog = w.content().disease_id("fog").expect("fog");
     assert!(w.infect(player, fog, None));
     assert_eq!(w.mana_rate(player), 100, "not while it incubates");
-    w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
-    assert!(w.state().player().diseases.iter().any(|i| i.shown));
+    // It shows (`disease.rs`'s onset, set here).
+    let me = w.state.actors.get_mut(&player).expect("player");
+    me.diseases.get_mut(fog).expect("caught").shown = true;
     assert_eq!(w.mana_rate(player), 10);
-    // Starving: none at all.
+}
+
+#[test]
+fn starving_stops_mana() {
     let mut w = world();
+    let player = w.player_id();
     let me = w.state.actors.get_mut(&player).expect("player");
     me.satiation = Some(crate::hunger::Satiation::new(-1));
     assert_eq!(
@@ -409,15 +457,21 @@ fn a_status_penalty_passes_and_the_mana_kept_stays() {
 
 #[test]
 fn damage_to_the_mental_stats_cuts_mana_down() {
-    // Willpower 1: the fog's checks are all but lost, and each takes 4 Intelligence and 2
-    // Willpower (at least 1 left), lowering the most mana by their modifiers.
+    // Willpower 1: the fog's check is lost on a natural 2, and it takes 4 Intelligence and 2
+    // Willpower (at least 1 left), lowering the most mana by their modifiers: 100 + 2 - 5 to
+    // 100 - 5.
     let mut w = unfed_world("mana = 100\nstats = { intelligence = 14, willpower = 1 }");
     let player = w.player_id();
     let fog = w.content().disease_id("fog").expect("fog");
     assert!(w.infect(player, fog, None));
-    w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
-    assert_eq!(mana(&w), 100 + 2 - 5, "full at onset");
-    w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
+    let me = w.state.actors.get_mut(&player).expect("player");
+    me.diseases.get_mut(fog).expect("caught").shown = true;
+    assert_eq!(mana(&w), 100 + 2 - 5, "full");
+    crate::test_support::rig(&mut w, "disease/turn/player", |rng| {
+        crate::combat::roll_natural(rng) == crate::combat::FUMBLE
+    });
+    let now = w.time();
+    w.disease_turn(player, fog, now, &mut Vec::new());
     let me = w.state().player();
     assert!(me.damage.is_damaged(), "the check was lost");
     assert_eq!(me.max_mana(w.content()), 100 - 5);
@@ -484,26 +538,45 @@ fn mana_grows_with_every_level_to_60() {
     assert_eq!(mana_of_level(&mut w, 60), early);
 }
 
-#[test]
-fn mana_is_saved_in_the_state_hash_and_replays() {
+const SPENDS: &str = "drain:40 wait*3 rest:30m drain:5";
+
+/// The mage after [`SPENDS`], and its replay.
+fn spent() -> (World, Replay) {
     let content = content_with(MAGE, &[]);
-    let mut w = World::new(content.clone(), "hall", None).expect("world");
-    let full = w.state_hash();
+    let mut w = World::new(content, "hall", None).expect("world");
     let mut replay = Replay::new(&w);
-    for action in parse_actions("drain:40 wait*3 rest:30m drain:5").expect("actions") {
+    for action in parse_actions(SPENDS).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn mana_is_in_the_state_hash() {
+    let mut w = world();
+    let full = w.state_hash();
+    run(&mut w, "drain:40");
     assert_ne!(w.state_hash(), full);
+}
+
+#[test]
+fn mana_survives_a_save_and_goes_on_the_same() {
+    let (mut w, _) = spent();
     let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     run(&mut w, "wait*20");
     run(&mut loaded, "wait*20");
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+#[test]
+fn spending_and_resting_replay() {
+    let (w, replay) = spent();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content)
+        .run(w.content().clone())
         .expect("the replay verifies");
     // 45 spent, and 22 back over the half-hour's rest.
     assert_eq!(verified.state().player().mana, 102 - 45 + 3 * 30 * 60 / 240);

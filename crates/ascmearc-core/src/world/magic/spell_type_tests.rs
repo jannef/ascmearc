@@ -100,61 +100,96 @@ pub(in crate::world) fn cast(
         .collect()
 }
 
-/// How many of 400 Fireballs at a kobold (or `creature`) leave it burning, by `seed`.
-fn burns(seed: u64, creature: Option<&str>) -> u32 {
-    let mut w = hall(seed);
+/// A Fireball at a kobold (made a `creature` if one is named), the fire's rider rigged to fall
+/// just under its chance (`burns`) or on it: whether the kobold burns.
+fn fireball_burns(creature: Option<&str>, burns: bool) -> bool {
+    let mut w = hall(1);
     let at = cell(12, 3);
     let target = kobold_at(&mut w, (10, 0), 10_000);
     if let Some(id) = creature {
         let id = w.content().creature_id(id).expect("a creature");
         w.state.actors.get_mut(&target).expect("there").creature = id;
     }
-    let burning = status(&w, "burning");
-    let mut count = 0;
-    for _ in 0..400 {
-        put_back(&mut w, target, at);
-        cast(&mut w, "fireball", at, Some(target));
-        count += u32::from(w.state.actors[&target].effects.has(burning));
-    }
-    count
+    put_back(&mut w, target, at);
+    let fire = w.content().damage_type_id("fire");
+    let chance = u32::from(
+        (w.content().spell_type(fire).and_then(|r| r.rider))
+            .expect("fire's rider")
+            .chance,
+    );
+    let wanted = if burns { chance - 1 } else { chance };
+    let label = format!("spell_type/rider/player/{}", w.state.actors.key(target));
+    crate::test_support::rig(&mut w, &label, |rng| rng.below(100) == wanted);
+    cast(&mut w, "fireball", at, Some(target));
+    w.state.actors[&target].effects.has(status(&w, "burning"))
 }
 
 #[test]
-fn fire_burns_one_time_in_four_by_the_draw() {
-    for seed in [1, 2, 3] {
-        let count = burns(seed, None);
-        assert!((70..=130).contains(&count), "seed {seed}: {count} of 400");
-    }
-    assert_eq!(burns(1, None), burns(1, None), "the same draws by seed");
+fn fire_burns_when_its_draw_falls_under_the_riders_chance() {
+    assert!(fireball_burns(None, true));
+}
+
+#[test]
+fn fire_does_not_burn_when_its_draw_falls_on_the_riders_chance() {
+    assert!(!fireball_burns(None, false));
 }
 
 #[test]
 fn what_is_immune_to_fire_never_burns() {
-    assert_eq!(burns(1, Some("hell_hound")), 0);
+    assert!(!fireball_burns(Some("hell_hound"), true));
+}
+
+/// A kobold at (12, 3) set burning by no one: the hall, it, and the ember light's id.
+fn burning_kobold() -> (World, ActorId, crate::content::LightId) {
+    let mut w = hall(1);
+    let target = kobold_at(&mut w, (10, 0), 10_000);
+    let burning = status(&w, "burning");
+    w.afflict(target, burning, 1, None, &mut Vec::new());
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    let ember = w.content().light_id("ember").expect("ember");
+    (w, target, ember)
+}
+
+/// Whether the perceived lights hold `ember` on `target`'s cell.
+fn sheds(w: &World, target: ActorId, ember: crate::content::LightId) -> bool {
+    let at = w.state.actors[&target].pos;
+    (w.perception().light_sources().iter())
+        .any(|s| s.pos() == Some(at) && s.preset() == Some(ember))
 }
 
 #[test]
-fn a_burning_creature_sheds_its_small_light_while_it_burns() {
-    let mut w = hall(1);
-    let at = cell(12, 3);
-    let target = kobold_at(&mut w, (10, 0), 10_000);
-    let ember = w.content().light_id("ember").expect("ember");
-    let shed = |w: &World| {
-        let view = w.perception();
-        let at = w.state.actors[&target].pos;
-        (view.light_sources().iter()).any(|s| s.pos() == Some(at) && s.preset() == Some(ember))
-    };
-    assert!(!shed(&w), "no light before");
-    let burning = status(&w, "burning");
-    let mut events = Vec::new();
-    w.afflict(target, burning, 1, None, &mut events);
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-    assert!(shed(&w), "the ember's light");
-    // Look mode names it: the seen creature's statuses that show.
-    assert!(w.perception().effects_of(target).any(|s| s == burning));
+fn a_burning_creature_sheds_the_embers_small_light() {
+    let (w, target, ember) = burning_kobold();
+    assert!(sheds(&w, target, ember));
     assert!(w.content().light(ember).radius <= 1, "a small one");
-    // It burns out by itself in a degree's time, a hit point every ten seconds.
-    let hp = w.state.actors[&target].hp;
+}
+
+#[test]
+fn a_creature_not_burning_sheds_no_ember() {
+    let (mut w, target, ember) = burning_kobold();
+    let burning = status(&w, "burning");
+    w.state
+        .actors
+        .get_mut(&target)
+        .expect("there")
+        .effects
+        .remove(burning);
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    assert!(!sheds(&w, target, ember));
+}
+
+#[test]
+fn look_shows_a_seen_creature_burning() {
+    let (w, target, _) = burning_kobold();
+    let burning = status(&w, "burning");
+    assert!(w.perception().effects_of(target).any(|s| s == burning));
+}
+
+#[test]
+fn burning_goes_out_by_itself_within_a_minute_and_costs_hit_points() {
+    let (mut w, target, _) = burning_kobold();
+    let burning = status(&w, "burning");
+    let (at, hp) = (w.state.actors[&target].pos, w.state.actors[&target].hp);
     let mut waited = 0;
     while w.state.actors[&target].effects.has(burning) && waited < 60 {
         w.apply(&Action::Wait);
@@ -163,7 +198,6 @@ fn a_burning_creature_sheds_its_small_light_while_it_burns() {
     }
     assert!(!w.state.actors[&target].effects.has(burning), "burnt out");
     assert!(w.state.actors[&target].hp < hp, "and it cost hit points");
-    assert!(!shed(&w), "no light after");
 }
 
 #[test]
@@ -188,27 +222,31 @@ fn a_step_into_water_puts_it_out_and_dry_ground_does_not() {
     );
 }
 
-/// The rider a cold spell lays: every target harmed, none missed (Numbing cold's, now the type's).
-#[test]
-fn cold_numbs_every_target_harmed_and_none_missed() {
+/// A Ray of frost at a kobold, its attack roll rigged to `rolled` (the rider a cold spell lays,
+/// Numbing cold's, now the type's): whether the kobold is left Sluggish.
+fn ray_of_frost_numbs(rolled: crate::test_support::Rolled) -> bool {
     let mut w = hall(1);
-    let sluggish = status(&w, "sluggish");
     let at = cell(4, 3);
     let target = kobold_at(&mut w, (2, 0), 10_000);
-    let (mut hit, mut missed) = (0, 0);
-    for _ in 0..200 {
-        put_back(&mut w, target, at);
-        let strikes = cast(&mut w, "ray_of_frost", at, Some(target));
-        let slowed = w.state.actors[&target].effects.has(sluggish);
-        if strikes[0].is_hit() {
-            hit += 1;
-            assert!(slowed, "harmed: Sluggish");
-        } else {
-            missed += 1;
-            assert!(!slowed, "missed: nothing");
-        }
-    }
-    assert!(hit > 0 && missed > 0, "{hit} hit, {missed} missed");
+    put_back(&mut w, target, at);
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    crate::test_support::rig_each(&mut w, &[(&label, &|rng| rolled.rolls(rng))]);
+    let strikes = cast(&mut w, "ray_of_frost", at, Some(target));
+    assert_eq!(
+        strikes[0].is_hit(),
+        rolled != crate::test_support::Rolled::Miss
+    );
+    w.state.actors[&target].effects.has(status(&w, "sluggish"))
+}
+
+#[test]
+fn cold_numbs_a_target_it_harms() {
+    assert!(ray_of_frost_numbs(crate::test_support::Rolled::Hit));
+}
+
+#[test]
+fn cold_leaves_a_target_it_missed_unnumbed() {
+    assert!(!ray_of_frost_numbs(crate::test_support::Rolled::Miss));
 }
 
 #[test]

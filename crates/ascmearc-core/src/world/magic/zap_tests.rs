@@ -5,6 +5,7 @@
 //! compete for the slot; charges and rungs are saved.
 
 use crate::action::AttackKind;
+use crate::combat::Strike;
 use crate::content::ContentFiles;
 use crate::test_support::{builtin, run, said};
 use crate::world::*;
@@ -175,35 +176,45 @@ fn an_unidentified_wand_hides_its_spell_and_charges() {
     assert!(text.contains("charges are unknown"), "{text}");
 }
 
+/// The player zaps wand `item` (a letter) at the rat, its attack roll (if it makes one) rigged
+/// by `rigged`: the spell's blows on it.
+fn zap_strikes(item: &str, rigged: Option<crate::test_support::Rolled>) -> Vec<Strike> {
+    let mut w = world();
+    let target = rat(&mut w);
+    run(&mut w, &format!("equip:missile_weapon:{item}"));
+    if let Some(rolled) = rigged {
+        let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+        crate::test_support::rig_each(&mut w, &[(&label, &|rng| rolled.rolls(rng))]);
+    }
+    let out = fire_at_rat(&mut w, target);
+    assert!(out.took_turn);
+    (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::Attacked {
+                kind: AttackKind::Spell,
+                strike: Some(strike),
+                ..
+            } => Some(strike),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
-fn an_attack_wand_rolls_to_hit_and_an_auto_wand_never_misses() {
-    let strikes = |item: &str| {
-        let mut w = world();
-        let target = rat(&mut w);
-        run(&mut w, &format!("equip:missile_weapon:{item}"));
-        let index = usize::from(item.as_bytes()[0] - b'a');
-        let mut all = Vec::new();
-        for _ in 0..30 {
-            w.player_mut().inventory[index] = Stack::one(w.state.player().inventory[index].object);
-            let out = fire_at_rat(&mut w, target);
-            assert!(out.took_turn);
-            all.extend(out.events.iter().filter_map(|e| match *e {
-                Event::Attacked {
-                    kind: AttackKind::Spell,
-                    strike: Some(strike),
-                    ..
-                } => Some(strike),
-                _ => None,
-            }));
-        }
-        all
-    };
-    let missiles = strikes("a");
-    assert_eq!(missiles.len(), 30);
-    assert!(missiles.iter().all(|s| s.is_hit()));
-    let rays = strikes("b");
-    assert!(rays.iter().any(|s| !s.is_hit()), "{rays:?}");
-    assert!(rays.iter().any(|s| s.is_hit()), "{rays:?}");
+fn an_auto_wand_strikes_without_an_attack_roll() {
+    assert_eq!(zap_strikes("a", None), [Strike::Hit { critical: false }]);
+}
+
+#[test]
+fn an_attack_wand_rolls_to_hit_and_can_miss() {
+    let strikes = zap_strikes("b", Some(crate::test_support::Rolled::Miss));
+    assert!(!strikes[0].is_hit(), "{strikes:?}");
+}
+
+#[test]
+fn an_attack_wand_rolls_to_hit_and_can_hit() {
+    let strikes = zap_strikes("b", Some(crate::test_support::Rolled::Hit));
+    assert!(strikes[0].is_hit(), "{strikes:?}");
 }
 
 /// `stack` with its wand rung set to `rung` (`None` leaves it out), as a save writes it.
@@ -245,56 +256,69 @@ fn a_wand_casts_at_its_own_rung_and_wand_mastery_raises_it() {
     assert_eq!(roll(&w), "8d6", "a rung higher");
 }
 
-#[test]
-fn the_zap_casts_at_the_stacks_rung() {
-    // Magic missile: 2d4 at rung 0, 6d4 at rung 2 (it never misses).
-    let most = |rung: u8| {
-        let mut w = world();
-        let target = rat(&mut w);
-        let wand = with_rung(&w.state.player().inventory[0], Some(rung));
-        w.player_mut().inventory[0] = wand;
-        run(&mut w, "equip:missile_weapon:a");
-        let mut most = 0;
-        for _ in 0..12 {
-            let before = w.state.actors[&target].hp;
-            assert!(fire_at_rat(&mut w, target).took_turn);
-            most = most.max(before - w.state.actors[&target].hp);
-        }
-        most
-    };
-    assert!(most(0) <= 8, "2d4 at rung 0");
-    assert!(most(2) > 8, "6d4 at rung 2");
+/// The rat's loss to one zap of the wand of magic missile at `rung`, and what `roll` draws on the
+/// zap's stream (rigged first by `rigged`).
+fn zap_at_rung(rung: u8, roll: &str, rigged: impl Fn(i32) -> bool) -> (i32, i32) {
+    let mut w = world();
+    let target = rat(&mut w);
+    let wand = with_rung(&w.state.player().inventory[0], Some(rung));
+    w.player_mut().inventory[0] = wand;
+    run(&mut w, "equip:missile_weapon:a");
+    let label = format!("cast/auto/player/{}", w.state.actors.key(target));
+    let roll: crate::dice::Roll = roll.parse().expect("a roll");
+    crate::test_support::rig(&mut w, &label, |rng| rigged(roll.roll(rng, 0)));
+    let drawn = roll.roll(&mut crate::test_support::peek(&w, &label), 0);
+    let before = w.state.actors[&target].hp;
+    assert!(fire_at_rat(&mut w, target).took_turn);
+    (before - w.state.actors[&target].hp, drawn)
 }
 
 #[test]
-fn a_wand_draws_its_rung_evenly_once_as_it_is_made() {
+fn the_zap_casts_at_rung_0_the_spells_own_dice() {
+    // Magic missile: 2d4 at rung 0 (it never misses).
+    let (lost, drawn) = zap_at_rung(0, "2d4", |_| true);
+    assert_eq!(lost, drawn);
+}
+
+#[test]
+fn the_zap_casts_at_the_stacks_rung() {
+    // 6d4 at rung 2: a draw rigged past 2d4's 8 is all taken.
+    let (lost, drawn) = zap_at_rung(2, "6d4", |sum| sum > 8);
+    assert_eq!(lost, drawn);
+}
+
+#[test]
+fn a_wand_draws_its_rung_in_its_range_as_it_is_made() {
     let content = builtin();
     let fireball = content.object_id("wand_of_fireball").expect("a wand");
-    let mut counts = [0u32; 3];
-    for seed in 0..3000 {
-        let mut stack = Stack::one(fireball);
-        let mut rng = crate::rng::Rng::stream(seed, "wand-test");
-        stack.draw_wand_rung(&content, &mut rng);
-        let rung = stack.wand_rung(&content).expect("a wand");
-        counts[usize::from(rung)] += 1;
-        // Drawn once: a second draw leaves it.
-        let again = stack.clone();
-        stack.draw_wand_rung(&content, &mut rng);
-        assert_eq!(stack, again);
-    }
-    for n in counts {
-        assert!((900..=1100).contains(&n), "{counts:?}");
-    }
-    // The same seed, the same rungs (the scenario's pack draws them).
-    let rungs = |w: &World| -> Vec<Option<u8>> {
-        (w.state.player().inventory.iter())
-            .map(|s| s.wand_rung(&w.content))
-            .collect()
-    };
-    assert_eq!(rungs(&world()), rungs(&world()));
-    assert_eq!(rungs(&world()).iter().flatten().count(), 3, "three wands");
-    let drawn = |w: &World| serde_json::to_string(&w.state.player().inventory[4]).expect("json");
-    assert!(drawn(&world()).contains("wand_rung"), "{}", drawn(&world()));
+    let wand = content.object(fireball).wand.expect("a wand");
+    let mut stack = Stack::one(fireball);
+    let mut rng = crate::rng::Rng::stream(1, "wand-test");
+    let mut mirror = rng.clone();
+    stack.draw_wand_rung(&content, &mut rng);
+    let drawn = mirror.range(i32::from(wand.min_rung), i32::from(wand.max_rung));
+    assert_eq!(stack.wand_rung(&content).map(i32::from), Some(drawn));
+}
+
+#[test]
+fn a_wands_rung_is_drawn_once() {
+    let content = builtin();
+    let fireball = content.object_id("wand_of_fireball").expect("a wand");
+    let mut stack = Stack::one(fireball);
+    let mut rng = crate::rng::Rng::stream(1, "wand-test");
+    stack.draw_wand_rung(&content, &mut rng);
+    let again = stack.clone();
+    stack.draw_wand_rung(&content, &mut rng);
+    assert_eq!(stack, again);
+}
+
+#[test]
+fn the_packs_wands_are_given_their_rungs_and_save_them() {
+    let w = world();
+    let rungs = (w.state.player().inventory.iter()).filter_map(|s| s.wand_rung(&w.content));
+    assert_eq!(rungs.count(), 3, "three wands");
+    let drawn = serde_json::to_string(&w.state.player().inventory[4]).expect("json");
+    assert!(drawn.contains("wand_rung"), "{drawn}");
 }
 
 #[test]

@@ -6,7 +6,7 @@ use super::caster_tests::{kobold_at, reach, world_with};
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::Power;
-use crate::test_support::run;
+use crate::test_support::{Rolled, rig_each, run};
 use crate::world::*;
 
 /// The built-in content (no miscasts) with the wizard's Arcane bolt as `body` says.
@@ -105,38 +105,43 @@ fn it_is_a_staff_with_the_power_and_its_numbers() {
     assert!(def.pool, "of the drop pool");
 }
 
-#[test]
-fn a_bolt_forks_to_the_foe_nearest_for_half() {
+/// An auto bolt from Twifeald at a kobold, another nearest it, a third farther: each one's
+/// strikes and loss, and the 2d6 each of the first two drew (mirrored from the cast's draws).
+fn forked_bolt() -> (Vec<(Vec<Strike>, i32)>, [i32; 2]) {
     let mut w = wizard(AUTO, true);
     let first = kobold_at(&mut w, (2, 0), 10_000);
     let second = kobold_at(&mut w, (4, 1), 10_000);
     let farther = kobold_at(&mut w, (5, 2), 10_000);
-    let (mut harm, mut forked) = (0, 0);
-    for _ in 0..100 {
-        let struck = cast(
-            &mut w,
-            &[(first, (2, 0)), (second, (4, 1)), (farther, (5, 2))],
-        );
-        assert_eq!(
-            struck[0].0,
-            [Strike::Hit { critical: false }],
-            "{:?}",
-            crate::test_support::said(&w)
-        );
-        assert_eq!(
-            struck[1].0,
-            [Strike::Hit { critical: false }],
-            "the nearest"
-        );
-        assert!(struck[2].0.is_empty(), "one fork, to the nearest only");
-        harm += struck[0].1;
-        forked += struck[1].1;
-    }
-    // Half of a roll drawn on its own: about half as much, over a hundred casts.
-    assert!(
-        forked * 10 > harm * 4 && forked * 10 < harm * 6,
-        "{forked} of {harm}"
+    let dice = "2d6".parse::<crate::dice::Roll>().expect("a roll");
+    let drawn = [first, second].map(|id| {
+        let label = format!("cast/auto/player/{}", w.state.actors.key(id));
+        dice.roll(&mut crate::test_support::peek(&w, &label), 0)
+    });
+    let struck = cast(
+        &mut w,
+        &[(first, (2, 0)), (second, (4, 1)), (farther, (5, 2))],
     );
+    (struck, drawn)
+}
+
+#[test]
+fn a_bolt_forks_to_the_foe_nearest_only() {
+    let (struck, _) = forked_bolt();
+    assert_eq!(struck[0].0, [Strike::Hit { critical: false }]);
+    assert_eq!(
+        struck[1].0,
+        [Strike::Hit { critical: false }],
+        "the nearest"
+    );
+    assert!(struck[2].0.is_empty(), "one fork, to the nearest only");
+}
+
+#[test]
+fn a_fork_does_half_of_a_roll_drawn_on_its_own() {
+    // Twifeald's affixes add to every roll the same: what the bolt took past its dice.
+    let (struck, [bolt, fork]) = forked_bolt();
+    let added = struck[0].1 - bolt;
+    assert_eq!(struck[1].1, (fork + added) * 50 / 100, "half its own roll");
 }
 
 #[test]
@@ -165,24 +170,30 @@ fn no_fork_beyond_three_cells_nor_to_an_ally_nor_without_the_staff() {
     assert!(struck[1].0.is_empty(), "{struck:?}");
 }
 
-#[test]
-fn the_fork_rolls_to_hit_on_its_own() {
+/// An attack ray from Twifeald at a kobold with another beside it, the ray's roll rigged to
+/// `bolt` and the fork's to `fork`: whether each hit.
+fn forked_ray(bolt: Rolled, fork: Rolled) -> (bool, bool) {
     let mut w = wizard(ATTACK, true);
     let first = kobold_at(&mut w, (2, 0), 10_000);
     let second = kobold_at(&mut w, (3, 1), 10_000);
-    let (mut apart, mut hits, mut misses) = (0, 0, 0);
-    for _ in 0..200 {
-        let struck = cast(&mut w, &[(first, (2, 0)), (second, (3, 1))]);
-        let (a, b) = (struck[0].0[0], struck[1].0[0]);
-        apart += usize::from(a.is_hit() != b.is_hit());
-        if b.is_hit() {
-            hits += 1;
-        } else {
-            misses += 1;
-        }
-    }
-    assert!(hits > 0 && misses > 0, "{hits} hit, {misses} missed");
-    assert!(apart > 0, "the two rolls are not one");
+    let label = |w: &World, id| format!("cast/strike/player/{}", w.state.actors.key(id));
+    let (a, b) = (label(&w, first), label(&w, second));
+    rig_each(
+        &mut w,
+        &[(&a, &|rng| bolt.rolls(rng)), (&b, &|rng| fork.rolls(rng))],
+    );
+    let struck = cast(&mut w, &[(first, (2, 0)), (second, (3, 1))]);
+    (struck[0].0[0].is_hit(), struck[1].0[0].is_hit())
+}
+
+#[test]
+fn the_fork_can_miss_where_the_ray_hit() {
+    assert_eq!(forked_ray(Rolled::Hit, Rolled::Miss), (true, false));
+}
+
+#[test]
+fn the_fork_can_hit_where_the_ray_missed() {
+    assert_eq!(forked_ray(Rolled::Miss, Rolled::Hit), (false, true));
 }
 
 #[test]

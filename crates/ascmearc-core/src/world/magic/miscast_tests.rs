@@ -337,27 +337,33 @@ fn the_spell_goes_off_in_full_before_the_rider() {
 
 #[test]
 fn a_deadly_miscast_can_kill_and_is_put_down_to_it() {
+    // At 1 hit point: the first seed under which unravelling kills.
     let (mut w, k) = wizard(content(1000, Some("unravelling")));
-    for _ in 0..20 {
-        w.player_mut().hp = 1;
-        w.player_mut().mana = 40;
-        let at = w.state.actors[&k].pos;
+    w.player_mut().hp = 1;
+    w.player_mut().mana = 40;
+    let at = w.state.actors[&k].pos;
+    let cast = move |w: &mut World| {
         w.apply(&Action::Cast("spark".into(), Some(at)));
-        if w.state.death.is_some() {
-            break;
-        }
-    }
+    };
+    crate::test_support::rig_trial(&mut w, cast, |w, ()| w.state.death.is_some());
+    cast(&mut w);
     let death = w.state.death.as_ref().expect("the raw magic killed them");
     let spark = w.content.spell_id("spark").expect("spark");
     assert_eq!(death.cause, Some(Cause::Miscast(spark)));
+}
+
+#[test]
+fn a_miscast_deaths_epitaph_names_the_spell() {
+    let content = builtin();
+    let spark = content.spell_id("spark").expect("spark");
     assert_eq!(
-        crate::test_support::epitaph(&w.content, Cause::Miscast(spark)),
+        crate::test_support::epitaph(&content, Cause::Miscast(spark)),
         "Killed by their own miscast spark"
     );
 }
 
 #[test]
-fn the_echo_casts_again_free_and_the_refund_gives_the_mana_back() {
+fn the_echo_casts_again_free_with_no_check_of_its_own() {
     let (mut w, k) = wizard(content(1000, Some("echo")));
     spark(&mut w, k);
     let struck = 10_000 - w.state.actors[&k].hp;
@@ -367,45 +373,60 @@ fn the_echo_casts_again_free_and_the_refund_gives_the_mana_back() {
         .filter(|l| l.contains("sounds twice"))
         .count();
     assert_eq!(echoes, 1, "one echo, which makes no check of its own");
+}
 
+#[test]
+fn the_refund_gives_the_spent_mana_back() {
     let (mut w, k) = wizard(content(1000, Some("refund")));
     let lines = spark(&mut w, k);
     assert!(miscast(&lines));
     assert_eq!(w.state.player().mana, 40, "the spent mana flows back");
 }
 
-#[test]
-fn a_swap_and_a_boon_reach_someone_near() {
-    let c = content(1000, Some("slip"));
-    let (mut w, k) = wizard(c.clone());
+/// A wizard with the table cut to `entry`, the kobold two cells east and the showcase's others
+/// sent far off, so it alone is near: the world, the kobold, and the player's cell and its.
+fn alone_with_the_kobold(entry: &str) -> (World, ActorId, Pos, Pos) {
+    let (mut w, k) = wizard(content(1000, Some(entry)));
     let here = w.player_pos();
     let there = Pos::new(here.x + 2, here.y);
     w.state.actors.get_mut(&k).expect("the kobold").pos = there;
-    // Only the kobold near: the others of the showcase sent far off.
     let player = w.state.player;
     for a in w.state.actors.values_mut() {
         if a.id != player && a.id != k {
             a.pos = Pos::new(-100, -100);
         }
     }
+    (w, k, here, there)
+}
+
+/// The player's Spark miscasts by the table's one entry, called directly.
+fn miscast_spark(w: &mut World) {
+    let c = w.content.clone();
     let spell = c.spell_id("spark").expect("spark");
     let me = w.state.player().clone();
     let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
     let entry = c.miscasts()[0].clone();
+    let player = w.state.player;
     w.miscast(player, &cast, Aim::Player(None), &entry, &mut Vec::new());
+}
+
+#[test]
+fn a_swap_trades_places_with_someone_near() {
+    let (mut w, k, here, there) = alone_with_the_kobold("slip");
+    miscast_spark(&mut w);
     assert_eq!(w.player_pos(), there, "swapped with the kobold");
     assert_eq!(w.state.actors[&k].pos, here);
+}
 
-    let (mut w, k) = wizard(content(1000, Some("blessing")));
+#[test]
+fn a_boon_reaches_the_one_near_its_draw_names() {
+    // Among the caster and the kobold, the draw rigged to the kobold.
+    let (mut w, k, ..) = alone_with_the_kobold("blessing");
+    crate::test_support::rig(&mut w, "miscast/boon/player", |rng| rng.below(2) == 1);
+    miscast_spark(&mut w);
     let blessed = w.content.status_id("blessed").expect("blessed");
-    let mut caught = 0;
-    for _ in 0..20 {
-        spark(&mut w, k);
-        let player = w.state.player().effects.has(blessed);
-        let kobold = w.state.actors[&k].effects.has(blessed);
-        caught += usize::from(player) + usize::from(kobold);
-    }
-    assert!(caught > 0, "someone near is blessed");
+    assert!(w.state.actors[&k].effects.has(blessed));
+    assert!(!w.state.player().effects.has(blessed));
 }
 
 #[test]

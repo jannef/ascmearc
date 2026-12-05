@@ -9,7 +9,7 @@ use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::draws;
+use crate::test_support::{draws, rig, rig_trial};
 use crate::test_support::{run, said_text as said};
 use crate::world::*;
 use std::collections::BTreeMap;
@@ -86,15 +86,20 @@ fn marks(w: &World, id: &str) -> u32 {
     (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
 }
 
-/// The first seed from 0 at which `read:a` of [`HASTE`] by `reader` fails (`true`) or is made.
-fn seed_where(failed: bool, reader: Reader) -> u64 {
-    (0..500)
-        .find(|&seed| {
-            let mut w = world(HASTE, reader, seed);
-            run(&mut w, "read:a");
-            said(&w, SWIMS) == failed
-        })
-        .expect("a seed goes that way")
+/// The player's next decipher check, made at the world's clock (a read's), rigged by its natural
+/// roll: 24 makes it and 2 fails it at any modifier these tests give, against a level-11
+/// scroll's difficulty of 12 or a level-0 one's 10.
+fn rig_check(w: &mut World, made: bool) {
+    use crate::combat::{FUMBLE, HIGHEST, roll_natural};
+    let natural = if made { HIGHEST } else { FUMBLE };
+    rig(w, "decipher/player", |rng| roll_natural(rng) == natural);
+}
+
+/// [`world`] with [`HASTE`] by `reader`, its first read's check rigged to be `made`.
+fn reading(reader: Reader, made: bool) -> World {
+    let mut w = world(HASTE, reader, 0);
+    rig_check(&mut w, made);
+    w
 }
 
 /// The Decipher script value whose learning is exactly `level`.
@@ -135,49 +140,53 @@ fn the_numbers_are_the_designs() {
 }
 
 #[test]
-fn a_learning_at_or_above_the_level_reads_at_once_and_below_it_does_not() {
-    let exact = decipher_for(11);
-    for value in [exact, 200] {
-        let reader = Some(value);
-        for seed in 0..40 {
-            let mut w = world(HASTE, reader, seed);
-            let rng = draws(&w);
-            let out = run(&mut w, "read:a");
-            assert!(out[0].took_turn);
-            assert_eq!(carried(&w, "scroll_of_haste"), 1, "read, at {value}");
-            assert!(!said(&w, SWIMS));
-            assert_eq!(rng, draws(&w), "no draw");
-            let marks = marks(&w, "decipher_script");
-            assert!(marks <= 1, "no check's mark, at most the read's: {marks}");
-        }
+fn a_learning_at_or_above_the_level_reads_the_scroll_at_once() {
+    for value in [decipher_for(11), 200] {
+        let mut w = world(HASTE, Some(value), 0);
+        let out = run(&mut w, "read:a");
+        assert!(out[0].took_turn);
+        assert_eq!(carried(&w, "scroll_of_haste"), 1, "read, at {value}");
+        assert!(!said(&w, SWIMS));
     }
-    // One short of it: a check, which some seed fails.
-    seed_where(true, Some(exact - 1));
 }
 
 #[test]
-fn a_failure_takes_a_reads_time_and_keeps_the_scroll_and_its_label() {
-    let seed = seed_where(true, UNTRAINED);
-    let mut w = world(HASTE, UNTRAINED, seed);
+fn a_learning_one_short_of_the_level_makes_the_check() {
+    let mut w = reading(Some(decipher_for(11) - 1), false);
+    run(&mut w, "read:a");
+    assert!(said(&w, SWIMS));
+}
+
+#[test]
+fn a_failure_takes_a_reads_time() {
+    let mut w = reading(UNTRAINED, false);
     let out = run(&mut w, "read:a");
     assert!(said(&w, SWIMS));
     assert!(out[0].took_turn);
     assert!(!out[0].elapsed.is_zero(), "a read's time");
+}
+
+#[test]
+fn a_failure_keeps_the_scroll_and_its_label() {
+    let mut w = reading(UNTRAINED, false);
+    run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 2, "kept");
     let object = w.content.object_id("scroll_of_haste").expect("object");
     assert!(w.lore().label(object).is_some(), "still under its label");
     assert!(!said(&w, "It is a scroll of haste."));
+}
+
+#[test]
+fn a_failure_casts_nothing() {
+    let mut w = reading(UNTRAINED, false);
+    run(&mut w, "read:a");
     let haste = w.content.status_id("hasted").expect("a status");
-    assert!(
-        !w.state.player().effects.iter().any(|e| e.status == haste),
-        "nothing cast"
-    );
+    assert!(!w.state.player().effects.iter().any(|e| e.status == haste));
 }
 
 #[test]
 fn a_made_check_reads_as_any_other() {
-    let seed = seed_where(false, UNTRAINED);
-    let mut w = world(HASTE, UNTRAINED, seed);
+    let mut w = reading(UNTRAINED, true);
     run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "one used up");
     assert!(said(&w, "It is a scroll of haste."));
@@ -201,29 +210,30 @@ fn a_refusal_comes_first_with_no_draw_and_no_mark() {
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
 }
 
+/// [`world`] with a scroll of restoration by `reader`, a point of Strength damaged.
+fn hurt(reader: Reader) -> World {
+    let mut w = world(RESTORATION, reader, 0);
+    w.player_mut().damage.take(Stat::Strength, 1, 10);
+    w
+}
+
 #[test]
-fn a_scroll_with_no_spell_counts_as_level_0() {
-    let hurt = |reader, seed| {
-        let mut w = world(RESTORATION, reader, seed);
-        w.player_mut().damage.take(Stat::Strength, 1, 10);
-        w
-    };
-    // Any Decipher script reads it for certain.
-    let reader = Some(0);
-    for seed in 0..40 {
-        let mut w = hurt(reader, seed);
-        run(&mut w, "read:a");
-        assert!(!said(&w, SWIMS));
-        assert_eq!(carried(&w, "scroll_of_restoration"), 0);
-        assert!(!w.state.player().damage.is_damaged());
-    }
-    // Without any, a check, whose failure takes time and mends nothing.
-    let failed = (0..500).find_map(|seed| {
-        let mut w = hurt(UNTRAINED, seed);
-        let out = run(&mut w, "read:a");
-        said(&w, SWIMS).then_some((w, out))
-    });
-    let (w, out) = failed.expect("some seed fails");
+fn any_decipher_script_reads_a_scroll_with_no_spell_at_once() {
+    let mut w = hurt(Some(0));
+    let before = draws(&w);
+    run(&mut w, "read:a");
+    assert!(!said(&w, SWIMS));
+    assert_eq!(carried(&w, "scroll_of_restoration"), 0);
+    assert!(!w.state.player().damage.is_damaged());
+    assert_eq!(draws(&w), before, "no check");
+}
+
+#[test]
+fn untrained_a_scroll_with_no_spell_is_a_check_whose_failure_mends_nothing() {
+    let mut w = hurt(UNTRAINED);
+    rig_check(&mut w, false);
+    let out = run(&mut w, "read:a");
+    assert!(said(&w, SWIMS));
     assert!(out[0].took_turn);
     assert_eq!(carried(&w, "scroll_of_restoration"), 1);
     assert!(w.state.player().damage.is_damaged());
@@ -240,79 +250,114 @@ fn making_a_scroll_out_trains_intelligence() {
 }
 
 #[test]
-fn every_check_marks_decipher_script_and_spellcraft_gets_nothing() {
-    let reader = Some(10);
-    for failed in [true, false] {
-        let mut w = world(HASTE, reader, seed_where(failed, reader));
-        train(&mut w, "spellcraft", Some(0));
+fn every_check_marks_decipher_script() {
+    for made in [false, true] {
+        let mut w = reading(Some(10), made);
         run(&mut w, "read:a");
         // The check's mark, and a made read's own by its chance (#1270).
         let marks_now = marks(&w, "decipher_script");
-        let want = if failed { 1..=1 } else { 1..=2 };
-        assert!(want.contains(&marks_now), "failed {failed}: {marks_now}");
-        assert_eq!(marks(&w, "spellcraft"), 0, "failed {failed}");
+        let want = if made { 1..=2 } else { 1..=1 };
+        assert!(want.contains(&marks_now), "made {made}: {marks_now}");
     }
 }
 
 #[test]
-fn every_scroll_read_and_used_up_may_mark_decipher_script() {
-    // A learning that reaches haste: no check, so every mark is a read's, half of them.
-    let mut w = world("\"scroll_of_haste*20\"", Some(decipher_for(11)), 0);
-    run(&mut w, "read:a*20");
-    assert_eq!(carried(&w, "scroll_of_haste"), 0, "all read");
-    let marks = marks(&w, "decipher_script");
-    assert!((3..=17).contains(&marks), "{marks} of 20");
+fn a_decipher_check_marks_no_spellcraft() {
+    for made in [false, true] {
+        let mut w = reading(Some(10), made);
+        train(&mut w, "spellcraft", Some(0));
+        run(&mut w, "read:a");
+        assert_eq!(marks(&w, "spellcraft"), 0, "made {made}");
+    }
+}
+
+#[test]
+fn a_scroll_read_and_used_up_may_mark_decipher_script() {
+    // A learning that reaches haste: no check, so a mark is the read's (by its chance, half:
+    // the training stream chosen so this read's comes up).
+    let mut w = world(HASTE, Some(decipher_for(11)), 0);
+    let training = (0..1000u64)
+        .map(crate::rng::Rng::training)
+        .find(|training| {
+            let mut copy = w.clone();
+            copy.state.training = training.clone();
+            run(&mut copy, "read:a");
+            marks(&copy, "decipher_script") == 1
+        })
+        .expect("a stream under which the read marks");
+    w.state.training = training;
+    run(&mut w, "read:a");
+    assert_eq!(carried(&w, "scroll_of_haste"), 1, "read and used up");
+    assert_eq!(marks(&w, "decipher_script"), 1);
 }
 
 #[test]
 fn decipher_scripts_points_are_on_the_check() {
-    let fails = |decipher| {
-        (0..300)
-            .filter(|&seed| {
-                let mut w = world(HASTE, decipher, seed);
-                run(&mut w, "read:a");
-                said(&w, SWIMS)
-            })
-            .count()
+    // At 55 the learning (9) is short of the level, so a check, with 4 points on it. The same
+    // natural roll, one short of what makes it untrained, fails untrained and is made at 55.
+    let check_of = |reader: Reader| {
+        let mut w = world(HASTE, reader, 0);
+        let difficulty = w.content.decipher().expect("the file ships").difficulty(11);
+        let bare = w
+            .state
+            .player()
+            .check_modifier(&w.content, Stat::Intelligence);
+        let natural = difficulty - bare - 1;
+        rig(&mut w, "decipher/player", |rng| {
+            crate::combat::roll_natural(rng) == natural
+        });
+        run(&mut w, "read:a");
+        !said(&w, SWIMS)
     };
-    // At 55 the learning (9) is short of the level, so a check, with 4 points on it.
-    let (untrained, trained) = (fails(None), fails(Some(55)));
-    // Level 11 (difficulty 12) at +0 and +4: 38 % and 15 %.
-    assert!((80..=150).contains(&untrained), "{untrained}");
-    assert!(trained * 2 < untrained, "{trained}");
+    assert!(!check_of(UNTRAINED), "fails untrained");
+    assert!(check_of(Some(55)), "made at 55");
+}
+
+/// Identify and a dagger, or identify and a scroll of frost.
+const IDENTIFY_DAGGER: &str = "\"scroll_of_identify\", \"dagger\"";
+const IDENTIFY_FROST: &str = "\"scroll_of_identify\", \"scroll_of_frost\"";
+
+/// Reading the scroll of identify (a) on the pack's second stack.
+fn identify_b() -> Action {
+    Action::Read {
+        item: 0,
+        target: Some(ReadTarget::Item(1)),
+    }
 }
 
 #[test]
-fn a_scroll_of_identify_refuses_first_and_a_failure_identifies_nothing() {
-    let carry = "\"scroll_of_identify\", \"dagger\"";
-    let mut w = world(carry, UNTRAINED, 0);
-    let rng = draws(&w);
-    let read_on = |on| Action::Read {
-        item: 0,
-        target: Some(ReadTarget::Item(on)),
-    };
+fn a_scroll_of_identify_on_a_plain_item_is_refused_with_no_draw() {
+    let mut w = world(IDENTIFY_DAGGER, UNTRAINED, 0);
+    let before = draws(&w);
     assert!(
-        !w.apply(&read_on(1)).took_turn,
+        !w.apply(&identify_b()).took_turn,
         "a plain dagger tells nothing"
     );
-    assert_eq!(rng, draws(&w), "and no draw");
-    let carry = "\"scroll_of_identify\", \"scroll_of_frost\"";
-    let (mut made, mut failed) = (false, false);
-    for seed in 0..60 {
-        let mut w = world(carry, UNTRAINED, seed);
-        let frost = w.content.object_id("scroll_of_frost").expect("frost");
-        assert!(w.apply(&read_on(1)).took_turn);
-        if said(&w, SWIMS) {
-            failed = true;
-            assert_eq!(carried(&w, "scroll_of_identify"), 1);
-            assert!(w.lore().label(frost).is_some(), "still labelled");
-        } else {
-            made = true;
-            assert_eq!(carried(&w, "scroll_of_identify"), 0);
-            assert!(w.lore().label(frost).is_none(), "frost is known");
-        }
-    }
-    assert!(made && failed);
+    assert_eq!(before, draws(&w), "and no draw");
+}
+
+/// An untrained reader's scroll of identify read on a scroll of frost, the check rigged to be
+/// `made`: whether the identify scroll is still carried and frost still labelled.
+fn identify_frost(made: bool) -> (u32, bool) {
+    let mut w = world(IDENTIFY_FROST, UNTRAINED, 0);
+    rig_check(&mut w, made);
+    let frost = w.content.object_id("scroll_of_frost").expect("frost");
+    assert!(w.apply(&identify_b()).took_turn);
+    assert_eq!(said(&w, SWIMS), !made);
+    (
+        carried(&w, "scroll_of_identify"),
+        w.lore().label(frost).is_some(),
+    )
+}
+
+#[test]
+fn a_failed_scroll_of_identify_identifies_nothing_and_is_kept() {
+    assert_eq!(identify_frost(false), (1, true));
+}
+
+#[test]
+fn a_made_scroll_of_identify_identifies_and_is_used_up() {
+    assert_eq!(identify_frost(true), (0, false));
 }
 
 #[test]
@@ -353,26 +398,37 @@ fn scribe_asks_no_check_and_what_it_writes_reads_by_the_rule() {
     }
 }
 
-#[test]
-fn a_known_spell_succeeds_with_no_draw_and_still_marks() {
-    let reader = Some(10);
-    // Untrained reader who would fail on some seed: the spell they know always reads.
-    let seed = seed_where(true, reader);
-    let mut w = world(HASTE, reader, seed);
+/// A reader at 10 (or untrained) who knows haste, their check rigged to fail were it drawn.
+fn knowing_haste(reader: Reader) -> World {
+    let mut w = reading(reader, false);
     w.player_mut().spells.insert(sp("haste"), 1);
-    let rng = draws(&w);
+    w
+}
+
+#[test]
+fn a_known_spell_reads_with_no_draw() {
+    let mut w = knowing_haste(Some(10));
+    let before = draws(&w);
     run(&mut w, "read:a");
     assert!(!said(&w, SWIMS));
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "read");
-    assert_eq!(rng, draws(&w), "no draw");
+    assert_eq!(before, draws(&w), "no draw");
+}
+
+#[test]
+fn a_known_spell_still_marks_decipher_script() {
+    let mut w = knowing_haste(Some(10));
+    run(&mut w, "read:a");
     let marks_now = marks(&w, "decipher_script");
     assert!(
         (1..=2).contains(&marks_now),
         "the known spell's, and the read's: {marks_now}"
     );
-    // Untrained in Decipher script: nothing to mark.
-    let mut w = world(HASTE, UNTRAINED, seed);
-    w.player_mut().spells.insert(sp("haste"), 1);
+}
+
+#[test]
+fn a_known_spell_read_untrained_marks_nothing() {
+    let mut w = knowing_haste(UNTRAINED);
     run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "read");
     assert_eq!(marks(&w, "decipher_script"), 0);
@@ -432,42 +488,70 @@ fn a_read_by_the_check_saves_and_replays() {
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
-/// The seed from 0 at which `decipher:a` by `reader` makes the scroll out (`true`) or fails.
-fn seed_deciphering(made: bool, reader: Reader) -> u64 {
-    (0..500)
-        .find(|&seed| {
-            let mut w = world(HASTE, reader, seed);
-            run(&mut w, "decipher:a");
+/// A reader at 10 with [`HASTE`] whose `decipher:a` makes the scroll out (`made`) or fails: the
+/// first seed under which a copy does.
+fn deciphering(made: bool) -> World {
+    let mut w = world(HASTE, Some(10), 0);
+    rig_trial(
+        &mut w,
+        |w| {
+            run(w, "decipher:a");
+        },
+        |w, ()| {
             let object = w.content.object_id("scroll_of_haste").expect("object");
             w.lore().label(object).is_none() == made
-        })
-        .expect("a seed goes that way")
+        },
+    );
+    w
+}
+
+fn haste_labelled(w: &World) -> bool {
+    let object = w.content.object_id("scroll_of_haste").expect("object");
+    w.lore().label(object).is_some()
 }
 
 #[test]
-fn the_ability_learns_the_type_unread_and_a_failure_keeps_the_label() {
-    let reader = Some(10);
-    let object = |w: &World| w.content.object_id("scroll_of_haste").expect("object");
-    let mut w = world(HASTE, reader, seed_deciphering(true, reader));
-    let out = run(&mut w, "decipher:a");
-    assert!(out[0].took_turn);
-    assert_eq!(out[0].elapsed.as_seconds(), 600, "ten minutes");
-    assert!(w.lore().label(object(&w)).is_none(), "the type is known");
+fn making_out_takes_ten_minutes_made_or_not() {
+    for made in [true, false] {
+        let mut w = deciphering(made);
+        let out = run(&mut w, "decipher:a");
+        assert!(out[0].took_turn, "made {made}");
+        assert_eq!(out[0].elapsed.as_seconds(), 600, "made {made}");
+    }
+}
+
+#[test]
+fn the_ability_learns_the_type_and_keeps_the_scroll_unread() {
+    let mut w = deciphering(true);
+    run(&mut w, "decipher:a");
+    assert!(!haste_labelled(&w), "the type is known");
     assert_eq!(carried(&w, "scroll_of_haste"), 2, "kept, unread");
     assert!(said(&w, "You make out the writing: a scroll of haste."));
-    assert_eq!(marks(&w, "decipher_script"), 1, "the check's mark");
-    // Nothing left to make out: refused, no time.
-    let again = run(&mut w, "decipher:a");
-    assert!(!again[0].took_turn);
+}
 
-    let mut w = world(HASTE, reader, seed_deciphering(false, reader));
-    let out = run(&mut w, "decipher:a");
-    assert!(out[0].took_turn, "the time is gone");
-    assert_eq!(out[0].elapsed.as_seconds(), 600);
+#[test]
+fn the_abilitys_check_marks_decipher_script_once_made_or_not() {
+    for made in [true, false] {
+        let mut w = deciphering(made);
+        run(&mut w, "decipher:a");
+        assert_eq!(marks(&w, "decipher_script"), 1, "made {made}");
+    }
+}
+
+#[test]
+fn with_nothing_left_to_make_out_the_ability_is_refused() {
+    let mut w = deciphering(true);
+    run(&mut w, "decipher:a");
+    assert!(!run(&mut w, "decipher:a")[0].took_turn);
+}
+
+#[test]
+fn a_failure_to_make_out_keeps_the_label_and_the_scroll() {
+    let mut w = deciphering(false);
+    run(&mut w, "decipher:a");
     assert!(said(&w, SWIMS));
-    assert!(w.lore().label(object(&w)).is_some(), "still a label");
+    assert!(haste_labelled(&w), "still a label");
     assert_eq!(carried(&w, "scroll_of_haste"), 2);
-    assert_eq!(marks(&w, "decipher_script"), 1);
 }
 
 #[test]

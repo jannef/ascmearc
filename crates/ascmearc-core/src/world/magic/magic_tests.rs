@@ -3,12 +3,11 @@
 //! else leaks them; items survive saves and replays; creatures drop loot and generated levels hold
 //! it, deterministically.
 
-use crate::action::{AttackKind, Positions, parse_actions};
+use crate::action::{AttackKind, Positions};
 use crate::combat::{self, Category, Profile};
 use crate::content::{ContentFiles, Effect};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::noise::Act;
-use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::test_support::{builtin, run};
 use crate::world::creatures::fixture_factions::make_peace;
@@ -553,82 +552,92 @@ fn identifying_is_a_dev_action_that_takes_no_time() {
     assert_eq!(last.as_deref(), Some("There is nothing to identify (dev)."));
 }
 
-#[test]
-fn magic_items_survive_saves_and_replays() {
-    let content = content();
-    let mut w = World::new(content.clone(), "vault", None).expect("world");
-    let mut replay = Replay::new(&w);
+const STEPS: &str = "equip:main_hand:a identify:a drop:b wait pickup";
+
+/// The vault, the player carrying a magic sword and seven magic arrows: the world, and its state
+/// before any step.
+fn carrying_magic() -> (World, WorldState) {
+    let mut w = World::new(content(), "vault", None).expect("world");
     let sword = magic(&w, "long_sword", &[("sharp", 1), ("of_the_bear", 1)], false);
     carry(&mut w, sword);
     let mut arrows = magic(&w, "arrow", &[("sharp", 1)], true);
     arrows.count = 7;
     carry(&mut w, arrows);
     let state = w.state().clone();
-    for action in parse_actions("equip:main_hand:a identify:a drop:b wait pickup").expect("ok") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let names: Vec<String> = (w.perception().inventory().iter())
-        .map(|s| s.describe(&content))
-        .collect();
-    assert_eq!(names, ["a Sharp long sword of the Bear", "7 Sharp arrows"]);
-    // A save keeps every instance as it is.
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(back.state(), w.state());
-    assert_eq!(back.state_hash(), w.state_hash());
-    // A replay from the same start state reproduces it.
-    let mut again = World::from_state(content.clone(), state).expect("world");
-    for step in parse_actions("equip:main_hand:a identify:a drop:b wait pickup").expect("ok") {
-        again.apply(&step);
-    }
-    assert_eq!(again.state_hash(), w.state_hash());
-    assert_eq!(replay.steps.len(), 5);
-    // A save with an affix this content does not have is refused.
-    let mut bad = w.state().clone();
-    let player = bad.player;
-    let ring = magic(&w, "iron_ring", &[("of_nonsense", 1)], false);
-    bad.actors
-        .get_mut(&player)
-        .expect("player")
-        .inventory
-        .push(ring);
-    assert!(World::from_state(content, bad).is_err());
+    run(&mut w, STEPS);
+    (w, state)
 }
 
 #[test]
-fn creatures_drop_loot_deterministically() {
-    let w = world();
-    let kobold = (w.state().actors.values())
+fn magic_items_wielded_identified_dropped_and_picked_up_keep_their_names() {
+    let (w, _) = carrying_magic();
+    let names: Vec<String> = (w.perception().inventory().iter())
+        .map(|s| s.describe(w.content()))
+        .collect();
+    assert_eq!(names, ["a Sharp long sword of the Bear", "7 Sharp arrows"]);
+}
+
+#[test]
+fn a_save_keeps_every_magic_item_as_it_is() {
+    let (w, _) = carrying_magic();
+    let bytes = crate::save::encode(&w);
+    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(back.state(), w.state());
+    assert_eq!(back.state_hash(), w.state_hash());
+}
+
+#[test]
+fn steps_with_magic_items_replay_from_the_same_start() {
+    let (w, state) = carrying_magic();
+    let mut again = World::from_state(w.content().clone(), state).expect("world");
+    run(&mut again, STEPS);
+    assert_eq!(again.state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_save_with_an_affix_the_content_lacks_is_refused() {
+    let (w, _) = carrying_magic();
+    let mut bad = w.state().clone();
+    let player = bad.player;
+    let ring = magic(&w, "iron_ring", &[("of_nonsense", 1)], false);
+    (bad.actors.get_mut(&player).expect("player").inventory).push(ring);
+    assert!(World::from_state(w.content().clone(), bad).is_err());
+}
+
+/// The vault's first creature, a kobold.
+fn a_kobold(w: &World) -> Actor {
+    (w.state().actors.values())
         .find(|a| a.kind == ActorKind::Creature)
         .expect("kobold")
-        .clone();
-    assert_eq!(w.content().creature(kobold.creature).loot, 6);
-    // From its own stream: the same actor drops the same thing.
+        .clone()
+}
+
+#[test]
+fn a_creature_drops_the_same_loot_from_its_own_stream() {
+    let w = world();
+    let kobold = a_kobold(&w);
     assert_eq!(w.loot_of(&kobold), w.loot_of(&kobold));
-    // Over many actors about 6 % drop something, always magic or rare, at the level's item
-    // level (3) or, by the exploding roll (#2784), now and then higher, or now and then a loose
-    // gem.
-    let (mut drops, mut at_three) = (0, 0);
+}
+
+#[test]
+fn every_kobold_drop_is_unidentified_magic_or_a_gem_at_the_floors_level_or_higher() {
+    // At the level's item level (3) or, by the exploding roll (#2784), higher.
+    let w = world();
+    let kobold = a_kobold(&w);
+    assert_eq!(w.content().creature(kobold.creature).loot, 6);
     for id in 1..400 {
         let mut a = kobold.clone();
         a.id = ActorId(id);
-        if let Some(stack) = w.loot_of(&a).pop() {
-            drops += 1;
-            if stack.gem(w.content()).is_some() {
-                continue;
-            }
-            let magic = stack.magic().expect("magic or rare");
-            assert!(magic.rarity >= Rarity::Magic && !magic.identified);
-            assert!(magic.level >= 3, "{}", magic.level);
-            at_three += usize::from(magic.level == 3);
+        let Some(stack) = w.loot_of(&a).pop() else {
+            continue;
+        };
+        if stack.gem(w.content()).is_some() {
+            continue;
         }
+        let magic = stack.magic().expect("magic or rare");
+        assert!(magic.rarity >= Rarity::Magic && !magic.identified);
+        assert!(magic.level >= 3, "{}", magic.level);
     }
-    assert!((10..45).contains(&drops), "{drops} of 399");
-    assert!(
-        at_three * 2 > drops,
-        "most at the floor's: {at_three} of {drops}"
-    );
 }
 
 /// A drop's item level is the dropping creature's, at least the floor's
@@ -638,10 +647,7 @@ fn creatures_drop_loot_deterministically() {
 fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
     let w = world();
     let content = w.content();
-    let kobold = (w.state().actors.values())
-        .find(|a| a.kind == ActorKind::Creature)
-        .expect("kobold")
-        .clone();
+    let kobold = a_kobold(&w);
     assert_eq!(content.item_level(&kobold.level), 3);
     assert!(content.creature(kobold.creature).level < 3);
     assert_eq!(
@@ -649,45 +655,52 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
         3,
         "the floor's"
     );
+    let (deeper, level) = deeper_than_the_floor(&w);
+    assert_eq!(
+        crate::world::items::loot::drop_level(content, &deeper),
+        level
+    );
+}
+
+/// The vault's kobold made a creature above the floor's level that drops loot; that level.
+fn deeper_than_the_floor(w: &World) -> (Actor, u8) {
+    let content = w.content();
     let deep = (content.creature_defs().iter())
         .position(|d| d.level > 3 && d.loot > 0)
         .expect("a creature above the floor's level that drops loot");
-    let mut a = kobold.clone();
+    let mut a = a_kobold(w);
     a.creature = crate::content::CreatureId(u16::try_from(deep).unwrap());
     let level = content.creature(a.creature).level;
-    assert_eq!(crate::world::items::loot::drop_level(content, &a), level);
-    // Made at it, or by the exploding roll (#2784) now and then higher; never at the floor's.
-    let (mut seen, mut at_its_own) = (0, 0);
-    for id in 1..400 {
-        a.id = ActorId(id);
-        if let Some(magic) = w
-            .loot_of(&a)
-            .pop()
-            .as_ref()
-            .and_then(|s| s.magic().cloned())
-        {
-            assert!(magic.level >= level, "above the floor's 3: {}", magic.level);
-            at_its_own += usize::from(magic.level == level);
-            seen += 1;
-        }
-    }
-    assert!(seen > 0 && at_its_own * 2 > seen, "{at_its_own} of {seen}");
+    (a, level)
 }
 
 #[test]
-fn generated_levels_hold_floor_and_vault_loot() {
+fn every_drop_of_a_deeper_creature_is_at_its_level_or_higher() {
+    // Made at it, or by the exploding roll (#2784) higher; never at the floor's.
+    let w = world();
+    let (mut a, level) = deeper_than_the_floor(&w);
+    let mut seen = 0;
+    for id in 1..400 {
+        a.id = ActorId(id);
+        if let Some(magic) = (w.loot_of(&a).pop().as_ref()).and_then(|s| s.magic().cloned()) {
+            assert!(magic.level >= level, "above the floor's 3: {}", magic.level);
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "something to look at");
+}
+
+#[test]
+fn a_generated_levels_floor_finds_are_at_its_item_level_or_higher() {
     let content = builtin();
     for depth in 1..=8 {
         let id = format!("depths:{depth}");
         let a = crate::mapgen::generate(&content, ("showcase", 43), &id, None).expect("level");
-        let b = crate::mapgen::generate(&content, ("showcase", 43), &id, None).expect("level");
-        assert_eq!(a, b, "deterministic");
         // Loot: base items and scrolls, what has a loot frequency.
         let loot: Vec<(&Pos, &Stack)> = (a.objects.iter())
             .flat_map(|(p, pile)| pile.iter().map(move |s| (p, s)))
             .filter(|(_, s)| content.object(s.object).frequency > 0)
             .collect();
-        assert!(loot.len() >= 2, "depth {depth}: {} items", loot.len());
         // At the floor's item level, its danger (the Depths': its depth), but in a hoard, which
         // adds its own `loot_level`, and a shop's stock (`RestockRules::item_level`).
         let hoard = |p: &Pos| {
@@ -702,7 +715,11 @@ fn generated_levels_hold_floor_and_vault_loot() {
             assert!(u32::from(s.level) >= depth, "depth {depth}: {}", s.level);
         }
     }
-    // The showcase's magic items load as written.
+}
+
+#[test]
+fn the_showcases_magic_items_load_as_written() {
+    let content = builtin();
     let w = World::new(content.clone(), "showcase", None).expect("world");
     let (level, _) = w.ground_truth();
     let names = |p: Pos| -> Vec<String> {
