@@ -20,7 +20,7 @@
 //! guardian; the quest ids are checked as the quests load). `[dialogue.economy]` (`hard`,
 //! `better`): one-liners that join its `lines` while it is in a town (`content/town.rs`, its
 //! `levels`), the `better` ones while anything raises the town's restocking beyond the player's
-//! level (its `[town.restock]`: a quest done, a merchant's stake; `world/people/restock.rs`),
+//! level (its `[town.restock]`: a quest done, the player's stake; `world/people/restock.rs`),
 //! the `hard` ones while nothing does (#1735). An optional `address` (`{ male, female, other }`) is
 //! how it addresses the player, which any of its lines may say as `{player:address}`, and an
 //! optional `register` names the register it speaks in where its race's is not it (`posh` for
@@ -245,9 +245,9 @@ pub struct ServantWords {
     pub handover: DialogueLine,
 }
 
-/// A business partner's words (`[dialogue.partner]`, #1407; `world/classes/invest.rs`): the dialogue of
-/// a merchant's partner, who invests the gold put with them. `{gold:name}` is an amount of gold,
-/// `{fee:name}` the fee taken from it.
+/// A business partner's words (`[dialogue.partner]`, #1407, #3041; `world/classes/invest.rs`): the
+/// dialogue of the one who invests the gold anyone puts with them (Factor Wulfrun). `{gold:name}`
+/// is an amount of gold, `{fee:name}` the fee taken from it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PartnerWords {
@@ -259,6 +259,10 @@ pub struct PartnerWords {
     pub invested: DialogueLine,
     /// Said as gold is taken out (`gold` the amount, `fee` the fee).
     pub withdrawn: DialogueLine,
+    /// Basis points more on every week's return for each of these quests completed, by quest id
+    /// (Fire in the deep), on top of `data/rules/invest.toml`'s `bonus.quest`.
+    #[serde(default)]
+    pub bonus: std::collections::BTreeMap<String, i32>,
 }
 
 /// A patron's words (`[dialogue.patron]`, #1421; `world/crafting/patron.rs`): the dialogue of a

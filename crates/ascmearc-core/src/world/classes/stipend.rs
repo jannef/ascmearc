@@ -15,9 +15,8 @@
 //! A town's `servant` for `stipend` (`content/town.rs`) is placed as its level is made
 //! ([`place_servant`], one line in `travel.rs::instantiate_level`), only in a run with the
 //! ability: the creature type for the player's gender speaking the npc dialogue for their race.
-//! The same placing serves every class helper keyed by its class ability (a merchant's business
-//! partner, `invest.rs`; a craftsperson's patron, `patron.rs`, whose ability comes at level 12 and
-//! who is placed as it is given when the town is made already, [`place_given`]). Chatting with
+//! The same placing serves every class helper keyed by its class ability (a craftsperson's
+//! patron, `patron.rs`, whose ability comes at level 12 and who is placed as it is given when the town is made already, [`place_given`]). Chatting with
 //! anyone
 //! whose dialogue has `[dialogue.stipend]` words ([`World::servant_chat`], one line in
 //! `talk.rs::chat`) hands over everything put by, with the `handover` line: the gold and the
@@ -118,8 +117,8 @@ pub(crate) fn of_level(
 }
 
 /// Places every town's class helper that waits on level `level` (just made) whose class ability
-/// the character holds: an aristocrat's servant, a merchant's business partner (`invest.rs`), a
-/// craftsperson's patron (`patron.rs`). The module docs.
+/// the character holds: an aristocrat's servant, a craftsperson's patron (`patron.rs`). The
+/// module docs.
 pub(in crate::world) fn place_servant(state: &mut WorldState, content: &Content, level: &str) {
     let helpers = content.towns().iter().flat_map(|t| &t.servants);
     for servant in helpers.filter(|s| s.level == level) {

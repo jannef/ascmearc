@@ -249,7 +249,7 @@ id = "duke"
 name = "The duke"
 reply = "There has been no duke in the Ascmearc in my grandfather's time, nor in his grandfather's. The last of the line broke every oath he swore and let the old order of the march go to ruin, and what was kept down beneath us has been creeping up ever since. So there is a reeve instead, and I keep the peace in no one's name, which is a hard thing to do. Now and then some fellow comes over the pass with a family tree and a borrowed sword, calling himself the heir. I do not go near the seat. Nor should you; though I suspect that is why you came."
 
-# Factor Wulfrun: the old mines and their trade. A person of means, so posh.
+# Factor Wulfrun: the old mines and their trade, and anyone's stake. A person of means, so posh.
 [[dialogue]]
 npc = "wulfrun"
 name = "Factor Wulfrun"
@@ -267,6 +267,17 @@ mutter = { chance = 2, lines = [
     "Twelve carts... no, eleven...",
     "Where did I put that ledger?",
 ] }
+# She invests anyone's gold (#3041; world/classes/invest.rs, data/rules/invest.toml): what the
+# stake is worth (`worth`, `{gold:name}`) or that there is none (`idle`), said after her opening
+# line, and what she says as gold goes in (`invested`) or comes out (`withdrawn`), `{gold:name}`
+# the amount and `{fee:name}` the fee kept. `bonus`: basis points more on every week's return
+# for each quest named completed: Fire in the deep, the drake slain and the mines reopened.
+[dialogue.partner]
+worth = "Your stake stands at {gold:name} gold this week."
+idle = "You have nothing with me at present. Idle gold earns nothing, you know."
+invested = "{gold:name} gold, less {fee:name} for the paperwork. Consider it working."
+withdrawn = "{gold:name} gold out, less {fee:name} for my trouble. Do spend it wisely."
+bonus = { fire_deep = 6 }
 
 [[dialogue.topic]]
 id = "diggings"

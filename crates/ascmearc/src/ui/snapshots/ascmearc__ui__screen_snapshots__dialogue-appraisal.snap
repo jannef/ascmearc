@@ -2,9 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Cēaptūn. Press ? for controls.
- Factor Wulfrun says: "Yes? I am frightfully busy. Well, no, but I like to look it."
-
+ Factor Wulfrun says: "Yes? I am frightfully busy. Well, no, but I like to look it. You have
+ nothing with me at present. Idle gold earns nothing, you know."
 
 
 
@@ -14,7 +13,8 @@ expression: shown
                   ┌─ Factor Wulfrun ─────────────────────────────────────────────┐
                   │                                                              │
                   │ "Yes? I am frightfully busy. Well, no, but I like to look    │
-                  │ it."                                                         │
+                  │ it. You have nothing with me at present. Idle gold earns     │
+                  │ nothing, you know."                                          │
                   │                                                              │
                   │ > 1  The old diggings                                        │
                   │   2  Trade                                                   │

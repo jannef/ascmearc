@@ -1,11 +1,10 @@
-//! The merchant's investment (`assets/data/rules/invest.toml`: Invest;
-//! #1407): the fees on putting gold in and taking it out, the weekly return and its bonuses, and
+//! Investing (`assets/data/rules/invest.toml`; #1407, #3041): the fees on putting gold in and taking it out, the weekly return and its bonuses, and
 //! the amounts the business partner's topics offer (`world/classes/invest.rs`).
 //!
 //! Every game week the stake changes by `week.base` plus `week.dice` basis points (hundredths of
 //! a percent), plus `bonus.quest` for each quest of the partner's town's people completed and the
-//! partner's own `bonus` for each quest it names completed (a campaign's: the town file's
-//! `[[town.servant]]`, `content/town.rs`). The fees are percents of the amount put in or taken
+//! partner's own `bonus` for each quest it names completed (a campaign's: its
+//! `[dialogue.partner]` words, `content/dialogue.rs`). The fees are percents of the amount put in or taken
 //! out, rounded up.
 //!
 //! The file is optional: without it no one invests.

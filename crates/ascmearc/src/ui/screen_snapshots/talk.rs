@@ -98,13 +98,13 @@ cases! {
         screen: Some("messages"),
         ..BASE
     },
-    // A merchant's business partner in Wulfrun's office (#1407): 100 gold put in, a month gone,
-    // and the dialogue screen on what the stake is worth and the deals.
+    // Investing with Factor Wulfrun (#1407, #3041): 100 gold put in, a month gone, and the
+    // dialogue screen on what the stake is worth and the deals beside her own topics.
     partner_invest: Case {
         name: "partner-invest",
         scenario: "ceaptun",
         character: Some("human,male,merchant"),
-        actions: "goto:74,23 chat:E ask:E:invest_100 skip:24h*30 chat:E",
+        actions: "goto:71,26 chat:E ask:E:invest_100 skip:24h*30 chat:E",
         screen: Some("dialogue"),
         ..BASE
     },

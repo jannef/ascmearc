@@ -49,10 +49,10 @@ not promised across development builds.
 
 An aristocrat's stipend (`world/classes/stipend.rs`, #1405) is `WorldState::stipend` (`Stipend`: the
 gold and the finds put by, each left out while empty, the whole left out while both are), saved
-and hashed; its servant is an actor like any other (its `npc` names its dialogue). A merchant's
-stake (`world/classes/invest.rs`, #1407) is `WorldState::fund` (`Fund`: `cents`, hundredths of a coin,
+and hashed; its servant is an actor like any other (its `npc` names its dialogue). The player's
+stake with Factor Wulfrun (`world/classes/invest.rs`, #1407, #3041) is `WorldState::fund` (`Fund`: `cents`, hundredths of a coin,
 and `week`, the last week whose return it took; left out until something is first put in), saved
-and hashed; the business partner is an actor like the servant.
+and hashed; Wulfrun is an actor like any other.
 
 The message log (`WorldState::messages`, `messages.rs`) is saved and hashed as composition
 entries, never as text (#1885; `docs/dev/localization.md` "The log"): each `{turn, id, args,

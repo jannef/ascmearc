@@ -813,7 +813,7 @@ pub struct Content {
     /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend);
     /// none without the file, when it never grows.
     stipend: Option<StipendRules>,
-    /// What a merchant's investment pays and costs (`data/rules/invest.toml`: Invest); none without
+    /// What investing pays and costs (`data/rules/invest.toml`); none without
     /// the file, when no one invests.
     invest: Option<InvestRules>,
     /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron); none
