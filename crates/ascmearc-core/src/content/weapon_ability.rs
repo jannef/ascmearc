@@ -365,7 +365,7 @@ pub struct WeaponAbility {
     pub description: String,
     /// The weapon skills, or the fighting styles, whose value teaches it, in skill order.
     pub skills: Vec<WeaponSkillId>,
-    /// The value in one of them that teaches it (a step's, 10 to 100: what was rank 1 to 10).
+    /// The value in one of them that teaches it (a step's, 10 to 100).
     pub value: u16,
     /// What it fires on; empty for a switch.
     pub triggers: Vec<Trigger>,

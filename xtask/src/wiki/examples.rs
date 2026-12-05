@@ -1195,7 +1195,7 @@ fn weapon_skills_a_warriors_long_blades() {
     );
 
     // Her level's roll: the ladder's half of `auto_at`, +1 for the class's own skill.
-    let world = run(&content, "human,male,warrior");
+    let world = run(&content, "human,female,warrior");
     let trained = Trained { value, marks };
     let roll = skill_roll(
         &content,
