@@ -131,8 +131,15 @@ fn mouths(w: &World) -> Vec<u32> {
         .collect()
 }
 
-#[test]
-fn the_wardens_death_seals_its_pit_alone_and_the_mouth_closes_once_out() {
+/// Two Pits opened from the hub (`a`, then `b`), and the mouth of `a` there.
+struct TwoPits {
+    w: World,
+    a: u32,
+    b: u32,
+    mouth: Pos,
+}
+
+fn two_pits() -> TwoPits {
     let mut w = start(3);
     portal(&mut w);
     let player = w.state.player;
@@ -145,36 +152,100 @@ fn the_wardens_death_seals_its_pit_alone_and_the_mouth_closes_once_out() {
         .find(|l| l.to.as_deref() == Some(&format!("hellegeat@{a}:1")))
         .expect("the mouth")
         .pos;
+    TwoPits { w, a, b, mouth }
+}
 
-    jump(&mut w, &format!("hellegeat@{a}:5"));
-    let warden = warden_here(&w).expect("the warden");
-    let now = w.state.time;
+/// [`two_pits`], with the warden of Pit `a` killed by the player on its fifth floor.
+fn warden_slain() -> TwoPits {
+    let mut pits = two_pits();
+    let w = &mut pits.w;
+    jump(w, &format!("hellegeat@{}:5", pits.a));
+    let warden = warden_here(w).expect("the warden");
+    let (now, player) = (w.state.time, w.state.player);
     w.dies(warden, Some(player), None, now, &mut Vec::new());
-    assert!(w.state.pits[&a].sealed(), "its own Pit");
-    assert!(!w.state.pits[&b].sealed(), "another's warden stands");
-    assert!(
-        !w.state.quests.slain_set().contains(WARDEN),
-        "no slain list"
-    );
-    assert!(said(&w).iter().any(|l| l.starts_with("The Pit shudders.")));
+    pits
+}
 
-    // Made again, the fifth floor has no warden; another Pit's still has its own.
+#[test]
+fn the_wardens_death_seals_its_own_pit() {
+    let TwoPits { w, a, .. } = warden_slain();
+    assert!(w.state.pits[&a].sealed());
+}
+
+#[test]
+fn the_wardens_death_leaves_another_pit_unsealed() {
+    let TwoPits { w, b, .. } = warden_slain();
+    assert!(!w.state.pits[&b].sealed());
+}
+
+#[test]
+fn the_wardens_death_goes_on_no_slain_list() {
+    let TwoPits { w, .. } = warden_slain();
+    assert!(!w.state.quests.slain_set().contains(WARDEN));
+}
+
+#[test]
+fn the_wardens_death_shakes_the_pit() {
+    let TwoPits { w, .. } = warden_slain();
+    assert!(said(&w).iter().any(|l| l.starts_with("The Pit shudders.")));
+}
+
+#[test]
+fn a_sealed_pits_fifth_floor_made_again_has_no_warden() {
+    let TwoPits { mut w, a, .. } = warden_slain();
     jump(&mut w, &format!("hellegeat@{a}:4"));
     jump(&mut w, &format!("hellegeat@{a}:5"));
-    assert!(warden_here(&w).is_none(), "sealed: no warden");
-    jump(&mut w, &format!("hellegeat@{b}:5"));
-    assert!(warden_here(&w).is_some(), "Pit {b} keeps its own");
+    assert!(warden_here(&w).is_none());
+}
 
-    // Out by Pit a's first floor: its mouth crumbles, its record goes; Pit b's stays.
-    jump(&mut w, &format!("hellegeat@{a}:1"));
-    assert_eq!(mouths(&w).len(), 2, "still open while inside");
+#[test]
+fn another_pits_fifth_floor_keeps_its_own_warden() {
+    let TwoPits { mut w, b, .. } = warden_slain();
+    jump(&mut w, &format!("hellegeat@{b}:5"));
+    assert!(warden_here(&w).is_some());
+}
+
+/// [`warden_slain`], the player then on Pit `a`'s first floor.
+fn back_on_the_first_floor() -> TwoPits {
+    let mut pits = warden_slain();
+    jump(&mut pits.w, &format!("hellegeat@{}:1", pits.a));
+    pits
+}
+
+#[test]
+fn while_inside_a_sealed_pits_mouth_stays_open() {
+    let TwoPits { w, .. } = back_on_the_first_floor();
+    assert_eq!(mouths(&w).len(), 2);
+}
+
+#[test]
+fn out_of_a_sealed_pit_its_mouth_crumbles_to_rubble() {
+    let TwoPits { mut w, mouth, .. } = back_on_the_first_floor();
     climb(&mut w);
     assert_eq!(w.state.current_level, "hub");
-    assert_eq!(mouths(&w), vec![b]);
-    assert!(!w.state.pits.contains_key(&a) && w.state.pits.contains_key(&b));
     let rubble = CONTENT.terrain_id("rubble").expect("rubble");
     assert_eq!(w.state.current().terrain.get(mouth), Some(&rubble));
+}
+
+#[test]
+fn out_of_a_sealed_pit_its_mouth_crumbling_is_told() {
+    let TwoPits { mut w, .. } = back_on_the_first_floor();
+    climb(&mut w);
     assert!(said(&w).contains(&"The stair crumbles to rubble behind you.".to_string()));
+}
+
+#[test]
+fn out_of_a_sealed_pit_the_other_pits_mouth_stays() {
+    let TwoPits { mut w, b, .. } = back_on_the_first_floor();
+    climb(&mut w);
+    assert_eq!(mouths(&w), vec![b]);
+}
+
+#[test]
+fn out_of_a_sealed_pit_its_record_goes_and_the_others_stays() {
+    let TwoPits { mut w, a, b, .. } = back_on_the_first_floor();
+    climb(&mut w);
+    assert!(!w.state.pits.contains_key(&a) && w.state.pits.contains_key(&b));
 }
 
 /// The built-in content with Hellegeat's boss row and the warden's hall's map rewritten.

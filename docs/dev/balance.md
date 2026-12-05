@@ -51,6 +51,9 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   coming from 8 cells: who wins, and the turns a win takes.
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.
+- **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
+  folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
+  (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

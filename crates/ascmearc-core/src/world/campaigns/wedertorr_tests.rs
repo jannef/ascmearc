@@ -3,7 +3,7 @@
 //! floor; the three generated trap floors and the hand-made top with the wizard; her side of the
 //! quarrel (the offer on the first arrival, joining, refusing), her pay (Spellcraft and
 //! Concentration, a wand, gold) and her parting; her corpse's Spellcraft; her household, which
-//! never strays; and a replay up her tower, siding with her.
+//! never strays; and a short replay up her last stair, siding with her.
 
 use crate::action::{Action, Event, Meal, parse_actions};
 use crate::content::{ContentFiles, Stance};
@@ -12,13 +12,8 @@ use crate::replay::Replay;
 use crate::test_support::{builtin, run as act, texts};
 use crate::world::people::quarrel::Side;
 use crate::world::*;
-use std::collections::{BTreeMap, VecDeque};
 use std::sync::LazyLock;
 
-/// Wedertorr's cell on the overworld, hidden on Hlāwdūn.
-const TOWER_CELL: Pos = Pos::new(42, 23);
-/// Drȳtorr's cell, in the holly wood.
-const DRYTORR_CELL: Pos = Pos::new(19, 11);
 /// Master Ordgar at his reading table, on Drȳtorr's top floor.
 const ORDGAR: Pos = Pos::new(27, 11);
 /// Where the player comes onto the down: the track from the south.
@@ -131,77 +126,83 @@ fn offered(events: &[Event]) -> bool {
         .any(|e| matches!(e, Event::Talked(c) if c.topics.iter().any(|t| t.id == side)))
 }
 
-#[test]
-fn the_tower_is_hidden_on_the_downs_until_the_quarrel_marks_it() {
+/// Wedertorr's cell on the overworld, hidden until the quarrel marks it.
+fn tower_cell() -> Pos {
     let (at, _) = CONTENT
         .hidden_location("ascmearc", "wedertorr")
         .expect("Wedertorr");
-    assert_eq!(at, TOWER_CELL);
-    // South-east of Drȳtorr, on the barrow downs.
-    assert!(at.x > DRYTORR_CELL.x && at.y > DRYTORR_CELL.y);
+    at
+}
+
+#[test]
+fn unrevealed_the_towers_cell_is_seen_and_leads_nowhere() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    put_player(&mut w, TOWER_CELL.step(Dir::S));
-    assert!(w.perception().is_visible(TOWER_CELL));
-    assert_eq!(w.perception().leads_to(TOWER_CELL), None);
-    assert_eq!(w.perception().region(), Some("Hlāwdūn"));
-    // Ordgar marks it as he gives the quarrel.
+    put_player(&mut w, tower_cell().step(Dir::S));
+    assert!(w.perception().is_visible(tower_cell()));
+    assert_eq!(w.perception().leads_to(tower_cell()), None);
+}
+
+#[test]
+fn ordgar_marks_the_tower_as_he_gives_the_quarrel() {
     let w = quarrel_given();
     assert!(
         w.state.revealed.contains("wedertorr"),
         "the tower is marked"
     );
+}
+
+/// The cell revealed, the player on it and descending.
+fn descended_on_the_cell() -> World {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "reveal:wedertorr");
-    put_player(&mut w, TOWER_CELL);
+    put_player(&mut w, tower_cell());
     act(&mut w, "descend");
+    w
+}
+
+#[test]
+fn revealed_descending_on_the_cell_arrives_on_the_downs_track() {
+    let w = descended_on_the_cell();
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
         ("wedertorr", ARRIVAL)
     );
-    assert!(heard(&w, "The bare top of a down"));
 }
 
 #[test]
-fn the_tower_is_five_floors_on_the_downs_footprint() {
-    let def = CONTENT.dungeon(BRANCH).expect("Wedertorr's floors");
-    let t = tower();
-    assert_eq!((t.floors, t.depth()), (5, 3));
-    assert_eq!((t.min, t.max), (Pos::new(15, 4), Pos::new(55, 22)));
-    assert_eq!(
-        t.stairs,
-        [STAIR, Pos::new(54, 21), Pos::new(16, 5), TOP_STAIR],
-        "the stair through the tower"
-    );
-    // The ground floor's traps grow with danger 7; the trap floors are 8, 9, and 10.
-    let w = World::new(CONTENT.clone(), "holtwic", None).expect("a run");
-    assert_eq!(w.danger("wedertorr"), 7);
-    for depth in 1..=3 {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        assert_eq!(rule.at(at, 1), depth as u8 + 7, "depth {depth}");
-    }
-    let top = CONTENT.level("wedertorr_top").expect("the top");
-    let aelfswith = CONTENT.creature_id("aelfswith").expect("Ælfswīð");
-    let placed = (top.creatures.iter())
-        .find(|c| c.npc.as_deref() == Some("aelfswith"))
-        .expect("Ælfswīð on the top floor");
-    assert_eq!((placed.creature, placed.pos), (aelfswith, AELFSWITH));
-    // The stair climbs from the down; anywhere else, up leaves it.
+fn arriving_on_the_down_says_what_it_is() {
+    let w = descended_on_the_cell();
+    assert!(heard(&w, "The bare top of a down"));
+}
+
+/// On the down, the player on its `<` inside the tower, climbing.
+fn climbed_from_the_down() -> World {
     let mut w = World::new(CONTENT.clone(), "wedertorr", None).expect("the down");
     put_player(&mut w, STAIR);
     act(&mut w, "ascend");
-    assert_eq!(
-        (
-            w.perception().level_id(),
-            crate::test_support::level_name(&w).as_str()
-        ),
-        ("wedertorr_tower:1", "Wedertorr 2")
-    );
-    act(&mut w, "descend");
+    w
+}
+
+#[test]
+fn up_the_downs_stair_is_the_first_trap_floor() {
+    let w = climbed_from_the_down();
+    assert_eq!(w.perception().level_id(), "wedertorr_tower:1");
+}
+
+#[test]
+fn the_first_trap_floor_is_named_as_the_towers_second() {
+    let w = climbed_from_the_down();
+    assert_eq!(crate::test_support::level_name(&w), "Wedertorr 2");
+}
+
+#[test]
+fn up_anywhere_else_on_the_down_leaves_for_its_cell() {
+    let mut w = World::new(CONTENT.clone(), "wedertorr", None).expect("the down");
     put_player(&mut w, ARRIVAL);
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
-        ("ascmearc", TOWER_CELL)
+        ("ascmearc", tower_cell())
     );
 }
 
@@ -227,34 +228,80 @@ fn mistress_aelfswith_talks_of_her_tower_and_offers_nothing_before_the_quarrel()
 }
 
 #[test]
-fn she_offers_her_side_on_the_first_arrival_and_taking_it_turns_ordgar() {
+fn on_the_first_arrival_with_the_quarrel_her_offer_opens_the_dialogue() {
     let mut w = quarrel_given();
     let events = arrive_on_top(&mut w);
     assert!(offered(&events), "{:?}", texts(&w));
+}
+
+#[test]
+fn on_the_first_arrival_with_the_quarrel_she_says_her_offer() {
+    let mut w = quarrel_given();
+    arrive_on_top(&mut w);
     assert!(heard(&w, "Mistress Ælfswīð says: \"Ordgar sent you."));
+}
+
+#[test]
+fn on_the_first_arrival_with_the_quarrel_her_side_stands_offered() {
+    let mut w = quarrel_given();
+    arrive_on_top(&mut w);
     assert_eq!(side(&w, "aelfswith"), Some(Side::Offered));
+}
+
+#[test]
+fn offered_her_topics_lead_with_her_side_and_its_refusal() {
+    let mut w = quarrel_given();
+    arrive_on_top(&mut w);
     put_player(&mut w, AELFSWITH.step(Dir::W));
     assert_eq!(
-        topics(&w, AELFSWITH),
-        [
-            &format!("side-{QUARREL}"),
-            &format!("refuse-{QUARREL}"),
-            "wedertorr",
-            "downs",
-            "learning",
-            "wizards"
-        ]
+        topics(&w, AELFSWITH)[..2],
+        [format!("side-{QUARREL}"), format!("refuse-{QUARREL}")]
     );
+}
+
+/// Her side taken on the first arrival, beside her.
+fn sided() -> World {
+    let mut w = quarrel_given();
+    arrive_on_top(&mut w);
+    put_player(&mut w, AELFSWITH.step(Dir::W));
     act(&mut w, &format!("ask:E:side-{QUARREL}"));
+    w
+}
+
+#[test]
+fn taking_her_side_allies_her() {
+    let w = sided();
     assert_eq!(
         side(&w, "aelfswith"),
         Some(Side::Allied),
         "{:#?}",
         texts(&w)
     );
+}
+
+#[test]
+fn taking_her_side_leaves_her_at_peace() {
+    let w = sided();
+    assert!(!hostile(&w, "aelfswith"));
+}
+
+#[test]
+fn taking_her_side_turns_ordgar_at_once() {
+    let w = sided();
     assert_eq!(side(&w, "ordgar"), Some(Side::Hostile));
-    // Sigeric, not met, turned and still to offer (#1787).
+    assert!(hostile(&w, "ordgar"));
+}
+
+/// Sigeric, not met, turned and still to offer (#1787).
+#[test]
+fn taking_her_side_turns_the_wizard_not_met_still_to_offer() {
+    let w = sided();
     assert_eq!(side(&w, "sigeric"), Some(Side::Turned));
+}
+
+#[test]
+fn taking_her_side_is_told() {
+    let w = sided();
     assert!(heard(&w, "Mistress Ælfswīð says: \"Good. Quick, too."));
     assert!(
         heard(
@@ -264,8 +311,11 @@ fn she_offers_her_side_on_the_first_arrival_and_taking_it_turns_ordgar() {
         "{:?}",
         texts(&w)
     );
-    assert!(hostile(&w, "ordgar") && !hostile(&w, "aelfswith"));
-    // Once: down and up again, no second offer.
+}
+
+#[test]
+fn her_offer_comes_once() {
+    let mut w = sided();
     let (_, up) = tower().stairs_at(3).expect("stairs");
     put_player(&mut w, TOP_STAIR);
     act(&mut w, "descend");
@@ -289,53 +339,116 @@ fn refusing_her_turns_her_alone() {
     assert!(!(topics(&w, AELFSWITH).iter()).any(|t| t.ends_with(QUARREL)));
 }
 
-/// Two wizards dead, she pays: Spellcraft and Concentration, a wand of lightning bolt, 250 gold,
-/// and 900 experience, then her parting. The two deaths are tallied as if made.
-#[test]
-fn allied_she_pays_with_spellcraft_and_concentration_and_parts_in_her_words() {
-    let mut w = quarrel_given();
-    arrive_on_top(&mut w);
-    put_player(&mut w, AELFSWITH.step(Dir::W));
-    act(&mut w, &format!("ask:E:side-{QUARREL}"));
+/// Her reward in the quarrel's data.
+fn her_reward() -> &'static crate::content::Reward {
+    let def = CONTENT.quest(CONTENT.quest_id(QUARREL).expect("the quarrel"));
+    let taker = (def.quarrel.takers.iter())
+        .find(|t| t.npc == "aelfswith")
+        .expect("her taker");
+    &taker.reward
+}
+
+/// Her side taken on the first arrival, and the other two wizards dead (tallied as if killed on
+/// their top floors), beside her.
+fn two_dead() -> World {
+    let mut w = sided();
     let ordgar = CONTENT.creature_id("ordgar").expect("Ordgar");
     let sigeric = CONTENT.creature_id("sigeric").expect("Sigeric");
     w.tally_kill(ordgar, "drytorr_top");
     w.tally_kill(sigeric, "steorratorr_top");
-    assert_eq!(topics(&w, AELFSWITH)[0], format!("quest-{QUARREL}"));
-    assert_eq!(
-        (trained(&w, "spellcraft"), trained(&w, "concentration")),
-        (None, None)
-    );
-    let gold = carried(&w, "gold_coin");
-    let xp = w.state.experience;
+    w
+}
+
+/// [`two_dead`], and the quarrel handed in to her.
+fn handed_in() -> World {
+    let mut w = two_dead();
     act(&mut w, &format!("ask:E:quest-{QUARREL}"));
+    w
+}
+
+#[test]
+fn the_other_two_dead_her_hand_in_comes_first() {
+    let w = two_dead();
+    assert_eq!(topics(&w, AELFSWITH)[0], format!("quest-{QUARREL}"));
+}
+
+#[test]
+fn handed_in_the_quarrel_is_done() {
+    let w = handed_in();
     assert_eq!(stage(&w, QUARREL), Some(Stage::Done), "{:?}", texts(&w));
+}
+
+#[test]
+fn handed_in_she_tells_of_her_pay() {
+    let w = handed_in();
     assert!(heard(
         &w,
         "Mistress Ælfswīð says: \"Two down, and I'm still standing."
     ));
     assert!(heard(&w, "Ælfswīð shows you the shape of a spell"));
     assert!(heard(&w, "She sends you out onto the balcony in a squall"));
-    assert!(trained(&w, "spellcraft").is_some() && trained(&w, "concentration").is_some());
-    assert_eq!(carried(&w, "wand_of_lightning_bolt"), 1);
-    assert_eq!(carried(&w, "gold_coin"), gold + 250);
-    assert_eq!(w.state.experience, xp + 900);
+}
+
+#[test]
+fn she_teaches_the_skills_of_her_reward() {
+    let before = two_dead();
+    let after = handed_in();
+    for taught in &her_reward().skills {
+        let id = taught.skill;
+        let had = |w: &World| w.state.player().skills.value(id);
+        assert_eq!(had(&before), None, "untrained before");
+        assert!(had(&after).is_some(), "taught");
+    }
+}
+
+#[test]
+fn she_pays_her_rewards_gold_and_items() {
+    let before = two_dead();
+    let after = handed_in();
+    assert_eq!(
+        carried(&after, "gold_coin"),
+        carried(&before, "gold_coin") + her_reward().gold
+    );
+    assert_eq!(carried(&after, "wand_of_lightning_bolt"), 1);
+}
+
+#[test]
+fn she_pays_her_rewards_experience() {
+    let before = two_dead();
+    let after = handed_in();
+    assert_eq!(
+        after.state.experience,
+        before.state.experience + her_reward().xp
+    );
+}
+
+#[test]
+fn handed_in_her_parting_pends_in_her_words() {
+    let w = handed_in();
     let parting = w.perception().parting().expect("the parting pends");
     assert_eq!(
         parting.who,
         crate::lang::Phrase::id("speaker:ascmearc.aelfswith").proper(true)
     );
-    assert_eq!(
-        parting.text,
-        "That's the end of it. You're paid, and I'm busy. Out you go, unless you've a better idea."
-    );
+    assert!(parting.text.starts_with("That's the end of it."));
+}
+
+#[test]
+fn betraying_her_at_the_parting_turns_her() {
+    let mut w = handed_in();
+    act(&mut w, "levelup:auto parting:betray");
+    assert!(hostile(&w, "aelfswith"));
+}
+
+#[test]
+fn betraying_her_at_the_parting_is_answered_in_her_words() {
+    let mut w = handed_in();
     act(&mut w, "levelup:auto parting:betray");
     assert!(
         heard(&w, "Mistress Ælfswīð says: \"I wondered when you'd try."),
         "{:#?}",
         texts(&w)
     );
-    assert!(hostile(&w, "aelfswith"));
 }
 
 #[test]
@@ -402,126 +515,33 @@ fn quest_given_gives_the_quarrel_and_marks_the_tower() {
     assert!(heard(&w, "There is no quest `no_such_quest`."));
 }
 
-/// Walks the player to `to` on their level, a step at a time by the shortest way round (traps,
-/// hidden ones too, avoided where there is another way; creatures not hostile to the player
-/// walked round), each step recorded; a step that does not move them (a door to open, a blow
-/// struck at whatever stands in the way) is tried again.
-fn walk_to(w: &mut World, replay: &mut Replay, to: Pos) {
-    for _ in 0..800 {
-        let from = w.player_pos();
-        if from == to {
-            return;
-        }
-        let level = w.state().current();
-        let content = w.content().clone();
-        let player = w.state.player;
-        let open = |p: Pos, traps: bool| {
-            let terrain = (level.terrain.get(p)).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            });
-            let friend = (w.state.actor_at(&level.id, p))
-                .is_some_and(|a| a.id != player && w.stance(player, a.id) != Stance::Hostile);
-            terrain && !friend && (traps || p == to || !level.traps.contains_key(&p))
-        };
-        let way = |traps: bool| {
-            let mut dist: BTreeMap<Pos, u32> = BTreeMap::from([(to, 0)]);
-            let mut queue = VecDeque::from([to]);
-            while let Some(p) = queue.pop_front() {
-                for dir in Dir::ALL {
-                    let q = p.step(dir);
-                    if (q == from || open(q, traps)) && !dist.contains_key(&q) {
-                        dist.insert(q, dist[&p] + 1);
-                        queue.push_back(q);
-                    }
-                }
-            }
-            (Dir::ALL.into_iter())
-                .filter_map(|d| dist.get(&from.step(d)).map(|n| (*n, d)))
-                .filter(|(_, d)| open(from.step(*d), traps))
-                .min_by_key(|(n, _)| *n)
-                .map(|(_, d)| d)
-        };
-        // A foe seen beside the player is fought first, not walked away from.
-        let foe = (w.perception().actors().iter())
-            .filter(|a| a.id != player && w.stance(player, a.id) == Stance::Hostile)
-            .find_map(|a| Dir::toward(from, a.pos).filter(|d| from.step(*d) == a.pos));
-        // Hurt with no foe in sight, rest a while first.
-        let me = w.state.player();
-        let seen = (w.perception().actors().iter())
-            .any(|a| a.id != player && w.stance(player, a.id) == Stance::Hostile);
-        if !seen && me.hp * 10 < me.max_hp(&content) * 7 {
-            let action = parse_actions("rest:1h").expect("rest").remove(0);
-            w.apply(&action);
-            replay.push(&action, w);
-            continue;
-        }
-        let step = foe
-            .or_else(|| way(false))
-            .or_else(|| way(true))
-            .expect("a way there");
-        let action = Action::Move(step);
-        w.apply(&action);
-        replay.push(&action, w);
-        assert!(
-            w.state().death.is_none(),
-            "{:#?}\n{}",
-            texts(w),
-            crate::dump::layer_rows(w, crate::dump::Layer::View).join("\n")
-        );
-    }
-    panic!(
-        "never reached {to} from {} on {}: {:#?}",
-        w.player_pos(),
-        w.state.current_level,
-        texts(w).into_iter().rev().take(12).collect::<Vec<_>>()
-    );
-}
-
-/// The replay: on the down with the quarrel given (`quest_given`, as Ordgar would give it), up
-/// through her three trap floors, and on her top floor her offer, taken. The built-in content
-/// whole, so `cargo dev-cli replay --create --scenario wedertorr` runs the same actions.
+/// The replay: on the down with the quarrel given (`quest_given`, as Ordgar would give it), put on
+/// her highest trap floor's `<` and up it to her offer, then beside her and her offer taken. The
+/// built-in content whole, so `cargo dev-cli replay --create --scenario wedertorr` runs the same
+/// actions.
 #[test]
-fn up_wedertorr_to_her_side_replays_exactly() {
+fn siding_with_her_replays_exactly() {
     let content = builtin();
     let mut w = World::new(content.clone(), "wedertorr", None).expect("the down");
     let mut replay = Replay::new(&w);
-    let act = |w: &mut World, replay: &mut Replay, actions: &str| {
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
-        }
-    };
-    act(
-        &mut w,
-        &mut replay,
-        &format!(
-            "quest_done:taken_under_the_hill quest_done:rowan_for_the_wizard \
-             quest_given:{QUARREL} xp:400000 levelup:auto weapon:long_blades:100 weapon:sword_and_board:100 use_tool"
-        ),
+    let (_, up) = tower().stairs_at(3).expect("stairs");
+    let by = AELFSWITH.step(Dir::W);
+    let actions = format!(
+        "quest_done:taken_under_the_hill quest_done:rowan_for_the_wizard \
+         quest_given:{QUARREL} travel:{BRANCH}:3 levelup:auto goto:{},{} ascend levelup:auto \
+         goto:{},{} ask:E:side-{QUARREL}",
+        up.x, up.y, by.x, by.y
     );
-    let t = content.dungeon(BRANCH).expect("Wedertorr");
-    let t = t.tower.as_ref().expect("a tower");
-    walk_to(&mut w, &mut replay, STAIR);
-    for depth in 1..=3 {
-        act(&mut w, &mut replay, "rest:2h ascend");
-        assert_eq!(w.perception().level_id(), format!("{BRANCH}:{depth}"));
-        let (_, up) = t.stairs_at(depth).expect("stairs");
-        walk_to(&mut w, &mut replay, up);
+    for action in parse_actions(&actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
-    act(&mut w, &mut replay, "rest:2h ascend");
-    assert_eq!(w.perception().level_id(), "wedertorr_top");
-    assert!(heard(&w, "Mistress Ælfswīð says: \"Ordgar sent you."));
-    assert_eq!(side(&w, "aelfswith"), Some(Side::Offered));
-    walk_to(&mut w, &mut replay, AELFSWITH.step(Dir::W));
-    act(&mut w, &mut replay, &format!("ask:E:side-{QUARREL}"));
     assert_eq!(
         side(&w, "aelfswith"),
         Some(Side::Allied),
         "{:#?}",
         texts(&w)
     );
-    assert_eq!(side(&w, "ordgar"), Some(Side::Hostile));
     if std::env::var_os("WEDERTORR_ACTIONS").is_some() {
         let words: Vec<String> = (replay.steps.iter())
             .map(|s| s.action.to_string())

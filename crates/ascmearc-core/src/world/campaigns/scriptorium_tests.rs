@@ -98,22 +98,32 @@ fn the_room_gives_two_marks_per_check_and_one_outside() {
 
 #[test]
 fn other_skills_train_inside_as_anywhere() {
-    let mut a = world(0);
-    let mut b = world(0);
-    for (w, at) in [(&mut a, INSIDE), (&mut b, OUTSIDE)] {
-        trained(w);
-        place(w, at);
-        for _ in 0..200 {
-            w.train(Use::Sneak);
-        }
-    }
-    let stealth = marks(&a, "stealth");
-    assert!(stealth > 0);
+    let w = world(0);
+    let stealth = skill(&w, "stealth");
     assert_eq!(
-        stealth,
-        marks(&b, "stealth"),
-        "the same draws, the same marks"
+        w.effects_at("hall", INSIDE).train(stealth),
+        w.effects_at("hall", OUTSIDE).train(stealth)
     );
+}
+
+#[test]
+fn a_sneak_inside_whose_draw_comes_up_marks_stealth_once() {
+    let mut w = world(0);
+    trained(&mut w);
+    place(&mut w, INSIDE);
+    crate::test_support::rig_training(&mut w, |w| w.train(Use::Sneak), |d| d < 1);
+    w.train(Use::Sneak);
+    assert_eq!(marks(&w, "stealth"), 1);
+}
+
+#[test]
+fn a_sneak_inside_whose_draw_fails_leaves_stealth_unmarked() {
+    let mut w = world(0);
+    trained(&mut w);
+    place(&mut w, INSIDE);
+    crate::test_support::rig_training(&mut w, |w| w.train(Use::Sneak), |d| d >= 99);
+    w.train(Use::Sneak);
+    assert_eq!(marks(&w, "stealth"), 0);
 }
 
 #[test]

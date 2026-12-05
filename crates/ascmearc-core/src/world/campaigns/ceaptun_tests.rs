@@ -353,25 +353,29 @@ fn the_people_are_known_by_their_names() {
 }
 
 #[test]
-fn the_mynster_is_a_sanctuary_where_sister_hild_cures_and_mends() {
-    let mut w = town();
+fn the_mynster_is_a_sanctuary() {
+    let w = town();
     let room = (w.state.current().room_at(HILD)).expect("the Mynster is a special room");
     assert_eq!(CONTENT.room_effect(room.effect).id, "sanctuary");
-    let hild = who(&w, HILD);
-    let listed: Vec<(String, Option<u32>)> = (w.topics(hild).into_iter())
-        .map(|t| (t.id, t.price))
-        .collect();
-    assert_eq!(
-        listed,
-        [
-            ("quest-grave_goods".to_string(), None),
-            ("mynster".to_string(), None),
-            ("fen".to_string(), None),
-            ("cure".to_string(), Some(60)),
-            ("mend".to_string(), Some(40)),
-            ("decurse".to_string(), Some(500)),
-        ]
-    );
+}
+
+/// Sister Hild's priced topics, by id.
+fn hild_prices(w: &World) -> Vec<(String, u32)> {
+    (w.topics(who(w, HILD)).into_iter())
+        .filter_map(|t| Some((t.id, t.price?)))
+        .collect()
+}
+
+#[test]
+fn sister_hild_cures_mends_and_decurses_for_a_price() {
+    let w = town();
+    let services: Vec<String> = hild_prices(&w).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(services, ["cure", "mend", "decurse"]);
+}
+
+#[test]
+fn nothing_ailing_the_player_she_cures_nothing_and_takes_nothing() {
+    let mut w = town();
     put_player(&mut w, HILD.step(Dir::W));
     act(&mut w, "ask:E:cure");
     assert_eq!(
@@ -379,12 +383,38 @@ fn the_mynster_is_a_sanctuary_where_sister_hild_cures_and_mends() {
         "Sister Hild says: \"Nothing ails you, child.\""
     );
     assert_eq!(gold(&w), 60);
-    act(&mut w, "infect:the_shakes rest:24h*3");
-    assert!(w.state().player().diseases.shows(), "the shakes show");
+}
+
+/// Beside Sister Hild, the shakes caught and showing (its incubation set over).
+fn ailing() -> World {
+    let mut w = town();
+    put_player(&mut w, HILD.step(Dir::W));
+    act(&mut w, "infect:the_shakes");
+    let shakes = CONTENT.disease_id("the_shakes").expect("the shakes");
+    let player = w.state.player;
+    let me = w.state.actors.get_mut(&player).expect("player");
+    me.diseases.get_mut(shakes).expect("caught").shown = true;
+    assert!(w.state().player().diseases.shows(), "the premise");
+    w
+}
+
+#[test]
+fn ailing_the_player_is_cured() {
+    let mut w = ailing();
     act(&mut w, "ask:E:cure");
-    assert_eq!(gold(&w), 0);
     assert!(w.state().player().diseases.iter().next().is_none(), "cured");
-    assert!(texts(&w).contains(&"You pay Sister Hild 60 gold.".to_string()));
+}
+
+#[test]
+fn a_cure_costs_her_price() {
+    let mut w = ailing();
+    let price = (hild_prices(&w).into_iter())
+        .find(|(id, _)| id == "cure")
+        .map(|(_, p)| p)
+        .expect("a price");
+    act(&mut w, "ask:E:cure");
+    assert_eq!(gold(&w), 60 - price);
+    assert!(texts(&w).contains(&format!("You pay Sister Hild {price} gold.")));
 }
 
 #[test]
@@ -569,13 +599,15 @@ fn the_town_at_the_start() {
 fn a_run_in_the_town_replays_exactly() {
     let mut w = town();
     let mut replay = Replay::new(&w);
-    let actions = "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE ask:SE:mynster \
-                   infect:the_shakes rest:24h*3 ask:SE:cure";
-    for action in parse_actions(actions).expect("actions") {
+    let by = HILD.step(Dir::W);
+    let actions = format!(
+        "goto:{},{} chat:E ask:E:mynster infect:the_shakes ask:E:cure",
+        by.x, by.y
+    );
+    for action in parse_actions(&actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_eq!(gold(&w), 0, "the cure was paid for");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())

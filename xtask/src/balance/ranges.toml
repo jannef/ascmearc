@@ -146,3 +146,10 @@ from = "measured 3.5 turns (2026-12-05, 200 seeds), about ± a third"
 [study_sleep_wizard1]
 range = [65, 92]
 from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower"
+
+# The tower-folk probe: all four of Drȳtorr's own folk among its two trap floors' creatures, %
+# (docs/dev/towers.md "A tower's household"; #2931 moved it here from a test of 12 seeds).
+
+[drytorr_folk_all_met]
+range = [30, 62]
+from = "measured: 46 % over 200 seeds (#2931); a band for the scatter, a halved or doubled share outside it"

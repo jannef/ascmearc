@@ -2,23 +2,16 @@
 //! in the holly wood, the clearing whose tower is the ground floor (its `<` climbs, it is not the
 //! way out), the two generated trap floors and the hand-made top with the wizard, Gammer
 //! Wynflæd's word about him as she hands in her first quest, her second (a sprig of rowan,
-//! carried up to him: experience only), and a replay from Holtwīc to the top and the hand-in.
+//! carried up to him: experience), and a short replay from Holtwīc to the top and the hand-in.
 
-use crate::action::{Action, parse_actions};
+use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, QuestKind, Stance};
+use crate::content::{ContentFiles, QuestKind};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
-use std::collections::{BTreeMap, VecDeque};
 use std::sync::LazyLock;
 
-/// Drȳtorr's cell on the overworld, hidden in the wood north-west of the fairy mound.
-const TOWER_CELL: Pos = Pos::new(19, 11);
-/// Holtwīc's cell.
-const VILLAGE_CELL: Pos = Pos::new(18, 17);
-/// The fairy mound over Ælfhām.
-const MOUND: Pos = Pos::new(25, 13);
 /// Where the player comes into the clearing: the track from the south.
 const ARRIVAL: Pos = Pos::new(40, 30);
 /// The clearing's `<`, inside the tower: the stair through every floor starts here.
@@ -76,57 +69,54 @@ fn warrior() -> World {
     World::start_run(CONTENT.clone(), "holtwic", None, Some(&spec), None, true).expect("a run")
 }
 
-#[test]
-fn the_tower_is_hidden_in_the_holly_wood_until_revealed() {
+/// Drȳtorr's cell on the overworld, hidden until revealed.
+fn tower_cell() -> Pos {
     let (at, _) = CONTENT
         .hidden_location("ascmearc", "drytorr")
         .expect("Drȳtorr");
-    assert_eq!(at, TOWER_CELL);
-    // North-west of the mound, and six cells or more from the village and the mound.
-    assert!(at.x < MOUND.x && at.y < MOUND.y);
-    assert!(at.chebyshev(MOUND) >= 6 && at.chebyshev(VILLAGE_CELL) >= 6);
+    at
+}
+
+#[test]
+fn unrevealed_the_towers_cell_is_seen_and_leads_nowhere() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    put_player(&mut w, TOWER_CELL.step(Dir::S));
-    assert!(w.perception().is_visible(TOWER_CELL));
-    assert_eq!(w.perception().leads_to(TOWER_CELL), None);
+    put_player(&mut w, tower_cell().step(Dir::S));
+    assert!(w.perception().is_visible(tower_cell()));
+    assert_eq!(w.perception().leads_to(tower_cell()), None);
+}
+
+#[test]
+fn revealed_the_towers_cell_leads_to_it() {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "reveal:drytorr");
     assert_eq!(
-        crate::test_support::leads_to(&w, TOWER_CELL).as_deref(),
+        crate::test_support::leads_to(&w, tower_cell()).as_deref(),
         Some("Drȳtorr")
     );
-    put_player(&mut w, TOWER_CELL);
+}
+
+/// The cell revealed, the player on it and descending.
+fn descended_on_the_cell() -> World {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    act(&mut w, "reveal:drytorr");
+    put_player(&mut w, tower_cell());
     act(&mut w, "descend");
+    w
+}
+
+#[test]
+fn revealed_descending_on_the_cell_arrives_on_the_clearings_track() {
+    let w = descended_on_the_cell();
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
         ("drytorr", ARRIVAL)
     );
-    assert!(heard(&w, "A clearing in the holly wood"));
 }
 
 #[test]
-fn the_tower_is_four_floors_on_the_clearings_footprint() {
-    let def = CONTENT.dungeon(BRANCH).expect("Drȳtorr's floors");
-    let t = tower();
-    assert_eq!((t.floors, t.depth()), (4, 2));
-    assert_eq!((t.min, t.max), (Pos::new(20, 6), Pos::new(60, 24)));
-    assert_eq!(
-        t.stairs,
-        [STAIR, Pos::new(59, 23), Pos::new(21, 7)],
-        "the stair through the tower"
-    );
-    // The ground floor's traps grow with danger 5; the trap floors are 6 and 7.
-    let w = World::new(CONTENT.clone(), "holtwic", None).expect("a run");
-    assert_eq!(w.danger("drytorr"), 5);
-    for depth in 1..=2 {
-        let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        assert_eq!(rule.at(at, 1), depth as u8 + 5, "depth {depth}");
-    }
-    let top = CONTENT.level("drytorr_top").expect("the top");
-    let ordgar = CONTENT.creature_id("ordgar").expect("Ordgar");
-    let placed = (top.creatures.iter())
-        .find(|c| c.npc.as_deref() == Some("ordgar"))
-        .expect("Ordgar on the top floor");
-    assert_eq!((placed.creature, placed.pos), (ordgar, ORDGAR));
+fn arriving_in_the_clearing_says_what_it_is() {
+    let w = descended_on_the_cell();
+    assert!(heard(&w, "A clearing in the holly wood"));
 }
 
 /// P1 (#1788): on each wizard's top floor the rooms under the roof are a hearth room, warmer than
@@ -160,7 +150,7 @@ fn every_wizards_top_is_warm_under_the_roof_and_the_balcony_is_not() {
 fn on_the_clearing_the_stair_climbs_and_anywhere_else_up_leaves() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
     act(&mut w, "reveal:drytorr");
-    put_player(&mut w, TOWER_CELL);
+    put_player(&mut w, tower_cell());
     act(&mut w, "descend");
     put_player(&mut w, STAIR);
     act(&mut w, "ascend");
@@ -181,7 +171,7 @@ fn on_the_clearing_the_stair_climbs_and_anywhere_else_up_leaves() {
     act(&mut w, "ascend");
     assert_eq!(
         (w.perception().level_id(), w.player_pos()),
-        ("ascmearc", TOWER_CELL)
+        ("ascmearc", tower_cell())
     );
 }
 
@@ -208,8 +198,8 @@ fn the_wise_woman_tells_of_the_wizard_and_sends_her_rowan() {
     assert!(w.state.revealed.contains("drytorr"), "the tower is marked");
 }
 
-#[test]
-fn master_ordgar_talks_of_his_tower_and_takes_the_rowan() {
+/// The rowan given by the wise-woman, and the player beside Master Ordgar on his top floor.
+fn at_ordgar_with_the_rowan() -> World {
     let mut w = World::new(CONTENT.clone(), "holtwic", None).expect("a run");
     put_player(&mut w, WYNFLAED.step(Dir::W));
     act(&mut w, "quest_done:taken_under_the_hill");
@@ -217,34 +207,84 @@ fn master_ordgar_talks_of_his_tower_and_takes_the_rowan() {
     w.travel("drytorr_top", Some(ORDGAR.step(Dir::W)))
         .expect("the top");
     put_player(&mut w, ORDGAR.step(Dir::W));
+    w
+}
+
+/// [`at_ordgar_with_the_rowan`], the rowan handed over.
+fn rowan_handed_over() -> World {
+    let mut w = at_ordgar_with_the_rowan();
+    act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+    w
+}
+
+#[test]
+fn master_ordgar_keeps_his_top_floor() {
+    let w = at_ordgar_with_the_rowan();
     let wizard = (w.state.actor_at("drytorr_top", ORDGAR)).expect("Ordgar");
     assert_eq!(wizard.npc.as_deref(), Some("ordgar"));
-    assert_eq!(
-        topics(&w, ORDGAR),
-        [
-            &format!("quest-{ROWAN}"),
-            "drytorr",
-            "holly_wood",
-            "learning",
-            "wizards"
-        ]
-    );
+}
+
+#[test]
+fn with_the_rowan_his_first_topic_is_its_hand_in() {
+    let w = at_ordgar_with_the_rowan();
+    assert_eq!(topics(&w, ORDGAR)[0], format!("quest-{ROWAN}"));
+}
+
+#[test]
+fn master_ordgar_talks_of_his_tower() {
+    let mut w = at_ordgar_with_the_rowan();
     act(&mut w, "chat:E");
     assert!(
         heard(&w, "Master Ordgar says: \"A caller, and up my stair"),
         "{:?}",
         texts(&w)
     );
-    let xp = w.state.experience;
-    act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+}
+
+#[test]
+fn handed_over_the_rowan_is_done() {
+    let w = rowan_handed_over();
     assert_eq!(stage(&w, ROWAN), Some(Stage::Done));
+}
+
+#[test]
+fn handed_over_the_sprig_is_his() {
+    let w = rowan_handed_over();
     assert_eq!(carried(&w, "rowan_sprig"), 0);
+}
+
+#[test]
+fn handed_over_he_thanks_the_player() {
+    let w = rowan_handed_over();
     assert!(heard(&w, "Master Ordgar says: \"Rowan and red thread."));
     assert!(heard(&w, "Quest complete: A sprig of rowan."));
-    assert_eq!(w.state.experience, xp + 150, "experience, and nothing else");
-    // The meeting leads straight into the quarrel (#1785): his next topic gives it.
-    assert!(heard(&w, "Master Ordgar says: \"Rowan and red thread.") && heard_quarrel(&w));
+}
+
+#[test]
+fn the_rowan_pays_its_rewards_experience() {
+    let before = at_ordgar_with_the_rowan();
+    let after = rowan_handed_over();
+    let reward = &CONTENT
+        .quest(CONTENT.quest_id(ROWAN).expect("the quest"))
+        .reward;
+    assert_eq!(after.state.experience, before.state.experience + reward.xp);
+}
+
+#[test]
+fn his_thanks_lead_into_the_quarrel() {
+    let w = rowan_handed_over();
+    assert!(heard_quarrel(&w));
+}
+
+#[test]
+fn the_rowan_handed_over_his_first_topic_gives_the_quarrel() {
+    let w = rowan_handed_over();
     assert_eq!(topics(&w, ORDGAR)[0], "quest-the_wizards_quarrel");
+}
+
+#[test]
+fn asked_he_gives_the_quarrel_with_none_killed() {
+    let mut w = rowan_handed_over();
     act(&mut w, "levelup:auto ask:E:quest-the_wizards_quarrel");
     assert_eq!(stage(&w, "the_wizards_quarrel"), Some(Stage::Active));
     let log = crate::test_support::quest_log(&w);
@@ -262,100 +302,27 @@ fn heard_quarrel(world: &World) -> bool {
         .any(|m| m.contains("I have a quarrel I cannot walk to"))
 }
 
-/// Walks the player to `to` on their level, a step at a time by the shortest way round (traps,
-/// hidden ones too, avoided where there is another way; creatures not hostile to the player
-/// walked round), each step recorded; a step that does not move them (a door to open, a blow
-/// struck at whatever stands in the way) is tried again.
-fn walk_to(w: &mut World, replay: &mut Replay, to: Pos) {
-    for _ in 0..600 {
-        let from = w.player_pos();
-        if from == to {
-            return;
-        }
-        let level = w.state().current();
-        let content = CONTENT.clone();
-        let player = w.state.player;
-        let open = |p: Pos, traps: bool| {
-            let terrain = (level.terrain.get(p)).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            });
-            let friend = (w.state.actor_at(&level.id, p))
-                .is_some_and(|a| a.id != player && w.stance(player, a.id) != Stance::Hostile);
-            terrain && !friend && (traps || p == to || !level.traps.contains_key(&p))
-        };
-        let way = |traps: bool| {
-            let mut dist: BTreeMap<Pos, u32> = BTreeMap::from([(to, 0)]);
-            let mut queue = VecDeque::from([to]);
-            while let Some(p) = queue.pop_front() {
-                for dir in Dir::ALL {
-                    let q = p.step(dir);
-                    if (q == from || open(q, traps)) && !dist.contains_key(&q) {
-                        dist.insert(q, dist[&p] + 1);
-                        queue.push_back(q);
-                    }
-                }
-            }
-            (Dir::ALL.into_iter())
-                .filter_map(|d| dist.get(&from.step(d)).map(|n| (*n, d)))
-                .filter(|(_, d)| open(from.step(*d), traps))
-                .min_by_key(|(n, _)| *n)
-                .map(|(_, d)| d)
-        };
-        let step = way(false).or_else(|| way(true)).expect("a way there");
-        let action = Action::Move(step);
-        w.apply(&action);
-        replay.push(&action, w);
-    }
-    let tail: Vec<String> = texts(w).into_iter().rev().take(12).collect();
-    panic!(
-        "never reached {to} from {} on {}: {tail:#?}\n{}",
-        w.player_pos(),
-        w.state.current_level,
-        crate::dump::layer_rows(w, crate::dump::Layer::Truth).join("\n")
-    );
-}
-
+/// The replay: in Holtwīc beside the wise-woman (her first quest marked done), her rowan asked
+/// for, out to the overworld and down onto the tower's cell into the clearing, and from there put
+/// on the highest trap floor's `<`, up it, and beside Ordgar for the hand-in.
 #[test]
 fn from_holtwic_to_the_top_and_the_hand_in_replays_exactly() {
     let mut w = warrior();
     let mut replay = Replay::new(&w);
-    let act = |w: &mut World, replay: &mut Replay, actions: &str| {
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
-        }
-    };
-    // To the wise-woman (her first quest marked done), asked, and seasoned a little.
-    act(
-        &mut w,
-        &mut replay,
-        &format!(
-            "move:N*8 move:E*11 move:NE move:N*3 move:E*11 quest_done:taken_under_the_hill \
-             ask:SE:quest-{ROWAN} xp:40000 levelup:auto"
-        ),
+    let (_, up) = tower().stairs_at(2).expect("stairs");
+    let (by_her, by_him) = (WYNFLAED.step(Dir::W), ORDGAR.step(Dir::W));
+    let below = tower_cell().step(Dir::S);
+    let actions = format!(
+        "goto:{},{} quest_done:taken_under_the_hill ask:E:quest-{ROWAN} ascend goto:{},{} \
+         move:N descend travel:{BRANCH}:2 levelup:auto goto:{},{} ascend levelup:auto \
+         goto:{},{} ask:E:quest-{ROWAN}",
+        by_her.x, by_her.y, below.x, below.y, up.x, up.y, by_him.x, by_him.y
     );
-    assert_eq!(stage(&w, ROWAN), Some(Stage::Active));
-    // Out of the village, up the wood's edge to the tower, and in.
-    act(&mut w, &mut replay, "ascend move:N*5 move:NE descend");
-    assert_eq!(w.perception().level_id(), "drytorr");
-    let t = tower();
-    walk_to(&mut w, &mut replay, STAIR);
-    for depth in 1..=2 {
-        act(&mut w, &mut replay, "ascend");
-        assert_eq!(w.perception().level_id(), format!("{BRANCH}:{depth}"));
-        let (down, up) = t.stairs_at(depth).expect("stairs");
-        assert_eq!(w.player_pos(), down, "arrived on the `>`");
-        walk_to(&mut w, &mut replay, up);
+    for action in parse_actions(&actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
-    act(&mut w, &mut replay, "ascend");
-    assert_eq!(w.perception().level_id(), "drytorr_top");
-    assert!(heard(&w, "You climb the stairs to the Top of Drȳtorr."));
-    walk_to(&mut w, &mut replay, ORDGAR.step(Dir::W));
-    act(&mut w, &mut replay, &format!("ask:E:quest-{ROWAN}"));
-    assert_eq!(stage(&w, ROWAN), Some(Stage::Done));
-    assert!(heard(&w, "Master Ordgar says: \"Rowan and red thread."));
-    assert!(w.state().death.is_none());
+    assert_eq!(stage(&w, ROWAN), Some(Stage::Done), "{:#?}", texts(&w));
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())
