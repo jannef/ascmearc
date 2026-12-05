@@ -414,8 +414,9 @@
 #   slick                         a mimic's grip never holds it
 #   dig_percent { value }         its digging does that percent more work a turn
 #   two_handed_price { value }    its blows with a two-handed weapon cost that percent more
-#                                 (negative: cheaper, added into the attack-speed pool with the
-#                                 skills' speed and Celerity, actions.toml [attack_speed])
+#                                 (negative: cheaper; the value with its sign turned joins the
+#                                 attack-speed pool, so -10 adds 10 to the skills' speed and
+#                                 Celerity, capped by actions.toml [attack_speed] most)
 #   attack_price_percent { value }   its melee attacks cost that percent more (negative:
 #                                 cheaper); shots and throws are not melee
 #   critical_status { status }    a critical it confirms in melee leaves the target that status
