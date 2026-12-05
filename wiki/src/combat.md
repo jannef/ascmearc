@@ -191,6 +191,17 @@ become 6.6). Its description says "Light in the hand" when it is 10% quicker or 
 in the hand" when it is 10% slower or more. The last column shows the quickest and slowest
 material each weapon can be found in.
 
+Everything that makes your attacks quicker adds up into one percentage, taken off the blow's
+time: your [weapon skill](weapon-skills.md) and your [fighting style](fighting-styles.md), the
+[Celerity](affixes.md#suffixes) on your weapon and what you wear, and the talents
+[Iron grip](talents-body.md#talent-iron-grip) (with a two-handed weapon) and
+[Thrower](talents-fighting.md#talent-thrower) (when you throw). Together they take off at most
+50%: no attack takes less than half its weapon's time from training and gear. A dagger blow
+(4.2 seconds) that your skill makes 30% quicker and Celerity 30% more would be 60% quicker; it
+counts as 50%, so the blow takes 2.1 seconds. What slows you or speeds you as a state is
+reckoned after that: your [stance](stances.md#stances), rage, being
+[hasted](status-list.md#status-hasted) or [burdened](burden.md), and so on.
+
 {{#include generated/weapons.md}}
 
 How each weapon is held, its [weapon skill](weapon-skills.md), how far it can be thrown, and the

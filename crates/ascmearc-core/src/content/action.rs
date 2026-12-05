@@ -12,7 +12,7 @@
 //! does every action without the file. Creature types may give their attacks a cost of their own
 //! (`attack_cost` in `data/creatures.toml`).
 
-use super::ContentError;
+use super::{ContentError, MAX_SPEED};
 use crate::time::Duration;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
@@ -425,11 +425,30 @@ impl WeaponTiers {
     }
 }
 
-/// The cost of every action (`data/actions.toml`), and the weapons' tiers (`[weapon_tiers]`).
+/// The cost of every action (`data/actions.toml`), the weapons' tiers (`[weapon_tiers]`), and
+/// the cap on attack speed (`[attack_speed]`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionCosts {
     costs: [u32; ActionKind::ALL.len()],
     tiers: Option<WeaponTiers>,
+    attack_speed: AttackSpeed,
+}
+
+/// `[attack_speed]`: everything that makes attacks quicker adds into one percent, at most `most`
+/// (#2834, `docs/design/attack-speed.md` §7; `World::attack_price`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AttackSpeed {
+    most: u32,
+}
+
+impl Default for AttackSpeed {
+    /// Without the table, the cap Celerity always had.
+    fn default() -> Self {
+        Self {
+            most: MAX_SPEED.unsigned_abs(),
+        }
+    }
 }
 
 impl Default for ActionCosts {
@@ -438,6 +457,7 @@ impl Default for ActionCosts {
         Self {
             costs: [NORMAL_COST; ActionKind::ALL.len()],
             tiers: None,
+            attack_speed: AttackSpeed::default(),
         }
     }
 }
@@ -455,6 +475,15 @@ impl ActionCosts {
                 .check()
                 .map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
             costs.tiers = Some(tiers);
+        }
+        if let Some(speed) = parsed.remove("attack_speed") {
+            let speed: AttackSpeed = speed
+                .try_into()
+                .map_err(|e: toml::de::Error| err(format!("[attack_speed]: {e}")))?;
+            if speed.most > 90 {
+                return Err(err("[attack_speed]: `most` is a percent: 0 to 90".into()));
+            }
+            costs.attack_speed = speed;
         }
         for (id, cost) in parsed {
             let kind = ActionKind::ALL
@@ -478,6 +507,12 @@ impl ActionCosts {
     /// The weapons' tiers (`[weapon_tiers]`), if the file gives them.
     pub fn weapon_tiers(&self) -> Option<&WeaponTiers> {
         self.tiers.as_ref()
+    }
+
+    /// The most, in percent, that everything making an attack quicker takes off its cost
+    /// together (`[attack_speed] most`).
+    pub fn attack_speed_most(&self) -> u32 {
+        self.attack_speed.most
     }
 }
 
@@ -507,6 +542,12 @@ mod tests {
         assert_eq!(price(1400, BASE_TURN), 8400);
         assert_eq!(price(NORMAL_COST, Duration::minutes(45)), 2_700_000);
         assert_eq!(price(NORMAL_COST, Duration::ZERO), 1);
+    }
+
+    #[test]
+    fn an_attack_speed_cap_over_90_is_refused() {
+        let err = ActionCosts::parse("a", "[attack_speed]\nmost = 91\n").unwrap_err();
+        assert!(err.message.contains("`most`"), "{}", err.message);
     }
 
     #[test]

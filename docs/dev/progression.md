@@ -167,7 +167,7 @@ wiki's effect text appends "while raging".
 | `door_kick` | `World::kick_door` (added to Strength and athletics) |
 | `kick_back` | `World::player_kicks` (`World::knock_back` after the blow and its free blows, no status, no draw) |
 | `dig_percent` | `World::dig_turn` |
-| `two_handed_price` | `World::attack_price` (melee with a `two_handed` object) |
+| `two_handed_price` | `World::attack_speed_pool` (melee with a `two_handed` object; percent off, into the pool) |
 | `attack_price_percent` | `World::attack_price` (every melee attack; shots and throws are `shot_price`'s) |
 | `critical_status` | `World::after_blow` (a confirmed critical in melee) |
 | `penetration` | `Actor::melee`, `off_hand_blow`, `bash`, `kick` (`OffenceMods::penetration_for` the profile's kinds) |
