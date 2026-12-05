@@ -1,7 +1,8 @@
 # Ascmearc — A seamless world in chunks: the overworld and the underground
 
-**Third draft, rewritten** after the owner's direction of 2026-12-05 and the design review on
-the PR. Written against `origin/main` at 3ce4b3787; timings measured on Linux at cb0e90b69.
+**Fourth draft**: the third (rewritten after the owner's direction of 2026-12-05 and the first
+design review) revised for the second review on the PR. Written against `origin/main` at
+3ce4b3787; timings measured on Linux at cb0e90b69.
 Nothing here is built; §13 cuts it into PRs. Every statement about today's game names the file
 it was read from.
 
@@ -51,14 +52,14 @@ tunnelling into a hidden dungeon marks it on the map; ore in open rock is unlimi
 13. Build slices
 14. Open questions for the owner
 
-Appendix: the review's findings and where each is answered.
+Appendix: the two reviews' findings and where each is answered.
 
 ## 1. Summary
 
 - **The world is a grid of square chunks of 120 × 120 cells, addressed (x, y, z).** (x, y) is
   the overworld square above (120 × 60 of them: 14,400 × 7,200 cells a depth); z is depth: 0 the
-  surface, 1 and down the underground, −1 and up the floors over a tower's or the castle's
-  square. 120 is the widest level the Ascmearc has (Fyrdelf's and Dēopgang's deep floors,
+  surface (`world:0`), 1 and down the underground. Nothing is above the ground: towers and
+  Heretogaburg stay outside the world (§10.5). 120 is the widest level the Ascmearc has (Fyrdelf's and Dēopgang's deep floors,
   Heretogaburg, the Skeul Hir), so **no level shrinks** and 120 × 120 is the largest any
   generator is asked for in a world.
 - **Each depth is one level in world coordinates**, stored per chunk. Sight, light, noise,
@@ -71,13 +72,23 @@ Appendix: the review's findings and where each is answered.
   nothing (§5.2).
 - **Frozen means time stops there** (the owner): nothing acts, nothing burns or rots, no clock
   runs; it resumes exactly as it was. No catch-up.
-- **Stairs join (x, y, z) to (x, y, z ± 1)**, with one allowance for two places (§10.3).
+- **A turn's cost follows focus only once every whole-map loop is bounded**: today about 120
+  places read the actor map whole (33 `on_level` callers, 88 scans of every actor) and light
+  gathers every source of the level. Two slices sweep them to focus (§6.1, §13), and a bench row
+  after 2,000 squares walked proves it (§8.6).
+- **A chunk is made in two parts**: terrain, a pure function of the seed and the place, which a
+  worker may make ahead and a store may regenerate; and contents (loot, population, lairs,
+  uniques), drawn once, in turn, from the run's state, and never regenerated (§3.2).
+- **Stairs join (x, y, z) to (x, y, z ± 1)**, with one allowance for Ūtgang (§10.3); a fall goes
+  where the way down leads (§10.4).
   **Portals are the one exception to distance**: the gnomes' shortcut becomes a short tunnel
   ending in a portal to the starter cave (the owner); Meyn Bew and the Pits are other planes.
 - **Performance is gated**: today's baseline is measured (§8.1); every slice runs a fixed
   benchmark set and may not move it more than 5 %.
-- **Size: 26 to 30 PRs**, 20 to 23 for the overworld (the shared core work first) and 6 to 7
-  for the underground (§13).
+- **Size: 36 to 40 PRs**, 30 to 33 for the shared core and the overworld, and 6 to 7 for the
+  underground (§13). The first is O8, the 120 × 120 square generator that cannot fail; the
+  campaign switches to the walk at O17b and to the underground at U3, and until then the world
+  exists only in tests and a dev scenario (§13 "Going live").
 
 ## 2. What exists today
 
@@ -96,6 +107,14 @@ Appendix: the review's findings and where each is answered.
 | One actor map by id, indexed by level; ids from `next_actor_id` | `world/turn/actors.rs:19`, `world/mod.rs:320` |
 | `LevelState`: dense terrain and memory grids, 35 position-keyed layers, area `Vec`s, per-level fields (id, name, ambient, kind, floor, stairs, start, exit, seals, no_teleport, pervading, temperature, `ice_until`, spawner) | `world/turn/level.rs:30-240` |
 | Sight `VIEW_RADIUS` 40; the largest light 20; noise at most 30 | `perception/mod.rs`, `assets/data/lights.toml`, `noise.rs` |
+| A bonded beast's view widens how far light is found: `apart + bond.los.radius()` | `perception/seeing.rs:97-102` (`light_reach`) |
+| **The actor map is read whole in about 120 places**: 33 callers of `actors.on_level(level)` outside `actors.rs` (`light/cache.rs:291`, `turn/hearing.rs`, `combat/notice.rs`, `creatures/spawn.rs` `hostiles_here`, ...) and 88 scans of `state.actors.values()`, `values_mut()`, or `iter()` (`perception/seeing.rs:385`, `perception/seen.rs:106`, `allies/ally.rs:597`, `combat/tally.rs:228`, ...) | counted with `grep` on 3ce4b3787, tests left out |
+| **Light gathers the whole level**: `LevelLights::new` collects statics from every cell, `sources()` walks every static, fire, zone, and actor of the level each turn before `near` filters, and masks are kept per level for good | `light/cache.rs:136-300` |
+| Memory is the terrain *as remembered*, not a seen bit: a cell changed out of sight is remembered as it was | `world/turn/level.rs:63,66,86` (`memory`, `ground_memory`) |
+| Generation reads the run: a `Visit` (the finder, `player_level`, the uniques met, the slain, the uniques dropped) decides the loot, the initial population, and a layer boss's lair; only the terrain is the same for anyone | `mapgen/mod.rs:519-536` |
+| A local area that fails 16 attempts is `GenError::Exhausted`; the local area's target is 10 ms at 80 × 40, a dungeon floor's 30 ms | `mapgen/local/mod.rs:315`; `docs/dev/mapgen.md` "Generation time" |
+| The below view: from a tower's top, open air shows the level below (`below = "drytorr"`, ...) at the same coordinates, and writes its memory, "the one cross-level write" | `perception/below.rs`; `drytorr_top.toml`, `wedertorr_top.toml`, `steorratorr_top.toml` |
+| Saves are pinned to the game version and the content fingerprint; nothing pins generator code, and development builds share one version | `save.rs`; `docs/dev/saves.md` |
 | **Per-turn perception is already bounded** (only the box in view is stored; width and height only clip) | `perception/seeing.rs:132,213`, `lighting.rs:99`, `grid.rs:165`, `light/bounce.rs:38` |
 | **Noise and paths are already bounded** (a square of `loudness / STEP_LOSS`; A* within `bound`, at most `SEARCH_LIMIT` 64) | `noise.rs` docs; `world/creatures/path.rs`, `ai.rs:77-79,602` |
 | **Fire is an event queue**, `burn_due` ordered by (time, cell); a turn costs only the events due | `world/levels/fire.rs` docs |
@@ -135,15 +154,45 @@ population) is retuned per cell in the same PR (O8).
   (with its walkable-cell count, counted once when made), its stairs, and `frozen_at` (§5.3). A
   rule that asks "what level is this" reads the record of the chunk at the cell. A dense level
   outside a world has one record for all of it, so nothing changes there.
-- **Determinism**: a chunk is made from keyed streams (a square from `Rng::map(seed,
+- **Determinism**: a chunk's terrain is made from keyed streams (a square from `Rng::map(seed,
   "local:x,y", attempt)` as today; rock from `"rock:x,y,z"`), never from visit order.
+
+**Terrain and contents are made apart.** Today one call makes both, and the contents read the
+run (`Visit`: the finder, the uniques met and dropped, the slain; `mapgen/mod.rs:519`). So:
+
+| Part | What | Made from | Where | Regenerated? |
+|---|---|---|---|---|
+| **Terrain** | cells, features, the stamped level's map, ports, the attempt that passed | the seed and the place only | anywhere: a worker ahead of time, or the turn | yes: a stored chunk keeps only its differences from it |
+| **Contents** | loot, the initial population, a layer boss's lair, a unique's place, gear and animated objects | the seed, the place, and the run's `Visit` **at the moment of commit** | in turn, when the chunk is committed to the state, in queue order | **never**: they live in the record's layers and the actor map from then on |
+
+Commit is one step of the turn: the chunk's terrain (from the worker or made now) is put in the
+state, then its contents are drawn from the `Visit` as it stands, with actor ids from
+`next_actor_id`. Two queued chunks commit one after the other, so the second sees the first's
+unique as met and cannot place it again. A worker can never make contents, so its timing
+cannot change them; a store never remakes them, so ids are stable for good.
 
 ### 3.3 Storage
 
 `Grid` becomes `Dense` (every level today) or `Chunked` (a `BTreeMap` of chunk to a 120 × 120
-grid). A chunk is **unmade** (a pure function of the seed and its place), **stored** (made, now
-evicted: its terrain differences from the generated chunk, its seen bits, its layer entries, its
-attempt number), or **loaded** (in memory: in focus or frozen). The 35 position-keyed layers stay
+grid). A chunk is **unmade** (its terrain a pure function of the seed and its place), **stored**
+(made, now evicted: its terrain differences from the generated terrain, its memory, its layer
+entries, its attempt number), or **loaded** (in memory: in focus or frozen).
+
+**Memory is stored as what it is**, the terrain as remembered (`level.rs:63`), never as "seen"
+bits. A chunk can change in focus while unseen (a fire, a burned door, a dug wall); rebuilding
+memory from seen bits and the current terrain would show what was never seen (the CLAUDE.md
+perception rule). The record keeps: the cells never seen (run-length), the cells whose memory
+differs from the truth and what they remember, and `ground_memory` and `object_memory` entries
+as they are; every other seen cell remembers its true terrain. The round-trip property test
+(§5.1) covers the memory layers.
+
+**The generator is pinned**: a stored chunk is a difference from a regenerated base, so a base
+that changes corrupts it silently. A `MAPGEN_VERSION` constant goes into the save envelope beside
+the content fingerprint, and `save::decode` refuses a save made with another
+(`GeneratorMismatch`). A test of golden chunk hashes (a square, a rock chunk, and a stamped
+floor, three seeds) fails when generator output changes and says to bump it. Release saves were
+already safe (pinned to the version); this makes development saves refuse instead of
+corrupting. The 35 position-keyed layers stay
 keyed by world cells (`BTreeMap::range` takes a chunk's rows out on eviction and puts them back
 on load). **Actors never leave the one actor map** (§7.1).
 
@@ -166,8 +215,8 @@ level fits one chunk" would change.
 | Līctūn's twenty crypts, a chain | 70 × 29 at most | (19, 32, 1..20) | under the churchyard |
 | Gimmwīc, Dēopgang's bottom | 72 × 26 | (18, 57, 12) | |
 | Ūtgang's three floors | 80 × 21 | (103, 18, 3), (101, 19, 6), (99, 20, 9) | data overrides (§10.3) |
-| The Skeul Hir | 120 × 30 | (18, 56, 11) | its top a portal (§10.4) |
-| Tower floors; Heretogaburg's eight | clearing size; 120 × 48 | (x, y, −1) and up | §10.5 |
+| The Skeul Hir | 120 × 30 | (18, 56, 11) | beside Dēopgang 11; its top a portal (§10.4) |
+| Tower floors; Heretogaburg's eight | clearing size; 120 × 48 | **outside the world**, entered by the door | §10.5 |
 | Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.4) |
 | Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | the 400 × 300 kind limits stay for them |
 
@@ -194,7 +243,8 @@ cannot change anything.
 
 - The anchor moves only when the player stands **more than H = 20 cells outside it**, measured as
   the Chebyshev distance from the player to the anchor's 120 × 120 square, in x and y at once;
-  then it becomes the player's chunk.
+  then it becomes the player's chunk. It is updated **right after the player's action and before
+  any creature acts**, so a creature stepping into a chunk on that turn sees the new focus.
 - **An edge**: stepping back and forth across a line, the player is at most a cell or two outside
   the anchor; nothing moves.
 - **A corner**: circling the point where four chunks meet in a loop of any size up to 20 cells,
@@ -206,8 +256,15 @@ cannot change anything.
   generation.
 - **Coverage**: the player is never more than 20 cells outside the anchor, so never less than
   120 − 20 = 100 cells from the focus edge, and 220 from the ring's outer edge. What can affect
-  them is within sight + the largest light = 60. A load check refuses `120 − H < sight + light`,
-  so a longer sight or a bigger light later fails the check instead of reaching a frozen cell.
+  them is within R = sight + the largest light = 60 cells. A load check refuses
+  `120 − H < R`, so a longer sight or a bigger light later fails the check instead of reaching a
+  frozen cell. The bond's view (`light_reach`) is not in R: it reads only loaded chunks, and a
+  cell beyond them is unseen through the beast's eyes as through a wall.
+- **Moves that are not steps keep the margin.** A teleport trap, a landing, a blink, or anything
+  else that puts the player on a cell by rule may only pick a cell within the anchor's square
+  widened by H, so it never moves the anchor and the proof above holds. A creature placed by a
+  rule (an encounter's party, a summon) may be put anywhere in focus. Only an arrival (stairs, a
+  fall, a portal, `>` from the map) re-anchors, and an arrival makes its focus at once (§8.3).
 - **The z rule**: focus is only ever at the player's z. Stairs, a fall, and a portal re-anchor at
   the destination (§7.4); the depth left is stored, as a level left is today.
 
@@ -226,9 +283,12 @@ neighbours.
   `until`, hallows, risings, `ice_until`, blood and scorch ages, objects' freshness and rot, the
   spawner's next attempt). Each frozen actor records its own `frozen_at` (it may have walked in
   later than the chunk froze) and its statuses, its stay (`ally.rs` `until`), `risen`, and
-  `rage_sleeps` shift by its own gap. This is one function per timed type, and one red test
-  catches a missed field: a chunk frozen for a day then run for 50 turns makes the same events as
-  the same chunk frozen for no time.
+  `rage_sleeps` shift by its own gap. This is one function per timed type, each written as an
+  **exhaustive destructure** (`let Self { a, b, c } = self;`, no `..`), so a new field fails to
+  compile until it is shifted or named as untimed. A red test checks the behaviour on a fixture
+  that fills every timed field: a chunk frozen for a day then run for 50 turns makes the same
+  events as the same chunk frozen for no time. The destructure, not the fixture, is what catches a
+  field added later.
 - **This differs from today's levels**, where what came due while away happens on return (`curse.rs`
   docs). Levels outside the world (Meyn Bew, the Pits, Grundlēas, scenario levels) keep today's
   rule; changing them is not needed for the world.
@@ -240,7 +300,7 @@ neighbours.
 | The clock, the day, the moons, the weather | the run (`WorldState::time`) | runs | yes |
 | Hunger, the player's statuses, diseases, quests (none is timed), stat training, piety | the player and the run | run | yes |
 | Followers beside the player | in focus with the player | run | yes |
-| A summon left behind more than 100 cells | its chunk | its stay pauses with it | yes: it is there when the player returns |
+| A summon left in a chunk that leaves focus | its chunk | its stay pauses with it | yes: it is there when the player returns |
 | A level's spawner (`spawn.rs` `Spawner::at`) | the chunk record | pauses | yes: today's levels already put it off to `every` after arrival |
 | Cursed risings (`curse.rs`) | the chunk | pause | yes; today they would rise on return |
 | Fires, ice, zones, hallows, webs | the chunk | pause | yes |
@@ -266,7 +326,7 @@ Deterministic because focus is a function of the saved anchor, and every rule ab
 state.
 
 **Exploits, stated** (the house rule is only "no softlocking victory"): walking away pauses a
-forest fire at a line 100 cells off; food left far away never spoils; a corpse kept far away
+forest fire at the focus edge (100 to 220 cells off, as the player stands); food left far away never spoils; a corpse kept far away
 stays fresh; a cursed corpse far away never rises. Each is minor cheese and none can stop the
 run being won: the stairs, the road, the towns, and the quests do not depend on anything
 pausing.
@@ -282,14 +342,16 @@ has to change is the few places that assume the level is small enough to scan or
 | System | Today | Per-level assumption | World space |
 |---|---|---|---|
 | Sight, LOS (`fov.rs`, `perception/seeing.rs:132,213`, `sight.rs:210`) | a box of the view radius | width and height only clip | **no change** |
-| Light (`perception/lighting.rs:99`, `light/bounce.rs:38`) | sources near the viewer, an `Area` around what is seen | width and height only clip | **no change**; `LightCache::near` takes sources from loaded chunks |
+| Light: drawing (`perception/lighting.rs:99`, `light/bounce.rs:38`) | an `Area` around what is seen | width and height only clip | **no change** |
+| Light: the sources (`light/cache.rs:235-300`) | statics gathered from every cell once per level; every static, fire, zone, and actor of the level walked each turn; masks kept per level for good | **whole level** | **bounded**: statics kept on the chunk record, counted when the chunk is made or its terrain changes; sources gathered from focus and the ring only; a chunk's masks dropped when it leaves the ring (S1c) |
 | Hearing, noise (`noise.rs:605`) | Dijkstra in a square of `loudness / STEP_LOSS` | none | **no change** |
 | Creature paths (`world/creatures/path.rs`, `ai.rs:602`) | A* within `bound` ≤ 64 | none | **no change** |
 | AI targeting (`ai.rs`) | actors on the level | `on_level` | actors in focus, from the actor map |
+| **Every other reader of the actor map** (33 `on_level` callers, 88 whole-map scans; §2) | every actor of the level, or of the run | **whole map** | **bounded** by an index query, each with its rule (S4b, S4c): `in_focus` for what acts or notices (hearing skips frozen listeners, §5.4; notice, struck, spread, stride, unseen, rest's "enemies about"); `loaded` for what is seen or lights (perception, light); **per chunk** for counts (`hostiles_here` and the spawner's cap: each chunk counts its own, or nine focus chunks would share one cap); the whole map only where an id lookup or the player's own retinue needs it, said in a comment |
 | Scheduling (`world/turn/schedule.rs:411`) | `actors.on_level(current)` | the whole level acts | actors whose chunk is in focus, player first then ascending id |
 | Spawning (`world/creatures/spawn.rs:85`, `:226`) | counts walkable cells of the level; draws a cell over `0..w × 0..h` | whole level | the count kept on the chunk record; the cell drawn in the chunk |
-| Teleport trap (`world/fixtures/trap.rs:510-516`) | `foot_reach` flood, then every cell of the level | whole-level flood and scan | flood from the victim, within focus |
-| Landings, blink, nearest free cell (`fixtures/landing.rs:42,68`, `collapse.rs:102`, `magic/spell_rule.rs:261`, `levels/travel.rs:582`) | flood from the level's way in | whole-level flood | flood from the cell, bounded by the reach or focus |
+| Teleport trap (`world/fixtures/trap.rs:510-516`) | `foot_reach` flood, then every cell of the level | whole-level flood and scan | flood from the victim, within the anchor's square widened by H (§5.2) |
+| Landings, blink, nearest free cell (`fixtures/landing.rs:42,68`, `collapse.rs:102`, `magic/spell_rule.rs:261`, `levels/travel.rs:582`) | flood from the level's way in | whole-level flood | flood from the cell, bounded by the reach and by the anchor's square widened by H |
 | Areas and bursts (`magic/spell.rs:99`) | cells within a radius | none | **no change**; cells out of focus untouched (§5.4) |
 | Fire (`levels/fire.rs`) | the level's `burn_due` queue | one queue | events due in focus taken; frozen chunks' events wait (§5.4) |
 | Ice (`levels/ice.rs:188`), field forge (`crafting/field_forge.rs:95`) | scan or flood the level | whole level | within focus |
@@ -300,12 +362,13 @@ has to change is the few places that assume the level is small enough to scan or
 | Known leavings (`perception/view.rs:129`) | loops every cell | whole level | the loaded chunks |
 | Dumps (`dump/truth.rs`, `known.rs`, `map.rs`) | print the level | whole level | print focus (a `--window` layer) |
 | The client (25 width and height reads: camera, map screen, minimap) | the level's size | whole level | focus and remembered chunks |
+| The below view (`perception/below.rs`) | the `below` level at the same coordinates | another level | tower tops stay outside the world; the surface chunk below is loaded frozen and read-only (§10.5) |
 
 ### 6.2 A frozen or unloaded neighbour, as each query sees it
 
 | Query | A frozen ring chunk | A stored or unmade chunk (beyond the ring) |
 |---|---|---|
-| Sight, LOS | sees its terrain, objects, and actors as they stand (frozen is not invisible) | never reached: 220 cells away, sight is 40 |
+| Sight, LOS | sees its terrain, objects, and actors as they stand (frozen is not invisible) | never reached: 220 cells away, sight is 40; the bond's view stops there (unseen) |
 | Light | its lights shine; its cells are lit | never reached |
 | Noise | spreads through it; its listeners do not hear (they do not act) | never reached: noise is 30 |
 | Paths | planned through it, within the search's own bound | treated as solid |
@@ -315,9 +378,11 @@ has to change is the few places that assume the level is small enough to scan or
 ### 6.3 Bounds
 
 Every query is bounded by its own radius, never by the chunk or the level: sight 40, light 20
-(and bounce 3), noise 30, a path's bound ≤ 64, a spell's radius, a teleport's flood within
-focus. So a turn's cost follows the view and the actors in focus, not the world's size or the
-number of loaded chunks.
+(and bounce 3), noise 30, a path's bound ≤ 64, a spell's radius, a teleport's flood within the
+anchor widened by H. **This is not yet true of the code**: the actor map's readers and light's
+sources walk the whole level or the whole run (§2). Once S1c and S4b–S4c bound them, a turn's
+cost follows the view and the actors in focus, not the world's size, the number of loaded
+chunks, or the number of actors ever made. The `walk-long` bench row (§8.6) holds it to that.
 
 ### 6.4 Order
 
@@ -333,8 +398,16 @@ order) or actor-id order; no `HashMap` iterates anywhere (CLAUDE.md).
 actor is, a quest target, a summoner link, or a leader link never needs a chunk to be loaded to
 resolve, and saving needs nothing new. Evicting a chunk moves its terrain and layers out, never
 its actors: they stay in the map, frozen. Ids come from `next_actor_id`, as today, and are never
-reused. The cost: a few hundred bytes per creature ever met stay in the state; a run meets
-thousands, well under a megabyte.
+reused. The cost: every creature ever made stays in the state. A run that walks 2,000 squares
+makes tens of thousands (each committed square's population, met or not), so two things are
+measured, not assumed: the turn (no reader walks the whole map after S4b–S4c; the `walk-long`
+row) and the save (O13 measures bytes per actor and the total).
+
+**The fallback**, if either fails its budget: the ordinary creatures of a **stored** chunk (no
+quest, leader, summoner, or follower tie to anything outside it) move out of the actor map into
+the chunk's record with their ids, and come back on load. The promise narrows from "every id
+resolves without loading" to "every id with a tie resolves without loading", which is all a
+quest or a link needs. It is O13's second PR if needed, and counted.
 
 ### 7.2 A move across a line between two chunks in focus
 
@@ -355,14 +428,14 @@ player.
 | Way | Who | In the world |
 |---|---|---|
 | Stairs | the player, and followers within reach (`levels/stair_followers.rs`) | as today; the anchor moves to the destination's chunk; the depth left is stored |
-| A collapsed floor | the player only ("creatures never fall", `collapse.rs`) | lands in the chunk below; the anchor moves there |
+| A collapsed floor | the player only ("creatures never fall", `collapse.rs`) | lands where the way down leads, as today (§10.4); the anchor moves there |
 | A portal (the Skeul Hir's top, Meyn Bew) | the player and followers, as the stairs | as today |
 | Flying or climbing | no creature changes depth on its own today | nothing to define |
 
 ### 7.5 Followers and leashed creatures
 
-- The player's followers walk with them across lines like anyone (§7.2). One more than 100 cells
-  behind freezes and waits (§5.3). Map travel keeps the retinue (`allies/ally.rs` `retinue`).
+- The player's followers walk with them across lines like anyone (§7.2). One left in a chunk
+  that leaves focus (100 to 220 cells behind, as the player stands) freezes and waits (§5.3). Map travel keeps the retinue (`allies/ally.rs` `retinue`).
 - Posts, patrols (`spawn.rs` routes), dens, and shopkeepers keep their cells in world
   coordinates. A patrol whose route crosses into the ring walks in and freezes, and resumes
   there. Shopkeepers stand in towns, inside one chunk.
@@ -396,14 +469,16 @@ ascmearc-cli -- sweep --time --seeds 3 --areas 300`):
 | castle 120 × 48 | 7.71 ms | 10.75 ms |
 | passage 120 × 30 (the Skeul Hir) | 3.45 ms | 3.55 ms |
 
-The local area at 120 × 120 is today's generator with only `SIZE` changed, so it is a floor, not
-the answer: its validation is tuned for 80 × 40, and at 120 × 120 it takes 4.66 attempts on
-average and gives up after 16 on 219 of the 900 areas. The worst time is those retries, not one
-square. The median, 12.15 ms, meets the 30 ms budget (§8.6); O8 retunes the lands to the new size
-and its gate is a sweep with no failed area and a worst time near one attempt's.
+The local area at 120 × 120 is today's generator with only `SIZE` changed, and it is **not
+usable as it stands**: its validation is tuned for 80 × 40, and at 120 × 120 it takes 4.66
+attempts on average and gives up after 16 on 219 of the 900 areas (`GenError::Exhausted`: in a
+seamless world, a chunk that cannot exist, mid-walk). The worst time is retries (`sweep --time`
+counts every attempt), about 36 ms an attempt in the bad cases. The median, 12.15 ms, is over
+the local area's 10 ms target (`docs/dev/mapgen.md`). Everything from O9 on rests on this, so
+**O8 comes first** (§13) and its terms are §8.6's.
 
 **Turn time** (`cargo xtask bench-turns`; another build was running on the machine, so these read
-high, and the gate re-runs them on a quiet machine):
+high; the baseline is taken again on a quiet machine before S1):
 
 | Row | Average | Worst |
 |---|---|---|
@@ -415,8 +490,10 @@ high, and the gate re-runs them on a quiet machine):
 | d-pet | 6.188 ms | 12.174 ms |
 | long | 6.990 ms | 11.791 ms |
 
-A turn's cost follows the actors in it, not the cells: `vast` (the largest level) is cheaper than
-`delf`, whose floor is full of creatures. Focus bounds the actors, so it bounds the turn.
+A turn's cost follows the actors, not the cells: `vast` (the largest level) is cheaper than
+`delf`, whose floor is full of creatures, and `long` (after 39 floors, so the most actors in the
+map) is the slowest. That is why the whole-map readers (§6.1) are the risk to the turn: focus
+bounds the turn only once they are bounded.
 
 ### 8.2 Per-turn cost: each hot path and its bound
 
@@ -424,6 +501,8 @@ A turn's cost follows the actors in it, not the cells: `vast` (the largest level
 |---|---|---|
 | Perception (sight, light, memory) | the view | radius 40 + light 20 + bounce 3 (§6.3) |
 | Actors' turns, AI | actors in focus | focus is 9 chunks; outdoor squares hold a few creatures each, a dungeon depth one floor's (the rock around it holds none) |
+| Every other actor-map reader | actors in focus or loaded | today the whole map (§2); after S4b–S4c, the index; `walk-long` measures it |
+| Light sources | sources in focus and the ring | today the whole level (§2); after S1c, per chunk |
 | Paths | per search | `SEARCH_LIMIT` 64 |
 | Noise | per noise | loudness / `STEP_LOSS` ≤ 30 |
 | Spawning | attempts due | the walkable count is on the chunk record, never rescanned |
@@ -438,23 +517,33 @@ The per-turn work of a frozen chunk is zero; of a stored chunk, zero.
 
 - **Into focus**: the chunks that enter focus were already loaded in the ring: a thaw, no
   generation. A move never makes a focus chunk, except on arrival at a new depth or at the start
-  (§8.4).
-- **Into the ring**: the chunks a move adds to the ring are made **one per turn**, from a queue
-  saved in the state, in world-coordinate order. The proof that this is early enough: a new ring
-  chunk is at least 220 cells away and must be loaded before it can be read (when the player is
-  within 60 cells of it), so 160 steps of slack against at most 9 queued chunks. A load check
-  states it: `2 × 120 − H − queue ≥ sight + light`.
-- **Natively**, a worker thread makes the queued chunks ahead (generation is a pure function of
-  the seed and the chunk); the turn takes the finished chunk or makes it itself. State is the
-  same either way, so replays agree. On the web, one thread: one chunk a turn, about 30 ms on that
-  turn (2.5 × the native median).
-- **A crossing's worst case**: the turn an anchor move happens with no chunk ready makes one
-  chunk: about 12 ms natively at the median, about 30 ms on the web (assumed 2.5 × native until the web
-  build is measured in O10).
-- **Arrival at a new depth or the start**: the 9 focus chunks are made at once (a dungeon floor
-  and eight rock chunks: rock is a fill and veins, far cheaper than a square), the 16 of the ring
-  queued. On the surface that is 9 squares: about 110 ms natively (9 × 12.15 ms), the price of a stair today and paid
-  once.
+  (below).
+- **Into the ring**: the chunks a move adds to the ring are committed **one per player action**,
+  from a queue saved in the state, in world-coordinate order. The proof, in cells and chunks kept
+  apart:
+  - A player action moves the player at most one cell (§5.2: every move that is not a step stays
+    within the anchor widened by H, and an arrival makes its own focus).
+  - The anchor moves when the player is 21 cells into the new chunk, so the nearest cell of a
+    newly queued ring chunk is at least (120 − 21) + 120 = 219 cells away.
+  - A cell can be read when it is within R = 60 cells (§5.2), so the player has at least
+    219 − 60 = 159 actions before any queued chunk can be read.
+  - The queue holds at most 9 chunks (one diagonal move), each committed in one action, and the
+    next anchor move is at least 42 actions away, so it never grows past 9.
+
+  The load check, in cells: `queue_max × 1 action ≤ 2 × C − (H + 1) − R` actions, at one cell
+  an action: 9 ≤ 159.
+- **Natively**, a worker thread makes the queued chunks' **terrain** ahead (a pure function of
+  the seed and the place, §3.2); the action that commits a chunk takes the finished terrain or
+  makes it itself, then draws its contents. State is the same either way, so replays agree. On
+  the web, one thread: terrain and contents of one chunk on that action.
+- **A crossing's worst case**: an action that commits a chunk whose terrain is not ready makes it:
+  12 ms natively at today's median, about 30 ms on the web (2.5 × native, assumed until O8
+  measures the web build), and bounded by O8's worst-case term (§8.6).
+- **Arrival** (a stair, a fall, a portal, the start, or `>` from the map onto the walk): the 9
+  focus chunks are made or thawed at once and the 16 of the ring queued. Underground that is a
+  dungeon floor and eight rock chunks (rock is a fill and veins, far cheaper than a square). On
+  the surface, 9 squares: about 110 ms natively (9 × 12.15 ms) and about 270 ms on the web,
+  the price of a stair today. The gate measures it (the `arrive` row, §8.6).
 
 ### 8.4 Memory and residency
 
@@ -462,32 +551,51 @@ The per-turn work of a frozen chunk is zero; of a stored chunk, zero.
 |---|---|---|---|
 | Focus + ring, loaded | 25 | 14,400 cells × (2 B terrain + 4 B memory) + layers ≈ 100 KB | ≈ 2.5 MB |
 | Eviction cache | 32 native, 8 web | ≈ 100 KB | ≈ 3.2 MB / 0.8 MB |
-| Actors ever met | thousands | a few hundred B | < 1 MB |
+| Actors ever made | tens of thousands after 2,000 squares | measured in O13 | budget in O13; the fallback of §7.1 if over |
 
 **Eviction**: a chunk leaves the 5 × 5 when the anchor moves; it goes to the cache, least
 recently in the 5 × 5 first out, and from the cache to its stored record.
 
 ### 8.5 Save size
 
-A stored chunk: terrain differences, seen bits run-length encoded (14,400 bits, 1.8 KB raw), its
-layer entries. Its actors are in the actor map. Budget: **under 1 KB a walked, unchanged chunk**
-(a test). The web keeps saves in `localStorage` (about 5 MB, base64; `docs/dev/saves.md`): a run
+A stored chunk: terrain differences, its memory (§3.3: the unseen cells run-length encoded,
+the cells remembered other than true, `ground_memory` and `object_memory` entries), its layer
+entries. Its actors are in the actor map. Budget: **under 1 KB a walked, unchanged chunk** (a
+test; a chunk walked through is mostly unseen runs and true memory, so it is small). The web keeps saves in `localStorage` (about 5 MB, base64; `docs/dev/saves.md`): a run
 that walks 2,000 squares stays under 2 MB. If the test fails, the web backend moves chunk
 records to IndexedDB (a storage change, not a core one).
 
 ### 8.6 The gate
 
-Every slice of §13 runs, before and after, on one machine, release build:
+Every slice of §13 runs, before and after, on one quiet machine, release build:
 
-- `cargo xtask bench-turns` rows `hub`, `vast`, `overworld`, `forest`, `delf`, and, from O10, the
-  new `walk` row (the full 5 × 5 on the surface: Cēaptūn, the road, forest, at its fullest);
+- `cargo xtask bench-turns`: the rows `hub`, `vast`, `world`, `forest`, `delf`, and `long`, each
+  with its turn **and** its dusk-to-dawn rest (the rest's 500 ms budget, `REST_BUDGET_MS`); from
+  O10 the new rows `walk` (the full 5 × 5 on the surface: Cēaptūn, the road, forest, at its
+  fullest), **`walk-long`** (the same after walking 2,000 squares, so the actor map holds tens of
+  thousands; the world's `long`), and `arrive` (`>` from the map onto the walk: 9 squares made);
 - `cargo dev-cli sweep --time --seeds 3 --areas 300`.
 
 **No row may get more than 5 % slower than main** (the PR quotes both tables; a run-to-run spread
 above 5 % is re-run on a quiet machine, `docs/dev/optimizations.md` "Measurement lessons").
-Budgets: `walk` 16 ms a turn, as `vast`; a crossing with no anchor move at the cost of an ordinary
-step (within the 5 %); a square's generation 30 ms median native (the dungeon floor target,
-`docs/dev/mapgen.md`).
+
+**Budgets**: `walk` and `walk-long` 16 ms a turn, as `vast` (`walk-long` within 10 % of `walk`:
+the turn does not grow with actors made); a crossing with no anchor move at the cost of an
+ordinary step (within the 5 %); `arrive` 150 ms native.
+
+**O8's terms**, the square generator at 120 × 120, before anything else is built on it:
+
+- **A last attempt that cannot fail**: the last attempt relaxes validation to what a seamless
+  world needs (every walkable cell connected, the rim as the world fields say) and always
+  passes, so `generate` never returns `Exhausted` for a square of the world.
+- **No failure over every square of the map** (every square with a local area × 3 seeds, not
+  a sample), and the worst within 2 × the median.
+- **The budget, stated honestly**: `docs/dev/mapgen.md`'s local-area row (10 ms at 80 × 40)
+  becomes **25 ms at 120 × 120, all attempts included**, amended in O8's PR. Why it changes:
+  the square has 4.5 × the cells, and today's rate per cell would allow 45 ms; 25 ms keeps the
+  web's one-chunk action near 60 ms and a surface arrival under 150 ms native.
+- **The web measured**: O8 times generation in the web build (the factor over native that §8.3
+  assumes at 2.5).
 
 ## 9. The overworld
 
@@ -496,12 +604,18 @@ step (within the 5 %); a square's generation 30 ms median native (the dungeon fl
 The surface is `world:0`. The player walks from Beorggeat to Cēaptūn square to square with
 today's movement, run, and run to stairs, and nothing else. There is no edge to leave by: the
 edge rule (`edge_leave.rs`, `edge_reach`), `EdgeExit`, `edge_exit`, and `arrival_opposite` have
-no use on the surface and are removed (O16).
+no use on the surface and are removed (O17b).
 
 **The world map stays**, as the owner's first question asked: `<` (the quick leave, refused with
 enemies about, `quick_leave.rs`) goes to the map at the square under the player; a map step
 travels a square; `>` comes down into the walk on the side the player came from
 (`reach::arrival`). That is today's travel, not a new shortcut.
+
+**While the player is on the map**, `world:0` has no focus: every loaded chunk freezes (its
+`frozen_at` stamped) and goes to the cache and then its record, as a depth left by a stair
+does. Map steps pass the run's clock only. **`>` is an arrival** (§8.3): its focus is made or
+thawed at once (the `arrive` row), never an anchor move. One PR (O17a) makes the two
+transitions.
 
 ### 9.2 Squares with no local area today
 
@@ -510,6 +624,11 @@ travels a square; `>` comes down into the walk on the side the player came from
   square is deep water. Its neighbours already raise their height toward a mountain and lay a
   band along a river or lake side (`level-generators.md` §7.5), so the shore wanders inside the
   neighbour and meets the fill's face at the border. 2,161 squares, one PR.
+- **What the fill changes for the player** (for the owner: questions 5 and 6): mountains become
+  diggable rock (120 cells at about 6 minutes each: about 12 hours a square with a pick-axe), and
+  lakes and rivers become deep water, which the player can swim (`world/levels/swim.rs`). Both
+  barriers of today's map become crossable, and the western rim and the volcano can be reached
+  by tunnel. The world's outer edge stays unbreakable.
 - **Crossings**: a bridge square is the river with the road on a bridge; a ford, shallow water;
   the road's ports come from O2's router.
 - **The pass, Beorggeat** (12, 28): a cut through rock from the western rim to the road's port on
@@ -567,8 +686,11 @@ forage, pipe, and work roll (`watch_roll`). So:
 - **`[per_square]`** (new, `assets/data/encounters.toml`): the chance per square entered, in
   basis points, set to today's rate × today's minutes: road 33, plains 225, grassland 250, forest
   750, hills 1,000, dense forest and swamp 2,000; the phase's and the table's percents as today.
-  `encounter_roll` reads it on a map step and when the player's chunk changes on the walk: the
-  same chance per square crossed either way, whatever the clock does.
+  `encounter_roll` reads it once on a map step, and on the walk **once per step, at
+  `per_square / 120`** (the chance in parts per 1,200,000): a square is 120 steps either way,
+  so the chance per square crossed is the same on the map and on foot, whatever the clock does.
+  It rolls per distance walked, never per chunk line, so stepping back and forth over a line
+  gives the same chance as walking on, and nothing is gained by it.
 - **`[rate]` per hour is untouched** and drives `watch_roll`, which now also rolls on `world:0`.
 
 The lookouts, `refuse_pending`, the dialog with no cancel, and the known party are unchanged:
@@ -583,7 +705,7 @@ The lookouts, `refuse_pending`, the dialog with no cancel, and the known party a
 | Evade failed | party `close` cells toward the edge | party `close` cells off, behind the player |
 
 Placement keeps `encounter_area.rs`'s rule (the free cell nearest the mark, reached on foot,
-never across water), within focus. The player is never moved. A map step's encounter enters the
+never across water), within focus. The player is never moved (§5.2's margin is untouched). A map step's encounter enters the
 walk at the square as `>` does and places as today.
 
 ## 10. The underground
@@ -614,13 +736,17 @@ owner allowed stairs spanning depths, 2026-12-03). The depths between are rock.
 - **Ūtgang** climbs from Fyrdelf 12 (97, 21, 12) to its mouth (103, 17, 0): floors at z = 9, 6,
   3 in (99, 20), (101, 19), (103, 18); four stairs of three depths, none more than two chunks
   sideways. Data: a `chunk = [x, y, z]` per floor in `utgang.toml`.
-- **The Skeul Hir** (18, 56, 11) down to Gimmwīc (18, 57, 12): one depth, one chunk.
+- **The Skeul Hir** (18, 56, 11) down to Gimmwīc (18, 57, 12): one depth, one chunk. Its own
+  depth holds Dēopgang 11 at (18, 57, 11), the chunk beside it: both are in focus together, with
+  about 95 cells of rock between their floors. A player can dig from Dēopgang 11 into the Skeul
+  Hir before Peran's reveal. That is allowed (the owner's answer on sequence breaks: tunnelling
+  into a hidden place reveals it, §10.2), and stated here so it is not mistaken for a leak.
 
 ### 10.4 Links that are not stairs
 
 | Link | Today | In the world |
 |---|---|---|
-| Collapsed floor (`collapse.rs`) | to the level below, a random landing cell | to the chunk below, the landing cell (its rules) nearest the cell above |
+| Collapsed floor (`collapse.rs`) | to "the level the way down leads to", a random landing cell | **where the way down leads, as today**: the floor the stair down reaches (Ūtgang 3's leads to Ūtgang 6 at (101, 19, 6), three depths and a chunk off, not to the rock under it), on the landing cell nearest the corresponding cell (the same offset in the destination's chunk). An arrival (§8.3) |
 | Teleport trap (`trap.rs:495-530`) | a cell reached on foot from the level's way in | a cell reached on foot from the victim, within focus |
 | Blink (`spell_rule.rs:253`) | within reach, flood from the way in | flood bounded by the reach |
 | **The Skeul Hir** | Lytelscræf 2's hidden stairs down → one floor (`passage`, 120 × 30) → Gimmwīc; both ends hidden until Peran's answer | **the owner's portal**: a short tunnel at (18, 56, 11) beside Gimmwīc, its top a portal whose other end appears in Lytelscræf 2 (the starter cave, `lytelscraef.toml`), on the cell where the hidden stair is today (`crystal_portal`, the terrain of Meyn Bew's). Gimmwīc's `H` stays its stairs up; both ends hidden until the same reveal |
@@ -641,8 +767,23 @@ Finnish.
 
 ### 10.5 Above the ground
 
-A tower's floors and Heretogaburg's eight stand at z = −1 and up over their square. The door or
-gate is a link, as today (question 2). Nothing else exists above the ground.
+Towers' floors and Heretogaburg's eight **stay outside the world**, dense levels entered by the
+door or gate, a link as today (question 2). Nothing exists above the ground in the world.
+
+**The below view** (`perception/below.rs`): a tower's top shows, through its open air, the level
+named by `below` (its clearing) at the same coordinates, and writes that level's memory. In the
+world that clearing is stamped centred in its surface chunk (§9.4). So:
+
+- while the player is on a floor with a `below`, the surface chunk holding it is loaded **frozen
+  and read-only**, like a ring chunk; its creatures stand as they stood (as today: "other
+  levels do not tick");
+- coordinates translate by the stamp's offset: a floor cell (i, j) shows the chunk cell at the
+  clearing's origin + (i, j). A load check requires the top and its clearing to be the same
+  size, so every air cell maps inside that one chunk;
+- writing memory there stays the one cross-level write: memory is the player's knowledge, not
+  the world's state, so it does not break "nothing writes into a frozen chunk".
+
+It is part of U5.
 
 ### 10.6 Digging
 
@@ -653,16 +794,21 @@ today's table at the rock's danger, without limit (the owner). No digging down o
 
 ## 11. Risks and the lasting cost
 
-1. **Every later rule that loops over a level must be bounded.** The red test of S1 runs each
-   per-turn system on a world-sized chunked fixture and fails on a whole-level loop or
+1. **Every later rule that loops over a level must be bounded.** The red tests of S1a–S1c and S4b–S4c run each
+   per-turn system on a world-sized chunked fixture and fail on a whole-level loop or
    allocation, so the mistake is caught in the PR that makes it.
-2. **Every later timed field must shift on thaw** (§5.3); the frozen-for-a-day test catches a
-   missed one.
-3. A generator change changes unvisited chunks of a run in progress; development builds treat it
-   as save-breaking (say so in the PR).
-4. Outdoor squares at 4.5 × the cells need their features retuned per cell; the O1–O4 tests
-   rerun at the new size.
-5. The web: one thread and small storage; measured on the web build (O10, O12).
+2. **Every later timed field must shift on thaw** (§5.3); the exhaustive destructure makes a
+   missed one fail to compile.
+3. **Every later reader of the actor map** must go through the index (§6.1); `walk-long` shows a
+   missed one as a turn that grows with the run.
+4. **A generator change** changes the base that stored chunks are differences from: the golden
+   chunk hashes fail until `MAPGEN_VERSION` is bumped, and saves of the old one are refused, not
+   corrupted (§3.3).
+5. **Contents drawn outside commit**: a later generator feature that reads the run must be on the
+   contents side (§3.2); the worker test (O10c) catches one on the terrain side.
+6. Outdoor squares at 4.5 × the cells need their features retuned per cell; the O1–O4 tests
+   rerun at the new size (O8).
+7. The web: one thread and small storage; generation measured in O8, saves in O13.
 
 ## 12. Not in this design
 
@@ -677,7 +823,8 @@ today's table at the rock's danger, without limit (the owner). No digging down o
 | Caves and creatures in open rock | not needed to be seamless |
 | A 3 × 5 window | square chunks make 3 × 3 enough |
 | Overhanging towns, an amended rim rule | the chunk holds the town |
-| Levels above and below in focus | nothing perceived crosses depths |
+| Levels above and below in focus | nothing perceived crosses depths in the world; the one view that does today, a tower top's, stays with the towers outside it (§10.5) |
+| Anything above the ground in the world | towers and Heretogaburg stay outside, entered by their doors |
 | A multi-chunk generator | a future extension (§3.4) |
 
 ## 13. Build slices
@@ -686,59 +833,96 @@ One PR each, in order. Each names its red test, written first and seen to fail (
 rules.md` "Test first"); a pure refactor keeps every test, snapshot, and replay unchanged. Every
 slice passes the performance gate (§8.6).
 
-### Shared core and the overworld (20 to 23 PRs)
+### Going live
+
+Until the walk is whole, the world exists **only in tests and a dev scenario**: a `walk`
+scenario (behind the `showcase` feature, as `vast` is) plays `world:0` from O10 on, and the
+campaign keeps today's overworld and levels. So focus can land (O10) before freezing shifts
+time (O11) without a live run ever seeing a fire expire by the unshifted clock.
+
+- **The surface goes live at O17b**: the campaign's overworld becomes `world:0`. Dungeon
+  floors are still dense levels outside the world then, entered by their stairs as Meyn Bew is
+  (a link from the location square), so nothing underground has to exist yet.
+- **The underground goes live at U3**: U1 and U2 build `world:z` and place the floors in
+  their chunks behind `underground = false` in `data/world.toml`; U3 joins the stairs between
+  chunks and turns it on.
+
+### Shared core and the overworld (30 to 33 PRs)
 
 | | PR | Red test |
 |---|---|---|
-| **S1** | **World-space queries on one chunk**: the chunked `Grid`, the chunk record (one per dense level), and every whole-level loop of §6.1 bounded; dense levels behave exactly as today | a world-sized chunked fixture with one loaded chunk: sight, light, noise, a path, a burst, a teleport, and a spawn attempt each run without reading or allocating outside their bound |
+| **O8** | **First.** The square generator at a given size (the size a parameter; the live `SIZE` stays 80 × 40 until O17b): lands retuned per cell, O1–O4's tests at 120 × 120, a last attempt that cannot fail, the web build's generation timed, `docs/dev/mapgen.md`'s budget row amended (§8.6) | at 120 × 120, every square of the map with a local area × 3 seeds is made with no `Exhausted`, every rim matches its neighbour's, and the worst is within 2 × the median |
+| S1a | The chunked `Grid` and the chunk record (one per dense level); dense levels behave exactly as today | a world-sized chunked fixture with one loaded chunk reads and writes its cells, and a cell outside it reads as unloaded |
+| S1b | The floods and scans bounded: spawn, trap, landing, ice, field forge, the four reach sites, encounter placement, dig's edge; moves that are not steps kept within the anchor widened by H | on the fixture, a teleport, a landing, a blink, and a spawn attempt each run without reading or allocating outside their bound |
+| S1c | Light's sources bounded: statics per chunk record, sources from focus and the ring, masks dropped with their chunk | on the fixture, a lamp in an unloaded chunk is never gathered, and evicting a chunk drops its masks |
 | S2 | "Which place" through the chunk record: danger and spawning | two records in one fixture: each cell reads its own chunk's danger |
 | S3 | The same for ambient, temperature, weather, music, arrival lines, the branch, quests | the fixture: the player's chunk decides the ambient |
-| S4 | The actor index by (level, chunk); the schedule over focus | an actor stepping across a line is indexed in the new chunk the same turn |
+| S4a | The actor index by (level, chunk); the schedule and AI targeting over focus | an actor stepping across a line is indexed in the new chunk the same turn |
+| S4b | The actor map's readers in perception, light, hearing, notice, and spawning swept to `in_focus`, `loaded`, or per chunk, each with its rule (§6.1) | a frozen listener does not hear; two focus chunks each reach their own spawner cap; a turn on the fixture with 10,000 actors in stored chunks reads none of them |
+| S4c | The remaining readers (allies, combat, tally, roar, approach, stride, rest, ...) | the same 10,000-actor fixture over a turn of combat and a rest |
 | S5 | Run to stairs, known leavings, the dumps bounded | run to stairs on the fixture allocates no more than focus |
-| S6 | The client over a chunked level (camera, map screen, minimap) | refactor |
-| O8 | Squares at 120 × 120: `SIZE`, lands retuned per cell, O1–O4's tests at the new size | the sweep: every area's rim matches its neighbour's at 120, and no area fails |
-| O9 | `data/world.toml`, every level placed in its chunk, the load checks | a world level 121 columns wide is refused |
-| O10 | Focus: anchor, margin, the ring, loading, eviction, the cache, the generation queue, the `walk` bench row | **stepping back and forth across an edge 100 times, and walking a loop of 20 cells a side around a four-chunk corner (up, right, down, left) 100 times, causes no generation, no thaw, no eviction, and no state change beyond the steps**; a replay across ten anchor moves verifies |
-| O11 | Freezing: `frozen_at`, the shift on thaw, nothing written into a frozen chunk | a chunk frozen a day then run 50 turns makes the same events as one frozen for no time; fire beside a frozen chunk gives it no catch moment |
+| S6a | The client's camera and view over a chunked level | refactor |
+| S6b | The map screen and the minimap over chunks | refactor; a screen snapshot of the minimap at a chunk corner |
+| G1 | Terrain and contents apart (§3.2): the worker-safe terrain call, contents drawn at commit from the `Visit` | two chunks committed in one action with a unique available: only the first places it |
+| G2 | `MAPGEN_VERSION` in the save envelope, the golden chunk hashes | a save with another `MAPGEN_VERSION` is refused with `GeneratorMismatch` |
+| O9 | `data/world.toml`, every **surface** level placed in its chunk, the load checks | a world level 121 columns wide is refused |
+| O10a | The anchor and its margin, the ring, loading | **stepping back and forth across an edge 100 times, and a loop of 20 cells a side around a four-chunk corner 100 times, cause no generation, no thaw, no eviction, and no state change beyond the steps** |
+| O10b | Eviction, the cache, the persistent queue, commit one per action | a replay across ten anchor moves verifies; the cache's presence changes no state hash |
+| O10c | The native worker, the web path, the `walk`, `walk-long`, and `arrive` rows | a run with the worker and one without hash the same after ten anchor moves while a unique is met mid-queue |
+| O11 | Freezing: `frozen_at`, the shift on thaw by exhaustive destructure, nothing written into a frozen chunk | a chunk frozen a day then run 50 turns makes the same events as one frozen for no time; fire beside a frozen chunk gives it no catch moment |
 | O12 | Creatures across lines: into the ring, frozen and resumed | §7.6's four tests |
-| O13 | Saves of stored chunks, the web budget | a walked, unchanged chunk stores under 1 KB; a quest target in a stored chunk survives save and load |
+| O13a | Saves of stored chunks with memory (§3.3), the web budget | a chunk changed while unseen, stored and loaded, remembers it as it was; a walked, unchanged chunk stores under 1 KB; the round trip covers memory |
+| O13b | Actor bytes measured after 2,000 squares; the fallback of §7.1 if over budget | a quest target in a stored chunk survives save and load with its id |
 | O14 | The fill | a mountain square's rim is all rock, its plains neighbour's facing rim as the rim rule says |
 | O15 | Crossings and the pass | the road crosses a bridge square from port to port on foot |
 | O16 | Location squares and hand-made levels stamped (one or two PRs) | Cēaptūn's chunk: its border joins the land on all four sides |
-| O17 | The walk: `world:0`, `>` and `<` with the map, marking, the start in the pass, Beorggeat's ending; the edge rule, `edge_exit`, `arrival_opposite` removed (one or two PRs) | a step east off a square lands in the next with no level change; `depart` at the pass's west end offers `the_road_home` |
+| O17a | The map and the walk: `<` freezes and stores `world:0`, `>` is an arrival | after `<` and three map steps, `>` makes focus at once and the chunks left are frozen with their `frozen_at` |
+| O17b | The walk goes live: `world:0` for the campaign, `SIZE` 120 × 120, marking, the start in the pass, Beorggeat's ending; the edge rule, `edge_exit`, `arrival_opposite` removed (one or two PRs) | a step east off a square lands in the next with no level change; `depart` at the pass's west end offers `the_road_home` |
 | O18 | The clock | a plains map step costs 15 minutes |
-| O19 | Encounters on the walk (one or two PRs) | a rigged roll on entering a square places an ambushing party around the player; a rest's chance an hour is today's |
+| O19 | Encounters on the walk, per step (one or two PRs) | a rigged roll places an ambushing party around the player; 240 steps back and forth over a line roll 240 times at `per_square / 120`, as 240 steps forward do; a rest's chance an hour is today's |
 
 ### The underground (6 to 7 PRs)
 
 | | PR | Red test |
 |---|---|---|
-| U1 | Depths and rock: `world:z`, the rock chunk, its danger | a cell under an empty square at depth 3 is rock and mines at that square's danger |
-| U2 | Floors in their chunks, edges breakable, arrival by any way with the reveal | digging into Fyrdelf 1 from the rock marks Fyrdelf on the map |
-| U3 | Stairs between chunks: the reach check, Ūtgang's overrides | Ūtgang 3 leads to Fyrdelf 12 and passes; a stair three chunks off over one depth is refused |
+| U1 | Depths and rock: `world:z`, the rock chunk, its danger (behind `underground = false`) | a cell under an empty square at depth 3 is rock and mines at that square's danger |
+| U2 | Floors placed in their chunks, edges breakable, arrival by any way with the reveal (two PRs: every generator's edge, then arrival) | digging into Fyrdelf 1 from the rock marks Fyrdelf on the map |
+| U3 | Stairs between chunks, the reach check, Ūtgang's overrides; **the underground goes live** | Ūtgang's last floor leads to Fyrdelf 12 and passes; a stair three chunks off over one depth is refused |
 | U4 | The Skeul Hir's portal, its lines in English and Finnish | after Peran's answer, the portal on Lytelscræf 2 leads to the Skeul Hir |
-| U5 | Outside the world (Meyn Bew, the Pits, Grundlēas); towers and Heretogaburg above | Meyn Bew's floors have no chunk; a tower's floor 1 is at z = −1 |
-| U6 | The fall and the teleports on world levels | a fall lands on the landing cell nearest the cell above |
+| U5 | Outside the world (Meyn Bew, the Pits, Grundlēas, towers, Heretogaburg); the below view over a frozen read-only chunk | Meyn Bew's floors have no chunk; from Wedertorr's top, the air shows the clearing's cell in its surface chunk, and the chunk does not tick |
+| U6 | The fall and the teleports on world levels | a fall from Ūtgang 3 lands on Ūtgang 6 at the landing cell nearest the corresponding cell, not in the rock below |
 | U7 | (if U2 runs long) the wiki and docs for the underground | — |
 
-**Count: 26 to 30 PRs.** Against the review's 37 to 45: square chunks drop the 3 × 5 window and
-the overhang; perception, noise, and paths are already bounded; actors stay in one map; the
-portal drops the relay; freezing drops catch-up; digging down, shells, a deepest depth,
-cell-aligned stairs, and caves in rock are cut.
+**Count: 36 to 40 PRs.** The second review's tally, taken: S1 is three (the `Grid` and record,
+the floods and scans, light), the actor-map sweep two, the client two, focus three, saves with
+memory two, the terrain/contents split one, the map ↔ walk transitions one, U2 two; and one more
+for the generator pin. Still cut against the first review's 37 to 45: square chunks drop the
+3 × 5 window and the overhang; perception, noise, and paths are already bounded; the portal
+drops the relay; freezing drops catch-up; digging down, shells, a deepest depth, cell-aligned
+stairs, caves in rock, and floors above the ground are cut.
 
 ## 14. Open questions for the owner
 
 1. **Grundlēas outside the world?** Its floors are remade each time, so a tunnel could meet a
    floor that later changes. *Recommended*: yes; its steps are a magic way like a portal.
-2. **Towers and Heretogaburg through the door as a link?** Walking in through the castle's gate
-   on one level would put the gate floor in the surface chunk and make the castle generator meet
-   the island. *Recommended*: the link now; the walk-in later if wanted.
+2. **Towers and Heretogaburg outside the world, through the door as a link?** Walking in through
+   the castle's gate on one level would put the gate floor in the surface chunk and make the
+   castle generator meet the island, and floors above the ground would need focus across
+   depths for the below view. *Recommended*: outside, by the door, now (§10.5); the walk-in
+   later if wanted.
 3. **The map at 125 % of the walk** (15 minutes a plains square; the pass to Cēaptūn 90 against 72
    on foot). *Recommended*: yes.
 4. **Where the run starts**: at the pass's east end on the walk, or on the map's `P` as today?
    *Recommended*: the pass (§9.6).
+5. **Mountains become diggable** (§9.2): the fill makes them rock, about 12 hours a square with a
+   pick-axe, so the western rim and the volcano can be reached by tunnel. *Recommended*: yes; it
+   is the same rock as the underground, the cost is real, and a harder "mountain rock" would be
+   a rule with no other use. The world's outer edge stays unbreakable.
+6. **Lakes and rivers become swimmable** (§9.2): deep water, with today's swimming
+   (`world/levels/swim.rs`: the Strained refused, the dive asked first). *Recommended*: yes; it is
+   the rule for deep water everywhere else, and the risk stays the swimmer's.
 
-## Appendix: the review's findings
+## Appendix A: the first review's findings
 
 | # | Finding | Answered in |
 |---|---|---|
@@ -754,3 +938,28 @@ cell-aligned stairs, and caves in rock are cut.
 | 8 | Cēaptūn's overhang; Cēaptūn 90 × 32; the dungeon path; `data/world.toml` new | §9.4; §2 |
 | 9 | §8 against §9 sizes; delayed loading against the proof | one slice table; §8.3's bound |
 | 10 | The underground for its own sake | the owner keeps it; new pieces in §10, cuts in §12 |
+
+## Appendix B: the second review's findings
+
+| # | Finding | Answered in |
+|---|---|---|
+| 1 | The actor map read whole in about 120 places | §2 (counted), §6.1 (each reader's rule), §6.3, §7.1 (the fallback), §8.6 (`walk-long`), S4b–S4c |
+| 2 | The stored record loses memory | §3.3 (memory stored as remembered), §8.5, O13a |
+| 3 | Generation is not pure | §3.2 (terrain and contents apart, commit in turn), §8.3, G1, O10c's red test |
+| 4 | O8 first, on harder terms | §8.1, §8.6 (O8's terms: a last attempt that cannot fail, every square, 2 × the median, 25 ms with the reason, the web measured), §13 (O8 first, live `SIZE` kept) |
+| 5 | Light scans the whole level | §2, §6.1, §8.2, S1c |
+| 6 | Teleports and landings break the proof | §5.2 (moves that are not steps keep the margin), §8.3 (the proof in cells and chunks), S1b |
+| 7 | The below view crosses depths | §10.5, §12, U5, question 2 |
+| 8 | Encounters farmable at a line | §9.8 (per step at `per_square / 120`), O19 |
+| 9 | Falls under Ūtgang | §7.4, §10.4, U6 |
+| 10 | Nothing pins the generator | §3.3 (`MAPGEN_VERSION`, golden chunk hashes), §11, G2 |
+| 11 | The count | §13: 36 to 40 |
+| 12 | Order and the live switch | §13 "Going live"; O9 places surface levels only, floors in U2 after U1's `world:z` |
+| 13 | The map and the walk | §9.1, §8.3, O17a, the `arrive` row |
+| 13 | "More than 100 cells behind" | §5.3, §5.3's table, §7.5 reworded: freezing follows the chunk |
+| 13 | The bond's viewpoint | §5.2 (not in R; reads only loaded chunks), §6.2 |
+| 13 | The Skeul Hir beside Dēopgang 11 | §4, §10.3 (the dig around the reveal, allowed) |
+| 13 | The gate's rows | §8.6: `world`, `long`, the rest, a quiet baseline |
+| 13 | The freeze test's reach | §5.3 (exhaustive destructure), §11 |
+| 13 | Mountains and water become crossable | §9.2; questions 5 and 6 |
+| — | The anchor's update point | §5.2: after the player's action, before creatures act |
