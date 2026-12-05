@@ -219,16 +219,16 @@ impl Setting {
     }
 }
 
-/// Generates the local area `id` (`local:x,y`) for the run with `seed`, its loot rolled with the
-/// finder's talents (Treasure hunter, Hoard sense) and the drop pool's uniques found, as `visit` has
-/// them; the sides `requested` names have its ports instead of the routers' (`gen --edge`).
+/// The terrain of the local area `id` (`local:x,y`) for the run with `seed` ([`super::Terrain`]:
+/// its ruins' loot is laid with its contents, [`super::contents`]); the sides `requested` names
+/// have its ports instead of the routers' (`gen --edge`).
 pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    (visit, effort): (&super::Visit, &mut super::Effort),
+    effort: &mut super::Effort,
     requested: &[Port],
-) -> Result<LevelTemplate, GenError> {
+) -> Result<super::Terrain, GenError> {
     effort.size = SIZE;
     let area = content
         .local_area(campaign, id)
@@ -257,7 +257,7 @@ pub(super) fn generate(
         let Some((land, start)) = build(content, kit, (&setting, def, beast), course, draws) else {
             continue;
         };
-        let mut template = LevelTemplate {
+        let template = LevelTemplate {
             id: id.to_string(),
             name: capitalized(&content.terrain(area.terrain).name),
             arrival: None,
@@ -305,11 +305,7 @@ pub(super) fn generate(
         };
         if reach::validate(&template, content, &ports).is_ok() {
             // Ruins may hold loot; the land holds none of its own.
-            let mut loot = super::Loot::new(seed, &template.id, visit);
-            super::place_loot(&mut template, content, &mut loot, &land.loot, (None, visit));
-            crate::gear::arm(&mut template, content, seed);
-            crate::animated::arm(&mut template, content, seed);
-            return Ok(template);
+            return Ok(super::Terrain::local(seed, template, land.loot));
         }
     }
     Err(GenError::Exhausted(MAX_ATTEMPTS))

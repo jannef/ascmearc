@@ -37,7 +37,7 @@ branch's traps (`mapgen::hide_traps`, from the stream `traps/<level id>`, so the
 with or without them; on a plan with `no_teleport` it draws among the plan's traps without the
 teleport ones and drops any a vault laid, the level then `no_teleport` too, `world/fixtures/seal.rs`), then a few of its doors (`mapgen::hide_secrets`, secret doors, from the
 stream `secrets/<level id>`, only where `connect::validate` still reaches the stairs and every key
-without them; `docs/dev/searching.md`). On about one `caves` floor in six a pool has a deep middle (`mapgen/deep.rs`, #1020: stream `deep_water/<level id>`, `Rng::deep_water`, drawn once the cave is built and before `build_walls`, so a floor without it is exactly its old self; a blob of 40 to 70 free floor cells becomes water, those with all eight neighbours in it `deep_water`; kept off creature routes and special rooms, and undone if it would cut any walkable cell off). Rooms floors, vaults, special rooms and hand-made levels never have it. A plan's **`walls`** (a terrain id, `content/dungeon.rs::DungeonDef::check_walls` at load: solid, opaque, never breaking or burning; refused beside `ores` or a favoured sealed room, and every sealed room is added to its `banned`) replaces the palette's `wall` in `generate_for`, as `tower::palette` replaces a tower's (and, once the walls are built, every cell of the plain `wall` a vault stamped), and such a floor gets no veins (docs/design/level-generators.md §5.1; tests `content/seal_tests.rs`). Last of all, after `animated::arm`, a branch floor may get **ore veins** (`mapgen/vein.rs`, #1390; tests `mapgen/vein_tests.rs`): stream `veins/<level id>` (`Rng::veins`), so every other step draws as before; draws: `[veins] chance` of `data/mining.toml`, the count, then per vein its ore (`MiningRules::vein_table` at `Content::floor_danger(id, visit.player_level)` with the branch's `ores`, `pick_weighted`), a start among the `pal.wall` cells, its size, and its growth (a random cell of it, a random cardinal) over `wall` and `void` cells alike, never a stamped cell, the edge, a secret door's cell, or a special room's box grown by one (a hidden cave's breach only: its walls may hold ore, and after the floor's own veins each hidden cave gets one vein led along the main cave's wall beside its breach and its own richer veins in its walls; "Hidden caves" below). Only rock changes (`veins_change_only_rock`); veins are the same with secret doors or without (a secret door is no rock either way). The vein terrains are made at load (`content/mining.rs::add_vein_terrain`, `docs/dev/digging.md`); `ascii` draws them `V`. The insta snapshots in
+without them; `docs/dev/searching.md`). On about one `caves` floor in six a pool has a deep middle (`mapgen/deep.rs`, #1020: stream `deep_water/<level id>`, `Rng::deep_water`, drawn once the cave is built and before `build_walls`, so a floor without it is exactly its old self; a blob of 40 to 70 free floor cells becomes water, those with all eight neighbours in it `deep_water`; kept off creature routes and special rooms, and undone if it would cut any walkable cell off). Rooms floors, vaults, special rooms and hand-made levels never have it. A plan's **`walls`** (a terrain id, `content/dungeon.rs::DungeonDef::check_walls` at load: solid, opaque, never breaking or burning; refused beside `ores` or a favoured sealed room, and every sealed room is added to its `banned`) replaces the palette's `wall` in `generate_for`, as `tower::palette` replaces a tower's (and, once the walls are built, every cell of the plain `wall` a vault stamped), and such a floor gets no veins (docs/design/level-generators.md §5.1; tests `content/seal_tests.rs`). Last of its terrain, after the hidden caves, traps, and secret doors and before any contents, a branch floor may get **ore veins** (`mapgen/vein.rs`, #1390; tests `mapgen/vein_tests.rs`): stream `veins/<level id>` (`Rng::veins`), so every other step draws as before; draws: `[veins] chance` of `data/mining.toml`, the count, then per vein its ore (`MiningRules::vein_table` at `Content::floor_danger(id, shape.player_level)` with the branch's `ores`, `pick_weighted`), a start among the `pal.wall` cells, its size, and its growth (a random cell of it, a random cardinal) over `wall` and `void` cells alike, never a stamped cell, the edge, a secret door's cell, or a special room's box grown by one (a hidden cave's breach only: its walls may hold ore, and after the floor's own veins each hidden cave gets one vein led along the main cave's wall beside its breach and its own richer veins in its walls; "Hidden caves" below). Only rock changes (`veins_change_only_rock`); veins are the same with secret doors or without (a secret door is no rock either way). The vein terrains are made at load (`content/mining.rs::add_vein_terrain`, `docs/dev/digging.md`); `ascii` draws them `V`. The insta snapshots in
 `src/mapgen/snapshots/` and `src/mapgen/local/snapshots/` flag any change in the generator's
 layout: review the maps in the diff, then accept them deliberately. They hold the terrain and
 stairs (with locks, secret doors, veins, special rooms, shops, and named places; a local area its
@@ -741,7 +741,7 @@ depth)` holds (a dungeon vault, shared or of the branch's campaign, on a branch 
 `vault::shuffled` shuffles that list. A branch no campaign vault names draws what it did before.
 `spaced_vaults` deals the branch's random vaults round the phases first, then keeps of this
 floor's phase only those whose file's `danger` holds the floor's (`Vault::suits`, #1073): the
-danger the pools draw at, `Content::spawning`'s rule at the `Visit`'s player level (0 on a floor
+danger the pools draw at, `Content::spawning`'s rule at the `Shape`'s player level (the `Visit`'s; 0 on a floor
 with none), read once in `generate_for`. On the endless branch that is the roster's top past it,
 not `Content::floor_danger`'s rising number, because what the field guards is what the vault's
 pools can draw. Asked after the deal, the field moves no other vault's phase, and draws nothing:
@@ -863,12 +863,26 @@ every other area's lists, and `branches_of` (rolled quests) leaves the branch ou
 `mapgen/hellegeat_tests.rs`, `content/hellegeat_tests.rs`, `world/campaigns/hellegeat_tests.rs`; the seeds
 and deep-water tests generate Pit 1's floors for the branch.
 
+**Terrain and contents** (#3029, docs/design/continuous-world.md §3.2; `mapgen/contents.rs`):
+a generated level is made in two calls. `mapgen::terrain` makes its terrain (`Terrain`: the
+cells, features, vaults and their creatures, stairs, rooms, traps, secret doors, and veins, the
+attempt that passed) from the seed and the place, and of the run only a `Shape`: the player's
+level, which only a player-scaled danger reads (Hellegeat), and whether the floor's layer boss
+is slain; both matter only on floors remade on every visit, outside any world, and every other
+level is the same for any shape (`Shape::default()` for a worker). `mapgen::contents` then
+draws its contents from the `Visit` as it stands when the level is committed: the loot, the
+population, the dens, hoards, and chests, the hidden caves' fill, and the creatures' gear and
+animated kits. `generate_for` makes both at once; `world/levels/commit.rs::World::commit` puts a
+terrain made earlier in the run with contents drawn now, so a second level committed after a
+first sees the first's unique as met (`world/levels/commit_tests.rs`). Each step draws from its
+own stream, so the split moved no draw.
+
 **Layer bosses** (#1118): `[[dungeon.endless.boss]]` rows resolve to
 `DungeonDef::bosses` (`LayerBoss { depth, creature, vault }`, `boss_at`); `content/layer_boss.rs`
 checks each boss unique and each lair a dungeon vault of the branch's campaign with no `danger`,
 placing its boss once and marking one `>` (`Vault::down`, the one staircase a vault may have:
 `Vault::new` takes it out of the template; `check_lairs` refuses it on any vault no boss row
-names), and pins the lair. `generate_for` reads `Visit::slain` (the run's `Quests::slain`; `None`
+names), and pins the lair. `generate_for` reads `Visit::slain` as `Shape::boss_slain` (the run's `Quests::slain`; `None`
 in `gen` and tests: the lair): for a boss not slain, `Needs::vaults` is the lair alone and
 `Needs::down` false, `vault::stamp` lays the `>` as `pal.floor` and records `Canvas::lair`, and the
 template's `hidden` holds it as a `HiddenLocation` (id the boss's type, terrain the stairs, `to`

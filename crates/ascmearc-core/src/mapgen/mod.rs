@@ -41,6 +41,7 @@ mod castle;
 mod caves;
 mod chest;
 mod connect;
+mod contents;
 mod deep;
 mod den;
 mod dress;
@@ -75,8 +76,8 @@ use crate::chest::Chest;
 use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
     GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomEffectId,
-    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, Spawning, SpecialRoom, StairsDir, StairsLink,
-    TerrainId, Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
+    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId,
+    Trap, TrapEffect, TrapId, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -87,6 +88,8 @@ use crate::object::{Stack, add_to_pile};
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
 use std::collections::{BTreeMap, BTreeSet};
+
+pub use contents::{Shape, Terrain, contents};
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -520,9 +523,9 @@ fn spaced_vaults<'a>(
 /// Whom a level is generated for, as they first come: what their talents give their finds
 /// (`finder`), their level (a player-scaled danger reads it), the unique creature types the
 /// run has met (none comes twice), and those slain (a slain layer boss's floor has no lair; a
-/// Pit's floor is given its own warden here once the Pit is sealed: its hall is made without it). Only
-/// the loot, the initial population, and a layer boss's lair read it, so the map is otherwise
-/// the same for anyone.
+/// Pit's floor is given its own warden here once the Pit is sealed: its hall is made without it).
+/// Its contents read it when the level is committed ([`contents`]); its terrain reads only the
+/// [`Shape`] taken from it, so the map is otherwise the same for anyone.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Visit<'a> {
     /// The finder (`magic/finder.rs`): its items, and its purses' coins and gems
@@ -572,9 +575,9 @@ pub fn generate_local_with_ports(
     id: &str,
     edges: &[local::Port],
 ) -> (Result<LevelTemplate, GenError>, Effort) {
-    let visit = Visit::default();
     let mut effort = Effort::default();
-    let made = local::generate(content, (campaign, seed), id, (&visit, &mut effort), edges);
+    let made = local::generate(content, (campaign, seed), id, &mut effort, edges)
+        .map(|terrain| contents(content, terrain, &Visit::default()));
     (made, effort)
 }
 
@@ -596,7 +599,8 @@ pub fn generate_for(
     )
 }
 
-/// [`generate_for`], counting into `effort` what it takes.
+/// [`generate_for`], counting into `effort` what it takes: the level's [`terrain`], then its
+/// [`contents`] for `visit`, the one moment it is committed.
 fn generate_counting(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -604,16 +608,39 @@ fn generate_counting(
     entered_from: Option<&str>,
     (visit, effort): (&Visit, &mut Effort),
 ) -> Result<LevelTemplate, GenError> {
+    let shape = Shape::of(content, id, visit);
+    let terrain = terrain_counting(content, (campaign, seed), id, entered_from, (shape, effort))?;
+    Ok(contents(content, terrain, visit))
+}
+
+/// The terrain of level `id`, as [`generate`] makes it, with nothing of the run but `shape`
+/// ([`Terrain`], [`Shape`]): what a worker may make ahead and a store may make again
+/// (docs/design/continuous-world.md §3.2). Its contents are drawn when it is committed
+/// ([`contents`]).
+pub fn terrain(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    entered_from: Option<&str>,
+    shape: Shape,
+) -> Result<Terrain, GenError> {
+    let effort = &mut Effort::default();
+    terrain_counting(content, (campaign, seed), id, entered_from, (shape, effort))
+}
+
+/// [`terrain`], counting into `effort` what it takes.
+fn terrain_counting(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    entered_from: Option<&str>,
+    (shape, effort): (Shape, &mut Effort),
+) -> Result<Terrain, GenError> {
     if content.local_area(campaign, id).is_some() {
-        return local::generate(content, (campaign, seed), id, (visit, effort), &[]);
+        return local::generate(content, (campaign, seed), id, effort, &[]);
     }
-    let (def, depth) = content
-        .branch_level(id)
+    let (def, depth, plan) = floor_plan(content, seed, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
-    let plan = def
-        .plan(depth)
-        .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
-    let plan = endless_plan((def, depth), plan, seed, id);
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content).map_err(GenError::Content)?;
@@ -635,12 +662,9 @@ fn generate_counting(
     // (`world/levels/layer_boss.rs`).
     // A Pit's warden's hall is stamped whether the warden lives or not; slain (its Pit sealed),
     // the hall is made without it (`world/levels/pit.rs`).
-    let slain = |b: &&crate::content::LayerBoss| {
-        let id = &content.creature(b.creature).id;
-        visit.slain.is_some_and(|s| s.contains(id))
-    };
-    let boss = (def.boss_at(depth)).filter(|b| def.portal.is_some() || !slain(b));
-    let warden_gone = boss.filter(|b| slain(b)).map(|b| b.creature);
+    let slain = shape.boss_slain;
+    let boss = (def.boss_at(depth)).filter(|_| def.portal.is_some() || !slain);
+    let warden_gone = boss.filter(|_| slain).map(|b| b.creature);
     // Its lair hides the floor's way down, where the floor leads anywhere.
     let lair = boss.is_some() && def.leads_down(depth);
     let needs = Needs {
@@ -676,7 +700,7 @@ fn generate_counting(
     let ways_up = content.ways_up_from(id);
 
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
-    let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, visit.player_level));
+    let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, shape.player_level));
     // What every floor of the branch shares (`site.rs`): the same for every attempt.
     let mine_site = match &plan.generator {
         Generator::Mines(_) => {
@@ -862,69 +886,13 @@ fn generate_counting(
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
             // From its own stream, so a floor without them is exactly its old self.
-            let mut hollows =
+            let hollows =
                 hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
             treasury::seal(&mut template, content, pal);
             hide_traps(&mut template, content, pal, seed, plan);
             hide_secrets(&mut template, content, seed, plan, &canvas.stamped);
-            let floor = Floor {
-                terrain: pal.floor,
-                count: plan.loot,
-                purse: plan.purse,
-            };
-            let mut loot = Loot::new(seed, &template.id, visit);
-            place_loot(
-                &mut template,
-                content,
-                &mut loot,
-                &canvas.loot,
-                (Some(floor), visit),
-            );
-            let monsters = std::mem::take(&mut template.monsters);
-            if let Some((rule, depth, spawning)) = content.spawning(id) {
-                let danger = rule.at(depth, visit.player_level);
-                // The odds of this floor's own draws: its depth's `dread_one_in`.
-                let odds = (content.draw_odds_at(id)).unwrap_or(spawning.odds);
-                let spawning = &Spawning {
-                    odds,
-                    ..spawning.clone()
-                };
-                population::populate(
-                    &mut template,
-                    content,
-                    seed,
-                    (pal, danger, spawning),
-                    (visit, &monsters, &canvas.stamped),
-                );
-                let fill = (pal, danger, spawning);
-                den::fill(&mut template, content, seed, fill, (visit, &mut loot));
-                hoard::fill(&mut template, content, (pal, danger), (visit, &mut loot));
-            }
-            population::leave_unborne(&mut template, content, &monsters);
-            room_loot::fill(&mut template, content, pal, &mut loot);
-            if let Some(hollows) = &mut hollows {
-                hidden_cave::fill_loot(&mut template, content, hollows, (&mut loot, visit));
-                let danger = content.floor_danger(id, visit.player_level);
-                hidden_cave::fill_dead(&mut template, content, hollows, danger);
-            }
-            let taken = &mut loot.taken;
-            chest::fill_vaults(&mut template, content, (seed, visit), taken);
-            chest::fill(
-                &mut template,
-                content,
-                (seed, visit, taken),
-                (pal, plan),
-                &canvas.stamped,
-            );
-            treasury::fill(&mut template, content, (seed, visit, taken), (pal, plan));
-            if let Some(hollows) = &mut hollows {
-                let fill = (visit, &mut *taken);
-                hidden_cave::fill_treasure(&mut template, content, hollows, fill, (pal, plan));
-            }
-            crate::gear::arm(&mut template, content, seed);
-            crate::animated::arm(&mut template, content, seed);
-            // Last, from its own stream: only walls change (`vein.rs`).
-            let danger = content.floor_danger(id, visit.player_level);
+            // From its own stream: only walls change (`vein.rs`), which no content reads.
+            let danger = content.floor_danger(id, shape.player_level);
             vein::lay(
                 &mut template,
                 content,
@@ -933,7 +901,8 @@ fn generate_counting(
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
             effort.plan = canvas.plan;
-            return Ok(template);
+            let floor = (pal, canvas.stamped, hollows);
+            return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }
     Err(GenError::Exhausted(MAX_ATTEMPTS))
@@ -956,6 +925,18 @@ fn layer_boss_stairs(
         opens: None,
     };
     (at, hidden)
+}
+
+/// The branch, depth, and plan of floor `id` ([`endless_plan`]); `None` if it is no generated
+/// floor of a branch.
+fn floor_plan<'a>(
+    content: &'a Content,
+    seed: u64,
+    id: &str,
+) -> Option<(&'a DungeonDef, u32, &'a LevelPlan)> {
+    let (def, depth) = content.branch_level(id)?;
+    let plan = def.plan(depth)?;
+    Some((def, depth, endless_plan((def, depth), plan, seed, id)))
 }
 
 /// The plan of a floor of an endless branch, drawn as it is made from its own stream
