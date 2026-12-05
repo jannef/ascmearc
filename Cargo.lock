@@ -178,7 +178,7 @@ checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
 name = "ascmearc"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
@@ -204,7 +204,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-assets"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-core",
  "read-fonts",
@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-cli"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-core"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-lang",
  "ascmearc-music",
@@ -246,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-engine"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-engine",
  "assert_no_alloc",
@@ -276,7 +276,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-fi"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "proptest",
  "serde",
@@ -285,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-icon"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "fontdue",
  "png",
@@ -295,7 +295,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-lang"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-fi",
  "proptest",
@@ -305,7 +305,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-music"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-score",
  "ascmearc-synth",
@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-score"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "insta",
  "midi-msg",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-sfx"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-music",
  "ascmearc-synth",
@@ -341,7 +341,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-synth"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-synth",
  "assert_no_alloc",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "ascmearc-worklet"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-engine",
@@ -3649,7 +3649,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "workspace-hack"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "crc32fast",
  "libm",
@@ -3729,7 +3729,7 @@ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
 
 [[package]]
 name = "xtask"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-core",
