@@ -344,6 +344,9 @@ pub struct Benefit {
     pub ease_bash: u8,
     /// Percent points off the slowness of fighting with two shields.
     pub ease_slow: u8,
+    /// Percent of a shield's slowness ([`crate::content::Shields`]) taken off the blows and
+    /// throws beside it (Sword and Board).
+    pub ease_shield: u8,
     /// Added to the to-hit of a ranged spell at a target [`SpellAttacks::far`] or more away.
     pub far_to_hit: i32,
     /// Added to the threat widening of a ranged spell at such a target.
@@ -380,6 +383,7 @@ impl Benefit {
             bash: self.bash.saturating_add(other.bash).min(100),
             ease_bash: self.ease_bash.saturating_add(other.ease_bash),
             ease_slow: self.ease_slow.saturating_add(other.ease_slow),
+            ease_shield: self.ease_shield.saturating_add(other.ease_shield).min(100),
             far_to_hit: self.far_to_hit + other.far_to_hit,
             far_threat: self.far_threat.saturating_add(other.far_threat),
             armour: self.armour.saturating_add(other.armour).min(100),
@@ -588,6 +592,7 @@ struct SkillSpec {
     bash: Option<ListSpec>,
     ease_bash: Option<ListSpec>,
     ease_slow: Option<ListSpec>,
+    ease_shield: Option<ListSpec>,
     far_to_hit: Option<ListSpec>,
     far_threat: Option<ListSpec>,
     armour: Option<ListSpec>,
@@ -661,7 +666,7 @@ fn small(amount: i32) -> u8 {
 }
 
 /// Every field of [`Benefit`], in the order a skill's benefits are kept.
-const FIELDS: [Field; 21] = [
+const FIELDS: [Field; 22] = [
     Field {
         id: "to_hit",
         small: false,
@@ -741,6 +746,12 @@ const FIELDS: [Field; 21] = [
         set: |b, a| b.ease_slow = small(a),
     },
     Field {
+        id: "ease_shield",
+        small: true,
+        given: |s| &s.ease_shield,
+        set: |b, a| b.ease_shield = small(a),
+    },
+    Field {
         id: "far_to_hit",
         small: false,
         given: |s| &s.far_to_hit,
@@ -809,6 +820,7 @@ impl SkillSpec {
             "reload" => role == Role::Launcher || is(Grip::Launcher),
             "ease_main" | "ease_off" => is(Grip::TwoWeapons),
             "ease_bash" | "ease_slow" => is(Grip::TwoShields),
+            "ease_shield" => is(Grip::WeaponAndShield),
             "far_to_hit" | "far_threat" => is(Grip::RangedSpell),
             "armour" => is(Grip::ArmouredSpell),
             // The caster styles: a ray's or a bolt's reach (Sniper), a touch's roll (Toucher).
@@ -1390,6 +1402,13 @@ mod tests {
                     style("a", "weapon_and_shield", &format!("ease_slow = {eleven}"))
                 ),
                 "`ease_slow` does nothing for a style of grip `weapon_and_shield`",
+            ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    style("a", "two_shields", &format!("ease_shield = {eleven}"))
+                ),
+                "`ease_shield` does nothing for a style of grip `two_shields`",
             ),
         ] {
             let e = parse(&text).unwrap_err();

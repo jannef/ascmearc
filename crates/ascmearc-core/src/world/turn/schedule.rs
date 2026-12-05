@@ -28,7 +28,7 @@
 use crate::action::Event;
 use crate::content::Effect as ItemEffect;
 use crate::content::{
-    ActionKind, BASE_TURN, Benefit, COSTS, LevelKind, Role, TerrainDef, percent_of, price,
+    ActionKind, BASE_TURN, Benefit, COSTS, Grip, LevelKind, Role, TerrainDef, percent_of, price,
 };
 use crate::geom::Pos;
 use crate::magic::Mods;
@@ -229,6 +229,7 @@ impl World {
         let cost =
             u64::from(self.attack_cost(id, kind, with)) * u64::from(100 - pool.min(100)) / 100;
         let cost = u32::try_from(cost).unwrap_or(u32::MAX).max(*COSTS.start());
+        let cost = self.beside_shield(id, kind, with, cost);
         let base = price(cost, BASE_TURN);
         let stance = self
             .content
@@ -250,6 +251,37 @@ impl World {
         // A status that makes attacks dearer (Walled) on top of what makes every action so.
         let base = actor.effects.slow_attack(&self.content, base);
         self.burdened(id, base)
+    }
+
+    /// `cost` of attack `kind` by actor `id` made `with` the object at that position in its
+    /// inventory, made dearer by the shield on its arm (#2834, `docs/design/attack-speed.md` §8):
+    /// by the shield's slowness ([`crate::object::Stack::shield_slow`]) less Sword and Board's
+    /// `ease_shield` percent of it, each step rounded down. Only a blow or a throw beside a
+    /// shield: never the shield's own bash, nor with two shields (their own slowness,
+    /// [`World::shields_slowed`]).
+    fn beside_shield(&self, id: ActorId, kind: ActionKind, with: Option<usize>, cost: u32) -> u32 {
+        let content = &self.content;
+        let actor = &self.state.actors[&id];
+        if !matches!(kind, ActionKind::Melee | ActionKind::Throw)
+            || actor.two_shields(content).is_some()
+        {
+            return cost;
+        }
+        let Some(item) = actor.shield_item(content).filter(|&i| Some(i) != with) else {
+            return cost;
+        };
+        let Some(slow) = actor
+            .inventory
+            .get(item)
+            .and_then(|s| s.shield_slow(content))
+        else {
+            return cost;
+        };
+        let table = content.weapon_skills();
+        let style = table.style_for(Grip::WeaponAndShield, &[]);
+        let ease = u32::from(actor.benefit(content, style).ease_shield.min(100));
+        let slow = slow * (100 - ease) / 100;
+        u32::try_from(u64::from(cost) * u64::from(100 + slow) / 100).unwrap_or(u32::MAX)
     }
 
     /// The energy price of reloading a missile weapon after a shot for actor `id` drawing on

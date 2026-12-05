@@ -111,7 +111,11 @@ made with, else the action's), less the pool of "faster" (`World::attack_speed_p
 §7: the weapon skill's and style's `speed` with the talents that add to it (Thrower), the attack
 speed of what the actor wears plus the `with` object's own affixes (not a thrown thing's), and
 Iron grip's `two_handed_price` on a blow with a two-handed weapon, added, at most `[attack_speed]
-most` in `actions.toml`; rounded down, at least 100), then outside it the combat stance's
+most` in `actions.toml`; rounded down, at least 100), made dearer by a shield beside a blow or a
+throw (`World::beside_shield`, #2834 §8: `Stack::shield_slow`, the shield's `bulk` plus
+`[shields] slow_per_kg` per kilogram it weighs as made, at most `[shields] most`, less Sword and
+Board's `ease_shield` percent of it; never the shield's own bash, nor two shields), then outside
+it the combat stance's
 `attack_cost`, Blood frenzy, two shields, attack-only statuses, the burden. `with` is the inventory position of what the attack is made with: the
 wielded weapon for a blow, the shield for a bash (never the weapon's cost or affixes), the missile
 weapon for a shot, what is thrown for the player's throw, none for a kick or a creature's throw.
