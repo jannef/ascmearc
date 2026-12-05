@@ -135,9 +135,10 @@ cases! {
         screen: Some("cut"),
         ..BASE
     },
-    // The garnet cut (it splits to nothing at this fate) and the sapphire re-cut a size smaller:
-    // the list holds the small fine sapphire (and the trade's uncut garnet), and the message line
-    // says what came of it.
+    // The garnet cut crude (still tiny: a cut that makes a gem finer keeps its size, #2824) and
+    // the sapphire re-cut no finer, a size smaller: the list holds the tiny crude garnet, the
+    // small fine sapphire (and the trade's uncut garnet), and the message line says what came of
+    // it.
     cut_list_after: Case {
         name: "cut-list-after",
         seed: Some(8),
