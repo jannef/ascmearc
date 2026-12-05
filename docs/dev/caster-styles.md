@@ -70,8 +70,8 @@ nothing.
   struck. A reflected spell reports nothing (`spell_lands`' `cast` is `None` for it).
 - Battle caster earns full marks (an attempt and a success as the cast landed) like the
   others. `spell_practised` keeps only `resolve_triggers`.
-- **Talents**: `OffenceMods::marks(Role::Style, n)`: Weapon drill for its role, Forge-born's
-  role-less `weapon_marks` for every row.
+- **Talents**: `OffenceMods::marks(Role::Style, n)`: a role-less `weapon_marks` (the
+  warrior's Drilled, Forge-born's) for every row, a role's for its own.
 - No daily band, no limit, no draw: marks are counts.
 - **The pace** (#1251): the caster styles train along `[curves] caster` (it was `school`),
   three times the marks it first asked (`[30, 60, 120, 240, 480, 960, 1920, 3600, 6000, 9000]`;

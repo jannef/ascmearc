@@ -1,0 +1,8 @@
+[[talent]]
+id = "drilled"
+name = "Drilled"
+tree = "class"
+granted = true
+description = "Years of drill: you learn every weapon, fighting style, and armour faster."
+effects = [{ kind = "weapon_marks", value = 50 }]
+systems = ["weapon_skills", "styles"]

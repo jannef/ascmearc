@@ -63,7 +63,7 @@ weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` ski
 `docs/dev/time.md`);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
 earned marks, a dummy's share, the stance's `weapon_mark` (`StanceDef::marks`, rounded to the
-nearest: a hit's 3 marks are 4 aggressive or in a frenzy), then Weapon drill's talents, then
+nearest: a hit's 3 marks are 4 aggressive or in a frenzy), then the talents' `weapon_marks` (`OffenceMods::marks`), then
 `World::mark_weapon`; a blow the player's shield
 blocks trains no weapon skill; `World::level_of` weighs the opponent by its creature type's
 `level`); a roll they make pushes "You feel more skilled ..." into the unsaved
