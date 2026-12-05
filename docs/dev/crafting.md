@@ -414,7 +414,7 @@ wizard's one step lists the ore stacks carried ("lumps of copper ore"). No new c
 recipe whose result has no aspect, so plain; a failure gives back `1 × yield / 100`, none, and
 says "The work goes wrong, and you save what you can of it." The ore comes from Mining
 (`docs/dev/digging.md` "Mining"). Tests: `world/crafting/mine_tests.rs` (copper ore to a copper ingot, one
-lump spent; not listed for the untrained).
+lump spent, the check rigged made; not listed for the untrained).
 
 ## Stations and the makeshift anvil: `works_as`, Field forge
 
@@ -788,7 +788,7 @@ both parts; a shard or block heading a batch, spent once; flint and bone arrows 
 blows; brittle with no head, even for a master or a ranger; bolts for a crossbow; the knife, the
 launcher, and the wood asked for with no time; the rows' words; the bands; arrowheads at the
 anvil; sling stones with no knife; flaming arrows by the arrow; Fletcher's half time, double
-count, and better check; wood free in the forest area; the mark and an interruption; a replay),
+the same count drawn, and its +4 on the check; wood free in the forest area; the mark and an interruption; a replay),
 `content/recipe_tests.rs` (the shipped missiles; a head source off the arrow's `made_of`
 refused), `content/fletch.rs` (the trimmed file's refusals).
 
@@ -995,8 +995,8 @@ is not listed): `seconds = 600`, `difficulty = 12`, `yield = 50`.
 - **Marks**: `Use::Salvage` on each distinct profession rolled, that skill alone
   (`World::train_skill`, a filter on `World::train`'s loop), and on Enchanting when an affix
   check was made; untrained skills get none. No noise, no alignment.
-- **Tests**: `world/crafting/salvage_tests.rs` (the owner's ruby-tipped hardwood quarterstaff over many
-  fates: both, wood only, ruby only, neither, the shattering; the cut kept; `chipped`'s ladder;
+- **Tests**: `world/crafting/salvage_tests.rs` (the owner's ruby-tipped hardwood quarterstaff, its two
+  checks rigged at their edges: both, wood only, ruby chipped, neither, the shattering; the cut kept; `chipped`'s ladder;
   ten minutes; one of a stack; every refusal with no time, unpaid goods in Grimbold's shop; an
   interruption; the marks; `skill_effect_of` not summing; the ability; a replay; #1777: 72
   copper coins to an ingot and 71 refused, 100 arrowheads and 99 refused, a dagger to steel
@@ -1145,3 +1145,7 @@ walk-in test (the anvil still asks, opening the Temper list), `ui/profession_scr
 built-in row's action, a greyed row), `world/crafting/set_tests.rs` (Setting a gem, Jewellery), and the
 text snapshots `profession-*` and `set-pick-*` in
 `ui/screen_snapshots.rs`. The forge's tests are under "Making a recipe" and "The forging wizard".
+
+A craft draws its check as its work ends, not as it starts, so its tests rig the natural roll at
+that second for the margin they want (`world/crafting/rigged.rs`: `natural_for`, `rig_naturals`,
+and a rig for a recipe and for Temper and Whittle), never a seed searched for the outcome.

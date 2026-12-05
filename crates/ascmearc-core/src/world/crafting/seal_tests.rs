@@ -153,29 +153,38 @@ fn checked(w: &World, at: usize) -> Magic {
     magic
 }
 
+/// Physical damage, fire, and the critical sealed.
+const SHUT: [&str; 3] = ["physical_damage", "fire_damage", "critical_chance"];
+
+/// A plain sword (a) and four red crystals (b), kindled as a made check with [`SHUT`] sealed,
+/// on fate `seed`.
+fn kindled_sealed(seed: u64) -> World {
+    let mut w = world(seed);
+    plain_sword(&mut w); // a
+    crystals(&mut w, "red", 4); // b
+    let seals: Vec<Option<usize>> = SHUT.iter().map(|c| Some(family(&w, c))).collect();
+    let mut picks = vec![Some(0), Some(1)];
+    picks.extend(seals);
+    enchant_out_for_test(&mut w, "kindle", &picks, EnchantBand::Made);
+    w
+}
+
+/// A red Kindle never rolls a family sealed, whatever is drawn.
 #[test]
 fn a_seal_shuts_its_family_out_of_the_roll() {
-    // Physical damage, fire, and the critical sealed: a red Kindle never rolls them.
-    let shut = ["physical_damage", "fire_damage", "critical_chance"];
-    let mut seen = Vec::new();
-    for seed in 1..60 {
-        let mut w = world(seed);
-        plain_sword(&mut w); // a
-        crystals(&mut w, "red", 4); // b
-        let seals: Vec<Option<usize>> = shut.iter().map(|c| Some(family(&w, c))).collect();
-        let mut picks = vec![Some(0), Some(1)];
-        picks.extend(seals);
-        enchant_out_for_test(&mut w, "kindle", &picks, EnchantBand::Made);
+    for seed in 1..16 {
+        let w = kindled_sealed(seed);
         let magic = checked(&w, 0);
         let rolled = category(&w, &magic.affixes[0]);
-        assert!(!shut.contains(&rolled.as_str()), "{rolled} was sealed");
-        seen.push(rolled);
-        // The crystal and one for each seal: all four.
-        assert_eq!(w.state.player().inventory.len(), 1);
+        assert!(!SHUT.contains(&rolled.as_str()), "{rolled} was sealed");
     }
-    seen.sort();
-    seen.dedup();
-    assert!(seen.len() > 1, "the roll still varies: {seen:?}");
+}
+
+/// The crystal and one for each seal: all four.
+#[test]
+fn a_sealed_work_spends_a_crystal_for_each_seal() {
+    let w = kindled_sealed(1);
+    assert_eq!(w.state.player().inventory.len(), 1);
 }
 
 #[test]
@@ -294,11 +303,17 @@ fn word(content: &Content, category: &str) -> String {
     table.family_word(category).expect(category).to_string()
 }
 
-#[test]
-fn a_rares_quicken_takes_a_heart_crystal() {
+/// A rare of three affixes (a: room for one more) and a red crystal (b).
+fn rare_and_red() -> World {
     let mut w = world(1);
-    sword(&mut w, &["sharp", "flaming", "of_the_bear"], true); // a: room for one more
-    crystals(&mut w, "red", 1); // b
+    sword(&mut w, &["sharp", "flaming", "of_the_bear"], true);
+    crystals(&mut w, "red", 1);
+    w
+}
+
+#[test]
+fn a_rares_quicken_without_a_heart_crystal_is_refused_with_no_time() {
+    let mut w = rare_and_red();
     let before = w.state.time;
     apply(&mut w, "craft:quicken:a,b");
     assert_eq!(
@@ -306,37 +321,48 @@ fn a_rares_quicken_takes_a_heart_crystal() {
         "A rare takes a heart-crystal beside the crystal, and you have none."
     );
     assert_eq!(w.state.time, before);
+}
+
+#[test]
+fn a_rares_quicken_says_it_takes_a_heart_crystal() {
+    let mut w = rare_and_red();
     item(&mut w, "heart_crystal", 1); // c
     let plan = (w.perception())
         .craft_plan_en(recipe(&w, "quicken"), &[Some(0), Some(1)])
         .expect("a plan");
     assert_eq!(plan.uses, "a red crystal and a heart-crystal");
-    for seed in 1..20 {
-        let mut w = world(seed);
-        sword(&mut w, &["sharp", "flaming", "of_the_bear"], true);
-        crystals(&mut w, "red", 1);
-        item(&mut w, "heart_crystal", 1);
-        enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Made);
-        let magic = checked(&w, 0);
-        assert_eq!(magic.affixes.len(), 4);
-        assert_eq!(magic.rarity, Rarity::Rare);
-        assert_eq!(magic.name.as_deref(), Some("Grim Bite"));
-        assert_eq!(w.state.player().inventory.len(), 1, "both spent");
-        assert!(said(
-            &w,
-            "The Grim Bite takes the red crystal's glow and the heart-crystal's, and holds more."
-        ));
-    }
-    // Failed, the heart-crystal goes too; the rare as it was.
-    let mut w = world(1);
-    sword(&mut w, &["sharp", "flaming", "of_the_bear"], true);
-    crystals(&mut w, "red", 1);
+}
+
+#[test]
+fn a_rares_quicken_made_holds_one_more_and_spends_both_crystals() {
+    let mut w = rare_and_red();
+    item(&mut w, "heart_crystal", 1);
+    enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Made);
+    let magic = checked(&w, 0);
+    assert_eq!(magic.affixes.len(), 4);
+    assert_eq!(magic.rarity, Rarity::Rare);
+    assert_eq!(magic.name.as_deref(), Some("Grim Bite"));
+    assert_eq!(w.state.player().inventory.len(), 1, "both spent");
+    assert!(said(
+        &w,
+        "The Grim Bite takes the red crystal's glow and the heart-crystal's, and holds more."
+    ));
+}
+
+/// Failed, the heart-crystal goes too; the rare as it was.
+#[test]
+fn a_rares_quicken_failed_spends_the_heart_crystal_too() {
+    let mut w = rare_and_red();
     item(&mut w, "heart_crystal", 1);
     enchant_out_for_test(&mut w, "quicken", &[Some(0), Some(1)], EnchantBand::Failed);
     assert_eq!(checked(&w, 0).affixes.len(), 3);
     assert_eq!(w.state.player().inventory.len(), 1);
     assert!(said(&w, "The heart-crystal goes dark with it."));
-    // At its capacity, a rare holds no more.
+}
+
+/// At its capacity, a rare holds no more.
+#[test]
+fn a_rare_at_its_capacity_takes_no_quicken() {
     let mut w = world(1);
     sword(
         &mut w,

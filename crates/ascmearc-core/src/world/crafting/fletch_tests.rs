@@ -4,6 +4,7 @@
 //! and the flaming arrows; wood free in the woods; the knife and the launcher; the ranger's
 //! Fletcher; the marks; and a replay.
 
+use super::rigged::{recipe_seconds, rig_recipe};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
@@ -13,7 +14,7 @@ use crate::object::Stack;
 use crate::replay::Replay;
 use crate::skills::{SkillId, Trained};
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last_text as last_message, run};
+use crate::test_support::{CONTENT as BUILTIN, last_text as last_message};
 use crate::world::*;
 use crate::world::{CraftStepKind, RecipeLack};
 use std::sync::LazyLock;
@@ -505,19 +506,18 @@ fn the_margin_scales_the_count_by_the_bands() {
     for (margin, made) in [(5, 5), (0, 5), (-1, 3), (-3, 3), (-4, 1), (-6, 1), (-7, 0)] {
         assert_eq!(batch_made(settings, margin, 5), made, "margin {margin}");
     }
-    // So low a score no batch is made: the spoiled batch says so, and the billet is kept.
-    let mut spoiled = None;
-    for seed in 0..100 {
-        let mut w = equipped(false, seed, "short_bow");
-        scores(&mut w, 1);
-        pieces(&mut w, "wood", 1);
-        craft(&mut w, "craft:arrows:-,c");
-        if count_of(&w, "brittle_arrow") == 0 {
-            spoiled = Some(w);
-            break;
-        }
-    }
-    let w = spoiled.expect("a spoiled batch");
+}
+
+/// So low a margin no batch is made (failed by more than `one_within`): the spoiled batch says
+/// so, and the billet is kept.
+#[test]
+fn a_spoiled_batch_says_so_and_a_single_billet_comes_back_whole() {
+    let mut w = equipped(false, 0, "short_bow");
+    pieces(&mut w, "wood", 1); // c
+    let one_within = BUILTIN.recipes().settings().one_within;
+    rig_recipe(&mut w, "arrows", &[None, Some(2)], -one_within - 1);
+    craft(&mut w, "craft:arrows:-,c");
+    assert_eq!(count_of(&w, "brittle_arrow"), 0);
     assert_eq!(last_message(&w), "You spoil the whole batch.");
     assert_eq!(count_of(&w, "piece"), 1, "a single billet comes back whole");
 }
@@ -599,7 +599,7 @@ fn ranger(scenario: &str, seed: u64) -> World {
 }
 
 #[test]
-fn fletcher_is_half_the_time_twice_the_count_and_a_better_check() {
+fn a_ranger_fletches_by_the_numbers_of_the_talent() {
     let r = ranger("showcase", 5);
     assert!(r.state.player().talents.has("fletcher"), "a ranger's");
     let numbers = (r.state.player().talent_mods(&r.content).craft.fletcher).expect("the effect");
@@ -607,43 +607,54 @@ fn fletcher_is_half_the_time_twice_the_count_and_a_better_check() {
         (numbers.check, numbers.count_times, numbers.time_percent),
         (4, 2, 50)
     );
-    // The same character and fate with and without it: half the time, twice the count.
-    let with = |seed, fletches: bool| {
-        let mut w = equipped(false, seed, "short_bow");
-        if fletches {
-            w.player_mut().talents.take("fletcher", None);
-            // The count is drawn as the work ends: start late, so both end at the one moment and
-            // draw alike (`rng.rs`, "Keys").
-            run(&mut w, "rest:5m");
-        }
-        pieces(&mut w, "bone", 1); // c
-        pieces(&mut w, "wood", 2); // d
-        scores(&mut w, 60);
-        let seconds = craft(&mut w, "craft:arrows:c,d");
-        (seconds, count_of(&w, "arrow"))
-    };
-    for seed in 0..30 {
-        let (slow, plain) = with(seed, false);
-        let (quick, twice) = with(seed, true);
-        assert_eq!((slow, quick), (600, 300));
-        assert_eq!(twice, 2 * plain, "seed {seed}");
+}
+
+/// A bone-tipped batch of arrows (`craft:arrows:c,d`) made by a sure check (every score 60),
+/// by a fletcher or not: the world ready to make it.
+fn bone_batch(fletches: bool) -> World {
+    let mut w = equipped(false, 0, "short_bow");
+    if fletches {
+        w.player_mut().talents.take("fletcher", None);
     }
-    // +4 on the check: a character for whom a batch is sometimes spoiled spoils fewer.
-    let spoiled = |fletches: bool| {
-        (0..200)
-            .filter(|&seed| {
-                let mut w = equipped(false, seed, "short_bow");
-                scores(&mut w, 4);
-                if fletches {
-                    w.player_mut().talents.take("fletcher", None);
-                }
-                pieces(&mut w, "wood", 1);
-                craft(&mut w, "craft:arrows:-,c");
-                count_of(&w, "brittle_arrow") == 0
-            })
-            .count()
+    pieces(&mut w, "bone", 1); // c
+    pieces(&mut w, "wood", 2); // d
+    scores(&mut w, 60);
+    w
+}
+
+#[test]
+fn a_fletcher_makes_arrows_in_half_the_time() {
+    let mut plain = bone_batch(false);
+    let mut fletcher = bone_batch(true);
+    assert_eq!(craft(&mut plain, "craft:arrows:c,d"), 600);
+    assert_eq!(craft(&mut fletcher, "craft:arrows:c,d"), 300);
+}
+
+/// The same count drawn, a fletcher makes twice as many.
+#[test]
+fn a_fletcher_makes_twice_the_count() {
+    let made = |fletches: bool| {
+        let mut w = bone_batch(fletches);
+        let content = w.content.clone();
+        let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
+        let share = super::fletch::share(&content, w.state.player(), def);
+        let at = w.state.time.seconds() + recipe_seconds(&w, "arrows");
+        crate::test_support::rig_all_at(&mut w, at, ["craft/count/player"], |[mut r]| {
+            super::fletch::fletch_count(&mut r, &content, share) == 3
+        });
+        craft(&mut w, "craft:arrows:c,d");
+        count_of(&w, "arrow")
     };
-    assert!(spoiled(true) < spoiled(false));
+    assert_eq!((made(false), made(true)), (3, 6));
+}
+
+/// +4 on the check of a fletch.
+#[test]
+fn a_fletcher_adds_to_the_check() {
+    let plain = bone_batch(false);
+    let fletcher = bone_batch(true);
+    let def = BUILTIN.recipe(BUILTIN.recipes().id("arrows").expect("arrows"));
+    assert_eq!(fletcher.craft_modifier(def), plain.craft_modifier(def) + 4);
 }
 
 #[test]
@@ -733,14 +744,20 @@ fn arrow_stacks(w: &World) -> Vec<(u32, Option<&'static str>)> {
         .collect()
 }
 
-/// Fletched ammunition takes the grade of the check, as a forged weapon does, the whole batch
-/// alike and always the same make; a batch of one grade joins its like, never another's.
-#[test]
-fn fletched_arrows_take_the_grade_of_the_check() {
+/// An iron-tipped batch of arrows made by a sure check (every score 60), far past the bands.
+fn masterwork_batch() -> World {
     let mut w = equipped(false, 2, "short_bow");
     arrowheads(&mut w, "iron", 20); // c
     pieces(&mut w, "wood", 2); // d
     sure_batch(&mut w, "craft:arrows:c,d");
+    w
+}
+
+/// Fletched ammunition takes the grade of the check, as a forged weapon does, the whole batch
+/// alike and always the same make.
+#[test]
+fn a_batch_far_past_the_bands_is_masterwork_and_always_the_same_make() {
+    let w = masterwork_batch();
     let first = arrow_stacks(&w);
     assert!(
         matches!(first.as_slice(), [(_, Some("Masterwork"))]),
@@ -754,7 +771,13 @@ fn fletched_arrows_take_the_grade_of_the_check() {
     assert_eq!(made.worked(), masterwork.as_ref(), "always the same make");
     let said = last_message(&w);
     assert!(said.contains("Masterwork arrows"), "{said}");
-    // A second Masterwork batch joins the first; plain arrows stay apart.
+}
+
+/// A batch of one grade joins its like, never another's.
+#[test]
+fn a_batch_joins_its_like_and_plain_arrows_stay_apart() {
+    let mut w = masterwork_batch();
+    let first = arrow_stacks(&w);
     sure_batch(&mut w, "craft:arrows:c,d");
     let second = arrow_stacks(&w);
     assert_eq!(second.len(), 1, "{second:?}");
@@ -763,31 +786,41 @@ fn fletched_arrows_take_the_grade_of_the_check() {
     let plain = Stack::new(object(&w, "arrow"), 5);
     crate::object::add_to_inventory(&mut w.player_mut().inventory, plain, &content);
     assert_eq!(arrow_stacks(&w).len(), 2, "{:?}", pack(&w));
-    // At an even check the grade is the check's: over many batches, plain and finer both.
-    let mut words = std::collections::BTreeSet::new();
-    for seed in 0..60 {
-        let mut w = equipped(false, seed, "short_bow");
-        set_skill(&mut w, "woodcraft", Some(100));
-        pieces(&mut w, "wood", 1); // c
-        craft(&mut w, "craft:arrows:-,c");
-        // Headless arrows have no kind: brittle, and never of a make.
-        assert!(
-            (w.state.player().inventory.iter()).all(|s| s.worked().is_none()),
-            "{:?}",
-            pack(&w)
-        );
-        let mut w = world(false, seed);
-        pieces(&mut w, "stone", 1); // a
-        craft(&mut w, "craft:sling_stones:a");
-        let stone = object(&w, "sling_stone");
-        for s in (w.state.player().inventory.iter()).filter(|s| s.object == stone) {
-            words.insert(s.worked().and_then(crate::magic::Worked::word));
-        }
-    }
+}
+
+/// Headless arrows have no kind: brittle, and never of a make, however well made.
+#[test]
+fn headless_arrows_are_never_of_a_make() {
+    let mut w = equipped(false, 0, "short_bow");
+    pieces(&mut w, "wood", 1); // c
+    sure_batch(&mut w, "craft:arrows:-,c");
+    assert!(count_of(&w, "brittle_arrow") > 0, "{:?}", pack(&w));
     assert!(
-        words.contains(&None) && words.contains(&Some("Fine")),
-        "{words:?}"
+        (w.state.player().inventory.iter()).all(|s| s.worked().is_none()),
+        "{:?}",
+        pack(&w)
     );
+}
+
+/// The make of a batch of sling stones made with its check rigged to `margin`.
+fn sling_stones_made_by(margin: i32) -> Vec<Option<&'static str>> {
+    let mut w = world(false, 0);
+    pieces(&mut w, "stone", 1); // a
+    rig_recipe(&mut w, "sling_stones", &[Some(0)], margin);
+    craft(&mut w, "craft:sling_stones:a");
+    let stone = object(&w, "sling_stone");
+    (w.state.player().inventory.iter())
+        .filter(|s| s.object == stone)
+        .map(|s| s.worked().and_then(crate::magic::Worked::word))
+        .collect()
+}
+
+/// At an even check the grade is the margin's: plain below `fine`, Fine from it.
+#[test]
+fn a_batch_takes_the_grade_of_its_margin() {
+    let fine = BUILTIN.recipes().settings().fine;
+    assert_eq!(sling_stones_made_by(fine - 1), [None]);
+    assert_eq!(sling_stones_made_by(fine), [Some("Fine")]);
 }
 
 /// What the make of the arrows nocked adds to the shot: Fine +1 to hit, Marvellous +1 to hit and

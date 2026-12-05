@@ -3,6 +3,7 @@
 //! always a size smaller, the refusals with no time, an interruption, the marks, the odds the
 //! design gives, and a replay.
 
+use super::rigged::{natural_for, rig_naturals};
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, CutId, Cutting, Gems};
 use crate::item_parts::ItemPart;
@@ -268,37 +269,79 @@ fn a_cut_trains_dexterity() {
     );
 }
 
+/// Rigs the cut of the loose gem at `item` to come to `margin`: its check, drawn as the
+/// recipe's time is up.
+fn rig_cut(w: &mut World, item: usize, margin: i32) {
+    let c = w.content.clone();
+    let def = c.recipe(c.recipes().id("cut").expect("cut"));
+    let (gem, _) = w.state.player().inventory[item].gem(&c).expect("a gem");
+    let (modifier, against) = w.gem_check(def, gem);
+    let natural = natural_for(margin, modifier, against);
+    rig_naturals(
+        w,
+        u64::from(w.craft_seconds(def.seconds)),
+        "cut/player",
+        [natural],
+    );
+}
+
+/// An uncut large ruby (against 16) cut at Jewelcraft 100 and Dexterity 1 (+3), its check
+/// rigged to come to `margin`: the world after.
+fn cut_large_ruby(margin: i32) -> World {
+    let mut w = world(false, 0);
+    let mut scores = PerStat::splat(10);
+    scores[Stat::Dexterity] = 1;
+    w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
+    give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
+    rig_cut(&mut w, 0, margin);
+    w.apply(&cut_action(0));
+    w
+}
+
+/// Failed by `cut_shatters_by` (10) or more: shattered.
 #[test]
-fn every_outcome_comes_up_and_says_itself() {
-    // Over many fates an uncut large ruby (against 16) at Jewelcraft 100 and Dexterity 1 (+3)
-    // is shattered (failed by 10 or more: a natural 3 or less), failed, roughed out, and well
-    // cut; each says so, and the size follows the words.
-    let mut seen = [false; 4];
-    for seed in 0..400 {
-        let mut w = world(false, seed);
-        let mut scores = PerStat::splat(10);
-        scores[Stat::Dexterity] = 1;
-        w.player_mut().stats = Stats::new(scores, PerStat::splat(10));
-        give(&mut w, |w| loose(w, "ruby", "large", "uncut", 1));
-        w.apply(&cut_action(0));
-        let p = pack(&w);
-        if said(&w, "The ruby shatters.") {
-            assert!(p.is_empty(), "{p:?}");
-            seen[0] = true;
-        } else if said(&w, "The stone splits badly; what is left is smaller.") {
-            assert_eq!(p, ["an uncut medium ruby"]);
-            assert!(said(&w, "It is now an uncut medium ruby."));
-            seen[1] = true;
-        } else if said(&w, "You rough it out, and lose more than you meant to.") {
-            assert_eq!(p, ["a medium crude ruby"]);
-            seen[2] = true;
-        } else {
-            assert!(said(&w, "You cut the stone."), "{:?}", texts(&w));
-            assert!(p[0].starts_with("a large "), "{p:?}");
-            seen[3] = true;
-        }
+fn a_cut_failed_by_shatters_by_shatters_the_gem_and_says_so() {
+    let w = cut_large_ruby(-10);
+    assert!(said(&w, "The ruby shatters."), "{:?}", texts(&w));
+    assert!(pack(&w).is_empty());
+}
+
+/// Failed by less: a size smaller, still uncut.
+#[test]
+fn a_cut_failed_by_less_splits_the_stone_and_says_so() {
+    for margin in [-9, -1] {
+        let w = cut_large_ruby(margin);
+        assert!(
+            said(&w, "The stone splits badly; what is left is smaller."),
+            "{margin}: {:?}",
+            texts(&w)
+        );
+        assert_eq!(pack(&w), ["an uncut medium ruby"]);
+        assert!(said(&w, "It is now an uncut medium ruby."));
     }
-    assert_eq!(seen, [true; 4]);
+}
+
+/// Made into the crude band (margin 0 to 4): roughed out, a size smaller.
+#[test]
+fn a_crude_cut_roughs_it_out_and_says_so() {
+    let w = cut_large_ruby(0);
+    assert!(
+        said(&w, "You rough it out, and lose more than you meant to."),
+        "{:?}",
+        texts(&w)
+    );
+    assert_eq!(pack(&w), ["a medium crude ruby"]);
+}
+
+/// Made into the fair band (margin 5): cut, its size kept.
+#[test]
+fn a_better_cut_cuts_the_stone_and_keeps_its_size() {
+    let w = cut_large_ruby(5);
+    assert!(said(&w, "You cut the stone."), "{:?}", texts(&w));
+    let gem = w.state.player().inventory[0]
+        .gem(&w.content)
+        .expect("a gem");
+    assert_eq!(gem.1, cutting(&w, "large", "fair"));
 }
 
 #[test]
@@ -320,30 +363,50 @@ fn a_recut_in_play_keeps_the_cut_or_betters_it() {
     }
 }
 
+/// An uncut tiny garnet cut at Jewelcraft 100, its check rigged to come to `margin`, each mark
+/// counted once: the world after.
+fn cut_tiny_garnet(margin: i32) -> World {
+    let mut w = world(false, 0);
+    plain_marks(&mut w);
+    give(&mut w, |w| loose(w, "garnet", "tiny", "uncut", 1));
+    rig_cut(&mut w, 0, margin);
+    w.apply(&cut_action(0));
+    w
+}
+
+/// A failure or a crude cut takes a size: of a tiny stone, nothing is left.
 #[test]
-fn a_tiny_stone_cut_badly_crumbles_and_every_cut_is_marked() {
-    // An uncut tiny garnet at Jewelcraft 100: a failure or a crude cut
-    // leaves nothing, a good cut keeps it tiny; Jewelcraft is marked whatever came of it.
-    let mut crumbled = false;
-    for seed in 0..60 {
-        let mut w = world(false, seed);
-        plain_marks(&mut w);
-        give(&mut w, |w| loose(w, "garnet", "tiny", "uncut", 1));
-        w.apply(&cut_action(0));
-        let jewel = jewelcraft(&w);
-        assert_eq!(w.state.player().skills.get(jewel).map(|t| t.marks), Some(1));
-        let p = pack(&w);
-        if said(
-            &w,
-            "The stone crumbles under your tools; nothing worth keeping is left.",
-        ) {
-            assert!(p.is_empty(), "{p:?}");
-            crumbled = true;
-        } else if !said(&w, "The garnet shatters.") {
-            assert!(p[0].starts_with("a tiny "), "{p:?}");
-        }
+fn a_tiny_stone_failed_or_cut_crude_crumbles() {
+    for margin in [-1, 0] {
+        let w = cut_tiny_garnet(margin);
+        assert!(
+            said(
+                &w,
+                "The stone crumbles under your tools; nothing worth keeping is left."
+            ),
+            "{margin}: {:?}",
+            texts(&w)
+        );
+        assert!(pack(&w).is_empty(), "{margin}");
     }
-    assert!(crumbled);
+}
+
+/// A good cut keeps a tiny stone tiny.
+#[test]
+fn a_tiny_stone_cut_well_stays_tiny() {
+    let w = cut_tiny_garnet(5);
+    let gem = w.state.player().inventory[0]
+        .gem(&w.content)
+        .expect("a gem");
+    assert_eq!(gem.1, cutting(&w, "tiny", "fair"));
+}
+
+/// Jewelcraft is marked whatever came of the cut.
+#[test]
+fn a_failed_cut_marks_jewelcraft() {
+    let w = cut_tiny_garnet(-1);
+    let jewel = jewelcraft(&w);
+    assert_eq!(w.state.player().skills.get(jewel).map(|t| t.marks), Some(1));
 }
 
 #[test]

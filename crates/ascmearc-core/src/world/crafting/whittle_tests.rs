@@ -3,6 +3,8 @@
 //! and the Woodcraft mark, an interruption, and the one table Temper and Whittle share, row by
 //! row, by seed.
 
+use super::rigged::rig_temper;
+use super::temper::Craft;
 use super::temper::{workable, workable_wood};
 use crate::ability::{Ability, Unavailable};
 use crate::content::ContentFiles;
@@ -67,15 +69,10 @@ fn worked_after(w: &World) -> Option<Worked> {
     (w.state.player().inventory.first()).and_then(|s| s.worked().cloned())
 }
 
-/// Whether an attempt of `action` on stack 0, on fate's draw `n`, came out made.
-fn made_on(w: &World, action: &Action, n: u64) -> bool {
-    let mut w = w.clone();
-    w.state.seed = n;
-    w.apply(action);
-    match worked_after(&w) {
-        None => false,
-        Some(after) => !after.damaged,
-    }
+/// Whittles stack 0, its check rigged to be `made` at its edge, or failed by one.
+fn whittle(w: &mut World, made: bool) {
+    rig_temper(w, Craft::Whittle, 0, made);
+    w.apply(&Action::Whittle { item: 0 });
 }
 
 #[test]
@@ -155,43 +152,53 @@ fn the_trained_have_it_beside_the_missiles_on_woodcrafts_screen() {
     assert_eq!(worked_after(&w), None, "untouched");
 }
 
-#[test]
-fn an_attempt_takes_ten_minutes_names_the_item_and_marks_woodcraft() {
+/// A knife and a short bow (in the pack's first place), Woodcraft 10 with no marks, each mark
+/// counted once.
+fn bow() -> World {
     let mut w = world(false);
+    crate::test_support::plain_marks(&mut w);
     give(&mut w, "knife");
     give(&mut w, "short_bow");
     let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
-    let marks = |w: &World| {
-        let skills = &w.state.player().skills;
-        skills.get(woodcraft).map_or(0, |t| t.marks)
-    };
-    // Trained in it, so that a mark is earned.
-    {
-        let skills = &mut w.player_mut().skills;
-        let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != woodcraft).collect();
-        all.push((
-            woodcraft,
-            crate::skills::Trained {
-                value: 10,
-                marks: 0,
-            },
-        ));
-        *skills = all.into_iter().collect();
-    }
-    let action = Action::Whittle { item: 0 };
-    let made = (0..500)
-        .find(|&n| made_on(&w, &action, n))
-        .expect("some draw is made");
-    w.state.seed = made;
+    let skills = &mut w.player_mut().skills;
+    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != woodcraft).collect();
+    all.push((
+        woodcraft,
+        crate::skills::Trained {
+            value: 10,
+            marks: 0,
+        },
+    ));
+    *skills = all.into_iter().collect();
+    w
+}
+
+#[test]
+fn an_attempt_takes_ten_minutes_and_names_the_item() {
+    let mut w = bow();
     let start = w.state.time;
-    w.apply(&action);
+    whittle(&mut w, true);
     assert!(said(
         &w,
         "You set to whittling the short bow with your knife."
     ));
-    assert!(said(&w, "The wood takes the knife well."));
     assert_eq!(w.state.time.since(start).as_seconds(), 600);
-    assert_eq!(marks(&w), 1, "every attempt marks Woodcraft");
+}
+
+#[test]
+fn every_attempt_marks_woodcraft() {
+    let mut w = bow();
+    whittle(&mut w, false);
+    let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
+    let marks = (w.state.player().skills.get(woodcraft)).map_or(0, |t| t.marks);
+    assert_eq!(marks, 1);
+}
+
+#[test]
+fn a_made_attempt_gives_a_bow_an_attack_aspect() {
+    let mut w = bow();
+    whittle(&mut w, true);
+    assert!(said(&w, "The wood takes the knife well."));
     let after = worked_after(&w).expect("worked");
     assert_eq!(
         (after.improved.len(), after.attempts, after.damaged),
@@ -228,82 +235,66 @@ fn an_attempt_trains_dexterity() {
     );
 }
 
-#[test]
-fn the_table_is_the_anvils_row_by_row() {
-    // Made once, three times at most; failed, damaged and stripped; damaged, mended or gone.
+/// A knife and a club (in the pack's first place) worked to `worked`.
+fn club(worked: Worked) -> World {
     let mut w = world(false);
     give(&mut w, "knife");
     give(&mut w, "club");
-    let action = Action::Whittle { item: 0 };
-    let find = |w: &World, made: bool| {
-        (0..500)
-            .find(|&n| {
-                let mut v = w.clone();
-                v.state.seed = n;
-                v.apply(&action);
-                let after = worked_after(&v);
-                let damaged = after.as_ref().is_some_and(|a| a.damaged);
-                made == (after.is_some() && !damaged)
-            })
-            .expect("a draw")
-    };
-    let step = |w: &mut World, made: bool| {
-        w.state.seed = find(w, made);
-        w.apply(&action);
-    };
-    step(&mut w, true);
-    step(&mut w, true);
-    step(&mut w, true);
+    w.player_mut().inventory[0].set_worked(worked);
+    w
+}
+
+/// The one table Temper and Whittle share, row by row: made, three times at most.
+#[test]
+fn made_it_improves_up_to_three_times_then_it_is_refused() {
+    let mut w = club(Worked::default());
+    for _ in 0..3 {
+        whittle(&mut w, true);
+    }
     assert_eq!(worked_after(&w).expect("worked").improved.len(), 3);
     let before = w.state.time;
-    w.apply(&action);
+    w.apply(&Action::Whittle { item: 0 });
     assert!(said(&w, "It can be made no finer."));
     assert_eq!(w.state.time, before, "refused, no time");
-    // A failure damages it and takes all three.
-    let mut failed = w.clone();
-    failed.state.seed = 0;
-    let mut damage = None;
-    for n in 0..500 {
-        let mut v = failed.clone();
-        v.state.seed = n;
-        // Three improvements are refused: take one away to try again.
-        let mut s = v.state.player().inventory[0]
-            .worked()
-            .cloned()
-            .expect("worked");
-        s.improved.truncate(2);
-        v.player_mut().inventory[0].set_worked(s);
-        v.apply(&action);
-        if worked_after(&v).is_some_and(|a| a.damaged) {
-            damage = Some(v);
-            break;
-        }
-    }
-    let mut damaged = damage.expect("a failed draw");
-    let state = worked_after(&damaged).expect("worked");
+}
+
+#[test]
+fn failed_it_is_damaged_and_its_improvements_go() {
+    let mut w = club(Worked {
+        improved: vec![Aspect::Die, Aspect::ToHit],
+        attempts: 3,
+        ..Worked::default()
+    });
+    whittle(&mut w, false);
+    let state = worked_after(&w).expect("worked");
     assert!(state.damaged && state.improved.is_empty() && state.attempts == 4);
-    assert!(said(&damaged, "The knife slips and splits the wood."));
-    // A damaged item is mended on a made attempt.
-    step(&mut damaged, true);
-    assert!(said(&damaged, "You pare the damage away."));
-    let state = worked_after(&damaged).expect("worked");
-    assert!(!state.damaged && state.attempts == 5);
-    // And destroyed on a failed one.
-    let mut again = damaged.clone();
-    again.player_mut().inventory[0].set_worked(Worked {
-        improved: Vec::new(),
-        attempts: 5,
+    assert!(said(&w, "The knife slips and splits the wood."));
+}
+
+/// A club damaged with four attempts behind it.
+fn damaged_club() -> World {
+    club(Worked {
+        attempts: 4,
         damaged: true,
-        by: None,
-        marked: false,
-    });
-    let gone = (0..500).find(|&n| {
-        let mut v = again.clone();
-        v.state.seed = n;
-        v.apply(&action);
-        v.state.player().inventory.len() == again.state.player().inventory.len() - 1
-    });
-    assert!(gone.is_some(), "a failure destroys a damaged item");
+        ..Worked::default()
+    })
+}
+
+#[test]
+fn damaged_a_made_attempt_mends_it() {
+    let mut w = damaged_club();
+    whittle(&mut w, true);
+    assert!(said(&w, "You pare the damage away."));
+    let state = worked_after(&w).expect("worked");
+    assert!(!state.damaged && state.attempts == 5);
+}
+
+#[test]
+fn damaged_a_failed_attempt_destroys_it() {
+    let mut w = damaged_club();
+    let before = w.state.player().inventory.len();
+    whittle(&mut w, false);
+    assert_eq!(w.state.player().inventory.len(), before - 1);
 }
 
 #[test]

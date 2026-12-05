@@ -217,10 +217,12 @@ fn only_walls_that_break_can_be_dug() {
     assert_eq!(last_message(&w), "You cannot dig through the stone wall.");
 }
 
-#[test]
-fn digging_stops_like_resting_and_the_work_stays_on_the_wall() {
-    // A giant rat walks up a passage into the room while the player digs: they stop when it
-    // comes into view close by, and the wall keeps what was dug.
+/// The wall south of the player in the passage of [`stopped_digging`].
+const PASSAGE_WALL: Pos = Pos::new(1, 3);
+
+/// A giant rat walks up a passage into the room while the player digs south: they stop when it
+/// comes into view close by. The world then, and the seconds dug.
+fn stopped_digging() -> (World, u64) {
     const PASSAGE: &str = "
 ############
 #..........#
@@ -237,6 +239,20 @@ fn digging_stops_like_resting_and_the_work_stays_on_the_wall() {
     run(&mut w, "pickup equip:tool:a");
     assert!(w.creatures_in_view().is_empty());
     let took = dig(&mut w, "S");
+    (w, took)
+}
+
+/// [`stopped_digging`] with the rat gone: it leaves the player to dig on.
+fn left_to_dig() -> (World, u64) {
+    let (mut w, took) = stopped_digging();
+    let player = w.state.player;
+    w.state.actors.retain(|&id, _| id == player);
+    (w, took)
+}
+
+#[test]
+fn a_creature_coming_into_view_stops_digging_and_says_how_long() {
+    let (w, took) = stopped_digging();
     assert!(took > 0 && took < 6 * 60, "{took}");
     assert_eq!(
         last_message(&w),
@@ -246,38 +262,56 @@ fn digging_stops_like_resting_and_the_work_stays_on_the_wall() {
                 .english_word(Duration::seconds(took).spoken(), "bare")
         )
     );
-    // It would come for the player; gone, it leaves them to dig on.
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
-    let wall = Pos::new(1, 3);
-    assert_eq!(terrain_at(&w, wall), "wall");
+}
+
+#[test]
+fn the_wall_keeps_what_was_dug() {
+    let (w, took) = left_to_dig();
+    assert_eq!(terrain_at(&w, PASSAGE_WALL), "wall");
     let (level, _) = w.ground_truth();
-    let done = level.dug[&wall];
+    let done = level.dug[&PASSAGE_WALL];
     assert_eq!(u64::from(done / (10 * WORK_SCALE)) * 6, took);
-    assert!(w.perception().is_dug(wall));
-    // Saved and loaded mid-dig, the work stays on the wall.
+    assert!(w.perception().is_dug(PASSAGE_WALL));
+}
+
+#[test]
+fn the_work_on_the_wall_is_saved() {
+    let (w, _) = left_to_dig();
     let content = w.content().clone();
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     assert_eq!(loaded.state(), w.state());
-    // Digging again goes on from there: six minutes in all.
-    let mut total = took;
+}
+
+/// Dug until the wall is rubble: the seconds it took.
+fn dig_through(w: &mut World) -> u64 {
+    let mut took = 0;
     for _ in 0..20 {
-        total += dig(&mut w, "S");
-        if terrain_at(&w, wall) == "rubble" {
+        took += dig(w, "S");
+        if terrain_at(w, PASSAGE_WALL) == "rubble" {
             break;
         }
     }
+    assert_eq!(terrain_at(w, PASSAGE_WALL), "rubble");
+    took
+}
+
+/// Digging again goes on from there: six minutes in all.
+#[test]
+fn digging_again_goes_on_from_where_it_stopped() {
+    let (mut w, took) = left_to_dig();
+    let rest = dig_through(&mut w);
     assert!((w.messages().iter()).any(|m| m.text == "You go on digging at the stone wall."));
-    assert_eq!(terrain_at(&w, wall), "rubble");
-    assert_eq!(total, 6 * 60);
-    while terrain_at(&loaded, wall) != "rubble" {
-        dig(&mut loaded, "S");
-    }
-    assert_eq!(
-        loaded.state(),
-        w.state(),
-        "the loaded run digs on the same way"
-    );
+    assert_eq!(took + rest, 6 * 60);
+}
+
+#[test]
+fn a_run_loaded_mid_dig_digs_on_the_same_way() {
+    let (mut w, _) = left_to_dig();
+    let content = w.content().clone();
+    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    dig_through(&mut w);
+    dig_through(&mut loaded);
+    assert_eq!(loaded.state(), w.state());
 }
 
 #[test]
