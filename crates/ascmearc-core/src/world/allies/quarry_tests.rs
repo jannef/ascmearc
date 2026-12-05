@@ -220,34 +220,40 @@ fn each_bite_on_the_quarry_gives_a_point_of_focus_up_to_the_most() {
 }
 
 /// End to end: the companion's blow in a fight pays, through `resolve`.
-#[test]
-fn a_bite_in_a_fight_pays_through_the_blow() {
+/// The companion beside a kobold the ranger has shot (her quarry), bitten once from the fight's
+/// own path, the bite rigged to come to `rolled`: the focus before and after.
+fn bit_the_quarry(rolled: crate::test_support::Rolled) -> (u16, u16) {
     let mut w = ranger();
     let companion = pet(&w);
     let foe = kobold_at(&mut w, Pos::new(11, 15));
     // Beside it, in the open hall.
     w.state.actors.get_mut(&companion).expect("pet").pos = Pos::new(10, 15);
     shot(&mut w, foe, HIT);
-    let mut paid = false;
-    for _ in 0..40 {
-        let before = focus(&w);
-        let mut events = Vec::new();
-        let profile = w.state.actors[&companion].melee(w.content());
-        let blow = w.attack_with(
-            companion,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut events,
-        );
-        if blow.is_some_and(|b| b.strike.is_hit()) {
-            assert_eq!(focus(&w), (before + 1).min(10));
-            paid = true;
-            break;
-        }
-        assert_eq!(focus(&w), before, "a miss pays nothing");
-    }
-    assert!(paid, "a bite landed in forty");
+    let before = focus(&w);
+    crate::test_support::rig_blow(&mut w, (companion, foe), rolled);
+    let profile = w.state.actors[&companion].melee(w.content());
+    let mut events = Vec::new();
+    w.attack_with(
+        companion,
+        foe,
+        AttackKind::Melee,
+        Some(profile),
+        &mut events,
+    );
+    (before, focus(&w))
+}
+
+#[test]
+fn a_bite_in_a_fight_pays_through_the_blow() {
+    let (before, after) = bit_the_quarry(crate::test_support::Rolled::Hit);
+    assert!(before < 10, "room for the point");
+    assert_eq!(after, before + 1);
+}
+
+#[test]
+fn a_bite_that_misses_in_a_fight_pays_nothing() {
+    let (before, after) = bit_the_quarry(crate::test_support::Rolled::Miss);
+    assert_eq!(after, before);
 }
 
 #[test]

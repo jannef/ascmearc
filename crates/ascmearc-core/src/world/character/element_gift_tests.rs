@@ -98,27 +98,48 @@ fn each_element_grants_its_two_gifts() {
     assert_eq!(gifts("water"), ["always_a_way", "tidal"]);
 }
 
-#[test]
-fn blaze_burns_everyone_beside_but_the_player_then_burns_them_out() {
+/// A Fire-born with kobolds east and south of them and one two cells west, who blazes: the
+/// world, the blaze's outcome, the kobolds (east, south, far), and where the player stood.
+fn blazing() -> (World, Outcome, [ActorId; 3], Pos) {
     let mut w = born("fire");
-    let player = w.state.player;
-    assert_eq!(blaze_row(&w), Some(None), "in the menu, usable");
     let east = beside(&mut w, Dir::E, 500);
     let south = beside(&mut w, Dir::S, 500);
     let far = beside(&mut w, Dir::W, 500);
     let two_west = w.player_pos().step(Dir::W).step(Dir::W);
     w.state.actors.get_mut(&far).expect("far").pos = two_west;
     let here = w.player_pos();
-    let turn = w.state.turn;
     let out = w.apply(&BLAZE);
-    assert!(w.state.turn > turn, "it takes time");
+    (w, out, [east, south, far], here)
+}
+
+#[test]
+fn blaze_is_in_the_menu_usable() {
+    assert_eq!(blaze_row(&born("fire")), Some(None));
+}
+
+#[test]
+fn blaze_takes_time() {
+    let w = born("fire");
+    let turn = w.state.turn;
+    let (w, _, _, _) = blazing();
+    assert!(w.state.turn > turn);
+}
+
+#[test]
+fn blaze_bursts_around_the_player() {
+    let (w, out, _, here) = blazing();
     let spell = out.events.iter().any(|e| {
         matches!(e, Event::Spell { effect, shape: SpellShape::Burst { center, radius: 1 }, .. }
             if effect == "blaze" && *center == here)
     });
     assert!(spell, "{:?}", out.events);
     assert!(said(&w).contains(&"Flames burst from you!".to_string()));
-    // One roll for everyone beside, nothing for the player or anyone farther.
+}
+
+#[test]
+fn blaze_strikes_everyone_beside_and_no_one_else() {
+    let (w, out, [east, south, far], _) = blazing();
+    let player = w.state.player;
     let struck: Vec<ActorId> = (out.events.iter())
         .filter_map(|e| match e {
             Event::Attacked {
@@ -128,67 +149,83 @@ fn blaze_burns_everyone_beside_but_the_player_then_burns_them_out() {
         })
         .collect();
     assert_eq!(struck, [east, south]);
+    assert_eq!(w.state.actors[&far].hp, 500);
+}
+
+#[test]
+fn blaze_rolls_once_for_everyone_beside() {
+    let (w, _, [east, south, _], _) = blazing();
     let lost = |id: ActorId| 500 - w.state.actors[&id].hp;
     assert!((1..=12).contains(&lost(east)), "{}", lost(east));
     assert_eq!(lost(east), lost(south));
-    assert_eq!(lost(far), 0);
     assert!(said(&w).contains(&"The blaze burns the kobold. (×2)".to_string()));
-    // Fires where it reached, but not underfoot.
+}
+
+#[test]
+fn blaze_kindles_fires_where_it_reached_but_not_underfoot() {
+    let (w, _, _, here) = blazing();
     let fires = &w.state.current().fires;
     assert!(fires.contains_key(&here.step(Dir::E)) && !fires.contains_key(&here));
     let fire = w.content().light_id("arrow_fire").expect("a light");
     assert!(fires.values().all(|f| f.light == fire));
-    // Then burnt out: greyed in the menu, refused with no time.
+}
+
+#[test]
+fn blaze_burns_the_player_out_and_greys_it_in_the_menu() {
+    let (w, _, _, _) = blazing();
     let burnt = w.content().status_id("burnt_out").expect("burnt out");
     assert!(w.state.player().effects.has(burnt));
     assert_eq!(blaze_row(&w), Some(Some(Unavailable::While(burnt))));
+}
+
+#[test]
+fn a_burnt_out_blaze_is_refused_with_no_time() {
+    let (mut w, _, _, _) = blazing();
     let turn = w.state.turn;
     w.apply(&BLAZE);
     assert_eq!(w.state.turn, turn, "refused");
     assert_eq!(last(&w), "You are still burnt out.");
-    // Half a day later the fire kindles again (the kobolds gone, so nothing wakes the player).
-    w.state
-        .actors
-        .retain(|id, _| ![east, south, far].contains(id));
+}
+
+#[test]
+fn half_a_day_later_the_fire_kindles_again() {
+    // The kobolds gone, so nothing wakes the player; the half day passing is the subject.
+    let (mut w, _, kobolds, _) = blazing();
+    w.state.actors.retain(|id, _| !kobolds.contains(id));
     w.perceive(&mut Vec::new());
     run(&mut w, "rest:12h");
+    let burnt = w.content().status_id("burnt_out").expect("burnt out");
     assert!(!w.state.player().effects.has(burnt), "{:?}", said(&w));
     assert_eq!(blaze_row(&w), Some(None));
 }
 
+/// What a blaze does to a kobold beside the Fire-born on the 1st of `month`, its draw rigged to
+/// the most `dice` roll.
+fn blazed_in(month: u32, dice: &str) -> i32 {
+    let fire = born("fire");
+    let mut state = fire.state().clone();
+    state.time = crate::time::GameTime::from_calendar(1444, month, 1, 12, 0).expect("a date");
+    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    let kobold = beside(&mut w, Dir::E, 500);
+    let dice: crate::dice::Dice = dice.parse().expect("dice");
+    let most = dice.max();
+    crate::test_support::rig(&mut w, "element_gifts/blaze/player", |r| {
+        dice.roll(r) == most
+    });
+    assert!(w.apply(&BLAZE).took_turn, "{:?}", said(&w));
+    500 - w.state.actors[&kobold].hp
+}
+
 #[test]
-fn in_fires_season_a_blaze_burns_a_die_hotter() {
-    // The least and the most a blaze does to a kobold over twenty uses, its cooldown cleared, on
-    // the 1st of `month`: 3d6 in Fire's season (Highsun and Emberheat), 2d6 out of it.
-    let most = |month: u32| {
-        let fire = born("fire");
-        let mut state = fire.state().clone();
-        state.time = crate::time::GameTime::from_calendar(1444, month, 1, 12, 0).expect("a date");
-        let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
-        let (mut least, mut most) = (i32::MAX, 0);
-        for _ in 0..20 {
-            // Whole each time: the kobolds' blows on a player who has not noticed them are sneak
-            // attacks.
-            let max = w.state.player().max_hp(w.content());
-            w.player_mut().hp = max;
-            let kobold = beside(&mut w, Dir::E, 500);
-            assert!(w.apply(&BLAZE).took_turn, "{:?}", said(&w));
-            let lost = 500 - w.state.actors[&kobold].hp;
-            (least, most) = (least.min(lost), most.max(lost));
-            w.state.actors.remove(&kobold);
-            w.perceive(&mut Vec::new());
-            w.player_mut().effects = Default::default();
-            run(&mut w, "wait");
-        }
-        (least, most)
-    };
-    let (least, hottest) = most(6);
-    assert!(
-        least >= 3 && hottest > 12 && hottest <= 18,
-        "{least}..{hottest}"
-    );
-    let (least, hottest) = most(5);
-    assert!(least >= 2 && hottest <= 12, "{least}..{hottest}");
+fn in_fires_season_a_blaze_rolls_a_die_more() {
+    // Fire's season (Highsun and Emberheat): 3d6, past the 12 of 2d6.
+    assert_eq!(blazed_in(6, "3d6"), 18);
+}
+
+#[test]
+fn out_of_fires_season_a_blaze_rolls_its_own_dice() {
+    // The most of 2d6, and a 3d6 draw rigged the same way would have done more.
+    assert_eq!(blazed_in(5, "2d6"), 12);
 }
 
 #[test]

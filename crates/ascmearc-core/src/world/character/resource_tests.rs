@@ -4,12 +4,13 @@
 //! and replays.
 
 use crate::ability::{Ability, Unavailable};
+use crate::action::AttackKind;
 use crate::action::{Rest, parse_actions};
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{Build, ClassActive, ContentFiles, ResourceId};
 use crate::replay::Replay;
-use crate::test_support::{last, run};
+use crate::test_support::{Rolled, last, rig_blow, run};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -328,41 +329,74 @@ fn rage_builds_on_hits_taken_criticals_and_kills_but_not_on_hits_dealt() {
     );
 }
 
-#[test]
-fn a_fight_builds_hits_criticals_being_hit_and_the_kill() {
+/// The den holding Grit (none yet), its kobold with `hp` hit points: the world, the kobold.
+fn den_with_grit(hp: i32) -> (World, ActorId) {
     let mut w = World::new(content(false), "den", Some(3)).expect("world");
     run(&mut w, "resource:grit");
-    let (mut hits, mut criticals, mut struck) = (0u16, 0u16, 0u16);
-    let player = w.state.player;
-    for _ in 0..200 {
-        if w.state.current().id != "den" || w.state.actors.len() == 1 {
-            break;
-        }
-        let outcome = w.apply(&Action::Move(Dir::E));
-        for e in &outcome.events {
-            if let Event::Attacked {
-                attacker,
-                strike: Some(strike),
-                ..
-            } = e
-            {
-                if *attacker != player {
-                    // Every hit taken, soaked or resisted to nothing too.
-                    struck += u16::from(strike.is_hit());
-                } else if let Strike::Hit { critical } = strike {
-                    hits += 1;
-                    criticals += u16::from(*critical);
-                }
-            }
-        }
-    }
-    assert_eq!(w.state.actors.len(), 1, "the kobold is dead");
-    assert!(hits > 0);
-    assert_eq!(
-        held(&w, "grit"),
-        Some(50 + hits + 10 * criticals + 2 * struck),
-        "{hits} hits, {criticals} criticals, struck {struck} times, a kill"
+    let kobold = *(w.state.actors.keys())
+        .find(|&&id| id != w.state.player)
+        .expect("the kobold");
+    w.state.actors.get_mut(&kobold).expect("there").hp = hp;
+    (w, kobold)
+}
+
+/// What the player holds of Grit now (the state's, not the last perception's).
+fn grit(w: &World) -> u16 {
+    (w.state.player().resources.get(id(w, "grit"))).map_or(0, |p| p.value)
+}
+
+/// One blow of `attacker` at `target`, rigged to come to `rolled`: what it came to.
+fn blow(w: &mut World, (attacker, target): (ActorId, ActorId), rolled: Rolled) -> Strike {
+    rig_blow(w, (attacker, target), rolled);
+    let profile = w.state.actors[&attacker].melee(w.content());
+    let mut events = Vec::new();
+    let blow = w.attack_with(
+        attacker,
+        target,
+        AttackKind::Melee,
+        Some(profile),
+        &mut events,
     );
+    blow.expect("a blow").strike
+}
+
+#[test]
+fn a_hit_builds_its_grit() {
+    let (mut w, kobold) = den_with_grit(1000);
+    let player = w.state.player;
+    assert_eq!(
+        blow(&mut w, (player, kobold), Rolled::Hit),
+        Strike::Hit { critical: false }
+    );
+    assert_eq!(grit(&w), 1);
+}
+
+#[test]
+fn a_critical_builds_ten_more() {
+    let (mut w, kobold) = den_with_grit(1000);
+    let player = w.state.player;
+    assert_eq!(
+        blow(&mut w, (player, kobold), Rolled::Critical),
+        Strike::Hit { critical: true }
+    );
+    assert_eq!(grit(&w), 1 + 10);
+}
+
+#[test]
+fn being_hit_builds_two() {
+    let (mut w, kobold) = den_with_grit(1000);
+    let player = w.state.player;
+    assert!(blow(&mut w, (kobold, player), Rolled::Hit).is_hit());
+    assert_eq!(grit(&w), 2);
+}
+
+#[test]
+fn a_kill_builds_fifty() {
+    let (mut w, kobold) = den_with_grit(1);
+    let player = w.state.player;
+    blow(&mut w, (player, kobold), Rolled::Hit);
+    assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
+    assert_eq!(grit(&w), 1 + 50);
 }
 
 #[test]

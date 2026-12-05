@@ -107,43 +107,66 @@ fn status(w: &World, id: &str) -> crate::content::StatusId {
 // ---- the draw ------------------------------------------------------------------------------
 
 #[test]
-fn every_race_draws_from_its_list_or_the_rares_at_the_rare_odds() {
+fn every_races_familiars_and_the_rares_arrive() {
     let content = &*BUILTIN;
     let rules = content.familiars().expect("familiars.toml");
-    let mut draws = 0u32;
-    let mut rares = 0u32;
+    assert!(rules.start.rare.iter().all(|&b| rules.arrives(b).is_some()));
     for race in &content.races().list {
         let list = rules
             .start
             .list_of(&race.id)
             .expect("every race has a list");
-        let spec = spec(&format!("{},female,witch", race.id));
-        for seed in 0..400 {
-            let beast = super::draw(content, seed, &spec).expect("a beast");
-            assert!(rules.arrives(beast).is_some(), "{}", race.id);
-            if rules.start.rare.contains(&beast) && !list.contains(&beast) {
-                rares += 1;
-            } else {
-                assert!(list.contains(&beast), "{}", race.id);
-            }
-            draws += 1;
-        }
+        assert!(
+            list.iter().all(|&b| rules.arrives(b).is_some()),
+            "{}",
+            race.id
+        );
     }
-    let expected = f64::from(draws) * 0.05;
-    assert!(
-        (f64::from(rares) - expected).abs() < expected / 4.0,
-        "{rares} rares of {draws}, about {expected} expected"
-    );
+}
+
+/// For each race's witch, the familiar of the first run seed whose rare draw comes out `rare`
+/// (below the rare odds or not), with the race's list and the rares.
+fn drawn(rare: bool) -> Vec<(String, CreatureId, Vec<CreatureId>, Vec<CreatureId>)> {
+    let content = &*BUILTIN;
+    let rules = content.familiars().expect("familiars.toml");
+    let odds = rules.start.rare_per_mille;
+    (content.races().list.iter())
+        .map(|race| {
+            let spec = spec(&format!("{},female,witch", race.id));
+            let seed = crate::test_support::rig_seed(&format!("familiar/{spec}"), |r| {
+                (r.below(1000) < odds) == rare
+            });
+            let beast = super::draw(content, seed, &spec).expect("a beast");
+            let list = rules.start.list_of(&race.id).expect("a list").to_vec();
+            (race.id.clone(), beast, list, rules.start.rare.clone())
+        })
+        .collect()
+}
+
+#[test]
+fn a_draw_under_the_rare_odds_is_one_of_the_rares() {
+    for (race, beast, _, rares) in drawn(true) {
+        assert!(rares.contains(&beast), "{race}");
+    }
+}
+
+#[test]
+fn a_draw_over_the_rare_odds_is_one_of_the_races_list() {
+    for (race, beast, list, _) in drawn(false) {
+        assert!(list.contains(&beast), "{race}");
+    }
+}
+
+#[test]
+fn the_same_seed_draws_the_same_familiar_named_from_the_names() {
+    let content = &*BUILTIN;
     let witch = spec("human,female,witch");
     assert_eq!(
         super::draw(content, 7, &witch),
         super::draw(content, 7, &witch)
     );
-    assert!(
-        rules
-            .names
-            .contains(&super::name_for(content, 7, ActorId(1)))
-    );
+    let names = &content.familiars().unwrap().names;
+    assert!(names.contains(&super::name_for(content, 7, ActorId(1))));
 }
 
 // ---- the start -----------------------------------------------------------------------------
@@ -158,39 +181,39 @@ fn companion_line(w: &World) -> String {
         .clone()
 }
 
-#[test]
-fn a_familiar_is_told_its_own_line_and_a_rare_the_plain_one() {
+/// The kitted witch of the first run seed whose familiar's rare draw comes out `rare`: her
+/// familiar's line in the companion chapter, and whether her familiar is one of the rares.
+fn witch_told(rare: bool) -> (crate::content::StoryLine, bool, CreatureId) {
     let content = &*BUILTIN;
-    let chapter = (content
-        .background()
-        .unwrap()
-        .chapter("ascmearc", "companion"))
-    .unwrap();
-    let (mut own, mut plain) = (0, 0);
-    for seed in 0..120 {
-        let w = kitted("human,female,witch", seed);
-        let (beast, _) = familiar_of(&w);
-        let line = chapter.line(&companion_line(&w)).expect("a line");
-        if content
-            .familiars()
-            .unwrap()
-            .start
-            .rare
-            .contains(&beast.creature)
-        {
-            assert_eq!(line.id, "plain_companion");
-            plain += 1;
-        } else {
-            assert!(
-                line.only && line.when.familiar == [beast.creature],
-                "{}",
-                line.id
-            );
-            assert!(line.when.companion.is_empty());
-            own += 1;
-        }
-    }
-    assert!(own > 100 && plain > 0, "{own} {plain}");
+    let odds = content.familiars().unwrap().start.rare_per_mille;
+    let picks = vec!["deep_lungs".into(), "lean".into(), "healthy".into()];
+    let witch = spec("human,female,witch").with_talents(picks);
+    let seed = crate::test_support::rig_seed(&format!("familiar/{witch}"), |r| {
+        (r.below(1000) < odds) == rare
+    });
+    let w = kitted("human,female,witch", seed);
+    let (beast, _) = familiar_of(&w);
+    let chapter = (content.background().unwrap())
+        .chapter("ascmearc", "companion")
+        .unwrap();
+    let line = chapter.line(&companion_line(&w)).expect("a line").clone();
+    let is_rare = (content.familiars().unwrap().start.rare).contains(&beast.creature);
+    (line, is_rare, beast.creature)
+}
+
+#[test]
+fn a_familiar_is_told_its_own_line() {
+    let (line, rare, beast) = witch_told(false);
+    assert!(!rare);
+    assert!(line.only && line.when.familiar == [beast], "{}", line.id);
+    assert!(line.when.companion.is_empty());
+}
+
+#[test]
+fn a_rare_familiar_is_told_the_plain_line() {
+    let (line, rare, _) = witch_told(true);
+    assert!(rare);
+    assert_eq!(line.id, "plain_companion");
 }
 
 #[test]
@@ -325,20 +348,29 @@ fn content_id(w: &World, id: &str) -> crate::content::CreatureId {
 }
 
 #[test]
-fn the_familiars_scratches_hex_what_it_fights() {
+fn the_familiars_scratch_hexes_what_it_fights() {
     let mut w = hall(5);
     let hexed = status(&w, "ill_wished");
     let player = w.state.player;
-    let mut seen = false;
-    for _ in 0..60 {
-        run(&mut w, "wait");
-        seen |= (w.state.actors.values())
-            .any(|a| a.effects.get(hexed).is_some_and(|e| e.by == Some(player)));
-        if seen {
-            break;
-        }
-    }
-    assert!(seen, "{:?}", said(&w));
+    let familiar = w.familiar().expect("a familiar");
+    let foe = kobolds(&w)[0];
+    let at = w.state.actors[&foe].pos;
+    // Beside the kobold, the scratch rigged to land.
+    let beside = (crate::geom::Dir::ALL.into_iter())
+        .map(|d| at.step(d))
+        .find(|&p| {
+            let level = w.state.current();
+            level.is_walkable(w.content(), p) && w.state.actor_at(&level.id, p).is_none()
+        })
+        .expect("room beside the kobold");
+    w.state.actors.get_mut(&familiar).expect("there").pos = beside;
+    crate::test_support::rig_blow(&mut w, (familiar, foe), crate::test_support::Rolled::Hit);
+    let profile = w.state.actors[&familiar].melee(w.content());
+    let kind = crate::action::AttackKind::Melee;
+    let blow = w.attack_with(familiar, foe, kind, Some(profile), &mut Vec::new());
+    assert!(blow.expect("a scratch").strike.is_hit());
+    let hex = w.state.actors[&foe].effects.get(hexed);
+    assert_eq!(hex.and_then(|e| e.by), Some(player), "{:?}", said(&w));
 }
 
 // ---- the harrying --------------------------------------------------------------------------
@@ -377,7 +409,7 @@ fn the_familiar_goes_for_what_she_hexed_before_what_is_nearer() {
 // ---- the kept beast's rules ----------------------------------------------------------------
 
 #[test]
-fn the_familiar_grows_and_always_comes_along() {
+fn the_familiar_grows_with_its_witch() {
     let content = &*BUILTIN;
     let mut w = kitted("human,female,witch", 7);
     run(&mut w, "xp:2000 levelup:auto");
@@ -385,7 +417,10 @@ fn the_familiar_grows_and_always_comes_along() {
     let (beast, data) = familiar_of(&w);
     assert_eq!(data.grade, 4.max(content.creature(beast.creature).level));
     assert!(said(&w).contains(&format!("{} grows stronger.", data.name)));
-    // Held fast across the hall, it comes down the stairs all the same.
+}
+
+#[test]
+fn a_familiar_held_fast_across_the_hall_comes_down_the_stairs_all_the_same() {
     let mut w = hall(3);
     let familiar = w.familiar().unwrap();
     let webbed = status(&w, "webbed");

@@ -267,17 +267,12 @@ fn a_familiar_that_dies_may_be_called_again() {
     let kobold = w.content().creature_id("kobold").expect("kobold");
     let foe = (w.state.actors.values())
         .find(|a| a.creature == kobold)
-        .map(|a| a.pos)
+        .map(|a| a.id)
         .expect("the kobold");
-    let actor = w.state.actors.get_mut(&id).expect("the familiar");
-    actor.pos = foe.step(crate::geom::Dir::W);
-    actor.hp = 1;
-    for _ in 0..200 {
-        run(&mut w, "wait");
-        if w.familiar().is_none() {
-            break;
-        }
-    }
+    // The kobold's kill, as a blow of its would make it.
+    let now = w.time();
+    w.dies(id, Some(foe), None, now, &mut Vec::new());
+    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
     assert!(w.familiar().is_none(), "the kobold killed it");
     assert_eq!(reason(&w), None);
     run(&mut w, "use:call_familiar");

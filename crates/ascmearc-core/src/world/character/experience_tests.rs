@@ -7,7 +7,7 @@ use crate::character::CharacterSpec;
 use crate::content::{ContentFiles, StairsDir};
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, rig_trial, run, said};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -200,35 +200,60 @@ fn per_level(world: &World) -> i32 {
     (4 + world.state().player().stats.modifier(Stat::Toughness)).max(1)
 }
 
-/// Kills pups to the east until `kills` more have died.
-fn kill_pups(world: &mut World, kills: usize) {
-    let target = pups_left(world) - kills;
-    for _ in 0..200 {
-        if pups_left(world) == target {
-            return;
-        }
-        run(world, "move:E");
+/// The pups' row: the player at its west end, four pups east of them.
+const ROW: &str = "########\n#@pppp.#\n########\n";
+
+/// Kills the nearest pup east of the player with one blow, put beside it, the blow rigged to
+/// hit: a pup dies of a scratch.
+fn kill_pup(world: &mut World) {
+    let pup = world.content().creature_id("pup").expect("pup");
+    let (id, at) = (world.state().actors.values())
+        .filter(|a| a.creature == pup)
+        .map(|a| (a.id, a.pos))
+        .min_by_key(|(_, p)| p.x)
+        .expect("a pup left");
+    let beside = at.step(Dir::W);
+    if world.player_pos() != beside {
+        run(world, &format!("goto:{},{}", beside.x, beside.y));
     }
-    panic!("the pups did not die");
+    rig_blow(world, (world.state.player, id), Rolled::Hit);
+    run(world, "move:E");
+    assert!(!world.state().actors.contains_key(&id), "the pup died");
+}
+
+/// The row after the first pup's death.
+fn one_pup_killed() -> World {
+    let mut w = world_on(ROW);
+    kill_pup(&mut w);
+    w
 }
 
 #[test]
-fn melee_kills_are_worth_their_xp_and_levels_come_with_messages() {
-    let mut w = world_on("########\n#@pppp.#\n########\n");
-    let (hp0, max0) = {
-        let p = w.state().player();
-        (p.hp, p.max_hp(w.content()))
-    };
+fn a_first_kill_is_worth_its_xp_twice() {
+    // Each pup is level 1 and worth 300, the first one twice (a first kill): 600, past the 128
+    // of level 2 and the 461 of level 3.
+    let w = world_on(ROW);
     assert_eq!((w.player_level(), w.player_xp()), (1, 0));
     assert_eq!(w.perception().own_experience().next, Some(128));
-    // Each pup is level 1 and worth 300, the first one twice (a first kill): 600, past the 128
-    // of level 2 and the 461 of level 3: one kill, two levels.
-    kill_pups(&mut w, 1);
+    let w = one_pup_killed();
     assert_eq!((w.player_level(), w.player_xp()), (3, 600));
+}
+
+#[test]
+fn a_level_up_is_said_after_the_death_with_the_level_reached_once() {
+    let w = one_pup_killed();
     let log = said(&w);
     let i = log.iter().rposition(|m| m == "You feel more experienced.");
     let i = i.expect("level up said");
     assert_eq!(log[i + 1], "Welcome to level 3.", "the level reached, once");
+    let dies = log.iter().rposition(|m| m == "The pup dies.");
+    assert!(dies.expect("dies") < i, "after the death: {log:?}");
+}
+
+#[test]
+fn the_first_kill_of_a_kind_is_learned_right_after_its_death() {
+    let w = one_pup_killed();
+    let log = said(&w);
     let dies = log
         .iter()
         .rposition(|m| m == "The pup dies.")
@@ -236,8 +261,17 @@ fn melee_kills_are_worth_their_xp_and_levels_come_with_messages() {
     let learn = log
         .iter()
         .rposition(|m| m == "You learn something of pups.");
-    assert!(dies < i, "after the death: {log:?}");
     assert_eq!(learn, Some(dies + 1), "{log:?}");
+}
+
+#[test]
+fn levels_grow_the_hit_points_and_their_maximum() {
+    let w = world_on(ROW);
+    let (hp0, max0) = {
+        let p = w.state().player();
+        (p.hp, p.max_hp(w.content()))
+    };
+    let w = one_pup_killed();
     let p = w.state().player();
     assert_eq!(p.max_hp(w.content()), max0 + 2 * per_level(&w));
     assert_eq!(
@@ -245,14 +279,33 @@ fn melee_kills_are_worth_their_xp_and_levels_come_with_messages() {
         hp0 + 2 * per_level(&w),
         "the current hit points rose too"
     );
-    // A level 1 pup is two levels below a level 3 player: three fifths of its XP, 780 in all.
-    kill_pups(&mut w, 1);
+}
+
+#[test]
+fn a_kill_two_levels_below_is_worth_three_fifths() {
+    let mut w = one_pup_killed();
+    kill_pup(&mut w);
     assert_eq!((w.player_level(), w.player_xp()), (3, 780));
-    let log = said(&w);
-    let learned = log.iter().filter(|m| m.starts_with("You learn")).count();
-    assert_eq!(learned, 1, "the first kill only: {log:?}");
-    // Two more: 1 140, past the 1 080 of level 4.
-    kill_pups(&mut w, 2);
+}
+
+#[test]
+fn only_the_first_kill_of_a_kind_is_learned() {
+    let mut w = one_pup_killed();
+    kill_pup(&mut w);
+    let learned = said(&w)
+        .iter()
+        .filter(|m| m.starts_with("You learn"))
+        .count();
+    assert_eq!(learned, 1);
+}
+
+#[test]
+fn two_kills_more_reach_level_four() {
+    // 780 and two more at 180: 1 140, past the 1 080 of level 4.
+    let mut w = one_pup_killed();
+    for _ in 0..3 {
+        kill_pup(&mut w);
+    }
     assert_eq!((w.player_level(), w.player_xp()), (4, 780 + 180 + 180));
     assert!(said(&w).iter().any(|m| m == "Welcome to level 4."));
     assert_eq!(w.perception().own_experience().next, Some(2_070));
@@ -262,12 +315,13 @@ fn melee_kills_are_worth_their_xp_and_levels_come_with_messages() {
 fn shots_are_worth_xp_too() {
     let mut w = world_on("##########\n#@.....p.#\n##########\n");
     run(&mut w, "pickup equip:missile_weapon:a equip:missiles:b");
-    for _ in 0..30 {
-        if pups_left(&w) == 0 {
-            break;
-        }
-        w.apply(&Action::Fire(Pos::new(7, 1)));
-    }
+    let pup = (w.state.actors.values())
+        .find(|a| a.id != w.state.player)
+        .map(|a| a.id)
+        .expect("the pup");
+    let player = w.state.player;
+    rig_blow(&mut w, (player, pup), Rolled::Hit);
+    w.apply(&Action::Fire(Pos::new(7, 1)));
     assert_eq!(pups_left(&w), 0, "the pup was shot");
     assert_eq!(
         w.player_xp(),
@@ -276,22 +330,26 @@ fn shots_are_worth_xp_too() {
     );
 }
 
+/// A hunter beside a pup in a room the player cannot see into, rigged so the hunter kills it in
+/// the next wait: then the wait.
+fn the_hunter_kills() -> World {
+    let mut w = world_on("#######\n#@...##\n#######\n#######\n#hp...#\n#######\n");
+    rig_trial(&mut w, |c| c.apply(&Action::Wait), |c, _| pups_left(c) == 0);
+    w.apply(&Action::Wait);
+    assert_eq!(pups_left(&w), 0, "the hunter killed the pup");
+    w
+}
+
 #[test]
 fn kills_by_others_are_worth_nothing() {
-    // A hunter kills a pup in a room the player cannot see into.
-    let mut w = world_on("#######\n#@...##\n#######\n#######\n#hp...#\n#######\n");
-    for _ in 0..200 {
-        if pups_left(&w) == 0 {
-            break;
-        }
-        w.apply(&Action::Wait);
-    }
-    assert_eq!(pups_left(&w), 0, "the hunter killed the pup");
+    let w = the_hunter_kills();
     assert_eq!((w.player_level(), w.player_xp()), (1, 0));
-    assert!(
-        w.state.progress.is_empty(),
-        "nothing learned of a kill watched"
-    );
+}
+
+#[test]
+fn nothing_is_learned_of_a_kill_by_others() {
+    let w = the_hunter_kills();
+    assert!(w.state.progress.is_empty());
 }
 
 #[test]
@@ -495,27 +553,26 @@ fn the_overworld_and_its_local_areas_give_nothing() {
 }
 
 #[test]
-fn experience_survives_a_save_and_replays_exactly() {
-    let play = || {
-        let mut w = world_on("########\n#@pppp.#\n########\n");
-        let mut replay = Replay::new(&w);
-        for _ in 0..40 {
-            w.apply(&Action::Move(Dir::E));
-            replay.push(&Action::Move(Dir::E), &w);
-        }
-        (w, replay)
-    };
-    let (a, replay) = play();
-    assert!(a.player_xp() > 0, "something died");
-    assert!(!a.state.progress.is_empty(), "the first kill is remembered");
-    let content = a.content().clone();
+fn experience_replays_exactly() {
+    let mut a = world_on(ROW);
+    let mut replay = Replay::new(&a);
+    for _ in 0..4 {
+        a.apply(&Action::Move(Dir::E));
+        replay.push(&Action::Move(Dir::E), &a);
+    }
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(a.content().clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), a.state_hash());
+}
+
+#[test]
+fn experience_survives_a_save() {
+    let a = one_pup_killed();
+    assert!(!a.state.progress.is_empty(), "the first kill is remembered");
     let bytes = crate::save::encode(&a);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
+    let loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
     assert_eq!(loaded.state(), a.state());
     assert_eq!(loaded.player_xp(), a.player_xp());
     assert_eq!(loaded.player_level(), a.player_level());

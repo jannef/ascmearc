@@ -363,7 +363,7 @@ in `World::resolve` (`World::season_threat`, after the gift's own threat in `Act
 Always a way in `World::search_modifier`. Combat-time reads only: the status bar's Dv and Pv
 (`perception/truth.rs::own_defence`) leave the season out, so the game shows no number for it.
 Tests: `flavour_tests.rs` (every month of every season, the year's end, each hook in and out,
-the checks), `element_gift_tests.rs::in_fires_season_a_blaze_burns_a_die_hotter`.
+the checks), `element_gift_tests.rs::in_fires_season_a_blaze_rolls_a_die_more`.
 
 Shown: the reveal (`ui/sign_screen.rs`, `--screen sign`, after the race), the summary's Sign row,
 the character screen's dimmed Stars line (gift names, two lines at most) and the title after the

@@ -135,20 +135,26 @@ fn without_a_choice_the_run_is_the_scenarios_character() {
 
 #[test]
 fn the_same_seed_and_choices_make_the_same_character() {
-    for seed in [1, 2, 3, 99, 12345] {
-        let a = start("human,other,commoner", seed);
-        let b = start("human,other,commoner", seed);
-        assert_eq!(a.state_hash(), b.state_hash());
-        assert_eq!(scores(&a), scores(&b));
-        let raised = other_stat(seed);
-        assert_eq!(Gender::Other.raises(seed), raised);
-        assert_eq!(a.character().map(|c| c.raised), Some(raised));
-    }
-    // Other seeds roll other characters.
-    let rolled: std::collections::BTreeSet<Vec<u8>> = (0..20)
-        .map(|seed| scores(&start("half_orc,male,berserker", seed)))
-        .collect();
-    assert!(rolled.len() > 5, "{rolled:?}");
+    let a = start("human,other,commoner", 99);
+    let b = start("human,other,commoner", 99);
+    assert_eq!(a.state_hash(), b.state_hash());
+    assert_eq!(scores(&a), scores(&b));
+}
+
+#[test]
+fn the_stat_another_gender_raises_is_the_seeds() {
+    let seed = 99;
+    let raised = other_stat(seed);
+    assert_eq!(Gender::Other.raises(seed), raised);
+    let a = start("human,other,commoner", seed);
+    assert_eq!(a.character().map(|c| c.raised), Some(raised));
+}
+
+#[test]
+fn another_seed_rolls_another_character() {
+    let one = scores(&start("half_orc,male,berserker", 0));
+    let other = scores(&start("half_orc,male,berserker", 1));
+    assert_ne!(one, other);
 }
 
 #[test]

@@ -200,37 +200,50 @@ fn the_check_is_willpower_skill_food_and_the_rangers_bonus_against_the_beasts_le
     assert_eq!(w.state.player().talent_mods(&content).beast.tame, 2);
 }
 
-#[test]
-fn no_level_gate_a_bear_may_be_tried_and_a_failure_costs_only_the_time() {
+/// The nook's bear, the player at Handle animal 0, after a try whose check is rigged to fail;
+/// and the bear.
+fn failed_at_the_bear() -> (World, ActorId, Outcome) {
     let mut w = world("bear");
     train(&mut w, Some(0));
     let bear = beast(&w);
-    let marks = |w: &World| {
-        w.state
-            .player()
-            .skills
-            .get(handle(w))
-            .expect("trained")
-            .marks
-    };
-    let mut tries = 0;
-    let mut tamed = false;
-    while tries < 20 && !tamed {
-        let out = tame(&mut w);
-        assert!(out.took_turn, "never refused for its level");
-        tries += 1;
-        tamed = w.companion() == Some(bear);
-        if !tamed {
-            assert_eq!(last(&w), "The bear snaps at you and backs away.");
-            assert!(w.state.actors[&bear].ally.is_none());
-            assert_eq!(w.stance(w.state.player, bear), Stance::Neutral);
-        }
-    }
-    assert!(
-        tries > 1,
-        "a bear at level 1 is the natural 24 alone: tried again at once"
-    );
-    assert!(marks(&w) > 0, "every try may mark Handle animal");
+    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_none());
+    let out = tame(&mut w);
+    (w, bear, out)
+}
+
+#[test]
+fn no_level_gate_a_bear_may_be_tried() {
+    let (_, _, out) = failed_at_the_bear();
+    assert!(out.took_turn, "never refused for its level");
+}
+
+#[test]
+fn a_failed_try_costs_only_the_time() {
+    let (w, bear, _) = failed_at_the_bear();
+    assert_eq!(last(&w), "The bear snaps at you and backs away.");
+    assert!(w.state.actors[&bear].ally.is_none());
+    assert_eq!(w.stance(w.state.player, bear), Stance::Neutral);
+}
+
+/// Handle animal's marks after a failed try at the bear whose mark's draw (the training
+/// stream's first of the try) is rigged to `wins`.
+fn marks_after_a_try(wins: bool) -> u32 {
+    let mut w = world("bear");
+    train(&mut w, Some(0));
+    w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(50) == wins);
+    tame(&mut w);
+    let marks = w.state.player().skills.get(handle(&w)).expect("trained");
+    marks.marks
+}
+
+#[test]
+fn a_try_marks_handle_animal_when_its_draw_wins() {
+    assert_eq!(marks_after_a_try(true), 1);
+}
+
+#[test]
+fn a_try_marks_nothing_when_its_draw_loses() {
+    assert_eq!(marks_after_a_try(false), 0);
 }
 
 #[test]
@@ -389,10 +402,11 @@ fn hearths(w: &mut World) -> impl Fn(&World) -> (Option<i32>, i32) + use<> {
 /// #2813: a beast tamed is peace made (`Deed::MadePeace`), once: a Hearth follower's +8 and
 /// alignment's `make_peace`; a failed try raises nothing.
 #[test]
-fn a_beast_tamed_is_peace_made_and_a_failed_try_is_not() {
+fn a_beast_tamed_is_peace_made_once() {
     let mut w = world_with("hound", None, "commoner", "\"dried_meat\"");
     train(&mut w, Some(200));
     let read = hearths(&mut w);
+    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_some());
     tame(&mut w);
     assert!(w.companion().is_some(), "{:?}", texts(&w));
     let made = w.content().alignment().expect("rules").shift.make_peace;
@@ -402,18 +416,15 @@ fn a_beast_tamed_is_peace_made_and_a_failed_try_is_not() {
         (Some(8), made),
         "once: the Hearth's 8, alignment's 5"
     );
-    // A bear at Handle animal 0 mostly snaps: each failure moves nothing.
+}
+
+#[test]
+fn a_failed_try_is_no_peace() {
     let mut w = world("bear");
     train(&mut w, Some(0));
     let read = hearths(&mut w);
-    let mut failed = 0;
-    while failed < 3 && w.companion().is_none() {
-        tame(&mut w);
-        if w.companion().is_none() {
-            failed += 1;
-            assert_eq!(last(&w), "The bear snaps at you and backs away.");
-            assert_eq!(read(&w), (None, 0), "a failed try is no peace");
-        }
-    }
-    assert!(failed > 0, "a failure seen");
+    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_none());
+    tame(&mut w);
+    assert_eq!(last(&w), "The bear snaps at you and backs away.");
+    assert_eq!(read(&w), (None, 0), "a failed try is no peace");
 }

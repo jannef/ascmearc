@@ -343,17 +343,28 @@ fn horns_grace_ends_bleeding_and_poison_then_is_spent_for_a_day() {
     assert_eq!(own(&plain, SignActive::HornsGrace), None);
 }
 
+/// A Unicorn-born carrying the shakes, shown (as a day or more after its onset) or not yet.
+fn shaking(shown: bool) -> World {
+    let mut w = born("showcase", Some(("wood", "unicorn")));
+    run(&mut w, "infect:the_shakes");
+    let shakes = w.content().disease_id("the_shakes").expect("the shakes");
+    let infection = (w.player_mut().diseases.get_mut(shakes)).expect("caught");
+    infection.shown = shown;
+    w
+}
+
 #[test]
 fn horns_grace_shakes_off_a_disease_that_shows() {
-    let mut w = born("showcase", Some(("wood", "unicorn")));
-    run(&mut w, "infect:the_shakes rest:24h*3");
-    let shows = |w: &World| w.state.player().diseases.iter().any(|i| i.shown);
-    if !shows(&w) {
-        run(&mut w, "rest:24h*4");
-    }
-    assert!(shows(&w), "the disease shows");
+    let mut w = shaking(true);
     w.apply(&Action::Gift(SignActive::HornsGrace, None));
     assert!(w.state.player().diseases.is_empty(), "shaken off");
+}
+
+#[test]
+fn horns_grace_leaves_a_disease_that_does_not_show_yet() {
+    let mut w = shaking(false);
+    w.apply(&Action::Gift(SignActive::HornsGrace, None));
+    assert!(!w.state.player().diseases.is_empty());
 }
 
 #[test]

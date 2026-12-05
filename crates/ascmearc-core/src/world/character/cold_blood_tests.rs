@@ -225,16 +225,19 @@ fn deep_water_is_still_a_swim_check() {
 /// add to it).
 #[test]
 fn lizardfolk_swim_from_birth() {
-    let mut values = std::collections::BTreeSet::new();
-    for seed in 0..40 {
-        let w = world("lizardfolk", seed);
-        let swim = w.content().skill_id("swim").expect("swim");
-        let value = w.state.player().skills.value(swim).expect("trained");
-        assert!(value >= 30, "seed {seed}: {value}");
-        values.insert(value);
-    }
-    assert!(
-        values.iter().filter(|&&v| v <= 50).count() > 5,
-        "{values:?}"
-    );
+    // Swamp-born: every lizardfolk is trained in Swim by the race's dice, 30 at the least.
+    let w = lizard();
+    let content = w.content();
+    let swim = content.skill_id("swim").expect("swim");
+    let race = (content.races().list.iter())
+        .find(|r| r.id == "lizardfolk")
+        .expect("the race");
+    let dice = (race.skills.iter())
+        .find(|(s, _)| *s == swim)
+        .map(|(_, d)| *d)
+        .expect("the race's swim");
+    assert_eq!(dice.to_string(), "4d6+26");
+    assert_eq!((dice.min(), dice.max()), (30, 50));
+    let value = w.state.player().skills.value(swim).expect("trained");
+    assert!((30..=50).contains(&value), "{value}");
 }

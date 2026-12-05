@@ -133,18 +133,18 @@ fn salvage_gives_back_three_quarters() {
         ),
         (11, 17)
     );
-    // And the work reads it: a quarterstaff taken apart, its check made.
+}
+
+#[test]
+fn a_salvage_by_the_thrifty_gives_back_three_quarters() {
+    // A quarterstaff taken apart. Its check is made on any roll: this woodworker's margin holds
+    // even at a natural 2 (a rig of the salvage's draw to a 2 or a 24 gives the same), so no
+    // draw decides it.
     let mut w = world(true);
     let staff = one(&w, "quarterstaff");
     w.player_mut().inventory.insert(0, staff);
-    let saved = w.state.clone();
-    let made = (0..100).any(|n| {
-        w.state = saved.clone();
-        w.state.seed = n;
-        w.apply(&Action::Salvage { item: 0 });
-        pack(&w) == ["8 wood billets"]
-    });
-    assert!(made, "some fate makes the check: {:?}", pack(&w));
+    w.apply(&Action::Salvage { item: 0 });
+    assert_eq!(pack(&w), ["8 wood billets"]);
 }
 
 #[test]

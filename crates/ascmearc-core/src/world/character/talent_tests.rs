@@ -195,7 +195,7 @@ fn several_levels_at_once_queue_their_picks_and_auto_spends_them_in_order() {
 }
 
 #[test]
-fn a_pick_nothing_can_be_spent_on_is_dropped() {
+fn without_talents_a_level_asks_for_none() {
     // Without talents in the content, a level asks for nothing and the player acts on.
     let mut files = ContentFiles::builtin();
     files.remove("data/talents.toml");
@@ -208,101 +208,48 @@ fn a_pick_nothing_can_be_spent_on_is_dropped() {
     let turn = w.turn();
     run(&mut w, "wait");
     assert_eq!(w.turn(), turn + 1);
-    // With every talent the character qualifies for held, the pick is dropped too. Skill focus
-    // (one pick per trained skill) would keep a pick open to the last level, and so would Sworn
-    // foe (any creature tag) and School focus (any school or element): here they are an
-    // elf's, and Skill focus's tree waits for a free talent; Salvager, Unbinder, Overreach, Wand
-    // mastery, Channeler, Appraiser's eye, Deep lungs, Second breath,
-    // Quick study of the body, Early mastery, Gifted (six stats), Sure hand,
-    // Brimming, Shadow-wise, and Sharp-eyed are held back the same way so the picks fit in
-    // the levels there are (the warrior's bonus picks, gone since #2807, used to spend more of
-    // them).
-    let mut files = ContentFiles::builtin();
-    files.edit_table("talents", |text| {
-        text.replace(
-            "choice = \"skill\"\n",
-            "choice = \"skill\"\nneeds = { race = \"elf\" }\n",
-        )
-        .replace(
-            "tree = \"weaponcraft\"\ndescription = \"You strike at the binding",
-            "tree = \"weaponcraft\"\nneeds = { race = \"elf\" }\ndescription = \"You strike at the binding",
-        )
-        .replace(
-            "tree = \"weaponcraft\"\ndescription = \"You draw more from a wand",
-            "tree = \"weaponcraft\"\nneeds = { race = \"elf\" }\ndescription = \"You draw more from a wand",
-        )
-        .replace(
-            "needs = { level = 5 }\neffects = [{ kind = \"rod_cost_percent\"",
-            "needs = { level = 5, race = \"elf\" }\neffects = [{ kind = \"rod_cost_percent\"",
-        )
-        .replace(
-            "tree = \"scholar\"\ndescription = \"You can tell a bound",
-            "tree = \"scholar\"\nneeds = { race = \"elf\" }\ndescription = \"You can tell a bound",
-        )
-        // Sworn foe's (Slayer's Oath, a dwarf's, has needs of its own).
-        .replace(
-            "tree = \"weaponcraft\"\nchoice = \"tag\"\n",
-            "tree = \"weaponcraft\"\nchoice = \"tag\"\nneeds = { race = \"elf\" }\n",
-        )
-        .replace(
-            "choice = \"school\"\n",
-            "choice = \"school\"\nneeds = { race = \"elf\" }\n",
-        )
-        .replace(
-            "needs = { level = 6 }\neffects = [{ kind = \"study\", overreach_percent",
-            "needs = { race = \"elf\" }\neffects = [{ kind = \"study\", overreach_percent",
-        )
-        .replace(
-            "tree = \"vigour\"\ndescription = \"Your stamina holds",
-            "tree = \"vigour\"\nneeds = { race = \"elf\" }\ndescription = \"Your stamina holds",
-        )
-        .replace(
-            "tree = \"might\"\ndescription = \"Every kill of yours gives you back",
-            "tree = \"might\"\nneeds = { race = \"elf\" }\ndescription = \"Every kill of yours gives you back",
-        )
-        .replace(
-            "needs = { level = 9 }\neffects = [{ kind = \"ability_value\"",
-            "needs = { level = 9, race = \"elf\" }\neffects = [{ kind = \"ability_value\"",
-        )
-        .replace(
-            "tree = \"scholar\"\ndescription = \"What you drink teaches",
-            "tree = \"scholar\"\nneeds = { race = \"elf\" }\ndescription = \"What you drink teaches",
-        )
-        .replace(
-            "needs = { level = 12 }\neffects = [{ kind = \"spell_mod\"",
-            "needs = { level = 12, race = \"elf\" }\neffects = [{ kind = \"spell_mod\"",
-        )
-        .replace(
-            "tree = \"shadow\"\ndescription = \"You know how to keep to the shadows",
-            "tree = \"shadow\"\nneeds = { race = \"elf\" }\ndescription = \"You know how to keep to the shadows",
-        )
-        .replace(
-            "tree = \"shadow\"\ndescription = \"Little escapes your eye",
-            "tree = \"shadow\"\nneeds = { race = \"elf\" }\ndescription = \"Little escapes your eye",
-        )
-        .replace(
-            "needs = { level = 25 }\neffects = [\n    { kind = \"spell_mod\"",
-            "needs = { level = 25, race = \"elf\" }\neffects = [\n    { kind = \"spell_mod\"",
-        )
-    });
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = world_with(content);
-    set_scores(&mut w, 1);
-    let mut level = 3;
-    loop {
-        reach(&mut w, level);
-        if w.due().is_none() {
-            break;
+}
+
+/// A warrior trained in nothing (no rolls due) at level 3, its talent pick due.
+fn a_pick_due() -> World {
+    let mut w = world();
+    w.player_mut().skills = Default::default();
+    reach(&mut w, 3);
+    assert_eq!(w.due().map(|d| (d.talents, d.rolls)), Some((1, 0)));
+    w
+}
+
+/// The player takes every talent they may take now, each choice of it, until none is left.
+fn take_every_offer(w: &mut World) {
+    for _ in 0..1000 {
+        let offers = crate::talent::offers(w.content(), &w.candidate());
+        if offers.is_empty() {
+            return;
         }
-        run(&mut w, "levelup:auto");
-        assert_eq!(w.due(), None, "level {level}");
-        level += 3;
+        let content = w.content().clone();
+        for (id, choices) in offers {
+            let name = content.talents().get(id).id.clone();
+            for choice in choices {
+                w.player_mut().talents.take(&name, choice.as_deref());
+            }
+        }
     }
-    assert!(
-        player(&w).talents.len() >= 4,
-        "the talents without prerequisites (and what the warrior's ranks allow) are held"
-    );
-    assert_eq!(w.due(), None, "nothing left to take: the pick is dropped");
+    panic!("offers never ran out");
+}
+
+#[test]
+fn a_pick_nothing_can_be_spent_on_is_dropped() {
+    let mut w = a_pick_due();
+    take_every_offer(&mut w);
+    w.settle_due();
+    assert_eq!(w.due(), None);
+}
+
+#[test]
+fn a_pick_something_can_be_spent_on_stays() {
+    let mut w = a_pick_due();
+    w.settle_due();
+    assert_eq!(w.due().map(|d| d.talents), Some(1));
 }
 
 #[test]

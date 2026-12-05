@@ -9,11 +9,13 @@ use crate::character::CharacterSpec;
 use crate::combat::{Blow, Category, Strike};
 use crate::content::{ContentFiles, Factor, ODDS_SCALE, StatUse};
 use crate::dump::{self, Layer};
+use crate::rng::Rng;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat, Stats};
+use crate::test_support::Rolled;
 use crate::test_support::draws;
 use crate::test_support::spoken;
-use crate::test_support::{CONTENT as BUILTIN, plain_marks, run, said};
+use crate::test_support::{CONTENT as BUILTIN, plain_marks, rig_blow, rigged_stream, run, said};
 use crate::time::{DAWN, DAY};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -65,6 +67,36 @@ fn grant(world: &mut World, level: u8) {
     assert_eq!(world.player_level(), level, "reached level {level}");
 }
 
+/// A stream (`levels` or `training`) whose draw for `stat`, the check drawing for each stat in
+/// display order, is below `odds` when `moves`, and not otherwise: a check rigged for one stat.
+fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> Rng {
+    let at = Stat::ALL.iter().position(|&s| s == stat).expect("a stat");
+    rigged_stream(label, |r| {
+        (0..at).for_each(|_| _ = r.below(ODDS_SCALE));
+        (r.below(ODDS_SCALE) < odds) == moves
+    })
+}
+
+/// A level's check of `stat` rigged to rise (or not) against the odds of the pile it holds.
+fn rig_check(w: &mut World, stat: Stat, rises: bool) {
+    let rules = w.content().stat_training().clone();
+    let p = w.state.player();
+    let (marks, score, potential) = (
+        p.stat_marks[stat],
+        p.stats.score(stat),
+        p.stats.potential(stat),
+    );
+    let price = rules.price_for(marks, score, potential).expect("a pile");
+    let odds = rules.odds(marks.unsigned_abs(), price);
+    assert!(odds > 0 && odds < ODDS_SCALE, "the check is a draw: {odds}");
+    w.state.levels_rng = Some(checked("levels", stat, odds, rises));
+}
+
+/// The training stream rigged so its next `chance` percent draw comes out `wins`.
+fn rig_mark(w: &mut World, chance: u32, wins: bool) {
+    w.state.training = rigged_stream("training", |r| r.chance(chance) == wins);
+}
+
 /// [`grant`], then spends what the levels brought.
 fn reach(world: &mut World, level: u8) {
     grant(world, level);
@@ -93,21 +125,37 @@ fn uses_earn_marks_through_their_own_report_and_the_one_skills_share() {
 }
 
 #[test]
-fn marks_draw_from_the_training_stream_and_never_from_gameplay() {
+fn a_use_below_a_sure_chance_draws_from_the_training_stream_and_never_from_gameplay() {
     let mut w = world_with(BUILTIN.clone());
     let (rng, training) = (draws(&w), w.state.training.clone());
-    for _ in 0..200 {
-        w.train_stat(StatUse::Blow);
-    }
+    w.train_stat(StatUse::Blow);
     assert_eq!(draws(&w), rng, "the gameplay stream is untouched");
     assert_ne!(w.state.training, training);
-    let n = marks(&w)[Stat::Strength];
-    assert!((10..60).contains(&n), "about 15 % of 200 blows: {n}");
-    // A sure rule draws nothing.
+}
+
+#[test]
+fn a_sure_use_marks_without_a_draw() {
+    let mut w = world_with(BUILTIN.clone());
     let training = w.state.training.clone();
     w.train_stat(StatUse::Identified);
     assert_eq!(w.state.training, training);
     assert_eq!(marks(&w)[Stat::Intelligence], 1);
+}
+
+#[test]
+fn a_use_whose_draw_wins_marks_its_stat() {
+    let mut w = world_with(BUILTIN.clone());
+    rig_mark(&mut w, 15, true);
+    w.train_stat(StatUse::Blow);
+    assert_eq!(marks(&w)[Stat::Strength], 1);
+}
+
+#[test]
+fn a_use_whose_draw_loses_marks_nothing() {
+    let mut w = world_with(BUILTIN.clone());
+    rig_mark(&mut w, 15, false);
+    w.train_stat(StatUse::Blow);
+    assert_eq!(marks(&w)[Stat::Strength], 0);
 }
 
 #[test]
@@ -239,53 +287,74 @@ fn a_pile_out_of_play_keeps_its_marks_and_several_levels_check_once_each() {
 fn a_short_pile_that_rises_goes_to_zero() {
     let mut w = world_with(BUILTIN.clone());
     set_stats(&mut w, 18);
-    // Half the price: about one check in nine rises, and pays all it has.
-    let mut rose = 0;
-    for _ in 0..200 {
-        set_stats(&mut w, 18);
-        set_marks(&mut w, Stat::Willpower, 60);
-        w.check_stats();
-        let p = w.state.player();
-        match p.stats.score(Stat::Willpower) {
-            11 => {
-                rose += 1;
-                assert_eq!(p.stat_marks[Stat::Willpower], 0, "no debt");
-            }
-            _ => assert_eq!(p.stat_marks[Stat::Willpower], 60),
-        }
-    }
-    assert!((8..40).contains(&rose), "about 11 %: {rose}");
+    // Half the price of 120: a rise pays all it has, and no debt.
+    set_marks(&mut w, Stat::Willpower, 60);
+    rig_check(&mut w, Stat::Willpower, true);
+    w.check_stats();
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Willpower), 11);
+    assert_eq!(p.stat_marks[Stat::Willpower], 0, "no debt");
 }
 
 #[test]
-fn past_the_potential_the_price_ramps_and_a_rise_leaves_the_potential() {
+fn a_pile_that_does_not_rise_keeps_its_marks() {
     let mut w = world_with(BUILTIN.clone());
-    let rules = w.content().stat_training();
+    set_stats(&mut w, 18);
+    set_marks(&mut w, Stat::Willpower, 60);
+    rig_check(&mut w, Stat::Willpower, false);
+    w.check_stats();
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Willpower), 10);
+    assert_eq!(p.stat_marks[Stat::Willpower], 60);
+}
+
+#[test]
+fn past_the_potential_the_price_ramps() {
+    let rules = BUILTIN.stat_training();
     assert_eq!(rules.price(10, 18), 120);
     assert_eq!(
         rules.price(10, 10),
         240,
         "the first point past nature: twice the base"
     );
-    // 240 marks: even odds at the potential, nine in ten below it.
-    let (mut below, mut at) = (0, 0);
-    for _ in 0..400 {
-        for (potential, risen) in [(18, &mut below), (10, &mut at)] {
-            set_stats(&mut w, potential);
-            set_marks(&mut w, Stat::Dexterity, 240);
-            w.check_stats();
-            let p = w.state.player();
-            if p.stats.score(Stat::Dexterity) == 11 {
-                *risen += 1;
-                assert_eq!(p.stats.potential(Stat::Dexterity), potential);
-                let left = if potential == 18 { 120 } else { 0 };
-                assert_eq!(p.stat_marks[Stat::Dexterity], left);
-            }
-        }
-    }
-    assert!((330..385).contains(&below), "about 89 %: {below}");
-    assert!((160..240).contains(&at), "about 50 %: {at}");
-    assert!(spoken(&w, &w.news).contains(&"You feel quicker.".to_string()));
+    // 240 marks: nine in ten below the potential, even odds at it.
+    assert_eq!(rules.odds(240, 120), ODDS_SCALE * 8 / 9);
+    assert_eq!(rules.odds(240, 240), ODDS_SCALE / 2);
+}
+
+#[test]
+fn a_rise_below_the_potential_keeps_the_surplus() {
+    let mut w = world_with(BUILTIN.clone());
+    set_stats(&mut w, 18);
+    set_marks(&mut w, Stat::Dexterity, 240);
+    rig_check(&mut w, Stat::Dexterity, true);
+    w.check_stats();
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Dexterity), 11);
+    assert_eq!(p.stat_marks[Stat::Dexterity], 120);
+}
+
+#[test]
+fn a_rise_past_the_potential_pays_the_ramped_price_and_leaves_the_potential() {
+    let mut w = world_with(BUILTIN.clone());
+    set_stats(&mut w, 10);
+    set_marks(&mut w, Stat::Dexterity, 240);
+    rig_check(&mut w, Stat::Dexterity, true);
+    w.check_stats();
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Dexterity), 11);
+    assert_eq!(p.stats.potential(Stat::Dexterity), 10);
+    assert_eq!(p.stat_marks[Stat::Dexterity], 0);
+}
+
+#[test]
+fn a_rise_is_told_in_words() {
+    let mut w = world_with(BUILTIN.clone());
+    set_stats(&mut w, 18);
+    set_marks(&mut w, Stat::Dexterity, 240);
+    rig_check(&mut w, Stat::Dexterity, true);
+    w.check_stats();
+    assert_eq!(spoken(&w, &w.news), ["You feel quicker."]);
 }
 
 #[test]
@@ -436,41 +505,45 @@ fn kobold(w: &World) -> ActorId {
     kobold
 }
 
-/// Brings the kobold east of the player with one hit point (again after each kick: it may
-/// step away), and kicks it until it dies.
+/// Brings the kobold east of the player with one hit point and kicks it, the kick rigged to
+/// hit: it dies of it.
 fn kick_the_kobold_to_death(w: &mut World) {
-    let kobold = kobold(w);
-    for _ in 0..40 {
-        let at = w.player_pos().step(Dir::E);
-        let Some(actor) = w.state.actors.get_mut(&kobold) else {
-            return;
-        };
-        actor.pos = at;
-        actor.hp = 1;
-        *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-        w.apply(&Action::Kick(Dir::E));
-    }
-    panic!("the kobold did not die: {:?}", said(w));
+    let (player, kobold) = (w.state.player, kobold(w));
+    let at = w.player_pos().step(Dir::E);
+    let actor = w.state.actors.get_mut(&kobold).expect("the kobold");
+    actor.pos = at;
+    actor.hp = 1;
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    rig_blow(w, (player, kobold), Rolled::Hit);
+    w.apply(&Action::Kick(Dir::E));
+    assert!(!w.state.actors.contains_key(&kobold), "{:?}", said(w));
 }
 
 #[test]
-fn a_kill_up_close_of_a_foe_of_the_players_level_or_above_trains_toughness() {
+fn a_kill_up_close_of_a_foe_of_the_players_level_trains_toughness() {
     let mut w = world_with(KILLS.clone());
     assert_eq!(w.player_level(), 1);
     kick_the_kobold_to_death(&mut w);
     assert_eq!(marks(&w)[Stat::Toughness], 1, "{:?}", said(&w));
-    // At level 3 the kobold is beneath the player: its death trains nothing.
+}
+
+#[test]
+fn a_kill_up_close_of_a_foe_beneath_the_player_trains_nothing() {
+    // At level 3 the kobold (level 2) is beneath the player.
     let mut w = world_with(KILLS.clone());
     reach(&mut w, 3);
     kick_the_kobold_to_death(&mut w);
     assert_eq!(marks(&w)[Stat::Toughness], 0);
-    // Nor does a kill at range.
+}
+
+#[test]
+fn a_kill_at_range_trains_nothing() {
     let mut w = world_with(KILLS.clone());
     let (player, kobold) = (w.state.player, kobold(&w));
     w.train_kill((player, kobold), AttackKind::Ranged);
     assert_eq!(marks(&w)[Stat::Toughness], 0);
     w.train_kill((player, kobold), AttackKind::Melee);
-    assert_eq!(marks(&w)[Stat::Toughness], 1);
+    assert_eq!(marks(&w)[Stat::Toughness], 1, "the same kill up close");
 }
 
 #[test]
@@ -500,7 +573,6 @@ fn a_count_below_a_sure_chance_draws_once_a_mark() {
     let won = (0..200).filter(|_| expected.chance(15)).count() as i32;
     assert_eq!(w.state.training, expected, "a draw a mark");
     assert_eq!(marks(&w)[Stat::Strength], won);
-    assert!((10..60).contains(&won), "about 15 % of 200: {won}");
 }
 
 /// The built-in content with one training rule that nothing in these tests reaches: the daily
@@ -646,7 +718,7 @@ fn a_week_makes_seven_checks_in_order_however_the_time_is_cut() {
 }
 
 #[test]
-fn the_daily_check_is_the_levels_rule_and_a_use_draws_once_a_mark() {
+fn the_daily_check_at_the_potential_is_the_levels_rule() {
     // At the potential the price ramps as at a level.
     let mut w = daily_world();
     set_stats(&mut w, 10);
@@ -660,17 +732,6 @@ fn the_daily_check_is_the_levels_rule_and_a_use_draws_once_a_mark() {
     assert_eq!(w.state.player().stats, expected.state.player().stats);
     assert_eq!(marks(&w), marks(&expected));
     assert_eq!(w.state.training, expected.state.training);
-    // A use's chance is drawn once a mark; a sure one draws nothing.
-    let mut w = world_with(BUILTIN.clone());
-    let mut expected = w.state.training.clone();
-    w.train_stat_times(StatUse::Blow, None, 200);
-    let won = (0..200).filter(|_| expected.chance(15)).count() as i32;
-    assert_eq!(w.state.training, expected, "a draw a mark");
-    assert_eq!(marks(&w)[Stat::Strength], won, "15 %");
-    let training = w.state.training.clone();
-    w.train_stat(StatUse::Identified);
-    assert_eq!(w.state.training, training);
-    assert_eq!(marks(&w)[Stat::Intelligence], 1);
 }
 
 #[test]

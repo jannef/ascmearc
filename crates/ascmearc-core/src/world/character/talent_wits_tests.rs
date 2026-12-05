@@ -83,59 +83,94 @@ fn scroll_savant_reads_in_half_the_time_and_is_spared_its_burst() {
     assert_eq!(quick.elapsed.as_seconds() * 2, plain.elapsed.as_seconds());
 }
 
-#[test]
-fn spell_recall_now_and_then_keeps_the_scroll() {
-    let read = |talents: &[&str]| {
-        let mut w = hall(
-            "##########\n#@.......#\n##########\n",
-            "[\"scroll_of_fireball*20\"]",
-        );
-        for talent in talents {
-            give(&mut w, talent);
-        }
-        run(&mut w, "read:a:7,1*12");
-        let left = w.state.player().inventory.first().map_or(0, |s| s.count);
-        let kept = (said(&w).iter())
-            .filter(|m| *m == "The writing does not fade from the scroll.")
-            .count();
-        (left, kept)
-    };
-    assert_eq!(read(&[]), (8, 0));
-    assert_eq!(
-        read(&["scroll_savant"]),
-        (8, 0),
-        "not with the savant alone"
+/// What is left of 20 scrolls of fireball, and whether the scroll was kept in words, after one
+/// read by a reader with `talents`, the keeping draw (if they have one) rigged to `kept`.
+fn read_once(talents: &[&str], kept: bool) -> (u32, bool) {
+    let mut w = hall(
+        "##########\n#@.......#\n##########\n",
+        "[\"scroll_of_fireball*20\"]",
     );
-    let (left, kept) = read(&["scroll_savant", "spell_recall"]);
-    assert!(kept > 0 && kept < 12, "{kept}");
-    assert_eq!(left as usize, 8 + kept);
+    for talent in talents {
+        give(&mut w, talent);
+    }
+    let keep = (w.state.player().talent_mods(w.content()).magic).scroll_kept;
+    if keep > 0 {
+        crate::test_support::rig(&mut w, "read/kept/player", |r| {
+            r.chance(u32::from(keep)) == kept
+        });
+    }
+    run(&mut w, "read:a:7,1");
+    let left = w.state.player().inventory.first().map_or(0, |s| s.count);
+    let told = said(&w).contains(&"The writing does not fade from the scroll.".to_string());
+    (left, told)
 }
 
 #[test]
-fn treasure_hunter_finds_magic_more_often_from_the_same_draws() {
-    let content = &BUILTIN;
-    let count = |luck: i32, grade: LootGrade| {
-        let mut rng = Rng::stream(11, "wits-test");
-        let mut rarities = [0u32; 3];
-        for _ in 0..3000 {
-            let luck = loot::Finder {
-                rarity: luck,
-                ..loot::Finder::NONE
-            };
-            if let Some(s) = crate::test_support::found_with(content, &mut rng, 6, grade, luck) {
-                rarities[s.rarity() as usize] += 1;
-            }
-        }
-        rarities
+fn spell_recall_keeps_the_scroll_when_its_draw_wins() {
+    assert_eq!(
+        read_once(&["scroll_savant", "spell_recall"], true),
+        (20, true)
+    );
+}
+
+#[test]
+fn spell_recall_uses_the_scroll_up_when_its_draw_loses() {
+    assert_eq!(
+        read_once(&["scroll_savant", "spell_recall"], false),
+        (19, false)
+    );
+}
+
+#[test]
+fn the_scroll_savant_alone_keeps_no_scroll() {
+    assert_eq!(read_once(&["scroll_savant"], true), (19, false));
+}
+
+#[test]
+fn a_reader_without_the_talents_keeps_no_scroll() {
+    assert_eq!(read_once(&[], true), (19, false));
+}
+
+/// The rarity (0 normal, 1 magic, 2 rare) of a find at item level 6 of at least `grade` made
+/// from `rng` by a finder of `luck` (Treasure hunter's `rarity`).
+fn rarity_found(luck: i32, grade: LootGrade, mut rng: Rng) -> Option<usize> {
+    let finder = loot::Finder {
+        rarity: luck,
+        ..loot::Finder::NONE
     };
-    let [normal, magic, rare] = count(0, LootGrade::Any);
-    let [normal_l, magic_l, rare_l] = count(50, LootGrade::Any);
-    assert!(normal_l < normal && magic_l > magic && rare_l > rare);
-    // A find that is magic at least (a creature's drop): rare more often.
-    let [_, _, rare] = count(0, LootGrade::Magic);
-    let [_, _, rare_l] = count(50, LootGrade::Magic);
-    assert!(rare_l > rare);
-    // The map is the same: only what the loot rolls changes.
+    crate::test_support::found_with(&BUILTIN, &mut rng, 6, grade, finder)
+        .map(|s| s.rarity() as usize)
+}
+
+/// A stream on which a find of `grade` is `plain` without luck and `lucky` with Treasure
+/// hunter's 50: the rarity's one draw, the same for both.
+fn draw_where(grade: LootGrade, plain: usize, lucky: usize) -> Rng {
+    crate::test_support::rigged_stream("wits-test", |r| {
+        rarity_found(0, grade, r.clone()) == Some(plain)
+            && rarity_found(50, grade, r.clone()) == Some(lucky)
+    })
+}
+
+#[test]
+fn treasure_hunter_finds_magic_on_a_draw_that_was_plain() {
+    let rng = draw_where(LootGrade::Any, 0, 1);
+    assert_eq!(rarity_found(0, LootGrade::Any, rng.clone()), Some(0));
+    assert_eq!(rarity_found(50, LootGrade::Any, rng), Some(1));
+}
+
+#[test]
+fn treasure_hunter_finds_a_rare_on_a_magic_drops_draw_that_was_magic() {
+    // A find that is magic at least (a creature's drop): rare instead.
+    let rng = draw_where(LootGrade::Magic, 1, 2);
+    assert_eq!(rarity_found(0, LootGrade::Magic, rng.clone()), Some(1));
+    assert_eq!(rarity_found(50, LootGrade::Magic, rng), Some(2));
+}
+
+#[test]
+fn treasure_hunter_leaves_the_map_as_it_is() {
+    // Only what the loot rolls changes, not where the floor's finds lie: each one's cell is
+    // drawn on the generator its find draws from (`mapgen::place_loot`).
+    let content = &BUILTIN;
     let id = "depths:2";
     let plain = crate::mapgen::generate(content, ("showcase", 5), id, None).expect("level");
     let lucky = crate::mapgen::generate_with(
@@ -149,8 +184,6 @@ fn treasure_hunter_finds_magic_more_often_from_the_same_draws() {
         },
     )
     .expect("level");
-    // Not where the floor's finds lie: each one's cell is drawn on the generator its find
-    // draws from (`mapgen::place_loot`), so a find made otherwise moves the cells after it.
     assert_eq!(plain.terrain, lucky.terrain);
     assert_eq!(plain.creatures, lucky.creatures);
 }

@@ -136,21 +136,48 @@ fn frugal_caster_costs_a_fifth_less_never_below_one() {
     assert_eq!(w.state.player().mana, max - 8);
 }
 
-#[test]
-fn spending_mana_trains_willpower() {
+/// The elf wizard with 1000 mana, the training stream's next 30 % draw (the `cast` use's
+/// Willpower mark, the first a spend draws) rigged to `wins`.
+fn spender(wins: bool) -> World {
     let mut w = world();
-    let marks = |w: &World| w.state.player().stat_marks[Stat::Willpower];
     w.player_mut().mana = 1000;
-    let player = w.state.player;
-    assert!(w.spend_mana(player, 0));
-    assert_eq!(marks(&w), 0, "nothing spent, nothing trained");
-    for _ in 0..60 {
-        assert!(w.spend_mana(player, 1));
-    }
-    // 20 % a spend: about 12 of 60.
-    assert!((3..=30).contains(&marks(&w)), "{} marks", marks(&w));
+    w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(30) == wins);
+    w
+}
+
+fn willpower_marks(w: &World) -> i32 {
+    w.state.player().stat_marks[Stat::Willpower]
+}
+
+#[test]
+fn spending_mana_whose_draw_wins_marks_willpower() {
+    let mut w = spender(true);
+    assert!(w.spend_mana(w.state.player, 1));
+    assert_eq!(willpower_marks(&w), 1);
+}
+
+#[test]
+fn spending_mana_marks_no_other_stat() {
+    let mut w = spender(true);
+    assert!(w.spend_mana(w.state.player, 1));
     let others = (Stat::ALL.iter()).filter(|&&s| s != Stat::Willpower);
     assert!(others.clone().all(|&s| w.state.player().stat_marks[s] == 0));
+}
+
+#[test]
+fn spending_mana_whose_draw_loses_marks_nothing() {
+    let mut w = spender(false);
+    assert!(w.spend_mana(w.state.player, 1));
+    assert_eq!(willpower_marks(&w), 0);
+}
+
+#[test]
+fn spending_no_mana_trains_nothing() {
+    let mut w = spender(true);
+    let training = w.state.training.clone();
+    assert!(w.spend_mana(w.state.player, 0));
+    assert_eq!(willpower_marks(&w), 0);
+    assert_eq!(w.state.training, training, "nothing drawn");
 }
 
 #[test]

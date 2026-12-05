@@ -227,29 +227,53 @@ fn reach_after_rolls(world: &mut World, level: u8) {
     reach(world, level);
 }
 
+/// What a level-up roll on `id` (at `value` with `marks`) of a human warrior adds, the levels
+/// stream rigged so its dice roll `at` (their least or most): the dice each skill rolls are
+/// `the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from`'s.
+fn gain_at(id: &str, value: u16, marks: u32, at: fn(&crate::dice::Dice) -> i32) -> u16 {
+    let mut w = world("human,male,warrior");
+    set_intelligence(&mut w, 10);
+    reach(&mut w, 2);
+    set(&mut w, id, value, marks);
+    let dice = w
+        .perception()
+        .skill_roll(skill(&w, id))
+        .expect("trained")
+        .dice();
+    let wanted = at(&dice);
+    w.state.levels_rng = Some(crate::test_support::rigged_stream("levels", |r| {
+        dice.roll(r) == wanted
+    }));
+    run(&mut w, &format!("advance:{id}"));
+    trained(&w, id).expect("trained").value - value
+}
+
+fn most(dice: &crate::dice::Dice) -> i32 {
+    dice.max()
+}
+
+fn least(dice: &crate::dice::Dice) -> i32 {
+    dice.min()
+}
+
 #[test]
-fn the_die_follows_the_marks_and_the_class_and_race() {
-    // No marks and no affinity: 1d2 (#1766). A human warrior trained in stealth by hand.
-    assert_eq!(gains("human,male,warrior", "stealth", 10, 0, 12), (1, 2));
-    // Known for (athletics): one step up, 1d3.
-    let (low, high) = gains("human,male,warrior", "athletics", 10, 0, 12);
-    assert!(low >= 1 && high <= 3 && high > low, "{low}..{high}");
-    // One of the class's other skills (balance): 1d2 + 1.
-    assert_eq!(gains("human,male,warrior", "balance", 10, 0, 12), (2, 3));
-    // The race's (a dwarf's search): +1 too.
-    assert_eq!(gains("dwarf,male,warrior", "search", 10, 0, 12), (2, 3));
-    // Known for and racial stack: a halfling thief's stealth, 1d3 + 1.
-    let (low, high) = gains("halfling,female,thief", "stealth", 10, 0, 12);
-    assert!(low >= 2 && high <= 4, "{low}..{high}");
-    // 50 marks: 3d3, and for a known-for skill 3d4.
-    let (low, high) = gains("human,male,warrior", "stealth", 10, 50, 12);
-    assert!(low >= 3 && high <= 9 && high > low, "{low}..{high}");
-    let (low, high) = gains("human,male,warrior", "athletics", 10, 50, 12);
-    assert!(low >= 3 && high <= 12, "{low}..{high}");
-    // Past the soft cap a roll adds half, rounded up: 4d5 (4 to 20) is 2 to 10.
-    let (low, high) = gains("human,male,warrior", "stealth", 100, 800, 12);
-    assert!(low >= 2 && high <= 10, "{low}..{high}");
-    assert_eq!(gains("human,male,warrior", "stealth", 150, 0, 4), (1, 1));
+fn a_roll_adds_what_its_dice_roll() {
+    // 50 marks on stealth: 3d3.
+    assert_eq!(gain_at("stealth", 10, 50, most), 9);
+    assert_eq!(gain_at("stealth", 10, 50, least), 3);
+}
+
+#[test]
+fn past_the_soft_cap_a_roll_adds_half_rounded_up() {
+    // 4d5 (4 to 20) is 2 to 10.
+    assert_eq!(gain_at("stealth", 100, 800, most), 10);
+    assert_eq!(gain_at("stealth", 100, 800, least), 2);
+}
+
+#[test]
+fn far_past_the_soft_cap_a_roll_adds_one() {
+    assert_eq!(gain_at("stealth", 150, 0, most), 1);
+    assert_eq!(gain_at("stealth", 150, 0, least), 1);
 }
 
 #[test]
@@ -369,32 +393,53 @@ fn the_automatic_roll_is_a_level_up_rolls_dice_and_leaves_the_due_alone() {
     }
 }
 
-#[test]
-fn training_rolls_by_itself_and_replays() {
-    // A dwarf searches (Search: a mark one search in ten) until the marks reach the threshold.
-    let content = BUILTIN.clone();
+/// The built-in content with every skill mark's chance at 100.
+static EAGER: std::sync::LazyLock<std::sync::Arc<Content>> = std::sync::LazyLock::new(|| {
+    let mut files = crate::content::ContentFiles::builtin();
+    files.flatten_table("skills");
+    files.edit_table("skills", |text| {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(at) = rest.find("chance = ") {
+            let (before, after) = rest.split_at(at + "chance = ".len());
+            out.push_str(before);
+            out.push_str("100");
+            rest = after.trim_start_matches(|c: char| c.is_ascii_digit());
+        }
+        out.push_str(rest);
+        out
+    });
+    std::sync::Arc::new(Content::load(&files).expect("content"))
+});
+
+/// A dwarf warrior whose Search marks stand one short of the automatic roll, every mark certain.
+fn one_search_short() -> World {
     let spec: CharacterSpec = "dwarf,male,warrior".parse().expect("a character");
-    let mut a =
-        World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
-    let search = skill(&a, "search");
-    let start = a.state.player().skills.value(search).expect("trained");
-    let mut replay = Replay::new(&a);
-    let mut improved = false;
-    for _ in 0..30 {
-        for action in parse_actions("search:100").expect("actions") {
-            a.apply(&action);
-            replay.push(&action, &a);
-        }
-        improved |= (a.messages().iter()).any(|m| m.display() == "Your search improves.");
-        if improved {
-            break;
-        }
-    }
-    assert!(improved, "the search skill rolled by itself");
-    assert!(a.state.player().skills.value(search).expect("trained") > start);
-    assert_eq!(a.due(), None, "no level-up was needed");
-    let played = replay.run(content).expect("the replay verifies");
-    assert_eq!(played.state(), a.state());
+    let mut w =
+        World::with_character(EAGER.clone(), "showcase", Some(3), Some(&spec)).expect("world");
+    let auto_at = w.content().skill_rolls().auto_at;
+    let value = trained(&w, "search").expect("a dwarf's").value;
+    set(&mut w, "search", value, auto_at - 1);
+    w
+}
+
+#[test]
+fn a_search_that_brings_the_marks_to_the_threshold_rolls_by_itself() {
+    let mut w = one_search_short();
+    let start = trained(&w, "search").expect("trained").value;
+    run(&mut w, "search:1");
+    assert!((w.messages().iter()).any(|m| m.display() == "Your search improves."));
+    assert!(trained(&w, "search").expect("trained").value > start);
+    assert_eq!(w.due(), None, "no level-up was needed");
+}
+
+#[test]
+fn a_roll_by_itself_is_the_same_from_the_same_state() {
+    let mut a = one_search_short();
+    let mut b = World::from_state(EAGER.clone(), a.state().clone()).expect("restores");
+    run(&mut a, "search:1");
+    run(&mut b, "search:1");
+    assert_eq!(a.state_hash(), b.state_hash());
 }
 
 #[test]

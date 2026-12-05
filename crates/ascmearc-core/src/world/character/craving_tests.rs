@@ -234,51 +234,79 @@ fn each_row_is_a_deed_toward_evil_diminishing() {
     assert_eq!(alignment(&w), -190, "the count alone moves nothing");
 }
 
+/// `w` after it has eaten `eaten` corpses and then a cambion (vomit 70), the corpse's draw
+/// rigged to come out as `came` says of a twin who has eaten none (before the craving's row):
+/// what that same draw does from where `w` stands.
+fn eats_a_cambion_after(mut w: World, eaten: u32, came: fn(&World) -> bool) -> World {
+    set_eaten(&mut w, eaten);
+    crate::test_support::rig_trial(
+        &mut w,
+        |c| {
+            let mut twin = c.clone();
+            set_eaten(&mut twin, 0);
+            eat(&mut twin, "cambion");
+            came(&twin)
+        },
+        |_, came| came,
+    );
+    eat(&mut w, "cambion");
+    w
+}
+
+/// The twin brought it back up.
+fn vomited(w: &World) -> bool {
+    told(w, "You vomit!") == 1
+}
+
+/// The twin kept it down and the corpse's harm sickened them.
+fn sickened(w: &World) -> bool {
+    told(w, "You vomit!") == 0 && w.state.player().effects.has(sickness(w))
+}
+
+fn sickness(w: &World) -> crate::content::StatusId {
+    (w.content().hunger())
+        .and_then(|h| w.content().status_id(h.sickness.as_deref()?))
+        .expect("a sickness")
+}
+
 #[test]
-fn from_ten_a_fresh_corpse_never_comes_back_up_nor_sickens() {
-    let sickness = |w: &World| {
-        (w.content().hunger())
-            .and_then(|h| w.content().status_id(h.sickness.as_deref()?))
-            .expect("a sickness")
-    };
-    // Before the row a cambion (vomit 70) comes back up, and the count still moves.
-    let (mut w, mut control) = (ratfolk(), uncraving());
-    for _ in 0..9 {
-        eat(&mut w, "cambion");
-        eat(&mut control, "cambion");
-    }
-    assert_eq!(w.laws_broken().eaten(), 9);
-    assert!(told(&w, "You vomit!") > 0, "{:?}", said(&w));
-    assert_eq!(
-        marks(&w) - marks(&control),
-        9,
-        "a corpse that comes back up gave its mark"
-    );
-    // From the row on (the tenth itself included), never, and it never sickens.
-    let before = told(&w, "You vomit!");
-    let sick = sickness(&w);
-    for _ in 0..20 {
-        // Well again before each: what sickened them before the row is gone.
-        w.player_mut().effects.remove(sick);
-        eat(&mut w, "cambion");
-        assert!(
-            !w.state.player().effects.has(sick),
-            "a corpse's own harm never touches them"
-        );
-    }
-    assert_eq!(told(&w, "You vomit!"), before);
-    assert_eq!(
-        told(&w, "Half of it was almost a man."),
-        29,
-        "its message stays"
-    );
-    // A human's roll stands.
-    let mut h = human();
-    set_eaten(&mut h, 30);
-    for _ in 0..10 {
-        eat(&mut h, "cambion");
-    }
-    assert!(told(&h, "You vomit!") > 0);
+fn before_the_row_a_cambion_comes_back_up_by_its_draw() {
+    let w = eats_a_cambion_after(ratfolk(), 5, vomited);
+    assert_eq!(told(&w, "You vomit!"), 1, "{:?}", said(&w));
+    assert_eq!(w.laws_broken().eaten(), 6, "the count still moves");
+}
+
+#[test]
+fn before_the_row_a_corpse_that_comes_back_up_gives_its_mark() {
+    let w = eats_a_cambion_after(ratfolk(), 5, vomited);
+    let control = eats_a_cambion_after(uncraving(), 5, vomited);
+    assert_eq!(told(&w, "You vomit!"), 1, "it came back up");
+    assert_eq!(marks(&w) - marks(&control), 1);
+}
+
+#[test]
+fn from_ten_a_fresh_corpse_never_comes_back_up() {
+    // The tenth itself included.
+    let w = eats_a_cambion_after(ratfolk(), 9, vomited);
+    assert_eq!(told(&w, "You vomit!"), 0, "{:?}", said(&w));
+}
+
+#[test]
+fn from_ten_a_fresh_corpse_never_sickens() {
+    let w = eats_a_cambion_after(ratfolk(), 9, sickened);
+    assert!(!w.state.player().effects.has(sickness(&w)));
+}
+
+#[test]
+fn from_ten_the_corpses_message_stays() {
+    let w = eats_a_cambion_after(ratfolk(), 9, vomited);
+    assert_eq!(told(&w, "Half of it was almost a man."), 1);
+}
+
+#[test]
+fn a_humans_roll_stands() {
+    let w = eats_a_cambion_after(human(), 30, vomited);
+    assert_eq!(told(&w, "You vomit!"), 1);
 }
 
 #[test]

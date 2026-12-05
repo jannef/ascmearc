@@ -115,31 +115,37 @@ fn a_charmed_kobold_is_the_players_ally_against_its_band() {
     assert!(w.state.player().mana < 400, "paid");
 }
 
-#[test]
-fn it_fights_its_band_and_the_kill_is_the_players() {
+/// The charmed kobold alone at the witch's side (her familiar gone home): the world, it, and
+/// the far kobold.
+fn charmed_alone() -> (World, ActorId, ActorId) {
     let (mut w, near, far) = charmed();
-    // The witch's familiar goes home: the kill is the kobold's alone.
     for id in w.allies_of(w.state.player) {
         if id != near {
             w.state.actors.remove(&id);
         }
     }
-    // The far one is weak and the near one strong: the near one's blow is the end of it.
-    w.state.actors.get_mut(&far).expect("there").hp = 1;
-    w.state.actors.get_mut(&near).expect("there").hp_base = 500;
-    w.state.actors.get_mut(&near).expect("there").hp = 500;
+    (w, near, far)
+}
+
+#[test]
+fn it_fights_its_band() {
+    // The far one put beside it: its first blow, landed or not.
+    let (mut w, near, far) = charmed_alone();
+    let at = w.state.actors[&near].pos.step(Dir::E);
+    w.state.actors.get_mut(&far).expect("there").pos = at;
+    let outs = run(&mut w, "wait");
+    let struck = (outs.iter().flat_map(|o| o.events.iter())).any(|e| {
+        matches!(e, Event::Attacked { attacker, target, .. } if *attacker == near && *target == far)
+    });
+    assert!(struck, "{:?}", crate::test_support::said(&w));
+}
+
+#[test]
+fn the_kill_of_a_charmed_one_is_the_players() {
+    let (mut w, near, far) = charmed_alone();
     let before = w.state.experience;
-    for _ in 0..80 {
-        if !w.state.actors.contains_key(&far) {
-            break;
-        }
-        run(&mut w, "wait");
-    }
-    assert!(
-        !w.state.actors.contains_key(&far),
-        "the kobold's own killed it"
-    );
-    assert!(w.state.actors.contains_key(&near));
+    let now = w.time();
+    w.dies(far, Some(near), None, now, &mut Vec::new());
     assert!(w.state.experience > before, "the kill paid the witch");
     assert_eq!(w.state.quests.killed("kobold"), 1);
 }
@@ -275,12 +281,16 @@ fn the_dumps_say_it_is_charmed() {
 }
 
 #[test]
-fn a_save_keeps_the_charm_and_a_replay_verifies() {
+fn a_save_keeps_the_charm() {
     let (w, near, _) = charmed();
     let state = w.state().clone();
     let text = serde_json::to_string(&state).expect("saves");
     let back: WorldState = serde_json::from_str(&text).expect("loads");
     assert_eq!(back.actors[&near].ally, state.actors[&near].ally);
+}
+
+#[test]
+fn a_charm_plays_the_same_from_the_same_state() {
     let actions = "use:beguile:5,1 wait*3 move:E wait*60 descend";
     let spec = "human,female,witch".parse().expect("a character");
     let mut a = World::with_character(content(), "hall", Some(7), Some(&spec)).expect("world");
