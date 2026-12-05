@@ -735,6 +735,7 @@ mod tests {
             areas: 1,
             talents: Some("treasure_hunter".into()),
             time: false,
+            area_size: None,
         }
     }
 

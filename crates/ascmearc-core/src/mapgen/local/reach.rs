@@ -74,29 +74,121 @@ pub(super) fn start(land: &Land) -> Option<Pos> {
         })
 }
 
+/// How hard the last attempt finds it to clear a way through `p` ([`join`]): as
+/// [`clearing_cost`], and through what is laid inside (water, ruins) too, dearly; never through
+/// the rim.
+fn forced_cost(land: &Land, p: Pos) -> Option<u32> {
+    match clearing_cost(land, p) {
+        None if !land.on_edge(p) => Some(30),
+        cost => cost,
+    }
+}
+
+/// The walkable cells 4-connected to each other but not to `main`, pocket by pocket in the order
+/// of their first cell, each pocket's cells row by row.
+fn pockets(land: &Land, main: &Grid<bool>) -> Vec<Vec<Pos>> {
+    let (w, h) = (land.width(), land.height());
+    let mut seen = Grid::new(w, h, false);
+    let mut pockets = Vec::new();
+    for p in land.cells() {
+        if seen[p] || main[p] || !land.is_walkable(p) {
+            continue;
+        }
+        let mut cells = vec![p];
+        seen[p] = true;
+        let mut i = 0;
+        while let Some(&c) = cells.get(i) {
+            i += 1;
+            for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+                let q = c.step(d);
+                if land.in_bounds(q) && !seen[q] && land.is_walkable(q) {
+                    seen[q] = true;
+                    cells.push(q);
+                }
+            }
+        }
+        cells.sort_by_key(|c| (c.y, c.x));
+        pockets.push(cells);
+    }
+    pockets
+}
+
+/// Adds to `main` every walkable cell 4-connected to `from`'s cells that it lacks.
+fn grow(land: &Land, main: &mut Grid<bool>, from: &[Pos]) {
+    let mut queue: Vec<Pos> = from
+        .iter()
+        .copied()
+        .filter(|p| land.is_walkable(*p))
+        .collect();
+    for p in &queue {
+        main[*p] = true;
+    }
+    while let Some(c) = queue.pop() {
+        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            let q = c.step(d);
+            if land.in_bounds(q) && !main[q] && land.is_walkable(q) {
+                main[q] = true;
+                queue.push(q);
+            }
+        }
+    }
+}
+
 /// Makes every walkable cell reachable from `start` (4-connected, stricter than the player's
 /// 8-way steps): small pockets are grown over with what surrounds them, larger ones and any on
 /// the rim get a way cleared to the rest. Fails if a pocket cannot be joined.
-pub(super) fn join(land: &mut Land, start: Pos) -> Option<()> {
+///
+/// The pockets are found once and taken in the order of their first cell: no two touch, so
+/// growing one over leaves the others as they were, and a way cleared from one joins it, and any
+/// it passes, to the rest.
+///
+/// The `last` attempt's join cannot fail (docs/design/continuous-world.md §8.6): it clears a way
+/// through what is laid inside (water, ruins) when nothing else leads there, and a pocket that
+/// still has none (a lone walkable corner, the only rim cell with no cell inside beside it) is
+/// grown over, the corner too.
+pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
     let (w, h) = (land.width(), land.height());
-    for _ in 0..200 {
-        let main = flood(w, h, start, |p| land.is_walkable(p));
-        let Some(stray) = land.cells().find(|p| land.is_walkable(*p) && !main[*p]) else {
+    let mut rounds = if last {
+        usize::MAX
+    } else {
+        land.per_cells(200) as usize
+    };
+    let mut main = flood(w, h, start, |p| land.is_walkable(p));
+    for cells in pockets(land, &main) {
+        // Joined to the rest by a way cleared from an earlier pocket.
+        if main[cells[0]] {
+            continue;
+        }
+        if rounds == 0 {
             break;
-        };
-        let pocket = flood(w, h, stray, |p| land.is_walkable(p));
-        let cells: Vec<Pos> = land.cells().filter(|p| pocket[*p]).collect();
+        }
+        rounds -= 1;
         let fixed = cells.iter().any(|p| land.is_laid(*p));
         if cells.len() <= SMALL_POCKET && !fixed {
-            let filler = surrounding(land, &pocket, &cells);
+            let filler = surrounding(land, &cells);
             for p in cells {
                 land.set(p, filler);
             }
             continue;
         }
         let starts: Vec<(Pos, u32)> = cells.iter().map(|p| (*p, 0)).collect();
-        let path = cheapest_path(w, h, &starts, |p| clearing_cost(land, p), |p| main[p], 2)?;
-        clear(land, &path);
+        let cost = |p| match last {
+            true => forced_cost(land, p),
+            false => clearing_cost(land, p),
+        };
+        match cheapest_path(w, h, &starts, cost, |p| main[p], 2) {
+            Some(path) => {
+                clear(land, &path);
+                grow(land, &mut main, &path);
+            }
+            None if last => {
+                let filler = surrounding(land, &cells);
+                for p in cells {
+                    land.overgrow(p, filler);
+                }
+            }
+            None => return None,
+        }
     }
     Some(())
 }
@@ -127,13 +219,13 @@ pub(super) fn close_corners(land: &mut Land) {
 }
 
 /// The most common obstacle bordering `pocket` (the area's leafy tree if none).
-fn surrounding(land: &Land, pocket: &Grid<bool>, cells: &[Pos]) -> crate::content::TerrainId {
+fn surrounding(land: &Land, cells: &[Pos]) -> crate::content::TerrainId {
     let mut counts: BTreeMap<crate::content::TerrainId, usize> = BTreeMap::new();
     for p in cells {
         for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
             let q = p.step(d);
+            // A pocket's own cells are walkable: only what borders it counts.
             if let Some(t) = land.get(q)
-                && !pocket[q]
                 && !land.is_walkable(q)
             {
                 *counts.entry(t).or_default() += 1;
@@ -171,6 +263,24 @@ pub(super) enum Invalid {
     BadPort(Pos),
     /// A port's rim cell is not joined to the inside.
     PortCutOff(Pos),
+}
+
+/// The last attempt's check (docs/design/continuous-world.md §8.6 "O8's terms"): only what a
+/// seamless world needs, the start walkable and every walkable cell reachable from it
+/// (4-connected); the rim is the world's by the rim rule (`land.rs`).
+pub(super) fn validate_joined(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
+    let terrain = &level.terrain;
+    let (w, h) = (terrain.width(), terrain.height());
+    let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
+    let start = level
+        .player_start
+        .filter(|p| walkable(*p))
+        .ok_or(Invalid::NoStart)?;
+    let reached = flood(w, h, start, walkable);
+    match terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
+        Some((p, _)) => Err(Invalid::Unreachable(p)),
+        None => Ok(()),
+    }
 }
 
 /// Checks a generated local area: the start is walkable; every walkable cell is reachable from it
