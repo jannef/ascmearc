@@ -1,160 +1,241 @@
 # Ascmearc — The warrior enhances shared systems
 
-Design document for the owner's review (#2803, epic #2791), written against `origin/main` at
-2dc1c3d66. It follows the thief's model (`docs/design/thief.md`): every mechanic that only the
-warrior can reach becomes one anyone can reach, and the warrior only enhances it a little.
-Nothing here is built; §6 cuts it into slices. Revised after the design review on PR #2974: Charge is now a pickable talent, by data alone. Every number is data and hidden in the game; the
-wiki states it.
+Design document for #2803 (epic #2791), written against `origin/main` at 2dc1c3d66. This
+revision follows the owner's direction on PR #2974 exactly, and replaces the earlier drafts:
+
+> weapon drill - rename to something like "drilled" (not final name) and it gives +50% marks in
+> weapon, armour and style skills / consolidate second wind and vigour, give the vigour talent at
+> level 6 or something. / whirling charge - make it a talent requiring charge, and make charge a
+> pickable talent with some suitable martial stat requirements / remove, put park these as
+> unpickable talents that might come from some other source such as religion later: champion,
+> battle rythm, weapon mastery / remove: drillmaster, shield line, armour drill
+
+Nothing here is built; §7 cuts it into slices. Every number is data and hidden in the game; the
+wiki states it. Paths are relative to `assets/data/` for data and `crates/ascmearc-core/src/` for
+code, unless they name another root.
 
 ## 1. Summary
 
-The warrior is already mostly shared. Of its eleven class abilities
-(`assets/data/classes/11-warrior.toml`), eight use effect kinds that other talents also use, and
-they stay as they are. Three are warrior-only, and this design removes those three:
+The warrior's table goes from eleven abilities (`classes/11-warrior.toml:22-32`) to five:
 
-| Today (level) | Warrior-only because | Proposed |
+| Level | Today | Proposed |
 |---|---|---|
-| Charge (1) | a granted class talent; its active (`world/classes/charge.rs`, 228 lines) is held by no one else | **A pickable Weaponcraft talent** (any melee or Unarmed value 30) that the warrior's table keeps at level 1 (§2). Data only |
-| Veteran's wind (12) | a class active (`ClassActive::VeteransWind`, `class_ability.rs::veterans_wind`) that does what Second wind does | **Retired.** The warrior is **granted Second wind** at 12 instead (§3) |
-| Whirling charge (50) | its kind, `whirling_charge`, is used by no other talent | **A pickable Weaponcraft talent** that the warrior is granted at 50 (§4; owner's choice Q2) |
+| 1 | Weapon drill | **Drilled** (placeholder name): +50% marks in weapon, armour, and style skills (§2) |
+| 1 | Charge | **Charge**, now also pickable with stat requirements (§4) |
+| 6 | Shield line | **Vigour**: Second wind and Veteran's wind merged into one talent (§3) |
+| 12 | Veteran's wind | — (merged into Vigour) |
+| 18 | Cleaving strike | Cleaving strike (unchanged) |
+| 25 | Armour drill, Drillmaster | — (removed, §6) |
+| 32 | Weapon mastery | — (parked, §5) |
+| 40 | Battle rhythm | — (parked, §5) |
+| 50 | Whirling charge | **Whirling charge**, now also pickable, needs Charge (§4) |
+| 60 | Champion | — (parked, §5) |
 
-What stays, and why it is already shared. Each one enhances a system anyone trains (weapon and armour skills, free blows, stamina), and its kind is also used outside the warrior:
+A level whose entry goes gives nothing in its place. Picks come from `experience.toml`, not from
+the table (`classes/README.toml:6`, #2807).
 
-| Talent (level) | Kind | Also used by |
-|---|---|---|
-| Weapon drill (1) | `weapon_marks` | Forge-born (a birth-sign gift) |
-| Shield line (6), Weapon mastery (32), Champion (60) | `weapon` | the pickable Shield expert, Two-weapon training, Deadly aim, Thrower |
-| Cleaving strike (18) | `free_blow` cleave | the Might talent Cleave (two cleaves together cleave on and on, `talent/offence.rs:367`; anyone can get the same with Cleave and Great cleave) |
-| Armour drill (25) | `weapon_values` (Light and Heavy armour to 50) | Travelled hands |
-| Drillmaster (25) | `weapon_stamina` | the pickable Armour-breaker |
-| Battle rhythm (40) | `resource_build` on stamina, everyone's pool | Blood frenzy, Zealot |
+**Machinery added: none.** Drilled is Forge-born's existing effect (§2). Vigour is Second wind
+renamed (§3). Charge and Whirling charge become pickable through `needs` (§4). "Parked" is the
+existing `granted = true` flag with no table naming the talent (§5).
 
-No pickable talent is locked to the warrior (`grep 'class = "warrior"' assets/data/talents/`
-finds nothing).
+**Removed:** the class active Veteran's wind, its effect kind, and its code (§3). The talents
+Drillmaster, Shield line, and Armour drill (§6). Drillmaster's global form of `weapon_stamina`,
+which then has no user (§6).
 
-**Machinery added: none.** Every change is data, as the Berserker design does with Rage (#2973
-§1). The class active's code is class-blind: `content/access_character.rs::class_active` finds it
-by its effect among all talents, the abilities menu lists it for any holder (`ability.rs`), and
-`charge.rs` reads `talent_mods(..).martial.charge`. **Removed:** the class active Veteran's wind
-(`ClassActive::VeteransWind`, `MartialEffect::VeteransWind`, `World::veterans_wind`), the talent
-`veterans_wind`, and the message `draw_old_soldiers_wind`.
+## 2. Weapon drill becomes Drilled
 
-## 2. Charge, a pickable talent
+How marks are counted today:
 
-`assets/data/talents/charge.toml` changes in three lines:
+- A weapon or style attack calls `World::practise_at` (`world/combat/fight.rs:1253`). The marks
+  earned are scaled by the stance (`:1269`), then by the talents through `OffenceMods::marks(role,
+  marks)` (`:1271-1273`).
+- Armour skills go through the same `practise`: struck (`world/combat/armour_skill.rs:73`) and a
+  gestured cast (`:90`).
+- `OffenceMods::marks` (`talent/offence.rs:552-558`) sums every `weapon_marks` effect whose
+  `role` matches the skill's role, or which has no role, and scales by that percent, rounded to
+  the nearest mark.
+- Weapon drill is `{ kind = "weapon_marks", role = "melee", value = 25 }`
+  (`talents/weapon_drill.toml:7`), so melee skills only.
+- Forge-born is `{ kind = "weapon_marks", value = 50 }` (`talents/forge_born.toml:7`). With no
+  role, it already covers every weapon skill, every style, and both armour skills (roles `melee`,
+  `launcher`, `thrown`, `style`, `armour`, …, `weapon_skills.toml`).
+
+**Drilled** is therefore data only:
 
 ```toml
-tree = "weaponcraft"                # was "class"
-# granted = true                    # removed: anyone may pick it
-needs = { any_weapon_skill = { roles = ["melee", "unarmed"], value = 30 } }   # as cleave.toml
+# talents/drilled.toml (was weapon_drill.toml); the name is a placeholder
+id = "drilled"
+name = "Drilled"
+tree = "class"
+granted = true
+description = "Years of drill: you learn every weapon, fighting style, and armour faster."
+effects = [{ kind = "weapon_marks", value = 50 }]
+systems = ["weapon_skills", "styles"]
 ```
 
-- **The rule is unchanged** (`charge.rs`): the same way, steps, price (a point, and 1, 2, 3… for
-  the paces), blow, Onrǣs's onset, aiming (`ui/target.rs`), and cost text
-  (`ui/abilities_screen.rs`). It works with whatever the holder fights with, as today.
-- **The warrior's table keeps** `{ level = 1, talent = "charge" }`. A granted talent skips `needs`
-  (`class::grant`, `world/classes/class.rs`), so the warrior still starts with it. Its edge is that
-  it gets Charge free at level 1, while anyone else spends a pick on it after reaching value 30.
-- **Stamina.** The talent keeps `grants_resource = stamina` (held through `class::hand_out` and
-  `focus::hold`), so whoever picks it holds the stamina pool, full, from then on.
-- **What everyone gains**: Charge for any melee fighter who wants it, and with it Onrǣs (today the
-  boots do nothing for a non-warrior).
+A warrior born under the forge (Forge-born, `horoscope.toml:195`) gets +100% in all. The two add,
+as today's 25 + 50 do (`world/character/element_gift_tests.rs:274`).
 
-### 2.1 Stamina comes earlier for whoever picks Charge
+## 3. Second wind and Veteran's wind become Vigour
 
-Today a non-warrior gets the stamina pool from the first active a weapon value teaches, and the
-lowest active is at 70 (False lead, Gap shot, Hip throw, Mighty swing, Shield rush, Staff sweep,
-Whirl; the rest at 90, `assets/data/weapon_abilities/`). A pickable Charge at 30 gives the pool
-from about the first few levels, **but only for those who spend a pick on Charge**. Until 70 the
-pool pays only for Charge. So the pool comes early only together with the one thing that spends
-it, and fighters who don't pick Charge keep today's timing.
+There is no talent called Vigour today. Vigour is a tree (`talents/trees/040-vigour.toml:2-3`), and
+Second wind is in it. The warrior's Veteran's wind is a class-only copy of Second wind
+(`talents/veterans_wind.toml:7` vs `talents/second_wind.toml:7`).
+- Both build the same `SecondWind` struct (`talent/martial.rs:152-158`, `talent/vigour.rs:223-229`).
+- Both heal `max(level × per_level, at_least)` (`talent.rs:387`) and apply the same Winded cooldown.
+- They differ only in the floor: 10 for Veteran's wind, 8 for Second wind.
 
-It touches two things:
+I read the owner's "consolidate second wind and vigour" as merging these two into **one talent
+named Vigour**:
 
-- **Stamina's pickable talents** (Deep lungs, Steady breathing) are now worth picking sooner. That
-  is why it is a choice and not a rule.
-- **0.28.0's combat rebalance** gets one more stamina user to tune early in a career. Every number
-  involved is data: Charge's `needs` value, its `resource` cost, and its `per_cell`. Battle rhythm
-  and Blood frenzy stay class talents, so their value does not change.
+- **Vigour** is today's Second wind: Vigour tree, `needs = { stats = { toughness = 13 }, level = 6 }`
+  for those who pick it, `per_level = 1, at_least = 8`, Winded. The id and action text change from
+  `second_wind` / `use:second_wind` to `vigour` / `use:vigour`. The talent shares its name with its
+  tree. The wiki already tells them apart (`talents-body.md#talent-…` vs the tree heading).
+- **The warrior** is granted Vigour at **6**. A granted talent skips `needs` (`class::grant`,
+  `world/classes/class.rs:64`), so no Toughness 13 is asked.
+- **The commoner** keeps it at 32 under the new id (`classes/13-commoner.toml:18`).
+- **Held already:** someone who picked it before their table grants it gets a pick in its place
+  (`class::held_already`, `world/classes/class.rs:90`).
+- **Removed** (Veteran's wind):
+  - `talents/veterans_wind.toml`
+  - `ClassActive::VeteransWind` (`content/class.rs:494`, `:569`, `:601`, `:701`)
+  - `MartialEffect::VeteransWind` and `veterans_wind` (`talent/martial.rs:17-18`, `:100`, `:113`, `:152-158`)
+  - `content/talent.rs:448`, `:588`
+  - `talent.rs:405`
+  - `ability.rs:1402-1404`
+  - `World::veterans_wind` (`world/classes/class_ability.rs:86`, `:177-196`)
+  - the message `draw_old_soldiers_wind`
+- **Renamed** (Second wind → Vigour):
+  - `TalentActive::SecondWind` (`content/talent.rs:252`, `:263`, `:271`)
+  - `Ability::SecondWind` (`ability.rs:132`, `:532-539`, `:732`, `:772`, `:820`, `:892`, `:962`, `:1022`, `:1071`, `:1154`, `:1237`, `:1345`)
+  - `VigourEffect::SecondWind` (`talent/vigour.rs:31-34`, `:137`, `:161`, `:223-229`)
+  - `world/mod.rs:1714`
+  - `world/character/second_wind.rs` (renamed `vigour.rs`)
+  - `action/mod.rs:308`
+  - `action/text.rs:699`, `:707`, `:1385`, `:1524-1532`
+  - `xtask/src/wiki/abilities.rs:92`, `:295`
+  - the messages `catch_second_wind` and `no_second_wind`
 
-This is not an owner choice: the pool comes with the talent that spends it, as it does for the
-warrior today. The balance pass can raise the `needs` value if early charging proves too strong.
+## 4. Charge and Whirling charge, pickable
 
-## 3. Veteran's wind retired, Second wind granted
+The class active's code is class-blind. `content/access_character.rs:74` finds it by its effect
+among all talents, the abilities menu lists it for any holder (`ability.rs:544`), and
+`world/classes/charge.rs:61` reads `talent_mods(..).martial.charge`. So both changes are data:
 
-Veteran's wind (`per_level = 1, at_least = 10`) and Second wind (`per_level = 1, at_least = 8`,
-Vigour, needs Toughness 13 and level 6) are the same ability with the same cooldown, Winded
-(`talents/veterans_wind.toml`, `talents/second_wind.toml`). Both give
-`max(level, at_least)` (`talent.rs::SecondWind::hp_at`), so at level 12, where the warrior gets
-it, both give 12. The floors differ only below level 10.
+```toml
+# talents/charge.toml: tree "class" -> "weaponcraft", `granted` removed
+needs = { stats = { strength = 13, toughness = 13 } }     # Q1
+# talents/whirling_charge.toml: tree "class" -> "weaponcraft", `granted` removed
+needs = { talents = ["charge"] }
+```
 
-- The warrior's table gives `second_wind` at 12 in place of `veterans_wind`. This is the
-  commoner's pattern: it is granted Second wind at 32 (`classes/13-commoner.toml`). A granted
-  talent ignores `needs`, so no Toughness 13 is asked.
-- A warrior who already picked Second wind gets a talent pick in its place (`class::held_already`,
-  `spec/12-character.md` "Talents").
-- **The warrior gains** Second wind without the Toughness. **Nobody loses** anything. **Removed**:
-  `ClassActive::VeteransWind`, `MartialEffect::VeteransWind`, `World::veterans_wind`, the talent,
-  and its message.
+- The rule, its price, Onrǣs, the aiming, and the cost text are unchanged. Charge keeps
+  `grants_resource = stamina` (`talents/charge.toml:7`), so whoever picks it holds the stamina pool.
+  That makes the pool earlier than the first active a value teaches, which is at 70 today
+  (`weapon_abilities/*.toml`). It comes only to those who spend a pick on the one thing that
+  spends it. 0.28.0's combat rebalance can tune it in data (the Charge `needs`, `resource`, and
+  `per_cell`).
+- The warrior's table keeps Charge at 1 and Whirling charge at 50 (§1). One held already brings a
+  pick (`class.rs:90`).
+- Stats in other martial talents' needs: Cleave and Crusher need Strength 13
+  (`talents/cleave.toml:6`, `talents/crusher.toml`), Staggering blow Strength 15, and Second wind
+  Toughness 13 (`talents/second_wind.toml:6`). The warrior's starting stats add Strength 1d3+1 and
+  Toughness 1d3 (`classes/11-warrior.toml:5`).
 
-## 4. Whirling charge (Q2)
+## 5. Parked: Champion, Battle rhythm, Weapon mastery
 
-With Charge shared, Whirling charge is a talent that adds a step to a shared system. Its rule is
-unchanged (`charge.rs`: after each step, a free blow at each hostile beside you, each once).
+**How a talent is unpickable today:** `granted = true`, as all three already are
+(`talents/champion.toml`, `talents/battle_rhythm.toml`, `talents/weapon_mastery.toml`). Pick lists
+never offer a granted talent (`content/talent.rs:1251`; `spec/12-character.md:164`), and the class
+tree's `class = true` keeps them off as well (`talents/trees/160-class.toml:7`). **Parking is
+taking them off the warrior's table**, with the files and effects kept and no new flag. Their
+effect kinds stay in use by others (`weapon`, `resource_build`), so no code goes dead. A later
+source, such as a god's gift, names them as any grant does.
 
-- **A (recommended): a pickable Weaponcraft talent, and the warrior is granted it at 50.**
-  `talents/whirling_charge.toml` gets `tree = "weaponcraft"`, drops `granted`, and gets `needs = {
-  talents = ["charge"], level = 25 }`. The warrior's table keeps it at 50. A warrior who picked it
-  earlier gets a talent pick there instead (`class::held_already`). **Everyone gains** a pick for
-  charging fighters.
-- B: it stays the warrior's own granted talent, as the thief keeps Lurk. Then its kind is still
-  used by one class only, which is what the epic counts as class-only.
+**One wiki change:** the talents-by-system table marks every granted class-tree talent
+"(class)" (`xtask/src/wiki/talents.rs:425-426`), and `needs_text` calls one "given by a class's
+table" (`:459-460`). A talent that no table grants should be left out of both (a filter, not
+machinery). Otherwise the wiki would claim a class gives it.
 
-## 5. Data, language, wiki, docs, tests
+## 6. Removed: Drillmaster, Shield line, Armour drill
 
-- **Data**: `talents/charge.toml` (§2); `talents/whirling_charge.toml` (Q2); `talents/veterans_wind.toml`
-  deleted; `classes/11-warrior.toml` (`second_wind` at 12, table comments); the comment in
-  `resources.toml` on who holds stamina; `uniques/onraes.toml`'s comment (anyone's Charge).
-- **Language** (en and fi): `draw_old_soldiers_wind` leaves `messages/classes.toml`. In fi,
-  `data/talent.toml` loses `[veterans_wind]`, and `lexicon/talent.toml` and `lexicon/ability.toml`
-  lose `veterans_wind`. The Charge and Whirling charge texts stay; their descriptions are read
-  again for words that say "the warrior's" (none today).
-- **Wiki**: `class-warrior.md` (Charge is also pickable), `abilities.md` (Charge and Whirling
-  charge are anyone's by pick; Veteran's wind goes), `stances.md` and `resources.md` (who holds
-  stamina: anyone with Charge), `healing.md` (Veteran's wind), `magic-items.md` and
-  `xtask/src/wiki/uniques.rs` (Onrǣs: anyone's Charge). Generated from data: the class levels and
-  talents tables (`xtask/src/wiki/talents/`).
-- **Docs**: `docs/dev/progression.md` (the `charge.rs` row: anyone's), `resources.md` (stamina
-  from the talent for anyone), `magic-items.md` (onset), `cli.md` (`use:charge`),
-  `status-effects.md` (Veteran's wind), `localization.md` (Veteran's wind). **Spec**:
-  `spec/12-character.md` "Classes and their tables" only if it names a warrior active (it does not
-  today).
-- **Saves**: pinned to the version, no shims (`docs/dev/saves.md`).
-- **Tests and snapshots that move**:
-  - Veteran's wind: `world/classes/class_active_tests.rs:149` (the warrior's list of actives) and
-    `:212` (`veterans_wind_heals_by_the_level_then_winds`, which becomes a Second wind check at
-    12), `crates/ascmearc-core/tests/action_fuzz.rs:102` (`"veterans_wind"`), and the screen
-    snapshots `crates/ascmearc/src/ui/snapshots/…abilities-menu-fire-breath.snap` and
-    `…abilities-menu-hounds-bay.snap` (both list Veteran's wind).
-  - Charge pickable: `…chargen-talents-*.snap` may move where a race-boosted start reaches 30
-    (the review's finding 4: an elf paladin, a duergar priest, a ratfolk thief start at 30), and the
-    level-up pick lists. `…abilities-menu-charge.snap` and `…abilities-menu-charge-free.snap` should
-    not move.
+- **Shield line** (`talents/shield_line.toml`): the file and the warrior's entry. Its kind
+  (`weapon`, `role = "style"`) is shared, so no code goes.
+- **Armour drill** (`talents/armour_drill.toml`): the file and the entry. Its kind
+  (`weapon_values`) stays for Travelled hands (`classes/02-bard.toml`). Comment
+  `world/classes/class.rs:44`.
+- **Drillmaster** (`talents/drillmaster.toml`): the file and the entry. It is the only data user of
+  `weapon_stamina` without `abilities` (Armour-breaker names its abilities,
+  `talents/armour_breaker.toml`). The dead branch goes:
+  - `talent/offence.rs:441-443` and the field `:314`
+  - the subtraction at `world/combat/weapon_active.rs:100`
+  - the comments at `:13` and `:81`
+  - `abilities` becomes required (`talent/offence.rs:149-153`)
 
-## 6. Build slices (each test-first)
+## 7. Tests, snapshots, language, wiki, docs, slices
 
-1. **Veteran's wind retired** (§3). First test: a warrior reaching level 12 holds Second wind, and
-   one who picked it gets a pick instead.
-2. **Charge and Whirling charge pickable** (§2, §4). First tests: a non-warrior with Long blades
-   30 is offered Charge, picks it, holds stamina, and charges; the warrior still holds it at level
-   1; under Q2 A, Whirling charge is offered only to a holder of Charge.
+**Slices**, each test-first (the red test named in the PR, one behaviour each):
 
-## 7. Open: the owner's choice
+1. **Drilled.**
+   - `drilled_adds_half_the_marks_to_an_armour_skill`: struck in light armour, 50% more marks.
+   - `drilled_adds_half_the_marks_to_a_style`.
+   - Then rename the old test `weapon_drill_and_shield_line` (`world/classes/class_active_tests.rs:162`) and drop its Shield line half.
+   - Update `world/character/stars_tests.rs:175` and `world/character/element_gift_tests.rs:274` (25 → 50).
+2. **Vigour.**
+   - `a_warrior_holds_vigour_at_level_6`.
+   - `veterans_wind_is_no_ability` (`use:veterans_wind` refused).
+   - Rename `second_wind_gives_hit_points_back_then_winds` (`world/character/body_talent_tests.rs:64-87`).
+   - Update the held-already cases (`world/classes/class_tests.rs:119-159`).
+   - Delete `veterans_wind_heals_by_the_level_then_winds` (`class_active_tests.rs:212-228`).
+   - Update `crates/ascmearc-core/tests/action_fuzz.rs:100-102` (`vigour` in, `veterans_wind` out).
+3. **Charge and Whirling charge pickable.**
+   - `charge_is_offered_at_strength_and_toughness_13`.
+   - `whirling_charge_is_offered_only_to_a_holder_of_charge`.
+   - `a_warrior_still_holds_charge_at_level_1`.
+4. **Park and remove.**
+   - `a_warrior_reaching_60_holds_none_of_the_parked_or_removed`.
+   - Update `class_active_tests.rs:138-149` (the warrior's rows), `:188-196` (Armour drill, deleted), and `world/classes/charge_tests.rs:314-382` (Battle rhythm and Whirling charge by table: give them by hand).
+   - Update `world/combat/weapon_active_tests.rs:800-814` and `world/items/affix_stamina_tests.rs:231-232` (Drillmaster: rewrite on Armour-breaker's named discount, or drop).
 
-- **Q2, Whirling charge**: A, pickable (needs Charge, level 25), granted to the warrior at 50
-  (recommended); or B, stays the warrior's own.
+**Screen snapshots** (`crates/ascmearc/src/ui/snapshots/`):
+- `…talents-screen.snap`, `…talents-screen-story.snap`, `…talents-screen-profane.snap`
+- `…abilities-menu-fire-breath.snap`, `…abilities-menu-hounds-bay.snap` (Veteran's wind, Second wind)
+- the chargen and level-up pick lists where Charge now appears
 
-**Shared with the Berserker design (PR #2973, issue #2794).** Both designs make a class active
-pickable by data alone (Rage there, Charge here). Neither edits the other's data: this design
-leaves Cleave, Great cleave, the Might and Vigour trees, and stamina's numbers alone. It grants
-Second wind to the warrior, but the talent itself does not change.
+**Language**:
+- **en**: `messages/classes.toml:38` `draw_old_soldiers_wind` out; `messages/character.toml:41`, `:98` reworded for Vigour (ids `catch_vigour`, `no_vigour`). The English names and descriptions live in the data files above.
+- **fi**:
+  - `messages/classes.toml:24` out; `messages/character.toml:36`, `:92` re-stamped.
+  - `lexicon/talent.toml`: `:19` armour_drill, `:99` drillmaster, `:293` shield_line, and `:364` veterans_wind out; `:376` weapon_drill → `drilled`; `:286` second_wind → `vigour`.
+  - `lexicon/ability.toml`: `:139` second_wind → `vigour`; `:186` veterans_wind out.
+  - `data/talent.toml`: `[armour_drill]` `:53`, `[drillmaster]` `:341`, `[shield_line]` `:1036`, and `[veterans_wind]` `:1294` out; `[weapon_drill]` `:1330` → `[drilled]`; `[second_wind]` `:1015` → `[vigour]`; `[charge]` `:194` and `[whirling_charge]` `:1342` unchanged.
+  - `docs/dev/localization.md:1900` (Second wind is *Hengähdys*): the term moves to Vigour.
+
+**Wiki**:
+- `class-warrior.md:11`: Drilled.
+- `weapon-skills.md:63`, `:115`: Drilled, and no Armour drill.
+- `stances.md:95`, `:103` and `resources.md:65`: no Battle rhythm, no Drillmaster.
+- `healing.md:22`, `:52`, `talents.md:60`, `:113`, `abilities.md:73`: Vigour.
+- The generated class-level, talents, and abilities tables, from data.
+
+**Docs**:
+- `docs/dev/weapon-skills.md:65`, `:219` and `caster-styles.md:73`: Drilled.
+- `weapon-abilities.md:143`, `:204`, `:215`: no Drillmaster.
+- `progression.md:84`, `:190`, `:326`, `:520`, `:529`, `:554`, `status-effects.md:330`, `cli.md:1178`, `screens.md:457`: Vigour.
+- `magic-items.md:826`: Champion, now parked.
+
+**Spec**: `spec/12-character.md:189` (the mark bonuses name Weapon drill; it becomes Drilled).
+
+**Saves**: pinned to the version, no shims (`docs/dev/saves.md`).
+
+## 8. Open: the owner's choice
+
+- **Q1, Charge's stat requirements.**
+  - **A (recommended): Strength 13 and Toughness 13.** A rush is strength and wind. This is the bar of Cleave and of Second wind, and a warrior's starting bonuses usually meet it.
+  - B: Strength 13 alone, as Cleave.
+  - C: Strength 15, as Staggering blow.
+
+**Shared with the Berserker design (PR #2973, issue #2794):** both make a class active pickable by
+data alone (Rage there, Charge here). This design renames Second wind to Vigour. #2973 names Second wind
+only as the Talent group's example in the menu; that line follows the rename.
