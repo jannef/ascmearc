@@ -133,7 +133,7 @@ statuses).
   (`Actor::check_modifier`) against `difficulty` on the keyed draw `rage/provoked/<key>`
   (`data/rules/rage.toml`, `content/rage.rs`; optional: without it no hit provokes). Failed, the
   pool and Raging begin through `grant_resource_with_status`, free; made, the player is told
-  `rage_mastered`. No check while `class_cooldown` says Rage is unavailable (Raging or
+  `rage_mastered`. Either way its lines join `World::news`, said after the blow's own line. No check while `class_cooldown` says Rage is unavailable (Raging or
   Exhausted). Tests: `world/classes/rage_tests.rs`.
 - **Ki** (R4, #252; the ki tricks design S2, #846): Martial arts (level 1) grants it
   (`grants_resource`), full; `max = 4`, `max_from = { stat = "willpower", per_levels = 6,

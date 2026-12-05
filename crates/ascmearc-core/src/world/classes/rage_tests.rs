@@ -60,8 +60,17 @@ fn a_big_hit_made_check_keeps_calm() {
     let mut w = berserker(true);
     let (by, damage) = (other(&w), big(&w));
     hurt(&mut w, damage, Harm::Actor(by));
+    w.say_news();
     assert!(!raging(&w));
     assert!(said_text(&w, "Your blood rises, but you master it."));
+}
+
+#[test]
+fn the_mastered_line_waits_for_the_blows_own() {
+    let mut w = berserker(true);
+    let (by, damage) = (other(&w), big(&w));
+    hurt(&mut w, damage, Harm::Actor(by));
+    assert!(!said_text(&w, "Your blood rises, but you master it."));
 }
 
 #[test]

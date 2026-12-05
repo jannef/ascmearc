@@ -57,13 +57,21 @@ impl World {
         }
         let will = actor.check_modifier(&content, Stat::Willpower);
         let draw = &mut draw!(self, "rage/provoked/{}", actor.key);
-        if check::check(draw, will, rules.difficulty) {
-            if id == self.state.player {
-                self.say(msg::classes::RAGE_MASTERED);
-            }
-            return;
+        let made = check::check(draw, will, rules.difficulty);
+        // Said after the blow's own line, as a kill's news is (inside a free blow, already held).
+        let hold = self.held.is_none();
+        if hold {
+            self.held = Some(Vec::new());
         }
-        self.grant_resource_with_status(id, resource, Some(id), events);
+        if !made {
+            self.grant_resource_with_status(id, resource, Some(id), events);
+        } else if id == self.state.player {
+            self.say(msg::classes::RAGE_MASTERED);
+        }
+        if hold {
+            let lines = self.held.take().unwrap_or_default();
+            self.news.extend(lines);
+        }
     }
 
     /// Whether actor `id`, hit for `damage`, holds on with Unstoppable: a blow that would take
