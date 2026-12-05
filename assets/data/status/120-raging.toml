@@ -1,7 +1,8 @@
 # Buffs and cooldowns (a class's abilities give them; the dev action `afflict:raging` too).
-# A berserker's rage: stronger and tougher, too wild to read or to cast; it lasts while their
-# Rage lasts (resources.toml: the status of the rage resource, so it never eases by itself);
-# then exhausted for two and a half minutes, and no rage until that passes.
+# A berserker's rage: stronger and tougher, too wild to read, eat or drink, shoot, cast, or hold
+# back (throwing stays free); it lasts while their Rage lasts (resources.toml: the status of the
+# rage resource, so it never eases by itself); then exhausted for two and a half minutes, and no
+# rage until that passes.
 [[status]]
 id = "raging"
 name = "Raging"
@@ -9,7 +10,7 @@ seen = "raging"
 max = 1
 stacking = "refresh"
 penalty = { from = 1, strength = 2, toughness = 2, intelligence = -2 }
-blocks = ["read", "study", "cast", "hold_back"]
+blocks = ["read", "study", "decipher", "eat", "drink", "shoot", "cast", "hold_back"]
 follows = "exhausted"
 start = "You fly into a rage!"
 end = "Your rage subsides."

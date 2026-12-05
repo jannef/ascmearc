@@ -40,6 +40,13 @@ eases = 60
 cost = 150
 
 [[status]]
+id = "queasy"
+name = "Queasy"
+max = 1
+eases = 60
+blocks = ["drink"]
+
+[[status]]
 id = "fumbling"
 name = "Fumbling"
 max = 1
@@ -310,6 +317,26 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     // With nobody beside to bash (#1327).
     let none = Unavailable::NoTarget(crate::beside::Target::Foe);
     assert_eq!(bash(&w).unavailable, Some(none));
+}
+
+#[test]
+fn a_potion_is_a_drink() {
+    let mut w = world(ALONE);
+    run(&mut w, "wish:potion_of_healing afflict:queasy");
+    let (turn, time) = (w.state.turn, w.state.time);
+    let out = run(&mut w, "eat:a").remove(0);
+    assert!(!out.took_turn);
+    assert_eq!(last_message(&w), "You cannot drink while queasy.");
+    assert_eq!((w.state.turn, w.state.time), (turn, time));
+}
+
+#[test]
+fn a_meal_is_still_eating() {
+    let mut w = world(ALONE);
+    run(&mut w, "wish:bread afflict:queasy");
+    let out = run(&mut w, "eat:a").remove(0);
+    assert!(out.took_turn);
+    assert!(!messages(&w).iter().any(|m| m.starts_with("You cannot")));
 }
 
 #[test]
