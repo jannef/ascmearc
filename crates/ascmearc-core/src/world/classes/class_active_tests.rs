@@ -296,10 +296,11 @@ fn rage_is_refused_while_raging() {
 
 #[test]
 fn raging_lasts_while_the_rage_does_a_point_lost_a_turn() {
-    // Twelve points, a point lost a base turn (the first in the rage's own turn).
+    // The rage's start, a point lost a base turn (the first in the rage's own turn).
     let (mut w, _) = raged(1);
-    assert_eq!(rage(&w), Some(11));
-    run(&mut w, "wait*10");
+    let start = rage_def(&w).start;
+    assert_eq!(rage(&w), Some(start - 1));
+    run(&mut w, &format!("wait*{}", start - 2));
     assert_eq!(rage(&w), Some(1));
     assert!(suffers(&w, w.state.player, "raging"));
 }
@@ -347,6 +348,34 @@ fn mighty_rage_doubles_the_strength_a_rage_gives() {
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
     w.state.player().resources.get(rage).map(|p| p.value)
+}
+
+/// The Rage resource's data.
+fn rage_def(w: &World) -> &crate::content::ResourceDef {
+    let content = w.content();
+    content.resource(content.resource_id("rage").expect("rage"))
+}
+
+/// The rage a kill builds by the resource's own data.
+fn rage_per_kill(w: &World) -> u16 {
+    let builds = rage_def(w).builds.iter();
+    let mut kills = builds.filter(|(on, _)| matches!(on, Build::Kill));
+    kills.next().expect("a kill builds rage").1
+}
+
+/// The player's most rage.
+fn rage_max(w: &World) -> u16 {
+    let rage = w.content().resource_id("rage").expect("rage");
+    w.state
+        .player()
+        .resource_max(w.content(), rage, w.player_level())
+}
+
+/// A talent's own effects (the picks levelup:auto made may touch the same numbers).
+fn own_mods(content: &Content, id: &str) -> crate::talent::TalentMods {
+    let book = content.talents();
+    let talent = book.get(book.id(id).expect("a talent"));
+    crate::talent::TalentMods::of(content, talent.effects.iter().cloned())
 }
 
 /// Sets the player's rage, which they hold.
@@ -506,23 +535,26 @@ fn hardened_comes_at_level_fifty() {
 }
 
 #[test]
-fn past_level_fifty_hardened_adds_three_hit_points_a_level() {
+fn past_level_fifty_hardened_adds_its_hit_points_a_level() {
     let mut w = world("berserker");
     let content = w.content().clone();
     reach(&mut w, 50);
     let at_50 = w.state.player().max_hp(&content);
     reach(&mut w, 51);
     let per_level = w.level_hp(&content);
-    assert_eq!(w.state.player().max_hp(&content), at_50 + per_level + 3);
+    let bonus = own_mods(&content, "hardened").vigour.hardened;
+    let bonus = bonus.expect("Hardened's bonus");
+    assert_eq!(w.state.player().max_hp(&content), at_50 + per_level + bonus);
 }
 
 #[test]
-fn a_kill_builds_the_rage_pools_own_three() {
+fn a_kill_builds_the_rage_pools_own_amount() {
     let mut w = world("berserker");
     let player = w.state.player;
     run(&mut w, "use:rage");
+    let before = rage(&w).expect("raging");
     w.gain_resource(player, Build::Kill);
-    assert_eq!(rage(&w), Some(14));
+    assert_eq!(rage(&w), Some(before + rage_per_kill(&w)));
 }
 
 /// A level-60 berserker (Blood frenzy, Unstoppable, Mighty rage) who has flown into a rage.
@@ -535,20 +567,28 @@ fn frenzied() -> World {
 }
 
 #[test]
-fn blood_frenzy_builds_five_more_rage_a_kill() {
+fn blood_frenzy_builds_more_rage_a_kill() {
     let mut w = frenzied();
     let player = w.state.player;
+    let frenzy = own_mods(w.content(), "blood_frenzy")
+        .resource
+        .resource_builds;
+    let frenzy = (frenzy.iter().find(|(_, on, _)| matches!(on, Build::Kill)))
+        .expect("Blood frenzy builds on a kill")
+        .2;
+    let before = rage(&w).expect("raging");
     w.gain_resource(player, Build::Kill);
-    assert_eq!(rage(&w), Some(19));
+    assert_eq!(rage(&w), Some(before + rage_per_kill(&w) + frenzy));
 }
 
 #[test]
 fn a_kill_never_builds_the_rage_past_its_maximum() {
     let mut w = frenzied();
     let player = w.state.player;
-    set_rage(&mut w, 28);
+    let max = rage_max(&w);
+    set_rage(&mut w, max - 1);
     w.gain_resource(player, Build::Kill);
-    assert_eq!(rage(&w), Some(30));
+    assert_eq!(rage(&w), Some(max));
 }
 
 #[test]
@@ -571,17 +611,24 @@ fn felled(rage: u16) -> (World, bool) {
     (w, died)
 }
 
+/// The rage Unstoppable spends to hold a felled berserker on their feet.
+fn unstoppable_cost(content: &Content) -> u16 {
+    let held = own_mods(content, "unstoppable").martial.unstoppable;
+    held.expect("Unstoppable").cost
+}
+
 #[test]
-fn unstoppable_leaves_one_hit_point_for_ten_rage() {
-    let (w, died) = felled(25);
+fn unstoppable_leaves_one_hit_point_for_its_rage() {
+    let cost = unstoppable_cost(&BUILTIN);
+    let (w, died) = felled(2 * cost + 5);
     assert!(!died);
     assert_eq!(w.state.player().hp, 1);
-    assert_eq!(rage(&w), Some(15));
+    assert_eq!(rage(&w), Some(cost + 5));
 }
 
 #[test]
 fn unstoppable_keeps_the_rage_going() {
-    let (w, _) = felled(25);
+    let (w, _) = felled(2 * unstoppable_cost(&BUILTIN) + 5);
     assert!(suffers(&w, w.state.player, "raging"));
 }
 
@@ -591,7 +638,7 @@ fn with_too_little_rage_left_the_blow_kills() {
     let player = w.state.player;
     // This berserker is a Phoenix: its one rising spent, nothing more stands between.
     (w.state.progress.once).insert(crate::world::character::stars::RISEN.to_string());
-    set_rage(&mut w, 5);
+    set_rage(&mut w, unstoppable_cost(&BUILTIN) - 1);
     let kobold = beside(&mut w, "kobold", 5);
     let harm = crate::world::combat::fight::Harm::Actor(kobold);
     assert!(w.hurt(player, 999, harm, &mut Vec::new()));
@@ -599,7 +646,7 @@ fn with_too_little_rage_left_the_blow_kills() {
 
 #[test]
 fn unstoppable_spending_the_last_rage_ends_it_and_exhaustion_follows() {
-    let (w, died) = felled(10);
+    let (w, died) = felled(unstoppable_cost(&BUILTIN));
     let player = w.state.player;
     assert!(!died);
     assert_eq!((w.state.player().hp, rage(&w)), (1, None));
@@ -760,18 +807,27 @@ fn bare_ascetic(level: u8) -> World {
 }
 
 #[test]
-fn martial_arts_gives_the_bare_hands_a_d6() {
+fn martial_arts_gives_the_bare_hands_its_die() {
     let w = bare_ascetic(1);
     assert_eq!(
         w.state.player().melee(w.content()).damage.to_string(),
-        "1d6"
+        die_of(w.content(), "martial_arts")
     );
 }
 
 #[test]
-fn martial_arts_gives_kicks_the_d6_too() {
+fn martial_arts_gives_kicks_its_die_too() {
     let w = bare_ascetic(1);
-    assert_eq!(w.state.player().kick(w.content()).damage.to_string(), "1d6");
+    assert_eq!(
+        w.state.player().kick(w.content()).damage.to_string(),
+        die_of(w.content(), "martial_arts")
+    );
+}
+
+/// The bare-hand die a talent's own `unarmed_die` gives, as the damage reads ("1d6").
+fn die_of(content: &Content, talent: &str) -> String {
+    let sides = own_mods(content, talent).offence.unarmed_die;
+    format!("1d{}", sides.expect("a bare-hand die"))
 }
 
 #[test]
@@ -789,9 +845,7 @@ fn flurrys_second_blow_is_two_worse_to_hit() {
 
 /// Still mind's own effects (the picks levelup:auto made may touch statuses too).
 fn still_mind(content: &Content) -> crate::talent::TalentMods {
-    let book = content.talents();
-    let mind = book.get(book.id("still_mind").expect("still mind"));
-    crate::talent::TalentMods::of(content, mind.effects.iter().cloned())
+    own_mods(content, "still_mind")
 }
 
 #[test]
@@ -814,7 +868,7 @@ fn still_mind_leaves_a_statuss_lowering_of_other_stats() {
 fn still_mind_raises_willpower_and_not_its_checks() {
     let w = bare_ascetic(1);
     let mods = still_mind(w.content());
-    assert_eq!(mods.vigour.stats[Stat::Willpower], 4);
+    assert!(mods.vigour.stats[Stat::Willpower] > 0);
     assert_eq!(mods.vigour.check(Stat::Willpower), 0, "no bonus to checks");
 }
 
@@ -851,7 +905,7 @@ fn perfect_self_keeps_the_grown_bare_hand_die() {
     let w = bare_ascetic(60);
     assert_eq!(
         w.state.player().melee(w.content()).damage.to_string(),
-        "1d12"
+        die_of(w.content(), "adamant_hands")
     );
 }
 

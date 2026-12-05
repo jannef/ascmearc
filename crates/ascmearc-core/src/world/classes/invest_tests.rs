@@ -1,7 +1,7 @@
 //! The merchant's investment (#1407; `world/classes/invest.rs`): the class ability from level 1, the
 //! partner in Cēaptūn only in a merchant's run (by race), the fees, the weekly return and its
 //! catching up over long time, the quests' bonus, the partner's death, a save, and a replay. The
-//! expected yearly return is a balance probe (`xtask/src/balance/invest.rs`), not a test.
+//! expected yearly return is a balance probe (`xtask/src/balance/classes.rs`), not a test.
 
 use super::invest::{self, Fund, WEEK};
 use crate::action::parse_actions;

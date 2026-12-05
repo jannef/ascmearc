@@ -2,7 +2,7 @@
 //! level 1, the servant in Cēaptūn only in an aristocrat's run (by gender and race), the
 //! stipend's growth with every level, Landed noble's larger stipend, the handover (to the pack,
 //! or at the feet), a save, and a replay. Its rate of finds is a balance probe
-//! (`xtask/src/balance/stipend.rs`), not a test.
+//! (`xtask/src/balance/classes.rs`), not a test.
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
