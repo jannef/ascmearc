@@ -10,6 +10,10 @@ revision follows the owner's direction on PR #2974 exactly, and replaces the ear
 > unpickable talents that might come from some other source such as religion later: champion,
 > battle rythm, weapon mastery / remove: drillmaster, shield line, armour drill
 
+**Approved** by the owner (2026-12-05): *"yeah, merge winds, 13+13 sounds fine to me. approved"*.
+So Vigour is Second wind and Veteran's wind merged (§3), and Charge needs Strength 13 and
+Toughness 13 (§4).
+
 Nothing here is built; §7 cuts it into slices. Every number is data and hidden in the game; the
 wiki states it. Paths are relative to `assets/data/` for data and `crates/ascmearc-core/src/` for
 code, unless they name another root.
@@ -85,8 +89,7 @@ Second wind is in it. The warrior's Veteran's wind is a class-only copy of Secon
 - Both heal `max(level × per_level, at_least)` (`talent.rs:387`) and apply the same Winded cooldown.
 - They differ only in the floor: 10 for Veteran's wind, 8 for Second wind.
 
-I read the owner's "consolidate second wind and vigour" as merging these two into **one talent
-named Vigour**:
+**Decided** (the owner: *"yeah, merge winds"*): the two merge into **one talent named Vigour**:
 
 - **Vigour** is today's Second wind: Vigour tree, `needs = { stats = { toughness = 13 }, level = 6 }`
   for those who pick it, `per_level = 1, at_least = 8`, Winded. The id and action text change from
@@ -125,7 +128,7 @@ among all talents, the abilities menu lists it for any holder (`ability.rs:544`)
 
 ```toml
 # talents/charge.toml: tree "class" -> "weaponcraft", `granted` removed
-needs = { stats = { strength = 13, toughness = 13 } }     # Q1
+needs = { stats = { strength = 13, toughness = 13 } }     # the owner: "13+13 sounds fine"
 # talents/whirling_charge.toml: tree "class" -> "weaponcraft", `granted` removed
 needs = { talents = ["charge"] }
 ```
@@ -136,6 +139,9 @@ needs = { talents = ["charge"] }
   (`weapon_abilities/*.toml`). It comes only to those who spend a pick on the one thing that
   spends it. 0.28.0's combat rebalance can tune it in data (the Charge `needs`, `resource`, and
   `per_cell`).
+- The martial arts design (#3002, pending) makes stamina a pool every character holds. When that
+  lands, Charge's stamina grant goes, so Charge's slice must not depend on the grant. Drillmaster
+  is still removed, per the owner's Warrior direction (§6).
 - The warrior's table keeps Charge at 1 and Whirling charge at 50 (§1). One held already brings a
   pick (`class.rs:90`).
 - Stats in other martial talents' needs: Cleave and Crusher need Strength 13
@@ -229,13 +235,8 @@ machinery). Otherwise the wiki would claim a class gives it.
 
 **Saves**: pinned to the version, no shims (`docs/dev/saves.md`).
 
-## 8. Open: the owner's choice
+## 8. Shared with the Berserker design
 
-- **Q1, Charge's stat requirements.**
-  - **A (recommended): Strength 13 and Toughness 13.** A rush is strength and wind. This is the bar of Cleave and of Second wind, and a warrior's starting bonuses usually meet it.
-  - B: Strength 13 alone, as Cleave.
-  - C: Strength 15, as Staggering blow.
-
-**Shared with the Berserker design (PR #2973, issue #2794):** both make a class active pickable by
+PR #2973 (issue #2794): both make a class active pickable by
 data alone (Rage there, Charge here). This design renames Second wind to Vigour. #2973 names Second wind
 only as the Talent group's example in the menu; that line follows the rename.
