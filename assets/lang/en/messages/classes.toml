@@ -85,6 +85,8 @@ pluck_from_air = "You pluck {missile:the} from the air."
 quails = "{who:The} quail{who:s}!"
 # `who`: the creature the war cry cowed.
 quails_and_flees = "{who:The} quail{who:s} and flee{who:s} from you."
+# A big hit called for a Willpower check against flying into a rage, and it was made.
+rage_mastered = "Your blood rises, but you master it."
 # `what`: the stacks handed over, a list.
 receive = "You receive {what:a}."
 # `who`: the unholy creature the banishing smite struck.

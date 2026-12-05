@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, and Rage; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1111,6 +1111,43 @@ fn fire_a_tree_in_the_rain() {
         &block,
         &format!("only those {} seconds, short of its {wait}", grass.burns),
     );
+}
+
+#[test]
+fn rage_a_berserker_takes_a_heavy_blow() {
+    let content = content();
+    let block = example("rage.md", "a berserker takes a heavy blow");
+    let rules = content.rage_rules().expect("data/rules/rage.toml");
+    let (max, willpower, blow) = (33, 12, 11);
+    assert!(
+        rules.big(blow, max) && !rules.big(blow - 1, max),
+        "the story holds"
+    );
+    says(&block, &format!("with {max} hit points at most"));
+    let modifier = stats::modifier(willpower);
+    says(
+        &block,
+        &format!(
+            "Willpower {willpower} ({}) is hit for {blow}",
+            signed(modifier)
+        ),
+    );
+    says(&block, &format!("a third of {max}"));
+    let difficulty = rules.difficulty;
+    let made = check::ways(modifier, difficulty);
+    says(
+        &block,
+        &format!(
+            "come to {} or more ({difficulty} \u{2212} {modifier}): {made} of the 144 rolls, **{}**",
+            difficulty - modifier,
+            pct(made)
+        ),
+    );
+    says(
+        &block,
+        &format!("other {}, **{}**", 144 - made, pct(144 - made)),
+    );
+    says(&block, &format!("A blow of {} would", blow - 1));
 }
 
 #[test]

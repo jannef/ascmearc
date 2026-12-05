@@ -60,6 +60,7 @@ peace_broken = { text = "Rauha on rikottu.", of = "239e85" }
 pluck_from_air = { text = "Nappaat {missile:acc} ilmasta.", of = "4e04d6" }
 quails = { text = "{who:Nom} kavahtaa!", of = "1113b9" }
 quails_and_flees = { text = "{who:Nom} kavahtaa ja pakenee luotasi.", of = "8ea511" }
+rage_mastered = { text = "Veresi kuohahtaa, mutta hillitset sen.", of = "3c1b11" }
 receive = { text = "Sinulle ojennetaan {what:counted_nom}.", of = "2a907a" }
 reels_under_wrath = { text = "{who:Nom} horjuu pyhän vihan alla!", of = "c26a7f" }
 refuse_to_fall = { text = "Kieltäydyt kaatumasta!", of = "79d46e" }

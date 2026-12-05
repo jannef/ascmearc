@@ -122,6 +122,12 @@ impl Content {
         self.pipe.as_ref()
     }
 
+    /// The numbers of involuntary rage (`data/rules/rage.toml`); `None` without the file, when
+    /// no hit provokes a rage.
+    pub fn rage_rules(&self) -> Option<&super::RageRules> {
+        self.rage.as_ref()
+    }
+
     /// Fire on the ground (`data/rules/fire.toml`); `None` without the file, when nothing
     /// catches fire.
     pub fn fire(&self) -> Option<&FireRules> {

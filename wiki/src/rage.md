@@ -40,6 +40,30 @@ When rage reaches 0, the rage ends, its bar with it. The berserker is then
 [Exhausted](status-list.md#status-exhausted) for two and a half minutes (150 seconds), and can
 have no rage until that passes. Anything else that ends being Raging ends the rage too.
 
+## When rage takes you
+
+Anyone who can rage may fly into one without choosing to. When a single harm by someone else
+takes at least a third of your maximum [hit points](hit-points.md#hit-points), you make a
+[Willpower](stats.md#stat-willpower) [check](stats.md#checks-and-contests): 2d12 plus your
+Willpower modifier, against 12.
+
+- **Fail**, and the rage begins at once, just as if you had chosen it, but it takes no time.
+- **Make it**, and you are told "Your blood rises, but you master it."
+
+The harm counts if it is a blow, a shot, a throw, a spell, or a trap someone set. Your own harm,
+[statuses](status-effects.md) such as bleeding or poison, falls, fire on the ground, and starving
+never call for the check. The third counts what you actually lose, after
+[Protection](combat.md#protection) and [resistance](damage-types.md#armour-and-resistance).
+
+While you are already [Raging](status-list.md#status-raging), or
+[Exhausted](status-list.md#status-exhausted) after a rage, there is no check at all. A rage that
+takes you cannot be ended early, any more than one you choose.
+
+> **Example: a berserker takes a heavy blow.** A berserker with 33 hit points at most and
+> Willpower 12 (+1) is hit for 11. That is a third of 33, so she makes the check. Her dice must
+> come to 11 or more (12 − 1): 99 of the 144 rolls, **68.8%**, and she keeps her head. On the
+> other 45, **31.2%**, she flies into a rage. A blow of 10 would have called for no check.
+
 ## What the berserker's levels add
 
 The berserker's later levels add to it (see [Talents](talents.md)):

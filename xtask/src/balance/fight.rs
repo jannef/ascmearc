@@ -9,6 +9,9 @@
 //!   until it is beside them, then strikes every turn.
 //! - A level-1 ranger with their bow against a goblin coming from 8 cells: a shot every turn
 //!   until it is beside them, then blows.
+//! - A level-1 berserker against an orc warrior from 6 cells, as the warrior fights it, never
+//!   choosing to rage: how often a big hit sets their rage loose (the rage design §4) before the
+//!   fight ends.
 
 use super::rig::{self, LIT, PIT, START};
 use super::{Probe, Unit};
@@ -38,6 +41,11 @@ pub(super) fn probes() -> Vec<Probe> {
             id: "fight_warrior5_vs_orc_turns".into(),
             unit: Unit::Turns,
             sample: Box::new(|c, seed| turns_to_win(warrior_vs_orc(c, seed))),
+        },
+        Probe {
+            id: "fight_berserker1_vs_orc_rages".into(),
+            unit: Unit::Percent,
+            sample: Box::new(|c, seed| berserker_rages(c, seed).map(f64::from)),
         },
         Probe {
             id: "fight_archer_vs_goblin_win".into(),
@@ -107,6 +115,37 @@ fn archer_vs_goblin(content: &Arc<Content>, seed: u64) -> Ended {
     duel(w, "goblin", Pos::new(START.x + 8, START.y), |_, there| {
         Some(Action::Fire(there))
     })
+}
+
+/// Whether a level-1 berserker who never chooses to rage is Raging at the end of any turn of a
+/// fight with an orc warrior coming from 6 cells: only a big hit can have set it loose. `None`
+/// when the fight is still going after [`LONGEST`] turns.
+fn berserker_rages(content: &Arc<Content>, seed: u64) -> Option<u8> {
+    let mut w = rig::start(content, LIT, seed, "human,male,berserker");
+    let raging = content.status_id("raging").expect("raging");
+    let at = Pos::new(START.x + 6, START.y);
+    rig::act(&mut w, &format!("summon:orc_warrior@{},{}", at.x, at.y));
+    let foe = rig::at(&w, at)?;
+    let (c, player) = (w.content().clone(), w.player_id());
+    let mut w = rig::edit(w, |actors| rig::ungrade(&c, actors, player));
+    for _ in 1..=LONGEST {
+        let Some(them) = rig::actor(&w, foe) else {
+            return Some(0);
+        };
+        let (here, there) = (w.player_pos(), them.pos);
+        let action = match here.chebyshev(there) {
+            0..=1 => Action::Move(Dir::toward(here, there)?),
+            _ => Action::Wait,
+        };
+        w.apply(&action);
+        if rig::actor(&w, player).is_some_and(|me| me.effects.has(raging)) {
+            return Some(1);
+        }
+        if w.run_over() {
+            return Some(0);
+        }
+    }
+    None
 }
 
 /// The player against one `creature` summoned at `at`: each turn a blow when it is beside them,

@@ -1393,7 +1393,11 @@ fn offered(content: &Content, offer: Offer) -> bool {
 
 /// The status of `actor`'s that keeps it from using class active `active` now: its cooldown,
 /// or for Rage the rage itself and what follows it.
-fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Option<StatusId> {
+pub(crate) fn class_cooldown(
+    actor: &Actor,
+    content: &Content,
+    active: ClassActive,
+) -> Option<StatusId> {
     let mods = actor.talent_mods(content);
     let cooldowns: Vec<StatusId> = match active {
         ClassActive::Rage => (mods.martial.rage_status(content).into_iter())
