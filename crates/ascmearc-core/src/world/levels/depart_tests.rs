@@ -177,13 +177,13 @@ fn after_the_ending_nothing_happens() {
 
 #[test]
 fn run_over_after_death_too() {
-    // The archer shoots the lit player down (as the client's death test).
+    // Killed outright, by drowning, with no fight to play through.
     let mut w = world("arena");
     assert!(!w.run_over());
-    w.apply(&Action::UseTool);
-    while w.death().is_none() {
-        w.apply(&Action::Wait);
-    }
+    let player = w.state.player;
+    let hp = w.state.player().hp;
+    let harm = crate::world::combat::fight::Harm::Drowning;
+    assert!(w.hurt(player, hp + 1, harm, &mut Vec::new()), "dead");
     assert!(w.run_over() && w.ending().is_none());
 }
 
