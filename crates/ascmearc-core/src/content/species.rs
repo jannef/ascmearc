@@ -28,22 +28,22 @@ pub enum Species<'a> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PolymorphFile {
-    derive: Derive,
+    derive: SpeciesRules,
 }
 
-/// How a creature type's table is derived (`[derive]`).
-#[derive(Deserialize)]
+/// How a creature type's table is derived (`[derive]`; the wiki prints these).
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Derive {
+pub struct SpeciesRules {
     /// What part of a score's distance from the average its adjustment is, in percent.
-    stat_percent: u16,
+    pub stat_percent: u16,
     /// What part of the type's `base_hp` the table's hit points are, in percent.
-    hp_percent: u16,
+    pub hp_percent: u16,
     /// What part of the type's `base_mana` the table's mana is, in percent.
-    mana_percent: u16,
+    pub mana_percent: u16,
     /// The kin talent of each group, by tag: a talent of the `racial` tree.
     #[serde(default)]
-    kin: BTreeMap<String, String>,
+    pub kin: BTreeMap<String, String>,
 }
 
 const PATH: &str = "data/rules/polymorph.toml";
@@ -65,6 +65,12 @@ impl Content {
                 None => self.species.get(usize::from(id.0))?.as_ref(),
             },
         }
+    }
+
+    /// How the creature types' tables are derived (`[derive]`); `None` without
+    /// `data/rules/polymorph.toml`.
+    pub fn species_rules(&self) -> Option<&SpeciesRules> {
+        self.species_rules.as_ref()
     }
 
     /// Derives every creature type's table from `data/rules/polymorph.toml`, once the creatures,
@@ -95,11 +101,12 @@ impl Content {
             .map(|c| c.race.is_none().then(|| self.derive(&rules, c)))
             .collect();
         self.species = tables;
+        self.species_rules = Some(rules);
         Ok(())
     }
 
     /// Creature type `c`'s table by `rules`.
-    fn derive(&self, rules: &Derive, c: &CreatureDef) -> RaceDef {
+    fn derive(&self, rules: &SpeciesRules, c: &CreatureDef) -> RaceDef {
         let mut stats = PerStat::splat(Dice::fixed(0));
         for stat in Stat::ALL {
             let off = i32::from(c.stats.score(stat)) - i32::from(AVERAGE);

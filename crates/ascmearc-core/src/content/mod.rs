@@ -516,7 +516,7 @@ pub use smite::SmiteRules;
 pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
-pub use species::Species;
+pub use species::{Species, SpeciesRules};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{
@@ -924,6 +924,8 @@ pub struct Content {
     /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
     /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
     species: Vec<Option<RaceDef>>,
+    /// How those tables were derived (`[derive]`), for the wiki; `None` without the file.
+    species_rules: Option<SpeciesRules>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,
