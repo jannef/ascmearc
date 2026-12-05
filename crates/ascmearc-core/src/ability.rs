@@ -327,6 +327,9 @@ pub enum Unavailable {
     Short(ResourceId),
     /// One that costs more mana than the actor has: time brings it back.
     NoMana,
+    /// A spell with a gesture and no hand free to make it: every signing hand holds something
+    /// not made to cast with (the spell components design §8, `world/magic/free_hand.rs`).
+    NoFreeHand,
     /// One the place does not allow: foraging anywhere but in the wild.
     NotHere,
     /// One a place offers that asks for a skill the actor is not trained in: Gather without
@@ -381,6 +384,7 @@ impl Unavailable {
             Unavailable::NotYet => msg::ability::NOT_YET.into(),
             Unavailable::NoUnknownScroll => msg::ability::NO_UNKNOWN_SCROLL.into(),
             Unavailable::NoMana => msg::ability::NO_MANA.into(),
+            Unavailable::NoFreeHand => msg::ability::NO_FREE_HAND.into(),
             Unavailable::NotHere => msg::ability::NOT_HERE.into(),
             Unavailable::Untrained(skill) => {
                 Msg::new(msg::ability::UNTRAINED).role("skill", content.skill_phrase(skill))
@@ -441,6 +445,7 @@ impl Unavailable {
             Unavailable::NotYet => "not_yet".into(),
             Unavailable::NoUnknownScroll => "no_unknown_scroll".into(),
             Unavailable::NoMana => "no_mana".into(),
+            Unavailable::NoFreeHand => "no_free_hand".into(),
             Unavailable::NotHere => "not_here".into(),
             Unavailable::Untrained(skill) => {
                 format!("untrained:{}", content.skill(skill).id).into()
@@ -1291,10 +1296,14 @@ impl Ability {
                     })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
-            // components design §4), then a material the pack lacks (§9). Its mana is asked by
-            // [`spell_unavailable`].
+            // components design §4), then hands too full to gesture (§8,
+            // `world/magic/free_hand.rs`), then a material the pack lacks (§9,
+            // `world/magic/material.rs`). Its mana is asked by [`spell_unavailable`].
             Ability::Spell(spell) => content.spell_of(spell).and_then(|def| {
-                (actor.effects.denying(content, &def.components).map(Unavailable::While))
+                let full = || actor.hands_full_for(content, def);
+                (actor.effects.denying(content, &def.components))
+                    .map(Unavailable::While)
+                    .or_else(|| full().then_some(Unavailable::NoFreeHand))
                     .or_else(|| {
                         (def.material)
                             .filter(|&m| actor.material_picks(content, m).is_none())

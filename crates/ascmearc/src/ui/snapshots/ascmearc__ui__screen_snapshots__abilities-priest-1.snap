@@ -18,7 +18,7 @@ expression: shown
                     │   e  Heal               nothing to treat                 │
                     │   f  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   g  Shield bash        no foe within reach              │
+                    │   g  Shield bash        you hold no shield               │
                     │                                                          │
                     │ Pray to your god. Beside an old altar, kneel at it for a │
                     │ minute instead: something may answer, for good or ill.   │

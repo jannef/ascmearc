@@ -171,19 +171,41 @@ fn an_arrow_flies_out_of_a_chest_at_whoever_opens_it() {
 }
 
 #[test]
-fn a_fireball_in_a_coffer_blows_it_apart_sparing_nothing() {
-    let mut w = world("tchests");
-    rubies(&mut w, FIRE, 200);
-    below(&mut w, 3);
-    let outcome = w.apply(&Action::Open(Dir::N));
-    assert!(sprung_at_player(&w, &outcome.events, FIRE));
+fn a_fireball_trap_springs_at_who_opens_a_coffer() {
+    let (w, events) = open_on_a_burst(FIRE, 0);
+    assert!(sprung_at_player(&w, &events, FIRE));
+}
+
+#[test]
+fn a_fireball_in_a_coffer_blows_it_apart() {
+    let (w, _) = open_on_a_burst(FIRE, 0);
     assert_eq!(terrain(&w, FIRE), "chest_smashed");
     assert!(said(&w, "The coffer is blown apart!"));
-    let gems = lying(&w, FIRE, "gem");
-    assert!((60..=140).contains(&gems), "{gems} rubies of 200 survive");
+}
+
+#[test]
+fn a_coffer_blown_apart_by_its_fireball_destroys_a_gem_on_a_draw_under_the_destroyed_percent() {
+    let percent = destroyed(&world("tchests"));
+    let (w, _) = open_on_a_burst(FIRE, percent - 1);
+    assert_eq!(lying(&w, FIRE, "gem"), 0);
+}
+
+#[test]
+fn a_coffer_blown_apart_by_its_fireball_keeps_a_gem_on_a_draw_of_the_destroyed_percent() {
+    let percent = destroyed(&world("tchests"));
+    let (w, _) = open_on_a_burst(FIRE, percent);
+    assert_eq!(lying(&w, FIRE, "gem"), 1);
+}
+
+#[test]
+fn a_coffer_blown_apart_by_its_trap_is_no_longer_trapped() {
+    let (w, _) = open_on_a_burst(FIRE, 0);
     assert!(!trapped(&w, FIRE));
-    assert!(!said(&w, "Inside you find 200 rubies."));
-    // Said after the burst's own report, the lines in the order they happened.
+}
+
+#[test]
+fn a_burst_on_opening_is_told_in_the_order_it_happened() {
+    let (w, _) = open_on_a_burst(FIRE, 0);
     let log = w.messages();
     let texts: Vec<&str> = log.iter().map(|m| m.text.as_str()).collect();
     let at = |line: &str| texts.iter().rposition(|t| *t == line).expect(line);
@@ -197,43 +219,107 @@ fn a_fireball_in_a_coffer_blows_it_apart_sparing_nothing() {
     );
 }
 
-#[test]
-fn a_frost_trap_blows_a_kist_apart_though_its_blast_is_nothing() {
+/// The chests' `destroyed` percent, read from the content.
+fn destroyed(w: &World) -> u32 {
+    u32::from(w.content().chests().destroyed)
+}
+
+/// The player opens the trapped chest at `at` (above them at x `at.x`), holding one ruby, the
+/// destroyed draw of a chest blown apart rigged to `drawn` (its first `below(100)`): the world
+/// and the events.
+fn open_on_a_burst(at: Pos, drawn: u32) -> (World, Vec<Event>) {
     let mut w = world("tchests");
-    rubies(&mut w, KIST, 200);
-    below(&mut w, 5);
+    rubies(&mut w, at, 1);
+    below(&mut w, at.x);
+    let label = format!("chest/destroyed/{},{}", at.x, at.y);
+    crate::test_support::rig(&mut w, &label, |r| r.below(100) == drawn);
     let outcome = w.apply(&Action::Open(Dir::N));
-    assert!(sprung_at_player(&w, &outcome.events, KIST));
-    assert_eq!(terrain(&w, KIST), "chest_smashed");
-    assert!(said(&w, "The kist is blown apart!"));
-    let gems = lying(&w, KIST, "gem");
-    assert!((60..=140).contains(&gems), "{gems} rubies of 200 survive");
+    (w, outcome.events)
 }
 
 #[test]
-fn a_kick_that_holds_springs_nothing_and_one_that_smashes_springs_the_trap() {
+fn a_frost_trap_springs_at_who_opens_a_kist() {
+    let (w, events) = open_on_a_burst(KIST, 0);
+    assert!(sprung_at_player(&w, &events, KIST));
+}
+
+#[test]
+fn a_frost_trap_blows_a_kist_apart_though_its_blast_is_nothing() {
+    let (w, _) = open_on_a_burst(KIST, 0);
+    assert_eq!(terrain(&w, KIST), "chest_smashed");
+    assert!(said(&w, "The kist is blown apart!"));
+}
+
+#[test]
+fn a_kist_blown_apart_destroys_a_gem_on_a_draw_under_the_destroyed_percent() {
+    let percent = destroyed(&world("tchests"));
+    let (w, _) = open_on_a_burst(KIST, percent - 1);
+    assert_eq!(lying(&w, KIST, "gem"), 0);
+}
+
+#[test]
+fn a_kist_blown_apart_keeps_a_gem_on_a_draw_of_the_destroyed_percent() {
+    let percent = destroyed(&world("tchests"));
+    let (w, _) = open_on_a_burst(KIST, percent);
+    assert_eq!(lying(&w, KIST, "gem"), 1);
+}
+
+/// The weak player below the spear-trapped coffer kicks it, the kick's draw (`chest/kick/7,1`,
+/// its `below(sturdiness)`) rigged to `drawn` (below their kick's force, `smash`, to burst it;
+/// at the force to hold): the world and the events.
+fn kick_the_spear_coffer(smash: bool) -> (World, Vec<Event>) {
     let mut w = world("tweak");
     below(&mut w, 7);
-    loop {
-        let outcome = w.apply(&Action::Kick(Dir::N));
-        if terrain(&w, SPEAR) == "chest" {
-            assert!(
-                !(outcome.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. })),
-                "a kick that holds springs nothing"
-            );
-            assert!(trapped(&w, SPEAR));
-            continue;
-        }
-        assert!(sprung_at_player(&w, &outcome.events, SPEAR), "the kicker");
-        break;
-    }
-    assert_eq!(
-        terrain(&w, SPEAR),
-        "chest_smashed",
-        "a spear leaves it smashed"
+    let level = w.state.current().chests[&SPEAR].level;
+    let sturdiness = u32::from(
+        w.content()
+            .chests()
+            .band_of(level)
+            .expect("band")
+            .sturdiness,
     );
+    let force = u32::from(w.kick_force());
+    let drawn = if smash { force - 1 } else { force };
+    crate::test_support::rig(&mut w, "chest/kick/7,1", |r| r.below(sturdiness) == drawn);
+    let outcome = w.apply(&Action::Kick(Dir::N));
+    (w, outcome.events)
+}
+
+#[test]
+fn a_kick_at_a_trapped_chest_that_holds_springs_nothing() {
+    let (_, events) = kick_the_spear_coffer(false);
+    assert!(!(events.iter()).any(|e| matches!(e, Event::TrapSprung { .. })));
+}
+
+#[test]
+fn a_kick_at_a_trapped_chest_that_holds_leaves_it_trapped() {
+    let (w, _) = kick_the_spear_coffer(false);
+    assert_eq!(terrain(&w, SPEAR), "chest");
+    assert!(trapped(&w, SPEAR));
+}
+
+#[test]
+fn a_kick_that_smashes_a_trapped_chest_springs_its_trap_at_the_kicker() {
+    let (w, events) = kick_the_spear_coffer(true);
+    assert!(sprung_at_player(&w, &events, SPEAR));
+}
+
+#[test]
+fn a_spear_trap_leaves_the_kicked_chest_smashed() {
+    let (w, _) = kick_the_spear_coffer(true);
+    assert_eq!(terrain(&w, SPEAR), "chest_smashed");
     assert!(said(&w, "The coffer bursts apart!"));
-    assert_eq!(lying(&w, SPEAR, "gold_coin"), 12, "a smash spares coins");
+}
+
+#[test]
+fn a_smashed_trapped_chest_spares_its_coins() {
+    let (w, _) = kick_the_spear_coffer(true);
+    assert_eq!(lying(&w, SPEAR, "gold_coin"), 12);
+}
+
+#[test]
+fn a_smashed_trapped_chest_is_no_longer_trapped() {
+    let (w, _) = kick_the_spear_coffer(true);
     assert!(!trapped(&w, SPEAR));
 }
 
@@ -250,18 +336,30 @@ fn a_kick_at_a_fireball_chest_blows_it_apart() {
     assert!(lying(&w, FIRE, "gem") < 200, "gems are not spared");
 }
 
-#[test]
-fn pick_lock_springs_the_trap() {
+/// The trained player below the spear-trapped coffer picks its lock, the run seed rigged so
+/// that it opens: the world and the events.
+fn pick_the_spear_coffer() -> (World, Vec<Event>) {
     let mut w = world("tchests");
     train(&mut w, "open_lock", 100);
     below(&mut w, 7);
-    loop {
-        let outcome = w.apply(&Action::PickLock(Dir::N));
-        if terrain(&w, SPEAR) != "chest" {
-            assert!(sprung_at_player(&w, &outcome.events, SPEAR));
-            break;
-        }
-    }
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::PickLock(Dir::N)),
+        |w, _| terrain(w, SPEAR) != "chest",
+    );
+    let outcome = w.apply(&Action::PickLock(Dir::N));
+    (w, outcome.events)
+}
+
+#[test]
+fn pick_lock_springs_the_trap() {
+    let (w, events) = pick_the_spear_coffer();
+    assert!(sprung_at_player(&w, &events, SPEAR));
+}
+
+#[test]
+fn a_picked_lock_opens_the_trapped_chest() {
+    let (w, _) = pick_the_spear_coffer();
     assert!(said(&w, "You pick the lock and open the coffer."));
     assert_eq!(terrain(&w, SPEAR), "chest_open");
 }

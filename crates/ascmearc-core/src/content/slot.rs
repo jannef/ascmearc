@@ -11,7 +11,9 @@
 //! class alone (the aristocrat's three extra ring slots, #1404): nobody else has it, so it is not
 //! shown, filled, or offered for them ([`super::Content::slots_for`]). A `grown` slot is
 //! nobody's until a talent opens it (a profane gift's limb, #1808: Three-armed's third hand,
-//! Prehensile-tailed's tail); a `light_only` one holds a light weapon and nothing else.
+//! Prehensile-tailed's tail); a `light_only` one holds a light weapon and nothing else. A
+//! `signs` hand makes a spell's gestures (the spell components design §8): the free-hand rule
+//! reads it (`world/magic/free_hand.rs`).
 
 use super::{ActionKind, ContentError};
 use serde::{Deserialize, Serialize};
@@ -41,6 +43,9 @@ struct SlotSpec {
     mark: String,
     #[serde(default)]
     hand: bool,
+    /// A hand that makes a spell's gestures (the spell components design §8).
+    #[serde(default)]
+    signs: bool,
     /// Any weapon and anything thrown fits, besides what `fits` names.
     #[serde(default)]
     takes_weapons: bool,
@@ -74,6 +79,9 @@ pub struct SlotDef {
     pub mark: String,
     /// One of the hands: a two-handed object takes every hand slot.
     pub hand: bool,
+    /// A hand that makes a spell's gestures: empty, or holding a `spell_hand` thing, it is a free
+    /// hand (`world/magic/free_hand.rs`). The main, off, and third hands; not the tail.
+    pub signs: bool,
     /// Any weapon (no missile weapon's ammunition) and any throwing weapon fits here too, besides
     /// what `fits` names: the missile weapon slot, whose contents `t` throws or shoots.
     pub takes_weapons: bool,
@@ -123,6 +131,9 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError
         if spec.grown && spec.class.is_some() {
             return Err(bad("a `grown` slot has no `class`: a talent opens it"));
         }
+        if spec.signs && (!spec.hand || spec.class.is_some()) {
+            return Err(bad("`signs` is for a `hand` slot that no `class` owns"));
+        }
         if spec.light_only && !(spec.hand && spec.grown) {
             return Err(bad("`light_only` is for a `grown` `hand` slot"));
         }
@@ -134,6 +145,7 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError
             action,
             mark: spec.mark,
             hand: spec.hand,
+            signs: spec.signs,
             takes_weapons: spec.takes_weapons,
             class: spec.class,
             grown: spec.grown,

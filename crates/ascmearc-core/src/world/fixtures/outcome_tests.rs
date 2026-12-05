@@ -5,7 +5,7 @@
 
 use crate::ability::Ability;
 use crate::alignment::Score;
-use crate::content::{ContentFiles, Offer, OutcomeDef, OutcomeTable};
+use crate::content::{Amount, ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
 use crate::test_support::{builtin, said_text as said};
 use crate::world::*;
 
@@ -147,63 +147,99 @@ fn a_prayer_takes_a_minute_and_a_broken_one_gives_nothing() {
     assert_eq!(terrain(&w, ALTAR), "altar", "never spent");
 }
 
-#[test]
-fn the_gamble_has_no_lean_and_pious_changes_nothing() {
-    // Half boons and half banes: a good player, pious or not, draws both alike (the lean that
-    // once tilted it toward a matching side is gone, and with it Pious's doubling).
-    let table = "seconds = 60\nkinds = { boon = 10, bane = 10 }\nexhaust = 0\n\
-                 [[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"warmth\"\nweight = 1\n\
-                 message = \"Warmth fills you.\"\n\
-                 [[outcome]]\nkind = \"bane\"\ntier = \"minor\"\nid = \"chill\"\nweight = 1\n\
-                 message = \"A chill runs through you.\"\n";
-    let prayers = |pious: bool| {
-        let mut w = world_with("neutral", false, Some(table));
-        w.player_mut().alignment = Some(Score::new(500));
-        if pious {
-            w.player_mut().talents.take("pious", None);
-        }
-        for _ in 0..40 {
-            w.apply(&Action::Pray);
-        }
-        let count = |line: &str| w.messages().iter().filter(|m| m.text == line).count();
-        (
-            count("Warmth fills you."),
-            count("A chill runs through you."),
-        )
-    };
-    assert_eq!(
-        prayers(true),
-        prayers(false),
-        "the same draws, pious or not"
-    );
-    let (boons, banes) = prayers(false);
-    assert_eq!(boons + banes, 40);
-    assert!(boons > 5 && banes > 5, "{boons} boons, {banes} banes");
+/// Where the kinds' bands lie in the kind draw's `below(total)` (`Rng::weighted` over
+/// boon, nothing, bane): each kind's first and last index, `None` for a kind of no weight.
+fn bands(kinds: [u32; 3]) -> [Option<(u32, u32)>; 3] {
+    let mut at = 0;
+    kinds.map(|w| {
+        let band = (w > 0).then(|| (at, at + w - 1));
+        at += w;
+        band
+    })
+}
+
+/// Half boons and half banes, one of each.
+const EVEN: &str = "seconds = 60\nkinds = { boon = 10, bane = 10 }\nexhaust = 0\n\
+    [[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"warmth\"\nweight = 1\n\
+    message = \"Warmth fills you.\"\n\
+    [[outcome]]\nkind = \"bane\"\ntier = \"minor\"\nid = \"chill\"\nweight = 1\n\
+    message = \"A chill runs through you.\"\n";
+
+/// A good player (pious too with `pious`) prays at [`EVEN`]'s altar, the kind drawn as the
+/// prayer ends rigged to the first index of the banes' band: whether a bane befell them.
+fn good_player_on_the_banes_share(pious: bool) -> bool {
+    let mut w = world_with("neutral", false, Some(EVEN));
+    w.player_mut().alignment = Some(Score::new(500));
+    if pious {
+        w.player_mut().talents.take("pious", None);
+    }
+    let table = table(&w);
+    let (first_bane, _) = bands(table.kinds)[OutcomeKind::Bane as usize].expect("banes");
+    let total: u32 = table.kinds.iter().sum();
+    let end = w.state.time.seconds() + u64::from(table.seconds);
+    crate::test_support::rig_all_at(&mut w, end, ["outcome/kind/player"], |[mut r]| {
+        r.below(total) == first_bane
+    });
+    w.apply(&Action::Pray);
+    said(&w, "A chill runs through you.")
 }
 
 #[test]
-fn the_draw_gives_the_kinds_and_tiers_their_shares() {
-    let mut w = world("neutral", false);
+fn the_gamble_has_no_lean_toward_a_good_player() {
+    // The lean that once tilted it toward a matching side is gone.
+    assert!(good_player_on_the_banes_share(false));
+}
+
+#[test]
+fn pious_tilts_the_gamble_no_more() {
+    assert!(good_player_on_the_banes_share(true));
+}
+
+/// The kind [`World::draw_outcome`] draws from the dead altar's table, the kind draw's
+/// `below(total)` rigged to `at`.
+fn kind_drawn(fresh: &World, at: u32) -> OutcomeKind {
+    let mut w = fresh.clone();
     let table = table(&w);
-    let n = 20_000;
-    let mut kinds = [0u32; 3];
-    let mut burst = 0;
-    let mut moderate = 0;
-    for _ in 0..n {
-        let o = w.draw_outcome(&table, table.kinds).expect("drawn");
-        kinds[o.kind as usize] += 1;
-        burst += u32::from(o.id == "burst");
-        moderate += u32::from(o.tier == crate::content::OutcomeTier::Moderate);
+    let total: u32 = table.kinds.iter().sum();
+    crate::test_support::rig(&mut w, "outcome/kind/player", |r| r.below(total) == at);
+    w.draw_outcome(&table, table.kinds).expect("drawn").kind
+}
+
+/// The bane [`World::draw_in`] draws from the dead altar's table, the in-kind draw's
+/// `below(of)` rigged to `at`.
+fn bane_drawn(fresh: &World, of: u32, at: u32) -> String {
+    let mut w = fresh.clone();
+    let table = table(&w);
+    crate::test_support::rig(&mut w, "outcome/in/player", |r| r.below(of) == at);
+    w.draw_in(&table, OutcomeKind::Bane)
+        .expect("drawn")
+        .id
+        .clone()
+}
+
+#[test]
+fn the_kind_is_drawn_by_the_tables_kind_weights() {
+    let fresh = world("neutral", false);
+    let table = table(&fresh);
+    for (kind, band) in OutcomeKind::ALL.into_iter().zip(bands(table.kinds)) {
+        let Some((first, last)) = band else { continue };
+        assert_eq!(kind_drawn(&fresh, first), kind, "{kind:?} at {first}");
+        assert_eq!(kind_drawn(&fresh, last), kind, "{kind:?} at {last}");
     }
-    let percent = |c: u32| c * 1000 / n;
-    // Boon 35, nothing 30, bane 35 (per mille, within 2 points of a percent).
-    for (got, want) in kinds.iter().zip([350, 300, 350]) {
-        assert!(percent(*got).abs_diff(want) <= 20, "{kinds:?}");
+}
+
+#[test]
+fn an_outcome_is_drawn_by_its_weight_within_its_kind() {
+    let fresh = world("neutral", false);
+    let table = table(&fresh);
+    let banes: Vec<&OutcomeDef> = table.of(OutcomeKind::Bane).collect();
+    let total: u32 = banes.iter().map(|o| o.weight).sum();
+    let mut at = 0;
+    for bane in banes {
+        assert_eq!(bane_drawn(&fresh, total, at), bane.id, "{at}");
+        at += bane.weight;
+        assert_eq!(bane_drawn(&fresh, total, at - 1), bane.id, "{}", at - 1);
     }
-    // The explosion: 5 of the bane's 100, 1.75 %.
-    assert!(percent(burst).abs_diff(17) <= 5, "{burst}");
-    // Moderate: boon 29 and bane 34 of their kinds' 100, about 22 %.
-    assert!(percent(moderate).abs_diff(220) <= 20, "{moderate}");
 }
 
 #[test]
@@ -226,17 +262,40 @@ fn nothing_happens_changes_nothing_but_the_message_log() {
 }
 
 #[test]
-fn boons_heal_feed_restore_and_leave_gifts_at_the_altars_foot() {
+fn soothed_heals_its_roll() {
+    let mut w = world("neutral", false);
+    w.player_mut().hp = 10;
+    let Some(Amount::Dice(heal)) = outcome(&w, "soothed").effect.heal else {
+        panic!("soothed heals by a roll");
+    };
+    let roll = heal.roll(&mut crate::test_support::peek(
+        &w,
+        "outcome/restore_hp/player",
+    ));
+    befall(&mut w, "soothed");
+    assert_eq!(w.state.player().hp, 10 + roll);
+}
+
+#[test]
+fn a_boon_is_told_by_its_own_line() {
     let mut w = world("neutral", false);
     w.player_mut().hp = 10;
     befall(&mut w, "soothed");
-    let hp = w.state.player().hp;
-    assert!((12..=22).contains(&hp), "2d6 back: {hp}");
     assert!(said(&w, "A little warmth runs through you."));
+}
+
+#[test]
+fn mended_heals_fully() {
+    let mut w = world("neutral", false);
+    w.player_mut().hp = 10;
     befall(&mut w, "mended");
     let max = w.state.player().max_hp(&w.content);
-    assert_eq!(w.state.player().hp, max, "full");
-    // Coins and items lie beside the altar, nearest the player but not under them.
+    assert_eq!(w.state.player().hp, max);
+}
+
+#[test]
+fn gifts_lie_beside_the_altar_nearest_the_player_but_not_under_them() {
+    let mut w = world("neutral", false);
     befall(&mut w, "coins");
     befall(&mut w, "trinket");
     befall(&mut w, "offering");
@@ -246,22 +305,48 @@ fn boons_heal_feed_restore_and_leave_gifts_at_the_altars_foot() {
     for p in &piles {
         assert!(p.chebyshev(ALTAR) == 1 && *p != me, "{p}");
     }
-    // Mana.
+}
+
+#[test]
+fn replenished_restores_all_mana() {
+    let mut w = world("neutral", false);
     let max = w.state.player().max_mana(&w.content);
     w.player_mut().mana = 0;
     befall(&mut w, "replenished");
     assert_eq!(w.state.player().mana, max);
+}
+
+#[test]
+fn sapped_drains_mana() {
+    let mut w = world("neutral", false);
+    let max = w.state.player().max_mana(&w.content);
+    assert!(max > 0, "a warrior with mana to drain");
+    w.player_mut().mana = max;
     befall(&mut w, "sapped");
-    assert!(w.state.player().mana < max || max == 0);
-    // Statuses, told by the outcome's line alone.
+    assert!(w.state.player().mana < max);
+}
+
+#[test]
+fn blessed_gives_its_status() {
+    let mut w = world("neutral", false);
     befall(&mut w, "blessed");
     let blessed = w.content.status_id("blessed").expect("blessed");
     assert!(w.state.player().effects.has(blessed));
+}
+
+#[test]
+fn a_status_given_is_told_by_the_outcomes_line_alone() {
+    let mut w = world("neutral", false);
+    befall(&mut w, "blessed");
     assert!(
         !said(&w, "You feel blessed."),
         "the status's own line is not said"
     );
-    // Experience: a fifth of the way to the next level.
+}
+
+#[test]
+fn favour_gives_experience() {
+    let mut w = world("neutral", false);
     let xp = w.player_xp();
     befall(&mut w, "favour");
     assert!(w.player_xp() > xp);
@@ -495,44 +580,68 @@ fn the_gamble_moves_no_alignment() {
     }
 }
 
-#[test]
-fn about_half_of_completed_prayers_spend_the_altar_and_a_spent_one_is_kept_as_terrain() {
-    let content = builtin();
-    let (mut spent, mut standing) = (0u32, 0u32);
-    let mut kept = None;
-    for seed in 0..300 {
-        let mut w = World::new(content.clone(), "shrine", Some(seed)).expect("shrine");
-        for a in crate::action::parse_actions("move:N open:N move:N*3").expect("walk") {
-            w.apply(&a);
-        }
-        let altar = Pos::new(13, 3);
-        let player = w.state.player;
-        w.player_mut().hp_base = 1000;
-        w.player_mut().hp = 1000;
-        let _ = player;
-        w.apply(&Action::Pray);
-        match terrain(&w, altar).as_str() {
-            "spent_altar" => {
-                spent += 1;
-                kept.get_or_insert(w);
-            }
-            "altar" => standing += 1,
-            _ => {}
-        }
-    }
-    let share = spent * 100 / (spent + standing);
-    assert!((40..=60).contains(&share), "{spent} spent, {standing} not");
-    // Saved and loaded, the spent altar is still the terrain, and offers nothing.
-    let w = kept.expect("one was spent");
-    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
-    assert_eq!(terrain(&loaded, Pos::new(13, 3)), "spent_altar");
-    let level = loaded.state.current();
-    assert_eq!(level.offer_at(&loaded.content, Pos::new(13, 3)), None);
-    assert_eq!(
-        level.offer_at(&loaded.content, Pos::new(4, 3)),
-        Some(Offer::Pray),
-        "a living altar still offers Pray"
+/// The player prays at the altar, the answer rigged to be from the kind "nothing" (nothing that
+/// could blow the altar apart) and the table's `exhaust` draw to `drawn`.
+fn pray_drawing(w: &mut World, drawn: u32) {
+    let table = table(w);
+    let (nothing, _) = bands(table.kinds)[OutcomeKind::Nothing as usize].expect("nothing");
+    let total: u32 = table.kinds.iter().sum();
+    let end = w.state.time.seconds() + u64::from(table.seconds);
+    let exhaust = format!("pray/exhaust/{},{}", ALTAR.x, ALTAR.y);
+    crate::test_support::rig_all_at(
+        w,
+        end,
+        ["outcome/kind/player", &exhaust],
+        |[mut k, mut e]| k.below(total) == nothing && e.below(100) == drawn,
     );
+    w.apply(&Action::Pray);
+}
+
+/// The altar's world, prayed at and spent.
+fn spent() -> World {
+    let mut w = world("neutral", false);
+    let exhaust = u32::from(table(&w).exhaust);
+    pray_drawing(&mut w, exhaust - 1);
+    assert_eq!(terrain(&w, ALTAR), "spent_altar");
+    w
+}
+
+#[test]
+fn a_completed_prayer_spends_the_altar_on_a_draw_under_the_tables_exhaust() {
+    spent();
+}
+
+#[test]
+fn a_completed_prayer_leaves_the_altar_on_a_draw_of_the_tables_exhaust() {
+    let mut w = world("neutral", false);
+    let exhaust = u32::from(table(&w).exhaust);
+    pray_drawing(&mut w, exhaust);
+    assert_eq!(terrain(&w, ALTAR), "altar");
+}
+
+/// [`spent`], saved and loaded.
+fn spent_and_loaded() -> (World, World) {
+    let w = spent();
+    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
+    (w, loaded)
+}
+
+#[test]
+fn a_spent_altar_is_kept_as_terrain_through_a_save() {
+    let (_, loaded) = spent_and_loaded();
+    assert_eq!(terrain(&loaded, ALTAR), "spent_altar");
+}
+
+#[test]
+fn a_spent_altar_offers_nothing_once_loaded() {
+    let (_, loaded) = spent_and_loaded();
+    let level = loaded.state.current();
+    assert_eq!(level.offer_at(&loaded.content, ALTAR), None);
+}
+
+#[test]
+fn a_spent_altar_loads_to_the_same_game() {
+    let (w, loaded) = spent_and_loaded();
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 

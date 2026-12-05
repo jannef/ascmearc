@@ -168,9 +168,10 @@ pub enum Action {
     /// Takes the time of `read`; refused (no time, the scroll kept) without a fitting target.
     /// A grimoire is read with no target, and its reading is a
     /// study of its spell (`world/magic/learn.rs`): turn after turn of the `study` action, stopping
-    /// early like a rest; at the end, above the player's learning, a check decides whether they
-    /// learn it or a mishap befalls them. The grimoire is kept either way. Refused (no time) for
-    /// a spell already known, or without training in Decipher script.
+    /// early like a rest; at the end, a check against the spell's difficulty decides whether they
+    /// learn it or a mishap befalls them; a grimoire of a spell known is read for its next rank.
+    /// A read that teaches crumbles the grimoire, a failed one by chance. Refused (no time) for a
+    /// spell known at its last rank, or without training in Decipher script.
     Read {
         item: usize,
         target: Option<ReadTarget>,

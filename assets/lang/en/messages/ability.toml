@@ -16,6 +16,7 @@ have_companion = "you already have a companion"
 lacking = "{words:bare}"
 no_allies = "no allies here"
 no_companion = "no companion here"
+no_free_hand = "your hands are full"
 # A spell asking for a gem worth more than any the pack holds (its `material`).
 no_gem = "no gem fine enough"
 no_knife = "you have no knife"

@@ -201,7 +201,7 @@ wiki's effect text appends "while raging".
 | `spell_mod` (`SpellModSpec`: `rungs`, `scroll_rungs`, `wand_rungs`, `reach_rungs`, `degree_rungs`, `sides`, `dice`, `bonus`, `reroll`, `rider`, `cells`, `radius_cells`, `degrees`, `cost`, `when`; a talent chosen for a school or an element keys on the choice) | `MagicMods::spell` → `Actor::spell_mods` (`world/magic/spell_mods.rs`), read by `world/magic/spell_rung.rs` and the cast path (the spell scaling design §7.1: Empower, Archmage, Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; `rider` has no shipped user since the spell types took Numbing cold's, `docs/dev/spells.md`); `cost` in `Actor::spell_base` |
 | `spell_type` (`arc_chance`, `when`: damage types; Conductor) | `MagicMods::arc_chance`, read in `world/magic/spell_arc.rs::spell_type_spreads` (`docs/dev/spells.md` "Spell types") |
 | `spell_mana_percent` | `Actor::spell_cost` (the cast and `Unavailable::NoMana`) |
-| `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus; `overreach_percent`: Overreach's third off the overreach the check counts) |
+| `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus) |
 | `deflection_unarmoured` | `Actor::defence` (Deflection, no body armour: Mage armour) |
 | `corpse_harmless`, `meal_heals` | `eat.rs`: `eat_fresh` (no `on_eat` harm or vomiting, no draw), `meal_heals` from `finish` (an object, or a fresh corpse) |
 | `status_damage` | `World::resolve` and `World::spell_strikes` (before resistance) → `World::lore_blow` (a hit at a creature suffering the status: Poison lore, Malison) |

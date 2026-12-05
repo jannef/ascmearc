@@ -161,6 +161,10 @@ impl World {
                 Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
                     .role("spell", content.spell_phrase(def))
                     .role("status", content.status_phrase(status)),
+                // Said of the spell: only a gestured one needs the hand (`free_hand.rs`).
+                Unavailable::NoFreeHand => {
+                    Msg::new(msg::magic::HANDS_FULL).role("spell", content.spell_phrase(def))
+                }
                 other => Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(&content)),
             });
             return Spent::Nothing;
@@ -181,12 +185,6 @@ impl World {
             Pay::Mana(me.spell_base(&content, def)),
         );
         let price = self.cast_price(player, def);
-        // Hands full of shields may spoil it (`two_shields.rs`): the mana and the time spent.
-        if let Pay::Mana(mana) = cast.pay
-            && self.shields_fumble(mana)
-        {
-            return Spent::Turn(price);
-        }
         let (here, from) = (self.player_pos(), events.len());
         let done = self.perform(&cast, target, events);
         let by = crate::action::SpellCast {

@@ -515,37 +515,73 @@ fn searching_finds_a_doors_trap() {
 /// The trap hall's closets: the west door shows its arrow trap; the east door stands open on a
 /// kobold's rounds until the player shuts it, and the kobold rings its alarm opening it again;
 /// the arrow goes off as the player opens the west door.
-#[test]
-fn the_trap_halls_closets_have_trapped_doors() {
-    let content = builtin();
-    let mut w = World::new(content, "traps", None).expect("the trap hall");
-    // The kobold's rounds are timed at its kind's own pace (`grade.rs` would change it).
+/// The trap hall, its creatures at their kinds' own pace (`grade.rs` would change the kobold's
+/// rounds).
+fn trap_hall() -> World {
+    let mut w = World::new(builtin(), "traps", None).expect("the trap hall");
     for actor in w.state.actors.values_mut() {
         actor.grade = 0;
     }
-    let player = w.state.player;
-    let (west, east) = (Pos::new(2, 4), Pos::new(9, 4));
-    let trap = |w: &World, id: &str| w.content().trap_id(id).expect("trap");
-    assert_eq!(w.perception().trap(west), Some(trap(&w, "arrow")));
-    assert_eq!(terrain(&w, east), "door_open");
-    let out = run(&mut w, "move:NW*14 move:W*13 close:NW wait*6");
-    assert_eq!(w.player_pos(), Pos::new(10, 5));
-    let rang = sprung_at(&out, east);
-    assert_eq!(rang.len(), 1, "once, as the kobold opened the door");
+    w
+}
+
+/// The closets' doors: the west one's, and the east one's.
+const WEST_CLOSET: Pos = Pos::new(2, 4);
+const EAST_CLOSET: Pos = Pos::new(9, 4);
+
+/// [`trap_hall`], the player put by the east closet's door at (10, 5), closing it and waiting
+/// for the kobold to come through it: the outcomes.
+fn the_kobold_comes_through() -> (World, Vec<Outcome>) {
+    let mut w = trap_hall();
+    crate::test_support::stand_at(&mut w, Pos::new(10, 5));
+    let out = run(&mut w, "close:NW wait*6");
+    (w, out)
+}
+
+#[test]
+fn the_trap_halls_west_closet_door_has_an_arrow_trap_in_plain_view() {
+    let w = trap_hall();
+    let arrow = w.content().trap_id("arrow").expect("trap");
+    assert_eq!(w.perception().trap(WEST_CLOSET), Some(arrow));
+}
+
+#[test]
+fn the_trap_halls_east_closet_door_stands_open() {
+    let w = trap_hall();
+    assert_eq!(terrain(&w, EAST_CLOSET), "door_open");
+}
+
+#[test]
+fn the_kobold_opening_the_east_closet_door_rings_its_alarm_once() {
+    let (w, out) = the_kobold_comes_through();
+    let rang = sprung_at(&out, EAST_CLOSET);
+    assert_eq!(rang.len(), 1);
     assert_eq!(
         w.content().creature(w.state.actors[&rang[0]].creature).id,
         "kobold"
     );
-    assert_eq!(w.perception().trap(east), Some(trap(&w, "alarm")));
-    assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
-    let out = run(&mut w, "move:SW move:W*6 move:NW open:N");
-    assert_eq!(w.player_pos(), Pos::new(2, 5));
-    assert_eq!(sprung_at(&out, west), vec![player]);
-    assert!(texts(&w).contains(&"An arrow shoots out of the wall!".to_string()));
 }
 
 #[test]
-fn door_traps_save_and_replay() {
+fn the_east_closet_doors_alarm_is_heard_and_known() {
+    let (w, _) = the_kobold_comes_through();
+    let alarm = w.content().trap_id("alarm").expect("trap");
+    assert_eq!(w.perception().trap(EAST_CLOSET), Some(alarm));
+    assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
+}
+
+#[test]
+fn opening_the_west_closet_door_shoots_its_arrow_at_the_player() {
+    let mut w = trap_hall();
+    let player = w.state.player;
+    crate::test_support::stand_at(&mut w, Pos::new(2, 5));
+    let out = run(&mut w, "open:N");
+    assert_eq!(sprung_at(&out, WEST_CLOSET), vec![player]);
+    assert!(texts(&w).contains(&"An arrow shoots out of the wall!".to_string()));
+}
+
+/// A run in the hall of a trapped door and a rat, recorded: the content, the world, the replay.
+fn played_by_trapped_doors() -> (Arc<Content>, World, Replay) {
     let map = "#######\n#@b.r.#\n#######\n";
     let content = content(map, "");
     let mut w = World::new(content.clone(), "hall", None).expect("world");
@@ -554,8 +590,19 @@ fn door_traps_save_and_replay() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
+    (content, w, replay)
+}
+
+#[test]
+fn door_traps_survive_a_save() {
+    let (content, w, _) = played_by_trapped_doors();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn door_traps_replay() {
+    let (content, w, replay) = played_by_trapped_doors();
     let played = replay.run(content).expect("replays");
     assert_eq!(played.state_hash(), w.state_hash());
 }

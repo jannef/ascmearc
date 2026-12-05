@@ -33,6 +33,7 @@ give_blood = { text = "Annat vertasi, ja voima kuohahtaa sisälläsi.", of = "05
 grimoire_crumbles = { text = "Loitsukirja murenee tomuksi.", of = "8acaeb" }
 grimoire_gone = { text = "Loitsukirja on poissa.", of = "0ac1b4" }
 grimoire_not_aimed = { text = "Loitsukirjaa luetaan, sillä ei tähdätä: `read:a`.", of = "299c32" }
+hands_full = { text = "Kätesi ovat täynnä: {spell:Nom} tarvitsee vapaan käden.", of = "c047a0" }
 healing_flows_into = { text = "Parantava voimasi virtaa {who:ill}.", of = "d19377" }
 hex_comes_home = { text = "Kirous palaa sinuun itseesi.", of = "9c7142" }
 holds_fast = { by = "who.person", you = "Pysyt lujasti paikallasi.", other = "{who:Nom} pysyy lujasti paikallaan.", of = "c16331" }

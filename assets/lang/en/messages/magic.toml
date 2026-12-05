@@ -58,6 +58,8 @@ give_blood = "You give your blood, and power wells up in you."
 grimoire_crumbles = "The grimoire crumbles to dust."
 grimoire_gone = "The grimoire is gone."
 grimoire_not_aimed = "A grimoire is read, not aimed: `read:a`."
+# `spell`: a spell with a gesture, refused with every signing hand full (`free_hand.rs`).
+hands_full = "Your hands are full: {spell:Bare} needs a free hand."
 healing_flows_into = "Your healing flows into {who:the}."
 hex_comes_home = "The hex comes home."
 # `who`: the one a rod's bolt struck, rooted.

@@ -1,11 +1,12 @@
 //! The Spellcraft talents and the casters' reworked ones (#400; the magic design §10, the spell
-//! scaling design §7.2): Overreach on the study check, School focus on its tag's cost and
-//! reach, Arcane training's ten points of Decipher script, every talent combination casting with
+//! scaling design §7.2): School focus on its tag's cost and reach, Arcane training's ten
+//! points of Decipher script, every talent combination casting with
 //! nothing holding its roll (decision 16), and the six spell hooks by their shipped users:
 //! Empower's and Archmage's rungs, Keen mind's dice, Sure hand's reroll, Brimming's die and
 //! cost, Scroll adept's scroll rung.
 
 use crate::content::Choice;
+use crate::skills::Effect;
 use crate::world::magic::caster_tests::{kobold, reach, sp, world_with};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -22,32 +23,6 @@ fn cost_and_range(w: &World, spell: &str) -> (i32, Option<i32>) {
         me.spell_cost(&content, def),
         me.spell_reach(&content, def).range,
     )
-}
-
-#[test]
-fn overreach_counts_a_third_less_in_the_study_and_never_touches_mana() {
-    let mut w = world_with(BUILTIN.clone(), "wizard");
-    // At Decipher script's floor: learning 1, whatever this run's dice gave.
-    let decipher = BUILTIN.skill_id("decipher_script").expect("skill");
-    w.player_mut().skills = crate::skills::Skills::default();
-    w.player_mut().skills.add(decipher, 0);
-    let odds = |w: &World| {
-        let character = w.state.character.as_ref();
-        study_odds(w.state.player(), &BUILTIN, character, sp("fireball")).expect("odds")
-    };
-    let (fireball, before) = (cost_and_range(&w, "fireball").0, odds(&w));
-    w.player_mut().talents.take("overreach", None);
-    let (cost, after) = (cost_and_range(&w, "fireball").0, odds(&w));
-    // A known spell costs its level's mana whoever casts it: no surcharge to cut.
-    assert_eq!((fireball, cost), (26, 26));
-    // Fireball, level 11, ten levels over: ten points harder, six with a third off (rounded
-    // down); the overreach itself (the mishap's band) stays ten.
-    assert_eq!((before.overreach, after.overreach), (10, 10));
-    let (difficulty, cut) = (
-        before.check.expect("a check").1,
-        after.check.expect("a check").1,
-    );
-    assert_eq!(difficulty - cut, 4, "{difficulty} against {cut}");
 }
 
 #[test]
@@ -100,17 +75,22 @@ fn arcane_training_reads_decipher_script_ten_points_deeper_for_the_trained_only(
     let mut w = world_with(BUILTIN.clone(), "wizard");
     assert!(w.state.player().talents.holds("arcane_training", None));
     let decipher = w.content.skill_id("decipher_script").expect("skill");
-    let learning = |w: &World| w.state.player().learning(&w.content);
-    for (raw, reach) in [(50, 10), (90, 30), (140, 70)] {
+    let study = |w: &World| w.state.player().skill_effect(&w.content, Effect::Study);
+    let curve = (w.content.skill(decipher).benefits.iter())
+        .find(|b| b.effect == Effect::Study)
+        .expect("the study benefit")
+        .clone();
+    for raw in [50, 90, 140] {
         let me = w.player_mut();
         let by = raw - i32::from(me.skills.value(decipher).unwrap_or(0));
         me.skills.add(decipher, by);
-        // The curve reads 10 points more: 60 gives 10, 100 gives 30, 150 gives 70.
-        assert_eq!(learning(&w), Some(reach), "Decipher script {raw} + 10");
+        // The curve reads 10 points more.
+        let deeper = u16::try_from(raw + 10).expect("a value");
+        assert_eq!(study(&w), curve.at(deeper), "Decipher script {raw} + 10");
     }
     // A bonus alone never trains the skill.
     w.player_mut().skills = crate::skills::Skills::default();
-    assert_eq!(learning(&w), None);
+    assert!(!w.state.player().can_study(&w.content));
 }
 
 /// The player casts `spell` at a kobold `dx` cells east, its hit points and their mana full
@@ -128,11 +108,10 @@ fn cast_hurt(w: &mut World, spell: &str, target: ActorId, dx: i32) -> i32 {
 }
 
 /// The optional spell talents of decision 16, with their choices.
-const OPTIONAL: [(&str, Option<&str>); 5] = [
+const OPTIONAL: [(&str, Option<&str>); 4] = [
     ("empower", None),
     ("archmage", None),
     ("scroll_adept", None),
-    ("overreach", None),
     ("school_focus", Some("evocation")),
 ];
 

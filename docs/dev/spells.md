@@ -30,9 +30,8 @@ cast path shares.
   the **study time** (`data/study.toml` `turns`), the **learning experience**
   (`data/experience.toml` `[spell] xp`), the **backfire's dice** (`data/miscast.toml`
   `backfire`, `backfire_full`), the **scroll check** (`data/rules/decipher.toml`), the kits'
-  `below_difficulty`, and the menus' order (`Content::spells_by_difficulty`). Until slice 2 the
-  learning still measures a spell by a level, its difficulty less `data/study.toml`'s
-  `learning_from` (8; `StudyRules::level_of`). The difficulty is never shown in the game (the
+  `below_difficulty`, and the menus' order (`Content::spells_by_difficulty`); the study check
+  reads it plainly ("Learning" below). The difficulty is never shown in the game (the
   grimoire and wand lines lost their "(level N)"); the wiki states it. A spell of difficulty 8
   or 9 is a cantrip (a spell's own `mana` replaces the base, Identify's; Burning hands and Grave
   breath pay the cone price at the floor, 6, #1264). Nothing checks how much a spell does
@@ -67,6 +66,12 @@ cast path shares.
     `World::cast_spell` refuses it at no time, "You cannot cast Spark while silenced.", and the
     menu greys it), and `World::affords` skips it for a creature (its AI never picks it, nor
     closes to its reach). `blocks = ["cast"]` still refuses every spell (Raging, Swallowed).
+    **The free hand** (#2823, §8; `world/magic/free_hand.rs`, tests `free_hand_tests.rs`): a
+    `somatic` spell needs a free hand (`Actor::hands_full_for`, docs/dev/equipment.md "The free
+    hand"); after a denying status `Ability::unavailable` gives `Unavailable::NoFreeHand` ("your
+    hands are full"; `World::cast_spell` says "Your hands are full: Spark needs a free hand.",
+    no time, no mana), and `World::affords` skips it for a creature. Two shields' old
+    spell-failure chance retired with it (docs/dev/weapon-skills.md).
     Scrolls, wands, and rods have none. A spell with `corpse` shows M (its corpse the material).
   - **Materials** (#2825; the design's §9, §12; `SpellMaterial` in `content/spell_component.rs`,
     the rule `world/magic/material.rs`, tests `world/magic/material_tests.rs`): an optional
@@ -545,8 +550,8 @@ cast path shares.
       `cargo dev-cli dump --character human,male,CLASS --actions "xp:N levelup:auto"`: a wizard
       has 47 mana at level 5, 55 at 6, 63 at 7, 71 at 8; a priest 42 at 5, 49 at 6–7, 63 at 8;
       a druid 47 at 6. So no caster of level 1 to 6 can cast it, a wizard can from level 7
-      and a priest or druid from about 8. Its difficulty, 14, is how hard it is to learn (study's
-      overreach).
+      and a priest or druid from about 8. Its difficulty, 14, is how hard it is to learn (the study
+      check).
   - **Area hexes** (`World::cast_area_hex`): a hex of shape burst flies as a burst
     (`burst_center`), and its status, at the caster's degrees, falls on every actor in
     `burst_cells` but the caster, friend or foe; each seen is said ("The rat is drowsy."). It
@@ -656,18 +661,18 @@ cast path shares.
     `Actor::known_spells` lists both in menu order; `Ability::Spell(s).had_by` asks
     `knows_spell`. `Content::spell_of(SpellId)` is a spell's data whoever has it;
     `Content::class_spell` stays "a class ability gives it".
-  - **Data**: `data/study.toml` (`StudyRules`: `base` 12, `per_overreach` 1, `known_per_point`
-    20, `per_rank` 2 (a deepening's, `rank_difficulty(rank)` = `per_rank × (rank − 1)`),
-    `learning_from` 8 (a spell's level for the learning: its difficulty less this), `turns`
-    `[[8, 100], [78, 1500]]` (by difficulty, a `DifficultyCurve`), `bad_from` 6, `terrible_from`
-    15, in spell levels, and the words' thresholds `easy`,
+  - **Data**: `data/study.toml` (`StudyRules`: `per_rank` 2 (a deepening's,
+    `rank_difficulty(rank)` = `per_rank × (rank − 1)`), `turns` `[[8, 100], [78, 1500]]` (by
+    difficulty, a `DifficultyCurve`), `bad_from` 6, `terrible_from` 12, in points of the
+    check's miss (`StudyRules::band(margin)`, through `check::band`), and the words' thresholds `easy`,
     `struggle` in ways of 144); `data/mishaps/` (`Mishap`, one `[[mishap]]` a file, its
     `README.toml` the format: `band` slight/bad/terrible/lucky, `weight`, `message`, `effect`
     by `kind`: nothing, status, backfire, mana, teleport, lose_mark, drain, summon, learn, mark;
     only its kind's fields; `learn` and `mark` lucky by custom); `ObjectDef::grimoire` (above);
     a class's `affinity` (`ClassDef::affinity`, school → −10 to 10 study points); the skills'
-    `study` benefit (`skills::Effect::Study`, Decipher script's, #1270, a
-    curve to 20 at 200) and `study` mark (`Use::Study`, Decipher script's 100 %, and
+    `study` benefit (`skills::Effect::Study`, Decipher script's, #1270, Spellcraft's `cast`
+    curve: +3 at 27, +14 at 100, +22 at 200, `MAX_STUDY_BONUS` 40; trained at all, it lets one
+    study) and `study` mark (`Use::Study`, Decipher script's 100 %, and
     also `StatUse::Study`: Intelligence 100 %; Spellcraft marks only on `cast`);
     `ActionKind::Study` (`study` in `data/actions.toml`, a turn); Raging blocks `study`.
   - **The action** (`Action::Read { item, target: None }` of a grimoire, `read:b`;
@@ -686,9 +691,8 @@ cast path shares.
     one draw (`learn/crumble/player`) after the mishap, none for a dead reader.
   - **Deepening** (#1264, "Ranks" above): the grimoire of a spell known below `MAX_SPELL_RANK`
     is read for its next rank (`Lesson::rank: Some(sought)`, `Actor::rank_sought`): the same
-    reading, `sought` times as long, and `study_odds` makes it a check at any learning
-    (`Odds::rank: Some(sought)`; the overreach counted as at least 0, `StudyRules::rank_difficulty`
-    added). Made: `deepen_spell` ("The words settle deeper: you know Frost at rank 3 of 10."),
+    reading, `sought` times as long, and the same check (`Odds::rank: Some(sought)`,
+    `StudyRules::rank_difficulty` added). Made: `deepen_spell` ("The words settle deeper: you know Frost at rank 3 of 10."),
     no experience. Failed: "The words add nothing new.", no mishap, the grimoire crumbling by
     chance as above (read again at once if it did not). A class's spell is deepened like any other (it enters the map
     at rank 2). `PerceptionView::studies` lists such a grimoire with `OwnStudy::rank:
@@ -696,16 +700,17 @@ cast path shares.
   - **Experience** (#1212): `learn_spell` pays `Experience::spell_xp(difficulty)` (`[spell] xp`
     `[[8, 5], [9, 5], [78, 350]]`: 5 a point above 8, at least 5) through `grant_xp` when the spell was not known; class grants and dev
     actions insert into `spells` directly or via `TalentMods` and pay nothing.
-  - **Learning, the number** (`Actor::learning(content) -> Option<i32>`, #987,
-    `docs/design/no-caster-level.md` §2): the `learn` benefit (`skills::Effect::Learn`, Decipher script's
-    (#1270), in `data/skills/`; ceiling `MAX_LEARNING`, 70) through `Actor::skill_effect`, so skill
-    affixes and the talents' `skill` bonuses count, at least 1; `None` when
-    `Skills::trains_effect(Effect::Learn)` is false, whatever bonuses are worn. `None` means no
-    learning at all: `study_odds` gives none, `PerceptionView::studies` lists nothing (the read
-    list marks no grimoire, which is then read at once and refused), `start_study` refuses with
-    `UNTRAINED` after the other refusals and before any time. The dev `progress` layer prints `learning 36 (Decipher script 108)` (the trained value,
-    before what items and talents add) or `cannot learn: not trained in Decipher script`. Study is no
-    ability, so the `abilities` layer and `Unavailable` have no row for it. A class's granted spells (`MagicMods::has_spell`) never read this.
+  - **Who may study** (`Actor::can_study(content)`, #987, #1270): trained in the skill with the
+    `study` benefit (`Skills::trains_effect(Effect::Study)`, Decipher script), whatever its value
+    and whatever bonuses are worn. Untrained: `study_odds` gives none, `PerceptionView::studies`
+    lists nothing (the read list marks no grimoire, which is then read at once and refused),
+    `start_study` refuses with `UNTRAINED` after the other refusals and before any time. The dev
+    `progress` layer prints `study +14 (Decipher script 108)` (the `study` points, then the
+    trained value before what items and talents add) or `cannot learn: not trained in Decipher
+    script`. Study is no ability, so the `abilities` layer and `Unavailable` have no row for it.
+    A class's granted spells (`MagicMods::has_spell`) never read this. The learning (the
+    `learn` benefit and its certain cut-off), the overreach, the known levels, and the Overreach
+    talent retired with the spell difficulty design's slice 2 (#2904).
     Starting Decipher script is the class files' (`docs/dev/character-creation.md`): every class
     that casts starts trained in it (#1270: the druid and the witch 2d6+10, raised from 2d4+4 for
     the wizard and the priest; the paladin and the ranger 2d4+4; the ascetic and the aristocrat
@@ -713,17 +718,14 @@ cast path shares.
     everywhere, its `cast` mark (25 %), and no benefit: nothing reads it until the owner gives it
     a rule (#1270).
   - **Odds** (`study_odds(actor, content, character, spell) -> Option<Odds>`, pure;
-    `World::player_study_odds`): `Odds::overreach` = the spell's level (`StudyRules::level_of` its
-    difficulty) − the learning; at 0 or less `check: None` (certain, no draw), unless the
-    reading is a deepening (`Odds::rank`), which makes it a check at any learning with
-    the overreach counted as at least 0; else `(bonus, difficulty)`: Intelligence
-    modifier + `skill_effect(Effect::Study)` + the class's affinity with the school +
-    `MagicMods::study_bonus`, against `StudyRules::difficulty(overreach′, known levels)`, where
-    overreach′ is the overreach × (100 + `MagicMods::study_overreach_percent`) / 100, rounded
-    down (Overreach's −33), and the known levels `Actor::known_levels`, the sum of the levels
-    of the spells known; the mishap's band reads the plain overreach;
-    `Odds::ways()` of 144 (`check::ways`). `StudyRules::words` turns ways into "certain",
-    "easy", "a struggle", "far beyond you".
+    `World::player_study_odds`; the spell difficulty design §5): always one check,
+    `Odds::check` = `(bonus, difficulty)`: Intelligence modifier + `skill_effect(Effect::Study)`
+    + the class's affinity with the school + `MagicMods::study_bonus`, against the spell's
+    difficulty + `StudyRules::rank_difficulty` for a deepening. No sure ends: a difficulty within
+    2 of the bonus cannot fail ("certain"). `Odds::ways()` of 144 (`check::ways`);
+    `StudyRules::words` turns ways into "certain", "easy", "a struggle", "far beyond you".
+    `finish_study` rolls it with `check::roll` (`learn/study/player`, two draws) and a failed
+    first learning's band is `StudyRules::band` of the miss.
   - **Mishaps** (`World::draw_mishap`, `World::mishap`): one `rng.below(total weight)` among
     `drawn_among(mishaps, band)` (the band's and the lucky ones, in path order); the message,
     then the effect through existing code: `afflict`; backfire (`backfire_spell(spell, object)`:
@@ -739,7 +741,7 @@ cast path shares.
     10, pack order; none untrained); the dump
     `spells` layer and JSON `spells` (the spells known with their ranks; no study lines since
     #1260); the dev
-    `progress` layer's `learning` line. The read list (`ui/object_screen.rs`, `ObjectList::Read`)
+    `progress` layer's `study` line. The read list (`ui/object_screen.rs`, `ObjectList::Read`)
     lists grimoires with the scrolls, marks each in `studies()` `(learning: a struggle)` or
     `(rank 3 of 10: a struggle)`, and asks
     in the one dialog (Read it / Don't read it) before reading one; a grimoire it does not mark
@@ -747,12 +749,13 @@ cast path shares.
     `grimoire-read-list-untrained`, `grimoire-read-list-known`, `grimoire-read-dialog-deepen`
     (`ui/grimoire_tests.rs`), `grimoire-read-list-after`
     (`ui/stale_list_tests.rs`).
-  - **Wiki**: `xtask/src/wiki/learning.rs` (`study-chances.md`, `study-times.md`,
-    `study-affinities.md`, `mishaps.md`) on `wiki/src/magic.md`'s "Learning spells from
+  - **Wiki**: `xtask/src/wiki/learning.rs` (`study-chances.md`: learned and each mishap band by
+    how far the difficulty stands above the bonus, `study-times.md`, `study-affinities.md`,
+    `mishaps.md`) on `wiki/src/magic.md`'s "Learning spells from
     grimoires"; the grimoires' weight and value in the objects table.
   - **Talents**: Quick study (`quick_study`, the new Spellcraft tree's first talent:
-    `MagicEffect::Study { bonus, percent, overreach_percent }`, +2 and −50 %), systems
-    `spells` and `scrolls`; Overreach is the same effect's `overreach_percent` (S1).
+    `MagicEffect::Study { bonus, percent }`, +2 and −50 %), systems
+    `spells` and `scrolls`.
 - **Wands** (#398; design §9; `content/wand.rs`, `world/magic/zap.rs`, tests `world/magic/zap_tests.rs`):
   - **Data**: `[object.wand]` (`WandSpec` → `Wand { spell, charges, min_rung, max_rung }` on
     `ObjectDef::wand`): an aimed spell (`SpellData::aimed`), `charges` (required: the
@@ -867,8 +870,7 @@ cast path shares.
     status bursts do not (as an area hex); a use takes the `cast` action's time.
 - **Talents** (#400; design §10; the spell scaling design §7.2; tests
   `world/character/spell_talent_tests.rs`): the `spells` system in `data/talents/systems/`, held to the bar.
-  The Spellcraft tree: Quick study (#396), Overreach (level 6, `study { overreach_percent = -33
-  }`), School focus (`choice = "school"`, `Choice::School`: the eight schools then the
+  The Spellcraft tree: Quick study (#396), School focus (`choice = "school"`, `Choice::School`: the eight schools then the
   non-physical damage types; `spell_mod { cost = -10, cells = 1 }`, one pick per choice, foci on
   the same spell add up), Keen mind (the same choice, `spell_mod { sides = 1 }`), and S2's three
   (each hook ships with a user, but the rider: "Spell types" below took Numbing cold's): Sure
@@ -915,8 +917,8 @@ cast path shares.
   `wiki/src/magic.md`: the list by difficulty, then name; `class-spells.md` "(difficulty 19, from
   12)"; `scrolls.rs`'s "Casts at" (the roll at the scroll's rung); `talents.rs`'s
   `spell_mod_text` (each hook a talent uses, in the cast's order); `magic.rs`'s affix words and
-  the talents beside each affix; `learning.rs`'s `chances` one row per sampled level of
-  overreach (0, 3, 6, 11, 16, 22, 29, 37, 46, 56) and `times` one per sampled difficulty (8,
+  the talents beside each affix; `learning.rs`'s `chances` one row per sampled gap between
+  the difficulty and the bonus (2 or less, then 4 to 24 by twos) and `times` one per sampled difficulty (8,
   11, 14, 19, 24, 30, 37, 45, 54, 64).
 - **Tests**: `content/spell_def.rs` (the shipped cost table, the refused tables (an empty
   `burst`, unknown keys), the design's first spell list, no check on how
@@ -926,7 +928,7 @@ cast path shares.
   area), the cost by level, shape, resolution, and armour, the 26 shipped spells at §5.8's
   levels, costs, and base rolls, and every shipped ladder as §12 writes it),
   `content/spell_ladder.rs` (the grammar, `rung_at`, the refusals), `content/learning.rs` (the
-  study rules in levels, the bands at 6 and 15), `world/magic/zap_tests.rs` (a wand without `charges`,
+  study rules, the bands by the miss, the retired keys refused), `world/magic/zap_tests.rs` (a wand without `charges`,
   with `caster_level`, or with `rungs` past its ladder refused; a zap at the stack's own rung,
   Wand mastery a rung more; the draw even over the range, once, the same for the same seed; a
   non-wand drawing nothing and saving as before; a wand saved without a rung read as 0; the
@@ -943,12 +945,11 @@ cast path shares.
   `world/items/affix_draught_tests.rs` (of Wands' rungs beside Wand mastery, never past the ladder),
   `world/combat/weapon_ability_tests.rs` (reflection carries the caster's climbed roll),
   `world/magic/caster_tests.rs` (the casters' tables and spells), `world/character/spell_talent_tests.rs`
-  (#400: Overreach on the study check and never on mana, School focus by tag, Arcane
-  training, every combination of the spell talents casting; S2: Empower and Archmage to the
+  (#400: School focus by tag, Arcane training's ten points on the study curve, every combination of the spell talents casting; S2: Empower and Archmage to the
   ladder's last rung and the other hooks after, Keen mind on its school only, Brimming's die
   and cost, Sure hand's hook, Scroll adept's scroll rung past the scroll's
-  own roll), `world/magic/learn_tests.rs` (study turns by level and Quick study, certain at or below the
-  learning, the difficulty by levels and known levels, the dumps), `world/magic/spell_list_tests.rs` (#397:
+  own roll), `world/magic/learn_tests.rs` (study turns and Quick study, the one check against the spell's
+  difficulty, the spells known adding nothing, the mishap bands by the miss, the dumps), `world/magic/spell_list_tests.rs` (#397:
   scrolls of spells read, the area hexes, Haste, one scroll a spell, the scrolls' loot by spell
   level, the classes' guaranteed spells, mana for every class),
   `magic/tests.rs` (`spell_scrolls_drop_by_level`),
