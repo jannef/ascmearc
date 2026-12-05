@@ -111,30 +111,8 @@ fn a_clocked_noise_is_the_same_wave_at_every_faster_rate() {
     }
 }
 
-#[test]
-fn white_noise_is_as_loud_below_20_khz_at_every_rate() {
-    let sound = sound([steady(Wave::White, None, 1.0)]);
-    let measure = |rate| {
-        let samples = render(&sound, rate, 11).expect("it renders");
-        let part = held(&samples, rate, 1.0);
-        (
-            band_power(part, rate, 20.0, HEARD),
-            Stats::of(part, rate, 0.4).centroid,
-        )
-    };
-    let (power, centroid) = measure(48000);
-    for rate in RATES {
-        let (other_power, other_centroid) = measure(rate);
-        assert!(
-            decibels(other_power / power).abs() < 0.2,
-            "{rate}: {other_power} vs {power}"
-        );
-        assert!(
-            (other_centroid / centroid - 1.0).abs() < 0.02,
-            "{rate}: {other_centroid}"
-        );
-    }
-}
+// White's level at every rate is its formula's (`noise_tests.rs`); a rendering of it heard
+// below 20 kHz is the balance probe `noise_white_heard_every_rate` (#2931).
 
 /// How many times the samples cross zero upwards.
 fn cycles(samples: &[f32]) -> usize {

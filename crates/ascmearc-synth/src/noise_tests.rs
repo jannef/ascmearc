@@ -1,17 +1,18 @@
 //! The noises against their definitions: the shift register's two periods, the slopes of pink
 //! and brown at every rate, the levels, and a clocked noise's band-limited steps
-//! (docs/design/audio.md §8.2).
+//! (docs/design/audio.md §8.2). Each is held to its formula; what a rendering of a random noise
+//! measures (its level, its octaves, its start) is the balance probes' (`noise_*`,
+//! docs/dev/balance.md; #2931).
 
 use core::f64::consts::FRAC_1_SQRT_2;
 
 use crate::noise::{
     Held, Lfsr, Noise, PINK_POWER, Rng, Shaper, TURN, brown_prototype, pink_prototype,
 };
+
 use crate::osc;
 use crate::sound::Wave;
-use crate::stats::band_power;
-use crate::test_support::dry as render;
-use crate::test_support::{decibels, held, rms, sound, steady};
+use crate::test_support::decibels;
 
 const RATES: [f64; 8] = [
     8000.0, 16000.0, 22050.0, 32000.0, 44100.0, 48000.0, 96000.0, 192_000.0,
@@ -128,104 +129,81 @@ fn the_pink_prototypes_power_is_the_constant() {
     );
 }
 
-/// A second of full-band noise at full, at `rate`, with `seed`.
-fn noise(wave: Wave, rate: u32, seed: u64, hold: f64) -> Vec<f32> {
-    let samples = render(&sound([steady(wave, None, hold)]), rate, seed).expect("it renders");
-    held(&samples, rate, hold).to_vec()
+/// What a noise's values are its draws ([`Rng::unit`], uniform in −1 to 1) multiplied by: the
+/// same every value, for `wave` unshaped on a device at `rate`.
+fn scale(wave: Wave, rate: f64, clocked: bool) -> f64 {
+    let mut noise = Noise::new(wave, rate, clocked, Rng::new(7, 0));
+    // The register's seed is the generator's first draw.
+    let mut draws = Rng::new(7, 0);
+    draws.unit();
+    let scales: Vec<f64> = (0..100).map(|_| noise.next() / draws.unit()).collect();
+    for scale in &scales {
+        assert!((scale / scales[0] - 1.0).abs() < 1e-12, "{scales:?}");
+    }
+    scales[0]
 }
 
+/// A uniform draw's power is a third; times the scale squared it is a sine's (one half)
+/// spread over the reference band, 24 kHz: the same power in every hertz at every rate.
 #[test]
-fn white_has_the_same_power_per_hertz_at_every_rate() {
-    for rate in [22050, 44100, 48000, 96000, 192_000] {
-        let samples = noise(Wave::White, rate, 7, 1.0);
-        // A sine's power over 24 kHz: at 48 kHz the RMS is a sine's, at 96 kHz √2 times it.
-        let expected = FRAC_1_SQRT_2 * (f64::from(rate) / 48000.0).sqrt();
+fn a_full_band_white_has_a_sines_power_over_24_khz_in_every_hertz_at_every_rate() {
+    for rate in RATES {
+        let power = scale(Wave::White, rate, false).powi(2) / 3.0;
+        let per_hertz = power / (rate / 2.0);
         assert!(
-            (rms(&samples) / expected - 1.0).abs() < 0.02,
-            "{rate}: {}",
-            rms(&samples)
-        );
-        // And so the band from 1 to 9 kHz holds the same power whatever the rate: a third of
-        // a sine's.
-        let share = band_power(&samples, rate, 1000.0, 9000.0);
-        assert!(
-            decibels(share * 3.0).abs() < 0.2,
-            "{rate}: {:.3} dB",
-            decibels(share * 3.0)
+            (per_hertz / (0.5 / 24000.0) - 1.0).abs() < 1e-12,
+            "{rate}: {per_hertz}"
         );
     }
 }
 
-/// The mean power of `wave` over a few seeds, as a share of a sine's.
-fn mean_power(wave: Wave, rate: u32) -> f64 {
-    let seeds = 12_u32;
-    let power = |seed| rms(&noise(wave, rate, u64::from(seed), 3.9)).powi(2) / 0.5;
-    (0..seeds).map(power).sum::<f64>() / f64::from(seeds)
+/// A clocked white's band is its clock's, not the device's: its values have a sine's power.
+#[test]
+fn a_clocked_white_has_a_sines_power_at_every_rate() {
+    for rate in RATES {
+        let power = scale(Wave::White, rate, true).powi(2) / 3.0;
+        assert!((power / 0.5 - 1.0).abs() < 1e-12, "{rate}: {power}");
+    }
 }
 
+/// The register's values are a square's, of a sine's power: ±1/√2.
 #[test]
-fn pink_and_brown_are_as_loud_as_a_sine() {
-    // The power of brown, and much of pink's, is in the lowest few hertz, where four seconds
-    // hold few cycles: the measure wanders, so it is a mean over seeds, held to a decibel.
-    for rate in [44100, 48000, 96000] {
-        for wave in [Wave::Pink, Wave::Brown] {
-            let off = decibels(mean_power(wave, rate));
-            assert!(
-                off.abs() < 1.0,
-                "{wave:?} at {rate}: {off:.2} dB against a sine"
-            );
+fn the_registers_values_have_a_sines_power() {
+    for wave in [Wave::Lfsr, Wave::LfsrShort] {
+        let mut noise = Noise::new(wave, 48000.0, true, Rng::new(5, 0));
+        for _ in 0..1000 {
+            let value = noise.next();
+            assert!((value * value - 0.5).abs() < 1e-15, "{wave:?}: {value}");
         }
     }
 }
 
-#[test]
-fn the_rendered_noises_slope_as_their_filters_say() {
-    // Octave bands of the rendering itself. Pink holds the same power in every octave; brown
-    // halves it (3 dB) from each octave to the next.
-    for rate in [44100, 48000, 96000] {
-        for (wave, fall) in [(Wave::Pink, 0.0), (Wave::Brown, 3.01)] {
-            let samples = noise(wave, rate, 3, 3.9);
-            let first = band_power(&samples, rate, 80.0, 160.0);
-            for octave in 1..7 {
-                let low = 80.0 * 2.0_f64.powi(octave);
-                let power = band_power(&samples, rate, low, 2.0 * low);
-                let off = decibels(power / first) + fall * f64::from(octave);
-                assert!(
-                    off.abs() < 1.0,
-                    "{wave:?} at {rate}: {off:.2} dB off at {low} Hz"
-                );
-            }
-        }
-    }
+/// The power gain of `power`, a filter's at a frequency, over 0 to `top` Hz: by the midpoint
+/// rule, in steps of a tenth of a hertz at the most.
+fn integral(top: f64, power: impl Fn(f64) -> f64) -> f64 {
+    let steps = (top * 10.0) as u32;
+    let width = top / f64::from(steps);
+    (0..steps)
+        .map(|step| power((f64::from(step) + 0.5) * width) * width)
+        .sum()
 }
 
+/// A shaped noise is white through its shaper, scaled to a sine's power for the prototype's
+/// power over the reference band: so the shaper at every rate carries what the prototype does,
+/// within half a decibel (pink's octave above 24 kHz on a fast device is the most of it).
 #[test]
-fn a_noise_starts_at_its_level() {
-    // The filters are run in before the first sample: the first 30 ms of brown are as loud as
-    // the rest, not the slow swell of a filter started from nothing.
-    let seeds = 200_u32;
-    let power = |seed| rms(&noise(Wave::Brown, 48000, u64::from(seed), 0.03)).powi(2) / 0.5;
-    let power = (0..seeds).map(power).sum::<f64>() / f64::from(seeds);
-    // 30 ms cannot hold the lows whole (a stretch's power about its own mean is less than the
-    // power about zero), so it reads low, but nowhere near the 10 dB of a cold start.
-    assert!(decibels(power).abs() < 2.0, "{:.2} dB", decibels(power));
-}
-
-#[test]
-fn a_clocked_noise_and_the_register_are_as_loud_as_a_sine_at_every_clock() {
-    for rate in [44100, 48000, 96000] {
-        for clock in [200.0, 3000.0, 16000.0] {
-            for wave in [Wave::White, Wave::Lfsr, Wave::LfsrShort] {
-                let layer = steady(wave, Some(clock), 1.0);
-                let samples = render(&sound([layer]), rate, 5).expect("it renders");
-                let rms = rms(held(&samples, rate, 1.0));
-                // The band limit takes what the steps hold above half the rate; the short
-                // register's 93 steps are not evenly ones and zeros (its mean is not zero).
-                assert!(
-                    (decibels(rms * rms / 0.5)).abs() < 1.5,
-                    "{wave:?} clocked at {clock} on {rate}: rms {rms}"
-                );
-            }
+fn the_shapers_carry_their_prototypes_power_at_every_rate() {
+    let pink = integral(24000.0, pink_prototype);
+    let brown = integral(24000.0, brown_prototype);
+    for rate in [44100.0, 48000.0, 96000.0] {
+        let shapers = [
+            ("pink", Shaper::pink(rate), pink),
+            ("brown", Shaper::brown(rate), brown),
+        ];
+        for (name, shaper, prototype) in shapers {
+            let carried = integral(rate / 2.0, |freq| shaper.power(freq, rate));
+            let off = decibels(carried / prototype);
+            assert!(off.abs() < 0.5, "{name} at {rate}: {off:.3} dB");
         }
     }
 }

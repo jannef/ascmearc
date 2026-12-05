@@ -1218,7 +1218,8 @@ set-up thread                 audio-ahead (+ the maker's band)          audio th
   made for a band (until the mixer's numbers come again and a render thread is tried anew).
 
 Tests: `audio/ahead_tests.rs` (a reader plays its stream to the bit in any cut into blocks and
-at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped; the end;
+at three leads, primed; a dry ring is silence, counted exactly, and nothing is skipped, the
+render held by the stream's gate, not the clock; the end;
 a control a lead later, on a batch; the mark of the batch heard; a stream whose reader is gone
 is dropped on the render thread, which ends with its handle; the render thread is raised before
 it renders); `audio/priority.rs` (the class set and read back on macOS, nothing elsewhere);
@@ -1228,8 +1229,9 @@ makers told their threads, only when rendering ahead, on each change); `tests/au
 piece rendered ahead mixes the very samples the audio thread would have, its render stalled
 once between a batch rendered and the batch in the ring (#2515), and a device change
 resumes it from the batch heard, behind the render; every stream dropped on the set-up or the
-render thread); `tests/audio_no_alloc.rs` (the callback with readers starting, given a control,
-running dry, ending, and stopped allocates and frees nothing).
+render thread); `tests/audio_no_alloc.rs` (the callback with readers starting, running dry,
+ending, given a control, and stopped allocates and frees nothing; the streams' gate, not the
+clock, holds the render thread back until a ring has run dry).
 
 **What it saves the audio thread**: docs/dev/music.md "Rendered ahead" has the measurement
 (`cargo xtask music --bench-ahead`).
@@ -1554,15 +1556,19 @@ record; this file describes what is there now.
   set's order and a sound plays to its end with no frame sent, equal to the same mixer on one
   thread; a device of another rate (48 000 → 44 100 → 96 000 → 8 000 → 384 000 → 768 000 Hz)
   renders the set again, noticed by the stream's error and by the wake in turn; a changed
-  default with no error is seen at a wake; a change of channels between every pair of 1, 2, 3,
+  default with no error is opened at the next look at it; a change of channels between every pair of 1, 2, 3,
   and 6, both ways, at the same rate renders nothing, plays the kept buffers, and has exact
   zeros in the slots the new layout does not name from its first block; a Speakers change
   reopens nothing; past the cache's cap a missed buffer is rendered and the last of the order
   forgotten, the same at 768 000 Hz as at 48 000; a buffer larger than the whole cache is not
   kept and forgets nothing; no device is silence and one line; a rate
-  outside the range opens the nearest listed; a message is taken within a step of a ten-second
-  rendering; a hung set-up thread holds the host one wake; the callback's state dropped on a
-  third thread hands everything back. `audio/system_tests.rs`: the nearest configuration, the
+  outside the range opens the nearest listed; the callback's state dropped on a third thread
+  hands everything back. A test waits on what the threads did, never on the clock: the fake
+  counts the set-up thread's looks at the default output (and its asks for a configuration), and
+  "after three wakes" is three looks more (#2931). The two that are timed, a message taken within
+  a step of a ten-second rendering and a hung set-up thread holding the host one wake, are
+  `#[ignore]`d: run them with `--ignored` after changing the set-up thread (as `audio_streams.rs`'
+  stop within a step). `audio/system_tests.rs`: the nearest configuration, the
   block of about 5 ms, the positions before the count. With `audio-device` only:
   `audio/device/positions_tests.rs`, CoreAudio's labels, bitmaps, and tags read as speakers.
 - `ascmearc-engine`'s `renderer/shaders.rs`, with no GPU: every shader module parses and

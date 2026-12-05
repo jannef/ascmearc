@@ -620,19 +620,9 @@ mod tests {
         assert!(off.load_snapshot("tamsin-1", &content()).is_err());
     }
 
-    /// A run that ended in death: in the arena the player lights their lantern, and the war
-    /// band's archer shoots them down from the dark.
+    /// A run that ended in death, bled out (no fight waited out, #2931).
     fn dead_world() -> World {
-        let mut w = World::new(content(), "arena", None).expect("world");
-        w.apply(&Action::UseTool);
-        for _ in 0..500 {
-            if w.death().is_some() {
-                break;
-            }
-            w.apply(&Action::Wait);
-        }
-        assert!(w.death().is_some(), "the player died");
-        w
+        crate::test_support::bled_out(content())
     }
 
     #[test]

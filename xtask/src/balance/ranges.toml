@@ -166,6 +166,43 @@ from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 4
 range = [65, 92]
 from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
 
+# The synthesiser's noises, in dB (#2931 moved them here from ascmearc-synth's tests): a
+# rendering through the voice at 48 kHz (its DC blocker and band top included, which the tests'
+# bare layers had not), each seed's noise its own. Measured 2026-12-05 over 200 seeds; each
+# range is that value with the test's own tolerance about it.
+
+[noise_pink_level]
+range = [-2.4, -0.4]
+from = "was pink_and_brown_are_as_loud_as_a_sine (within 1 dB of a sine, layer alone); measured -1.38 through the voice, ± 1"
+
+[noise_brown_level]
+range = [-7.0, -5.0]
+from = "was pink_and_brown_are_as_loud_as_a_sine (within 1 dB, layer alone); measured -6.04 through the voice (the DC blocker takes brown's lowest hertz), ± 1"
+
+[noise_brown_onset]
+range = [-8.2, -4.2]
+from = "was a_noise_starts_at_its_level (within 2 dB, layer alone; a cold start ~10 dB down); measured -6.15 through the voice, ± 2"
+
+[noise_pink_octaves]
+range = [0, 1]
+from = "was the_rendered_noises_slope_as_their_filters_say: every octave within 1 dB; measured 0.45"
+
+[noise_brown_octaves]
+range = [0, 1]
+from = "was the_rendered_noises_slope_as_their_filters_say: every octave within 1 dB; measured 0.50"
+
+[noise_clocked_level]
+range = [0, 5.2]
+from = "was a_clocked_noise_and_the_register_are_as_loud_as_a_sine_at_every_clock (within 1.5 dB, layer alone); measured 3.74 through the voice, + 1.5"
+
+[noise_white_heard_every_rate]
+range = [0, 0.2]
+from = "was white_noise_is_as_loud_below_20_khz_at_every_rate: within 0.2 dB; measured 0.10"
+
+[filter_sweep_peak]
+range = [18, 26]
+from = "was a_moving_corner_stays_bounded_at_full_resonance: the peak under 20 (26 dB); measured 21.64"
+
 # School skills: a level-1 wizard's Fireball, cast (the check made, %) and studied (learned, %),
 # with Evocation 17 and without it (the spell difficulty design §9, character A).
 

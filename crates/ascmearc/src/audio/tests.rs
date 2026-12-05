@@ -153,31 +153,37 @@ fn the_mixer_numbers_are_the_mix_files() {
     assert_eq!(spared, vec![usize::from(BUS_ALERTS)]);
 }
 
+/// A sound with no `jitter.gain` plays at its gain every time.
 #[test]
-fn a_plays_loudness_jitter_is_its_own_and_within_the_sounds() {
-    // A sound with no `jitter.gain` plays at its gain every time.
-    let mut mix = Mix::new(Category::Combat);
+fn a_sound_without_jitter_plays_at_its_gain() {
+    let mix = Mix::new(Category::Combat);
     assert!((0..100).all(|count| jitter(&mix, 3, count) == 0.0));
-    // With 2 dB, each play is 0 to 2 dB quieter, spread over the whole of it, and the same
-    // play numbered the same is as loud again: a replay sounds the same.
+}
+
+/// A sound with 2 dB: each play is its own draw (a unit, in `[0, 1)`) of the 2 dB quieter.
+#[test]
+fn a_plays_jitter_is_its_draw_of_the_sounds_jitter_quieter() {
+    let mut mix = Mix::new(Category::Combat);
     mix.jitter_gain = 2.0;
-    let draws: Vec<f64> = (0..1000).map(|count| jitter(&mix, 3, count)).collect();
-    assert!(
-        draws.iter().all(|db| (-2.0..=0.0).contains(db)),
-        "{draws:?}"
-    );
-    let mean = draws.iter().sum::<f64>() / draws.len() as f64;
-    assert!((mean + 1.0).abs() < 0.1, "evenly drawn: mean {mean}");
-    for quarter in 0..4 {
-        let (low, high) = (-0.5 * f64::from(quarter + 1), -0.5 * f64::from(quarter));
-        let n = draws.iter().filter(|&&db| low < db && db <= high).count();
-        assert!((200..300).contains(&n), "{n} in ({low}, {high}]");
+    for count in [0, 1, 7, 999] {
+        let draw = crate::render::rng::Rng::new(JITTER_KEY ^ 3, u64::from(count)).unit();
+        assert!((0.0..1.0).contains(&draw));
+        assert_eq!(jitter(&mix, 3, count), -2.0 * f64::from(draw));
     }
-    assert_eq!(
-        draws,
-        (0..1000).map(|c| jitter(&mix, 3, c)).collect::<Vec<_>>()
-    );
-    // Two sounds of one count are drawn apart.
+}
+
+/// The same play numbered the same is as loud again: a replay sounds the same.
+#[test]
+fn a_play_numbered_the_same_is_as_loud_again() {
+    let mut mix = Mix::new(Category::Combat);
+    mix.jitter_gain = 2.0;
+    assert_eq!(jitter(&mix, 3, 7), jitter(&mix, 3, 7));
+}
+
+#[test]
+fn two_sounds_of_one_count_are_drawn_apart() {
+    let mut mix = Mix::new(Category::Combat);
+    mix.jitter_gain = 2.0;
     assert_ne!(jitter(&mix, 3, 7), jitter(&mix, 4, 7));
 }
 

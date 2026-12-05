@@ -1123,54 +1123,95 @@ mod tests {
     // settings' default: 60 a second, a dab moment each): the title scene behind the menus, and
     // the death scene once its burn is over; the burn wants every frame the display takes, and
     // a run its own pace (below).
-    #[test]
-    fn a_still_screen_asks_the_host_to_wait_for_its_next_moment() {
-        use std::time::Duration;
-        let resized = InputEvent::Resized {
+    fn near(wait: std::time::Duration, seconds: f32) -> bool {
+        (wait.as_secs_f32() - seconds).abs() < 1e-3
+    }
+
+    fn resized() -> InputEvent {
+        InputEvent::Resized {
             size: [800, 600],
             scale: 1.0,
-        };
-        let near = |wait: Duration, seconds: f32| (wait.as_secs_f32() - seconds).abs() < 1e-3;
+        }
+    }
+
+    #[test]
+    fn the_title_asks_the_host_to_wait_for_its_next_moment() {
         let mut client = client();
         client.open_startup_screens();
         client.rendering.visual.seconds = 1.21;
-        let title = client.frame(std::slice::from_ref(&resized), 0.0);
+        let title = client.frame(&[resized()], 0.0);
         assert!(near(title.wait, 73.0 / 60.0 - 1.21), "{:?}", title.wait);
         let later = client.frame(&[], 0.01);
         assert!(near(later.wait, 74.0 / 60.0 - 1.22), "{:?}", later.wait);
+    }
+
+    #[test]
+    fn a_run_asks_the_host_for_its_pace() {
+        let mut client = client();
+        client.open_startup_screens();
+        client.frame(&[resized()], 0.0);
         client.run = Some(run());
         assert!(near(client.frame(&[], 0.016).wait, 1.0 / 60.0));
+    }
 
-        // The archer shoots the lit player down: the death screen opens over the world.
+    /// A dead player's run, framed a quarter of a second at a time for a minute: the client
+    /// and each frame's wait.
+    fn death_waits() -> (Client, Vec<std::time::Duration>) {
         let content = content();
-        let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
-        world.apply(&ascmearc_core::Action::UseTool);
-        while !world.run_over() {
-            world.apply(&ascmearc_core::Action::Wait);
-        }
-        let mut client = Client::for_test(
-            &args(&[]),
-            content,
-            Some(Game::from_world(world, "pip-1".into())),
-        );
-        let mut waits = vec![client.frame(&[resized], 0.0).wait];
+        let world = crate::test_support::bled_out(content.clone());
+        let game = Game::from_world(world, "pip-1".into());
+        let mut client = Client::for_test(&args(&[]), content, Some(game));
+        let mut waits = vec![client.frame(&[resized()], 0.0).wait];
         for _ in 0..240 {
             waits.push(client.frame(&[], 0.25).wait);
         }
-        assert!(client.screens.shows_death());
-        // The run at its pace until the death screen opens; then every frame while the world
-        // settles, drains, and burns; then the scene's moments.
-        let burns = waits.iter().position(|w| w.is_zero()).expect("the burn");
-        assert!(burns < 20, "{burns}");
-        let still = burns
+        (client, waits)
+    }
+
+    /// The frame the burn starts on: from it every frame is drawn.
+    fn burns(waits: &[std::time::Duration]) -> usize {
+        waits.iter().position(|w| w.is_zero()).expect("the burn")
+    }
+
+    /// The frame the burn ends on.
+    fn still(waits: &[std::time::Duration]) -> usize {
+        let burns = burns(waits);
+        burns
             + (waits[burns..].iter())
                 .position(|w| !w.is_zero())
-                .expect("the burn ends");
+                .expect("the burn ends")
+    }
+
+    #[test]
+    fn a_death_opens_the_death_screen() {
+        let (client, _) = death_waits();
+        assert!(client.screens.shows_death());
+    }
+
+    /// The run at its pace until the death screen opens; then every frame while the world
+    /// settles, drains, and burns.
+    #[test]
+    fn a_death_is_drawn_at_the_runs_pace_until_its_burn() {
+        let (_, waits) = death_waits();
+        let burns = burns(&waits);
+        assert!(burns < 20, "{burns}");
+    }
+
+    #[test]
+    fn a_deaths_burn_is_drawn_every_frame() {
+        let (_, waits) = death_waits();
+        let (burns, still) = (burns(&waits), still(&waits));
         assert!(still - burns > 20, "{burns} {still}");
+    }
+
+    #[test]
+    fn after_the_burn_the_death_scene_waits_for_its_moments() {
+        let (_, waits) = death_waits();
+        let still = still(&waits);
         assert!(
-            waits[still..]
-                .iter()
-                .all(|&w| w > Duration::ZERO && w <= Duration::from_millis(17)),
+            waits[still..].iter().all(
+                |&w| w > std::time::Duration::ZERO && w <= std::time::Duration::from_millis(17)
+            ),
             "{:?}",
             &waits[still..]
         );

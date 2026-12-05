@@ -32,6 +32,8 @@ mod save;
 mod settings;
 mod startup;
 mod storage;
+#[cfg(test)]
+mod test_support;
 mod ui;
 mod utc;
 
