@@ -409,7 +409,6 @@ impl TalentMods {
             A::BrandingSmite | A::WrathfulSmite | A::BanishingSmite => {
                 self.faith.smite_mode(active).is_some()
             }
-            A::HolyRadiance => self.faith.radiance.is_some(),
             A::Roundhouse => self.martial.roundhouse,
             A::StunningStrike => self.martial.stunning_strike.is_some(),
             A::QuiveringPalm => self.martial.quivering_palm.is_some(),

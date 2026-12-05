@@ -1,6 +1,6 @@
 //! The dark face of the prayer (the priest design `docs/design/priest.md` §6.2, §6.3;
-//! `docs/dev/prayer.md`): what the dark powers add to the cures they answer, and Communion with
-//! the dark. No draw here but a passed-on disease's incubation (`World::infect`'s).
+//! `docs/dev/prayer.md`): what the dark powers add to the cures they answer. No draw here but a
+//! passed-on disease's incubation (`World::infect`'s).
 //!
 //! - **The plague passed on**: each disease the prayer cures is caught by the nearest creature
 //!   the player sees ([`World::nearest_seen`]), incubating as if it had lost the check; one
@@ -14,14 +14,9 @@
 //! Every twist is caused by the player (`by`), so a creature that dies of it is a kill of
 //! theirs. Nothing here is a blow, but a twist that reaches a creature breaks the hallow the
 //! player stands in (design §6.4: `World::break_hallow`).
-//!
-//! **Communion** ([`World::communes`]): a holder of the Communion talent of a dark faith, standing
-//! where an unholy effect lies (a cursed, draining, or haunted room,
-//! or a level one covers whole): its prayers add no strain (`world/faith/pray.rs`), and the unholy
-//! place's status never touches it (`World::dwell`, the room status's one place).
 
 use crate::action::Event;
-use crate::content::{DiseaseId, Face};
+use crate::content::DiseaseId;
 use crate::status::Effect;
 use crate::world::{ActorId, World};
 
@@ -104,25 +99,5 @@ impl World {
     fn twist_landed(&mut self) {
         self.break_hallow();
         self.player_did(crate::world::Deed::TwistPassed);
-    }
-
-    /// Whether actor `id` is in communion with the dark: it holds Communion and its faith's face
-    /// is the dark (whatever its band). Where it stands is the caller's question.
-    pub(in crate::world) fn communes(&self, id: ActorId) -> bool {
-        let content = &self.content;
-        let Some(actor) = self.state.actors.get(&id) else {
-            return false;
-        };
-        if actor.talents.is_empty() || !actor.talent_mods(content).faith.communion {
-            return false;
-        }
-        actor.prayer_face(content) == Some(Face::Dark)
-    }
-
-    /// Whether the player stands in communion: they commune, and an unholy effect lies where
-    /// they stand.
-    pub(super) fn communing_here(&self) -> bool {
-        let here = self.effects_at(&self.state.current_level, self.player_pos());
-        here.each().any(|e| e.unholy) && self.communes(self.state.player)
     }
 }

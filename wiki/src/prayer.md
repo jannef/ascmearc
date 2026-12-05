@@ -169,7 +169,7 @@ A creature that dies of a sickness or poison passed on is your kill. A twist tha
 creature breaks the [hallowed ground](cursed-and-hallowed.md#hallowed-ground) you stand on, as a blow
 struck from it would.
 
-## Communion and Sanctuary
+## The priest's rites
 
 Besides the prayer, the priest's table has three rites of holy and unholy ground.
 
@@ -177,9 +177,6 @@ Besides the prayer, the priest's table has three rites of holy and unholy ground
   [alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile),
   for one whose alignment is evil, answer while their god hears them (Heard or better; see
   [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
-- Its dark twin, [Communion with the dark](class-priest.md#talent-communion), works only for a
-  priest of a dark faith. In an unholy place their prayers cost half the price, as at an altar of their own faith, and
-  the place's drain never touches them.
 - [Sanctuary](abilities.md#ability-sanctuary) works for either. The dark powers' ground reads
   "dreaded" instead of "hallowed", and works the same (see
   [Special rooms](cursed-and-hallowed.md#hallowed-ground)).

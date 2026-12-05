@@ -484,7 +484,7 @@ fn blood_frenzy_and_unstoppable_keep_the_rage() {
 }
 
 #[test]
-fn lay_on_hands_smite_and_radiance_are_held_by_the_good_only() {
+fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     let mut w = world("paladin");
     let content = w.content().clone();
     let zeal = content.resource_id("zeal").expect("zeal");
@@ -545,26 +545,6 @@ fn lay_on_hands_smite_and_radiance_are_held_by_the_good_only() {
     assert_eq!(w.state.turn, turn);
     assert_eq!(w.state.actors[&kobold].hp, hp, "no blow");
     assert_eq!(zeal_of(&w), Some(3), "no zeal spent");
-    w.state.actors.remove(&kobold);
-    // Holy radiance: a light of the paladin's own, on and off.
-    reach(&mut w, 40);
-    let lit = |w: &World| {
-        let me = w.state.player();
-        let (status, _) = me.talent_mods(&content).faith.radiance.expect("radiance");
-        me.effects.has(status)
-    };
-    run(&mut w, "use:holy_radiance");
-    assert!(!lit(&w), "no light for the callous");
-    assert_eq!(last(&w), "You have no such ability.");
-    w.player_mut().alignment = Some(crate::alignment::Score::new(800));
-    run(&mut w, "use:holy_radiance");
-    assert!(lit(&w));
-    assert!(said(&w).contains(&"A soft light shines about you.".to_string()));
-    // Fallen to Wicked while it shines: it is no longer held, and the light shines on.
-    w.player_mut().alignment = Some(crate::alignment::Score::new(-900));
-    run(&mut w, "use:holy_radiance");
-    assert!(lit(&w));
-    assert_eq!(last(&w), "You have no such ability.");
 }
 
 #[test]

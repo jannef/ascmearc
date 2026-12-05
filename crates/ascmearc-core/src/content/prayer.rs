@@ -195,7 +195,7 @@ impl Price {
 }
 
 /// The place's share of the price (`[place]`), in percent: `own` at a living altar of the
-/// player's side (and, for one who communes with the dark, in an unholy place).
+/// player's side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrayerPlace {

@@ -189,7 +189,6 @@ wiki's effect text appends "while raging".
 | `hardened` | `World::level_up`, as the level comes (a level's hit points again, and `bonus` more, past `hp_level`) |
 | `resource_build` (Blood frenzy, Zealot, Battle rhythm: `melee_hit` and `melee_kill`, raised in `fight.rs::resolve` for a melee blow), `resource_max` (Mighty rage, Inner calm), `resource_start` (Battle trance), `resource_rate` (Battle trance, Inner calm, Steady hand) | `World::gain_resource` (beside the resource's own `builds`), `Actor::resource_max`, `Actor::resource_start` (`World::grant_resource`, `focus::hold`), `World::resource_rate` |
 | `unstoppable` | `World::unstoppable` (`hurt`, `Harm::Actor`: `cost` of the rage via `spend_resource`), `World::live` (the numb statuses tick nothing while Raging lasts) |
-| `radiance` | `LightCache::sources` (a carried source, `RADIANCE` tag, while its status lasts) |
 | `inner_light` | `LightCache::sources` (a carried source, `INNER` tag, always: the player and the creatures see by it alike) |
 | `roundhouse` (Roundhouse, the ascetic's at 18, #1733) | `World::roundhouse` (`world/classes/ascetic.rs`), from `use_class`: `World::player_kicks` at each of `World::hostiles_beside` (clockwise from the north; neutral and peaceful ones left out) for one kick's price (`ClassActive::cost`: `Kick`), the ki its talent's `resource`; `World::may_roundhouse` refuses it, no time and no ki, with none beside. Its own unbound key, `KeyCommand::Roundhouse` (`ABILITY_KEYS`) |
 | the actives (`rage`, `veterans_wind`, `lay_on_hands`, `avatar`, `smite`, `quivering_palm`) | `world/classes/class_ability.rs` (Rage: `world/classes/rage.rs`; `rage { resource }`, `MartialMods::rage_status`); `Ability::Class` in `ability.rs` (`class_cooldown`: Rage's status and what it `follows`; `class_cost`: a talent's `resource`, Avatar's `hands_cost_percent` of Lay on hands') |
@@ -310,16 +309,14 @@ with its words at load) is what "a melee skill at 3" asks.
 The warrior, berserker, paladin, and ascetic (#243) have their tables the way the everyday folk do:
 class-tree talents (`data/talents/`, `granted`) named by their class files' `abilities`, so
 they are held like any talent, saved with them, and read through `TalentMods`. Their effects are
-the talents' kinds and the class's own (the README of `data/talents/` lists them). The seven
-actives (`rage`, `veterans_wind`, `lay_on_hands`, `smite`, `radiance`,
-`quivering_palm`; since then the others in `ClassActive::ALL`, among them the berserker's
+the talents' kinds and the class's own (the README of `data/talents/` lists them). The first
+actives (`rage`, `veterans_wind`, `lay_on_hands`, `smite`, `quivering_palm`; since then the others in `ClassActive::ALL`, among them the berserker's
 `war_cry { status, severity, difficulty }`, #844, `world/classes/war_cry.rs`, paid in rage by its
 talent's `resource`) are effects that `TalentEffect::active` maps to a `ClassActive`;
 `Content::class_active` finds the talent that has one, whose name and description the abilities
 menu shows; a holy power's talent may be held for a side (`side`, by the sign of the
 alignment: not held, it is not had, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
-what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class. Communion with the dark (`communion`, #884) is a passive beside Consecrate, read where it acts
-(`World::communes`: the Dark prayer face).
+what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class.
 A shared entry is one talent the tables
 name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Dodge missiles (`deflect_missiles`) is the
 ordinary Finesse talent, not on the ascetic's table (Stunning strike is its 12, #848). A talent cut,

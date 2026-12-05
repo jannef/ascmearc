@@ -167,7 +167,6 @@ fn every_caster_has_its_table_by_level_sixty() {
                 "Blessing",
                 "Cure wounds",
                 "Consecrate",
-                "Communion with the dark",
                 "Renewal",
                 "Silence",
                 "Rebuke",

@@ -225,7 +225,7 @@ mod tests {
             ),
             (format!("{shipped}\n{blessed}"), "`blessed` is listed twice"),
             (
-                format!("{shipped}\n[[status]]\nstatus = \"radiant\"\nschool = \"restoration\"\n"),
+                format!("{shipped}\n[[status]]\nstatus = \"raging\"\nschool = \"restoration\"\n"),
                 "no buff or hex spell lays it",
             ),
         ];

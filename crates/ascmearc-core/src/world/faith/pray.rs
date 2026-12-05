@@ -32,12 +32,8 @@
 //!   the god's wrath falls (`wrath.rs`, [`Trigger::Weary`], the face's `weary` line).
 //!
 //! - **Worship** (`worship.rs`): where the god is near (a living altar of the player's own faith,
-//!   the Big Ones' crude one for them, communion with the dark), a prayer with nothing to answer,
-//!   or one its god does not hear, is worship instead of the refusal or the silence.
-//!
-//! Communion with the dark (`dark_face.rs`): standing in an unholy place, a priest of a dark
-//! faith prays at the place's share of the price, as at their own faith's altar, and may worship
-//! there.
+//!   the Big Ones' crude one for them), a prayer with nothing to answer, or one its god does not
+//!   hear, is worship instead of the refusal or the silence.
 //!
 //! The strain is lazy: its value at a moment, less a point for every `decay` since; reading it
 //! writes nothing, so however time is cut it passes the same. Nothing trains. A prayer draws
@@ -137,7 +133,7 @@ pub(super) struct Hearer {
     /// The percent of the price the place takes (100 away from an altar).
     pub(super) percent: u16,
     /// Whether the place takes worship (`worship.rs`): a living altar of the player's own faith
-    /// (the Big Ones' crude one for them), an unholy place in communion with the dark.
+    /// (the Big Ones' crude one for them).
     pub(super) worships: bool,
 }
 
@@ -246,7 +242,7 @@ impl World {
             face,
             asks: Some(faith),
             percent: 100,
-            worships: self.communing_here(),
+            worships: false,
         };
         self.pray_to(hearer, events).0
     }
@@ -345,13 +341,8 @@ impl World {
     }
 
     /// What a prayer to `faith` costs now at the place's `percent` (module docs): the price of
-    /// the piety it finds, the place's share of it rounded up; in an unholy place, for one who
-    /// communes with the dark, no more than their own faith's altar's share.
+    /// the piety it finds, the place's share of it rounded up.
     fn prayer_price(&self, rules: &PrayerRules, faith: FaithId, percent: u16) -> i32 {
-        let percent = match self.communing_here() {
-            true => percent.min(rules.place.own),
-            false => percent,
-        };
         let whole = i64::from(rules.price.at(self.piety_score(faith)));
         i32::try_from((whole * i64::from(percent) + 99) / 100).unwrap_or(i32::MAX)
     }

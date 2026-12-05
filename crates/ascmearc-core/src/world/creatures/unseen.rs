@@ -47,7 +47,7 @@
 //!
 //! **No light** (docs/design/stealth.md §7.1): while it is invisible (any way [`Actor::invisible`]
 //! says) an actor sheds no light of its own (`light/cache.rs`): not its type's (the will-o'-wisp
-//! winks out), the player's ready lantern (open or hooded), glowing gear, Holy radiance, Inner
+//! winks out), the player's ready lantern (open or hooded), glowing gear, Inner
 //! light, nor a status's (Lit, Burning, a fire cloak). It comes back as the invisibility ends. The
 //! invisible player sees by what other light there is and their darkvision.
 //!

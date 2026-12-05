@@ -228,7 +228,7 @@ it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tes
 mana (`World::spend_mana`), and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are refused, and
 what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Consecrate and
-Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands, Holy radiance,
+Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
 summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and

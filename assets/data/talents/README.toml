@@ -526,8 +526,6 @@
 #   holy_wrath { dice }           every blow, shot, or throw that hits an unholy target (with
 #                                 avatar, any target) rolls the dice more, of its kind, resisted
 #                                 but never soaked
-#   radiance { status, light }    the active Holy radiance: while it suffers the status it sheds
-#                                 the light
 #   roundhouse                    the active Roundhouse (`use:roundhouse`, one kick's time; what
 #                                 it costs is the talent's `resource`: two ki): a kick at every
 #                                 hostile beside it, clockwise from the north
@@ -678,10 +676,6 @@
 #                                 a room about the player, inside unholy ground the whole
 #                                 level; refused, no time, where it can do neither; answered
 #                                 as consecrate is
-#   communion                     Communion with the dark: standing in an unholy special room (or on a
-#                                 level an unholy effect covers), its prayers cost half (as at an
-#                                 altar of its own faith) and the place's status never touches it, while the dark answers
-#                                 its prayers (docs/dev/prayer.md)
 #   sanctuary { mana, time, radius, lasts, regen }   the active Sanctuary (`use:sanctuary`;
 #                                 world/classes/sanctuary.rs): kneels `time` (10s to 1h) for that mana
 #                                 (1 to 500), then the ground within `radius` (1 to 5) is

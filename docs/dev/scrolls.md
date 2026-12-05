@@ -17,8 +17,7 @@ teaches it: its grimoire does (#1260, "Grimoires" below); the
 `identify` reading kind is gone, and `scroll_of_identify` is a `spell` scroll of Identify
 (below). `scroll_of_light` casts the cantrip Light (#589: until then it had no `read` and could
 not be read at all): a buff whose status, Lit, has a `light` (`StatusDef::light`), which the
-light cache sheds about its bearer while it lasts (`light/cache.rs`, the brightest of several, as
-Holy radiance's). `read_tests.rs` `every_builtin_scroll_can_be_read` reads every `scroll_of_*`
+light cache sheds about its bearer while it lasts (`light/cache.rs`, the brightest of several). `read_tests.rs` `every_builtin_scroll_can_be_read` reads every `scroll_of_*`
 in the content, so a scroll left without a reading fails it. The traps' bursts and bolts
 (`content/spell.rs`: `Burst`, `Bolt`, `BurstIce`, `SpellFields`, `Burst::new`/`Bolt::new`) are
 no scroll's any more; the cast path shares their structs for its bursts and lines. A scroll's

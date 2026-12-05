@@ -88,7 +88,6 @@ heal = "Haavan|hoito/1*F"
 heel = { word = "Kutsu/1", forms = { bare = "Kutsu luokse" } }
 hex_of_weakness = "Heikkouden kirous/39"
 hold = { word = "Paikka/9*A", forms = { bare = "Pysy tässä" } }
-holy_radiance = "Pyhä/10 hohde/48*F"
 horns_grace = "Sarven armo/1"
 hounds_bay = "Hurtan ulvonta/9*J"
 identify = "Tunnistus/39"

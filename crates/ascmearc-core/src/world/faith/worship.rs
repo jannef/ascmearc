@@ -2,9 +2,8 @@
 //! §2.5): what a prayer is where the player's god is near and there is nothing to ask of it.
 //!
 //! - **Where**: a hearer that takes worship ([`Hearer::worships`]): a living altar of the
-//!   player's own faith (the Big Ones' crude one for them), and an unholy place for one who
-//!   communes with the dark. Away from those nothing changes: a prayer with nothing
-//!   to mend is refused free, and a god that does not hear is silent.
+//!   player's own faith (the Big Ones' crude one for them). Away from those nothing changes: a
+//!   prayer with nothing to mend is refused free, and a god that does not hear is silent.
 //! - **When** (`World::pray_to`): nothing among the uses held ails the player, or their god does
 //!   not hear them (Unheard, Shunned), whatever ails them.
 //! - **What**: a cast's time, the `worship` line; then, while the score with their god is below

@@ -519,8 +519,6 @@ pub enum ClassActive {
     /// A smite that unmakes the summoned and falls twice on the unholy, for zeal (the paladin's
     /// Banishing smite).
     BanishingSmite,
-    /// A light of your own, on and off (a status that sheds light while it lasts).
-    HolyRadiance,
     /// A kick at every hostile beside the player for the time of one, for ki (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
@@ -590,7 +588,6 @@ impl ClassActive {
         ClassActive::BrandingSmite,
         ClassActive::WrathfulSmite,
         ClassActive::BanishingSmite,
-        ClassActive::HolyRadiance,
         ClassActive::Roundhouse,
         ClassActive::StunningStrike,
         ClassActive::QuiveringPalm,
@@ -623,7 +620,6 @@ impl ClassActive {
             ClassActive::BrandingSmite => "branding_smite",
             ClassActive::WrathfulSmite => "wrathful_smite",
             ClassActive::BanishingSmite => "banishing_smite",
-            ClassActive::HolyRadiance => "holy_radiance",
             ClassActive::Roundhouse => "roundhouse",
             ClassActive::StunningStrike => "stunning_strike",
             ClassActive::QuiveringPalm => "quivering_palm",
@@ -731,7 +727,6 @@ impl ClassActive {
             | ClassActive::QuiveringPalm => ActionKind::Melee,
             ClassActive::Roundhouse => ActionKind::Kick,
             ClassActive::LayOnHands
-            | ClassActive::HolyRadiance
             | ClassActive::Consecrate
             | ClassActive::Defile
             | ClassActive::Sanctuary
@@ -992,5 +987,20 @@ mod tests {
         let aristocrat = content.class("aristocrat").expect("aristocrat");
         let levels: Vec<u8> = aristocrat.abilities.iter().map(|(l, _)| *l).collect();
         assert!(levels.windows(2).all(|w| w[0] <= w[1]), "{levels:?}");
+    }
+
+    #[test]
+    fn the_paladin_and_priest_tables_hold_no_removed_ability() {
+        // #2925: Communion with the dark and Holy radiance are gone, code and all.
+        let content = super::super::Content::builtin().expect("content");
+        for class in ["paladin", "priest"] {
+            let table = &content.class(class).expect(class).abilities;
+            for removed in ["communion", "holy_radiance"] {
+                assert!(
+                    !table.iter().any(|(_, t)| t == removed),
+                    "{class} still lists {removed}"
+                );
+            }
+        }
     }
 }

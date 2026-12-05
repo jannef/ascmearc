@@ -6,7 +6,7 @@ the Faith group's ability answers what ails the player most among the uses they 
 hold is the **band of favour** of their standing with their god (slice T3, the design §2.3),
 the same for everyone: the priest's eight prayer talents of #883 are gone, and the priest gets
 nothing in their place. Who answers is the player's faith's face (`docs/dev/faith.md`); the dark face's
-twists (§6.2) and Communion with the dark (§6.3) came with #884; Sanctuary (§6.4, #885), the
+twists (§6.2) came with #884; Sanctuary (§6.4, #885), the
 priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
 player's own faith, heresy at the other side's, refused at another faith's (#2808) (`world/faith/heresy.rs`, T4), the gamble at an old
@@ -25,8 +25,7 @@ one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Here
 | `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Heresy`, keyed `heresy`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite"; `Offence`, keyed `offence`, an offering that offends, "Sacrifice") and `World::divine_wrath(trigger, line, least, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
-| `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`; Communion: `World::communes` (the talent and the Dark face) and `communing_here` (and an unholy effect where the player stands). |
-| `world/fixtures/rooms.rs` | `World::dwell`, the room status's one place: an unholy effect's status skips an actor that `communes`. |
+| `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`. |
 | `perception/truth.rs` | `PerceptionView::ability_name` / `ability_description`: away from an altar, Pray by its band of favour's title as the face gives it (`Bede`/`Mutter` at Heard and below) and that band's description (the abilities menu, the `abilities` dump); `pray_description`, the same description as a line of data (`prayer:favour.<standing>.description`), which the abilities menu shows in the player's language (beside an altar of the other side, the `forsake` warning alone, `docs/dev/faith.md` "Praying at an altar"); beside an old altar, plain Pray, greyed only by what blocks the gamble; beside a living one, the title, greyed by `living_refusal`. Pray is never in the Here group. `pray_tired`: the faith's (else the face's) `tired` clause while the strain is above the patience; the abilities menu adds it after `pray_clause` (`ui/abilities_screen.rs::describe`). |
 
 ## Data
@@ -40,9 +39,8 @@ Prayer/Invocation; exalted mana, restoration, identify, 2 answers, Litany/Rite; 
 Miracle), `[place] own = 50`, `[wrath] moderate = 401, great = 601`, `[words]` (the faces' fallbacks), and
 the uses. `assets/data/outcomes/divine_wrath.toml`: an outcome table (`content/outcome.rs`) of
 banes alone, `kinds = { bane = 100 }`, `exhaust = 0`, seventeen rows over the three tiers (each
-tier's weights summing to 100). The priest's table (`classes/03-priest.toml`) holds no prayer:
-only `communion` (9, Communion with the dark: `{ kind = "communion" }`, beside Consecrate)
-touches it. Each faith file may say any line its own way (`[faith.words]`, `[faith.use]`;
+tier's weights summing to 100). The priest's table (`classes/03-priest.toml`) holds no prayer and
+nothing that touches it. Each faith file may say any line its own way (`[faith.words]`, `[faith.use]`;
 `faiths/README.toml`); the Frogs Beyond and the Big Ones say `silent`. Load checks
 (well-formedness only, #1205): `decay` a duration, `price.percent` 0 to 100, `place.own` 1 to
 100, `wrath.moderate` below `wrath.great`, the release statuses known and none the diseases'
@@ -177,8 +175,8 @@ there, since the curse use reads what the player may not know.
 K2 and K3 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2 to §2.4; #2207). `pray_at_altar`
 builds the `Hearer` of an `Own` living altar (after `living_refusal`), then asks
 `World::sacrifice(at, hearer, events)` before `pray_to`: so the design's step 1 comes before the prayer
-and the worship as built, at any standing and whatever ails the player. Communion's prayer
-(`World::prayer`, away from an altar), heresy, and the gamble never reach it, and touch nothing
+and the worship as built, at any standing and whatever ails the player. The prayer away
+from an altar (`World::prayer`), heresy, and the gamble never reach it, and touch nothing
 on the altar. Each stack on the altar's cell (`LevelState::objects_at`) that is neither
 `Stack::is_unique` nor among `World::quest_objects` (the item-damage guard's set: no softlocking
 the win) is judged by the faith's table (`PietyRules::table`, `content/offering.rs`): it
@@ -217,21 +215,6 @@ holds something wanted or offensive, or an ally of theirs they see on the altar 
 one, `PerceptionView::altar_ally`) is wanted or offensive (`offerings_lie`, the quests read from
 the perception's `quests`). A helpless foe there is not told: whether it sleeps is not always
 known. An offence reads as an offering: the creed and the wiki say what offends.
-
-## Communion with the dark
-
-`FaithEffect::Communion` → `FaithMods::communion`. `World::communes(id)`: the actor holds it and
-its prayer face is Dark (by its faith, whatever its band: a Neutral priestess of the Weaver
-communes). Two reads, each where an unholy effect (`RoomEffectDef::unholy`: cursed, draining,
-haunted; a room's or the level's) lies at the actor's cell:
-
-- The prayer: `communing_here()` → the price at no more than `[place] own` percent, as at an
-  altar of the player's own faith (step 7); the strain as anywhere; and worship (above), as at an
-  altar of the player's own faith.
-- `World::dwell`: an unholy effect's `status` (the draining room's Ebbing) is not laid on one that
-  communes; a holy effect's status still is.
-
-A priest of a holy faith holds the talent and it does nothing.
 
 ## What items do to the strain
 
@@ -273,15 +256,14 @@ answers }` (`answers` null with `all`), and `state.progress.wrath`.
 ## Wiki, probe
 
 `wiki/src/prayer.md` (#886) states the numbers exactly from `xtask/src/wiki/prayer.rs`:
-`prayer-price` (the price, the usual range's price, the place's share, Communion, the gate),
+`prayer-price` (the price, the usual range's price, the place's share, the gate),
 `prayer-strain` (the strain a prayer adds, its pace and how long one prayer's takes to pass, the
 patience), `prayer-wrath` (the first to seventh prayer in a row: the strain each finds and
 leaves, and the wrath's tier; the tiers' edges), `prayer-uses` (the file's order, each use's
 problem and each face's fixes in the rules' words (the crude altar's alien face beside the two), `use_text` the one `match` on `PrayerUse`,
 the lines, and the lowest standing that holds it), `prayer-favour` (the bands of favour: each
 standing's piety, what it adds, its answers, its names), and `prayer-rites` (the class that
-communes with the dark: its Consecrate, Communion, and Sanctuary with their bands
-and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
+hallows a sanctuary: its Consecrate, Defile, and Sanctuary with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a new
 convert's first prayers" is `xtask/src/wiki/examples.rs::prayer_a_new_converts_first_prayers`. Worship's numbers
@@ -312,9 +294,7 @@ one roll (the `weary` line, the mirrored row); the tier at 400, 401, 600, and 60
 the patience and an unheard one roll nothing; the count saved, and a second run the same.
 `world/faith/dark_face_tests.rs`: the plague passed to the nearest seen creature (brewing ones
 too), the holy face passing nothing on, the poison at its degrees and an immune skeleton taking
-none, a hex turned on its seen caster and not an unseen one, a holder webbed, the brim;
-Communion by face: half the price in a cursed room (and the whole price for the holy face), no
-Ebbing in a draining one; worship in communion and not outside it.
+none, a hex turned on its seen caster and not an unseen one, a holder webbed, the brim.
 `world/faith/worship_tests.rs`: nothing to mend at one's altar is worship, free of price and
 strain, in each face's words; an ailment the standing mends is the prayer; the cap (at 99, at
 100 and above, the hint); once a day and again after the dawn; worship for an Unheard god with an

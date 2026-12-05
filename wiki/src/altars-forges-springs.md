@@ -149,8 +149,7 @@ menu still says "Offerings lie on the altar.": it does not warn you. What offend
 A slain spider still counts as a kill against the Weaver, as anywhere.
 
 The Big Ones take their offerings only at their own altar. They have no side, so they take only
-their own: coins and food. Nothing is taken at another faith's altar or an old one, and a dark
-priest's [communion](class-priest.md#talent-communion) has no stone to lay things on.
+their own: coins and food. Nothing is taken at another faith's altar or an old one.
 
 ### Heresy: the other side's altar
 

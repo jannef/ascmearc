@@ -196,10 +196,6 @@ made = { text = "Saat osan myrkystä pois.", of = "289666" }
 end = { text = "Elävien läheisyys hälvenee.", of = "9f7de3" }
 start = { text = "Aistit elävät ympärilläsi.", of = "047aca" }
 
-[radiant]
-end = { text = "Valosi hiipuu.", of = "da185a" }
-start = { text = "Pehmeä valo loistaa ympärilläsi.", of = "da38f8" }
-
 [raging]
 end = { text = "Raivosi laantuu.", of = "355e86" }
 start = { text = "Raivo valtaa sinut!", of = "92ba93" }

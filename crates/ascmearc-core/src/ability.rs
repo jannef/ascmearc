@@ -1381,7 +1381,6 @@ fn class_cooldown(actor: &Actor, content: &Content, active: ClassActive) -> Opti
         | ClassActive::WrathfulSmite
         | ClassActive::BanishingSmite
         | ClassActive::WarCry
-        | ClassActive::HolyRadiance
         | ClassActive::Roundhouse
         | ClassActive::StunningStrike
         | ClassActive::QuiveringPalm

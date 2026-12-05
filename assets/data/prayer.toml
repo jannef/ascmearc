@@ -8,10 +8,10 @@
 # or better, piety.toml); below it the god is silent (the `unheard` line, a cast's time, nothing
 # taken). An answered prayer costs piety: `price.least`, or `price.percent` of the piety it finds,
 # whichever is more (rounded down), taken whole even when it takes the score below 0; at a living
-# altar of the player's own faith (or in an unholy place, for one who communes with the dark) only
-# the `[place] own` percent of it (rounded up; the Big Ones pay the whole at theirs). A prayer with
-# nothing to answer is refused and costs nothing; so is one at another faith's living altar that
-# is not heresy ("This is not your god's altar."), taking no time.
+# altar of the player's own faith only the `[place] own` percent of it (rounded up; the Big Ones
+# pay the whole at theirs). A prayer with nothing to answer is refused and costs nothing; so is
+# one at another faith's living altar that is not heresy ("This is not your god's altar."),
+# taking no time.
 #
 # Every answered prayer adds `strain`, and a point passes every `decay`. A prayer that finds the
 # strain above `patience` asks too much: it is answered at its usual price, adds its strain, and

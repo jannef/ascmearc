@@ -450,7 +450,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
             TalentEffect::Faith(FaithEffect::SmiteMode { mode, .. }) => mode.active(),
-            TalentEffect::Faith(FaithEffect::Radiance { .. }) => A::HolyRadiance,
             TalentEffect::Martial(MartialEffect::Roundhouse) => A::Roundhouse,
             TalentEffect::Martial(MartialEffect::StunningStrike { .. }) => A::StunningStrike,
             TalentEffect::Martial(MartialEffect::QuiveringPalm { .. }) => A::QuiveringPalm,
@@ -507,7 +506,6 @@ impl TalentEffect {
                     | TalentEffect::Magic(MagicEffect::BloodMagic { .. })
                     | TalentEffect::Stealth(StealthEffect::Fade { .. })
                     | TalentEffect::Magic(MagicEffect::Spell { .. })
-                    | TalentEffect::Faith(FaithEffect::Communion)
                     | TalentEffect::Magic(MagicEffect::SpellMod(_))
                     | TalentEffect::Magic(MagicEffect::SpellType { .. })
                     | TalentEffect::Offence(OffenceEffect::WeaponStamina { .. })
@@ -712,13 +710,6 @@ impl TalentEffect {
                 damage_type(kind)?;
                 light(fire)?;
                 status(cooldown)
-            }
-            TalentEffect::Faith(FaithEffect::Radiance {
-                status: id,
-                light: l,
-            }) => {
-                status(id)?;
-                light(l)
             }
             TalentEffect::Senses(SensesEffect::InnerLight { light: l })
             | TalentEffect::Senses(SensesEffect::LanternLight { light: l }) => light(l),

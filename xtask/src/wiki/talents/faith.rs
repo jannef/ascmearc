@@ -80,20 +80,6 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              and the fiends) rolls {dice} more, of the blow's kind of damage, resisted but never \
              soaked, for no zeal"
         ),
-        FaithEffect::Radiance { status: id, light } => {
-            let reach = (content.light_id(&light)).map_or(0, |l| content.light(l).radius);
-            format!(
-                "active (the time of a cast), on and off: while you are {} you shed a light \
-                 reaching {reach} cells",
-                status(&id)
-            )
-        }
-        FaithEffect::Communion => {
-            "while the dark answers your prayers (Callous or worse), standing in an unholy place \
-             (a cursed, draining, or haunted room, or a level such a curse covers): your prayers \
-             cost half the price, as at an altar of your own faith, and the place's status (Ebbing) never touches you"
-                .to_string()
-        }
         FaithEffect::Retribution { resource, cost } => format!(
             "a hostile beside you whose melee attack lands a blow on you takes your plain smite \
              back at once (its dice, its aim, and its unholy die), free but for an exertion, spending {cost} {}; with less, or outside the talent's alignment, \

@@ -1,7 +1,6 @@
-//! The dark face of the priest's prayer and Communion with the dark (`world/faith/dark_face.rs`; the
-//! priest design §6.2, §6.3): the plague and the poison passed to the nearest creature seen, a
-//! hex turned on its caster (not on one unseen), a hold's holder webbed, the brim; half the price in
-//! an unholy place and no Ebbing in a draining one, and nothing for the holy face.
+//! The dark face of the priest's prayer (`world/faith/dark_face.rs`; the priest design §6.2):
+//! the plague and the poison passed to the nearest creature seen, a hex turned on its caster (not
+//! on one unseen), a hold's holder webbed, the brim, and nothing for the holy face.
 
 use crate::alignment::Score;
 use crate::content::ContentFiles;
@@ -23,21 +22,15 @@ const K: Pos = Pos::new(2, 1);
 const J: Pos = Pos::new(8, 1);
 const S: Pos = Pos::new(5, 3);
 const H: Pos = Pos::new(20, 2);
-/// A cell of the east part (a special room with `room`).
-const EAST: Pos = Pos::new(18, 1);
 
-/// The fixture: [`HALL`], its east part a special room of effect `room` (if any), the player a
-/// priest with Communion, Callous (the dark answers), with full hit points and some mana, and
-/// Blessed (a piety of 1500: release, the hunger use, one answer a prayer).
-fn world(room: Option<&str>) -> World {
+/// The fixture: [`HALL`], the player a priest, Callous (the dark answers), with full hit points
+/// and some mana, and Blessed (a piety of 1500: release, the hunger use, one answer a prayer).
+fn world() -> World {
     let mut files = ContentFiles::builtin();
-    let room = room.map_or_else(String::new, |effect| {
-        format!("[[room]]\neffect = \"{effect}\"\narea = [14, 0, 29, 4]\n")
-    });
     files.insert(
         "levels/test_dark.toml",
         &format!(
-            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n{room}\
+            "name = \"Test\"\nambient = [120, 120, 120, 0]\nmap = '''\n{HALL}'''\n\
              [legend]\n\"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
              \"k\" = {{ terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\" }}\n\
              \"j\" = {{ terrain = \"floor\", creature = \"kobold\", faction = \"peaceful\" }}\n\
@@ -53,7 +46,6 @@ fn world(room: Option<&str>) -> World {
     let mut w = World::new(content, "test_dark", None).expect("world");
     let content = w.content.clone();
     let me = w.player_mut();
-    me.talents.take("communion", None);
     me.alignment = Some(Score::new(-150));
     me.faith = content.faiths().id("dark");
     me.hp = me.max_hp(&content);
@@ -105,7 +97,7 @@ fn sicken(w: &mut World, id: &str) -> crate::content::DiseaseId {
 
 #[test]
 fn the_plague_passes_to_the_nearest_creature_seen() {
-    let mut w = world(None);
+    let mut w = world();
     let fever = sicken(&mut w, "filth_fever");
     let shakes = w.content.disease_id("the_shakes").expect("a disease");
     let player = w.state.player;
@@ -128,7 +120,7 @@ fn the_plague_passes_to_the_nearest_creature_seen() {
 
 #[test]
 fn the_holy_face_passes_nothing_on() {
-    let mut w = world(None);
+    let mut w = world();
     holy(&mut w);
     let fever = sicken(&mut w, "filth_fever");
     run(&mut w, "afflict:poisoned*3 pray");
@@ -141,7 +133,7 @@ fn the_holy_face_passes_nothing_on() {
 
 #[test]
 fn the_poison_passes_at_its_degrees_and_an_immune_one_shrugs_it_off() {
-    let mut w = world(None);
+    let mut w = world();
     let player = w.state.player;
     lay(&mut w, player, "poisoned", 3, None);
     let had = degrees(&w, player, "poisoned");
@@ -172,7 +164,7 @@ fn the_poison_passes_at_its_degrees_and_an_immune_one_shrugs_it_off() {
 
 #[test]
 fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
-    let mut w = world(None);
+    let mut w = world();
     let player = w.state.player;
     let (j, h, k) = (at(&w, J), at(&w, H), at(&w, K));
     lay(&mut w, player, "ill_wished", 2, Some(j));
@@ -193,7 +185,7 @@ fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
 
 #[test]
 fn the_dark_feeds_to_the_brim() {
-    let mut w = world(None);
+    let mut w = world();
     let hunger = w.content.hunger().expect("hunger").states;
     w.player_mut()
         .satiation
@@ -205,91 +197,4 @@ fn the_dark_feeds_to_the_brim() {
     let fed = w.state.player().satiation.expect("hungers").nutrition;
     // One short of Bloated, less what the prayer's own time digested.
     assert!(fed < hunger.bloated && fed > hunger.satiated, "{fed}");
-}
-
-#[test]
-fn communion_prays_at_half_price_in_an_unholy_place() {
-    let mut w = world(Some("cursed"));
-    let player = w.state.player;
-    // A prayer at a piety of 100, hurt, and what it took of the god's regard.
-    let paid = |w: &mut World| {
-        let faith = w.state.player().faith.expect("a faith");
-        (w.state.progress.piety).insert(faith, crate::piety::Piety::new(100));
-        w.player_mut().hp = 1;
-        run(w, "pray");
-        100 - w.piety_score(faith)
-    };
-    // Outside the room the whole price, and the strain.
-    assert_eq!(paid(&mut w), 50);
-    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
-    // Inside, half the price, as at its own faith's altar; the strain all the same.
-    w.state.progress.prayer = None;
-    w.state.actors.get_mut(&player).expect("player").pos = EAST;
-    assert_eq!(paid(&mut w), 25);
-    assert!(said(&w, "Your wounds close, cold to the touch."));
-    assert_eq!(w.state.progress.prayer.map(|s| s.value), Some(100));
-    // A priest the holy powers answer has the talent, and it does nothing.
-    w.state.progress.prayer = None;
-    holy(&mut w);
-    assert_eq!(paid(&mut w), 50);
-}
-
-#[test]
-fn communion_keeps_a_draining_room_off() {
-    let mut w = world(Some("draining"));
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = EAST;
-    run(&mut w, "wait*3");
-    assert_eq!(degrees(&w, player, "ebbing"), 0, "communes: no Ebbing");
-    assert!(
-        w.state.actors[&at(&w, H)].effects.has(status(&w, "ebbing")) || {
-            // A kobold with no mana takes none: the room still ebbs those it can.
-            w.state.actors[&at(&w, H)].max_mana(&w.content) <= 0
-        }
-    );
-    holy(&mut w);
-    run(&mut w, "wait*3");
-    assert!(
-        degrees(&w, player, "ebbing") > 0,
-        "the holy face ebbs as anyone"
-    );
-}
-
-#[test]
-fn communion_asks_the_face_not_the_band() {
-    // A Kind priest of the Dark communes, and prays at half price in the cursed room.
-    let mut w = world(Some("cursed"));
-    let player = w.state.player;
-    w.player_mut().alignment = Some(Score::new(300));
-    w.player_mut().hp = 1;
-    w.state.actors.get_mut(&player).expect("player").pos = EAST;
-    assert!(w.communes(player));
-    run(&mut w, "pray");
-    // From 1500: the price 75 (5 %), halved and rounded up, 38.
-    assert_eq!(
-        w.piety_score(w.state.player().faith.expect("a faith")),
-        1462
-    );
-}
-
-#[test]
-fn communion_worships_in_an_unholy_place_and_nowhere_else() {
-    // Heard, unhurt: nothing among the uses held ails the priest.
-    let mut w = world(Some("cursed"));
-    let player = w.state.player;
-    let dark = w.state.player().faith.expect("a faith");
-    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(0));
-    let worship = (w.content.piety())
-        .and_then(|p| p.worship)
-        .expect("[worship]");
-    // Outside the room: refused free, as ever.
-    run(&mut w, "pray");
-    assert!(said(&w, "You have nothing to ask of the dark."));
-    assert_eq!(w.piety_score(dark), 0);
-    // Inside it, in communion: worship (an offering needs a stone, worship none).
-    w.state.actors.get_mut(&player).expect("player").pos = EAST;
-    run(&mut w, "pray");
-    assert!(said(&w, "You bow to the dark."));
-    assert_eq!(w.piety_score(dark), worship.piety);
-    assert_eq!(w.state.progress.prayer, None, "no strain");
 }
