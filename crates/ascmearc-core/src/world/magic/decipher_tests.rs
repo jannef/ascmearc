@@ -551,7 +551,7 @@ fn the_ability_is_refused_with_no_time_for_a_non_scroll() {
 
 #[test]
 fn a_wizard_of_learning_3_reads_a_scroll_of_light_with_a_check() {
-    // Decipher script 27, a starting wizard's: its learning, 3, reached Light's level.
+    // Decipher script 27, a starting wizard's (its learning, 3, once read Light for free).
     let mut w = world("\"scroll_of_light\"", Some(27), 0);
     rig_check(&mut w, false);
     run(&mut w, "read:a");

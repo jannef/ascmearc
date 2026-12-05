@@ -14,9 +14,8 @@
 //! Identify on one unidentified stack the player carries ([`World::identify`]): "This is a
 //! Sharp long sword of the Bear!", or the type of a scroll still under its label.
 //!
-//! **Who can read one** (`decipher.rs`): once nothing refuses a reading, one trained in
-//! Decipher script whose learning reaches the scroll's spell level reads it at once; anyone else
-//! makes a check. A failure takes the read's time and keeps the scroll, its label unknown.
+//! **Who can read one** (`decipher.rs`): once nothing refuses a reading, a scroll of a spell
+//! the reader knows reads at once; any other read is a check. A failure takes the read's time and keeps the scroll, its label unknown.
 //!
 //! **Unknown scrolls** ([`crate::scroll_label`]) read just as known ones do; the read names the
 //! scroll by its label ("You read the scroll labelled ZUNBAR.") and identifies its type ("It is a
