@@ -824,7 +824,7 @@ id on another rarity than unique, and a unique without its id.
   `Power::FirstBlood` (`{ first_blood = true }`, only on a base that attacks; #2125): the same
   marking (`Profile::first_blood`), read first in `World::resolve` (`world/combat/first_blood.rs`):
   a target with `hp` at its `max_hp` makes the profile `sure_critical` (no confirmation roll;
-  the multiplier, Peerless, and Champion count as ever). No saved state.
+  the multiplier, Bane-eyed, and Champion count as ever). No saved state.
   `Power::Plant { per_turn }` (`{ plant = 1 }`, only on a shield or armour; #2132,
   `world/combat/plant.rs`): `Actor::planted` (`Planted { at, turns }`, saved, `None` and left
   out for anyone without the power) is kept by `World::plant_turn` after each actor's action in

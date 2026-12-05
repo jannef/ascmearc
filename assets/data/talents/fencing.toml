@@ -1,8 +1,0 @@
-[[talent]]
-id = "fencing"
-name = "Fencing"
-tree = "class"
-granted = true
-description = "Your fencing master's lessons stay with you: you fight as a Duelist ten points better than you are."
-effects = [{ kind = "weapon", skill = "duelist", value = 10 }]
-systems = ["styles"]

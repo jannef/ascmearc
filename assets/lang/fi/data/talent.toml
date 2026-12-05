@@ -416,9 +416,6 @@ description = { text = "Kauhu purkautuu sinne, minne tähtäät (loitsu, maksaa 
 [fell_minded]
 description = { text = "Ajatuksesi kulkevat nopeammin ja kylmemmin: olet ovelampi, manasi ulottuu syvemmälle, ja se palaa pikemmin.", of = "9f199e" }
 
-[fencing]
-description = { text = "Miekkailumestarisi opit pysyvät mukanasi: taistelet kaksintaistelijana kymmenen pistettä parempana kuin olet.", of = "e497dd" }
-
 [ferocity]
 description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovempaa.", of = "9df2e2" }
 
@@ -846,9 +843,6 @@ description = { text = "Ihosi on ohut kuin paperi: raskaat iskut haavoittavat si
 
 [patron]
 description = { text = "Varakas mesenaatti kaupungissa tilaa työtäsi: yksi hieno kappale kerrallaan, aineet etukäteen, maksu täysimääräisenä toimitettaessa.", of = "65d9b4" }
-
-[peerless]
-description = { text = "Kun löydät avauksen, otat siitä kaiken irti: kriittiset iskusi osuvat varmemmin.", of = "b3ec34" }
 
 [perfect_self]
 description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätesi löytävät ratkaisevan kohdan useammin ja julmemmin, ja ki-voimasi palaa nopeammin.", of = "444b8f" }

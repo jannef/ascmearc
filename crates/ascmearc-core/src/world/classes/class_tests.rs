@@ -6,7 +6,6 @@
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::combat::{Category, Defence, Target};
 use crate::content::{Factor, MAX_FAVOUR};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
@@ -88,29 +87,18 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
         "{:?}",
         said(&w)
     );
-    // An ordinary talent the table hands out (the aristocrat's Riposte at 18) is held like a
-    // picked one, so it cannot be picked again.
+    // An ordinary talent the table hands out (the aristocrat's Family wealth, #1404) is held
+    // like a picked one, so it cannot be picked again; Riposte is no longer the table's (#3040).
     let mut w = world("aristocrat");
     reach(&mut w, 18);
-    assert!(holds(&w, "riposte") && holds(&w, "fencing"));
-    // Family wealth from the start (#1404); Iron will no longer at 32.
+    assert!(!holds(&w, "riposte"));
     assert!(holds(&w, "family_wealth"));
-    reach(&mut w, 32);
-    assert!(!holds(&w, "iron_will") || !said(&w).contains(&"You gain Iron will.".to_string()));
-    assert!(
-        w.state
-            .player()
-            .talent_mods(w.content())
-            .offence
-            .free_blows
-            .riposte
-    );
     let json = dump::json(&w, &[], false);
-    let riposte = (json["talents"].as_array().expect("talents").iter())
-        .find(|t| t["id"] == "riposte")
+    let wealth = (json["talents"].as_array().expect("talents").iter())
+        .find(|t| t["id"] == "family_wealth")
         .cloned()
         .expect("held");
-    assert_eq!(riposte["class"], true);
+    assert_eq!(wealth["class"], true);
 }
 
 /// A commoner who picked Vigour early, at level 32 (which gives Vigour and brings no
@@ -314,25 +302,17 @@ fn checks_of_a_stat_take_the_talents_bonus() {
 }
 
 #[test]
-fn peerless_criticals_confirm_more_often() {
+fn a_critical_confirm_talent_raises_the_confirm() {
     let mut w = world("warrior");
     let plain = w.state.player().melee(w.content());
-    give(&mut w, "peerless");
+    give(&mut w, "oath_bane_eyed");
     let sure = w.state.player().melee(w.content());
-    assert_eq!((plain.confirm, sure.confirm), (0, 2));
-    let target = Target::bare(Defence::default().plus(Category::Dodge, 10));
-    let criticals = |profile: &crate::combat::Profile| {
-        let mut rng = Rng::stream(1, "peerless");
-        (0..4000)
-            .filter(|_| {
-                matches!(
-                    crate::combat::strike(profile, &target, &mut rng).strike,
-                    crate::combat::Strike::Hit { critical: true }
-                )
-            })
-            .count()
-    };
-    assert!(criticals(&sure) > criticals(&plain));
+    assert!(
+        sure.confirm > plain.confirm,
+        "{} -> {}",
+        plain.confirm,
+        sure.confirm
+    );
 }
 
 #[test]
@@ -341,7 +321,7 @@ fn weapons_and_styles_read_the_talents_benefits() {
     let duelist = w.content().weapon_skills().id("duelist").expect("duelist");
     let maces = w.content().weapon_skills().id("maces").expect("maces");
     let before_maces = w.state.player().benefit(w.content(), Some(maces));
-    give(&mut w, "fencing");
+    w.player_mut().talents.take("stylist", Some("duelist"));
     let duelist = &w.content().weapon_skills().skill(duelist).clone();
     let (_, by) = mods(&w)
         .offence

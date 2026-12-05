@@ -1653,7 +1653,7 @@ impl Actor {
         let stance = content.stance_def(fought);
         let mut profile = stance.apply(profile);
         // Talents (Stalwart, Unflinching) soften a stance's to-hit penalty;
-        // Peerless (a class ability) confirms criticals more surely.
+        // Bane-eyed (an oath) confirms criticals more surely.
         if !self.talents.is_empty() {
             let talents = self.talent_mods(content);
             let softened = talents.defence.stance_to_hit(fought, stance.to_hit);
