@@ -16,7 +16,7 @@
 //! Menus, character creation ([`chargen_screen`]), settings, controls, the `?` help, the
 //! inventory, choosing what to pick up or drop ([`object_screen`]), the equipment screen and its
 //! choice of what goes in a slot ([`equipment_screen`]), the character screen
-//! ([`character_screen`]), the weapon skills screen ([`weapon_skills_screen`]), the message
+//! ([`character_screen`]), the Skills screen ([`skills_screen`]), the message
 //! history ([`messages_screen`]), the dialogue screen ([`dialogue_screen`]), and the death screen
 //! ([`death_screen`]) are screens on one stack
 //! ([`screens`]): opened by [`Screens::open`], fed key presses by `input::route_keys`, and drawn
@@ -117,7 +117,6 @@ pub(crate) mod text;
 mod text_field;
 mod title_scene;
 mod vignette;
-mod weapon_skills_screen;
 mod zone_tint;
 
 pub use dialog_screen::Dialog;

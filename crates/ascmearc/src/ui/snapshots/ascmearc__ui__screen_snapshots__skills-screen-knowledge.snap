@@ -1,26 +1,29 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
 
 
-
-
-
-
-┌─ Skills ─────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│   Concentration      21  ────                                                                    │
-│   Decipher script    19  ────                                                                    │
-│ > Heal                4  ────                                                                    │
-│   Knowledge          19  ────                                                                    │
-│   Mining              2  ────                                                                    │
-│   Spellcraft         15  ────                                                                    │
-│                                                                                                  │
-│ Binding wounds and tending the sick.                                                             │
-│                                                                                                  │
-│                                                                                                  │
-│ ↑↓ choose   A or Esc close                                                                       │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Skills                                                                                          │
+│   Concentration      21  ────                                                                   │
+│   Decipher script    19  ────                                                                   │
+│ > Heal                4  ────                                                                   │
+│   Knowledge          19  ────                                                                   │
+│   Mining              2  ────                                                                   │
+│   Spellcraft         15  ────                                                                   │
+│                                                                                                 │
+│ Weapons                                                                                         │
+│   Staves             10  ────                                                                   │
+│                                                                                                 │
+│ Fighting styles                                                                                 │
+│   Sniper             10  ────                                                                   │
+│                                                                                                 │
+│ Binding wounds and tending the sick.                                                            │
+│                                                                                                 │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

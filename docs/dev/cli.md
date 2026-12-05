@@ -515,10 +515,12 @@ On the main menu:
 
 Over a run (e.g. after a `--replay` that walks onto a pile):
 
-- `pause`, `help`, `inventory`, `equipment`, `character`, `skills` (the trained skills),
-  `weapon-skills`, `magic` (the Magic page, page 6), `quests`, `talents` (the Talents page),
-  `story` (the background story as it opens when a run begins; over a `--character` run or a
-  `--replay` with `kit`; page 9 is reached with `--keys 9` from another page), `messages` (the
+- `pause`, `help`, `inventory`, `equipment`, `character`, `skills` (the Skills screen: the
+  skills, weapon skills, and fighting styles held), `weapon-skills` (the same screen opened at its
+  Weapons section, as `W` opens it), `magic` (the Magic page, page 5), `quests`, `talents` (the
+  Talents page), `story` (the background story as it opens when a run begins; over a
+  `--character` run or a `--replay` with `kit`; page 8 is reached with `--keys 8` from another
+  page), `messages` (the
   message history).
 - `describe` (what one carried stack is: the first, over the inventory).
 - `equip-item` (the choice for the first slot, Head) over the equipment screen.

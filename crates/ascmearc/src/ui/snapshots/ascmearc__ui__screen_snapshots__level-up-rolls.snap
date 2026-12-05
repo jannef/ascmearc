@@ -10,17 +10,19 @@ expression: shown
 
 
 
-
-
             ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Skills                                                                   │
-            │ > a  Athletics     18  ────  1d3                                         │
-            │   b  Balance        9  ────  1d2+1                                       │
-            │   c  Heal           8  ────  1d2                                         │
-            │   d  Intimidate     8  ────  1d2+1                                       │
-            │   e  Negotiation    1  ────  1d2                                         │
-            │   f  Swim          18  ────  1d2+1                                       │
+            │ > a  Athletics         18  ────  1d3                                     │
+            │   b  Balance            9  ────  1d2+1                                   │
+            │   c  Heal               8  ────  1d2                                     │
+            │   d  Intimidate         8  ────  1d2+1                                   │
+            │   e  Negotiation        1  ────  1d2                                     │
+            │   f  Swim              18  ────  1d2+1                                   │
+            │ Weapons                                                                  │
+            │   g  Long blades       20  ────  1d2+1                                   │
+            │ Fighting styles                                                          │
+            │   h  Sword and Board   10  ────  1d2+1                                   │
             │                                                                          │
             │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
@@ -29,5 +31,5 @@ expression: shown
             │ to use.                                                                  │
             │                                                                          │
             │                                                                          │
-            │ a-f or Enter roll   Level 3 next                                         │
+            │ a-h or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,35 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You feel more skilled with long blades. You have learned the deep cut.
+ You gain 461 experience (dev). You feel more experienced. Welcome to level 3.
+
+
+
+
+
+
+  ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
+  │                                                                          │
+  │ Skills                                                                   │
+  │ > a  Athletics         18  ────  1d3                                     │
+  │   b  Balance            9  ────  1d2+1                                   │
+  │   c  Heal               8  ────  1d2                                     │
+  │   d  Intimidate         8  ────  1d2+1                                   │
+  │   e  Negotiation        1  ────  1d2                                     │
+  │   f  Swim              18  ────  1d2+1                                   │
+  │ Weapons                                                                  │
+  │   g  Long blades       75  ────  (1d2+1)/4                               │
+  │ Fighting styles                                                          │
+  │   h  Sword and Board   10  ────  1d2+1                                   │
+  │                                                                          │
+  │ 3 skill rolls a level: base 2, race 1                                    │
+  │                                                                          │
+  │ Rolls 1d3: practice (no marks) gives 1d2, one die up to 1d3 as your      │
+  │ class's own skill. Running, jumping, climbing, and kicking: strength put │
+  │ to use.                                                                  │
+  │                                                                          │
+  │                                                                          │
+  │ a-h or Enter roll   Level 3 next                                         │
+  └──────────────────────────────────────────────────────────────────────────┘

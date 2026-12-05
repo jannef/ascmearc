@@ -110,9 +110,16 @@ text = "a-{last:bare} or {confirm:bare} roll"
 [roll_single]
 text = "a or {confirm:bare} roll"
 
-# The header of the skills.
+# The headers of the skills, the weapon skills, and the fighting styles (the caster styles among
+# them).
 [skills]
 text = "Skills"
+
+[styles]
+text = "Fighting styles"
+
+[weapons]
+text = "Weapons"
 
 # Where a level's rolls come from: `total`, how many; `from`, the sources, a list.
 [sources]

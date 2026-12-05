@@ -3,7 +3,7 @@
 //! and the fighting styles, after AD&D 2e's *Complete Fighter's
 //! Handbook*: skills of how weapons are held and used.
 //!
-//! - **Skills** come in file order, each with an `id`, a `name` for the weapon skills screen, a
+//! - **Skills** come in file order, each with an `id`, a `name` for the Skills screen, a
 //!   `phrase` for the message of a value gained ("You feel more skilled *with long blades*."),
 //!   a [`Role`] (what uses it), the `curve` of its `auto_at`, and its benefits ([`Benefit`]),
 //!   each a curve over value (#2839): 11 numbers are the points at value 0, 10, ..., 100, or
@@ -99,44 +99,25 @@ impl Role {
         !matches!(self, Role::Melee | Role::Launcher | Role::Style)
     }
 
-    /// The section of the weapon skills screen it is listed in.
+    /// The section of the Skills screen it is listed in (#2841).
     pub const fn section(self) -> Section {
         match self {
-            Role::Melee | Role::Unarmed => Section::Melee,
-            Role::Launcher | Role::Thrown => Section::Missile,
-            Role::ShieldBash => Section::Shields,
+            Role::Melee | Role::Unarmed | Role::Launcher | Role::Thrown | Role::ShieldBash => {
+                Section::Weapons
+            }
             Role::Style => Section::Styles,
         }
     }
 }
 
-/// The sections of the weapon skills screen, in order.
+/// The sections of the Skills screen a weapon skill or style is listed in, in order, after the
+/// regular skills' (the skill scale design §11).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Section {
-    Melee,
-    Missile,
-    Shields,
+    /// The weapon skills: melee, missile and thrown, shield bashing.
+    Weapons,
+    /// The fighting styles, the caster styles among them.
     Styles,
-}
-
-impl Section {
-    pub const ALL: [Section; 4] = [
-        Section::Melee,
-        Section::Missile,
-        Section::Shields,
-        Section::Styles,
-    ];
-
-    /// Its heading, a message id (`messages/words.toml`): `missile and thrown` (the screen asks
-    /// `Bare`, "Missile and thrown").
-    pub const fn name(self) -> crate::lang::MessageId {
-        match self {
-            Section::Melee => crate::msg::words::SECTION_MELEE,
-            Section::Missile => crate::msg::words::SECTION_MISSILE,
-            Section::Shields => crate::msg::words::SECTION_SHIELDS,
-            Section::Styles => crate::msg::words::SECTION_FIGHTING_STYLES,
-        }
-    }
 }
 
 /// How a fighting style is fought: for blows, what the hands hold
@@ -462,7 +443,7 @@ impl MarkRules {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeaponSkillDef {
     pub id: String,
-    /// As the weapon skills screen lists it: `Long blades`.
+    /// As the Skills screen lists it: `Long blades`.
     pub name: String,
     /// What "You feel more skilled ..." says of it: `with long blades`.
     pub phrase: String,

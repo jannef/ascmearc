@@ -1,0 +1,34 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Skills                                                                                          │
+│ > Appraise            11  ────                                                                  │
+│   Bluff                7  ────                                                                  │
+│   Detect traps        14  ────                                                                  │
+│   Disable device      18  ────                                                                  │
+│   Dodging             18  ────                                                                  │
+│   Escape artist       10  ────                                                                  │
+│   Listen               9  ────                                                                  │
+│   Negotiation          9  ────                                                                  │
+│   Open lock           25  ────                                                                  │
+│   Search              11  ────                                                                  │
+│   Spot                12  ────                                                                  │
+│   Steal               16  ────                                                                  │
+│   Stealth             15  ────                                                                  │
+│                                                                                                 │
+│ Weapons                                                                                         │
+│   Daggers and knives  20  ────                                                                  │
+│   Thrown weapons      10  ────                                                                  │
+│                                                                                                 │
+│ Fighting styles                                                                                 │
+│   Duelist             10  ────                                                                  │
+│   Two Shields         10  ────                                                                  │
+│                                                                                                 │
+│ Judging what a thing is worth and what it is made of.                                           │
+│                                                                                                 │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

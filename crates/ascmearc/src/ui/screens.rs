@@ -1,6 +1,6 @@
 //! The screen stack: every modal screen — main menu, new run and character creation,
 //! pause, settings, controls, the `?` help, the inventory, the equipment screen and its choice of
-//! what goes in a slot, the character screen, the weapon skills screen, choosing what to pick up,
+//! what goes in a slot, the character screen, the Skills screen, choosing what to pick up,
 //! drop, or throw, the abilities menu, and the dialogue screen — lives on one stack, bottom to
 //! top.
 //!
@@ -65,7 +65,6 @@ use super::story_screen::StoryScreen;
 use super::talents_screen::TalentsScreen;
 use super::target::AimKind;
 use super::text::{screens as T, ui, ui_msg};
-use super::weapon_skills_screen::WeaponSkillsScreen;
 use crate::cli::Args;
 use crate::client::queue::Queue;
 use crate::client::watch::{Seen, Tracked};
@@ -134,19 +133,21 @@ pub enum ScreenName {
     Describe,
     /// The player's name, stats, and weight (`@` in play).
     Character,
-    /// The player's trained skills and their values (`S` in play, or from the character
-    /// screen).
+    /// The player's skills, weapon skills, and fighting styles, with their values (page 4; `A`
+    /// in play, or from the character screen).
     Skills,
-    /// The player's weapon skills: ranks and marks (`W` in play).
+    /// The Skills screen opened at its Weapons section (`W` in play; #2841): no page of its
+    /// own, and named `Skills` once open.
     WeaponSkills,
-    /// The player's magic (page 6): the caster styles with their ranks and marks, and the spells known with their rolls. No key of its own in play.
+    /// The player's magic (page 5): their mana and the spells known with their rolls. No key of
+    /// its own in play.
     Magic,
     /// The player's quests, active and done (`q` in play).
     Quests,
-    /// The player's talents, then every other with what it needs (page 8; its own command,
+    /// The player's talents, then every other with what it needs (page 7; its own command,
     /// unbound by default).
     Talents,
-    /// The player's background story (page 9): its paragraphs. Opened by the app once as a new
+    /// The player's background story (page 8): its paragraphs. Opened by the app once as a new
     /// run begins (`on_run_start`), and by `--screen story`, as that first-turn screen.
     Story,
     /// The message history (`M` in play): every message the log keeps, the newest at the
@@ -392,7 +393,6 @@ enum Screen {
     Describe(DescribeScreen),
     Character(CharacterScreen),
     Skills(SkillsScreen),
-    WeaponSkills(WeaponSkillsScreen),
     Magic(MagicScreen),
     Quests(QuestScreen),
     Talents(TalentsScreen),
@@ -498,7 +498,7 @@ impl Screen {
             }
             ScreenName::Character => Screen::Character(CharacterScreen::new(run)),
             ScreenName::Skills => Screen::Skills(SkillsScreen::new(run)),
-            ScreenName::WeaponSkills => Screen::WeaponSkills(WeaponSkillsScreen::new(run)),
+            ScreenName::WeaponSkills => Screen::Skills(SkillsScreen::at_weapons(run)),
             ScreenName::Magic => Screen::Magic(MagicScreen::new(run)),
             ScreenName::Quests => Screen::Quests(QuestScreen::new(run)),
             ScreenName::Talents => Screen::Talents(TalentsScreen::new(run)),
@@ -581,7 +581,6 @@ dispatch!(
     Describe,
     Character,
     Skills,
-    WeaponSkills,
     Magic,
     Quests,
     Talents,
@@ -1002,7 +1001,7 @@ impl<'a> Screens<'a> {
         }
     }
 
-    /// Opens the story screen as the run begins ([`StoryScreen::opening`]): not page 9.
+    /// Opens the story screen as the run begins ([`StoryScreen::opening`]): not page 8.
     fn open_story(&mut self) {
         let view = self.game.as_ref().map(|game| game.world.perception());
         let screen = Screen::Story(StoryScreen::opening(view.as_ref()));
@@ -1099,7 +1098,7 @@ pub(crate) fn open_startup_screens(screens: &mut Screens, notice: Option<&str>) 
         if screens.stack.top() == Some(name) {
             continue;
         }
-        // `--screen story` is the screen as the run begins, not page 9.
+        // `--screen story` is the screen as the run begins, not page 8.
         if name == ScreenName::Story {
             screens.open_story();
         } else {
@@ -1151,7 +1150,7 @@ fn startup_screens(screen: Option<ScreenName>, in_run: bool) -> Vec<ScreenName> 
 /// first turn, before any input, when the run was made here ([`Game::story_due`]: New run's
 /// Start, or a windowed start that makes a run; never Continue, Resume, `--capture`, or
 /// `--replay`), nothing else is open (`--screen` opened its own), and the character has a story.
-/// Nothing is saved of it: a run resumed reads it on page 9.
+/// Nothing is saved of it: a run resumed reads it on page 8.
 pub(crate) fn on_run_start(screens: &mut Screens, watch: &mut Seen) {
     let Some(game) = screens.game() else { return };
     let new_run = watch.changed(game.made());
@@ -2524,13 +2523,14 @@ mod tests {
     }
 
     #[test]
-    fn the_weapon_skills_screen_opens_on_w_and_a_bash_with_no_foe_is_refused_at_once() {
+    fn w_opens_the_skills_screen_and_a_bash_with_no_foe_is_refused_at_once() {
         let mut app = app(true);
         let skills = (KeyCode::KeyW, "W");
         frame(&mut app, &[skills]);
-        assert_eq!(names(&app), [ScreenName::WeaponSkills]);
+        // `W` opens the Skills screen at its Weapons section (#2841): one screen, one name.
+        assert_eq!(names(&app), [ScreenName::Skills]);
         frame(&mut app, &[WAIT]);
-        assert_eq!(names(&app), [ScreenName::WeaponSkills]);
+        assert_eq!(names(&app), [ScreenName::Skills]);
         frame(&mut app, &[skills]);
         assert!(names(&app).is_empty());
         assert!(actions(&app).is_empty(), "no time passes");
@@ -3323,8 +3323,8 @@ mod tests {
             frame(&mut app, &[]);
         }
         assert!(names(&app).is_empty(), "once");
-        // Page 9 reads it again, from another page.
-        frame(&mut app, &[(KeyCode::KeyI, "i"), (KeyCode::Digit9, "9")]);
+        // Page 8 reads it again, from another page.
+        frame(&mut app, &[(KeyCode::KeyI, "i"), (KeyCode::Digit8, "8")]);
         assert_eq!(names(&app), [ScreenName::Story]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());

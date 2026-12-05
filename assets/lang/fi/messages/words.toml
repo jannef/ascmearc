@@ -116,11 +116,6 @@ resistance_resistant = { text = "kestävä", of = "40ab09" }
 resistance_resistant_to = { text = "kestää", of = "ede1b4" }
 resistance_vulnerable = { text = "altis", of = "2fa11a" }
 resistance_vulnerable_to = { text = "altis", of = "48459b" }
-# The weapon skills screen's sections.
-section_fighting_styles = { text = "taistelutyylit", of = "31fbee" }
-section_melee = { text = "lähitaistelu", of = "ca6302" }
-section_missile = { text = "ammunta ja heitto", of = "25890f" }
-section_shields = { text = "kilvet", of = "578d3d" }
 # The abilities menu's headings, by where each ability comes from.
 source_ally = { text = "liittolaiset", of = "e9893c" }
 source_class = { text = "luokka", of = "3e0b54" }

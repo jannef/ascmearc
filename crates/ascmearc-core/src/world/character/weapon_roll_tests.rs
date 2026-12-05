@@ -130,3 +130,52 @@ fn a_weapon_roll_reads_the_ladder_in_percent_of_auto_at() {
     assert_eq!(half.bonus, Some(RollBonus::Class));
     assert_eq!(half.divisor, 2);
 }
+
+/// The player sees a held weapon skill's value and its meter (#2841): its marks' step on the
+/// ladder read in percent of its `auto_at`, in quarters, as a regular skill's (`own_skills`).
+/// Half of `auto_at` is the ladder's 50, two quarters.
+#[test]
+fn the_player_sees_a_weapon_skills_meter_in_percent_of_auto_at() {
+    let mut w = world("human,male,warrior");
+    let daggers = weapon(&w, "daggers");
+    let auto_at = w.content().weapon_skills().auto_at(daggers, 20);
+    set(&mut w, "daggers", 20, auto_at / 2);
+    let own = w.perception().own_weapon_skills_held();
+    let row = own.iter().find(|s| s.skill == daggers).expect("held");
+    assert_eq!((row.value, row.progress), (20, 2));
+}
+
+/// The skills the player does not hold are not among those they see.
+#[test]
+fn the_player_sees_only_the_weapon_skills_held() {
+    let w = world("human,male,warrior");
+    let skills = &w.state.player().weapon_skills;
+    let seen: Vec<WeaponSkillId> = (w.perception().own_weapon_skills_held().iter())
+        .map(|s| s.skill)
+        .collect();
+    let held: Vec<WeaponSkillId> = (w.content().weapon_skills().ids())
+        .map(|(id, _)| id)
+        .filter(|&id| skills.holds(id))
+        .collect();
+    assert!(!held.is_empty());
+    assert_eq!(seen, held);
+}
+
+/// What a level's roll on a held weapon skill would be, as the level-up screen shows it, is the
+/// rules' own roll; on a skill not held there is none.
+#[test]
+fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
+    let mut w = world("human,male,warrior");
+    set(&mut w, "long_blades", 55, 300);
+    let long = weapon(&w, "long_blades");
+    let rules = skill_roll(
+        w.content(),
+        w.state.character.as_ref(),
+        &[],
+        SkillRef::Weapon(long),
+        held(&w, "long_blades"),
+    );
+    assert_eq!(w.perception().weapon_skill_roll(long), Some(rules));
+    let daggers = weapon(&w, "daggers");
+    assert_eq!(w.perception().weapon_skill_roll(daggers), None);
+}

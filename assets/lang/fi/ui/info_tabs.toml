@@ -68,10 +68,3 @@ text = "Kyvyt"
 of = "c9a385"
 text = "Kyvyt"
 
-[weapons]
-of = "e95c3b"
-text = "Asetaidot"
-
-[weapons_short]
-of = "33c15a"
-text = "Aset"

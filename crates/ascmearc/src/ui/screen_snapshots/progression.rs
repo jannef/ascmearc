@@ -30,6 +30,15 @@ cases! {
         size: (80, 25),
         ..BASE
     },
+    // A weapon skill past `gain`'s 70 rises by a quarter of its roll (#2840): `(dice)/4`, among
+    // the weapon skills listed after the skills (#2841).
+    level_up_rolls_weapon_divided: Case {
+        name: "level-up-rolls-weapon-divided",
+        character: Some("human,male,warrior"),
+        actions: "weapon:long_blades:75 xp:461",
+        size: (80, 40),
+        ..BASE
+    },
     level_up_talent: Case {
         name: "level-up-talent",
         character: Some("human,male,warrior"),

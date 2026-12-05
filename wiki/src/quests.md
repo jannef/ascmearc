@@ -198,10 +198,10 @@ with the arrows to see:
 - how far you have got ("2 / 5 killed.", "Return to Reeve Leofric.");
 - who gave it, in their words.
 
-The log is page 7 of the [info screens](the-screen.md#info-pages). `1` to `9`, `Tab`, and
+The log is page 6 of the [info screens](the-screen.md#info-pages). `1` to `8`, `Tab`, and
 `Shift`+`Tab` switch between it and the [character screen](the-screen.md#character), the
-[inventory](objects.md#your-pack), the [equipment](equipment.md), your [skills](skills.md), your
-[weapon skills](weapon-skills.md), the [Magic page](schools.md#the-magic-page), your
+[inventory](objects.md#your-pack), the [equipment](equipment.md), your [skills](skills.md) (with
+your weapon skills and styles), the [Magic page](schools.md#the-magic-page), your
 [talents](talents.md), and [your story](background.md#when-it-is-told).
 
 A quest stays in the log until you have done it. Quests cannot be given up, and there is no limit

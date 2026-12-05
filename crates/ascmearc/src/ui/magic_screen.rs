@@ -1,40 +1,36 @@
-//! The Magic page (page 6 of the info pages; the spell scaling design §11): what the
-//! player has trained of magic and what they cast with it, read, never used. One column that
-//! scrolls (↑↓) on every console, in order: their mana as the status bar shows it; the caster
-//! styles (Sniper, Toucher, Battle caster), each with its value and the
-//! faint bar of its marks toward the next step, as the Weapons page draws a skill, the one cast in now
-//! marked; and the spells known, by level then name (the abilities
-//! menu's order), each with its rank (`rank 3`) and the roll it makes
-//! now and its mana as the menu's row says them ("4d6 fire, 26 mana, aimed"). Never what a rank
-//! gives: perception has none of it, and the wiki documents the rules.
+//! The Magic page (page 5 of the info pages; the spell scaling design §11): what the player
+//! casts, read, never used. One column that scrolls (↑↓) on every console, in order: their mana
+//! as the status bar shows it, and the spells known, by level then name (the abilities menu's
+//! order), each with its rank (`rank 3`) and the roll it makes now and its mana as the menu's row
+//! says them ("4d6 fire, 26 mana, aimed"). Never what a rank gives: perception has none of it,
+//! and the wiki documents the rules. The caster styles (Sniper, Toucher, Battle caster) are on
+//! the Skills screen with the other fighting styles (the skill scale design §11, #2841).
 //!
-//! A character with no mana and no spells sees no styles and "You know no spells." No key opens
-//! it in play: it is reached by its number or Tab from any info page (the Weapons page's hint
-//! line names it). Esc or Enter closes it. It is read from the perception
-//! snapshot when it opens; no game time passes while it is open, so it cannot go stale.
+//! A character with no mana and no spells sees "You know no spells." No key opens it in play: it
+//! is reached by its number or Tab from any info page. Esc or Enter closes it. It is read from
+//! the perception snapshot when it opens; no game time passes while it is open, so it cannot go
+//! stale.
 //!
-//! Its words are `assets/lang/en/ui/magic_screen.toml` (`T::…`, [`super::text`]); the styles'
-//! and spells' names are their lexicon ids as labels (`text::label`).
+//! Its words are `assets/lang/en/ui/magic_screen.toml` (`T::…`, [`super::text`]); the spells'
+//! names are their lexicon ids as labels (`text::label`).
 
 use super::abilities_screen::{needs, spell_head};
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::screens::ScreenAction;
 use super::text::{label, magic_screen as T, ui, ui_with};
-use super::weapon_skills_screen::{BAR, IN_USE, draw_bar};
-use super::{ACCENT, TEXT, TEXT_DIM};
+use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Width of the name column (a skill's, a spell's), where the panel has room for it: in a
+/// Width of the name column (a spell's), where the panel has room for it: in a
 /// narrower one it gives way to the spells' details, down to the longest name ([`name_width`]).
 const NAME_W: i32 = 24;
 /// Width of a spell's rank column (`rank 10`, a space).
 const RANK_W: i32 = 8;
-/// Width of a line: indent, name, and a spell's rank, roll, and mana; legends end at its right
-/// edge.
+/// Width of a line: indent, name, and a spell's rank, roll, and mana.
 const LINE_W: i32 = 2 + NAME_W + RANK_W + 36;
 /// Width of the panel's own: the line in the frame and its margins.
 const WIDTH: i32 = LINE_W + 6;
@@ -44,16 +40,8 @@ const WIDTH: i32 = LINE_W + 6;
 enum Row {
     /// The player's mana: `Mana 47/106`.
     Mana(String),
-    /// A section's heading (`Schools`), with the legend of the mark while one is marked.
-    Section { name: String, legend: bool },
-    /// A caster style: its name, its value, how many of the bar's cells its marks fill (`None`
-    /// past the last step), and whether it is the style cast in now.
-    Skill {
-        name: String,
-        value: u16,
-        filled: Option<u32>,
-        in_use: bool,
-    },
+    /// A section's heading (`Spells`).
+    Section(String),
     /// A spell known: its name, its rank, and what the abilities menu says of it.
     Spell {
         name: String,
@@ -144,15 +132,6 @@ impl MagicScreen {
 /// The page's rows for what `view` shows of the player.
 fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
     let content = view.content();
-    let table = content.weapon_skills();
-    let own = view.own_weapon_skills();
-    let in_use = view.own_styles_in_use();
-    let skill = |id| Row::Skill {
-        name: label(content.weapon_skill_phrase(id)),
-        value: own.value(id),
-        filled: (own.progress(table, id)).map(|(marks, auto_at)| marks * BAR / auto_at.max(1)),
-        in_use: in_use.contains(&id),
-    };
     let spells: Vec<Row> = (view.abilities().into_iter())
         .filter_map(|own| match own.ability {
             a @ Ability::Spell(spell) => {
@@ -181,27 +160,7 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
         ];
         rows.extend([Row::Mana(ui_with(T::MANA, &args)), Row::Gap]);
     }
-    // The caster styles, for a caster: one who knows a spell, or holds one of them (everyone
-    // has a little mana; a warrior is no caster).
-    let casters: Vec<_> = (table.styles())
-        .filter(|&(id, _, style)| style.grip.casts() && own.holds(id))
-        .map(|(id, _, _)| id)
-        .collect();
-    let trained = !casters.is_empty();
-    let styles: Vec<Row> = casters.into_iter().map(skill).collect();
-    if !spells.is_empty() || trained {
-        let legend = (styles.iter()).any(|r| matches!(r, Row::Skill { in_use: true, .. }));
-        rows.push(Row::Section {
-            name: ui(T::CASTER_STYLES),
-            legend,
-        });
-        rows.extend(styles);
-        rows.push(Row::Gap);
-    }
-    rows.push(Row::Section {
-        name: ui(T::SPELLS),
-        legend: false,
-    });
+    rows.push(Row::Section(ui(T::SPELLS)));
     if spells.is_empty() {
         rows.push(Row::Note(ui(T::NO_SPELLS)));
     }
@@ -217,15 +176,12 @@ fn name_width(rows: &[Row], inner: i32) -> i32 {
     let width = |text: &str| text.chars().count() as i32;
     let (mut name, mut detail) = (0, 0);
     for row in rows {
-        match row {
-            Row::Skill { name: n, .. } => name = name.max(width(n)),
-            Row::Spell {
-                name: n, detail: d, ..
-            } => {
-                name = name.max(width(n));
-                detail = detail.max(width(d));
-            }
-            _ => {}
+        if let Row::Spell {
+            name: n, detail: d, ..
+        } = row
+        {
+            name = name.max(width(n));
+            detail = detail.max(width(d));
         }
     }
     (inner - 2 - RANK_W - detail).clamp(name + 1, NAME_W.max(name + 1))
@@ -237,31 +193,8 @@ fn draw_row(console: &mut Console, (x, y): (i32, i32), row: &Row, inner: i32, na
         Row::Mana(text) => {
             console.print_in(x, y, text, TEXT, inner);
         }
-        Row::Section { name, legend } => {
+        Row::Section(name) => {
             console.print_in(x, y, name, TEXT_DIM, inner);
-            if *legend {
-                let legend = ui(T::LEGEND);
-                let at = x + LINE_W - legend.chars().count() as i32 - 2;
-                console.print(at, y, &IN_USE.to_string(), ACCENT);
-                console.print_in(at + 2, y, &legend, TEXT_DIM, x + inner - at - 2);
-            }
-        }
-        Row::Skill {
-            name,
-            value,
-            filled,
-            in_use,
-        } => {
-            // Untrained ones read dimmer, so what the player knows stands out.
-            let fg = if *value == 0 { TEXT_DIM } else { TEXT };
-            if *in_use {
-                console.print(x, y, &IN_USE.to_string(), ACCENT);
-            }
-            console.print_in(x + 2, y, name, fg, name_w - 1);
-            console.print(x + 1 + name_w, y, &format!("{value:>3}"), fg);
-            if let Some(filled) = filled {
-                draw_bar(console, x + name_w + 6, y, *filled);
-            }
         }
         Row::Spell { name, rank, detail } => {
             console.print_in(x + 2, y, name, TEXT, name_w - 1);
@@ -325,10 +258,12 @@ mod tests {
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         assert!(find(&text, " Magic ").contains('─'));
         assert!(find(&text, "Mana ").contains('/'));
-        assert!(at("Mana ") < at("Caster styles"));
-        assert!(at("Caster styles") < at("Spells") && at("Spells") < at("Magic missile"));
+        assert!(at("Mana ") < at("Spells") && at("Spells") < at("Magic missile"));
         assert!(at("Evocation").is_none(), "no schools: {text:#?}");
-        assert!(find(&text, "Sniper").contains("Sniper                  10"));
+        assert!(
+            at("Sniper").is_none(),
+            "the caster styles are the Skills screen's"
+        );
         // A spell's row is the abilities menu's: its roll, its mana, aimed.
         let missile = find(&text, "Magic missile");
         assert!(missile.contains(" mana, aimed"), "{missile}");
@@ -337,35 +272,11 @@ mod tests {
     }
 
     #[test]
-    fn armour_that_hinders_casting_marks_battle_caster() {
-        // A paladin out of their armour hinders nothing: no mark, no legend.
-        let bare = world(
-            "forge",
-            "human,male,paladin",
-            "remove:body remove:head remove:hands remove:off_hand",
-        );
-        let text = drawn(&MagicScreen::new(Some(&bare.perception())), 120, 50);
-        find(&text, "Battle caster");
-        assert!(!text.join("\n").contains(IN_USE));
-        // In the paladin's kit, 9.5 kg, a hindrance of 19 % (#2820): Battle caster marked, and
-        // the heading's legend.
-        let mail = world("forge", "human,male,paladin", "");
-        let text = drawn(&MagicScreen::new(Some(&mail.perception())), 120, 50);
-        let marked = format!("{IN_USE} Battle caster");
-        assert!(find(&text, "Battle caster").contains(&marked), "{text:#?}");
-        let legend = format!("{IN_USE} {}", ui(T::LEGEND));
-        assert!(find(&text, "Caster styles").contains(&legend));
-        assert_eq!(text.iter().filter(|l| l.contains(IN_USE)).count(), 2);
-    }
-
-    #[test]
-    fn a_warrior_sees_no_styles_and_no_spells() {
+    fn a_warrior_sees_no_spells() {
         let world = world("showcase", "human,male,warrior", "");
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 120, 50);
         find(&text, &ui(T::NO_SPELLS));
-        let at = |needle: &str| text.iter().position(|l| l.contains(needle));
-        assert!(at("Caster styles").is_none() && at("Sniper").is_none());
         for hidden in ["+", "%", "to-hit", "marks"] {
             assert!(!text.join("\n").contains(hidden), "{hidden:?}");
         }
@@ -386,28 +297,20 @@ mod tests {
         let narrow = drawn(&screen, 80, 50);
         let row = find(&narrow, "Arcane bolt");
         assert!(row.contains(bolt) && !row.contains('…'), "{row}");
-        // The styles' values end in the spells' rank column (Sniper 10).
-        let rank = row.find("rank 1").expect("a rank") + 1;
-        let sniper = find(&narrow, "Sniper").as_bytes();
-        assert!(sniper[rank].is_ascii_digit() && sniper[rank - 1].is_ascii_digit());
-        assert!(sniper[rank - 2] == b' ' && sniper[rank + 1] == b' ');
     }
 
     #[test]
     fn a_page_too_long_scrolls_and_closes_on_esc_or_enter() {
         let world = world("showcase", "human,female,wizard", LEVELLED);
         let mut screen = MagicScreen::new(Some(&world.perception()));
-        let text = drawn(&screen, 80, 12);
+        let text = drawn(&screen, 80, 8);
         let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
-        assert!(
-            has(&text, "Caster styles") && !has(&text, "Shatter"),
-            "{text:#?}"
-        );
+        assert!(has(&text, "Mana ") && !has(&text, "Shatter"), "{text:#?}");
         assert!(has(&text, "↑↓ scroll"));
         for _ in 0..60 {
             assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         }
-        let text = drawn(&screen, 80, 12);
+        let text = drawn(&screen, 80, 8);
         assert!(has(&text, "Shatter") && !has(&text, "Mana "), "{text:#?}");
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
         assert_eq!(screen.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);

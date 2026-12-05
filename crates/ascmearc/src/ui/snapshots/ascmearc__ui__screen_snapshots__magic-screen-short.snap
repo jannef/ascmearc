@@ -3,9 +3,9 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 ┌─ Magic ──────────────────────────────────────────────────────────────────────┐
+│                                                                              │
 │ Mana 76/82                                                                   │
-│ Caster styles                                                                │
-│   Sniper              10  ──────────                                         │
+│                                                                              │
 │ Spells                                                                       │
 │   Burning hands       rank 1  2d6 fire, burns one in four, 6 mana, aimed     │
 │   Ray of frost        rank 1  2d6 cold, numbs, 4 mana, aimed                 │
@@ -13,5 +13,6 @@ expression: shown
 │   Arcane bolt         rank 1  6d6 force, shoves on a big hit, 11 mana, aimed │
 │   Blink               rank 1  6 mana                                         │
 │   Shatter             rank 1  6d6 force, shoves on a big hit, 14 mana, aimed │
+│                                                                              │
 │ Esc close                                                                    │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──┘
+└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘

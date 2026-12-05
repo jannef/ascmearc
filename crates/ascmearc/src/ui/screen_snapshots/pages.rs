@@ -188,34 +188,37 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
-    // Bows and Marksman appear at 1 with their first shot's marks (#2840); Brawler, in use
-    // before the bow is drawn, is not held.
-    weapon_skills_screen: Case {
-        name: "weapon-skills-screen",
+    // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman appear at 1
+    // with their first shot's marks (#2840); Brawler, in use before the bow is drawn, is not
+    // held. Marksman, in use, is marked.
+    skills_screen_weapons: Case {
+        name: "skills-screen-weapons",
         scenario: "arena",
         actions: "move:E pickup equip:missile_weapon:b fire:30,16*12",
         screen: Some("weapon-skills"),
         ..BASE
     },
-    // A wizard's (#571): Sniper from the class, not listed here (the caster styles are the
-    // Magic page's).
-    weapon_skills_screen_wizard: Case {
-        name: "weapon-skills-screen-wizard",
-        character: Some("human,female,wizard"),
-        run: true,
-        screen: Some("weapon-skills"),
-        ..BASE
-    },
     // Two Shields (#611), listed once held (as every skill, #2840): here at the value the dev
-    // action sets, among the styles.
-    weapon_skills_screen_two_shields: Case {
-        name: "weapon-skills-screen-two-shields",
+    // action sets, among the fighting styles.
+    skills_screen_two_shields: Case {
+        name: "skills-screen-two-shields",
         actions: "weapon:two_shields:10",
-        screen: Some("weapon-skills"),
+        screen: Some("skills"),
         ..BASE
     },
-    // The Magic page (the spell scaling design §11): the showcase wizard's mana, the caster
-    // styles (Sniper from the class), and the spells with their rolls.
+    // A paladin in the forge's chain mail, which hinders casting: Battle caster, among the
+    // fighting styles (#2841), marked as the style cast in now.
+    skills_screen_armoured: Case {
+        name: "skills-screen-armoured",
+        scenario: "forge",
+        character: Some("human,male,paladin"),
+        actions: "move:SW move:S pickup equip:body:m",
+        screen: Some("skills"),
+        size: (112, 40),
+        ..BASE
+    },
+    // The Magic page (the spell scaling design §11): the showcase wizard's mana and the spells
+    // with their rolls (the caster styles are the Skills screen's, #2841).
     magic_screen: Case {
         name: "magic-screen",
         character: Some("human,female,wizard"),
@@ -224,26 +227,16 @@ cases! {
         size: (112, 40),
         ..BASE
     },
-    // A wizard of level 18 with ranks set as risen ones are: more spells, climbed bars.
+    // A wizard of level 18: more spells, their ranks.
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,female,wizard"),
-        actions: "xp:105209 levelup:auto weapon:sniper:50 weapon:toucher:30",
+        actions: "xp:105209 levelup:auto",
         screen: Some("magic"),
         size: (112, 40),
         ..BASE
     },
-    // A paladin in the forge's chain mail, which hinders casting: Battle caster marked.
-    magic_screen_armoured: Case {
-        name: "magic-screen-armoured",
-        scenario: "forge",
-        character: Some("human,male,paladin"),
-        actions: "move:SW move:S pickup equip:body:m",
-        screen: Some("magic"),
-        size: (112, 40),
-        ..BASE
-    },
-    // A warrior: no caster styles, no spells.
+    // A warrior: no spells.
     magic_screen_none: Case {
         name: "magic-screen-none",
         character: Some("human,male,warrior"),

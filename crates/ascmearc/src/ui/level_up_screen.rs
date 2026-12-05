@@ -1,7 +1,8 @@
 //! The level-up screen (#236): it opens by itself at the end
 //! of the turn in which a level came (`screens::on_level_up`; the death screen wins) and walks
 //! that level's choices, one step at a time, skipping steps with nothing to choose: the **skill
-//! rolls** (the trained skills, each with its value and its meter), then a **free pick** of the
+//! rolls** (the trained skills, then the weapon skills and fighting styles held, under the Skills
+//! screen's headings, each with its value and its meter), then a **free pick** of the
 //! level's free talent (a dwarf's Sworn foe, `PerceptionView::free_talents`), then a **bonus
 //! pick** of the class's trees, then the level's **talent** (the talents that may be taken now, grouped by
 //! tree). Each step is the one paged list (`paged_list`); a letter, or Enter on the `>` row, is
@@ -30,7 +31,7 @@ use super::text::{label, level_up_screen as T, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
-use ascmearc_core::content::TreeId;
+use ascmearc_core::content::{Section, TreeId};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::world::{RollBonus, RollCount, SkillRoll};
@@ -57,10 +58,13 @@ enum Step {
     Talent,
 }
 
-/// How the list groups its rows: the skills under one header, talents by tree.
+/// How the list groups its rows: the skills, the weapon skills, and the fighting styles each
+/// under a header (the Skills screen's sections, #2841), talents by tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Group {
     Skills,
+    Weapons,
+    Styles,
     Tree(TreeId),
 }
 
@@ -117,7 +121,7 @@ impl LevelUpScreen {
             return screen;
         };
         let content = view.content();
-        let skills = !view.own_skills().is_empty();
+        let skills = !view.own_skills().is_empty() || !view.own_weapon_skills_held().is_empty();
         screen.step = match () {
             () if due.rolls > 0 && skills => Step::Rolls,
             () if due.free > 0 => Step::Free,
@@ -195,6 +199,7 @@ impl LevelUpScreen {
                     };
                     (Group::Skills, entry)
                 })
+                .chain(weapon_rolls(view))
                 .collect(),
             Step::Free | Step::Bonus | Step::Talent => {
                 let trees = (screen.step == Step::Bonus)
@@ -248,6 +253,8 @@ impl LevelUpScreen {
         };
         screen.entries = PagedList::grouped(items, |group| match group {
             Group::Skills => ui(T::SKILLS),
+            Group::Weapons => ui(T::WEAPONS),
+            Group::Styles => ui(T::STYLES),
             Group::Tree(tree) => label(content.tree_phrase(tree)),
         });
         screen
@@ -455,6 +462,33 @@ impl LevelUpScreen {
     }
 }
 
+/// The roll-step rows of the weapon skills and fighting styles the player holds (#2841), in the
+/// table's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
+/// it (`advance:long_blades`).
+fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
+    let content = view.content();
+    let table = content.weapon_skills();
+    (view.own_weapon_skills_held().iter())
+        .map(|s| {
+            let def = table.skill(s.skill);
+            let roll = view.weapon_skill_roll(s.skill);
+            let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
+            let group = match def.role.section() {
+                Section::Styles => Group::Styles,
+                _ => Group::Weapons,
+            };
+            let entry = Entry {
+                name: label(content.weapon_skill_phrase(s.skill)),
+                detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
+                description: roll.map_or_else(String::new, |r| explain_roll(&r)),
+                action: Some(Action::Advance(def.id.clone())),
+                choices: Vec::new(),
+            };
+            (group, entry)
+        })
+        .collect()
+}
+
 /// The line naming where a level's skill rolls come from: "3 skill rolls a level: base 2,
 /// Intelligence 1"; `None` when a level gives none.
 fn roll_sources(count: RollCount) -> Option<String> {
@@ -633,5 +667,27 @@ mod tests {
         screen.choose(focus);
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Stay);
         assert!(screen.choosing.is_none(), "Esc returns to the talents");
+    }
+
+    /// The level's rolls may be spent on a weapon skill or style (#2841): listed under their
+    /// own headings after the skills, each with its value, meter, and dice; a letter rolls on it.
+    #[test]
+    fn weapon_skills_and_styles_are_rolled_from_their_own_sections() {
+        let world = levelled();
+        let mut screen = LevelUpScreen::new(Some(&world.perception()));
+        let drawn = text(&screen);
+        let at = |needle: &str| drawn.find(needle);
+        assert!(
+            at("Swim") < at("Weapons") && at("Weapons") < at("Long blades"),
+            "{drawn}"
+        );
+        assert!(at("Fighting styles") < at("Sword and Board"), "{drawn}");
+        let long = (screen.entries.iter())
+            .position(|e| e.name == "Long blades")
+            .expect("Long blades is listed");
+        let ScreenAction::Act(action) = screen.choose(long) else {
+            panic!("a roll");
+        };
+        assert_eq!(action, Action::Advance("long_blades".into()));
     }
 }

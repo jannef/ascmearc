@@ -20,13 +20,12 @@ use ascmearc_core::lang::Arg;
 
 /// The pages, in number order, with their tab labels: a name, and a short one for a console too
 /// narrow for every name (short enough that the line fits an 80-column console). Only screens
-/// that exist are listed; the ninth fills the last digit.
+/// that exist are listed; the ninth digit names none.
 const PAGES: &[(ScreenName, UiText, UiText)] = &[
     (ScreenName::Character, T::CHARACTER, T::CHARACTER_SHORT),
     (ScreenName::Inventory, T::INVENTORY, T::INVENTORY_SHORT),
     (ScreenName::Equipment, T::EQUIPMENT, T::EQUIPMENT_SHORT),
     (ScreenName::Skills, T::SKILLS, T::SKILLS_SHORT),
-    (ScreenName::WeaponSkills, T::WEAPONS, T::WEAPONS_SHORT),
     (ScreenName::Magic, T::MAGIC, T::MAGIC_SHORT),
     (ScreenName::Quests, T::QUESTS, T::QUESTS_SHORT),
     (ScreenName::Talents, T::TALENTS, T::TALENTS_SHORT),
@@ -34,9 +33,9 @@ const PAGES: &[(ScreenName, UiText, UiText)] = &[
 ];
 
 /// The width every page's panel has at least, so that the pages share one frame and one tab
-/// line: the whole line by name, ` 1 Character · … · 9 Story `, in the frame and its margins.
+/// line: the whole line by name, ` 1 Character · … · 8 Story `, in the frame and its margins.
 /// A console narrower than this shortens every page's tab line the same way ([`tabs`]).
-const WIDTH: i32 = 111;
+const WIDTH: i32 = 99;
 
 /// The width of the panel of a page that would be `own` wide alone: at least [`WIDTH`].
 pub const fn panel_width(own: i32) -> i32 {
@@ -59,14 +58,7 @@ pub fn is_page(name: ScreenName) -> bool {
     PAGES.iter().any(|(n, _, _)| *n == name)
 }
 
-/// The key that turns to page `name` with its name, as a hint line names it ("6 Magic"); `None`
-/// for a screen that is no page.
-pub fn hint(name: ScreenName) -> Option<String> {
-    let i = PAGES.iter().position(|(n, _, _)| *n == name)?;
-    Some(tab(i + 1, ui(PAGES[i].1)))
-}
-
-/// Page `digit` on the tab line, named `page`: "6 Magic".
+/// Page `digit` on the tab line, named `page`: "5 Magic".
 fn tab(digit: usize, page: String) -> String {
     ui_with(
         T::TAB,
@@ -178,11 +170,11 @@ mod tests {
         let replace = |name| Some(ScreenAction::Replace(name));
         assert_eq!(switch(Character, &top_row("2"), &b), replace(Inventory));
         assert_eq!(switch(Inventory, &top_row("2"), &b), None, "already there");
-        assert_eq!(switch(Skills, &top_row("5"), &b), replace(WeaponSkills));
-        assert_eq!(switch(WeaponSkills, &top_row("6"), &b), replace(Magic));
-        assert_eq!(switch(Magic, &top_row("7"), &b), replace(Quests));
-        assert_eq!(switch(Quests, &top_row("8"), &b), replace(Talents));
-        assert_eq!(switch(Talents, &top_row("9"), &b), replace(Story));
+        assert_eq!(switch(Skills, &top_row("5"), &b), replace(Magic));
+        assert_eq!(switch(Magic, &top_row("6"), &b), replace(Quests));
+        assert_eq!(switch(Quests, &top_row("7"), &b), replace(Talents));
+        assert_eq!(switch(Talents, &top_row("8"), &b), replace(Story));
+        assert_eq!(switch(Story, &top_row("9"), &b), None, "no ninth page");
         assert_eq!(switch(Character, &top_row("0"), &b), None);
         let numpad = press(KeyBinding::Code(KeyCode::Numpad2), false);
         assert_eq!(switch(Character, &numpad, &b), None);
@@ -195,8 +187,7 @@ mod tests {
         let tab = |shift| press(KeyBinding::Code(KeyCode::Tab), shift);
         let replace = |name| Some(ScreenAction::Replace(name));
         assert_eq!(switch(Character, &tab(false), &b), replace(Inventory));
-        assert_eq!(switch(Skills, &tab(false), &b), replace(WeaponSkills));
-        assert_eq!(switch(WeaponSkills, &tab(false), &b), replace(Magic));
+        assert_eq!(switch(Skills, &tab(false), &b), replace(Magic));
         assert_eq!(switch(Magic, &tab(false), &b), replace(Quests));
         assert_eq!(switch(Quests, &tab(false), &b), replace(Talents));
         assert_eq!(switch(Talents, &tab(false), &b), replace(Story));
@@ -231,8 +222,8 @@ mod tests {
             let parts = tabs(current, w);
             (parts.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>()).join(" · ")
         };
-        let full = "1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Weapons · 6 Magic · \
-                    7 Quests · 8 Talents · 9 Story";
+        let full = "1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · \
+                    7 Talents · 8 Story";
         // The common width's line (the frame, a margin, and a space each side) names them all,
         // on every page, and the current page is the one highlighted.
         let room = (WIDTH - 6) as usize;
@@ -250,22 +241,16 @@ mod tests {
         }
         // A narrower console shortens every page's line alike.
         // Short enough for an 80-column console (74 cells inside the frame and its margins).
-        let short = "1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story";
+        let short = "1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story";
         assert!(short.chars().count() <= 74);
         let n = short.chars().count();
         assert_eq!(line(ScreenName::Inventory, room - 1), short);
         assert_eq!(line(ScreenName::Talents, n), short);
         assert_eq!(
             line(ScreenName::Talents, n - 1),
-            "1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9"
+            "1 · 2 · 3 · 4 · 5 · 6 · 7 · 8"
         );
-        assert_eq!(line(ScreenName::Talents, 32), "");
-    }
-
-    #[test]
-    fn a_hint_names_a_page_by_its_key_and_name() {
-        assert_eq!(hint(ScreenName::Magic).as_deref(), Some("6 Magic"));
-        assert_eq!(hint(ScreenName::Messages), None);
+        assert_eq!(line(ScreenName::Talents, 28), "");
     }
 
     #[test]
