@@ -257,35 +257,23 @@ fn lurk_is_no_ability_no_action_and_no_status() {
 /// them, is the run played straight through.
 #[test]
 fn a_run_saved_and_loaded_after_every_action_keeps_step_with_one_played_through() {
-    let spec: crate::character::CharacterSpec = "human,male,thief".parse().expect("a character");
-    let start = || {
-        World::start_run(
-            crate::test_support::CONTENT.clone(),
-            "arena",
-            Some(1),
-            Some(&spec),
-            None,
-            true,
-        )
-        .expect("world")
-    };
-    let (mut straight, mut saved) = (start(), start());
-    // Seven steps in, the arena's fight comes to the thief: a lurk blow within the waits (eight
-    // before #2845's weapon tiers moved the fight's timing).
+    let (mut straight, mut saved) = (world(true), world(true));
     let player = straight.state.player;
-    let actions =
-        parse_actions("xp:20000 levelup:auto move:NE*7 wait*17 search:3").expect("actions");
-    for action in &actions {
-        straight.apply(action);
-        saved.apply(action);
-        let content = saved.content.clone();
-        saved = crate::save::decode(&crate::save::encode(&saved), content).expect("loads");
-        assert_eq!(saved.state_hash(), straight.state_hash(), "after {action}");
+    let reload =
+        |w: &World| crate::save::decode(&crate::save::encode(w), w.content.clone()).expect("loads");
+    // A turn each: the thief waits, a save falls, and a kobold steps up beside them.
+    for (kobold, to) in kobolds(&straight)
+        .into_iter()
+        .zip([Pos::new(2, 1), Pos::new(2, 2)])
+    {
+        crate::test_support::run(&mut straight, "wait");
+        crate::test_support::run(&mut saved, "wait");
+        saved = reload(&saved);
+        let blows = step_to(&mut straight, kobold, to);
+        assert!(struck(&blows, player, kobold), "a lurk blow at {kobold:?}");
+        assert_eq!(step_to(&mut saved, kobold, to), blows);
+        assert_eq!(saved.state_hash(), straight.state_hash());
     }
-    assert!(
-        (straight.sneak_log.iter()).any(|&(by, _, sneak)| by == player && sneak),
-        "a lurk blow was struck"
-    );
 }
 
 #[test]
