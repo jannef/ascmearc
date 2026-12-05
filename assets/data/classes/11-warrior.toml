@@ -19,7 +19,7 @@ kit = [
 ]
 # The level table.
 abilities = [
-    { level = 1, talent = "weapon_drill" },
+    { level = 1, talent = "drilled" },
     { level = 1, talent = "charge" },
     { level = 6, talent = "shield_line" },
     { level = 12, talent = "veterans_wind" },

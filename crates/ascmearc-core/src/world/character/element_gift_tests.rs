@@ -271,7 +271,7 @@ fn kindled_lanterns_burn_brighter() {
 
 #[test]
 fn the_forge_born_earn_marks_half_again_as_fast_in_every_skill() {
-    // Fifty more in a hundred, on top of the warrior's Weapon drill (melee: a quarter more).
+    // Fifty more in a hundred, on top of the warrior's Drilled (fifty more in every skill).
     let mods = |w: &World| w.state.player().talent_mods(w.content());
     let (metal, wood) = (born("metal"), born("wood"));
     for role in [
@@ -281,21 +281,13 @@ fn the_forge_born_earn_marks_half_again_as_fast_in_every_skill() {
         Role::ShieldBash,
         Role::Style,
     ] {
-        let drill = if role == Role::Melee { 25 } else { 0 };
-        assert_eq!(
-            mods(&metal).offence.marks(role, 100),
-            150 + drill,
-            "{role:?}"
-        );
-        assert_eq!(
-            mods(&wood).offence.marks(role, 100),
-            100 + drill,
-            "{role:?}"
-        );
-        // A blow's few marks, rounded to the nearest (#1704): a miss's 1 is 2 for the
-        // forge-born (1.5), a hit's 3 is 5 (4.5; 5.25 with the drill).
-        assert_eq!(mods(&metal).offence.marks(role, 1), 2, "{role:?}");
-        assert_eq!(mods(&metal).offence.marks(role, 3), 5, "{role:?}");
+        assert_eq!(mods(&metal).offence.marks(role, 100), 200, "{role:?}");
+        assert_eq!(mods(&wood).offence.marks(role, 100), 150, "{role:?}");
+        // A blow's few marks, rounded to the nearest (#1704): a miss's 1 is 2 for a warrior
+        // not forge-born (1.5), a hit's 3 is 5 (4.5); forge-born, twice as many.
+        assert_eq!(mods(&wood).offence.marks(role, 1), 2, "{role:?}");
+        assert_eq!(mods(&wood).offence.marks(role, 3), 5, "{role:?}");
+        assert_eq!(mods(&metal).offence.marks(role, 3), 6, "{role:?}");
     }
 }
 

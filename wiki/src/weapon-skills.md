@@ -60,8 +60,9 @@ The [aggressive](stances.md#stance-aggressive) stance and the berserker's
 [frenzy](stances.md#stance-frenzy) count the marks of every attack for a quarter more, rounded to the nearest: a hit earns 4 marks instead of 3, a miss still 1.
 
 Talents that make you learn faster count each attack's marks for more, rounded to the nearest.
-The warrior's [Weapon drill](class-warrior.md#talent-weapon-drill) (a quarter more in melee
-skills) makes a hit worth 4 marks instead of 3, while a miss stays at 1.
+The warrior's [Drilled](class-warrior.md#talent-drilled) (half again in every weapon skill,
+[fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and a miss 2 instead
+of 1.
 
 Marks gather, and they grow the skill in two ways, both the
 [skill roll](skills.md#improving-a-skill) your other skills use:

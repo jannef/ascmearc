@@ -338,6 +338,9 @@ description = { text = "Livahdat sivuun iskujen tieltä: väistö +1 torjuntaasi
 [dragon_hoard]
 description = { text = "Rikkaudet löytävät sinut: löytämäsi ja surmaamasi on yhä useammin rikkaampaa, jalokiviä tulee vastaan yhä useammin, ja kauppojen suosio +10 %.", of = "b5251f" }
 
+[drilled]
+description = { text = "Vuosien harjoitus: opit nopeammin käyttämään jokaista asetta, taistelutyyliä ja panssaria.", of = "a9d476" }
+
 [drillmaster]
 description = { text = "Vuosien harjoitus on tehnyt asetempuistasi hengitykselle halpoja: jokainen vie sinulta vähemmän puhtia.", of = "585bca" }
 
@@ -1332,9 +1335,6 @@ description = { text = "Pitkä terä on ainoa kunnon ase: taistelet sellaisella 
 
 [way_of_the_longbow]
 description = { text = "Haltioiden sotajousi eikä mikään muu: laukauksesi pitkällä sotajousella osuvat tarkemmin ja kovemmin, mutta jokainen muu jousi, varsijousi, linko ja heitto tuntuu käsissäsi väärältä.", of = "113592" }
-
-[weapon_drill]
-description = { text = "Vuosien harjoitus: opit nopeammin jokaisella lähitaisteluaseella.", of = "063d69" }
 
 [weapon_focus]
 description = { text = "Olet harjoitellut yhdellä aselajilla, kunnes se osuu maaliinsa useammin.", of = "29dd2b" }
