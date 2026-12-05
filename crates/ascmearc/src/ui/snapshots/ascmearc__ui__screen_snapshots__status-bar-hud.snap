@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Courtyard. Press ? for controls.
  You are bleeding.
@@ -31,4 +31,4 @@ expression: "render(case, content.clone())"
 
 
 
- The Courtyard  HP 16/16  MP 6/6  Bleeding  Lv 1  06:30                                                                                                                                      ? controls
+ The Courtyard  HP 16/16  MP 6/6  Sta 10/10  Bleeding  Lv 1  06:30                                                                                                                           ? controls

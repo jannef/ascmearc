@@ -210,5 +210,4 @@ Part of the design document; the index is [`specification.md`](../specification.
 - They work only through what the actor fights with.
 - Triggered abilities fire by themselves on one combat event each, are free, and never draw when no one qualifies.
 - Actives are used from the abilities menu, paid in stamina and a share of the action's time, one per action. Creatures use no actives.
-- The first value that teaches an active grants stamina to a character without it.
 - Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a value threshold or a chance.

@@ -30,6 +30,7 @@ expression: shown
 │     Stance        Neutral                                                                       │
 │     Rage          11/20                                                                         │
 │     Focus         10/10                                                                         │
+│     Stamina       10/11                                                                         │
 │     Alignment     Callous                                                                       │
 │     Status        Raging                                                                        │
 │                                                                                                 │
@@ -40,5 +41,4 @@ expression: shown
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
 
 
-
- The Hub  HP 15/17  MP 5/5  Rage 11  Focus 10/10  Raging  Lv 1  08:00                    ? controls
+ The Hub  HP 15/17  MP 5/5  Rage 11  Focus 10/10  Sta 10/11  Raging  Lv 1  08:00         ? controls

@@ -35,15 +35,14 @@ Each class's own pool has a page of its own, beside its class:
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 
-Stamina is no one class's: it is the pool of anyone who fights with a weapon's active abilities.
+Stamina is no one class's: every character holds it.
 
 ## Stamina
 
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
-[Charge](class-warrior.md#talent-charge). A warrior holds it, full, from level 1 (Charge gives it).
-Anyone else gets it, full, from the first [weapon skill value](weapon-skills.md#what-a-value-teaches) that
-teaches an active ability.
+[Charge](class-warrior.md#talent-charge). Every character holds it, full, from the start.
+[Creatures](creatures.md) never do.
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
 plus a point per 10 [levels](experience.md#levels), and never less than 5 (Toughness 14 holds 12 at
@@ -75,10 +74,7 @@ maximum at once.
 Such an item never **grants** a pool: it does nothing for someone who does not hold it. Who holds
 which pool:
 
-- **Stamina:** every [warrior](class-warrior.md), [berserker](class-berserker.md),
-  [paladin](class-paladin.md), [ranger](class-ranger.md), [ascetic](class-ascetic.md),
-  [thief](class-thief.md), and [bard](class-bard.md), and anyone else once a
-  [weapon skill value](weapon-skills.md#what-a-value-teaches) teaches an active ability.
+- **Stamina:** every character, from the start.
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
 - **Focus:** a [ranger](class-ranger.md) from level 12.

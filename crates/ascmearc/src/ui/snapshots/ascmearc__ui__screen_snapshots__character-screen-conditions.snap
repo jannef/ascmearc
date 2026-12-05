@@ -29,6 +29,7 @@ expression: shown
 │ HP  Hit points    15/15   MP  Mana       6/6                                                    │
 │ Dv  Defence        8      Pv  Protection  0                                                     │
 │     Stance        Aggressive                                                                    │
+│     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
 │     Status        Bleeding, Poisoned, Fortified, Owl-eyed                                       │
 │                                                                                                 │
@@ -40,5 +41,4 @@ expression: shown
 
 
 
-
- The Hub  HP 15/15  MP 6/6  Bleeding  Poisoned  Fortified  Owl-eyed  Lv 1  Aggressive    ? controls
+ The Hub  HP 15/15  MP 6/6  Sta 10/10  Bleeding  Poisoned  Fortified  Owl-eyed  Lv 1     ? controls

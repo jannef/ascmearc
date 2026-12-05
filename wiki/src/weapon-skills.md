@@ -195,8 +195,7 @@ A style's actives need its grip: [Shield wall](fighting-styles.md#style-ability-
 
 Each active is its own action. Three in three turns cost all three together, and the empty pool is
 the price. With a pool of 12 that comes back a point every 12 seconds, a 5-point active comes at
-best once every ten turns. A character without stamina gets a full pool from the first value that
-teaches an active ("You learn to pace your breath."). Creatures use no actives.
+best once every ten turns. Creatures use no actives.
 
 - **[Lunge](weapon-skills.md#weapon-ability-lunge)** strikes the first foe within 2 cells in the direction. The cell between must be empty
   and passable (a closed [door](doors.md) blocks), and nothing on it is sprung. A foe struck across the empty
