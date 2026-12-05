@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
  You feel weak from hunger. You should eat soon. --more--
 

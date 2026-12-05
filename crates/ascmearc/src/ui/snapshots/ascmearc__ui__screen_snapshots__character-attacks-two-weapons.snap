@@ -5,7 +5,6 @@ expression: shown
  You pick up a leather jerkin, a dagger, and 2 wax candles.
  36 gold coins do not go there.
 
-
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Garrick                                                                                         │
@@ -30,6 +29,7 @@ expression: shown
 │ HP  Hit points    16/16   MP  Mana       6/6                                                    │
 │ Dv  Defence       12      Pv  Protection  1                                                     │
 │     Stance        Neutral                                                                       │
+│     Stamina       11/14                                                                         │
 │     Alignment     Neutral                                                                       │
 │     Resistant to  acid                                                                          │
 │                                                                                                 │

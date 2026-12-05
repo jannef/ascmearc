@@ -1286,44 +1286,13 @@ impl World {
         let how = content.weapon_skill_how(risen);
         let risen_line = Msg::new(msg::combat::SKILL_RISEN).role("how", how);
         let mut lines: Vec<Arg> = vec![risen_line.clone().into()];
-        // The first active a rank teaches grants the stamina it is paid from to one without it
-        // (the third place stamina is granted, beside the class tables and a restored run),
-        // said after that active.
-        let mut breath = self.grant_stamina(before);
-        for (_, line, active) in self.learned(before) {
-            lines.push(line.into());
-            if active && std::mem::take(&mut breath) {
-                lines.push(msg::combat::PACE_YOUR_BREATH.into());
-            }
-        }
+        lines.extend(self.learned(before).into_iter().map(Arg::from));
         // Said as one line (`docs/dev/localization.md` "Nested messages").
         let said = match lines.len() {
             1 => risen_line,
             _ => Msg::new(msg::world::LINES).role("lines", Arg::List(lines)),
         };
         self.news.push(said);
-    }
-
-    /// The player, who did not know them `before`, has learned an active weapon ability: they
-    /// hold stamina from now on, full, if they did not. Returns whether it was granted.
-    fn grant_stamina(
-        &mut self,
-        before: &[(WeaponSkillId, crate::content::WeaponAbilityId)],
-    ) -> bool {
-        let content = self.content.clone();
-        let Some(stamina) = content.resource_id(crate::content::STAMINA) else {
-            return false;
-        };
-        let me = self.state.player();
-        let active = (me.weapon_abilities(&content).into_iter())
-            .filter(|(_, id)| !before.iter().any(|(_, b)| b == id))
-            .any(|(_, id)| content.weapon_ability(id).active.is_some());
-        if !active || me.resources.get(stamina).is_some() {
-            return false;
-        }
-        let level = self.player_level();
-        crate::world::classes::focus::hold(&content, self.player_mut(), &[stamina], level);
-        true
     }
 
     /// Actor `id` loses `damage` hit points to `harm`, the one way hit points go down (blows,

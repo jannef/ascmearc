@@ -12,12 +12,15 @@ Ki and Inspiration (R4), and the resource talents (R5) (below).
 - **Granted by talents**: the talent effect `grants_resource { resource }` collects into
   `ResourceMods::grants`; `world/classes/focus.rs::hold` gives the actor each it lacks at its start (one
   held keeps its value). Called from `class::hand_out` (a talent taken or given) and
-  `World::grant_class` (so a restored run gets one its talents grant), the only two places so
-  far. `hold` takes the character level (the maximum a pool starts at may depend on it). The
-  third grant place (#564): `World::ranks_news` (`fight.rs::grant_stamina`, where every step the
-  player gains is said) holds stamina for a player without it when a value first teaches an
-  active weapon ability, said "You learn to pace your breath." after the ability's line
-  (`weapon_active_tests::the_first_active_rank_grants_the_pool`).
+  `World::grant_class` (so a restored run gets one its talents grant). `hold` takes the
+  character level (the maximum a pool starts at may depend on it).
+- **Held by everyone** (#3017): the one resource marked `everyone` (stamina;
+  `Content::everyone_resource`) is held by every character from creation:
+  `World::hold_everyones_pool` (`World::grant_resource`, at least its start) at the end of
+  `World::begin`, and again in `World::start_run` once the creation picks are taken (before the
+  perception is made again), so their Toughness and Deep lungs count. Creatures never get it.
+  The status bar shows it only below full (`ui/mod.rs::status_segments`), so a full pool takes
+  no room on a narrow line; the character screen always lists it.
 - **Focus** (R2, #250; `world/classes/focus.rs`): Rapid shot grants it. `MartialEffect::RapidShot {
   resource, cost, saving }` (`MartialMods::rapid_shot`) is read in one place,
   `World::rapid_shot`, which `shoot.rs::fire` calls on the shot's price: with `cost` held it
@@ -34,9 +37,9 @@ Ki and Inspiration (R4), and the resource talents (R5) (below).
   `MaxFrom::max` is the sum), `show_max`, `over_time: Option<OverTime>` (`Regenerates {
   every }` or `Decays { every }`, seconds a point, at least 1; never both), `resting`, `ends_at_zero`, `ended`,
   `builds: Vec<(Build, u16)>`, `status: Option<StatusId>`, the status it brings: parsed after the
-statuses).
+statuses; `everyone`, held from creation).
   The loader checks only well-formedness (#1205): unique ids, resolution, the divisors above,
-  `ended` only with `ends_at_zero`; the grant and the pool keep a value within the maximum. `ResourceId` is an index, in `Content::fingerprint` (its own
+  `ended` only with `ends_at_zero`, `everyone` on one resource at most; the grant and the pool keep a value within the maximum. `ResourceId` is an index, in `Content::fingerprint` (its own
   group, after the damage types). `Build` is the closed list of events (`kill`, `hit`,
   `melee_hit`, `melee_kill`, `critical`, `struck`; `Build::ALL` in wiki order). Loaded before the talents,
   whose class actives may cost one (`TalentDef::resource: Option<ResourceCost>`, data `resource =
@@ -202,11 +205,8 @@ statuses).
   `world/classes/smite_mode_tests.rs`, `world/classes/smite_wrath_tests.rs`, `world/classes/class_active_tests.rs`.
 - **Stamina** (SP1, #560; the combat progression design §4.5): the entry of
   `resources.toml` (file order is save order), `short = "Sta"`, `max = 10`, `max_from = { stat =
-  "toughness", per_levels = 10, least = 5 }`, `regenerates = 12`, resting too, starting full.
-  The warrior's granted talent `charge` (`grants_resource`, beside its `charge` effect; #1466,
-  which removed Trained wind) is in the level-1 row of the warrior's table (`data/classes/`), so
-  `class::grant` holds it at creation and `World::grant_class` on load; every other character
-  gets it from the first weapon active a value teaches (`fight.rs::grant_stamina`). The weapon
+  "toughness", per_levels = 10, least = 5 }`, `regenerates = 12`, resting too, starting full,
+  `everyone = true`: every character holds it from creation ("Held by everyone" above). The weapon
   actives spend it (#564, `world/combat/weapon_active.rs::pay_active`, through `spend_resource`, after
   their refusals), and so does Charge (`world/classes/charge.rs`: its talent's `resource`, 1, plus
   `per_cell` times 1, 2, 3, ... for the cells moved (#2108, `charge_price`), checked and spent by
@@ -215,7 +215,8 @@ statuses).
   for it. Its talents (`[[system]] id =
   "stamina"`): Charge, Deep lungs (`resource_max` +4), Steady breathing (`resource_rate`
   +50, a weapon skill at 5). Tests:
-  `world/turn/stamina_tests.rs`; the parse and `MaxFrom::max` in `content/resource.rs`.
+  `world/turn/stamina_tests.rs` (`a_new_character_holds_it_full`, `a_creature_holds_none`); the
+  parse, `MaxFrom::max`, and the `everyone` check in `content/resource.rs`.
 - **Abilities**: `Unavailable::Short(ResourceId)` ("not enough focus", `short:focus`; a
   resource's `lacking` words instead when it has them), checked last in the Class arm of
   `Ability::unavailable` (`ability.rs::short_of`), and in the weapon actives'

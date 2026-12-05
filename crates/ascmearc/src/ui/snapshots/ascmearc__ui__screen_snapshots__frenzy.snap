@@ -29,6 +29,7 @@ expression: shown
           │ Dv  Defence        4      Pv  Protection  1                                                     │
           │     Stance        Frenzy                                                                        │
           │     Rage          11/20                                                                         │
+          │     Stamina       11/12                                                                         │
           │     Alignment     Neutral                                                                       │
           │     Status        Raging                                                                        │
           │     Resistant to  cold                                                                          │
@@ -40,5 +41,4 @@ expression: shown
           └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
 
 
-
- The Hub  HP 17/19  MP 5/5  Rage 11  Raging  Lv 1  Frenzy  08:00                                             ? controls
+ The Hub  HP 17/19  MP 5/5  Rage 11  Sta 11/12  Raging  Lv 1  Frenzy  08:00                                  ? controls

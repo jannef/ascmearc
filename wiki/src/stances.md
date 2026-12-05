@@ -78,10 +78,8 @@ A free blow is a blow like any other. It can miss, wound, and kill, and it train
 ## Stamina
 
 **Stamina** is the breath a fighter has for weapon feats. It is a [resource](resources.md), shown as
-`Sta 7/12` on the status bar. Every [warrior](class-warrior.md) has it from
-[level](experience.md#levels) 1 ([Charge](class-warrior.md#talent-charge) spends it). Anyone else,
-of any class, gets it, full, from the first [weapon skill value](weapon-skills.md#what-a-value-teaches)
-that teaches an active ability. Its maximum is
+`Sta 7/12` on the status bar. Every character has it, full, from the start, whatever their
+class. Its maximum is
 
 > 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers) + 1 per 10 levels, at least 5
 

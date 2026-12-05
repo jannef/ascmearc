@@ -152,19 +152,9 @@ fn the_three_tables_come_with_the_levels() {
             "Master hunter"
         ]
     );
-    // The thief: Skulk alone of its class at 1, and no stamina until a weapon rank grants it.
+    // The thief: Skulk alone of its class at 1.
     let mut t = world("thief");
     assert_eq!(class_rows(&t), ["Skulk"]);
-    let stamina = t.content().resource_id("stamina").expect("stamina");
-    assert!(
-        t.state.player().resources.get(stamina).is_none(),
-        "no stamina pool"
-    );
-    run(&mut t, "weapon:daggers:100");
-    assert!(
-        t.state.player().resources.get(stamina).is_some(),
-        "an active rank grants it"
-    );
     reach(&mut t, 18);
     assert!(said(&t).contains(&"You gain Evasion.".to_string()));
     let mut b = world("bard");

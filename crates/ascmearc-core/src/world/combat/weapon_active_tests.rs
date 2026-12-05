@@ -824,31 +824,6 @@ fn practised_technique_cuts_the_time_and_drillmaster_the_stamina() {
 }
 
 #[test]
-fn the_first_active_rank_grants_the_pool() {
-    let mut w = world("#####\n#@p.#\n#####\n");
-    let stamina_id = w.content().resource_id(STAMINA).unwrap();
-    w.player_mut().resources.remove(stamina_id);
-    w.apply(&Action::SetWeaponValue {
-        skill: "spears".into(),
-        value: 90,
-    });
-    assert!(
-        said(&w)
-            .iter()
-            .any(|m| m.ends_with("You have learned the lunge. You learn to pace your breath.")),
-        "{:#?}",
-        said(&w)
-    );
-    assert!(w.state.player().resources.get(stamina_id).is_some());
-    // Once: another active says nothing of breath.
-    w.apply(&Action::SetWeaponValue {
-        skill: "axes".into(),
-        value: 90,
-    });
-    assert!(!said(&w).last().expect("news").contains("breath"));
-}
-
-#[test]
 fn every_active_parses_and_round_trips() {
     for text in [
         "use:lunge:E",
