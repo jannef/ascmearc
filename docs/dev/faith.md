@@ -10,8 +10,8 @@ living altar but an old one **belongs to one faith** ("Altars" below, #2808), an
 altar is answered only at one's own faith's ("Praying at an altar"): at the other side's it is
 heresy, which may change the faith in play ("Heresy", T4 of `docs/design/prayer-streamlined.md`),
 and at any other faith's it is refused.
-The rite, Consecrate for a goodly faith and Defile for a wicked one, gives an altar to the
-player's faith ("The rite", #2197), and a shrine regards the player by their faith's side
+The rite, Consecrate for the good and Defile for the evil, makes an altar faithless ("The
+rite", #2926), and a shrine regards the player by their faith's side
 ("Shrines", S5). A temple's speaker greets a faith of the
 other face coldly ("Temples", S6).
 
@@ -140,7 +140,7 @@ the prayer (`docs/dev/prayer.md`). The **relation** is `Content::altar_relation(
 |---|---|---|
 | spent | the cell is `spent_altar` | refused, no time: "Whatever listened here has stopped." (`fixtures.altar_spent`) |
 | `Gamble` | the altar is old (no faith) | the dead gods' gamble, open to anyone, faith or none: `world/fixtures/pray.rs` (`docs/dev/special-rooms.md` "Altars and prayer"); no lean, no deed |
-| `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for the rite and temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude alien), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
+| `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude alien), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
 | `Heresy` | a living altar of the other side (a faith of side good at an evil altar, or evil at a good one) | heresy (below): never refused for the standing or for nothing to answer |
 | `Other` | any other living altar: another faith's of the player's side, a crude one for a faith of a side, any but their own for a faith of no side | refused, no time: "This is not your god's altar." (`fixtures.altar_not_yours`); Pray's description says the same beside it (`pray_place`) |
 | `Convert` | any living altar, to the faithless | taking up its faith if their race and class may hold it, else refused, no time ("Taking up a faith" below) |
@@ -185,8 +185,8 @@ description says what the prayer does.
 **The faithless elsewhere**: Pray away from an altar is refused free (`Unavailable::Faithless`,
 "You cannot: you have no god yet."; greyed in the menu). No class power waits for a faith
 (#2924): the holy powers and the rite are held by the sign of the alignment
-(`docs/dev/alignment.md`), Sanctuary works, and the rite is
-used and unheard without a god ("The rite": the gate). Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
+(`docs/dev/alignment.md`), and Sanctuary and the rite work without a god ("The rite").
+Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
 Unbinding) and the other passives work from the start. The piety of a god is 0 until a deed or
 a prayer moves it (`docs/dev/piety.md`). Shrines, temples, and deeds already read a missing
 faith ("Shrines", "Temples"; no god judges a deed).
@@ -228,53 +228,40 @@ description, never a prompt.
 
 ### The rite
 
-The design is `docs/design/defile.md` (#2197; built: the talents, the gate, every altar row,
-the town, and cursing the ground). One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`, a
-goodly faith's: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`, a wicked
-faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their shared part in
-`world/classes/rite.rs`.
+The design is `docs/design/faithless-priest-paladin.md` §1 (#2926; the ground half from
+`docs/design/defile.md`, #2197). One rite with two names, each the other's mirror: **Consecrate**
+(`consecrate.rs`: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`: the priest at
+9; Finnish Häpäise), both in `world/classes/`, their shared part in `world/classes/rite.rs`. It
+serves no god: no faith, standing, strain, draw, or wrath enters it.
 
 - **Who holds which**: the priest's table gives both talents at 9; each carries a `side`
   (`TalentDef::side`, `side = "good"` on `consecrate`, `"evil"` on `defile`), held only while
   the holder leans to that side by the sign of their alignment, never by their faith
-  (`TalentDef::held_for`, `Actor::leans`: 1 or more good, −1 or less evil). The side is
-  read where the talent shows: `Ability::had_by` (the abilities menu and `use:`),
+  (`TalentDef::held_for`, `Actor::leans`: 1 or more good, −1 or less evil, exactly 0 neither).
+  The side is read where the talent shows: `Ability::had_by` (the abilities menu and `use:`),
   `PerceptionView::own_talents` (the talent list), and the level's news
   (`World::grant_class`). Taken, both stay taken, so leaning to the other side hands the
   other rite over with nothing written. The paladin's table names only Consecrate.
-- **The gate** (`World::rite_heard`): answered only while the player's god holds them at
-  `[rite] standing` (`data/prayer.toml`, `RiteRules`; `heard`, piety 0 or more) or better
-  (`Standing::at_least`). Below it, or without a faith, it is used and does nothing
-  (`rite_unheard`): the faith's `unheard` words (its own, else its face's), a cast's time, no
-  mana. Which rite is held is the alignment's sign ("Who holds which"); the gate asks only the
-  god.
-- **The altars** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
-  player's cell, else the first beside them in `Dir::ALL` order), each a `Row`: **spent**
-  (woken), **own** (a living one of another church of the player's side: a flip, free, no risk,
-  no deed, a home altar keeps `home`; the deliberate way to make it their own, since a prayer
-  there is refused, the owner 2026-12-04: so for now), **old** (an unaligned one), and **other**
-  (a living one of the other side, or a crude one, a home altar too). Never the player's own church's altar; without the
-  prayer's rules the two priced rows are not offered. `take_altar` writes `Altar { side, faith:
-  Some(the player's), home }`, the `altar` terrain, the faith's glow, the line
-  (`classes.altar_consecrated`, `classes.altar_defiled`), and, but for a flip,
-  `Deed::dedicated(side)` (`dedicated_holy` or `dedicated_dark`, `docs/dev/piety.md`;
-  alignment's `[shift] dedicated_good` 100 and `dedicated_evil` −100).
-- **The priced rows** (`World::rite_at_altar`; numbers in `[rite]` of `data/prayer.toml`,
-  `RiteRules`): an **old** altar is taken, then `raise_strain(old)` and
-  `divine_wrath(Trigger::Rite, classes.old_altar_answers)`; on the **other** side's altar one
-  draw `rite/turn/<x>,<y>` wins `turn` percent of the time (won: taken, `home` cleared, the
-  deed; lost: nothing), then `raise_strain(other)` and the wrath with `classes.altar_turns` or
-  `classes.altar_holds`, then `World::outrage_town_here` (the town, below). The wrath's tier is
-  the strain after the rite's own (`docs/dev/prayer.md` "Divine wrath").
-- **The question** (`PerceptionView::rite_question` in `rite.rs`, a `RiteQuestion`: `other`,
-  `stirred` (the tier after the rite's strain is above minor), `town`): `None` on a free row,
-  below the gate, or where Consecrate lifts ground. The app's `ui/step_dialogs.rs::rite_dialog`
-  asks with it before the ability's action (`input.rs::use_ability`; `ui.step_dialogs.rite_old`,
-  `rite_other`, `rite_stirred`, `rite_town`; Go on / Leave it); `use:` in action text never asks.
+- **The altar half** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
+  player's cell, else the first beside them in `Dir::ALL` order) makes an altar faithless: any
+  living altar that is not already old (a hallowed, unhallowed, or crude one, a home altar and
+  the player's own church's too) becomes an **old altar** (`World::make_old`:
+  `Altar::of(Neutral)`, `home` gone, the `altar` terrain, the old altar's glow,
+  `classes.altar_made_old`). An old altar and a spent one have no work for the rite: a spent one
+  made old would offer the gamble again, and loot sources deplete. Both rites do the same at an
+  altar.
+- **The deed**: every use, ground or altar, is `Deed::Consecrated` (Consecrate; `consecrate`,
+  alignment +50) or `Deed::Desecrated` (Defile; `desecrate`, alignment −50), `docs/dev/piety.md`.
+- **The question** (`PerceptionView::rite_turns_town` in `rite.rs`): whether the rite would turn
+  a town, an altar made old or ground cursed on a town's level (never where Consecrate lifts
+  ground). The app's `ui/step_dialogs.rs::rite_dialog` asks then before the ability's action
+  (`input.rs::use_ability`; `ui.step_dialogs.rite_town`; Go on / Leave it); `use:` in action
+  text never asks.
 - **The town** (`world/people/town_outrage.rs`): a town's folk are its own faction (its data's
   `faction`, `ceaptun` and `gimmwic` in the campaign's `data/factions/`, placed there by its
   level's legend `faction` and its `[[shop]]`s' `faction`; the town's dogs and cats stay
-  `wildlife`). `outrage_town_here` on a level of `Content::town_at` inserts that faction into
+  `wildlife`). An altar made old on a town's level, or ground Defile curses there, calls
+  `outrage_town_here`: on a level of `Content::town_at` it inserts that faction into
   `Progress::turned_factions`, outrages every open shop on the town's levels, and says
   `people.town_outraged`; a faction already there is not turned again (nothing said).
   `Progress::stance_of`, which `stance_between`, the AI, the stride, and the perception read in
@@ -284,28 +271,24 @@ faith's: the priest at 9; Finnish Häpäise), both in `world/classes/`, their sh
   forgives (the owner, 2026-11-30).
 - **The ground** (`world/classes/defile_ground.rs`): with no altar to take, Defile curses
   (`curse_at`, shared with the question): on ground no special room covers, a new
-  `SpecialRoom::blob` of `[rite] ground` (`cursed`) over the walkable cells within `[rite] reach`
-  (4) `Dir::ALL` steps that no door, wall, or other special room cuts off, marked entered (the
-  player stands in it); inside an unholy room, `pervading = ground` over the whole level.
-  Refused free in a special room of another kind, on a level a whole effect covers, and on the
-  overworld. Said `classes.ground_defiled` or `level_defiled`. The first curse on a level is
-  `Deed::Desecrated` (`desecrate`: alignment −50, the wicked base +8, the goodly −5), counted
-  once a level by `LevelState::desecrated`. On a town's level it then calls
-  `outrage_town_here`, and the question asks first (`RiteQuestion::ground`: the town's line
-  only). Consecrate lifts what it laid as any unholy room or level.
+  `SpecialRoom::blob` of `[rite] ground` (`cursed`, `data/prayer.toml`) over the walkable cells
+  within `[rite] reach` (4) `Dir::ALL` steps that no door, wall, or other special room cuts off,
+  marked entered (the player stands in it); inside an unholy room, `pervading = ground` over the
+  whole level. Refused free in a special room of another kind, on a level a whole effect
+  covers, and on the overworld. Said `classes.ground_defiled` or `level_defiled`. Consecrate
+  lifts what it laid as any unholy room or level.
 - **Order**: Consecrate lifts unholy ground first, the altar on the next use; Defile takes an
   altar first, the ground only where there is none.
-- **No softlock** (§6 of the design): the win condition needs no townsfolk (the owner, 2026-11-29);
-  the player could already kill or outrage every one of them.
+- **No softlock** (§6 of `docs/design/defile.md`): the win condition needs no townsfolk (the
+  owner, 2026-11-29); the player could already kill or outrage every one of them.
 - **The work** (`World::begin_rite`, `work_rite`, `Spent::Rite`): refused free with nothing to
-  do, then the gate, then the mana; a minute under `keep_at` (the rest's loop); done, the end
-  runs under `World::end_seen` (its own events perceived, the last turn's not said again);
-  interrupted, the mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
+  do, then the mana; a minute under `keep_at` (the rest's loop); done, the end runs under
+  `World::end_seen` (its own events perceived, the last turn's not said again); interrupted,
+  the mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
   `stop_the_rite`).
 
-Tests: `world/classes/rite_tests.rs`, `world/classes/rite_price_tests.rs` (the priced rows,
-the question, the town), `world/classes/defile_ground_tests.rs` (the ground),
-`world/classes/consecrate_tests.rs`,
+Tests: `world/classes/rite_tests.rs`, `world/classes/rite_town_tests.rs` (the town),
+`world/classes/defile_ground_tests.rs` (the ground), `world/classes/consecrate_tests.rs`,
 `world/fixtures/curse_tests.rs`.
 
 ### Shrines
@@ -330,10 +313,7 @@ quests, services, and prices are everyone's (Pious's half price unchanged). Test
 
 Every god designed so far is an aspect of one of two powers: the Light's five churches are one
 power seen five ways, and the Dark, the Howl, the Weaver, the Never-Full, the Reckoner, and the
-Old Scales are the other. That is why heresy is between the two sides only, and a priest's rite
-takes an altar of another church of its side for free ("The rite"): since a prayer there is
-refused (#2808), the rite is the deliberate way to make such an altar one's own, free and
-without risk (the owner, 2026-12-04: so for now). **This shows nowhere** (the owner): no player text, wiki page, dialogue,
+Old Scales are the other. That is why heresy is between the two sides only. **This shows nowhere** (the owner): no player text, wiki page, dialogue,
 book, item or altar description, faith name, or line of data says or hints that the wicked gods
 are one, or that the two powers exist. The wiki states the rule as a rule and gives no reason;
 the in-world reason stays what each people believes. A reviewer refuses text that leaks it.

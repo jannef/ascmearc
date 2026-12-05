@@ -26,7 +26,6 @@ fn priest_on(scenario: &str, level: u8) -> World {
     let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
     w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w.player_mut().alignment = Some(Score::new(0));
-    // Everyone starts faithless (#2810), and Sanctuary waits for a faith.
     crate::test_support::profess(&mut w, "mynster");
     reach(&mut w, level);
     w
@@ -137,6 +136,18 @@ fn the_rite_hallows_the_ground_for_its_mana_and_a_minute() {
     assert_eq!(
         said(&w).last().map(String::as_str),
         Some("This ground is already hallowed.")
+    );
+}
+
+#[test]
+fn a_priest_of_the_mynster_at_minus_1_kneels_to_dread_ground() {
+    let mut w = priest_on("showcase", 50);
+    w.player_mut().alignment = Some(Score::new(-1));
+    crate::test_support::alone(&mut w);
+    run(&mut w, "use:sanctuary");
+    assert_eq!(
+        w.hallows().iter().map(|h| h.dark()).collect::<Vec<_>>(),
+        [true]
     );
 }
 

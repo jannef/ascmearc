@@ -93,16 +93,12 @@ pub enum Deed {
     QuestGood,
     /// Completed a quest that moves the score toward evil.
     QuestEvil,
-    /// Consecrated an unholy place (Consecrate).
+    /// Worked Consecrate: an unholy place lifted or an altar made old.
     #[serde(rename = "consecrate")]
     Consecrated,
-    /// Cursed ground (Defile), the first time on a level.
+    /// Worked Defile: ground cursed or an altar made old.
     #[serde(rename = "desecrate")]
     Desecrated,
-    /// Gave an old or a spent altar to a goodly faith (Consecrate re-dedicating it).
-    DedicatedHoly,
-    /// Gave an old or a spent altar to a wicked faith (Defile).
-    DedicatedDark,
     /// Consumed a magic crystal: a soul's husk drunk.
     #[serde(rename = "consume_crystal")]
     ConsumedCrystal,
@@ -154,8 +150,6 @@ impl Deed {
         Deed::QuestEvil,
         Deed::Consecrated,
         Deed::Desecrated,
-        Deed::DedicatedHoly,
-        Deed::DedicatedDark,
         Deed::ConsumedCrystal,
         Deed::MadePeace,
         Deed::PrayedHoly,
@@ -190,8 +184,6 @@ impl Deed {
             Deed::QuestEvil => "quest_evil",
             Deed::Consecrated => "consecrate",
             Deed::Desecrated => "desecrate",
-            Deed::DedicatedHoly => "dedicated_holy",
-            Deed::DedicatedDark => "dedicated_dark",
             Deed::ConsumedCrystal => "consume_crystal",
             Deed::MadePeace => "make_peace",
             Deed::PrayedHoly => "prayed_holy",
@@ -223,16 +215,6 @@ impl Deed {
         match side {
             crate::alignment::Alignment::Good => Some(Deed::PrayedHoly),
             crate::alignment::Alignment::Evil => Some(Deed::PrayedDark),
-            crate::alignment::Alignment::Neutral => None,
-        }
-    }
-
-    /// An old or a spent altar given to a faith of `side` (Consecrate): none for an unaligned
-    /// one.
-    pub fn dedicated(side: crate::alignment::Alignment) -> Option<Deed> {
-        match side {
-            crate::alignment::Alignment::Good => Some(Deed::DedicatedHoly),
-            crate::alignment::Alignment::Evil => Some(Deed::DedicatedDark),
             crate::alignment::Alignment::Neutral => None,
         }
     }

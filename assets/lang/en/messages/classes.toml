@@ -19,14 +19,8 @@ aims_at_no_place = "`{id:bare}` aims at no place."
 # `what`: the stack, as the player knows it.
 already_know_what = "You already know what {what:a} is."
 already_light_on_feet = "You are already light on your feet."
-# `faith`: the player's faith, by its name ("the Mynster"); Consecrate gave it the altar.
-altar_consecrated = "The altar is {faith:poss} now."
-# `faith`: the player's faith, by its name ("the Dark"); Defile gave it the altar.
-altar_defiled = "The altar is {faith:poss} now."
-# The rite's attempt on the other side's altar was lost: said before the wrath it brings.
-altar_holds = "The altar's light flares, and holds. Its god has seen you."
-# The rite's attempt on the other side's altar was won: said before the wrath it brings.
-altar_turns = "The altar's light gutters, and its god turns on you as it goes."
+# Consecrate or Defile made the altar old: no god's now.
+altar_made_old = "The altar's light changes. No god holds it now."
 ask_where = "Where?"
 begin_to_defile = "You begin the dark rite."
 beside_it_already = "You are beside it already."
@@ -84,7 +78,6 @@ nothing_to_consecrate = "There is nothing here to consecrate."
 nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
 # The rite took an old altar that still answered: said before the wrath it brings.
-old_altar_answers = "Something old in the stone answers you."
 peace_broken = "The peace is broken."
 # `missile`: what flew, a shot's or a throw's object or a trap's noun.
 pluck_from_air = "You pluck {missile:the} from the air."
@@ -133,7 +126,6 @@ too_little_mana = "You have too little mana."
 too_little_resource = "You have too little {name:bare}."
 too_little_to_sing = "You have too little to sing it."
 # A holy gift used outside its alignment bands.
-unanswered_prayer = "You kneel and pray, but no holy power answers you."
 # `who`: the summoned creature the banishing smite unmade.
 unmade = "{who:The} {who:is} unmade!"
 use_it_on_what = "Use it on what?"

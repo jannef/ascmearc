@@ -41,13 +41,13 @@ who sins against their faith prays in silence (see [Who answers](prayer.md#who-a
 **[Consecrate](abilities.md#ability-consecrate)** or **[Defile](abilities.md#ability-defile)**
 comes at level 9, by the side your [alignment](alignment.md#what-it-changes) leans to, not your
 god's: at a score of 1 or more you hold Consecrate, at −1 or less Defile, and at exactly 0
-neither. The [paladin](class-paladin.md) gets Consecrate at 12. Either rite works only while
-your god hears you: your [standing](piety.md#your-standing) must be Heard or better. Consecrate
-is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
+neither. The [paladin](class-paladin.md) gets Consecrate at 12. Neither rite needs a god.
+Consecrate is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
 haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile
 lays a curse on the ground instead (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
-an altar, either rite gives the altar to your god (see
-[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
+an altar, either rite leaves it an old altar, no god's (see
+[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Every use of
+Consecrate is a good deed and every use of Defile an evil one.
 
 The priest's **[Sanctuary](abilities.md#ability-sanctuary)** (level 50) costs 30
 [mana](mana.md#spending-it) and a minute's kneeling. It hallows the ground about the priest for an

@@ -11,7 +11,7 @@
 //! `self.player` goes in this file, so `view.rs` and `shop.rs` keep to the snapshot. Features
 //! that extend the view in their own modules and read ground truth too: `beside.rs` (`ways`),
 //! `world/crafting/rig.rs` (`rigged`, `rigs`), `world/crafting/patron.rs` (`commission`), `world/classes/rite.rs`
-//! (`rite_question`), and `world/people/quest.rs` (`quests`).
+//! (`rite_turns_town`), and `world/people/quest.rs` (`quests`).
 
 use super::{
     BelowView, CellView, Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy,

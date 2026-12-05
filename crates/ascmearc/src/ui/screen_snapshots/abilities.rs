@@ -187,30 +187,6 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A drow priestess of the Weaver beside the Hearth's altar in the shrine's chapel uses Defile
-    // from the menu (#2197): an attempt on the other side's altar asks first.
-    rite_asks_other: Case {
-        name: "rite-asks-other",
-        scenario: "shrine",
-        character: Some("drow,female,priest"),
-        kit: true,
-        actions: "profess:weaver xp:20000000 levelup:auto move:S move:S",
-        screen: Some("abilities"),
-        keys: Some("Enter"),
-        ..BASE
-    },
-    // The same priestess, after two attempts there, beside the shrine's old altar: the heavens
-    // are stirred.
-    rite_asks_old_stirred: Case {
-        name: "rite-asks-old-stirred",
-        scenario: "shrine",
-        character: Some("drow,female,priest"),
-        kit: true,
-        actions: "profess:weaver xp:20000000 levelup:auto move:S move:S use:defile use:defile move:N move:N move:N open:N move:N*3",
-        screen: Some("abilities"),
-        keys: Some("Enter"),
-        ..BASE
-    },
     // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).
     abilities_menu_here: Case {
         name: "abilities-menu-here",

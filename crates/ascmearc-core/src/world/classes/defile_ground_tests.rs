@@ -1,7 +1,7 @@
 //! Defiled ground (`world/classes/defile_ground.rs`; the design `docs/design/defile.md` §4, §7.1,
 //! R3): the cursed room's cells stop at a door and a wall, the whole level on the second use,
 //! each refusal free, a town turned by it, the dead rising there, Consecrate lifting it,
-//! `desecrate` once a level, an altar taken before the ground, and a save.
+//! `desecrate` on every use, an altar taken before the ground, and a save.
 
 use crate::alignment::Score;
 use crate::content::{ContentFiles, CreatureSpawn, LevelKind};
@@ -91,21 +91,6 @@ fn priest(header: &str) -> World {
     priest_with(header, "", "dark", |_| {})
 }
 
-/// How far the score has moved from the priest's start, a point to their faith's side.
-fn score(w: &World) -> i32 {
-    let me = w.state.player();
-    let lean = match me.faith.and_then(|f| w.content.faith(f).side) {
-        Some(crate::alignment::Alignment::Evil) => -1,
-        _ => 1,
-    };
-    me.alignment.map_or(0, i32::from) - lean
-}
-
-fn dark_piety(w: &World) -> i32 {
-    let dark = w.content.faiths().id("dark").expect("the Dark");
-    (w.state.progress.piety.get(&dark)).map_or(0, |p| p.value())
-}
-
 fn cursed(w: &World) -> crate::content::RoomEffectId {
     w.content.room_effects().id("cursed").expect("cursed")
 }
@@ -155,14 +140,9 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
 }
 
 #[test]
-fn cursed_again_inside_it_the_whole_level_is_cursed_and_the_deed_counts_once() {
+fn cursed_again_inside_it_the_whole_level_is_cursed() {
     let mut w = priest("");
     run(&mut w, "use:defile");
-    // The first curse on the level: alignment's `desecrate` and the Dark's +8 (-50 from the
-    // priest's -1, diminished by a thousandth and rounded toward 0: -49).
-    assert_eq!(score(&w), -49);
-    assert_eq!(dark_piety(&w), 8);
-    assert!(w.state.current().desecrated);
     run(&mut w, "use:defile");
     assert!(
         said(&w, "The curse runs out through the whole place."),
@@ -171,9 +151,18 @@ fn cursed_again_inside_it_the_whole_level_is_cursed_and_the_deed_counts_once() {
     );
     assert_eq!(w.state.current().pervading, Some(cursed(&w)));
     assert_eq!(w.state.current().rooms.len(), 1, "the room stays");
-    assert_eq!((score(&w), dark_piety(&w)), (-49, 8), "once a level");
     // A level a whole curse covers is refused.
     refused(&mut w);
+}
+
+#[test]
+fn defiling_twice_on_a_level_moves_alignment_twice() {
+    let mut w = priest("");
+    run(&mut w, "use:defile");
+    run(&mut w, "use:defile");
+    let shift = w.content.alignment().expect("the rules").shift.desecrate;
+    let twice = Score::new(-1).shifted(shift).shifted(shift);
+    assert_eq!(w.state.player().alignment, Some(twice));
 }
 
 #[test]
@@ -202,14 +191,10 @@ fn cursing_a_towns_ground_turns_the_town() {
             "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"test_defile\"]\nfaction = \"peaceful\"\n",
         );
     });
-    // It asks first (the town's line only); bare ground elsewhere asks nothing.
+    // It asks first; bare ground elsewhere asks nothing.
     let defile = crate::ability::Ability::Class(crate::content::ClassActive::Defile);
-    let asked = w.perception().rite_question(defile);
-    assert_eq!(
-        asked.map(|q| (q.ground, q.other, q.town)),
-        Some((true, false, true))
-    );
-    assert_eq!(priest("").perception().rite_question(defile), None);
+    assert!(w.perception().rite_turns_town(defile));
+    assert!(!priest("").perception().rite_turns_town(defile));
     run(&mut w, "use:defile");
     assert!(
         said(&w, "The ground sours under your hands."),
@@ -264,15 +249,20 @@ fn the_dead_rise_on_defiled_ground_and_consecrate_lifts_it() {
 
 #[test]
 fn an_altar_is_taken_before_the_ground() {
-    let mut w = priest_with("", "{ terrain = \"spent_altar\" }", "dark", |_| {});
+    let mut w = priest_with(
+        "",
+        "{ terrain = \"altar\", faith = \"mynster\" }",
+        "dark",
+        |_| {},
+    );
     run(&mut w, "use:defile");
     assert!(
-        said(&w, "The altar is the Dark's now."),
+        said(&w, "The altar's light changes. No god holds it now."),
         "{:?}",
         w.messages()
     );
     assert!(w.state.current().rooms.is_empty(), "no curse yet");
-    // With the altar the Dark's, the next rite curses the ground.
+    // With the altar old, the next rite curses the ground.
     run(&mut w, "use:defile");
     assert!(said(&w, "The ground sours under your hands."));
     assert_eq!(w.state.current().rooms.len(), 1);
@@ -300,5 +290,4 @@ fn defiled_ground_is_saved() {
     let back: WorldState = serde_json::from_str(&json).expect("loads");
     let level = &back.levels["test_defile"];
     assert_eq!(level.rooms, w.state.current().rooms);
-    assert!(level.desecrated);
 }

@@ -104,17 +104,15 @@ wear it. Neither ever takes the strain below nothing.
 
 ## Divine wrath
 
-When a god is angered, it rolls one table, and nothing else punishes in a god's name. Four
+When a god is angered, it rolls one table, and nothing else punishes in a god's name. Three
 things anger a god today: a prayer that asked too much (see [Strain](#strain)), every prayer
 at the other side's altar (see
-[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), a priest's rite on an
-old altar or an altar of the other side (see
-[the rite](altars-forges-springs.md#giving-an-altar-to-your-faith)), and an offering that
+[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)), and an offering that
 insults your god (see [Offences](altars-forges-springs.md#offences)). The god's words come
 first ("You have asked too much.", "Your god sees where you kneel."), then one outcome falls on
 you where you stand.
 
-The strain after the prayer, the rite, or the offering picks how angry your god is: minor,
+The strain after the prayer or the offering picks how angry your god is: minor,
 moderate, or great (the table above gives the strain for each). The gravest offences are never
 less than moderate. Then one outcome of that tier is drawn, by the
 chances below. Wrath always lands: there is no "nothing" outcome.
@@ -175,10 +173,10 @@ Besides the prayer, the priest's table has three rites of holy and unholy ground
 
 - [Consecrate](abilities.md#ability-consecrate), for a priest whose
   [alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile),
-  for one whose alignment is evil, answer while their god hears them (Heard or better; see
-  [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)).
-- [Sanctuary](abilities.md#ability-sanctuary) works for either. The dark powers' ground reads
-  "dreaded" instead of "hallowed", and works the same (see
+  for one whose alignment is evil, need no god (see
+  [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
+- [Sanctuary](abilities.md#ability-sanctuary) works for either. Laid by a priest whose
+  alignment is −1 or less, the ground reads "dreaded" instead of "hallowed", and works the same (see
   [Special rooms](cursed-and-hallowed.md#hallowed-ground)).
 
 {{#include generated/prayer-rites.md}}

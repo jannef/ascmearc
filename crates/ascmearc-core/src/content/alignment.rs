@@ -87,18 +87,12 @@ pub struct Shifts {
     /// A profane gift the ratfolk craving gives (docs/design/ratfolk-craving.md §8.1).
     #[serde(default)]
     pub craving_gift: i32,
-    /// Consecrating an unholy place (Consecrate).
+    /// Every use of Consecrate (an unholy place lifted, an altar made old).
     #[serde(default)]
     pub consecrate: i32,
-    /// Cursing ground (Defile), the first time on a level.
+    /// Every use of Defile (ground cursed, an altar made old).
     #[serde(default)]
     pub desecrate: i32,
-    /// An old or a spent altar given to a goodly faith (Consecrate).
-    #[serde(default)]
-    pub dedicated_good: i32,
-    /// An old or a spent altar given to a wicked faith.
-    #[serde(default)]
-    pub dedicated_evil: i32,
     /// Consuming a magic crystal (docs/design/enchanting.md §5), a crystal.
     #[serde(default)]
     pub consume_crystal: i32,
@@ -186,8 +180,6 @@ impl AlignmentRules {
             s.craving_gift,
             s.consecrate,
             s.desecrate,
-            s.dedicated_good,
-            s.dedicated_evil,
             s.consume_crystal,
             s.make_peace,
         ];

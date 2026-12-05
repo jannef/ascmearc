@@ -22,7 +22,7 @@ one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Here
 | `world/faith/pray.rs` | `Strain` (saved in `Progress::prayer`), `Actor::prayer_face`, `held_prayer(content, actor, piety)` (the band of favour of the standing with the actor's faith, wherever it is heard), `prayer_title` (the band's title by the face, and the band; `None` for a faith that does not hear anywhere), `World::pray_action` (`Action::Pray`: the altar on or beside, else the prayer), `Hearer` (whose words, which face, whose standing is asked and whose regard pays, the place's percent of the price, whether the place takes worship) and `World::pray_to` (one prayer, `Prayed`), `prayer_price`, `World::strain_now`, `World::prayer_line`/`prayer_use_line` (the faith's words, else the face's), the problems (`ails`), the fixes (`answer_prayer`, which calls the dark face's twists), `World::prayer_state` (dev). |
 | `world/faith/worship.rs` | Worship (below): `Worshipped { at, count }` (saved in `Progress::worship`; `today(now)`, the count since the last dawn), `World::takes_worship(hearer)`, `World::worship(hearer)`. |
 | `world/faith/sacrifice.rs` | Sacrifice (below): `World::sacrifice(at, hearer, events)` (step 1 at an altar, before `pray_to`), `judge` and `judge_living` (an offence row, else an offering row; no unique, no quest object), `World::altar_victim` (the living creature a god may take) and `World::helpless`, `slay_on_altar`, `offerings_lie` (Pray's `offerings_here` clause, for the perception). |
-| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Heresy`, keyed `heresy`; `Rite`, keyed `rite`, the rite's priced rows, `docs/dev/faith.md` "The rite"; `Offence`, keyed `offence`, an offering that offends, "Sacrifice") and `World::divine_wrath(trigger, line, least, events)` (below). |
+| `world/faith/wrath.rs` | Divine wrath, the one source of divine punishment: `Trigger` (`Weary`, keyed `weary`; `Heresy`, keyed `heresy`; `Offence`, keyed `offence`, an offering that offends, "Sacrifice") and `World::divine_wrath(trigger, line, least, events)` (below). |
 | `world/faith/standing.rs` | The seam: `World::standing(faith) -> Standing` (below). |
 | `world/faith/piety.rs` | `World::piety_score(faith)` and `World::pay_piety(faith, price)`: the price taken as a deed's worth is (`docs/dev/piety.md`). |
 | `world/faith/dark_face.rs` | The dark face's twists: `nearest_seen`, `pass_on_diseases`, `pass_on_poison`, `turn_hexes_back`. |
@@ -121,8 +121,7 @@ The one source of divine punishment: whatever angers a god calls `World::divine_
 line, least, events)`, and nothing punishes in a god's name any other way. Its triggers are
 `Trigger::Weary` (step 7 above, key `weary`), `Trigger::Heresy` (every prayer at the other
 side's altar, key `heresy`, the forsaken faith's `heresy` line: `docs/dev/faith.md` "Heresy"), and
-`Trigger::Rite` (the rite's priced rows, which first add their own strain through
-`World::raise_strain`, `docs/dev/faith.md` "The rite"), and `Trigger::Offence` (an offering that
+`Trigger::Offence` (an offering that
 offends, key `offence`, "Sacrifice" below); a later one adds a `Trigger` variant
 with its key and calls the same function with its own line. The function: nothing without the prayer's rules or the table;
 the tier is `WrathTiers::tier(strain_now())`, the strain after the act has added its own, never
@@ -315,7 +314,7 @@ corpses and the living by their tags, bad rows refused (the living off the wicke
 `world/faith/altar_tests.rs`: the half price at an altar of one's
 side, a home altar too. `content/prayer.rs`: every number of the file, the price's least or
 percent, the tiers by strain, every wrath row loaded and none touching an altar, a bad file and
-a bad wrath table refused, the rite's standing (`[rite]`, answered where a prayer is),
+a bad wrath table refused,
 none optional, each standing's uses, answers, and names. `world/magic/caster_tests.rs`: the
 priest's table, without the eight. `world/fixtures/curse_tests.rs`: Consecrate answers a god who
 hears the player, whatever the band (`docs/dev/faith.md` "The rite").

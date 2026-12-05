@@ -423,7 +423,7 @@ impl Gameplay<'_> {
                 return ObjectList::screen_of(list).map(ScreenAction::Open);
             }
             (true, ability::Aim::Nothing) => {
-                // The rite on a priced altar asks first (`rite_dialog`).
+                // The rite that would turn a town asks first (`rite_dialog`).
                 if let Some(dialog) = rite_dialog(&game.world.perception(), ability) {
                     return Some(dialog.into());
                 }

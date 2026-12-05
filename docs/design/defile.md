@@ -4,6 +4,13 @@ Design for #2197, written against `origin/main` at 55c67f138 with prayer's S5 (P
 merged) and the streamlined prayer design (`docs/design/prayer-streamlined.md`, PR #2202,
 approved 2026-11-29; "prayer" below) read. Slices R1, R2, and R3 are built (`docs/dev/faith.md` "The rite").
 
+**Superseded in part** (#2926, `docs/design/faithless-priest-paladin.md` §1, the owner
+2026-12-04: "just make those altars faithless"): who holds the rite is the sign of the alignment,
+not the faith; there is no gate, strain, wrath, attempt, or priced row; at any altar but an old
+one the rite makes it an old altar; every use, ground or altar, is the rite's deed
+(`consecrate`, `desecrate`), with no once-a-level limit and no `dedicated_*` deeds. The altar
+rows below are marked so; the ground (§4) and the town (§6) stand.
+
 **This document is the one home of the rite.** Prayer's own text on it is a pointer here. It
 does not design prayer: piety, the standings, the price, the strain, heresy, conversion, and the
 divine wrath table are prayer's, and every number below that comes from there says so.
@@ -90,15 +97,13 @@ a wicked faith's. Each is the exact mirror of the other.
 
 | | Consecrate | Defile |
 |---|---|---|
-| Who | a priest of a goodly faith at 9; the paladin at 12 | a priest of a wicked faith at 9 |
-| Gate | your god hears you (Heard or better) | the same |
+| Who | a priest leaning good (score 1 or more) at 9; the paladin at 12 | a priest leaning evil (−1 or less) at 9 |
+| Gate | none (superseded, #2926) | the same |
 | Cost | 15 mana, one minute, interruptible | the same |
 | The ground | lifts an unholy room, else the level's unholy effect | lays a curse on the ground around you; worked again on unholy ground, over the whole level |
-| A spent altar | wakes hallowed, yours; free | wakes unhallowed, yours; free |
-| A living altar of your side | becomes your church's; free | the same |
-| An old altar that still answers | taken; **a wrath roll** | the same |
-| A living altar of the other side | an attempt, **50 %**; **a wrath roll, win or lose** | the same |
-| In a town | turning the other side's altar turns the town on you | the same, and so does cursing its ground |
+| Any altar but an old one (superseded, #2926) | becomes an old altar, no god's | the same |
+| An old altar | nothing to do: refused free | the same |
+| In a town | an altar made old turns the town on you | the same, and so does cursing its ground |
 
 There are no exceptions: a church's home altar is an altar like any other.
 
@@ -168,6 +173,10 @@ an altar, and laying one is not.
 
 Each rite gives an altar to the priest's own church, on the priest's side. The altar on or
 beside the priest decides what the rite is:
+
+Superseded (#2926, `docs/design/faithless-priest-paladin.md` §1): every altar but an old one,
+whatever its faith, becomes an old altar, no god's; an old one is refused free; in a town the
+town turns (§6). The rows below, and §5.1 to §5.6, are history.
 
 | The altar | The rite | Roll | Beyond mana and a minute |
 |---|---|---|---|

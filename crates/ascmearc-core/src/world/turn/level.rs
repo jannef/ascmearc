@@ -187,10 +187,6 @@ pub struct LevelState {
     /// `world/fixtures/curse.rs`), in the order they died.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) risings: Vec<Rising>,
-    /// Whether Defile has cursed ground here (`world/classes/defile_ground.rs`): its deed,
-    /// `desecrate`, counts once a level.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) desecrated: bool,
     /// The ground hallowed by Sanctuary (hallowed ground;
     /// `world/classes/sanctuary.rs`), in the order laid; one past its end is dropped at the end of a turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -316,7 +312,6 @@ impl LevelState {
             rooms: template.rooms.clone(),
             pervading: template.pervading,
             risings: Vec::new(),
-            desecrated: false,
             hallows: Vec::new(),
             zones: Vec::new(),
             zone_memory: BTreeMap::new(),

@@ -5,19 +5,18 @@
 //! time ([`World::keep_at`], the rest's loop: anything that would stop a rest stops it, and an
 //! interrupted prayer lifts nothing, its mana and time spent). Done, the room becomes a plain
 //! room for good (it leaves the level's special rooms), or the whole level's effect is gone; the
-//! risings that no longer lie under a curse are dropped, and it is a [`Deed::Consecrated`].
+//! risings that no longer lie under a curse are dropped, and it is the rite's deed (`rite.rs`).
 //!
-//! Its second target is an altar on or beside the player, which it gives to their goodly faith
-//! (`rite.rs`, shared with Defile, its wicked mirror: the gate and the altars it takes). Where
-//! both an unholy place and such an altar are, the place is lifted first, the altar on the next
-//! use. Anywhere else it is refused with no time spent. Nothing here draws at random.
+//! Its second target is an altar on or beside the player that is not already old, which it makes
+//! old, faithless (`rite.rs`, shared with Defile, its mirror). Where both an unholy place and
+//! such an altar are, the place is lifted first, the altar on the next use. Anywhere else it is
+//! refused with no time spent. Nothing here draws at random.
 
-use super::rite::{Rite, Taking};
-use crate::action::Event;
+use super::rite::Rite;
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::msg;
-use crate::world::{Deed, LevelState, Spent, World};
+use crate::world::{LevelState, Spent, World};
 
 /// What a consecration lifts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,16 +25,16 @@ enum Hallow {
     Room(usize),
     /// The effect that covers the whole level.
     Level,
-    /// An altar to give the player's faith (`rite.rs`).
-    Altar(Taking),
+    /// An altar to make old (`rite.rs`).
+    Altar(Pos),
 }
 
 impl World {
     /// What Consecrate would lift where the player stands: the unholy room they stand in, else
-    /// the level's unholy effect, else an altar to give the player's faith.
+    /// the level's unholy effect, else an altar to make old.
     fn hallowable(&self) -> Option<Hallow> {
         self.unholy_here()
-            .or_else(|| self.rite_altar(Rite::Consecrate).map(Hallow::Altar))
+            .or_else(|| self.rite_altar().map(Hallow::Altar))
     }
 
     /// The unholy room the player stands in, else the level's unholy effect.
@@ -44,20 +43,20 @@ impl World {
     }
 
     /// `use:consecrate`: the player begins to pray, its mana spent, or is refused with no time
-    /// where there is nothing to consecrate (`rite.rs`: the gate).
+    /// where there is nothing to consecrate (`rite.rs`).
     pub(super) fn begin_consecrate(&mut self) -> Spent {
         let has_work = self.hallowable().is_some();
         self.begin_rite(Rite::Consecrate, has_work)
     }
 
-    /// The prayer is done: what is unholy here is lifted for good, else the altar is taken.
-    pub(super) fn consecrated(&mut self, events: &mut Vec<Event>) {
+    /// The prayer is done: what is unholy here is lifted for good, else the altar is made old.
+    pub(super) fn consecrated(&mut self) {
         let Some(hallow) = self.hallowable() else {
             self.say(Rite::Consecrate.nothing());
             return;
         };
-        if let Hallow::Altar(taking) = hallow {
-            self.rite_at_altar(Rite::Consecrate, taking, events);
+        if let Hallow::Altar(at) = hallow {
+            self.make_old(Rite::Consecrate, at);
             return;
         }
         let content = self.content.clone();
@@ -79,7 +78,7 @@ impl World {
             .collect();
         level.risings = kept;
         self.say(text);
-        self.player_did(Deed::Consecrated);
+        self.player_did(Rite::Consecrate.deed());
     }
 }
 

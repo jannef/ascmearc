@@ -63,8 +63,8 @@ Beside a living altar, Pray in the menu tells you which it is: "Your god is near
 own faith's, a warning at the other side's, and "This is not your god's altar." at any other.
 
 A **spent** altar has gone cold. Pray there and nothing happens ("Whatever listened here has
-stopped."). It costs nothing. A priest or a paladin can wake it for their own faith (see
-[Giving an altar to your faith](#giving-an-altar-to-your-faith)).
+stopped."). It costs nothing. A priest's or a paladin's rite makes it an old altar again (see
+[The rite at an altar](#the-rite-at-an-altar)).
 
 ### An altar of your own faith
 
@@ -186,8 +186,7 @@ it is gone in 16 hours 40 minutes:
 {{#include generated/heresy-road.md}}
 
 Another church's altar of your own side never takes you in: praying there does nothing. There
-is no moving between the churches of one side. To make such an altar yours, a priest or a
-paladin takes it by the [rite](#giving-an-altar-to-your-faith).
+is no moving between the churches of one side.
 
 The [Big Ones](character.md#faith-big-ones) and the [Frogs Beyond](character.md#faith-frogs)
 have no side. A goblin of the Big Ones never commits heresy, and no crude altar is anyone's
@@ -265,66 +264,44 @@ The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 {{#include generated/altar-outcomes.md}}
 
-### Giving an altar to your faith
+### The rite at an altar
 
-A [priest](class-priest.md) can give an altar to their own god by a rite. A priest of a good god
-uses [Consecrate](abilities.md#ability-consecrate); a priest of a dark god uses
-[Defile](abilities.md#ability-defile) instead. Each priest holds only the rite of their god's
-side. A [paladin](class-paladin.md) has Consecrate too. A priest of the Frogs Beyond or the Big
-Ones has neither.
+A [priest](class-priest.md) has two rites, and a [paladin](class-paladin.md) has one. Which you
+hold depends on your [alignment](alignment.md#what-it-changes), not on your god:
+[Consecrate](abilities.md#ability-consecrate) while your score is 1 or more,
+[Defile](abilities.md#ability-defile) while it is −1 or less, and neither at exactly 0. The
+paladin only ever has Consecrate. You need no faith to use them.
 
-Stand on the altar or beside it and use the rite: a minute's work for 15
+Stand on an altar or beside it and use the rite: a minute's work for 15
 [mana](mana.md#spending-it), broken by anything that would break a
-[rest](resting.md#how-resting-works). Your god must hear you: your
-[standing](piety.md#your-standing) must be Heard or better. If it is not, the rite takes a
-moment, costs no mana, and nothing happens. Your alignment does not matter.
+[rest](resting.md#how-resting-works). When it is done, the altar is an
+[old altar](#old-altars), and no god holds it ("The altar's light changes. No god holds it
+now."). Both rites do the same here.
 
-Which altars a rite takes:
+Every living altar but an old one works this way: a hallowed, unhallowed, or crude one, a
+church's home altar, and your own god's too. An old altar and a spent one have nothing for the
+rite: it is refused there, and costs nothing.
 
-- **A spent altar**, whatever it was. It wakes as your god's.
-- **An altar of another church of your own side.** This is how you make such an altar your
-  own, since you cannot pray there. It costs nothing more, always works, and moves nothing: no
-  deed, no anger. A church's home altar stays a home altar.
-- **An old altar that still answers.** It always becomes your god's, but what lived in it
-  answers once: one roll of [divine wrath](prayer.md#divine-wrath).
-- **An altar of the other side, or a crude altar**, a church's home altar too. This is an attempt, and it may
-  fail. Won, the altar is your god's and is no one's home any more; lost, it stands as it was,
-  and the mana and the minute are gone. Either way its god strikes back with one roll of divine
-  wrath.
-
-Your own church's altar has nothing to take: the rite is refused there, and costs nothing.
-
-The last two ask first ("This altar has a god, and it is not yours."), and say so when the
-heavens are already stirred against you or when a town will hold it against you. Each adds to
-your [strain](prayer.md#strain) before the wrath is rolled, so the wrath is the worse the more
-you have prayed or worked such rites of late, and your next prayers find the strain it left:
-
-{{#include generated/rite-price.md}}
-
-### The town turns on you
-
-No altar is safe because it stands in a town: what protects it is the town. Try the rite on an
-altar of the other side in Cēaptūn or Gimmwīc, won or lost, and the town turns on you ("Cēaptūn
-will not forgive this."). The town's folk and shopkeepers become hostile, every shop there stops
-trading, and anyone of the town who comes there later is hostile too. Your own stay yours (your
-allies, what you summoned, a servant of yours), and the town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
-run. [Defile](abilities.md#ability-defile) cursing the town's ground turns it
-the same way (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Taking a spent altar,
-an old altar, or another church's altar of your own side turns no one.
-
-When it is done, the altar is your church's ("The altar is the Mynster's now."). It glows in your
-church's colour. From then on it is [your own altar](#an-altar-of-your-own-faith), and no one else's. It is
-never a gamble again.
-
-Waking a spent altar, taking an old one, or winning one from the other side is a deed: good by
-Consecrate, evil by Defile (see
-[Alignment](alignment.md#what-moves-you)). The gods of its side are pleased, and the gods of the
-other side are not (see [What pleases your god](piety.md#what-pleases-your-god)).
+Every use of a rite is a deed: good for Consecrate, evil for Defile (see
+[What moves you](alignment.md#what-moves-you)). Some gods are pleased by it and some are not
+(see [What pleases your god](piety.md#what-pleases-your-god)).
 
 If you stand in a [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with
 an altar in it, Consecrate lifts the room first; use it again for the altar. Defile works the
-other way round: it takes an altar it can take first, and curses the ground only where there is
-none (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)).
+other way round: it takes an altar first, and curses the ground only where there is none (see
+[Defiled ground](cursed-and-hallowed.md#defiled-ground)).
+
+### The town turns on you
+
+No altar is safe because it stands in a town: what protects it is the town. Use the rite on an
+altar in Cēaptūn or Gimmwīc, and the town turns on you ("Cēaptūn will not forgive this."). The
+rite asks you first ("The town will not forgive it."). The town's folk and shopkeepers become
+hostile, every shop there stops trading, and anyone of the town who comes there later is
+hostile too. Your own stay yours (your allies, what you summoned, a servant of yours), and the
+town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
+run. [Defile](abilities.md#ability-defile) cursing the town's ground turns it the same way (see
+[Defiled ground](cursed-and-hallowed.md#defiled-ground)). Consecrate lifting a curse there turns
+no one.
 
 ## Forges
 
