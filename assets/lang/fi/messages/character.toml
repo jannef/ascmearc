@@ -133,6 +133,8 @@ talent_granted = { text = "{talent:Bare} annetaan, sitä ei valita.", of = "890c
 talent_held = { text = "Sinulla on jo {talent:nom}.", of = "f4d30b" }
 # One prerequisite of a talent, an item of `talent_unmet`'s `needs` and a row of the Talents page.
 # `animal` and `element` are a birth sign's; `n`, `rank`, `level`, and `value` numbers.
+# `ability`: a class ability held from any source (`ability:<id>`).
+talent_needs_active = { text = "{ability:bare}", of = "05455f" }
 talent_needs_animal = { text = "olla syntynyt {animal:gen} vuonna", of = "0da3a5" }
 # `skill`: the skills (`any_weapon_skill_*`).
 talent_needs_any_weapon_skill = { text = "{skill:bare} {rank:bare}", of = "b834f8" }

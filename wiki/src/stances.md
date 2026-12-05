@@ -30,7 +30,7 @@ does. The game never shows what a stance adds. You feel it in the fight.
   harder than an aggressive fighter, at a greater cost to your guard, and stepping away from a foe
   beside you takes longer. Your miscasts are worse still: 10 more
   on the total. When the rage ends, however it ends, you drop into the aggressive
-  stance, not the one you had before. The berserker's [Wild guard](talents-body.md#talent-wild-guard) talent halves its cost to
+  stance, not the one you had before. The [Wild guard](talents-body.md#talent-wild-guard) talent halves its cost to
   your Dodge.
 
 A stance changes how long every attack takes: a blow, a [shield bash](abilities.md#ability-shield-bash), a [kick](doors.md#kicking-a-door-open), a [shot](ranged.md#shooting-and-throwing), or a

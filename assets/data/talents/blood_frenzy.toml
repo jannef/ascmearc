@@ -1,9 +1,9 @@
 [[talent]]
 id = "blood_frenzy"
 name = "Blood frenzy"
-tree = "class"
-granted = true
+tree = "might"
 description = "Raging, you fight in a blood frenzy: your blows come a fifth faster, and every kill feeds the fire."
+needs = { active = "rage", level = 40 }
 effects = [
     { kind = "attack_price_percent", value = -20, while = "raging" },
     { kind = "resource_build", resource = "rage", on = "kill", amount = 5 },

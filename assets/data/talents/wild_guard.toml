@@ -2,7 +2,10 @@
 id = "wild_guard"
 name = "Wild guard"
 tree = "might"
-description = "Even in the frenzy of your rage your guard keeps half of what it would give up."
-needs = { class = "berserker", level = 6 }
-effects = [{ kind = "stance_dodge", stance = "frenzy", percent = 50 }]
-systems = ["stances"]
+description = "Even in the frenzy of your rage your guard keeps half of what it would give up, and you shrug off blows the better: Protection +2 while you rage."
+needs = { active = "rage", level = 6 }
+effects = [
+    { kind = "stance_dodge", stance = "frenzy", percent = 50 },
+    { kind = "protection", value = 2, while = "raging" },
+]
+systems = ["stances", "protection", "resources"]

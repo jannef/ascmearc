@@ -33,6 +33,9 @@
 #                   level = 9                            the character level
 #                   race = "dwarf", class = "warrior"    the character's (race may be a list,
 #                                                        any one of them)
+#                   active = "rage"                      that class ability held, from any
+#                                                        source (a class's table, a profane
+#                                                        gift), by its id as `use:` names it
 #                   eyes = "darkvision"                  the race's vision profile; a list,
 #                                                        any one of them
 #                   animal = "roc", element = "fire"     the birth sign's (horoscope.toml)
