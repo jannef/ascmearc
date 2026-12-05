@@ -186,8 +186,8 @@ strike" for the great one.
 
 A weapon made of another [material](materials.md#materials) than usual swings faster when it is
 lighter and slower when it is heavier: by 30% of the change in its weight, at most 15% either
-way. A mithril great sword weighs half what a steel one does and swings 15% faster (7.8 seconds
-become 6.6). Its description says "Light in the hand" when it is 10% quicker or more, and "Heavy
+way. A mithril great sword weighs two fifths of a steel one and swings 15% faster (7.8 seconds
+become 6.6); an adamantium one weighs half as much again and swings 15% slower. Its description says "Light in the hand" when it is 10% quicker or more, and "Heavy
 in the hand" when it is 10% slower or more. The last column shows the quickest and slowest
 material each weapon can be found in.
 

@@ -59,7 +59,7 @@ curve = [[8, 4], [12, 4], [78, 70]]
 # [somatic]: how the armour worn hinders a spell's gestures (the spell components design §5,
 # #2820). The caster's **hindrance**, in percent: for each worn piece of an item class in
 # `classes`, its share is its weight in grams × `per_kg` ÷ 1000 tenths of a percent (its real
-# weight: a mithril piece hinders half as much as steel), less its own Mage-wrought `spell_ease`
+# weight: a mithril piece hinders two fifths as much as steel), less its own Mage-wrought `spell_ease`
 # (whole points, never below 0); the shares summed and rounded down once to whole percent, then
 # Battle caster's `armour` ease. Only a spell with a somatic component pays it: its mana cost ×
 # (100 + hindrance) %, and its miscast difficulty + 1 per `armour_percent` (miscast.toml). From

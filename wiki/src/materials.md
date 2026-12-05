@@ -212,12 +212,18 @@ Each item level past that adds to the weight, as the table above shows:
 
 At item level 40, about one long sword in 23 is mithril, and one in 57 is adamantium.
 
-- **Mithril** is half the weight of steel and quicker in the hand (+1 to hit).
-- **Adamantium** is a little heavier than steel and the best metal to fight with. A weapon of it
-  rolls one more die of its own size and bites deeper (+1 damage): a long sword's 1d9 is 2d9+1.
-  Armour and helmets of it have twice steel's Protection, and a shield of it twice its Defence.
-  It is never damaged by anything (see [Protected items](#protected-items)). It holds less magic
-  than mithril, though (binding +1).
+- **Mithril** is the light metal: two fifths the weight of steel and quicker in the hand (+1 to
+  hit). A mithril weapon [swings](combat.md#damage) up to 15% faster than a steel one, the most a
+  material can give. Mithril mail protects as well as steel and weighs less than half as much, so it
+  [burdens](burden.md#burden-levels) you and [hinders your
+  spells](spellcasting.md#armour-and-gestures) far less.
+- **Adamantium** is the heavy metal, half as heavy again as steel, and the best metal to fight
+  with. A weapon of it rolls one more die of its own size and bites deeper (+1 damage): a long
+  sword's 1d9 is 2d9+1. It swings up to 15% slower than a steel one (a long sword 13%, its grip
+  being leather). Armour and helmets of it have twice steel's Protection, and a shield of it
+  twice its Defence, but they weigh and hinder half as much again. It is never damaged by
+  anything (see [Protected items](#protected-items)). It holds less magic than mithril, though
+  (binding +1).
 
 Neither is a precious metal, and acid runs off both. An [anvil](altars-forges-springs.md#forges)
 works them as it does steel. Items placed by hand in the world's made places are always what

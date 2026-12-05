@@ -34,7 +34,8 @@ hands, the armour skills). Nothing here is implemented; §13 cuts it into PRs.
   set by hand from the weapon's weight and length: heavier is slower. The loader refuses a
   weapon outside its tier's band. **A lighter material swings faster** (the owner): the cost
   scales with the item's weight against its base item's, 30 % of the change, at most 15 % either
-  way (a mithril long sword 850, an adamantium one 1060).
+  way (a mithril long sword 850, an adamantium one 1130: #2855's weights, mithril 40 and
+  adamantium 150).
 - **Every weapon skill and style gets one number: its speedup at value 100**, a straight line from
   0 at value 0 (#2830's pair-form curve, two points). The old per-rank `speed` steps go. Great
   blades and polearms 20 %, unarmed and the missile skills 20 %, the other weapon skills 15 %;
@@ -44,7 +45,7 @@ hands, the armour skills). Nothing here is implemented; §13 cuts it into PRs.
   percents; the pool is **capped at 50 %** off the weapon's cost. Slowdowns stay outside it.
 - **A shield is a multiplier** on every attack made beside it, by its **size and its weight**
   (the owner): a `bulk` percent on the shield plus 2 % per kilogram it weighs as made. Steel:
-  buckler ×1.05, small ×1.10, large ×1.20, tower ×1.34; a mithril tower shield ×1.22. Sword and
+  buckler ×1.05, small ×1.10, large ×1.20, tower ×1.34; a mithril tower shield ×1.19. Sword and
   Board takes off half the slow at 100, in a straight line from 0.
 - **Two weapons**: one round of both blows costs **(main price + off-hand price) × m**, where m
   falls in a straight line with **Twin Blades** from **1.2 at value 0 to 0.5 at 100** (the
@@ -192,17 +193,19 @@ second per-material speed could disagree with its weight, and nothing it would s
 | Material (`weight`) | W on a steel weapon | swing | long sword 1000 | dagger 700 | great sword 1300 |
 |---|---|---|---|---|---|
 | aluminium, duralumin (34, 36) | 34–36 | 85 (bound) | 850 | 595 | 1105 |
-| mithril (50) | 50 | 85 | 850 | 595 | 1105 |
+| mithril (40) | 40 | 85 (bound) | 850 | 595 | 1105 |
 | dragonbone (55) | 55 | 86 | 860 | 602 | 1118 |
 | bone (60) | 60 | 88 | 880 | 616 | 1144 |
 | stone, flint (80) | 80 | 94 | 940 | 658 | 1222 |
 | steel, iron (100) | 100 | 100 | 1000 | 700 | 1300 |
 | bronze (112), copper (114) | 112–114 | 103–104 | 1030–1040 | 721–728 | 1339–1352 |
-| adamantium (120) | 120 | 106 | 1060 | 742 | 1378 |
 | silver (134) | 134 | 110 | 1100 | 770 | 1430 |
-| lead (144), gold (246) | 144–246 | 113–115 | 1130–1150 | 791–805 | 1469–1495 |
+| lead (144) | 144 | 113 | 1130 | 791 | 1469 |
+| adamantium (150), gold (246) | 150–246 | 115 (bound) | 1150 | 805 | 1495 |
 
-(Rows for every material a weapon's `made_of` allows; whether a given weapon may be made of a
+(Mithril and adamantium at #2855's weights, 40 and 150: both at the bound on an all-metal
+weapon; a long sword's leather grip keeps its adamantium one at 113, 1130. Rows for every
+material a weapon's `made_of` allows; whether a given weapon may be made of a
 given one is its own list's business.) Against a wooden base the same rule runs from wood's 40:
 a club or quarterstaff of bone (60, W 150) is 15 % slower (950 → 1092), of dragonbone (55, W
 137) 11 % (950 → 1054); a weapon of its own wood is 100.
@@ -213,8 +216,8 @@ sword nothing (it sits at the band's floor) and the owner's yes would only reach
 each band. So a mithril long sword (850) swings like a short sword and a mithril great sword
 (1105) like a war hammer: mithril is found from item level 20, dear and rare, and this is its
 "quicker in the hand" (its file's own note). The tier word in the description stays the base's
-(a mithril great sword is still "a heavy weapon"). Adamantium's 6 % slower is its price for a die
-more of damage.
+(a mithril great sword is still "a heavy weapon"). Adamantium's 15 % slower (13 % on a long
+sword) is its price for a die more of damage.
 
 **Loader checks**: `material_share` in 0 to 100 and `material_bound` in 0 to 50; every base
 weapon's `attack_cost` in its tier's band (a variant is never checked against the band: the bound
@@ -329,19 +332,20 @@ price  = price × (100 + slow × (100 − ease) / 100) / 100               each 
 | Shield | Material | Weight | bulk + weight | Sword and Board 0 | 50 | 100 |
 |---|---|---|---|---|---|---|
 | buckler | iron, steel | 1.5 kg | 2 + 3 | ×1.05 | ×1.03 | ×1.02 |
-| | wood, mithril | 0.6–0.75 kg | 2 + 1 | ×1.03 | ×1.02 | ×1.01 |
-| | adamantium | 1.8 kg | 2 + 3 | ×1.05 | ×1.03 | ×1.02 |
+| | wood, mithril | 0.6 kg | 2 + 1 | ×1.03 | ×1.02 | ×1.01 |
+| | adamantium | 2.25 kg | 2 + 4 | ×1.06 | ×1.04 | ×1.03 |
 | small shield | iron, steel | 2.5 kg | 5 + 5 | ×1.10 | ×1.07 | ×1.05 |
-| | wood, mithril | 1.0–1.25 kg | 5 + 2 | ×1.07 | ×1.05 | ×1.03 |
-| | adamantium | 3.0 kg | 5 + 6 | ×1.11 | ×1.08 | ×1.05 |
+| | wood, mithril | 1.0 kg | 5 + 2 | ×1.07 | ×1.05 | ×1.03 |
+| | adamantium | 3.75 kg | 5 + 7 | ×1.12 | ×1.09 | ×1.06 |
 | large shield | iron, steel | 6 kg | 8 + 12 | ×1.20 | ×1.15 | ×1.10 |
-| | wood | 2.4 kg | 8 + 4 | ×1.12 | ×1.09 | ×1.06 |
-| | mithril | 3 kg | 8 + 6 | ×1.14 | ×1.10 | ×1.07 |
-| | adamantium | 7.2 kg | 8 + 14 | ×1.22 | ×1.16 | ×1.11 |
+| | wood, mithril | 2.4 kg | 8 + 4 | ×1.12 | ×1.09 | ×1.06 |
+| | adamantium | 9 kg | 8 + 18 | ×1.26 | ×1.19 | ×1.13 |
 | tower shield | iron, steel | 12 kg | 10 + 24 | ×1.34 | ×1.25 | ×1.17 |
-| | wood | 4.8 kg | 10 + 9 | ×1.19 | ×1.14 | ×1.09 |
-| | mithril | 6 kg | 10 + 12 | ×1.22 | ×1.16 | ×1.11 |
-| | adamantium | 14.4 kg | 10 + 28 | ×1.38 | ×1.28 | ×1.19 |
+| | wood, mithril | 4.8 kg | 10 + 9 | ×1.19 | ×1.14 | ×1.09 |
+| | adamantium | 18 kg | 10 + 36 | ×1.46 | ×1.34 | ×1.23 |
+
+(At #2855's weights, mithril 40 and adamantium 150; at the earlier 50 and 120 the adamantium
+tower shield was 10 + 28.)
 
 The trade stays per shield: more cover (`shield` Defence 1, 1, 2, 3), slower blows. A wooden
 shield is quicker and gives less (the material's `defence`); an adamantium tower shield is the
@@ -351,7 +355,7 @@ the swing.
 
 **Loader checks**: `bulk` required on every `kind = "shield"` object, 0 to 50; `slow_per_kg` 0 to
 10; a content test that every shield × material its `made_of` allows slows by at most 50 (the
-heaviest, adamantium tower, is 38).
+heaviest, adamantium tower, is 46 at #2855's weights; it was 38 at the earlier 120).
 
 **What it applies to**: melee blows and throws made by someone with a shield on the off arm.
 Not to a shield bash (the shield is the weapon), not to two shields (their own `[two_shields]
@@ -528,8 +532,8 @@ from `main` after its first slices merge); 1 and 2 do not.
    `material_bound`, and the material's swing (§4). Red first: a content test that every
    weapon's cost lies in its tier's band (fails: no tier field), an `attack_price` test that a
    dagger costs 700 and a great axe 1400 (fails: 1000 / 1200), and one that a mithril long sword
-   costs 850 and an adamantium one 1060 (fails: 1000). Wiki: the weapons table gets tier,
-   seconds, and the material range.
+   costs 850 and an adamantium one 1060 (fails: 1000; 1130 since #2855's weights). Wiki: the
+   weapons table gets tier, seconds, and the material range.
 2. **The pool** (`attack_price`): skill + style + Celerity + Iron grip + Thrower added, capped at
    50, curses outside. Red: a dagger master with Celerity 30 and a 50-capped case (today
    multiplies; fails on the number).
@@ -539,7 +543,8 @@ from `main` after its first slices merge); 1 and 2 do not.
 4. **Shields** (the ease after #2830): `bulk` on the four shields, `[shields] slow_per_kg`,
    `ease_shield` on Sword and Board, applied to melee and throws beside a shield, not to bashes
    or two shields. Red: a long sword blow beside a steel tower shield costs 1340, beside a
-   mithril one 1220 at Sword and Board 0, and beside the steel one 1170 at 100 (fails: 1000).
+   mithril one 1190 at Sword and Board 0 (#2855's weights), and beside the steel one 1170 at
+   100 (fails: 1000).
 5. **Two weapons** (after #2830): `(main + off) × m`, Twin Blades' `m` curve, per-hand skill
    speed. Red: dagger + dagger (daggers at 0) cost 1680 at Twin Blades 0, 1190 at 50, and 700
    at 100 (fails: 700 at 0 and 50; 100 matches today by coincidence). Then the
