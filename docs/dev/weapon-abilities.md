@@ -133,8 +133,8 @@ reads the direction as typed, in upper case, since a lower-case letter is a stac
 `use:identify:e`; `ne`, `se`, `sw`, `nw`, no letters, in either case); `use:shield_wall` and
 `use:piercing_shot:12,5` are `Action::Cast`, which `player_acts` sends to `World::use_weapon`
 when the id is no spell's but a weapon ability's (and `buff.rs::kind_of` prices and blocks as
-its `energy.action`, not `cast`: Raging blocks spells and `hold_back`, so of the actives only
-Shield wall, whose `energy.action` is `hold_back`, the one that strikes no foe). `Ability::action` /
+its `energy.action`, not `cast`: Raging blocks spells and `hold_back`, so of the actives it
+refuses only Shield wall, whose `energy.action` is `hold_back`, the one that strikes no foe). `Ability::action` /
 `action_at` make the same actions, so a replay of the menu's use reads back the same.
 
 **Who may use one**: `Ability::Weapon`'s arm of `unavailable` (`ability.rs::weapon_unavailable`):
