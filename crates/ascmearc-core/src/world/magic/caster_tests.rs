@@ -652,39 +652,63 @@ fn of_kind(world: &World, id: &str) -> usize {
 }
 
 #[test]
-fn the_druids_calls_bring_one_of_each_until_its_abilities_raise_that() {
+fn a_druid_calls_the_wild_from_level_6() {
     let mut w = world("druid");
-    assert_eq!(
-        own(&w, sp("call_of_the_wild")),
-        None,
-        "a druid calls from 6"
-    );
+    assert_eq!(own(&w, sp("call_of_the_wild")), None);
     reach(&mut w, 6);
     assert_eq!(own(&w, sp("call_of_the_wild")), Some(None));
+}
+
+/// A druid at `level`, the wild called once.
+fn called(level: u8) -> World {
+    let mut w = world("druid");
+    reach(&mut w, level);
+    w.player_mut().mana = 100;
     run(&mut w, "use:call_of_the_wild");
+    w
+}
+
+#[test]
+fn a_call_of_the_wild_says_so_and_brings_a_wolf_for_a_while() {
+    let w = called(6);
     assert!(
         said(&w)
             .iter()
             .any(|m| m == "You call, and the wild answers.")
     );
     assert_eq!(last(&w), "A wolf comes to your call.");
-    let first = pack(&w)[0].id;
     assert_eq!(of_kind(&w, "wolf"), 1);
     assert!(pack(&w)[0].ally.as_ref().expect("an ally").until.is_some());
-    // One at a time: a second call, and the first gives way.
+}
+
+#[test]
+fn a_second_call_and_the_first_gives_way() {
+    // One at a time.
+    let mut w = called(6);
+    let first = pack(&w)[0].id;
     w.player_mut().mana = 40;
     run(&mut w, "use:call_of_the_wild");
     assert_eq!(of_kind(&w, "wolf"), 1);
     assert!(!w.state.actors.contains_key(&first));
-    // A bear beside the wolf: the cap is each call's.
-    reach(&mut w, 25);
+}
+
+#[test]
+fn the_cap_on_the_called_is_each_calls_own() {
+    // A bear beside the wolf.
+    let mut w = called(25);
     run(&mut w, "use:call_of_the_forest");
     assert_eq!((of_kind(&w, "wolf"), of_kind(&w, "bear")), (1, 1));
-    // Pack leader: two at once, both from one call.
-    reach(&mut w, 32);
-    run(&mut w, "use:call_of_the_wild");
-    assert_eq!(of_kind(&w, "wolf"), 2);
-    // Greater elementals of the elements the wild chooses, two with Pack leader.
+}
+
+#[test]
+fn pack_leader_brings_two_wolves_from_one_call() {
+    assert_eq!(of_kind(&called(32), "wolf"), 2);
+}
+
+#[test]
+fn the_elements_called_with_pack_leader_are_two_greater_elementals() {
+    // Of the elements the wild chooses.
+    let mut w = world("druid");
     reach(&mut w, 40);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_the_elements");
@@ -692,8 +716,13 @@ fn the_druids_calls_bring_one_of_each_until_its_abilities_raise_that() {
         .filter(|a| w.content().has_tag(a.creature, "elemental"))
         .count();
     assert_eq!(elementals, 2);
-    // Lord of the wild: three at once, and they stay until slain.
-    reach(&mut w, 60);
+}
+
+#[test]
+fn lord_of_the_wild_keeps_one_more_and_they_stay_until_slain() {
+    // Pack leader's two a call, and three kept of two calls.
+    let mut w = called(60);
+    w.player_mut().mana = 100;
     run(&mut w, "use:call_of_the_wild");
     assert_eq!(of_kind(&w, "wolf"), 3);
     assert!(
@@ -703,19 +732,23 @@ fn the_druids_calls_bring_one_of_each_until_its_abilities_raise_that() {
 }
 
 #[test]
-fn a_called_wolf_fights_as_yours_and_slips_back_into_the_dark() {
+fn a_called_wolf_fights_as_yours() {
     let mut w = world("druid");
     reach(&mut w, 6);
-    let foe = kobold(&mut w, 3, 500);
+    kobold(&mut w, 3, 500);
     run(&mut w, "use:call_of_the_wild wait*6");
     assert!(
         said(&w).iter().any(|m| m.starts_with("Your wolf ")),
         "{:?}",
         said(&w)
     );
-    w.state.actors.remove(&foe);
+}
+
+#[test]
+fn a_called_wolf_slips_back_into_the_dark_at_its_time() {
     // Presence 14: eight minutes; then it goes, said by its type's own words.
-    run(&mut w, "wait*90");
+    let mut w = called(6);
+    run(&mut w, "skip:1h wait");
     assert_eq!(of_kind(&w, "wolf"), 0);
     assert!(
         said(&w)
@@ -846,8 +879,10 @@ fn poison_lore_hurts_the_poisoned_more() {
     assert_eq!(w.lore_blow(player, target, hit).damage, 7);
 }
 
-#[test]
-fn casts_replay_and_save_the_same() {
+const PRIESTS: &str = "use:blessing wait*3 xp:800 levelup:auto drain:1 use:blessing";
+
+/// A priest's run after [`PRIESTS`], and its replay.
+fn priest_casting() -> (World, Replay) {
     let spec: CharacterSpec = "human,female,priest".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
@@ -859,20 +894,33 @@ fn casts_replay_and_save_the_same() {
     )
     .expect("world");
     let mut replay = Replay::new(&w);
-    for action in parse_actions("use:blessing wait*3 xp:800 levelup:auto drain:1 use:blessing")
-        .expect("actions")
-    {
+    for action in parse_actions(PRIESTS).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn casts_replay_the_same() {
+    let (w, replay) = priest_casting();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(BUILTIN.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn casts_save_the_same() {
+    let (w, _) = priest_casting();
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn a_cast_is_written_and_read_as_action_text() {
     let text = Action::Cast("frost".into(), Some(Pos::new(4, 7))).to_string();
     assert_eq!(text, "use:frost:4,7");
     assert_eq!(

@@ -274,37 +274,60 @@ fn the_scroll_of_restoration_mends_and_restores() {
     assert!(World::from_state(w.content().clone(), w.state().clone()).is_ok());
 }
 
-/// The scroll of light (#589): read in the dark, its reader is Lit and sheds a light that goes
-/// where they go, until the status wears off.
-#[test]
-fn the_scroll_of_light_lights_its_reader() {
+/// A dark corridor, the player at its west end having read a scroll of light (e).
+fn read_light() -> World {
     let mut w = hall("##########\n#@.......#\n##########\n", 1000, 0);
     let light = w.content.object_id("scroll_of_light").expect("scroll");
     w.player_mut().inventory.push(Stack::one(light));
-    let lit = w.content.status_id("lit").expect("lit");
-    let seen = |w: &World, x: i32| w.perception().light(Pos::new(x, 1));
     assert_eq!(seen(&w, 3), None, "dark beyond the reader's cell");
     let out = run(&mut w, "read:e");
     assert!(out[0].took_turn);
+    w
+}
+
+/// The light the player sees on corridor cell `x`.
+fn seen(w: &World, x: i32) -> Option<crate::perception::PerceivedLight> {
+    w.perception().light(Pos::new(x, 1))
+}
+
+fn lit(w: &World) -> bool {
+    let lit = w.content.status_id("lit").expect("lit");
+    w.state.player().effects.has(lit)
+}
+
+/// The scroll of light (#589): read in the dark, its reader is Lit and sheds a light that goes
+/// where they go, until the status wears off.
+#[test]
+fn the_scroll_of_light_is_used_up_making_its_reader_lit() {
+    let w = read_light();
     assert_eq!(count(&w, "scroll_of_light"), 0);
-    assert!(w.state.player().effects.has(lit));
+    assert!(lit(&w));
     assert!(
         texts(&w)
             .iter()
             .any(|t| t == "A pale light gathers about you.")
     );
-    assert!(
-        seen(&w, 3).is_some_and(|l| l.brightness() > 0),
-        "lit around"
-    );
+}
+
+#[test]
+fn a_lit_reader_sheds_light_around_them() {
+    let w = read_light();
+    assert!(seen(&w, 3).is_some_and(|l| l.brightness() > 0));
+}
+
+#[test]
+fn a_lit_readers_light_goes_along_with_them() {
+    let mut w = read_light();
     run(&mut w, "move:E*3");
-    assert!(
-        seen(&w, 7).is_some_and(|l| l.brightness() > 0),
-        "it goes along"
-    );
+    assert!(seen(&w, 7).is_some_and(|l| l.brightness() > 0));
+}
+
+#[test]
+fn a_lit_readers_light_wears_off_with_the_status() {
     // Half an hour a degree, three at most: by two hours it is gone, and so is the light.
-    run(&mut w, "rest:2h");
-    assert!(!w.state.player().effects.has(lit));
+    let mut w = read_light();
+    run(&mut w, "move:E*3 rest:2h");
+    assert!(!lit(&w));
     assert_eq!(seen(&w, 8), None, "dark again");
 }
 
@@ -545,15 +568,21 @@ fn the_scroll_of_identify_identifies_an_item_and_is_used_up() {
     assert!(pack.iter().all(Stack::is_identified));
 }
 
-#[test]
-fn reading_survives_saves_and_replays() {
+const READS: &str = "read:a:7,1 wait read:b:9,2 read:c:5,2";
+
+/// The reading corridor after [`READS`], and its replay.
+fn read_through() -> (World, Replay) {
     let mut w = world("############\n#@.....D...#\n#..........#\n############\n");
-    let content = w.content.clone();
     let mut replay = Replay::new(&w);
-    for action in parse_actions("read:a:7,1 wait read:b:9,2 read:c:5,2").expect("actions") {
+    for action in parse_actions(READS).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn a_read_at_an_item_parses_from_its_text() {
     let text = parse_actions("read:a:7,1 read:d:e read:b").expect("parse");
     assert_eq!(
         text[1],
@@ -562,31 +591,51 @@ fn reading_survives_saves_and_replays() {
             target: Some(ReadTarget::Item(4))
         }
     );
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
+}
+
+#[test]
+fn reading_survives_a_save() {
+    let (w, _) = read_through();
+    let content = w.content.clone();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     assert_eq!(loaded.state(), w.state());
-    let played = replay.run(content).expect("replays");
+}
+
+#[test]
+fn reading_replays() {
+    let (w, replay) = read_through();
+    let played = replay.run(w.content.clone()).expect("replays");
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
 #[test]
-fn scrolls_are_loot_but_never_magic() {
+fn scrolls_are_loot() {
     let content = builtin();
-    let scroll = |s: &Stack| content.object(s.object).read.is_some();
-    let mut found = 0;
+    assert!(
+        (content.object_defs().iter()).any(|o| o.read.is_some() && o.frequency > 0),
+        "a scroll with a loot frequency"
+    );
+}
+
+#[test]
+fn a_scroll_found_is_never_magic() {
+    let content = builtin();
     for i in 0..400 {
         let mut rng = Rng::stream(i, "loot-test");
         let stack =
             crate::test_support::found(&content, &mut rng, 3, LootGrade::Any).expect("loot");
-        if scroll(&stack) {
-            found += 1;
+        if content.object(stack.object).read.is_some() {
             assert_eq!(stack.rarity(), Rarity::Normal);
         }
+    }
+}
+
+#[test]
+fn magic_loot_is_never_a_scroll() {
+    let content = builtin();
+    for i in 0..400 {
         let mut rng = Rng::stream(i, "loot-test");
         let magic = crate::test_support::found(&content, &mut rng, 3, LootGrade::Magic);
-        assert!(
-            magic.is_some_and(|s| !scroll(&s)),
-            "magic loot is never a scroll"
-        );
+        assert!(magic.is_some_and(|s| content.object(s.object).read.is_none()));
     }
-    assert!(found > 0, "scrolls turn up in loot");
 }

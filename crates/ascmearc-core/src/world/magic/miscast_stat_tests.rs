@@ -71,34 +71,57 @@ fn the_aches_are_stat_damage_and_the_witherings_drain_times_over() {
     assert_eq!(drain("ruinous_withering"), (2, 20, 2));
 }
 
-#[test]
-fn stat_damage_lowers_the_score_says_so_and_mends_a_point_a_day() {
+/// A wizard whose miscast took two points of Strength, and the score they saw before.
+fn weakened() -> (World, u8) {
     let mut w = wizard();
-    let score = |w: &World| w.perception().own_scores()[Stat::Strength];
-    let before = score(&w);
+    let before = strength(&w);
     let effect = MishapEffect::StatDamage {
         stat: Some(Stat::Strength),
         points: 2,
     };
     befalls(&mut w, effect);
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    (w, before)
+}
+
+fn strength(w: &World) -> u8 {
+    w.perception().own_scores()[Stat::Strength]
+}
+
+#[test]
+fn stat_damage_takes_its_points_for_now_and_says_so() {
+    let (w, _) = weakened();
     assert_eq!(w.state.player().damage.get(Stat::Strength), 2);
     assert!(said(&w).contains(&"You feel weaker.".to_string()));
     assert_eq!(w.state.player().drained[Stat::Strength], 0, "not for good");
-    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-    assert_eq!(score(&w), before - 2);
-    // No disease: it mends all the same, a point a day.
-    let start = w.time();
+}
+
+#[test]
+fn stat_damage_lowers_the_score() {
+    let (w, before) = weakened();
+    assert_eq!(strength(&w), before - 2);
+}
+
+#[test]
+fn stat_damage_mends_a_point_a_day() {
+    // No disease: it mends all the same.
+    let (mut w, _) = weakened();
     w.apply(&Action::Rest(Rest::For(Duration::seconds(DAY))));
     assert_eq!(w.state.player().damage.get(Stat::Strength), 1);
+}
+
+#[test]
+fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
+    let (mut w, before) = weakened();
     // Hunger may break a rest: rest on to the second day's end.
-    let end = start + Duration::seconds(2 * DAY);
+    let end = w.time() + Duration::seconds(2 * DAY);
     while w.time() < end {
         assert!(w.state.player().damage.is_damaged(), "not before two days");
         let left = end.seconds() - w.time().seconds();
         w.apply(&Action::Rest(Rest::For(Duration::seconds(left))));
     }
     assert!(w.state.player().damage.is_none(), "all mended");
-    assert_eq!(score(&w), before);
+    assert_eq!(strength(&w), before);
 }
 
 #[test]

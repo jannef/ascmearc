@@ -4,11 +4,11 @@
 use super::caster_tests::{kobold_at, sp};
 use super::spell_type_tests::{HALL_CONTENT, cell, files, start};
 use crate::ability::{Ability, Aim};
-use crate::action::{Action, ReadTarget};
+use crate::action::{Action, Event, ReadTarget};
 use crate::content::Stance;
 use crate::dump::{self, Layer};
 use crate::object::Stack;
-use crate::test_support::run;
+use crate::test_support::{rig, run};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -65,19 +65,32 @@ fn of_type(w: &World, creature: &str) -> Vec<ActorId> {
         .collect()
 }
 
-/// A world of a seed whose next rise of a corpse at `at` comes up berserk (`want`) or serving.
+/// The percent chance a rise of the shipped Rouse the dead comes up berserk.
+fn berserk_chance(w: &World) -> u32 {
+    let rise = w.content().spell(sp("rouse_the_dead")).effect.rise.as_ref();
+    u32::from(rise.expect("it raises").berserk)
+}
+
+/// The player's next rise rigged by its one draw to come up berserk (`berserk`) or serving: the
+/// draw just under the chance, or on it.
+fn rig_rise(w: &mut World, berserk: bool) {
+    let chance = berserk_chance(w);
+    let wanted = if berserk { chance - 1 } else { chance };
+    rig(w, "corpse_spell/berserk/player", |rng| {
+        rng.below(100) == wanted
+    });
+}
+
+/// A corpse of `creature` at `at` roused, rigged to rise berserk (`want`) or serving: the world
+/// and the one that rose.
 fn rising(want: bool, creature: &str, at: Pos) -> (World, ActorId) {
-    for seed in 0..500 {
-        let mut w = world(seed);
-        lay(&mut w, creature, at);
-        cast(&mut w, "rouse_the_dead", at);
-        let risen = of_type(&w, creature);
-        let id = *risen.first().expect("it stood");
-        if w.state.actors[&id].risen.is_some() == want {
-            return (w, id);
-        }
-    }
-    panic!("no seed drew it");
+    let mut w = world(1);
+    lay(&mut w, creature, at);
+    rig_rise(&mut w, want);
+    cast(&mut w, "rouse_the_dead", at);
+    let id = *of_type(&w, creature).first().expect("it stood");
+    assert_eq!(w.state.actors[&id].risen.is_some(), want);
+    (w, id)
 }
 
 #[test]
@@ -290,9 +303,9 @@ fn the_feast_reaches_only_a_touch_and_wants_something_to_give() {
 }
 
 #[test]
-fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_serving_and_departing() {
+fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_with_no_gear() {
     let at = cell(6, 1);
-    let (mut w, ogre) = rising(false, "ogre", at);
+    let (w, ogre) = rising(false, "ogre", at);
     let content = w.content().clone();
     let a = &w.state.actors[&ogre];
     assert!(
@@ -302,8 +315,12 @@ fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_serving_and_departing() 
     assert_eq!(a.hp, (a.max_hp(&content) + 1) / 2, "half, rounded up");
     assert!(a.inventory.is_empty(), "no gear");
     assert_eq!(a.npc, None);
-    assert!(a.risen.is_none());
-    let ally = a.ally.as_ref().expect("serving");
+}
+
+#[test]
+fn a_serving_rise_is_the_spells_summoned_ally_for_a_while() {
+    let (w, ogre) = rising(false, "ogre", cell(6, 1));
+    let ally = w.state.actors[&ogre].ally.as_ref().expect("serving");
     assert_eq!(
         ally.source,
         AllySource::Summoned {
@@ -311,12 +328,24 @@ fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_serving_and_departing() 
         }
     );
     assert!(ally.until.is_some());
-    assert_eq!(corpses_at(&w, at), 0, "used up");
-    assert!(said(&w, "The dead thing stirs, and stands."));
     assert_eq!(w.stance(ogre, w.state.player), Stance::Neutral);
     let dump = dump::ascii(&w, &[Layer::Actors]);
     // Ten minutes, fifteen at the hall's Presence 14.
     assert!(dump.contains("ally of #0 (summoned, 15 min"), "{dump}");
+}
+
+#[test]
+fn a_rise_uses_the_corpse_up_and_says_so() {
+    let at = cell(6, 1);
+    let (w, _) = rising(false, "ogre", at);
+    assert_eq!(corpses_at(&w, at), 0, "used up");
+    assert!(said(&w, "The dead thing stirs, and stands."));
+}
+
+#[test]
+fn a_serving_rise_departs_with_its_time_and_leaves_nothing() {
+    let at = cell(6, 1);
+    let (mut w, ogre) = rising(false, "ogre", at);
     run(&mut w, "skip:1h wait");
     assert!(!w.state.actors.contains_key(&ogre), "gone with its time");
     assert_eq!(corpses_at(&w, at), 0, "nothing left behind");
@@ -388,37 +417,26 @@ fn a_mimic_rises_undisguised() {
 }
 
 #[test]
-fn the_third_sends_the_oldest_back_and_the_cap_refuses() {
-    // A seed with three serving rises in a row.
-    'seeds: for seed in 0..500 {
-        let mut w = world(seed);
-        let mut risen = Vec::new();
-        for x in [5, 7, 9] {
-            let at = cell(x, 1);
-            lay(&mut w, "kobold", at);
-            let before: Vec<ActorId> = of_type(&w, "kobold");
-            cast(&mut w, "rouse_the_dead", at);
-            let id = of_type(&w, "kobold")
-                .into_iter()
-                .find(|id| !before.contains(id));
-            let Some(id) = id else {
-                continue 'seeds;
-            };
-            if w.state.actors[&id].risen.is_some() {
-                continue 'seeds;
-            }
-            risen.push(id);
-        }
-        assert!(
-            !w.state.actors.contains_key(&risen[0]),
-            "the oldest departed"
-        );
-        assert!(w.state.actors.contains_key(&risen[1]));
-        assert!(w.state.actors.contains_key(&risen[2]));
-
-        return;
+fn a_third_serving_rise_sends_the_oldest_back() {
+    let mut w = world(1);
+    let mut risen = Vec::new();
+    for x in [5, 7, 9] {
+        let at = cell(x, 1);
+        lay(&mut w, "kobold", at);
+        let before: Vec<ActorId> = of_type(&w, "kobold");
+        rig_rise(&mut w, false);
+        cast(&mut w, "rouse_the_dead", at);
+        let id = (of_type(&w, "kobold").into_iter())
+            .find(|id| !before.contains(id))
+            .expect("it rose");
+        risen.push(id);
     }
-    panic!("no seed had three serving");
+    assert!(
+        !w.state.actors.contains_key(&risen[0]),
+        "the oldest departed"
+    );
+    assert!(w.state.actors.contains_key(&risen[1]));
+    assert!(w.state.actors.contains_key(&risen[2]));
 }
 
 #[test]
@@ -438,29 +456,27 @@ fn the_allies_cap_refuses_before_anything_is_spent() {
 }
 
 #[test]
-fn it_rises_berserk_about_one_time_in_ten_by_chance_not_by_the_corpse() {
-    let mut berserk = 0;
-    for seed in 0..300 {
-        let mut w = world(seed);
-        let at = cell(6, 1);
-        lay(&mut w, "kobold", at);
-        cast(&mut w, "rouse_the_dead", at);
-        let id = of_type(&w, "kobold")[0];
-        if w.state.actors[&id].risen.is_some() {
-            berserk += 1;
-        }
-    }
-    assert!((12..=50).contains(&berserk), "{berserk} of 300");
+fn it_rises_berserk_when_its_draw_falls_under_the_chance() {
+    rising(true, "kobold", cell(6, 1));
 }
 
 #[test]
-fn a_berserk_one_is_friendly_to_nothing() {
-    let at = cell(6, 1);
-    let (mut w, ogre) = rising(true, "ogre", at);
-    let content = w.content().clone();
-    let player = w.state.player;
+fn it_rises_serving_when_its_draw_falls_on_the_chance() {
+    let (w, kobold) = rising(false, "kobold", cell(6, 1));
+    assert!(w.state.actors[&kobold].ally.is_some());
+}
+
+#[test]
+fn a_berserk_rise_says_it_knows_no_one() {
+    let (w, _) = rising(true, "ogre", cell(6, 1));
     assert!(said(&w, "The dead thing stands, and it knows no one."));
     assert!(!said(&w, "The dead thing stirs, and stands."));
+}
+
+#[test]
+fn a_berserk_one_serves_no_one_in_the_berserk_faction() {
+    let (w, ogre) = rising(true, "ogre", cell(6, 1));
+    let content = w.content().clone();
     let a = &w.state.actors[&ogre];
     assert!(a.ally.is_none(), "it serves no one");
     assert_eq!(
@@ -468,49 +484,82 @@ fn a_berserk_one_is_friendly_to_nothing() {
         "berserk"
     );
     assert_eq!(a.hp, (a.max_hp(&content) + 1) / 2);
-    assert_eq!(w.stance(ogre, player), Stance::Hostile);
+    assert_eq!(w.allies_here(w.state.player).len(), 0, "no ally counted");
+}
+
+#[test]
+fn a_berserk_one_is_hostile_to_its_caster_and_never_to_itself() {
+    let (w, ogre) = rising(true, "ogre", cell(6, 1));
+    assert_eq!(w.stance(ogre, w.state.player), Stance::Hostile);
     assert_eq!(w.stance(ogre, ogre), Stance::Neutral, "never itself");
-    assert_eq!(w.allies_here(player).len(), 0, "no ally counted");
-    let dump = dump::ascii(&w, &[Layer::Actors]);
-    assert!(dump.contains("risen, faction berserk, 15 min"), "{dump}");
-    // An ally of the player's, and any creature at all, are its enemies too.
+}
+
+#[test]
+fn a_berserk_one_is_hostile_to_the_players_ally_and_to_any_creature() {
+    let (mut w, ogre) = rising(true, "ogre", cell(6, 1));
     run(&mut w, "ally:wolf");
     let wolf = of_type(&w, "wolf")[0];
     assert_eq!(w.stance(ogre, wolf), Stance::Hostile);
     let kobold = kobold_at(&mut w, (6, 0), 500);
     assert_eq!(w.stance(ogre, kobold), Stance::Hostile);
-    // Two of them are enemies to each other.
-    lay(&mut w, "kobold", cell(10, 1));
-    w.state.actors.get_mut(&kobold).expect("there").risen = w.state.actors[&ogre].risen;
-    let faction = w.state.actors[&ogre].faction_override;
-    w.state
-        .actors
-        .get_mut(&kobold)
-        .expect("there")
-        .faction_override = faction;
+}
+
+/// A berserk ogre risen at (6, 1) and a kobold made berserk with it (its faction and clock).
+fn two_berserk() -> (World, ActorId, ActorId) {
+    let (mut w, ogre) = rising(true, "ogre", cell(6, 1));
+    let kobold = kobold_at(&mut w, (6, 0), 500);
+    let (faction, until) = (
+        w.state.actors[&ogre].faction_override,
+        w.state.actors[&ogre].risen,
+    );
+    let other = w.state.actors.get_mut(&kobold).expect("there");
+    other.risen = until;
+    other.faction_override = faction;
+    (w, ogre, kobold)
+}
+
+#[test]
+fn two_berserk_ones_are_enemies() {
+    let (w, ogre, kobold) = two_berserk();
     assert_eq!(w.stance(ogre, kobold), Stance::Hostile);
-    // Neither counts as the level's population.
+}
+
+#[test]
+fn a_berserk_one_is_not_counted_as_the_levels_population() {
+    let (mut w, _, kobold) = two_berserk();
     let spawned = w.hostiles_here();
     w.state.actors.get_mut(&kobold).expect("there").risen = None;
     assert_eq!(w.hostiles_here(), spawned + 1);
 }
 
 #[test]
-fn a_berserk_one_attacks_the_caster_and_another_berserk() {
-    // It comes for the caster.
-    let at = cell(3, 1);
-    let (mut w, _) = rising(true, "ogre", at);
-    w.player_mut().hp = 10_000;
-    let hp = w.state.player().hp;
-    for _ in 0..30 {
-        w.apply(&Action::Wait);
-        if w.state.player().hp < hp || w.state.death.is_some() {
-            break;
-        }
-    }
-    assert!(w.state.player().hp < hp, "the caster struck");
+fn the_dump_shows_a_berserk_ones_faction_and_time() {
+    let (w, _) = rising(true, "ogre", cell(6, 1));
+    let dump = dump::ascii(&w, &[Layer::Actors]);
+    assert!(dump.contains("risen, faction berserk, 15 min"), "{dump}");
+}
 
-    // Two berserk beside each other fight when the player is out of the way of neither.
+/// Waits up to 30 turns for `attacker` to strike at `target` (a blow, whatever came of it).
+fn strikes_at(w: &mut World, attacker: ActorId, target: ActorId) -> bool {
+    (0..30).any(|_| {
+        let out = w.apply(&Action::Wait);
+        (out.events.iter()).any(|e| {
+            matches!(e, Event::Attacked { attacker: a, target: t, .. } if *a == attacker && *t == target)
+        })
+    })
+}
+
+#[test]
+fn a_berserk_one_comes_for_its_caster() {
+    let (mut w, ogre) = rising(true, "ogre", cell(3, 1));
+    w.player_mut().hp = 10_000;
+    let player = w.state.player;
+    assert!(strikes_at(&mut w, ogre, player));
+}
+
+#[test]
+fn two_berserk_ones_beside_each_other_fight() {
+    // Far from the player, so neither comes for them first.
     let (mut w, ogre) = rising(true, "ogre", cell(14, 5));
     let other = kobold_at(&mut w, (13, 2), 10_000);
     let faction = w.state.actors[&ogre].faction_override;
@@ -518,30 +567,30 @@ fn a_berserk_one_attacks_the_caster_and_another_berserk() {
     let foe = w.state.actors.get_mut(&other).expect("there");
     foe.faction_override = faction;
     foe.risen = until;
-    let start = w.state.actors[&other].hp;
-    for _ in 0..30 {
-        w.apply(&Action::Wait);
-        let now = w.state.actors.get(&other).map_or(0, |a| a.hp);
-        if now < start {
-            return;
-        }
-    }
-    panic!("they never fought");
+    assert!(strikes_at(&mut w, ogre, other) || strikes_at(&mut w, other, ogre));
 }
 
 #[test]
-fn a_berserk_ones_clock_ends_it_and_its_kill_pays() {
-    let at = cell(16, 5);
-    let (mut w, ogre) = rising(true, "ogre", at);
+fn a_berserk_ones_clock_is_the_rises_time() {
+    let (w, ogre) = rising(true, "ogre", cell(16, 5));
     let until = w.state.actors[&ogre].risen.expect("its clock");
     assert!(until > w.state.time + Duration::minutes(14));
     assert!(until <= w.state.time + Duration::minutes(15));
+}
+
+#[test]
+fn a_berserk_one_departs_with_its_time_and_leaves_nothing() {
     // Far off and held still, nothing fights until the time is up.
+    let at = cell(16, 5);
+    let (mut w, ogre) = rising(true, "ogre", at);
     run(&mut w, "skip:1h wait");
     assert!(!w.state.actors.contains_key(&ogre), "gone with its time");
     assert!(w.state.current().objects_at(at).is_empty());
+}
 
-    let (mut w, ogre) = rising(true, "ogre", at);
+#[test]
+fn a_berserk_ones_kill_pays() {
+    let (mut w, ogre) = rising(true, "ogre", cell(16, 5));
     let before = w.perception().own_experience().xp;
     let (player, now) = (w.state.player, w.state.time);
     w.dies(ogre, Some(player), None, now, &mut Vec::new());
@@ -553,6 +602,10 @@ fn risen_is_left_out_of_a_save_while_empty() {
     let w = world(7);
     let text = serde_json::to_string(w.state.player()).expect("json");
     assert!(!text.contains("risen"), "{text}");
+}
+
+#[test]
+fn a_berserk_ones_clock_is_restored_from_its_state() {
     let (w, ogre) = rising(true, "ogre", cell(6, 1));
     let state = w.state().clone();
     let back = World::from_state(w.content().clone(), state).expect("restores");

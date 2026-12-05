@@ -96,12 +96,6 @@ fn hits(strikes: &[Strike]) -> usize {
     strikes.iter().filter(|s| s.is_hit()).count()
 }
 
-fn criticals(strikes: &[Strike]) -> usize {
-    (strikes.iter())
-        .filter(|s| matches!(s, Strike::Hit { critical: true }))
-        .count()
-}
-
 #[test]
 fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
     let content = Arc::new(super::caster_tests::quiet());
@@ -380,76 +374,88 @@ fn battle_caster_is_marked_in_use_in_hindering_armour_only() {
     assert!(casters.iter().all(|s| !in_use(&w).contains(s)));
 }
 
+/// The attack benefit the player's Arcane bolt meets at a target `distance` cells away, as the
+/// cast takes it (`World::spell_attack`: the skills' benefit, then the far benefits).
+fn bolt_benefit(w: &World, distance: i32) -> crate::content::Benefit {
+    let content = w.content();
+    let me = w.state.player();
+    let skills = me.spell_skills(content, content.spell(sp("arcane_bolt")));
+    let spells = content.weapon_skills().spell_attacks();
+    me.benefit_of(content, skills).at_distance(distance, spells)
+}
+
 #[test]
-fn toucher_ranks_raise_the_hit_chance_and_the_critical_range() {
+fn toucher_ranks_raise_a_touchs_to_hit() {
     let mut w = touch_wizard();
-    let target = kobold(&mut w, 1, 10_000);
-    // A hard target, so the to-hit shows.
-    w.state.actors.get_mut(&target).unwrap().stats = crate::stats::Stats::new(
-        crate::stats::PerStat::splat(10),
-        crate::stats::PerStat::splat(10),
-    );
     values(&mut w, &[]);
-    let (untrained, _) = casts(&mut w, target, (1, 0), 400);
+    let untrained = bolt_benefit(&w, 1);
     values(&mut w, &[("toucher", 100)]);
-    let (trained, _) = casts(&mut w, target, (1, 0), 400);
-    assert_eq!((untrained.len(), trained.len()), (400, 400));
-    // +5 to hit: about a fifth of the 2d12 range more of the rolls land.
-    assert!(
-        hits(&trained) > hits(&untrained) + 40,
-        "{} against {}",
-        hits(&trained),
-        hits(&untrained)
-    );
-    // A threat range of 20-24 rather than 22-24: many more criticals.
-    assert!(
-        criticals(&trained) > criticals(&untrained) * 2,
-        "{} against {}",
-        criticals(&trained),
-        criticals(&untrained)
-    );
+    assert!(bolt_benefit(&w, 1).to_hit > untrained.to_hit);
 }
 
 #[test]
-fn sniper_aims_better_at_range_five_and_more() {
+fn toucher_ranks_widen_a_touchs_critical_range() {
+    let mut w = touch_wizard();
+    values(&mut w, &[]);
+    let untrained = bolt_benefit(&w, 1);
+    values(&mut w, &[("toucher", 100)]);
+    assert!(bolt_benefit(&w, 1).threat > untrained.threat);
+}
+
+#[test]
+fn sniper_aims_no_better_short_of_five_cells() {
     let mut w = ray_wizard();
-    let target = kobold(&mut w, 2, 10_000);
     values(&mut w, &[("sniper", 100)]);
-    let (near, _) = casts(&mut w, target, (4, 0), 400);
-    let (far, _) = casts(&mut w, target, (6, 0), 400);
-    // +3 to hit and a critical range 2 wider from five cells.
-    assert!(
-        hits(&far) > hits(&near),
-        "{} against {}",
-        hits(&far),
-        hits(&near)
-    );
-    assert!(criticals(&far) > criticals(&near), "{far:?}");
+    let base = bolt_benefit(&w, 0);
+    assert_eq!(bolt_benefit(&w, 4), base);
 }
 
 #[test]
-fn a_touch_critical_is_said_and_never_passes_the_cap() {
+fn sniper_aims_better_and_widens_its_critical_range_at_five_cells_and_more() {
+    let mut w = ray_wizard();
+    values(&mut w, &[("sniper", 100)]);
+    let (near, far) = (bolt_benefit(&w, 4), bolt_benefit(&w, 5));
+    assert_eq!(far, bolt_benefit(&w, 6));
+    assert!(far.far_to_hit > 0 && far.far_threat > 0, "{far:?}");
+    assert_eq!(far.to_hit, near.to_hit + near.far_to_hit);
+    assert_eq!(far.threat, near.threat + near.far_threat);
+}
+
+/// A Toucher-100 wizard and a kobold beside them, the kobold's key.
+fn touching() -> (World, ActorId, String) {
     let mut w = touch_wizard();
     let target = kobold(&mut w, 1, 10_000);
     values(&mut w, &[("toucher", 100)]);
-    let mut seen_critical = false;
-    let mut most = 0;
-    for _ in 0..200 {
-        let (strikes, hurt) = casts(&mut w, target, (1, 0), 1);
-        most = most.max(hurt);
-        if strikes == [Strike::Hit { critical: true }] {
-            seen_critical = true;
-            let lines: Vec<String> = said(&w).iter().rev().take(6).cloned().collect();
-            assert!(
-                lines.iter().any(|l| l.contains("the kobold hard!")),
-                "a critical says so: {lines:?}"
-            );
-        }
-    }
-    assert!(seen_critical);
-    // A critical (x4 at Toucher 10) is held by nothing (decision 16): past the old touch
-    // cap of 21.
-    assert!(most > 21, "{most}");
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    (w, target, label)
+}
+
+#[test]
+fn a_touch_critical_is_said() {
+    let (mut w, target, label) = touching();
+    let critical = crate::test_support::Rolled::Critical;
+    crate::test_support::rig_each(&mut w, &[(&label, &|rng| critical.rolls(rng))]);
+    let (strikes, _) = casts(&mut w, target, (1, 0), 1);
+    assert_eq!(strikes, [Strike::Hit { critical: true }]);
+    let lines: Vec<String> = said(&w).iter().rev().take(6).cloned().collect();
+    assert!(
+        lines.iter().any(|l| l.contains("the kobold hard!")),
+        "a critical says so: {lines:?}"
+    );
+}
+
+#[test]
+fn a_touch_critical_passes_the_old_touch_cap() {
+    // A critical (x4 at Toucher 10) is held by nothing (decision 16): a seed under which one does
+    // more than the old touch cap of 21 is there to be found.
+    let (mut w, target, _) = touching();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| casts(w, target, (1, 0), 1),
+        |_, (strikes, hurt)| strikes == [Strike::Hit { critical: true }] && hurt > 21,
+    );
+    let (_, hurt) = casts(&mut w, target, (1, 0), 1);
+    assert!(hurt > 21, "{hurt}");
 }
 
 #[test]
@@ -504,29 +510,45 @@ fn in_armour_battle_caster_is_the_style_and_eases_the_armours_cost() {
     assert_eq!(w.state.player().armour_spell_cost(&content), 22, "half off");
 }
 
+/// A plate-armoured wizard with Battle caster 40 whose Arcane bolt has just landed on a kobold
+/// three cells off (the first seed under which it lands), and their Defence before it.
+fn landed_in_plate() -> (World, i32) {
+    let mut w = ray_wizard();
+    in_plate(&mut w);
+    let target = kobold(&mut w, 3, 10_000);
+    values(&mut w, &[("battle_caster", 40)]);
+    let bare = w.defence_of(w.state.player).total();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| casts(w, target, (3, 0), 1).0,
+        |_, strikes| hits(&strikes) == 1,
+    );
+    let (strikes, _) = casts(&mut w, target, (3, 0), 1);
+    assert_eq!(hits(&strikes), 1);
+    (w, bare)
+}
+
+fn ward(w: &World) -> crate::content::StatusId {
+    w.content().status_id("spell_ward").expect("a status")
+}
+
 #[test]
 fn spell_guard_wards_a_battle_caster_whose_spell_lands() {
-    let mut w = ray_wizard();
-    let content = w.content().clone();
-    let plate = content.object_id("plate_armour").expect("plate");
-    let me = w.player_mut();
-    me.inventory.push(crate::object::Stack::new(plate, 1));
-    let item = me.inventory.len() - 1;
-    run(&mut w, &format!("equip:body:{item}"));
-    let target = kobold(&mut w, 3, 10_000);
-    let ward = content.status_id("spell_ward").expect("a status");
-    let defence = |w: &World| w.defence_of(w.state.player).total();
-    values(&mut w, &[("battle_caster", 40)]);
-    let bare = defence(&w);
-    let warded = (0..20).any(|_| {
-        let (strikes, _) = casts(&mut w, target, (3, 0), 1);
-        hits(&strikes) == 1 && w.state.player().effects.has(ward)
-    });
-    assert!(warded, "a spell that lands wards its caster");
-    assert_eq!(defence(&w), bare + 1, "a Defence point");
-    // Gone with the caster's next action.
+    let (w, _) = landed_in_plate();
+    assert!(w.state.player().effects.has(ward(&w)));
+}
+
+#[test]
+fn spell_guards_ward_is_a_defence_point() {
+    let (w, bare) = landed_in_plate();
+    assert_eq!(w.defence_of(w.state.player).total(), bare + 1);
+}
+
+#[test]
+fn spell_guards_ward_goes_with_the_casters_next_action() {
+    let (mut w, _) = landed_in_plate();
     run(&mut w, "wait");
-    assert!(!w.state.player().effects.has(ward));
+    assert!(!w.state.player().effects.has(ward(&w)));
 }
 
 #[test]

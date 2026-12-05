@@ -45,36 +45,64 @@ fn severity(w: &World, id: ActorId, name: &str) -> u16 {
 }
 
 #[test]
-fn a_zone_is_laid_saved_hashed_and_dropped_at_its_end() {
+fn zones_are_left_out_of_a_save_while_empty() {
+    let w = hall(1);
+    let saved = serde_json::to_string(&w.state).expect("saves");
+    assert!(!saved.contains("zones"));
+}
+
+/// The hall with a dev fouled zone of radius 1 laid on (12, 3).
+fn fouled() -> World {
     let mut w = hall(1);
-    let before = serde_json::to_string(&w.state).expect("saves");
-    assert!(!before.contains("zones"), "left out while empty");
-    let hash = w.state_hash();
+    run(&mut w, "zone:fouled@12,3,1");
+    w
+}
+
+#[test]
+fn a_dev_zone_is_laid_on_its_cells_in_no_time() {
+    let mut w = hall(1);
     let (turn, time) = (w.turn(), w.time());
     run(&mut w, "zone:fouled@12,3,1");
     assert_eq!((w.turn(), w.time()), (turn, time), "no time");
-    assert_ne!(w.state_hash(), hash, "hashed");
     assert_eq!(zone_kind(&w, cell(12, 3)), Some(ZoneKind::Fouled));
     assert_eq!(zone_kind(&w, cell(12, 2)), Some(ZoneKind::Fouled));
     assert_eq!(zone_kind(&w, cell(15, 3)), None);
+}
 
-    // Saved, it comes back the same.
+#[test]
+fn a_zone_is_in_the_state_hash() {
+    let w = hall(1);
+    assert_ne!(fouled().state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_saved_zone_comes_back_the_same() {
+    let w = fouled();
     let saved = serde_json::to_string(&w.state).expect("saves");
     assert!(saved.contains("zones"));
     let state: WorldState = serde_json::from_str(&saved).expect("loads");
     let again = World::from_state(w.content.clone(), state).expect("restores");
     assert_eq!(again.state_hash(), w.state_hash());
     assert_eq!(again.zones(), w.zones());
+}
 
-    // In the truth, and gone by its end: the dev zone lies ten turns, a minute.
+#[test]
+fn a_zone_is_in_the_truth_layer() {
+    let w = fouled();
     let truth = crate::dump::layer_rows(&w, crate::dump::Layer::Truth);
     assert!(truth.iter().any(|r| r.starts_with("zone fouled by #0")));
+}
+
+#[test]
+fn a_zone_is_dropped_at_the_end_of_its_last_turn() {
+    // The dev zone lies ten turns, a minute.
+    let mut w = fouled();
     let end = w.zones()[0].until();
     while w.time() < end {
         assert_eq!(w.zones().len(), 1);
         run(&mut w, "wait");
     }
-    assert!(w.zones().is_empty(), "dropped at the end of its turn");
+    assert!(w.zones().is_empty());
 }
 
 #[test]
@@ -88,19 +116,29 @@ fn a_new_zone_replaces_an_old_on_the_shared_cells_and_one_with_none_left_is_gone
     assert_eq!(zone_kind(&w, cell(13, 3)), Some(ZoneKind::Dark));
 }
 
-#[test]
-fn a_creature_burns_at_its_turns_start_awake_or_not_and_its_kill_is_the_casters() {
+/// A still kobold six cells east with a dev fire on its cell: the world, it, and its cell.
+fn kobold_on_fire() -> (World, ActorId, Pos) {
     let mut w = hall(1);
     let id = dummy(&mut w, (6, 0));
     let at = w.state.actors[&id].pos;
     run(&mut w, &format!("zone:fire@{},{},0", at.x, at.y));
+    (w, id, at)
+}
+
+#[test]
+fn a_creature_on_fire_burns_at_its_turns_start() {
+    let (mut w, id, _) = kobold_on_fire();
     let hp = w.state.actors[&id].hp;
     run(&mut w, "wait*2");
     let lost = hp - w.state.actors[&id].hp;
     assert!(lost >= 4, "burnt at least once: {lost}");
+}
 
-    // Its death is the player's kill, experience and all (it walks off: back it goes; a kobold
-    // is slower than the player, so not every wait is a turn of its).
+#[test]
+fn a_creature_burnt_to_death_is_the_casters_kill() {
+    // Experience and all (it walks off: back it goes; a kobold is slower than the player, so
+    // not every wait is a turn of its).
+    let (mut w, id, at) = kobold_on_fire();
     let xp = w.perception().own_experience().xp;
     w.state.actors.get_mut(&id).expect("there").hp = 1;
     for _ in 0..3 {
@@ -142,34 +180,88 @@ fn the_caster_killed_by_their_own_fire_is_told_so() {
     assert!(matches!(death.cause, Some(Cause::Spell(_))), "{death:?}");
 }
 
-#[test]
-fn balefire_burns_at_the_cast_and_lies_on_its_line_for_ten_turns_with_a_fires_light() {
+/// Balefire cast in the dark at a still kobold two cells east of the player on dry floor: the
+/// world, the kobold, its strikes, the six cells east of the player, the cast's moment, and the
+/// light on the third cell before it.
+struct Balefire {
+    w: World,
+    kobold: ActorId,
+    struck: Vec<crate::combat::Strike>,
+    line: Vec<Pos>,
+    began: crate::time::GameTime,
+    before: u32,
+}
+
+fn balefire() -> Balefire {
     let mut w = hall(1);
     let here = on_dry_floor(&mut w);
-    let id = dummy(&mut w, (2, 0));
+    let kobold = dummy(&mut w, (2, 0));
     w.state.current_mut().ambient = Light::DARK;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
-    let bright = |w: &World, p: Pos| w.perception().light(p).map_or(0, |l| l.brightness());
-    let before = bright(&w, cell(here.x + 3, here.y));
-    let began = w.time();
-    let struck = cast(&mut w, "balefire", cell(here.x + 2, here.y), Some(id));
-    assert!(!struck.is_empty(), "struck at the cast");
-    assert_eq!(w.zones().len(), 1);
-    let zone = w.zones()[0].clone();
-    // Willpower 14: length 6, from the cell before the caster on.
-    assert_eq!(zone.kind(), ZoneKind::Fire);
     let line: Vec<Pos> = (1..=6).map(|dx| cell(here.x + dx, here.y)).collect();
-    assert_eq!(zone.cells().collect::<Vec<_>>(), line);
-    assert!(zone.harm() >= 3, "3d6 at intelligence 14: {}", zone.harm());
-    assert_eq!(zone.until().since(began).as_seconds(), 60);
-    // Its light, in a hall with none of its own.
-    let lit = bright(&w, line[2]);
-    assert!(lit > before, "its fire's light");
-    // Over: its light gone (with nothing left of the burnt kobold's own burning).
-    w.state.actors.remove(&id);
-    run(&mut w, "wait*12");
-    assert!(w.zones().is_empty());
-    assert!(bright(&w, line[2]) < lit, "its light gone");
+    let before = bright(&w, line[2]);
+    let began = w.time();
+    let struck = cast(&mut w, "balefire", cell(here.x + 2, here.y), Some(kobold));
+    Balefire {
+        w,
+        kobold,
+        struck,
+        line,
+        began,
+        before,
+    }
+}
+
+fn bright(w: &World, p: Pos) -> u32 {
+    w.perception()
+        .light(p)
+        .map_or(0, |l| u32::from(l.brightness()))
+}
+
+#[test]
+fn balefire_strikes_at_the_cast() {
+    assert!(!balefire().struck.is_empty());
+}
+
+#[test]
+fn balefire_lies_on_its_line_from_the_cell_before_the_caster() {
+    // Willpower 14: length 6.
+    let b = balefire();
+    assert_eq!(b.w.zones().len(), 1);
+    let zone = &b.w.zones()[0];
+    assert_eq!(zone.kind(), ZoneKind::Fire);
+    assert_eq!(zone.cells().collect::<Vec<_>>(), b.line);
+}
+
+#[test]
+fn balefires_fire_harms_by_its_roll() {
+    let b = balefire();
+    let harm = b.w.zones()[0].harm();
+    assert!(harm >= 3, "3d6 at intelligence 14: {harm}");
+}
+
+#[test]
+fn balefire_lies_ten_turns() {
+    let b = balefire();
+    assert_eq!(b.w.zones()[0].until().since(b.began).as_seconds(), 60);
+}
+
+#[test]
+fn balefire_sheds_a_fires_light() {
+    // In a hall with none of its own.
+    let b = balefire();
+    assert!(bright(&b.w, b.line[2]) > b.before);
+}
+
+#[test]
+fn balefires_light_goes_with_it() {
+    // With nothing left of the burnt kobold's own burning.
+    let mut b = balefire();
+    let lit = bright(&b.w, b.line[2]);
+    b.w.state.actors.remove(&b.kobold);
+    run(&mut b.w, "wait*12");
+    assert!(b.w.zones().is_empty());
+    assert!(bright(&b.w, b.line[2]) < lit);
 }
 
 #[test]
@@ -275,45 +367,74 @@ fn eyes_that_need_light_lose_sight_of_who_stands_in_the_mirk_and_darkvision_does
     assert!(sees(&mut w, near), "within its darkvision");
 }
 
-/// What a step onto slick ground came to, Staggered or not, at a Dexterity score.
-fn slips(seed: u64, dexterity: u8) -> bool {
-    let mut w = hall(seed);
+/// What a step onto slick ground came to, Staggered or not, at a Dexterity score, the trip's
+/// check rigged to the natural roll `natural`.
+fn slips(dexterity: u8, natural: i32) -> bool {
+    let mut w = hall(1);
     let mut scores = PerStat::splat(14);
     scores[Stat::Dexterity] = dexterity;
     w.player_mut().stats = Stats::new(scores, PerStat::splat(40));
     let here = w.player_pos();
     run(&mut w, &format!("zone:slick@{},{},0", here.x + 1, here.y));
+    crate::test_support::rig(&mut w, "zone/trip/player", |rng| {
+        crate::combat::roll_natural(rng) == natural
+    });
     run(&mut w, "move:E");
     assert_eq!(w.player_pos(), cell(here.x + 1, here.y), "it still moved");
     let player = w.state.player;
     severity(&w, player, "staggered") > 0
 }
 
-#[test]
-fn slicks_check_falls_by_the_seed_and_by_dexterity() {
-    let count = |dex: u8| (0..200).filter(|&seed| slips(seed, dex)).count();
-    let (clumsy, nimble) = (count(3), count(30));
-    assert!(clumsy > 100, "{clumsy}");
-    assert!(nimble < 20, "{nimble}");
-    assert_eq!(slips(11, 12), slips(11, 12), "by the seed");
+/// The natural roll that just makes slick's check at Dexterity `dexterity`.
+fn just_made_at(dexterity: u8) -> i32 {
+    let w = hall(1);
+    let mut scores = PerStat::splat(14);
+    scores[Stat::Dexterity] = dexterity;
+    let mut me = w.state.player().clone();
+    me.stats = Stats::new(scores, PerStat::splat(40));
+    let modifier = me.check_modifier(&w.content, Stat::Dexterity);
+    w.content.tuning().slick.difficulty - modifier
 }
 
 #[test]
-fn a_step_off_slick_ground_may_trip_too_but_walking_clear_draws_nothing() {
+fn slicks_check_is_made_at_its_difficulty() {
+    let natural = just_made_at(14);
+    assert!(!slips(14, natural));
+    assert!(slips(14, natural - 1));
+}
+
+#[test]
+fn slicks_check_falls_by_dexterity() {
+    // The roll that just makes it at Dexterity 14 fails the clumsy.
+    assert!(slips(3, just_made_at(14)));
+}
+
+#[test]
+fn at_dexterity_30_slick_ground_never_trips() {
+    // Its modifier reaches the difficulty on the lowest roll.
+    assert!(just_made_at(30) <= crate::combat::FUMBLE);
+    assert!(!slips(30, crate::combat::FUMBLE));
+}
+
+#[test]
+fn laying_a_zone_draws_nothing() {
     let mut w = hall(5);
     let plain = draws(&w);
     run(&mut w, "zone:slick@15,3,0");
-    assert_eq!(draws(&w), plain, "laying draws nothing");
-    let mut seen = false;
-    for seed in 0..200 {
-        let mut w = hall(seed);
-        let here = w.player_pos();
-        run(&mut w, &format!("zone:slick@{},{},0", here.x, here.y));
-        run(&mut w, "move:E");
-        let player = w.state.player;
-        seen |= severity(&w, player, "staggered") > 0;
-    }
-    assert!(seen, "someone slipped stepping off");
+    assert_eq!(draws(&w), plain);
+}
+
+#[test]
+fn a_step_off_slick_ground_may_trip_too() {
+    let mut w = hall(1);
+    let here = w.player_pos();
+    run(&mut w, &format!("zone:slick@{},{},0", here.x, here.y));
+    crate::test_support::rig(&mut w, "zone/trip/player", |rng| {
+        crate::combat::roll_natural(rng) == crate::combat::FUMBLE
+    });
+    run(&mut w, "move:E");
+    let player = w.state.player;
+    assert!(severity(&w, player, "staggered") > 0);
 }
 
 #[test]

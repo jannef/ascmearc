@@ -164,18 +164,17 @@ fn another_actors_spend_trains_nothing() {
 
 #[test]
 fn faster_mana_comes_back_sooner() {
-    let mut slow = wizard(None, 30);
-    let mut fast = wizard(Some(100), 30);
-    for w in [&mut slow, &mut fast] {
-        w.player_mut().mana = 0;
-        run(w, "wait*600");
-    }
-    assert!(
-        fast.state.player().mana > slow.state.player().mana,
-        "{} vs {}",
-        fast.state.player().mana,
-        slow.state.player().mana
-    );
+    // Concentration's percent is added to the pace (`World::mana_rate`).
+    let slow = wizard(None, 30);
+    let fast = wizard(Some(100), 30);
+    let pace = |w: &World| w.mana_rate(w.state.player);
+    let more = fast
+        .state
+        .player()
+        .mind(&fast.content, crate::skills::Effect::ManaRegen);
+    assert!(more > 0);
+    assert_eq!(pace(&slow), 100);
+    assert_eq!(i64::from(pace(&fast)), 100 + i64::from(more));
 }
 
 #[test]

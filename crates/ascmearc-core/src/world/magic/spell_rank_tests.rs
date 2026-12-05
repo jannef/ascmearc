@@ -62,38 +62,71 @@ fn a_deepening_is_a_check_harder_per_rank_and_never_certain() {
     );
 }
 
+/// A reader at Decipher script 200 (`study` +20: the check is lost on a natural 2 alone) who
+/// knows Frost at rank 1, with two grimoires of it.
+fn deepening_frost() -> World {
+    let mut w = identified(seeded(HALL, 10, Some(1)));
+    set_decipher(&mut w, 200);
+    w.player_mut().spells.insert(sp("frost"), 1);
+    w
+}
+
 #[test]
 fn a_known_spells_grimoire_deepens_it_in_rank_times_the_time() {
-    // Decipher script 200: `study` +20, so the check is lost on a natural 2 alone.
-    let mut deepened = 0;
-    for seed in 0..6 {
-        let mut w = identified(seeded(HALL, 10, Some(seed)));
-        set_decipher(&mut w, 200);
-        w.player_mut().spells.insert(sp("frost"), 1);
-        let xp = w.state.experience;
-        let out = run(&mut w, "read:c").remove(0);
-        // Frost's learning takes 22 minutes; rank 2 twice that.
-        assert_eq!(out.elapsed, Duration::minutes(44));
-        assert_eq!(w.state.experience, xp, "no experience for a rank");
-        if w.state.player().spell_rank(&w.content, sp("frost")) == Some(2) {
-            deepened += 1;
-            let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-            assert!(
-                said.ends_with(&[
-                    "The words settle deeper: you know Frost at rank 2 of 10.".to_string(),
-                    "The grimoire crumbles to dust.".to_string(),
-                ]),
-                "{said:?}"
-            );
-            // A rank gained uses the grimoire up: one of the stack of two (#1742).
-            assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
-        }
-    }
-    assert!(deepened >= 5, "{deepened}");
+    // Frost's learning takes 22 minutes; rank 2 twice that.
+    let mut w = deepening_frost();
+    let out = run(&mut w, "read:c").remove(0);
+    assert_eq!(out.elapsed, Duration::minutes(44));
+}
+
+#[test]
+fn the_last_ranks_reading_takes_ten_times_the_learning() {
     // Rank 9's reading takes nine times the learning, for the last rank.
     let mut w = knowing_frost(200, 9);
     let out = run(&mut w, "read:c").remove(0);
     assert_eq!(out.elapsed, Duration::minutes(22 * 10));
+}
+
+#[test]
+fn a_rank_pays_no_experience() {
+    let mut w = deepening_frost();
+    let xp = w.state.experience;
+    run(&mut w, "read:c");
+    assert_eq!(w.state.experience, xp);
+}
+
+/// [`deepening_frost`], its reading's check made (the first seed under which it deepens).
+fn deepened_frost() -> World {
+    let mut w = deepening_frost();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| {
+            run(w, "read:c");
+        },
+        |w, ()| w.state.player().spell_rank(&w.content, sp("frost")) == Some(2),
+    );
+    run(&mut w, "read:c");
+    w
+}
+
+#[test]
+fn a_rank_gained_is_said() {
+    let w = deepened_frost();
+    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
+    assert!(
+        said.ends_with(&[
+            "The words settle deeper: you know Frost at rank 2 of 10.".to_string(),
+            "The grimoire crumbles to dust.".to_string(),
+        ]),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn a_rank_gained_uses_the_grimoire_up() {
+    // One of the stack of two (#1742).
+    let w = deepened_frost();
+    assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
 }
 
 #[test]
@@ -234,25 +267,24 @@ fn what_a_rank_gives_joins_an_own_cast_and_no_scrolls_or_wands() {
 }
 
 #[test]
-fn a_cast_at_rank_ten_strikes_with_the_ranks_aim_and_dice() {
-    // Ray of frost at rank 10 against a kobold: 3d8 cold, so a hit takes 3 to 24.
+fn a_cast_at_rank_ten_strikes_with_the_ranks_dice() {
+    // Ray of frost at rank 10 against a kobold: 3d8 cold, past 2d8's 16 (a die more) and at most
+    // 24 on a hit that is no critical. The rank's aim is `rank_mods`'s, above.
     let (mut w, kobold) = wizard_at(MAX_SPELL_RANK);
     let here = w.player_pos();
-    let mut hits = 0;
-    for _ in 0..40 {
+    let at = Pos::new(here.x + 2, here.y);
+    let cast = move |w: &mut World| {
         let hp = w.state.actors[&kobold].hp;
         w.player_mut().mana = 40;
-        w.apply(&Action::Cast(
-            "ray_of_frost".into(),
-            Some(Pos::new(here.x + 2, here.y)),
-        ));
-        let lost = hp - w.state.actors[&kobold].hp;
-        if lost > 0 {
-            hits += 1;
-            assert!((3..=48).contains(&lost), "{lost}: 3d8, twice on a critical");
-        }
-    }
-    assert!(hits > 20, "{hits}");
+        let out = w.apply(&Action::Cast("ray_of_frost".into(), Some(at)));
+        let plain = (out.events.iter()).any(|e| {
+            matches!(e, crate::action::Event::Attacked { target, strike: Some(crate::combat::Strike::Hit { critical: false }), .. } if *target == kobold)
+        });
+        (plain, hp - w.state.actors[&kobold].hp)
+    };
+    crate::test_support::rig_trial(&mut w, cast, |_, (plain, lost)| plain && lost > 16);
+    let (_, lost) = cast(&mut w);
+    assert!((17..=24).contains(&lost), "{lost}");
 }
 
 #[test]

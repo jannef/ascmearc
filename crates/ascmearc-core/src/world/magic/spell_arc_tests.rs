@@ -133,29 +133,39 @@ fn lost(w: &World, id: ActorId) -> i32 {
     actor.max_hp(&w.content) - actor.hp
 }
 
+/// Electricity's percent chance of an arc, from its data.
+fn arc_chance(w: &World) -> u32 {
+    let kind = w.content.damage_type_id("electricity");
+    let rule = w.content.spell_type(kind).expect("electricity's rule");
+    u32::from(rule.arc.expect("electricity arcs"))
+}
+
+/// The player's next arc draw is rigged to fall just under the type's chance (`jumps`) or on it.
+fn rig_arc(w: &mut World, jumps: bool) {
+    let chance = arc_chance(w);
+    let wanted = if jumps { chance - 1 } else { chance };
+    crate::test_support::rig(w, "spell_arc/jump/player", |rng| rng.below(100) == wanted);
+}
+
+/// A spark at a kobold with another beside it, the arc's draw rigged: who it struck, and the two.
+fn spark_beside(jumps: bool) -> (Vec<ActorId>, ActorId, ActorId) {
+    let mut w = hall(1);
+    let target = kobold(&mut w, 6, 3);
+    let other = kobold(&mut w, 6, 4);
+    rig_arc(&mut w, jumps);
+    (cast(&mut w, "spark", cell(6, 3)), target, other)
+}
+
 #[test]
-fn an_arc_jumps_one_time_in_four_by_the_draw() {
-    let sparks = |seed: u64| {
-        let mut w = hall(seed);
-        let (at, beside) = (cell(6, 3), cell(6, 4));
-        let target = kobold(&mut w, at.x, at.y);
-        let other = kobold(&mut w, beside.x, beside.y);
-        let mut arcs = 0;
-        for _ in 0..400 {
-            whole(&mut w, target, at);
-            whole(&mut w, other, beside);
-            stand(&mut w, cell(2, 3));
-            let struck = cast(&mut w, "spark", at);
-            assert_eq!(struck[0], target);
-            arcs += u32::from(struck.contains(&other));
-        }
-        arcs
-    };
-    for seed in [1, 2, 3] {
-        let arcs = sparks(seed);
-        assert!((70..=130).contains(&arcs), "seed {seed}: {arcs} of 400");
-    }
-    assert_eq!(sparks(1), sparks(1), "the same draws by seed");
+fn an_arc_jumps_when_its_draw_falls_under_the_types_chance() {
+    let (struck, target, other) = spark_beside(true);
+    assert_eq!(struck, [target, other]);
+}
+
+#[test]
+fn an_arc_holds_when_its_draw_falls_on_the_types_chance() {
+    let (struck, target, _) = spark_beside(false);
+    assert_eq!(struck, [target]);
 }
 
 #[test]
@@ -199,14 +209,10 @@ fn an_arc_jumps_back_at_the_caster_and_they_take_the_same_roll() {
 fn an_arc_with_no_talent_jumps_back_at_the_caster_too() {
     let mut w = hall(1);
     let target = kobold(&mut w, 3, 3);
+    stand(&mut w, cell(2, 3));
+    rig_arc(&mut w, true);
     let me = w.state.player;
-    let mut back = 0;
-    for _ in 0..200 {
-        whole(&mut w, target, cell(3, 3));
-        stand(&mut w, cell(2, 3));
-        back += u32::from(cast(&mut w, "spark", cell(3, 3)).contains(&me));
-    }
-    assert!((25..=75).contains(&back), "{back} of 200");
+    assert_eq!(cast(&mut w, "spark", cell(3, 3)), [target, me]);
 }
 
 #[test]
@@ -270,23 +276,26 @@ fn a_chain_takes_its_certain_jumps_and_its_reach_is_two_cells() {
     }
 }
 
-#[test]
-fn a_chains_jumps_past_its_certain_ones_are_the_types_draws() {
+/// Chain lightning at five kobolds two cells apart in a row, the draw past its three certain
+/// jumps rigged: who it struck, and the five.
+fn chain_of_five(jumps: bool) -> (Vec<ActorId>, [ActorId; 5]) {
     let mut w = hall(1);
     stand(&mut w, cell(2, 1));
-    let at = [6, 8, 10, 12, 14];
-    let ids = at.map(|x| kobold(&mut w, x, 1));
-    let mut further = 0;
-    for _ in 0..400 {
-        for (&x, &id) in at.iter().zip(&ids) {
-            whole(&mut w, id, cell(x, 1));
-        }
-        stand(&mut w, cell(2, 1));
-        let struck = cast(&mut w, "chain_lightning", cell(6, 1));
-        assert_eq!(struck[..4], ids[..4], "the first four are certain");
-        further += u32::from(struck.len() == 5);
-    }
-    assert!((70..=130).contains(&further), "{further} of 400");
+    let ids = [6, 8, 10, 12, 14].map(|x| kobold(&mut w, x, 1));
+    rig_arc(&mut w, jumps);
+    (cast(&mut w, "chain_lightning", cell(6, 1)), ids)
+}
+
+#[test]
+fn a_chains_jump_past_its_certain_ones_goes_by_the_types_draw() {
+    let (struck, ids) = chain_of_five(true);
+    assert_eq!(struck, ids);
+}
+
+#[test]
+fn a_chain_stops_past_its_certain_jumps_when_the_draw_fails() {
+    let (struck, ids) = chain_of_five(false);
+    assert_eq!(struck, ids[..4], "the first four are certain");
 }
 
 #[test]

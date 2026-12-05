@@ -97,26 +97,29 @@ fn struck(events: &[Event]) -> Vec<ActorId> {
         .collect()
 }
 
-/// The hit points a Leech took and gave, on some seed where it hit, from `before` hit points.
+/// The hit points a Leech took and gave, its attack rigged to hit, from `before` hit points.
 fn leeched(before: i32) -> (i32, i32) {
-    for seed in 0..40 {
-        let mut w = hall(seed);
-        let far = stander(&mut w, cell(6, 3), "kobold");
-        w.player_mut().hp = before;
-        see(&mut w);
-        w.apply(&Action::Cast("leech".into(), Some(cell(6, 3))));
-        let taken = 1000 - hp(&w, far);
-        if taken > 0 {
-            return (taken, w.state.player().hp - before);
-        }
-    }
-    panic!("no Leech hit in forty seeds");
+    let mut w = hall(1);
+    let far = stander(&mut w, cell(6, 3), "kobold");
+    w.player_mut().hp = before;
+    see(&mut w);
+    let label = format!("cast/strike/player/{}", w.state.actors.key(far));
+    let hit = crate::test_support::Rolled::Hit;
+    crate::test_support::rig_each(&mut w, &[(&label, &|rng| hit.rolls(rng))]);
+    w.apply(&Action::Cast("leech".into(), Some(cell(6, 3))));
+    let taken = 1000 - hp(&w, far);
+    assert!(taken > 0, "it hit");
+    (taken, w.state.player().hp - before)
 }
 
 #[test]
-fn a_leech_gives_back_half_of_what_it_took_and_never_past_the_maximum() {
+fn a_leech_gives_back_half_of_what_it_took() {
     let (taken, back) = leeched(1);
     assert_eq!(back, taken / 2);
+}
+
+#[test]
+fn a_leech_gives_back_nothing_past_the_maximum() {
     let w = hall(0);
     let most = w.state.player().max_hp(w.content());
     let (_, back) = leeched(most - 1);
@@ -151,32 +154,42 @@ fn a_leech_says_its_share_in_the_roll_words() {
     assert!(text.ends_with("half of it yours"), "{text}");
 }
 
+/// The hall with a crowd of still kobolds on (3..=6, 4), the player at (2, 3): the world and the
+/// crowd.
+fn crowded() -> (World, Vec<ActorId>) {
+    let mut w = hall(1);
+    let crowd: Vec<ActorId> = (3..=6)
+        .map(|x| stander(&mut w, cell(x, 4), "kobold"))
+        .collect();
+    see(&mut w);
+    (w, crowd)
+}
+
+fn blink(w: &mut World) -> Pos {
+    w.apply(&Action::Cast("blink".into(), None));
+    w.player_pos()
+}
+
 #[test]
-fn a_blink_lands_on_a_free_cell_within_reach_by_the_draw() {
-    let mut landed = std::collections::BTreeSet::new();
-    for seed in 0..30 {
-        let mut w = hall(seed);
-        let here = w.player_pos();
-        // A crowd about the player, the cells it stands on never drawn.
-        let crowd: Vec<ActorId> = (3..=6)
-            .map(|x| stander(&mut w, cell(x, 4), "kobold"))
-            .collect();
-        see(&mut w);
-        let content = w.content().clone();
-        let mut same = World::from_state(content, w.state().clone()).expect("restores");
-        w.apply(&Action::Cast("blink".into(), None));
-        same.apply(&Action::Cast("blink".into(), None));
-        let to = w.player_pos();
-        assert_eq!(to, same.player_pos(), "the same draw for the same fate");
-        assert_ne!(to, here);
-        assert!(to.dist2(here) <= crate::fov::radius2(5), "{to:?}");
-        assert!(w.state.current().is_walkable(w.content(), to));
-        for id in crowd {
-            assert_ne!(pos(&w, id), to, "never onto a creature");
-        }
-        landed.insert(to);
+fn a_blink_lands_on_a_free_cell_within_reach() {
+    let (mut w, crowd) = crowded();
+    let here = w.player_pos();
+    let to = blink(&mut w);
+    assert_ne!(to, here);
+    assert!(to.dist2(here) <= crate::fov::radius2(5), "{to:?}");
+    assert!(w.state.current().is_walkable(w.content(), to));
+    for id in crowd {
+        assert_ne!(pos(&w, id), to, "never onto a creature");
     }
-    assert!(landed.len() > 3, "{landed:?}");
+}
+
+#[test]
+fn where_a_blink_lands_is_the_draws() {
+    // Another draw, another cell: the first seed under which it lands elsewhere.
+    let (mut w, _) = crowded();
+    let first = blink(&mut w.clone());
+    crate::test_support::rig_trial(&mut w, blink, |_, to| to != first);
+    assert_ne!(blink(&mut w), first);
 }
 
 #[test]
@@ -520,8 +533,8 @@ fn beats(w: &World) -> Vec<Pos> {
         .collect()
 }
 
-#[test]
-fn a_heartbeat_comes_at_a_rough_place_and_never_for_the_undead() {
+/// The hall with its walled-up kobold held still, Sense the quick cast: the world and the kobold.
+fn sensing() -> (World, ActorId) {
     let mut w = hall(10);
     let walled = (w.state.actors.values())
         .find(|a| a.pos == cell(1, 1))
@@ -531,29 +544,57 @@ fn a_heartbeat_comes_at_a_rough_place_and_never_for_the_undead() {
     assert_eq!(beats(&w), Vec::<Pos>::new());
     see(&mut w);
     w.apply(&Action::Cast("sense_the_quick".into(), None));
-    let mut places = std::collections::BTreeSet::new();
-    for _ in 0..12 {
-        let felt = beats(&w);
-        assert_eq!(felt.len(), 1, "{felt:?}");
-        assert!(felt[0].chebyshev(cell(1, 1)) <= 2, "{felt:?}");
-        assert!(
-            felt[0].y == 1,
-            "only in its room, where the player does not see"
-        );
-        places.insert(felt[0]);
-        w.player_mut().effects = Default::default();
-        let quick = status(&w, "quick_sensed");
-        let (mut events, player) = (Vec::new(), w.state.player);
-        w.afflict(player, quick, 1, None, &mut events);
-        run(&mut w, "wait");
-    }
+    (w, walled)
+}
+
+/// The player sensing the quick again, a turn waited.
+fn sense_again(w: &mut World) {
+    w.player_mut().effects = Default::default();
+    let quick = status(w, "quick_sensed");
+    let (mut events, player) = (Vec::new(), w.state.player);
+    w.afflict(player, quick, 1, None, &mut events);
+    run(w, "wait");
+}
+
+#[test]
+fn a_heartbeat_is_felt_near_the_creature_in_its_room() {
+    let (w, _) = sensing();
+    let felt = beats(&w);
+    assert_eq!(felt.len(), 1, "{felt:?}");
+    assert!(felt[0].chebyshev(cell(1, 1)) <= 2, "{felt:?}");
     assert!(
-        places.len() > 1,
-        "not the exact place every time: {places:?}"
+        felt[0].y == 1,
+        "only in its room, where the player does not see"
     );
+}
+
+#[test]
+fn a_heartbeat_is_heard_and_told() {
+    let (w, _) = sensing();
     assert!(w.state.player().heard.iter().all(|h| h.loudness > 0));
     assert!((said(&w).iter()).any(|m| m.contains("a heartbeat")));
-    // The same creature dead on its feet gives nothing.
+}
+
+#[test]
+fn a_heartbeat_comes_at_a_rough_place_by_the_draw() {
+    // Not the exact place every time: the first seed under which the next beat lies elsewhere.
+    let (mut w, _) = sensing();
+    let first = beats(&w);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| {
+            sense_again(w);
+            beats(w)
+        },
+        |_, felt| felt.len() == 1 && felt != first,
+    );
+    sense_again(&mut w);
+    assert_ne!(beats(&w), first);
+}
+
+#[test]
+fn the_undead_give_no_heartbeat() {
+    let (mut w, walled) = sensing();
     let undead = w.content().creature_id("zombie").expect("zombies");
     w.state.actors.get_mut(&walled).expect("there").creature = undead;
     run(&mut w, "wait");

@@ -246,27 +246,43 @@ fn a_blow_interrupts_the_study() {
     assert!(!w.state.player().spells.contains_key(&sp("frost")));
 }
 
+const TWIST: &str = "The words twist away from you.";
+
+/// `w`'s run seed set to the first under which its read of the grimoire of lightning (b) fails.
+fn failing_lightning(mut w: World) -> World {
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| {
+            run(w, "read:b");
+        },
+        |w, ()| said(w).iter().any(|m| m == TWIST),
+    );
+    w
+}
+
 #[test]
-fn far_beyond_the_reader_a_study_fails_into_a_mishap() {
-    // Lightning bolt at learning 1 (overreach 10, a bad mishap's band) against 22.
-    let mut failed = 0;
-    for seed in 0..8 {
-        let mut w = identified(seeded(HALL, 10, Some(seed)));
-        run(&mut w, "read:b");
-        let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-        if said.iter().any(|m| m == "The words twist away from you.") {
-            failed += 1;
-            // A bad mishap, or a lucky one.
-            let messages: Vec<&str> = drawn_among(w.content.mishaps(), Band::Bad)
-                .map(|m| m.message.as_str())
-                .collect();
-            assert!(
-                said.iter().any(|m| messages.contains(&m.as_str())),
-                "{said:?}"
-            );
-        }
-    }
-    assert!(failed >= 6, "{failed}");
+fn far_beyond_the_reader_a_study_is_in_a_bad_mishaps_band() {
+    // Lightning bolt at learning 1: overreach 10 against level 11.
+    let w = identified(seeded(HALL, 10, Some(1)));
+    let odds = w.player_study_odds(sp("lightning_bolt")).expect("odds");
+    assert_eq!(odds.overreach, 10);
+    let rules = w.content.study_rules().expect("the study rules");
+    assert_eq!(rules.band(odds.overreach), Band::Bad);
+}
+
+#[test]
+fn a_failed_study_far_beyond_the_reader_draws_a_bad_or_a_lucky_mishap() {
+    let mut w = failing_lightning(identified(seeded(HALL, 10, Some(1))));
+    run(&mut w, "read:b");
+    let messages: Vec<&str> = drawn_among(w.content.mishaps(), Band::Bad)
+        .map(|m| m.message.as_str())
+        .collect();
+    let said = said(&w);
+    assert!(said.iter().any(|m| m == TWIST), "{said:?}");
+    assert!(
+        said.iter().any(|m| messages.contains(&m.as_str())),
+        "{said:?}"
+    );
 }
 
 /// What `w` said, oldest first.
@@ -274,52 +290,27 @@ fn said(w: &World) -> Vec<String> {
     w.messages().iter().map(|m| m.display()).collect()
 }
 
+const CRUMBLES: &str = "The grimoire crumbles to dust.";
+
 #[test]
-fn a_failed_read_crumbles_its_grimoire_by_the_study_rules_chance() {
-    // Lightning bolt at learning 1, far beyond the reader: nearly always a failure.
-    const CRUMBLES: &str = "The grimoire crumbles to dust.";
-    let (mut crumbled, mut kept) = (0, 0);
-    for seed in 0..8 {
-        // Always: the grimoire is gone whatever comes of the read, the stack of one with it.
-        let mut w = identified(crumbling(HALL, 10, Some(seed), Some(100)));
-        run(&mut w, "read:b");
-        assert_eq!(count(&w, "grimoire_of_lightning"), 0, "always crumbles");
-        assert!(said(&w).iter().any(|m| m == CRUMBLES));
-        if said(&w)
-            .iter()
-            .any(|m| m == "The words twist away from you.")
-        {
-            crumbled += 1;
-        }
-        // Never: a failure that taught nothing keeps it, to be read again at once.
-        let mut w = identified(crumbling(HALL, 10, Some(seed), Some(0)));
-        run(&mut w, "read:b");
-        if !w
-            .state
-            .player()
-            .knows_spell(&w.content, sp("lightning_bolt"))
-        {
-            kept += 1;
-            assert_eq!(count(&w, "grimoire_of_lightning"), 1, "kept");
-            assert!(said(&w).iter().all(|m| m != CRUMBLES));
-            assert!(run(&mut w, "read:b")[0].took_turn, "read again");
-        }
-    }
-    assert!(crumbled >= 6 && kept >= 6, "{crumbled} {kept}");
-    // By the study rules' own chance, a failure crumbles the grimoire sometimes, not always.
-    let mut gone = 0;
-    for seed in 0..40 {
-        let mut w = identified(seeded(HALL, 10, Some(seed)));
-        run(&mut w, "read:b");
-        if !w
-            .state
-            .player()
-            .knows_spell(&w.content, sp("lightning_bolt"))
-        {
-            gone += 1 - count(&w, "grimoire_of_lightning");
-        }
-    }
-    assert!((2..=25).contains(&gone), "{gone}");
+fn at_a_crumble_chance_of_100_a_failed_read_crumbles_its_grimoire() {
+    let mut w = failing_lightning(identified(crumbling(HALL, 10, Some(1), Some(100))));
+    run(&mut w, "read:b");
+    assert_eq!(
+        count(&w, "grimoire_of_lightning"),
+        0,
+        "the stack of one gone"
+    );
+    assert!(said(&w).iter().any(|m| m == CRUMBLES));
+}
+
+#[test]
+fn at_a_crumble_chance_of_0_a_failed_read_keeps_its_grimoire_to_read_again() {
+    let mut w = failing_lightning(identified(crumbling(HALL, 10, Some(1), Some(0))));
+    run(&mut w, "read:b");
+    assert_eq!(count(&w, "grimoire_of_lightning"), 1, "kept");
+    assert!(said(&w).iter().all(|m| m != CRUMBLES));
+    assert!(run(&mut w, "read:b")[0].took_turn, "read again");
 }
 
 #[test]
@@ -581,10 +572,16 @@ fn study_odds_read_decipher_script_a_priest_at_17_a_wizard_at_108() {
     }
 }
 
-#[test]
-fn a_character_not_trained_in_decipher_script_cannot_study_cantrips_included() {
+/// A reader trained in nothing, the grimoires and scrolls identified.
+fn untrained() -> World {
     let mut w = identified(world());
     w.player_mut().skills = crate::skills::Skills::default();
+    w
+}
+
+#[test]
+fn untrained_in_decipher_script_a_study_is_refused_with_no_time_cantrips_included() {
+    let mut w = untrained();
     let (time, spells) = (w.state.time, w.state.player().spells.clone());
     let out = run(&mut w, "read:c").remove(0);
     assert!(!out.took_turn);
@@ -592,19 +589,25 @@ fn a_character_not_trained_in_decipher_script_cannot_study_cantrips_included() {
     assert_eq!(w.state.time, time, "no time");
     assert_eq!(w.state.player().spells, spells);
     assert_eq!(count(&w, "grimoire_of_frost"), 2, "the grimoire kept");
-    // None are offered, and no odds are given.
+}
+
+#[test]
+fn untrained_in_decipher_script_no_study_is_offered() {
+    let w = untrained();
     assert!(w.perception().studies().is_empty());
     let me = w.state.player();
     assert_eq!(study_odds(me, &w.content, None, sp("spark")), None);
-    // A scroll of a spell still reads, to cast it: by the check, which takes time and may be
-    // tried again (`decipher_tests.rs`).
-    for _ in 0..40 {
-        assert!(run(&mut w, "read:f:3,1")[0].took_turn);
-        if count(&w, "scroll_of_frost") == 1 {
-            return;
-        }
-    }
-    panic!("never read");
+}
+
+#[test]
+fn untrained_in_decipher_script_a_scroll_still_reads_by_the_check() {
+    // To cast it, by the check (`decipher_tests.rs`): a natural 24 makes it.
+    let mut w = untrained();
+    crate::test_support::rig(&mut w, "decipher/player", |rng| {
+        crate::combat::roll_natural(rng) == crate::combat::HIGHEST
+    });
+    assert!(run(&mut w, "read:f:3,1")[0].took_turn);
+    assert_eq!(count(&w, "scroll_of_frost"), 1);
 }
 
 #[test]

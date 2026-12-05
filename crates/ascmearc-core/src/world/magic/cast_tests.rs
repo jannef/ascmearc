@@ -10,7 +10,7 @@ use crate::test_support::{last, run};
 use crate::world::*;
 
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
+use crate::test_support::{Rolled, draws, rig_each};
 
 /// The built-in content with the wizard's Arcane bolt (level 6) as `body` says: its shape,
 /// resolution, and dice.
@@ -80,83 +80,129 @@ pub(in crate::world) fn cast_at(
     (strikes, 10_000 - w.state.actors[&target].hp)
 }
 
-#[test]
-fn an_attack_spell_can_miss_and_critical_and_nothing_holds_its_roll() {
+/// A level-18 wizard whose Arcane bolt is a 3d6 ray that rolls to hit, a kobold beside them
+/// (cast at from three cells, the first on its way), and its blows' label.
+fn ray_at_a_kobold() -> (World, ActorId, String) {
     let content =
         content_with_bolt("shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamage = \"3d6\"");
     let mut w = wizard(content);
     let target = kobold(&mut w, 1, 10_000);
-    let (mut missed, mut critical, mut most) = (0, 0, 0);
-    for _ in 0..300 {
-        let (strikes, hurt) = cast_at(&mut w, (3, 0), (target, (1, 0)));
-        assert_eq!(
-            strikes.len(),
-            1,
-            "the first creature on its way: {strikes:?}"
-        );
-        match strikes[0] {
-            Strike::Missed { .. } => {
-                missed += 1;
-                // Less a hit point the kobold may have mended as the turn passed.
-                assert!((-1..=0).contains(&hurt), "{hurt}");
-            }
-            Strike::Hit { critical: true } => critical += 1,
-            _ => {}
-        }
-        most = most.max(hurt);
-    }
-    assert!(
-        missed > 0 && critical > 0,
-        "{missed} missed, {critical} criticals"
-    );
-    // 3d6 rolls 18 at most; a critical rolls it again, and nothing holds it (decisions 4, 16).
-    assert!(most > 18 && most <= 36, "{most}");
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    (w, target, label)
 }
+
+/// The ray, its attack roll rigged to `rolled`: its blows on the kobold and the harm.
+fn ray_rolled(rolled: Rolled) -> (Vec<Strike>, i32) {
+    let (mut w, target, label) = ray_at_a_kobold();
+    rig_each(&mut w, &[(&label, &|rng| rolled.rolls(rng))]);
+    cast_at(&mut w, (3, 0), (target, (1, 0)))
+}
+
+#[test]
+fn an_attack_spell_strikes_the_first_creature_on_its_way() {
+    let (strikes, _) = ray_rolled(Rolled::Hit);
+    assert_eq!(strikes, [Strike::Hit { critical: false }]);
+}
+
+#[test]
+fn an_attack_spell_can_miss_and_a_miss_does_no_harm() {
+    let (strikes, hurt) = ray_rolled(Rolled::Miss);
+    assert!(
+        matches!(strikes[..], [Strike::Missed { .. }]),
+        "{strikes:?}"
+    );
+    // Less a hit point the kobold may have mended as the turn passed.
+    assert!((-1..=0).contains(&hurt), "{hurt}");
+}
+
+#[test]
+fn an_attack_spell_can_critical() {
+    let (strikes, _) = ray_rolled(Rolled::Critical);
+    assert_eq!(strikes, [Strike::Hit { critical: true }]);
+}
+
+#[test]
+fn nothing_holds_an_attack_spells_critical() {
+    // 3d6 rolls 18 at most; a critical rolls it again, and nothing holds it (decisions 4, 16): a
+    // seed under which one passes 18 is there to be found.
+    let (mut w, target, _) = ray_at_a_kobold();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| cast_at(w, (3, 0), (target, (1, 0))),
+        |_, (strikes, hurt)| strikes == [Strike::Hit { critical: true }] && hurt > 18,
+    );
+    let (_, hurt) = cast_at(&mut w, (3, 0), (target, (1, 0)));
+    assert!((19..=36).contains(&hurt), "{hurt}");
+}
+
+/// `body` (2d6) cast at a kobold two cells off: its blows on it, the harm, and the harm its dice
+/// drew (mirrored from the cast's draw).
+fn auto_cast(body: &str) -> (Vec<Strike>, i32, i32) {
+    let body = format!("{body}\ndamage = \"2d6\"");
+    let mut w = wizard(content_with_bolt(&body));
+    let target = kobold(&mut w, 2, 10_000);
+    // A bolt's roll is its target's; a line's, one for all it strikes (`spell.rs`).
+    let label = match body.contains("line") {
+        true => "spell/bolt/player".to_string(),
+        false => format!("cast/auto/player/{}", w.state.actors.key(target)),
+    };
+    let rolled = "2d6".parse::<crate::dice::Roll>().expect("a roll");
+    let rolled = rolled.roll(&mut crate::test_support::peek(&w, &label), 0);
+    let (strikes, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
+    (strikes, hurt, rolled)
+}
+
+const AUTO_AND_AREA: [&str; 2] = [
+    "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6",
+    "shape = \"line\"\nresolution = \"area\"\nlength = 6",
+];
 
 #[test]
 fn auto_and_area_spells_never_miss_nor_critical() {
-    // 2d6, 12 at most: Scroll adept's rung is the spell scrolls' only (decision 12).
-    for body in [
-        "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6",
-        "shape = \"line\"\nresolution = \"area\"\nlength = 6",
-    ] {
-        let most_of = 12;
-        let body = format!("{body}\ndamage = \"2d6\"");
-        let mut w = wizard(content_with_bolt(&body));
-        let target = kobold(&mut w, 2, 10_000);
-        let mut most = 0;
-        for _ in 0..100 {
-            let (strikes, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
-            assert_eq!(strikes, [Strike::Hit { critical: false }], "{body}");
-            assert!((2..=most_of).contains(&hurt), "{body}: {hurt}");
-            most = most.max(hurt);
-        }
-        assert_eq!(most, most_of, "{body}");
+    for body in AUTO_AND_AREA {
+        let (strikes, ..) = auto_cast(body);
+        assert_eq!(strikes, [Strike::Hit { critical: false }], "{body}");
     }
 }
 
 #[test]
-fn empower_climbs_a_rung_and_nothing_holds_it() {
+fn auto_and_area_spells_harm_by_their_dice_as_drawn() {
+    // 2d6: Scroll adept's rung is the spell scrolls' only (decision 12).
+    for body in AUTO_AND_AREA {
+        let (_, hurt, rolled) = auto_cast(body);
+        assert_eq!(hurt, rolled, "{body}");
+    }
+}
+
+#[test]
+fn empower_climbs_a_rung() {
     // The shipped Arcane bolt: a line of 4d6, then 6d6 at Intelligence 13; Empower's rung
-    // reaches 6d6 at Intelligence 10, 18 at most.
+    // reaches 6d6 at Intelligence 10.
+    let mut w = empowered();
+    scores(&mut w, &[]);
+    assert_eq!(own_roll(&w), "6d6", "Empower");
+}
+
+/// A level-32 wizard (Empower) with the shipped Arcane bolt and plain scores.
+fn empowered() -> World {
     let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");
     reach(&mut w, 32);
     scores(&mut w, &[]);
-    let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
-    let roll = w.state.player().spell_roll(&content, bolt, CastBy::Own);
-    assert_eq!(
-        roll.map(|r| r.to_string()).as_deref(),
-        Some("6d6"),
-        "Empower"
-    );
+    w
+}
+
+#[test]
+fn nothing_holds_an_empowered_roll() {
+    // 6d6 passes the base 4d6's 24: its draw (a line's, one for all it strikes) rigged to, the
+    // kobold loses all of it.
+    let mut w = empowered();
     let target = kobold(&mut w, 2, 10_000);
-    let mut most = 0;
-    for _ in 0..200 {
-        let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
-        most = most.max(hurt);
-    }
-    assert!(most > 24, "6d6 passes the base's 24: {most}");
+    let label = "spell/bolt/player";
+    let six = "6d6".parse::<crate::dice::Roll>().expect("a roll");
+    crate::test_support::rig(&mut w, label, |rng| six.roll(rng, 0) > 24);
+    let rolled = six.roll(&mut crate::test_support::peek(&w, label), 0);
+    let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
+    assert_eq!(hurt, rolled);
 }
 
 #[test]
@@ -229,29 +275,40 @@ fn a_cone_fans_out_toward_its_aim() {
     assert!(drawn, "{:?}", out.events);
 }
 
-#[test]
-fn a_touch_reaches_only_the_next_cell() {
+/// A level-18 wizard whose Arcane bolt is a 3d6 touch, and a kobold.
+fn touch_wizard() -> (World, ActorId) {
     let mut w = wizard(content_with_bolt(
         "shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"",
     ));
     let target = kobold(&mut w, 2, 10_000);
+    (w, target)
+}
+
+#[test]
+fn a_touch_at_two_cells_is_refused_and_costs_nothing() {
+    let (mut w, target) = touch_wizard();
     let turn = w.state.turn;
     let (strikes, _) = cast_at(&mut w, (2, 0), (target, (2, 0)));
     assert!(strikes.is_empty());
     assert_eq!(last(&w), "You can only touch someone next to you.");
     assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
-    let mut hits = 0;
-    for _ in 0..50 {
-        let (strikes, hurt) = cast_at(&mut w, (1, 0), (target, (1, 0)));
-        assert_eq!(strikes.len(), 1);
-        hits += i32::from(strikes[0].is_hit());
-        // 3d6, a critical's twice: nothing holds it.
-        assert!(hurt <= 36);
-    }
-    assert!(hits > 0);
+}
+
+#[test]
+fn a_touch_strikes_the_one_beside() {
+    let (mut w, target) = touch_wizard();
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    rig_each(&mut w, &[(&label, &|rng| Rolled::Hit.rolls(rng))]);
+    let (strikes, _) = cast_at(&mut w, (1, 0), (target, (1, 0)));
+    assert_eq!(strikes, [Strike::Hit { critical: false }]);
+}
+
+#[test]
+fn a_touch_costs_its_level_times_seven_tenths() {
+    let (mut w, target) = touch_wizard();
+    cast_at(&mut w, (1, 0), (target, (1, 0)));
     // Level 6 × 0.7: 4 mana.
-    let spent = 40 - w.state.player().mana;
-    assert_eq!(spent, 4);
+    assert_eq!(40 - w.state.player().mana, 4);
 }
 
 #[test]
@@ -415,74 +472,65 @@ fn a_rungs_boundary_changes_the_roll_and_nothing_else() {
     assert_eq!((before.1, before.2, before.3), (after.1, after.2, after.3));
 }
 
-/// Sure hand's reroll (the roll hook): a die showing 1 is drawn once more, and that draw stands;
-/// the cast's damage is the roll with that reroll on the same stream, and no die is sent back
-/// twice.
-#[test]
-fn a_reroll_draws_once_more_per_die_it_sends_back_and_never_twice() {
+/// Sure hand's reroll (the roll hook) on a 3d6 auto bolt, the cast's draw rigged so that its
+/// first die shows 1 and the die drawn again for it shows `again`: the harm it did and the draws
+/// the cast made.
+fn sure_hand_sends_back(again: impl Fn(i32) -> bool) -> (i32, u64) {
     let mut w = wizard(content_with_bolt(LADDER_BOLT));
     w.player_mut().talents.take("sure_hand", None);
     scores(&mut w, &[(Stat::Intelligence, 13)]);
+    assert_eq!(own_roll(&w), "3d6");
     let target = kobold(&mut w, 2, 10_000);
     only(&mut w, target);
-    let roll: crate::dice::Roll = own_roll(&w).parse().expect("a roll");
-    let (mut ones, mut low) = (0, 0);
-    for _ in 0..300 {
-        let label = format!("cast/auto/player/{}", w.state.actors.key(target));
-        let mut rng = crate::test_support::peek(&w, &label);
-        let mut plain = rng.clone();
-        let before = draws(&w);
-        let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
-        let rolled = roll.roll(&mut rng, 1);
-        assert!(
-            (rolled - 1..=rolled).contains(&hurt),
-            "Sure hand rerolls the 1s: {hurt}"
-        );
-        assert_eq!(draws(&w), before + 1, "nothing more drawn");
-        // The same stream without the reroll: three draws, of which any 1 is sent back.
-        let dice: Vec<i32> = (0..3).map(|_| plain.range(1, 6)).collect();
-        ones += dice.iter().filter(|&&d| d == 1).count();
-        low += i32::from(rolled == 3);
-    }
-    assert!(ones > 0, "some 1s were sent back");
-    assert!(
-        low < 3,
-        "three 1s that stand are rare with the reroll: {low}"
-    );
+    let label = format!("cast/auto/player/{}", w.state.actors.key(target));
+    crate::test_support::rig(&mut w, &label, |rng| {
+        rng.range(1, 6) == 1 && again(rng.range(1, 6)) && rng.range(1, 6) > 1 && rng.range(1, 6) > 1
+    });
+    // The stream: 1, the die drawn again, then the other two.
+    let mut rng = crate::test_support::peek(&w, &label);
+    let dice: Vec<i32> = (0..4).map(|_| rng.range(1, 6)).collect();
+    let before = draws(&w);
+    let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
+    assert_eq!(hurt, dice[1] + dice[2] + dice[3], "{dice:?}");
+    (hurt, draws(&w) - before)
 }
 
 #[test]
-fn an_intelligent_caster_aims_a_spell_that_names_intelligence() {
+fn a_reroll_sends_back_a_die_showing_1() {
+    sure_hand_sends_back(|again| again > 1);
+}
+
+#[test]
+fn a_die_sent_back_and_showing_1_again_stands() {
+    let (hurt, _) = sure_hand_sends_back(|again| again == 1);
+    assert!(hurt <= 13, "the 1 stands: {hurt}");
+}
+
+#[test]
+fn a_reroll_is_drawn_on_the_casts_own_stream() {
+    let (_, drawn) = sure_hand_sends_back(|again| again > 1);
+    assert_eq!(drawn, 1, "nothing more drawn");
+}
+
+#[test]
+fn a_spell_that_names_intelligence_aims_by_it() {
     let mut w = wizard(content_with_bolt(
         "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamage = \"3d6\"\n\
          aim = \"intelligence\"",
     ));
     let content = w.content().clone();
-    let bolt = content.spell(sp("arcane_bolt"));
     scores(&mut w, &[(Stat::Intelligence, 18), (Stat::Dexterity, 4)]);
-    assert_eq!(
-        w.state.player().spell_to_hit(&content, bolt),
-        4,
-        "Intelligence's"
-    );
-    let hits = |w: &mut World| {
-        let target = kobold(w, 1, 10_000);
-        (0..300)
-            .filter(|_| {
-                let (strikes, _) = cast_at(w, (3, 0), (target, (1, 0)));
-                strikes.iter().all(|s| s.is_hit())
-            })
-            .count()
-    };
-    let by_wits = hits(&mut w);
-    // The same ray aimed by Dexterity (-3).
-    let mut d = wizard(content_with_bolt(
+    let bolt = content.spell(sp("arcane_bolt"));
+    assert_eq!(w.state.player().spell_to_hit(&content, bolt), 4);
+}
+
+#[test]
+fn a_spell_that_names_no_aim_aims_by_dexterity() {
+    let mut w = wizard(content_with_bolt(
         "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamage = \"3d6\"",
     ));
-    scores(&mut d, &[(Stat::Intelligence, 18), (Stat::Dexterity, 4)]);
-    let by_hand = hits(&mut d);
-    assert!(
-        by_wits > by_hand + 30,
-        "{by_wits} by Intelligence, {by_hand} by Dexterity"
-    );
+    let content = w.content().clone();
+    scores(&mut w, &[(Stat::Intelligence, 18), (Stat::Dexterity, 4)]);
+    let bolt = content.spell(sp("arcane_bolt"));
+    assert_eq!(w.state.player().spell_to_hit(&content, bolt), -3);
 }

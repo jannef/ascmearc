@@ -194,25 +194,35 @@ fn a_call_departs_when_its_minutes_run_out() {
     assert!(said(&w).iter().any(|m| m == "The giant rat fades away."));
 }
 
-#[test]
-fn a_call_is_refused_without_room_on_the_overworld_and_at_the_cap() {
-    // The global cap: seven of the dev's and one call make eight; the next call is refused,
-    // unless one of its own gives way.
+/// Seven of the dev's allies and one call: the global cap of eight reached.
+fn at_the_cap() -> World {
     let mut w = world();
     run(&mut w, "ally:rat:7 use:zz_call_one");
     assert_eq!(calls(&w).len(), 8, "{:?}", said(&w));
+    w
+}
+
+#[test]
+fn a_call_past_the_global_cap_is_refused_with_no_time_or_mana() {
+    let mut w = at_the_cap();
     let (time, mana) = (w.time(), w.state.player().mana);
     run(&mut w, "use:zz_call_rats");
     assert_eq!(last_said(&w), "You cannot lead more than this.");
-    assert_eq!(
-        (w.time(), w.state.player().mana),
-        (time, mana),
-        "no time, no mana"
-    );
+    assert_eq!((w.time(), w.state.player().mana), (time, mana));
+}
+
+#[test]
+fn at_the_global_cap_a_call_of_its_own_gives_way() {
+    let mut w = at_the_cap();
+    let mana = w.state.player().mana;
     run(&mut w, "use:zz_call_one");
     assert_eq!(calls(&w).len(), 8, "the old one gave way: {:?}", said(&w));
     assert!(w.state.player().mana < mana);
-    // The overworld has no creatures: nothing answers there.
+}
+
+#[test]
+fn nothing_answers_a_call_on_the_overworld() {
+    // The overworld has no creatures.
     let mut w = world_on("world");
     let max = w.state.player().max_mana(w.content());
     w.player_mut().mana = max;
@@ -254,28 +264,30 @@ fn a_lasting_call_stays_until_slain() {
     assert_eq!(calls(&w).len(), 1);
 }
 
+/// One rat-or-bat called (with `talent` taken, if any), the draw rigged to the pool's `index`
+/// (rat 0, bat 1) as an unbiased draw reads it: what came.
+fn mixed_call(talent: Option<&str>, index: u32) -> String {
+    let mut w = world();
+    if let Some(talent) = talent {
+        take(&mut w, talent);
+    }
+    crate::test_support::rig(&mut w, "summon/draw/player", |rng| rng.below(2) == index);
+    run(&mut w, "use:zz_call_mixed");
+    let pack = calls(&w);
+    assert_eq!(pack.len(), 1, "{:?}", said(&w));
+    w.content().creature(pack[0].creature).id.clone()
+}
+
 #[test]
-fn the_draw_bias_weighs_the_pool() {
-    let bat = |w: &World| w.content().creature_id("bat").expect("a bat");
-    let mut plain = world();
-    run(&mut plain, "use:zz_call_mixed*8");
-    let bats = calls(&plain)
-        .iter()
-        .filter(|a| a.creature == bat(&plain))
-        .count();
-    assert!(
-        (1..8).contains(&bats),
-        "both come without a bias: {bats} bats of 8"
-    );
-    let mut biased = world();
-    take(&mut biased, "zz_no_vermin");
-    run(&mut biased, "use:zz_call_mixed*8");
-    let pack = calls(&biased);
-    assert_eq!(pack.len(), 8, "the global cap");
-    assert!(
-        pack.iter().all(|a| a.creature == bat(&biased)),
-        "never a rat"
-    );
+fn without_a_bias_a_call_draws_from_the_whole_pool() {
+    assert_eq!(mixed_call(None, 0), "rat");
+    assert_eq!(mixed_call(None, 1), "bat");
+}
+
+#[test]
+fn a_bias_of_nothing_never_draws_its_tag() {
+    // The draw that brings the rat without a bias.
+    assert_eq!(mixed_call(Some("zz_no_vermin"), 0), "bat");
 }
 
 #[test]

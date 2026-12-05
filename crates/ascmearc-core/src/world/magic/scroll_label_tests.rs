@@ -5,7 +5,6 @@
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::ContentFiles;
-use crate::magic::LootGrade;
 use crate::replay::Replay;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::*;
@@ -214,20 +213,22 @@ fn replays_that_read_unknown_scrolls_replay() {
 }
 
 #[test]
-fn the_scroll_of_identify_is_the_commonest_scroll_and_the_general_store_has_it() {
+fn the_scroll_of_identify_is_the_commonest_scroll() {
+    // The loot draw weighs a base by its frequency: identify's is the greatest of the scrolls'.
     let content = builtin();
     let identify = content.object_id("scroll_of_identify").expect("identify");
-    let mut by_type: BTreeMap<ObjectId, u32> = BTreeMap::new();
-    for i in 0..2000 {
-        let mut rng = Rng::stream(i, "loot-test");
-        let stack =
-            crate::test_support::found(&content, &mut rng, 5, LootGrade::Any).expect("loot");
-        if content.object(stack.object).read.is_some() {
-            *by_type.entry(stack.object).or_default() += 1;
+    let its = content.object(identify).frequency;
+    for (i, o) in content.object_defs().iter().enumerate() {
+        if o.read.is_some() && ObjectId(i as u16) != identify {
+            assert!(o.frequency < its, "{}: {} of {its}", o.id, o.frequency);
         }
     }
-    let most = by_type.iter().max_by_key(|(_, n)| **n).map(|(o, _)| *o);
-    assert_eq!(most, Some(identify), "{by_type:?}");
+}
+
+#[test]
+fn the_general_store_always_has_the_scroll_of_identify() {
+    let content = builtin();
+    let identify = content.object_id("scroll_of_identify").expect("identify");
     let shops = content.shops().expect("shops");
     let general = (shops.defs().iter())
         .find(|d| d.id == "general_store")
