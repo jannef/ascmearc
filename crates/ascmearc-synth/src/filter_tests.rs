@@ -221,36 +221,8 @@ fn the_state_never_grows_on_its_own_whatever_the_corner_does() {
     }
 }
 
-#[test]
-fn a_moving_corner_stays_bounded_at_full_resonance() {
-    // The worst the vocabulary can ask: Q 8, the corner swept over the whole range sixty
-    // times a second (and back in one sample at each repeat), full-scale noise going in.
-    let rate = 48000.0;
-    let corner = Move::new(20.0, 20000.0);
-    let layer = Layer {
-        lowpass: Some(corner),
-        resonance: Some(8.0),
-        repeat: Some(60.0),
-        hold: 4.0,
-        ..Layer::new(Wave::White)
-    };
-    let mut filter = Filter::low(&layer, &corner, rate);
-    let mut peak = 0.0_f64;
-    for (index, &x) in noise(4 * 48000).iter().enumerate() {
-        peak = peak.max(filter.tick(x, index as f64 / rate, rate).abs());
-    }
-    assert!(peak.is_finite() && peak < 20.0, "{peak}");
-    // A fixed corner at that Q peaks about as high on the same noise, somewhere in the range:
-    // moving the corner adds nothing of its own.
-    let mut fixed_peak = 0.0_f64;
-    for corner in [20.0, 200.0, 2000.0, 20000.0] {
-        let mut fixed = low(Move::fixed(corner), Some(8.0), rate);
-        for &x in &noise(4 * 48000) {
-            fixed_peak = fixed_peak.max(fixed.tick(x, 0.0, rate).abs());
-        }
-    }
-    assert!(peak < 2.0 * fixed_peak, "{peak} against {fixed_peak}");
-}
+// A moving corner at full resonance, swept on random noise, peaking no higher than a fixed
+// one: the balance probe `filter_sweep_peak` (#2931).
 
 #[test]
 fn a_moving_corner_is_where_its_move_says() {

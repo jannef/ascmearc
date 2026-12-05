@@ -9,18 +9,23 @@
 //! `cargo test` or CI: statistics over random draws are not tests (`ops/agents/rules.md`, "What a
 //! test is").
 
+mod chase;
 mod classes;
+mod decipher;
 mod fight;
 mod fixtures;
 mod folk;
 mod items;
 mod loot;
+mod noise;
 mod rig;
 mod school;
 mod skills;
 mod sound;
+mod special_rooms;
 mod stealth;
 mod study;
+mod swim;
 mod tables;
 
 use ascmearc_core::content::Content;
@@ -48,6 +53,8 @@ pub(super) enum Unit {
     Percent,
     /// Samples counted in turns, shown as their mean.
     Turns,
+    /// Samples in decibels, shown as their mean.
+    Decibels,
 }
 
 /// A probe's expected range, and where it comes from (a design target or a measured band).
@@ -63,6 +70,10 @@ struct Expected {
 fn all() -> Vec<Probe> {
     let mut all = stealth::probes();
     all.extend(fight::probes());
+    all.extend(chase::probes());
+    all.extend(swim::probes());
+    all.extend(decipher::probes());
+    all.extend(special_rooms::probes());
     all.extend(fixtures::probes());
     all.extend(study::probes());
     all.extend(school::probes());
@@ -72,6 +83,7 @@ fn all() -> Vec<Probe> {
     all.extend(items::probes());
     all.extend(skills::probes());
     all.extend(classes::probes());
+    all.extend(noise::probes());
     all
 }
 
@@ -115,16 +127,19 @@ pub fn run(args: &[String]) -> Result<(), String> {
             .collect();
         let measured = mean(&samples).map(|m| match probe.unit {
             Unit::Percent => 100.0 * m,
-            Unit::Turns => m,
+            Unit::Turns | Unit::Decibels => m,
         });
         let flag = flag(measured, expected.range);
         outside += usize::from(!flag.is_empty());
         let [lo, hi] = expected.range;
-        let shown = measured.map_or("-".into(), |m| format!("{m:.1}"));
-        let unit = if probe.unit == Unit::Percent {
-            " %"
-        } else {
-            " t"
+        let shown = measured.map_or("-".into(), |m| match probe.unit {
+            Unit::Decibels => format!("{m:.2}"),
+            _ => format!("{m:.1}"),
+        });
+        let unit = match probe.unit {
+            Unit::Percent => " %",
+            Unit::Turns => " t",
+            Unit::Decibels => "dB",
         };
         println!(
             "{:width$} | {:>4} | {:>6}{unit} | {:>5} – {:<5} | {flag}",

@@ -141,6 +141,66 @@ from = "measured 100.0 (2026-12-05, 200 seeds), at least 90"
 range = [2.5, 5]
 from = "measured 3.5 turns (2026-12-05, 200 seeds), about ± a third"
 
+# Recovered from tests areas 1 to 10 of #2931 had dropped before these probes existed: each
+# `from` names the old test and the PR that dropped it.
+#
+# The invisible chase: the creature striking at the invisible player at least once, %; ending lost
+# (hunting nothing, 3 or more cells away), % (`chase.rs`, docs/design/stealth.md §2 and §6).
+
+[chase_invisible_thief1_goblin_lost]
+range = [95, 100]
+from = "was swing_tests::the_invisible_chase_strikes_less_and_loses_them_more (#2951): the quiet thief lost in every run; measured 100.0 (2026-12-05, 200 seeds)"
+
+[chase_invisible_warrior1_goblin_struck]
+range = [60, 89]
+from = "was swing_tests::the_invisible_chase_strikes_less_and_loses_them_more (#2951): no more often than before the swing at air (33 of 37); measured 76.0 (2026-12-05, 200 seeds)"
+
+[chase_invisible_warrior1_goblin_lost]
+range = [32, 62]
+from = "was swing_tests::the_invisible_chase_strikes_less_and_loses_them_more (#2951): before the swing at air 12 of 37 (32 %); measured 46.4 (2026-12-05, 200 seeds)"
+
+[chase_invisible_warrior1_kobold_struck]
+range = [20, 50]
+from = "was swing_tests::the_invisible_chase_strikes_less_and_loses_them_more (#2951): no more often than before the swing at air (18 of 36); measured 33.0 (2026-12-05, 200 seeds)"
+
+[chase_invisible_warrior1_kobold_lost]
+range = [34, 75]
+from = "was swing_tests::the_invisible_chase_strikes_less_and_loses_them_more (#2951): lost more often than before the swing at air (12 of 36); measured 56.9 (2026-12-05, 200 seeds)"
+
+# Swimming: a level-1 human warrior's first stroke in deep water made, % (`swim.rs`).
+
+[swim_stroke_warrior1_untrained]
+range = [10, 30]
+from = "was swim_deep_tests::the_untrained_fail_far_more_often (#2949): trained ahead by over 50 of 300; measured 18.5 (2026-12-05, 200 seeds), a halved or doubled share outside the band"
+
+[swim_stroke_warrior1_swim50]
+range = [55, 80]
+from = "was swim_deep_tests::the_untrained_fail_far_more_often (#2949); measured 67.0 (2026-12-05, 200 seeds); the bands keep the old test's lead over untrained"
+
+[swim_stroke_warrior1_swim50_burdened]
+range = [12, 34]
+from = "was swim_deep_tests::each_level_of_burden_makes_a_stroke_much_harder (#2949): unburdened ahead by over 60 of 300; measured 22.5 (2026-12-05, 200 seeds); the bands keep that lead"
+
+# Reading a scroll of haste (level 11): a level-1 human making it out, % (`decipher.rs`).
+
+[read_haste_warrior1]
+range = [50, 73]
+from = "was decipher_tests::decipher_scripts_points_are_on_the_check (#2937): 80 to 150 of 300 failed untrained (the check's 38 %); measured 63.5 (2026-12-05, 200 seeds)"
+
+[read_haste_wizard1]
+range = [72, 92]
+from = "was decipher_tests::decipher_scripts_points_are_on_the_check (#2937): trained, under half the untrained's failures; measured 83.0 (2026-12-05, 200 seeds)"
+
+# Special rooms: a generated Dēopgang floor with one, % (`special_rooms.rs`).
+
+[special_room_deopgang_rooms]
+range = [45, 75]
+from = "was mapgen::tests::special_rooms_come_about_three_levels_in_five (#2942): 50 to 70 %; the design target, data/room_effects.toml's (about three levels in five), ± 15; measured 56.5 (2026-12-05, 200 seeds)"
+
+[special_room_deopgang_caves]
+range = [60, 88]
+from = "was mapgen::tests::special_rooms_come_about_three_levels_in_five (#2942): caves levels get them too; measured 74.5 (2026-12-05, 200 seeds), a band for the scatter"
+
 # The fixtures: a level-1 human warrior's step, kick, or prayer at one, %
 # (`fixtures.rs`; the rules are core's `world/fixtures` tests).
 
@@ -165,6 +225,43 @@ from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 4
 [study_sleep_wizard1]
 range = [65, 92]
 from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
+
+# The synthesiser's noises, in dB (#2931 moved them here from ascmearc-synth's tests): a
+# rendering through the voice at 48 kHz (its DC blocker and band top included, which the tests'
+# bare layers had not), each seed's noise its own. Measured 2026-12-05 over 200 seeds; each
+# range is that value with the test's own tolerance about it.
+
+[noise_pink_level]
+range = [-2.4, -0.4]
+from = "was pink_and_brown_are_as_loud_as_a_sine (within 1 dB of a sine, layer alone); measured -1.38 through the voice, ± 1"
+
+[noise_brown_level]
+range = [-7.0, -5.0]
+from = "was pink_and_brown_are_as_loud_as_a_sine (within 1 dB, layer alone); measured -6.04 through the voice (the DC blocker takes brown's lowest hertz), ± 1"
+
+[noise_brown_onset]
+range = [-8.2, -4.2]
+from = "was a_noise_starts_at_its_level (within 2 dB, layer alone; a cold start ~10 dB down); measured -6.15 through the voice, ± 2"
+
+[noise_pink_octaves]
+range = [0, 1]
+from = "was the_rendered_noises_slope_as_their_filters_say: every octave within 1 dB; measured 0.45"
+
+[noise_brown_octaves]
+range = [0, 1]
+from = "was the_rendered_noises_slope_as_their_filters_say: every octave within 1 dB; measured 0.50"
+
+[noise_clocked_level]
+range = [0, 5.2]
+from = "was a_clocked_noise_and_the_register_are_as_loud_as_a_sine_at_every_clock (within 1.5 dB, layer alone); measured 3.74 through the voice, + 1.5"
+
+[noise_white_heard_every_rate]
+range = [0, 0.2]
+from = "was white_noise_is_as_loud_below_20_khz_at_every_rate: within 0.2 dB; measured 0.10"
+
+[filter_sweep_peak]
+range = [18, 26]
+from = "was a_moving_corner_stays_bounded_at_full_resonance: the peak under 20 (26 dB); measured 21.64"
 
 # School skills: a level-1 wizard's Fireball, cast (the check made, %) and studied (learned, %),
 # with Evocation 17 and without it (the spell difficulty design §9, character A).

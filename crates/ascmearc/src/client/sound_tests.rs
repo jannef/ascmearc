@@ -224,34 +224,69 @@ fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usiz
     out
 }
 
-#[test]
-fn a_death_plays_the_death_music_and_leaving_it_brings_the_title_back() {
+/// A client with its saves in a folder of the test's own (`tag`), its title open, the device
+/// open: the client, the frames the music waits before it starts, and the folder.
+fn deathcue(tag: &str) -> (Client, usize, std::path::PathBuf) {
     let content = content();
-    let dir = std::env::temp_dir().join(format!("ascmearc-deathcue-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("ascmearc-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
     let mut client = Client::for_test(&args, content.clone(), None);
     client.open_startup_screens();
     let delay = content.sounds().mix().music.start_delay;
     let at = (delay / f64::from(DT)).ceil() as usize;
+    (client, at, dir)
+}
+
+/// The device opened under the title: the Vorspiel begins after the delay.
+#[test]
+fn the_title_plays_the_vorspiel_after_the_delay() {
+    let (mut client, at, dir) = deathcue("deathcue-title");
     let opened = [InputEvent::AudioOpened { rate: 48000 }];
     assert_eq!(plays(&mut client, &opened, 8), [(at, "title")]);
-    // A run: the Vorspiel fades out.
-    let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A run: the Vorspiel fades out.
+#[test]
+fn a_run_stops_the_vorspiel() {
+    let (mut client, _, dir) = deathcue("deathcue-run");
+    let opened = [InputEvent::AudioOpened { rate: 48000 }];
+    plays(&mut client, &opened, 8);
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     assert_eq!(plays(&mut client, &[], 8), [(0, "stop")]);
-    // The archer shoots the lit player down: the death screen opens, and after the delay the
-    // death music plays from bar 1.
-    let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
-    world.apply(&ascmearc_core::Action::UseTool);
-    while world.death().is_none() {
-        world.apply(&ascmearc_core::Action::Wait);
-    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A run under way, then its player dead: the client, the delay, and the folder.
+fn dead(tag: &str) -> (Client, usize, std::path::PathBuf) {
+    let (mut client, at, dir) = deathcue(tag);
+    let opened = [InputEvent::AudioOpened { rate: 48000 }];
+    plays(&mut client, &opened, 8);
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    plays(&mut client, &[], 8);
+    let world = crate::test_support::bled_out(content());
+    client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    (client, at, dir)
+}
+
+/// The death screen opens, and after the delay the death music plays from bar 1.
+#[test]
+fn a_death_plays_the_death_music_after_the_delay() {
+    let (mut client, at, dir) = dead("deathcue-death");
     assert_eq!(plays(&mut client, &[], 8), [(at, "death")]);
     assert!(client.screens.shows_death());
-    // Enter leaves the death screen for the main menu: the death music fades out at once, and
-    // the Vorspiel begins after the delay.
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Enter leaves the death screen for the main menu: the death music fades out at once, and the
+/// Vorspiel begins after the delay.
+#[test]
+fn leaving_the_death_screen_brings_the_vorspiel_back() {
+    let (mut client, at, dir) = dead("deathcue-leave");
+    plays(&mut client, &[], 8);
     let enter = [press(KeyCode::Enter)];
     assert_eq!(plays(&mut client, &enter, 8), [(0, "stop"), (at, "title")]);
     assert!(client.run.is_none());

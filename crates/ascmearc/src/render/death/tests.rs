@@ -382,34 +382,55 @@ fn the_fire_is_drawn_in_dabs_finer_than_the_cells() {
 
 /// `flame_dabs` of the flames' dabs to a dab of the paper (#2606): the more ones are flames
 /// only, never scorching, char, ash, or grain; with 1 there are none.
+fn flame_only(scene: &DeathScene) -> Vec<Dab> {
+    let sheet = sheet(scene);
+    sheet.dabs.into_iter().filter(|d| d.flame_only).collect()
+}
+
 #[test]
-fn more_flames_than_dabs_of_the_paper() {
+fn more_flames_than_one_lay_dabs_of_flames_only() {
+    assert!(scene().flame_dabs > 1.0);
+    assert!(!flame_only(&scene()).is_empty());
+}
+
+#[test]
+fn one_flame_lays_no_dab_of_flames_only() {
+    let one = DeathScene {
+        flame_dabs: 1.0,
+        ..scene()
+    };
+    assert!(flame_only(&one).is_empty());
+}
+
+#[test]
+fn a_dab_of_flames_only_has_no_grain() {
+    assert!(flame_only(&scene()).iter().all(|d| d.grain.is_none()));
+}
+
+/// Shown while it burns and never else, in the flames' glyphs.
+#[test]
+fn a_dab_of_flames_only_is_shown_only_while_it_burns() {
     let scene = scene();
     let sheet = sheet(&scene);
-    let (more, paper): (Vec<&Dab>, Vec<&Dab>) = sheet.dabs.iter().partition(|d| d.flame_only);
-    let share = (paper.len() + more.len()) as f32 / paper.len() as f32;
-    assert!(
-        (share - scene.flame_dabs).abs() < 0.05,
-        "{share} against {}",
-        scene.flame_dabs
-    );
-    assert!(more.iter().all(|d| d.grain.is_none()));
-    for d in more.iter().take(200) {
+    for d in sheet.dabs.iter().filter(|d| d.flame_only).take(200) {
         for k in -8..16 {
             let t = d.catches + k as f32 * sheet.burning / 4.0;
             let shown = sheet.fire(&scene, d, at(&scene, t), f32::MAX);
             let flaming = (0.0..sheet.burning).contains(&(t - d.catches));
             assert_eq!(shown.is_some(), flaming, "{t}: {shown:?}");
-            if let Some(g) = shown {
-                assert!(scene.flame_glyphs.contains(g.ch), "{g:?}");
-            }
         }
     }
-    let one = DeathScene {
-        flame_dabs: 1.0,
-        ..scene.clone()
-    };
-    assert!(self::sheet(&one).dabs.iter().all(|d| !d.flame_only));
+}
+
+#[test]
+fn a_dab_of_flames_only_burns_in_the_flames_glyphs() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    for d in sheet.dabs.iter().filter(|d| d.flame_only).take(200) {
+        let shown = sheet.fire(&scene, d, at(&scene, d.catches), f32::MAX);
+        let g = shown.expect("burning");
+        assert!(scene.flame_glyphs.contains(g.ch), "{g:?}");
+    }
 }
 
 #[test]

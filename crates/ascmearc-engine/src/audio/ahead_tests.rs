@@ -1,6 +1,6 @@
 //! Streams rendered ahead (#2451): a reader plays its stream's frames to the bit in any cut
 //! into blocks; a ring that runs dry is a block of silence, counted, and the stream goes on
-//! where it was; its end is the stream's; a control reaches the stream a lead later; its mark
+//! where it was (the render held by the stream's gate, never by the clock: #2931); its end is the stream's; a control reaches the stream a lead later; its mark
 //! is the batch the audio has got to; a stream whose reader is gone is dropped on the render
 //! thread; and the render thread ends with its handle.
 
@@ -23,12 +23,13 @@ fn value(at: u64, offset: f32) -> f32 {
 }
 
 /// A stream that counts: frame `k` is `value(k)` left and its negation right; `set(0, v)`
-/// adds `v` from the next block; it ends at `end`; each render sleeps `slow`.
+/// adds `v` from the next block; it ends at `end`; it renders only as far as its `gate` lets
+/// it (frames), waiting until it may.
 struct Count {
     at: u64,
     offset: f32,
     end: Option<u64>,
-    slow: Duration,
+    gate: Arc<AtomicU64>,
     rendered: Arc<AtomicU64>,
     dropped: Arc<AtomicBool>,
 }
@@ -39,7 +40,7 @@ impl Count {
             at: 0,
             offset: 0.0,
             end: None,
-            slow: Duration::ZERO,
+            gate: Arc::new(AtomicU64::new(u64::MAX)),
             rendered: Arc::default(),
             dropped: Arc::default(),
         }
@@ -61,7 +62,9 @@ impl Drop for Count {
 
 impl Stream for Count {
     fn render(&mut self, out: &mut [f32]) -> bool {
-        sleep(self.slow);
+        while self.at >= self.gate.load(Ordering::SeqCst) {
+            sleep(Duration::from_millis(1));
+        }
         let mut more = true;
         for pair in out.as_chunks_mut::<2>().0 {
             if self.end.is_some_and(|end| self.at >= end) {
@@ -132,34 +135,43 @@ fn a_reader_plays_its_stream_to_the_bit() {
     assert_eq!(ahead.dry(), (0, 0));
 }
 
-#[test]
-fn a_dry_ring_is_silence_counted_and_the_stream_goes_on_where_it_was() {
+/// A reader whose ring has run dry: the render held at the lead (the gate), the ring read
+/// empty, then one block more. The ahead, the reader, the gate, the frames heard before the
+/// dry block, and the dry block.
+fn run_dry() -> (Ahead, Reader, Arc<AtomicU64>, Vec<f32>, Vec<f32>) {
     let mut ahead = Ahead::start().expect("a thread");
-    // Each 5 ms batch takes 15 ms: the lead runs out.
-    let mut slow = Count::new();
-    slow.slow = Duration::from_millis(15);
-    let mut reader = ahead.reader(Box::new(slow), RATE, 0.02).expect("a reader");
-    let block = 240;
-    let mut heard = Vec::new();
-    let (mut silent, mut tried) = (0, 0);
-    let started = Instant::now();
-    while heard.len() < 2 * 4800 {
-        assert!(started.elapsed() < Duration::from_secs(5));
-        let mut out = vec![1.0; 2 * block];
-        assert!(reader.render(&mut out));
-        tried += 1;
-        if out.iter().all(|&x| x == 0.0) {
-            silent += 1;
-        } else {
-            heard.extend(out);
-        }
-        // A block's worth of the audio clock.
-        sleep(Duration::from_millis(5));
-    }
-    assert!(silent > 0, "{silent} of {tried}");
-    assert_eq!(ahead.dry(), (silent, silent * block as u64));
-    // Nothing skipped: the frames heard are the stream's from its start.
-    assert!(heard == Count::frames(0, (heard.len() / 2) as u64));
+    let held = Count::new();
+    let gate = Arc::clone(&held.gate);
+    gate.store(960, Ordering::SeqCst);
+    let mut reader = ahead.reader(Box::new(held), RATE, 0.02).expect("a reader");
+    eventually("the render at the gate", || reader.ring.slots() >= 2 * 960);
+    let heard = read(&mut reader, 960, &[240]);
+    let mut dry = vec![1.0; 2 * 240];
+    assert!(reader.render(&mut dry));
+    (ahead, reader, gate, heard, dry)
+}
+
+#[test]
+fn a_dry_ring_is_a_block_of_silence() {
+    let (_ahead, _reader, gate, _, dry) = run_dry();
+    gate.store(u64::MAX, Ordering::SeqCst);
+    assert!(dry.iter().all(|&x| x == 0.0));
+}
+
+#[test]
+fn a_dry_ring_is_counted() {
+    let (ahead, _reader, gate, ..) = run_dry();
+    gate.store(u64::MAX, Ordering::SeqCst);
+    assert_eq!(ahead.dry(), (1, 240));
+}
+
+#[test]
+fn after_a_dry_ring_the_stream_goes_on_where_it_was() {
+    let (_ahead, mut reader, gate, heard, _) = run_dry();
+    gate.store(u64::MAX, Ordering::SeqCst);
+    let after = read(&mut reader, 960, &[240]);
+    assert!(heard == Count::frames(0, 960));
+    assert!(after == Count::frames(960, 1920));
 }
 
 #[test]
@@ -183,16 +195,27 @@ fn its_end_is_the_streams_end() {
 }
 
 #[test]
-fn a_control_reaches_the_stream_a_lead_later_and_the_mark_is_where_it_was_heard() {
+fn the_mark_is_the_batch_heard_last() {
     let mut ahead = Ahead::start().expect("a thread");
     let mut reader = ahead
         .reader(Box::new(Count::new()), RATE, 0.05)
         .expect("a reader");
     assert_eq!(reader.mark(), Mark([0, u64::from(RATE)]));
-    let before = read(&mut reader, 1000, &[100]);
-    assert!(before == Count::frames(0, 1000));
+    read(&mut reader, 1000, &[100]);
     // The batch heard last began at 960, though the render is a lead past it.
     assert_eq!(reader.mark(), Mark([960, u64::from(RATE)]));
+    read(&mut reader, 9000, &[100]);
+    assert_eq!(reader.mark(), Mark([9840, u64::from(RATE)]));
+}
+
+#[test]
+fn a_control_reaches_the_stream_on_a_batch_at_most_a_lead_later() {
+    let mut ahead = Ahead::start().expect("a thread");
+    let mut reader = ahead
+        .reader(Box::new(Count::new()), RATE, 0.05)
+        .expect("a reader");
+    let before = read(&mut reader, 1000, &[100]);
+    assert!(before == Count::frames(0, 1000));
     reader.set(0, 1.0);
     let after = read(&mut reader, 9000, &[100]);
     let first = after
@@ -205,24 +228,39 @@ fn a_control_reaches_the_stream_a_lead_later_and_the_mark_is_where_it_was_heard(
     assert_eq!(at % BATCH, 0, "at {at}");
     assert!((1000..=1000 + 2400 + BATCH).contains(&at), "at {at}");
     assert!(after[..2 * first] == Count::frames(1000, at));
-    assert_eq!(reader.mark(), Mark([9840, u64::from(RATE)]));
 }
 
-#[test]
-fn a_stream_whose_reader_is_gone_is_dropped_by_the_render_thread_which_ends_with_its_handle() {
+/// Two readers on one render thread, the first dropped and its stream seen dropped: the
+/// ahead, the second reader, and the second stream's dropped flag and frames rendered.
+fn one_reader_gone() -> (Ahead, Reader, Arc<AtomicBool>, Arc<AtomicU64>) {
     let mut ahead = Ahead::start().expect("a thread");
     let (one, two) = (Count::new(), Count::new());
     let (gone, kept) = (Arc::clone(&one.dropped), Arc::clone(&two.dropped));
     let rendered = Arc::clone(&two.rendered);
     let reader = ahead.reader(Box::new(one), RATE, 0.05).expect("a reader");
-    let mut other = ahead.reader(Box::new(two), RATE, 0.05).expect("a reader");
+    let other = ahead.reader(Box::new(two), RATE, 0.05).expect("a reader");
     drop(reader);
     eventually("the stream dropped", || gone.load(Ordering::SeqCst));
+    (ahead, other, kept, rendered)
+}
+
+#[test]
+fn a_stream_whose_reader_is_gone_is_dropped_by_the_render_thread_alone() {
+    let (_ahead, _other, kept, _) = one_reader_gone();
     assert!(!kept.load(Ordering::SeqCst));
-    // The render thread ends with its handle, dropping what it renders; a reader goes on with
-    // what its ring holds, then silence.
+}
+
+#[test]
+fn the_render_thread_ends_with_its_handle_dropping_what_it_renders() {
+    let (ahead, _other, kept, _) = one_reader_gone();
     drop(ahead);
     assert!(kept.load(Ordering::SeqCst));
+}
+
+#[test]
+fn a_reader_whose_render_thread_ended_plays_its_ring_then_silence() {
+    let (ahead, mut other, _, rendered) = one_reader_gone();
+    drop(ahead);
     let queued = rendered.load(Ordering::SeqCst);
     let mut out = vec![0.0; 2 * queued as usize];
     assert!(other.render(&mut out));

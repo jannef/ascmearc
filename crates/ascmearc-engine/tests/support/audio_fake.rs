@@ -209,6 +209,12 @@ struct World {
     audio: Option<(Sender<ToAudio>, Receiver<Vec<f32>>, usize)>,
     /// Every configuration opened, in order.
     opened: Vec<Config>,
+    /// The set-up thread's looks at the default output, and its asks for the configuration to
+    /// open: what a test waits on instead of the clock (#2931).
+    looks: u32,
+    asks: u32,
+    /// The looks made by each opening, in order.
+    opened_at: Vec<u32>,
     /// The next look at the default output hangs this long.
     hang: Option<Duration>,
     hanging: bool,
@@ -234,6 +240,37 @@ impl Fake {
 
     fn set_default(&self, default: Option<Device>) {
         self.world().default = default;
+    }
+
+    /// Sets the default output, and gives the looks at it made before the change: the next one
+    /// sees it.
+    fn set_default_seen(&self, default: Option<Device>) -> u32 {
+        let mut world = self.world();
+        world.default = default;
+        world.looks
+    }
+
+    /// The looks made by each opening, in order.
+    fn opened_at(&self) -> Vec<u32> {
+        self.world().opened_at.clone()
+    }
+
+    /// Waits until the set-up thread has looked at the default output `count` times more: it
+    /// has gone round its loop, and handled what was sent before, that many times.
+    fn after_looks(&self, count: u32) {
+        let from = self.world().looks;
+        eventually(&format!("{count} looks more"), || {
+            self.world().looks >= from + count
+        });
+    }
+
+    /// Waits until the set-up thread has asked for a configuration `count` times more: with no
+    /// device open, it tries one at each wake.
+    fn after_asks(&self, count: u32) {
+        let from = self.world().asks;
+        eventually(&format!("{count} asks more"), || {
+            self.world().asks >= from + count
+        });
     }
 
     fn opened(&self) -> Vec<Config> {
@@ -288,7 +325,8 @@ impl System for Fake {
             self.world().hanging = true;
             std::thread::sleep(hang);
         }
-        let world = self.world();
+        let mut world = self.world();
+        world.looks += 1;
         world.default.as_ref().map(|device| Default {
             name: device.name.clone(),
             config: Some(Config {
@@ -300,7 +338,8 @@ impl System for Fake {
     }
 
     fn config(&mut self) -> Result<(String, Config), String> {
-        let world = self.world();
+        let mut world = self.world();
+        world.asks += 1;
         let device = world.default.as_ref().ok_or("no audio output device")?;
         let (rate, channels) = nearest(device.rate, device.channels, &world.listed)
             .ok_or(format!("{} Hz and nothing listed inside", device.rate))?;
@@ -354,6 +393,8 @@ impl System for Fake {
         world.hook = Some(error);
         world.audio = Some((to.clone(), from, channels));
         world.opened.push(config.clone());
+        let looks = world.looks;
+        world.opened_at.push(looks);
         Ok(Stream {
             to,
             thread: Some(thread),
@@ -447,7 +488,7 @@ fn until_rendered(fake: &Fake, asked: &Asked, count: usize, rate: u32) {
         fake.pull(64);
         begun_at(asked, rate).len() >= count
     });
-    std::thread::sleep(Duration::from_millis(30));
+    fake.after_looks(2);
     for _ in 0..4 {
         fake.pull(64);
     }

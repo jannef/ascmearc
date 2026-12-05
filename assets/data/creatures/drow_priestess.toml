@@ -28,6 +28,9 @@ mana = 75
 skills = { concentration = 78, spellcraft = 83 }
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40, skills = { decipher_script = { gives = 8, up_to = 60 } } }
+# Trained to pray in its mail (the spell components creature review, #2827): Heavy armour at
+# the duergar's weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
+weapon_skills = { heavy_armour = 40 }
 [creature.attack]
 damage = "3d8"
 damage_type = "slashing"

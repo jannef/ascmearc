@@ -727,60 +727,88 @@ mod tests {
         assert!(err.contains("mod.toml"), "{err}");
     }
 
-    #[test]
-    fn the_probes_run_and_refuse_unknown_names() {
-        let content = load_content(None, &[]).expect("content");
-        let sweep = sweep::SweepArgs {
+    fn sweep_args(branches: &str) -> sweep::SweepArgs {
+        sweep::SweepArgs {
             seeds: 1,
-            branches: Some("depths".into()),
+            branches: Some(branches.into()),
             endless_depth: 1,
             areas: 1,
             talents: Some("treasure_hunter".into()),
             time: false,
-        };
-        assert!(sweep::command(&content, &sweep).is_ok());
-        let nowhere = sweep::SweepArgs {
-            branches: Some("nowhere".into()),
-            ..sweep
-        };
-        assert!(sweep::command(&content, &nowhere).is_err());
-        let loot = LootArgs {
+        }
+    }
+
+    #[test]
+    fn the_sweep_runs_on_a_branch() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(sweep::command(&content, &sweep_args("depths")).is_ok());
+    }
+
+    #[test]
+    fn the_sweep_refuses_an_unknown_branch() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(sweep::command(&content, &sweep_args("nowhere")).is_err());
+    }
+
+    fn loot_args(talents: Option<&str>) -> LootArgs {
+        LootArgs {
             source: "drop".into(),
             level: 5,
             rolls: 10,
             seed: 1,
-            talents: None,
-        };
-        assert!(loot_command(&content, &loot).is_ok());
-        let bad = LootArgs {
-            talents: Some("no_such_talent".into()),
-            ..loot
-        };
-        assert!(loot_command(&content, &bad).is_err());
+            talents: talents.map(Into::into),
+        }
+    }
+
+    #[test]
+    fn the_loot_probe_runs() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(loot_command(&content, &loot_args(None)).is_ok());
+    }
+
+    #[test]
+    fn the_loot_probe_refuses_an_unknown_talent() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(loot_command(&content, &loot_args(Some("no_such_talent"))).is_err());
+    }
+
+    #[test]
+    fn a_talent_named_for_the_probes_finds_with_it() {
+        let content = load_content(None, &[]).expect("content");
         let lucky = finder(&content, Some("treasure_hunter")).expect("a talent");
         assert_ne!(lucky, Finder::NONE);
     }
 
-    #[test]
-    fn gen_prints_a_generated_level() {
-        let content = load_content(None, &[]).expect("content");
-        let args = GenArgs {
-            level: "depths:2".into(),
+    fn gen_args(level: &str, edge: Option<&str>) -> GenArgs {
+        GenArgs {
+            level: level.into(),
             seed: 1,
             campaign: "showcase".into(),
-            edge: None,
-        };
-        assert!(gen_command(&content, &args).is_ok());
-        let local = GenArgs {
-            level: "local:49,23".into(),
-            ..args
-        };
-        assert!(gen_command(&content, &local).is_ok());
-        let asked = GenArgs {
-            edge: Some("E:way@17,W:road@20".into()),
-            ..local
-        };
+            edge: edge.map(Into::into),
+        }
+    }
+
+    #[test]
+    fn gen_prints_a_generated_floor() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(gen_command(&content, &gen_args("depths:2", None)).is_ok());
+    }
+
+    #[test]
+    fn gen_prints_a_local_area() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(gen_command(&content, &gen_args("local:49,23", None)).is_ok());
+    }
+
+    #[test]
+    fn gen_prints_a_local_area_with_the_edges_asked() {
+        let content = load_content(None, &[]).expect("content");
+        let asked = gen_args("local:49,23", Some("E:way@17,W:road@20"));
         assert!(gen_command(&content, &asked).is_ok());
+    }
+
+    #[test]
+    fn gen_refuses_a_malformed_edge() {
         for bad in [
             "E:way",
             "Q:way@3",
@@ -791,17 +819,18 @@ mod tests {
         ] {
             assert!(parse_edges(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_streams_edge_is_as_wide_as_it_says_or_one() {
         let streams = parse_edges("N:stream@40x2,S:stream@9").expect("streams");
         let widths: Vec<i32> = streams.iter().map(|p| p.width).collect();
         assert_eq!(widths, [2, 1]);
-        let local = GenArgs {
-            edge: None,
-            ..asked
-        };
-        let bad = GenArgs {
-            level: "hub".into(),
-            ..local
-        };
-        assert!(gen_command(&content, &bad).is_err());
+    }
+
+    #[test]
+    fn gen_refuses_a_level_that_is_not_generated() {
+        let content = load_content(None, &[]).expect("content");
+        assert!(gen_command(&content, &gen_args("hub", None)).is_err());
     }
 }

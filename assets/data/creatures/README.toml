@@ -373,7 +373,9 @@
 #             `immune`. Never shown: the player learns it by play
 #   weapon_skills  its values in weapon skills, by skill id in
 #             weapon_skills.toml, 0 to 999 (100 a master): { spears = 10 }; fighting styles too
-#             ({ duelist = 20 }). Creatures do not
+#             ({ duelist = 20 }), and armour skills ({ heavy_armour = 40 }: a caster whose gear
+#             may put it in armour holds that armour's skill at 10 x (1 + level / 7, rounded
+#             down), easing the hindrance on its spells, #2827). Creatures do not
 #             train (yet); the player's come from their race and class
 #
 # Gear (rules only, the wiki states it): what a creature of the type

@@ -49,6 +49,21 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Fights** (`fight.rs`): a kobold against a giant rat of the arena's pack (the player walled
   off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
   coming from 8 cells: who wins, and the turns a win takes.
+- **The invisible chase** (`chase.rs`): `docs/design/stealth.md` §2's chase in the dark room: a
+  level-1 thief or warrior beside a goblin or a kobold that hunts them turns invisible, walks
+  away 18 turns and stands still 6, past harm: how often the creature strikes at them at least
+  once, and how often it ends lost (hunting nothing, 3 or more cells away).
+- **Swimming** (`swim.rs`): a level-1 human warrior in deep water (a pool of its own) takes one
+  stroke: how often it is made, untrained, with Swim 50, and with Swim 50 Burdened by rocks.
+- **Reading** (`decipher.rs`): a level-1 human warrior and wizard, as rolled, read a scroll of
+  haste (level 11): how often they make it out.
+- **Special rooms** (`special_rooms.rs`): a generated Dēopgang floor, a branch on the shared odds
+  (`data/room_effects.toml`: about three levels in five), its rooms floors and its caves floors:
+  how often it has a special room.
+
+  These four were recovered from tests that the first ten areas of #2931 dropped before this
+  tool existed (the later areas moved theirs here directly); each range's `from` names the old
+  test and the PR that dropped it.
 - **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
   lit level of its own: how often a step onto a collapsed floor's cracks gives way, a step into
   an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
@@ -93,6 +108,17 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   largest weekly bonus); and an aristocrat rising from level 1 to 60 a level at a time: the share
   of level-ups whose stipend puts a find by, plain and with Landed noble (`data/rules/
   invest.toml` and `stipend.toml` give the targets).
+- **Noises** (`noise.rs`; #2931 moved them here from `ascmearc-synth`'s tests, which hold each
+  noise to its formula): a one-layer sound rendered through the synthesiser's voice at 48 kHz,
+  each seed's noise its own, measured in decibels (`dB`, the mean over the seeds). Pink's and
+  brown's level against a sine over four seconds, and brown's over its first 30 ms (its filter is
+  run in first: a cold start would read about 10 dB down); the farthest octave from 160 Hz to
+  10 kHz off pink's flat line and brown's fall of 3 dB an octave; the farthest of a clocked
+  white and the two shift registers at three clocks against a sine; white heard (20 Hz to
+  20 kHz) at 44.1 and 96 kHz against 48 kHz; and the peak (of full scale) of a resonant
+  low-pass swept sixty times a second over the whole range. The voice's DC blocker and band top
+  are in every measure (the tests held the bare layers), so brown reads about 6 dB under a sine.
+  These run no game: nothing of the content is read.
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions
