@@ -243,7 +243,8 @@ the player sees is `afflict`ed again at its severity plus a degree (`refresh`: h
 `wear` 0). Malison (#905) reads it twice: its bite is `status_damage` rows naming the five
 (any giver's hex; `malison.toml` lists them, a test checks it against `hex_statuses()`), and its
 tithe (`world/magic/malison.rs`, from `dies`) checks a dying creature for a hex of the player's.
-Built-in example: `raging` (penalty St +2, To +2, In −2; `blocks = ["read", "cast"]`; `follows =
+Built-in example: `raging` (penalty St +2, To +2, In −2; `blocks = ["read", "study", "decipher", "eat", "drink",
+"shoot", "cast"]`, `docs/design/rage.md` §3.1; `follows =
 "exhausted"`; no `eases`: the Rage resource brings it and ends it, `docs/dev/resources.md`) and
 `exhausted` (St −1). A followed status must end: it eases, is cured, or a resource brings it
 (`Content::check_follows_end`, after the resources load). `afflict:raging` is refused, as
