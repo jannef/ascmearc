@@ -10,12 +10,13 @@ Written against `origin/main` at b1f5ddfa5, after the faithless design was built
 and `crates/ascmearc-core/src/` unless given in full.
 
 **Machinery added:**
-1. **One need kind**, `Need::Side`, made from the talent's existing `side` (§2.2), so a sided talent
-   is never a dead pick. Its parts are a variant, its message arm, one load line, one `Candidate`
-   field and one `meets` arm, plus 2 language lines (en, fi).
-2. **Two effect kinds**, the owner's two enhancers (§2.4): `prayer_price` and `piety_gain`. Each is
-   a `FaithEffect` variant with its field, its `add` arm, its wiki text and one read.
-3. The siblings' shared **`Source::Talent` menu arm** and **`class_holders` line** (§2.3), widened.
+1. **Two effect kinds**, the owner's two enhancers (§2.4): `prayer_price` and `piety_gain`. Each is
+   a `FaithEffect` variant with its field, its `add` arm, its wiki text and one read. For
+   Anointed's read, `please_god` also takes worship's cap as a parameter (§2.4).
+2. The siblings' shared **`Source::Talent` menu arm** and **`class_holders` line** (§2.3), widened.
+
+No new need kind: a sided pick lies dormant at the wrong alignment (§2.2). A side need is Q2 B
+only.
 
 **Data:** two new talent files (Ordained, Anointed) and edits to eight others. **Removed, under
 Q1 B (recommended):** Retribution and Sanctuary, with their code.
@@ -74,11 +75,14 @@ pick back at that level (`held_already`, `class.rs:86-108`, #790).
 **Why these gates.**
 - **Smite: Presence 13.** Smite aims by Presence (`talents/smite.toml:8`, `aim = "presence"`), and
   zeal's maximum grows with it (`resources.toml:121`). A stat is not trained-only, so anyone may
-  grow into it. The form exists already: 5 talents ask for a stat of 13
-  (`needs = { stats = { willpower = 13 } }`, …). **Level 3, not 1:** level 1's picks are the
-  creation picks, and the background story, which moves alignment, comes after them
-  (`world/mod.rs:839-840`, `docs/dev/progression.md:398`). Level 3 is the first level pick
-  (`experience.toml:74`).
+  grow into it. The form exists already: 19 talents ask for a stat of 13
+  (`git grep -l -E 'stats = \{[^}]*= 13' assets/data/talents`).
+- **Smite: level 3, a balance choice.** Level 3 is the first level pick (`experience.toml:74`,
+  `talent_every = 3`). A level-1 gate would add Smite to the creation picks, where a holy blow
+  and a pool would outweigh the Heritage and racial picks and reshuffle every Random creation
+  in the screen snapshots (as the Aristocrat's review found, #2990). Level 6, Zealot's gate
+  (`talents/zealot.toml:6`), would leave the first pick without it for no reason the data gives.
+  Lay on hands takes the same 3.
 - **The smite line needs Smite.** Every row of it spends zeal or adds to Smite's blow, and only
   Smite grants zeal, so no pick is dead. Holy wrath spends no zeal, but it is the same holy
   fighter's passive, and the chain keeps the line together.
@@ -91,28 +95,20 @@ pick back at that level (`held_already`, `class.rs:86-108`, #790).
   (`needs = { either = { stats = { willpower = 11, dexterity = 12 } } }`). Level 9 is the
   priest's row. A paladin may pick it at 9 and gets the pick back at 12.
 
-### 2.2 The side need: no dead picks
+### 2.2 Sided picks lie dormant
 
 Today a sided talent is offered whatever the alignment: `may_take` and `unmet` never read `side`
-(`talent.rs:652-713`). A neutral or evil warrior could pick Smite and hold nothing, because
-`held_for` is false (`content/talent.rs:1158-1160`). The fix is one need kind, made from `side`,
-so the data says it once:
+(`talent.rs:652-713`). That stays. A character who picks Smite while their score is 0 or less
+holds it but cannot use it: `held_for` is false (`content/talent.rs:1158-1160`), so it is not
+listed and does nothing, until they lean to good. This is how a table grant works today, and it is
+the owner's "bound to good and evil". Alignment is no prerequisite: the owner removed those
+(#642, owner, 2026-10-28, as the issue records: *"just remove the stupid alignment requirements
+from paladin. The smite just does not work if they are not good or something."*), and three
+places keep that rule (`spec/12-character.md:53`, `docs/dev/alignment.md:63`, the loader's guard
+`content/talent.rs:1975-1980`).
 
-- `Need::Side(Alignment)` (`content/talent.rs:850-890`), pushed onto `needs` where the talent is
-  loaded from its `side` (`content/talent.rs:1804`).
-- `Candidate` gains the alignment score, filled in `Candidate::player` from `actor.alignment`
-  (`talent.rs:506-550`). Its `meets` arm uses the rule of `Actor::leans`
-  (`world/turn/actor.rs:386-392`): 1 or more is good, −1 or less is evil. Without the alignment
-  rules, every side is met.
-- Its message arm and two lines, `talent_needs_good` and `talent_needs_evil` ("to lean to good",
-  "to lean to evil"), in `assets/lang/en/messages/character.toml` beside `talent_needs_lucky`
-  (`:161`), and in fi.
-- The Talents screen and the wiki's needs column then show it like any other need
-  (`xtask/src/wiki/talents.rs:458-482` reads `def.needs`).
-
-A table grant still ignores needs, so a paladin at 0 holds Smite but cannot use it, as today. A
-character who turns after the pick keeps the talent, held but not had, as today
-(`content/talent.rs:1139-1143`).
+A pick at the wrong side is therefore a pick that waits, not a dead one. Each sided talent's
+description says so ("while you lean to good"). Whether to gate the pick instead is Q2.
 
 ### 2.3 The menu group and the wiki line
 
@@ -144,16 +140,23 @@ class enhancers of shared systems, like the thief's Improved sneak attack:
 | Talent | File | Effect | Read in |
 |---|---|---|---|
 | **Ordained** (priest, level 1) | `talents/ordained.toml`, `tree = "class"`, `granted` | `{ kind = "prayer_price", percent = 75 }`: "Your god asks less of you for each answered prayer." | `prayer_price` (`pray.rs:345-348`): `whole × place % × percent % `, rounded up as now. Several sources take the lowest |
-| **Anointed** (paladin, level 1) | `talents/anointed.toml`, `tree = "class"`, `granted` | `{ kind = "piety_gain", percent = 25 }`: "Your god marks your good deeds the more." | `please_by` (`piety.rs:117-121`): a deed's worth above 0 gains `percent` more, rounded up. Kills go through it too (`please_kill`, `:87-102`). Sources add |
+| **Anointed** (paladin, level 1) | `talents/anointed.toml`, `tree = "class"`, `granted` | `{ kind = "piety_gain", percent = 25 }`: "Your god's regard for you grows the faster." | `please_god` (`piety.rs:124-141`): an amount above 0 gains `percent` more, rounded down. Sources add |
 
-- **What Anointed counts: deeds only.** The price, heresy and losses are negative and stay
-  whole. Worship (`worship.rs:82-84`) and offerings (`sacrifice.rs:159-165`) call `please_god`
-  directly and are not counted. Worship has its own cap (`piety.toml` `[worship]`), and
-  offerings are bought with gold. Counting them is the "not taken" line.
-- **Rounding up.** Deed worths are small (1 to 10, `piety.toml:131-137`; `faiths/*.toml`), so
-  rounding down would give +25 % of 1 as nothing. Rounding up gives 1 → 2, 2 → 3, 4 → 5,
-  8 → 10. The wiki states the rule exactly. A remainder carried between deeds would be fairer,
-  but it needs a saved field. It is not taken.
+- **What Anointed counts: every gain.** The owner said "piety gain", and every gain passes through
+  `please_god`: deeds and kills (`please_by`, `please_kill`, `piety.rs:79-121`), worship
+  (`worship.rs:84`) and offerings (`sacrifice.rs:165`). The price and heresy pass through it too,
+  but they are negative and stay whole.
+- **The worship cap.** Worship works out its gain as `min(piety, cap - score)` before it calls
+  `please_god` (`worship.rs:82-84`), so a bonus added after that would pass the cap. `please_god`
+  takes the cap as a parameter (`None` from the other three callers; worship passes its `cap`)
+  and applies it after the bonus. It stays one read, in one place. The 4 callers
+  (`piety.rs:113,119`, `worship.rs:84`, `sacrifice.rs:165`) gain the argument. The offering's
+  strain relief is worked out from its gain before the bonus, as now (`sacrifice.rs:166`).
+- **Rounding down**, so +25 % is never more than 25 %. Deed worths are small (1 to 10,
+  `piety.toml:131-137`, `faiths/*.toml`). Below 4 a deed gains nothing: the undead kill (1), the
+  fiend kill (2) and the debt paid (1). Consecrate (8) gains 2, worship (10) gains 2, and an
+  offering of 100 gains 25. The wiki states this exactly. A remainder carried between gains
+  would be fairer, but it needs a saved field. It is not taken.
 - **The numbers are data**: 75 and 25, the owner's "discount" and "some %". The two `percent`s
   are tuned in the talent files. Neither works without a faith, the same as the prayer itself.
 - **Names.** "Ordained" and "Anointed" are unused (`git grep -i` over `assets/`); "Sworn" is
@@ -170,21 +173,32 @@ class enhancers of shared systems, like the thief's Improved sneak attack:
   - its resource check (`content/talent.rs:575`).
 
   Riposte stays the shared answer to a blow (`talents/riposte.toml`).
-- **Sanctuary** goes:
+- **Sanctuary** goes: about 40 sites in about 28 files outside `sanctuary.rs` and outside tests.
   - its talent and its priest row (`03-priest.toml:46`);
-  - `world/classes/sanctuary.rs` (223 lines) and its tests (293);
-  - `ClassActive::Sanctuary` (`content/class.rs:535-537,584,616,716`; `ability.rs:1268,1424`;
-    `class_ability.rs:93`);
-  - `Spent::Sanctuary` (`world/mod.rs:169,752,1538`);
-  - the level's `hallows` (`world/turn/level.rs:193,655`) and their fade
-    (`world/turn/schedule.rs:540`);
-  - `shuts_out`'s readers (`world/creatures/ai.rs:628`, `levels/stair_followers.rs:127`), the
-    spawner's cell check (`creatures/spawn.rs:224`), the paces (`magic/mana.rs:73`,
-    `health/status.rs:433`), and `break_hallow`'s callers (`combat/fight.rs:1033`,
-    `magic/spell.rs:596`, `faith/dark_face.rs:100`);
-  - the dumps (`dump/json.rs:414-420`, `dump/truth.rs:110`), the perception
-    (`perception/truth.rs:116-124`), the look (`crates/ascmearc/src/ui/look.rs`, its "on hallowed
-    ground"), and `tests/action_fuzz.rs:109`.
+  - `world/classes/sanctuary.rs` (223 lines), its tests (293), and its `mod` lines
+    (`world/classes/mod.rs:18,42`);
+  - `FaithEffect::Sanctuary`, its `KINDS` entry, `FaithMods::sanctuary`, and the `Sanctuary`
+    struct (`talent/faith.rs:73-82,96,128-129,198-212,239-`), with the re-export
+    (`talent.rs:56`) and `talent.rs:426`;
+  - the active kind and its check (`content/talent.rs:462,634`);
+  - `ClassActive::Sanctuary` (`content/class.rs:535-537,584,616,716`;
+    `ability.rs:1267-1271,1424`; `class_ability.rs:93`);
+  - `Spent::Sanctuary` and `Hallow` (`world/mod.rs:169,751-752,1538`);
+  - the level's `hallows` (`world/turn/level.rs:190-193,315,655`) and their fade
+    (`world/turn/schedule.rs:539-540`);
+  - `shuts_out`'s readers (`world/creatures/ai.rs:616-618,628`, `levels/stair_followers.rs:20,127`),
+    which `blink.rs` and `summon.rs` reach through `shuns`; the spawner's cell check
+    (`creatures/spawn.rs:224`);
+  - the paces (`magic/mana.rs:49,72-73`; `health/status.rs:432-433`) and the rest loop's
+    `until_unhallowed` (`health/status.rs:523-524`);
+  - `break_hallow`'s callers (`combat/fight.rs:1031-1033`, `magic/spell.rs:595-596`,
+    `faith/dark_face.rs:16,100`);
+  - the dumps (`dump/json.rs:414-420`, `dump/mod.rs:80`, `dump/truth.rs:109-110`) and the
+    perception (`perception/truth.rs:116-124`);
+  - the look (`crates/ascmearc/src/ui/look.rs:414`, "on hallowed ground", and its test at
+    `:1036-1042`, which uses `use:sanctuary`);
+  - the wiki generators (`xtask/src/wiki/abilities.rs:154-159`, `xtask/src/wiki/prayer.rs:4,284-320`);
+  - `tests/action_fuzz.rs:109`.
 
   The **sanctuary room effect** (`room_effects/040-sanctuary.toml`) is a different thing and
   stays.
@@ -196,16 +210,17 @@ class enhancers of shared systems, like the thief's Improved sneak attack:
 - **A caster trained in Abjuration or Restoration**, at level 9: the rite of their side. With it
   they lift a cursed room, curse the ground, or make an altar old.
 - **The paladin**: the whole holy line free on its levels, Avatar, and Anointed. A paladin with a
-  faith climbs the bands faster.
+  faith climbs the bands faster: every gain is a quarter more, rounded down (§2.4).
 - **The priest**: the rite and the spells free, and Ordained. Every answered prayer costs a
-  quarter less piety, so a priest can ask for help more often and still keep a high standing.
+  quarter less piety, so a priest keeps a higher standing for the same prayers. The strain is
+  unchanged, so they are not heard more often.
 - **Lost under Q1 B**: the priest's level 50 (Sanctuary) and the paladin's level 25 (Retribution)
   are empty rows.
 
 ## 4. The owner's words
 
-The owner's words on #2811, recorded under "Owner decisions (2026-12-04)" in
-`docs/design/faithless-priest-paladin.md:10-29` (PR #2919: "The owner's answers are written in"):
+The owner's own words, given to the integrator in session (owner, 2026-12-04, recorded in
+`faithless-priest-paladin.md:12-27`):
 - *"just make all baseline abilities work regardless of faith. we go back to abilities being bound
   to good and evil. we will move religion specific stuff into gifts from god open to all classes.
   Basically we want to redesign stuff out of classes, not make them more convoluted. remember our
@@ -214,8 +229,11 @@ The owner's words on #2811, recorded under "Owner decisions (2026-12-04)" in
   can just let them be whatever and remove troublesome ones. then we later give them something
   that lets them be better at religion for example. Priest gets discount on prayers (ie, delay
   gifts less by asking interventions) and paladins might have accelerated piety gain by some %"*
-- *"actually, fuck it. let's be consistent. exactly 0 alignment gets neither."* §2.2's need keeps
-  this.
+- *"actually, fuck it. let's be consistent. exactly 0 alignment gets neither."* `held_for` keeps
+  this (`world/turn/actor.rs:386-392`).
+- On alignment prerequisites (#642, owner, 2026-10-28, as the issue records): *"just remove the
+  stupid alignment requirements from paladin. The smite just does not work if they are not good or
+  something."*
 
 On the prayer's price, the owner said (`docs/design/piety.md:71`): *"lets make prayer cost a little
 piety too."*
@@ -225,7 +243,7 @@ of the owner, not the owner's words. The issues' own ideas (the rite as a prayer
 faith's gift by band) predate the faithless build. Both are dropped: the rite needs no faith now,
 and gifts are not to be built yet (`piety.md:73`).
 
-## 5. Owner choice
+## 5. Owner choices
 
 **Q1. Which abilities go ("remove troublesome ones")?**
 - A. None. Retribution becomes a Might pick (`talents = ["smite"], level = 25`), and Sanctuary a
@@ -234,38 +252,56 @@ and gifts are not to be built yet (`piety.md:73`).
 - **B. Remove Retribution and Sanctuary (recommended).** These are the two whose rules reach
   furthest outside their own module:
   - Sanctuary changes how creatures move, spawn, summon, blink and follow up the stairs, how fast
-    hit points and mana come back, the dumps and the look. That is about 25 sites in 20 files
-    outside `sanctuary.rs` (§2.5).
+    hit points and mana come back, the rest loop, the dumps and the look: about 40 sites in about
+    28 files outside `sanctuary.rs` (§2.5).
   - Retribution spends zeal without the player choosing, so it competes with Lay on hands. It also
     adds a second free blow before Riposte (`fight.rs:746-748`).
 
   Hallowed ground is the kind of "religion specific stuff" the owner moves "into gifts from god",
   so it is the first candidate when gifts are designed. B reverses the "keep" rows the faithless
   design gave both (`faithless-priest-paladin.md`, "The trim"), which "remove troublesome ones"
-  invites revisiting. B removes code; A only adds data.
-- C. Remove Retribution only, and make Sanctuary a pick as in A.
+  invites revisiting. B removes code; A only adds data. B is two slices (S4a, S4b).
+- C. Remove Retribution only, and make Sanctuary a pick as in A. Retribution is the smaller
+  case, about 15 sites (`smite.rs:277-329`, `fight.rs:696-748`, `free_blow.rs:10-509`,
+  `content/talent.rs:575`), so C is a fair middle.
+
+**Q2. Gate a sided pick by the side?**
+- **A. No (recommended).** A sided pick may be taken at any alignment and lies dormant until the
+  character leans to its side (§2.2). No machinery. It follows #642 (§4), and it shows nothing
+  hidden.
+- B. `Need::Side`, made from the talent's `side`: a variant, its message and wiki `words` arms,
+  one load line (`content/talent.rs:1804`), a `Candidate` field (filled in `Candidate::player`,
+  and in the struct literal at `world/character/land_talent_tests.rs:126`) and a `meets` arm
+  following `Actor::leans`, plus 2 lines each in en and fi. It **reverses the owner's #642**
+  ("just remove the stupid alignment requirements") and the three places that keep it (§2.2).
+  It also leaks a hidden number: the Talents screen's candidate (`perception/truth.rs:1352-1358`)
+  would show "to lean to good" met or unmet, so a player in the Neutral band learns whether
+  their score is exactly 0. And it still cannot stop a pick going dormant, because alignment
+  moves after the pick.
 
 **Decided without asking:**
 - Avatar, Divine grace, Purity of body and Bulwark stay the paladin's (enhancers; §1).
 - The spells stay (enhancers).
 - Holy wrath is chained to Smite.
-- Anointed counts deeds only, rounded up (§2.4).
+- Anointed counts every gain, rounded down, with worship's cap kept (§2.4).
+- Smite's gate is level 3 (§2.1).
 - The enhancers' numbers are 75 and 25, in data.
 
 ## 6. Slices (test-first)
 
-Order: S1 first; then S2, S3 and S4 in any order (S2 needs S1's side need). Under Q1 A or C, the
-picks for Retribution and Sanctuary join S1 and S2, and S4 shrinks or goes.
+Order: S1 first; then S2, S3, S4a and S4b in any order. Under Q1 A or C, the picks for
+Retribution and Sanctuary join S1 and S2, and S4a or S4b goes. Under Q2 B, S1 adds the need and
+its red test (`talent::tests::a_sided_talent_is_unmet_for_one_leaning_the_other_way`).
 
-**S1. The side need and the holy line.** Data: the §2.1 rows for Smite, Lay on hands, the three
-smites and Holy wrath. Code: §2.2, and the arm and line of §2.3. Red first:
-- `talent::tests::a_sided_talent_is_unmet_for_one_leaning_the_other_way`: `unmet` for
-  Consecrate's def and a candidate at −1 holds `Need::Side(Good)`. Red: `unmet` reads no side.
-- `a_good_warrior_with_presence_13_is_offered_smite_at_level_3` (`resource_talent_tests.rs`,
-  its `pick` helper `:206-216`). Red: Smite is granted, so it is never offered.
-- `a_warrior_at_0_is_not_offered_smite`. Red after the data edit, until the need.
+**S1. The holy line.** Data: the §2.1 rows for Smite, Lay on hands, the three smites and Holy
+wrath, and "while you lean to good" in their descriptions. Code: the arm and line of §2.3. Red
+first:
+- `a_warrior_with_presence_13_is_offered_smite_at_level_3` (`resource_talent_tests.rs`, its
+  `pick` helper `:206-216`). Red: Smite is granted, so it is never offered.
 - `a_warrior_who_picks_smite_holds_zeal`. Red: the pick is refused.
 - `a_warrior_holding_smite_is_offered_lay_on_hands`. Red.
+- `a_warrior_at_0_who_picked_smite_does_not_have_it`: picked, then `Ability::Class(Smite)` is
+  not had. Red: the pick is refused.
 - `smite_is_in_the_talent_group`: `Ability::Class(ClassActive::Smite).source()`. Red: Class.
 
 `resource_talent_tests.rs:216` ("holds no Smite") stays green for its own reason. The stale lines
@@ -276,34 +312,42 @@ fixed here:
 
 **S2. The rite pickable.** Data: Consecrate and Defile as in §2.1, and the §2.3 arm widened. Red:
 - `a_good_wizard_with_abjuration_20_is_offered_consecrate_at_9`;
-- `an_evil_druid_with_restoration_20_is_offered_defile_not_consecrate`;
+- `a_druid_with_restoration_20_is_offered_defile_at_9`;
 - `consecrate_is_in_the_talent_group`.
 
 **S3. Ordained and Anointed.** Code: §2.4's two kinds. Data: the two files and two table rows. Red:
 - `pray_tests::ordained_takes_its_percent_off_the_price`: a priest of the Mynster at piety 1000
   prays away from an altar and pays `ceil(price.at(1000) × percent / 100)`, with the percent read
   from the talent. Red: the whole price is taken.
-- `piety_tests::anointed_raises_a_good_deeds_worth_by_its_percent`: `please(Deed::PaidDebt)`.
-- `piety_tests::anointed_leaves_a_bad_deed_whole`: `please(Deed::Theft)`. It is a guard, green
-  only once the read is right.
+- `piety_tests::anointed_raises_a_gain_by_its_percent_rounded_down`: `please(Deed::Consecrated)`
+  adds `worth + worth × percent / 100`, with both read from data. Red: the worth alone.
+- `piety_tests::anointed_leaves_a_loss_whole`: `please(Deed::Theft)`. A guard, green once the
+  read is right.
+- `worship_tests::anointed_worship_stops_at_the_cap`: worship at `cap - 5` ends at `cap`. Red
+  once the bonus is in, until the cap moves into `please_god`.
 
-**S4. The trim (Q1 B).** Code and data as in §2.5. Red:
-`retribution_tests::a_struck_paladin_answers_with_no_free_smite` (a rigged hit on a level-25 good
-paladin with zeal: no free blow, zeal unchanged). These tests go, with what they test:
-- `world/creatures/retribution_tests.rs`;
-- the Retribution cases of `world/classes/smite_wrath_tests.rs`;
+**S4a. Retribution goes (Q1 B or C).** Code and data as in §2.5. Red: in the loader's tests
+(`content/talent.rs:1965-1980`, the `bad` helper), `a_retribution_effect_is_unknown`: a talent
+with `kind = "retribution"` is refused. Red until the kind is gone. These tests go, with what
+they test: `world/creatures/retribution_tests.rs` and the Retribution cases of
+`world/classes/smite_wrath_tests.rs`.
+
+**S4b. Sanctuary goes (Q1 B).** Code and data as in §2.5. Red: in the same loader test,
+`a_sanctuary_effect_is_unknown`. These tests go:
 - `world/classes/sanctuary_tests.rs`;
+- `look.rs:1036-1042`'s hallowed case;
 - Sanctuary's cases in `world/turn/light_tests.rs`, `world/levels/stair_followers_tests.rs` and
-  `world/magic/caster_tests.rs` (read each: some are the room's).
+  `world/magic/caster_tests.rs` (`:174` lists the priest's "Sanctuary" by name). Read each: some
+  are the room's.
 
 **Snapshots** (not run; regenerate and read the diff):
-- S1: `abilities-menu-class` (a paladin's Lay on hands, Smite, Branding smite and Consecrate move
-  from Class to Talent).
+- S1: `abilities-menu-class` (a paladin's Lay on hands, Smite and Branding smite move from Class
+  to Talent).
 - S1 and S2: the Talents screen cases (`talents-screen*`, `screen_snapshots/progression.rs`) and
   any level-up case at level 3 or more that lists offers (`level_up_free`, `level_up_talent`).
-- S2: `abilities-priest-60`, `abilities-priest-dark-60`, `abilities-menu-spells` (Defile moves
-  to Talent).
-- S4: `abilities-priest-60` and `-dark-60` (Sanctuary goes).
+- S2: `abilities-menu-class` (Consecrate moves to Talent), `abilities-priest-60`,
+  `abilities-priest-dark-60`, `abilities-menu-spells` (Defile moves to Talent).
+- S4b: `abilities-priest-60` and `-dark-60` (Sanctuary goes).
 - No core insta snapshot names the hallows or these talents. No replay uses `use:` for them
   (`git grep 'use:\(sanctuary\|smite\|consecrate\|defile\|lay_on_hands\)' tests`). No golden.
 
@@ -314,12 +358,13 @@ paladin with zeal: no free blow, zeal unchanged). These tests go, with what they
 - `uniques/oath.toml:2` ("The paladin's");
 - `piety.toml:6-7` (stale: no class starts with piety since #2810, `piety.rs:72-73`);
 - `prayer.toml:9-14` (the price comment: Ordained);
-- `room_effects/040-sanctuary.toml` (the talent's mention only, S4).
+- `room_effects/040-sanctuary.toml` (the talent's mention only, S4b).
 
 **Docs**:
-- `docs/dev/alignment.md:70-73,111` (the side need);
+- `docs/dev/alignment.md:70-73,111` (a sided pick lies dormant; Retribution out);
 - `docs/dev/faith.md:181` and "The rite" (who holds it);
-- `docs/dev/prayer.md:9,265` (Ordained; Sanctuary out);
+- `docs/dev/prayer.md:7-8` ("the priest gets nothing in their place": now Ordained), `:9,265`
+  (Sanctuary out);
 - `docs/dev/piety.md` (Anointed);
 - `docs/dev/progression.md:63,188` (the effect list; the Retribution row);
 - `docs/dev/resources.md:177-188` (zeal anyone's; Retribution out);
@@ -330,16 +375,15 @@ paladin with zeal: no free blow, zeal unchanged). These tests go, with what they
 - `docs/dev/screens.md` (the Talent group).
 
 **Spec**:
-- `spec/12-character.md:53-54` (the side is also a pick's need; "the paladin's zeal" becomes
-  "zeal"), `:175-177`;
+- `spec/12-character.md:53-54` ("the paladin's zeal" becomes "zeal"; a sided pick lies dormant),
+  `:175-177`, and `:179` (the prayer's price "the same for everyone": the priest's is lower);
 - `spec/10-combat.md:46` (Retribution out of the free blows);
 - `spec/07-generation.md:116` ("Hallowed ground is a rite's sanctuary" goes).
 
 **Language**:
-- en and fi: the two need lines.
 - Ordained and Anointed: the names and descriptions in the talent files, with fi in
   `assets/lang/fi/data/talent.toml` and `lexicon/talent.toml`.
-- S4 removes:
+- S4a and S4b remove:
   - fi `data/talent.toml:949,985` and `lexicon/talent.toml:267,277`, `lexicon/ability.toml:136`;
   - en and fi `messages/classes.toml`: `cannot_hallow_open_land`, `ground_already_hallowed`,
     `ground_hallowed`, `hallowing_fades`, `shop_not_sanctuary`, and the header comments `:2-3`;
@@ -355,8 +399,8 @@ paladin with zeal: no free blow, zeal unchanged). These tests go, with what they
   - the abilities table's "who has it" (`class_holders`);
   - `xtask/src/wiki/talents/faith.rs` (texts for `prayer_price` and `piety_gain`; Retribution's
     and Sanctuary's go);
-  - `xtask/src/wiki/prayer.rs` (Sanctuary's mentions) and `xtask/src/wiki/mod.rs` (its two
-    rows).
+  - `xtask/src/wiki/prayer.rs` and `xtask/src/wiki/abilities.rs:154-159` (Sanctuary's rows).
+    The sanctuary rows of `xtask/src/wiki/mod.rs` (`:857,1580`) are the room's and stay.
 - By hand:
   - `class-paladin.md:66,82-85` (Retribution; the holy line anyone's; Anointed);
   - `class-priest.md:18,55` (Sanctuary; Ordained);
@@ -371,8 +415,8 @@ paladin with zeal: no free blow, zeal unchanged). These tests go, with what they
   (`cargo test -p xtask`).
 
 **Saves** are pinned per version, so there is no shim. Ids are unchanged. A saved paladin with
-Retribution, or a priest with Sanctuary, loads only under its own version. S3 and S4 change the
+Retribution, or a priest with Sanctuary, loads only under its own version. S3, S4a and S4b change the
 content fingerprint.
 
-**With the siblings.** The `Source::Talent` arm and `class_holders` are shared (§2.3). The side
-need is new and serves only sided talents, which only these two classes hold today.
+**With the siblings.** The `Source::Talent` arm and `class_holders` are shared (§2.3). No other
+shared machinery.
