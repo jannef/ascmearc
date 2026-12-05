@@ -1,5 +1,7 @@
 # The Aristocrat: a hollow nepo baby (#2804)
 
+**Approved by the owner, 2026-12-06.**
+
 Part of #2791. Final, after two design rounds and the owner's decisions. Written against
 `origin/main` at 3ce4b3787. Nothing here is built. Paths are under `assets/data/` and
 `crates/ascmearc-core/src/` unless given in full.
