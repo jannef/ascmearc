@@ -1,0 +1,145 @@
+# The Druid enhances shared systems (#2797)
+
+Part of #2791. The thief is the model (`docs/design/thief.md`). The method is the one the sibling
+drafts use (Berserker #2973, Warrior #2974, Ascetic #2977, Witch #2979, Wizard #2980, Ranger
+#2983, Bard #2984): a class thing that the code already keys to a talent, not to the class,
+becomes a pickable talent in data, and the class table still grants it at its level. Written
+against `origin/main` at 1fdeb8260. Nothing here is built.
+
+**Machinery added: none.** One talent file's `tree`, `granted` and `needs`, with one code comment,
+a wiki line, and tests. No druid row is an active (`Ability::Class`), so the shared
+`Source::Talent` menu arm and the wiki's `class_holders` line (`xtask/src/wiki/abilities.rs`)
+gain nothing from the druid. **Removed:** nothing.
+
+## 1. What is exclusive today
+
+The table is `classes/04-druid.toml:32-50`, 17 rows. No rule reads the druid's class id:
+`git grep '"druid"' crates/*/src` finds only tests, the kit's scroll count (`kit.rs:848`) and the
+wiki's class guide (`xtask/src/wiki/class_guide.rs:76`).
+
+| Rows | Why they are already shared, or stay the druid's |
+|---|---|
+| Spark, Willow's sway (`barkskin`), Call of the wild, Water walking, Bramble, Call lightning, Rime, Gale, Call of the forest, Cloudburst, Call the elements, Flame and frost (12 rows, 13 spells) | each a `kind = "spell"` talent whose spell has a scroll (`objects/scroll_of_<spell>.toml`, all 13 present), so anyone learns it. The row is the spell known free |
+| Beast-friend (1) | the Wayfarer pick itself, Willpower 13 (`talents/beast_friend.toml:4,6`), named by the table (#790) |
+| **Wild kinship** (1) | enhancer: an ally's kill paid in full, `ally_share 100` (`talents/wild_kinship.toml:10`). Anyone gets the same from Beast-bond (Wayfarer, Handle animal 20, `talents/beast_bond.toml:10-11`); `World::ally_share` reads talents only (`world/allies/ally.rs:238-244`). Stays (§3) |
+| **Pack leader** (32), **Lord of the wild** (60) | enhancers of the calls: `ally_mod { count, most, duration_percent, lasting }` (`talents/pack_leader.toml:9`, `lord_of_the_wild.toml:9`), read from `talent_mods` for any summon or raised corpse the holder casts (`world/magic/summon_spell.rs:60`, `corpse_spell.rs:18-19,159`). Anyone who learns a call casts it, held to one of each. Stays (§3) |
+
+The issue's other two points are out of date:
+- `ally_share = 100` read by class id: gone since #2832, which made it Wild kinship.
+- The calls' `study_difficulty` (8–12): retired by #2954. Their `difficulty` is now 17, 30 and 40
+  (`spells/call_of_the_wild.toml:8`, `call_of_the_forest.toml:8`, `call_the_elements.toml:9`).
+
+What is left is one talent:
+
+| Talent (level) | Exclusive because | Read where |
+|---|---|---|
+| **Nature's ward** (18) | `tree = "class"`, `granted` (`talents/natures_ward.toml:4-5`); its `wading_proof` is no other talent's (`git grep wading_proof assets/data`: only it and the README's line, `talents/README.toml:168`) | `World::wade` reads `talent_mods(..).movement.wading_proof` (`world/health/disease.rs:133-134`), not the class |
+
+Its other half, `status_eases poisoned 100`, is shared: Poison resistance (Vigour, Toughness 14),
+Poison lore and Pure blood give the same. The eases are summed (`talent/vigour.rs:344-351`), so
+holding one of them leaves Nature's ward worth having.
+
+## 2. The change: Nature's ward, a Wayfarer pick on Survival
+
+| Talent | `tree` | `needs` | Why this gate |
+|---|---|---|---|
+| Nature's ward | `wayfarer` (beside Swimmer, the other wading talent, `talents/swimmer.toml:4`) | `skills = { survival = 20 }, level = 18` | Survival is living off the land (`skills/survival.toml:4`). Level 18 is the druid's row |
+
+It drops `granted`; the druid's table keeps its row. A granted talent skips `needs` (`class::grant`,
+`world/classes/class.rs:64-84`), so the druid has it at 18 with no pick and no skill value; the gate
+equals the table level, so the druid is granted it before it could pick it, and `held_already`
+(`class.rs:90-108`) never fires. The shape exists: `skills = { handle_animal = 20 }, level = 18`
+(`talents/pack_tactics.toml:10`).
+
+**Who reaches Survival 20.** Survival is trained-only (`skills.toml:4-6`). It is held by:
+- the berserker, ranger and druid at `2d6+10` (`classes/01-berserker.toml:6`, `07-ranger.toml:6`,
+  `04-druid.toml:7`); the warrior and commoner by chance, 30 % at `2d4` (`11-warrior.toml:8`,
+  `13-commoner.toml:7`);
+- lizardfolk (`races.toml:475`, `1d4+2`);
+- seven background lines (`background/02-birth.toml:27`, `03-childhood.toml:141`,
+  `04-youth.toml:155`, `05-trial.toml:82,116`, `07-leaving.toml:64`,
+  `campaigns/ascmearc/data/background/08-road.toml:19`).
+
+Those are the non-casters who live in the wild, which is the talent's fiction. A trained holder
+reaches 20 by level 18 with a few rolls; it marks on travel, lookout and foraging
+(`skills/survival.toml:6`).
+
+**Not a dead pick.** Wading in marsh and water happens on ordinary floors, and poison anywhere.
+Strong swimmer (a sign's gift, `talents/strong_swimmer.toml`) already spares wading, but not
+poison. **Not a clone**: no talent has the same `effects` list (#790's check).
+
+**Not taken.** Removing Nature's ward (the owner allows removing a troublesome ability): it is not
+troublesome, and removing it empties the druid's 18. Herbalism as the gate: fewer non-casters hold
+it (the witch, druid, halfling, a ranger by chance, a Wortcunner).
+
+## 3. What stays the druid's, and why
+
+The druid keeps its top enhancers, as the thief keeps Improved sneak attack and Master thief
+(`classes/08-thief.toml`):
+- **Pack leader** and **Lord of the wild**. The owner on #828 (q8, 2026-11-02): *"let's start with
+  cap per spell of 1 or something, and then let druid abilities increase these numbers as druid
+  level up"*. They enhance a shared system: anyone who learns a call casts it, and the druid's
+  raise its cap, count and time. Making them pickable would go beyond that ruling for no need.
+- **Wild kinship**. The owner on #832: *"pet classes get 100% of xp share, but others get 50%"*
+  (`spec/09-creatures.md:56`). #2832 kept it the druid's and the ranger's from level 1 and opened
+  the same share to anyone through Beast-bond. Folding it into Beast-bond would hand both classes
+  Beast-bond's to-hit and Protection too, and touch the ranger.
+- **The calls are hard to learn**, as the owner asked on #828 (q7: *"I'd say make these very hard
+  to learn"*); the druid knows them free at 6, 25 and 40. Unchanged.
+- The 12 spell rows, free at their levels.
+
+No owner ruling on Nature's ward was found (`gh search` over issues and PRs; #801 left it
+`wading_proof` alone).
+
+## 4. What each player gains
+
+- **A berserker, ranger, warrior, commoner or lizardfolk trained in Survival**, from level 18:
+  marshes no longer make them ill, and poison leaves twice as fast.
+- **The druid**: unchanged. Every row at its level, free, with no gate.
+
+## 5. Owner choice
+
+None is open. Each decision above gives its reason; the two that touch owner rulings (Pack leader
+and Lord of the wild, Wild kinship) keep those rulings as they are.
+
+## 6. Slice (test-first)
+
+**Nature's ward pickable** (§2). Red today, each one thing, by `may_take` on a rigged `Candidate`
+as `world/allies/handle_animal_tests.rs:94-126` does, in `world/character/land_talent_tests.rs`:
+- `natures_ward_is_taken_by_a_warrior_with_survival_20_at_level_18` (red: `Err(Refusal::Granted)`,
+  `talent.rs:672`);
+- `natures_ward_is_unmet_below_survival_20` (red: `Granted`; asserts `Err(Refusal::Unmet(_))`).
+
+**Tests that stay green**: `land_talent_tests.rs:308` (Nature's ward's wading, by `give`) and
+`caster_tests.rs:178-190` (the druid's table).
+
+**Tests and snapshots that may move**: runs that `levelup:auto` past 18 with Survival trained, where
+the first offer in tree order (`world/character/talent.rs:396-420`) may now be Nature's ward:
+- `abilities-menu-sic` (`crates/ascmearc/src/ui/screen_snapshots/abilities.rs:78`, a human ranger
+  at `xp:60000000`): its message line shows the picks;
+- `sic_tests.rs:254`, `companion_tests.rs:482` (rangers): they assert stamina and grades, not picks;
+- `abilities-menu-druid-calls` and `abilities-menu-no-herbs` (`abilities.rs:277,288`): the druid is
+  granted it at 18 before any pick, so they should not move.
+Regenerate and read the diff. No golden shows a talent or the menu.
+
+**Data**: `talents/natures_ward.toml` (`tree`, `needs`, no `granted`).
+
+**Code**: the comment at `world/health/disease.rs:131-132` ("a druid with Nature's ward" → "one
+with Nature's ward").
+
+**Language**: no en or fi line moves; the description names no class
+(`assets/lang/fi/data/talent.toml:763-764` keeps its hash). `cargo xtask lang --check --strict fi`.
+
+**Wiki**: generated, Nature's ward's row moves to `talents-exploring.md` (Wayfarer,
+`xtask/src/wiki/talents.rs:56`), and the druid's level table links it there
+(`talents.rs:398-405`). By hand: one line in `wiki/src/diseases.md:87-89` (Marshes and swamps)
+saying Nature's ward spares you. No hand page links `class-druid.md#talent-natures-ward`
+(`--check-links`). No `> **Example:**` box names it.
+
+**Docs**: none name Nature's ward as the druid's (`docs/dev/progression.md:139,464` describe the
+effect only). **Spec**: none.
+
+Saves are pinned per version: no shim. A saved druid keeps the talent by id.
+
+**With the siblings**: no shared file. The Ranger (#2983) and Berserker (#2973) also open Wayfarer
+or Survival-gated picks, but none edits `natures_ward.toml` or `land_talent_tests.rs`.
