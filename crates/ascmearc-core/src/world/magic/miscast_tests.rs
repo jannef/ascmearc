@@ -229,7 +229,17 @@ fn a_protected_harm_never_kills() {
         assert!((1..=5).contains(&w.state.player().hp));
         assert!(w.state.death.is_none());
     }
-    // From 75 the harm may kill.
+}
+
+#[test]
+fn an_unprotected_harm_can_kill() {
+    // From 75: Rend's 4d6 at 1 hit point.
+    let c = builtin();
+    let (mut w, _) = wizard(c.clone());
+    let player = w.state.player;
+    let spell = c.spell_id("spark").expect("spark");
+    let me = w.state.player().clone();
+    let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
     let rend = entry(&c, "rend");
     assert!(!c.miscast_rules().expect("rules").protects(&rend));
     w.player_mut().hp = 1;

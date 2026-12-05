@@ -457,9 +457,9 @@ fn a_status_penalty_passes_and_the_mana_kept_stays() {
 
 #[test]
 fn damage_to_the_mental_stats_cuts_mana_down() {
-    // Willpower 1: the fog's check is lost on a natural 2, and it takes 4 Intelligence and 2
-    // Willpower (at least 1 left), lowering the most mana by their modifiers: 100 + 2 - 5 to
-    // 100 - 5.
+    // Willpower 1 (-5) against the fog's difficulty 50: lost on any natural roll (24 at most),
+    // with no draw to rig. It takes 4 Intelligence and 2 Willpower (at least 1 left), lowering
+    // the most mana by their modifiers: 100 + 2 - 5 to 100 - 5.
     let mut w = unfed_world("mana = 100\nstats = { intelligence = 14, willpower = 1 }");
     let player = w.player_id();
     let fog = w.content().disease_id("fog").expect("fog");
@@ -467,9 +467,6 @@ fn damage_to_the_mental_stats_cuts_mana_down() {
     let me = w.state.actors.get_mut(&player).expect("player");
     me.diseases.get_mut(fog).expect("caught").shown = true;
     assert_eq!(mana(&w), 100 + 2 - 5, "full");
-    crate::test_support::rig(&mut w, "disease/turn/player", |rng| {
-        crate::combat::roll_natural(rng) == crate::combat::FUMBLE
-    });
     let now = w.time();
     w.disease_turn(player, fog, now, &mut Vec::new());
     let me = w.state().player();

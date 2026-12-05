@@ -57,12 +57,11 @@ fn a_creatures_fizzled_spark_harms_nothing_and_spends_its_mana() {
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let player = w.state.player;
     let hp = w.state.player().hp;
-    // Twenty casts: a spark that went off would strike at least once.
-    for _ in 0..20 {
-        w.state.actors.get_mut(&shaman).expect("the kobold").mana = 40;
-        w.creature_casts(shaman, (spark, player), &mut Vec::new());
-        assert_eq!(w.state.actors[&shaman].mana, 40 - cost, "its mana is spent");
-    }
+    // One cast: Spark never misses (`resolution = "auto"`) and its 2d4 does 2 at the least, so a
+    // spark that went off would strike.
+    w.state.actors.get_mut(&shaman).expect("the kobold").mana = 40;
+    w.creature_casts(shaman, (spark, player), &mut Vec::new());
+    assert_eq!(w.state.actors[&shaman].mana, 40 - cost, "its mana is spent");
     assert_eq!(w.state.player().hp, hp, "the spark never struck");
     assert!(
         said(&w).iter().any(|l| l.ends_with("spell fizzes out.")),
