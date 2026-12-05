@@ -6,7 +6,7 @@
 use crate::action::parse_actions;
 use crate::combat::Category;
 use crate::content::ContentFiles;
-use crate::test_support::{last as last_message, run};
+use crate::test_support::{Rolled, last as last_message, rig_blow, run};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -294,24 +294,49 @@ fn the_wall_shelters_it_and_only_while_it_is_inside() {
     assert_eq!(w.defence_of(inside).bonus(Category::Wall), 0);
 }
 
+/// A lit crypt, a stone haunt seen in the wall east of the player.
+const IN_THE_WALL: &str = "#####\n#@H.#\n#...#\n#####\n";
+
 #[test]
-fn the_player_strikes_at_one_they_see_in_a_wall_and_it_strikes_back_from_there() {
-    let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = world(map, false);
+fn the_player_sees_one_in_a_wall() {
+    let w = world(IN_THE_WALL, false);
     let haunt = first(&w, "haunt");
-    assert!(w.perception().is_visible(Pos::new(2, 1)));
     assert!(w.perception().actors().iter().any(|a| a.id == haunt));
-    let mut struck_back = false;
-    for _ in 0..20 {
-        let out = w.apply(&Action::Move(Dir::E));
-        assert!(out.took_turn, "a blow: {}", last_message(&w));
-        assert_eq!(w.player_pos(), Pos::new(1, 1), "no step into the wall");
-        struck_back |= (out.events.iter())
-            .any(|e| matches!(e, Event::Attacked { attacker, .. } if *attacker == haunt));
-    }
-    assert_eq!(pos(&w, haunt), Pos::new(2, 1), "it fights on from the wall");
-    assert!(struck_back, "it strikes out of the wall");
+}
+
+#[test]
+fn a_step_at_one_seen_in_a_wall_is_a_blow_and_no_step() {
+    let mut w = world(IN_THE_WALL, false);
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(out.took_turn, "a blow: {}", last_message(&w));
+    assert_eq!(w.player_pos(), Pos::new(1, 1), "no step into the wall");
+}
+
+#[test]
+fn a_hit_on_one_in_a_wall_harms_it() {
+    let mut w = world(IN_THE_WALL, false);
+    let (player, haunt) = (w.state.player, first(&w, "haunt"));
+    rig_blow(&mut w, (player, haunt), Rolled::Hit);
+    w.apply(&Action::Move(Dir::E));
     assert!(w.state.actors[&haunt].hp < w.state.actors[&haunt].max_hp(&w.content));
+}
+
+#[test]
+fn one_in_a_wall_strikes_out_of_it() {
+    let mut w = world(IN_THE_WALL, false);
+    let haunt = first(&w, "haunt");
+    let out = w.apply(&Action::Wait);
+    let struck = (out.events.iter())
+        .any(|e| matches!(e, Event::Attacked { attacker, .. } if *attacker == haunt));
+    assert!(struck);
+}
+
+#[test]
+fn one_in_a_wall_stays_in_it_to_fight() {
+    let mut w = world(IN_THE_WALL, false);
+    let haunt = first(&w, "haunt");
+    w.apply(&Action::Wait);
+    assert_eq!(pos(&w, haunt), Pos::new(2, 1));
 }
 
 #[test]
@@ -346,23 +371,23 @@ fn what_it_carried_falls_out_of_the_wall() {
     let map = "#####\n#@H.#\n#...#\n#####\n";
     let mut w = world(map, false);
     let haunt = first(&w, "haunt");
-    w.state.actors.get_mut(&haunt).expect("haunt").hp = 1;
-    let mut died = false;
-    for _ in 0..40 {
-        run(&mut w, "move:E");
-        if !w.state.actors.contains_key(&haunt) {
-            died = true;
-            break;
-        }
-    }
-    assert!(died, "the haunt fell");
-    let level = w.state.current();
+    let (player, now) = (w.state.player, w.state.time);
+    w.dies(haunt, Some(player), None, now, &mut Vec::new());
     assert!(
-        level.objects_at(Pos::new(2, 1)).is_empty(),
+        w.state.current().objects_at(Pos::new(2, 1)).is_empty(),
         "nothing in the wall"
     );
+}
+
+#[test]
+fn what_it_carried_falls_on_the_nearest_walkable_cell() {
+    let map = "#####\n#@H.#\n#...#\n#####\n";
+    let mut w = world(map, false);
+    let haunt = first(&w, "haunt");
+    let (player, now) = (w.state.player, w.state.time);
+    w.dies(haunt, Some(player), None, now, &mut Vec::new());
     // The nearest walkable cell, in row order: the player's own, west of it.
-    assert_eq!(level.objects_at(Pos::new(1, 1)).len(), 1);
+    assert_eq!(w.state.current().objects_at(Pos::new(1, 1)).len(), 1);
 }
 
 #[test]

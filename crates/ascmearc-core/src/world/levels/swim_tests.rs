@@ -1,7 +1,6 @@
 //! Swim (`step_price`, `wade`, `world/levels/ice.rs`): wading made cheaper, and a
 //! plunge through the ice halved by a check.
 
-use crate::check::check;
 use crate::content::ContentFiles;
 use crate::skills::{Effect, SkillId, Trained, Use};
 use crate::stats::Stat;
@@ -198,56 +197,6 @@ fn the_swim_check_is_toughness_and_the_curve_at_most_twenty() {
 }
 
 #[test]
-fn the_plunge_is_halved_when_the_check_is_made() {
-    let (mut made, mut failed, mut spared) = (0, 0, 0);
-    for seed in 0..80 {
-        let mut w = world(seed);
-        set_swim(&mut w, Some(0));
-        let player = w.player_id();
-        let plunge = {
-            let water = w.content().terrain_id("water").expect("water");
-            w.content().terrain(water).freeze.expect("freezes").plunge
-        };
-        let modifier = {
-            let content = w.content().clone();
-            w.state
-                .player()
-                .effective_stats(&content)
-                .modifier(Stat::Toughness)
-        };
-        let hp = w.state.player().hp;
-        let before = draws(&w);
-        let rolled = plunge.roll(&mut peek(&w, "ice/plunge/player"));
-        let kept_up = check(&mut peek(&w, "ice/afloat/player"), modifier, 11);
-        w.fall_in(player, THIN, &mut Vec::new());
-        assert_eq!(
-            draws(&w),
-            before + 2,
-            "seed {seed}: the roll, then the check"
-        );
-        let lost = hp - w.state.player().hp;
-        assert_eq!(
-            lost,
-            if kept_up { rolled / 2 } else { rolled },
-            "seed {seed}"
-        );
-        assert_eq!(kept(&w), kept_up, "seed {seed}");
-        // A mark whatever came of it.
-        assert_eq!(marks(&w), Some(1), "seed {seed}");
-        if kept_up {
-            made += 1;
-            spared += rolled - lost;
-        } else {
-            failed += 1;
-        }
-    }
-    assert!(
-        made > 0 && failed > 0 && spared > 0,
-        "{made} {failed} {spared}"
-    );
-}
-
-#[test]
 fn the_untrained_get_no_check_and_no_draw() {
     let mut w = world(3);
     set_swim(&mut w, None);
@@ -281,23 +230,111 @@ fn one_a_plunge_cannot_harm_asks_no_check() {
     assert_eq!(marks(&w), Some(0));
 }
 
+/// A run trained in Swim at 0 whose plunge rolls at least 2 (a harm to halve) and whose check
+/// rolls natural `n`; what the plunge rolls.
+fn plunging(n: i32) -> (World, i32) {
+    let mut w = world(1);
+    set_swim(&mut w, Some(0));
+    let water = w.content().terrain_id("water").expect("water");
+    let plunge = w.content().terrain(water).freeze.expect("freezes").plunge;
+    let natural = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) == n;
+    let harms = |r: &mut crate::rng::Rng| plunge.roll(r) >= 2;
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            ("ice/plunge/player", &harms),
+            ("ice/afloat/player", &natural),
+        ],
+    );
+    let rolled = plunge.roll(&mut peek(&w, "ice/plunge/player"));
+    (w, rolled)
+}
+
+fn fall(w: &mut World) {
+    let player = w.player_id();
+    w.fall_in(player, THIN, &mut Vec::new());
+}
+
 #[test]
-fn walking_onto_thin_ice_asks_the_check_on_the_way_in() {
-    // Ice this thin holds nobody: the plunge's line, then the check's.
-    let mut made = false;
-    for seed in 0..20 {
-        let mut w = world(seed);
-        set_swim(&mut w, Some(200));
-        for action in crate::action::parse_actions("move:SE").expect("step") {
-            w.apply(&action);
-        }
-        assert_eq!(w.player_pos(), THIN);
-        // The check's mark; the step into the water may earn a wading one too.
-        assert!(marks(&w).expect("trained") >= 1, "seed {seed}");
-        let texts: Vec<_> = w.messages().iter().map(|m| m.text.clone()).collect();
-        let plunge = "The ice cracks beneath you and you plunge into the freezing water!";
-        let at = texts.iter().position(|t| t == plunge).expect("a plunge");
-        made |= texts.get(at + 1).is_some_and(|t| t == KEPT);
+fn a_plunge_whose_check_is_made_takes_half_its_harm() {
+    let (mut w, rolled) = plunging(crate::combat::HIGHEST);
+    let hp = w.state.player().hp;
+    fall(&mut w);
+    assert_eq!(hp - w.state.player().hp, rolled / 2);
+    assert!(kept(&w));
+}
+
+#[test]
+fn a_plunge_whose_check_fails_takes_its_whole_harm() {
+    let (mut w, rolled) = plunging(crate::combat::FUMBLE);
+    let hp = w.state.player().hp;
+    fall(&mut w);
+    assert_eq!(hp - w.state.player().hp, rolled);
+    assert!(!kept(&w));
+}
+
+#[test]
+fn a_plunge_is_the_roll_then_the_check() {
+    let (mut w, _) = plunging(crate::combat::HIGHEST);
+    let before = draws(&w);
+    fall(&mut w);
+    assert_eq!(draws(&w), before + 2);
+}
+
+#[test]
+fn a_plunges_check_marks_swim_whatever_came_of_it() {
+    for natural in [crate::combat::HIGHEST, crate::combat::FUMBLE] {
+        let (mut w, _) = plunging(natural);
+        fall(&mut w);
+        assert_eq!(marks(&w), Some(1), "natural {natural}");
     }
-    assert!(made);
+}
+
+#[test]
+fn the_plunges_check_is_toughness_and_swim_against_the_tuning() {
+    // The check's modifier is the Toughness modifier with Swim's points (none at 0), against
+    // `[plunge] difficulty`: the natural that makes it exactly keeps the player up, one less not.
+    let w = world(1);
+    let modifier = {
+        let content = w.content().clone();
+        (w.state.player().effective_stats(&content)).modifier(Stat::Toughness)
+    };
+    let against = CONTENT.tuning().plunge.difficulty;
+    for (natural, up) in [(against - modifier, true), (against - modifier - 1, false)] {
+        let (mut w, _) = plunging(natural);
+        fall(&mut w);
+        assert_eq!(kept(&w), up, "natural {natural}");
+    }
+}
+
+#[test]
+fn walking_onto_thin_ice_plunges_then_asks_the_check() {
+    // Ice this thin holds nobody: the plunge's line, then the check's.
+    let mut w = world(1);
+    set_swim(&mut w, Some(0));
+    let made = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) == crate::combat::HIGHEST;
+    crate::test_support::rig_each(&mut w, &[("ice/afloat/player", &made)]);
+    crate::test_support::run(&mut w, "move:SE");
+    assert_eq!(w.player_pos(), THIN);
+    let texts: Vec<_> = w.messages().iter().map(|m| m.text.clone()).collect();
+    let plunge = "The ice cracks beneath you and you plunge into the freezing water!";
+    let at = texts.iter().position(|t| t == plunge).expect("a plunge");
+    assert_eq!(
+        texts.get(at + 1).map(String::as_str),
+        Some(KEPT),
+        "{texts:?}"
+    );
+}
+
+#[test]
+fn walking_onto_thin_ice_marks_swim_for_its_check() {
+    // Without the wading mark, the step into the water earns only the check's.
+    let mut files = files();
+    files.replace_in_table("skills", "{ on = \"wade\", chance = 10 }, ", "");
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let mut w = World::new(content, "pond", Some(1)).expect("world");
+    set_swim(&mut w, Some(200));
+    crate::test_support::run(&mut w, "move:SE");
+    assert_eq!(w.player_pos(), THIN);
+    assert_eq!(marks(&w), Some(1));
 }

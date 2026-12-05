@@ -19,8 +19,8 @@ something comes into view, you stop, the gem is untouched, and the time is lost.
 ## What can be cut
 
 - Any **uncut** gem, whatever its size.
-- A gem already cut, to cut it again (a **re-cut**), unless it is **tiny** ("There is nothing left
-  to cut.") or already **flawless** ("It could not be finer.").
+- A gem already cut, to cut it again (a **re-cut**), whatever its size, unless it is already
+  **flawless** ("It could not be finer.").
 
 One gem of a stack is cut; the rest stay as they were.
 
@@ -40,19 +40,22 @@ The "With Master's hand" columns are a craftsperson's from level 50: their cuts 
 (see [Master's hand](class-craftsperson.md#masters-hand)).
 
 The cut words are the gem's own: uncut, crude, fair, fine, exquisite, and flawless. The game
-never tells you the margin, only what came of it: "You rough it out, and lose more than you meant
-to." and then the gem as it is now, "It is now a medium crude ruby."
+never tells you the margin, only what came of it: "You rough it out." and then the gem as it is
+now, "It is now a large crude ruby."
 
 ## Losing stone
 
-Cutting takes stone. On an uncut gem, a failure ("The stone splits badly; what is left is
-smaller.") or a crude cut leaves it one [size](gems.md#size-and-cut) smaller. A fair cut or better
-keeps its size. A tiny stone has no size to lose: a failure or a crude cut crumbles it, and
-nothing worth keeping is left.
+A cut that makes the gem finer keeps its [size](gems.md#size-and-cut), so it always makes the
+gem worth more. That holds for a first cut, even a crude one, and for a re-cut.
 
-A re-cut always costs a size, and it never makes the cut worse: if your check does no better than
-the cut the gem has, it keeps that cut. So a re-cut pays on a large crude stone, and seldom
-otherwise. Compare the worth in the table above.
+A cut that falls short takes stone for nothing. On an uncut gem, a failure ("The stone splits
+badly; what is left is smaller.") leaves it uncut and one size smaller. On a cut gem, a failure
+or a check that reaches no finer a cut than the gem has ("You take off more stone and make it no
+finer.") keeps its cut and makes it one size smaller. So a re-cut is a gamble on your skill: a
+fair medium ruby cut fine stays medium, but cut no better it becomes a fair small ruby.
+
+A tiny stone has no size to lose: a cut that falls short crumbles it, and nothing worth keeping is
+left.
 
 A check that fails by 10 or more shatters the gem, whatever its size.
 

@@ -1,10 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
  You set to cutting the medium fine sapphire. You take off more stone and make it no finer. It is
  now a fine sapphire.
-
 
 
 
@@ -17,7 +17,8 @@ expression: "render(case, content.clone())"
            │                                                                            │
            │ Gems                                                                       │
            │ > a - * an uncut garnet                                               1 g  │
-           │   b - * a fine sapphire                                               1 g  │
+           │   b - * a tiny crude garnet                                           1 g  │
+           │   c - * a fine sapphire                                               1 g  │
            │                                                                            │
-           │ a-b or Enter cut   Esc cancel                                              │
+           │ a-c or Enter cut   Esc cancel                                              │
            └────────────────────────────────────────────────────────────────────────────┘

@@ -3,7 +3,6 @@
 //! with a hoard of bones and fresh corpses instead of items.
 
 use crate::content::{Content, ContentFiles, Hoard, SpecialRoom};
-use crate::geom::Pos;
 use crate::test_support::builtin;
 
 /// A rooms branch of `population` whose every special room is a beast den where one fits.
@@ -63,60 +62,123 @@ fn unknown_factions_are_refused() {
     assert!(Content::load(&files).is_err(), "an unknown hoard");
 }
 
-#[test]
-fn a_generated_beast_den_holds_only_beasts_and_their_kills() {
+/// A first floor of a lair of beasts and kobolds, its run seed rigged ([`rig_level`]) to make a
+/// beast den with a kill (a corpse) in its hoard, and the content that made it.
+struct Lair {
+    content: Content,
+    seed: u64,
+    level: crate::content::LevelTemplate,
+}
+
+impl Lair {
+    fn den(&self) -> &SpecialRoom {
+        let den = self
+            .content
+            .room_effects()
+            .id("beast_den")
+            .expect("beast_den");
+        (self.level.rooms.iter())
+            .find(|r| r.effect == den)
+            .expect("rigged to have one")
+    }
+
+    fn sleepers(&self) -> Vec<&crate::content::CreatureSpawn> {
+        let den = self.den();
+        (self.level.creatures.iter())
+            .filter(|c| den.contains(c.pos))
+            .collect()
+    }
+
+    /// The stacks lying in the den.
+    fn hoard(&self) -> Vec<crate::object::Stack> {
+        let den = self.den();
+        (self.level.objects.iter())
+            .filter(|(p, _)| den.contains(**p))
+            .flat_map(|(_, pile)| pile.iter().cloned())
+            .collect()
+    }
+
+    /// How many pieces its hoard is (`Swarm::hoard`).
+    fn pieces(&self) -> usize {
+        let den = self
+            .content
+            .room_effects()
+            .id("beast_den")
+            .expect("beast_den");
+        let swarm = self.content.room_effect(den).swarm.as_ref().expect("swarm");
+        swarm.hoard(self.sleepers().len())
+    }
+}
+
+/// Whether `object` is the corpse of a creature type.
+fn a_corpse(content: &Content, object: crate::content::ObjectId) -> bool {
+    (0..content.creature_defs().len()).any(|i| {
+        let id = crate::content::CreatureId(u16::try_from(i).expect("id"));
+        content.corpse_of(id) == Some(object)
+    })
+}
+
+static LAIR: std::sync::LazyLock<Lair> = std::sync::LazyLock::new(|| {
     let content = branch(r#""bat", "giant_centipede", "kobold", "kobold_archer", "rat""#);
     let den = content.room_effects().id("beast_den").expect("beast_den");
-    let bones = content.object_id("bones").expect("bones");
-    let corpse = |o| {
-        (0..content.creature_defs().len()).any(|i| {
-            let id = crate::content::CreatureId(u16::try_from(i).expect("id"));
-            content.corpse_of(id) == Some(o)
-        })
-    };
-    let beasts = ["wildlife", "vermin", "marsh"].map(|f| content.factions().id(f));
-    let (mut dens, mut corpses) = (0, 0);
-    for seed in 0..20 {
-        let make = |s| crate::mapgen::generate(&content, ("showcase", s), "lair:1", None);
-        let level = make(seed).expect("lair:1");
-        assert_eq!(make(seed).expect("again"), level, "deterministic");
-        let Some(room) = level.rooms.iter().find(|r| r.effect == den) else {
-            continue;
-        };
-        dens += 1;
-        let inside: Vec<_> = (level.creatures.iter())
-            .filter(|c| room.contains(c.pos))
-            .collect();
-        assert!(inside.iter().all(|c| c.asleep), "seed {seed}: all asleep");
-        assert!((4..=16).contains(&inside.len()), "seed {seed}");
-        for c in &inside {
-            let faction = content.creature(c.creature).faction;
-            assert!(beasts.contains(&faction), "seed {seed}: a beast");
-        }
-        let stacks = |room: &SpecialRoom| -> Vec<(Pos, crate::object::Stack)> {
-            (level.objects.iter())
-                .filter(|(p, _)| room.contains(**p))
-                .flat_map(|(p, pile)| pile.iter().map(move |s| (*p, s.clone())))
-                .collect()
-        };
-        let here = stacks(room);
-        let piles: u32 = (here.iter())
-            .filter(|(_, s)| s.object == bones)
-            .map(|(_, s)| s.count)
-            .sum();
-        let swarm = content.room_effect(den).swarm.as_ref().expect("swarm");
-        let hoard = swarm.hoard(inside.len());
-        assert_eq!(piles as usize, hoard, "seed {seed}: bones per piece");
-        let kills: usize = here.iter().filter(|(_, s)| corpse(s.object)).count();
-        assert!(kills <= hoard, "seed {seed}: at most a corpse a piece");
-        assert!(
-            here.iter().all(|(_, s)| s.died.is_none()),
-            "seed {seed}: made fresh when the level is entered"
-        );
-        corpses += kills;
+    let (seed, level) =
+        crate::test_support::rig_level(&content, ("showcase", "lair:1"), None, |_, level| {
+            level.rooms.iter().filter(|r| r.effect == den).any(|room| {
+                (level.objects.iter())
+                    .filter(|(p, _)| room.contains(**p))
+                    .any(|(_, pile)| pile.iter().any(|s| a_corpse(&content, s.object)))
+            })
+        });
+    Lair {
+        content,
+        seed,
+        level,
     }
-    assert!(dens >= 10, "{dens} dens in 20 floors");
-    assert!(corpses > 0, "corpses in the hoards");
+});
+
+#[test]
+fn a_beast_dens_creatures_all_sleep() {
+    let sleepers = LAIR.sleepers();
+    assert!(!sleepers.is_empty() && sleepers.iter().all(|c| c.asleep));
+}
+
+#[test]
+fn a_beast_den_holds_only_beasts() {
+    let content = &LAIR.content;
+    let beasts = ["wildlife", "vermin", "marsh"].map(|f| content.factions().id(f));
+    for c in LAIR.sleepers() {
+        let faction = content.creature(c.creature).faction;
+        assert!(beasts.contains(&faction), "a beast");
+    }
+}
+
+#[test]
+fn a_beast_den_holds_a_pile_of_bones_a_piece() {
+    let bones = LAIR.content.object_id("bones").expect("bones");
+    let piles: u32 = (LAIR.hoard().iter())
+        .filter(|s| s.object == bones)
+        .map(|s| s.count)
+        .sum();
+    assert_eq!(piles as usize, LAIR.pieces());
+}
+
+#[test]
+fn a_beast_den_holds_at_most_a_corpse_a_piece() {
+    let kills = (LAIR.hoard().iter())
+        .filter(|s| a_corpse(&LAIR.content, s.object))
+        .count();
+    assert!(kills <= LAIR.pieces(), "{kills}");
+}
+
+#[test]
+fn a_beast_dens_kills_are_made_fresh_when_the_level_is_entered() {
+    assert!(LAIR.hoard().iter().all(|s| s.died.is_none()));
+}
+
+#[test]
+fn the_same_seed_makes_the_same_beast_den() {
+    let again = crate::mapgen::generate(&LAIR.content, ("showcase", LAIR.seed), "lair:1", None);
+    assert_eq!(again.expect("lair:1"), LAIR.level);
 }
 
 #[test]

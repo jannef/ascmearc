@@ -78,62 +78,26 @@ fn terrain_id(world: &World) -> String {
         .clone()
 }
 
-/// The next step towards `target` along a shortest 8-way path over walkable terrain.
-fn step_towards(world: &World, target: Pos) -> Dir {
-    let level = world.state.current();
-    let mut dist = Grid::new(level.width(), level.height(), u32::MAX);
-    dist[target] = 0;
-    let mut queue = VecDeque::from([target]);
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if level.is_walkable(&world.content, q) && dist[q] == u32::MAX {
-                dist[q] = dist[p] + 1;
-                queue.push_back(q);
-            }
-        }
-    }
-    let here = world.player_pos();
-    Dir::ALL
-        .into_iter()
-        .filter(|d| dist.get(here.step(*d)).is_some_and(|n| *n < dist[here]))
-        .min_by_key(|d| dist[here.step(*d)])
-        .expect("a way to the target")
+/// Puts the player (`goto:`, no walk) on `target` of the level they are on.
+fn put(world: &mut World, target: Pos) {
+    crate::test_support::run(world, &format!("goto:{},{}", target.x, target.y));
+    assert_eq!(world.player_pos(), target, "{}", last_message(world));
 }
 
-/// Walks to `target`, recording the actions; waits when a creature is in the way.
-fn walk_to(world: &mut World, target: Pos, log: &mut Vec<Action>) {
-    for _ in 0..500 {
-        if world.player_pos() == target {
-            return;
-        }
-        let mut action = Action::Move(step_towards(world, target));
-        if !world.apply(&action).took_turn {
-            assert!(last_message(world).ends_with("is in the way."));
-            action = Action::Wait;
-            world.apply(&action);
-        }
-        log.push(action);
-    }
-    panic!("could not reach {target}");
-}
-
-/// Walks to side `dir` of a local area (where arriving from there puts the player) and off it;
-/// returns the actions taken.
-fn leave(world: &mut World, dir: Dir) -> usize {
+/// Puts the player on side `dir` of a local area (where arriving from there puts them) and steps
+/// off it.
+fn leave(world: &mut World, dir: Dir) {
     let id = world.perception().level_id().to_string();
     let level = world.state.current();
     let edge = crate::mapgen::local::arrival(&level.terrain, &world.content, dir)
         .expect("a way out on every side");
-    let mut log = Vec::new();
-    walk_to(world, edge, &mut log);
+    put(world, edge);
     assert!(
         world.apply(&Action::Move(dir)).took_turn,
         "{}",
         last_message(world)
     );
     assert_ne!(world.perception().level_id(), id, "left going {dir}");
-    log.len() + 1
 }
 
 /// The overworld cell of the location leading to `to`.
@@ -260,66 +224,6 @@ fn mountains_and_open_water_are_impassable() {
 }
 
 #[test]
-fn locations_lead_into_their_levels_and_back_out_to_the_location() {
-    let mut world = world();
-    let mut log = Vec::new();
-    for (to, name) in [
-        ("hub", "the Hub"),
-        ("vast", "the Vast Caverns"),
-        ("depths:1", "the Depths 1"),
-    ] {
-        let at = location(&world, to);
-        walk_to(&mut world, at, &mut log);
-        let short = name.trim_end_matches(" 1");
-        assert_eq!(
-            last_message(&world),
-            format!("The way into {short} is here.")
-        );
-        // Entering takes a normal action, 6 seconds, like any stairs.
-        let before = world.time();
-        assert!(world.apply(&Action::Descend).took_turn);
-        assert_eq!(world.time().since(before), Duration::seconds(6));
-        assert_eq!(world.perception().level_id(), to);
-        // The Hall's stairs nook is a sanctuary (a special room): the player is told so after.
-        // A new level with a danger is worth 5 × it, said last (the Depths 1, danger 1); the Hub
-        // and the Vast have none and are worth nothing (#2086).
-        let log = world.messages();
-        let said: Vec<&str> = (log.iter().rev().take(4))
-            .map(|m| m.text.as_str())
-            .collect();
-        let entered = format!("You enter {name}.");
-        let found = "You gain 5 experience for finding your way here.";
-        assert!(said.contains(&entered.as_str()), "{said:?}");
-        assert_eq!(said.contains(&found), to == "depths:1", "{to}: {said:?}");
-        match to {
-            "hub" => assert!(said.contains(&"You feel at peace here."), "{said:?}"),
-            "depths:1" => assert_eq!(said[..2], [found, entered.as_str()]),
-            _ => {}
-        }
-        let up = world
-            .state
-            .current()
-            .stairs
-            .iter()
-            .find(|s| s.to.as_deref() == Some("overworld"))
-            .expect("stairs back up to the overworld")
-            .pos;
-        assert_eq!(world.player_pos(), up, "arrive on the stairs leading out");
-        assert_eq!(
-            world.state.current().stairs_at(up).map(|s| s.dir),
-            Some(StairsDir::Up)
-        );
-
-        let before = world.time();
-        assert!(world.apply(&Action::Ascend).took_turn);
-        assert_eq!(world.time().since(before), Duration::seconds(6));
-        assert_eq!(world.perception().level_id(), "overworld");
-        assert_eq!(world.player_pos(), at);
-        assert_eq!(last_message(&world), "You climb out to the Wildlands.");
-    }
-}
-
-#[test]
 fn the_hub_leads_up_to_the_overworld_hall() {
     let mut world = World::new(CONTENT.clone(), "showcase", None).expect("world");
     let up = world
@@ -373,55 +277,6 @@ fn the_hub_leads_up_to_the_overworld_hall() {
     assert!(world.apply(&Action::Ascend).took_turn);
     assert_eq!(world.perception().level_id(), "overworld");
     assert_eq!(world.player_pos(), location(&world, "hub"));
-}
-
-#[test]
-fn descending_elsewhere_enters_the_cells_local_area_and_its_edges_lead_back() {
-    let mut world = world();
-    let start = world.player_pos();
-    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
-    let cell = world.player_pos();
-    let before = world.time();
-    assert!(world.apply(&Action::Descend).took_turn);
-    assert_eq!(world.time().since(before), Duration::seconds(6));
-    let id = local_area_id(cell);
-    let view = world.perception();
-    assert_eq!(view.level_id(), id);
-    assert_eq!(view.level_kind(), LevelKind::Outdoor);
-    assert_eq!(crate::test_support::level_name(&world), "Road");
-    assert_eq!(view.region(), Some("Greenmarch"));
-    assert_eq!(last_message(&world), "You explore the road.");
-    let (w, h) = crate::mapgen::local::SIZE;
-    assert_eq!((view.width(), view.height()), (w, h));
-    // Walked in from the west: on the west side, on the road that comes from there.
-    let here = world.player_pos();
-    assert_eq!(here.x, 0);
-    assert_eq!(terrain_id(&world), "dirt_road");
-    assert_eq!(
-        world.apply(&Action::Move(Dir::E)).elapsed,
-        Duration::seconds(6)
-    );
-
-    // Back west and one more step leaves, taking a normal action's 6 seconds.
-    assert!(world.apply(&Action::Move(Dir::W)).took_turn);
-    let before = world.time();
-    assert_eq!(leave(&mut world, Dir::W), 1);
-    assert_eq!(world.time().since(before), Duration::seconds(6));
-    assert_eq!(world.perception().level_id(), "overworld");
-    assert_eq!(world.player_pos(), cell);
-    assert_eq!(last_message(&world), "You return to the Wildlands.");
-
-    // Not having walked onto the cell, the player arrives in the middle. Every edge leads back,
-    // diagonally too.
-    for dir in [Dir::N, Dir::E, Dir::S, Dir::SE, Dir::NW] {
-        assert!(world.apply(&Action::Descend).took_turn);
-        assert_eq!(world.perception().level_id(), id);
-        assert_eq!(world.state.current().start, Some(world.player_pos()));
-        leave(&mut world, dir);
-        assert_eq!(world.player_pos(), cell, "{dir}");
-    }
-    assert!(world.apply(&Action::Move(Dir::W)).took_turn);
-    assert_eq!(world.player_pos(), start);
 }
 
 #[test]
@@ -756,4 +611,203 @@ fn a_run_may_start_in_a_local_area() {
     leave(&mut world, Dir::S);
     assert_eq!(world.perception().level_id(), "overworld");
     assert_eq!(world.player_pos(), Pos::new(49, 23));
+}
+
+/// The locations of the `world` scenario's overworld: where each leads, and its name.
+const LOCATIONS: [(&str, &str); 3] = [
+    ("hub", "the Hub"),
+    ("vast", "the Vast Caverns"),
+    ("depths:1", "the Depths 1"),
+];
+
+/// The `world` scenario with the player stepped onto the location leading to `to` from a cell
+/// beside it.
+fn on_location(to: &str) -> World {
+    let mut world = world();
+    let at = location(&world, to);
+    let level = world.state.current();
+    let dir = (Dir::ALL.into_iter())
+        .find(|&d| level.is_walkable(&world.content, at.step(d.opposite())))
+        .expect("a way onto it");
+    put(&mut world, at.step(dir.opposite()));
+    assert!(world.apply(&Action::Move(dir)).took_turn);
+    assert_eq!(world.player_pos(), at);
+    world
+}
+
+/// [`on_location`], then entering it.
+fn entered(to: &str) -> World {
+    let mut world = on_location(to);
+    assert!(world.apply(&Action::Descend).took_turn);
+    world
+}
+
+#[test]
+fn stepping_onto_a_location_says_the_way_in_is_here() {
+    for (to, name) in LOCATIONS {
+        let world = on_location(to);
+        let short = name.trim_end_matches(" 1");
+        assert_eq!(
+            last_message(&world),
+            format!("The way into {short} is here.")
+        );
+    }
+}
+
+#[test]
+fn entering_a_location_takes_a_normal_action_into_its_level() {
+    for (to, _) in LOCATIONS {
+        let mut world = on_location(to);
+        let before = world.time();
+        assert!(world.apply(&Action::Descend).took_turn);
+        assert_eq!(world.time().since(before), Duration::seconds(6), "{to}");
+        assert_eq!(world.perception().level_id(), to);
+    }
+}
+
+/// The last four lines said, the latest first.
+fn latest(world: &World) -> Vec<String> {
+    (world.messages().iter().rev().take(4))
+        .map(|m| m.text.clone())
+        .collect()
+}
+
+#[test]
+fn entering_a_location_says_where_the_player_is() {
+    for (to, name) in LOCATIONS {
+        let world = entered(to);
+        assert!(
+            latest(&world).contains(&format!("You enter {name}.")),
+            "{to}"
+        );
+    }
+}
+
+#[test]
+fn only_a_new_level_with_a_danger_is_worth_finding() {
+    // The Depths 1, danger 1, is worth 5, said last; the Hub and the Vast have none (#2086).
+    let found = "You gain 5 experience for finding your way here.";
+    for (to, name) in LOCATIONS {
+        let said = latest(&entered(to));
+        assert_eq!(
+            said.contains(&found.to_string()),
+            to == "depths:1",
+            "{to}: {said:?}"
+        );
+        if to == "depths:1" {
+            assert_eq!(said[..2], [found.to_string(), format!("You enter {name}.")]);
+        }
+    }
+}
+
+#[test]
+fn the_halls_stairs_nook_is_a_sanctuary_and_says_so() {
+    let said = latest(&entered("hub"));
+    assert!(
+        said.contains(&"You feel at peace here.".to_string()),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn a_location_entered_arrives_on_its_stairs_out() {
+    for (to, _) in LOCATIONS {
+        let world = entered(to);
+        let up = (world.state.current().stairs.iter())
+            .find(|s| s.to.as_deref() == Some("overworld"))
+            .expect("stairs back up to the overworld")
+            .pos;
+        assert_eq!(world.player_pos(), up, "{to}");
+        assert_eq!(
+            world.state.current().stairs_at(up).map(|s| s.dir),
+            Some(StairsDir::Up),
+            "{to}"
+        );
+    }
+}
+
+#[test]
+fn climbing_out_of_a_location_returns_to_it_in_a_normal_action() {
+    for (to, _) in LOCATIONS {
+        let mut world = entered(to);
+        let before = world.time();
+        assert!(world.apply(&Action::Ascend).took_turn);
+        assert_eq!(world.time().since(before), Duration::seconds(6), "{to}");
+        assert_eq!(world.perception().level_id(), "overworld");
+        assert_eq!(world.player_pos(), location(&world, to));
+        assert_eq!(last_message(&world), "You climb out to the Wildlands.");
+    }
+}
+
+/// The `world` scenario, the player stepped east along the road and gone down into that cell's
+/// local area; and the cell.
+fn down_the_road() -> (World, Pos) {
+    let mut world = world();
+    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
+    let cell = world.player_pos();
+    assert!(world.apply(&Action::Descend).took_turn);
+    (world, cell)
+}
+
+#[test]
+fn descending_on_a_cell_enters_its_local_area_in_a_normal_action() {
+    let mut world = world();
+    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
+    let cell = world.player_pos();
+    let before = world.time();
+    assert!(world.apply(&Action::Descend).took_turn);
+    assert_eq!(world.time().since(before), Duration::seconds(6));
+    assert_eq!(world.perception().level_id(), local_area_id(cell));
+}
+
+#[test]
+fn a_local_area_is_told_by_its_landscape_and_region() {
+    let (world, _) = down_the_road();
+    let view = world.perception();
+    assert_eq!(view.level_kind(), LevelKind::Outdoor);
+    assert_eq!(crate::test_support::level_name(&world), "Road");
+    assert_eq!(view.region(), Some("Greenmarch"));
+    assert_eq!(last_message(&world), "You explore the road.");
+    let (w, h) = crate::mapgen::local::SIZE;
+    assert_eq!((view.width(), view.height()), (w, h));
+}
+
+#[test]
+fn walked_in_from_the_west_the_player_arrives_on_the_west_side_on_its_road() {
+    let (mut world, _) = down_the_road();
+    assert_eq!(world.player_pos().x, 0);
+    assert_eq!(terrain_id(&world), "dirt_road");
+    assert_eq!(
+        world.apply(&Action::Move(Dir::E)).elapsed,
+        Duration::seconds(6)
+    );
+}
+
+#[test]
+fn a_step_off_the_edge_returns_to_the_cell_in_a_normal_action() {
+    let (mut world, cell) = down_the_road();
+    let before = world.time();
+    assert!(world.apply(&Action::Move(Dir::W)).took_turn);
+    assert_eq!(world.time().since(before), Duration::seconds(6));
+    assert_eq!(world.perception().level_id(), "overworld");
+    assert_eq!(world.player_pos(), cell);
+    assert_eq!(last_message(&world), "You return to the Wildlands.");
+}
+
+#[test]
+fn not_having_walked_onto_the_cell_the_player_arrives_at_its_start() {
+    let (mut world, _) = down_the_road();
+    leave(&mut world, Dir::W);
+    assert!(world.apply(&Action::Descend).took_turn);
+    assert_eq!(world.state.current().start, Some(world.player_pos()));
+}
+
+#[test]
+fn every_edge_of_a_local_area_leads_back_to_its_cell() {
+    let (mut world, cell) = down_the_road();
+    for dir in [Dir::N, Dir::E, Dir::S, Dir::SE, Dir::NW] {
+        leave(&mut world, dir);
+        assert_eq!(world.player_pos(), cell, "{dir}");
+        assert!(world.apply(&Action::Descend).took_turn);
+    }
 }

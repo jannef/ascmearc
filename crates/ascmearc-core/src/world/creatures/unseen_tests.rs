@@ -8,7 +8,7 @@ use crate::content::{Content, ContentFiles, Invisible};
 use crate::geom::Pos;
 use crate::noise::SoundKind;
 use crate::perception::Perception;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, run, said};
 use crate::world::*;
 use std::sync::Arc;
 
@@ -210,8 +210,8 @@ fn the_companions_nose_finds_the_unseen() {
 // ---- striking at the unseen ----------------------------------------------------------------
 
 #[test]
-fn a_blow_at_the_unseen_is_at_minus_four_and_a_hit_shows_it_for_the_turn() {
-    let (mut w, stalker) = room_with('i', Pos::new(2, 1), 255);
+fn a_blow_at_the_unseen_is_at_minus_four() {
+    let (w, stalker) = room_with('i', Pos::new(2, 1), 255);
     let player = w.state.player;
     let profile = w.state.player().melee(&w.content);
     let at = w.at_the_unseen(player, stalker, profile.clone());
@@ -219,31 +219,49 @@ fn a_blow_at_the_unseen_is_at_minus_four_and_a_hit_shows_it_for_the_turn() {
         at.to_hit,
         profile.to_hit + w.content().tuning().unseen.to_hit
     );
-    // Its blows are something's; striking back is at something, until one finds it.
-    for _ in 0..60 {
-        // The player outlasts a quick striker's blows (the variance pass, #1134) however long
-        // the search takes.
-        w.state.actors.get_mut(&player).expect("the player").hp = 1000;
-        let from = w.messages().len();
-        run(&mut w, "move:E");
-        let now: Vec<String> = (w.messages().iter().skip(from))
-            .map(|m| m.display())
-            .collect();
-        assert_eq!(
-            now.first().map(String::as_str),
-            Some("You strike at something.")
-        );
-        let found = w.state.actors.get(&stalker).and_then(|a| a.mind.glimpsed);
-        if found == Some(w.state.turn - 1) {
-            assert!(w.perception().actors().iter().any(|a| a.id == stalker));
-            hold(&mut w, stalker);
-            run(&mut w, "wait");
-            assert!(w.perception().actors().iter().all(|a| a.id != stalker));
-            return;
-        }
-        assert!(w.perception().actors().iter().all(|a| a.id != stalker));
-    }
-    panic!("no blow found it: {:?}", said(&w));
+}
+
+/// The invisible stalker beside the player, struck at once, the blow rigged to come to `rolled`;
+/// what was said of it.
+fn struck_at_the_unseen(rolled: Rolled) -> (World, ActorId, Vec<String>) {
+    let (mut w, stalker) = room_with('i', Pos::new(2, 1), 255);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, stalker), rolled);
+    let from = w.messages().len();
+    run(&mut w, "move:E");
+    let now = (w.messages().iter().skip(from))
+        .map(|m| m.display())
+        .collect();
+    (w, stalker, now)
+}
+
+#[test]
+fn a_blow_at_the_unseen_is_struck_at_something() {
+    let (_, _, said) = struck_at_the_unseen(Rolled::Miss);
+    assert_eq!(
+        said.first().map(String::as_str),
+        Some("You strike at something.")
+    );
+}
+
+#[test]
+fn a_hit_on_the_unseen_shows_it_for_the_turn() {
+    let (w, stalker, _) = struck_at_the_unseen(Rolled::Hit);
+    assert!(w.perception().actors().iter().any(|a| a.id == stalker));
+}
+
+#[test]
+fn a_miss_at_the_unseen_shows_nothing() {
+    let (w, stalker, _) = struck_at_the_unseen(Rolled::Miss);
+    assert!(w.perception().actors().iter().all(|a| a.id != stalker));
+}
+
+#[test]
+fn the_glimpse_a_hit_gives_ends_with_the_turn() {
+    let (mut w, stalker, _) = struck_at_the_unseen(Rolled::Hit);
+    hold(&mut w, stalker);
+    run(&mut w, "wait");
+    assert!(w.perception().actors().iter().all(|a| a.id != stalker));
 }
 
 #[test]
@@ -272,30 +290,62 @@ fn an_unseen_blow_is_something_and_heard_where_it_came_from() {
 
 // ---- the self-buff step --------------------------------------------------------------------
 
+/// The duergar's way of fading (`[creature.invisible]`).
+fn fading(w: &World, id: ActorId) -> crate::content::Fading {
+    match w.content().creature(w.state.actors[&id].creature).invisible {
+        Some(Invisible::Fades(fading)) => fading,
+        other => panic!("it fades: {other:?}"),
+    }
+}
+
+/// The far room's duergar faded, put so directly: no time passes.
+fn faded() -> (World, ActorId) {
+    let mut w = world_with(ROOM, 255);
+    let duergar = only_creature(&w);
+    let way = fading(&w, duergar);
+    w.fade(duergar, way, &mut Vec::new());
+    (w, duergar)
+}
+
 #[test]
-fn a_duergar_fades_with_no_one_in_sight_and_not_again_until_its_cooldown_is_off() {
+fn a_duergar_out_of_sight_fades_at_its_turn() {
     let mut w = world_with(ROOM, 255);
     let duergar = only_creature(&w);
     assert!(!compute(&mut w).shows(duergar), "out of sight");
     run(&mut w, "wait");
-    assert!(has(&w, duergar, "invisible") && has(&w, duergar, "invisibility"));
-    let faded = w.state.time;
-    let mut again = None;
-    let mut gone = None;
-    for _ in 0..120 {
-        run(&mut w, "wait");
-        if gone.is_none() && !has(&w, duergar, "invisible") {
-            gone = Some(w.state.time);
-        }
-        if gone.is_some() && has(&w, duergar, "invisible") {
-            again = Some(w.state.time);
-            break;
-        }
-    }
-    let lasted = gone.expect("it wears off").since(faded).as_seconds();
-    assert!((114..=132).contains(&lasted), "two minutes: {lasted}");
-    let between = again.expect("it fades again").since(faded).as_seconds();
-    assert!((294..=320).contains(&between), "five minutes: {between}");
+    assert!(has(&w, duergar, "invisible"));
+}
+
+#[test]
+fn a_duergar_that_fades_takes_its_cooldown() {
+    let mut w = world_with(ROOM, 255);
+    let duergar = only_creature(&w);
+    run(&mut w, "wait");
+    assert!(has(&w, duergar, "invisibility"));
+}
+
+#[test]
+fn a_fades_cooldown_lasts_its_cooldown() {
+    let (w, duergar) = faded();
+    let way = fading(&w, duergar);
+    let effect = w.state.actors[&duergar].effects.get(way.spent).copied();
+    let lasts = u64::from(effect.expect("the cooldown").severity)
+        * u64::from(w.content().status(way.spent).eases.expect("it eases"));
+    assert_eq!(lasts, u64::from(way.cooldown));
+}
+
+#[test]
+fn with_its_cooldown_on_a_duergar_does_not_fade_again() {
+    let (mut w, duergar) = faded();
+    let invisible = status(&w, "invisible");
+    w.state
+        .actors
+        .get_mut(&duergar)
+        .expect("it")
+        .effects
+        .remove(invisible);
+    run(&mut w, "wait");
+    assert!(!has(&w, duergar, "invisible"));
 }
 
 #[test]

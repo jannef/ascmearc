@@ -3,9 +3,8 @@
 //! [`Action::Craft`] with one pick, the gem (`craft:cut:LETTER`), from its profession's screen
 //! through the Cut list.
 //!
-//! - **What**: a loose gem carried ([`cuttable`]): any uncut one, and any cut one above the
-//!   smallest size and below the finest cut. Refused, taking no time: a tiny cut gem ("There is
-//!   nothing left to cut."), a gem of the finest cut ("It could not be finer."), anything else
+//! - **What**: a loose gem carried ([`cuttable`]): any one below the finest cut, of any size.
+//!   Refused, taking no time: a gem of the finest cut ("It could not be finer."), anything else
 //!   ("That is no loose gem."), a protected one, and unpaid shop goods (`may_loose`).
 //! - **Time**: the recipe's `seconds`, in turns of the `craft` action ([`World::work`], as
 //!   Temper): interrupted, nothing happens to the gem, but the time is spent.
@@ -16,10 +15,10 @@
 //!   then a cut higher every `cut_step` (`data/recipes.toml`) from the roughest true cut, up to
 //!   the finest. A check failed by `cut_shatters_by` or more shatters the gem
 //!   ([`crate::check::fumbled`]).
-//! - **The outcome** ([`cut_outcome`]): on an uncut gem, a failure leaves it uncut and a size
-//!   smaller, the roughest cut a size smaller too, a better cut keeps the size. A re-cut (a gem
-//!   already cut) takes the better of the old cut and the check's, and always a size. A gem that
-//!   would go below the smallest size is lost. One gem of a stack is cut (set apart first).
+//! - **The outcome** ([`cut_outcome`], docs/design/spell-components.md §9.2): a check that
+//!   reaches a finer cut than the gem's gives that cut at the same size, a first cut and a re-cut
+//!   alike; a failure, or a cut no finer, keeps the gem's cut a size smaller. A gem that would go
+//!   below the smallest size is lost. One gem of a stack is cut (set apart first).
 //! - **Marks**: [`Use::Craft`] on the recipe's skill alone ([`World::train_skill`]), whatever came
 //!   of it. No noise, no alignment.
 //!
@@ -71,26 +70,21 @@ fn roughest_true(gems: &Gems) -> usize {
 }
 
 /// What a gem cut as `from` comes to by `band`: `None` when it is lost (shattered, or a size
-/// lost below the smallest), else its new cut and size (the module docs).
-pub fn cut_outcome(gems: &Gems, from: Cutting, band: CutBand) -> Option<Cutting> {
-    let rough = gems.cut(from.cut).rough;
-    let crude = roughest_true(gems);
-    let (cut, smaller) = match band {
-        CutBand::Shattered => return None,
-        CutBand::Failed => (from.cut, true),
-        CutBand::Cut(cut) if rough => (cut, usize::from(cut.0) <= crude),
-        // A re-cut never worsens the cut, and always takes stone.
-        CutBand::Cut(cut) => (cut.max(from.cut), true),
-    };
-    let size = match smaller {
-        true => crate::content::GemSizeId(from.size.0.checked_sub(1)?),
-        false => from.size,
-    };
-    Some(Cutting { size, cut })
+/// lost below the smallest), else its new cut and size (the module docs). A finer cut keeps the
+/// size; a failure or a cut no finer keeps the old cut and takes a size.
+pub fn cut_outcome(from: Cutting, band: CutBand) -> Option<Cutting> {
+    match band {
+        CutBand::Shattered => None,
+        CutBand::Cut(cut) if cut > from.cut => Some(Cutting { cut, ..from }),
+        // A failure, or a cut no finer than the gem's: its cut kept, stone taken for nothing.
+        CutBand::Failed | CutBand::Cut(_) => Some(Cutting {
+            size: crate::content::GemSizeId(from.size.0.checked_sub(1)?),
+            cut: from.cut,
+        }),
+    }
 }
 
-/// Whether `stack` is a loose gem the Cut list offers: uncut, or cut above the smallest size and
-/// below the finest cut.
+/// Whether `stack` is a loose gem the Cut list offers: one below the finest cut.
 pub fn cuttable(content: &Content, stack: &Stack) -> bool {
     let (Some(gems), Some((_, cutting))) = (content.gems(), stack.gem(content)) else {
         return false;
@@ -98,15 +92,10 @@ pub fn cuttable(content: &Content, stack: &Stack) -> bool {
     refusal(gems, cutting).is_none()
 }
 
-/// Why a loose gem cut as `cutting` cannot be cut, if it cannot.
+/// Why a loose gem cut as `cutting` cannot be cut, if it cannot: it is of the finest cut.
 fn refusal(gems: &Gems, cutting: Cutting) -> Option<MessageId> {
-    if gems.cut(cutting.cut).rough {
-        return None;
-    }
-    if usize::from(cutting.cut.0) + 1 >= gems.cuts().len() {
-        return Some(msg::crafting::COULD_NOT_BE_FINER);
-    }
-    (cutting.size.0 == 0).then_some(msg::crafting::NOTHING_LEFT_TO_CUT)
+    (usize::from(cutting.cut.0) + 1 >= gems.cuts().len())
+        .then_some(msg::crafting::COULD_NOT_BE_FINER)
 }
 
 /// A cut under way: the recipe and the gem's position.
@@ -229,7 +218,7 @@ impl World {
         let margin = crate::check::margin(natural, modifier, against);
         let margin = super::mastery::graded_margin(&content, self.state.player(), margin);
         let band = cut_band(gems, settings.cut_step, settings.cut_shatters_by, margin);
-        let left = cut_outcome(gems, cutting, band);
+        let left = cut_outcome(cutting, band);
 
         let at = self.set_apart(work.item);
         crate::world::fixtures::outcome::remove_stacks(self.player_mut(), &[at]);
@@ -237,8 +226,8 @@ impl World {
         let recut = !gems.cut(cutting.cut).rough;
         let line = match (band, recut) {
             (CutBand::Shattered, _) => Msg::new(msg::crafting::SHATTERS).role("gem", gem_name),
-            // A tiny stone with a size to lose: nothing is left of it.
-            (_, false) if left.is_none() => msg::crafting::STONE_CRUMBLES.into(),
+            // A tiny stone with no size left to lose: nothing is left of it.
+            _ if left.is_none() => msg::crafting::STONE_CRUMBLES.into(),
             (CutBand::Failed, false) => msg::crafting::STONE_SPLITS.into(),
             (CutBand::Cut(c), false) if usize::from(c.0) <= roughest_true(gems) => {
                 msg::crafting::ROUGH_IT_OUT.into()

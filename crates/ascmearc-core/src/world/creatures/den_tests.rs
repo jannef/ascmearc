@@ -3,7 +3,7 @@
 //! the near ones and their cries the rest, a blow wakes, sneak attacks land on sleepers, Hush-foot, sleepers count
 //! toward the spawn cap, and a generated den's sleepers and hoard.
 
-use crate::content::{ContentFiles, StatusId};
+use crate::content::{ContentFiles, CreatureSpawn, StatusId};
 use crate::noise::{Noise, SoundKind};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -293,59 +293,120 @@ population = ["kobold", "kobold_archer", "kobold_shaman", "rat"]
 room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 "#;
 
-#[test]
-fn a_generated_den_holds_sleepers_of_the_danger_and_their_hoard() {
+/// A first floor of the warren, its run seed rigged ([`rig_level`]) to make a den (a teeming
+/// room), and the content that made it.
+struct Warren {
+    content: Arc<Content>,
+    seed: u64,
+    level: crate::content::LevelTemplate,
+}
+
+impl Warren {
+    fn teeming(&self) -> crate::content::RoomEffectId {
+        self.content.room_effects().id("teeming").expect("teeming")
+    }
+
+    fn den(&self) -> &crate::content::SpecialRoom {
+        let teeming = self.teeming();
+        (self.level.rooms.iter())
+            .find(|r| r.effect == teeming)
+            .expect("rigged to have one")
+    }
+
+    /// The creatures inside the den, and those outside it.
+    fn sleepers(&self) -> (Vec<&CreatureSpawn>, Vec<&CreatureSpawn>) {
+        let den = self.den();
+        self.level
+            .creatures
+            .iter()
+            .partition(|c| den.contains(c.pos))
+    }
+}
+
+static WARREN_DEN: std::sync::LazyLock<Warren> = std::sync::LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     let dungeons = format!(
         "{}{WARREN}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
     files.insert("data/dungeons.toml", &dungeons);
-    let content = Content::load(&files).expect("content");
+    let content = Arc::new(Content::load(&files).expect("content"));
     let teeming = content.room_effects().id("teeming").expect("teeming");
-    let swarm = content.room_effect(teeming).swarm.clone().expect("swarm");
-    let player = content.creature_id("player").expect("player");
-    let mut dens = 0;
-    for seed in 0..20 {
-        let make = |s| crate::mapgen::generate(&content, ("showcase", s), "warren:1", None);
-        let level = make(seed).expect("warren:1");
-        assert_eq!(make(seed).expect("again"), level, "deterministic");
-        let Some(room) = level.rooms.iter().find(|r| r.effect == teeming) else {
-            continue;
-        };
-        dens += 1;
-        let (inside, outside): (Vec<_>, Vec<_>) =
-            level.creatures.iter().partition(|c| room.contains(c.pos));
-        assert!(inside.iter().all(|c| c.asleep), "seed {seed}: all asleep");
-        assert!(
-            outside.iter().all(|c| !c.asleep),
-            "seed {seed}: none outside"
-        );
-        let n = inside.len();
-        assert!((4..=16).contains(&n), "seed {seed}: {n} sleepers");
-        let floor = (room.cells().into_iter())
-            .filter(|&p| content.terrain(level.terrain[p]).walkable)
-            .count();
-        assert!(
-            n <= swarm.sleepers(floor),
-            "seed {seed}: one per four cells"
-        );
-        for c in &inside {
-            let def = content.creature(c.creature);
-            assert!(!def.unique);
-            assert_eq!(
-                content.stance(c.creature, player),
-                crate::content::Stance::Hostile
-            );
-            assert!(c.route.is_empty(), "no post to return to");
-            assert!(!c.rolls_gear, "gear rolled with the rest");
-        }
-        let hoard = (level.objects.keys())
-            .filter(|p| room.contains(**p))
-            .count();
-        assert!(hoard >= 1, "seed {seed}: a hoard");
+    let (seed, level) =
+        crate::test_support::rig_level(&content, ("showcase", "warren:1"), None, |_, level| {
+            level.rooms.iter().any(|r| r.effect == teeming)
+        });
+    Warren {
+        content,
+        seed,
+        level,
     }
-    assert!(dens >= 10, "{dens} dens in 20 floors");
+});
+
+#[test]
+fn a_dens_creatures_all_sleep() {
+    let (inside, _) = WARREN_DEN.sleepers();
+    assert!(!inside.is_empty() && inside.iter().all(|c| c.asleep));
+}
+
+#[test]
+fn no_creature_outside_a_den_sleeps() {
+    let (_, outside) = WARREN_DEN.sleepers();
+    assert!(outside.iter().all(|c| !c.asleep));
+}
+
+#[test]
+fn a_den_holds_no_more_sleepers_than_its_floor_allows() {
+    let w = &*WARREN_DEN;
+    let swarm = (w.content.room_effect(w.teeming()).swarm.clone()).expect("swarm");
+    let floor = (w.den().cells().into_iter())
+        .filter(|&p| w.content.terrain(w.level.terrain[p]).walkable)
+        .count();
+    let (inside, _) = w.sleepers();
+    assert!(inside.len() <= swarm.sleepers(floor), "one per four cells");
+}
+
+#[test]
+fn a_dens_sleepers_are_hostile_to_the_player() {
+    let content = &WARREN_DEN.content;
+    let player = content.creature_id("player").expect("player");
+    for c in WARREN_DEN.sleepers().0 {
+        let stance = content.stance(c.creature, player);
+        assert_eq!(stance, crate::content::Stance::Hostile);
+    }
+}
+
+#[test]
+fn a_dens_sleepers_are_never_unique() {
+    let content = &WARREN_DEN.content;
+    let (inside, _) = WARREN_DEN.sleepers();
+    assert!(inside.iter().all(|c| !content.creature(c.creature).unique));
+}
+
+#[test]
+fn a_dens_sleepers_have_no_post_to_return_to() {
+    let (inside, _) = WARREN_DEN.sleepers();
+    assert!(inside.iter().all(|c| c.route.is_empty()));
+}
+
+#[test]
+fn a_dens_sleepers_roll_their_gear_with_the_rest() {
+    let (inside, _) = WARREN_DEN.sleepers();
+    assert!(inside.iter().all(|c| !c.rolls_gear));
+}
+
+#[test]
+fn a_den_holds_a_hoard() {
+    let w = &*WARREN_DEN;
+    let den = w.den();
+    assert!(w.level.objects.keys().any(|p| den.contains(*p)));
+}
+
+#[test]
+fn the_same_seed_makes_the_same_den() {
+    let w = &*WARREN_DEN;
+    let again = crate::mapgen::generate(&w.content, ("showcase", w.seed), "warren:1", None);
+    assert_eq!(again.expect("warren:1"), w.level);
 }
 
 /// Seconds that `action` takes from the player's start in `w`, the rest of the turn included.

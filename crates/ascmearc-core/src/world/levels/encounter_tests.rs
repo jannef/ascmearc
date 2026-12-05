@@ -135,37 +135,6 @@ fn a_forced_outcome_on_a_peaceful_party_draws_no_check() {
 }
 
 #[test]
-fn every_step_rolls_when_the_chance_is_certain_and_the_outcome_follows_the_lookouts() {
-    let mut w = world(true);
-    let mut met = 0;
-    for _ in 0..30 {
-        if w.state.encounter.is_some() {
-            let outcome = w.state.encounter.as_ref().unwrap().outcome;
-            let answer = match outcome {
-                EncounterOutcome::Peaceful | EncounterOutcome::Wildlife => "encounter:pass",
-                _ => "encounter:evade",
-            };
-            act(&mut w, answer);
-            met += 1;
-        }
-        if w.state.current().kind != LevelKind::Overworld {
-            break;
-        }
-        let at = w.player_pos();
-        // Back and forth along the road.
-        act(&mut w, if met % 2 == 0 { "move:E" } else { "move:W" });
-        if w.player_pos() == at && w.state.encounter.is_none() {
-            act(&mut w, "move:W");
-        }
-    }
-    assert!(
-        w.state.encounters.is_some(),
-        "the stream is made on the first roll"
-    );
-    assert!(met > 0, "someone was met");
-}
-
-#[test]
 fn the_drop_offers_three_choices_and_met_two() {
     let mut w = world(false);
     act(&mut w, "meet:kobolds:drop");
@@ -306,32 +275,6 @@ fn an_ambushed_player_is_struck_before_noticing_them_with_no_check() {
 }
 
 #[test]
-fn evading_takes_the_detour_and_a_failure_opens_the_fight_close() {
-    let mut made = 0;
-    for seed in 0..20 {
-        let mut w = World::new(content(false), "world", Some(seed)).expect("world");
-        act(&mut w, "meet:kobolds:met");
-        let time = w.time();
-        act(&mut w, "encounter:evade");
-        assert!(w.time() > time, "the detour takes time");
-        assert!(w.state.encounter.is_none());
-        if w.state.current().kind == LevelKind::Overworld {
-            made += 1;
-            assert!(said(&w, "You lose them in"));
-            assert!(party(&w).is_empty(), "nothing is made");
-        } else {
-            assert!(said(&w, "They run you down."));
-            for m in party(&w) {
-                // 3 cells back, spread across, each on the free cell nearest its mark.
-                let d = w.state.actors[&m].pos.chebyshev(w.player_pos());
-                assert!(d <= 6, "close: {d}");
-            }
-        }
-    }
-    assert!(made > 0 && made < 20, "both ways: {made}");
-}
-
-#[test]
 fn a_party_got_away_from_is_met_again_and_known() {
     let mut w = world(false);
     let cell = w.player_pos();
@@ -440,42 +383,6 @@ fn resting_without_tables_a_share_or_the_overworld_draws_nothing() {
     assert!(w.state.encounters.is_none());
 }
 
-#[test]
-fn an_encounter_stops_a_rest_and_a_sleeper_never_has_the_drop() {
-    let (mut met, mut ambushed) = (0, 0);
-    for seed in 0..24 {
-        let mut w = camp(25, seed);
-        let time = w.time();
-        act(&mut w, "rest:24h");
-        assert!(w.state.encounters.is_some(), "the rest rolled");
-        let rested = w.time().since(time);
-        assert!(rested < crate::time::Duration::hours(24), "{rested:?}");
-        assert!(said(&w, "You stop resting after"), "{}", last(&w));
-        match &w.state.encounter {
-            Some(p) => {
-                assert!(p.woken, "met in camp");
-                assert_ne!(p.outcome, EncounterOutcome::Drop, "asleep: never the drop");
-                let view = w.perception().encounter().expect("pending");
-                let text = english_msg(w.content(), &view.text);
-                assert!(text.starts_with("You wake"), "{text}");
-                if p.outcome == EncounterOutcome::Met {
-                    met += 1;
-                }
-                // Nothing more until it is answered.
-                act(&mut w, "rest:1h");
-                assert_eq!(last(&w), PENDING_REFUSED);
-            }
-            None => {
-                assert!(said(&w, "You wake with a band of kobolds upon you!"));
-                assert_eq!(w.state.current().kind, LevelKind::Outdoor);
-                assert!(!party(&w).is_empty());
-                ambushed += 1;
-            }
-        }
-    }
-    assert!(met > 0 && ambushed > 0, "met {met}, ambushed {ambushed}");
-}
-
 /// The player trained in Survival, standing on the nearest overworld cell of wild land with a
 /// local area.
 fn forager(w: &mut World) {
@@ -500,27 +407,6 @@ fn forager(w: &mut World) {
         .min_by_key(|&p| (p.chebyshev(from), p))
         .expect("wild land near the start");
     w.state.actors.get_mut(&player).unwrap().pos = wild;
-}
-
-#[test]
-fn a_forage_on_the_overworld_rolls_and_an_encounter_cuts_it_short() {
-    let mut stopped = 0;
-    for seed in 0..24 {
-        let mut w = camp(25, seed);
-        forager(&mut w);
-        act(&mut w, "forage");
-        assert!(w.state.encounters.is_some(), "the forage rolled");
-        let met = w.state.encounter.is_some() || w.state.current().kind != LevelKind::Overworld;
-        if met {
-            stopped += 1;
-            assert!(said(&w, "You stop foraging."), "{}", last(&w));
-            assert!(!said(&w, "You gather"), "a forage cut short finds nothing");
-            if let Some(p) = &w.state.encounter {
-                assert!(!p.woken, "a forager is awake");
-            }
-        }
-    }
-    assert!(stopped > 0, "someone came upon a forager");
 }
 
 #[test]
@@ -610,68 +496,6 @@ fn talking_past_is_offered_only_when_flagged_met_and_trained() {
 }
 
 #[test]
-fn talking_past_is_made_or_failed_by_chance_and_takes_time_either_way() {
-    let (mut made, mut failed) = (0, 0);
-    for seed in 0..40 {
-        let mut w = talker(seed, 16, Some(50));
-        act(&mut w, "meet:talkers:met");
-        let time = w.time();
-        act(&mut w, "encounter:bluff");
-        assert!(w.time() > time, "the try takes time");
-        assert!(w.state.encounter.is_none());
-        if w.state.current().kind == LevelKind::Overworld {
-            made += 1;
-            assert!(said(&w, "You talk your way past."));
-            assert!(party(&w).is_empty(), "they let the player go");
-        } else {
-            failed += 1;
-            assert!(said(&w, "They are not fooled."));
-            assert_eq!(party(&w).len(), 2, "the fight opens");
-            for m in party(&w) {
-                assert!(w.state.actors[&m].mind.last_seen.is_some(), "aware");
-            }
-        }
-    }
-    assert!(made > 0 && failed > 0, "both ways: {made} {failed}");
-    // A silver tongue mostly gets by; a clumsy one mostly does not.
-    let past = |presence, bluff| {
-        (0..40)
-            .filter(|&seed| {
-                let mut w = talker(seed, presence, Some(bluff));
-                act(&mut w, "meet:talkers:met encounter:bluff");
-                w.state.current().kind == LevelKind::Overworld
-            })
-            .count()
-    };
-    assert!(past(30, 200) > past(3, 1), "Presence and Bluff help");
-}
-
-/// #2813: a party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
-/// and alignment's `make_peace`; a party not fooled raises nothing.
-#[test]
-fn a_party_talked_past_is_peace_made_and_one_not_fooled_is_not() {
-    let (mut made, mut failed) = (0, 0);
-    for seed in 0..40 {
-        let mut w = talker(seed, 16, Some(50));
-        let hearth = w.content().faiths().id("hearth").expect("the Hearth");
-        w.player_mut().faith = Some(hearth);
-        w.player_mut().alignment = Some(crate::alignment::Score::new(0));
-        act(&mut w, "meet:talkers:met encounter:bluff");
-        let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
-        let alignment = w.state.player().alignment.map(|s| s.value());
-        if said(&w, "You talk your way past.") {
-            made += 1;
-            let peace = w.content().alignment().expect("rules").shift.make_peace;
-            assert_eq!((piety, alignment), (Some(8), Some(peace)), "seed {seed}");
-        } else {
-            failed += 1;
-            assert_eq!((piety, alignment), (None, Some(0)), "seed {seed}");
-        }
-    }
-    assert!(made > 0 && failed > 0, "both ways: {made} {failed}");
-}
-
-#[test]
 fn every_try_at_talking_past_marks_bluff() {
     let mut w = talker(3, 14, Some(50));
     act(&mut w, "meet:talkers:met encounter:bluff");
@@ -736,4 +560,284 @@ fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     w.apply(&Action::UseTool);
     assert_eq!(w.state.carried_light(w.content()), None, "out");
     assert_eq!(w.their_lookout(kobold), Some(by_ear));
+}
+
+#[test]
+fn with_a_certain_chance_a_step_rolls() {
+    let mut w = world(true);
+    act(&mut w, "move:E");
+    assert!(
+        w.state.encounters.is_some(),
+        "the stream is made on the first roll"
+    );
+}
+
+/// The next draw of `label` (the player's check of an encounter) rolls natural `n`.
+fn rolls(w: &mut World, label: &str, n: i32) {
+    crate::test_support::rig(w, label, |r| crate::combat::roll_natural(r) == n);
+}
+
+/// Met by kobolds who know of the player, and the evading check's natural rigged to `n`.
+fn evading(n: i32) -> World {
+    let mut w = World::new(content(false), "world", None).expect("world");
+    act(&mut w, "meet:kobolds:met");
+    rolls(&mut w, "encounter/evade/player", n);
+    w
+}
+
+#[test]
+fn evading_made_loses_them() {
+    let mut w = evading(crate::combat::HIGHEST);
+    act(&mut w, "encounter:evade");
+    assert!(w.state.encounter.is_none());
+    assert_eq!(w.state.current().kind, LevelKind::Overworld);
+    assert!(said(&w, "You lose them in"), "{}", last(&w));
+    assert!(party(&w).is_empty(), "nothing is made");
+}
+
+#[test]
+fn evading_failed_opens_the_fight_close() {
+    let mut w = evading(crate::combat::FUMBLE);
+    act(&mut w, "encounter:evade");
+    assert!(w.state.encounter.is_none());
+    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert!(said(&w, "They run you down."), "{}", last(&w));
+    let members = party(&w);
+    assert!(!members.is_empty());
+    for m in members {
+        // 3 cells back, spread across, each on the free cell nearest its mark.
+        let d = w.state.actors[&m].pos.chebyshev(w.player_pos());
+        assert!(d <= 6, "close: {d}");
+    }
+}
+
+#[test]
+fn evading_takes_the_detour_made_or_failed() {
+    for natural in [crate::combat::HIGHEST, crate::combat::FUMBLE] {
+        let mut w = evading(natural);
+        let time = w.time();
+        act(&mut w, "encounter:evade");
+        assert!(w.time() > time, "natural {natural}: the detour takes time");
+    }
+}
+
+/// [`fixture`]'s certain table with its kobolds alone, a rest rolling far past the rate: an
+/// encounter comes on a rest's first turn, and it is the kobolds.
+fn kobolds_camp() -> World {
+    let kobolds = &TABLE[..TABLE
+        .find("[[table.entry]]\nid = \"deer\"")
+        .expect("the deer")];
+    let mut files = ContentFiles::builtin();
+    files.remove("data/weather.toml");
+    files.remove("data/hunger.toml");
+    let table = kobolds.replacen("id = \"wilds\"", "id = \"wilds\"\nrate_percent = 1000", 1);
+    files.insert("campaigns/showcase/data/encounters/test.toml", &table);
+    let rules = RULES.replace("rate_percent = 25", "rate_percent = 100000");
+    let rules = (rules.lines())
+        .map(|l| match l.split_once(" = ") {
+            Some(("road", _)) => "road = 10000".to_string(),
+            _ => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    files.insert("data/encounters.toml", &rules);
+    let content = Arc::new(Content::load(&files).expect("fixture content"));
+    World::new(content, "world", None).expect("world")
+}
+
+/// [`kobolds_camp`], its run seed rigged so that the sleeper `wakes` in time or not.
+fn sleeper(wakes: bool) -> World {
+    let mut w = kobolds_camp();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| act(w, "rest:24h"),
+        |w, _| w.state.encounter.is_some() == wakes,
+    );
+    w
+}
+
+#[test]
+fn an_encounter_stops_a_rest() {
+    let mut w = kobolds_camp();
+    let time = w.time();
+    act(&mut w, "rest:24h");
+    assert!(w.state.encounters.is_some(), "the rest rolled");
+    let rested = w.time().since(time);
+    assert!(rested < crate::time::Duration::hours(24), "{rested:?}");
+    assert!(said(&w, "You stop resting after"), "{}", last(&w));
+}
+
+#[test]
+fn a_sleeper_woken_in_time_meets_them_and_never_has_the_drop() {
+    let mut w = sleeper(true);
+    act(&mut w, "rest:24h");
+    let pending = w.state.encounter.clone().expect("pending");
+    assert!(pending.woken, "met in camp");
+    assert_eq!(
+        pending.outcome,
+        EncounterOutcome::Met,
+        "asleep: never the drop"
+    );
+    let view = w.perception().encounter().expect("pending");
+    let text = english_msg(w.content(), &view.text);
+    assert!(text.starts_with("You wake"), "{text}");
+}
+
+#[test]
+fn a_sleeper_woken_too_late_is_set_upon() {
+    let mut w = sleeper(false);
+    act(&mut w, "rest:24h");
+    assert!(
+        said(&w, "You wake with a band of kobolds upon you!"),
+        "{}",
+        last(&w)
+    );
+    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert!(!party(&w).is_empty());
+}
+
+#[test]
+fn an_encounter_met_in_camp_must_be_answered_before_resting_on() {
+    let mut w = sleeper(true);
+    act(&mut w, "rest:24h rest:1h");
+    assert_eq!(last(&w), PENDING_REFUSED);
+}
+
+#[test]
+fn a_forage_on_the_overworld_rolls() {
+    let mut w = camp(25, 1);
+    forager(&mut w);
+    act(&mut w, "forage");
+    assert!(w.state.encounters.is_some(), "the forage rolled");
+}
+
+#[test]
+fn an_encounter_cuts_a_forage_short() {
+    let mut w = camp(25, 1);
+    forager(&mut w);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| act(w, "forage"),
+        |w, _| w.state.encounter.is_some(),
+    );
+    act(&mut w, "forage");
+    assert!(said(&w, "You stop foraging."), "{}", last(&w));
+    assert!(!said(&w, "You gather"), "a forage cut short finds nothing");
+    let pending = w.state.encounter.as_ref().expect("met");
+    assert!(!pending.woken, "a forager is awake");
+}
+
+/// A talker (Presence 16, Bluff 50) met by the flagged band, the lead's check rigged to roll
+/// natural `n`.
+fn bluffing(n: i32) -> World {
+    let mut w = talker(1, 16, Some(50));
+    act(&mut w, "meet:talkers:met");
+    rolls(&mut w, "talk_past/player", n);
+    w
+}
+
+#[test]
+fn talking_past_made_lets_the_player_go() {
+    let mut w = bluffing(crate::combat::FUMBLE);
+    act(&mut w, "encounter:bluff");
+    assert!(w.state.encounter.is_none());
+    assert_eq!(w.state.current().kind, LevelKind::Overworld);
+    assert!(said(&w, "You talk your way past."), "{}", last(&w));
+    assert!(party(&w).is_empty(), "they let the player go");
+}
+
+#[test]
+fn talking_past_failed_opens_the_fight_with_them_aware() {
+    let mut w = bluffing(crate::combat::HIGHEST);
+    act(&mut w, "encounter:bluff");
+    assert!(w.state.encounter.is_none());
+    assert!(said(&w, "They are not fooled."), "{}", last(&w));
+    assert_eq!(party(&w).len(), 2, "the fight opens");
+    for m in party(&w) {
+        assert!(w.state.actors[&m].mind.last_seen.is_some(), "aware");
+    }
+}
+
+#[test]
+fn talking_past_takes_time_made_or_failed() {
+    for natural in [crate::combat::FUMBLE, crate::combat::HIGHEST] {
+        let mut w = bluffing(natural);
+        let time = w.time();
+        act(&mut w, "encounter:bluff");
+        assert!(w.time() > time, "natural {natural}: the try takes time");
+    }
+}
+
+/// Whether the lead sees through a talker of `presence` and `bluff` on natural `n`.
+fn sees_through(presence: u8, bluff: u16, n: i32) -> bool {
+    let mut w = talker(1, presence, Some(bluff));
+    act(&mut w, "meet:talkers:met");
+    rolls(&mut w, "talk_past/player", n);
+    act(&mut w, "encounter:bluff");
+    said(&w, "They are not fooled.")
+}
+
+/// The natural the kobold lead needs against a talker of Presence 16 (+3) and Bluff 50:
+/// the talk-past difficulty, the Presence modifier, and Bluff's points, less its nerve.
+fn needed() -> i32 {
+    let w = talker(1, 16, Some(50));
+    let content = w.content().clone();
+    let me = w.state.player();
+    let difficulty = content.feint().expect("rules").talk_past_difficulty
+        + me.check_modifier(&content, crate::stats::Stat::Presence)
+        + me.skill_effect(&content, crate::skills::Effect::TalkPast);
+    let kobold = content.creature(content.creature_id("kobold").expect("kobold"));
+    difficulty - kobold.stats.modifier(crate::stats::Stat::Willpower)
+}
+
+#[test]
+fn the_lead_sees_through_a_talker_on_the_natural_it_needs_and_not_one_less() {
+    let n = needed();
+    assert!(sees_through(16, 50, n));
+    assert!(!sees_through(16, 50, n - 1));
+}
+
+#[test]
+fn presence_puts_the_bar_higher() {
+    // Presence 18 (+4) is one more than 16 (+3): the natural that saw through no longer does.
+    let n = needed();
+    assert!(sees_through(16, 50, n) && !sees_through(18, 50, n));
+}
+
+#[test]
+fn bluff_puts_the_bar_higher() {
+    // Bluff 200 gives more than 50: the natural that saw through no longer does.
+    let n = needed();
+    assert!(sees_through(16, 50, n) && !sees_through(16, 200, n));
+}
+
+/// A Hearth follower of alignment 0 who tries talking past on natural `n`.
+fn devout_bluff(n: i32) -> (World, crate::content::FaithId) {
+    let mut w = talker(1, 16, Some(50));
+    let hearth = w.content().faiths().id("hearth").expect("the Hearth");
+    w.player_mut().faith = Some(hearth);
+    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    act(&mut w, "meet:talkers:met");
+    rolls(&mut w, "talk_past/player", n);
+    act(&mut w, "encounter:bluff");
+    (w, hearth)
+}
+
+/// #2813: a party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
+/// and alignment's `make_peace`.
+#[test]
+fn a_party_talked_past_is_peace_made() {
+    let (w, hearth) = devout_bluff(crate::combat::FUMBLE);
+    let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
+    let alignment = w.state.player().alignment.map(|s| s.value());
+    let peace = w.content().alignment().expect("rules").shift.make_peace;
+    assert_eq!((piety, alignment), (Some(8), Some(peace)));
+}
+
+#[test]
+fn a_party_not_fooled_makes_no_peace() {
+    let (w, hearth) = devout_bluff(crate::combat::HIGHEST);
+    let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
+    let alignment = w.state.player().alignment.map(|s| s.value());
+    assert_eq!((piety, alignment), (None, Some(0)));
 }
