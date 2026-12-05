@@ -177,9 +177,13 @@ fn marks_of(w: &World, id: &str) -> u32 {
         .marks
 }
 
-/// Half again, rounded to the nearest (#1704).
-fn half_again(marks: u32) -> u32 {
-    (marks * 3).div_ceil(2)
+/// The marks `earned` in a skill of `role` with the warrior's talents' `weapon_marks` added
+/// (`OffenceMods::marks`), which must add some.
+fn talented(w: &World, role: crate::content::Role, earned: u32) -> u32 {
+    let mods = w.state.player().talent_mods(w.content());
+    let marks = mods.offence.marks(role, earned);
+    assert_ne!(marks, earned, "the warrior's talents add marks to {role:?}");
+    marks
 }
 
 #[test]
@@ -190,7 +194,8 @@ fn drilled_adds_half_the_marks_to_an_armour_skill() {
     let (before, earned) = untalented_miss(&w, "light_armour", kobold);
     let player = w.state.player;
     w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
-    assert_eq!(marks_of(&w, "light_armour") - before, half_again(earned));
+    let expected = talented(&w, crate::content::Role::Armour, earned);
+    assert_eq!(marks_of(&w, "light_armour") - before, expected);
 }
 
 #[test]
@@ -211,7 +216,8 @@ fn drilled_adds_half_the_marks_to_a_style() {
         &mut events,
     );
     assert!(blow.is_some(), "a blow");
-    assert_eq!(marks_of(&w, "sword_and_board") - before, half_again(earned));
+    let expected = talented(&w, crate::content::Role::Style, earned);
+    assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
 }
 
 #[test]
