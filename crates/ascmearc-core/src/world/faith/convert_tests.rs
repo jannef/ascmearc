@@ -1,7 +1,6 @@
 //! The faithless (#2810): every new character starts with no faith and no piety, a prayer away
-//! from an altar is refused free, and praying at a living altar whose faith their race and class
-//! may hold takes it up (`convert.rs`). The priest's and the paladin's faith-bound gifts wait for
-//! a faith: refused free while they have none.
+//! from an altar is refused free, and praying at a living altar whose faith their race may hold
+//! takes it up (`convert.rs`; no class plays a part, #2927). The holy powers ask no faith.
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
