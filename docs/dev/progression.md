@@ -248,7 +248,6 @@ wiki's effect text appends "while raging".
 | `trap_damage_percent` | `World::trap_deals` (before the blood and the hurt; at least 1) |
 | `kick_noise_percent` | `noise::noise` (`Act::Kick`) |
 | `stat` | handed out, not read: `class::hand_out` raises score and potential (`Stats::gift`) at the pick or the grant; a Toughness gift raises `hp` with the maximum (Stubborn's +2, #1406; it gives nothing on Toughness checks) |
-| `weightless_coins` | `burden::load` (coins, item class `coins`, left out of the load) |
 | `quest_gold_percent` | `World::complete` (`quest.rs`) |
 | `favour_percent` | `world::people::shop::favour` (before the cap, `MAX_FAVOUR`) |
 | `gem_worth` | `PerceptionView::appraisal` → `magic::describe::appraised` (the describe screen) |
@@ -506,7 +505,7 @@ before and adding to it (talents sum, `TalentMods::add`), so a rank is a talent 
 
 No other talent eases burden: the Roc's sign has no pick of that kind (its born take the line),
 the dwarf no racial one; the commoner's 1 is Pack mule, the thief's 25 Pack mule and Porter, and
-the merchant's 6 Deep pockets (coins weightless, no kilograms) and Pack mule. There are no
+the merchant's 6 Pack mule. There are no
 `carry_kg` or `step_slowdown_percent` effects. Roc's strength and Lithe (`supple`) stay birth-sign gifts
 (a sign grants only `granted` talents of the `stars` tree, `horoscope::check_talents`, so they cannot
 name the line). A table

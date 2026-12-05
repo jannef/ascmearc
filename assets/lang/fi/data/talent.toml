@@ -299,9 +299,6 @@ description = { text = "Näet niin kuin kääpiö, olipa kansasi mikä tahansa, 
 [deep_lungs]
 description = { text = "Puhtia sinulla on reilusti enemmän.", of = "714068" }
 
-[deep_pockets]
-description = { text = "Kannat omaisuutta helposti: kolikot eivät paina sinulle mitään.", of = "aeda24" }
-
 [deep_roots]
 description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut ruoka koskaan vahingoita sinua.", of = "2bbc67" }
 

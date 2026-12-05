@@ -154,7 +154,6 @@
 #                                 unaware mark (Stalker's eye)
 #   carry_percent { value }       carrying limit, that percent more
 #   ignore_burdened               being Burdened costs it nothing, as a dwarf's burden
-#   weightless_coins              coins it carries weigh nothing
 #   travel_percent { value }      overworld journeys take that percent more time (negative:
 #                                 quicker)
 #   swimmer                       wading (water, and ground a disease is caught wading in)

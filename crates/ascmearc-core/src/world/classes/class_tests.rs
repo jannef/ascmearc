@@ -72,18 +72,18 @@ fn mods(world: &World) -> crate::talent::TalentMods {
 fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
     let mut w = world("merchant");
     assert!(holds(&w, "haggler") && holds(&w, "invest"), "level 1's");
-    assert!(!holds(&w, "deep_pockets"));
+    assert!(!holds(&w, "pack_mule"));
     // (A birth sign's gifts come first and are no business of the class.)
     let rows = dump::layer_rows(&w, Layer::Talents);
     let class: Vec<&str> = (rows.iter().map(String::as_str))
         .filter(|r| r.contains("(class)"))
         .collect();
     assert_eq!(class, ["Haggler (class)", "Invest (class)"]);
-    // Level 6 brings Deep pockets, as news of the level.
+    // Level 6 brings Pack mule, as news of the level.
     reach(&mut w, 6);
-    assert!(holds(&w, "deep_pockets"));
+    assert!(holds(&w, "pack_mule"));
     assert!(
-        said(&w).contains(&"You gain Deep pockets.".to_string()),
+        said(&w).contains(&"You gain Pack mule.".to_string()),
         "{:?}",
         said(&w)
     );
@@ -228,7 +228,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let mut state = w.state.as_ref().clone();
     let player = state.player;
     let picked: Vec<_> = (state.actors[&player].talents.iter())
-        .filter(|t| !["haggler", "deep_pockets", "merchants_eye"].contains(&t.id.as_str()))
+        .filter(|t| !["haggler", "pack_mule", "merchants_eye"].contains(&t.id.as_str()))
         .cloned()
         .collect();
     let actor = state.actors.get_mut(&player).expect("player");
@@ -237,7 +237,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         actor.talents.take(&t.id, t.choice.as_deref());
     }
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    for id in ["haggler", "deep_pockets", "merchants_eye"] {
+    for id in ["haggler", "pack_mule", "merchants_eye"] {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
@@ -331,22 +331,10 @@ fn weapons_and_styles_read_the_talents_benefits() {
 }
 
 #[test]
-fn burden_and_coins_follow_the_talents() {
-    let mut w = world("merchant");
-    let gold = w.content().object_id("gold_coin").expect("gold");
-    w.player_mut().inventory.push(Stack::new(gold, 1000));
-    let id = w.state.player;
-    let before = w.load_of(id);
-    give(&mut w, "deep_pockets");
-    let after = w.load_of(id);
-    assert_eq!(after.limit, before.limit, "no more carrying");
-    assert_eq!(
-        before.carried - after.carried,
-        10_000,
-        "a thousand coins at 10 g"
-    );
+fn pack_mule_eases_the_burdened() {
     // Pack mule (the commoner's at 1): Burdened's slowdown nearly gone.
     let mut w = world("warrior");
+    let id = w.state.player;
     let stone = w.content().object_id("gold_coin").expect("gold");
     let limit = w.load_of(id).limit;
     let coins = u32::try_from(limit / 3 / 10 + 10).expect("coins");
