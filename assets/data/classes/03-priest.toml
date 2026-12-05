@@ -26,8 +26,8 @@ kit = [
     "bread",
     "gold_coin*10",
 ]
-# Spell scrolls more, each a random spell below spell level 10 (#1104).
-random_scrolls = { count = "1d2", below_level = 10 }
+# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table (docs/design/priest.md). Mend, Blessing, and Cure
 # wounds are spells, paid in mana. The prayer is everyone's (Pray, `pray`, docs/dev/prayer.md):
 # what it mends follows the standing with the god, not the level (data/prayer.toml).

@@ -16,6 +16,8 @@
 //! - **more or less protective**: armour keeps its Protection × the main parts' `protection`
 //!   ratio, rounded ([`protection`]), and a shield its Defence × their `defence` ratio
 //!   ([`shield`]);
+//! - **quicker or slower in the hand**: a weapon's attack cost moves with its weight against its
+//!   base item's ([`swing`], [`attack_cost`]);
 //! - **dearer or cheaper**: by its parts' shares and values, as every item of other parts
 //!   ([`crate::content::ObjectDef::value_with`]);
 //! - drawn in its main material's `color` ([`color`]).
@@ -34,7 +36,7 @@
 
 use crate::color::Rgb;
 use crate::content::{
-    Content, FactionId, Fit, MaterialDef, MaterialId, ObjectDef, Part, PartRole, VERY_RARE,
+    COSTS, Content, FactionId, Fit, MaterialDef, MaterialId, ObjectDef, Part, PartRole, VERY_RARE,
 };
 use crate::item_parts::ItemPart;
 use crate::magic::loot::pick_weighted;
@@ -66,6 +68,30 @@ pub fn weight(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
         .sum();
     let grams = (u64::from(def.weight) * scaled + 50_000) / 100_000;
     u32::try_from(grams.max(1)).unwrap_or(u32::MAX)
+}
+
+/// How quick one of `def` made of `parts` is in the hand against its base item, in percent of
+/// its base item's attack cost (#2834, `docs/design/attack-speed.md` §4): a lighter material
+/// swings faster. Its weight in percent of its base item's (its parts weighed, [`weight`]) moves
+/// it by `[weapon_tiers]`' `material_share` of the change, within `material_bound`
+/// ([`crate::content::WeaponTiers::swing`]); 100 for its own material, and without the tiers.
+pub fn swing(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
+    let Some(tiers) = content.action_costs().weapon_tiers() else {
+        return 100;
+    };
+    if parts == def.parts.as_slice() || def.weight == 0 {
+        return 100;
+    }
+    let percent = u64::from(weight(def, parts, content)) * 100 / u64::from(def.weight);
+    tiers.swing(u32::try_from(percent).unwrap_or(u32::MAX))
+}
+
+/// What an attack with one of `def` made of `parts` costs: its base item's `attack_cost` times
+/// its [`swing`] percent, rounded down, at least the least cost ([`COSTS`]); `None` for what has
+/// no cost of its own.
+pub fn attack_cost(def: &ObjectDef, parts: &[Part], content: &Content) -> Option<u32> {
+    let cost = u64::from(def.attack_cost?) * u64::from(swing(def, parts, content)) / 100;
+    Some(u32::try_from(cost).unwrap_or(u32::MAX).max(*COSTS.start()))
 }
 
 /// What the main part's material adds to hit and to damage with one of `def` made of `parts`:

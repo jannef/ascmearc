@@ -65,12 +65,12 @@ calls `deciphers` with the scroll's spell and level (`Reading::Cast`, else none 
 `learn_scroll`s the type without using the scroll up. The UI list is `ObjectList::Decipher`.
 
 **Making out a scroll** (#1024, `world/magic/decipher.rs`, `content/decipher.rs`,
-`data/rules/decipher.toml`; the skill uses design §6.6): `World::deciphers(spell, level)` stands between a
+`data/rules/decipher.toml`; the skill uses design §6.6): `World::deciphers(spell, difficulty)` stands between a
 reading's refusals and its `use_up`. A spell the player knows (`Actor::knows_spell`, a scroll they
 wrote too): true, no draw, and `Use::Decipher` still marks (a trained skill only). Else trained in Decipher script (the skill of learning, #1270) with `Actor::learning` at
-least `level`: true, no draw, no mark, no words. Otherwise a `check::check` of the Intelligence modifier +
+least the spell's level (its difficulty, or `no_spell` for a scroll with none, less `data/study.toml`'s `learning_from`; `StudyRules::level_of`): true, no draw, no mark, no words. Otherwise a `check::check` of the Intelligence modifier +
 `VigourMods::check(Intelligence)` + `skill_effect(Effect::Decipher)` (0 unless trained in Decipher script) against
-`DecipherRules::difficulty` (`base` + level ÷ `levels_per_point`), then `Use::Decipher` (100 %,
+`DecipherRules::difficulty` (`base` 9 + the spell's difficulty ÷ `per_point` 5; a scroll with no spell behind it, restoration's, reads as difficulty `no_spell` 8), then `Use::Decipher` (100 %,
 whatever came of it; none for Spellcraft), and on a failure
 "The writing swims before your eyes." An untrained reader's points are 0, whatever
 they wear that raises the skill (a suffix of the Scholar does nothing without the skill). The hook is
@@ -220,7 +220,7 @@ Content and places: the trap hall (`levels/trap_hall.toml`) has a pile of scroll
 fireball, lightning, and frost, three of identify) and an unidentified dagger beside the arrival; general stores stock and
 buy the `scrolls` class, and a generated one always lays out scrolls of identify (`always` in
 `data/shops.toml`; Cēaptūn's has three by hand). The scroll of identify's `frequency` is 300,
-the spell scrolls' 20 to 60 by spell level (level, frequency, and value each the object's own,
+the spell scrolls' 20 to 60 by their spell's difficulty (level, frequency, and value each the object's own,
 by the objects' README convention, the older three too: docs/dev/spells.md "The first list"). The
 wiki's table is `xtask/src/wiki/scrolls.rs` (`scrolls.md`), sharing `ice_text`/`sound_text`
 with the traps' table; its "Casts at" column is the roll at the scroll's rung

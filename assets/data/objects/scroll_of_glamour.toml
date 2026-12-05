@@ -1,6 +1,6 @@
-# A scroll of glamour: read it (`r`), and it casts Glamour, a level-8
+# A scroll of glamour: read it (`r`), and it casts Glamour, a difficulty-16
 # spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_glamour"
 name = "scroll of glamour"

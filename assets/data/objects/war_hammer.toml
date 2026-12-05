@@ -14,5 +14,7 @@ crit = 3
 penetration = 2
 category = "maces"
 damage_type = "bludgeoning"
+tier = "standard"
+attack_cost = 1050
 kind = "weapon"
 level = 3

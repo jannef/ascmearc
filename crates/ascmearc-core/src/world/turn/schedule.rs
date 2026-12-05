@@ -27,7 +27,9 @@
 
 use crate::action::Event;
 use crate::content::Effect as ItemEffect;
-use crate::content::{ActionKind, BASE_TURN, Benefit, LevelKind, TerrainDef, percent_of, price};
+use crate::content::{
+    ActionKind, BASE_TURN, Benefit, LevelKind, Role, TerrainDef, percent_of, price,
+};
 use crate::geom::Pos;
 use crate::magic::Mods;
 use crate::magic::mods::faster;
@@ -111,28 +113,59 @@ impl World {
 
     /// What attack `kind` costs actor `id` made `with` the object at that position in its
     /// inventory (the weapon it wields for a blow, the shield it bashes with, the missile weapon
-    /// it shoots), or with nothing (bare hands, a kick, a throw): its creature type's cost of
-    /// the attack, or the object's own `attack_cost` unless the creature type
-    /// gives its attacks a cost of their own, and then faster by the attack speed of what it
-    /// wears and wields and of the object's own affixes. So a shield
-    /// bash costs what a blow with the shield does, never what one with the wielded weapon
-    /// would.
+    /// it shoots, what it throws), or with nothing (bare hands, a kick, a creature's throw): its
+    /// creature type's cost of the attack if it gives one, else what the attack is made with
+    /// says ([`World::own_attack_cost`]), else the action's; then faster by the attack speed of
+    /// what it wears and wields and of the object's own affixes (not a thrown thing's). So a
+    /// shield bash costs a bash, never what a blow with the wielded weapon would.
     pub(super) fn attack_cost(&self, id: ActorId, kind: ActionKind, with: Option<usize>) -> u32 {
         let content = &self.content;
         let actor = &self.state.actors[&id];
         let cost = content.action_cost(actor.creature, kind);
         let stack = with.and_then(|i| actor.inventory.get(i));
-        let own = stack.and_then(|s| content.object(s.object).attack_cost);
-        let cost = match own {
-            Some(own) if content.creature(actor.creature).attack_cost.is_none() => own,
-            _ => cost,
+        let cost = match content.creature(actor.creature).attack_cost {
+            Some(_) => cost,
+            None => self.own_attack_cost(actor, kind, stack).unwrap_or(cost),
         };
-        let local = stack.map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
+        let local = (stack.filter(|_| kind != ActionKind::Throw))
+            .map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
         let speed = actor.mods(content).get(ItemEffect::AttackSpeed) + local;
         if speed == 0 {
             cost
         } else {
             faster(cost, speed)
+        }
+    }
+
+    /// What attack `kind` by `actor` made with `stack` costs by what it is made with (#2834,
+    /// `docs/design/attack-speed.md` §4, §5), if that gives a cost: a weapon's or a missile
+    /// weapon's own (its tier's, moved by its material, [`crate::object::Stack::attack_cost`]); a
+    /// shield's bash the `shield_bash` skill's `attack_cost`; a blow with bare hands (no natural
+    /// attack) the `unarmed` skill's; a throwing weapon (one with a range) thrown the `thrown`
+    /// skill's. Anything else, a kick among them, costs its action.
+    fn own_attack_cost(
+        &self,
+        actor: &Actor,
+        kind: ActionKind,
+        stack: Option<&crate::object::Stack>,
+    ) -> Option<u32> {
+        let content = &self.content;
+        let skills = content.weapon_skills();
+        let row = |role| (skills.of_role(role)).and_then(|id| skills.skill(id).attack_cost);
+        let def = stack.map(|s| content.object(s.object));
+        match (kind, stack, def) {
+            (ActionKind::Melee | ActionKind::Shoot, Some(s), Some(def)) => {
+                s.attack_cost(content).or_else(|| {
+                    (kind == ActionKind::Melee && def.shield > 0)
+                        .then(|| row(Role::ShieldBash))
+                        .flatten()
+                })
+            }
+            (ActionKind::Melee, None, _) if content.creature(actor.creature).attack.is_none() => {
+                row(Role::Unarmed)
+            }
+            (ActionKind::Throw, Some(_), Some(def)) if def.is_thrown() => row(Role::Thrown),
+            _ => None,
         }
     }
 
@@ -202,12 +235,16 @@ impl World {
     }
 
     /// The energy price of reloading a missile weapon after a shot for actor `id` drawing on
-    /// `skills`: the `reload` action less what their ranks take off (`reload`), slowed by its
+    /// `skills`: the `reload` action (the readied missile weapon's own `reload_cost`, if it has
+    /// one: a heavy crossbow's windlass) less what their values take off (`reload`), slowed by its
     /// burden. Reloading is not an attack: neither attack speed nor the stance changes it.
     pub(in crate::world) fn reload_price(&self, id: ActorId, skills: AttackSkills) -> i64 {
         let actor = &self.state.actors[&id];
         let saving = actor.benefit_of(&self.content, skills).reload;
-        let cost = self.cost_of(id, ActionKind::Reload);
+        let own = (actor.launcher_item(&self.content))
+            .and_then(|i| actor.inventory.get(i))
+            .and_then(|s| self.content.object(s.object).reload_cost);
+        let cost = own.unwrap_or_else(|| self.cost_of(id, ActionKind::Reload));
         self.burdened(id, price(Benefit::saving(cost, saving), BASE_TURN))
     }
 

@@ -6,13 +6,13 @@
 id = "call_the_elements"
 name = "Call the elements"
 description = "Call the elements to your side: earth, water, air, or fire, as the wild chooses, rises as a great elemental to fight beside you for a few minutes."
-level = 35
+difficulty = 40
+mana = 35
 school = "enchantment"
 kind = "summon"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
-study_difficulty = 12
 effect = { summon = { creatures = ["greater_earth_elemental", "greater_water_elemental", "greater_air_elemental", "greater_fire_elemental"], count = "1", most = 1, minutes = 5 } }
 
 [spell.cast]

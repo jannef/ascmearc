@@ -2,11 +2,11 @@
 # design docs/design/spell-scaling.md §5): the cost table every spell's mana is measured by. The
 # spells themselves are in spells/, one file each.
 #
-# A spell has a level, 0 to 70 by design (spells/README.toml). It is one number with two
-# meanings: the spell's base mana (its level, at least `[mana] floor` below: every spell of level
-# 0 to 4 costs as a level-4 spell, so a cantrip is a meaningful share of a starting pool; #1264),
-# and the learning at which its grimoire teaches for certain (study.toml). Nothing says how much
-# a spell of a level may do: its own data does.
+# A spell has a difficulty, 1 to 78 (spells/README.toml): the target number of its cast check
+# (miscast.toml). Its base mana is read off it by `[mana] curve` below: 4 to difficulty 12 (every
+# spell of difficulty 8 to 12 costs as one of 12, so a cantrip is a meaningful share of a
+# starting pool; #1264), then one a point, 70 at 78. Nothing says how much a spell of a
+# difficulty may do: its own data does.
 #
 # A cast's mana (the one cost, magic design §5): the spell's base mana, × its shape's percent (a
 # burst's at its radius), × its resolution's `cost` percent, × (100 + the hindrance of the armour
@@ -14,10 +14,12 @@
 # least 1; then the talents (Archmage, Empower,
 # Brimming, School focus, Frugal caster), the spell's rank (spells/README.toml `[spell.ranks]`,
 # `mana_off`), and the items (of Thrift). A spell's own `mana` (Identify's)
-# stands in for its level, shape, and resolution: a known spell costs the same whoever casts it,
+# stands in for its difficulty, shape, and resolution: a known spell costs the same whoever casts it,
 # and the mana pool is the gate.
 #
-# [mana]: `floor`, the least a spell's level counts as for its base mana (default 1).
+# [mana]: `curve`, a spell's base mana by its difficulty, `[[difficulty, mana], ...]` rising in
+# difficulty, straight between the points and level outside them (default: one a point above 8,
+# at least 1).
 #
 # What the stats do to a spell's roll, reach, and duration is each spell's own ladders,
 # `[spell.grows]` (spells/README.toml): a score reached, a rung cast. An attack aims with its
@@ -52,7 +54,7 @@ area = { cost = 100 }
 touch = { cost = 70 }
 
 [mana]
-floor = 4
+curve = [[8, 4], [12, 4], [78, 70]]
 
 # [somatic]: how the armour worn hinders a spell's gestures (the spell components design §5,
 # #2820). The caster's **hindrance**, in percent: for each worn piece of an item class in

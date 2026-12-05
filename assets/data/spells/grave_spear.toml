@@ -4,7 +4,7 @@
 id = "grave_spear"
 name = "Grave spear"
 description = "A spear of grave-cold bone from your hand toward a place you aim at, through everyone on its line."
-level = 14
+difficulty = 22
 school = "necromancy"
 kind = "damage"
 shape = "line"

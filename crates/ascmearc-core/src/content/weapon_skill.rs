@@ -454,6 +454,9 @@ pub struct WeaponSkillDef {
     /// No choice for a talent (Stylist) until its owner holds it (`hidden = true`: Two Shields,
     /// #611; `talent::may_take`). Every unheld skill is unlisted (#2840).
     pub hidden: bool,
+    /// What an attack of its role costs instead of the action's (an implicit role's only, #2834):
+    /// a blow with bare hands (unarmed), a throw of a throwing weapon (thrown), a shield bash.
+    pub attack_cost: Option<u32>,
 }
 
 impl WeaponSkillDef {
@@ -556,6 +559,7 @@ struct SkillSpec {
     sneak: Option<ListSpec>,
     #[serde(default)]
     hidden: bool,
+    attack_cost: Option<u32>,
 }
 
 /// `[rolls]`: what a roll on a weapon skill or style adds by its value (the level-up and the
@@ -862,7 +866,23 @@ impl WeaponSkillTable {
             let curve = (auto_at.get(&spec.curve).cloned())
                 .ok_or_else(|| skill_err(format!("unknown curve `{}`", spec.curve)))?;
             let benefits = spec.benefits(role).map_err(skill_err)?;
-            let hidden = spec.hidden;
+            if let Some(cost) = spec.attack_cost {
+                if !role.is_implicit() {
+                    return Err(skill_err(
+                        "`attack_cost` is for the skills of bare hands, throws, and shield bashes \
+                         (`unarmed`, `thrown`, `shield_bash`)"
+                            .into(),
+                    ));
+                }
+                if !super::COSTS.contains(&cost) {
+                    return Err(skill_err(format!(
+                        "`attack_cost = {cost}` must be within {} and {}",
+                        super::COSTS.start(),
+                        super::COSTS.end()
+                    )));
+                }
+            }
+            let (hidden, attack_cost) = (spec.hidden, spec.attack_cost);
             weapons.push(spec.weapons.unwrap_or_default());
             skills.push(WeaponSkillDef {
                 id: spec.id,
@@ -874,6 +894,7 @@ impl WeaponSkillTable {
                 auto_at: curve,
                 benefits,
                 hidden,
+                attack_cost,
             });
         }
         let mut table = Self {

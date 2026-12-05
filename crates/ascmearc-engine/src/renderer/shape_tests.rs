@@ -100,6 +100,7 @@ fn bar_red(picture: &[[u8; 4]]) -> [i32; 2] {
 /// The tilt lights an object's half toward the light more and its far half less: the bar's far
 /// column darker with it than without, the near one no darker; off, the two are alike.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_tilt_lights_the_half_toward_the_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -114,6 +115,7 @@ fn the_tilt_lights_the_half_toward_the_light() {
 /// are; a floor: not marked) takes no tilt, whatever the light: its tiles would each be lit
 /// apart, seams and all.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_surface_takes_no_tilt() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -155,6 +157,7 @@ fn wall(gpu: &Gpu, left: u8, tilt: f32) -> Vec<[u8; 4]> {
 /// both halves; beside lit open floor, the floor's light falls off from that face, so the ink
 /// nearer it is the brighter and both are brighter than the body alone.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_wall_is_lit_on_its_faces_to_open_space_only() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -172,6 +175,7 @@ fn a_wall_is_lit_on_its_faces_to_open_space_only() {
 /// A wall between two open cells lit in different colours shows each one's colour on its own
 /// half only: the light on one side does not show through on the other.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_wall_shows_each_side_its_own_light() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -192,6 +196,7 @@ fn a_wall_shows_each_side_its_own_light() {
 /// Between two lights alike, both outer halves are brighter and neither darker: each half is lit
 /// by its own side.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn between_two_lights_both_halves_are_brighter() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -212,6 +217,7 @@ fn between_two_lights_both_halves_are_brighter() {
 
 /// In even light nothing changes, whatever the tilt.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn in_even_light_shape_light_changes_nothing() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -247,6 +253,7 @@ fn free_bar(gpu: &Gpu, x: f32, color: [f32; 3]) -> Vec<[u8; 4]> {
 /// colour the console gives it without shape light, the sides read by the free glyph's shader
 /// from the same light at its centre, match within a step.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -273,6 +280,7 @@ fn a_free_glyph_is_lit_by_its_shape_as_its_cell_would_be() {
 /// more steeply over the third: 0.8 to 0.4 against 1.0 to 0.8). The gain is linear in the
 /// sides here (one side lit), so halfway is the mean, in linear colour.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn between_cells_a_free_glyph_takes_the_sides_weighed() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;

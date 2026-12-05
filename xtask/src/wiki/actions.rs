@@ -33,10 +33,18 @@ pub(super) fn action_costs(content: &Content) -> String {
             }
             ActionKind::PickUp => "Picking up (however many stacks)",
             ActionKind::Drop => "Dropping (however many stacks)",
-            ActionKind::Melee => "Attacking up close",
-            ActionKind::Shoot => "Shooting with a missile weapon",
-            ActionKind::Throw => "Throwing",
-            ActionKind::Reload => "Reloading a crossbow (after every shot, on top of shooting)",
+            ActionKind::Melee => {
+                "Attacking up close with a bite, a claw, or the like (a weapon, bare hands, and a \
+                 shield bash take their own time: see Combat)"
+            }
+            ActionKind::Shoot => "Shooting (each missile weapon takes its own time: see Combat)",
+            ActionKind::Throw => {
+                "Throwing something not made for throwing (a throwing weapon: see Combat)"
+            }
+            ActionKind::Reload => {
+                "Reloading a crossbow (after every shot, on top of shooting; a heavy crossbow takes \
+                 longer: see Combat)"
+            }
             ActionKind::Cast => "Casting a spell (creatures)",
             ActionKind::Wield => "Wielding something, or putting it away",
             ActionKind::Wear | ActionKind::BodyArmor => "Putting something on, or taking it off",

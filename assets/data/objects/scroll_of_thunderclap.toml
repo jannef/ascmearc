@@ -1,6 +1,6 @@
 # A scroll of thunderclap: read it (`r`), and it casts Thunderclap, a
-# level-7 spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its
-# spell's level (README.toml): the lower, the commoner the scroll.
+# difficulty-15 spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its
+# spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_thunderclap"
 name = "scroll of thunderclap"

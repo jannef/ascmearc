@@ -1,6 +1,6 @@
 # A scroll of cure wounds: read it (`r`), and it casts Cure wounds, a
-# level-3 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# difficulty-11 spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_cure_wounds"
 name = "scroll of cure wounds"

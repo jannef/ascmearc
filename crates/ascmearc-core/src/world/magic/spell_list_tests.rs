@@ -185,14 +185,17 @@ fn every_spell_comes_on_one_scroll_and_every_scroll_names_a_spell() {
             "{}",
             spell.id
         );
-        // Loot by spell level: the lower the level, the sooner and the commoner.
+        // Loot by difficulty: the lower the difficulty, the sooner and the commoner.
         assert!(scroll.frequency > 0, "{} is loot", scroll.id);
     }
-    // The scroll of identify keeps its own loot (the commonest scroll, #592), whatever its level.
+    // The scroll of identify keeps its own loot (the commonest scroll, #592), whatever its
+    // difficulty, and so do the calls whose difficulty the spell difficulty design §4 raised
+    // past their tier (their mana given outright: a price that is not their difficulty).
     let scrolls: Vec<(u8, u8, u32, &str)> = (content.object_defs().iter())
         .filter(|o| o.id != "scroll_of_identify")
         .filter_map(|o| Some((o, content.spell(o.read.as_ref()?.spell()?))))
-        .map(|(o, s)| (s.level, o.level, o.frequency, o.id.as_str()))
+        .filter(|(_, s)| s.mana.is_none())
+        .map(|(o, s)| (s.difficulty, o.level, o.frequency, o.id.as_str()))
         .collect();
     for lower in &scrolls {
         for higher in scrolls.iter().filter(|h| h.0 > lower.0) {
@@ -205,7 +208,7 @@ fn every_spell_comes_on_one_scroll_and_every_scroll_names_a_spell() {
         }
     }
     let first = |l: u8| scrolls.iter().find(|s| s.0 == l).map(|s| s.1);
-    assert!(first(1) < first(3) && first(3) < first(6) && first(6) < first(11));
+    assert!(first(9) < first(11) && first(11) < first(14) && first(14) < first(19));
 }
 
 #[test]
@@ -228,7 +231,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
                     continue;
                 };
                 let s = content.spell(content.spell_id(spell).expect("a spell"));
-                spells.push((*level, s.level, s.kind));
+                spells.push((*level, s.difficulty, s.kind));
             }
         }
         // A full caster: a cantrip at level 1 and three to twelve spells in all (the spell types
@@ -238,7 +241,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
         let full = FULL.contains(&class.id.as_str());
         if full {
             assert!(
-                spells.iter().any(|&(l, t, _)| l == 1 && t <= 1),
+                spells.iter().any(|&(l, t, _)| l == 1 && t <= 9),
                 "{}'s cantrip",
                 class.id
             );

@@ -15,6 +15,8 @@ crit = 3
 category = "axes"
 damage_type = "slashing"
 verb = "cleaves"
+tier = "light"
+attack_cost = 900
 kind = "weapon"
 # Thrown end over end.
 range = 4

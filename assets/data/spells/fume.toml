@@ -5,7 +5,7 @@
 id = "fume"
 name = "Fume"
 description = "A burst of thick smoke where you aim it, which lies there a while: no eye sees into it or through it, and those inside see no farther than an arm's length."
-level = 4
+difficulty = 12
 school = "transmutation"
 kind = "hex"
 shape = "burst"

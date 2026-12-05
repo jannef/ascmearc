@@ -24,8 +24,8 @@ kit = [
     "apple*2",
     "gold_coin*6",
 ]
-# Spell scrolls more, each a random spell below spell level 10 (#1104).
-random_scrolls = { count = "1d3", below_level = 10 }
+# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+random_scrolls = { count = "1d3", below_difficulty = 18 }
 # The level table.
 # The hexes and Blight are spells paid in mana (the placeholders until the spell system).
 abilities = [

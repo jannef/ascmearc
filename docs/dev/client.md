@@ -1611,10 +1611,11 @@ record; this file describes what is there now.
   tests there are tools, run by name: `particle_stress` (the measurement in `docs/perf.md`)
   and `particle_demo` (with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames of a made-up scene as
   PNGs, to look at the pipeline while nothing in the game draws through it).
-- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window: in CI on Mesa's
-  software Vulkan (lavapipe), where `ASCMEARC_GPU_TESTS=required` makes a missing adapter fail
-  them; elsewhere, with no adapter at all, they pass and say so on stderr. Every engine test
-  that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
+- `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window. Every engine test
+  that draws a frame is `#[ignore]`d: CI runs none (2026-12-05), and `cargo test -p
+  ascmearc-engine --lib -- --ignored --skip particle_stress` runs them by hand (`docs/dev/golden.md` "Renderer
+  tests"); with no adapter at all they pass and say so on stderr, unless
+  `ASCMEARC_GPU_TESTS=required`. Every engine test that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped
   on several threads at once. The lost-device test makes and destroys its own devices while it
   holds that turn, so they too are made one test at a time. A console is drawn cell by cell from the top

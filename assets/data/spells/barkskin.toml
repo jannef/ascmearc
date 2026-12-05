@@ -3,7 +3,7 @@
 id = "barkskin"
 name = "Willow's sway"
 description = "You sway like a willow in the wind a while: blows land on you less often."
-level = 3
+difficulty = 11
 school = "transmutation"
 kind = "buff"
 shape = "self"

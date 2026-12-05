@@ -33,7 +33,6 @@ everywhere, the #2304 pipeline included; Fable only where it clearly pays.
 | Design reviewer | Opus (Fable for a foundation) | a draft design PR, read cold and checked against the code before approval | `local/design-reviewer.md` | `engineer.sh review` (a `docs/design/`-only PR) |
 | Finisher | Opus | a PR that is next: CI, accepted review findings, the merge of main, golden references; merges when told (local only) | `local/finisher.md` | `finish.sh` (makes golden references in its sandbox; never merges) |
 | Conflict resolver | Opus | a conflict the integrator judged simple: resolve, push, no checks | `local/conflict-resolver.md` | none (fast locally) |
-| Golden regenerator | Opus | references for a PR whose captures change, from CI's Linux run | `local/goldens.md` | `finish.sh` with NOTES "goldens only" |
 | Clip recorder | Opus | captures, clips, and variants of a visible change, posted on its PR | `local/clips.md` | none |
 | FX friction evaluator | Opus (Fable when the change is foundational) | the FX team's friction reports: which engine change, if any | `local/fx-evaluator.md` | none |
 | Researcher | Opus | web research with quoted sources and verified licences | `local/researcher.md` | none (the sandbox has no web) |
@@ -84,7 +83,7 @@ What was unstuck goes in the sweep's report. The build slots get their daily che
 
 ## Jobs
 
-    ops/agents/finish.sh 224 wp-218-names "" "merge main now; #260 and #258 landed"
+    ops/agents/finish.sh 224 wp-218-names "merge main now; #260 and #258 landed"
     ops/agents/engineer.sh build  wp-237-h1 "#237" "after #236 merged"
     ops/agents/engineer.sh fix    wp-237-h1 284 "clippy: ... (error text)" "finisher re-ran tests"
     MODEL=claude-fable-5-2 ops/agents/engineer.sh design design-resources resources "issue #225"
@@ -92,8 +91,7 @@ What was unstuck goes in the sweep's report. The build slots get their daily che
     ops/agents/engineer.sh review 2302 "check the DSP against its definitions"
 
 - `build`: issues → an open PR, verified on Linux (fmt, clippy, tests, wiki, replays, captures,
-  and `cargo xtask golden`, which is meaningful here: the sandbox has the same lavapipe as CI). It
-  names the golden entries its change alters; the finisher makes the references (below).
+  and `cargo xtask golden`, which is meaningful here: the sandbox has the same lavapipe as CI).
 - `fix`: the escalation path (memory: integrator-escalates-automatically). Pass the error and what
   was tried. Opus first; `MODEL=claude-fable-5-2` if Opus fails.
 - `design`: a draft PR adding only `docs/design/<topic>.md` (or a revision of one after review).
@@ -119,13 +117,6 @@ budget_reached`); raise it with a session update to resume, or let a fresh job p
 branch. Session time costs $0.08/hour on top of tokens.
 
 ## Credentials
-
-- **Golden references** are made in the sandbox, not by a CI update run: the finisher runs
-  `WGPU_BACKEND=vulkan cargo xtask golden`, views every difference, runs `--update`, keeps the
-  images the PR explains, and commits them with its merge of main (CLAUDE.md "Golden
-  screenshots"; the sandbox's lavapipe has matched CI's every time so far). So a PR whose
-  captures change gets a cloud finisher. The cloud token gets HTTP 403 on `gh workflow run`
-  (seen 2026-10-24): if the fallback CI update run is ever needed, the integrator dispatches it.
 
 - `git push` goes through Anthropic's git proxy, which uses only the session's
   `github_repository` resource token: `session.sh` reads the PAT from the Keychain (`security

@@ -13,5 +13,7 @@ damage = "1d6"
 threat = 19
 category = "short_blades"
 damage_type = "slashing"
+tier = "light"
+attack_cost = 850
 kind = "weapon"
 level = 2

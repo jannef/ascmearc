@@ -16,24 +16,25 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// Decipher script's points (at most 12 at 200, more with what raises the skill, for one trained in it).
 const DECIPHER_BONUSES: [i32; 7] = [-2, 0, 2, 4, 8, 12, 16];
 
-/// The spell levels the check's table samples, by rows of rising difficulty.
-const DECIPHER_LEVELS: [u8; 8] = [0, 6, 11, 22, 35, 46, 56, 70];
+/// The spell difficulties the check's table samples, by rows of rising difficulty.
+const DECIPHER_SPELLS: [u8; 8] = [8, 14, 19, 30, 43, 54, 64, 78];
 
-/// The check of reading a scroll: its difficulty by spell level, and the chance at each bonus.
+/// The check of reading a scroll: its difficulty by the spell's difficulty, and the chance at
+/// each bonus.
 pub(super) fn decipher_chances(content: &Content) -> String {
     let Some(rules) = content.decipher() else {
         return String::new();
     };
-    let mut out = String::from("| Spell level | Difficulty |");
+    let mut out = String::from("| Spell's difficulty | Reading's difficulty |");
     for b in DECIPHER_BONUSES {
         let _ = write!(out, " Bonus {b:+} |");
     }
     out.push_str("\n|:---:|:---:|");
     out.push_str(&":---:|".repeat(DECIPHER_BONUSES.len()));
     out.push('\n');
-    for level in DECIPHER_LEVELS {
-        let difficulty = rules.difficulty(level);
-        let _ = write!(out, "| {level} | {difficulty} |");
+    for spell in DECIPHER_SPELLS {
+        let difficulty = rules.difficulty(Some(spell));
+        let _ = write!(out, "| {spell} | {difficulty} |");
         for b in DECIPHER_BONUSES {
             let percent = f64::from(check::ways(b, difficulty)) * 100.0 / 144.0;
             let _ = write!(out, " {percent:.0} % |");

@@ -343,7 +343,7 @@ impl World {
             }
             Pay::Scroll(item, _) => {
                 let spell = self.content.spell_id(&cast.def.id);
-                if !self.deciphers(spell, cast.def.level) {
+                if !self.deciphers(spell, Some(cast.def.difficulty)) {
                     return false;
                 }
                 let Some((scroll, kept)) = self.use_up(item) else {

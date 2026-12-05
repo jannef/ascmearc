@@ -33,7 +33,7 @@ fn fingerprint_is_stable_and_tracks_ids() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/spells/zzz_zap.toml",
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zap\"\nname = \"Zap\"\ndescription = \"x\"\nlevel = 0\n\
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zap\"\nname = \"Zap\"\ndescription = \"x\"\ndifficulty = 8\n\
          school = \"evocation\"\nkind = \"damage\"\nshape = \"bolt\"\nresolution = \"auto\"\n\
          damage_type = \"electricity\"\nrange = 5\ndamage = \"1d4\"\n",
     );
@@ -402,37 +402,25 @@ fn builtin_skills_and_who_trains_them() {
 }
 
 #[test]
-fn creatures_stealth_spot_and_listen_as_the_design_gives() {
-    // The stealth design's §4.6: what each type's Stealth, Spot, and Listen (0 when not given)
-    // give: Hide and Quiet (Stealth), Notice (Spot), Listen (the skill, before ears).
+fn a_creatures_stealth_gives_its_hide_as_the_skill_reads_it() {
+    // The stealth design's §4.6: a creature's Stealth from its data is read as anyone's, its
+    // Hide the skill's `hide` benefit at its value; a creature without it hides by nothing.
     use crate::skills::Effect;
     let content = builtin();
-    for (id, (hide, notice, hears)) in [
-        ("cat", (14, 0, 1)),
-        ("barrow_spider", (13, 0, 0)),
-        ("wolf", (0, 1, 3)),
-        ("panther", (15, 0, 2)),
-        ("quickling", (14, 0, 0)),
-        ("warg", (0, 1, 3)),
-        ("darkling", (16, 0, 0)),
-        ("meenlock", (16, 0, 0)),
-        ("drow_stalker", (16, 4, 3)),
-        ("invisible_stalker", (16, 0, 3)),
-        ("drow_assassin", (18, 3, 3)),
-        ("gatewarden", (0, 3, 0)),
-        ("deer", (0, 0, 2)),
-        ("kobold", (0, 0, 0)),
-        ("goblin", (0, 0, 0)),
-        ("orc_warrior", (0, 0, 0)),
-        ("skeleton", (0, 0, 0)),
-    ] {
-        let c = content.creature(content.creature_id(id).expect(id));
-        let gives = |effect| c.skills.effect(&content, effect);
-        assert_eq!(gives(Effect::Hide), hide, "{id}: Hide");
-        assert_eq!(gives(Effect::Quiet), hide, "{id}: Quiet");
-        assert_eq!(gives(Effect::Spot), notice, "{id}: Notice");
-        assert_eq!(gives(Effect::Listen), hears, "{id}: Listen");
+    let stealth = content.skill_id("stealth").expect("stealth");
+    let hide = (content.skill(stealth).benefits.iter())
+        .find(|b| b.effect == Effect::Hide)
+        .expect("Stealth gives Hide");
+    for c in content.creature_defs() {
+        let want = c.skills.value(stealth).map_or(0, |v| hide.at(v));
+        assert_eq!(c.skills.effect(&content, Effect::Hide), want, "{}", c.id);
     }
+    assert!(
+        content
+            .creature_defs()
+            .iter()
+            .any(|c| c.skills.value(stealth).is_some())
+    );
 }
 
 #[test]

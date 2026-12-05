@@ -83,6 +83,7 @@ above.
 | Turn, game time, seconds | `time.md#what-takes-time` |
 | Action cost, a normal pace | `turns.md#what-actions-cost` |
 | Speed (fast, slow) | `turns.md#speed` |
+| Weapon tier (quick, light, standard, great), how long a blow takes, light or heavy in the hand | `combat.md#damage` |
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |
@@ -346,7 +347,7 @@ above.
 | Spending mana | `mana.md#spending-it` |
 | Magic, spells, casting | `magic.md`, `magic.md#the-spells` |
 | Learning (what a grimoire teaches for certain, Decipher script's curve) | `learning-spells.md#your-learning` |
-| Spell level, cantrip | `magic.md#spell-levels` |
+| Spell difficulty, cantrip | `magic.md#spell-difficulty` |
 | Ladder, rung, base | `magic.md#the-spells`, `spellcasting.md#how-a-spell-grows` |
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |

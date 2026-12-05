@@ -5,7 +5,7 @@
 id = "silence"
 name = "Silence"
 description = "Silence falls where you aim it: everyone it reaches can neither cast a spoken spell nor read nor sing for a moment."
-level = 11
+difficulty = 19
 school = "abjuration"
 kind = "hex"
 shape = "burst"

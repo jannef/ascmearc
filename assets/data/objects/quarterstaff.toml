@@ -17,6 +17,8 @@ spell_hand = true
 damage = "1d6"
 category = "staves"
 damage_type = "bludgeoning"
+tier = "standard"
+attack_cost = 950
 kind = "weapon"
 # Held across the body: it turns blows aside.
 parry = 1

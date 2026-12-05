@@ -8,10 +8,13 @@
 # Fields:
 #   id, name      the spell's id and its name
 #   description   one line
-#   level         its spell level, 0 to 70 by design: its base mana (the level, at least the
-#                 cost table's `[mana] floor`, 4: every spell of level 0 to 4 costs as one of
-#                 level 4) and the learning at which its grimoire teaches for certain
-#                 (../study.toml). 0 and 1 are cantrips.
+#   difficulty    required, 1 to 78: the target number of its cast check (../miscast.toml),
+#                 and what its base mana (../spells.toml `[mana] curve`), study time
+#                 (../study.toml `turns`), learning experience (../experience.toml `[spell] xp`),
+#                 backfire (../miscast.toml), and scroll check (../rules/decipher.toml) are read
+#                 off. Never shown in the game. 8 and 9 are cantrips; the spells were written at
+#                 8 + the spell level they had (the spell difficulty design §4). A file with
+#                 `level` is refused
 #   The tags (talents, abilities, items, and the wiki key on them; magic design §6):
 #   school        evocation, necromancy, abjuration, restoration, transmutation, enchantment,
 #                 divination, or illusion (what deceives the senses: Glamour)
@@ -43,7 +46,7 @@
 #   shove         false: its damage type's `shove` (../spells.toml [types]) never holds for it,
 #                 and the type's words are not said of it; only `false`, and only for a type that
 #                 shoves (default: as its type; Magic missile)
-#   mana          its base mana cost given outright, in place of its level's: the floor, the
+#   mana          its base mana cost given outright, in place of its difficulty's: the floor, the
 #                 shape, and the resolution do not count; the armour worn, the talents, and the
 #                 ranks still do. For a spell whose price is not its difficulty (Identify)
 #   damage        a `damage` spell's base roll: a roll, `"2d6"`, `"3d6+1d10"`, `"5d6+2"` (dice
@@ -51,9 +54,6 @@
 #   aim           an `attack` or `touch` damage spell's: the stat whose modifier is added to
 #                 its attack roll, as a blow adds Dexterity's (default `dexterity`). A scroll's
 #                 or a wand's always aims with Dexterity
-#   study_difficulty  added to the study check's difficulty (default 0); above 0, a
-#                 study of it is a check at any learning, never certain (the calls' scrolls
-#                 are very hard to learn: the owner, #828 Q7)
 #   [spell.effect]  what a spell of another kind does:
 #     heal        a `heal` spell's base hit points: a roll, as `damage`
 #     status, severity  a `buff`'s status on the caster, a `hex`'s on its target, a `damage`
@@ -194,7 +194,7 @@
 #   The stat by school, unless the spell says otherwise: evocation, transmutation, divination
 #   Intelligence; necromancy, abjuration, restoration Willpower; enchantment, illusion Presence (Call
 #   lightning, the druid's, names Willpower). Reach Willpower, degrees Presence. A new spell
-#   takes the level of its mana; how much its top rung does is its author's call.
+#   takes the difficulty of its mana; how much its top rung does is its author's call.
 #
 # Nothing checks or holds how much a spell does (the spell scaling design, decision 16): a spell
 # rolls what its author writes, and the stats' rungs, the talents, the items, and a critical add

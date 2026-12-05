@@ -46,7 +46,7 @@ pub(in crate::world) struct Writing {
 /// (`data/study.toml`), without Quick study's cut; `None` without the study rules.
 pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
     let rules = content.study_rules()?;
-    Some(crate::world::study_turns(rules, spell.level, 0))
+    Some(crate::world::study_turns(rules, spell.difficulty, 0))
 }
 
 impl Actor {

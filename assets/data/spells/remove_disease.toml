@@ -3,7 +3,7 @@
 id = "remove_disease"
 name = "Remove disease"
 description = "A rite of cleansing: every disease you carry and any poison in you are gone."
-level = 11
+difficulty = 19
 school = "restoration"
 kind = "cleanse"
 shape = "self"

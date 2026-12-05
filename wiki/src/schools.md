@@ -29,7 +29,7 @@ Open any info page and press `5`, or `Tab` to it. It has no key of its own in pl
 column, which scrolls (↑↓) when the window is too small for it. From the top, it shows:
 
 - your [mana](mana.md#how-much-mana-you-have), as the status bar does;
-- every spell you know, by level then name, with its [rank](learning-spells.md#spell-ranks) and the roll it
+- every spell you know, by difficulty then name, with its [rank](learning-spells.md#spell-ranks) and the roll it
   makes now and its mana, as the [abilities menu](abilities.md) shows them ("Magic missile
   rank 1   4d4 force, 4 mana, aimed").
 

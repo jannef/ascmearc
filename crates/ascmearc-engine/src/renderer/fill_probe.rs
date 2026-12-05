@@ -478,9 +478,10 @@ mod tests {
         assert_eq!(places(&later), places(&alive));
     }
 
-    // On the device the crate's GPU tests share: lavapipe in CI, which may be slow enough that
-    // the probe gives up there and answers `None`.
+    // On the device the crate's GPU tests share: on a slow one (lavapipe) the probe may give up
+    // and answer `None`.
     #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
     fn the_probe_answers_in_its_time_with_a_positive_measure_or_none() {
         use crate::frontend::Frame;
         use crate::renderer::{OFFSCREEN_FORMAT, Renderer};

@@ -10,8 +10,8 @@
 # Golden screenshots. `cargo xtask golden` reads every `*.toml` in this directory in
 # file-name order (this file holds the defaults; the others hold the entries, one file per showcase
 # room or feature), renders each entry headlessly, and compares it with `tests/golden/<name>.png`.
-# References are produced on Linux CI only (the CI workflow run with "update_golden"); see
-# CLAUDE.md, "Golden screenshots".
+# References are produced on Linux with lavapipe only; CI runs no goldens, they are a local tool
+# (docs/dev/golden.md).
 #
 # `actions` uses the replay text syntax; `ACTION*N` repeats an action; every action must take a
 # turn (or be free by design: vision, weather, a seen spell effect, a question answered), else the

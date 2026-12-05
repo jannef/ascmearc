@@ -28,7 +28,8 @@ looks only under the crates tested. The rest of the set:
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs no clippy or tests; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
-The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run on a pull request only when
+The other jobs, and some steps of `Linux (wiki, smoke, golden)` (a required check's name: it
+runs no goldens since 2026-12-05, `docs/dev/golden.md`), run on a pull request only when
 it touches what they read: the `What changed` job's flags, each a file pattern in
 `.github/workflows/ci.yml`. A skipped job counts as passing.
 
@@ -37,7 +38,7 @@ it touches what they read: the `What changed` job's flags, each a file pattern i
 | `Release configuration` (`build`) | `crates/`, `assets/`, `.cargo/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `THIRD_PARTY_LICENSES.html`, `NOTICE*` (the build scripts embed the content and the notices) |
 | `wasm32 check` (`wasm`) | what `build` reads, and `clippy.toml` (the job runs clippy for wasm32, and for the libraries without `std`) |
 | `cargo-deny` (`deny`) | any `Cargo.toml`, `Cargo.lock`, `deny.toml`, `about.toml`, `about.hbs`, `THIRD_PARTY_LICENSES.html`, `rust-toolchain.toml`, `.cargo/` |
-| The smoke tests and the goldens (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/`, `tests/golden/` |
+| The smoke tests (`smoke`) | what `build` reads but the CLI's and the worklet's crates, `xtask/` but `xtask/src/wiki/` |
 | The wiki's generation and links (`wiki`) | what `build` reads but the client, engine, icon, CLI, and worklet crates; `wiki/`, `xtask/` |
 | `abcjs oracle` (`abc`) | `tools/abc-oracle/`, `crates/ascmearc-score/` (the corpus and its notes), `assets/music/`, `tests/music/abcjs/` (the game's pieces' notes), `xtask/src/abc_oracle.rs`, `xtask/src/main.rs` |
 
@@ -111,7 +112,7 @@ Take one side and regenerate; never resolve hunks in these by hand:
 | `assets/campaigns/showcase/levels/vast.toml` | take either side, `cargo xtask gen-vast` (`--check` must pass) |
 | `THIRD_PARTY_LICENSES.html` | take either side, `cargo xtask licenses` after `Cargo.lock` is settled |
 | `Cargo.lock` | take `main`'s, then `cargo build --workspace` re-resolves your additions |
-| `tests/golden/*.png` | take `main`'s, then `WGPU_BACKEND=vulkan cargo xtask golden --update` in the cloud sandbox (lavapipe, as CI; `docs/dev/golden.md`), never on macOS |
+| `tests/golden/*.png` | take `main`'s; CI checks no goldens, so refreshing them (`WGPU_BACKEND=vulkan cargo xtask golden --update` on Linux with lavapipe, never on macOS; `docs/dev/golden.md`) can wait |
 
 **Reading an insta diff.** `INSTA_UPDATE=always cargo test -p ascmearc-core` rewrites the `.snap`
 files in place (`cargo insta review` walks them one by one); then `git diff` them. The showcase

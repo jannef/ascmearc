@@ -75,9 +75,9 @@ pub const MAX_CAST_BONUS: i32 = 40;
 /// The most a skill takes off a miscast's total.
 pub const MAX_WARD_BONUS: i32 = 30;
 
-/// The most a skill adds to a character's learning, the last spell
-/// level.
-pub const MAX_LEARNING: i32 = crate::content::MAX_SPELL_LEVEL as i32;
+/// The most a skill adds to a character's learning, the last spell level (the spell difficulty
+/// design §4: the highest difficulty, 78, less `data/study.toml`'s `learning_from`, 8).
+pub const MAX_LEARNING: i32 = 70;
 
 /// The most cells farther a search may reach than the cells around the searcher.
 pub const MAX_SEARCH_REACH: i32 = 2;

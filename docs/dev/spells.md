@@ -7,7 +7,7 @@ Keep it current with the code, as CLAUDE.md says.
 
 The spell system is built in waves (design §13). This file covers what is built: the **data
 foundation** (#394: the cost table, the spell files, the tags; spell levels,
-#748), the **one cast path** (#395: cost, reach, dice,
+#748, since #2903 the spell difficulty), the **one cast path** (#395: cost, reach, dice,
 resolution, the shapes, the casters' spells), **learning**
 (#396: the learned set, study, the check, mishaps; "Learning" below), the **first spell list**
 (#397: the spells, their scrolls, the classes' guaranteed spells; "The first list" below),
@@ -16,21 +16,27 @@ resolution, the shapes, the casters' spells), **learning**
 confused with `content/spell.rs`, the bursts and bolts scrolls and traps cast, whose code the
 cast path shares.
 
-- **Spell levels** (S1, #748; the spell scaling design §5, decisions 1, 9, 10, 16): every spell
-  has `level = N` (the design's 0 to `MAX_SPELL_LEVEL`, 70; the loader reads any `u8`), one
-  number with two meanings: its **base mana**
-  (`max(floor, level)`, the floor `[mana] floor` of `data/spells.toml`, 4, #1264:
-  `SpellRules::floor`, default 1 without the table, so every spell of level 0 to 4 is priced as
-  a level-4 spell and a starting caster's pool buys four to eight casts of a cantrip, not twenty)
-  and the **learning at which its grimoire teaches for certain**. A
-  spell of level 0 or 1 is a cantrip (a spell's own `mana` replaces the base, Identify's;
-  Burning hands and Grave breath pay the cone price at the floor, 6, #1264). There is no table
-  of levels, no ceiling, no cap, and no
-  load-time check on how much a spell does (decision 16): authors
-  write the strength they intend. What a tier decided is a rule of the level (§5.2): the
-  comfortable level is the spell's level; the cost is the level; there is no overreach
-  surcharge, `ceiling`, `max_lift`, damage percent by resolution, or run-time cap; a
-  wand's charges are its own; study time and difficulty are by levels (`data/study.toml`).
+- **Spell difficulty** (#2903, the spell difficulty design `docs/design/spell-difficulty.md` §4
+  and §10, slice 1; it replaced the spell level of S1, #748): every spell has `difficulty = N`,
+  required, 1 to `MAX_SPELL_DIFFICULTY` (78; the loader refuses any other and refuses `level`),
+  written day one as 8 + the level it replaced (the calls as §4 sets them: Call of the wild 17,
+  Call of the forest 30, Call the elements 40, their `mana` given outright so their cost stayed).
+  It is the **target number of the cast check** (`MiscastRules::difficulty`), and every other
+  reader reads it through its own data (`content/difficulty_curve.rs`, `DifficultyCurve`: points
+  `[[difficulty, value], ...]`, straight between them, level outside): the **base mana**
+  (`[mana] curve` of `data/spells.toml`, `[[8, 4], [12, 4], [78, 70]]`, `SpellRules::mana_curve`:
+  every spell to difficulty 12 is priced as one of 12, so a starting caster's pool buys four to
+  eight casts of a cantrip, #1264; default one a point above 8, at least 1, without the table),
+  the **study time** (`data/study.toml` `turns`), the **learning experience**
+  (`data/experience.toml` `[spell] xp`), the **backfire's dice** (`data/miscast.toml`
+  `backfire`, `backfire_full`), the **scroll check** (`data/rules/decipher.toml`), the kits'
+  `below_difficulty`, and the menus' order (`Content::spells_by_difficulty`). Until slice 2 the
+  learning still measures a spell by a level, its difficulty less `data/study.toml`'s
+  `learning_from` (8; `StudyRules::level_of`). The difficulty is never shown in the game (the
+  grimoire and wand lines lost their "(level N)"); the wiki states it. A spell of difficulty 8
+  or 9 is a cantrip (a spell's own `mana` replaces the base, Identify's; Burning hands and Grave
+  breath pay the cone price at the floor, 6, #1264). Nothing checks how much a spell does
+  (decision 16): authors write the strength they intend.
 - **Ladders and hooks** (S2, #749; the spell scaling design §4, §6, §7, decisions 2 to 8, 12, 14
   to 16): a spell's growth is written in its own file as **ladders** (`[spell.grows]`,
   `content/spell_ladder.rs`), and talents and items act on it through **six named hooks**
@@ -99,7 +105,7 @@ cast path shares.
   scroll's `rungs` are checked against the roll ladder's length where they load
   (`content/wand.rs`, `content/scroll.rs`).
 - **Other checks** (`spell_def::resolve`; #1205: only what the code needs, ids that resolve,
-  and fields that would otherwise go unread): `level` present; `Resolution::fits(shape)`
+  and fields that would otherwise go unread): `difficulty` 1 to 78; `Resolution::fits(shape)`
   (`area` exactly for the area shapes, `touch` only for touch, `attack` for ray and bolt,
   `auto` for any single target); the base reach each shape has exactly (`range` for ray, bolt,
   burst; `radius` for a burst; `length` for a cone or a line), required, any size (casting
@@ -120,7 +126,7 @@ cast path shares.
   most `ice::MAX_MM`); its effect against `data/effects.toml` once effects load
   (`spell_def::check_effects`: burst and cone a burst's, ray, bolt, line a bolt's). A spell
   of a kind with nothing in `[spell.effect]` simply does nothing; nothing bounds `casts`,
-  `mana`, `leech`, `push`, `arcs`, minutes, hours, cells, a severity, or `study_difficulty`.
+  `mana`, `leech`, `push`, `arcs`, minutes, hours, cells, or a severity.
 - **Pure helpers**: `SpellRules::shape_cost(shape, radius)`, `ratio`, `mana(spell, armour)` (the
   cost, below); `SpellData::roll` (the base roll, harm or healing), `roll_at(rung)` (the
   ladder's roll at a rung, before any hook; the wiki's scroll and wand columns), `tags`,
@@ -165,7 +171,7 @@ cast path shares.
   2/4 (In 16; +1 Empower)` (`Actor::spell_rung_sources`).
 - **The one cast path** (`world/magic/cast.rs`, `World::cast_spell` from `Action::Cast`; decisions the
   design left open are under "Choices" below):
-  - **Cost**, the one hook `Actor::spell_cost(content, spell)` (decisions 1 and 10): `SpellRules::mana` (`max(floor, level)`, or the spell's own `mana`, ×
+  - **Cost**, the one hook `Actor::spell_cost(content, spell)` (decisions 1 and 10): `SpellRules::mana` (`[mana] curve` at the difficulty, or the spell's own `mana`, ×
     `shape_cost(shape, its own radius)` × the resolution's `cost` ×
     (100 + `Actor::spell_hindrance`: for a spell with a somatic component the armour hindrance,
     `Actor::armour_spell_cost`, else 0; `world/magic/hindrance.rs`, #2820: each worn or held
@@ -268,8 +274,9 @@ cast path shares.
   tests `world/magic/miscast_tests.rs`, `world/magic/fizzle_tests.rs`; the design
   `docs/design/miscasts-review.md`, of which #1288 is §10 PR 1; fizzles: the spell components
   design `docs/design/spell-components.md` §6):
-  - **Data**: `data/miscast.toml` (`MiscastRules`: `stat`, `base`, `per_level`, `armour_percent`,
-    `rank_ease`, `die` (a `Dice`, `"2d12"`), `per_margin`, `safe_below`; optional: without it
+  - **Data**: `data/miscast.toml` (`MiscastRules`: `stat`, `armour_percent`,
+    `rank_ease`, `die` (a `Dice`, `"2d12"`), `per_margin`, `safe_below`, `backfire` and
+    `backfire_full` (`BackfireDice`: `from`, `every`); optional: without it
     no cast checks and nothing draws) and
     `data/miscasts/` (`Miscast`, one `[[miscast]]` a file, `README.toml` the format: `from`, `to`
     (left out on the last only), `message` (the player's), `seen` (a creature's, `who` the
@@ -311,7 +318,7 @@ cast path shares.
     draws are keyed by name (`miscast/check/{key}`, `miscast/total/{key}`).
   - **The check** (`Actor::cast_bonus`, `Actor::cast_difficulty`, `check::roll`): the stat's
     modifier + `VigourMods::check(stat)` + `skill_effect(Effect::Cast)`, against
-    `MiscastRules::difficulty(level, spell_hindrance, rank)` (a spoken-only spell's hindrance is 0), `rank` the caster's
+    `MiscastRules::difficulty(difficulty, spell_hindrance, rank)` (the spell's difficulty) (a spoken-only spell's hindrance is 0), `rank` the caster's
     `Actor::spell_rank` (1 for a spell it does not hold: a creature's), less `rank_ease` a rank
     above the first. No sure ends (`check::makes`, #2578): a bonus that reaches the difficulty on a natural 2
     never miscasts.
@@ -345,7 +352,8 @@ cast path shares.
     hostile to the caster, the caster's foes, and one another; #1311; left out, their type's own
     faction; `MiscastRules::backfire_faction`, resolved at load), no ally, no summoner, no gear,
     on the level in play off the overworld; anything else, or any of these with nothing to
-    land on, the fallback harm, `(level ÷ 3 + 1)d6` force, `(level ÷ 2 + 1)d6` with `full`). "Near"
+    land on, the fallback harm, `MiscastRules::backfire_dice`: `1 + (difficulty − from) ÷ every` d6 force
+    by `backfire`, by `backfire_full` with `full`; Fireball's 4d6 and 6d6). "Near"
     (`near_caster`): actors on the caster's level within `near` (`data/miscast.toml`, 6) cells with a
     `clear_shot`, in actor-id order. `noise` and `zone` act only when the caster stands on the
     current level. A player who dies of it: `Cause::Miscast(spell)`.
@@ -460,9 +468,9 @@ cast path shares.
     `Ability` methods that need a spell's shape or id take the content (`aim`, `action`,
     `action_at`), as does the aiming mode's `Aim::action`. `MagicEffect::Spell { spell }` holds
     the id string (checked against `data/spells/` at load, resolved in `MagicMods::spells`).
-    `Content::spells_by_level` is the menu's order (spell level, then path), `Ability::every`'s
+    `Content::spells_by_difficulty` is the menu's order (difficulty, then path), `Ability::every`'s
     too.
-  - **The list** (33 spells, by spell level, the spell scaling design §5.8; Water walking 5, Brand
+  - **The list** (33 spells, by spell level as they were written, 8 less than their difficulty; the spell scaling design §5.8; Water walking 5, Brand
     7, and Fire cloak 12, #1002, are buffs of status fields, docs/dev/status-effects.md): 0 Evil eye, Light
     (self buff: Lit, whose `light` the light cache sheds about the caster; #589, the scroll of
     light's); 1 Burning hands (cone 3, #979), Grave breath (the same, necrotic, #979), Mend
@@ -475,8 +483,9 @@ cast path shares.
     bolt (line), Remove disease; 12 Flame. The druid's calls (#839; summons, `docs/dev/allies.md`
     "The druid's calls"): 5 Call of the wild, 20 Call of the forest, 35 Call the elements, each
     with a scroll at the README's convention carried past level 12 (item level about half the
-    spell's: 3, 10, 18; frequency 35, 10, 5; value 100, 320, 500) and a `study_difficulty` (8,
-    10, 12). Their statuses: `drowsy` (cost 300), `webbed`
+    spell's: 3, 10, 18; frequency 35, 10, 5; value 100, 320, 500); the spell difficulty design §4
+    set their difficulties to 17, 30, 40 (their `study_difficulty`, 8, 10, 12, retired) and their
+    `mana` to 5, 20, 35, their costs as before. Their statuses: `drowsy` (cost 300), `webbed`
     (blocks `step`), `hasted` (cost 75: `COST_PERCENT` is 50 to 1000, and `spell_def`
     refuses a status below 100 on anything but a buff, so only the caster is hastened and the
     rest batching stays exact), `barkskin` (Dodge +2). Their effects: `frost_ray` (a ray, #1249) and `spark` (a bolt);
@@ -518,16 +527,17 @@ cast path shares.
     time, no mana) without the stack or for one `Lore::knows`, then pays and calls
     `World::identify` (training Intelligence by `StatUse::Identified`, as the scroll did). The
     scroll of identify is its scroll (`read:b:c`, docs/dev/scrolls.md), keeping its own loot
-    (frequency 300, no level; `spell_list_tests` leaves it out of the by-level loot order). In the
+    (frequency 300, no level; `spell_list_tests` leaves it out of the by-difficulty loot order, with
+    the calls whose `mana` is given outright). In the
     game the abilities menu opens the identify list (`IdentifyBy::Spell`) on choosing it.
-    - **Its cost is explicit**: `mana` on a spell (`SpellData::mana`) replaces its level's price in `SpellRules::mana` (no shape or resolution; the
+    - **Its cost is explicit**: `mana` on a spell (`SpellData::mana`) replaces its difficulty's price in `SpellRules::mana` (no shape or resolution; the
       armour's percent still added), and the talents' percents and
       Frugal caster still apply (`Actor::spell_base`, `Actor::mana_cost`). Identify's is **60**
       (the owner, 2026-10-28: a large cost, not coupled with its difficulty). Measured with
       `cargo dev-cli dump --character human,male,CLASS --actions "xp:N levelup:auto"`: a wizard
       has 47 mana at level 5, 55 at 6, 63 at 7, 71 at 8; a priest 42 at 5, 49 at 6–7, 63 at 8;
       a druid 47 at 6. So no caster of level 1 to 6 can cast it, a wizard can from level 7
-      and a priest or druid from about 8. Its level, 6, is how hard it is to learn (study's
+      and a priest or druid from about 8. Its difficulty, 14, is how hard it is to learn (study's
       overreach).
   - **Area hexes** (`World::cast_area_hex`): a hex of shape burst flies as a burst
     (`burst_center`), and its status, at the caster's degrees, falls on every actor in
@@ -539,14 +549,14 @@ cast path shares.
     `Cast` struct's `pay`; `World::pay_cast` is the one place a cast pays, mana or scroll, once
     it is sure to go off) at the scroll's `rungs` plus the reader's `scroll_rungs`.
     Level, frequency, and value are each scroll's own; the objects' README states the
-    convention (S1, §5.7): spell levels 0–1 (1, 60, 40 gold), 3–4 (2, 45, 80), 6–7 (4, 30, 130),
-    11–12 (6, 20, 200). Shops draw their goods by loot frequency (`mapgen/shop.rs`, `pick_weighted`).
+    convention (S1, §5.7): difficulties 8–9 (1, 60, 40 gold), 11–12 (2, 45, 80), 14–15 (4, 30,
+    130), 19–20 (6, 20, 200). Shops draw their goods by loot frequency (`mapgen/shop.rs`, `pick_weighted`).
   - **Guaranteed spells**: class abilities in the class tables, one talent file per spell
     (`assets/data/talents/`, `tree = "class"`, `granted`, systems `spells` first), shared by
     the classes that give it. A spell a class gives is its holder's at that level, whatever
-    their Decipher script: its level is the author's call (`docs/design/no-caster-level.md` §4). The
+    their Decipher script: the class level is the author's call (`docs/design/no-caster-level.md` §4). The
     content test (`every_class_has_mana_and_its_guaranteed_spells`) holds a full caster (its
-    `FULL` list: druid, priest, witch, wizard) to a cantrip (level 0 or 1) at 1 and three to twelve spells (the priest's three:
+    `FULL` list: druid, priest, witch, wizard) to a cantrip (difficulty 9 or less) at 1 and three to twelve spells (the priest's three:
     their rite is the prayer, `docs/dev/prayer.md`), and the others to at
     most two boons of level 5 or less. Every class has `mana`
     at least 1 (the berserker and the warrior too); races keep their own.
@@ -559,7 +569,7 @@ cast path shares.
   `own_spell_reach(spell)` (the menu's mana and the description's reach, the aiming mode's
   reach), `own_spell_roll(spell)` (a `SpellRoll`, `world/magic/spell_words.rs`: `Actor::spell_roll`
   for an own cast, its damage type or "healed", and the text, `4d6 fire`; the menu's row and the
-  dump `spells` layer's `Fireball (level 11, 26 mana): 4d6 fire, range 11, radius 2`; a test
+  dump `spells` layer's `Fireball (difficulty 19, rank 1, 26 mana): 4d6 fire, range 11, radius 2`; a test
   holds it to `Actor::spell_roll`), and `own_spell_reroll(spell)` (Sure hand's faces, the
   description's "Your 1s are rolled again."). `spell_words.rs` also says a reach
   (`reach_words`, a message: `range 11`, `length 3`, `radius 2`, listed with commas) and a reroll (`reroll_words`, a message too, as the roll's `text`) for the
@@ -603,10 +613,10 @@ cast path shares.
     `time` never below −90, at least 1). Scrolls and wands keep their rung rules and get no
     rank; a creature's `spells` are `(id, 1)`, so creatures gain nothing.
   - **Shown**: the Magic page's spell rows (`rank 3` in a column of its own, `RANK_W`), the
-    dump `spells` layer (`Fireball (level 11, rank 1, 26 mana): ...`) and JSON `spells[].rank`,
+    dump `spells` layer (`Fireball (difficulty 19, rank 1, 26 mana): ...`) and JSON `spells[].rank`,
     the read list (`(rank 3 of 10: a struggle)`) and its dialog ("Deepening Frost to rank 3 of
     10 will be a struggle."), and a grimoire's description (`describe::grimoire_lines`:
-    `Teaches Frost (level 6): ...`, then `You know it at rank 3 of 10: reading it again would
+    `Teaches Frost: ...`, then `You know it at rank 3 of 10: reading it again would
     deepen it.`, `... rank 10 of 10: it has nothing more to teach.`, or `You do not know it:
     reading it is a study.`). `PerceptionView::own_spell_rank`.
   - **Wiki**: `spell-ranks.md` (`xtask/src/wiki/spells.rs::ranks`: every spell with a table,
@@ -640,8 +650,9 @@ cast path shares.
     `Content::class_spell` stays "a class ability gives it".
   - **Data**: `data/study.toml` (`StudyRules`: `base` 12, `per_overreach` 1, `known_per_point`
     20, `per_rank` 2 (a deepening's, `rank_difficulty(rank)` = `per_rank × (rank − 1)`),
-    `turns_base` 100, `turns_per_level` 20, `bad_from` 6, `terrible_from` 15,
-    all in spell levels, and the words' thresholds `easy`,
+    `learning_from` 8 (a spell's level for the learning: its difficulty less this), `turns`
+    `[[8, 100], [78, 1500]]` (by difficulty, a `DifficultyCurve`), `bad_from` 6, `terrible_from`
+    15, in spell levels, and the words' thresholds `easy`,
     `struggle` in ways of 144); `data/mishaps/` (`Mishap`, one `[[mishap]]` a file, its
     `README.toml` the format: `band` slight/bad/terrible/lucky, `weight`, `message`, `effect`
     by `kind`: nothing, status, backfire, mana, teleport, lose_mark, drain, summon, learn, mark;
@@ -656,8 +667,8 @@ cast path shares.
     `World::study`, through `keep_at` like a meal; a grimoire read with a target is refused;
     `World::read_kind` makes a grimoire's read the `study` kind for a status's `blocks`):
     refusals (no time) as the spec lists them: a spell known at its last rank ("You know all
-    there is of Frost."), no mana, untrained; `study_turns(rules, level, percent)` turns (`turns_base + turns_per_level ×
-    level`, Quick study's
+    there is of Frost."), no mana, untrained; `study_turns(rules, difficulty, percent)` turns (`turns` at the
+    difficulty, Quick study's
     `MagicMods::study_percent`), times the rank sought for a deepening; interrupted (`Ended::Came`/`Said`): "…you stop reading.",
     time lost (design §14 q1, the default). Done: the grimoire is found again by object
     (positions may shift; gone, nothing), the `study` use is trained, the odds are taken now,
@@ -674,12 +685,12 @@ cast path shares.
     chance as above (read again at once if it did not). A class's spell is deepened like any other (it enters the map
     at rank 2). `PerceptionView::studies` lists such a grimoire with `OwnStudy::rank:
     Some(sought)` (a spell to learn: `None`).
-  - **Experience** (#1212): `learn_spell` pays `Experience::spell_xp(level)` (`[spell] per_level`
-    5 × max(level, 1)) through `grant_xp` when the spell was not known; class grants and dev
+  - **Experience** (#1212): `learn_spell` pays `Experience::spell_xp(difficulty)` (`[spell] xp`
+    `[[8, 5], [9, 5], [78, 350]]`: 5 a point above 8, at least 5) through `grant_xp` when the spell was not known; class grants and dev
     actions insert into `spells` directly or via `TalentMods` and pay nothing.
   - **Learning, the number** (`Actor::learning(content) -> Option<i32>`, #987,
     `docs/design/no-caster-level.md` §2): the `learn` benefit (`skills::Effect::Learn`, Decipher script's
-    (#1270), in `data/skills/`; ceiling `MAX_SPELL_LEVEL`) through `Actor::skill_effect`, so skill
+    (#1270), in `data/skills/`; ceiling `MAX_LEARNING`, 70) through `Actor::skill_effect`, so skill
     affixes and the talents' `skill` bonuses count, at least 1; `None` when
     `Skills::trains_effect(Effect::Learn)` is false, whatever bonuses are worn. `None` means no
     learning at all: `study_odds` gives none, `PerceptionView::studies` lists nothing (the read
@@ -694,17 +705,15 @@ cast path shares.
     everywhere, its `cast` mark (25 %), and no benefit: nothing reads it until the owner gives it
     a rule (#1270).
   - **Odds** (`study_odds(actor, content, character, spell) -> Option<Odds>`, pure;
-    `World::player_study_odds`): `Odds::overreach` = the spell's level − the learning; at 0
-    or less `check: None` (certain, no draw), unless the spell's `study_difficulty`
-    (`SpellData::study_difficulty`, default 0; the owner's Q7 of #828: the calls'
-    scrolls are very hard to learn) is above 0 or the reading is a deepening (`Odds::rank`),
-    which makes it a check at any learning with
+    `World::player_study_odds`): `Odds::overreach` = the spell's level (`StudyRules::level_of` its
+    difficulty) − the learning; at 0 or less `check: None` (certain, no draw), unless the
+    reading is a deepening (`Odds::rank`), which makes it a check at any learning with
     the overreach counted as at least 0; else `(bonus, difficulty)`: Intelligence
     modifier + `skill_effect(Effect::Study)` + the class's affinity with the school +
     `MagicMods::study_bonus`, against `StudyRules::difficulty(overreach′, known levels)`, where
     overreach′ is the overreach × (100 + `MagicMods::study_overreach_percent`) / 100, rounded
     down (Overreach's −33), and the known levels `Actor::known_levels`, the sum of the levels
-    of the spells known, then + `study_difficulty`; the mishap's band reads the plain overreach;
+    of the spells known; the mishap's band reads the plain overreach;
     `Odds::ways()` of 144 (`check::ways`). `StudyRules::words` turns ways into "certain",
     "easy", "a struggle", "far beyond you".
   - **Mishaps** (`World::draw_mishap`, `World::mishap`): one `rng.below(total weight)` among
@@ -799,7 +808,7 @@ cast path shares.
     wand's emptiness is learned by trying it; the zap takes the `cast` action's time; reach is
     the user's (Willpower), as a scroll's; Wand mastery is in Weaponcraft (system `spells`).
   - **Talents**: Wand mastery (`wand_mastery`, `spell_mod { wand_rungs = 1 }`).
-  - **Wiki**: `xtask/src/wiki/spells.rs` `wands.md` (wand, spell, spell level, charges, its
+  - **Wiki**: `xtask/src/wiki/spells.rs` `wands.md` (wand, spell, its difficulty, charges, its
     strength, the rolls at the range's ends, `roll_at(min_rung)` to `roll_at(max_rung)`, item
     level, frequency, value) on `wiki/src/wands-and-rods.md`'s "Wands".
 - **Rods** (#399; design §9; `content/rod.rs`, `world/magic/rod.rs`, tests `world/magic/rod_tests.rs` and
@@ -890,19 +899,20 @@ cast path shares.
      `the_shipped_table_makes_areas_dearer_and_touches_cheaper`; there is no cap check at load
      (decision 16).
 - **Wiki**: `xtask/src/wiki/spells.rs` (`spell-shapes.md`, `spell-resolutions.md` (resolution,
-  roll, cost), `spell-list.md` (spell, level, school, shape and resolution,
+  roll, cost), `spell-list.md` (spell, difficulty, school, shape and resolution,
   the base reach, what the base does, **Grows with**: each ladder in words, `grows_with`, the
   roll's first and unnamed: `Intelligence 13: 3d6, 16: 4d6; range Willpower 14: 11, 18: 12`,
-  mana, casts), `spell-components.md` (spell, level, what it needs, material; `needs` is shared
+  mana, casts), `spell-components.md` (spell, difficulty, what it needs, material; `needs` is shared
   with the status list's and the rooms' denies words), `spell-armour.md`; `does` is shared with the talents' table) for
-  `wiki/src/magic.md`: the list by spell level, then name; `class-spells.md` "(level 11, from
+  `wiki/src/magic.md`: the list by difficulty, then name; `class-spells.md` "(difficulty 19, from
   12)"; `scrolls.rs`'s "Casts at" (the roll at the scroll's rung); `talents.rs`'s
   `spell_mod_text` (each hook a talent uses, in the cast's order); `magic.rs`'s affix words and
-  the talents beside each affix; `learning.rs`'s `times` and `chances` one row per sampled
-  spell level (0, 3, 6, 11, 16, 22, 29, 37, 46, 56).
+  the talents beside each affix; `learning.rs`'s `chances` one row per sampled level of
+  overreach (0, 3, 6, 11, 16, 22, 29, 37, 46, 56) and `times` one per sampled difficulty (8,
+  11, 14, 19, 24, 30, 37, 45, 54, 64).
 - **Tests**: `content/spell_def.rs` (the shipped cost table, the refused tables (an empty
   `burst`, unknown keys), the design's first spell list, no check on how
-  much a spell does (any roll, bonus, heal, or rung loads), malformed spells (no level, an
+  much a spell does (any roll, bonus, heal, or rung loads), malformed spells (no difficulty, one out of 1 to 78, `level`, an
   unknown key, a roll below 0, `casts = 0`), the ladders' checks (a descending ladder, a ladder
   for a dimension the spell lacks, an unknown stat, `aim` on an
   area), the cost by level, shape, resolution, and armour, the 26 shipped spells at §5.8's

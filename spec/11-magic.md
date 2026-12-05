@@ -36,8 +36,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Spells
 
-- A spell is data: level (0 to 70), school, kind, shape, resolution, damage type, base reach, and its growth as ladders on the caster's effective stats. Talents and items act on it through a fixed set of hooks.
-- The level is both the base mana (with a floor) and the learning needed to learn it for certain.
+- A spell is data: difficulty (1 to 78), school, kind, shape, resolution, damage type, base reach, and its growth as ladders on the caster's effective stats. Talents and items act on it through a fixed set of hooks.
+- The difficulty is the target number of its cast check, and its base mana (with a floor), study time, learning experience, backfire, and scroll check are each read off it by their own data. It is never shown in the game.
 - There is no cap: nothing checks a spell's strength at load and nothing holds a roll at cast.
 - One cast path for everyone (own mana, scroll, wand, flask, creature). Resolution: area (one roll, Evasion halves), auto (never misses), attack and touch (2d12 against Defence; only these can critical).
 - Spells spare no one in their area, the caster and allies included: "No spell protects its caster or their allies from it" (the owner).

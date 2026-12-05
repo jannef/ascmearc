@@ -37,7 +37,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | The libraries without `std` | `cargo xtask no-std` (`--install` adds the `thumbv7em-none-eabihf` target; `docs/dev/releases.md`) |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--map`, `--from PATH`; `docs/dev/cli.md`) |
-| Golden screenshots | `cargo xtask golden` (authoritative on Linux only), `--local`, `--update`; `--from-ci [--pr N] [--run ID] [--accept NAME...]` gets them from CI's Linux run (`docs/dev/golden.md`) |
+| Golden screenshots | `cargo xtask golden` (a local tool, not in CI; authoritative on Linux with lavapipe only), `--local`, `--update` (`docs/dev/golden.md`) |
 | Benchmarks, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
 Each row in detail: `docs/dev/cli.md` "`cargo xtask` commands in detail".
@@ -152,7 +152,10 @@ A successful compile does not verify anything visual. Before opening a PR:
 3. Rendering changes: capture a screenshot with `--capture` and **look at it** (read the PNG).
    UI changes (screens, prompts, the message line, the status bar): add or update a case in
    `crates/ascmearc/src/ui/screen_snapshots.rs` and read the text diff.
-   Golden images are updated deliberately, never to make a failing check pass.
+   Renderer changes: run the engine's drawing tests, which CI skips (`cargo test -p
+   ascmearc-engine --lib -- --ignored --skip particle_stress`, `docs/dev/golden.md` "Renderer tests"); `cargo xtask
+   golden` (`--local` on macOS) is a local tool for checking a visual change by hand, not a CI
+   check. Golden images are updated deliberately, never to make a failing check pass.
 4. Note in the PR what you verified and how.
 
 ## Workflow
@@ -162,7 +165,7 @@ A successful compile does not verify anything visual. Before opening a PR:
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, test, orphan
   snapshots; on a PR, clippy and tests only for the crates it changes and their dependents:
-  `docs/dev/merging.md` "CI on a pull request"); Linux (gen-vast `--check`, docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test, golden); wasm32;
+  `docs/dev/merging.md` "CI on a pull request"); Linux (gen-vast `--check`, docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
   the release configuration; cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: development happens on macOS, so run the full local check there
   before every PR (a PR built by a cloud agent, `ops/agents/`, runs it on Linux instead).
@@ -188,8 +191,9 @@ overlay over a run (#56's guard; #301). Check the cheaper tools first:
 A PR that adds a golden says in its description why none of these can see the change; reviewers
 and the integrator refuse one that doesn't. When in doubt, don't add one.
 
-The manifest, the compare, why references are made with Mesa lavapipe only (on macOS the check is
-advisory: use `--local`), and the deliberate update procedure are in `docs/dev/golden.md`.
+Goldens are a local tool for visual changes, not a CI check (the owner, 2026-12-05). The
+manifest, the compare, why references are made with Mesa lavapipe only (on macOS the check is
+advisory: use `--local`), and how to update them are in `docs/dev/golden.md`.
 
 ## Releases, web build, logs
 

@@ -1,6 +1,6 @@
-# A scroll of gale: read it (`r`), and it casts Gale, a level-11
+# A scroll of gale: read it (`r`), and it casts Gale, a difficulty-19
 # spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
-# level (README.toml): the lower, the commoner the scroll.
+# difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_gale"
 name = "scroll of gale"

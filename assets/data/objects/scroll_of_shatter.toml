@@ -1,6 +1,6 @@
-# A scroll of shatter: read it (`r`), and it casts Shatter, a level-8
+# A scroll of shatter: read it (`r`), and it casts Shatter, a difficulty-16
 # spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
-# level (README.toml): the lower, the commoner the scroll.
+# difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_shatter"
 name = "scroll of shatter"

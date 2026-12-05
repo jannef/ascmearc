@@ -4,7 +4,7 @@
 id = "thunderclap"
 name = "Thunderclap"
 description = "A clap of thunder about you: everyone beside you is battered and reels, you too, and the whole level hears it."
-level = 7
+difficulty = 15
 school = "evocation"
 kind = "damage"
 shape = "burst"

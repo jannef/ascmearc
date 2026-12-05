@@ -90,13 +90,13 @@ impl Content {
         &self.hex_statuses
     }
 
-    /// Every spell, lowest spell level first, each level in path order (the abilities menu's
+    /// Every spell, lowest difficulty first, each difficulty in path order (the abilities menu's
     /// order).
-    pub fn spells_by_level(&self) -> Vec<SpellId> {
+    pub fn spells_by_difficulty(&self) -> Vec<SpellId> {
         let mut ids: Vec<SpellId> = (0..self.spells.len())
             .filter_map(|i| u16::try_from(i).ok().map(SpellId))
             .collect();
-        ids.sort_by_key(|&id| (self.spell(id).level, id));
+        ids.sort_by_key(|&id| (self.spell(id).difficulty, id));
         ids
     }
 

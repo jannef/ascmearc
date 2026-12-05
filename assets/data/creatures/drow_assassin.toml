@@ -26,7 +26,7 @@ stats = { strength = 24, dexterity = 25, toughness = 23, intelligence = 23, will
 base_hp = 40
 # The knife in the dark: it strikes the unwary hard, and its eye notices those who would creep
 # past it unseen.
-skills = { stealth = 160, spot = 40, listen = 40 }
+skills = { stealth = 140, spot = 40, listen = 40 }
 # Its blow on the unwary cuts two steps deeper than anyone's (thief design §8.4).
 sneak = 2
 resist = { poison = 25 }

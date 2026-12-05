@@ -214,21 +214,22 @@ Tests: `world/magic/summon_spell_tests.rs` on the built-in content's buffs and h
 spells (rats; a rat or a bat) and talents: the call beside the caster on their side with its
 `until`, the words and the noise; the oldest giving way past `most`; the clock; the refusals
 (the global cap, with and without one giving way; the overworld) costing nothing; `ally_mod`'s
-four reads; the bias (never a rat); a slain call leaving nothing; `study_difficulty`; the load
+four reads; the bias (never a rat); a slain call leaving nothing; the load
 checks; a save round trip and determinism.
 
 ## The druid's calls (D1, #839)
 
 The first shipped summon spells, enchantment, each `count = "1"`, `most = 1` (the owner's Q8: one
-of each at once), five minutes, `degrees = "presence 14 8, 18 12, 22 16"`, a scroll each with a
-high `study_difficulty` (the owner's Q7: very hard to learn), and no count ladder (with a cap of
+of each at once), five minutes, `degrees = "presence 14 8, 18 12, 22 16"`, a scroll each, a
+difficulty above their tier's (the owner's Q7: hard to learn; the spell difficulty design §4,
+which retired `study_difficulty` and gave them `mana` to keep their cost), and no count ladder (with a cap of
 one a bigger roll would only be shown, never come; Pack leader's `count` is the more):
 
-| Spell | Level | Pool | `study_difficulty` | Druid level |
+| Spell | Difficulty | Pool | `mana` | Druid level |
 |---|---:|---|---:|---:|
-| `call_of_the_wild` | 5 | `wolf` | 8 | 6 |
-| `call_of_the_forest` | 20 | `bear` | 10 | 25 |
-| `call_the_elements` | 35 | `greater_earth_elemental`, `greater_water_elemental`, `greater_air_elemental`, `greater_fire_elemental` (one drawn) | 12 | 40 |
+| `call_of_the_wild` | 17 | `wolf` | 5 | 6 |
+| `call_of_the_forest` | 30 | `bear` | 20 | 25 |
+| `call_the_elements` | 40 | `greater_earth_elemental`, `greater_water_elemental`, `greater_air_elemental`, `greater_fire_elemental` (one drawn) | 35 | 40 |
 
 The druid's abilities raise them, class talents with `ally_mod`: **Pack leader** (32; `count =
 1, most = 1, duration_percent = 50`: two of each, a call brings both, half again as long) and

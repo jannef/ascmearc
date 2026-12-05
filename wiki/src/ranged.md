@@ -47,8 +47,10 @@ it yourself.
 
 `T` opens a list of everything you carry that is made for throwing, so you can throw any of it
 without readying it first. Your [potions](potions.md#flasks) are on it too: a potion thrown
-shatters where it lands, and a flask works a spell there. A shot takes a [turn](time.md#what-takes-time), and so does a throw. A [crossbow](weapon-skills.md#weapon-skill-crossbows) takes longer, because it
-must be reloaded after every shot. [Turns and movement](turns.md) gives the times.
+shatters where it lands, and a flask works a spell there. A shot takes about a [turn](time.md#what-takes-time): each missile weapon has its own time,
+in the table below. A throw takes a turn, a little less for a weapon made for throwing (see
+[Combat](combat.md#damage)). A [crossbow](weapon-skills.md#weapon-skill-crossbows) takes longer, because it
+must be reloaded after every shot, and a heavy crossbow's windlass longer still. [Turns and movement](turns.md) gives the times.
 
 {{#include generated/launchers.md}}
 

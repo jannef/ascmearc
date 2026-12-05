@@ -5,13 +5,13 @@
 id = "call_of_the_wild"
 name = "Call of the wild"
 description = "Call the wild to your side: a wolf comes out of the dark to fight beside you for a few minutes."
-level = 5
+difficulty = 17
+mana = 5
 school = "enchantment"
 kind = "summon"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
-study_difficulty = 8
 effect = { summon = { creatures = ["wolf"], count = "1", most = 1, minutes = 5 } }
 
 [spell.cast]

@@ -18,14 +18,16 @@ writing depends on one of three things:
   script](skills.md#skill-decipher-script) if you are trained in it.
 - **Enough learning.** If you are trained in [Decipher
   script](skills.md#skill-decipher-script) and your
-  [learning](learning-spells.md#your-learning) is at least the scroll's [spell level](magic.md#spell-levels),
-  you simply read it. What you could learn for certain, you can read for certain. A scroll with
-  no spell behind it ([restoration](#the-scroll-of-restoration)) counts as level 0, so any
-  training in Decipher script will do.
+  [learning](learning-spells.md#your-learning) + 8 is at least the scroll's spell's
+  [difficulty](magic.md#spell-difficulty), you simply read it. What you could learn for certain,
+  you can read for certain. A scroll with no spell behind it
+  ([restoration](#the-scroll-of-restoration)) counts as difficulty 8, so any training in Decipher
+  script will do.
 - **Everyone else makes a check.** Roll 2d12 and add your
   [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), whatever your
   [talents](talents.md) add to its checks, and your points of [Decipher
-  script](skills.md#skill-decipher-script). You need 10 + the spell level ÷ 5, rounded down.
+  script](skills.md#skill-decipher-script). You need 9 + the spell's difficulty ÷ 5, rounded down
+  (10 for a scroll with no spell behind it).
   Nobody is refused outright: without the skill it is your Intelligence and talents alone, and
   nothing that raises the skill helps.
 
@@ -105,9 +107,9 @@ A scroll is **free of [mana](mana.md#spending-it)**. Anyone can try one, even a
 [Mend](magic.md#spell-mend) and [Cure wounds](magic.md#spell-cure-wounds) are aimed at the
 creature beside you that you want to heal, or at yourself.
 
-Scrolls of lower [spell levels](magic.md#spell-levels) are found sooner and more often: cantrips
-from the first floors, and spells of level 11 and 12 from [item level](affixes.md#base-items)
-6 (see the table above). [General stores](shops.md) also lay out low levels more often than high
+Scrolls of easier spells (a lower [difficulty](magic.md#spell-difficulty)) are found sooner and
+more often: cantrips from the first floors, and spells of difficulty 19 and 20 from
+[item level](affixes.md#base-items) 6 (see the table above). [General stores](shops.md) also lay out low levels more often than high
 ones.
 
 ### Fireball, frost, and lightning
@@ -169,7 +171,7 @@ the wands and rods you do not know, a wand's charges included (see
 Sharp dagger of the Lynx!", "This is 2 scrolls of lightning!" (and every scroll of lightning
 shows by its name). If nothing is unidentified, the list says so and you keep the scroll.
 
-It is [made out](#making-out-a-scroll) like any other scroll, as a spell of level 6. If the
+It is [made out](#making-out-a-scroll) like any other scroll, as a spell of difficulty 14. If the
 writing swims, you keep the scroll and learn nothing about what you chose.
 
 Reading it casts the spell **[Identify](magic.md#spell-identify)** for you, free of
@@ -184,7 +186,7 @@ The scroll of identify is the most common scroll. It turns up more often than an
 ## The scroll of restoration
 
 The scroll of restoration casts no spell. Read it (it is [made out](#making-out-a-scroll) as a
-spell of level 0) and it works on you at once. Every point of [stat
+spell of difficulty 8) and it works on you at once. Every point of [stat
 damage](diseases.md#stat-damage) you carry mends, and every point that [drains](stats.md#drained-stats)
 took comes back ("You feel your strength return.", one line for each stat). It does what Sister
 Hild's mending in Cēaptūn does (see [Services](npcs.md#services)), but wherever you are.
@@ -209,9 +211,9 @@ Choose one, and you write its scroll on the first blank scroll you carry.
   [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour, School focus, Empower, and
   Archmage counted, and then the whole is cut by Frugal caster. Fireball's 26 becomes 78, Magic
   missile's 3 becomes 9, and Identify's 60 becomes 180.
-- **The time** is the time reading the spell's [grimoire](learning-spells.md#learning-a-spell) takes: 100 turns plus 20 for
-  each spell level,
-  or 10 minutes plus 2 a level at a normal pace. Magic missile takes 16 minutes and Fireball 32.
+- **The time** is the time reading the spell's [grimoire](learning-spells.md#learning-a-spell) takes: 100 turns at difficulty 8
+  plus 20 for each point above it,
+  or 10 minutes plus 2 a point at a normal pace. Magic missile takes 16 minutes and Fireball 32.
   [Quick study](talents-mind.md#talent-quick-study) does not shorten it.
 - **If you are interrupted** (a creature coming into view, anything said, a blow), you stop
   writing. The time is lost, but you keep the blank and the mana. The mana is spent and the

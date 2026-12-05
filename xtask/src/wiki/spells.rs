@@ -1,5 +1,5 @@
 //! Spells: the shapes' and resolutions' cost multipliers, the
-//! spell list by spell level, each spell's components, each spell's ranks, the classes'
+//! spell list by difficulty, each spell's components, each spell's ranks, the classes'
 //! guaranteed spells, the armour that makes casting dearer, and the wands.
 
 use super::util::ladder_words;
@@ -210,7 +210,7 @@ pub(super) fn resolutions(content: &Content) -> String {
     out
 }
 
-/// Every spell, by spell level and then name: its school, shape and resolution, its base reach,
+/// Every spell, by difficulty and then name: its school, shape and resolution, its base reach,
 /// what its base does, its ladders in words (what it grows with), its mana (no armour, no
 /// talents; whoever casts it), and its time in casts.
 pub(super) fn list(content: &Content) -> String {
@@ -218,9 +218,9 @@ pub(super) fn list(content: &Content) -> String {
         return String::new();
     };
     let mut spells: Vec<&SpellData> = content.spells().iter().collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from(
-        "| Spell | Level | School | Shape and resolution | Reach | What it does | Grows with | Mana \
+        "| Spell | Difficulty | School | Shape and resolution | Reach | What it does | Grows with | Mana \
          | Casts |\n|---|:---:|---|---|---|---|---|:---:|:---:|\n",
     );
     for spell in spells {
@@ -228,7 +228,7 @@ pub(super) fn list(content: &Content) -> String {
             out,
             "| {} | {} | {} | {}, {} | {} | {} | {} | {} | {} |",
             anchored(Term::Spell, &spell.id, &spell.name),
-            spell.level,
+            spell.difficulty,
             spell.school.id(),
             spell.shape.id(),
             spell.resolution.id(),
@@ -242,12 +242,12 @@ pub(super) fn list(content: &Content) -> String {
     out
 }
 
-/// Every spell's components, by level then name: what casting it needs (words, a gesture), and
+/// Every spell's components, by difficulty then name: what casting it needs (words, a gesture), and
 /// its material (a corpse spell's corpse).
 pub(super) fn components(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = content.spells().iter().collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
-    let mut out = String::from("| Spell | Level | Needs | Material |\n|---|:---:|---|---|\n");
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
+    let mut out = String::from("| Spell | Difficulty | Needs | Material |\n|---|:---:|---|---|\n");
     for spell in spells {
         let material = match spell.effect.corpse {
             Some(CorpseUse::Consumed) => "a corpse you see, used up",
@@ -258,7 +258,7 @@ pub(super) fn components(content: &Content) -> String {
             out,
             "| {} | {} | {} | {material} |",
             link(Term::Spell, &spell.id, &spell.name),
-            spell.level,
+            spell.difficulty,
             capital(&needs(&spell.components, "and")),
         );
     }
@@ -277,19 +277,19 @@ pub(super) fn needs(components: &[Component], and: &str) -> String {
     words.join(&format!(" {and} "))
 }
 
-/// Every spell with a rank table (`[spell.ranks]`), by level then
+/// Every spell with a rank table (`[spell.ranks]`), by difficulty then
 /// name: what reaching each rank adds, and what a cast at rank 10 has in all. A spell without a
 /// table is left out (its ranks give nothing).
 pub(super) fn ranks(content: &Content) -> String {
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| !s.ranks.is_empty())
         .collect();
-    spells.sort_by(|a, b| a.level.cmp(&b.level).then(a.name.cmp(&b.name)));
+    spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     if spells.is_empty() {
         return "No spell has a rank table yet: every spell casts the same at every rank.\n".into();
     }
     let mut out = String::from(
-        "| Spell | Level | Rank | Adds | At rank 10, in all |\n|---|:---:|:---:|---|---|\n",
+        "| Spell | Difficulty | Rank | Adds | At rank 10, in all |\n|---|:---:|:---:|---|---|\n",
     );
     for spell in spells {
         let steps = spell.ranks.steps();
@@ -298,7 +298,7 @@ pub(super) fn ranks(content: &Content) -> String {
             let (name, level, total) = if i == 0 {
                 (
                     link(super::util::Term::Spell, &spell.id, &spell.name),
-                    spell.level.to_string(),
+                    spell.difficulty.to_string(),
                     all.clone(),
                 )
             } else {
@@ -407,14 +407,14 @@ pub(super) fn glow(content: &Content) -> String {
 }
 
 /// Each class's guaranteed spells (its level table's spell abilities), by class name: each
-/// spell with its spell level and the level it comes at, lowest first; every other spell is learned
+/// spell with its difficulty and the level it comes at, lowest first; every other spell is learned
 /// from scrolls.
 pub(super) fn class_spells(content: &Content) -> String {
     let book = content.talents();
     let mut classes: Vec<_> = content.classes().iter().collect();
     classes.sort_by(|a, b| a.name.cmp(&b.name));
     let mut out =
-        String::from("| Class | Guaranteed spells (spell level, from level) |\n|---|---|\n");
+        String::from("| Class | Guaranteed spells (difficulty, from level) |\n|---|---|\n");
     for class in classes {
         let mut given: Vec<(u8, &str, u8)> = Vec::new();
         for (level, talent) in &class.abilities {
@@ -426,7 +426,7 @@ pub(super) fn class_spells(content: &Content) -> String {
                     continue;
                 };
                 if let Some(s) = content.spell_id(spell).map(|s| content.spell(s)) {
-                    given.push((*level, s.name.as_str(), s.level));
+                    given.push((*level, s.name.as_str(), s.difficulty));
                 }
             }
         }
@@ -434,7 +434,7 @@ pub(super) fn class_spells(content: &Content) -> String {
             "none".to_string()
         } else {
             (given.iter())
-                .map(|(from, name, level)| format!("{name} (level {level}, from {from})"))
+                .map(|(from, name, d)| format!("{name} (difficulty {d}, from {from})"))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -682,13 +682,6 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
     if spell.open_sky {
         text.push_str("; only under the open sky");
     }
-    if spell.study_difficulty != 0 {
-        let _ = write!(
-            text,
-            "; {:+} to the difficulty of learning it",
-            spell.study_difficulty
-        );
-    }
     text
 }
 
@@ -728,7 +721,7 @@ fn decimal(n: u64, per: u64) -> String {
     format!("{whole}.{}", frac.trim_end_matches('0'))
 }
 
-/// The wands: each one's spell, its spell level, charges, the
+/// The wands: each one's spell, its difficulty, charges, the
 /// roll it casts at (its lowest rung, before the user's wand rungs), and where loot finds it; by
 /// spell level, then name.
 pub(super) fn wands(content: &Content) -> String {
@@ -736,11 +729,11 @@ pub(super) fn wands(content: &Content) -> String {
         .filter_map(|o| Some((o, o.wand?)))
         .collect();
     wands.sort_by(|(a, x), (b, y)| {
-        let level = |w: &ascmearc_core::content::Wand| content.spell(w.spell).level;
+        let level = |w: &ascmearc_core::content::Wand| content.spell(w.spell).difficulty;
         level(x).cmp(&level(y)).then(a.name.cmp(&b.name))
     });
     let mut out = String::from(
-        "| Wand | Spell | Spell level | Charges | Strength | Item level | Frequency | Value |\n\
+        "| Wand | Spell | Difficulty | Charges | Strength | Item level | Frequency | Value |\n\
          |---|---|:---:|:---:|:---:|:---:|:---:|:---:|\n",
     );
     for (object, wand) in wands {
@@ -758,7 +751,7 @@ pub(super) fn wands(content: &Content) -> String {
             "| {} | {} | {} | {} | {} | {} | {} | {} gold |",
             object.name,
             spell.name,
-            spell.level,
+            spell.difficulty,
             wand.charges,
             casts,
             object.level,

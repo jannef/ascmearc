@@ -331,8 +331,9 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
 
 #[test]
 fn no_draws_while_nothing_is_unaware() {
-    // A fight in plain sight, in the light: the same rolls with and without the rules.
-    let actions = parse_actions("move:E*6 wait*4").expect("actions");
+    // A fight in plain sight, in the light, where the player stands: a blow at the goblin beside
+    // them and its answers. The same rolls with and without the rules.
+    let actions = parse_actions("move:E wait*2").expect("actions");
     let mut with = world(120, Rules::Shipped);
     let mut without = world(120, Rules::Without);
     // Noticed already, nobody makes a noticing check (`notice.rs`).

@@ -4,7 +4,7 @@
 id = "see_invisible"
 name = "See invisible"
 description = "For a while your eyes find what hides from them: the invisible, and shadows in the dark."
-level = 7
+difficulty = 15
 school = "divination"
 kind = "buff"
 shape = "self"

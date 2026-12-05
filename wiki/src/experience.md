@@ -61,8 +61,9 @@ Meeting something new teaches you a little.
   here."). How deep the level lies does not matter, only how dangerous it is. A safe place with no
   danger, such as a town or a crypt, pays nothing. In a [Pit](pits.md) the danger grows as you do,
   and so does what a new floor pays.
-- The first time you learn a spell by reading its [grimoire](learning-spells.md#learning-a-spell), you gain 5 XP for each level of the spell
-  (at least 5): 55 for a level 11 spell, 350 for a level 70 one. Spells a class gives you cost
+- The first time you learn a spell by reading its [grimoire](learning-spells.md#learning-a-spell), you gain 5 XP for each point of the spell's
+  [difficulty](magic.md#spell-difficulty) above 8 (at least 5): 55 for a spell of difficulty 19,
+  350 for one of 78. Spells a class gives you cost
   nothing and pay nothing; a failed reading pays nothing.
 
 Only the first time counts. A second [kobold](creatures.md#creature-kobold), or a level you have
