@@ -128,8 +128,8 @@ impl World {
         if self.wading_step(def) && !def.swim && self.trains(Use::Wade) {
             self.train(Use::Wade);
         }
-        // A strong swimmer never catches anything wading, nor does a
-        // druid with Nature's ward.
+        // A strong swimmer never catches anything wading, nor does one
+        // with Nature's ward.
         let mods = self.state.player().talent_mods(&content);
         if mods.movement.swimmer || mods.movement.wading_proof {
             return;

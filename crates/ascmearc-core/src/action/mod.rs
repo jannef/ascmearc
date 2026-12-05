@@ -305,7 +305,7 @@ pub enum Action {
         ally: Option<Dir>,
     },
     /// Use a talent's own active (the abilities menu's Talents group), with
-    /// the verb every ability use has (#644). `use:second_wind` catches a second wind: hit
+    /// the verb every ability use has (#644). `use:vigour` catches one's breath: hit
     /// points back at once, then Winded for a while; refused (no time) without the talent or
     /// while winded. `use:blood_magic` gives some hit points for some mana; refused (no time)
     /// without the talent, when it would cost the last hit point, or while mana is full. Either

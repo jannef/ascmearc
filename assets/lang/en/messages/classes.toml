@@ -35,7 +35,6 @@ carry_no_such_thing = "You carry no such thing."
 charge = "You charge!"
 # `who`: the creature the war cry did not cow.
 does_not_flinch = "{who:The} {who:does} not flinch."
-draw_old_soldiers_wind = "You draw on an old soldier's wind."
 dread_settles = "A dread settles on the ground about you."
 # `who`: the creature the lullaby made drowsy.
 eyes_grow_heavy = "{who:Poss} eyes grow heavy."

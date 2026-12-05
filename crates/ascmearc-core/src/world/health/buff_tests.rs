@@ -416,13 +416,8 @@ fn a_status_blocking_hold_back_refuses_shield_wall() {
 }
 
 #[test]
-fn a_status_blocking_hold_back_refuses_veterans_wind() {
-    refused_holding_back("use:veterans_wind");
-}
-
-#[test]
-fn a_status_blocking_hold_back_refuses_second_wind() {
-    refused_holding_back("use:second_wind");
+fn a_status_blocking_hold_back_refuses_vigour() {
+    refused_holding_back("use:vigour");
 }
 
 #[test]

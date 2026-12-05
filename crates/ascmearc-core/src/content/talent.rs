@@ -242,14 +242,14 @@ pub enum TalentEffect {
 
 /// A talent's own active (the abilities menu's Talents group), used as
 /// [`crate::action::Action::UseTalent`] with the one verb every ability use has
-/// (`use:second_wind`, `use:blood_magic`; #644).
+/// (`use:vigour`, `use:blood_magic`; #644).
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum TalentActive {
-    /// Second wind: hit points back at once, then Winded for a while.
-    SecondWind,
+    /// Vigour: hit points back at once, then Winded for a while.
+    Vigour,
     /// Blood magic: some hit points (never the last) for some mana.
     BloodMagic,
     /// Invisibility, the duergar's racial active: it fades from sight as the duergar monsters do
@@ -260,15 +260,15 @@ pub enum TalentActive {
 impl TalentActive {
     /// Every one, in menu order.
     pub const ALL: &[TalentActive] = &[
-        TalentActive::SecondWind,
+        TalentActive::Vigour,
         TalentActive::BloodMagic,
         TalentActive::Fade,
     ];
 
-    /// Its id: its effect's kind, and its replay text (`use:second_wind`).
+    /// Its id: its effect's kind, and its replay text (`use:vigour`).
     pub const fn id(self) -> &'static str {
         match self {
-            TalentActive::SecondWind => "second_wind",
+            TalentActive::Vigour => "vigour",
             TalentActive::BloodMagic => "blood_magic",
             TalentActive::Fade => "fade",
         }
@@ -445,7 +445,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WarCry { .. }) => A::WarCry,
             TalentEffect::Magic(MagicEffect::Cackle { .. }) => A::Cackle,
             TalentEffect::Beast(BeastEffect::Familiar) => A::CallFamiliar,
-            TalentEffect::Martial(MartialEffect::VeteransWind { .. }) => A::VeteransWind,
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
@@ -502,7 +501,7 @@ impl TalentEffect {
         self.active().is_none()
             && !matches!(
                 self,
-                TalentEffect::Vigour(VigourEffect::SecondWind { .. })
+                TalentEffect::Vigour(VigourEffect::Vigour { .. })
                     | TalentEffect::Magic(MagicEffect::BloodMagic { .. })
                     | TalentEffect::Stealth(StealthEffect::Fade { .. })
                     | TalentEffect::Magic(MagicEffect::Spell { .. })
@@ -585,8 +584,7 @@ impl TalentEffect {
             | TalentEffect::Song(SongEffect::Virtuoso { status: id })
             | TalentEffect::Delving(DelvingEffect::RoomStatusImmune { status: id })
             | TalentEffect::Vigour(VigourEffect::RaisePercent { status: id, .. })
-            | TalentEffect::Martial(MartialEffect::VeteransWind { cooldown: id, .. })
-            | TalentEffect::Vigour(VigourEffect::SecondWind { cooldown: id, .. })
+            | TalentEffect::Vigour(VigourEffect::Vigour { cooldown: id, .. })
             | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
             | TalentEffect::Martial(MartialEffect::WindStep { status: id })
             | TalentEffect::Martial(MartialEffect::QuiveringPalm { status: id, .. })

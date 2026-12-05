@@ -89,7 +89,7 @@ pub(super) fn abilities(content: &Content) -> String {
                  local areas)"
                     .into()
             }
-            Ability::SecondWind => "everyone with the Second wind talent (not while winded)".into(),
+            Ability::Vigour => "everyone with the Vigour talent (not while winded)".into(),
             Ability::BloodMagic => "everyone with the Blood magic talent".into(),
             Ability::Fade => format!(
                 "{} (not while invisible or its cooldown, Invisibility spent, lasts)",
@@ -292,7 +292,7 @@ fn read_more(content: &Content, a: Ability) -> String {
             _ => page("Professions", "skill-uses.md#professions"),
         },
         Ability::Forage => page("Foraging", "skill-uses.md#foraging"),
-        Ability::SecondWind => super::talents::talent_link(content, "second_wind", "Talents"),
+        Ability::Vigour => super::talents::talent_link(content, "vigour", "Talents"),
         Ability::BloodMagic => super::talents::talent_link(content, "blood_magic", "Talents"),
         Ability::Fade => page("Duergar", "races.md#race-duergar"),
         Ability::ShieldBash => link(Term::WeaponSkill, "shield_bash", "Weapon skills"),

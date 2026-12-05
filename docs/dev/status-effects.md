@@ -232,8 +232,8 @@ Defile, Scribe, Call familiar, the class actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
 summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). Raging blocks `hold_back`
 (#2997, `docs/design/rage.md` §3.2): the fighting abilities that strike no foe are priced as it,
-not as a wait (Shield wall's `energy.action`, `ClassActive::cost` for Veteran's wind, Step of the
-wind and Stillness, `Ability::cost` and `kind_of` for Second wind), so the rage refuses and greys
+not as a wait (Shield wall's `energy.action`, `ClassActive::cost` for Step of the wind and
+Stillness, `Ability::cost` and `kind_of` for Vigour), so the rage refuses and greys
 them out while every striking active, War cry, resting, and the Rage ability itself go on. A song's statuses
 (`inspired`, `inspired_greatly`) are `max = 3`, `stacking = "refresh"`: Music adds degrees, and
 degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`max = 3`,
@@ -332,5 +332,5 @@ the target whole still goes on while `World::cured_by_magic` has something to en
 Benison, Grave feast). The Phoenix's rising (`World::rise_from_ashes`, the sign's and Twice-born's)
 calls `cure_by_magic` itself, and the priest's prayer for wounds ends Bleeding by its own rule.
 Mundane healing is not routed there: resting and natural healing, a creature's `regen`, the Heal
-skill, Second wind, Veteran's wind (`World::heal_player`), and what eating gives back. Tests:
+skill, Vigour (`World::heal_player`), and what eating gives back. Tests:
 `world/health/magic_heal_tests.rs`.

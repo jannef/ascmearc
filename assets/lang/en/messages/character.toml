@@ -38,7 +38,7 @@ cannot_bring_yourself_to_hold_back = "You cannot bring yourself to hold back."
 cannot_fade_while = "You cannot fade from sight while {status:bare}."
 # `reason`: why the ability cannot be used, in words.
 cannot_reason = "You cannot: {reason:bare}."
-catch_second_wind = "You catch your second wind."
+catch_vigour = "Fresh vigour fills you."
 # `who`: the creature the player's grip caught.
 caught_in_grip = "{who:The} {who:is} caught in your grip."
 choose_talent_first = "You must choose a talent first."
@@ -95,12 +95,12 @@ no_one_to_stare_at = "You see no one there to stare at."
 no_profane_gift = "There is no profane gift `{id:bare}`."
 # A dev action's.
 no_resource = "There is no resource `{id:bare}`."
-no_second_wind = "You have no second wind to catch."
 no_skill = "There is no skill `{id:bare}`."
 no_skill_rolls = "You have no skill rolls to spend."
 no_such_gift = "You have no such gift."
 no_talent = "There is no talent `{id:bare}`."
 no_talent_to_choose = "You have no talent to choose now."
+no_vigour = "You have no vigour to call on."
 no_way_to_fade = "You have no way to fade from sight."
 # `skill`: the skill, lower case.
 not_trained_in = "You are not trained in {skill:bare}."

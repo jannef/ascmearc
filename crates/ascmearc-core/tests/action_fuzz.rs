@@ -95,11 +95,10 @@ fn cell(a: u32, b: u32) -> String {
     }
 }
 
-const ABILITIES: [&str; 19] = [
+const ABILITIES: [&str; 18] = [
     "rage",
-    "second_wind",
+    "vigour",
     "blood_magic",
-    "veterans_wind",
     "lay_on_hands",
     "smite",
     "quivering_palm",

@@ -87,8 +87,7 @@ The berserker's later levels add to it (see [Talents](talents.md)):
 While [Raging](status-list.md#status-raging) you cannot hold back. A fighting ability that strikes
 no foe and is only for your own sake is greyed out with "you are raging", and trying it anyway is
 refused, taking no time. These are [Shield wall](fighting-styles.md#style-ability-shield-wall),
-[Second wind](abilities.md#ability-second-wind),
-[Veteran's wind](abilities.md#ability-veterans-wind),
+[Vigour](abilities.md#ability-vigour),
 [Step of the wind](abilities.md#ability-step-of-the-wind), and
 [Stillness](abilities.md#ability-stillness). Everything that strikes or frightens a foe stays
 yours: [Lunge](weapon-skills.md#weapon-ability-lunge),

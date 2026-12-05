@@ -86,7 +86,8 @@ While you are [Diseased](status-list.md#status-diseased), your
   it on.
 - **Marshes and swamps.** Crossing the [marshes](terrain.md#terrain-marsh) of a swamp, or a swamp
   on the [overworld](overworld.md), may give you [marsh ague](#disease-marsh-ague). The longer you
-  stay, the likelier it gets: the table above gives the chance for each hour spent there.
+  stay, the likelier it gets: the table above gives the chance for each hour spent there. The
+  [Nature's ward](talents-exploring.md#talent-natures-ward) talent spares you.
 - **Rotten food.** Eating [rotten food](food.md#food-spoils) of any kind may give you
   [grave rot](#disease-grave-rot).
 

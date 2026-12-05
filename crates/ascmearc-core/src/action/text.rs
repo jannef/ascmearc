@@ -696,7 +696,7 @@ fn give(words: &Words) -> Result<Action, String> {
 /// active, each read by what its id is and what it aims at.
 fn use_ability(words: &Words) -> Result<Action, String> {
     let usage = || {
-        "`use` needs an ability, e.g. `use:rage`, `use:smite:E`, `use:second_wind`, \
+        "`use` needs an ability, e.g. `use:rage`, `use:smite:E`, `use:vigour`, \
          `use:blaze`, or `use:transfixing_stare:12,5`"
     };
     let arg = words.arg;
@@ -704,7 +704,7 @@ fn use_ability(words: &Words) -> Result<Action, String> {
         Some((id, aim)) => (id, Some(aim)),
         None => (arg.unwrap_or_default(), None),
     };
-    // A talent's own active asks for nothing, `use:second_wind`.
+    // A talent's own active asks for nothing, `use:vigour`.
     if let Some(active) = TalentActive::from_id(id) {
         return match aim {
             None => Ok(Action::UseTalent(active)),
@@ -1382,7 +1382,7 @@ mod tests {
                 ally: Some(Dir::E),
             },
             Action::Drink,
-            Action::UseTalent(TalentActive::SecondWind),
+            Action::UseTalent(TalentActive::Vigour),
             Action::UseTalent(TalentActive::BloodMagic),
             Action::Use(ClassActive::Rage, None),
             Action::Use(ClassActive::Smite, Some(Dir::SW)),
@@ -1521,15 +1521,15 @@ mod tests {
         assert!(parse_actions("disarm").is_err());
         // A talent's active is used as every ability is (#644): no bare verb, no argument.
         assert_eq!(
-            parse_actions("use:second_wind use:blood_magic"),
+            parse_actions("use:vigour use:blood_magic"),
             Ok(vec![
-                Action::UseTalent(TalentActive::SecondWind),
+                Action::UseTalent(TalentActive::Vigour),
                 Action::UseTalent(TalentActive::BloodMagic),
             ])
         );
-        assert!(parse_actions("second_wind").is_err());
+        assert!(parse_actions("vigour").is_err());
         assert!(parse_actions("blood_magic").is_err());
-        assert!(parse_actions("use:second_wind:E").is_err());
+        assert!(parse_actions("use:vigour:E").is_err());
         assert_eq!(
             parse_actions("SEARCH search:1 search:10"),
             Ok(vec![

@@ -21,7 +21,6 @@ cannot_reason = { text = "Et voi: {reason:bare}.", of = "a58460" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b79167" }
 charge = { text = "Rynnäköit!", of = "f95524" }
 does_not_flinch = { text = "{who:Nom} ei hätkähdäkään.", of = "ed6dd9" }
-draw_old_soldiers_wind = { text = "Ammennat voimaa vanhan soturin sitkeydestä.", of = "183d64" }
 dread_settles = { text = "Kammo laskeutuu maahan ympärilläsi.", of = "cc0d6d" }
 eyes_grow_heavy = { text = "{who:Gen} silmäluomet alkavat painaa.", of = "552fb3" }
 gain_talent = { text = "Saat {talent:acc}.", of = "a9e72d" }

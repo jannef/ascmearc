@@ -431,9 +431,9 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   (`docs/dev/traps.md`), `Ability::PickLock`, Open lock's (`docs/dev/doors.md`), and
   `Ability::Steal`, the `steal` benefit's (`docs/dev/stealing.md`), and `Ability::Intimidate`, the `intimidate` benefit's, aimed at a cell
   (`docs/dev/skills.md`).
-  `Ability::SecondWind` (`Source::Talent`, the menu's Talents group between Class and Skills) is
+  `Ability::Vigour` (`Source::Talent`, the menu's Talents group between Class and Skills) is
   the first active talent's (`docs/dev/progression.md`): listed while the content has a talent
-  with the `second_wind` effect, had by whoever holds one, `While(winded)` during its cooldown.
+  with the `vigour` effect, had by whoever holds one, `While(winded)` during its cooldown.
   `Ability::BloodMagic` (`Source::Talent`, after it) is Blood magic's (`docs/dev/mana.md`):
   listed while some talent has the `blood_magic` effect, had by its holders, never greyed out
   (the rules refuse low hit points and full mana).
@@ -454,7 +454,7 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   `Ability::Class(ClassActive)` (`Source::Class`) are the class actives
   (`docs/dev/progression.md` "Class actives"): listed while some talent has one, had
   by whoever's `TalentMods` has it, `While(cooldown)`; their action is
-  `Action::Use`. No `KeyCommand` of their own (as Second wind's).
+  `Action::Use`. No `KeyCommand` of their own (as Vigour's).
   `Ability::Sign(SignActive)` (`Source::Sign`, the menu's Birth sign group between Racial and
   Class) are a birth sign's actives (Blaze; `docs/dev/character-creation.md`): listed while some
   talent has one, had by whoever's sign grants it, `While(cooldown)`; their action is

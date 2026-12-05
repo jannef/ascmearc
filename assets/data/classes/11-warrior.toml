@@ -22,7 +22,7 @@ abilities = [
     { level = 1, talent = "drilled" },
     { level = 1, talent = "charge" },
     { level = 6, talent = "shield_line" },
-    { level = 12, talent = "veterans_wind" },
+    { level = 6, talent = "vigour" },
     { level = 18, talent = "cleaving_strike" },
     { level = 25, talent = "armour_drill" },
     { level = 25, talent = "drillmaster" },

@@ -1015,9 +1015,6 @@ description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä k
 [second_sight]
 description = { text = "Näet sen, mikä on kätketty: huomaat kätketyt asiat ohimennen ja löydät ne helpommin etsiessäsi.", of = "032b6d" }
 
-[second_wind]
-description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa osumapisteistäsi takaisin heti (kyky), sitten olet hengästynyt vartin ajan.", of = "023dcf" }
-
 [sense_the_quick]
 description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): niiden sydämenlyönnit, suunnilleen paikannettuina.", of = "e018a3" }
 
@@ -1300,8 +1297,8 @@ description = { text = "Myrkkyhampaat: paljain käsin lyömäsi iskut voivat myr
 [versatile]
 description = { text = "Ihminen taipuu mihin tahansa: yksi kyky lisää, kun sinut luodaan, ja yksi lisää tasolla 30.", of = "c5ade3" }
 
-[veterans_wind]
-description = { text = "Vanhan sotilaan toinen tuuli (kyky): osumapisteitä takaisin heti, sitten hengästynyt vartin ajan.", of = "ddc31a" }
+[vigour]
+description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa osumapisteistäsi takaisin heti (kyky), sitten olet hengästynyt vartin ajan.", of = "023dcf" }
 
 [virtuoso]
 description = { text = "Laulusi kohoavat korkeammalle ja kestävät pidempään, eivätkä maksa sinulle mitään.", of = "fc3a54" }
