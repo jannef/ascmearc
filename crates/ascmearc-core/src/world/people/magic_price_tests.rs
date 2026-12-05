@@ -10,9 +10,6 @@ use crate::object::Stack;
 use crate::test_support::builtin as content;
 use crate::world::*;
 
-/// From the courtyard's start into Grimbold's General Store (as `shop_tests.rs` walks it).
-const INTO_SHOP: &str = "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 \
-                         move:S*5 move:E*5";
 /// The dagger on the shop floor.
 const DAGGER: Pos = Pos::new(56, 13);
 
@@ -126,8 +123,7 @@ fn without_the_rules_file_magic_adds_nothing() {
 
 #[test]
 fn the_bill_keeps_a_magic_item_as_it_was_taken() {
-    let mut w = World::new(content(), "courtyard", None).expect("courtyard");
-    apply(&mut w, INTO_SHOP);
+    let mut w = super::shop_tests::in_shop();
     let unknown = magic_dagger(w.content(), Rarity::Magic, false);
     let known = magic_dagger(w.content(), Rarity::Magic, true);
     *w.state
@@ -142,7 +138,7 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     assert_eq!(w.perception().price_tag(DAGGER, &unknown), Some(asked));
     assert!(price(&w, &known) > asked, "identified, its affixes count");
 
-    apply(&mut w, "move:E move:NE pickup");
+    apply(&mut w, "goto:56,13 pickup");
     assert_eq!(
         shop(&w).unpaid,
         std::slice::from_ref(&unknown),
@@ -163,8 +159,7 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
 
 #[test]
 fn an_identified_magic_item_sells_for_more() {
-    let mut w = World::new(content(), "courtyard", None).expect("courtyard");
-    apply(&mut w, INTO_SHOP);
+    let mut w = super::shop_tests::in_shop();
     let f = favour(w.content(), shops(&w), w.state.player());
     let offer = |w: &World, s: &Stack| shops(w).offer(w.content(), shop(w).kind, s, f);
     let plain = offer(

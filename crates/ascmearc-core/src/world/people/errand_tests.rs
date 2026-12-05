@@ -44,12 +44,9 @@ fn the_errand_is_borne_while_its_unique_is_carried_or_worn() {
 
 #[test]
 fn the_errand_stays_first_before_the_quests_and_after_them() {
-    // The hub's hermit's quest, taken up: the errand is still the log's first entry.
+    // The hub's hermit's quest, taken up beside him: the errand is still the log's first entry.
     let mut w = world("showcase");
-    run(
-        &mut w,
-        "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3 ask:SE:quest-rats",
-    );
+    run(&mut w, "goto:77,17 ask:SE:quest-rats");
     let kinds: Vec<QuestKind> = (w.perception().quests().iter()).map(|q| q.kind).collect();
     assert_eq!(kinds, [QuestKind::Errand, QuestKind::Kill]);
 }

@@ -453,9 +453,10 @@ cargo dev-cli dump --scenario quarrel --actions "ask:E:quest-quarrel move:N move
   not before the quest; refusing; taking a side (the giver turned at once, the unmet rival
   turned and still offering); a rival met and left undecided turned for good; attacking; the
   owner's full path (side with one, then the other, kill the two former allies, hand in to the
-  last); refusing every offer (the giver pays); a skill already trained; every wizard dead;
-  both partings (refused actions, Leave for good, Betray and the hoard dropped); no hoard on an
-  early death; a replay and saves. `content/quarrel_tests.rs`: what the loader refuses.
+  last), each step its own test; refusing every offer (the giver pays); a skill already trained;
+  every wizard dead; both partings (refused actions, Leave for good, Betray and the hoard
+  dropped); no hoard on an early death; a replay and saves. A wizard dies by
+  `world/people/slain.rs` (the player's kill and the news the turn says of it), not by a fight. `content/quarrel_tests.rs`: what the loader refuses.
   `world/levels/reveal_tests.rs::a_quest_reveals_every_location_of_its_list`.
 - `ui/screen_snapshots/talk.rs`: `quarrel-offer` (the screen on arrival), `quarrel-parting`
   (the dialog, Esc doing nothing), and `the_parting_opens_once_the_thanks_are_read`.

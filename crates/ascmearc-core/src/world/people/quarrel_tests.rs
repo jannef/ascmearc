@@ -9,7 +9,7 @@ use crate::action::{Action, Event, parse_actions};
 use crate::content::Stance;
 use crate::geom::{Dir, Pos};
 use crate::replay::Replay;
-use crate::test_support::{run, texts, world};
+use crate::test_support::{Rolled, plain_marks, rig_blow, run, texts, world};
 use crate::world::*;
 
 const QUEST: &str = "quarrel";
@@ -105,17 +105,12 @@ fn ask(w: &mut World, npc: &str, topic: &str) -> Outcome {
     })
 }
 
-/// Fights hostile wizard `npc` on the current level until they are dead.
+/// Wizard `npc`, on the current level, is killed by the player ([`super::slain::slain`]): the
+/// quarrel's rules are of the death, not of the fight.
 fn kill(w: &mut World, npc: &str) {
-    for _ in 0..400 {
-        if wizard(w, npc).is_none() {
-            return;
-        }
-        let dir = beside(w, npc);
-        w.apply(&Action::Move(dir));
-        assert!(w.death().is_none(), "{:?}", texts(w));
-    }
-    panic!("{npc} did not die: {:?}", texts(w));
+    let id = wizard(w, npc).expect("the wizard");
+    super::slain::slain(w, id);
+    assert!(wizard(w, npc).is_none(), "{npc} is dead");
 }
 
 fn trained(w: &World, skill: &str) -> Option<crate::skills::Trained> {
@@ -245,8 +240,9 @@ fn a_rival_met_and_left_undecided_turns_for_good_when_another_is_taken() {
     assert!(hostile(&w, "maker"));
 }
 
-#[test]
-fn attacking_a_wizard_decides_against_the_player() {
+/// The quarrel given, a dagger carried, and thrown at the scholar, the throw rigged to come to
+/// `rolled`.
+fn dagger_thrown_at_the_scholar(rolled: Rolled) -> World {
     let mut w = given();
     let dagger = w.content().object_id("dagger").expect("dagger");
     let content = w.content().clone();
@@ -258,26 +254,63 @@ fn attacking_a_wizard_decides_against_the_player() {
     let item = (w.state.player().inventory.iter())
         .position(|s| s.object == dagger)
         .expect("the dagger");
-    let at = w.state.actors[&wizard(&w, "scholar").expect("him")].pos;
+    let scholar = wizard(&w, "scholar").expect("him");
+    let at = w.state.actors[&scholar].pos;
+    let player = w.state.player;
+    rig_blow(&mut w, (player, scholar), rolled);
     w.apply(&Action::Throw { item, at });
-    assert!(said(&w, "Master Bookhold"), "{:?}", texts(&w));
-    assert_eq!(side(&w, "scholar"), Some(Side::Hostile));
-    // A dagger may kill him outright; alive, he fights.
-    if wizard(&w, "scholar").is_some() {
-        assert!(hostile(&w, "scholar"));
-    }
+    w
 }
 
 #[test]
-fn the_owners_full_path_ends_with_the_last_ally() {
-    // Take the quest, side with the storm-caller, climb to the maker (who offers though
-    // hostile), side with him, kill the two former allies, and hand in to the maker.
+fn attacking_a_wizard_decides_against_the_player() {
+    let w = dagger_thrown_at_the_scholar(Rolled::Hit);
+    assert!(said(&w, "Master Bookhold"), "{:?}", texts(&w));
+    assert_eq!(side(&w, "scholar"), Some(Side::Hostile));
+}
+
+#[test]
+fn a_wizard_missed_fights_the_player() {
+    let w = dagger_thrown_at_the_scholar(Rolled::Miss);
+    assert_eq!(side(&w, "scholar"), Some(Side::Hostile));
+    assert!(hostile(&w, "scholar"));
+}
+
+/// The owner's path (#1785), up to the maker's offer: the storm-caller's side taken, the
+/// scholar killed, and the maker met on his top.
+fn sided_with_the_stormcaller_at_the_maker() -> World {
     let mut w = given();
     climb(&mut w, STORM);
     ask(&mut w, "stormcaller", "side-quarrel");
     down(&mut w);
     kill(&mut w, "scholar");
     climb(&mut w, STAR);
+    w
+}
+
+/// The owner's path on: the maker's side taken, back to the storm-caller's top, and she is
+/// killed.
+fn sided_with_the_maker_and_the_stormcaller_killed() -> World {
+    let mut w = sided_with_the_stormcaller_at_the_maker();
+    ask(&mut w, "maker", "side-quarrel");
+    down(&mut w);
+    climb(&mut w, STORM);
+    kill(&mut w, "stormcaller");
+    w
+}
+
+/// The owner's path handed in: back on the maker's top, the quest asked about.
+fn handed_in_to_the_maker() -> World {
+    let mut w = sided_with_the_maker_and_the_stormcaller_killed();
+    down(&mut w);
+    climb(&mut w, STAR);
+    ask(&mut w, "maker", "quest-quarrel");
+    w
+}
+
+#[test]
+fn siding_with_a_turned_wizard_turns_the_one_sided_with_before() {
+    let mut w = sided_with_the_stormcaller_at_the_maker();
     ask(&mut w, "maker", "side-quarrel");
     assert_eq!(side(&w, "maker"), Some(Side::Allied));
     assert_eq!(side(&w, "stormcaller"), Some(Side::Hostile));
@@ -285,30 +318,39 @@ fn the_owners_full_path_ends_with_the_last_ally() {
         &w,
         "Master Brasswright is with you now. Mistress Stormwell will have heard."
     ));
-    down(&mut w);
-    climb(&mut w, STORM);
     assert!(hostile(&w, "stormcaller"));
-    kill(&mut w, "stormcaller");
+}
+
+#[test]
+fn with_both_rivals_dead_the_quest_returns_to_the_last_ally() {
+    let w = sided_with_the_maker_and_the_stormcaller_killed();
     assert!(said(
         &w,
         "Quest updated: 2 / 2 wizards. Return to Master Brasswright."
     ));
-    down(&mut w);
-    climb(&mut w, STAR);
-    assert!(trained(&w, "spellcraft").is_none());
-    ask(&mut w, "maker", "quest-quarrel");
+}
+
+#[test]
+fn the_last_ally_takes_it_in() {
+    let w = handed_in_to_the_maker();
     assert_eq!(stage(&w), Some(Stage::Done));
     assert!(said(
         &w,
         "Splendid. Now, allow me to teach you something worth knowing."
     ));
-    assert!(
-        trained(&w, "spellcraft").is_some(),
-        "the ally teaches Spellcraft"
-    );
-    assert!(trained(&w, "enchanting").is_some(), "and his own skill");
-    assert!(trained(&w, "concentration").is_none());
-    // The winner carries the hoard, and the parting pends.
+}
+
+#[test]
+fn the_last_ally_teaches_spellcraft_and_his_own_skill() {
+    let w = handed_in_to_the_maker();
+    assert!(trained(&w, "spellcraft").is_some());
+    assert!(trained(&w, "enchanting").is_some(), "the maker's own");
+    assert!(trained(&w, "concentration").is_none(), "the storm-caller's");
+}
+
+#[test]
+fn the_winner_carries_the_hoard() {
+    let w = handed_in_to_the_maker();
     let hoard = carried_by(&w, "maker");
     assert!(hoard.iter().any(|o| o == "gold_coin"), "{hoard:?}");
     assert!(
@@ -320,6 +362,11 @@ fn the_owners_full_path_ends_with_the_last_ally() {
         3,
         "gold, one rare item, one grimoire: {hoard:?}"
     );
+}
+
+#[test]
+fn the_winners_parting_offers_leave_or_betray() {
+    let w = handed_in_to_the_maker();
     let view = w.perception().parting().expect("the parting");
     assert_eq!(
         view.who,
@@ -328,7 +375,7 @@ fn the_owners_full_path_ends_with_the_last_ally() {
     assert_eq!(view.choices, [PartingChoice::Leave, PartingChoice::Betray]);
 }
 
-/// The quest refused twice and both rivals killed; handed in to the scholar.
+/// The quest refused twice and both rivals killed; back in the hall.
 fn refused_and_won() -> World {
     let mut w = given();
     climb(&mut w, STORM);
@@ -342,17 +389,34 @@ fn refused_and_won() -> World {
     w
 }
 
+/// [`refused_and_won`], handed in to the scholar.
+fn handed_in_to_the_giver() -> World {
+    let mut w = refused_and_won();
+    ask(&mut w, "scholar", "quest-quarrel");
+    w
+}
+
 #[test]
 fn refusing_every_offer_completes_with_the_giver() {
-    let mut w = refused_and_won();
-    // Nobody but the ally takes it in.
-    ask(&mut w, "scholar", "quest-quarrel");
+    let w = handed_in_to_the_giver();
     assert_eq!(stage(&w), Some(Stage::Done), "{:?}", texts(&w));
     assert!(said(&w, "Two of us, and I am still talking."));
+}
+
+#[test]
+fn the_giver_teaches_spellcraft_and_his_own_skill() {
+    let w = handed_in_to_the_giver();
     assert!(trained(&w, "spellcraft").is_some());
-    assert!(trained(&w, "decipher_script").is_some());
-    assert!(trained(&w, "enchanting").is_none());
-    // The giver's parting is the quest's own words.
+    assert!(
+        trained(&w, "decipher_script").is_some(),
+        "the scholar's own"
+    );
+    assert!(trained(&w, "enchanting").is_none(), "the maker's");
+}
+
+#[test]
+fn the_givers_parting_is_the_quests_own_words() {
+    let w = handed_in_to_the_giver();
     let view = w.perception().parting().expect("the parting");
     assert!(view.text.starts_with("Well. That is the end of it"));
 }
@@ -360,29 +424,31 @@ fn refusing_every_offer_completes_with_the_giver() {
 #[test]
 fn a_skill_already_trained_gets_its_marks_instead() {
     let mut w = refused_and_won();
+    // Marks counted once, so the count is the reward's (no race's draw).
+    plain_marks(&mut w);
     let spellcraft = w.content().skill_id("spellcraft").expect("skill");
     w.player_mut().skills.add(spellcraft, 20);
+    // The reward's marks, given as any marks are (they may roll the skill at once).
+    let def = w
+        .content()
+        .quest(w.content().quest_id(QUEST).expect("the quest"));
+    let scholar = (def.quarrel.takers.iter())
+        .find(|t| t.npc == "scholar")
+        .expect("the scholar takes it in");
+    let marks = (scholar.reward.skills.iter())
+        .find(|s| s.skill == spellcraft)
+        .expect("spellcraft is a reward")
+        .marks;
+    let mut expected = w.clone();
+    expected.mark_skill(spellcraft, marks);
     ask(&mut w, "scholar", "quest-quarrel");
     assert!(said(&w, "You learn more of spellcraft."), "{:?}", texts(&w));
-    let after = trained(&w, "spellcraft").expect("trained");
-    assert!(after.value > 20 || after.marks > 0, "{after:?}");
+    assert_eq!(trained(&w, "spellcraft"), trained(&expected, "spellcraft"));
 }
 
 #[test]
 fn with_every_wizard_dead_nobody_pays() {
     let mut w = refused_and_won();
-    let dagger = w.content().object_id("dagger").expect("dagger");
-    let content = w.content().clone();
-    crate::object::add_to_inventory(
-        w.state.inventory_mut(),
-        crate::object::Stack::one(dagger),
-        &content,
-    );
-    let item = (w.state.player().inventory.iter())
-        .position(|s| s.object == dagger)
-        .expect("the dagger");
-    let at = w.state.actors[&wizard(&w, "scholar").expect("him")].pos;
-    w.apply(&Action::Throw { item, at });
     kill(&mut w, "scholar");
     assert_eq!(stage(&w), Some(Stage::Active), "it stays in the log");
     assert!(w.perception().parting().is_none());
@@ -410,40 +476,65 @@ fn paid_by_the_maker() -> World {
 }
 
 #[test]
-fn the_parting_must_be_answered_and_leave_ends_it_for_good() {
+fn the_parting_must_be_answered_first() {
     let mut w = paid_by_the_maker();
     let at = w.player_pos();
     w.apply(&Action::Wait);
     assert!(said(&w, "You must answer first."), "{:?}", texts(&w));
     assert_eq!(w.player_pos(), at);
+    assert!(w.perception().parting().is_some());
+}
+
+#[test]
+fn leaving_parts_on_good_terms() {
+    let mut w = paid_by_the_maker();
     w.apply(&Action::Parting(PartingChoice::Leave));
     assert!(said(&w, "You take your leave of Master Brasswright."));
     assert!(w.perception().parting().is_none());
     assert!(w.quests().record(QUEST).expect("record").parted);
     assert!(!hostile(&w, "maker"));
     assert_eq!(side(&w, "maker"), Some(Side::Allied));
-    // Nothing more to decide.
+}
+
+#[test]
+fn after_leaving_there_is_nothing_to_decide() {
+    let mut w = paid_by_the_maker();
+    w.apply(&Action::Parting(PartingChoice::Leave));
     w.apply(&Action::Parting(PartingChoice::Betray));
     assert!(said(&w, "There is nothing to decide."));
     assert!(!hostile(&w, "maker"));
 }
 
 #[test]
-fn betraying_the_winner_turns_him_and_his_hoard_drops_where_he_dies() {
+fn betraying_the_winner_turns_him() {
     let mut w = paid_by_the_maker();
-    let hoard = carried_by(&w, "maker");
     w.apply(&Action::Parting(PartingChoice::Betray));
     assert!(said(&w, "Master Brasswright says: \"Ah. I did wonder"));
     assert_eq!(side(&w, "maker"), Some(Side::Hostile));
     assert!(hostile(&w, "maker"));
     assert!(w.perception().parting().is_none());
-    let taught = trained(&w, "enchanting");
+}
+
+#[test]
+fn the_betrayed_winners_hoard_drops_where_he_dies() {
+    let mut w = paid_by_the_maker();
+    let hoard = carried_by(&w, "maker");
+    w.apply(&Action::Parting(PartingChoice::Betray));
     kill(&mut w, "maker");
     let floor = on_floor(&w);
     for o in &hoard {
         assert!(floor.contains(o), "{o} dropped: {floor:?}");
     }
-    assert_eq!(trained(&w, "enchanting"), taught, "the skills taught stay");
+}
+
+#[test]
+fn the_skills_taught_stay_when_the_winner_is_betrayed_and_killed() {
+    let mut w = paid_by_the_maker();
+    let taught = trained(&w, "enchanting");
+    assert!(taught.is_some());
+    w.apply(&Action::Parting(PartingChoice::Betray));
+    kill(&mut w, "maker");
+    assert_eq!(trained(&w, "enchanting"), taught);
 }
 
 #[test]
@@ -461,14 +552,14 @@ fn a_wizard_killed_before_anyone_wins_carries_no_hoard() {
     assert!(!floor.iter().any(|o| o == "gold_coin"), "{floor:?}");
 }
 
+/// By action text alone: the quest, the climb, a side taken, back down.
+const SIDED: &str = "ask:E:quest-quarrel goto:2,2 ascend move:N ask:N:side-quarrel move:S descend";
+
 #[test]
-fn the_quarrel_survives_a_save_and_replays_exactly() {
-    // By action text alone: the quest, the climb, a side taken, back down.
-    let actions = "ask:E:quest-quarrel move:N move:W*2 move:N ascend move:N \
-                   ask:N:side-quarrel move:S descend";
+fn the_quarrel_replays_exactly() {
     let mut w = world("quarrel");
     let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
+    for action in parse_actions(SIDED).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
@@ -478,19 +569,28 @@ fn the_quarrel_survives_a_save_and_replays_exactly() {
         "{:?}",
         texts(&w)
     );
-    let content = w.content().clone();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(w.content().clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    // A pending parting is saved too.
-    let mut w = paid_by_the_maker();
+}
+
+#[test]
+fn the_quarrel_survives_a_save() {
+    let mut w = world("quarrel");
+    run(&mut w, SIDED);
+    assert_eq!(side(&w, "stormcaller"), Some(Side::Allied));
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn a_pending_parting_survives_a_save() {
+    let w = paid_by_the_maker();
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert!(loaded.perception().parting().is_some());
     assert_eq!(loaded.perception().parting(), w.perception().parting());
-    w.apply(&Action::Parting(PartingChoice::Leave));
 }

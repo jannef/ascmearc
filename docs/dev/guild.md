@@ -51,14 +51,14 @@ danger 6 to 9, no shops, each naming its criminal's pinned vault for floor 4
 vault's legend creature, so a lair holds them once and nowhere else does); their hidden ways in
 are legend entries `4` to `7` of `levels/ascmearc.toml` (`docs/dev/overworld.md`). Tests:
 `mapgen/lairs_tests.rs` (the branches, the vaults on every seed, a snapshot of each bottom floor,
-each way in found once revealed), `world/people/guild_wanted_tests.rs` (the draw reveals its own lair
-and no other, over 24 seeds every criminal comes up; the dev roll; a run given the wanted that
-walks to Wulfeshol, fights down its four floors, kills Black Wystan, finds High Toby where he
-fell, walks home, hands it in, is made an Iron, and replays to the same hash).
+each way in found once revealed), `world/people/guild_wanted_tests.rs` (each criminal, the draw
+rigged to it, reveals their own lair and no other; the dev roll; Black Wystan killed on
+Wulfeshol's fourth floor, reached by `travel:`, leaves High Toby where he fell, and the wanted
+handed in makes the player an Iron; a replay of the giving and the way down).
 
 ## Tests
 
-`world/people/guild_tests.rs` (Wat at his post and reached from the square, his topics one link at a
+`world/people/guild_tests.rs` (Wat at his post and greeting, his topics one link at a
 time and none gated for a Wicked character, Tin as link 1 is given and said once, Pewter as
 link 2 is done, the scroll handed in and the unpaid one still billed, a replay, the load
 checks), `ui/character_screen.rs` (the row and the metal's colour), the text snapshots

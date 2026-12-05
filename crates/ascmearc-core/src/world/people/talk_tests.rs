@@ -836,35 +836,58 @@ fn dialogue_data_is_validated() {
     assert!(err.contains("npc `hermit` has no dialogue"), "{err}");
 }
 
+/// The showcase's talking people.
+const SHOWCASE_PEOPLE: [&str; 3] = ["gardener", "bard", "hermit"];
+
 #[test]
-fn the_showcase_people_talk() {
+fn the_showcase_people_have_lines_and_mutter() {
     let content = builtin();
-    for creature in ["gardener", "bard", "hermit"] {
+    for creature in SHOWCASE_PEOPLE {
         let id = content.creature_id(creature).expect(creature);
         let dialogue = content.dialogue_of(id, None).expect("a dialogue");
         let d = content.dialogue(dialogue);
         assert!(d.lines.len() >= 6, "{creature}");
         assert!(d.mutter.is_some(), "{creature} mutters");
-        let faction = content.creature(id).faction.expect("a faction");
-        assert!(
-            !content.factions().has_enemies(faction),
-            "{creature} fights no one"
-        );
     }
-    // The hermit by the hub's stairs, with his hints.
-    let mut w = World::new(content, "showcase", None).expect("showcase");
-    run(
-        &mut w,
-        "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3 chat:SE ask:SE:stairs",
-    );
+}
+
+#[test]
+fn the_showcase_people_fight_no_one() {
+    let content = builtin();
+    for creature in SHOWCASE_PEOPLE {
+        let id = content.creature_id(creature).expect(creature);
+        let faction = content.creature(id).faction.expect("a faction");
+        assert!(!content.factions().has_enemies(faction), "{creature}");
+    }
+}
+
+/// The showcase with the player beside the hermit by the hub's stairs (he is to the south-east).
+fn beside_the_hermit() -> World {
+    let mut w = World::new(builtin(), "showcase", None).expect("showcase");
+    run(&mut w, "goto:77,17");
+    w
+}
+
+#[test]
+fn the_hermit_greets_a_visitor() {
+    let mut w = beside_the_hermit();
+    run(&mut w, "chat:SE");
     let said = texts(&w);
     assert!(
         said.iter()
             .any(|t| t.starts_with("The old hermit says: \"Hm? A visitor.")),
         "{said:?}"
     );
+}
+
+#[test]
+fn the_hermit_hints_at_the_stairs() {
+    let mut w = beside_the_hermit();
+    run(&mut w, "ask:SE:stairs");
+    let said = texts(&w);
     assert!(
         said.last()
-            .is_some_and(|t| t.contains("Five stairs down, two up."))
+            .is_some_and(|t| t.contains("Five stairs down, two up.")),
+        "{said:?}"
     );
 }
