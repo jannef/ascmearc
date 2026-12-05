@@ -35,10 +35,8 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::AteMeal => "Finishing a meal that is not a corpse",
         Deed::QuestGood => "Finishing a quest that does good",
         Deed::QuestEvil => "Finishing a quest that does harm",
-        Deed::Consecrated => "Consecrating an unholy place",
-        Deed::Desecrated => "Cursing ground with Defile (the first time on a level)",
-        Deed::DedicatedHoly => "Giving a spent or an old altar to a good god (Consecrate)",
-        Deed::DedicatedDark => "Giving a spent or an old altar to a dark god (Defile)",
+        Deed::Consecrated => "Using Consecrate: lifting an unholy place, or leaving an altar old",
+        Deed::Desecrated => "Using Defile: cursing ground, or leaving an altar old",
         Deed::ConsumedCrystal => "Consuming a magic crystal",
         Deed::MadePeace => "Making peace: talking past a party, taming a beast, or a Parley",
         Deed::PrayedHoly => "A heretic's prayer at a hallowed altar",
@@ -270,13 +268,17 @@ mod tests {
         );
         let good = piety_deeds_goodly(&content);
         assert!(
-            good.contains("| Consecrating an unholy place | +8 |"),
+            good.contains(
+                "| Using Consecrate: lifting an unholy place, or leaving an altar old | +8 |"
+            ),
             "{good}"
         );
         let faiths = piety_deeds_faiths(&content);
         assert!(faiths.contains("### The Mynster"), "{faiths}");
         assert!(
-            faiths.contains("| Consecrating an unholy place | +10 | +8 |"),
+            faiths.contains(
+                "| Using Consecrate: lifting an unholy place, or leaving an altar old | +10 | +8 |"
+            ),
             "{faiths}"
         );
         let kills = piety_kills(&content);

@@ -20,7 +20,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("prayer-uses.md", prayer_uses),
     ("prayer-favour.md", prayer_favour),
     ("prayer-rites.md", prayer_rites),
-    ("rite-price.md", rite_price),
 ];
 
 /// The quick prayers the wrath table follows: one after another, no time between.
@@ -302,14 +301,14 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     TalentEffect::Faith(FaithEffect::Consecrate { mana, time }) => (
                         link(Term::Ability, &def.id, &def.name),
                         format!(
-                            "{mana} [mana](mana.md#spending-it) and {} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which becomes your god's (see [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith))",
+                            "{mana} [mana](mana.md#spending-it) and {} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar))",
                             spoken(time)
                         ),
                     ),
                     TalentEffect::Faith(FaithEffect::Defile { mana, time }) => (
                         link(Term::Ability, &def.id, &def.name),
                         format!(
-                            "{mana} [mana](mana.md#spending-it) and {} of a dark rite at an altar, which becomes your god's (see [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith))",
+                            "{mana} [mana](mana.md#spending-it) and {} of a dark rite at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar)); else on the ground, which it curses (see [Defiled ground](cursed-and-hallowed.md#defiled-ground))",
                             spoken(time)
                         ),
                     ),
@@ -337,20 +336,14 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     }
                     _ => continue,
                 };
-                // A rite is held by those who lean to its side and answered while their god
-                // hears them.
+                // A rite is held by those who lean to its side.
                 let works = match def.side {
                     Some(side) => {
-                        let least = content.prayer().map(|r| r.rite.standing);
-                        let least = least.map_or("heard", |s| s.id());
                         let lean = match side {
                             ascmearc_core::alignment::Alignment::Evil => "evil (−1 or less)",
                             _ => "good (1 or more)",
                         };
-                        format!(
-                            "a priest whose [alignment](alignment.md) is {lean}, [{}](piety.md#your-standing) or better with their god",
-                            capital(least)
-                        )
+                        format!("a priest whose [alignment](alignment.md) is {lean}")
                     }
                     None => "any".to_string(),
                 };
@@ -366,29 +359,6 @@ pub(super) fn prayer_rites(content: &Content) -> String {
     if out.is_empty() {
         out.push_str("No class prays.\n");
     }
-    out
-}
-
-/// The rite's priced rows (`[rite]` of `prayer.toml`): the strain each adds before its wrath
-/// roll, and the attempt's odds.
-pub(super) fn rite_price(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
-    let rite = rules.rite;
-    let mut out =
-        String::from("| The altar | Chance | Strain added | Then |\n|---|---:|---:|---|\n");
-    out.push_str("| Spent, or another church's of your own side | always | 0 | nothing |\n");
-    let _ = writeln!(
-        out,
-        "| Old, still answering | always | {} | one roll of [divine wrath](prayer.md#divine-wrath) |",
-        rite.old
-    );
-    let _ = writeln!(
-        out,
-        "| Of the other side | {} % | {} | one roll of divine wrath, won or lost; in a town, the town turns on you for the rest of the run |",
-        rite.turn, rite.other
-    );
     out
 }
 

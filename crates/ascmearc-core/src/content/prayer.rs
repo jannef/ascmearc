@@ -319,19 +319,10 @@ impl Standing {
     }
 }
 
-/// The rite's own numbers (`[rite]`; Consecrate and Defile, `world/classes/rite.rs`, the design
-/// `docs/design/defile.md` §9): the least standing with the player's god the rite is answered at,
-/// the strain an old altar that still answers adds (`old`) and an attempt on the other side's
-/// altar adds (`other`) before the wrath they roll, the attempt's odds in percent (`turn`), and
-/// the ground Defile curses
-/// (`world/classes/defile_ground.rs`): the room effect it lays (`ground`, an unholy one that can
-/// cover a level) over the cells within `reach` steps.
+/// The rite's ground (`[rite]`; Defile, `world/classes/defile_ground.rs`): the room effect it
+/// lays (`ground`, an unholy one that can cover a level) over the cells within `reach` steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RiteRules {
-    pub standing: Standing,
-    pub old: u16,
-    pub other: u16,
-    pub turn: u16,
     pub ground: RoomEffectId,
     pub reach: u8,
 }
@@ -340,21 +331,14 @@ pub struct RiteRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RiteFile {
-    standing: Standing,
-    old: u16,
-    other: u16,
-    turn: u16,
     ground: String,
     reach: u8,
 }
 
 impl RiteFile {
     /// Resolves the ground: a known room effect, unholy (Consecrate lifts it) and one that can
-    /// cover a whole level; the odds a percent, the reach at least 1.
+    /// cover a whole level; the reach at least 1.
     fn resolve(self, content: &Content) -> Result<RiteRules, String> {
-        if self.turn > 100 {
-            return Err("`rite.turn` is a percent, 0 to 100".into());
-        }
         let ground = (content.room_effects().id(&self.ground))
             .ok_or_else(|| format!("rite: unknown room effect `{}`", self.ground))?;
         let def = content.room_effect(ground);
@@ -368,10 +352,6 @@ impl RiteFile {
             return Err("`rite.reach` is at least 1".into());
         }
         Ok(RiteRules {
-            standing: self.standing,
-            old: self.old,
-            other: self.other,
-            turn: self.turn,
             ground,
             reach: self.reach,
         })
@@ -783,31 +763,6 @@ mod tests {
     }
 
     #[test]
-    fn the_rite_is_answered_from_the_standing_its_table_names() {
-        let content = crate::test_support::builtin();
-        let rules = content.prayer().expect("the prayer is in the game");
-        assert_eq!(rules.rite.standing, Standing::Heard);
-        let answered: Vec<bool> = (Standing::ALL.iter())
-            .map(|s| s.at_least(rules.rite.standing))
-            .collect();
-        assert_eq!(answered, [true, true, true, true, true, false, false]);
-        // As written, the rite is answered where a prayer is.
-        let prayed: Vec<bool> = Standing::ALL.iter().map(|s| s.answers()).collect();
-        assert_eq!(answered, prayed);
-        let edited = load(|t| {
-            t.replacen(
-                "[rite]\nstanding = \"heard\"",
-                "[rite]\nstanding = \"blessed\"",
-                1,
-            )
-        })
-        .expect("loads");
-        let rite = edited.prayer().expect("the prayer").rite;
-        assert_eq!(rite.standing, Standing::Blessed);
-        assert!(!Standing::Favoured.at_least(rite.standing));
-    }
-
-    #[test]
     fn every_wrath_row_loads_and_none_touches_an_altar() {
         let content = crate::test_support::builtin();
         let table = content.divine_wrath().expect("the wrath table");
@@ -855,14 +810,9 @@ mod tests {
         bad("standing = \"favoured\"", "standing = \"heard\"");
         bad("standing = \"chosen\"", "standing = \"unheard\"");
         bad("answers = 2", "answers = 0");
-        bad(
-            "[rite]\nstanding = \"heard\"",
-            "[rite]\nstanding = \"loved\"",
-        );
         bad("percent = 5", "percent = 101");
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
-        bad("turn = 50", "turn = 101");
         bad("ground = \"cursed\"", "ground = \"nowhere\"");
         bad("ground = \"cursed\"", "ground = \"shadowed\"");
         bad("ground = \"cursed\"", "ground = \"haunted\"");

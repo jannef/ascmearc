@@ -14,13 +14,13 @@
 //!   (`world/people/town_outrage.rs`, the design §6).
 //!
 //! Defiled ground is that effect like any other: the dead rise there (`world/fixtures/curse.rs`)
-//! and Consecrate lifts it. The first curse on a level is the deed `desecrate`
-//! (`LevelState::desecrated`, once a level). Nothing here draws at random.
+//! and Consecrate lifts it. Every curse is the rite's deed, `desecrate` (`rite.rs`). Nothing here
+//! draws at random.
 
 use crate::content::{Content, LevelKind, SpecialRoom};
 use crate::geom::{Dir, Pos};
 use crate::msg;
-use crate::world::{Deed, LevelState, World};
+use crate::world::{LevelState, World};
 use std::collections::BTreeSet;
 
 /// What Defile curses where the player stands.
@@ -69,8 +69,8 @@ impl World {
         curse_at(self.state.current(), &self.content, self.player_pos())
     }
 
-    /// The rite is done on ground: `curse` is laid, the first curse on the level is a deed, and a
-    /// town's ground turns the town.
+    /// The rite is done on ground: `curse` is laid, the rite's deed is done, and a town's ground
+    /// turns the town.
     pub(super) fn defile_ground(&mut self, curse: Curse) {
         let Some(ground) = self.content.prayer().map(|r| r.rite.ground) else {
             return;
@@ -89,11 +89,8 @@ impl World {
                 msg::classes::LEVEL_DEFILED
             }
         };
-        let first = !std::mem::replace(&mut level.desecrated, true);
         self.say(line);
-        if first {
-            self.player_did(Deed::Desecrated);
-        }
+        self.player_did(super::rite::Rite::Defile.deed());
         self.outrage_town_here();
     }
 }

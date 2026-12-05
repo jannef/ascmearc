@@ -8,10 +8,7 @@
 aims_at_no_place = { text = "`{id:bare}` ei tähtää mihinkään paikkaan.", of = "4b0c30" }
 already_know_what = { text = "Tiedät jo, mikä {what:counted_nom} on.", of = "78d703" }
 already_light_on_feet = { text = "Askeleesi ovat jo kevyet.", of = "fb068b" }
-altar_consecrated = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
-altar_defiled = { text = "Alttari on nyt {faith:gen}.", of = "a158c4" }
-altar_holds = { text = "Alttarin valo leimahtaa ja kestää. Sen jumala on nähnyt sinut.", of = "c69f53" }
-altar_turns = { text = "Alttarin valo lepattaa, ja sen jumala kääntyy sinua vastaan sammuessaan.", of = "246fe4" }
+altar_made_old = { text = "Alttarin valo muuttuu. Mikään jumala ei pidä sitä enää.", of = "bf3daa" }
 ask_where = { text = "Mihin?", of = "76a927" }
 begin_to_defile = { text = "Aloitat pimeän rituaalin.", of = "f635ff" }
 beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
@@ -59,7 +56,6 @@ nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
-old_altar_answers = { text = "Jokin vanha kivessä vastaa sinulle.", of = "c40a97" }
 peace_broken = { text = "Rauha on rikottu.", of = "239e85" }
 pluck_from_air = { text = "Nappaat {missile:acc} ilmasta.", of = "4e04d6" }
 quails = { text = "{who:Nom} kavahtaa!", of = "1113b9" }
@@ -93,7 +89,6 @@ stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }
 too_little_to_sing = { text = "Voimasi eivät riitä sen laulamiseen.", of = "ab2807" }
-unanswered_prayer = { text = "Polvistut rukoilemaan, mutta mikään pyhä voima ei vastaa sinulle.", of = "cebbfb" }
 unmade = { text = "{who:Nom} hajoaa olemattomiin!", of = "889189" }
 use_it_on_what = { text = "Mihin käytät sen?", of = "6d114a" }
 warmth_flows_from_hands = { text = "Lämpö virtaa käsistäsi.", of = "80bff0" }

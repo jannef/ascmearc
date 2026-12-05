@@ -82,6 +82,6 @@ Retribution, Holy wrath, and
 [Consecrate](abilities.md#ability-consecrate) are yours only while your alignment score is 1 or
 more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
 exactly 0, or below it, they are gone from the menu, and Retribution and Holy wrath do nothing.
-Lean good again and they come back. Consecrate also needs a god who hears you (see
-[Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith)). Your
+Lean good again and they come back. Consecrate needs no god (see
+[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Your
 zeal builds whichever side you are on.

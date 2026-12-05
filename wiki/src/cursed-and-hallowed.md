@@ -23,8 +23,8 @@ elsewhere is not cursed again. A level you leave stays as it was until you come 
 was due to rise meanwhile rises as you return.
 
 **Consecrate.** A [priest](class-priest.md) of a good god (from level 9) or a
-[paladin](class-paladin.md) (from level 12) can lift the curse, while their god hears them (a
-[standing](piety.md#your-standing) of Heard or better). Standing inside a
+[paladin](class-paladin.md) (from level 12) whose [alignment](alignment.md#what-it-changes) is
+good can lift the curse. Standing inside a
 [cursed](special-rooms.md#room-cursed), a [draining](special-rooms.md#room-draining), or a
 [haunted](special-rooms.md#room-haunted) room, they spend 15 [mana](mana.md#how-much-mana-you-have) and pray for a
 minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything that would stop a
@@ -33,18 +33,17 @@ minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything th
 If nothing disturbs the prayer, the room becomes a plain room for good. The dead no longer rise
 there, mana no longer drains, and nothing comes while you [rest](resting.md#how-resting-works). On
 a level that a curse or a drain covers whole, it lifts the whole level's instead. It is a good deed
-(see [Alignment](alignment.md)). Beside an altar it can take, Consecrate gives the altar to your
-god instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
+(see [Alignment](alignment.md)). Beside an altar that is not old, Consecrate leaves the altar old
+instead (see [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar));
 in a room that is both, the room comes first. Anywhere else it is refused ("There is nothing here
 to consecrate."), costing nothing.
 
 ## Defiled ground
 
-A [priest](class-priest.md) of a dark god (from level 9) curses ground with
+A [priest](class-priest.md) whose alignment is evil (from level 9) curses ground with
 [Defile](abilities.md#ability-defile), Consecrate's dark twin. It costs the same: 15
 [mana](mana.md#spending-it) and a minute's rite, broken by anything that would break a
-[rest](resting.md#how-resting-works), and your god must hear you (a
-[standing](piety.md#your-standing) of Heard or better).
+[rest](resting.md#how-resting-works).
 
 - **On plain ground**, the ground around you becomes a cursed room ("The ground sours under your
   hands."). It covers every cell you could walk to in 4 steps or fewer, but stops at walls and
@@ -56,15 +55,14 @@ A [priest](class-priest.md) of a dark god (from level 9) curses ground with
   and on the overland map.
 
 Defiled ground is a [cursed room](#cursed-rooms) like any other: the dead rise there, and
-Consecrate lifts it. If an altar Defile can take stands on or beside you, it takes the altar
-instead (see [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith));
+Consecrate lifts it. If an altar that is not old stands on or beside you, Defile leaves it
+old instead (see [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar));
 use it again for the ground.
 
-The first ground you curse on a level is an evil deed (see
-[Alignment](alignment.md#what-moves-you)); cursing more on the same level counts no more. It
+Every curse is an evil deed (see [Alignment](alignment.md#what-moves-you)). It
 pleases the dark gods and displeases the good ones (see
 [What pleases your god](piety.md#what-pleases-your-god)). In Cēaptūn or Gimmwīc, cursing the
-ground turns the town on you, as an attempt on an altar does (see
+ground turns the town on you, as the rite at an altar there does (see
 [The town turns on you](altars-forges-springs.md#the-town-turns-on-you)); the rite asks first
 ("The town will not forgive it.").
 
@@ -107,8 +105,8 @@ broken: the ground is ordinary again. The same happens when a
 [dark prayer's twist](prayer.md#the-dark-powers-answers) reaches a creature. Being struck while on it
 breaks nothing.
 
-Look at a cell of it and it reads "on hallowed ground". A priest answered by the dark powers (see
-[Prayer](prayer.md#the-dark-powers-answers)) lays "dreaded ground" instead, which works the same. It
+Look at a cell of it and it reads "on hallowed ground". A priest whose alignment is −1 or less
+lays "dreaded ground" instead, which works the same. It
 gives no light. It cannot be laid on the overworld, in water, in a shop, or on ground already
 hallowed; trying spends no time or mana.
 

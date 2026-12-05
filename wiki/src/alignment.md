@@ -66,13 +66,12 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
 - **Corpses.** Eating a [corpse](food.md#corpses) of your own race, or of someone who talks and
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
-- **Consecrating** a cursed, draining, or haunted place is good. Giving an old or a spent altar
-  to a good god is good too, and giving one to a dark god is evil. Taking an altar from another
-  church of the same side is neither. Cursing ground with Defile is evil, once on each level. That is the [priest](class-priest.md)'s and the
-  [paladin](class-paladin.md)'s [Consecrate](abilities.md#ability-consecrate) and the dark
-  priest's [Defile](abilities.md#ability-defile); see
+- **The rites.** Every use of [Consecrate](abilities.md#ability-consecrate) is good, whether it
+  lifts a cursed, draining, or haunted place or leaves an altar old. Every use of
+  [Defile](abilities.md#ability-defile) is evil, whether it curses the ground or leaves an altar
+  old. They are the [priest](class-priest.md)'s and the [paladin](class-paladin.md)'s; see
   [Special rooms](special-rooms.md) and
-  [Giving an altar to your faith](altars-forges-springs.md#giving-an-altar-to-your-faith).
+  [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar).
 
 {{#include generated/alignment-quests.md}}
 

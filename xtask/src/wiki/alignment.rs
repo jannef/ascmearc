@@ -116,18 +116,13 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
             "Each profane gift the ratfolk's craving gives",
             s.craving_gift,
         ),
-        ("Consecrating a cursed or draining place", s.consecrate),
         (
-            "Cursing ground with Defile (the first time on a level)",
+            "Each use of Consecrate: lifting an unholy place, or leaving an altar old",
+            s.consecrate,
+        ),
+        (
+            "Each use of Defile: cursing ground, or leaving an altar old",
             s.desecrate,
-        ),
-        (
-            "Giving a spent or an old altar to a good god (Consecrate)",
-            s.dedicated_good,
-        ),
-        (
-            "Giving a spent or an old altar to a dark god (Defile)",
-            s.dedicated_evil,
         ),
         (
             "Making peace: talking past a party, taming a beast, or a thinking creature holding back from you by the [Friþwebbe](magic-items.md#unique-items)",

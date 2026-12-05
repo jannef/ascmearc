@@ -14,12 +14,14 @@
 //!   that passes it, it is dropped ([`World::hallows_fade`]). Leaving the level keeps it.
 //!
 //! Refused with no time or mana on the overworld, in open water, in a shop, or on ground already
-//! hallowed. The face that answers the priest (`Actor::prayer_face`) when the rite ends gives
-//! the words and the look ("hallowed" or "dreaded" ground); the rule is the same. Missiles and
+//! hallowed. The sign of the priest's alignment when the rite ends gives the words and the look:
+//! "dreaded" ground at −1 or less, else "hallowed" (`Actor::leans`; hallowed without alignment
+//! rules); the rule is the same. Missiles and
 //! spells cross it. Nothing here draws at random, and it sheds no light.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Face, LevelKind};
+use crate::alignment::Alignment;
+use crate::content::{ActionKind, LevelKind};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -38,7 +40,7 @@ pub struct Hallow {
     pub(crate) until: GameTime,
     /// The healing and mana pace on it, in percent.
     pub(crate) regen: u16,
-    /// Whether the dark powers laid it (dreaded ground, not hallowed: the words alone).
+    /// Whether one leaning evil laid it (dreaded ground, not hallowed: the words alone).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) dark: bool,
 }
@@ -64,7 +66,7 @@ impl Hallow {
         self.until
     }
 
-    /// Whether the dark powers laid it.
+    /// Whether one leaning evil laid it.
     pub fn dark(&self) -> bool {
         self.dark
     }
@@ -148,7 +150,7 @@ impl World {
         let Some(sanctuary) = player.talent_mods(&self.content).faith.sanctuary else {
             return;
         };
-        let dark = player.prayer_face(&self.content) == Some(Face::Dark);
+        let dark = player.alignment.is_some() && player.leans(Alignment::Evil);
         let hallow = Hallow {
             at: player.pos,
             radius: sanctuary.radius,

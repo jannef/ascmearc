@@ -37,8 +37,8 @@ cfg_if! {
         mod ki_tests;
         mod merchants_eye_tests;
         mod oath_paid_tests;
-        mod rite_price_tests;
         mod rite_tests;
+        mod rite_town_tests;
         mod sanctuary_tests;
         mod smite_mode_tests;
         mod smite_tests;

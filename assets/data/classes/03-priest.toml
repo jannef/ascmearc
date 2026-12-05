@@ -31,9 +31,9 @@ random_scrolls = { count = "1d2", below_level = 10 }
 # The level table (docs/design/priest.md). Mend, Blessing, and Cure
 # wounds are spells, paid in mana. The prayer is everyone's (Pray, `pray`, docs/dev/prayer.md):
 # what it mends follows the standing with the god, not the level (data/prayer.toml).
-# Consecrate is shared with the paladin; Defile is its wicked mirror: each is held only while the
-# priest's faith is of its side (`side` in its talent file; docs/design/defile.md), so a priest
-# sees one.
+# Consecrate is shared with the paladin; Defile is its mirror: each is held only while the
+# priest's alignment leans to its side, by the sign of the score (`side` in its talent file;
+# docs/design/faithless-priest-paladin.md), so a priest sees one, or none at exactly 0.
 abilities = [
     { level = 1, talent = "mend" },
     { level = 3, talent = "blessing" },
