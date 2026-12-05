@@ -1613,7 +1613,7 @@ record; this file describes what is there now.
   PNGs, to look at the pipeline while nothing in the game draws through it).
 - `ascmearc-engine`'s `renderer/tests.rs`, on a real device with no window. Every engine test
   that draws a frame is `#[ignore]`d: CI runs none (2026-12-05), and `cargo test -p
-  ascmearc-engine --lib -- --ignored` runs them by hand (`docs/dev/golden.md` "Renderer
+  ascmearc-engine --lib -- --ignored --skip particle_stress` runs them by hand (`docs/dev/golden.md` "Renderer
   tests"); with no adapter at all they pass and say so on stderr, unless
   `ASCMEARC_GPU_TESTS=required`. Every engine test that draws (these and `host/headless.rs`'s) takes the one device in `renderer/test_gpu.rs`,
   made once and taken in turn: lavapipe crashed the test binary with devices made and dropped

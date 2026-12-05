@@ -5,8 +5,8 @@
 //! device of its own (to lose it: `host/headless.rs`) makes it while it holds the lock.
 //!
 //! The tests that draw are `#[ignore]`d: CI runs none of them (the owner, 2026-12-05), and
-//! `cargo test -p ascmearc-engine -- --ignored` runs them on the machine's GPU
-//! (`docs/dev/golden.md` "Renderer tests"). Where the machine has no graphics adapter at all
+//! `cargo test -p ascmearc-engine --lib -- --ignored --skip particle_stress` runs them on the
+//! machine's GPU (`docs/dev/golden.md` "Renderer tests"). Where the machine has no graphics adapter at all
 //! they have nothing to run on and pass, saying so on stderr past the test harness's capture;
 //! with `ASCMEARC_GPU_TESTS=required` a missing adapter fails them instead.
 

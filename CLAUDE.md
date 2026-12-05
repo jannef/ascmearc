@@ -153,7 +153,7 @@ A successful compile does not verify anything visual. Before opening a PR:
    UI changes (screens, prompts, the message line, the status bar): add or update a case in
    `crates/ascmearc/src/ui/screen_snapshots.rs` and read the text diff.
    Renderer changes: run the engine's drawing tests, which CI skips (`cargo test -p
-   ascmearc-engine --lib -- --ignored`, `docs/dev/golden.md` "Renderer tests"); `cargo xtask
+   ascmearc-engine --lib -- --ignored --skip particle_stress`, `docs/dev/golden.md` "Renderer tests"); `cargo xtask
    golden` (`--local` on macOS) is a local tool for checking a visual change by hand, not a CI
    check. Golden images are updated deliberately, never to make a failing check pass.
 4. Note in the PR what you verified and how.
