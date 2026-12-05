@@ -8,16 +8,20 @@ use super::caster_tests::{quiet, sp, world_with};
 use super::fizzle_tests::fizzle_content;
 use crate::ability::{Ability, Unavailable};
 use crate::content::SpellMaterial;
+use crate::equipment::Equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::test_support::{last, run};
 use crate::world::*;
 
-/// A human wizard of `content` who knows `spell`, with mana enough for anything.
+/// A human wizard of `content` who knows `spell`, with an empty pack, free hands, and mana enough
+/// for anything.
 fn caster_of(content: Arc<Content>, spell: &str) -> World {
     let mut w = world_with(content, "wizard");
     w.player_mut().spells.insert(sp(spell), 1);
     w.player_mut().inventory.clear();
+    // The kit goes, its hands with it: a gem carried first must not read as held (the free hand).
+    w.player_mut().equipment = Equipment::default();
     w.player_mut().mana_base = 1_000;
     w.player_mut().mana = 1_000;
     w
