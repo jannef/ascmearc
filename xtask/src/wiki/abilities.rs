@@ -398,10 +398,16 @@ fn profane_gift(content: &Content, active: SignActive) -> Option<&TalentDef> {
     content.profane().gift(id).map(|_| def)
 }
 
-/// The menu group `a` is listed under: a sign active only a profane gift gives under Profane.
+/// The menu group `a` is listed under: a sign active only a profane gift gives under Profane, a
+/// class active picked as a talent under Talents (as `Ability::source_for` lists them).
 fn source(content: &Content, a: Ability) -> Source {
     match a {
         Ability::Sign(active) if profane_gift(content, active).is_some() => Source::Profane,
+        Ability::Class(active)
+            if a.source() == Source::Class && picked(content, active).is_some() =>
+        {
+            Source::Talent
+        }
         _ => a.source(),
     }
 }

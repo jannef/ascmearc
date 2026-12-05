@@ -64,7 +64,7 @@ cases! {
         ..BASE
     },
     // A berserker at level 25 (#844) who picked War cry (a Might talent that needs Rage, #2999):
-    // War cry under Rage among the class abilities, greyed while no rage is held.
+    // War cry under Talents, Rage under Class, War cry greyed while no rage is held.
     abilities_menu_war_cry: Case {
         name: "abilities-menu-war-cry",
         character: Some("human,male,berserker"),

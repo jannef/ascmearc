@@ -1346,7 +1346,7 @@ description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pi
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }
 
 [wild_guard]
-description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi, ja iskut kimpoavat sinusta paremmin: suojaus +2 raivotessasi.", of = "a1e574" }
+description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi, ja kestät iskuja paremmin: suojaus +2 raivotessasi.", of = "a1e574" }
 
 [wild_kinship]
 description = { text = "Rinnallasi taisteleva on sinulle sukua: liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "37dd18" }
