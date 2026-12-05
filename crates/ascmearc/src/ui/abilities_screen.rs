@@ -393,8 +393,8 @@ impl Entry {
 }
 
 /// A spell's components as its row's tag, a letter each in the order V, S, M ("VS"; the spell
-/// components design §12): spell data the player sees. A corpse spell's corpse is its M. Empty
-/// for any other ability.
+/// components design §12): spell data the player sees. A `material` (a gem, herbs) is its M, and
+/// so is a corpse spell's corpse. Empty for any other ability.
 fn components(view: &PerceptionView<'_>, ability: Ability) -> String {
     use ascmearc_core::content::Component;
     let Ability::Spell(spell) = ability else {
@@ -407,7 +407,7 @@ fn components(view: &PerceptionView<'_>, ability: Ability) -> String {
         Component::Verbal => ui(T::COMPONENT_VERBAL),
         Component::Somatic => ui(T::COMPONENT_SOMATIC),
     });
-    let material = def.aims_corpse().then(|| ui(T::COMPONENT_MATERIAL));
+    let material = (def.aims_corpse() || def.material.is_some()).then(|| ui(T::COMPONENT_MATERIAL));
     letters.chain(material).collect()
 }
 
@@ -454,7 +454,34 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     if let Some(reroll) = reroll_words(view.own_spell_reroll(spell)) {
         text += &format!(" {}", ui_msg(reroll));
     }
+    if let Some(material) = material_words(view, spell) {
+        text += &format!(" {material}");
+    }
     text
+}
+
+/// What a spell's material is and how many casts the pack holds it for ("Uses up a gem worth at
+/// least 300 gold (you carry enough for 2)."; the spell components design §12): the count only
+/// where the player can tell (a gem's worth needs Gem lore). `None` for a spell with none.
+fn material_words(view: &PerceptionView<'_>, spell: SpellId) -> Option<String> {
+    use ascmearc_core::content::SpellMaterial;
+    let (material, casts) = view.own_spell_material(spell)?;
+    use ascmearc_core::lang::{MessageId, Msg};
+    // What it uses up, a clause nested in the line (rendered in the line's language).
+    let need: Arg = match material {
+        SpellMaterial::Gem(worth) => Msg::new(MessageId::new(T::MATERIAL_GEM.id))
+            .role("worth", Arg::Number(i64::from(worth))),
+        SpellMaterial::Herbs(count) => Msg::new(MessageId::new(T::MATERIAL_HERBS.id))
+            .role("count", Arg::Number(i64::from(count))),
+    }
+    .into();
+    Some(match casts {
+        Some(casts) => ui_with(
+            T::MATERIAL_CASTS,
+            &[("need", need), ("casts", Arg::Number(i64::from(casts)))],
+        ),
+        None => ui_with(T::MATERIAL, &[("need", need)]),
+    })
 }
 
 /// What a spell's row says first, here and on the Magic page: the roll the player would make

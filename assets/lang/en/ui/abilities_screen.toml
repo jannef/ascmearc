@@ -48,7 +48,8 @@ text = "Esc close"
 text = "{own:bare} or Esc close"
 
 # A spell's components, a letter each, shown dim after its name in the order V, S, M ("VS"): what
-# casting it needs (the spell components design §12). Material: a corpse spell's corpse.
+# casting it needs (the spell components design §12). Material: a gem, herbs, or a corpse spell's
+# corpse.
 [component_material]
 text = "M"
 
@@ -69,6 +70,23 @@ text = "{cost:bare}: {why:bare}"
 # A spell that rolls nothing: `cost`, its mana.
 [mana]
 text = "{cost:bare} mana"
+
+# A spell's material, after its description (the spell components design §12): `need`, what it
+# uses up (`material_gem`, `material_herbs`); with `casts`, how many casts the pack holds it for,
+# said only where the player can tell (a gem's worth needs Gem lore).
+[material]
+text = "{need:Bare}."
+
+[material_casts]
+text = "{need:Bare} (you carry enough for {casts:bare})."
+
+# `worth`: the least worth of the gem used up, in gold.
+[material_gem]
+text = "uses up a gem worth at least {worth:bare} gold"
+
+# `count`: the herbs used up a cast.
+[material_herbs]
+text = "uses up herbs, {count:bare} a cast"
 
 [none]
 text = "You have no abilities."

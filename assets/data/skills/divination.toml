@@ -1,0 +1,12 @@
+[[skill]]
+id = "divination"
+name = "Divination"
+description = "Spells that reveal: the hidden, the unseen, and the truth of things."
+kind = "rules"
+# A school skill (the spell difficulty design §7): its id is the school's. Trained only; its marks
+# come only from spells of its school: one paid in mana and cast (not fizzled), a grimoire read to
+# its end.
+mark = [{ on = "cast", chance = 25 }, { on = "study", chance = 100 }]
+# `school`: points on the learn and cast checks of the school's spells, nothing else: +2 at 9, +4
+# from 15, +6 at 50, +8 at 100, +11 at 200, +20 at 999.
+benefit = [{ effect = "school", curve = [[0, 0], [15, 4], [50, 6], [100, 8], [200, 11], [999, 20]] }]

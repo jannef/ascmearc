@@ -72,6 +72,22 @@ text = "{cost:bare}: {why:bare}"
 of = "657aa1"
 text = "{cost:bare} manaa"
 
+[material]
+of = "a68c19"
+text = "{need:Bare}."
+
+[material_casts]
+of = "814f20"
+text = "{need:Bare} (mukanasi riittää {casts:bare} kertaan)."
+
+[material_gem]
+of = "127bfe"
+text = "kuluttaa jalokiven, joka on arvoltaan vähintään {worth:bare} kultaa"
+
+[material_herbs]
+of = "ae9f19"
+text = "kuluttaa yrttejä, {count:bare} loitsua kohden"
+
 [none]
 of = "b72ac6"
 text = "Sinulla ei ole kykyjä."

@@ -178,15 +178,18 @@ cases! {
         character: Some("human,female,wizard"),
         run: true,
         screen: Some("skills"),
-        keys: Some("Down Down"),
+        // Past Abjuration, Concentration, Decipher script, the schools, and Heal.
+        keys: Some("Down Down Down Down Down Down Down Down"),
         ..BASE
     },
-    // A wizard's (#668): Concentration first, its description saying what it gives in words.
+    // A wizard's (#668): Concentration, below Abjuration, its description saying what it gives
+    // in words.
     skills_screen_wizard: Case {
         name: "skills-screen-wizard",
         run: true,
         character: Some("elf,female,wizard"),
         screen: Some("skills"),
+        keys: Some("Down"),
         ..BASE
     },
     // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman held at 1

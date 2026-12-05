@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1272,4 +1272,72 @@ fn weapon_skills_a_warriors_long_blades() {
         &block,
         &format!("from 100 by {} (always 1)", gain.divisor(100)),
     );
+}
+
+/// What a loose `gem` of `size` and `cut` is worth, and what spell `spell` asks a gem be worth.
+fn gem_worth(content: &Content, gem: &str, size: &str, cut: &str) -> u32 {
+    let gems = content.gems().expect("gems.toml");
+    let material = content.material(content.material_id(gem).expect(gem));
+    let cutting = ascmearc_core::content::Cutting {
+        size: gems.size_id(size).expect(size),
+        cut: gems.cut_id(cut).expect(cut),
+    };
+    gems.value(material.gem.as_ref().expect("a gem"), cutting)
+}
+
+/// The least worth spell `spell` asks of a gem (its `material`).
+fn gem_asked(content: &Content, spell: &str) -> u32 {
+    let def = content.spell(content.spell_id(spell).expect(spell));
+    match def.material {
+        Some(ascmearc_core::content::SpellMaterial::Gem(worth)) => worth,
+        other => panic!("{spell} asks for {other:?}"),
+    }
+}
+
+#[test]
+fn spellcasting_the_cheapest_gem_goes() {
+    let content = content();
+    let block = example("spellcasting.md", "the cheapest gem goes");
+    let asked = gem_asked(&content, "sunfire");
+    says(
+        &block,
+        &format!("Sunfire (a gem worth at least {asked} gold)"),
+    );
+    let ruby = gem_worth(&content, "ruby", "medium", "fair");
+    let large = gem_worth(&content, "garnet", "large", "fair");
+    let small = gem_worth(&content, "garnet", "small", "fair");
+    says(&block, &format!("a medium ruby (300 × 4 = {ruby})"));
+    says(&block, &format!("a large garnet (60 × 15 = {large})"));
+    says(&block, &format!("a small garnet ({small})"));
+    assert!(small < asked && asked <= large && large < ruby);
+}
+
+#[test]
+fn gems_a_cut_that_makes_a_gem_worth_a_spell() {
+    let content = content();
+    let block = example("gems.md", "a cut that makes a gem worth a spell");
+    let uncut = gem_worth(&content, "topaz", "small", "uncut");
+    let fair = gem_worth(&content, "topaz", "small", "fair");
+    let chain = gem_asked(&content, "chain_lightning");
+    says(&block, &format!("120 × 1 × 0.25 = {uncut} gold"));
+    says(
+        &block,
+        &format!("Cut fair it is worth {fair}, enough for Chain lightning ({chain})"),
+    );
+    assert!(fair >= chain && uncut < chain);
+    let uncut = gem_worth(&content, "heliodor", "medium", "uncut");
+    let fair = gem_worth(&content, "heliodor", "medium", "fair");
+    let fine = gem_worth(&content, "heliodor", "medium", "fine");
+    let elements = gem_asked(&content, "call_the_elements");
+    let sunfire = gem_asked(&content, "sunfire");
+    says(&block, &format!("(110 × 4 × 0.25 = {uncut})"));
+    says(
+        &block,
+        &format!("cut fair is worth {fair}, enough for Call the elements ({elements})"),
+    );
+    says(
+        &block,
+        &format!("it is worth {fine}, enough for Sunfire ({sunfire})"),
+    );
+    assert!(fair >= elements && fair < sunfire && fine >= sunfire);
 }

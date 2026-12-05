@@ -43,6 +43,10 @@
 //!   reflection's trigger, and a spell turned back is cast again at its caster with the same
 //!   roll, rerolls, to-hit, and riders (`reflect.rs`).
 //!
+//! - **Material**: a spell with a `material` (a gem, herbs) asks the caster's pack for it, and
+//!   one paid in mana uses it up once its check is made and it goes off (`material.rs`); a
+//!   fizzle keeps it.
+//!
 //! - **Miscasts**: a cast paid in mana makes its Spellcraft check as it is paid
 //!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`, #1271): a
 //!   fizzle stops the spell there, its mana and time spent (#2819); any other entry follows the
@@ -51,8 +55,8 @@
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
 //! scroll or a charge instead of mana ([`World::read_cast`], [`World::wand_cast`]).
 //!
-//! A cast is refused, taking no time and no mana, without the spell, without the mana, without
-//! the cell it asks, and where it cannot go (out of range, no one there to hex or touch, a
+//! A cast is refused, taking no time and no mana, without the spell, without the mana, without its
+//! material, without the cell it asks, and where it cannot go (out of range, no one there to hex or touch, a
 //! lightning call under a roof, nothing to cure, not hurt). Its blows are the caster's: its
 //! kills earn them their experience, and one that kills its caster is what killed them
 //! ([`Cause::Spell`]). Determinism: nothing here draws at random but the spell's own rolls (the
@@ -194,6 +198,7 @@ impl World {
             // Its Spellcraft check was made as it was paid (`pay_cast`): a fizzle stopped it.
             if !cast.fizzled() {
                 self.train_spell(def);
+                self.train_school(crate::skills::Use::Cast, def.school);
                 self.practise_cast(&cast);
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
@@ -341,6 +346,10 @@ impl World {
                 self.spend_mana(player, mana);
                 if self.check_cast(player, cast) {
                     return false;
+                }
+                // Its material, once it is sure to go off (`material.rs`).
+                if let Some(material) = cast.def.material {
+                    self.spend_material(material);
                 }
             }
             Pay::Scroll(item, _) => {

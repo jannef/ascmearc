@@ -4,11 +4,10 @@ Developer notes for the caster styles (Sniper, Toucher, Battle caster) and the M
 rules are in spec/12-character.md, "Fighting styles". Keep it current with the code, as
 CLAUDE.md says.
 
-The schools of magic were trained skills with ranks, marks, benefits, talents (Schooled,
-Devotee, Magister), and abilities (Thunderstruck, Wasting, Aegis, Lulling) until #1263 removed
-them. A spell's `school` (`content::School`) is now only its category: a spell tag (Keen mind,
-School focus), a class's study `affinity`, and a spell glow's colour. No weapon skill row is a
-school's, and no rank anywhere lifts a school's spells.
+A spell's `school` (`content::School`) is its category: a spell tag (Keen mind, School focus),
+a spell glow's colour, and the regular skill of the same id whose `school` points go on the
+learn and cast checks of its spells (`docs/dev/skills.md` "School skills"). No weapon skill row
+is a school's, and no rank anywhere lifts a school's spells.
 
 ## How one casts: the caster styles
 
@@ -91,7 +90,8 @@ known with their rolls. The caster styles held are on the Skills screen (`ui/ski
 
 The casting classes start in a caster style: the wizard and the druid Sniper 1, the witch and the
 priest Toucher 1, the paladin Battle caster 1. The bard and the ranger start untrained. No class,
-race, or creature gives a school a rank (there are none).
+race, or creature gives a school a rank (there are none); a class's school skills are its regular
+skills' dice (`docs/dev/character-creation.md`).
 
 ## Dumps
 

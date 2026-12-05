@@ -7,7 +7,9 @@
 
 use super::ContentError;
 use crate::dice::Dice;
-use crate::skills::{Benefit, BenefitSpec, Ladder, MarkRule, RollRules, SkillId, SkillKind};
+use crate::skills::{
+    Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,
+};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -151,6 +153,13 @@ impl SkillBook {
                     .map(BenefitSpec::resolve)
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|m| err(format!("skill `{id}`: {m}")))?;
+                // A school skill's school is the one its id names (`world/magic/school.rs`).
+                let school = super::spell_def::School::ALL.iter().any(|s| s.id() == id);
+                if !school && benefits.iter().any(|b| b.effect == Effect::School) {
+                    return Err(err(format!(
+                        "skill `{id}`: a `school` benefit is for a skill whose id is a school's"
+                    )));
+                }
                 list.push(SkillDef {
                     id: spec.id,
                     name: spec.name,
@@ -226,6 +235,15 @@ mod tests {
             (plain.ladder, plain.rolls),
             (Ladder::default(), RollRules::default())
         );
+    }
+
+    /// A school skill's school is the one its id names (the spell difficulty design §7).
+    #[test]
+    fn the_school_effect_on_steal_is_refused() {
+        let text = "[[skill]]\nid = \"steal\"\nname = \"Steal\"\ndescription = \"Taking.\"\n\
+                    kind = \"action\"\nbenefit = [{ effect = \"school\", curve = [[0, 0], [100, 8]] }]\n";
+        let e = parse(text).expect_err("refused");
+        assert!(e.message.contains("skill `steal`"), "{}", e.message);
     }
 
     #[test]

@@ -94,7 +94,10 @@
 #                 difficulty of the check your songs ask of those who hear them against them, at
 #                 most 20), "study" (points added to the
 #                 check of studying a spell, at most 40; trained, a skill with it lets you learn
-#                 from a grimoire at all). The percent effects stay
+#                 from a grimoire at all), "school" (points added to the learn and cast checks of
+#                 the spells of the skill's school, at most 20: only on a skill whose id is a
+#                 school's, evocation.toml and the others; its "cast" and "study" marks then
+#                 count only for spells of that school). The percent effects stay
 #                 within 0 to 100.
 #
 # The player sees their own trained skills and their values, never a benefit's number, a mark, or

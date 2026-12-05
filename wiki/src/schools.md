@@ -2,16 +2,16 @@
 
 Every [spell](magic.md#the-spells) belongs to one of eight **schools of magic**: evocation,
 necromancy, abjuration, restoration, transmutation, enchantment, divination, and illusion. A school
-is the kind of magic a spell is. Illusion is the magic that fools the senses: Glamour is one. You
-do not train a school, and it has no ranks.
+is the kind of magic a spell is. Illusion is the magic that fools the senses: Glamour is one. Each
+school is also a [skill](#school-skills) of the same name.
 
 A spell's school matters for:
 
 - *[Keen mind](talents-mind.md#talent-keen-mind)* and *[School focus](talents-mind.md#talent-school-focus)*,
   which you take for one school (or one element) and which help only its spells, and the
   gnomes' *[Gnomish illusionist](races.md#race-gnome)*, which helps only illusion spells;
-- your class's affinity with each school, which makes its spells easier or harder to
-  [learn](learning-spells.md#learning-a-spell);
+- its [school skill](#school-skills), which makes its spells easier to
+  [learn](learning-spells.md#learning-a-spell) and to [cast](miscasts.md);
 - the colour of a [spell glow](spell-glow.md).
 
 How well you cast depends on your stats, your [talents](talents.md), your items, and the
@@ -20,6 +20,31 @@ How well you cast depends on your stats, your [talents](talents.md), your items,
 ## The schools
 
 {{#include generated/schools.md}}
+
+## School skills
+
+Each school has a [skill](skills.md) of the same name: *[Abjuration](skills.md#skill-abjuration)*,
+*[Divination](skills.md#skill-divination)*, *[Enchantment](skills.md#skill-enchantment)*,
+*[Evocation](skills.md#skill-evocation)*, *[Illusion](skills.md#skill-illusion)*,
+*[Necromancy](skills.md#skill-necromancy)*, *[Restoration](skills.md#skill-restoration)*, and
+*[Transmutation](skills.md#skill-transmutation)*.
+
+A school skill adds points to two [checks](stats.md#checks-and-contests), and only for the
+spells of its own school: the check to [learn the spell](learning-spells.md#learning-a-spell)
+from a grimoire, and the check every cast makes against a [miscast](miscasts.md). It does
+nothing else. How many points it adds at each value is on [What skills give](skill-benefits.md).
+
+You can learn and cast every spell without its school skill. You only lack the bonus.
+
+A school skill is like any other skill: you have it only if your class (or your background)
+gives it to you, and it grows when you [improve it](skills.md#improving-a-skill). Casting a
+spell of its school trains it one time in four (a spell that fizzles does not), and reading a
+grimoire of its school to the end always does. Spells of other schools never train it.
+
+Each casting class starts with the schools it is made for, with the same dice as its
+[Spellcraft](skills.md#skill-spellcraft), and a little of a few more: the dice are in
+[Which skills you start with](skills.md#which-skills-you-start-with). Other classes start with
+none.
 
 ## The Magic page
 

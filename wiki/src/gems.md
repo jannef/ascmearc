@@ -45,6 +45,18 @@ makes it no finer, costs a size, and a cut that fails badly shatters the stone. 
 large uncut ruby can become, and the odds. A cut gem can then be set in an item that has a
 place for one (see [Setting a gem](gem-cutting.md#setting-a-gem)).
 
+## Gems in spells
+
+A few strong spells use up a loose gem each time you cast them: the cheapest gem you carry that
+is worth at least what the spell asks. A finer cut makes a cheap stone worth enough, so
+[cutting](#cutting) pays. Which spells, and how much each asks, are under
+[Materials](spellcasting.md#materials).
+
+> **Example: a cut that makes a gem worth a spell.** An uncut small topaz is worth 120 × 1 ×
+> 0.25 = 30 gold. Cut fair it is worth 120, enough for Chain lightning (100). An uncut medium
+> heliodor (110 × 4 × 0.25 = 110) cut fair is worth 440, enough for Call the elements (300);
+> cut again to fine it is worth 704, enough for Sunfire (500).
+
 ## Finding gems
 
 Loose gems are found beside items, never in their place: every place that gives loot has a
