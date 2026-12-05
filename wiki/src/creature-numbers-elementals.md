@@ -25,4 +25,8 @@ numbers](creature-numbers.md), and how each creature behaves on
 
 {{#include generated/creature-size.md:elementals}}
 
+## As a species
+
+{{#include generated/creature-species.md:elementals}}
+
 See also: [How creatures fight](creature-bodies.md) and [Damage types](damage-types.md).

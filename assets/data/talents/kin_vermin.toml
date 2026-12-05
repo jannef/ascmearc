@@ -1,0 +1,9 @@
+# The kin talent of vermin (rules/polymorph.toml `[derive] kin`): a vermin's species table holds it.
+[[talent]]
+id = "kin_vermin"
+name = "Kin of vermin"
+tree = "racial"
+granted = true
+description = "Vermin take you for one of their own: they leave you be until you attack one of their kind."
+effects = [{ kind = "kin_to", tag = "vermin" }]
+systems = ["factions"]
