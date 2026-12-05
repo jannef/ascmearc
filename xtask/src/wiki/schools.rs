@@ -1,6 +1,6 @@
 //! The Schools and caster styles page's tables: the seven schools of magic, each a category of
 //! spells (`content::School`, the spells' `school`), with how many spells are of it; and the
-//! caster styles' ranks (`data/weapon_skills.toml`'s styles whose `grip` is a caster's).
+//! caster styles' values (`data/weapon_skills.toml`'s styles whose `grip` is a caster's).
 
 use super::util::{Term, anchored};
 use super::weapon_skills::{grip_text, rank_table};
@@ -32,7 +32,7 @@ pub fn schools(content: &Content) -> String {
 
 /// The caster styles (how a spell is cast; #1251), in file order: each by name with the spells
 /// cast in it and the curve it trains along, and what each
-/// rank gives, a table per style.
+/// value gives, a table per style.
 pub fn caster_style_benefits(content: &Content) -> String {
     let table = content.weapon_skills();
     let mut out = format!(

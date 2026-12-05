@@ -9,16 +9,15 @@ Weapon skills (M22, #134): data is `data/weapon_skills.toml`
 against `value / level_value`, `[marks] level_value` 10), the named `[auto_at]` curves and
 `[rolls] gain` (`skills::Gain`), skills
 (`WeaponSkillDef`: `id`, `name`, `phrase`, `Role`, curve, a curve over value per `Benefit` field); `SkillId` is an index in file order, in the content fingerprint).
-**The scale** (docs/design/skill-scale.md, slice 1, #2838): a weapon skill or style holds a
-value 0 to `skills::MAX_VALUE` (999), the regular skills' scale, 100 a master; what was rank r
-is value 10·r (`content::STEP`). **Benefits are curves** (slice 2, #2839):
+**The scale** (#2828): a weapon skill or style holds a
+value 0 to `skills::MAX_VALUE` (999), the regular skills' scale, 100 a master; a benefit list's points sit every `content::STEP` (10). **Benefits are curves**:
 `WeaponSkillTable::benefit(id, value)` reads each field's curve, the regular skills'
 `skills::Growth::Curve` (`Growth::curve` checks the points, `Growth::at` reads them: straight
 between points, rounded down, level after the last). A list in data is the 11-number shorthand
 (the points at value 0, 10, ..., 100) or `[value, amount]` pairs, the first at 0, for a step off
 the tens; at every ten the shorthand reads its number, so a list that rises by 1 keeps its step
 there and one that jumps by 2 or more spreads finer (great blades' damage 9 at 90, 12 at 100: 10
-at 94). **Growth is the regular skills' rolls** (slice 3, #2840): `auto_at(id, value)` reads the
+at 94). **Growth is the regular skills' rolls** (worked example: `wiki/src/weapon-skills.md` "Raising a weapon skill", tested in `xtask/src/wiki/examples.rs`): `auto_at(id, value)` reads the
 skill's `[auto_at]` curve (by its `curve` name, the same shorthand or pairs, each point 1 or
 more), `gain()` the divisor curve; no code divides by 10. Weapons
 name theirs (`category` → `ObjectDef::skill`, its role checked against what the weapon is),

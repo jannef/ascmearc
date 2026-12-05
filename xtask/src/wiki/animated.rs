@@ -139,7 +139,7 @@ pub(super) fn animated_numbers(content: &Content) -> String {
 
 /// The families (blades, hollow armour, panoplies): what each is made of, slot by slot, how it
 /// shows and strikes, what it resists, and by level the chances that a piece is magic or rare and
-/// its ranks in its weapon's skill and in the style of weapon and shield.
+/// its values in its weapon's skill and in the style of weapon and shield.
 pub(super) fn animated_families(content: &Content) -> String {
     let mut out = String::from(
         "| Family | Levels | Rarity | Made of | Shows as | Blow | Resists | Footsteps | Doors | \
@@ -214,7 +214,7 @@ pub(super) fn animated_families(content: &Content) -> String {
         );
     }
     out.push_str(
-        "\n| Family | Level | At least magic | Rare | Rank in its weapon's skill | Sword and \
+        "\n| Family | Level | At least magic | Rare | Value in its weapon's skill | Sword and \
          board beside a shield |\n|---|---:|---:|---:|---:|---:|\n",
     );
     for (_, tier) in families {

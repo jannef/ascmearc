@@ -1,7 +1,7 @@
 //! The weapon abilities tables (the combat
-//! progression design §4, §6), from `data/weapon_abilities/`: what each rank teaches, the weapon
+//! progression design §4, §6), from `data/weapon_abilities/`: what each value teaches, the weapon
 //! skills' on the Weapon skills page, the styles' on the Fighting styles page, and the caster
-//! styles' on the Schools and caster styles page (`schools.rs`), with the rank, the kind,
+//! styles' on the Schools and caster styles page (`schools.rs`), with the value, the kind,
 //! the trigger, exactly what it does, and its costs (a triggered ability has none).
 
 use super::util::{Term, anchored, link, table_text};

@@ -80,7 +80,7 @@ pub(super) fn starts_table(
     out
 }
 
-/// The skill whose rank the companion's talents need.
+/// The skill whose value the companion's talents need.
 const HANDLE_ANIMAL: &str = "handle_animal";
 
 /// The companion's talents (#2854): every pickable talent that needs Handle animal and that a

@@ -1,5 +1,7 @@
 # Weapon and style skills on the regular skill scale
 
+**Built; this file is history.** Current behaviour is in `spec/12-character.md` "Weapon skills" and "Fighting styles", `docs/dev/weapon-skills.md`, and `docs/dev/skills.md`.
+
 Design for #2828 (part of #2791, classes → backgrounds: one skill model). A draft PR touching
 only this file; merging it approves the design.
 

@@ -184,7 +184,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Weapon skills
 
-- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master; docs/design/skill-scale.md), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
+- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
 - A weapon skill or style not held does not exist for its owner (not listed, nothing given); its first mark adds it at value 1, which gives nothing yet.
 - Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
 - Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held, and one whose marks reach its own threshold (a curve over its value, far above a skill's, so that fighting alone grows it slowly) rolls by itself. The ladder reads its marks as a share of that threshold; a step up for a weapon the class is known for, +1 for one the class or race starts in; a roll's result is divided more steeply from 50 on.

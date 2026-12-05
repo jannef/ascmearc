@@ -458,7 +458,7 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
 
 /// The energy price of a blow by `actor` with nothing in its hands, as the rules price it for one
 /// unburdened in the neutral stance (`World::attack_price`): its type's cost of a melee attack,
-/// less what its ranks take off, over the 6-second base.
+/// less what its values take off, over the 6-second base.
 fn blow_price(content: &Content, actor: &Actor) -> i64 {
     let saving = actor.attack_benefit(content, AttackKind::Melee, None).speed;
     let cost = content.action_cost(actor.creature, ActionKind::Melee);
@@ -789,7 +789,7 @@ pub(super) fn creature_attacks(content: &Content) -> String {
 }
 
 /// What each creature that throws throws: what,
-/// the damage (its Strength modifier and its ranks counted), the to-hit (its Dexterity's), the
+/// the damage (its Strength modifier and its skill values counted), the to-hit (its Dexterity's), the
 /// critical, how far, how long a throw takes it (and how long before the next, with a cooldown),
 /// and what a hit may cause; a limited supply is said beside what it throws.
 pub(super) fn creature_throws(content: &Content) -> String {

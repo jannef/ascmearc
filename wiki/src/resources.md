@@ -42,7 +42,7 @@ Stamina is no one class's: it is the pool of anyone who fights with a weapon's a
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
 [Charge](class-warrior.md#talent-charge). A warrior holds it, full, from level 1 (Charge gives it).
-Anyone else gets it, full, from the first [weapon rank](weapon-skills.md#raising-a-weapon-skill) that
+Anyone else gets it, full, from the first [weapon skill value](weapon-skills.md#what-a-value-teaches) that
 teaches an active ability.
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
@@ -78,7 +78,7 @@ which pool:
 - **Stamina:** every [warrior](class-warrior.md), [berserker](class-berserker.md),
   [paladin](class-paladin.md), [ranger](class-ranger.md), [ascetic](class-ascetic.md),
   [thief](class-thief.md), and [bard](class-bard.md), and anyone else once a
-  [weapon rank](weapon-skills.md#raising-a-weapon-skill) teaches an active ability.
+  [weapon skill value](weapon-skills.md#what-a-value-teaches) teaches an active ability.
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
 - **Focus:** a [ranger](class-ranger.md) from level 12.
