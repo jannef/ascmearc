@@ -15,7 +15,8 @@ Everyone has [hit points](hit-points.md#hit-points) and [mana](mana.md). Some ch
   it to you again. Others stay with you, empty, and fill up again.
 
 While you hold a resource, the status bar shows it after your mana, as `Rage 7` or `Focus 7/10`
-(what you have, and for some your maximum). The [character screen](character.md) (`@`) gives it a
+(what you have, and for some your maximum). [Stamina](stances.md#stamina), which everyone holds,
+shows there only while it is below full. The [character screen](character.md) (`@`) gives each a
 row of its own.
 
 A resource that wears off while you [rest](resting.md) may run out before you wake. One that does

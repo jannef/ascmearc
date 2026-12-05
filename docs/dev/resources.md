@@ -19,6 +19,8 @@ Ki and Inspiration (R4), and the resource talents (R5) (below).
   `World::hold_everyones_pool` (`World::grant_resource`, at least its start) at the end of
   `World::begin`, and again in `World::start_run` once the creation picks are taken (before the
   perception is made again), so their Toughness and Deep lungs count. Creatures never get it.
+  The status bar shows it only below full (`ui/mod.rs::status_segments`), so a full pool takes
+  no room on a narrow line; the character screen always lists it.
 - **Focus** (R2, #250; `world/classes/focus.rs`): Rapid shot grants it. `MartialEffect::RapidShot {
   resource, cost, saving }` (`MartialMods::rapid_shot`) is read in one place,
   `World::rapid_shot`, which `shoot.rs::fire` calls on the shot's price: with `cost` held it
