@@ -219,15 +219,26 @@ fn a_fair_medium_ruby_recut_fine_stays_medium() {
     );
 }
 
-/// The design's arithmetic (§9.2): a fair medium ruby (1200 gold) re-cut fine is worth 1920.
+/// Spell components §9.2: a cut that makes a gem finer always raises its worth, at every size
+/// and from every cut to every finer one.
 #[test]
-fn a_fair_medium_ruby_recut_fine_is_worth_more() {
+fn a_finer_cut_always_raises_a_gems_worth() {
     let w = world(false, 1);
     let ruby = w.content.material_id("ruby").expect("ruby");
     let def = w.content.material(ruby).gem.as_ref().expect("a gem");
-    let fine = outcome(&w, "medium", "fair", reaches(&w, "fine")).expect("kept");
-    assert_eq!(gems(&w).value(def, cutting(&w, "medium", "fair")), 1200);
-    assert_eq!(gems(&w).value(def, fine), 1920);
+    let g = gems(&w);
+    for size in 0..g.sizes().len() as u8 {
+        for from in 0..g.cuts().len() as u8 {
+            for to in from + 1..g.cuts().len() as u8 {
+                let from = Cutting {
+                    size: crate::content::GemSizeId(size),
+                    cut: CutId(from),
+                };
+                let made = cut_outcome(from, CutBand::Cut(CutId(to))).expect("kept");
+                assert!(g.value(def, made) > g.value(def, from), "{from:?} to {to}");
+            }
+        }
+    }
 }
 
 /// A re-cut that reaches no finer a cut than the gem's keeps its cut and takes stone.
