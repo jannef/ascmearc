@@ -5,7 +5,9 @@
 //! alone in the lit room, casts Fireball 8 cells away and studies its grimoire, once with Evocation at 17 (a
 //! full caster's start) and once without it, Spellcraft at 17 either way. The cast's sample is
 //! whether its check was made (no miscast's line, a fizzle's included); the study's, whether they
-//! know the spell once it is over (a mishap's "learned anyway" counts).
+//! know the spell once it is over (a mishap's "learned anyway" counts). Beside them, the same
+//! wizard without Evocation casts Spark (difficulty 9, ten under Fireball's) 3 cells away: a
+//! first spell is miscast rarely, where Fireball is miscast often.
 
 use super::rig::{self, LIT, START};
 use super::{Probe, Unit};
@@ -25,7 +27,7 @@ pub(super) fn probes() -> Vec<Probe> {
         out.push(Probe {
             id: format!("cast_{SPELL}_wizard1_{tag}"),
             unit: Unit::Percent,
-            sample: Box::new(move |c, seed| cast(c, seed, school).map(f64::from)),
+            sample: Box::new(move |c, seed| cast(c, seed, school, SPELL, 8).map(f64::from)),
         });
         out.push(Probe {
             id: format!("study_{SPELL}_wizard1_{tag}"),
@@ -33,6 +35,11 @@ pub(super) fn probes() -> Vec<Probe> {
             sample: Box::new(move |c, seed| learned(c, seed, school).map(f64::from)),
         });
     }
+    out.push(Probe {
+        id: "cast_spark_wizard1_no_school".into(),
+        unit: Unit::Percent,
+        sample: Box::new(|c, seed| cast(c, seed, false, "spark", 3).map(f64::from)),
+    });
     out
 }
 
@@ -62,10 +69,9 @@ fn skill(content: &Content, id: &str) -> ascmearc_core::skills::SkillId {
     content.skill_id(id).expect("the skill")
 }
 
-/// Whether the wizard's cast of Fireball 8 cells away was made, `None` if it was
-/// refused.
-fn cast(content: &Arc<Content>, seed: u64, school: bool) -> Option<u8> {
-    let spell = content.spell_id(SPELL).expect("the spell");
+/// Whether the wizard's cast of `name` `far` cells away was made, `None` if it was refused.
+fn cast(content: &Arc<Content>, seed: u64, school: bool, name: &str, far: i32) -> Option<u8> {
+    let spell = content.spell_id(name).expect("the spell");
     let w = wizard(content, seed, school);
     let player = w.player_id();
     let mut w = rig::edit(w, |actors| {
@@ -77,8 +83,8 @@ fn cast(content: &Arc<Content>, seed: u64, school: bool) -> Option<u8> {
     });
     let before = w.messages().len();
     let turn = w.turn();
-    let at = Pos::new(START.x + 8, START.y);
-    w.apply(&Action::Cast(SPELL.into(), Some(at)));
+    let at = Pos::new(START.x + far, START.y);
+    w.apply(&Action::Cast(name.into(), Some(at)));
     if w.turn() == turn {
         return None;
     }

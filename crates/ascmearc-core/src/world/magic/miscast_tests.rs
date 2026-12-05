@@ -170,35 +170,6 @@ fn a_master_far_above_the_difficulty_never_miscasts() {
 }
 
 #[test]
-fn a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often() {
-    let content = builtin();
-    let mut w = world_with(content.clone(), "wizard");
-    // Spellcraft 17 (the middle of a wizard's 2d6+10) and Intelligence 14 (world_with's).
-    let id = content.skill_id("spellcraft").expect("spellcraft");
-    let now = i32::from(w.state.player().skills.value(id).unwrap_or(0));
-    w.player_mut().skills.add(id, 17 - now);
-    // Without the school's bonus (Spark is an evocation): the spell difficulty design §9's
-    // "without" row, the casting this test was written for.
-    let evocation = content.skill_id("evocation").expect("evocation");
-    let rest: crate::skills::Skills = (w.state.player().skills.iter())
-        .filter(|&(s, _)| s != evocation)
-        .collect();
-    w.player_mut().skills = rest;
-    let me = w.state.player();
-    let spark = content.spell_id("spark").expect("spark");
-    let bonus = me.cast_bonus(&content, content.spell(spark));
-    let rate = |difficulty: u8| {
-        let mut def = content.spell(spark).clone();
-        def.difficulty = difficulty;
-        let difficulty = me.cast_difficulty(&content, (spark, &def)).expect("rules");
-        144 - check::ways(bonus, difficulty)
-    };
-    // 1 in 20 to 1 in 10 for a difficulty-9 spell; most of the time ten points on.
-    assert!((7..=15).contains(&rate(9)), "{} of 144", rate(9));
-    assert!(rate(19) > 72, "{} of 144", rate(19));
-}
-
-#[test]
 fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
     let c = builtin();
     let table = c.miscasts();

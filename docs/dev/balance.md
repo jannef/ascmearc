@@ -54,7 +54,8 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **School skills** (`school.rs`): the spell difficulty design §9's character A, a level-1
   wizard with Spellcraft 17, casts Fireball (how often the cast's check is made: no miscast or
   fizzle) and studies its grimoire (how often they learn it), each with Evocation 17 and without
-  it: the cost of lacking a school's bonus.
+  it: the cost of lacking a school's bonus; and, without Evocation, Spark (difficulty 9): a first
+  spell miscast rarely where Fireball, ten points harder, is miscast often.
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions
