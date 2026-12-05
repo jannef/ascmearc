@@ -55,7 +55,7 @@ pub enum OffenceEffect {
     Weapon {
         #[serde(default)]
         role: Option<Role>,
-        /// A weapon skill or style by id: its benefits, whatever the choice (Fencing's duelist).
+        /// A weapon skill or style by id: its benefits, whatever the choice (Big hands' maces).
         #[serde(default)]
         skill: Option<String>,
         #[serde(default)]

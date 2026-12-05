@@ -45,7 +45,7 @@ Readers: `Content::weapon_abilities`, `weapon_ability(id)`, `weapon_ability_id(n
 ## Who has one
 
 `Actor::ability_value(content, skill)` is the value abilities read: the actor's own, raised by a
-`weapon` talent's `value` (Stylist, Fencing; `OffenceMods::weapon_benefit`, as benefits read it)
+`weapon` talent's `value` (Stylist; `OffenceMods::weapon_benefit`, as benefits read it)
 and by `ability_value` (Early mastery); an untrained skill stays 0. `Actor::weapon_abilities`
 lists what the values teach, each once, with the skill it is listed under (the first of its
 skills, in skill order, whose value teaches it), in skill order, value, path order: the menu's
