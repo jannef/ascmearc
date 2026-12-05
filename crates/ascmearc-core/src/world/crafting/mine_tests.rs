@@ -545,29 +545,15 @@ fn digging_through_breaks_ore_out() {
     );
 }
 
-/// The first seed and way of the mine's caves floor where the player, running that way from
-/// the way in, stops beside a wall that breaks: the one way a replay, which starts where the
-/// scenario does, reaches a wall.
-fn a_wall_ahead(content: &Arc<Content>) -> (u64, Dir) {
-    (1..=40)
-        .flat_map(|seed| [Dir::N, Dir::E, Dir::S, Dir::W].map(|d| (seed, d)))
-        .find(|&(seed, dir)| {
-            let mut w = World::new(content.clone(), "mine", Some(seed)).expect("world");
-            run_actions(&mut w, &format!("run:{dir}"));
-            let at = w.player_pos().step(dir);
-            let level = w.state.current();
-            level.breaks_at(&w.content, at) && level.terrain_at(at) == w.content.terrain_id("wall")
-        })
-        .expect("a wall ahead")
-}
-
 #[test]
 fn digging_through_replays() {
     let content = content("caves", 5, "");
-    let (seed, dir) = a_wall_ahead(&content);
-    let mut recorded = World::new(content.clone(), "mine", Some(seed)).expect("world");
+    let mut recorded = World::new(content.clone(), "mine", Some(1)).expect("world");
+    let (at, dir) = beside_a_wall(&recorded);
     let mut replay = Replay::new(&recorded);
-    for action in parse_actions(&format!("equip:tool:a run:{dir} dig:{dir}")).expect("parse") {
+    for action in
+        parse_actions(&format!("equip:tool:a goto:{},{} dig:{dir}", at.x, at.y)).expect("parse")
+    {
         recorded.apply(&action);
         replay.push(&action, &recorded);
     }
