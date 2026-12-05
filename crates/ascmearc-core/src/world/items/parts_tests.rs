@@ -4,7 +4,7 @@
 //! materials by their shares. Items carry their base item's parts, with their own gems in place
 //! (#191, `gem_tests.rs`), so loot, creature kits, and saves keep them.
 
-use crate::content::{ContentFiles, ObjectId, Part};
+use crate::content::{ContentFiles, LevelTemplate, ObjectId, Part};
 use crate::magic::describe::lines;
 use crate::magic::{Magic, Rarity};
 use crate::test_support::builtin as content;
@@ -225,38 +225,53 @@ fn value_follows_the_parts_materials_by_their_shares() {
     );
 }
 
+/// The Depths' first floor of the showcase's run, on the first seed whose floor has loot and a
+/// creature that carries something.
+fn depths_floor(content: &Content) -> LevelTemplate {
+    let (_, level) =
+        crate::test_support::rig_level(content, ("showcase", "depths:1"), None, |_, l| {
+            l.objects.values().any(|o| !o.is_empty())
+                && l.creatures.iter().any(|c| !c.carry.is_empty())
+        });
+    level
+}
+
 #[test]
-fn loot_and_creature_kits_are_made_of_their_base_items_parts() {
+fn floor_loot_is_made_of_its_base_items_parts() {
     let content = content();
-    let mut seen = 0;
-    for seed in [1, 7, 42] {
-        for depth in 1..=6 {
-            let id = format!("depths:{depth}");
-            let level =
-                crate::mapgen::generate(&content, ("showcase", seed), &id, None).expect("level");
-            let floor = level.objects.values().flatten();
-            let kits = level.creatures.iter().flat_map(|c| c.carry.iter());
-            for stack in floor.chain(kits) {
-                check_stack(&content, stack);
-                seen += 1;
-            }
-        }
+    for stack in depths_floor(&content).objects.values().flatten() {
+        check_stack(&content, stack);
     }
-    assert!(seen > 100, "{seen} stacks");
-    // Creature drops too.
-    let w = World::new(content.clone(), "arena", None).expect("world");
-    for actor in w.state.actors.values() {
+}
+
+#[test]
+fn creature_kits_are_made_of_their_base_items_parts() {
+    let content = content();
+    let level = depths_floor(&content);
+    for stack in level.creatures.iter().flat_map(|c| c.carry.iter()) {
+        check_stack(&content, stack);
+    }
+}
+
+#[test]
+fn what_a_creature_carries_and_drops_is_made_of_its_base_items_parts() {
+    // The arena's creatures, each with the run seed rigged so that its death drops loot.
+    let content = content();
+    let mut w = World::new(content.clone(), "arena", None).expect("world");
+    let actors: Vec<Actor> = w.state.actors.values().cloned().collect();
+    assert!(actors.iter().any(|a| content.creature(a.creature).loot > 0));
+    for actor in actors {
         actor
             .inventory
             .iter()
             .for_each(|s| check_stack(&content, s));
-        for n in 0..50 {
-            let mut a = actor.clone();
-            a.id = ActorId(1000 + n);
-            if let Some(drop) = w.loot_of(&a).pop() {
-                check_stack(&content, &drop);
-            }
+        if content.creature(actor.creature).loot == 0 {
+            continue;
         }
+        crate::test_support::rig_trial(&mut w, |w| w.loot_of(&actor), |_, l| !l.is_empty());
+        w.loot_of(&actor)
+            .iter()
+            .for_each(|s| check_stack(&content, s));
     }
 }
 

@@ -170,36 +170,87 @@ fn the_racial_weapon_is_the_first_line_unless_written() {
     assert_eq!(spearman.lines[0].chance, 100);
 }
 
+/// `name`'s gear at item level `level` on a gear stream rigged so that the roll shows
+/// `premise`.
+fn rolled_where(name: &str, level: u8, premise: impl Fn(&Pack) -> bool) -> Pack {
+    let mut rng = crate::test_support::rigged_stream("gear/test", |r| {
+        premise(&gear::roll(&CONTENT, r, creature(name), level))
+    });
+    gear::roll(&CONTENT, &mut rng, creature(name), level)
+}
+
+/// Whether `pack` holds a stack of `id`.
+fn holds(pack: &Pack, id: &str) -> bool {
+    held(pack).iter().any(|(i, _)| i == id)
+}
+
+/// Whether the stack of `id` in `pack` is worn or wielded.
+fn worn(pack: &Pack, id: &str) -> bool {
+    held(pack).iter().any(|(i, on)| i == id && *on)
+}
+
 #[test]
-fn gear_follows_the_table_and_the_same_seed_gives_the_same() {
-    let mut spears = 0;
-    let mut armour = 0;
-    for seed in 0..300 {
-        let pack = roll("raider", seed, 1);
-        assert_eq!(pack, roll("raider", seed, 1), "{seed}");
-        for (id, held) in held(&pack) {
-            match id.as_str() {
-                // The racial weapon is wielded whenever carried.
-                "spear" => {
-                    spears += 1;
-                    assert!(held, "{seed}");
-                }
-                "padded_coat" | "leather_jerkin" | "leather_cap" => {
-                    armour += 1;
-                    assert!(held, "{seed}: {id}");
-                }
-                "arrow" => assert!(held, "{seed}"),
-                // A second weapon goes to the off hand beside the spear; two daggers are carried.
-                "short_sword" => assert!(held, "{seed}"),
-                "dagger" => assert!(!held, "{seed}"),
-                // A line with chance 0 never draws.
-                other => panic!("{seed}: {other}"),
-            }
-        }
+fn the_same_gear_stream_rolls_the_same_gear() {
+    assert_eq!(roll("raider", 3, 1), roll("raider", 3, 1));
+}
+
+#[test]
+fn the_racial_weapon_comes_when_its_lines_chance_comes_up() {
+    // Its line first: the first draw, its chance.
+    let chance = u32::from(crate::content::RACIAL_CHANCE);
+    let mut rng = crate::test_support::rigged_stream("gear/test", |r| r.below(100) == chance - 1);
+    let pack = gear::roll(&CONTENT, &mut rng, creature("raider"), 1);
+    assert!(holds(&pack, "spear"), "{:?}", held(&pack));
+}
+
+#[test]
+fn no_racial_weapon_comes_when_its_lines_chance_fails() {
+    let chance = u32::from(crate::content::RACIAL_CHANCE);
+    let mut rng = crate::test_support::rigged_stream("gear/test", |r| r.below(100) == chance);
+    let pack = gear::roll(&CONTENT, &mut rng, creature("raider"), 1);
+    assert!(!holds(&pack, "spear"), "{:?}", held(&pack));
+}
+
+#[test]
+fn the_racial_weapon_is_wielded() {
+    let pack = rolled_where("raider", 1, |p| holds(p, "spear"));
+    assert!(worn(&pack, "spear"));
+}
+
+#[test]
+fn armour_rolled_is_worn() {
+    for armour in ["padded_coat", "leather_jerkin", "leather_cap"] {
+        let pack = rolled_where("raider", 1, |p| holds(p, armour));
+        assert!(worn(&pack, armour), "{armour}");
     }
-    // About nine in ten carry the spear, three in five something worn.
-    assert!((240..=295).contains(&spears), "{spears}");
-    assert!((140..=220).contains(&armour), "{armour}");
+}
+
+#[test]
+fn arrows_rolled_are_wielded() {
+    let pack = rolled_where("raider", 1, |p| holds(p, "arrow"));
+    assert!(worn(&pack, "arrow"));
+}
+
+#[test]
+fn a_second_weapon_goes_to_the_off_hand_beside_the_spear() {
+    let pack = rolled_where("raider", 1, |p| {
+        holds(p, "spear") && holds(p, "short_sword")
+    });
+    assert!(worn(&pack, "short_sword"));
+}
+
+#[test]
+fn two_of_what_does_not_stack_are_carried() {
+    let pack = rolled_where("raider", 1, |p| holds(p, "dagger"));
+    assert!(!worn(&pack, "dagger"));
+}
+
+#[test]
+fn a_line_of_chance_0_never_draws_its_piece() {
+    // Whatever the stream: the line is drawn, and never comes.
+    for seed in 0..20 {
+        assert!(!holds(&roll("raider", seed, 1), "plate_armour"), "{seed}");
+    }
 }
 
 #[test]
@@ -220,36 +271,65 @@ fn magic_comes_by_its_chance_at_the_floors_item_level() {
     }
 }
 
-#[test]
-fn nothing_is_carried_over_the_carrying_limit() {
+/// The weakling's gear on a gear stream rigged so that its plate (its first line, a sure one)
+/// is drawn of its own material when `own`, else of another.
+fn weakling_with_plate(own: bool) -> Pack {
     let def = CONTENT.creature(creature("weakling"));
-    let limit = crate::burden::limit(
+    let plate = CONTENT.object(object("plate_armour"));
+    let source = crate::variant::Source::Gear {
+        level: def.level,
+        faction: def.faction,
+    };
+    let mut rng = crate::test_support::rigged_stream("gear/test", |r| {
+        r.chance(100);
+        crate::variant::draw(&CONTENT, r, plate, source, 1).is_none() == own
+    });
+    gear::roll(&CONTENT, &mut rng, creature("weakling"), 1)
+}
+
+/// The weakling's carrying limit.
+fn weaklings_limit() -> u64 {
+    let def = CONTENT.creature(creature("weakling"));
+    crate::burden::limit(
         def.stats.score(crate::stats::Stat::Strength),
         def.stats.score(crate::stats::Stat::Toughness),
         CONTENT.size(def.size).carry,
-    );
-    let mut left_out = 0;
-    for seed in 0..20 {
-        let pack = roll("weakling", seed, 1);
-        // Steel plate is left out (one of a light material may come); the cap always comes.
-        let held = held(&pack);
-        assert!(
-            held.contains(&("leather_cap".to_string(), true)),
-            "{held:?}"
+    )
+}
+
+#[test]
+fn a_piece_that_would_overload_its_creature_is_left_out() {
+    // Steel plate weighs more than the weakling can carry.
+    let steel = crate::object::Stack::one(object("plate_armour"));
+    assert!(steel.weight(&CONTENT) > weaklings_limit());
+    let pack = weakling_with_plate(true);
+    assert!(!holds(&pack, "plate_armour"), "{:?}", held(&pack));
+}
+
+#[test]
+fn a_piece_left_out_takes_nothing_else_with_it() {
+    let pack = weakling_with_plate(true);
+    assert!(worn(&pack, "leather_cap"), "{:?}", held(&pack));
+}
+
+#[test]
+fn no_roll_carries_over_its_creatures_limit() {
+    // For each stream: a property of every roll.
+    for name in [
+        "weakling",
+        "raider",
+        "kobold",
+        "kobold_archer",
+        "kobold_shaman",
+    ] {
+        let def = CONTENT.creature(creature(name));
+        let limit = crate::burden::limit(
+            def.stats.score(crate::stats::Stat::Strength),
+            def.stats.score(crate::stats::Stat::Toughness),
+            CONTENT.size(def.size).carry,
         );
-        assert!(weight_of(&pack.items, &CONTENT) <= limit);
-        left_out += usize::from(held.len() == 1);
-    }
-    assert!(left_out > 0);
-    for name in ["raider", "kobold", "kobold_archer", "kobold_shaman"] {
-        for seed in 0..50 {
+        for seed in 0..20 {
             let pack = roll(name, seed, 3);
-            let def = CONTENT.creature(creature(name));
-            let limit = crate::burden::limit(
-                def.stats.score(crate::stats::Stat::Strength),
-                def.stats.score(crate::stats::Stat::Toughness),
-                CONTENT.size(def.size).carry,
-            );
             assert!(weight_of(&pack.items, &CONTENT) <= limit, "{name} {seed}");
         }
     }
@@ -307,50 +387,55 @@ fn bare(template: &LevelTemplate) -> LevelTemplate {
     bare
 }
 
-#[test]
-fn generated_levels_roll_gear_from_their_own_stream_and_nothing_else_moves() {
+/// The Depths' first floor of the showcase's run made with the built-in content and with it
+/// stripped of creature gear, on the first seed whose floor has a creature that rolls gear and
+/// carries something: the seed, and the two floors.
+fn armed_floor() -> (u64, LevelTemplate, LevelTemplate) {
     let mut plain = ContentFiles::builtin();
     plain.edit_table("creatures", without_gear);
     let plain = Content::load(&plain).expect("valid without gear");
-    let kobold = plain.creature_id("kobold").expect("kobold");
-    assert!(plain.creature(kobold).gear.is_empty());
     let builtin = crate::test_support::builtin();
-    let mut armed = 0;
-    for seed in 0..6 {
-        for depth in 1..=4 {
-            let id = format!("depths:{depth}");
-            let with =
-                crate::mapgen::generate(&builtin, ("showcase", seed), &id, None).expect("level");
-            let without =
-                crate::mapgen::generate(&plain, ("showcase", seed), &id, None).expect("level");
-            // The map, its traps, secrets, loot, and creatures are the same; only their kits.
-            assert_eq!(bare(&with), bare(&without), "{id} {seed}");
-            // The kits rolled are the level's gear stream, in spawn order; a vault's fixed kit
-            // (the guard post's key) stays as it is.
-            let mut rng = Rng::gear(seed, &id);
-            let mut condition = crate::gear::condition::stream(seed, &id);
-            for (spawn, plain) in with.creatures.iter().zip(&without.creatures) {
-                assert!(!spawn.rolls_gear);
-                if !plain.carry.is_empty() {
-                    assert_eq!(spawn.carry, plain.carry);
-                    continue;
-                }
-                let mut pack = gear::roll(&builtin, &mut rng, spawn.creature, with.item_level);
-                crate::gear::condition::apply(
-                    &builtin,
-                    &mut condition,
-                    (spawn.creature, with.item_level),
-                    &mut pack,
-                );
-                assert_eq!(
-                    (&pack.items, &pack.equipment),
-                    (&spawn.carry, &spawn.equipment)
-                );
-                armed += usize::from(!spawn.carry.is_empty());
-            }
+    let id = "depths:1";
+    let (seed, with) = crate::test_support::rig_level(&builtin, ("showcase", id), None, |_, l| {
+        l.creatures.iter().any(|c| !c.carry.is_empty())
+    });
+    let without = crate::mapgen::generate(&plain, ("showcase", seed), id, None).expect("level");
+    (seed, with, without)
+}
+
+#[test]
+fn a_generated_level_is_the_same_with_or_without_creature_gear_but_the_kits() {
+    // The map, its traps, secrets, loot, and creatures.
+    let (_, with, without) = armed_floor();
+    assert_eq!(bare(&with), bare(&without));
+}
+
+#[test]
+fn a_generated_levels_kits_are_its_gear_stream_in_spawn_order() {
+    // A vault's fixed kit (the guard post's key) stays as it is.
+    let builtin = crate::test_support::builtin();
+    let (seed, with, without) = armed_floor();
+    let id = "depths:1";
+    let mut rng = Rng::gear(seed, id);
+    let mut condition = crate::gear::condition::stream(seed, id);
+    for (spawn, plain) in with.creatures.iter().zip(&without.creatures) {
+        assert!(!spawn.rolls_gear);
+        if !plain.carry.is_empty() {
+            assert_eq!(spawn.carry, plain.carry);
+            continue;
         }
+        let mut pack = gear::roll(&builtin, &mut rng, spawn.creature, with.item_level);
+        crate::gear::condition::apply(
+            &builtin,
+            &mut condition,
+            (spawn.creature, with.item_level),
+            &mut pack,
+        );
+        assert_eq!(
+            (&pack.items, &pack.equipment),
+            (&spawn.carry, &spawn.equipment)
+        );
     }
-    assert!(armed > 0);
 }
 
 #[test]

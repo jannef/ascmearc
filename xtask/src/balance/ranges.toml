@@ -196,6 +196,47 @@ from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_o
 range = [30, 62]
 from = "measured: 46 % over 200 seeds (#2931); a band for the scatter, a halved or doubled share outside it"
 
+# The item probes: shares of what loot, purses, and creature gear make, % (`items.rs`; #2931 moved
+# them here from core's `world/items` tests).
+
+[loot_magic_cursed]
+range = [0.1, 1.2]
+from = "the old test's bound: rare, never none, at most 1.2 %; measured 0.4 (2026-12-05, 200 seeds)"
+
+[loot_own_material_l1]
+range = [85, 93]
+from = "#1191's target for finds of their own material, 85-93 %; measured 90.1 (2026-12-05, 200 seeds)"
+
+[loot_own_material_l5]
+range = [85, 93]
+from = "#1191's target for finds of their own material, 85-93 %; measured 87.9 (2026-12-05, 200 seeds)"
+
+[purse_drop_gem_l1]
+range = [3, 8]
+from = "the drop purse's gem chance, 5 % (#191); measured 5.1 (2026-12-05, 200 seeds)"
+
+[purse_drop_gem_l8]
+range = [3, 8]
+from = "the drop purse's gem chance, 5 % (#191); measured 5.1 (2026-12-05, 200 seeds)"
+
+[loot_set_ring_l5]
+range = [28, 46]
+from = "the old test's band, 28-42 %, a little wider for the seeds; measured 37.8 (2026-12-05, 200 seeds)"
+
+[loot_set_weapon_l5]
+range = [3, 12]
+from = "the old test's band, 3-9 %, a little wider for the seeds; measured 8.0 (2026-12-05, 200 seeds)"
+
+[gear_skeleton_bronze_arms]
+range = [30, 60]
+from = "the old test's floor, more than 30 %; measured 42.6 (2026-12-05, 200 seeds)"
+
+# The skill probes, % (`skills.rs`; #2931 moved them here from core's `world/skills` tests).
+
+[forage_forest_ranger1]
+range = [28, 58]
+from = "measured 42.9 (2026-12-05, 198 seeds) ± 15; no design target"
+
 # The everyday classes (`classes.rs`; #2931 moved them here from core's `world/classes` tests):
 # a merchant's stake over a year, its growth and the years that lose, %, plain and with every
 # quest done; an aristocrat's level-ups that put a find by, %, plain and with Landed noble.

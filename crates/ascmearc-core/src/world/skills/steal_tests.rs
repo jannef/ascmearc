@@ -293,12 +293,12 @@ fn the_abilities_menu_offers_steal_in_a_direction() {
 }
 
 /// The courtyard as a thief, in Grimbold's General Store, in front of him (north), carrying 60
-/// gold and a scroll of light (shop_tests' walk).
+/// gold and a scroll of light, put inside by the door (shop_tests' `IN_SHOP`).
 fn in_shop() -> World {
     let mut w = world_as("courtyard", THIEF);
     apply(
         &mut w,
-        "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 move:S*5 move:E*5",
+        "wish:gold_coin:60 wish:scroll_of_light goto:54,14 open:W",
     );
     assert_eq!(w.player_pos(), Pos::new(54, 14), "in the shop");
     w
@@ -340,7 +340,7 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     let mut w = in_shop();
     let keeper = w.state.current().shops[0].keeper;
     // Owing for a dagger first: the bill becomes theft.
-    apply(&mut w, "move:E move:NE pickup move:SW move:W");
+    apply(&mut w, "goto:56,13 pickup goto:54,14");
     assert!(!w.state.current().shops[0].unpaid.is_empty());
     rig(&mut w, keeper, false);
     w.apply(&Action::Steal(Dir::N));

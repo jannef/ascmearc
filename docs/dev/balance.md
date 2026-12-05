@@ -55,6 +55,14 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   it (a prayer that blew it apart, or cut short, does not count).
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.
+- **Items** (`items.rs`): shares of what each seed's own streams make, 200 draws a seed: magic
+  and rare floor finds at item levels 1, 4, 8, and 12 that are cursed; floor finds that may be
+  of another material made of their own (item levels 1 and 5); a creature's drop purse holding a
+  gem (item levels 1 and 8); rings and weapons found set with a gem (item level 5); a skeleton
+  warrior's rolled arms of bronze, its tribe's material. The rules are core's `world/items`
+  tests (#2931 moved these here from them).
+- **Skills** (`skills.rs`): the Thornwood's ranger (the `forest` scenario) forages once where
+  they start: how often it finds food (a forage cut short does not count).
 - **School skills** (`school.rs`): the spell difficulty design §9's character A, a level-1
   wizard with Spellcraft 17, casts Fireball (how often the cast's check is made: no miscast or
   fizzle) and studies its grimoire (how often they learn it), each with Evocation 17 and without
