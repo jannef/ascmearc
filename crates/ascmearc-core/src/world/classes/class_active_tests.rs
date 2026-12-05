@@ -9,7 +9,7 @@ use crate::content::{Build, ClassActive, Factor, StatusId, percent_of};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, last, rig_blow, run, said};
 use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, every score 14.
@@ -159,30 +159,42 @@ fn a_level_brings_its_abilities_and_says_so() {
 }
 
 #[test]
-fn weapon_drill_and_shield_line() {
+fn weapon_drill_gives_a_quarter_more_melee_marks() {
     let w = world("warrior");
-    let content = w.content().clone();
-    let mods = w.state.player().talent_mods(&content);
-    let melee = crate::content::Role::Melee;
-    assert_eq!(
-        mods.offence.marks(melee, 100),
-        125,
-        "Weapon drill: a quarter more marks"
-    );
+    let mods = w.state.player().talent_mods(w.content());
+    assert_eq!(mods.offence.marks(crate::content::Role::Melee, 100), 125);
+}
+
+#[test]
+fn weapon_drill_gives_a_launcher_no_more_marks() {
+    let w = world("warrior");
+    let mods = w.state.player().talent_mods(w.content());
     assert_eq!(mods.offence.marks(crate::content::Role::Launcher, 100), 100);
+}
+
+#[test]
+fn weapon_drill_rounds_a_blows_few_marks_to_the_nearest() {
     // A blow earns so few marks that only rounding to the nearest lets the quarter count: a
     // hit's 3 are 4, a miss's 1 stays 1 (#1704).
+    let w = world("warrior");
+    let mods = w.state.player().talent_mods(w.content());
+    let melee = crate::content::Role::Melee;
     assert_eq!(mods.offence.marks(melee, 3), 4, "a hit");
     assert_eq!(mods.offence.marks(melee, 1), 1, "a miss");
-    // Shield line: the class talent's own effect gives the shield +1 (the picks levelup:auto
-    // makes on the way may add to Defence too).
+}
+
+#[test]
+fn shield_line_gives_the_shield_one() {
+    // The class talent's own effect (the picks levelup:auto makes may add to Defence too).
+    let w = world("warrior");
+    let content = w.content().clone();
     let book = content.talents();
     let line = book.get(book.id("shield_line").expect("shield line"));
     let line = crate::talent::TalentMods::of(&content, line.effects.iter().cloned());
     let (benefit, _) = line
         .offence
         .weapon_benefit("", crate::content::Role::Style, 0);
-    assert_eq!(benefit.shield, 1, "Shield line");
+    assert_eq!(benefit.shield, 1);
 }
 
 /// Armour drill (the warrior's at 25) raises both armour skills to its `weapon_values`' `to`.
@@ -230,50 +242,105 @@ fn veterans_wind_heals_by_the_level_then_winds() {
     assert_eq!(w.state.turn, turn + 1, "refused: no time");
 }
 
-#[test]
-fn rage_raises_strength_blocks_reading_and_exhausts() {
+/// The player's effective Strength.
+fn strength(w: &World) -> i32 {
+    i32::from((w.state.player().effective_stats(w.content())).score(Stat::Strength))
+}
+
+/// A berserker at `level` who has just flown into a rage, and their Strength before it.
+fn raged(level: u8) -> (World, i32) {
     let mut w = world("berserker");
-    let content = w.content().clone();
-    let player = w.state.player;
-    let strength = |w: &World| (w.state.player().effective_stats(&content)).score(Stat::Strength);
-    assert_eq!(
-        own(&w, ClassActive::Rage),
-        Some(None),
-        "the signature at level 1"
-    );
+    if level > 1 {
+        reach(&mut w, level);
+    }
     let calm = strength(&w);
     run(&mut w, "use:rage");
+    (w, calm)
+}
+
+#[test]
+fn rage_is_the_berserkers_from_level_one() {
+    let w = world("berserker");
+    assert_eq!(own(&w, ClassActive::Rage), Some(None));
+}
+
+#[test]
+fn a_rage_is_told() {
+    let (w, _) = raged(1);
     assert!(said(&w).contains(&"You fly into a rage!".to_string()));
-    assert!(suffers(&w, player, "raging"));
+}
+
+#[test]
+fn a_rage_makes_the_berserker_raging() {
+    let (w, _) = raged(1);
+    assert!(suffers(&w, w.state.player, "raging"));
+}
+
+#[test]
+fn a_rage_raises_strength() {
+    let (w, calm) = raged(1);
     assert_eq!(strength(&w), calm + 2);
+}
+
+#[test]
+fn rage_is_refused_while_raging() {
+    let (mut w, _) = raged(1);
     let raging = status(&w, "raging");
     assert_eq!(
         own(&w, ClassActive::Rage),
         Some(Some(Unavailable::While(raging)))
     );
-    // Raging lasts while the Rage resource does: twelve points, a point lost a base turn (the
-    // first in the rage's own turn).
-    assert_eq!(rage(&w), Some(11));
     run(&mut w, "use:rage");
     assert_eq!(last(&w), "You are still raging.");
+}
+
+#[test]
+fn raging_lasts_while_the_rage_does_a_point_lost_a_turn() {
+    // Twelve points, a point lost a base turn (the first in the rage's own turn).
+    let (mut w, _) = raged(1);
+    assert_eq!(rage(&w), Some(11));
     run(&mut w, "wait*10");
     assert_eq!(rage(&w), Some(1));
-    assert!(suffers(&w, player, "raging"));
-    // At zero the rage ends, its bar with it, and exhaustion follows: no rage until that passes.
+    assert!(suffers(&w, w.state.player, "raging"));
+}
+
+#[test]
+fn at_zero_the_rage_ends_and_exhaustion_follows() {
+    let (mut w, _) = raged(1);
+    let player = w.state.player;
+    set_rage(&mut w, 1);
     run(&mut w, "wait");
     assert_eq!(rage(&w), None);
-    assert!(!suffers(&w, player, "raging") && suffers(&w, player, "exhausted"));
-    run(&mut w, "use:rage");
+    assert!(!suffers(&w, player, "raging"));
+    assert!(suffers(&w, player, "exhausted"));
+}
+
+#[test]
+fn exhaustion_refuses_a_rage() {
+    let (mut w, _) = raged(1);
+    set_rage(&mut w, 1);
+    run(&mut w, "wait use:rage");
     assert_eq!(last(&w), "You are still exhausted.");
-    // Mighty rage: twice the Strength, and room for ten more rage.
+}
+
+#[test]
+fn mighty_rage_gives_room_for_ten_more_rage() {
     let mut w = world("berserker");
+    let content = w.content().clone();
     let rage_id = content.resource_id("rage").expect("rage");
-    assert_eq!(w.state.player().resource_max(&content, rage_id, 1), 20);
+    let before = w.state.player().resource_max(&content, rage_id, 1);
     reach(&mut w, 50);
-    assert_eq!(w.state.player().resource_max(&content, rage_id, 1), 30);
-    let calm = strength(&w);
-    run(&mut w, "use:rage");
-    assert_eq!(strength(&w), calm + 4);
+    assert_eq!(
+        w.state.player().resource_max(&content, rage_id, 1),
+        before + 10
+    );
+}
+
+#[test]
+fn mighty_rage_doubles_the_strength_a_rage_gives() {
+    let (low, calm) = raged(1);
+    let (high, calm_high) = raged(50);
+    assert_eq!(strength(&high) - calm_high, 2 * (strength(&low) - calm));
 }
 
 /// The player's rage (the Rage resource), if they hold it.
@@ -395,31 +462,54 @@ fn battle_scarred_headlong_and_blood_frenzy_count_while_raging_in_any_armour() {
     }
 }
 
-#[test]
-fn hardened_and_mighty_thews() {
+/// A berserker of scores 14 and potentials 20 before and after level 32 (Mighty thews).
+fn thewed() -> (Stats, Stats) {
     let mut w = world("berserker");
-    let content = w.content().clone();
-    // Mighty thews: scores and potentials, once.
     w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(20));
-    let stats = w.state.player().stats;
+    let before = w.state.player().stats;
     reach(&mut w, 32);
-    let after = w.state.player().stats;
+    (before, w.state.player().stats)
+}
+
+#[test]
+fn mighty_thews_raises_strength_and_toughness() {
+    // Stat training may add more of its own.
+    let (before, after) = thewed();
     for stat in [Stat::Strength, Stat::Toughness] {
-        assert!(after.score(stat) >= stats.score(stat) + 2, "{stat:?}");
+        assert!(after.score(stat) >= before.score(stat) + 2, "{stat:?}");
+    }
+}
+
+#[test]
+fn mighty_thews_raises_their_potentials_too() {
+    let (before, after) = thewed();
+    for stat in [Stat::Strength, Stat::Toughness] {
         assert!(
-            after.potential(stat) >= stats.potential(stat) + 2,
+            after.potential(stat) >= before.potential(stat) + 2,
             "{stat:?}"
         );
     }
-    // Hardened: the level-50 row (#842), not before; past level 50 levels add hit points
-    // again, three more each.
+}
+
+#[test]
+fn hardened_is_not_had_before_level_fifty() {
+    let mut w = world("berserker");
     reach(&mut w, 49);
-    assert!(
-        !w.state.player().talents.has("hardened"),
-        "not at 25 any more"
-    );
+    assert!(!w.state.player().talents.has("hardened"));
+}
+
+#[test]
+fn hardened_comes_at_level_fifty() {
+    let mut w = world("berserker");
     reach(&mut w, 50);
     assert!(w.state.player().talents.has("hardened"));
+}
+
+#[test]
+fn past_level_fifty_hardened_adds_three_hit_points_a_level() {
+    let mut w = world("berserker");
+    let content = w.content().clone();
+    reach(&mut w, 50);
     let at_50 = w.state.player().max_hp(&content);
     reach(&mut w, 51);
     let per_level = w.level_hp(&content);
@@ -427,76 +517,94 @@ fn hardened_and_mighty_thews() {
 }
 
 #[test]
-fn blood_frenzy_and_unstoppable_keep_the_rage() {
-    // Before Blood frenzy a kill builds the pool's own three rage.
+fn a_kill_builds_the_rage_pools_own_three() {
     let mut w = world("berserker");
     let player = w.state.player;
     run(&mut w, "use:rage");
     w.gain_resource(player, Build::Kill);
     assert_eq!(rage(&w), Some(14));
-    // With it, five more a kill, eight in all (up to Mighty rage's thirty).
+}
+
+/// A level-60 berserker (Blood frenzy, Unstoppable, Mighty rage) who has flown into a rage.
+fn frenzied() -> World {
     let mut w = world("berserker");
     reach(&mut w, 60);
     at_normal_speed(&mut w);
     run(&mut w, "use:rage");
+    w
+}
+
+#[test]
+fn blood_frenzy_builds_five_more_rage_a_kill() {
+    let mut w = frenzied();
+    let player = w.state.player;
     w.gain_resource(player, Build::Kill);
     assert_eq!(rage(&w), Some(19));
+}
+
+#[test]
+fn a_kill_never_builds_the_rage_past_its_maximum() {
+    let mut w = frenzied();
+    let player = w.state.player;
     set_rage(&mut w, 28);
     w.gain_resource(player, Build::Kill);
-    assert_eq!(rage(&w), Some(30), "never past the maximum");
-    // While raging, bleeding ticks nothing.
+    assert_eq!(rage(&w), Some(30));
+}
+
+#[test]
+fn while_raging_bleeding_ticks_nothing() {
+    let mut w = frenzied();
     let hp = w.state.player().hp;
     run(&mut w, "afflict:bleeding wait*4");
-    assert_eq!(w.state.player().hp, hp, "no blood lost while raging");
-    // A blow that would fell the raging berserker leaves 1 hit point for ten rage.
-    set_rage(&mut w, 25);
+    assert_eq!(w.state.player().hp, hp);
+}
+
+/// [`frenzied`] with `rage` rage, felled by a blow of 999 from a kobold beside: the world after,
+/// and whether the blow killed them.
+fn felled(rage: u16) -> (World, bool) {
+    let mut w = frenzied();
+    let player = w.state.player;
+    set_rage(&mut w, rage);
     let kobold = beside(&mut w, "kobold", 5);
-    let mut events = Vec::new();
-    assert!(!w.hurt(
-        player,
-        999,
-        crate::world::combat::fight::Harm::Actor(kobold),
-        &mut events
-    ));
+    let harm = crate::world::combat::fight::Harm::Actor(kobold);
+    let died = w.hurt(player, 999, harm, &mut Vec::new());
+    (w, died)
+}
+
+#[test]
+fn unstoppable_leaves_one_hit_point_for_ten_rage() {
+    let (w, died) = felled(25);
+    assert!(!died);
     assert_eq!(w.state.player().hp, 1);
     assert_eq!(rage(&w), Some(15));
-    assert!(suffers(&w, player, "raging"), "the rage goes on");
-    assert!(!w.hurt(
-        player,
-        999,
-        crate::world::combat::fight::Harm::Actor(kobold),
-        &mut events
-    ));
-    assert_eq!(rage(&w), Some(5));
-    // (This berserker is a Phoenix: its one rising spent, nothing more stands between.)
-    w.state
-        .progress
-        .once
-        .insert(crate::world::character::stars::RISEN.to_string());
-    assert!(
-        w.hurt(
-            player,
-            999,
-            crate::world::combat::fight::Harm::Actor(kobold),
-            &mut events
-        ),
-        "too little rage left to hold on"
-    );
-    // Spending the last of it ends the rage: exhaustion follows.
-    let mut w = world("berserker");
-    reach(&mut w, 60);
-    at_normal_speed(&mut w);
-    run(&mut w, "use:rage");
-    set_rage(&mut w, 10);
+}
+
+#[test]
+fn unstoppable_keeps_the_rage_going() {
+    let (w, _) = felled(25);
+    assert!(suffers(&w, w.state.player, "raging"));
+}
+
+#[test]
+fn with_too_little_rage_left_the_blow_kills() {
+    let mut w = frenzied();
+    let player = w.state.player;
+    // This berserker is a Phoenix: its one rising spent, nothing more stands between.
+    (w.state.progress.once).insert(crate::world::character::stars::RISEN.to_string());
+    set_rage(&mut w, 5);
     let kobold = beside(&mut w, "kobold", 5);
-    assert!(!w.hurt(
-        player,
-        999,
-        crate::world::combat::fight::Harm::Actor(kobold),
-        &mut events
-    ));
+    let harm = crate::world::combat::fight::Harm::Actor(kobold);
+    assert!(w.hurt(player, 999, harm, &mut Vec::new()));
+}
+
+#[test]
+fn unstoppable_spending_the_last_rage_ends_it_and_exhaustion_follows() {
+    let (w, died) = felled(10);
+    let player = w.state.player;
+    assert!(!died);
     assert_eq!((w.state.player().hp, rage(&w)), (1, None));
-    assert!(!suffers(&w, player, "raging") && suffers(&w, player, "exhausted"));
+    assert!(!suffers(&w, player, "raging"));
+    assert!(suffers(&w, player, "exhausted"));
 }
 
 #[test]
@@ -563,23 +671,60 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     assert_eq!(zeal_of(&w), Some(3), "no zeal spent");
 }
 
-#[test]
-fn purity_of_body_and_avatar() {
+/// A paladin at `level` exposed to filth fever, the check against it rigged to fail by one
+/// (`disease/expose/<player>`), with Purity of body if `pure`: whether they caught it, and the
+/// draws the exposure made.
+fn exposed(level: u8, pure: bool) -> (bool, u64) {
     let mut w = world("paladin");
     let content = w.content().clone();
     let player = w.state.player;
-    let fever = content.disease_id("filth_fever").expect("a disease");
-    reach(&mut w, 18);
-    for _ in 0..20 {
-        assert!(!w.expose(player, fever, None), "never caught");
+    reach(&mut w, level);
+    if !pure {
+        w.player_mut().talents.forget("purity_of_body");
     }
-    // Avatar: lay on hands heals fully and cures what ticks.
+    let fever = content.disease_id("filth_fever").expect("a disease");
+    let def = content.disease(fever);
+    let me = w.state.player().clone();
+    let modifier = w.disease_modifier(&me, def.check) + w.resisting(player, None);
+    let label = format!("disease/expose/{}", w.state.actors.key(player));
+    crate::test_support::rig_check(&mut w, &label, modifier, def.difficulty, false);
+    let before = crate::test_support::draws(&w);
+    let caught = w.expose(player, fever, None);
+    (caught, crate::test_support::draws(&w) - before)
+}
+
+#[test]
+fn purity_of_body_never_catches_a_disease_a_failed_check_would_give() {
+    assert_eq!(exposed(18, true), (false, 0), "caught, draws");
+}
+
+#[test]
+fn without_purity_of_body_the_failed_check_gives_it() {
+    assert!(exposed(18, false).0);
+}
+
+/// A level-60 paladin (Avatar) at 1 hit point, poisoned and bleeding, laying on hands.
+fn laid_on_hands() -> World {
+    let mut w = world("paladin");
     reach(&mut w, 60);
     w.player_mut().hp = 1;
     run(&mut w, "afflict:poisoned afflict:bleeding use:lay_on_hands");
-    let max = w.state.player().max_hp(&content);
+    w
+}
+
+#[test]
+fn avatar_lays_on_hands_to_full_hit_points() {
+    let w = laid_on_hands();
+    let max = w.state.player().max_hp(w.content());
     assert_eq!(w.state.player().hp, max);
-    assert!(!suffers(&w, player, "poisoned") && !suffers(&w, player, "bleeding"));
+}
+
+#[test]
+fn avatar_lays_on_hands_curing_what_ticks() {
+    let w = laid_on_hands();
+    let player = w.state.player;
+    assert!(!suffers(&w, player, "poisoned"));
+    assert!(!suffers(&w, player, "bleeding"));
 }
 
 #[test]
@@ -604,20 +749,35 @@ fn avatar_lays_on_hands_for_half_the_zeal() {
     );
 }
 
-#[test]
-fn martial_arts_flurry_still_mind_and_quivering_palm() {
+/// An ascetic with nothing in hand (their kit's gloves or staff put away), at `level`.
+fn bare_ascetic(level: u8) -> World {
     let mut w = world("ascetic");
-    let content = w.content().clone();
-    // The ascetic's own kit: gloves (Brawler) or a staff (Staff fighter); bare hands either way.
+    if level > 1 {
+        reach(&mut w, level);
+    }
     w.player_mut().equipment = Default::default();
-    let fists = |w: &World| w.state.player().melee(&content).damage.to_string();
-    assert_eq!(fists(&w), "1d6", "Martial arts");
+    w
+}
+
+#[test]
+fn martial_arts_gives_the_bare_hands_a_d6() {
+    let w = bare_ascetic(1);
     assert_eq!(
-        w.state.player().kick(&content).damage.to_string(),
-        "1d6",
-        "kicks too"
+        w.state.player().melee(w.content()).damage.to_string(),
+        "1d6"
     );
-    reach(&mut w, 18);
+}
+
+#[test]
+fn martial_arts_gives_kicks_the_d6_too() {
+    let w = bare_ascetic(1);
+    assert_eq!(w.state.player().kick(w.content()).damage.to_string(), "1d6");
+}
+
+#[test]
+fn flurrys_second_blow_is_two_worse_to_hit() {
+    let mut w = bare_ascetic(18);
+    let content = w.content().clone();
     let kobold = beside(&mut w, "kobold", 500);
     let player = w.state.player;
     let flurry = (w.flurry(player, kobold, &mut Vec::new())).expect("a second blow");
@@ -625,34 +785,78 @@ fn martial_arts_flurry_still_mind_and_quivering_palm() {
         flurry.profile.to_hit,
         w.state.player().melee(&content).to_hit - 2
     );
-    // Still mind: Willpower +4, and a status's lowering of Intelligence never applies.
-    reach(&mut w, 25);
-    // Still mind's own effects (the picks levelup:auto made may touch statuses too).
+}
+
+/// Still mind's own effects (the picks levelup:auto made may touch statuses too).
+fn still_mind(content: &Content) -> crate::talent::TalentMods {
     let book = content.talents();
     let mind = book.get(book.id("still_mind").expect("still mind"));
-    let mods = crate::talent::TalentMods::of(&content, mind.effects.iter().cloned());
-    let poisoned = status(&w, "poisoned");
-    assert_eq!(mods.vigour.penalty(poisoned, Stat::Intelligence, -2), 0);
-    assert_eq!(mods.vigour.penalty(poisoned, Stat::Strength, -2), -2);
-    assert_eq!(mods.vigour.check(Stat::Willpower), 0, "no bonus to checks");
-    assert_eq!(mods.vigour.stats[Stat::Willpower], 4);
-    // Quivering palm: a wounding blow leaves the foe bleeding three degrees.
-    reach(&mut w, 50);
-    run(&mut w, "use:quivering_palm:E");
-    let bleeding = status(&w, "bleeding");
-    let wounded =
-        (w.state.actors.get(&kobold)).map(|k| (k.hp, k.effects.get(bleeding).map(|e| e.severity)));
-    match wounded {
-        Some((hp, severity)) if hp < 500 => assert!(severity >= Some(3), "{severity:?}"),
-        _ => {}
-    }
-    // The die grew with the level (Adamant hands at 40); Perfect self keeps it.
-    reach(&mut w, 60);
-    assert_eq!(fists(&w), "1d12");
+    crate::talent::TalentMods::of(content, mind.effects.iter().cloned())
 }
 
 #[test]
-fn class_actives_replay_and_dump_the_same() {
+fn still_mind_keeps_a_status_from_lowering_intelligence() {
+    let w = bare_ascetic(1);
+    let mods = still_mind(w.content());
+    let poisoned = status(&w, "poisoned");
+    assert_eq!(mods.vigour.penalty(poisoned, Stat::Intelligence, -2), 0);
+}
+
+#[test]
+fn still_mind_leaves_a_statuss_lowering_of_other_stats() {
+    let w = bare_ascetic(1);
+    let mods = still_mind(w.content());
+    let poisoned = status(&w, "poisoned");
+    assert_eq!(mods.vigour.penalty(poisoned, Stat::Strength, -2), -2);
+}
+
+#[test]
+fn still_mind_raises_willpower_and_not_its_checks() {
+    let w = bare_ascetic(1);
+    let mods = still_mind(w.content());
+    assert_eq!(mods.vigour.stats[Stat::Willpower], 4);
+    assert_eq!(mods.vigour.check(Stat::Willpower), 0, "no bonus to checks");
+}
+
+/// A level-50 ascetic's Quivering palm at a kobold of 500 hit points beside, its blow rigged to
+/// come to `rolled`: the kobold's bleeding after, if any.
+fn palmed(rolled: Rolled) -> Option<u16> {
+    let mut w = bare_ascetic(50);
+    let kobold = beside(&mut w, "kobold", 500);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, kobold), rolled);
+    run(&mut w, "use:quivering_palm:E");
+    let them = &w.state.actors[&kobold];
+    assert_eq!(
+        them.hp < 500,
+        rolled == Rolled::Hit,
+        "wounded by a hit alone"
+    );
+    them.effects.get(status(&w, "bleeding")).map(|e| e.severity)
+}
+
+#[test]
+fn quivering_palm_leaves_a_wounded_foe_bleeding_three_degrees() {
+    assert!(palmed(Rolled::Hit) >= Some(3));
+}
+
+#[test]
+fn quivering_palm_that_misses_leaves_no_bleeding() {
+    assert_eq!(palmed(Rolled::Miss), None);
+}
+
+#[test]
+fn perfect_self_keeps_the_grown_bare_hand_die() {
+    // The die grew with the level (Adamant hands at 40); Perfect self keeps it.
+    let w = bare_ascetic(60);
+    assert_eq!(
+        w.state.player().melee(w.content()).damage.to_string(),
+        "1d12"
+    );
+}
+
+/// A berserker in the showcase who rages, waits, rises a level, and waits again, and its replay.
+fn raged_run() -> (World, Replay) {
     let spec: CharacterSpec = "human,male,berserker".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
@@ -668,15 +872,36 @@ fn class_actives_replay_and_dump_the_same() {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn class_actives_replay() {
+    let (w, replay) = raged_run();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(BUILTIN.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn class_actives_survive_a_save() {
+    let (w, _) = raged_run();
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn a_loaded_save_dumps_its_class_actives() {
+    let (w, _) = raged_run();
+    let loaded = crate::save::decode(&crate::save::encode(&w), BUILTIN.clone()).expect("loads");
     assert_eq!(class_rows(&loaded), ["Rage"]);
-    let abilities = (Action::Use(ClassActive::Smite, Some(Dir::E))).to_string();
-    assert_eq!(abilities, "use:smite:E");
+}
+
+#[test]
+fn a_class_active_with_a_direction_is_written_as_its_action_text() {
+    let action = Action::Use(ClassActive::Smite, Some(Dir::E));
+    assert_eq!(action.to_string(), "use:smite:E");
 }

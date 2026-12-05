@@ -233,28 +233,36 @@ fn inspire_spends_inspiration() {
     assert_eq!(held(&w, "inspiration"), Some(5));
 }
 
-#[test]
-fn ki_and_inspiration_replay() {
-    for (class, text) in [
-        (
-            "ascetic",
-            "xp:3000000 levelup:auto wait*4 use:quivering_palm:E wait",
-        ),
-        (
-            "bard",
-            "xp:3000000 levelup:auto sing:inspire wait*40 sing:inspire",
-        ),
-    ] {
-        let mut w = fresh(class);
-        let mut replay = Replay::new(&w);
-        for action in parse_actions(text).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        let verified = Replay::from_json(&replay.to_json())
-            .expect("json")
-            .run(w.content().clone())
-            .expect("the replay verifies");
-        assert_eq!(verified.state_hash(), w.state_hash(), "{class}");
+/// A run of `class` that takes `text`, and whether its replay verifies to the same state.
+fn replays(class: &str, text: &str) -> bool {
+    let mut w = fresh(class);
+    let mut replay = Replay::new(&w);
+    for action in parse_actions(text).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
+    let verified = Replay::from_json(&replay.to_json())
+        .expect("json")
+        .run(w.content().clone())
+        .expect("the replay verifies");
+    verified.state_hash() == w.state_hash()
+}
+
+#[test]
+fn ki_replays() {
+    // A kobold east of the ascetic to strike, and five ki spent on it.
+    let east = fresh("ascetic").player_pos().step(Dir::E);
+    let text = format!(
+        "xp:3000000 levelup:auto summon:kobold@{},{} use:quivering_palm:E wait",
+        east.x, east.y
+    );
+    assert!(replays("ascetic", &text));
+}
+
+#[test]
+fn inspiration_replays() {
+    assert!(replays(
+        "bard",
+        "xp:3000000 levelup:auto sing:inspire wait sing:inspire"
+    ));
 }

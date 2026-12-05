@@ -1,7 +1,7 @@
 //! The merchant's investment (#1407; `world/classes/invest.rs`): the class ability from level 1, the
 //! partner in Cēaptūn only in a merchant's run (by race), the fees, the weekly return and its
-//! catching up over long time, the quests' bonus, the partner's death, the expected yearly
-//! return, a save, and a replay.
+//! catching up over long time, the quests' bonus, the partner's death, a save, and a replay. The
+//! expected yearly return is a balance probe (`xtask/src/balance/invest.rs`), not a test.
 
 use super::invest::{self, Fund, WEEK};
 use crate::action::parse_actions;
@@ -259,68 +259,45 @@ fn the_stake_dies_with_the_partner() {
     assert!(texts(&w).iter().any(|m| m.contains("your stake is lost")));
 }
 
-/// The expected yearly return of `data/rules/invest.toml` with `bonus` basis points, over many
-/// years of 360 days: the mean growth and the share of years that lose.
-fn yearly(bonus: i32, years: u64) -> (f64, f64) {
-    let rules = CONTENT.invest().expect("rules");
-    let weeks = 360 / 7;
-    let (mut sum, mut lost) = (0.0, 0u32);
-    for seed in 0..years {
-        let mut cents = 100_000_000u64;
-        for week in 0..weeks {
-            cents = invest::grown(cents, invest::week_return(rules, seed, week, bonus));
-        }
-        let growth = cents as f64 / 100_000_000.0 - 1.0;
-        sum += growth;
-        lost += u32::from(growth < 0.0);
-    }
-    (sum / years as f64, f64::from(lost) / years as f64)
+/// A merchant beside their partner with a stake of 1000 gold, a month on.
+fn a_month_staked() -> World {
+    let mut w = at_the_desk();
+    act(&mut w, "ask:E:invest_1000 skip:24h*30");
+    assert!(w.state.fund.cents > 0);
+    w
 }
 
 #[test]
-fn a_year_returns_about_five_percent_and_one_in_four_loses() {
-    let (mean, lost) = yearly(0, 4000);
-    println!(
-        "invest: {:.1} % a year, {:.0} % of years lose",
-        mean * 100.0,
-        lost * 100.0
-    );
-    assert!((0.035..=0.07).contains(&mean), "{mean}");
-    assert!((0.15..=0.40).contains(&lost), "{lost}");
-    // Everything done: every quest of Cēaptūn's people (14) and Fire in the deep (6 more).
-    let (mean, lost) = yearly(20, 4000);
-    println!(
-        "invest, all done: {:.1} % a year, {:.0} % of years lose",
-        mean * 100.0,
-        lost * 100.0
-    );
-    assert!((0.13..=0.19).contains(&mean), "{mean}");
-    assert!(lost < 0.15, "{lost}");
-}
-
-#[test]
-fn the_stake_survives_a_save_and_replays() {
-    let mut w = run("human,male,merchant");
-    let mut replay = Replay::new(&w);
-    // From the square to the partner's desk in Wulfrun's office, a stake, and a month.
-    let steps = "move:SE*4 move:E*22 open:S move:S*2 move:E*2 chat:E ask:E:invest_100 \
-                 skip:24h*30";
-    for action in parse_actions(steps).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert_eq!(w.player_pos(), BESIDE);
-    assert!(w.state.fund.cents > 0 && w.state.fund.cents != 9_800);
+fn the_stake_survives_a_save() {
+    let w = a_month_staked();
     let json = serde_json::to_string(&w.state).expect("saves");
     let state: WorldState = serde_json::from_str(&json).expect("loads");
     let loaded = World::from_state(w.content.clone(), state).expect("restores");
     assert_eq!(loaded.state.fund, w.state.fund);
     assert_eq!(loaded.state_hash(), w.state_hash());
-    for action in parse_actions("ask:E:withdraw_all").expect("actions") {
+}
+
+#[test]
+fn withdrawing_all_leaves_only_the_hundredths() {
+    let mut w = a_month_staked();
+    act(&mut w, "ask:E:withdraw_all");
+    assert!(w.state.fund.cents < 100);
+}
+
+#[test]
+fn a_run_with_a_stake_replays() {
+    let mut w = run("human,male,merchant");
+    let mut replay = Replay::new(&w);
+    // Put beside the partner's desk, a stake, a month, and the stake taken out again.
+    let steps = format!(
+        "goto:{},{} ask:E:invest_100 skip:24h*30 ask:E:withdraw_all",
+        BESIDE.x, BESIDE.y
+    );
+    for action in parse_actions(&steps).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state.fund.cents < 100, "only the hundredths stay");
+    assert_eq!(w.player_pos(), BESIDE);
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(w.content.clone())

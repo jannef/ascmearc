@@ -9,6 +9,7 @@
 //! `cargo test` or CI: statistics over random draws are not tests (`ops/agents/rules.md`, "What a
 //! test is").
 
+mod classes;
 mod fight;
 mod fixtures;
 mod folk;
@@ -59,6 +60,7 @@ fn all() -> Vec<Probe> {
     all.extend(fixtures::probes());
     all.extend(study::probes());
     all.extend(folk::probes());
+    all.extend(classes::probes());
     all
 }
 

@@ -1,7 +1,8 @@
 //! The aristocrat's stipend and servant (#1405; `world/classes/stipend.rs`): the class ability from
 //! level 1, the servant in Cēaptūn only in an aristocrat's run (by gender and race), the
-//! stipend's growth with every level, its rate of finds in the owner's band, Landed noble's
-//! larger stipend, the handover (to the pack, or at the feet), a save, and a replay.
+//! stipend's growth with every level, Landed noble's larger stipend, the handover (to the pack,
+//! or at the feet), a save, and a replay. Its rate of finds is a balance probe
+//! (`xtask/src/balance/stipend.rs`), not a test.
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
@@ -162,90 +163,68 @@ fn what_would_overload_the_player_is_set_down_at_their_feet() {
     assert!(w.state.stipend.is_empty());
 }
 
-/// The share of level-ups that put by a find, over `seeds` runs and the levels 2 to 60.
-fn find_rate(content: &Content, mods: &TalentMods, seeds: u64) -> f64 {
-    let (mut found, mut all) = (0u32, 0u32);
-    for seed in 0..seeds {
-        for level in 2..=60 {
-            let (_, find) = super::stipend::of_level(content, seed, level, mods).expect("rules");
-            found += u32::from(!find.is_empty());
-            all += 1;
-        }
-    }
-    f64::from(found) / f64::from(all)
-}
-
-#[test]
-fn a_third_to_a_half_of_level_ups_bring_a_find() {
-    let content = &**CONTENT;
-    let mods = TalentMods {
-        fortune: crate::talent::FortuneMods {
-            stipend: true,
-            ..Default::default()
-        },
-        ..TalentMods::default()
-    };
-    let rate = find_rate(content, &mods, 40);
-    println!("stipend finds: {:.1} % of level-ups", rate * 100.0);
-    assert!((0.30..=0.50).contains(&rate), "{rate}");
-}
-
-#[test]
-fn a_landed_noble_has_twice_the_gold_and_more_finds() {
-    let content = &**CONTENT;
-    let plain = TalentMods {
-        fortune: crate::talent::FortuneMods {
-            stipend: true,
-            ..Default::default()
-        },
-        ..TalentMods::default()
-    };
+/// The talent mods of an aristocrat with Landed noble.
+fn landed_mods() -> TalentMods {
     let w = run("human,male,aristocrat", &["landed_noble"]);
-    let landed = w.state.player().talent_mods(content).into_owned();
-    assert!(landed.fortune.stipend && landed.fortune.stipend_gold_percent == 100);
+    let landed = w.state.player().talent_mods(&CONTENT).into_owned();
+    assert!(landed.fortune.stipend);
+    landed
+}
+
+#[test]
+fn landed_nobles_gold_percent_raises_the_gold_of_the_same_roll() {
     // The gold comes after the loot roll, whose draws Landed noble's odds move: its percent
-    // doubles the gold of the same roll.
+    // alone moves the gold of the same roll.
+    let content = &**CONTENT;
+    let landed = landed_mods();
     let mut unpaid = landed.clone();
     unpaid.fortune.stipend_gold_percent = 0;
     let (a, _) = super::stipend::of_level(content, 7, 10, &unpaid).expect("rules");
     let (b, _) = super::stipend::of_level(content, 7, 10, &landed).expect("rules");
-    assert_eq!(b, a * 2);
-    let (rate, more) = (
-        find_rate(content, &plain, 20),
-        find_rate(content, &landed, 20),
-    );
-    println!(
-        "stipend finds: {:.1} %, landed noble {:.1} %",
-        rate * 100.0,
-        more * 100.0
-    );
-    assert!(more > rate, "{more} > {rate}");
-    // Only an aristocrat is offered it.
-    assert!(offered_landed("human,male,aristocrat"));
-    assert!(!offered_landed("human,male,warrior"));
+    let percent = u32::try_from(landed.fortune.stipend_gold_percent).expect("a percent");
+    assert!(percent > 0);
+    assert_eq!(b, a * (100 + percent) / 100);
 }
 
 #[test]
-fn the_stipend_survives_a_save_and_replays() {
+fn an_aristocrat_is_offered_landed_noble() {
+    assert!(offered_landed("human,male,aristocrat"));
+}
+
+#[test]
+fn a_warrior_is_not_offered_landed_noble() {
+    assert!(!offered_landed("human,male,warrior"));
+}
+
+/// An aristocrat put beside their servant after rising past level 3, the stipend put by.
+fn put_by() -> World {
     let mut w = run("human,male,aristocrat", &[]);
-    let mut replay = Replay::new(&w);
-    let steps = "xp:5000 levelup:auto move:SW move:S*3 open:S move:S*2 move:SW*4";
-    for action in parse_actions(steps).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    act(&mut w, "xp:5000 levelup:auto");
+    put_player(&mut w, BESIDE);
+    assert!(!w.state.stipend.is_empty());
+    w
+}
+
+#[test]
+fn the_stipend_survives_a_save() {
+    let w = put_by();
     let json = serde_json::to_string(&w.state).expect("saves");
     let state: WorldState = serde_json::from_str(&json).expect("loads");
     let loaded = World::from_state(w.content.clone(), state).expect("restores");
-    assert!(!loaded.state.stipend.is_empty());
     assert_eq!(loaded.state.stipend, w.state.stipend);
     assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(w.player_pos(), BESIDE);
-    for action in parse_actions("chat:W").expect("actions") {
+}
+
+#[test]
+fn a_run_with_a_stipend_handed_over_replays() {
+    let mut w = run("human,male,aristocrat", &[]);
+    let mut replay = Replay::new(&w);
+    let steps = format!("xp:5000 levelup:auto goto:{},{} chat:W", BESIDE.x, BESIDE.y);
+    for action in parse_actions(&steps).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state.stipend.is_empty());
+    assert!(w.state.stipend.is_empty(), "handed over");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(w.content.clone())

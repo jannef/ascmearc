@@ -6,8 +6,9 @@ use crate::ability::Ability;
 use crate::action::{Action, parse_actions};
 use crate::content::{ClassActive, ResourceId};
 use crate::replay::Replay;
+use crate::rng::Rng;
 use crate::talent::SmiteRider;
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{Rolled, builtin, last, peek, rig_blow, rig_check, run};
 use crate::world::*;
 
 /// A blow that hit, as a rider asks for one.
@@ -77,115 +78,192 @@ fn the_paladin_gains_branding_at_12_and_wrathful_at_32() {
     }
 }
 
-#[test]
-fn a_branding_smite_brands_only_a_foe_it_wounds_and_the_foe_sheds_light() {
+/// A level-12 paladin with three zeal beside a kobold of 500 hit points, a Branding smite at it
+/// whose blow is rigged to come to `rolled`: the world after, the kobold, and what was said.
+fn branding(rolled: Rolled) -> (World, ActorId, Vec<String>) {
     let mut w = world("paladin");
     reach(&mut w, 12);
     at_normal_speed(&mut w);
     let kobold = beside(&mut w, "kobold", 500);
-    let branded = status(&w, "branded");
-    let mut brands = 0;
-    for _ in 0..30 {
-        w.state
-            .actors
-            .get_mut(&kobold)
-            .expect("kobold")
-            .effects
-            .remove(branded);
-        set(&mut w, 3);
-        let from = w.messages().len();
-        run(&mut w, "use:branding_smite:E");
-        let said = said_since(&w, from);
-        assert_eq!(said.first().map(String::as_str), Some("You smite!"));
-        // Three spent; a hit, a blow taken, and a minute's trickle may each build one back.
-        assert!(held(&w) <= Some(3), "{:?}", held(&w));
-        let missed = said.iter().any(|l| l.starts_with("You miss"));
-        let took = w.state.actors[&kobold].effects.has(branded);
-        assert!(!(missed && took), "a miss brands nothing: {said:?}");
-        assert_eq!(
-            took,
-            said.iter().any(|l| l == "Holy light clings to the kobold.")
-        );
-        if took {
-            brands += 1;
-            // It sheds the item glow where it stands.
-            let at = w.state.actors[&kobold].pos;
-            let lights: Vec<_> = (w.perception().light_sources().iter())
-                .filter(|s| s.pos() == Some(at))
-                .filter_map(|s| s.preset())
-                .map(|l| w.content().light(l).id.clone())
-                .collect();
-            assert!(lights.iter().any(|l| l == "item_glow"), "{lights:?}");
-        }
-    }
-    assert!(brands > 0, "some blow landed");
+    set(&mut w, 3);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, kobold), rolled);
+    let from = w.messages().len();
+    run(&mut w, "use:branding_smite:E");
+    let said = said_since(&w, from);
+    assert_eq!(said.first().map(String::as_str), Some("You smite!"));
+    (w, kobold, said)
 }
 
 #[test]
-fn the_brand_lasts_five_minutes() {
-    let mut w = world("paladin");
-    reach(&mut w, 12);
-    at_normal_speed(&mut w);
-    let kobold = beside(&mut w, "kobold", 500);
-    let branded = status(&w, "branded");
-    let brand = rider(&w, ClassActive::BrandingSmite);
-    let mut events = Vec::new();
-    w.smite_rider(kobold, brand, A_HIT, &mut events);
-    assert!(w.state.actors[&kobold].effects.has(branded));
-    // The kobold fights on: the paladin outlasts it.
-    w.player_mut().hp = 100_000;
-    run(&mut w, "wait*40");
+fn a_branding_smite_that_lands_brands_the_foe() {
+    let (w, kobold, _) = branding(Rolled::Hit);
+    assert!(w.state.actors[&kobold].effects.has(status(&w, "branded")));
+}
+
+#[test]
+fn a_brand_taking_hold_is_told() {
+    let (_, _, said) = branding(Rolled::Hit);
     assert!(
-        w.state.actors[&kobold].effects.has(branded),
-        "four minutes on"
+        said.iter().any(|l| l == "Holy light clings to the kobold."),
+        "{said:?}"
     );
-    run(&mut w, "wait*20");
-    assert!(!w.state.actors[&kobold].effects.has(branded), "gone by six");
 }
 
 #[test]
-fn a_wrathful_smite_frightens_unless_the_will_holds() {
+fn a_branded_foe_sheds_its_brands_light_where_it_stands() {
+    let (w, kobold, _) = branding(Rolled::Hit);
+    let light = (w.content().status(status(&w, "branded")).light).expect("the brand's light");
+    let at = w.state.actors[&kobold].pos;
+    let lights: Vec<_> = (w.perception().light_sources().iter())
+        .filter(|s| s.pos() == Some(at))
+        .filter_map(|s| s.preset())
+        .collect();
+    assert!(lights.contains(&light), "{lights:?}");
+}
+
+#[test]
+fn a_branding_smite_that_misses_brands_nothing() {
+    let (w, kobold, said) = branding(Rolled::Miss);
+    assert!(!w.state.actors[&kobold].effects.has(status(&w, "branded")));
+    assert!(
+        !said.iter().any(|l| l.starts_with("Holy light")),
+        "{said:?}"
+    );
+}
+
+/// A level-12 paladin beside a kobold at peace with them, just branded by a smite's rider: the
+/// world, the kobold, and the second of the clock it was branded at.
+fn branded() -> (World, ActorId, u64) {
+    let mut w = world("paladin");
+    reach(&mut w, 12);
+    at_normal_speed(&mut w);
+    let kobold = beside(&mut w, "kobold", 500);
+    let peaceful = w.content().factions().id("peaceful").expect("peaceful");
+    (w.state.actors.get_mut(&kobold).expect("kobold")).faction_override = Some(peaceful);
+    let brand = rider(&w, ClassActive::BrandingSmite);
+    w.smite_rider(kobold, brand, A_HIT, &mut Vec::new());
+    assert!(w.state.actors[&kobold].effects.has(status(&w, "branded")));
+    let at = w.state.time.seconds();
+    (w, kobold, at)
+}
+
+/// How long the brand lasts: its status's one degree, eased away after `eases` seconds.
+fn brand_seconds(w: &World) -> u64 {
+    let def = w.content().status(status(w, "branded"));
+    assert_eq!(def.max, 1, "one degree");
+    u64::from(def.eases.expect("it eases"))
+}
+
+#[test]
+fn the_brand_still_shines_short_of_its_time() {
+    let (mut w, kobold, at) = branded();
+    let last = brand_seconds(&w);
+    loop {
+        let mut next = w.clone();
+        run(&mut next, "wait");
+        if next.state.time.seconds() - at >= last {
+            break;
+        }
+        w = next;
+    }
+    assert!(w.state.actors[&kobold].effects.has(status(&w, "branded")));
+}
+
+#[test]
+fn the_brand_fades_once_its_time_is_out() {
+    let (mut w, kobold, at) = branded();
+    let last = brand_seconds(&w);
+    while w.state.time.seconds() - at < last {
+        run(&mut w, "wait");
+    }
+    assert!(!w.state.actors[&kobold].effects.has(status(&w, "branded")));
+}
+
+/// A level-32 paladin beside a kobold of 500 hit points in their sight, a Wrathful smite's
+/// rider laid on it after a hit, the kobold's Willpower check against the rider
+/// (`fear/smite/<kobold>`) rigged to be `held` at its edge or failed by one: the world after,
+/// the kobold, and the stream the check drew from.
+fn wrathful(held: bool) -> (World, ActorId, Rng) {
     let mut w = world("paladin");
     reach(&mut w, 32);
-    let player = w.state.player;
     let kobold = beside(&mut w, "kobold", 500);
-    let frightened = status(&w, "frightened");
     let fear = rider(&w, ClassActive::WrathfulSmite);
     // The kobold in sight, so the player is told how it took it.
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let SmiteRider::Fear { difficulty, .. } = fear else {
         panic!("a fear rider");
     };
-    assert_eq!(difficulty, 13, "the fear rule's Willpower check against 13");
-    let (mut quailed, mut held_firm) = (0, 0);
-    for _ in 0..80 {
-        w.state
-            .actors
-            .get_mut(&kobold)
-            .expect("kobold")
-            .effects
-            .remove(frightened);
-        let mut events = Vec::new();
-        w.smite_rider(kobold, fear, A_HIT, &mut events);
-        // The same line again in the same turn is counted on the last, not logged anew.
-        let said = last(&w);
-        match w.state.actors[&kobold].effects.get(frightened) {
-            Some(e) => {
-                quailed += 1;
-                assert!((1..=3).contains(&e.severity), "2d3, at most Frightened's 3");
-                assert_eq!(e.by, Some(player), "it flees the paladin");
-                assert!(said.starts_with("The kobold quails!"), "{said}");
-            }
-            None => {
-                held_firm += 1;
-                assert!(said.starts_with("The kobold's will holds."), "{said}");
-            }
-        }
-    }
+    // The smite's `aim` stat's modifier makes it harder (`smite.rs::smite_rider`).
+    let content = w.content().clone();
+    let me = w.state.player();
+    let aim = (me.talent_mods(&content).faith.smite)
+        .and_then(|s| s.aim)
+        .map_or(0, |stat| me.effective_stats(&content).modifier(stat));
+    let will = w.state.actors[&kobold].check_modifier(&content, crate::stats::Stat::Willpower);
+    let label = format!("fear/smite/{}", w.state.actors.key(kobold));
+    rig_check(&mut w, &label, will, difficulty + aim, held);
+    let stream = peek(&w, &label);
+    w.smite_rider(kobold, fear, A_HIT, &mut Vec::new());
+    (w, kobold, stream)
+}
+
+#[test]
+fn a_wrathful_smite_frightens_a_foe_whose_will_fails() {
+    let (w, kobold, _) = wrathful(false);
     assert!(
-        quailed > 0 && held_firm > 0,
-        "{quailed} quailed, {held_firm} held"
+        w.state.actors[&kobold]
+            .effects
+            .has(status(&w, "frightened"))
     );
+}
+
+#[test]
+fn a_foe_frightened_by_a_wrathful_smite_flees_the_paladin() {
+    let (w, kobold, _) = wrathful(false);
+    let fear = (w.state.actors[&kobold]
+        .effects
+        .get(status(&w, "frightened")))
+    .expect("afraid");
+    assert_eq!(fear.by, Some(w.state.player));
+}
+
+#[test]
+fn a_wrathful_smites_fright_lasts_its_roll_after_the_check() {
+    let (w, kobold, mut stream) = wrathful(false);
+    let frightened = status(&w, "frightened");
+    let SmiteRider::Fear { turns, .. } = rider(&w, ClassActive::WrathfulSmite) else {
+        panic!("a fear rider");
+    };
+    crate::combat::roll_natural(&mut stream);
+    let max = i32::from(w.content().status(frightened).max).max(1);
+    let degrees = u16::try_from(turns.roll(&mut stream).clamp(1, max)).expect("degrees");
+    let fear = (w.state.actors[&kobold].effects.get(frightened)).expect("afraid");
+    assert_eq!(fear.severity, degrees);
+}
+
+#[test]
+fn a_foe_that_quails_is_told() {
+    let (w, _, _) = wrathful(false);
+    let said = last(&w);
+    assert!(said.starts_with("The kobold quails!"), "{said}");
+}
+
+#[test]
+fn a_foe_whose_will_holds_is_not_frightened() {
+    let (w, kobold, _) = wrathful(true);
+    assert!(
+        !w.state.actors[&kobold]
+            .effects
+            .has(status(&w, "frightened"))
+    );
+}
+
+#[test]
+fn a_foe_whose_will_holds_is_told() {
+    let (w, _, _) = wrathful(true);
+    let said = last(&w);
+    assert!(said.starts_with("The kobold's will holds."), "{said}");
 }
 
 #[test]

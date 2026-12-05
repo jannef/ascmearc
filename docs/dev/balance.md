@@ -58,6 +58,12 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
   folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
   (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).
+- **The everyday classes** (`classes.rs`; #2931 moved them from core's `world/classes` tests):
+  a merchant in Cēaptūn puts 1000 gold with their business partner for a year (51 weeks): its
+  mean growth and how often the year loses, with no quest done and with every quest done (the
+  largest weekly bonus); and an aristocrat rising from level 1 to 60 a level at a time: the share
+  of level-ups whose stipend puts a find by, plain and with Landed noble (`data/rules/
+  invest.toml` and `stipend.toml` give the targets).
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

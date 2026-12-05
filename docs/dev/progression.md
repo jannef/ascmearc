@@ -528,7 +528,7 @@ or an ordinary pick may already have taken one; the table then gives a talent pi
 that level instead (`class::held_already`, counted into the
 level's `Due` by `level_up`, with the news "You know Second wind already: choose a talent in its
 place."; not on a restore, where a grown table only gives what is missing).
-`class_tests.rs::a_talent_already_picked_is_not_given_again_but_brings_a_pick_in_its_place`. The showcase's and the arena's own
+`class_tests.rs::a_talent_already_picked_brings_a_pick_in_its_place`. The showcase's and the arena's own
 characters are thieves, the forest's and the world's rangers: their runs start with Sneak attack
 or Favoured prey. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
 restores, replays, and every hook; `content::class::tests` the table checks.
