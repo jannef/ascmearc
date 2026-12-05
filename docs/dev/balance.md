@@ -49,6 +49,21 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Fights** (`fight.rs`): a kobold against a giant rat of the arena's pack (the player walled
   off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
   coming from 8 cells: who wins, and the turns a win takes.
+- **The invisible chase** (`chase.rs`): `docs/design/stealth.md` §2's chase in the dark room: a
+  level-1 thief or warrior beside a goblin or a kobold that hunts them turns invisible, walks
+  away 18 turns and stands still 6, past harm: how often the creature strikes at them at least
+  once, and how often it ends lost (hunting nothing, 3 or more cells away).
+- **Swimming** (`swim.rs`): a level-1 human warrior in deep water (a pool of its own) takes one
+  stroke: how often it is made, untrained, with Swim 50, and with Swim 50 Burdened by rocks.
+- **Reading** (`decipher.rs`): a level-1 human warrior and wizard, as rolled, read a scroll of
+  haste (level 11): how often they make it out.
+- **Special rooms** (`special_rooms.rs`): a generated Dēopgang floor, a branch on the shared odds
+  (`data/room_effects.toml`: about three levels in five), its rooms floors and its caves floors:
+  how often it has a special room.
+
+  These four were recovered from tests that the first ten areas of #2931 dropped before this
+  tool existed (the later areas moved theirs here directly); each range's `from` names the old
+  test and the PR that dropped it.
 - **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
   lit level of its own: how often a step onto a collapsed floor's cracks gives way, a step into
   an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
