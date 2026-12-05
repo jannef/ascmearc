@@ -79,7 +79,8 @@ your shields turn [staggers](status-list.md#status-staggered) its striker (*[Sta
   [The free hand](spellcasting.md#the-free-hand)).
 
 The style eases the first two: from 90 the penalty to hit is gone, and the slowness eases evenly
-until it is gone at 100. It never frees a hand. A [scroll](scrolls.md) you read or a
+until it is gone at 100. It never frees a hand, but
+[Shield-hand signs](talents-fighting.md#talent-shield-hand-signs) can. A [scroll](scrolls.md) you read or a
 [wand](wands-and-rods.md#wands) you use needs no free hand.
 
 ## More than two hands

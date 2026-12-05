@@ -129,6 +129,17 @@ with.
 - A grown [third hand](profane-gifts.md#talent-extra-arm) left empty is free. A tail makes no
   gestures.
 
+Two talents free a hand that holds something:
+
+- [Spell in hand](talents-fighting.md#talent-spell-in-hand), taken for one weapon skill: a
+  weapon of that skill leaves its hand free. A long sword with Spell in hand for long blades
+  casts beside a shield.
+- [Shield-hand signs](talents-fighting.md#talent-shield-hand-signs): a shield leaves its hand
+  free while your value in the shield's own [armour skill](weapon-skills.md#armour-skills) is
+  40 or more. Light armour counts for a buckler or a small shield, Heavy armour for a large or a
+  tower shield. With Light armour 40 and Heavy armour below it, a small shield signs and a tower
+  shield does not.
+
 With no free hand, a spell with a gesture is greyed out in the menu ("your hands are full").
 Trying it says "Your hands are full: Spark needs a free hand." and takes no time and no mana.
 Put the shield away, or cast a spell of words alone: those need no hands, so a paladin with

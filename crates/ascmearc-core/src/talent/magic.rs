@@ -79,12 +79,18 @@ pub enum MagicEffect {
     /// The class active Scribe: a scroll of a spell the player knows written on a blank scroll,
     /// for `mana_times` the spell's mana and a study's time (`world/magic/scribe.rs`).
     Scribe { mana_times: u8 },
+    /// A held weapon of weapon skill `skill` (left out: the chosen one) counts as a free hand
+    /// (Spell in hand; `world/magic/free_hand.rs`).
+    SpellHandWeapon { skill: Option<String> },
+    /// A held shield counts as a free hand while the holder's value in the shield's own armour
+    /// skill is `value` or more (Shield-hand signs; `world/magic/free_hand.rs`).
+    SpellHandShield { value: u16 },
 }
 
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).
-    pub const KINDS: [&'static str; 20] = [
+    pub const KINDS: [&'static str; 22] = [
         "blood_magic",
         "cackle",
         "hex_tithe",
@@ -101,6 +107,8 @@ impl MagicEffect {
         "scroll_kept",
         "spares_self",
         "spell",
+        "spell_hand_shield",
+        "spell_hand_weapon",
         "spell_mana_percent",
         "spell_mod",
         "spell_type",
@@ -159,6 +167,11 @@ pub struct MagicMods {
     pub knock: Option<Knock>,
     /// The active Scribe, if it has it: how many times a spell's mana a scroll of it costs.
     pub scribe: Option<u8>,
+    /// The weapon skills whose weapons its hands hold free to cast (Spell in hand).
+    pub spell_hand_weapons: Vec<crate::content::WeaponSkillId>,
+    /// The value in a held shield's armour skill from which the shield leaves its hand free to
+    /// cast, the lowest any talent asks (Shield-hand signs).
+    pub spell_hand_shield: Option<u16>,
 }
 
 impl MagicMods {
@@ -204,6 +217,18 @@ impl MagicMods {
             }
             MagicEffect::Knock { mana } => self.knock = Some(Knock { mana }),
             MagicEffect::Scribe { mana_times } => self.scribe = Some(mana_times),
+            MagicEffect::SpellHandWeapon { skill } => {
+                let id = skill.as_deref().or(choice);
+                if let Some(id) = id.and_then(|id| content.weapon_skills().id(id))
+                    && !self.spell_hand_weapons.contains(&id)
+                {
+                    self.spell_hand_weapons.push(id);
+                }
+            }
+            MagicEffect::SpellHandShield { value } => {
+                let least = self.spell_hand_shield.map_or(value, |v| v.min(value));
+                self.spell_hand_shield = Some(least);
+            }
         }
     }
 

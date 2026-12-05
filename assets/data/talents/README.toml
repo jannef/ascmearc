@@ -567,6 +567,12 @@
 #                                 what it adds (decision 16)
 #   spell_mana_percent { value }  its spells cost that percent more mana (negative: less; at
 #                                 least 1)
+#   spell_hand_weapon { skill }   a held weapon of that weapon skill (left out: the chosen one,
+#                                 `choice = "weapon_skill"`) counts as a free hand for a spell's
+#                                 gesture (Spell in hand; world/magic/free_hand.rs)
+#   spell_hand_shield { value }   a held shield counts as a free hand while the holder's value in
+#                                 the shield's own armour skill (`armour_skill`) is value or more
+#                                 (Shield-hand signs)
 #   The Spellcraft tree's (the magic design §10, docs/dev/spells.md):
 #   study { bonus, percent }      studying a spell: bonus points on the check, that percent more
 #                                 time (negative: less); each default 0, not all 0

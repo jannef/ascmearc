@@ -39,7 +39,11 @@ the grown hand held falls: "Your dagger falls from a grip that is no longer ther
 (a `hand` no `class` owns, checked by the loader: the main, off, and third hands, not the tail)
 makes a spell's gestures; `Actor::has_free_hand` is true while one of the actor's own (`has_slot`,
 so a grown hand only once opened) is empty or holds an object with `spell_hand` (every staff:
-the loader refuses a weapon of `staves` without it; `spell_hand` needs a hand `slot`).
+the loader refuses a weapon of `staves` without it; `spell_hand` needs a hand `slot`), or
+that the holder's talents free (`Actor::signs_with`, the design's §10): Spell in hand's
+`spell_hand_weapon` a weapon of its chosen skill (`MagicMods::spell_hand_weapons`), Shield-hand
+signs' `spell_hand_shield` a shield (an object with `bash` and `armour_skill`) while the holder's
+value in that armour skill is at least its `value` (`MagicMods::spell_hand_shield`).
 `Actor::hands_full_for` (a somatic spell, no free hand) gives `Unavailable::NoFreeHand` in
 `Ability::unavailable` and is skipped by `World::affords` for creatures (docs/dev/spells.md
 "Components").

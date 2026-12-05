@@ -183,3 +183,46 @@ fn a_signing_slot_is_a_hand() {
     let err = Content::load(&files).expect_err("refused").to_string();
     assert!(err.contains("`signs` is for a `hand` slot"), "{err}");
 }
+
+/// The player holds `value` in weapon skill `skill` (an armour skill too).
+fn trained(w: &mut World, skill: &str, value: u16) {
+    let id = w.content().weapon_skills().id(skill).expect(skill);
+    w.player_mut().weapon_skills.raise_to(id, value);
+}
+
+#[test]
+fn spell_in_hand_for_long_blades_casts_spark_beside_a_shield() {
+    let mut w = caster("wizard", &["spark"]);
+    trained(&mut w, "long_blades", 40);
+    w.player_mut()
+        .talents
+        .take("spell_in_hand", Some("long_blades"));
+    hold(&mut w, &["long_sword", "small_shield"]);
+    assert_eq!(greyed(&w, "spark"), None);
+}
+
+#[test]
+fn spell_in_hand_frees_no_weapon_of_another_skill() {
+    let mut w = caster("wizard", &["spark"]);
+    w.player_mut().talents.take("spell_in_hand", Some("axes"));
+    hold(&mut w, &["long_sword", "small_shield"]);
+    assert_eq!(greyed(&w, "spark"), Some(Unavailable::NoFreeHand));
+}
+
+#[test]
+fn shield_hand_signs_with_light_armour_casts_beside_a_small_shield() {
+    let mut w = caster("wizard", &["spark"]);
+    trained(&mut w, "light_armour", 40);
+    w.player_mut().talents.take("shield_hand_signs", None);
+    hold(&mut w, &["long_sword", "small_shield"]);
+    assert_eq!(greyed(&w, "spark"), None);
+}
+
+#[test]
+fn shield_hand_signs_with_light_armour_refuses_beside_a_tower_shield() {
+    let mut w = caster("wizard", &["spark"]);
+    trained(&mut w, "light_armour", 40);
+    w.player_mut().talents.take("shield_hand_signs", None);
+    hold(&mut w, &["long_sword", "tower_shield"]);
+    assert_eq!(greyed(&w, "spark"), Some(Unavailable::NoFreeHand));
+}
