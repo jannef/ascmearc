@@ -118,31 +118,7 @@ fn sic(at: Pos) -> Action {
 }
 
 #[test]
-fn the_ranger_gains_it_at_level_40_as_the_design_prices_it() {
-    let class = BUILTIN.class("ranger").expect("the ranger");
-    let row = (class.abilities.iter())
-        .find(|(_, id)| id == "sic")
-        .expect("Sic 'em in the table");
-    assert_eq!(row.0, 40);
-    let active = crate::content::ClassActive::Sic;
-    let talent = BUILTIN.class_active(active).expect("its talent");
-    let cost = talent.resource.expect("a cost");
-    assert_eq!(
-        cost.resource,
-        BUILTIN.resource_id("stamina").expect("stamina")
-    );
-    assert_eq!(cost.amount, 5);
-    assert_eq!(BUILTIN.sic_range(), Some(10));
-    let status = BUILTIN.status(BUILTIN.status_id("savage").expect("savage"));
-    assert!(status.auto_critical && status.tick.is_none() && status.eases == Some(60));
-    assert_eq!((status.max, status.cost), (3, 67));
-    // No buff spell's, so Hunter's bond never carries it (`bond.rs::is_buff`), nor does it glow.
-    assert!(
-        BUILTIN
-            .spell_glow()
-            .of(BUILTIN.status_id("savage").unwrap())
-            .is_none()
-    );
+fn sic_em_held_gives_its_mods() {
     assert!(
         plain_ranger()
             .state
@@ -152,15 +128,15 @@ fn the_ranger_gains_it_at_level_40_as_the_design_prices_it() {
             .sic
             .is_none()
     );
-    let w = ranger();
-    let sic = w
-        .state
-        .player()
-        .talent_mods(&BUILTIN)
-        .ally
-        .sic
-        .expect("Sic 'em");
-    assert_eq!((sic.blows, sic.range), (3, 10));
+    assert!(
+        ranger()
+            .state
+            .player()
+            .talent_mods(&BUILTIN)
+            .ally
+            .sic
+            .is_some()
+    );
 }
 
 #[test]

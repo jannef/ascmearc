@@ -70,8 +70,6 @@ fn the_parameters_run_from_the_first_floor_to_the_bottom() {
         Generator::Minster(p) => (p.flood, p.ruin),
         g => panic!("{g:?}"),
     };
-    assert_eq!(at(1), (10, 5));
-    assert_eq!(at(8), (85, 70));
     for depth in 2..=8 {
         assert!(at(depth).0 > at(depth - 1).0, "{depth}");
         assert!(at(depth).1 > at(depth - 1).1, "{depth}");

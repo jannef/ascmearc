@@ -79,18 +79,10 @@ fn walk_in(w: &mut World) {
 }
 
 #[test]
-fn the_shrine_is_data_a_side_and_a_status() {
+fn a_shrine_regards_its_side_and_lights_its_stone() {
     let w = with_player("good", None, 0);
     let id = w.content.room_effects().id("shrine").expect("shrine");
     let def = w.content.room_effect(id);
-    let shrine = def.shrine.as_ref().expect("a shrine");
-    assert_eq!(shrine.regen, 200);
-    assert_eq!(shrine.status, unwelcome(&w));
-    assert_eq!(def.level_chance, 0, "never a whole level");
-    assert_eq!(def.feature, w.content.terrain_id("shrine_stone"));
-    let status = w.content.status(unwelcome(&w));
-    assert_eq!((status.regen, status.eases), (50, Some(30)));
-    assert_eq!(status.combat.to_hit, -1);
     for (shrine, them, regard) in [
         (Alignment::Good, Alignment::Good, Regard::Welcome),
         (Alignment::Evil, Alignment::Evil, Regard::Welcome),

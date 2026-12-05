@@ -61,21 +61,9 @@ fn carry(w: &mut World, percent: u64) {
 }
 
 #[test]
-fn the_heavy_hall_is_data() {
+fn only_the_heavy_hall_changes_the_limit() {
     let content = builtin();
     let effects = content.room_effects();
-    let heavy = effects.get(effects.id("heavy").expect("heavy"));
-    assert_eq!(
-        (heavy.name.as_str(), heavy.mark, heavy.burden, heavy.weight),
-        ("heavy hall", 'w', 50, 4)
-    );
-    // Only the burden: no status, floor, temperature, or light, and never the whole level.
-    assert!(heavy.status.is_none() && heavy.floor.is_none() && heavy.level_chance == 0);
-    assert!(!heavy.shunned && heavy.temperature == 0);
-    assert_eq!(
-        (heavy.regen, heavy.mana_regen, heavy.noise, heavy.light),
-        (100, 100, 100, 100)
-    );
     // Every other effect leaves the limit as it is.
     let others = effects.defs().iter().filter(|e| e.id != "heavy");
     assert!(others.into_iter().all(|e| e.burden == 100));

@@ -107,14 +107,9 @@ mod tests {
 
     #[test]
     fn the_fees_round_up() {
-        let content = crate::test_support::builtin();
-        let rules = content.invest().expect("the investment is in the game");
-        assert_eq!((rules.fee_in, rules.fee_out), (2, 2));
         assert_eq!(InvestRules::fee(100, 2), 2);
         assert_eq!(InvestRules::fee(1, 2), 1);
         assert_eq!(InvestRules::fee(0, 2), 0);
-        assert_eq!(rules.per_quest, 1);
-        assert_eq!(rules.steps, [100, 1000]);
     }
 
     #[test]

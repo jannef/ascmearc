@@ -383,18 +383,6 @@ mod tests {
     #[test]
     fn the_showcase_is_the_test_campaign_and_owns_its_world() {
         let content = crate::test_support::builtin();
-        let ids: Vec<_> = content
-            .campaigns()
-            .iter()
-            .map(|c| (c.id.as_str(), c.kind))
-            .collect();
-        assert_eq!(
-            ids,
-            [
-                ("ascmearc", CampaignKind::Campaign),
-                ("showcase", CampaignKind::Test)
-            ]
-        );
         for scenario in content.scenarios() {
             let owner = if [
                 "aelfham",

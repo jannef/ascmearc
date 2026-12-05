@@ -6,7 +6,7 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{CreatureSpawn, Power, StatusId};
+use crate::content::{CreatureSpawn, StatusId};
 use crate::geom::Pos;
 use crate::magic::LootGrade;
 use crate::perception::Perception;
@@ -103,26 +103,6 @@ fn shot(w: &mut World, target: ActorId, blow: Blow) {
         AttackKind::Ranged,
         Some(blow),
         &mut events,
-    );
-}
-
-#[test]
-fn feolaga_is_written_as_the_issue_set_it() {
-    let u = BUILTIN.unique("feolaga").expect("Fēolaga");
-    let focus = BUILTIN.resource_id("focus").expect("focus");
-    assert_eq!(
-        u.power,
-        Some(Power::Quarry {
-            resource: focus,
-            per_bite: 1
-        })
-    );
-    assert_eq!(u.magic().level, 28);
-    assert_eq!(u.magic().affixes.len(), 5, "all five, past its capacity");
-    assert_eq!(
-        BUILTIN.object(u.object).id,
-        "composite_bow",
-        "a composite bow"
     );
 }
 

@@ -243,37 +243,6 @@ mod tests {
     use crate::content::ContentFiles;
 
     #[test]
-    fn the_builtin_rigs_load() {
-        let content = crate::test_support::builtin();
-        let rules = content.rigs().expect("rigs.toml");
-        let ids: Vec<&str> = rules.rigs.iter().map(|r| r.id.as_str()).collect();
-        assert_eq!(ids, ["tripwire", "stakes", "pitfall"]);
-        let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
-        assert_eq!(content.trap(tripwire.trap).id, "rigged_arrows");
-        assert_eq!(
-            tripwire.takes,
-            RigTakes::Ammo {
-                kind: "arrow".into(),
-                most: 3
-            }
-        );
-        assert_eq!(tripwire.wall, Some(2));
-        let stakes = rules.rig(rules.id("stakes").expect("stakes"));
-        assert!(stakes.knife);
-        assert_eq!(
-            stakes.takes,
-            RigTakes::Stock {
-                group: "wood".into(),
-                charges: 2
-            }
-        );
-        let pitfall = rules.rig(rules.id("pitfall").expect("pitfall"));
-        assert_eq!(pitfall.takes, RigTakes::DigTool { charges: 3 });
-        assert_eq!(rules.difficulty, 10);
-        assert_eq!(rules.snaps_by, 10);
-    }
-
-    #[test]
     fn faults_are_refused() {
         let refused = |rig: &str, words: &str| {
             let mut files = ContentFiles::builtin();

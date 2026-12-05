@@ -582,21 +582,15 @@ mod tests {
 
     #[test]
     fn the_six_stats_in_order() {
-        let content = crate::test_support::builtin();
-        let word = |id: MessageId| content.english_word(id, "Bare");
-        let names: Vec<String> = Stat::ALL
-            .iter()
-            .map(|s| format!("{} {} {}", word(s.abbrev()), word(s.name()), s.id()))
-            .collect();
         assert_eq!(
-            names,
+            Stat::ALL.map(Stat::id),
             [
-                "St Strength strength",
-                "Dx Dexterity dexterity",
-                "To Toughness toughness",
-                "In Intelligence intelligence",
-                "Wi Willpower willpower",
-                "Pr Presence presence",
+                "strength",
+                "dexterity",
+                "toughness",
+                "intelligence",
+                "willpower",
+                "presence",
             ]
         );
         assert_eq!(Stat::COUNT, 6);

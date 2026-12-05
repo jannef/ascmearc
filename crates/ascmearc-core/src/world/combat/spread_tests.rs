@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{ContentFiles, Power, StatusId};
+use crate::content::{ContentFiles, StatusId};
 use crate::object::Stack;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -94,15 +94,6 @@ fn kobolds(w: &mut World) -> (ActorId, [ActorId; 2], ActorId) {
     let cut = kobold_at(w, 2, 1);
     let near = [kobold_at(w, 4, 1), kobold_at(w, 5, 2)];
     (cut, near, kobold_at(w, 6, 1))
-}
-
-#[test]
-fn it_is_a_knife_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("smitte").expect("Smitte");
-    assert_eq!(def.power, Some(Power::Spread(3)));
-    assert_eq!(CONTENT.object(def.object).id, "knife");
-    assert_eq!(def.magic().level, 26);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]

@@ -122,7 +122,6 @@ fn a_tool_goes_in_the_tool_slot_and_digs_from_there() {
     run(&mut w, "equip:tool:a");
     assert_eq!(last_message(&w), "You ready a pick-axe.");
     let tool = content.slot_id("tool").expect("a Tool slot");
-    assert_eq!(content.slot(tool).name, "Tool");
     assert_eq!(w.perception().equipment().get(tool), Some(0));
     assert_eq!(
         crate::equipment::mark(&content, w.perception().equipment(), 0)

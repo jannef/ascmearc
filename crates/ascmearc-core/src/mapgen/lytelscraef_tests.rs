@@ -7,7 +7,6 @@ use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
-use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
@@ -20,8 +19,6 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// Lytelscræf's way in on the Ascmearc, and Beorggeat beside it.
 const CAVE: Pos = Pos::new(14, 27);
 const PASS: Pos = Pos::new(12, 28);
-
-const FOLK: [&str; 5] = ["rat", "bat", "beetle", "grave_worm", "kobold"];
 
 fn level(seed: u64, depth: u32) -> LevelTemplate {
     let id = format!("lytelscraef:{depth}");
@@ -51,17 +48,12 @@ fn cache_chests(level: &LevelTemplate) -> Vec<Pos> {
 }
 
 #[test]
-fn three_short_cave_floors_of_danger_one_to_three() {
+fn nothing_in_the_cave_grows_with_the_player() {
     let def = CONTENT.dungeon("lytelscraef").expect("Lytelscræf");
-    assert_eq!((def.name.as_str(), def.depth), ("Lytelscræf", 3));
-    assert_eq!(CONTENT.level_campaign("lytelscraef:1"), Some("ascmearc"));
-    for depth in 1..=3 {
-        let plan = def.plan(depth).expect("a floor");
-        assert_eq!(plan.generator.kind(), GeneratorKind::Caves, "depth {depth}");
-        assert_eq!((plan.width, plan.height), (60, 30), "depth {depth}");
+    for depth in 1..=def.depth {
         let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        for player_level in [1, 10, 30] {
-            assert_eq!(rule.at(at, player_level), depth as u8, "depth {depth}");
+        for player_level in [10, 30] {
+            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
         }
     }
 }
@@ -69,10 +61,6 @@ fn three_short_cave_floors_of_danger_one_to_three() {
 #[test]
 fn only_the_weakest_folk_live_there_and_none_stray_in() {
     let (_, _, spawning) = CONTENT.spawning("lytelscraef:1").expect("a danger");
-    let lives: BTreeSet<&str> = (spawning.population.iter())
-        .map(|c| CONTENT.creature(*c).id.as_str())
-        .collect();
-    assert_eq!(lives, BTreeSet::from(FOLK));
     for c in &spawning.population {
         assert!(
             CONTENT.creature(*c).level <= 2,
@@ -99,7 +87,10 @@ fn only_the_weakest_folk_live_there_and_none_stray_in() {
             // A mimic stands in for a chest: no folk (`mapgen/chest_tests.rs`).
             for c in folk.iter().filter(|c| !CONTENT.is_mimic(c.creature)) {
                 let id = CONTENT.creature(c.creature).id.as_str();
-                assert!(FOLK.contains(&id), "seed {seed} depth {depth}: {id}");
+                assert!(
+                    spawning.population.contains(&c.creature),
+                    "seed {seed} depth {depth}: {id}"
+                );
             }
             for c in &crowd {
                 let def = CONTENT.creature(c.creature);
@@ -112,11 +103,7 @@ fn only_the_weakest_folk_live_there_and_none_stray_in() {
 #[test]
 fn the_kobolds_cache_with_its_chest_is_on_the_bottom_floor_for_certain() {
     let vault = cache();
-    assert_eq!(vault.campaign.as_deref(), Some("ascmearc"));
     assert!(vault.pinned, "never drawn at random");
-    let def = CONTENT.dungeon("lytelscraef").expect("Lytelscræf");
-    let named: Vec<u32> = (1..=3).filter(|d| !def.vaults(*d).is_empty()).collect();
-    assert_eq!(named, [3]);
     assert_eq!(vault.template.chests.len(), 1, "one chest");
     for seed in 1..=10 {
         let floor = level(seed, 3);

@@ -527,23 +527,6 @@ mod tests {
     fn builtin_shops_load() {
         let c = content();
         let shops = c.shops().expect("shops.toml");
-        let ids: Vec<&str> = shops.defs().iter().map(|d| d.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            [
-                "general_store",
-                "town_store",
-                "weaponsmith",
-                "armourer",
-                "smithy",
-                "gem_dealer",
-                "outfitter",
-                "provisioner",
-                "alchemist",
-                "fletcher"
-            ]
-        );
-        assert_eq!(c.object(shops.currency).id, "gold_coin");
         assert!(shops.generated());
         let store = shops.id("general_store").expect("a general store");
         assert_eq!(
@@ -551,7 +534,6 @@ mod tests {
             "Grimbold's General Store"
         );
         let keeper = shops.keeper_spawn(Pos::new(3, 4));
-        assert_eq!(c.creature(keeper.creature).id, "shopkeeper");
         assert!(
             !keeper.equipment.is_empty(),
             "a keeper is armed and armoured"

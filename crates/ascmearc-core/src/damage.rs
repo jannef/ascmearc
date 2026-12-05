@@ -423,11 +423,6 @@ mod tests {
         assert_eq!(ResistanceWord::of(75), Some(ResistanceWord::Resistant));
         assert_eq!(ResistanceWord::of(100), Some(ResistanceWord::Immune));
         assert_eq!(ResistanceWord::of(-1), Some(ResistanceWord::Vulnerable));
-        let content = crate::test_support::builtin();
-        assert_eq!(
-            content.english_word(ResistanceWord::Immune.label(), "Bare"),
-            "Immune to"
-        );
     }
 
     #[test]

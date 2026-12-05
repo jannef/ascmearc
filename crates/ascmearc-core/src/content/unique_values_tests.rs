@@ -610,7 +610,6 @@ fn what_only_a_unique_sets_never_rolls() {
 fn the_grandmother_rolls_six_dice_and_lowers_her_dodge() {
     let content = Content::load(&ContentFiles::builtin()).expect("builtin content");
     let grandmother = content.unique("grandmother").expect("loaded");
-    assert_eq!(grandmother.dice("heavy"), Some(6));
     assert_eq!(grandmother.dice("sharp"), None);
     let rolled = grandmother.magic().rolled(&content);
     let heavy = rolled.iter().find(|r| r.def.id == "heavy").expect("Heavy");

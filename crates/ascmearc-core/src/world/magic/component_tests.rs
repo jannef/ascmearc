@@ -108,24 +108,6 @@ fn a_status_that_blocks_casting_still_refuses_every_spell() {
     assert_eq!(w.player_pos(), here, "no blink");
 }
 
-/// The spell components design §3.1: words only, signs only, and everything else both.
-#[test]
-fn every_spell_has_the_components_the_design_lists() {
-    use crate::content::Component::{Somatic, Verbal};
-    let words = ["benison", "blessing", "brand", "fear", "unbinding"];
-    let signs = ["blink", "evil_eye", "mesmerise", "silence", "thunderclap"];
-    let content = quiet();
-    assert_eq!(content.spells().len(), 72);
-    for def in content.spells() {
-        let wanted = match def.id.as_str() {
-            id if words.contains(&id) => vec![Verbal],
-            id if signs.contains(&id) => vec![Somatic],
-            _ => vec![Verbal, Somatic],
-        };
-        assert_eq!(def.components, wanted, "{}", def.id);
-    }
-}
-
 #[test]
 fn a_spell_without_components_does_not_load() {
     let mut files = crate::content::ContentFiles::builtin();

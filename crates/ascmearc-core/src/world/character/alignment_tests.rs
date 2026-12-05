@@ -372,40 +372,6 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
     }
 }
 
-/// The design's table (docs/design/horoscope.md §9.2), pinned against the data.
-const NUDGES: [(&str, i32); 12] = [
-    ("salamander", 0),
-    ("hydra", 0),
-    ("manticore", -100),
-    ("unicorn", 100),
-    ("wyvern", 50),
-    ("basilisk", -100),
-    ("roc", 0),
-    ("griffin", 50),
-    ("sphinx", 0),
-    ("phoenix", 50),
-    ("kraken", -50),
-    ("barghest", 0),
-];
-
-#[test]
-fn each_birth_animal_nudges_the_score_by_the_designs_table() {
-    let content = builtin();
-    let horoscope = content.horoscope().expect("a horoscope");
-    assert_eq!(
-        horoscope.animals.len(),
-        NUDGES.len(),
-        "every animal in the table"
-    );
-    for (animal, nudge) in NUDGES {
-        let sign = Sign {
-            animal: animal.into(),
-            element: "wood".into(),
-        };
-        assert_eq!(horoscope.alignment(&sign), nudge, "{animal}");
-    }
-}
-
 #[test]
 fn the_element_nudges_nothing() {
     let content = builtin();

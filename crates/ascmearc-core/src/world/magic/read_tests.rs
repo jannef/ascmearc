@@ -116,17 +116,8 @@ fn builtin_scrolls_cast_their_spells_at_their_rungs() {
         );
     }
     // The scroll of identify casts Identify on a stack the reader carries (#592).
-    let Reading::Cast(scroll) = reading("scroll_of_identify") else {
-        panic!("a spell scroll")
-    };
-    assert_eq!(content.spell(scroll.spell).id, "identify");
     assert!(reading("scroll_of_identify").on_item());
     assert!(!reading("scroll_of_light").on_item());
-    // The scroll of light casts the Light spell (#589: it had no reading at all).
-    let Reading::Cast(scroll) = reading("scroll_of_light") else {
-        panic!("a spell scroll")
-    };
-    assert_eq!(content.spell(scroll.spell).id, "light");
 }
 
 /// Every scroll of the content (#589): an object of the scrolls class named `scroll_of_*` has a

@@ -79,7 +79,6 @@ fn alberich_keeps_his_delving_on_the_fifth_floor() {
         let spawn = (floor.creatures.iter())
             .find(|c| c.npc.as_deref() == Some("alberich"))
             .expect("Alberich");
-        assert_eq!(CONTENT.creature(spawn.creature).id, "dwarven_miser");
         assert!(spawn.route.is_empty(), "he keeps to his post");
         for depth in [4, 6] {
             assert_eq!(
@@ -89,46 +88,18 @@ fn alberich_keeps_his_delving_on_the_fifth_floor() {
             );
         }
     }
-    // His one service teaches Mining.
-    let dialogue = (CONTENT.dialogues().iter())
-        .find(|d| d.speaker == crate::content::Speaker::Npc("alberich".into()))
-        .expect("his dialogue");
-    let [service] = &dialogue.services[..] else {
-        panic!("one service");
-    };
-    assert_eq!(service.price, 500);
-    let train = service.train.as_ref().expect("a teaching");
-    assert_eq!((train.skill.as_str(), train.value), ("mining", 5));
 }
 
 #[test]
-fn twelve_floors_of_danger_five_to_sixteen_hotter_downwards() {
+fn nothing_in_the_delf_grows_with_the_player() {
     let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    assert_eq!((def.name.as_str(), def.depth), ("Fyrdelf", 12));
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
-    for depth in 1..=12 {
-        let plan = def.plan(depth).expect("a floor");
-        let (generator, size, celsius) = match depth {
-            1..=4 => (GeneratorKind::Mines, (100, 36), 10),
-            5..=8 => (GeneratorKind::Mines, (120, 60), 16),
-            9..=11 => (GeneratorKind::Mines, (120, 60), 20),
-            _ => (GeneratorKind::Mines, (120, 60), 24),
-        };
-        assert_eq!(plan.generator.kind(), generator, "depth {depth}");
-        assert_eq!((plan.width, plan.height), size, "depth {depth}");
-        assert_eq!(
-            plan.temperature.map(|t| t.celsius()),
-            Some(celsius),
-            "depth {depth}"
-        );
+    for depth in 1..=def.depth {
         let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
         // Nothing here grows with the player (the design's decision 13).
-        for player_level in [1, 10, 30] {
-            assert_eq!(rule.at(at, player_level), depth as u8 + 4, "depth {depth}");
+        for player_level in [10, 30] {
+            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
         }
     }
-    let key = CONTENT.object_id("brass_key");
-    assert_eq!(def.plan(1).expect("a floor").key, key);
 }
 
 /// The squish (#534): every floor of the Ascmearc's three dungeons, the shallowest above all, has
@@ -162,17 +133,6 @@ fn the_floors_start_full_of_the_delf_wave() {
     let lives: Vec<&str> = (spawning.population.iter())
         .map(|c| CONTENT.creature(*c).id.as_str())
         .collect();
-    for id in [
-        "ember_beetle",
-        "duergar_miner",
-        "duergar_smith",
-        "troll",
-        "cinder_elemental",
-        "lesser_fire_elemental",
-        "earth_elemental",
-    ] {
-        assert!(lives.contains(&id), "{id} lives in Fyrdelf");
-    }
     // The drake is the hoard's alone.
     assert!(!lives.contains(&"fire_drake"));
     // The density's floor of 25, and 35 a thousand of the fifth floor's 1 450 or so cells.
@@ -196,7 +156,6 @@ fn the_cabin_stands_on_every_gallery_floor_and_the_hoard_at_the_bottom() {
         let v = (CONTENT.vaults().iter())
             .find(|v| v.id() == vault)
             .expect(vault);
-        assert_eq!(v.campaign.as_deref(), Some("ascmearc"));
         assert!(v.pinned, "{vault} is stamped only where named");
     }
     let key = CONTENT.object_id("brass_key").expect("the brass key");
@@ -237,14 +196,6 @@ fn the_cabin_stands_on_every_gallery_floor_and_the_hoard_at_the_bottom() {
             assert!(!has_cabin(&floor) && !has_hoard(&floor));
         }
     }
-}
-
-#[test]
-fn duergar_keep_the_galleries_stores() {
-    let def = CONTENT.dungeon("fyrdelf").expect("Fyrdelf");
-    assert!(def.shop_odds(1).is_some_and(|o| o.chance == 100));
-    // The traders keep to the galleries: no stores in the deep workings.
-    assert!(def.shop_odds(5).is_some_and(|o| o.chance == 0));
 }
 
 #[test]

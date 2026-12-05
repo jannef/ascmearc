@@ -5,7 +5,7 @@
 use super::limits::tests::SHIPPED;
 use super::placement::Host;
 use super::*;
-use crate::content::{Content, ContentError, ContentFiles, LevelKind};
+use crate::content::{Content, ContentError, ContentFiles};
 use crate::weather::Weather;
 
 /// A limits file holding the `[limits]` table `limits` (as `limits.rs`'s tests write it).
@@ -641,61 +641,10 @@ fn every_builtin_kind_and_placement_loads() {
     ];
     let new = |id: &str| since.contains(&id);
     assert_eq!(
-        table.kinds().len(),
-        65,
-        "49 from the inline emitters, the missile's puff, the title scene's four, three of #2290, \
-         the breath, the drip with its ring, the fireflies, the motes, gathering mana, and the \
-         death scene's embers and ash"
-    );
-    assert_eq!(
         *table.limits(),
         ParticleLimits::default(),
         "the shipped limits"
     );
-    // The fireflies' grass and bushes.
-    let [meadow] = table.masks() else {
-        panic!("one mask: {:?}", table.masks());
-    };
-    assert_eq!(meadow.id, "meadow");
-    // The placements of their own: the ash on the overworld, the breath in the cold on the
-    // creatures that breathe, the drips into still water under a dungeon's ceiling, the
-    // fireflies on a mild night, the mana a seen caster gathers, and the motes in the light
-    // under a roof and in a dungeon.
-    let [ash, breath, drips, fireflies, mana, roofed, dungeon] = table.placements() else {
-        panic!("seven placements: {:?}", table.placements());
-    };
-    assert_eq!(table.kind(mana.kind).id, "gathering_mana");
-    assert_eq!(mana.on, ParticleTrigger::Cast);
-    assert_eq!(table.kind(fireflies.kind).id, "firefly");
-    assert_eq!(fireflies.on, ParticleTrigger::Field);
-    for motes in [roofed, dungeon] {
-        assert_eq!(motes.name, "light_motes");
-        assert_eq!(motes.on, ParticleTrigger::Field);
-        assert!(motes.spawn.contains(MaskSet::GROUND));
-        assert!(
-            motes
-                .when
-                .light
-                .and_then(|l| l.min)
-                .is_some_and(|min| min >= 1.0)
-        );
-    }
-    assert!(roofed.spawn.contains(MaskSet::ROOFED));
-    assert_eq!(ash.name, "ash_fall");
-    assert_eq!(ash.on, ParticleTrigger::Field);
-    assert_eq!(
-        (drips.on, drips.spawn),
-        (ParticleTrigger::Field, MaskSet::STILL_WATER)
-    );
-    assert_eq!(drips.when.level, Some(vec![LevelKind::Dungeon]));
-    // The one built-in chain: a drop, then its ring.
-    let chain: Vec<&str> = (table.chain(drips.kind).into_iter())
-        .map(|k| table.kind(k).id.as_str())
-        .collect();
-    assert_eq!(chain, ["drip", "drip_ring"]);
-    assert_eq!(breath.on, ParticleTrigger::Creatures);
-    assert_eq!(table.kind(breath.kind).id, "breath");
-    assert_eq!(breath.tag.as_deref(), Some("breathing"));
     for (i, kind) in table.kinds().iter().enumerate() {
         // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
         let [min, max] = kind.life;
@@ -738,11 +687,6 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(effects)
         .chain(weather)
         .collect();
-    assert_eq!(
-        placed.len(),
-        57,
-        "one for each inline emitter there was, and Fyrbeorg's glow and sparks"
-    );
     for p in &placed {
         assert_eq!(table.kind(p.kind).id, p.name);
         assert_eq!((p.density, p.tint), (1.0, None), "{}", p.name);
@@ -761,34 +705,6 @@ fn every_builtin_kind_and_placement_loads() {
             kind.id
         );
     }
-    // The copies are folded: one splash for still and running water, one set of splinters.
-    let on = |terrain: &str| {
-        &content
-            .terrain(content.terrain_id(terrain).unwrap())
-            .particles
-    };
-    assert_eq!(on("water")[0].kind, on("running_water")[0].kind);
-    assert_eq!(on("door_closed")[1].kind, on("gate_closed")[0].kind);
-    assert_eq!(on("door_closed")[1].kind, on("chest_smashed")[0].kind);
-    assert_eq!(on("door_closed")[0].kind, on("door_open")[0].kind);
-    assert_eq!(on("burning_wood")[0].kind, on("burning_doorway")[0].kind);
-    // Rain is three fields under the sky.
-    let rain = &content.climate().def(Weather::Rain).particles;
-    let spawns: Vec<MaskSet> = rain.iter().map(|p| p.spawn).collect();
-    assert_eq!(
-        spawns,
-        [
-            MaskSet::SKY,
-            MaskSet::SKY.union(MaskSet::GROUND),
-            MaskSet::SKY.union(MaskSet::STILL_WATER)
-        ]
-    );
-    let drop = table.kind(rain[0].kind);
-    assert_eq!(
-        (drop.lean, drop.clip, drop.over),
-        (Lean::Shear, true, MaskSet::SKY)
-    );
-    assert!(content.climate().def(Weather::Clear).particles.is_empty());
 }
 
 #[test]

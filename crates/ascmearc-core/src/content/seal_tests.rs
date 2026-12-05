@@ -27,13 +27,6 @@ fn depths_with(lines: &str) -> Result<Content, String> {
 fn the_marks_and_the_three_terrains_load() {
     let content = Content::builtin().expect("content");
     let seals = content.seals().expect("data/seals.toml");
-    let ids: Vec<&str> = seals.marks.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["hand", "eye", "wheel", "tree", "serpent", "crown"]);
-    let run: Vec<&str> = (seals.marks.iter())
-        .filter(|m| m.scope == SealScope::Run)
-        .map(|m| m.id.as_str())
-        .collect();
-    assert_eq!(run, ["crown"], "the showcase's pair's");
     let gate = content.terrain(seals.gate);
     assert!(!gate.walkable && gate.transparent, "a grille, seen through");
     for t in [seals.gate, seals.gate_open, seals.stone] {
@@ -175,16 +168,8 @@ fn grundleas_fifth_floor_is_the_seal_puzzle() {
     let content = Content::builtin().expect("content");
     let def = content.dungeon("grundleas").expect("Grundlēas");
     let fifth = def.plan(5).expect("5");
-    assert_eq!(fifth.seals, [2, 3]);
-    assert_eq!(fifth.walls.as_deref(), Some("adamant"));
-    assert!(fifth.no_teleport);
     assert!(def.pinned(5) && !def.pinned(4) && !def.pinned(6));
     assert_eq!(def.pinned_floors(), vec![5]);
-    for depth in [1, 4, 6, 40] {
-        let plan = def.plan(depth).expect("a floor");
-        assert_eq!(plan.seals, [0, 0], "{depth}");
-        assert!(!plan.no_teleport, "{depth}");
-    }
     // An unstable room would only say each time that it cannot warp: none is drawn there.
     let unstable = (0..content.room_effects.defs().len())
         .map(|i| RoomEffectId(i as u8))

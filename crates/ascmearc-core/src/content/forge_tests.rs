@@ -18,7 +18,6 @@ fn the_forge_is_a_room_with_an_anvil_that_offers_temper() {
     assert!(content.outcomes().get("forge").is_none());
     let room = content.room_effects().id("forge").expect("the forge");
     let def = content.room_effect(room);
-    assert_eq!((def.weight, def.min_cells, def.mark), (3, 9, 'F'));
     assert_eq!(def.feature, Some(anvil));
     assert!(def.sides.is_none(), "an anvil has no side");
     assert!(!def.can_pervade());

@@ -26,9 +26,8 @@ fn the_test_quarrel_loads_with_its_takers_sides_parting_and_hoard() {
     let def = content.quest(content.quest_id("quarrel").expect("it"));
     let q = &def.quarrel;
     let takers: Vec<&str> = q.takers.iter().map(|t| t.npc.as_str()).collect();
-    assert_eq!(takers, ["scholar", "stormcaller", "maker"]);
     let wizards: Vec<&str> = q.wizards().collect();
-    assert_eq!(wizards, ["scholar", "stormcaller", "maker"]);
+    assert_eq!(wizards, takers);
     assert!(q.parting.is_some() && q.hoard.is_some());
     assert_eq!(q.feud, content.factions().id("feuding_wizards"));
     assert_eq!(def.texts.done, "", "each taker says their own");

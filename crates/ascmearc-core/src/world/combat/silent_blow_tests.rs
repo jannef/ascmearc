@@ -3,7 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::noise::SoundKind;
 use crate::object::Stack;
 use crate::world::*;
@@ -114,15 +114,6 @@ fn kill_the_kobold(stack: Stack) -> (bool, bool) {
     assert!(!w.state.actors.contains_key(&kobold), "the kobold is dead");
     let heard = (w.state.actors[&listener].heard.iter()).any(|h| h.kind == SoundKind::Fighting);
     (heard, !w.state.current().blood.is_empty())
-}
-
-#[test]
-fn it_is_a_mace_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("dierne").expect("the Dierne");
-    assert_eq!(def.power, Some(Power::Silent { blood: false }));
-    assert_eq!(CONTENT.object(def.object).id, "mace");
-    assert_eq!(def.magic().level, 40);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]

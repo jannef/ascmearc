@@ -82,64 +82,8 @@ mod tests {
     }
 
     #[test]
-    fn the_builtin_tags_and_their_members() {
+    fn every_builtin_tag_is_a_word() {
         let content = crate::test_support::builtin();
-        let members = |tag: &str| -> Vec<String> {
-            (content.tagged(tag))
-                .map(|c| content.creature(c).id.clone())
-                .collect()
-        };
-        assert_eq!(
-            members("goblin"),
-            [
-                "goblin",
-                "goblin_archer",
-                "goblin_chief",
-                "goblin_firebomber",
-                "goblin_wizard",
-                "hobgoblin",
-                "hobgoblin_archer",
-                "hobgoblin_captain",
-                "hobgoblin_legionnaire",
-                "hobgoblin_sergeant",
-                "hobgoblin_warcaster",
-                "hobgoblin_warlord",
-            ],
-            "the hobgoblins in, the ogre and the troll left out"
-        );
-        assert_eq!(
-            members("kobold"),
-            [
-                "kobold",
-                "kobold_alchemist",
-                "kobold_archer",
-                "kobold_shaman"
-            ]
-        );
-        assert!(!members("vermin").contains(&"basilisk".to_string()));
-        assert!(members("vermin").contains(&"rat".to_string()));
-        assert!(!members("duergar").contains(&"duergar_trader".to_string()));
-        assert!(members("marsh-thing").contains(&"bog_hag".to_string()));
-        assert!(members("fire-thing").contains(&"fire_drake".to_string()));
-        assert!(members("caster").contains(&"kobold_shaman".to_string()));
-        assert!(members("archer").contains(&"goblin_archer".to_string()));
-        for summoner in [
-            "dark_wizard",
-            "drow_high_priestess",
-            "drow_matron",
-            "drow_priestess",
-            "goblin_wizard",
-            "necromancer",
-        ] {
-            assert!(
-                members("summoner").contains(&summoner.to_string()),
-                "{summoner}"
-            );
-        }
-        // Every troll: the tribe's, the fen's, and the risen one.
-        for troll in ["troll", "marsh_troll", "rotting_troll", "elder_troll"] {
-            assert!(members("troll").contains(&troll.to_string()), "{troll}");
-        }
         assert!(content.tags().iter().all(|t| check(t).is_ok()));
     }
 

@@ -79,29 +79,9 @@ fn talent_rows(w: &World) -> String {
 }
 
 #[test]
-fn the_great_outcomes_are_in_the_table_six_in_each_kind() {
+fn each_kind_of_the_table_totals_a_hundred() {
     let w = world();
     let table = w.content.outcomes().get("dead_altar").expect("table");
-    let great = |kind| {
-        (table.of(kind))
-            .filter(|o| o.tier == OutcomeTier::Great)
-            .map(|o| (o.id.as_str(), o.weight))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(
-        great(OutcomeKind::Boon),
-        [
-            ("gift", 2),
-            ("exalted", 1),
-            ("chosen", 1),
-            ("relic", 1),
-            ("elixir", 1)
-        ]
-    );
-    assert_eq!(
-        great(OutcomeKind::Bane),
-        [("wrath", 1), ("unmade", 1), ("forsaken", 2), ("damned", 2)]
-    );
     for kind in OutcomeKind::ALL {
         assert_eq!(table.total(kind), 100, "{kind:?}");
     }

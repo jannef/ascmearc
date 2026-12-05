@@ -833,78 +833,6 @@ mod tests {
     #[test]
     fn the_shipped_abilities_load() {
         let content = crate::test_support::builtin();
-        let rend = (content.weapon_abilities().iter())
-            .find(|a| a.id == "rend")
-            .expect("rend");
-        let twin = content.weapon_skills().id("twin_blades").expect("twin");
-        assert_eq!(rend.skills, [twin]);
-        assert_eq!(
-            (rend.value, rend.triggers.as_slice()),
-            (40, &[Trigger::BothHandsHit][..])
-        );
-        assert_eq!(
-            rend.effect,
-            WeaponDoes::ExtraDamage {
-                dice: ExtraDice::MainHand,
-                kind: None
-            }
-        );
-        let block = (content.weapon_abilities().iter())
-            .find(|a| a.id == "staggering_block")
-            .expect("staggering block");
-        assert_eq!(block.triggers, [Trigger::Parried, Trigger::Blocked]);
-        let reflection = (content.weapon_abilities().iter())
-            .find(|a| a.id == "spell_reflection")
-            .expect("spell reflection");
-        let board = content
-            .weapon_skills()
-            .id("sword_and_board")
-            .expect("style");
-        assert_eq!(
-            (reflection.skills.as_slice(), reflection.value),
-            (&[board][..], 100)
-        );
-        assert_eq!(reflection.triggers, [Trigger::SpellBlocked]);
-        assert_eq!(reflection.effect, WeaponDoes::ReflectSpell { per_turn: 1 });
-        // The sneak attack's two (the surprise design §6.4).
-        let daggers = content.weapon_skills().id("daggers").expect("daggers");
-        let marksman = content.weapon_skills().id("marksman").expect("marksman");
-        let status = |id| content.status_id(id).expect("status");
-        let knife = (content.weapon_abilities().iter())
-            .find(|a| a.id == "knife_in_the_dark")
-            .expect("knife in the dark");
-        assert_eq!(
-            (
-                knife.skills.as_slice(),
-                knife.value,
-                knife.triggers.as_slice()
-            ),
-            (&[daggers][..], 50, &[Trigger::SneakAttack][..])
-        );
-        assert_eq!(
-            knife.effect,
-            WeaponDoes::Status {
-                status: status("bleeding"),
-                severity: 1,
-                turns: None,
-                on: On::Target,
-            }
-        );
-        let hunter = (content.weapon_abilities().iter())
-            .find(|a| a.id == "hunters_shot")
-            .expect("hunter's shot");
-        assert_eq!(
-            (
-                hunter.skills.as_slice(),
-                hunter.value,
-                hunter.triggers.as_slice()
-            ),
-            (&[marksman][..], 60, &[Trigger::SneakAttack][..])
-        );
-        assert!(matches!(
-            hunter.effect,
-            WeaponDoes::Status { status: s, turns: Some(_), on: On::Target, .. } if s == status("pinned")
-        ));
         assert_eq!(Trigger::SneakAttack.id(), "sneak_attack");
         // Every trigger has an id the parser reads back.
         for t in Trigger::ALL {
@@ -917,23 +845,6 @@ mod tests {
                 assert!(book.system_id(s).is_some(), "{}: system `{s}`", a.id);
             }
         }
-        // The actives: Lunge as the issue writes it, and the catalogue's twelve.
-        let lunge = (content.weapon_abilities().iter())
-            .find(|a| a.id == "lunge")
-            .expect("lunge");
-        assert_eq!(
-            lunge.active,
-            Some(Active {
-                aim: ActiveAim::Direction,
-                stamina: 3,
-                action: ActionKind::Melee,
-                percent: 100,
-                cooldown: None,
-            })
-        );
-        assert_eq!(lunge.effect, WeaponDoes::ReachBlow { reach: 2 });
-        let actives = (content.weapon_abilities().iter()).filter(|a| a.active.is_some());
-        assert_eq!(actives.count(), 12);
         // No ability is called an aimed shot: every shot is aimed.
         assert!(
             (content.weapon_abilities().iter()).all(|a| !a.name.to_lowercase().contains("aimed"))

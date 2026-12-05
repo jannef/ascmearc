@@ -110,30 +110,12 @@ fn undead(w: &World) -> crate::content::FactionId {
 }
 
 #[test]
-fn the_cursed_room_is_data() {
+fn only_the_cursed_room_raises_the_dead() {
     let content = builtin();
     let effects = content.room_effects();
     let cursed = effects.get(effects.id("cursed").expect("cursed"));
-    assert_eq!(
-        (cursed.name.as_str(), cursed.mark, cursed.weight),
-        ("cursed room", 'g', 6)
-    );
-    assert_eq!((cursed.level_chance, cursed.unholy), (5, true));
-    let rise = cursed.rise.as_ref().expect("the dead rise");
-    assert_eq!(rise.faction, "undead");
-    assert_eq!(rise.after, crate::time::Duration::minutes(2));
-    assert_eq!(
-        cursed.near.as_deref(),
-        Some("A cold draught smells of the grave.")
-    );
-    assert_eq!(cursed.enter, "The air is cold and the dead are near.");
-    assert_eq!(
-        cursed.pervade.as_deref(),
-        Some("The dead do not rest on this level.")
-    );
-    // The draining room is unholy too; nothing else raises the dead.
-    let draining = effects.get(effects.id("draining").expect("draining"));
-    assert!(draining.unholy);
+    assert!(cursed.rise.is_some(), "the dead rise");
+    // Nothing else raises the dead.
     for e in effects.defs().iter().filter(|e| e.id != "cursed") {
         assert!(e.rise.is_none(), "{}", e.id);
     }

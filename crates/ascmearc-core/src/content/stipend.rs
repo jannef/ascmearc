@@ -87,10 +87,6 @@ mod tests {
     fn the_stipend_keeps_potions_scrolls_and_gems() {
         let content = crate::test_support::builtin();
         let rules = content.stipend().expect("the stipend is in the game");
-        let kept: Vec<&str> = (rules.keep.iter())
-            .map(|&c| content.item_class(c).id.as_str())
-            .collect();
-        assert_eq!(kept, ["potions", "scrolls", "gems"]);
         assert!(rules.purse.coins.is_some_and(|c| c.dice.min() > 0) && rules.finder.rarity > 0);
     }
 

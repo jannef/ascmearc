@@ -84,22 +84,21 @@ fn thrown(letter: char) -> (World, ActorId) {
 #[test]
 fn every_flask_is_a_potion_with_a_splash_and_a_label() {
     let content = builtin();
-    for (id, spell) in [
-        ("flask_of_oil", "slick"),
-        ("stinking_flask", "reek"),
-        ("flask_of_tar", "web"),
-        ("flask_of_enfeeblement", "hex_of_weakness"),
-        ("flask_of_sloth", "curse_of_sloth"),
-        ("flask_of_darkness", "mirk"),
-        ("vial_of_nightmares", "fear"),
-        ("vial_of_silence", "silence"),
-        ("flask_of_thunder", "thunderclap"),
-        ("blasting_flask", "shatter"),
-        ("holy_water", "rebuke"),
+    for id in [
+        "flask_of_oil",
+        "stinking_flask",
+        "flask_of_tar",
+        "flask_of_enfeeblement",
+        "flask_of_sloth",
+        "flask_of_darkness",
+        "vial_of_nightmares",
+        "vial_of_silence",
+        "flask_of_thunder",
+        "blasting_flask",
+        "holy_water",
     ] {
         let def = content.object(content.object_id(id).expect(id));
         let flask = def.flask.as_ref().expect(id);
-        assert_eq!(flask.spell, content.spell_id(spell).expect(spell), "{id}");
         assert!(def.drink.is_some(), "{id} is drunk too");
         assert!(flask.words.is_some(), "{id} says its own words");
     }

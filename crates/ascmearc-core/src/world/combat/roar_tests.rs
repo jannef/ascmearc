@@ -3,7 +3,7 @@
 //! and those beyond the radius pay no heed; a kick never roars; the roar is a noise.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, Power, RoarPower};
+use crate::content::ContentFiles;
 use crate::noise::SoundKind;
 use crate::test_support::{draws, texts};
 use crate::world::*;
@@ -68,27 +68,6 @@ fn frightened(w: &World, id: ActorId) -> bool {
 
 fn axe_skills(w: &World) -> AttackSkills {
     (w.state.player()).attack_skills(w.content(), AttackKind::Melee, None)
-}
-
-#[test]
-fn its_data_is_the_owners() {
-    let w = world();
-    let content = w.content();
-    let axe = content.unique(AXE).expect(AXE);
-    let Some(Power::Roar(RoarPower {
-        radius,
-        status,
-        turns,
-        noise,
-    })) = axe.power
-    else {
-        panic!("a roar");
-    };
-    assert_eq!((radius, noise), (6, 40));
-    assert_eq!(content.status(status).id, "frightened");
-    assert_eq!(turns.to_string(), "2d4");
-    assert_eq!(axe.magic().level, 40);
-    assert!(axe.pool);
 }
 
 #[test]

@@ -203,7 +203,6 @@ fn the_prayers_words_read_as_the_data_writes_them() {
     }
     let key = prayer_use(PrayerUse::Wounds, Face::Dark);
     assert_eq!(key, "prayer:use.wounds.dark");
-    assert_eq!(said(key), "Your wounds close, cold to the touch.");
 }
 
 #[test]

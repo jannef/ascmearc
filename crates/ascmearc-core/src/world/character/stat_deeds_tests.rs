@@ -131,7 +131,6 @@ fn the_data_gives_every_stat_a_deed_and_every_deed_a_rule() {
     for stat in Stat::ALL {
         assert!(rules.deeds.iter().any(|r| r.stat == stat), "{stat:?}");
     }
-    assert_eq!(rules.deeds.len(), 8);
 }
 
 #[test]

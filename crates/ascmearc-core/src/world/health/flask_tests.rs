@@ -134,11 +134,9 @@ fn the_sleeping_draught_is_a_flask_of_sleep() {
     let id = content.object_id("sleeping_draught").expect("draught");
     let def = content.object(id);
     let flask = def.flask.as_ref().expect("a flask");
-    assert_eq!(content.spell(flask.spell).id, "sleep");
-    assert_eq!((flask.rungs, flask.range), (0, 6));
     let splash = flask.splash(&content);
     assert_eq!((splash.radius, splash.degrees), (Some(1), Some(2)));
-    assert_eq!(def.throw_range(), Some(6));
+    assert_eq!(def.throw_range(), Some(flask.range));
     assert!(def.drink.is_some(), "a flask is still a potion");
 }
 

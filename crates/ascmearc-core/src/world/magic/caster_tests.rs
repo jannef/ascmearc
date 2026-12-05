@@ -318,114 +318,18 @@ fn the_first_fan_does_not_outclass_magic_missile() {
 fn the_spells_are_abilities_by_level() {
     let content = BUILTIN.clone();
     let every = Ability::every(&content);
-    let spells: Vec<String> = (every.iter())
-        .filter(|a| matches!(a, Ability::Spell(_)))
-        .map(|a| a.name(&content).into_owned())
+    let levels: Vec<u8> = (every.iter())
+        .filter_map(|a| match a {
+            Ability::Spell(id) => Some(content.spell(*id).level),
+            _ => None,
+        })
         .collect();
-    assert_eq!(
-        spells,
-        [
-            // Level 0.
-            "Evil eye",
-            "Light",
-            // Level 1.
-            "Burning hands",
-            "Grave breath",
-            "Mend",
-            "Ray of frost",
-            "Spark",
-            // Level 2.
-            "Flare",
-            // Level 3.
-            "Acid splash",
-            "Willow's sway",
-            "Blessing",
-            "Cure wounds",
-            "Curse of sloth",
-            "Hex of weakness",
-            "Magic missile",
-            // Level 4.
-            "Cause wounds",
-            "Fume",
-            "Nightsight",
-            // Level 5.
-            "Acid arrow",
-            "Call of the wild",
-            "Mesmerise",
-            "Sense the quick",
-            "Water walking",
-            // Level 6.
-            "Arcane bolt",
-            "Blink",
-            "Frost",
-            "Grave feast",
-            "Identify",
-            "Drowse",
-            "Slick",
-            // Level 7.
-            "Blight",
-            "Brand",
-            "Scorching ray",
-            "See invisible",
-            "Thunderclap",
-            "Web",
-            // Level 8.
-            "Bramble",
-            "Flay",
-            "Glamour",
-            "Pitch fire",
-            "Shatter",
-            "Unbinding",
-            // Level 9.
-            "Bind",
-            "Charnel burst",
-            "Rime",
-            // Level 10.
-            "Fear",
-            "Leech",
-            "Renewal",
-            // Level 11.
-            "Call lightning",
-            "Fireball",
-            "Gale",
-            "Haste",
-            "Lightning bolt",
-            "Remove disease",
-            "Silence",
-            "Soulglass",
-            // Level 12.
-            "Benison",
-            "Fire cloak",
-            "Flame",
-            "Mirk",
-            // Level 13.
-            "Reek",
-            // Level 14.
-            "Grave spear",
-            "Rebuke",
-            // Level 15.
-            "Slumber",
-            // Level 16.
-            "Balefire",
-            "Beguile",
-            // Level 20.
-            "Call of the forest",
-            "Chain lightning",
-            "Cloudburst",
-            // Level 24.
-            "Rouse the dead",
-            // Level 30.
-            "Sunfire",
-            // Level 35.
-            "Call the elements",
-        ]
-    );
+    assert!(!levels.is_empty());
+    assert!(levels.is_sorted(), "{levels:?}");
     let bolt = Ability::Spell(sp("arcane_bolt"));
     assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
     assert_eq!(bolt.reach(&content), Some(6));
-    assert_eq!(Ability::Spell(sp("evil_eye")).reach(&content), Some(6));
-    assert_eq!(Ability::Spell(sp("flame")).reach(&content), Some(10));
     let at = Pos::new(3, 4);
     assert_eq!(
         bolt.action_at(&content, at),

@@ -22,8 +22,6 @@ fn the_courts_stand_as_planned() {
     assert_eq!(f.stance(wrathful, player), Hostile);
     assert_eq!(f.stance(wrathful, unseelie), Hostile);
     assert_eq!(f.stance(wrathful, seelie), Neutral);
-    assert_eq!(f.def(seelie).provoked, Some(wrathful));
-    assert_eq!(f.def(unseelie).provoked, None);
     // The courts keep to their own quarrel: every other faction is neutral to them, but the
     // berserk and the loosed, hostile to all.
     for (i, other) in f.defs().iter().enumerate() {

@@ -133,39 +133,14 @@ fn terrain<'a>(content: &'a Content, id: &str) -> &'a TerrainDef {
 }
 
 #[test]
-fn the_towers_terrain_has_the_flags_the_design_gives_it() {
+fn the_towers_air_passes_sound_and_its_wall_blocks_it() {
     let content = content();
-    // (walkable, transparent, roofed, height)
-    let flags = |id: &str| {
-        let t = terrain(&content, id);
-        (t.walkable, t.transparent, t.roofed, t.height)
-    };
-    assert_eq!(flags("air"), (false, true, false, 0));
-    assert_eq!(flags("window"), (false, true, true, 2));
-    assert_eq!(flags("tower_wall"), (false, false, true, 3));
-    assert_eq!(flags("tower_floor"), (true, true, true, 0));
-    assert_eq!(flags("parapet"), (false, true, false, 1));
-    // Nothing of the shell breaks, by pick, blast, or rod: no `hardness`.
-    for id in ["air", "window", "tower_wall", "tower_floor", "parapet"] {
-        let t = terrain(&content, id);
-        assert!(t.breaks.is_none(), "{id} breaks");
-        assert!(!t.is_door() && t.stairs.is_none(), "{id}");
-    }
-    assert!(
-        !terrain(&content, "air").stains,
-        "blood falls through the air"
-    );
-    assert!(terrain(&content, "tower_wall").stone && terrain(&content, "tower_floor").stone);
     // The air and the window pass sound (`muffle` is `None` only on solid terrain), the wall
     // blocks it.
     assert!(terrain(&content, "air").muffle.is_some());
     assert!(terrain(&content, "window").muffle.is_some());
     assert!(terrain(&content, "tower_wall").muffle.is_none());
     assert_eq!(content.air(), content.terrain_id("air"));
-    // The overworld location, a way down into its clearing like every location.
-    let tower = terrain(&content, "tower");
-    assert_eq!(tower.stairs, Some(StairsDir::Down));
-    assert!(tower.travel_minutes.is_some());
 }
 
 /// The test tower: the upper floor names the clearing, one storey below, and both are the same

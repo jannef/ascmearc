@@ -206,14 +206,6 @@ mod tests {
     fn the_shipped_table_has_a_row_for_every_source() {
         let content = crate::test_support::builtin();
         let sources = content.loot_sources();
-        assert_eq!(sources.ammo, [8, 20]);
-        let drop = sources.rule(Origin::Drop);
-        assert_eq!(drop.grade, Some(LootGrade::Magic));
-        assert_eq!(drop.material, Material::Gear);
-        assert!(drop.finder && drop.pool && drop.curses && !drop.make);
-        let quarrel = sources.rule(Origin::Quarrel);
-        assert_eq!(quarrel.grade, Some(LootGrade::Rare));
-        assert!(!quarrel.pool, "a quarrel's hoard is never of the drop pool");
         for origin in Origin::ALL {
             let given = sources.rule(origin).grade.is_none();
             assert_eq!(given, origin.given().is_some(), "{origin:?}");

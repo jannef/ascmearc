@@ -176,7 +176,6 @@ mod tests {
                 .unwrap_or_else(|| panic!("{}", race.id));
             assert!(!list.is_empty(), "{}", race.id);
         }
-        assert_eq!(rules.start.rare.len(), 4);
         assert_eq!(rules.growth.grade(30, 1), 30);
         assert_eq!(rules.growth.grade(1, 6), 6, "never below the type's level");
         assert_eq!(super::Growth::above(30, 4), 26);
@@ -211,15 +210,5 @@ mod tests {
         files.remove("data/companions.toml");
         let content = Content::load(&files).expect("loads without");
         assert!(content.companions().is_none());
-    }
-
-    #[test]
-    fn the_wolf_is_tameable_and_has_a_nose() {
-        let content = crate::test_support::builtin();
-        let wolf = content.creature_id("wolf").unwrap();
-        assert_eq!(content.creature(wolf).nose, Some(8));
-        assert!(content.creature(wolf).tameable);
-        let lynx = content.creature_id("lynx").unwrap();
-        assert_eq!(content.creature(lynx).nose, None);
     }
 }

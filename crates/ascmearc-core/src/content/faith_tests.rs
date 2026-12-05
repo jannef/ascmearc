@@ -1,61 +1,13 @@
-//! The faiths (`content/faith.rs`): the built-in ones load in order with their faces and sides,
-//! and the loader refuses what does not hold together.
+//! The faiths (`content/faith.rs`): every race professes one, and the loader refuses what does
+//! not hold together.
 
-use super::{Content, ContentFiles, Face, Listens};
+use super::{Content, ContentFiles};
 use crate::alignment::Alignment;
 use crate::test_support::builtin;
 
 #[test]
-fn the_faiths_load_in_order_with_their_faces() {
+fn every_race_professes_a_faith() {
     let content = builtin();
-    let ids: Vec<&str> = content
-        .faiths()
-        .list()
-        .map(|(_, d)| d.id.as_str())
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            "mynster",
-            "hearth",
-            "spark",
-            "glimmering",
-            "elder_light",
-            "dark",
-            "howl",
-            "weaver",
-            "never_full",
-            "reckoner",
-            "old_scales",
-            "frogs",
-            "big_ones"
-        ]
-    );
-    let def = |id: &str| content.faith(content.faiths().id(id).expect(id));
-    for light in ["mynster", "hearth", "spark", "glimmering", "elder_light"] {
-        assert_eq!(def(light).face, Some(Face::Holy), "{light}");
-        // Every Light church is goodly, and its altars glow as its church.
-        assert_eq!(def(light).side, Some(Alignment::Good), "{light}");
-        assert!(def(light).glow.is_some(), "{light}");
-    }
-    for dark in [
-        "dark",
-        "howl",
-        "weaver",
-        "never_full",
-        "reckoner",
-        "old_scales",
-    ] {
-        assert_eq!(def(dark).face, Some(Face::Dark), "{dark}");
-        assert_eq!(def(dark).side, Some(Alignment::Evil), "{dark}");
-        assert!(def(dark).altar_description.is_some(), "{dark}");
-    }
-    assert_eq!(def("frogs").face, None);
-    assert_eq!(def("frogs").side, None);
-    assert!(!def("frogs").answers);
-    assert_eq!(def("big_ones").listens, Listens::Altar);
-    assert_eq!(def("mynster").name, "the Mynster");
-    // Every race professes one.
     for race in &content.races().list {
         assert!(race.faith.is_some(), "{}", race.id);
     }

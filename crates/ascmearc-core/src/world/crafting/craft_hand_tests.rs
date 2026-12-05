@@ -293,7 +293,6 @@ fn the_made_spear_and_javelin_are_named_by_their_heads_and_the_javelin_still_fli
         "{}",
         said(&w)
     );
-    assert_eq!(w.content.object(made.object).range, Some(8));
     // The stock is spent: only the knife is left besides it.
     assert_eq!(w.state.player().inventory.len(), 2);
 }

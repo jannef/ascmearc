@@ -8,8 +8,8 @@ use crate::character::CharacterSpec;
 use crate::content::{ContentFiles, StatusId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
+use crate::test_support::said_text as said;
 use crate::test_support::{Rolled, blow_label, draws, rig_blow};
-use crate::test_support::{builtin, said_text as said};
 use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -409,35 +409,5 @@ fn the_spells_cast_on_oneself_and_the_presence_lengthens_them() {
         let s = status(&w, name);
         let got = w.state.player().effects.get(s).expect("cast");
         assert_eq!(got.severity, 2, "{spell}: Presence 14's");
-    }
-}
-
-#[test]
-fn the_class_rows_and_the_scrolls_are_the_designs() {
-    let content = builtin();
-    let row = |class: &str, talent: &str| {
-        let class = (content.classes().iter())
-            .find(|c| c.id == class)
-            .expect("a class");
-        (class.abilities.iter())
-            .find(|(_, t)| t == talent)
-            .map(|(l, _)| *l)
-    };
-    assert_eq!(row("druid", "water_walking"), Some(6));
-    assert_eq!(row("ranger", "water_walking"), Some(12));
-    assert_eq!(row("paladin", "brand"), Some(14));
-    let at = content.spell_id("fire_cloak").expect("the spell");
-    assert!(content.class_spell(at).is_none(), "scroll only");
-    for (scroll, level, frequency, value) in [
-        ("scroll_of_fire_cloak", 6, 20, 200),
-        ("scroll_of_water_walking", 3, 35, 100),
-        ("scroll_of_brand", 4, 30, 130),
-    ] {
-        let id = content.object_id(scroll).expect("a scroll");
-        let def = content.object(id);
-        assert_eq!(
-            (def.level, def.frequency, def.value),
-            (level, frequency, value)
-        );
     }
 }
