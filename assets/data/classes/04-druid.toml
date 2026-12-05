@@ -8,7 +8,8 @@ known_for = ["handle_animal", "survival"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, spot = { chance = 20, dice = "2d4" }, swim = { chance = 20, dice = "2d4" }, woodcraft = { chance = 35, dice = "2d4" } }
 weapon_skills = { staves = 20, slings = 10 }
 styles = { staff_fighter = 10, sniper = 10 }
-# Staff and sling, a stone pouch, and the forest's gifts: a healing root and windfall apples.
+# Staff and sling, a stone pouch, and the forest's gifts: a healing root, windfall apples, and
+# glowcaps for Call of the wild's first casts (its material, #2825).
 kit = [
     { wield = "quarterstaff" },
     { wield = "sling" },
@@ -16,6 +17,7 @@ kit = [
     { wear = "travelling_cloak" },
     "angelica_root",
     "apple*4",
+    "glowcap*3",
     "gold_coin*3",
 ]
 # Spell scrolls more, each a random spell below difficulty 18 (#1104).

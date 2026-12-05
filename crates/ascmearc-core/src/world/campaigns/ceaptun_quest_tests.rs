@@ -107,27 +107,49 @@ fn each_giver_offers_the_first_quest_of_their_chain() {
 }
 
 #[test]
-fn the_lost_shaft_waits_for_the_barrows_heart_and_reveals_fyrdelf() {
+fn the_lost_shaft_waits_for_the_barrows_heart() {
     let mut w = town();
     done(&mut w, &["barrow_rats"]);
-    assert_eq!(
-        topics(&w, WULFRUN)[0],
-        "diggings",
-        "not before the barrow's heart"
-    );
+    assert_eq!(topics(&w, WULFRUN)[0], "diggings");
+}
+
+#[test]
+fn the_barrows_heart_done_wulfrun_offers_the_lost_shaft() {
+    let mut w = town();
     done(&mut w, &["barrow_rats", "barrow_heart"]);
     assert_eq!(topics(&w, WULFRUN)[0], "quest-lost_shaft");
+}
 
+/// The lost shaft's level, below which Wulfrun will not give it.
+fn shafts_level() -> u8 {
+    let def = CONTENT.quest(CONTENT.quest_id("lost_shaft").expect("the quest"));
+    def.min_level.as_ref().expect("a level it waits for").0
+}
+
+/// The barrow's heart done, the player at `level`, beside Wulfrun, asking for the lost shaft.
+fn asked_for_the_shaft_at(level: u8) -> World {
+    let mut w = town();
+    done(&mut w, &["barrow_rats", "barrow_heart"]);
     beside(&mut w, WULFRUN);
-    // Asked before level 5: she thinks the player not ready, and gives and marks nothing.
-    up_to(&mut w, 4);
+    up_to(&mut w, level);
     act(&mut w, "ask:E:quest-lost_shaft");
+    w
+}
+
+#[test]
+fn asked_too_early_she_thinks_the_player_not_ready() {
+    let w = asked_for_the_shaft_at(shafts_level() - 1);
     assert!(
         texts(&w)
             .last()
             .unwrap()
             .starts_with("Factor Wulfrun says: \"The old diggings? Oh, I think not, not yet.")
     );
+}
+
+#[test]
+fn asked_too_early_she_gives_nothing() {
+    let w = asked_for_the_shaft_at(shafts_level() - 1);
     assert!(
         w.perception()
             .quests()
@@ -136,34 +158,61 @@ fn the_lost_shaft_waits_for_the_barrows_heart_and_reveals_fyrdelf() {
                 |q| crate::messages::english_arg(w.content(), &q.name, "bare") != "The lost shaft"
             )
     );
-    assert!(
-        w.state.revealed.is_empty(),
-        "not revealed before it is given"
-    );
-    assert_eq!(
-        topics(&w, WULFRUN)[0],
-        "quest-lost_shaft",
-        "still asked about"
-    );
-    up_to(&mut w, 5);
-    act(&mut w, "ask:E:quest-lost_shaft");
+}
+
+#[test]
+fn asked_too_early_she_marks_nothing() {
+    let w = asked_for_the_shaft_at(shafts_level() - 1);
+    assert!(w.state.revealed.is_empty());
+}
+
+#[test]
+fn asked_too_early_she_is_still_asked_about_it() {
+    let w = asked_for_the_shaft_at(shafts_level() - 1);
+    assert_eq!(topics(&w, WULFRUN)[0], "quest-lost_shaft");
+}
+
+#[test]
+fn asked_at_its_level_she_marks_fyrdelf() {
+    let w = asked_for_the_shaft_at(shafts_level());
     assert!(w.state.revealed.contains("fyrdelf"));
     assert_eq!(
         texts(&w).last().unwrap(),
         "Factor Wulfrun marks Fyrdelf on your map."
     );
+}
+
+#[test]
+fn asked_at_its_level_the_log_says_where_the_shaft_lies() {
+    let w = asked_for_the_shaft_at(shafts_level());
     let log = &crate::test_support::quest_log(&w)[0];
     assert_eq!(
         log.objective,
         "Factor Wulfrun wants you to reach Fyrdelf 2. The shaft lies in Ascdūn, in the hills under Fyrbeorg, north of the ford."
     );
-    // Out on the overworld, made after the reveal, the way in is marked and known.
+}
+
+/// The overworld made after the reveal, the player out on it.
+fn out_after_the_shaft() -> World {
+    let mut w = asked_for_the_shaft_at(shafts_level());
     let id = w.state.player;
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(45, 17);
     act(&mut w, "ascend"); // the quick leave: nobody in town is hostile
     assert_eq!(w.perception().level_id(), "ascmearc");
+    w
+}
+
+#[test]
+fn out_on_the_overworld_fyrdelfs_way_in_is_known() {
+    let w = out_after_the_shaft();
     let known = dump::layer_rows(&w, Layer::Locations).join("\n");
     assert!(known.contains("(97, 21) Fyrdelf"), "{known}");
+}
+
+#[test]
+fn out_on_the_overworld_a_way_in_not_marked_stays_unknown() {
+    let w = out_after_the_shaft();
+    let known = dump::layer_rows(&w, Layer::Locations).join("\n");
     assert!(!known.contains("Fennmynster"), "{known}");
 }
 

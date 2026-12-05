@@ -368,6 +368,9 @@ pub enum Unavailable {
     /// Pray with a faith whose god answers nothing here: the Frogs Beyond anywhere, the Big Ones
     /// away from an altar.
     Unanswered(crate::content::FaithId),
+    /// A spell whose material the pack lacks: no gem worth enough, too few herbs (the spell
+    /// components design §9, `world/magic/material.rs`).
+    NoMaterial(crate::content::SpellMaterial),
 }
 
 impl Unavailable {
@@ -413,6 +416,12 @@ impl Unavailable {
             Unavailable::Watched => msg::ability::WATCHED.into(),
             Unavailable::HaveCompanion => msg::ability::HAVE_COMPANION.into(),
             Unavailable::NoTarget(target) => target.reason().into(),
+            Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(_)) => {
+                msg::ability::NO_GEM.into()
+            }
+            Unavailable::NoMaterial(crate::content::SpellMaterial::Herbs(_)) => {
+                msg::ability::TOO_FEW_HERBS.into()
+            }
             Unavailable::Faithless => msg::ability::FAITHLESS.into(),
             // A faith with words for it says them ("the Frogs do not answer").
             Unavailable::Unanswered(faith) => {
@@ -457,6 +466,12 @@ impl Unavailable {
             Unavailable::Watched => "watched".into(),
             Unavailable::HaveCompanion => "have_companion".into(),
             Unavailable::NoTarget(target) => format!("no_target:{}", target.id()).into(),
+            Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(worth)) => {
+                format!("no_material:gem:{worth}").into()
+            }
+            Unavailable::NoMaterial(crate::content::SpellMaterial::Herbs(count)) => {
+                format!("no_material:herbs:{count}").into()
+            }
             Unavailable::While(status) => format!("while:{}", content.status(status).id).into(),
             Unavailable::Short(resource) => {
                 format!("short:{}", content.resource(resource).id).into()
@@ -1282,12 +1297,18 @@ impl Ability {
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
-            // `world/magic/free_hand.rs`). Its mana is asked by [`spell_unavailable`].
+            // `world/magic/free_hand.rs`), then a material the pack lacks (§9,
+            // `world/magic/material.rs`). Its mana is asked by [`spell_unavailable`].
             Ability::Spell(spell) => content.spell_of(spell).and_then(|def| {
                 let full = || actor.hands_full_for(content, def);
                 (actor.effects.denying(content, &def.components))
                     .map(Unavailable::While)
                     .or_else(|| full().then_some(Unavailable::NoFreeHand))
+                    .or_else(|| {
+                        (def.material)
+                            .filter(|&m| actor.material_picks(content, m).is_none())
+                            .map(Unavailable::NoMaterial)
+                    })
             }),
             Ability::Song(id) => song_unavailable(actor, content, id),
             Ability::Sign(active) => (actor.talent_mods(content).sign.sign_cooldown(active))

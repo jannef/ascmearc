@@ -16,6 +16,7 @@ mod hush;
 pub(in crate::world) mod learn;
 mod malison;
 pub(in crate::world) mod mana;
+mod material;
 pub(in crate::world) mod miscast;
 mod read;
 mod restore;
@@ -46,6 +47,7 @@ cfg_if! {
         mod corpse_spell_tests;
         mod decipher_tests;
         mod fizzle_tests;
+        mod material_tests;
         mod flash_tests;
         mod forget_tests;
         mod fork_tests;

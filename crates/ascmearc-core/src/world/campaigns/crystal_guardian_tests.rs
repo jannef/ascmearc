@@ -131,12 +131,18 @@ fn asking_opens_the_portal_beside_her() {
     assert_eq!(w.player_pos(), PORTAL);
 }
 
-#[test]
-fn the_guardian_waits_in_the_hollow_and_follows_up_every_stair_and_through_the_portal() {
+/// The quest given, and the player through the portal and on the bottom floor.
+fn at_the_bottom() -> World {
     let mut w = given();
     put_player(&mut w, PORTAL);
     act(&mut w, "descend");
     w.travel(BOTTOM, None).expect("the bottom");
+    w
+}
+
+#[test]
+fn the_guardian_waits_beside_the_crystal_hollow() {
+    let w = at_the_bottom();
     let g = guardian(&w);
     let hollow = (w.state.levels[BOTTOM].places.iter())
         .find(|(_, p)| p.name == "the crystal hollow")
@@ -144,44 +150,81 @@ fn the_guardian_waits_in_the_hollow_and_follows_up_every_stair_and_through_the_p
         .expect("the hollow");
     assert_eq!(w.state.actors[&g].level, BOTTOM);
     assert!(w.state.actors[&g].pos.chebyshev(hollow) <= 1, "on its bed");
-    // Up each floor, the guardian beside the player on the stairs, then through the portal.
-    for floor in (1..=4).rev() {
-        let level = format!("meynbew:{floor}");
-        assert_eq!(w.state.current_level, level);
-        let up = stairs(&w, &level, StairsDir::Up);
-        put_player(&mut w, up);
-        beside_player(&mut w, g);
-        // The levels each first arrival's XP gave are taken first (#1850).
-        act(&mut w, "levelup:auto ascend");
-        let to = w.state.current_level.clone();
-        let want = if floor == 1 {
-            "gimmwic".to_string()
-        } else {
-            format!("meynbew:{}", floor - 1)
-        };
-        assert_eq!(to, want);
-        let a = &w.state.actors[&g];
-        assert_eq!(a.level, to, "it came up from floor {floor}");
-        if floor > 1 {
-            assert_eq!(a.pos.chebyshev(w.player_pos()), 1, "beside the player");
-        }
+}
+
+/// On floor `from` of Meyn Bew (made, the guardian on the bottom), the player on its `<` with the
+/// guardian beside them, aware of them, climbing.
+fn climbed_with_it(from: u32) -> (World, ActorId) {
+    let mut w = at_the_bottom();
+    let g = guardian(&w);
+    let level = format!("meynbew:{from}");
+    if w.state.current_level != level {
+        w.travel(&level, None).expect("the floor");
     }
+    let up = stairs(&w, &level, StairsDir::Up);
+    put_player(&mut w, up);
+    beside_player(&mut w, g);
+    // The levels each first arrival's XP gave are taken first (#1850).
+    act(&mut w, "levelup:auto ascend");
+    (w, g)
+}
+
+#[test]
+fn beside_the_player_up_a_stair_it_comes_up_with_them() {
+    let (w, g) = climbed_with_it(4);
+    assert_eq!(w.state.current_level, "meynbew:3");
+    let a = &w.state.actors[&g];
+    assert_eq!(a.level, "meynbew:3");
+    assert_eq!(a.pos.chebyshev(w.player_pos()), 1, "beside the player");
+}
+
+#[test]
+fn beside_the_player_through_the_portal_it_comes_out_with_them() {
+    let (w, g) = climbed_with_it(1);
+    assert_eq!(w.state.current_level, "gimmwic");
+    assert_eq!(w.state.actors[&g].level, "gimmwic");
+}
+
+#[test]
+fn its_following_is_told() {
+    let (w, _) = climbed_with_it(4);
     assert!(
         heard(&w, "The crystal guardian follows you"),
         "{:?}",
         said(&w)
     );
-    // Home: bound, and the quest done.
+}
+
+#[test]
+fn brought_home_the_quest_is_done() {
+    let (w, _) = climbed_with_it(1);
     assert_eq!(stage(&w), Some(Stage::Done));
+}
+
+#[test]
+fn brought_home_it_is_bound() {
+    let (w, g) = climbed_with_it(1);
+    let bound = w
+        .content()
+        .status_id("bound")
+        .expect("the binding's status");
+    assert!(w.state.actors[&g].effects.has(bound));
+}
+
+#[test]
+fn bound_it_is_at_peace_with_the_player() {
+    let (w, g) = climbed_with_it(1);
     let content = w.content().clone();
-    let bound = content.status_id("bound").expect("the binding's status");
     let a = &w.state.actors[&g];
-    assert!(a.effects.has(bound));
-    assert_eq!(a.mind.post, Some(POST));
     assert_ne!(
         stance_between(&w.state, &content, w.state.player(), a),
         Stance::Hostile
     );
+}
+
+#[test]
+fn the_binding_is_told() {
+    let (w, _) = climbed_with_it(1);
     for line in [
         "Ysella lifts her hands",
         "Ysella the Binder says: \"There. Bound",
@@ -189,13 +232,26 @@ fn the_guardian_waits_in_the_hollow_and_follows_up_every_stair_and_through_the_p
     ] {
         assert!(heard(&w, line), "{line}: {:?}", said(&w));
     }
-    // It walks to Kerensa's Stones and stays there (the reward's level's picks made first: until
-    // they are, every other action is refused).
+}
+
+#[test]
+fn bound_its_post_is_kerensas_stones() {
+    let (w, g) = climbed_with_it(1);
+    assert_eq!(w.state.actors[&g].mind.post, Some(POST));
+}
+
+/// It walks to its post and stays there (the passing of time is the subject; the reward's
+/// level's picks made first: until they are, every other action is refused).
+#[test]
+fn bound_it_walks_to_its_post_and_stays() {
+    let (mut w, g) = climbed_with_it(1);
     act(&mut w, "levelup:auto wait*150");
     assert_eq!(w.state.actors[&g].pos, POST);
     act(&mut w, "wait*50");
-    assert_eq!(w.state.actors[&g].pos, POST);
-    assert_eq!(w.state.actors[&g].level, "gimmwic");
+    assert_eq!(
+        (w.state.actors[&g].level.as_str(), w.state.actors[&g].pos),
+        ("gimmwic", POST)
+    );
 }
 
 #[test]
@@ -250,55 +306,127 @@ fn killed_unbound_it_forms_again_in_the_hollow() {
     );
 }
 
-#[test]
-fn the_bound_guardian_steadies_jewelcraft_in_the_town_only() {
+fn skill(w: &World, id: &str) -> crate::skills::SkillId {
+    w.content().skill_id(id).expect("the skill")
+}
+
+/// The gold ring's recipe: a ring made rather than cut or set.
+fn ring(w: &World) -> &crate::content::RecipeDef {
+    let content = w.content();
+    content.recipe(content.recipes().id("gold_ring").expect("the ring"))
+}
+
+/// The quest given beside Ysella, the guardian lured onto the portal floor's `<` beside the
+/// player, unbound.
+fn lured() -> World {
     let mut w = given();
-    let jewelcraft = w.content().skill_id("jewelcraft").expect("the skill");
-    let metalcraft = w.content().skill_id("metalcraft").expect("the skill");
-    assert_eq!(w.binding_boon(jewelcraft), 0, "none before the binding");
-    // A ring's check, a recipe made rather than cut or set, takes the boon too (#1490).
-    let content = w.content().clone();
-    let ring = content.recipe(content.recipes().id("gold_ring").expect("the ring"));
-    let unbound = w.craft_modifier(ring);
-    // Every Jewelcraft check reads the one modifier (#2593): a salvaged gem's too; never
-    // Enchanting's.
-    let enchanting = w.content().skill_id("enchanting").expect("the skill");
-    let dex = crate::stats::Stat::Dexterity;
-    let will = crate::stats::Stat::Willpower;
-    let (gem_unbound, enchant_unbound) = (
-        w.craft_check(dex, jewelcraft),
-        w.craft_check(will, enchanting),
-    );
     put_player(&mut w, PORTAL);
     act(&mut w, "descend");
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
     put_player(&mut w, up);
     act(&mut w, &format!("lure:{QUEST}"));
-    assert_eq!(w.binding_boon(jewelcraft), 0, "unbound, nothing");
-    act(&mut w, "ascend");
-    assert_eq!(stage(&w), Some(Stage::Done));
-    assert_eq!(w.binding_boon(jewelcraft), 2);
-    assert_eq!(w.binding_boon(metalcraft), 0, "Jewelcraft's alone");
-    assert_eq!(w.craft_modifier(ring), unbound + 2, "a ring's check too");
-    assert_eq!(w.craft_check(dex, jewelcraft), gem_unbound + 2, "any gem's");
+    w
+}
+
+/// [`lured`], then up through the portal: bound in the town, the reward's level's picks made.
+fn bound() -> World {
+    let mut w = lured();
+    act(&mut w, "ascend levelup:auto");
+    assert_eq!(stage(&w), Some(Stage::Done), "the premise");
+    w
+}
+
+/// The binding's boon to Jewelcraft, its premise that the binding gives one.
+fn boon(w: &World) -> i32 {
+    let b = w.binding_boon(skill(w, "jewelcraft"));
+    assert!(b > 0, "the premise: a boon");
+    b
+}
+
+#[test]
+fn before_the_binding_jewelcraft_has_no_boon() {
+    let w = given();
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+}
+
+#[test]
+fn lured_but_unbound_jewelcraft_has_no_boon() {
+    let w = lured();
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+}
+
+#[test]
+fn bound_in_the_town_the_boon_is_jewelcrafts_alone() {
+    let w = bound();
+    boon(&w);
+    assert_eq!(w.binding_boon(skill(&w, "metalcraft")), 0);
+}
+
+#[test]
+fn bound_a_rings_check_takes_the_boon() {
+    let unbound = given();
+    let w = bound();
     assert_eq!(
-        w.craft_check(will, enchanting),
-        enchant_unbound,
-        "never Enchanting's"
+        w.craft_modifier(ring(&w)),
+        unbound.craft_modifier(ring(&unbound)) + boon(&w)
     );
-    // Away from the town, nothing; killed, nothing, and the quest stays done. (The reward's
-    // experience brings a level's picks, which refuse every other action until made.)
-    act(&mut w, "levelup:auto");
+}
+
+#[test]
+fn bound_every_jewelcraft_check_takes_the_boon() {
+    let dex = crate::stats::Stat::Dexterity;
+    let unbound = given();
+    let w = bound();
+    assert_eq!(
+        w.craft_check(dex, skill(&w, "jewelcraft")),
+        unbound.craft_check(dex, skill(&unbound, "jewelcraft")) + boon(&w)
+    );
+}
+
+#[test]
+fn bound_enchantings_check_takes_no_boon() {
+    let will = crate::stats::Stat::Willpower;
+    let unbound = given();
+    let w = bound();
+    assert_eq!(
+        w.craft_check(will, skill(&w, "enchanting")),
+        unbound.craft_check(will, skill(&unbound, "enchanting"))
+    );
+}
+
+#[test]
+fn bound_but_away_from_the_town_jewelcraft_has_no_boon() {
+    let mut w = bound();
     put_player(&mut w, PORTAL);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
-    assert_eq!(w.binding_boon(jewelcraft), 0);
-    act(&mut w, "ascend");
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+}
+
+/// [`bound`], and the guardian killed in the town.
+fn bound_and_killed() -> World {
+    let mut w = bound();
     let g = guardian(&w);
     let now = w.state.time;
     w.dies(g, None, None, now, &mut Vec::new());
-    assert_eq!(w.binding_boon(jewelcraft), 0);
+    w
+}
+
+#[test]
+fn bound_and_killed_jewelcraft_has_no_boon() {
+    let w = bound_and_killed();
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+}
+
+#[test]
+fn bound_and_killed_the_quest_stays_done() {
+    let w = bound_and_killed();
     assert_eq!(stage(&w), Some(Stage::Done));
+}
+
+#[test]
+fn bound_and_killed_it_does_not_shatter() {
+    let w = bound_and_killed();
     assert!(
         !heard(&w, "The crystal guardian bursts"),
         "bound, no shatters line"

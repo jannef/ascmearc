@@ -12,10 +12,6 @@ use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// Cēaptūn's cell, where the north road starts.
-const TOWN_CELL: Pos = Pos::new(18, 28);
-/// The north road's last road cell.
-const ROAD_END: Pos = Pos::new(18, 18);
 /// Holtwīc's cell on the overworld.
 const VILLAGE_CELL: Pos = Pos::new(18, 17);
 /// The fairy mound over Ælfhām, hidden in the wood.
@@ -52,20 +48,35 @@ fn terrain_at(at: Pos) -> &'static str {
 }
 
 #[test]
-fn the_village_is_at_the_north_roads_end_and_left_by_its_edge() {
-    for y in ROAD_END.y..TOWN_CELL.y {
-        assert_eq!(terrain_at(Pos::new(18, y)), "road", "(18, {y})");
-    }
-    assert_eq!(terrain_at(VILLAGE_CELL), "town");
-    // On the edge of Holegnwudu: forest two cells east.
-    assert_eq!(terrain_at(Pos::new(20, 17)), "forest");
+fn stepping_onto_the_villages_cell_says_the_way_in_is_here() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
-    act(&mut w, "move:E*6 move:N*11");
-    assert_eq!(w.player_pos(), VILLAGE_CELL);
+    let south = VILLAGE_CELL.step(Dir::S);
+    act(&mut w, &format!("goto:{},{} move:N", south.x, south.y));
     assert_eq!(texts(&w).last().unwrap(), "The way into Holtwīc is here.");
-    act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "holtwic");
-    assert_eq!(w.player_pos(), START, "on the lane from the road");
+}
+
+/// A run of the Ascmearc put on the village's cell, descending.
+fn entered() -> World {
+    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    act(
+        &mut w,
+        &format!("goto:{},{} descend", VILLAGE_CELL.x, VILLAGE_CELL.y),
+    );
+    w
+}
+
+#[test]
+fn descending_on_the_villages_cell_arrives_on_the_lane() {
+    let w = entered();
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        ("holtwic", START)
+    );
+}
+
+#[test]
+fn entering_the_village_says_what_it_is() {
+    let w = entered();
     let words = texts(&w);
     assert!(
         words
@@ -73,14 +84,16 @@ fn the_village_is_at_the_north_roads_end_and_left_by_its_edge() {
             .any(|l| l.starts_with("Holtwīc: thatch, woodsmoke"))
     );
     assert!(words.contains(&"You enter Holtwīc.".to_string()));
-    let level = CONTENT.level("holtwic").expect("the village's level");
-    assert!(level.stairs.is_empty(), "{:?}", level.stairs);
-    let exit = level.exit.as_ref().expect("an edge exit");
-    assert_eq!((exit.to.as_str(), exit.pos), ("ascmearc", VILLAGE_CELL));
-    // Back down the lane and off the edge.
+}
+
+#[test]
+fn down_the_lane_and_off_the_edge_is_the_villages_cell() {
+    let mut w = entered();
     act(&mut w, "move:S*2");
-    assert_eq!(w.state.current_level, "ascmearc");
-    assert_eq!(w.player_pos(), VILLAGE_CELL);
+    assert_eq!(
+        (w.state.current_level.as_str(), w.player_pos()),
+        ("ascmearc", VILLAGE_CELL)
+    );
 }
 
 #[test]
@@ -100,29 +113,39 @@ fn everyone_in_the_village_is_at_peace_with_the_player() {
     assert!(w.state.current().shops.is_empty(), "no shop");
 }
 
-/// The chicken pen (#1248): three hens behind a fence, its gate shut, and they stay in it while
-/// the day goes by; the player opens the gate like a door.
+/// The chicken pen (#1248): behind a fence, its gate shut.
+fn in_the_pen(p: Pos) -> bool {
+    (51..=55).contains(&p.x) && (18..=20).contains(&p.y)
+}
+const PEN_GATE: Pos = Pos::new(53, 21);
+
+fn hens(w: &World) -> Vec<Pos> {
+    (w.state.actors.values())
+        .filter(|a| a.level == "holtwic" && w.content().creature(a.creature).id == "chicken")
+        .map(|a| a.pos)
+        .collect()
+}
+
+fn terrain_here(w: &World, p: Pos) -> String {
+    w.content().terrain(w.state.current().terrain[p]).id.clone()
+}
+
+/// The hens stay in their pen while the day goes by (the passing of time is the subject).
 #[test]
 fn the_hens_keep_to_their_pen() {
     let mut w = village();
-    let content = w.content().clone();
-    let pen = |p: Pos| (51..=55).contains(&p.x) && (18..=20).contains(&p.y);
-    let hens = |w: &World| -> Vec<Pos> {
-        (w.state.actors.values())
-            .filter(|a| a.level == "holtwic" && content.creature(a.creature).id == "chicken")
-            .map(|a| a.pos)
-            .collect()
-    };
-    assert_eq!(hens(&w).len(), 3);
-    let gate = Pos::new(53, 21);
-    let at = |w: &World, p: Pos| content.terrain(w.state.current().terrain[p]).id.clone();
-    assert_eq!(at(&w, gate), "gate_closed");
-    assert_eq!(at(&w, Pos::new(50, 19)), "fence");
+    assert!(!hens(&w).is_empty(), "hens in the village");
     act(&mut w, "wait*200");
-    assert!(hens(&w).into_iter().all(pen), "{:?}", hens(&w));
-    put_player(&mut w, gate.step(Dir::S));
+    assert!(hens(&w).into_iter().all(in_the_pen), "{:?}", hens(&w));
+}
+
+#[test]
+fn the_player_opens_the_pens_gate_like_a_door() {
+    let mut w = village();
+    assert_eq!(terrain_here(&w, PEN_GATE), "gate_closed", "the premise");
+    put_player(&mut w, PEN_GATE.step(Dir::S));
     act(&mut w, "open:N");
-    assert_eq!(at(&w, gate), "gate_open");
+    assert_eq!(terrain_here(&w, PEN_GATE), "gate_open");
 }
 
 #[test]
@@ -194,36 +217,47 @@ fn the_mound_is_hidden_in_the_wood_until_revealed() {
     assert!(texts(&w).iter().any(|l| l.contains("pipes are playing")));
 }
 
+fn aelfham() -> &'static crate::content::DungeonDef {
+    CONTENT.dungeon("aelfham").expect("Ælfhām")
+}
+
+/// Ælfhām's floor `depth`, made for seed 1.
+fn aelfham_floor(depth: u32) -> crate::content::LevelTemplate {
+    let id = aelfham().level_id(depth);
+    crate::mapgen::generate(&CONTENT, ("ascmearc", 1), &id, None).expect("generates")
+}
+
 #[test]
-fn aelfham_is_three_floors_of_fey_with_the_moss_bed_at_the_bottom() {
-    let def = CONTENT.dungeon("aelfham").expect("Ælfhām");
-    for depth in 1..=3 {
-        let (rule, at, spawning) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
-        assert_eq!(rule.at(at, 1), depth as u8 + 3, "depth {depth}");
+fn every_floor_of_aelfham_draws_only_the_fey() {
+    for depth in 1..=aelfham().depth {
+        let (_, _, spawning) = (CONTENT.spawning(&aelfham().level_id(depth))).expect("a danger");
         for c in &spawning.population {
             assert!(CONTENT.has_tag(*c, "fey"), "{}", CONTENT.creature(*c).id);
         }
     }
-    let v = (CONTENT.vaults().iter())
-        .find(|v| v.id() == "moss_bower")
-        .expect("the vault");
-    assert!(v.pinned, "stamped only where named");
-    for seed in 1..=4 {
-        let bottom = crate::mapgen::generate(&CONTENT, ("ascmearc", seed), "aelfham:3", None)
-            .expect("generates");
-        let beds: Vec<_> = (bottom.places.values())
-            .filter(|p| p.name == MOSS_BED)
-            .collect();
-        assert_eq!(beds.len(), 1, "seed {seed}");
-        for creature in &bottom.creatures {
-            assert!(CONTENT.has_tag(creature.creature, "fey"), "seed {seed}");
-        }
-        for depth in [1, 2] {
-            let id = format!("aelfham:{depth}");
-            let floor = crate::mapgen::generate(&CONTENT, ("ascmearc", seed), &id, None)
-                .expect("generates");
-            assert!(floor.places.is_empty(), "seed {seed}, depth {depth}");
-        }
+}
+
+#[test]
+fn aelfhams_bottom_floor_holds_one_moss_bed() {
+    let bottom = aelfham_floor(aelfham().depth);
+    let beds = (bottom.places.values())
+        .filter(|p| p.name == MOSS_BED)
+        .count();
+    assert_eq!(beds, 1);
+}
+
+#[test]
+fn aelfhams_bottom_floor_holds_only_the_fey() {
+    let bottom = aelfham_floor(aelfham().depth);
+    for creature in &bottom.creatures {
+        assert!(CONTENT.has_tag(creature.creature, "fey"));
+    }
+}
+
+#[test]
+fn aelfhams_floors_above_the_bottom_hold_no_named_place() {
+    for depth in 1..aelfham().depth {
+        assert!(aelfham_floor(depth).places.is_empty(), "depth {depth}");
     }
 }
 

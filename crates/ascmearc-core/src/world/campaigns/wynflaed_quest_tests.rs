@@ -107,8 +107,8 @@ fn a_bottom_made_before_the_asking_gets_her_as_it_is_given() {
     );
 }
 
-#[test]
-fn spoken_with_she_follows_and_home_the_wise_woman_pays() {
+/// The quest given, and the player beside Ælfrun on her moss bed, having spoken with her.
+fn spoken_with() -> World {
     let mut w = given();
     w.travel(BOTTOM, None).expect("down");
     let bed = moss_bed(&w);
@@ -121,28 +121,81 @@ fn spoken_with_she_follows_and_home_the_wise_woman_pays() {
         .expect("room beside the bed");
     put_player(&mut w, bed.step(beside));
     act(&mut w, &format!("chat:{}", beside.opposite()));
-    assert!(heard(&w, "Ælfrun says: \"You're real?"));
-    let girl = aelfruns(&w)[0];
-    assert_eq!(girl.escorting(), Some(QUEST));
-    assert_eq!(girl.stance, CombatStance::Coward);
+    w
+}
+
+/// [`spoken_with`], then out by the mound (she in the retinue) and into the village beside the
+/// wise-woman.
+fn home() -> World {
+    let mut w = spoken_with();
+    w.travel("ascmearc", Some(MOUND)).expect("out");
+    w.travel("holtwic", Some(WYNFLAED.step(Dir::W)))
+        .expect("home");
+    w
+}
+
+fn gold(w: &World) -> u32 {
     let gold = w.content.object_id("gold_coin").expect("gold");
-    let before = crate::world::people::shop::count_of(&w.state.player().inventory, gold);
-    // Out by the mound, she in the retinue, and into the village.
+    crate::world::people::shop::count_of(&w.state.player().inventory, gold)
+}
+
+#[test]
+fn spoken_with_she_says_she_is_found() {
+    let w = spoken_with();
+    assert!(heard(&w, "Ælfrun says: \"You're real?"));
+}
+
+#[test]
+fn spoken_with_she_follows_as_the_quests_escort() {
+    let w = spoken_with();
+    assert_eq!(aelfruns(&w)[0].escorting(), Some(QUEST));
+}
+
+#[test]
+fn spoken_with_she_follows_in_the_coward_stance() {
+    let w = spoken_with();
+    assert_eq!(aelfruns(&w)[0].stance, CombatStance::Coward);
+}
+
+#[test]
+fn out_on_the_map_she_comes_along_and_the_quest_goes_on() {
+    let mut w = spoken_with();
     w.travel("ascmearc", Some(MOUND)).expect("out");
     assert_eq!(stage(&w), Some(Stage::Active));
     assert!(aelfruns(&w)[0].in_retinue(), "along on the map");
-    w.travel("holtwic", Some(WYNFLAED.step(Dir::W)))
-        .expect("home");
+}
+
+#[test]
+fn home_with_her_the_quest_is_done() {
+    let w = home();
     assert_eq!(stage(&w), Some(Stage::Done));
+}
+
+#[test]
+fn home_she_stays_in_the_village_and_follows_no_more() {
+    let w = home();
     let girl = aelfruns(&w)[0];
     assert_eq!(girl.level, "holtwic", "she came home");
     assert!(girl.ally.is_none(), "no longer following");
+}
+
+#[test]
+fn home_she_and_the_wise_woman_give_their_thanks() {
+    let w = home();
     assert!(heard(&w, "Ælfrun says: \"Holtwīc!"));
     assert!(heard(&w, "Gammer Wynflæd says: \"Bless you"));
     assert!(heard(&w, "Quest complete: Taken under the hill."));
+}
+
+#[test]
+fn home_the_wise_woman_pays_the_rewards_gold() {
+    let before = spoken_with();
+    let w = home();
+    let reward = &CONTENT
+        .quest(CONTENT.quest_id(QUEST).expect("the quest"))
+        .reward;
     assert!(heard(&w, "Gammer Wynflæd gives you"));
-    let after = crate::world::people::shop::count_of(&w.state.player().inventory, gold);
-    assert!(after >= before + 60, "{before} -> {after}");
+    assert_eq!(gold(&w), gold(&before) + reward.gold);
 }
 
 /// The player's topics with whoever stands at `at` on the current level.
@@ -154,50 +207,108 @@ fn topics(world: &World, at: Pos) -> Vec<String> {
     (world.topics(id).into_iter()).map(|t| t.id).collect()
 }
 
-#[test]
-fn her_death_closes_nothing_after_it_the_towers_stay_reachable() {
-    const ROWAN: &str = "rowan_for_the_wizard";
-    const QUARREL: &str = "the_wizards_quarrel";
-    const ORDGAR: Pos = Pos::new(27, 11);
+const ROWAN: &str = "rowan_for_the_wizard";
+const QUARREL: &str = "the_wizards_quarrel";
+const ORDGAR: Pos = Pos::new(27, 11);
+
+/// The quest given and Ælfrun dead at the bottom (not by the player's hand), the player home
+/// beside the wise-woman.
+fn failed() -> World {
     let mut w = given();
     w.travel(BOTTOM, None).expect("down");
     let girl = aelfruns(&w)[0].id;
-    let gold = w.content.object_id("gold_coin").expect("gold");
-    let purse = |w: &World| crate::world::people::shop::count_of(&w.state.player().inventory, gold);
-    let (before, xp) = (purse(&w), w.state.experience);
-    // Not by the player's hand, so the experience below is only the quests'.
     assert!(w.hurt(girl, 10_000, Harm::Barbs, &mut Vec::new()));
-    assert_eq!(stage(&w), Some(Stage::Failed));
-    // The wise-woman still sends her rowan to the wizard, and marks his tower; the failed quest
-    // pays nothing.
     w.travel("holtwic", Some(WYNFLAED.step(Dir::W)))
         .expect("home");
     put_player(&mut w, WYNFLAED.step(Dir::W));
-    let hers = topics(&w, WYNFLAED);
-    assert!(hers.contains(&format!("quest-{ROWAN}")), "{hers:?}");
-    assert!(
-        !hers.contains(&format!("quest-{QUEST}")),
-        "the failed one not again"
-    );
+    w
+}
+
+#[test]
+fn her_death_fails_the_quest() {
+    let mut w = given();
+    w.travel(BOTTOM, None).expect("down");
+    let girl = aelfruns(&w)[0].id;
+    assert!(w.hurt(girl, 10_000, Harm::Barbs, &mut Vec::new()));
+    assert_eq!(stage(&w), Some(Stage::Failed));
+}
+
+#[test]
+fn failed_the_wise_woman_still_offers_her_rowan() {
+    let w = failed();
+    assert!(topics(&w, WYNFLAED).contains(&format!("quest-{ROWAN}")));
+}
+
+#[test]
+fn failed_the_quest_is_not_offered_again() {
+    let w = failed();
+    assert!(!topics(&w, WYNFLAED).contains(&format!("quest-{QUEST}")));
+}
+
+/// [`failed`], and the rowan asked for.
+fn rowan_asked() -> World {
+    let mut w = failed();
     act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+    w
+}
+
+#[test]
+fn failed_the_rowan_is_given() {
+    let w = rowan_asked();
     assert_eq!(
         w.state.quests.record(ROWAN).map(|r| r.stage),
         Some(Stage::Active)
     );
     assert!(heard(&w, "Gammer Wynflæd says: \"There's a learned man"));
-    assert!(w.state.revealed.contains("drytorr"), "Drȳtorr is marked");
+}
+
+#[test]
+fn failed_the_rowan_still_marks_drytorr() {
+    let w = rowan_asked();
+    assert!(w.state.revealed.contains("drytorr"));
+}
+
+#[test]
+fn the_failed_quest_pays_nothing() {
+    let before = failed();
+    let w = rowan_asked();
+    let gold = w.content.object_id("gold_coin").expect("gold");
+    let purse = |w: &World| crate::world::people::shop::count_of(&w.state.player().inventory, gold);
     assert!(!heard(&w, "Quest complete: Taken under the hill."));
-    assert_eq!((purse(&w), w.state.experience), (before, xp), "no reward");
-    // Handed over, the wizard gives his quarrel, and marks the other two towers.
+    assert_eq!(
+        (purse(&w), w.state.experience),
+        (purse(&before), before.state.experience)
+    );
+}
+
+/// [`rowan_asked`], the rowan handed to Ordgar on his top floor.
+fn rowan_handed_over() -> World {
+    let mut w = rowan_asked();
     w.travel("drytorr_top", Some(ORDGAR.step(Dir::W)))
         .expect("the top");
     put_player(&mut w, ORDGAR.step(Dir::W));
     act(&mut w, &format!("ask:E:quest-{ROWAN}"));
+    w
+}
+
+#[test]
+fn failed_the_rowan_can_be_handed_over() {
+    let w = rowan_handed_over();
     assert_eq!(
         w.state.quests.record(ROWAN).map(|r| r.stage),
         Some(Stage::Done)
     );
+}
+
+#[test]
+fn failed_the_wizard_still_offers_his_quarrel() {
+    let w = rowan_handed_over();
     assert_eq!(topics(&w, ORDGAR)[0], format!("quest-{QUARREL}"));
+}
+
+#[test]
+fn failed_the_quarrel_still_marks_the_other_two_towers() {
+    let mut w = rowan_handed_over();
     act(&mut w, &format!("levelup:auto ask:E:quest-{QUARREL}"));
     assert_eq!(
         w.state.quests.record(QUARREL).map(|r| r.stage),
@@ -206,7 +317,13 @@ fn her_death_closes_nothing_after_it_the_towers_stay_reachable() {
     for tower in ["wedertorr", "steorratorr"] {
         assert!(w.state.revealed.contains(tower), "{tower} is marked");
     }
-    assert_eq!(stage(&w), Some(Stage::Failed), "failed still");
+}
+
+#[test]
+fn the_chain_going_on_leaves_the_quest_failed() {
+    let mut w = rowan_handed_over();
+    act(&mut w, &format!("levelup:auto ask:E:quest-{QUARREL}"));
+    assert_eq!(stage(&w), Some(Stage::Failed));
 }
 
 #[test]

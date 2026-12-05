@@ -112,43 +112,79 @@ fn rats_killed_before_the_giving_still_count() {
     );
 }
 
+/// Every rolled kill quest of every campaign.
+fn rolled_kill_quests() -> Vec<&'static crate::content::QuestDef> {
+    let quests: Vec<_> = (CONTENT.quests().iter())
+        .filter(|q| q.is_rolled() && matches!(q.goal, Goal::Kill { .. }))
+        .collect();
+    assert!(
+        quests.len() >= 3,
+        "the guild's two and Leofric's rats at least"
+    );
+    quests
+}
+
 #[test]
-fn no_rolled_kill_quest_draws_what_a_beast_friend_calms() {
-    let mut druid = town("druid");
-    let warrior = town("warrior");
-    let content = CONTENT.clone();
-    let mut kills = 0;
-    for q in content.quests() {
-        if !q.is_rolled() || !matches!(q.goal, Goal::Kill { .. }) {
-            continue;
-        }
-        kills += 1;
+fn no_rolled_kill_quests_pool_holds_what_a_beast_friend_calms() {
+    let druid = town("druid");
+    for q in rolled_kill_quests() {
         let campaign = q.campaign.as_deref();
         for c in druid.quest_pool(q) {
             assert!(
-                !animal(&content, campaign, &c.target),
+                !animal(&CONTENT, campaign, &c.target),
                 "{}: {}",
                 q.id,
                 c.target
             );
         }
-        // Many draws, never one.
+    }
+}
+
+/// Each draw, of any seed, is from the pool, so never an animal: checked for every one of 200.
+#[test]
+fn no_draw_of_a_rolled_kill_quest_is_what_a_beast_friend_calms() {
+    let mut druid = town("druid");
+    for q in rolled_kill_quests() {
+        let campaign = q.campaign.as_deref();
         for seed in 0..200 {
             druid.state.seed = seed;
             if let Some(roll) = druid.roll_quest(q) {
-                assert!(!animal(&content, campaign, &roll.target), "{}", q.id);
+                assert!(!animal(&CONTENT, campaign, &roll.target), "{}", q.id);
             }
         }
     }
-    assert!(kills >= 3, "the guild's two and Leofric's rats at least");
-    // The filter matters: anyone else's pools hold the rats and the vermin.
-    let has = |w: &World, q: &str, t: &str| w.quest_pool(def(w, q)).iter().any(|c| c.target == t);
-    assert!(has(&warrior, "guild_score", "tag:vermin"));
-    assert!(!has(&druid, "guild_score", "tag:vermin"));
-    assert!(has(&druid, "guild_score", "tag:undead"));
+}
+
+/// Whether `w`'s pool for quest `q` holds target `t`.
+fn has(w: &World, q: &str, t: &str) -> bool {
+    w.quest_pool(def(w, q)).iter().any(|c| c.target == t)
+}
+
+#[test]
+fn anyone_elses_score_pool_holds_the_vermin() {
+    assert!(has(&town("warrior"), "guild_score", "tag:vermin"));
+}
+
+#[test]
+fn a_beast_friends_score_pool_holds_no_vermin() {
+    assert!(!has(&town("druid"), "guild_score", "tag:vermin"));
+}
+
+#[test]
+fn a_beast_friends_score_pool_still_holds_the_undead() {
+    assert!(has(&town("druid"), "guild_score", "tag:undead"));
+}
+
+#[test]
+fn a_beast_friends_quarry_pool_is_smaller_than_anyone_elses() {
     let quarry = |w: &World| w.quest_pool(def(w, "guild_quarry")).len();
-    assert!(quarry(&druid) < quarry(&warrior));
-    // The pool size the `progress` dump shows is the druid's.
+    assert!(quarry(&town("druid")) < quarry(&town("warrior")));
+}
+
+/// The pool size the `progress` dump shows is the druid's.
+#[test]
+fn a_beast_friends_rats_pool_is_the_skeletal_rats() {
+    let druid = town("druid");
     assert!(
         (druid.quest_pool(def(&druid, "barrow_rats")).iter()).all(|c| c.target == "skeletal_rat")
     );

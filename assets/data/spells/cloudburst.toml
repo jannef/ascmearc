@@ -10,6 +10,7 @@ kind = "utility"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
+material = { herbs = 2 }
 open_sky = true
 effect = { weather = { kind = "rain", hours = 1 } }
 

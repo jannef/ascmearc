@@ -60,6 +60,9 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   fizzle) and studies its grimoire (how often they learn it), each with Evocation 17 and without
   it: the cost of lacking a school's bonus; and, without Evocation, Spark (difficulty 9): a first
   spell miscast rarely where Fireball, ten points harder, is miscast often.
+- **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
+  folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
+  (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

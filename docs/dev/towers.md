@@ -214,7 +214,9 @@ Drȳtorr's (danger 6 and 7; Ordgar's bent is wards), all `faction = "animated"`,
 
 and of the base types the lesser earth elemental and the household (animated books, brooms,
 candlesticks, chairs, coat stands, lanterns, rugs). Tests: `world/campaigns/drytorr_folk_tests.rs`
-(the floors draw only these, 8 to 14 a floor, the four new ones met; none strays anywhere else).
+(a floor draws only these, as many as the count gives its size; none strays anywhere else); that
+the four new ones are met on the way up is the balance probe `drytorr_folk_all_met`
+(`docs/dev/balance.md`).
 
 ## Wedertorr (`assets/campaigns/ascmearc/`)
 
@@ -268,8 +270,8 @@ cargo dev --scenario wedertorr --scale 1 --capture target/wedertorr.png
 cargo dev-cli dump --scenario wedertorr --actions "quest_given:the_wizards_quarrel" --layers quests
 ```
 
-The generated floors are dark but for a sconce a stretch: a climber needs a light (the replay
-lights the lantern with `use_tool`).
+The generated floors are dark but for a sconce a stretch: a climber needs a light (the
+scenario's lantern).
 
 ## Steorratorr (`assets/campaigns/ascmearc/`)
 
@@ -443,12 +445,12 @@ cargo dev-cli dump --scenario quarrel --actions "ask:E:quest-quarrel move:N move
   dagger, and a window.
 - `mapgen/tower_tests.rs::drytorrs_floors_are_many_rooms_and_halls`: 5 to 24 rooms and halls a
   floor, every cell reached, 5 to 8 traps; insta `drytorr_seed_1_depth_1`.
-- `world/campaigns/drytorr_tests.rs`: the hidden cell and the way in, the four floors on the
-  clearing's footprint and their dangers, Ordgar on the top, the `<` on the clearing (on the
-  stair it climbs, anywhere else it leaves: the design's §12 risk), the wise-woman's word and her
-  rowan (not before the escort, the sprig handed over, the tower marked), Ordgar's topics and the
-  hand-in (experience only), then his quarrel given, and a replay from Holtwīc to the top and
-  the hand-in; every wizard's top warm by its hearth under the roof, the balcony not (P1).
+- `world/campaigns/drytorr_tests.rs`: the hidden cell and the way in, the `<` on the clearing
+  (on the stair it climbs, anywhere else it leaves: the design's §12 risk), the wise-woman's word
+  and her rowan (not before the escort, the sprig handed over, the tower marked), Ordgar on his
+  top, his talk and the hand-in (the reward's experience), then his quarrel given, each its own
+  test, and a short replay from Holtwīc to the top and the hand-in (put on the stairs by `goto:`,
+  not walked); every wizard's top warm by its hearth under the roof, the balcony not (P1).
 - `world/people/quarrel_tests.rs`, on the test quarrel: the offer on the first arrival only and
   not before the quest; refusing; taking a side (the giver turned at once, the unmet rival
   turned and still offering); a rival met and left undecided turned for good; attacking; the
@@ -461,18 +463,17 @@ cargo dev-cli dump --scenario quarrel --actions "ask:E:quest-quarrel move:N move
 - `ui/screen_snapshots/talk.rs`: `quarrel-offer` (the screen on arrival), `quarrel-parting`
   (the dialog, Esc doing nothing), and `the_parting_opens_once_the_thanks_are_read`.
 - `world/campaigns/wedertorr_tests.rs`: the hidden cell on Hlāwdūn marked by Ordgar's quarrel and
-  the way in, the five floors on the down's footprint and their dangers, Ælfswīð on the top, the
-  `<` on the down; her topics and no offer before the quarrel; her offer on the first arrival
-  only, taking her side (Ordgar turned), refusing her; her pay (Spellcraft and Concentration, the
-  wand, 250 gold, 900 experience) and her parting words, betrayed; her corpse's Spellcraft and
-  Decipher script; her household in no other population and never a stray; `quest_given`; and
-  a replay up the tower from `--scenario wedertorr` to her side, verified.
+  the way in, the `<` on the down; her talk and no offer before the quarrel; her offer on the
+  first arrival only, taking her side (Ordgar turned), refusing her; her pay (her reward's skills,
+  the wand, its gold and experience, the two other wizards killed by `world/people/slain.rs`, not fought) and her
+  parting words, betrayed, each its own test; her corpse's Spellcraft and Decipher script; her
+  household in no other population and never a stray; `quest_given`; and a short replay from
+  `--scenario wedertorr` up her last stair to her side, verified.
 - `world/campaigns/steorratorr_tests.rs`: the hidden cell by the sea marked by Ordgar's quarrel
-  and the way in, the seven floors on the plain's footprint and their dangers, Sigeric on the top,
-  the `<` on the plain; his topics and no offer before the quarrel; his offer on the first arrival
-  only, taking his side (Ordgar turned, Ælfswīð turned and still to offer), refusing him; his
-  corpse's Spellcraft and Decipher script; his household in no other population and never a
-  stray; his ring a unique of his reward; `travel`; and two replays, verified: up the tower from
-  `--scenario steorratorr` to his side, Ordgar and Ælfswīð killed on their tops, his pay
-  (Spellcraft and Enchanting, the ring, 300 gold, 900 experience) and the parting left; and up
-  his last stair to refuse him and kill him.
+  and the way in, the `<` on the plain; his talk and no offer before the quarrel; his offer on
+  the first arrival only, taking his side (Ordgar turned, Ælfswīð turned and still to offer),
+  refusing him; his pay (his reward's skills, the ring, its gold and experience, Ordgar's and
+  Ælfswīð killed by `world/people/slain.rs`, not fought) and the parting left, each its own test; his corpse's
+  Spellcraft and Decipher script; his household in no other population and never a stray; his
+  ring a unique of his reward; `travel`; and two short replays from `--scenario steorratorr`,
+  verified: up his last stair to his side, and to his refusal.

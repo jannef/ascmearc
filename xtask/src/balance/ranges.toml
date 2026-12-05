@@ -188,3 +188,10 @@ from = "design target 46 (spell difficulty §9, A) ± 15, a lucky mishap countin
 [cast_spark_wizard1_no_school]
 range = [82, 99]
 from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often: 1 in 20 to 1 in 10 miscast (made 90-95) ± a few, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
+
+# The tower-folk probe: all four of Drȳtorr's own folk among its two trap floors' creatures, %
+# (docs/dev/towers.md "A tower's household"; #2931 moved it here from a test of 12 seeds).
+
+[drytorr_folk_all_met]
+range = [30, 62]
+from = "measured: 46 % over 200 seeds (#2931); a band for the scatter, a halved or doubled share outside it"
