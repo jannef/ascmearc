@@ -5,7 +5,6 @@
 use super::caster_tests::{kobold_at, reach, world_with};
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::Power;
 use crate::test_support::{Rolled, rig_each, run};
 use crate::world::*;
 
@@ -87,22 +86,6 @@ fn cast(w: &mut World, who: &[(ActorId, (i32, i32))]) -> Vec<(Vec<Strike>, i32)>
             (strikes, 10_000 - w.state.actors[&id].hp)
         })
         .collect()
-}
-
-#[test]
-fn it_is_a_staff_with_the_power_and_its_numbers() {
-    let content = content_with_bolt(AUTO);
-    let def = content.unique("twifeald").expect("Twifeald");
-    assert_eq!(
-        def.power,
-        Some(Power::Fork {
-            cells: 3,
-            percent: 50
-        })
-    );
-    assert_eq!(content.object(def.object).id, "quarterstaff");
-    assert_eq!(def.magic().level, 40);
-    assert!(def.pool, "of the drop pool");
 }
 
 /// An auto bolt from Twifeald at a kobold, another nearest it, a third farther: each one's

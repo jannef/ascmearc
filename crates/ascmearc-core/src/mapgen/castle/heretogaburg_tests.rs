@@ -5,7 +5,7 @@
 //! roof, under the open sky, with the duke's hall in the site's plot and no way on.
 
 use super::site;
-use crate::content::{Generator, LevelKind, LevelTemplate, StairsDir};
+use crate::content::{LevelKind, LevelTemplate, StairsDir};
 use crate::geom::Pos;
 use crate::mapgen::generate;
 use crate::test_support::CONTENT;
@@ -27,31 +27,9 @@ fn stairs_to(level: &LevelTemplate, dir: StairsDir, to: Option<u32>) -> Option<P
 }
 
 #[test]
-fn eight_castle_floors_of_120_by_48_from_danger_26_to_40() {
-    let def = CONTENT.dungeon(BRANCH).expect("the last duke's seat");
-    assert_eq!(def.depth, FLOORS);
-    for depth in 1..=FLOORS {
-        let plan = def.plan(depth).expect("a plan");
-        assert!(
-            matches!(plan.generator, Generator::Castle(_)),
-            "floor {depth} is a castle floor"
-        );
-        assert_eq!((plan.width, plan.height), (120, 48), "floor {depth}");
-        let danger = CONTENT.floor_danger(&format!("{BRANCH}:{depth}"), 1);
-        assert_eq!(danger, 24 + 2 * depth, "floor {depth}");
-        let hall: &[String] = if depth == FLOORS {
-            &["dukes_hall".to_string()]
-        } else {
-            &[]
-        };
-        assert_eq!(def.vaults(depth), hall, "floor {depth}");
-    }
-    assert_eq!(CONTENT.floor_danger(&format!("{BRANCH}:{FLOORS}"), 1), 40);
-}
-
-#[test]
 fn the_castle_climbs_from_its_gate_up_the_towers() {
     let def = CONTENT.dungeon(BRANCH).expect("the last duke's seat");
+    assert_eq!(def.depth, FLOORS);
     for seed in 1..=4 {
         let site = site::castle_site(&CONTENT, seed, def).expect("a site");
         let floors: Vec<LevelTemplate> = (1..=FLOORS).map(|d| floor(seed, d)).collect();

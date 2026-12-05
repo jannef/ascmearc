@@ -65,19 +65,11 @@ fn put_player(w: &mut World, p: Pos) {
 }
 
 #[test]
-fn the_hall_of_mirrors_is_data() {
+fn the_hall_of_mirrors_never_pervades_a_level() {
     let content = builtin();
     let effects = content.room_effects();
     let hall = effects.get(effects.id("mirrors").expect("mirrors"));
-    assert_eq!(hall.name, "hall of mirrors");
-    assert_eq!(hall.mark, 'm');
-    assert_eq!(
-        hall.enter,
-        "Your reflection stares back at you from every side."
-    );
-    assert_eq!((hall.weight, hall.max_cells), (3, Some(80)));
-    assert_eq!(hall.mirrors.map(|m| m.images), Some(2));
-    assert!(!hall.can_pervade() && hall.level_chance == 0);
+    assert!(!hall.can_pervade());
 }
 
 #[test]

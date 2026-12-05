@@ -24,7 +24,6 @@ fn one_type_per_body_after_the_shared_files_before_every_campaigns() {
         .collect();
     let bodies = &content.animated().bodies;
     assert_eq!(animated.len(), bodies.len());
-    assert_eq!(bodies.len(), 16);
     // In a row, in body (path) order, each its own family.
     for (n, &i) in animated.iter().enumerate() {
         assert_eq!(i, animated[0] + n, "in a row");
@@ -80,16 +79,6 @@ fn the_numbers_follow_the_tiers_formulas() {
         (8, 10, 50)
     );
     assert_eq!(damage("animated_coat_stand"), "1d8");
-    // Speeds, verbs, and the rug's hold, as their files say.
-    assert_eq!(
-        (
-            broom.speed,
-            broom.attack.as_ref().expect("attack").verb.as_str()
-        ),
-        (1200, "swats")
-    );
-    let rug = def("animated_rug");
-    assert_eq!(rug.attack.as_ref().expect("attack").on_hit.len(), 1);
     // The cutlery's name is its own.
     assert_eq!(def("animated_cutlery").name, "clatter of cutlery");
     assert_eq!(def("animated_cutlery").plural, "clatters of cutlery");

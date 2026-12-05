@@ -50,44 +50,11 @@ fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
 }
 
 #[test]
-fn the_shipped_files_hold_the_defaults_and_the_first_sounds() {
+fn the_shipped_files_hold_the_defaults() {
     let content = crate::test_support::builtin();
     let sounds = content.sounds();
     assert_eq!(sounds.limits(), &SoundLimits::default(), "limits.toml");
     assert_eq!(sounds.mix(), &SoundMix::default(), "mix.toml");
-    // The design's first twelve (docs/design/audio.md §9.2), by family.
-    let ids: Vec<&str> = sounds
-        .all()
-        .iter()
-        .map(|sound| sound.sound.id.as_str())
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            "descend",
-            "hit",
-            "miss",
-            "beep",
-            "tick",
-            "lightning",
-            "thunder_roll",
-            "fire",
-            "frost",
-            "step",
-            "door",
-            "pickup"
-        ]
-    );
-    assert_eq!(sounds.file_of("lightning"), Some("data/sounds/magic.toml"));
-    // Every rendering is a buffer, in every slot: 28 of the sounds' own, and the 14 slots of
-    // the four the heard rules play (`step`, `door`, `hit`, `thunder_roll`) at the two muffle
-    // classes.
-    assert_eq!(sounds.buffers(), 28 + 14 * 2);
-    assert_eq!(sounds.mix().heard.muffles(), [3000.0, 1200.0]);
-    assert_eq!(
-        sounds.map().heard_sounds(),
-        ["step", "door", "hit", "thunder_roll"]
-    );
     assert_eq!(sounds.mix().duck.spares, vec![Category::Alerts]);
     assert_eq!(sounds.mix().heard.loud.lowpass, None);
 }
@@ -478,15 +445,9 @@ fn map_of(map: &str) -> SoundMap {
 }
 
 #[test]
-fn the_shipped_map_beeps_at_a_volume_and_ticks_at_a_move() {
+fn a_shipped_maps_single_sound_plays_at_once_at_its_own_level() {
     let content = crate::test_support::builtin();
     let map = content.sounds().map();
-    let sounds = |act| -> Vec<&str> { map.ui(act).iter().map(|e| e.sound.as_str()).collect() };
-    assert_eq!(sounds(UiAct::Volume), ["beep"]);
-    assert_eq!(sounds(UiAct::Move), ["tick"]);
-    for silent in [UiAct::Choose, UiAct::Back, UiAct::Open, UiAct::More] {
-        assert!(map.ui(silent).is_empty(), "{silent:?}");
-    }
     // `sound = "x"` is one play, at once, at its own level.
     let entry = &map.ui(UiAct::Volume)[0];
     let numbers = (entry.delay, entry.delay_per_cell, entry.gain);

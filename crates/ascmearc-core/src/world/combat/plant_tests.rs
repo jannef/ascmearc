@@ -3,7 +3,7 @@
 //! planted at all, they are never driven from their cell nor caught flat-footed unawares.
 
 use crate::combat::Category;
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::object::Stack;
 use crate::test_support::{last_text, run};
@@ -64,12 +64,8 @@ fn turns(w: &World) -> Option<u32> {
 }
 
 #[test]
-fn it_is_a_tower_shield_with_the_power() {
+fn it_is_heavy_but_uncursed() {
     let def = CONTENT.unique("eorthfaest").expect("the Eorðfæst");
-    assert_eq!(def.power, Some(Power::Plant { per_turn: 1 }));
-    assert_eq!(CONTENT.object(def.object).id, "tower_shield");
-    assert_eq!(def.magic().level, 40);
-    assert!(def.pool, "of the drop pool");
     // Heavy, but no curse binds it.
     assert!(!def.stack.is_cursed(&CONTENT));
     let plain = Stack::one(def.object);

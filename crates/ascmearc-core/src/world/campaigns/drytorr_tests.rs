@@ -78,19 +78,10 @@ fn warrior() -> World {
 
 #[test]
 fn the_tower_is_hidden_in_the_holly_wood_until_revealed() {
-    let (at, tower) = CONTENT
+    let (at, _) = CONTENT
         .hidden_location("ascmearc", "drytorr")
         .expect("Drȳtorr");
     assert_eq!(at, TOWER_CELL);
-    assert_eq!(
-        (
-            CONTENT.terrain(tower.terrain).id.as_str(),
-            tower.name.as_str()
-        ),
-        ("tower", "Drȳtorr")
-    );
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    assert_eq!(CONTENT.terrain(map.terrain[at]).id, "forest");
     // North-west of the mound, and six cells or more from the village and the mound.
     assert!(at.x < MOUND.x && at.y < MOUND.y);
     assert!(at.chebyshev(MOUND) >= 6 && at.chebyshev(VILLAGE_CELL) >= 6);
@@ -115,7 +106,6 @@ fn the_tower_is_hidden_in_the_holly_wood_until_revealed() {
 #[test]
 fn the_tower_is_four_floors_on_the_clearings_footprint() {
     let def = CONTENT.dungeon(BRANCH).expect("Drȳtorr's floors");
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
     let t = tower();
     assert_eq!((t.floors, t.depth()), (4, 2));
     assert_eq!((t.min, t.max), (Pos::new(20, 6), Pos::new(60, 24)));
@@ -132,10 +122,7 @@ fn the_tower_is_four_floors_on_the_clearings_footprint() {
         assert_eq!(rule.at(at, 1), depth as u8 + 5, "depth {depth}");
     }
     let top = CONTENT.level("drytorr_top").expect("the top");
-    assert_eq!((top.below.as_deref(), top.storey), (Some("drytorr"), 3));
     let ordgar = CONTENT.creature_id("ordgar").expect("Ordgar");
-    let creature = CONTENT.creature(ordgar);
-    assert!(creature.unique && CONTENT.has_tag(ordgar, "tower_wizard"));
     let placed = (top.creatures.iter())
         .find(|c| c.npc.as_deref() == Some("ordgar"))
         .expect("Ordgar on the top floor");
@@ -266,10 +253,6 @@ fn master_ordgar_talks_of_his_tower_and_takes_the_rowan() {
         .find(|q| q.id == "the_wizards_quarrel")
         .expect("logged");
     assert_eq!(quarrel.status, "0 / 2 killed.");
-    // He is the ally; a taker beside Ælfswīð (#1786) and Sigeric (#1787).
-    let def = CONTENT.quest(CONTENT.quest_id("the_wizards_quarrel").expect("it"));
-    assert_eq!(def.quarrel.takers.len(), 3);
-    assert!(def.quarrel.hoard.is_some() && def.quarrel.parting.is_some());
 }
 
 /// Whether Ordgar's thanks for the rowan lead into his quarrel.

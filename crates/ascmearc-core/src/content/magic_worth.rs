@@ -92,7 +92,6 @@ mod tests {
     fn the_shipped_numbers_load() {
         let content = crate::test_support::builtin();
         let worth = content.magic_worth().expect("magic is worth something");
-        assert_eq!((worth.rarity.magic, worth.rarity.rare), (50, 100));
         assert_eq!(worth.affix_worth(1), 60);
         assert_eq!(worth.affix_worth(12), 170);
         assert_eq!(worth.affix_worth(40), 450);

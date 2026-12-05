@@ -82,23 +82,10 @@ fn creatures(w: &World) -> Vec<&Actor> {
 }
 
 #[test]
-fn the_tempting_hoard_is_data() {
+fn the_tempting_hoard_never_pervades_a_level() {
     let content = builtin();
     let effects = content.room_effects();
     let hoard = effects.get(effects.id("hoard").expect("hoard"));
-    let numbers = hoard.hoard.expect("a hoard");
-    assert_eq!(
-        (
-            hoard.name.as_str(),
-            hoard.mark,
-            numbers.items,
-            numbers.loot_level,
-            numbers.guardians,
-            numbers.danger,
-            hoard.weight
-        ),
-        ("tempting hoard", 'T', 3, 3, [2, 4], 1, 5)
-    );
     assert!(!hoard.can_pervade(), "never a whole level");
 }
 

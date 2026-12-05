@@ -46,34 +46,13 @@ fn one_mimic_a_level_whose_slam_holds() {
 #[test]
 fn the_bands_are_the_chests_and_name_them() {
     let content = builtin();
-    let names: Vec<&str> = content
-        .mimics()
-        .bands
-        .iter()
-        .map(|b| b.name.as_str())
-        .collect();
-    assert_eq!(
-        names,
-        [
-            "mimicling",
-            "young mimic",
-            "mimic",
-            "old mimic",
-            "greater mimic",
-            "elder mimic",
-            "hoary mimic",
-            "ancient mimic",
-            "primeval mimic",
-            "eldest mimic"
-        ]
-    );
     for (mimic, chest) in content.mimics().bands.iter().zip(&content.chests().bands) {
         assert_eq!(mimic.from, chest.from, "{}", mimic.id);
     }
+    let bands = &content.mimics().bands;
     let name = |l| &content.creature(content.mimic_at(l).expect("a mimic")).name;
-    assert_eq!(name(1), "mimicling");
-    assert_eq!(name(7), "mimic");
-    assert_eq!(name(60), "eldest mimic");
+    assert_eq!(name(1), &bands[0].name);
+    assert_eq!(name(60), &bands[bands.len() - 1].name);
 }
 
 #[test]

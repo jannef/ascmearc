@@ -566,42 +566,19 @@ mod tests {
         let rules = rules();
         let standings: Vec<_> = rules.bands().iter().map(|b| b.standing).collect();
         assert_eq!(standings, ORDER);
-        assert_eq!(
-            (rules.least, rules.most),
-            (-200, 5000),
-            "the play range, from the file"
-        );
-        let worship = rules.worship.expect("[worship]");
-        assert_eq!((worship.piety, worship.cap, worship.daily), (10, 100, 1));
-        let sacrifice = rules.sacrifice.clone().expect("[sacrifice]");
-        assert_eq!(
-            (sacrifice.gold, sacrifice.ease, sacrifice.great),
-            (10, 100, 50)
-        );
-        let copper = content().object_id("copper_coin").expect("copper");
-        assert_eq!(sacrifice.coins.get(&copper), Some(&10));
-        // Each band's edges, from the file.
-        let edges = [
-            (LIMIT, Standing::Chosen),
-            (5000, Standing::Chosen),
-            (3250, Standing::Chosen),
-            (3249, Standing::Exalted),
-            (1750, Standing::Exalted),
-            (1749, Standing::Blessed),
-            (750, Standing::Blessed),
-            (749, Standing::Favoured),
-            (250, Standing::Favoured),
-            (249, Standing::Heard),
-            (0, Standing::Heard),
-            (-1, Standing::Unheard),
-            (-50, Standing::Unheard),
-            (-51, Standing::Shunned),
-            (-200, Standing::Shunned),
-            (-LIMIT, Standing::Shunned),
-        ];
-        for (score, standing) in edges {
-            assert_eq!(rules.standing(score), standing, "{score}");
+        // Each band holds its own edge; the score below the edge is the band below.
+        for pair in rules.bands().windows(2) {
+            let (band, below) = (&pair[0], &pair[1]);
+            assert_eq!(rules.standing(band.from), band.standing, "{}", band.from);
+            assert_eq!(
+                rules.standing(band.from - 1),
+                below.standing,
+                "{}",
+                band.from
+            );
         }
+        assert_eq!(rules.standing(LIMIT), Standing::Chosen);
+        assert_eq!(rules.standing(-LIMIT), Standing::Shunned);
         assert!(PietyRules::rises(Standing::Heard, Standing::Favoured));
         assert!(PietyRules::rises(Standing::Exalted, Standing::Chosen));
         assert!(!PietyRules::rises(Standing::Heard, Standing::Shunned));

@@ -58,7 +58,7 @@ returns, before `decide`; it puts the innate statuses back first) and `cry` besi
 the plan is done; `travel.rs::make_creature` calls `aura::wear_innate`, and `perception/actors.rs`
 leaves a type's innate statuses out of the seen effects. The aura's cooldown is the `aura`
 status; its draws (a check's two per target, `aura/resist/<target>/<creature>`) and the cry's one (`aura/cry/<creature>`) are keyed streams of their own, on
-the bearer's turn. `content::aura_roster_tests` holds the bearers' rows; the tribe files say
+the bearer's turn. `content::aura_roster_tests` checks the rules every bearer's row keeps; the tribe files say
 whose is whose.
 
 Grades (#1135; `docs/design/monster-dread.md` §7.4) live in `grade.rs`, whose
@@ -126,7 +126,8 @@ obstacles, and `creature_steps` asks `World::bumps` before a step into an occupi
 unseen there is bumped (`Stepped::Bumped`, the step's price, no move; both notice each other; its
 `Mind::noise` is that cell and `last_seen` goes; "Something bumps into you." / "The kobold bumps
 into something."). `ai.rs::decide` clears `last_seen` whenever it hears a noise to look into
-(newest knowledge wins). Tests: `swing_tests.rs`, with §2's invisible chase as a measured test. **The player's fading**: a duergar character's racial
+(newest knowledge wins). Tests: `swing_tests.rs`, one rule each (§2's invisible chase was a measured comparison over 40
+seeds and is gone, #2931). **The player's fading**: a duergar character's racial
 Invisibility (`data/talents/duergar_invisibility.toml`, the `fade` effect with the monsters'
 `cooldown`) resolves through the same `content::fading` (`Fading`, as `Invisible::Fades` holds)
 and fades through the same `World::fade`; `unseen::fade_refused` is the one test of whether
@@ -421,7 +422,8 @@ leaves those out, so the spawner's cap and the dumps' `population 2/6` do not co
 this a floor laid down full would see nothing come until as many had died as the vault holds, and
 an avoided vault would stop the floor's respawning for good; a teeming den's sleepers, by contrast,
 do count. Tests: `mapgen/vault_monsters_tests.rs`,
-`world::creatures::spawn_tests::a_vault_s_monster_pool_stands_outside_the_cap`.
+`world::creatures::spawn_tests::a_vault_s_monster_pool_is_not_counted_against_the_cap`,
+`beside_a_vault_s_crowd_the_floor_fills_to_its_cap`.
 Rarity (#373): `content/creature_rarity.rs` parses `data/creature_rarities.toml` (tiers in file
 order, each a `factor` in percent of a common type's weight, 1 to 1000; `common` required, the
 only tier without the file); `CreatureDef::rarity` is an index into `Content::creature_rarities`
@@ -488,8 +490,9 @@ spawner, the population (`mapgen::generate_for` patches the `Spawning` it hands 
 branch's odds. Tests: `content::danger::tests` (the roll, the fallbacks, determinism),
 `content::dungeon::tests::a_depths_dread_one_in_wins_over_the_branchs_over_the_defaults`,
 `an_endless_branch_reads_its_dread_curve_at_the_true_depth`, `content::dread::tests`,
-`content::dread_roster_tests` (the sort's flags and tiers, no unique dread), and
-`world::creatures::spawn_tests::the_spawner_rolls_for_dread_at_the_levels_own_odds`,
+`content::dread_roster_tests` (no unique dread, a first-sight line exactly when dread), and
+`world::creatures::spawn_tests::a_dread_draw_brings_the_dread_kind` (and the other side, the
+spawn stream rigged for its first draw),
 `draw_odds_take_the_most_specific_dread_one_in`.
 Splitting and dying into (docs/design/monster-dread.md §5.5, #1129): `CreatureDef::splits` (`content::Splits`: damage types, `least`) and `dies_into`
 (`content::DiesInto`: pool, count, spread), resolved in `Content::load_splits`

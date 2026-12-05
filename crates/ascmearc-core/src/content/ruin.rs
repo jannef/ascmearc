@@ -132,7 +132,6 @@ mod tests {
         let sword = content.object_id("long_sword").expect("sword");
         let row = (content.ruin().row(&content, fire, &Stack::new(scroll, 1))).expect("a row");
         assert!(row.percent > 0);
-        assert_eq!(row.one, "burns up");
         assert!(
             content
                 .ruin()

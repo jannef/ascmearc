@@ -2,7 +2,6 @@
 //! three cells of its wielder another minute, again and again, said "rooted"; farther off, or
 //! without the staff, it leaves as ever.
 
-use crate::content::Power;
 use crate::geom::Pos;
 use crate::test_support::run;
 use crate::time::Duration;
@@ -41,20 +40,6 @@ fn stay_off(w: &mut World, cells: i32) {
     let actor = w.state.actors.get_mut(&id).expect("the rat");
     actor.pos = at;
     actor.ally.as_mut().expect("an ally").order = Order::Stay { at };
-}
-
-#[test]
-fn its_power_is_three_cells_and_a_minute() {
-    let staff = crate::test_support::builtin();
-    let staff = staff.unique("wyrtruma").expect("Wyrtruma");
-    assert_eq!(
-        staff.power,
-        Some(Power::Root {
-            cells: 3,
-            renew: 60
-        })
-    );
-    assert_eq!(staff.magic().level, 30);
 }
 
 #[test]

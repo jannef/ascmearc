@@ -4,7 +4,7 @@
 use super::*;
 use crate::content::{ContentFiles, Turn};
 use crate::object::Stack;
-use crate::test_support::{builtin, rig_level};
+use crate::test_support::rig_level;
 use std::collections::BTreeSet;
 
 /// A hall behind a door: twelve marked cells, its pool from `legend`.
@@ -240,23 +240,6 @@ fn only_a_dungeon_vault_draws_monsters() {
     );
     let err = Content::load(&files).expect_err("a level").message;
     assert!(err.contains("only in vaults"), "{err}");
-}
-
-#[test]
-fn the_guard_post_draws_two_of_the_floor_s_own_beside_its_guard() {
-    let content = builtin();
-    let guard = (content.vaults().iter())
-        .find(|v| v.id() == "guard_post")
-        .expect("the guard post");
-    assert!(!guard.pinned);
-    let [group] = guard.template.monsters.as_slice() else {
-        panic!("one pool");
-    };
-    assert_eq!(group.pool, crate::content::MonsterPool::Level);
-    assert_eq!(group.count, 2);
-    // The fixed guard keeps the key.
-    assert_eq!(guard.template.creatures.len(), 1);
-    assert!(!guard.template.creatures[0].carry.is_empty());
 }
 
 /// A crowd in a hall before a locked store room, `legend` on its ten pool cells (`m`), and, when

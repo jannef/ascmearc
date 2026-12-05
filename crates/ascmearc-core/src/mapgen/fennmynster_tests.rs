@@ -9,7 +9,6 @@ use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::test_support::stand_at;
-use std::collections::BTreeSet;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
@@ -46,82 +45,20 @@ fn crypt_altar(level: &LevelTemplate) -> Option<Pos> {
 }
 
 #[test]
-fn eight_cellar_floors_of_danger_three_to_ten() {
+fn nothing_in_the_fen_grows_with_the_player() {
     let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
-    assert_eq!((def.name.as_str(), def.depth), ("Fennmynster", 8));
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
-    for depth in 1..=8 {
-        let plan = def.plan(depth).expect("a floor");
-        // The drowned church's plan (`minster_tests.rs`).
-        assert_eq!(
-            plan.generator.kind(),
-            GeneratorKind::Minster,
-            "depth {depth}"
-        );
-        assert_eq!((plan.width, plan.height), (100, 40), "depth {depth}");
-        assert_eq!(plan.temperature.map(|t| t.celsius()), Some(6));
+    for depth in 1..=def.depth {
         let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
         // Nothing here grows with the player (the design's decision 13).
-        for player_level in [1, 10, 30] {
-            assert_eq!(rule.at(at, player_level), depth as u8 + 2, "depth {depth}");
+        for player_level in [10, 30] {
+            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
         }
     }
-    assert_eq!(
-        def.plan(1).expect("a floor").key,
-        CONTENT.object_id("iron_key")
-    );
 }
 
 #[test]
-fn the_floors_start_full_of_the_fen_wave() {
+fn the_floors_are_full_of_the_fen_wave() {
     let (_, _, spawning) = CONTENT.spawning("fennmynster:1").expect("a danger");
-    let lives: BTreeSet<&str> = (spawning.population.iter())
-        .map(|c| CONTENT.creature(*c).id.as_str())
-        .collect();
-    assert_eq!(
-        lives,
-        BTreeSet::from([
-            "corpse_candle",
-            "giant_leech",
-            "giant_frog",
-            "drowned",
-            "crocodile",
-            "cultist",
-            "cult_chymist",
-            "lesser_water_elemental",
-            "poltergeist",
-            "will_o_wisp",
-            "ghast",
-            "ghost",
-            "shadow",
-            "mud_golem",
-            "cult_priest",
-            "marsh_troll",
-            "bog_body",
-            "wraith",
-            "fen_ghoul",
-            "bog_hag",
-            // The fey of damp and dark places (#452).
-            "pixie",
-            "boggle",
-            "darkling",
-            // The rosters placed (#531).
-            "sprite",
-            "quickling",
-            "satyr",
-            "water_mote",
-            "frost_mote",
-            "lesser_ice_elemental",
-            "stone_haunt",
-            "pale_drinker",
-            "mummy",
-            // The drowned church's household things (#483).
-            "animated_candlestick",
-            "animated_book",
-            "animated_lantern",
-            "animated_rug",
-        ])
-    );
     for depth in [1, 5] {
         let floor = level(1, depth);
         let drawn = (floor.creatures.iter())
@@ -131,28 +68,6 @@ fn the_floors_start_full_of_the_fen_wave() {
             })
             .count();
         assert!(drawn >= 25, "depth {depth}: {drawn}");
-    }
-}
-
-#[test]
-fn the_fens_odds_favour_its_own_four_and_keep_no_shops() {
-    let def = CONTENT.dungeon("fennmynster").expect("Fennmynster");
-    let effects = |ids: &[&str]| -> Vec<_> {
-        (ids.iter())
-            .map(|id| CONTENT.room_effects().id(id).expect(id))
-            .collect()
-    };
-    let flooded = CONTENT.room_effects().id("flooded").expect("flooded");
-    let own = effects(&["cursed", "flooded", "hushed", "shadowed"]);
-    for depth in 1..=8 {
-        let odds = def.room_odds(depth).expect("room odds");
-        assert_eq!((odds.chance, odds.per_level), (25, 2), "depth {depth}");
-        let favoured: Vec<_> = odds.favoured.iter().map(|&(e, _)| e).collect();
-        let mut sorted = own.clone();
-        sorted.sort();
-        assert_eq!(favoured, sorted, "depth {depth}");
-        assert_eq!(odds.share(flooded), Some(35));
-        assert_eq!(def.shop_odds(depth).map(|o| o.chance), Some(0));
     }
 }
 

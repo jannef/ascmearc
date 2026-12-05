@@ -91,7 +91,6 @@ fn every_shipped_bane_has_its_creatures() {
     let banes: Vec<&str> = (CONTENT.affixes().all().iter())
         .filter_map(|a| a.tag.as_deref())
         .collect();
-    assert_eq!(banes.len(), 20);
     for tag in banes {
         assert!(tags.contains(&tag), "no creature is a {tag}");
     }
@@ -102,17 +101,8 @@ fn every_shipped_bane_has_its_creatures() {
 #[test]
 fn entbana_fells_the_big_and_spares_the_small() {
     use crate::action::AttackKind;
-    use crate::content::Power;
     let u = CONTENT.unique("entbana").expect("Entbana");
     let small = CONTENT.size_index("small").expect("small");
-    assert_eq!(
-        u.power,
-        Some(Power::Feller {
-            larger_than: small,
-            bonus: 6
-        })
-    );
-    assert_eq!(u.magic().level, 40);
     let mut w = world("berserker");
     let me = w.player_pos();
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);

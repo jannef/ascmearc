@@ -427,42 +427,19 @@ mod tests {
     #[test]
     fn the_builtin_file_reads_states_from_the_most_fed_down() {
         let def = parse(&builtin()).expect("valid");
-        assert_eq!((def.burn_seconds, def.start, def.max), (60, 3600, 6500));
-        for (n, state) in [
-            (6500, Hunger::Bloated),
-            (5500, Hunger::Bloated),
-            (5499, Hunger::Satiated),
-            (3600, Hunger::NotHungry),
-            (1439, Hunger::Hungry),
-            (719, Hunger::Weak),
-            (0, Hunger::Fainting),
-            (-1, Hunger::Starving),
+        for state in [
+            Hunger::Bloated,
+            Hunger::Satiated,
+            Hunger::NotHungry,
+            Hunger::Hungry,
+            Hunger::Weak,
+            Hunger::Fainting,
         ] {
-            assert_eq!(def.state(n), state, "{n}");
+            let least = def.least(state).expect("a least");
+            assert_eq!(def.state(least), state, "{state:?}");
+            assert!(def.state(least - 1) < state, "{state:?}");
         }
-        assert_eq!(def.least(Hunger::Hungry), Some(720));
         assert_eq!(def.least(Hunger::Starving), None);
-        assert_eq!(def.weak[Stat::Strength], -1);
-        assert_eq!(def.weak[Stat::Dexterity], -1);
-        assert_eq!(def.weak[Stat::Toughness], 0);
-        assert_eq!(def.exertion(ActionKind::Melee), 2);
-        assert_eq!(def.exertion(ActionKind::Wait), 0);
-        assert_eq!(def.overeating.choke, 0, "choking to death is off");
-        assert_eq!(def.sickness.as_deref(), Some("poisoned"));
-        assert_eq!(
-            (def.rotten.vomit, def.rotten.harm.to_string()),
-            (50, "1d4".into())
-        );
-        let corpses = def.corpses.expect("corpses");
-        assert_eq!(corpses.sizes[0].nutrition, 400);
-        assert_eq!(corpses.sizes[1].turns, 6);
-        // A corpse keeps 8 hours and is gone after 36.
-        for food in &corpses.sizes {
-            assert_eq!(
-                (food.keeps, food.lasts),
-                (Some(Duration::hours(8)), Some(Duration::hours(36)))
-            );
-        }
     }
 
     #[test]

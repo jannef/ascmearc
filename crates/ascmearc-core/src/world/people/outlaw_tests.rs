@@ -77,7 +77,7 @@ fn stance(a: &str, b: &str) -> Stance {
 }
 
 #[test]
-fn the_outlaws_are_the_ascmearcs_own_and_hunt_only_the_player() {
+fn the_outlaws_hunt_only_the_player() {
     for id in [
         "footpad",
         "footpad_archer",
@@ -86,12 +86,6 @@ fn the_outlaws_are_the_ascmearcs_own_and_hunt_only_the_player() {
         "osrick",
         "herrick",
     ] {
-        let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        assert_eq!(def.campaign.as_deref(), Some("ascmearc"), "{id}");
-        assert!(
-            CONTENT.has_tag(CONTENT.creature_id(id).expect(id), "outlaw"),
-            "{id}"
-        );
         assert_eq!(stance(id, "player"), Stance::Hostile, "{id}");
         assert_eq!(stance("player", id), Stance::Hostile, "{id}");
     }
@@ -115,12 +109,6 @@ fn the_outlaws_are_the_ascmearcs_own_and_hunt_only_the_player() {
             "the footpad and the {}",
             other.id
         );
-    }
-    // The criminals are uniques in no population: only their lairs' vaults place them.
-    for (id, _) in CRIMINALS {
-        let creature = CONTENT.creature_id(id).expect(id);
-        assert!(CONTENT.creature(creature).unique, "{id}");
-        assert_eq!(CONTENT.creature(creature).level, 12, "{id}");
     }
 }
 

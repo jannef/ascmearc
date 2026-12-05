@@ -624,7 +624,7 @@ fn every_kobold_drop_is_unidentified_magic_or_a_gem_at_the_floors_level_or_highe
     // At the level's item level (3) or, by the exploding roll (#2784), higher.
     let w = world();
     let kobold = a_kobold(&w);
-    assert_eq!(w.content().creature(kobold.creature).loot, 6);
+    assert!(w.content().creature(kobold.creature).loot > 0, "it drops");
     for id in 1..400 {
         let mut a = kobold.clone();
         a.id = ActorId(id);

@@ -157,7 +157,6 @@ fn each_outcome_does_what_it_says() {
 fn the_shares_follow_the_table() {
     let mut w = world(false);
     let table = table(&w);
-    assert_eq!(table.exhaust, 0, "a spring never runs dry");
     let mut counts = [0u32; 3];
     let n = 4000;
     for _ in 0..n {

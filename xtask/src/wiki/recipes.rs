@@ -648,7 +648,7 @@ const CUT_BONUSES: [(i32, &str); 4] = [
 ];
 
 /// Gem cutting (Jewelcraft's Cut, `world/crafting/cut.rs`): the cut each margin reaches and what it does
-/// to the size, a large uncut ruby at each outcome with its worth, then the odds by bonus on a
+/// to the size (`cut_outcome`), a large uncut ruby at each outcome with its worth, then the odds by bonus on a
 /// ruby and on a smokestone.
 pub(super) fn gem_cutting(content: &Content) -> String {
     let (Some(gems), Some(recipe)) = (content.gems(), content.recipes().of_use(RecipeUse::Cut))
@@ -683,15 +683,12 @@ pub(super) fn gem_cutting(content: &Content) -> String {
         let low = (i - first) as i32 * step;
         let high = (i + 1 < cuts.len()).then_some(low + step - 1);
         let margin = format!("{} | {}", band(low, high, 0), band(low, high, ease));
-        let uncut = match i == first {
-            true => "one size smaller",
-            false => "size kept",
+        // A cut gem is crude at least, so the roughest true cut is never finer than its own.
+        let recut = match i == first {
+            true => "keeps its cut, one size smaller",
+            false => "size kept if finer than its cut; else keeps its cut, one size smaller",
         };
-        let _ = writeln!(
-            out,
-            "| {margin} | {} | {uncut} | the better cut, one size smaller |",
-            name(i)
-        );
+        let _ = writeln!(out, "| {margin} | {} | size kept | {recut} |", name(i));
     }
     let _ = writeln!(
         out,
@@ -737,7 +734,7 @@ pub(super) fn gem_cutting(content: &Content) -> String {
         bands.push((cut.name.as_str(), CutBand::Cut(CutId(i as u8))));
     }
     for (label, band) in &bands {
-        let (becomes, worth) = match cut_outcome(gems, start, *band) {
+        let (becomes, worth) = match cut_outcome(start, *band) {
             Some(c) => (format!("a {}", words(c)), gems.value(gem, c).to_string()),
             None => ("nothing".to_string(), "0".to_string()),
         };
@@ -748,7 +745,7 @@ pub(super) fn gem_cutting(content: &Content) -> String {
         cut: CutId(first as u8),
     };
     let best = CutId((cuts.len() - 1) as u8);
-    if let Some(recut) = cut_outcome(gems, crude, CutBand::Cut(best)) {
+    if let Some(recut) = cut_outcome(crude, CutBand::Cut(best)) {
         let _ = writeln!(
             out,
             "\nRe-cut at best, a {} ({} gold) becomes a {} ({} gold).\n",

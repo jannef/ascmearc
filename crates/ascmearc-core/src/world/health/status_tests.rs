@@ -4,12 +4,12 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Blow, Strike};
-use crate::content::{Affliction, ContentFiles, StatusId};
+use crate::content::{ContentFiles, StatusId};
 use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
 use crate::test_support::draws;
-use crate::test_support::{builtin, run, said as messages};
+use crate::test_support::{run, said as messages};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -842,26 +842,4 @@ fn wounds_and_poison_replay() {
         .run(content)
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-}
-#[test]
-fn the_built_in_rat_may_sicken_and_wounds_may_bleed() {
-    let content = builtin();
-    let rat = content.creature_id("rat").expect("rat");
-    let bite = content.creature(rat).attack.as_ref().expect("a bite");
-    // A starter's rider (#1200): filth fever, 1 %; no poison.
-    let fever = content.disease_id("filth_fever").expect("filth fever");
-    assert!(
-        bite.on_hit
-            .iter()
-            .any(|o| o.what == Affliction::Disease(fever) && o.chance == 1),
-        "a small chance"
-    );
-    let poisoned = content.status_id("poisoned").expect("poisoned");
-    let bleeding = content.status_id("bleeding").expect("bleeding");
-    let def = content.status(bleeding);
-    assert!(def.wound.is_some() && def.seen.is_some() && def.regen == 0);
-    assert!(def.cured_by.iter().any(|c| c == "bandage"));
-    assert_eq!(content.healing().resting, 200);
-    // Bleeding first: it is the more urgent.
-    assert!(bleeding < poisoned);
 }

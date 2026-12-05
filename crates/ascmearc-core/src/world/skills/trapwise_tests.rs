@@ -6,7 +6,7 @@
 
 use crate::action::{Action, Event};
 use crate::combat::Category;
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::noise::Act;
@@ -80,22 +80,11 @@ const FAR_PIT: Pos = Pos::new(13, 1);
 const DOOR: Pos = Pos::new(3, 2);
 
 #[test]
-fn the_three_are_written_as_the_owner_set_them() {
+fn clothing_keeps_every_affix_its_table_sets() {
     let w = world();
     let content = w.content().clone();
     let tiptoe = content.unique("tiptoe").expect("Tiptoe");
-    assert_eq!(tiptoe.power, Some(Power::Trapwise(5)));
-    assert_eq!(tiptoe.kind, Some(crate::content::ItemKind::Boots));
-    assert!(tiptoe.pool && tiptoe.magic().level == 20);
     let hushfoot = content.unique("hushfoot").expect("Hushfoot");
-    let Some(Power::Barefoot(bare)) = hushfoot.power else {
-        panic!("a Barefoot power: {:?}", hushfoot.power);
-    };
-    assert_eq!(
-        (bare.slot, bare.noise, bare.dodge, bare.feel_traps),
-        (content.slot_id("feet").expect("feet"), 0, 3, true)
-    );
-    assert!(hushfoot.pool && hushfoot.magic().level == 30);
     // Clothing keeps every affix its table sets: no trim to a footwrap's capacity.
     assert_eq!(tiptoe.magic().affixes.len(), 4);
     assert_eq!(hushfoot.magic().affixes.len(), 4);

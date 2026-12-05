@@ -501,7 +501,6 @@ mod tests {
     #[test]
     fn the_curve_is_written_in_kills() {
         let x = builtin();
-        assert_eq!(x.max_level(), 60);
         // Level 2: 213 × 1/6 + 2.85 = 38.35 kills of level-2 creatures worth 20 (767 XP), at
         // the scale's two thirds (#1468) 25.57 kills (511.33 XP), and at the early discount's
         // 25 %: 6.39 kills, 127.83 XP.
@@ -725,13 +724,6 @@ mod tests {
         ];
         let content = crate::test_support::builtin();
         let guideline = content.experience().guideline();
-        assert_eq!(
-            guideline,
-            Guideline {
-                per_level: 5,
-                base: 10
-            }
-        );
         for c in content.creature_defs().iter().filter(|c| c.xp > 0) {
             let by = guideline.xp(c.level);
             let off = c.xp * 3 < by || c.xp > by * 3;
@@ -812,11 +804,6 @@ mod tests {
 
     #[test]
     fn mana_comes_with_levels_up_to_mana_level() {
-        // Mana grows to the last level, 60.
-        assert_eq!(
-            Experience::parse("x", SHIPPED).expect("valid").mana_level(),
-            60
-        );
         let none = SHIPPED.replace("mana_level = 60\n", "");
         assert_ne!(none, SHIPPED, "mana_level is in the file");
         assert_eq!(

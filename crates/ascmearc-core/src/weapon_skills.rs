@@ -193,11 +193,6 @@ mod tests {
         assert_eq!(skills.value(long), 37);
         let at = t.benefit(long, skills.value(long));
         assert_eq!(at, t.benefit(long, 30), "30's benefits");
-        assert_eq!(
-            (at.to_hit, at.damage),
-            (2, 1),
-            "rank 3's, not rank 4's damage 2"
-        );
     }
 
     /// Skill scale slice 3 (#2840): a roll's result is divided by `gain`'s divisor at the value,
@@ -251,7 +246,10 @@ mod tests {
                 marks: 10_000
             }
         );
-        assert_eq!(skills.progress(&t, long), Some((10_000, 114_000)));
+        assert_eq!(
+            skills.progress(&t, long),
+            Some((10_000, t.auto_at(long, 70)))
+        );
         assert_eq!(skills.progress(&t, daggers), None, "not held");
         // A roll on one spends its marks and raises it alone; none on a skill not held.
         let rules = crate::skills::RollRules::default();

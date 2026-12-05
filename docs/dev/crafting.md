@@ -827,14 +827,14 @@ gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its
 `ActionKind::Craft`, its work `Task::Cut(cut::GemWork)` (`world/crafting/work.rs`).
 
 - **The list**: the profession screen's Cut row opens `ScreenName::Cut` (`--screen cut`;
-  `ObjectList::Cut`, `world::cuttable`): every uncut loose gem, and every cut one above the
-  smallest size (tiny) and below the finest cut (flawless). Its pick applies
+  `ObjectList::Cut`, `world::cuttable`): every loose gem below the finest cut (flawless), of
+  any size. Its pick applies
   `Action::Craft { recipe, picks: [gem] }`, the recipe id read by `Recipes::of_use(Cut)`.
 - **Refused, no time**, in order: no pick ("You must choose the gem."), more than one ("That is
   more than the work takes."), below `from` ("That is beyond your skill."), no such stack, not a
-  loose gem ("That is no loose gem."), a flawless one ("It could not be finer."), a tiny cut one
-  ("There is nothing left to cut."), protected (`item_protected`: "You dare not cut it."), unpaid
-  shop goods (`may_loose`). An uncut tiny gem may be cut.
+  loose gem ("That is no loose gem."), a flawless one ("It could not be finer."), protected
+  (`item_protected`: "You dare not cut it."), unpaid shop goods (`may_loose`). A tiny gem, cut or
+  uncut, may be cut (#2824).
 - **Time**: the recipe's `seconds` (30 minutes) by `keep_at`; stopped early, "...; you put down
   your work." and the gem is untouched.
 - **The check**: two keyed draws (`combat::roll_natural`), plus the gem's profession's stat
@@ -845,14 +845,14 @@ gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its
   `margin / cut_step`, capped at the finest. With `cut_step = 5`: 0-4 crude, 5-9
   fair, 10-14 fine, 15-19 exquisite, 20+ flawless. Data-driven: the bands follow `gems.toml`'s
   cut list.
-- **The outcome** (`cut_outcome(gems, from, band)`): an uncut gem failed stays uncut a size
-  smaller ("The stone splits badly; what is left is smaller."), crude is a size smaller ("You
-  rough it out, and lose more than you meant to."), fair and better keep the size ("You cut the
-  stone."); a re-cut takes the better of the old cut and the band's and always a size ("You cut
-  the stone again." when better, else "You take off more stone and make it no finer."). A size
-  lost below tiny loses the gem ("The stone crumbles under your tools; nothing worth keeping is
-  left.", in place of the failure's or crude cut's line); `Shattered` "The ruby
-  shatters.". One gem is set apart (`set_apart`), removed, and the new one (`ItemPart::gem`, no
+- **The outcome** (`cut_outcome(from, band)`; `docs/design/spell-components.md` §9.2, #2824:
+  a cut that improves the gem always raises its worth): a band finer than the gem's cut gives
+  that cut at the **same size**, a first cut and a re-cut alike (on an uncut gem: crude "You
+  rough it out.", better "You cut the stone."; on a cut one "You cut the stone again."). A
+  failure, or a band no finer than the gem's cut, keeps its cut a size smaller (uncut: "The
+  stone splits badly; what is left is smaller."; cut: "You take off more stone and make it no
+  finer."). A size lost below tiny loses the gem ("The stone crumbles under your tools; nothing
+  worth keeping is left.", in place of those lines); `Shattered` "The ruby shatters.". One gem is set apart (`set_apart`), removed, and the new one (`ItemPart::gem`, no
   other state: no third ladder) joins the pack, said as names do: "It is now a medium crude
   ruby." Never the margin; Fine, Marvellous, and Masterwork are never said of a gem.
 - **Marks**: `Use::Craft` on the recipe's skill (Jewelcraft's `craft` mark, 100 %), whatever came

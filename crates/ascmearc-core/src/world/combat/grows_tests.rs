@@ -110,10 +110,6 @@ fn the_ladder_is_the_owners() {
     for (level, dice, to_hit) in rungs {
         assert_eq!(growth.at(level), (roll(dice), to_hit), "level {level}");
     }
-    // A plain stick: no affixes, an early find.
-    let magic = stick().magic().cloned().expect("magic");
-    assert!(magic.affixes.is_empty());
-    assert_eq!(magic.level, 6);
 }
 
 #[test]

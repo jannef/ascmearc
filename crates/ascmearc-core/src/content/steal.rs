@@ -56,10 +56,6 @@ mod tests {
 
     #[test]
     fn a_caught_thief_faces_a_faction_hostile_to_them() {
-        let content = crate::test_support::builtin();
-        let rules = content.steal().expect("stealing is in the game");
-        let factions = content.factions();
-        assert_eq!(factions.def(rules.caught).id, "outraged");
         // An unknown faction is refused.
         let mut files = ContentFiles::builtin();
         files.insert("data/rules/steal.toml", "caught = \"nobody\"\n");

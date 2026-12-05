@@ -260,9 +260,6 @@ fn a_pick_clears_it_to_floor_with_nothing_mined() {
     ingots(&mut w, 1);
     run(&mut w, "use:field_forge:E");
     let content = w.content.clone();
-    let made = content.terrain(content.terrain_id("makeshift_anvil").expect("terrain"));
-    let breaks = made.breaks.expect("it breaks");
-    assert_eq!(content.terrain(breaks.becomes).id, "floor");
     let pick = content.object_id("pick_axe").expect("pick-axe");
     w.player_mut().inventory.push(Stack::one(pick));
     let at = w.state.player().inventory.len() - 1;

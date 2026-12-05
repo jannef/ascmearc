@@ -443,7 +443,7 @@ human thief (start 13, potential 25: `races.toml`'s `base_potential` 15 + 1d2, �
 
 | Level | 1–9 | 10–19 | 20 | 25 | 30 | 35–45 | 50–60 |
 |---|---|---|---|---|---|---|---|
-| Dexterity (modifier) | 13 (+1) | 14–16 (+2) | 17 (+3) | 20 (+5) | 23 (+6) | 26–27 (+8) | 28–29 (+9) |
+| Dexterity (modifier) | 13 (+1) | 14–16 (+2 to +3) | 17 (+3) | 20 (+5) | 23 (+6) | 26–27 (+8) | 28–29 (+9) |
 
 Stealth reaches 100 near level 10 and 200 near level 35 to 40 (`docs/design/progression.md`
 §5.3), so the three thieves below are **Dexterity +1 at Stealth 17, +2 at Stealth 100, and +8 at
@@ -522,6 +522,8 @@ exceptions, each for a reason of play, not of the numbers:
   Stealth 100 it plays 44.5 % and 32.5 % against the dice's 36 % and 25 %.
 - **The dark at Stealth 100**: the goblin and the orc 83.5 % and 78 % against the dice's 91 % and
   85 %, the goblin (speed 1050) getting an extra look now and then and both walking to the sound.
+  This is accepted, about 7.5 points under for a cause of play, not of the numbers (for the owner
+  if it matters).
 
 **Creatures approaching the player.** A level-1 player (Willpower and Spot 0, normal eyes, no
 darkvision: they see a creature only in light), a creature walking straight at them from 6

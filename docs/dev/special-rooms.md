@@ -899,9 +899,11 @@ creatures, not on one without mana, through a rest, over a drained level, eased 
 Old delver, saving), `world/creatures/den_tests.rs` (the den's data and refusals, sleepers take no
 turn and never wake by time, quiet and loud noises and the cry cascade, a kicked door, a step,
 a blow, sneak attacks, the waking line and look mode's word, the spawn cap, Sixth
-sense, saving, and a generated den's sleepers and hoard over a fixture branch),
+sense, saving, and a generated den's sleepers and hoard on a fixture branch's floor rigged to
+have one),
 `world/creatures/beast_den_tests.rs` (the beast den's data, unknown or twice-named factions and an unknown
-hoard refused, a generated one's sleepers all beasts with bones and corpses for a hoard, and a
+hoard refused, a generated one's sleepers all beasts with bones and corpses for a hoard, on a
+floor rigged to have one with a kill in it, and a
 branch without beasts that never draws one),
 `world/combat/silent_tests.rs` (the silent vault: its data, the player's
 refusals and the easing, the hundredth of noise, creatures silenced and a shaman fighting in

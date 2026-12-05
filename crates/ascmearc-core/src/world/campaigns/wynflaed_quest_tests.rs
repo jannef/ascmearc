@@ -6,7 +6,7 @@
 //! (#2666); the load checks of `waits`; a replay.
 
 use crate::action::parse_actions;
-use crate::content::{CombatStance, ContentFiles, Goal, QuestKind};
+use crate::content::{CombatStance, ContentFiles};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
 use crate::world::combat::fight::Harm;
@@ -67,23 +67,6 @@ fn given() -> World {
     put_player(&mut w, WYNFLAED.step(Dir::W));
     act(&mut w, &format!("ask:E:quest-{QUEST}"));
     w
-}
-
-#[test]
-fn the_quest_is_an_escort_home_to_holtwic() {
-    let q = CONTENT.quest_id(QUEST).expect("the quest");
-    let def = CONTENT.quest(q);
-    assert_eq!(def.kind(), QuestKind::Escort);
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
-    let Goal::Escort { level, waits, .. } = &def.goal else {
-        panic!("an escort");
-    };
-    assert_eq!(level, "holtwic");
-    let waits = waits.as_ref().expect("placed by the quest");
-    assert_eq!(
-        (waits.level.as_str(), waits.at.as_str()),
-        (BOTTOM, "the moss bed")
-    );
 }
 
 #[test]

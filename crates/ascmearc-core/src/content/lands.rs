@@ -413,10 +413,6 @@ mod tests {
         assert_eq!(content.lands(), &Lands::default());
         let forest = content.lands().get(Landscape::Forest).expect("forest");
         assert_eq!(forest.kind, LandKind::Forest);
-        assert_eq!(
-            forest.beast.as_ref().map(|b| b.creature.as_str()),
-            Some("boar")
-        );
         for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
             assert!(content.lands().get(landscape).is_none());
         }

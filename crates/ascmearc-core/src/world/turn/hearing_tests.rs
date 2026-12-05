@@ -5,7 +5,7 @@ use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::noise::{Act, Heard, RECALL_TURNS, SoundKind, Volume};
 use crate::replay::Replay;
-use crate::test_support::builtin;
+use crate::test_support::{builtin, run};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -357,32 +357,33 @@ fn doors_are_heard_by_creatures() {
     );
 }
 
-#[test]
-fn the_hub_s_gallery_patrol_is_heard_through_its_door() {
+/// The showcase with the player put (`goto:`, no walk) before the patrol gallery's closed door
+/// (43, 11), waited until the first turn they hear something: the kobold coming along the
+/// gallery's north side, behind the door.
+fn before_the_gallery_door() -> World {
     let content = builtin();
     let mut w = World::new(content, "showcase", None).expect("world");
-    // Out of the start room and along the corridor to the patrol gallery's closed door (43, 11).
-    let walk = format!(
-        "move:N move:N move:N open:N move:N move:N {}",
-        "move:E ".repeat(36)
-    );
-    for action in parse_actions(&walk).expect("actions") {
-        w.apply(&action);
-    }
+    run(&mut w, "goto:43,10");
     assert_eq!(w.player_pos(), Pos::new(43, 10));
-    // The kobold comes along the gallery's north side, behind the door.
-    let first = audible_turns(&mut w, 70)[0];
-    let mut w2 = World::new(w.content().clone(), "showcase", None).expect("world");
-    for action in parse_actions(&walk).expect("actions") {
-        w2.apply(&action);
+    let first = audible_turns(&mut w.clone(), 70)[0];
+    while w.turn() < first {
+        w.apply(&Action::Wait);
     }
-    while w2.turn() < first {
-        w2.apply(&Action::Wait);
-    }
-    let said = hearing_messages(&w2);
+    w
+}
+
+#[test]
+fn the_hub_s_gallery_patrol_is_heard_through_its_door_as_footsteps_to_the_south() {
+    let w = before_the_gallery_door();
+    let said = hearing_messages(&w);
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("footsteps to the south"), "{said:?}");
-    let view = w2.perception();
+}
+
+#[test]
+fn the_hub_s_gallery_patrol_is_placed_beyond_its_door() {
+    let w = before_the_gallery_door();
+    let view = w.perception();
     assert!(!view.sounds().is_empty());
     assert!(
         view.sounds().iter().all(|s| s.pos.y >= 12),

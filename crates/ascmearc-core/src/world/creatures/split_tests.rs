@@ -5,7 +5,7 @@
 
 use super::split::Split;
 use crate::content::{ActionKind, Affliction, ContentFiles, StatusId};
-use crate::test_support::{run, said};
+use crate::test_support::{Rolled, rig_blow, run, said};
 use crate::world::*;
 
 /// A breeder of its own kind at no cost, for the self-pool.
@@ -126,24 +126,26 @@ fn the_first_split_says_what_to_do_once() {
     assert!(w.state.progress.happened("split:charnel_heap"));
 }
 
+/// The player, wielding `wield`, strikes the charnel heap beside them once, the blow rigged to
+/// hit, the heap hale enough to split; how many heaps there are after.
+fn heaps_after_a_hit(wield: &str) -> usize {
+    let mut w = world_with("charnel_heap", wield);
+    let (player, heap) = (w.state.player, first(&w, "charnel_heap"));
+    w.state.actors.get_mut(&heap).expect("heap").hp = 200;
+    crate::test_support::known(&mut w, heap);
+    rig_blow(&mut w, (player, heap), Rolled::Hit);
+    run(&mut w, "move:E");
+    of_kind(&w, "charnel_heap").len()
+}
+
 #[test]
-fn a_sword_splits_the_heap_and_a_mace_never_does() {
-    let mut sword = world_with("charnel_heap", "long_sword");
-    for _ in 0..30 {
-        run(&mut sword, "move:E");
-        if of_kind(&sword, "charnel_heap").len() > 1 {
-            break;
-        }
-    }
-    assert!(
-        of_kind(&sword, "charnel_heap").len() > 1,
-        "the sword split it"
-    );
-    let mut mace = world_with("charnel_heap", "mace");
-    for _ in 0..30 {
-        run(&mut mace, "move:E");
-        assert!(of_kind(&mace, "charnel_heap").len() <= 1, "the mace never");
-    }
+fn a_swords_hit_splits_the_heap() {
+    assert_eq!(heaps_after_a_hit("long_sword"), 2);
+}
+
+#[test]
+fn a_maces_hit_never_splits_the_heap() {
+    assert_eq!(heaps_after_a_hit("mace"), 1);
 }
 
 #[test]
@@ -241,37 +243,113 @@ fn dying_into_is_deterministic() {
     assert_eq!(worms(), worms());
 }
 
-#[test]
-fn the_wormlord_sheds_worms_up_to_its_cap() {
-    let mut w = world_with("wormlord", "long_sword");
-    let lord = first(&w, "wormlord");
-    let mut most = 0;
-    for _ in 0..120 {
-        run(&mut w, "wait");
-        let live = w.live_summons(lord);
-        assert!(live <= 6, "{live} alive");
-        most = most.max(live);
+/// The summons `id` may have alive at once (`[creature.summon] most`).
+fn most(w: &World, id: ActorId) -> usize {
+    let creature = w.state.actors[&id].creature;
+    usize::from(
+        w.content()
+            .creature(creature)
+            .summon
+            .as_ref()
+            .expect("a summon")
+            .most,
+    )
+}
+
+/// `id` summons until it has its most alive: each summoning brings at least one while there is
+/// room.
+fn summon_to_the_cap(w: &mut World, id: ActorId) {
+    for _ in 0..most(w, id) {
+        if w.live_summons(id) < most(w, id) {
+            w.creature_summons(id, &mut Vec::new());
+        }
     }
-    assert_eq!(most, 6, "it bred to its cap");
-    assert!(
-        (of_kind(&w, "grave_worm").iter()).all(|a| a.summoner == Some(lord)),
-        "every worm its own"
-    );
+    assert_eq!(w.live_summons(id), most(w, id), "at its cap");
 }
 
 #[test]
-fn a_breeder_breeds_its_own_kind_to_its_cap_at_no_cost() {
+fn at_its_cap_the_wormlord_sheds_no_more() {
+    let mut w = world_with("wormlord", "long_sword");
+    let lord = first(&w, "wormlord");
+    summon_to_the_cap(&mut w, lord);
+    // Its cooldown off, everything else as it would summon.
+    let cooldown = w
+        .content()
+        .creature(w.state.actors[&lord].creature)
+        .summon
+        .as_ref()
+        .expect("a summon")
+        .status;
+    w.state
+        .actors
+        .get_mut(&lord)
+        .expect("lord")
+        .effects
+        .remove(cooldown);
+    assert!(!w.summons_at(lord, w.player_pos()));
+}
+
+#[test]
+fn below_its_cap_the_wormlord_may_shed() {
+    let w = world_with("wormlord", "long_sword");
+    let lord = first(&w, "wormlord");
+    assert!(w.summons_at(lord, w.player_pos()));
+}
+
+#[test]
+fn a_summoning_at_the_cap_brings_nobody() {
+    let mut w = world_with("wormlord", "long_sword");
+    let lord = first(&w, "wormlord");
+    summon_to_the_cap(&mut w, lord);
+    w.creature_summons(lord, &mut Vec::new());
+    assert_eq!(w.live_summons(lord), most(&w, lord));
+}
+
+#[test]
+fn every_worm_the_wormlord_sheds_is_its_own() {
+    let mut w = world_with("wormlord", "long_sword");
+    let lord = first(&w, "wormlord");
+    summon_to_the_cap(&mut w, lord);
+    assert!((of_kind(&w, "grave_worm").iter()).all(|a| a.summoner == Some(lord)));
+}
+
+#[test]
+fn a_breeder_breeds_one_of_its_own_kind() {
     let mut w = world_with("zz_breeder", "long_sword");
-    let c = w.content();
-    let me = c.creature_id("zz_breeder").expect("breeder");
-    let summon = c.creature(me).summon.as_ref().expect("a summon");
-    assert_eq!((summon.pool.clone(), summon.mana), (vec![me], 0));
     let first = first(&w, "zz_breeder");
-    for _ in 0..40 {
-        run(&mut w, "wait");
-        assert!(w.live_summons(first) <= 3);
-    }
-    assert_eq!(w.live_summons(first), 3);
+    w.creature_summons(first, &mut Vec::new());
+    let bred: Vec<_> = (of_kind(&w, "zz_breeder").into_iter())
+        .filter(|a| a.summoner == Some(first))
+        .collect();
+    assert_eq!(bred.len(), 1);
+}
+
+#[test]
+fn below_its_cap_a_breeder_may_breed() {
+    let w = world_with("zz_breeder", "long_sword");
+    let first = first(&w, "zz_breeder");
+    assert!(w.summons_at(first, w.player_pos()));
+}
+
+#[test]
+fn at_its_cap_a_breeder_breeds_no_more() {
+    let mut w = world_with("zz_breeder", "long_sword");
+    let first = first(&w, "zz_breeder");
+    summon_to_the_cap(&mut w, first);
+    let cooldown = w
+        .content()
+        .creature(w.state.actors[&first].creature)
+        .summon
+        .as_ref()
+        .expect("a summon")
+        .status;
+    w.state
+        .actors
+        .get_mut(&first)
+        .expect("breeder")
+        .effects
+        .remove(cooldown);
+    assert!(!w.summons_at(first, w.player_pos()));
 }
 
 fn status(w: &World, id: &str) -> StatusId {

@@ -6,7 +6,7 @@
 //! Captures and replays use defaults and never touch the file unless `--config-dir` is given.
 //!
 //! ```toml
-//! game_version = "0.26.0" # the build that wrote the file; an older build never heals it
+//! game_version = "0.27.0" # the build that wrote the file; an older build never heals it
 //! font_px = 18            # logical pixels, 12 to 36
 //! reduced_effects = false # preset: forces every effect below off, and basic lighting
 //! reduce_motion_sickness = false # effects that move the whole view off (`view_motion`)

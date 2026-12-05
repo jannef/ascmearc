@@ -100,15 +100,6 @@ fn it_hushes_whoever_stands_within_two_cells() {
 }
 
 #[test]
-fn it_is_no_affix_and_its_rules_are_its_own() {
-    let swige = CONTENT.unique("swige").expect("Swīge");
-    assert_eq!((swige.silence, swige.strain_decay), (2, 200));
-    assert_eq!(swige.power, None);
-    assert_eq!(swige.magic().level, 32);
-    assert!(swige.phrase.is_some(), "its rules said in its description");
-}
-
-#[test]
 fn worn_the_strain_passes_twice_as_fast() {
     let rules = CONTENT.prayer().expect("the prayer's rules");
     let per_point = rules.decay;

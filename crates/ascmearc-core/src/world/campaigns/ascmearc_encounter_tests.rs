@@ -60,7 +60,6 @@ fn every_table_names_the_overworlds_regions_and_the_march_is_covered() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let names: BTreeSet<&str> = map.regions.iter().map(|r| r.name.as_str()).collect();
     let tables: Vec<_> = CONTENT.encounter_tables("ascmearc").collect();
-    assert_eq!(tables.len(), 11);
     for t in &tables {
         let whens = std::iter::once(&t.when).chain(t.entries.iter().map(|e| &e.when));
         for when in whens {

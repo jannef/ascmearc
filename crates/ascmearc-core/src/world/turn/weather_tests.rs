@@ -13,9 +13,16 @@ use crate::test_support::{CONTENT, texts, world};
 use crate::weather::{Clouds, Weather, weather_at};
 use crate::world::*;
 
-/// From the showcase start to the courtyard, up the stairs nook's `<`.
-const TO_COURTYARD: &str =
-    "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:E*2 move:NE ascend";
+/// From the showcase's level up to the courtyard: the player put (`goto:`, no walk) on the stairs
+/// nook's `<`, and up it.
+fn to_courtyard(world: &mut World) {
+    let up = (world.state.current().stairs.iter())
+        .find(|s| s.to.as_deref() == Some("courtyard"))
+        .expect("the way up to the courtyard")
+        .pos;
+    run(world, &format!("goto:{},{} ascend", up.x, up.y));
+    assert_eq!(world.perception().level_id(), "courtyard");
+}
 
 fn run(world: &mut World, text: &str) {
     for word in text.split_whitespace() {
@@ -71,34 +78,6 @@ fn first_change(seed: u64, from: GameTime, is: impl Fn(Weather) -> bool) -> Game
                 .expect("within the minute")
         })
         .expect("the weather changes within two months")
-}
-
-#[test]
-fn weather_is_known_only_under_the_open_sky() {
-    let mut w = world("showcase");
-    assert_eq!(w.perception().weather(), None, "no weather underground");
-    assert!(w.perception().sky().is_none());
-    assert!(!crate::dump::ascii(&w, &[]).contains("weather"));
-    // Setting it underground says nothing about it beyond the dev notice.
-    w.apply(&Action::SetWeather(Weather::Rain));
-    assert_eq!(w.perception().weather(), None);
-    assert!(weather_messages(&w).is_empty());
-    // Arriving under the sky, the status bar shows it; it is not news.
-    run(&mut w, TO_COURTYARD);
-    assert_eq!(w.perception().level_id(), "courtyard");
-    assert_eq!(w.perception().weather(), Some(Weather::Rain));
-    assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
-    assert!(crate::dump::ascii(&w, &[]).contains(" weather rain "));
-    // The sky's weather is the world's.
-    let sky = w.perception().sky().expect("under the sky");
-    assert_eq!(sky.conditions.weather, Weather::Rain);
-    // Out of the rain and back in: still no news.
-    w.apply(&Action::Descend);
-    assert_eq!(w.perception().weather(), None);
-    w.apply(&Action::SetWeather(Weather::Clear));
-    w.apply(&Action::Ascend);
-    assert_eq!(w.perception().weather(), Some(Weather::Clear));
-    assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
 }
 
 #[test]
@@ -348,4 +327,59 @@ fn the_dev_action_takes_no_time() {
     let texts = texts(&w);
     assert_eq!(texts[texts.len() - 2], "Weather: rain for 3 hours (dev).");
     assert_eq!(texts[texts.len() - 1], "It starts to rain.");
+}
+
+#[test]
+fn underground_there_is_no_weather_nor_sky() {
+    let w = world("showcase");
+    assert_eq!(w.perception().weather(), None);
+    assert!(w.perception().sky().is_none());
+    assert!(!crate::dump::ascii(&w, &[]).contains("weather"));
+}
+
+#[test]
+fn weather_set_underground_is_neither_known_nor_said() {
+    let mut w = world("showcase");
+    w.apply(&Action::SetWeather(Weather::Rain));
+    assert_eq!(w.perception().weather(), None);
+    assert!(weather_messages(&w).is_empty());
+}
+
+/// The showcase under rain set underground, then up into the courtyard.
+fn up_into_the_rain() -> World {
+    let mut w = world("showcase");
+    w.apply(&Action::SetWeather(Weather::Rain));
+    to_courtyard(&mut w);
+    w
+}
+
+#[test]
+fn arriving_under_the_sky_the_weather_is_known_and_no_news() {
+    let w = up_into_the_rain();
+    assert_eq!(w.perception().weather(), Some(Weather::Rain));
+    assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
+}
+
+#[test]
+fn under_the_sky_the_dump_says_the_weather() {
+    let w = up_into_the_rain();
+    assert!(crate::dump::ascii(&w, &[]).contains(" weather rain "));
+}
+
+#[test]
+fn the_skys_weather_is_the_worlds() {
+    let w = up_into_the_rain();
+    let sky = w.perception().sky().expect("under the sky");
+    assert_eq!(sky.conditions.weather, Weather::Rain);
+}
+
+#[test]
+fn a_change_made_while_underground_is_no_news_on_coming_back_up() {
+    let mut w = up_into_the_rain();
+    w.apply(&Action::Descend);
+    assert_eq!(w.perception().weather(), None);
+    w.apply(&Action::SetWeather(Weather::Clear));
+    w.apply(&Action::Ascend);
+    assert_eq!(w.perception().weather(), Some(Weather::Clear));
+    assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
 }

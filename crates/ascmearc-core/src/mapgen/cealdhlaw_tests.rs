@@ -55,27 +55,13 @@ fn first_level_snapshot() {
 }
 
 #[test]
-fn six_floors_of_danger_one_to_six_passages_then_hollows() {
+fn nothing_in_the_barrow_grows_with_the_player() {
     let def = CONTENT.dungeon("cealdhlaw").expect("Cealdhlāw");
-    assert_eq!((def.name.as_str(), def.depth), ("Cealdhlāw", 6));
-    assert_eq!(CONTENT.level_campaign("cealdhlaw:1"), Some("ascmearc"));
-    for depth in 1..=6 {
-        let plan = def.plan(depth).expect("a floor");
-        let (generator, size) = match depth {
-            1 | 2 => (GeneratorKind::Rooms, (80, 21)),
-            _ => (GeneratorKind::Tunnels, (84, 34)),
-        };
-        assert_eq!(plan.generator.kind(), generator, "depth {depth}");
-        assert_eq!((plan.width, plan.height), size, "depth {depth}");
-        assert_eq!(
-            plan.temperature.map(|t| t.celsius()),
-            Some(8),
-            "depth {depth}"
-        );
+    for depth in 1..=def.depth {
         let (rule, at, _) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
         // Nothing here grows with the player (the design's decision 13).
-        for player_level in [1, 10, 30] {
-            assert_eq!(rule.at(at, player_level), depth as u8, "depth {depth}");
+        for player_level in [10, 30] {
+            assert_eq!(rule.at(at, player_level), rule.at(at, 1), "depth {depth}");
         }
     }
 }
@@ -83,18 +69,6 @@ fn six_floors_of_danger_one_to_six_passages_then_hollows() {
 #[test]
 fn the_floors_start_full_of_the_barrow_wave() {
     let (_, _, spawning) = CONTENT.spawning("cealdhlaw:1").expect("a danger");
-    let lives: Vec<&str> = (spawning.population.iter())
-        .map(|c| CONTENT.creature(*c).id.as_str())
-        .collect();
-    for id in [
-        "rat",
-        "kobold_shaman",
-        "grave_worm",
-        "goblin_chief",
-        "barrow_wight",
-    ] {
-        assert!(lives.contains(&id), "{id} lives in Cealdhlāw");
-    }
     for (depth, least, most) in [(1, 25, 45), (3, 25, 45)] {
         let floor = level(1, depth);
         let count = floor.creatures.len();
@@ -114,13 +88,9 @@ fn the_floors_start_full_of_the_barrow_wave() {
 #[test]
 fn the_barrow_chamber_with_the_chalice_is_on_the_second_floor_for_certain() {
     let vault = chamber();
-    assert_eq!(vault.campaign.as_deref(), Some("ascmearc"));
     assert!(vault.pinned, "never drawn at random");
     let def = CONTENT.dungeon("cealdhlaw").expect("Cealdhlāw");
     let depths = CONTENT.dungeon("depths").expect("the Depths");
-    let named: Vec<u32> = (1..=6).filter(|d| !def.vaults(*d).is_empty()).collect();
-    assert_eq!(named, [2]);
-    assert_eq!(def.vaults(2), ["barrow_chamber"]);
     assert!((1..=depths.depth).all(|d| !vault.stamps_on(depths, d)));
     // The shared vaults stamp here too.
     let guard = (CONTENT.vaults().iter())

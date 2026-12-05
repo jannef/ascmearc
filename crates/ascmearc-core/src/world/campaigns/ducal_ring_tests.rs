@@ -58,8 +58,6 @@ fn the_ring_is_a_quest_object_from_the_first_turn_and_no_gold_ring_is() {
     assert!(quest.contains(&ring_object()));
     let gold = CONTENT.object_id("gold_ring").expect("a gold ring");
     assert!(!quest.contains(&gold));
-    // Its own object: loot never rolls it.
-    assert_eq!(CONTENT.object(ring_object()).frequency, 0);
     let marked: Vec<_> = CONTENT
         .uniques()
         .filter(|u| u.quest)
@@ -71,9 +69,6 @@ fn the_ring_is_a_quest_object_from_the_first_turn_and_no_gold_ring_is() {
 #[test]
 fn the_duke_keeps_his_hall_and_carries_the_ring_in_his_pockets() {
     let (w, duke) = in_the_hall();
-    let def = CONTENT.creature(duke_type());
-    assert!(def.unique);
-    assert_eq!(def.budge, crate::content::Budge::Never);
     let a = &w.state.actors[&duke];
     let rings: Vec<usize> = (a.inventory.iter().enumerate())
         .filter(|(_, s)| is_ring(s))

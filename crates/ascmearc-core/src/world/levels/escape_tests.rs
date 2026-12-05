@@ -138,56 +138,6 @@ fn trained_or_not_the_menu_has_no_row() {
 }
 
 #[test]
-fn untrained_a_blocked_step_under_a_web_or_a_pin_is_a_struggle_of_strength() {
-    for (id, end, still) in [
-        (
-            "webbed",
-            "You tear free of the web.",
-            "You struggle, but you are still caught in a web.",
-        ),
-        (
-            "pinned",
-            "You can move again.",
-            "You struggle, but you are still pinned.",
-        ),
-    ] {
-        let mut w = world();
-        // Strength 10 and Dexterity 40: untrained, only the Strength counts.
-        strong_and_quick(&mut w, 10, 40);
-        let start = w.player_pos();
-        let (mut made, mut failed) = (0, 0);
-        for _ in 0..40 {
-            let rng = draws(&w);
-            let (away, took, lines) = step_under(&mut w, start, id);
-            assert_eq!(
-                took,
-                Duration::seconds(6),
-                "{id}: the step's price, {lines:?}"
-            );
-            assert_eq!(draws(&w), rng + 1, "{id}: one check");
-            let name = w.content().status(status(&w, id)).name.to_lowercase();
-            let refused = format!("You cannot move while {name}.");
-            assert!(!lines.contains(&refused), "{id}: no refusal, {lines:?}");
-            if away {
-                made += 1;
-                assert!(lines.iter().any(|l| l == end), "{lines:?}");
-                assert!(w.state.player().effects.get(status(&w, id)).is_none());
-            } else {
-                failed += 1;
-                assert!(lines.iter().any(|l| l == still), "{lines:?}");
-            }
-        }
-        // About even at 2d12 against 13 with no modifier: the Dexterity of 40 would make nearly
-        // every one.
-        assert!(
-            made >= 8 && failed >= 8,
-            "{id}: {made} made, {failed} failed"
-        );
-        assert_eq!(marks(&w, "escape_artist"), 0, "no skill, no marks");
-    }
-}
-
-#[test]
 fn untrained_a_failed_struggle_spends_the_turn_and_a_made_one_frees_you() {
     use crate::combat::{FUMBLE, HIGHEST, roll_natural};
     use crate::test_support::rig;
@@ -237,146 +187,6 @@ fn holding_still_under_a_web_is_no_struggle_and_it_wears_off() {
 }
 
 #[test]
-fn trained_webbed_and_pinned_struggle_as_the_step_is_tried() {
-    for (id, end, still) in [
-        (
-            "webbed",
-            "You tear free of the web.",
-            "You struggle, but you are still caught in a web.",
-        ),
-        (
-            "pinned",
-            "You can move again.",
-            "You struggle, but you are still pinned.",
-        ),
-    ] {
-        let mut w = world();
-        train(&mut w, "escape_artist", 10);
-        strong_and_quick(&mut w, 10, 10);
-        let start = w.player_pos();
-        let step = Duration::seconds(6);
-        let (mut made, mut failed) = (0, 0);
-        for _ in 0..40 {
-            let (away, took, lines) = step_under(&mut w, start, id);
-            assert_eq!(took, step, "{id}: the step's price either way, {lines:?}");
-            if away {
-                made += 1;
-                assert!(lines.iter().any(|l| l == end), "{lines:?}");
-                assert!(w.state.player().effects.get(status(&w, id)).is_none());
-            } else {
-                failed += 1;
-                assert!(lines.iter().any(|l| l == still), "{lines:?}");
-            }
-        }
-        // About even at 2d12 against 13 with no modifier.
-        assert!(
-            made >= 8 && failed >= 8,
-            "{id}: {made} made, {failed} failed"
-        );
-    }
-}
-
-#[test]
-fn a_failed_struggle_against_a_pin_spends_the_action_that_eases_it() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 1);
-    strong_and_quick(&mut w, 1, 1);
-    let pinned = status(&w, "pinned");
-    let start = w.player_pos();
-    suffer(&mut w, "pinned", 3);
-    // Given before this action, as a creature's or a trap's is.
-    w.fresh.clear();
-    w.apply(&Action::Move(Dir::W));
-    if w.player_pos() == start {
-        assert_eq!(
-            w.state.player().effects.get(pinned).map(|e| e.severity),
-            Some(2)
-        );
-    }
-}
-
-#[test]
-fn the_better_of_strength_and_dexterity_counts_both_ways_with_the_skill() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 100);
-    let plus = |score: u8| {
-        let scores = Stats::new(PerStat::splat(score), PerStat::splat(40));
-        scores.modifier(Stat::Strength)
-    };
-    strong_and_quick(&mut w, 30, 10);
-    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Strength");
-    strong_and_quick(&mut w, 10, 30);
-    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Dexterity");
-    // The attempts bear it out: a modifier of 20 or more slips all but a natural 2.
-    train(&mut w, "escape_artist", 200);
-    let start = w.player_pos();
-    for (strength, dexterity) in [(40, 10), (10, 40)] {
-        strong_and_quick(&mut w, strength, dexterity);
-        let away = (0..20)
-            .filter(|_| step_under(&mut w, start, "webbed").0)
-            .count();
-        assert!(away >= 19, "St {strength}, Dx {dexterity}: {away}");
-    }
-}
-
-#[test]
-fn held_trained_may_slip_by_dexterity_untrained_only_by_strength() {
-    // No holder: the hold's own grip of 13.
-    let attempts = |value: Option<u16>| {
-        let mut w = world();
-        if let Some(value) = value {
-            train(&mut w, "escape_artist", value);
-        }
-        strong_and_quick(&mut w, 1, 40);
-        let start = w.player_pos();
-        (0..30)
-            .filter(|_| {
-                let (away, took, lines) = step_under(&mut w, start, "held");
-                assert_eq!(took, Duration::seconds(6), "{lines:?}");
-                let line = if away {
-                    "You break free."
-                } else {
-                    "You struggle, but cannot break free."
-                };
-                assert!(lines.iter().any(|l| l == line), "{lines:?}");
-                away
-            })
-            .count()
-    };
-    assert!(attempts(Some(100)) >= 28);
-    assert!(attempts(None) <= 12, "Strength 1 alone");
-}
-
-#[test]
-fn a_marked_status_that_slows_is_checked_and_the_action_goes_ahead_either_way() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 10);
-    strong_and_quick(&mut w, 10, 10);
-    let start = w.player_pos();
-    let (mut made, mut failed) = (0, 0);
-    for _ in 0..40 {
-        let (away, took, lines) = step_under(&mut w, start, "zz_snared");
-        assert!(away, "it never stops the step: {lines:?}");
-        if w.state
-            .player()
-            .effects
-            .get(status(&w, "zz_snared"))
-            .is_none()
-        {
-            made += 1;
-            assert_eq!(took, Duration::seconds(6), "its plain price");
-            assert!(lines.iter().any(|l| l == "You kick free."), "{lines:?}");
-        } else {
-            failed += 1;
-            assert_eq!(took, Duration::seconds(12), "slowed, no worse");
-            let still = "You struggle, but you are still snared.";
-            assert!(lines.iter().any(|l| l == still), "{lines:?}");
-        }
-    }
-    assert!(made >= 8 && failed >= 8, "{made} made, {failed} failed");
-}
-
-#[test]
 fn no_check_for_a_status_with_no_mark_nor_for_the_untrained_slowed() {
     let mut w = world();
     train(&mut w, "escape_artist", 100);
@@ -412,56 +222,6 @@ fn what_bonds_do_not_stop_is_no_struggle() {
 }
 
 #[test]
-fn a_check_is_two_draws_of_the_gameplay_stream_and_a_mark_whatever_came_of_it() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 10);
-    strong_and_quick(&mut w, 10, 10);
-    let mut checks = 0;
-    let (mut made, mut failed) = (false, false);
-    while !(made && failed) {
-        suffer(&mut w, "webbed", 3);
-        let gameplay = draws(&w) + 1;
-        let training = w.state.training.clone();
-        let spent = w.struggle(&Action::Move(Dir::W), &mut Vec::new());
-        assert_eq!(draws(&w), gameplay);
-        assert_ne!(w.state.training, training, "the stats' chances draw");
-        checks += 1;
-        assert_eq!(marks(&w, "escape_artist"), checks);
-        made |= spent.is_none();
-        failed |= spent.is_some();
-        assert!(checks < 100);
-    }
-}
-
-#[test]
-fn a_second_status_blocking_the_step_asks_on_the_next_attempt() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 200);
-    strong_and_quick(&mut w, 40, 40);
-    suffer(&mut w, "webbed", 3);
-    suffer(&mut w, "held", 3);
-    let start = w.player_pos();
-    // Made (all but a natural 2): the first gone, the other refuses this step for no time.
-    let mut out = w.apply(&Action::Move(Dir::W));
-    while out.took_turn {
-        out = w.apply(&Action::Move(Dir::W));
-    }
-    assert_eq!(w.player_pos(), start);
-    let left = [status(&w, "webbed"), status(&w, "held")]
-        .iter()
-        .filter(|&&s| w.state.player().effects.get(s).is_some())
-        .count();
-    assert_eq!(left, 1);
-    assert_eq!(marks(&w, "escape_artist"), 1 + u32::from(left == 0));
-    // The next attempt asks that one.
-    w.player_mut().pos = start;
-    while w.player_pos() == start {
-        w.apply(&Action::Move(Dir::W));
-    }
-    assert!(marks(&w, "escape_artist") >= 2);
-}
-
-#[test]
 fn a_pits_climb_is_halved_from_50_and_skipped_from_100() {
     for (value, took) in [
         (None, 12),
@@ -487,28 +247,6 @@ fn a_pits_climb_is_halved_from_50_and_skipped_from_100() {
 }
 
 #[test]
-fn a_climb_marks_escape_artist_always_and_athletics_half_the_time_with_no_effect() {
-    let mut w = world();
-    train(&mut w, "escape_artist", 1);
-    train(&mut w, "athletics", 1);
-    let start = w.player_pos();
-    // 99 climbs: the 100th mark would roll Escape artist by itself (`[rolls] auto_at`).
-    for _ in 0..99 {
-        w.player_mut().pos = start;
-        // Hidden again: the player cannot sidestep it.
-        let at = start.step(Dir::E);
-        (w.state.current_mut().traps.get_mut(&at).expect("the pit")).known = false;
-        let out = w.apply(&Action::Move(Dir::E));
-        assert_eq!(out.elapsed, Duration::seconds(12), "no cut at 1");
-        let max = w.state.player().max_hp(w.content());
-        w.player_mut().hp = max;
-    }
-    assert_eq!(marks(&w, "escape_artist"), 99);
-    let athletics = marks(&w, "athletics");
-    assert!((30..=70).contains(&athletics), "{athletics}");
-}
-
-#[test]
 fn the_data_checks_refuse_a_bad_escape() {
     for (fields, why) in [
         ("seen = \"x\"\nescape = 13\n", "must block"),
@@ -527,4 +265,408 @@ fn the_data_checks_refuse_a_bad_escape() {
         let error = Content::load(&files).expect_err(why).to_string();
         assert!(error.contains(why), "{why}: {error}");
     }
+}
+
+/// The next check against bonds that are no hold (`hold/slip/player`) rolls natural `n`.
+fn slip_rolls(w: &mut World, n: i32) {
+    crate::test_support::rig(w, "hold/slip/player", |r| {
+        crate::combat::roll_natural(r) == n
+    });
+}
+
+/// The next struggle against a hold (`hold/struggle/player`) rolls natural `n`.
+fn struggle_rolls(w: &mut World, n: i32) {
+    crate::test_support::rig(w, "hold/struggle/player", |r| {
+        crate::combat::roll_natural(r) == n
+    });
+}
+
+/// The bonds the issue names, with the line a made struggle ends them with and the line a failed
+/// one says.
+const BONDS: [(&str, &str, &str); 2] = [
+    (
+        "webbed",
+        "You tear free of the web.",
+        "You struggle, but you are still caught in a web.",
+    ),
+    (
+        "pinned",
+        "You can move again.",
+        "You struggle, but you are still pinned.",
+    ),
+];
+
+/// A natural 24 at Strength 10 (+0) makes 13; a natural 2 fails it.
+const MADE: i32 = crate::combat::HIGHEST;
+const FAILED: i32 = crate::combat::FUMBLE;
+
+#[test]
+fn untrained_a_struggle_made_frees_the_player_and_takes_the_step_at_its_price() {
+    for (id, end, _) in BONDS {
+        let mut w = world();
+        strong_and_quick(&mut w, 10, 10);
+        let start = w.player_pos();
+        suffer(&mut w, id, 3);
+        slip_rolls(&mut w, MADE);
+        let (away, took, lines) = step_under(&mut w, start, id);
+        assert!(away, "{id}: {lines:?}");
+        assert_eq!(took, Duration::seconds(6), "{id}");
+        assert!(lines.iter().any(|l| l == end), "{id}: {lines:?}");
+        assert!(w.state.player().effects.get(status(&w, id)).is_none());
+    }
+}
+
+#[test]
+fn untrained_a_struggle_failed_keeps_the_player_caught_at_the_steps_price() {
+    for (id, _, still) in BONDS {
+        let mut w = world();
+        strong_and_quick(&mut w, 10, 10);
+        let start = w.player_pos();
+        suffer(&mut w, id, 3);
+        slip_rolls(&mut w, FAILED);
+        let (away, took, lines) = step_under(&mut w, start, id);
+        assert!(!away, "{id}: {lines:?}");
+        assert_eq!(took, Duration::seconds(6), "{id}");
+        assert!(lines.iter().any(|l| l == still), "{id}: {lines:?}");
+    }
+}
+
+#[test]
+fn untrained_a_blocked_step_is_one_check_and_no_refusal() {
+    for (id, _, _) in BONDS {
+        let mut w = world();
+        let start = w.player_pos();
+        suffer(&mut w, id, 3);
+        let before = draws(&w);
+        let (_, _, lines) = step_under(&mut w, start, id);
+        assert_eq!(draws(&w), before + 1, "{id}: one check");
+        let name = w.content().status(status(&w, id)).name.to_lowercase();
+        let refused = format!("You cannot move while {name}.");
+        assert!(!lines.contains(&refused), "{id}: {lines:?}");
+    }
+}
+
+#[test]
+fn untrained_only_strength_counts_against_bonds() {
+    // A natural 12: Strength 10 (+0) is one short of 13, Strength 12 (+1) makes it; a Dexterity of
+    // 40 (+15) changes nothing.
+    for (strength, free) in [(10, false), (12, true)] {
+        let mut w = world();
+        strong_and_quick(&mut w, strength, 40);
+        let start = w.player_pos();
+        suffer(&mut w, "webbed", 3);
+        slip_rolls(&mut w, 12);
+        let (away, _, lines) = step_under(&mut w, start, "webbed");
+        assert_eq!(away, free, "Strength {strength}: {lines:?}");
+    }
+}
+
+#[test]
+fn untrained_a_struggle_marks_no_escape_artist() {
+    for natural in [MADE, FAILED] {
+        let mut w = world();
+        let start = w.player_pos();
+        suffer(&mut w, "webbed", 3);
+        slip_rolls(&mut w, natural);
+        step_under(&mut w, start, "webbed");
+        assert_eq!(marks(&w, "escape_artist"), 0, "natural {natural}");
+    }
+}
+
+#[test]
+fn trained_a_struggle_made_frees_the_player_and_takes_the_step_at_its_price() {
+    for (id, end, _) in BONDS {
+        let mut w = world();
+        train(&mut w, "escape_artist", 10);
+        strong_and_quick(&mut w, 10, 10);
+        let start = w.player_pos();
+        suffer(&mut w, id, 3);
+        slip_rolls(&mut w, MADE);
+        let (away, took, lines) = step_under(&mut w, start, id);
+        assert!(away, "{id}: {lines:?}");
+        assert_eq!(took, Duration::seconds(6), "{id}");
+        assert!(lines.iter().any(|l| l == end), "{id}: {lines:?}");
+        assert!(w.state.player().effects.get(status(&w, id)).is_none());
+    }
+}
+
+#[test]
+fn trained_a_struggle_failed_keeps_the_player_caught_at_the_steps_price() {
+    for (id, _, still) in BONDS {
+        let mut w = world();
+        train(&mut w, "escape_artist", 10);
+        strong_and_quick(&mut w, 10, 10);
+        let start = w.player_pos();
+        suffer(&mut w, id, 3);
+        slip_rolls(&mut w, FAILED);
+        let (away, took, lines) = step_under(&mut w, start, id);
+        assert!(!away, "{id}: {lines:?}");
+        assert_eq!(took, Duration::seconds(6), "{id}");
+        assert!(lines.iter().any(|l| l == still), "{id}: {lines:?}");
+    }
+}
+
+#[test]
+fn a_failed_struggle_against_a_pin_spends_the_action_that_eases_it() {
+    let mut w = world();
+    train(&mut w, "escape_artist", 1);
+    strong_and_quick(&mut w, 1, 1);
+    let pinned = status(&w, "pinned");
+    let start = w.player_pos();
+    suffer(&mut w, "pinned", 3);
+    // Given before this action, as a creature's or a trap's is.
+    w.fresh.clear();
+    slip_rolls(&mut w, FAILED);
+    w.apply(&Action::Move(Dir::W));
+    assert_eq!(w.player_pos(), start, "still pinned");
+    assert_eq!(
+        w.state.player().effects.get(pinned).map(|e| e.severity),
+        Some(2)
+    );
+}
+
+#[test]
+fn trained_the_better_of_strength_and_dexterity_counts() {
+    let mut w = world();
+    train(&mut w, "escape_artist", 100);
+    let plus = |score: u8| {
+        let scores = Stats::new(PerStat::splat(score), PerStat::splat(40));
+        scores.modifier(Stat::Strength)
+    };
+    strong_and_quick(&mut w, 30, 10);
+    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Strength");
+    strong_and_quick(&mut w, 10, 30);
+    assert_eq!(w.slipping(Stat::Strength), plus(30) + 8, "the Dexterity");
+}
+
+#[test]
+fn trained_a_quick_hand_slips_bonds_that_strength_alone_would_not() {
+    // A natural 2 with Escape artist's +8: 10 against 13 by Strength 10, 20 by Dexterity 30.
+    for (dexterity, free) in [(10, false), (30, true)] {
+        let mut w = world();
+        train(&mut w, "escape_artist", 100);
+        strong_and_quick(&mut w, 10, dexterity);
+        let start = w.player_pos();
+        suffer(&mut w, "webbed", 3);
+        slip_rolls(&mut w, FAILED);
+        let (away, _, lines) = step_under(&mut w, start, "webbed");
+        assert_eq!(away, free, "Dexterity {dexterity}: {lines:?}");
+    }
+}
+
+#[test]
+fn held_trained_the_player_slips_the_grip_by_dexterity() {
+    // No holder: the hold's own grip of 13. A natural 12 with Dexterity 40 (+15) and +8 makes it.
+    let mut w = world();
+    train(&mut w, "escape_artist", 100);
+    strong_and_quick(&mut w, 1, 40);
+    let start = w.player_pos();
+    suffer(&mut w, "held", 3);
+    struggle_rolls(&mut w, 12);
+    let (away, took, lines) = step_under(&mut w, start, "held");
+    assert!(away, "{lines:?}");
+    assert_eq!(took, Duration::seconds(6));
+    assert!(lines.iter().any(|l| l == "You break free."), "{lines:?}");
+}
+
+#[test]
+fn held_untrained_the_player_struggles_by_strength_alone() {
+    // The same natural 12 with Strength 1 (−5) is short of 13, whatever the Dexterity.
+    let mut w = world();
+    strong_and_quick(&mut w, 1, 40);
+    let start = w.player_pos();
+    suffer(&mut w, "held", 3);
+    struggle_rolls(&mut w, 12);
+    let (away, took, lines) = step_under(&mut w, start, "held");
+    assert!(!away, "{lines:?}");
+    assert_eq!(took, Duration::seconds(6));
+    let line = "You struggle, but cannot break free.";
+    assert!(lines.iter().any(|l| l == line), "{lines:?}");
+}
+
+#[test]
+fn a_status_that_slows_made_ends_and_the_action_goes_ahead_at_its_price() {
+    let mut w = world();
+    train(&mut w, "escape_artist", 10);
+    strong_and_quick(&mut w, 10, 10);
+    let start = w.player_pos();
+    suffer(&mut w, "zz_snared", 3);
+    slip_rolls(&mut w, MADE);
+    let (away, took, lines) = step_under(&mut w, start, "zz_snared");
+    assert!(away, "{lines:?}");
+    assert!(
+        w.state
+            .player()
+            .effects
+            .get(status(&w, "zz_snared"))
+            .is_none()
+    );
+    assert_eq!(took, Duration::seconds(6), "its plain price");
+    assert!(lines.iter().any(|l| l == "You kick free."), "{lines:?}");
+}
+
+#[test]
+fn a_status_that_slows_failed_stays_and_the_action_goes_ahead_slowed() {
+    let mut w = world();
+    train(&mut w, "escape_artist", 10);
+    strong_and_quick(&mut w, 10, 10);
+    let start = w.player_pos();
+    suffer(&mut w, "zz_snared", 3);
+    slip_rolls(&mut w, FAILED);
+    let (away, took, lines) = step_under(&mut w, start, "zz_snared");
+    assert!(away, "it never stops the step: {lines:?}");
+    assert!(
+        w.state
+            .player()
+            .effects
+            .get(status(&w, "zz_snared"))
+            .is_some()
+    );
+    assert_eq!(took, Duration::seconds(12), "slowed, no worse");
+    let still = "You struggle, but you are still snared.";
+    assert!(lines.iter().any(|l| l == still), "{lines:?}");
+}
+
+/// A trained player (10, Strength and Dexterity 10) webbed, the check's natural rigged to `n`.
+fn webbed_trained(n: i32) -> World {
+    let mut w = world();
+    train(&mut w, "escape_artist", 10);
+    strong_and_quick(&mut w, 10, 10);
+    suffer(&mut w, "webbed", 3);
+    slip_rolls(&mut w, n);
+    w
+}
+
+#[test]
+fn a_check_is_one_keyed_draw() {
+    let mut w = webbed_trained(MADE);
+    let before = draws(&w);
+    w.struggle(&Action::Move(Dir::W), &mut Vec::new());
+    assert_eq!(draws(&w), before + 1);
+}
+
+#[test]
+fn a_check_draws_for_the_stats_marks() {
+    let mut w = webbed_trained(MADE);
+    let training = w.state.training.clone();
+    w.struggle(&Action::Move(Dir::W), &mut Vec::new());
+    assert_ne!(w.state.training, training, "the stats' chances draw");
+}
+
+#[test]
+fn a_made_check_marks_escape_artist() {
+    let mut w = webbed_trained(MADE);
+    let spent = w.struggle(&Action::Move(Dir::W), &mut Vec::new());
+    assert_eq!(spent, None, "made");
+    assert_eq!(marks(&w, "escape_artist"), 1);
+}
+
+#[test]
+fn a_failed_check_marks_escape_artist() {
+    let mut w = webbed_trained(FAILED);
+    let spent = w.struggle(&Action::Move(Dir::W), &mut Vec::new());
+    assert!(spent.is_some(), "failed");
+    assert_eq!(marks(&w, "escape_artist"), 1);
+}
+
+/// Webbed and held at once, barely trained (+0, Strength and Dexterity 10), each struggle's first
+/// draw rigged to a natural 24: the first attempt frees the player of one of them.
+fn doubly_bound() -> World {
+    let mut w = world();
+    train(&mut w, "escape_artist", 1);
+    strong_and_quick(&mut w, 10, 10);
+    suffer(&mut w, "webbed", 3);
+    suffer(&mut w, "held", 3);
+    let made = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) == MADE;
+    crate::test_support::rig_each(
+        &mut w,
+        &[("hold/slip/player", &made), ("hold/struggle/player", &made)],
+    );
+    w
+}
+
+fn bonds_left(w: &World) -> usize {
+    [status(w, "webbed"), status(w, "held")]
+        .iter()
+        .filter(|&&s| w.state.player().effects.get(s).is_some())
+        .count()
+}
+
+#[test]
+fn freed_of_one_bond_the_other_refuses_the_step_for_no_time() {
+    let mut w = doubly_bound();
+    let start = w.player_pos();
+    let out = w.apply(&Action::Move(Dir::W));
+    assert!(!out.took_turn, "refused");
+    assert_eq!(w.player_pos(), start);
+    assert_eq!(bonds_left(&w), 1);
+    assert_eq!(marks(&w, "escape_artist"), 1, "one check");
+}
+
+#[test]
+fn the_next_attempt_struggles_against_the_other_bond() {
+    let mut w = doubly_bound();
+    let start = w.player_pos();
+    w.apply(&Action::Move(Dir::W));
+    w.apply(&Action::Move(Dir::W));
+    assert_eq!(bonds_left(&w), 0);
+    assert_eq!(marks(&w, "escape_artist"), 2, "a check each");
+    assert_eq!(
+        w.player_pos(),
+        start.step(Dir::W),
+        "free, and the step taken"
+    );
+}
+
+/// The player, trained at 1 in Escape artist and Athletics, steps into the pit east of them.
+fn climber() -> World {
+    let mut w = world();
+    train(&mut w, "escape_artist", 1);
+    train(&mut w, "athletics", 1);
+    w
+}
+
+fn climb(w: &mut World) {
+    w.apply(&Action::Move(Dir::E));
+}
+
+#[test]
+fn a_climb_marks_escape_artist() {
+    let mut w = climber();
+    climb(&mut w);
+    assert_eq!(marks(&w, "escape_artist"), 1);
+}
+
+/// The chance of a climb's Athletics mark (`data/skills/athletics.toml`).
+fn athletics_chance(w: &World) -> u32 {
+    let id = skill(w, "athletics");
+    let rule = (w.content().skill(id).marks.iter())
+        .find(|m| m.on == crate::skills::Use::Climb)
+        .expect("a climb's mark");
+    u32::from(rule.chance)
+}
+
+#[test]
+fn a_climb_whose_athletics_draw_comes_up_marks_athletics() {
+    let mut w = climber();
+    let chance = athletics_chance(&w);
+    crate::test_support::rig_training(&mut w, climb, |d| d < chance);
+    climb(&mut w);
+    assert!(marks(&w, "athletics") > 0);
+}
+
+#[test]
+fn a_climb_whose_athletics_draw_fails_leaves_athletics_unmarked() {
+    let mut w = climber();
+    let chance = athletics_chance(&w);
+    crate::test_support::rig_training(&mut w, climb, |d| d >= chance);
+    climb(&mut w);
+    assert_eq!(marks(&w, "athletics"), 0);
+}
+
+#[test]
+fn athletics_cuts_no_climb() {
+    let mut w = climber();
+    let out = w.apply(&Action::Move(Dir::E));
+    assert_eq!(out.elapsed, Duration::seconds(12));
 }

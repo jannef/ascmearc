@@ -3,7 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Profile;
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -102,15 +102,6 @@ fn corpse_at(w: &World, at: Pos) -> bool {
     let kobold = CONTENT.creature_id("kobold").expect("kobold");
     let corpse = CONTENT.corpse_of(kobold).expect("a kobold corpse");
     (w.state.current().objects_at(at).iter()).any(|s| s.object == corpse)
-}
-
-#[test]
-fn it_is_a_dagger_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("gorb").expect("Gorb");
-    assert_eq!(def.power, Some(Power::Devour));
-    assert_eq!(CONTENT.object(def.object).id, "dagger");
-    assert_eq!(def.magic().level, 40);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]

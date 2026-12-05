@@ -31,7 +31,8 @@ meenlock 10/90, quickling and yeth hound 25/75; lean Seelie: dryad and nymph 90/
 80/20; the rest even. Levels, roles, and court weights follow
 #383's formulas (XP `5L + 10`; max HP and dice within ±35 %); `content/fey_roster_tests.rs` checks the courts. Riders are existing statuses only
 (poisoned, transfixed, frightened, held); the redcap has no bleeding rider (`mana_tests`' status
-fixture lacks Bleeding). Tests of the mechanism: `world/creatures/court_tests.rs` (weights over many draws,
+fixture lacks Bleeding). Tests of the mechanism: `world/creatures/court_tests.rs` (each fey made joins the court
+its draw picks, a draw rigged below and past the first weight,
 per-seed determinism, save and load, a level's faction winning, look mode's stance, a struck
 Seelie fey).
 
@@ -50,7 +51,7 @@ the meenlock is hurt. `bestiary_tests::the_surprise_creatures_carry_their_craft_
 
 Spells (#1102, docs/dev/creatures.md "Casters"; in the order each prefers them): the pixie `evil_eye`, `spark` (mana 1); the dryad `barkskin`, `bind`, `acid_arrow` (mana 30); the nymph `mesmerise`, `magic_missile` (mana 25).
 
-Presence (#1128, `world/creatures/aura.rs`): the satyr's pipes (`drowsy`, heard, radius 3, loudness 60, Willpower 13, every 18 s); the yeth hound's fear aura (radius 2, 16) and howl; giggling cries on the pixie and the nymph. `content::aura_roster_tests` lists every row.
+Presence (#1128, `world/creatures/aura.rs`): the satyr's pipes (`drowsy`, heard, radius 3, loudness 60, Willpower 13, every 18 s); the yeth hound's fear aura (radius 2, 16) and howl; giggling cries on the pixie and the nymph.
 Theft and the blink (docs/design/monster-dread.md §5.6, #1130; the mechanism is
 `docs/dev/creatures.md` "Theft and the blink"): the pixie (`steals` `small`; its touch gives
 `drowsy`, its dust, in place of transfixing) and the nymph (`steals` `any`) each take a stack a

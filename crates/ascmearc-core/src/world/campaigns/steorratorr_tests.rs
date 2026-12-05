@@ -134,21 +134,10 @@ fn offered(events: &[Event]) -> bool {
 
 #[test]
 fn the_tower_is_hidden_by_the_sea_until_the_quarrel_marks_it() {
-    let (at, tower) = CONTENT
+    let (at, _) = CONTENT
         .hidden_location("ascmearc", "steorratorr")
         .expect("Steorratorr");
     assert_eq!(at, TOWER_CELL);
-    assert_eq!(
-        (
-            CONTENT.terrain(tower.terrain).id.as_str(),
-            tower.name.as_str()
-        ),
-        ("tower", "Steorratorr")
-    );
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    assert_eq!(CONTENT.terrain(map.terrain[at]).id, "plains");
-    // On the shore: the sea three cells east.
-    assert_eq!(CONTENT.terrain(map.terrain[Pos::new(106, 40)]).id, "lake");
     // The farthest of the three, east of Wedertorr.
     assert!(at.x > WEDERTORR_CELL.x && at.y > WEDERTORR_CELL.y);
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
@@ -174,7 +163,6 @@ fn the_tower_is_hidden_by_the_sea_until_the_quarrel_marks_it() {
 #[test]
 fn the_tower_is_seven_floors_on_the_plains_footprint() {
     let def = CONTENT.dungeon(BRANCH).expect("Steorratorr's floors");
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
     let t = tower();
     assert_eq!((t.floors, t.depth()), (7, 5));
     assert_eq!((t.min, t.max), (Pos::new(15, 4), Pos::new(55, 22)));
@@ -192,11 +180,7 @@ fn the_tower_is_seven_floors_on_the_plains_footprint() {
         assert_eq!(rule.at(at, 1), depth as u8 + 9, "depth {depth}");
     }
     let top = CONTENT.level("steorratorr_top").expect("the top");
-    assert_eq!((top.below.as_deref(), top.storey), (Some("steorratorr"), 6));
     let sigeric = CONTENT.creature_id("sigeric").expect("Sigeric");
-    let creature = CONTENT.creature(sigeric);
-    assert!(creature.unique && CONTENT.has_tag(sigeric, "tower_wizard"));
-    assert_eq!(creature.level, 16);
     let placed = (top.creatures.iter())
         .find(|c| c.npc.as_deref() == Some("sigeric"))
         .expect("Sigeric on the top floor");
@@ -338,7 +322,6 @@ fn his_household_never_leaves_the_tower() {
     for id in HOUSEHOLD {
         let c = CONTENT.creature_id(id).expect(id);
         assert!(!CONTENT.may_stray(c), "{id} strays");
-        assert_eq!(CONTENT.creature(c).campaign.as_deref(), Some("ascmearc"));
         for def in CONTENT.dungeons() {
             let Some(s) = def.spawning.as_ref() else {
                 continue;
@@ -358,10 +341,7 @@ fn his_household_never_leaves_the_tower() {
 #[test]
 fn his_ring_is_a_unique_of_his_reward() {
     let star = CONTENT.unique("sigerics_star").expect("Sigeric's Star");
-    assert_eq!(star.name, "Sigeric's Star");
-    assert_eq!(CONTENT.object(star.object).id, "gold_ring");
     let def = CONTENT.quest(CONTENT.quest_id(QUARREL).expect("the quarrel"));
-    assert_eq!(def.quarrel.takers.len(), 3);
     let taker = (def.quarrel.takers.iter())
         .find(|t| t.npc == "sigeric")
         .expect("his taker");

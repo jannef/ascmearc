@@ -197,8 +197,6 @@ mod tests {
         assert_eq!(row("fortified"), None, "a potion's boost does not glow");
         // No spell lays a lure quest's binding: its row names its kind (#1446).
         assert_eq!(row("bound"), Some((School::Enchantment, false)));
-        assert_eq!(glow.rows().len(), 22);
-        assert_eq!(glow.color(School::Abjuration).to_string(), "#80b4e0");
     }
 
     #[test]

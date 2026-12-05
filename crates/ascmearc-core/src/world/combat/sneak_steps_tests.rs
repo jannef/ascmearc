@@ -136,15 +136,7 @@ fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
 }
 
 #[test]
-fn the_three_creatures_steps_and_the_drow_assassin_at_four() {
-    let w = world(true);
-    let content = w.content();
-    let step = |id: &str| content.creature(content.creature_id(id).expect(id)).sneak;
-    assert_eq!(
-        [step("drow_stalker"), step("sluagh"), step("drow_assassin")],
-        [1, 1, 2]
-    );
-    assert_eq!(step("goblin"), 0, "everyone else none");
+fn the_drow_assassin_strikes_at_four() {
     // A drow assassin beside the Stunned player: ×4, the 20 four times against once.
     let mut base = world(true);
     let goblin = one(&base, "goblin");

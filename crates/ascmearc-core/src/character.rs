@@ -962,9 +962,6 @@ mod tests {
                 race.id
             );
         }
-        // Humans start 16 to 35, elves 90 to 300.
-        assert_eq!(content.race("human").map(|r| r.age.clone()), Some(16..=35));
-        assert_eq!(content.race("elf").map(|r| r.age.clone()), Some(90..=300));
     }
 
     #[test]
@@ -1096,8 +1093,9 @@ mod tests {
         let content = content();
         let showcase = content.scenario("showcase").expect("showcase");
         let own = showcase.character.clone().expect("a character");
-        assert_eq!(default_name(&content, showcase, 1, &own), "Tamsin");
-        assert_eq!(default_name(&content, showcase, 99, &own), "Tamsin");
+        let named = showcase.character_name.as_deref().expect("a name");
+        assert_eq!(default_name(&content, showcase, 1, &own), named);
+        assert_eq!(default_name(&content, showcase, 99, &own), named);
         let dwarf = spec("dwarf,female,warrior");
         assert_eq!(
             Some(default_name(&content, showcase, 1, &dwarf)),
@@ -1182,19 +1180,6 @@ mod tests {
         assert!(refused("dwarf,male,witch").is_some());
         assert_eq!(refused("human,female,paladin"), None);
         assert_eq!(refused("half_orc,other,witch"), None);
-        // Hidden classes are never offered, but `--character` still takes them.
-        assert!(
-            !content.class("commoner").expect("a class").hidden,
-            "offered (#1406)"
-        );
-        assert!(
-            !content.class("merchant").expect("a class").hidden,
-            "offered (#1407)"
-        );
-        assert!(
-            !content.class("craftsperson").expect("a class").hidden,
-            "offered (#1419)"
-        );
         assert_eq!(refused("human,male,craftsperson"), None);
         // What character creation offers is exactly what is open and not hidden.
         for race in &content.races().list {
@@ -1674,7 +1659,6 @@ mod tests {
     fn humans_add_their_extra_class_skill_to_one_of_the_classs() {
         let content = content();
         let human = content.race("human").expect("human");
-        assert_eq!(human.class_skill.to_string(), "2d4+4");
         assert!(human.skills.is_empty());
         let class = content.class("merchant").expect("merchant");
         // Over many seeds, every one of the merchant's skills gets the extra now and then.

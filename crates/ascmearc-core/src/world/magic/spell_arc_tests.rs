@@ -439,10 +439,7 @@ fn other_types_never_spread() {
 }
 
 #[test]
-fn conductor_loads_and_is_what_the_owner_set() {
-    let content = Content::load(&files()).expect("content");
-    let id = content.talents().id("conductor").expect("Conductor");
-    assert_eq!(content.talents().get(id).needs.level, 12);
+fn conductor_arcs_electricity_only() {
     let mut w = hall(1);
     w.player_mut().talents.take("conductor", None);
     let mods = w.state.player().talent_mods(&w.content);

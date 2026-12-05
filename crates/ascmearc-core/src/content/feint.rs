@@ -62,14 +62,6 @@ mod tests {
     const PATH: &str = "data/rules/feint.toml";
 
     #[test]
-    fn a_feint_leaves_a_foe_staggered() {
-        let content = crate::test_support::builtin();
-        let rules = content.feint().expect("feinting is in the game");
-        assert_eq!(content.status(rules.status).id, "staggered");
-        assert_eq!((rules.difficulty, rules.talk_past_difficulty), (23, 10));
-    }
-
-    #[test]
     fn a_bad_file_is_refused_and_none_is_no_feinting() {
         let text = "difficulty = 10\nstatus = \"nobody\"\ntalk_past_difficulty = 10\n";
         let mut files = ContentFiles::builtin();

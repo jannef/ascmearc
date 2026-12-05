@@ -691,10 +691,6 @@ fn beast_bond_is_read_through_the_master_with_the_shipped_talent() {
     // Nobody else's blows or hide change.
     let player_profile = w.state.player().melee(&content);
     assert_eq!(w.ally_blow(player, player_profile.clone()), player_profile);
-    let book = content.talents();
-    let def = book.get(book.id("beast_bond").expect("shipped"));
-    let allies = book.system_id("allies").expect("the allies system");
-    assert!(def.systems.contains(&allies));
 }
 
 /// A human druid (her marks counted once) in the showcase with a rat of hers, the training

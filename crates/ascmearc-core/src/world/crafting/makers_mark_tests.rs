@@ -105,7 +105,6 @@ fn the_craftsperson_takes_makers_mark_at_level_sixty() {
     }
     assert_eq!(w.player_level(), 60);
     assert!(held(&w), "at level 60");
-    assert_eq!(content.talents().mark_percent(), 50);
 }
 
 #[test]

@@ -482,9 +482,6 @@ mod tests {
         assert!(tin.is_valid_for(&content) && steel.is_valid_for(&content));
         // Paper has no group: nothing is a piece of it.
         assert!(make(&content, material(&content, "paper"), 1).is_none());
-        // Stock is a class of its own.
-        let class = content.object(steel.object).class;
-        assert_eq!(content.item_class(class).id, "materials");
     }
 
     #[test]
@@ -591,7 +588,6 @@ mod tests {
             count_for(&content, 1500, material(&content, "steel")),
             Some(3)
         );
-        assert_eq!(unit(&content, content.object(hide.object), &hide), 8);
         // Anything not a piece is 1.
         let jerkin_stack = object(&content, "leather_jerkin");
         let def = content.object(jerkin_stack.object);

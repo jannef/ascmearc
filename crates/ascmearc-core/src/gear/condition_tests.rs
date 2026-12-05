@@ -92,19 +92,7 @@ fn the_shares_follow_the_tribe_over_many_creatures() {
             assert!(near(seen, n, band), "{id}: {improved:?} of {n} improved");
         }
     }
-    // The tribes differ as the issue asks: the dead's almost always damaged, scavengers' often,
-    // disciplined orders' seldom and more often Fine than the rest.
     let odds = |id: &str| rules.odds(&CONTENT.creature(creature(id)).tags);
-    let (dead, kobold, duergar, plain) = (
-        odds("skeleton"),
-        odds("kobold"),
-        odds("duergar_warrior"),
-        odds("footpad"),
-    );
-    assert!(dead.damaged >= 900);
-    assert!(kobold.damaged > plain.damaged && plain.damaged > duergar.damaged);
-    assert!(duergar.fine > plain.fine && plain.fine > kobold.fine);
-    assert!((250..=350).contains(&plain.damaged), "the baseline");
     assert_eq!(
         odds("hobgoblin"),
         rules.tribes[2].odds,

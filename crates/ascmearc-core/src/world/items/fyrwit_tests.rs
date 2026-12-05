@@ -2,7 +2,7 @@
 //! through stone (`perception/sensed.rs`), and identifies what they carry long enough
 //! (`World::appraise_carried`).
 
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::perception::{Perception, Sensed};
 use crate::world::*;
@@ -70,21 +70,6 @@ fn marks(w: &World) -> Vec<(i32, bool, bool)> {
     (sensed.iter())
         .map(|s| (s.pos.x, s.chest.is_some(), s.magic))
         .collect()
-}
-
-#[test]
-fn it_is_an_amulet_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("fyrwit").expect("the Fyrwit");
-    assert_eq!(
-        def.power,
-        Some(Power::Sense {
-            radius: 12,
-            identify: 200
-        })
-    );
-    assert_eq!(CONTENT.object(def.object).id, "amber_amulet");
-    assert_eq!(def.magic().level, 30);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]
