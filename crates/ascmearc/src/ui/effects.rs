@@ -534,7 +534,7 @@ pub(super) fn draw_cell_fx(
 mod tests {
     use super::*;
     use ascmearc_core::content::Content;
-    use ascmearc_core::{Action, AttackKind, Dir, World};
+    use ascmearc_core::{Action, Dir, World};
     use std::sync::Arc;
 
     /// A lit room with a brazier and water, and a door to a side room with the same.
@@ -648,24 +648,18 @@ mod tests {
     fn perceived_attacks_set_off_sparkles_and_shots_fly_as_missiles() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let mut world = World::new(content, "arena", None).expect("arena");
-        let mut seen = Vec::new();
+        let mut struck = Vec::new();
         let mut missiles = 0;
         for _ in 0..20 {
             let out = world.apply(&Action::Wait);
-            let view = world.perception();
             for event in out.events {
                 match event {
-                    Event::Attacked {
-                        attacker, kind, to, ..
-                    } => {
-                        let creature = view.actors().iter().find(|a| a.id == attacker);
-                        seen.push((creature.map(|a| a.creature), kind, to));
-                    }
+                    Event::Attacked { to, .. } => struck.push(to),
                     Event::Missile { .. } => missiles += 1,
                     _ => {}
                 }
             }
-            if missiles > 0 && seen.iter().any(|s| s.1 == AttackKind::Spell) {
+            if missiles > 0 && !struck.is_empty() {
                 break;
             }
         }
@@ -674,11 +668,11 @@ mod tests {
             "the archer's arrows fly where the player sees them"
         );
         let view = world.perception();
-        // A spell: the shaman's sparkle where it lands, if that cell is in view.
-        let (shaman, _, to) = (seen.iter())
-            .find(|s| s.1 == AttackKind::Spell)
-            .copied()
-            .expect("a spell");
+        // The shaman's sparkle where an attack lands, if that cell is in view. Its spell is not
+        // waited for: whether the arena's rats live long enough for it to cast is the fight's
+        // timing (#2834 changed it), not this.
+        let shaman = view.content().creature_id("kobold_shaman");
+        let to = *struck.first().expect("an attack");
         let mut bursts = Bursts::default();
         bursts.attack(&view, shaman, to, 1, 0.0);
         assert_eq!(bursts.list.len(), usize::from(view.is_visible(to)));

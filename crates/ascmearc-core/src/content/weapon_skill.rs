@@ -1181,7 +1181,8 @@ mod tests {
         assert_eq!(TwoWeapons::eased(-8, twin.ease_off), 0);
     }
 
-    /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery.
+    /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery; Two
+    /// Shields' slowness eases evenly to 100 instead (#2834 §6).
     #[test]
     fn twin_blades_and_two_shields_ease_their_banes_at_rank_nine() {
         let text = include_str!("../../../../assets/data/weapon_skills.toml");
@@ -1193,7 +1194,6 @@ mod tests {
         let nine = table.benefit(table.id("two_shields").unwrap(), 90);
         let banes = table.two_shields();
         assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
-        assert_eq!(TwoShields::eased(banes.slow, nine.ease_slow.into()), 0);
     }
 
     #[test]

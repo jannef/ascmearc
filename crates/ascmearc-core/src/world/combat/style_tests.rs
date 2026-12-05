@@ -486,7 +486,8 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
         (dv.bonus(Category::Shield), dv.bonus(Category::Parry)),
         (8, 0)
     );
-    // Great Weapon 10: +10 damage, a critical two more times (×4), and blows 20 % quicker.
+    // Great Weapon 10: +10 damage, a critical two more times (×4), and blows quicker by its
+    // speed at 100.
     let mut w = yard();
     arm(&mut w, &["greatsword"]);
     let plain = player(&w).melee(&content);
@@ -501,7 +502,12 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
         (plain.bonus + 10, plain.crit + 2)
     );
     let quicker = w.attack_price(me, ActionKind::Melee, sword, blow);
-    assert_eq!((price, quicker), (6000, 4800));
+    let style = content
+        .weapon_skills()
+        .id("great_weapon")
+        .expect("great_weapon");
+    let speed = i64::from(content.weapon_skills().benefit(style, 100).speed);
+    assert_eq!(quicker, price / 6 * (100 - speed) / 100 * 6);
     // Staff Fighter 10 with the staff: +5 to hit, +7 parry. Great Weapon 10 gives it nothing
     // (no damage, no critical, and no Staff Fighter rank).
     let mut w = yard();
@@ -527,18 +533,28 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
         (fists.to_hit, fists.bonus),
         (plain.to_hit + 5, plain.bonus + 10)
     );
-    // Marksman 10: +6 to hit, shots 25 % and reloading 40 % quicker.
+    // Marksman 10: +6 to hit, shots quicker by its speed at 100, reloading 40 % quicker.
+    let speed_at_100 = |style: &str| {
+        let table = content.weapon_skills();
+        i64::from(table.benefit(table.id(style).expect(style), 100).speed)
+    };
     let mut w = yard();
     arm(&mut w, &["crossbow", "bolt"]);
     let shot = player(&w).ranged(&content).expect("a crossbow");
+    let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
+    let crossbow = player(&w).launcher_item(&content);
+    let untrained = w.attack_price(me, ActionKind::Shoot, crossbow, shoot);
     set(&mut w, "marksman", 100);
     let aimed = player(&w).ranged(&content).expect("a crossbow");
     assert_eq!(aimed.to_hit, shot.to_hit + 6);
     let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
     let crossbow = player(&w).launcher_item(&content);
-    assert_eq!(w.attack_price(me, ActionKind::Shoot, crossbow, shoot), 4500);
+    assert_eq!(
+        w.attack_price(me, ActionKind::Shoot, crossbow, shoot),
+        untrained / 6 * (100 - speed_at_100("marksman")) / 100 * 6
+    );
     assert_eq!(w.reload_price(me, shoot), 3600);
-    // Skirmisher 10: +4 to hit and +5 damage on throws, 30 % quicker.
+    // Skirmisher 10: +4 to hit and +5 damage on throws, quicker by its speed at 100.
     let mut w = yard();
     arm(&mut w, &["rock"]);
     let rock = object(&w, "rock");
@@ -559,7 +575,10 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
         (skirmish.to_hit, skirmish.bonus),
         (throw.to_hit + 4, throw.bonus + 5)
     );
-    assert_eq!(w.attack_price(me, ActionKind::Throw, None, thrown), 5250);
+    assert_eq!(
+        w.attack_price(me, ActionKind::Throw, None, thrown),
+        7500 * (100 - speed_at_100("skirmisher")) / 100
+    );
     // A style's rank never helps another configuration: Duelist 10 with nothing in hand.
     let mut w = yard();
     let plain = player(&w).melee(&content);

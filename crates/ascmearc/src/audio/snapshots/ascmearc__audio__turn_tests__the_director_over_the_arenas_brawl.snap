@@ -28,17 +28,18 @@ turn 7: 16 happenings
   step     at 0.000 s  gain 0.458  pan 0.3  width 1  bus 1
   hit      at 0.056 s  gain 0.325  pan 0.48  width 1  bus 2
   miss     at 0.086 s  gain 0.422  pan 0.45  width 1  bus 2
-turn 8: 13 happenings
+turn 8: 15 happenings
   step     at 0.000 s  gain 0.477  pan 0.3  width 1  bus 1
   miss     at 0.056 s  gain 0.376  pan 0.51  width 1  bus 2
   hit      at 0.086 s  gain 0.315  pan 0.51  width 1  bus 2
+  hit      at 0.187 s  gain 0.314  pan 0.54  width 1  bus 2
 turn 9: 10 happenings
-  step     at 0.000 s  gain 0.317  pan 0.48  width 1  bus 1
-  hit      at 0.056 s  gain 0.319  pan 0.51  width 1  bus 2
-  hit      at 0.197 s  gain 0.353  pan 0.54  width 1  bus 2
-turn 10: 10 happenings
-  step     at 0.000 s  gain 0.464  pan 0.36  width 1  bus 1
-  hit      at 0.056 s  gain 0.344  pan 0.51  width 1  bus 2
-turn 11: 11 happenings
-  step     at 0.000 s  gain 0.406  pan 0.42  width 1  bus 1
-  hit      at 0.030 s  gain 0.318  pan 0.54  width 1  bus 2
+  step     at 0.000 s  gain 0.333  pan 0.48  width 1  bus 1
+  hit      at 0.056 s  gain 0.374  pan 0.51  width 1  bus 2
+  hit      at 0.209 s  gain 0.300  pan 0.54  width 1  bus 2
+turn 10: 11 happenings
+  step     at 0.000 s  gain 0.498  pan 0.36  width 1  bus 1
+  hit      at 0.056 s  gain 0.360  pan 0.51  width 1  bus 2
+  hit      at 0.209 s  gain 0.318  pan 0.54  width 1  bus 2
+turn 11: 5 happenings
+  step     at 0.000 s  gain 0.422  pan 0.39  width 1  bus 1

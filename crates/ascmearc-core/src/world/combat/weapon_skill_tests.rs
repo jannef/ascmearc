@@ -743,14 +743,14 @@ fn an_attack_is_priced_as_it_begins_so_a_rank_it_earns_quickens_only_the_next() 
         let skills = me.attack_skills(&content, AttackKind::Melee, None);
         w.attack_price(player, ActionKind::Melee, me.weapon_item(&content), skills)
     };
-    let auto_at = content.weapon_skills().auto_at(skill(&w, "daggers"), 60);
-    set(&mut w, "daggers", 60, auto_at - 1);
+    let auto_at = content.weapon_skills().auto_at(skill(&w, "daggers"), 65);
+    set(&mut w, "daggers", 65, auto_at - 1);
     let (was, start) = (blow_price(&w), energy(&w));
     w.apply(&Action::Move(Dir::E));
-    // A roll at 60 adds at least 2 (3d4 at a full reservoir, halved): speed 5 % becomes 6 % or
-    // more.
+    // A roll at 65 adds at least 2 (3d4 at a full reservoir, halved): the straight speed line
+    // (#2834 §6) crosses a whole percent by 67.
     assert!(
-        training(&w, "daggers").value >= 62,
+        training(&w, "daggers").value >= 67,
         "the blow made the value"
     );
     let now = blow_price(&w);

@@ -1,7 +1,7 @@
 //! Two-shield fighting (#611): a shield fits either hand, a plain
 //! attack with two is a bash that trains shield bashing and Two Shields, the other shield
-//! follows up by the style's chance, the banes (to hit, slowness) shrink with
-//! the rank to nothing at 9, the style stays hidden until its first marks, and its talents.
+//! follows up by the style's chance, the banes shrink with the rank (to hit to nothing at 9, the
+//! slowness evenly to nothing at 100), the style stays hidden until its first marks, and its talents.
 
 use crate::action::{AttackKind, Event};
 use crate::content::{Grip, ObjectId};
@@ -188,7 +188,10 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
     assert!(mid.to_hit > raw.to_hit && mid.slow < raw.slow);
     values(&mut w, &[("two_shields", 90)]);
     let top = banes(&w);
-    assert_eq!((top.to_hit, top.slow), (0, 0));
+    assert_eq!(top.to_hit, 0);
+    // The slowness eases evenly, gone only at 100 (#2834 §6).
+    values(&mut w, &[("two_shields", 100)]);
+    assert_eq!(banes(&w).slow, 0);
     // A shield and an empty hand: no banes, no style.
     let me = w.player_mut();
     let main = (me.equipment.items().into_iter()).map(|(s, _)| s).next();
@@ -207,7 +210,7 @@ fn the_slowness_makes_every_attack_dearer_until_the_rank_eases_it() {
         w.attack_price(w.player_id(), ActionKind::Melee, with, skills)
     };
     let slow = price(&w);
-    values(&mut w, &[("two_shields", 90)]);
+    values(&mut w, &[("two_shields", 100)]);
     let eased = price(&w);
     assert_eq!(slow, eased * 3 / 2, "50 % dearer untrained");
 }
