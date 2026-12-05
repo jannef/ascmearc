@@ -1,6 +1,6 @@
 # Rage: an ability you fly into
 
-Design document (2026-12-05) for #2994, **not yet approved**. Written against `origin/main` at
+Design document (2026-12-05) for #2994, **approved by the owner 2026-12-05** ("looks good to me"). Written against `origin/main` at
 4c3bee87d. It replaces the rejected #2973. Nothing here is built yet; §8 splits it into PRs. Every
 number is data, never a code constant. The game keeps the numbers hidden; the wiki states them
 exactly.
@@ -38,7 +38,7 @@ What exists today, and what this design keeps:
 | Flying into it | The Rage ability, `use:rage` (`world/classes/rage.rs:17-24`): it grants the `rage` pool and with it the Raging status, for a wait's time (`rage.rs:23`). Had by whoever holds a `rage` talent effect (`talent.rs:402`, `talents/rage.toml:7`) | Kept |
 | What it gives | Raging: Strength +2, Toughness +2, Intelligence −2 (`status/120-raging.toml:11`). Your own rage puts you in the frenzy stance and holds you there: to-hit +2, damage +4, Dodge −6, a step away from a foe costs 150 % (`stances.toml:35-44`, `world/combat/frenzy.rs:20-28`, `50-58`) | Kept |
 | How long | The pool starts at 12 and loses a point every base turn. Being struck builds 1, a critical 2, a kill 3, up to 20 (`resources.toml:49-60`). This is D&D's "it ends if you neither attack nor are hit" turned into a pool: a fight keeps it going, quiet lets it burn out | Kept |
-| How it ends | At 0 the pool ends, and Raging with it (`resources.toml:57-58`). A cure that ends Raging ends the pool too (`resources.toml:33-35`) | Kept. It cannot be ended at will (owner question Q1, §9) |
+| How it ends | At 0 the pool ends, and Raging with it (`resources.toml:57-58`). A cure that ends Raging ends the pool too (`resources.toml:33-35`) | Kept. It cannot be ended at will: the owner, "no ending rage early". Rage is a commitment, and an involuntary rage you could dismiss would be no danger |
 | What it costs | Nothing to start but the time. The price comes after it | Kept. No uses per rest and no new pool: the aftermath and the refusals (§3) are the price |
 | After | Exhausted for 150 s (25 base turns), Strength −1 (`status/130-exhausted.toml:6-7`). No rage while Raging or Exhausted (`ability.rs:1395-1401`, `class_cooldown`) | Kept |
 
@@ -74,7 +74,7 @@ two small code changes marked *code*.
 | Consumables: food, herbs | `eat` (`buff.rs:79`) | free | add `eat` | "You cannot eat while raging." |
 | Consumables: potions | today `eat`: a potion goes through the meal path (`world/health/eat.rs:82,108`) | free | *code*: `kind_of` reads a potion as `drink`, as `read_kind` reads a grimoire as `study` (`magic/read.rs:47-53`); add `drink` (a healing spring's drink is refused too) | "You cannot drink while raging." |
 | Ranged weapons, wands, rods | `shoot` (`Action::Fire`, `buff.rs:71`; a wand or rod is fired from the missile slot, `magic/zap.rs:1-3`, `magic/rod.rs:1-3`) | rods blocked (they read `cast`, `rod.rs:107`) | add `shoot` | "You cannot shoot while raging." |
-| Throwing | `throw` (`buff.rs:72`) | free | none ("throw is fine"). A flask is thrown too; see owner question Q2 | n/a |
+| Throwing | `throw` (`buff.rs:72`) | free | none. Every throw is allowed, a flask too: the owner, "throwing is fine, no matter what is thrown. KISS." | n/a |
 | Spells, and anything paid in mana | `cast` (`spend_mana` refuses, `magic/mana.rs:104`) | blocked | none | "You cannot cast spells while raging." |
 | Non-aggressive melee abilities | new `hold_back` (§3.2) | free | *code*: a new `ActionKind`; add `hold_back` | "You cannot hold back while raging." |
 
@@ -241,21 +241,3 @@ Rust, `test_support::rig_check` for the one draw).
 Order: 1 and 2 are independent, then 3, then 4, then 5 (gift holders need §5's `active` need to
 pick the talents). `spec/10-combat.md:40` ("only a berserker's rage") changes in slice 4. Run
 `cargo xtask lang --check --strict fi` and `cargo xtask wiki --check-links` on each.
-
-## 9. Questions for the owner
-
-**Q1. Can you end a rage at will?**
-
-- **A (recommended): no.** It ends when the fire burns out: about 12 base turns of quiet, or
-  sooner by Unstoppable's spending. Rage is a commitment. Its refusals are a cost exactly because
-  you cannot calm down for one potion and rage again after. An involuntary rage you could
-  dismiss next turn would be a nuisance, not a danger.
-- B: yes, as in D&D. `use:rage` while raging ends it for a wait's time, and Exhausted follows as
-  usual. One more arm in `World::rage`, one line.
-
-**Q2. Is a thrown flask "throw is fine" or "use consumables"?**
-
-- **A (recommended): a throw.** It goes through the throw path (`world/health/flask.rs:5-9`), and
-  a berserker hurling a firepot is in character. Nothing to build.
-- B: a consumable. Throwing a potion is refused while raging; the throw stays allowed for
-  weapons. A check in `World::throw_flask`, with its own message.
