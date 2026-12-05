@@ -142,6 +142,7 @@ slot = "main_hand"
 two_handed = true
 damage = "1d6"
 category = "staves"
+spell_hand = true
 
 [[object]]
 id = "buckler"

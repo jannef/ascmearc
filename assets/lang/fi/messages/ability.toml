@@ -9,6 +9,7 @@ have_companion = { text = "sinulla on jo seuralainen", of = "52a637" }
 lacking = { text = "{words:bare}", of = "b5a20e" }
 no_allies = { text = "täällä ei ole liittolaisia", of = "80f37c" }
 no_companion = { text = "seuralaisesi ei ole täällä", of = "280600" }
+no_free_hand = { text = "kätesi ovat täynnä", of = "576c55" }
 no_knife = { text = "sinulla ei ole veistä", of = "3cd283" }
 no_mana = { text = "manasi ei riitä", of = "d2dc45" }
 no_shield = { text = "sinulla ei ole kilpeä", of = "e0344b" }

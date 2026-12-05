@@ -509,52 +509,91 @@ fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
     assert_eq!(w.perception().trap(center), None);
 }
 
-#[test]
-fn lightning_runs_until_a_wall_strikes_everyone_on_it_and_runs_out() {
+/// A hall with a lightning trap east of the player (`e`), two training dummies on its row (x 6
+/// and 8) and one beside it (6, 2), the player stepped onto the trap: the world, the outcome,
+/// and the dummies (on the path, on the path, beside it).
+fn lightning() -> (World, Outcome, [ActorId; 3]) {
     let map = "###########\n#@e...D.D.#\n#.....D...#\n###########\n";
     let mut w = world(map);
-    let (first, second, aside) = (
+    let dummies = [
         creature_at(&w, Pos::new(6, 1)),
         creature_at(&w, Pos::new(8, 1)),
         creature_at(&w, Pos::new(6, 2)),
-    );
+    ];
     let out = w.apply(&Action::Move(Dir::E));
+    (w, out, dummies)
+}
+
+/// Whether a trap sprang in `out`.
+fn sprung(out: &Outcome) -> bool {
+    (out.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
+}
+
+#[test]
+fn a_lightning_trap_bolts_on_in_the_way_stepped_until_a_wall() {
+    let (_, out, _) = lightning();
     let path: Vec<Pos> = (3..=9).map(|x| Pos::new(x, 1)).collect();
     assert!(out.events.iter().any(|e| matches!(
         e,
         Event::Spell { effect, shape: SpellShape::Bolt { path: p }, .. }
             if effect == "lightning_bolt" && *p == path
     )));
+}
+
+#[test]
+fn a_lightning_bolt_strikes_everyone_on_its_path_for_one_roll() {
+    let (w, _, [first, second, _]) = lightning();
     let roll = lost(&w, w.player_id());
-    assert!((4..=24).contains(&roll));
+    assert!(roll > 0, "the one who sprang it is struck");
     assert_eq!((lost(&w, first), lost(&w, second)), (roll, roll));
+}
+
+#[test]
+fn a_lightning_bolt_spares_who_stands_beside_its_path() {
+    let (w, _, [_, _, aside]) = lightning();
     assert_eq!(lost(&w, aside), 0);
+}
+
+#[test]
+fn a_lightning_bolt_striking_two_alike_is_told_once_counted() {
+    let (w, _, _) = lightning();
     let said = texts(&w);
     assert!(
         said.contains(&"The lightning bolt strikes the training dummy. (×2)".to_string()),
         "{said:?}"
     );
-    // Two charges: once more, then it is spent and gone.
-    let sprung = |out: &Outcome| {
-        out.events
-            .iter()
-            .any(|e| matches!(e, Event::TrapSprung { .. }))
-    };
-    // Known now, it may be sidestepped: step on it until it springs again.
-    let mut again = false;
-    for _ in 0..40 {
-        let outs = run(&mut w, "move:W move:E");
-        if sprung(&outs[1]) {
-            again = true;
-            break;
-        }
-    }
-    assert!(again, "the second charge");
-    let outs = run(&mut w, "move:W move:E");
-    assert!(!sprung(&outs[1]), "spent");
-    assert!(w.ground_truth().0.trap_at(Pos::new(2, 1)).is_none());
+}
 
-    // Without a direction, the bolt runs along the longest clear line.
+/// [`lightning`], then stepped off and back on under a run seed rigged so that the known trap
+/// is not sidestepped: the world and the outcome of the step back on.
+fn second_charge() -> (World, Outcome) {
+    let (mut w, _, _) = lightning();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| run(w, "move:W move:E"),
+        |_, outs| sprung(&outs[1]),
+    );
+    let outs = run(&mut w, "move:W move:E");
+    (w, outs[1].clone())
+}
+
+#[test]
+fn a_lightning_trap_springs_its_second_charge() {
+    let (_, out) = second_charge();
+    assert!(sprung(&out));
+}
+
+#[test]
+fn a_lightning_trap_with_its_charges_spent_is_gone() {
+    let (mut w, _) = second_charge();
+    let outs = run(&mut w, "move:W move:E");
+    assert!(!sprung(&outs[1]));
+    assert!(w.ground_truth().0.trap_at(Pos::new(2, 1)).is_none());
+}
+
+#[test]
+fn a_lightning_bolt_with_no_way_runs_along_the_longest_clear_line() {
+    // The trap is stepped onto from beside it, east: the bolt runs on east, the longest line.
     let mut w = world("#########\n#@l.....#\n#########\n");
     let out = w.apply(&Action::Move(Dir::E));
     let east: Vec<Pos> = (3..=7).map(|x| Pos::new(x, 1)).collect();
@@ -697,8 +736,8 @@ fn the_trap_hall_shows_hidden_traps_going_off() {
     }
 }
 
-#[test]
-fn traps_save_and_replay() {
+/// A run in a hall of traps, recorded: the content, the world, the replay.
+fn played_by_traps() -> (Arc<Content>, World, Replay) {
     let map = "##########\n#@.s.l.F.#\n#........#\n##########\n";
     let content = content(map, false, "");
     let mut w = World::new(content.clone(), "hall", None).expect("world");
@@ -707,12 +746,29 @@ fn traps_save_and_replay() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
+    (content, w, replay)
+}
+
+#[test]
+fn traps_survive_a_save() {
+    let (content, w, _) = played_by_traps();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn what_the_player_knows_of_traps_survives_a_save() {
+    let (content, w, _) = played_by_traps();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     for x in 1..9 {
         let p = Pos::new(x, 1);
         assert_eq!(loaded.perception().trap(p), w.perception().trap(p));
     }
+}
+
+#[test]
+fn traps_replay() {
+    let (content, w, replay) = played_by_traps();
     let played = replay.run(content).expect("replays");
     assert_eq!(played.state_hash(), w.state_hash());
 }

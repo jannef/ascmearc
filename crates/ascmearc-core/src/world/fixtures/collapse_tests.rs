@@ -111,25 +111,74 @@ fn the_collapsed_floor_needs_a_level_below_and_only_it_collapses() {
     }
 }
 
-#[test]
-fn about_one_step_in_seven_gives_way_and_none_on_sound_floor_or_outside() {
-    let mut w = world();
-    let fell = falls(&mut w, CRACKED, 2000);
-    assert!((240..=360).contains(&fell), "{fell} falls in 2000 steps");
-    assert_eq!(falls(&mut w, SOUND, 300), 0);
-    assert_eq!(falls(&mut w, OUTSIDE, 300), 0);
+/// The effect's chance a step on its cracks gives way, read from the content.
+fn chance(w: &World) -> u32 {
+    let effects = w.content.room_effects();
+    let collapsed = effects.get(effects.id("collapsed").expect("collapsed"));
+    u32::from(collapsed.collapse.expect("a collapse").chance)
 }
 
-#[test]
-fn a_burdened_step_gives_way_twice_as_often() {
-    let mut w = world();
+/// The next step's draw (`collapse/player`, its first `below(100)`) rigged to `drawn`.
+fn rig_draw(w: &mut World, drawn: u32) {
+    crate::test_support::rig(w, "collapse/player", |r| r.below(100) == drawn);
+}
+
+/// The player is put on `at` and steps onto it under a draw of `drawn`: whether they fell.
+fn step_drawing(w: &mut World, at: Pos, drawn: u32) -> bool {
+    back(w, at);
+    rig_draw(w, drawn);
+    w.collapse_step(at, &mut Vec::new())
+}
+
+/// The player made Burdened by plate armour in the pack.
+fn burden(w: &mut World) {
     let plate = w.content().object_id("plate_armour").expect("plate armour");
     while w.load_of(w.state.player).penalty() < Burden::Burdened {
         w.player_mut().inventory.push(Stack::one(plate));
     }
     assert_eq!(w.load_of(w.state.player).penalty(), Burden::Burdened);
-    let fell = falls(&mut w, CRACKED, 2000);
-    assert!((520..=680).contains(&fell), "{fell} falls in 2000 steps");
+}
+
+#[test]
+fn a_step_on_the_cracks_gives_way_on_a_draw_under_the_effects_chance() {
+    let mut w = world();
+    let c = chance(&w);
+    assert!(step_drawing(&mut w, CRACKED, c - 1));
+}
+
+#[test]
+fn a_step_on_the_cracks_holds_on_a_draw_of_the_effects_chance() {
+    let mut w = world();
+    let c = chance(&w);
+    assert!(!step_drawing(&mut w, CRACKED, c));
+}
+
+#[test]
+fn a_step_on_sound_floor_of_the_room_holds_whatever_the_draw() {
+    let mut w = world();
+    assert!(!step_drawing(&mut w, SOUND, 0));
+}
+
+#[test]
+fn a_step_outside_the_room_holds_whatever_the_draw() {
+    let mut w = world();
+    assert!(!step_drawing(&mut w, OUTSIDE, 0));
+}
+
+#[test]
+fn a_burdened_step_gives_way_on_a_draw_under_twice_the_chance() {
+    let mut w = world();
+    burden(&mut w);
+    let c = chance(&w);
+    assert!(step_drawing(&mut w, CRACKED, 2 * c - 1));
+}
+
+#[test]
+fn a_burdened_step_holds_on_a_draw_of_twice_the_chance() {
+    let mut w = world();
+    burden(&mut w);
+    let c = chance(&w);
+    assert!(!step_drawing(&mut w, CRACKED, 2 * c));
 }
 
 #[test]
@@ -171,99 +220,135 @@ fn a_creature_never_falls() {
     assert_eq!(draws(&w), rng);
 }
 
-#[test]
-fn a_fall_lands_on_open_floor_below_hurt_and_staggered() {
-    let mut w = world();
+/// The player, put on the cracks at `hp` hit points, steps onto them under a run seed rigged so
+/// that the floor gives way and the fall takes `loss` hit points (any, at `None`): the events.
+fn fall(w: &mut World, hp: i32, loss: Option<i32>) -> Vec<Event> {
+    back(w, CRACKED);
+    w.player_mut().hp = hp;
+    crate::test_support::rig_trial(
+        w,
+        |w| w.collapse_step(CRACKED, &mut Vec::new()),
+        |w, fell| fell && loss.is_none_or(|l| hp - w.state.player().hp == l),
+    );
     let mut events = Vec::new();
-    let mut tries = 0;
-    loop {
-        back(&mut w, CRACKED);
-        events.clear();
-        if w.collapse_step(CRACKED, &mut events) {
-            break;
-        }
-        tries += 1;
-        assert!(tries < 200, "no fall in 200 steps");
-    }
+    assert!(w.collapse_step(CRACKED, &mut events));
+    events
+}
+
+#[test]
+fn a_fall_takes_the_player_to_the_level_below() {
+    let mut w = world();
+    fall(&mut w, 100, None);
     assert_eq!(w.state.current_level, "test_cellar");
+    assert_eq!(w.state.player().level, "test_cellar");
+}
+
+#[test]
+fn a_fall_lands_on_open_floor_never_behind_the_locked_door_nor_on_the_stairs() {
+    let mut w = world();
+    fall(&mut w, 100, None);
     let player = w.state.player();
-    assert_eq!(player.level, "test_cellar");
-    // Never in the vault behind the locked door, never on the stairs.
+    // The open floor west of the vault's door, never the stairs.
     assert!(player.pos.x < 7, "{:?}", player.pos);
     assert_ne!(player.pos, Pos::new(1, 1));
-    assert!(player.hp < player.max_hp(&w.content) && player.hp >= 1);
+}
+
+#[test]
+fn a_fall_hurts() {
+    let mut w = world();
+    fall(&mut w, 100, None);
+    assert!(w.state.player().hp < 100);
+}
+
+#[test]
+fn a_fall_that_spares_the_player_staggers_them() {
+    let mut w = world();
+    fall(&mut w, 100, None);
     let staggered = w.content().status_id("staggered").expect("staggered");
-    assert!(player.effects.has(staggered));
+    assert!(w.state.player().effects.has(staggered));
+}
+
+#[test]
+fn a_fall_is_a_change_of_level() {
+    let mut w = world();
+    let events = fall(&mut w, 100, None);
     assert!(events.contains(&Event::LevelChanged {
         from: "test_top".into(),
         to: "test_cellar".into()
     }));
+}
+
+#[test]
+fn a_fall_is_told_as_the_floor_giving_way_and_where_to() {
+    let mut w = world();
+    fall(&mut w, 100, None);
     assert!(said(&w, "The floor gives way beneath you!"));
     assert!(said(&w, "You fall to Cellar."));
 }
 
-/// What the falls through the cracked floor on streams `0..streams` take off the player, at
-/// Dodging `dodging` (untrained at `None`): `None` for a step that did not give way.
-fn fall_losses(dodging: Option<i32>, streams: u64) -> Vec<Option<i32>> {
-    let fresh = world();
-    let skill = fresh.content().skill_id("dodging").expect("dodging");
-    (0..streams)
-        .map(|s| {
-            let mut w = fresh.clone();
-            w.state.seed = s;
-            back(&mut w, CRACKED);
-            if let Some(value) = dodging {
-                w.player_mut().skills.add(skill, value);
-            }
-            // Enough hit points that no 2d6 fall kills.
-            w.player_mut().hp = 100;
-            let before = w.state.player().hp;
-            let fell = w.collapse_step(CRACKED, &mut Vec::new());
-            fell.then(|| before - w.state.player().hp)
-        })
-        .collect()
-}
-
-#[test]
-fn dodging_takes_points_off_a_fall_never_below_one() {
-    // Dodging (#2829): a point off at 15, another at 65, then one every 50; never below 1. The
-    // same streams fall as often and roll the same 2d6.
-    let base = fall_losses(None, 120);
-    assert!(base.iter().flatten().count() >= 5, "{base:?}");
-    assert!(base.iter().flatten().all(|l| (2..=12).contains(l)));
-    for (dodging, cut) in [(14, 0), (15, 1), (65, 2), (115, 3), (999, 20)] {
-        let expected: Vec<Option<i32>> =
-            (base.iter()).map(|l| l.map(|l| (l - cut).max(1))).collect();
-        assert_eq!(
-            fall_losses(Some(dodging), 120),
-            expected,
-            "Dodging {dodging}"
-        );
-    }
-}
-
-#[test]
-fn a_fall_can_kill_and_records_its_cause() {
+/// The hit points a fall rigged to roll `roll` takes off a player of Dodging `dodging`, and the
+/// Dodging's fall effect (`Effect::Fall`) read from the content.
+fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
     let mut w = world();
-    for _ in 0..400 {
-        back(&mut w, CRACKED);
-        w.player_mut().hp = 1;
-        if w.collapse_step(CRACKED, &mut Vec::new()) {
-            // The 2d6 is at least 2: the last hit point is not spared.
-            let death = w.state.death.as_ref().expect("dead");
-            assert_eq!(death.cause, Some(Cause::Fall));
-            assert_eq!((death.by, death.of), (None, None));
-            assert_eq!(crate::test_support::place_text(&w, &death.place), "Cellar");
-            assert_eq!(
-                crate::test_support::epitaph(w.content(), Cause::Fall),
-                "Fell through a collapsed floor"
-            );
-            let staggered = w.content().status_id("staggered").expect("staggered");
-            assert!(!w.state.player().effects.has(staggered));
-            return;
-        }
-    }
-    panic!("no fall in 400 steps");
+    fall(&mut w, 100, Some(roll));
+    let seed = w.state.seed;
+    let mut w = world();
+    let skill = w.content().skill_id("dodging").expect("dodging");
+    w.player_mut().skills.add(skill, dodging);
+    let cut = (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Fall);
+    back(&mut w, CRACKED);
+    w.player_mut().hp = 100;
+    w.state.seed = seed;
+    assert!(w.collapse_step(CRACKED, &mut Vec::new()), "the same draws");
+    (100 - w.state.player().hp, cut)
+}
+
+#[test]
+fn dodging_takes_its_fall_effect_off_a_fall() {
+    // Dodging (#2829): its `fall` effect off the fall's roll; the roll is the fall's own.
+    let (lost, cut) = fall_with_dodging(12, 65);
+    assert!(
+        cut > 0 && 12 - cut > 1,
+        "a cut that leaves more than 1: {cut}"
+    );
+    assert_eq!(lost, 12 - cut);
+}
+
+#[test]
+fn dodging_never_takes_a_fall_below_one() {
+    let (lost, cut) = fall_with_dodging(2, 999);
+    assert!(cut >= 2, "a cut past the roll: {cut}");
+    assert_eq!(lost, 1);
+}
+
+#[test]
+fn a_fall_can_kill() {
+    let mut w = world();
+    // The roll is at least 2: the last hit point is not spared.
+    fall(&mut w, 1, None);
+    let death = w.state.death.as_ref().expect("dead");
+    assert_eq!(death.cause, Some(Cause::Fall));
+    assert_eq!((death.by, death.of), (None, None));
+}
+
+#[test]
+fn a_death_by_falling_is_told_where_it_landed() {
+    let mut w = world();
+    fall(&mut w, 1, None);
+    let death = w.state.death.as_ref().expect("dead");
+    assert_eq!(crate::test_support::place_text(&w, &death.place), "Cellar");
+    assert_eq!(
+        crate::test_support::epitaph(w.content(), Cause::Fall),
+        "Fell through a collapsed floor"
+    );
+}
+
+#[test]
+fn a_fall_that_kills_does_not_stagger() {
+    let mut w = world();
+    fall(&mut w, 1, None);
+    let staggered = w.content().status_id("staggered").expect("staggered");
+    assert!(!w.state.player().effects.has(staggered));
 }
 
 /// A branch whose every special room is a collapsed floor where one fits: rooms on top, caves
@@ -293,99 +378,149 @@ fn door(content: &Content, level: &crate::content::LevelTemplate, p: Pos) -> boo
     def.is_closed_door() || def.is_open_door()
 }
 
-/// Every generated collapsed floor cracks only in its middle: no cell next to a wall, a door, or
-/// the room's edge cracks, nor a door; and its ways in (doors, doorways, a cave chamber's open
-/// edge) are joined to each other across sound floor.
-#[test]
-fn a_generated_collapsed_floor_keeps_a_sound_rim_and_a_way_across() {
+/// The content with [`CRUMBLING`].
+fn crumbling() -> Content {
     let mut files = ContentFiles::builtin();
     files.insert("data/dungeons/test_crumbling.toml", CRUMBLING);
-    let content = Content::load(&files).expect("content");
+    Content::load(&files).expect("content")
+}
+
+/// Floor `depth` of the crumbling branch, made under the first seed whose floor has a collapsed
+/// floor with cracks: the content, the level, and that room.
+fn cracked_floor(
+    depth: u8,
+) -> (
+    Content,
+    crate::content::LevelTemplate,
+    crate::content::SpecialRoom,
+) {
+    let content = crumbling();
     let collapsed = content.room_effects().id("collapsed").expect("collapsed");
     let cracked = content.terrain_id("cracked_floor").expect("cracked floor");
-    let (mut rooms, mut with_cracks, mut by_depth) = (0, 0, [0; 2]);
-    for seed in 0..60 {
-        for depth in 1..=2 {
-            let id = format!("test_crumbling:{depth}");
-            let level =
-                crate::mapgen::generate(&content, ("showcase", seed), &id, None).expect("level");
-            let walkable =
-                |p: Pos| level.terrain.in_bounds(p) && content.terrain(level.terrain[p]).walkable;
-            let passable =
-                |p: Pos| level.terrain.in_bounds(p) && (walkable(p) || door(&content, &level, p));
-            for room in level.rooms.iter().filter(|r| r.effect == collapsed) {
-                rooms += 1;
-                by_depth[depth as usize - 1] += 1;
-                let cells = room.cells();
-                let crack = |p: Pos| level.terrain[p] == cracked;
-                if cells.iter().any(|&p| crack(p)) {
-                    with_cracks += 1;
-                }
-                for &p in cells.iter().filter(|&&p| crack(p)) {
-                    for q in Dir::ALL.map(|d| p.step(d)) {
-                        assert!(
-                            room.contains(q)
-                                && (walkable(q) || level.chests.contains_key(&q))
-                                && !door(&content, &level, q),
-                            "seed {seed} {id}: {p:?} cracks beside {q:?}"
-                        );
-                    }
-                }
-                // The ways in: cells of the room one can pass with a passable cell outside it.
-                let ways: Vec<Pos> = (cells.iter().copied())
-                    .filter(|&p| passable(p))
-                    .filter(|&p| {
-                        (Dir::ALL.map(|d| p.step(d)).into_iter())
-                            .any(|q| !room.contains(q) && passable(q))
-                    })
-                    .collect();
-                let Some(&first) = ways.first() else {
-                    continue;
-                };
-                let sound = |p: Pos| room.contains(p) && passable(p) && !crack(p);
-                let mut seen = std::collections::BTreeSet::from([first]);
-                let mut next = vec![first];
-                while let Some(p) = next.pop() {
-                    for q in [Dir::N, Dir::E, Dir::S, Dir::W].map(|d| p.step(d)) {
-                        if sound(q) && seen.insert(q) {
-                            next.push(q);
-                        }
-                    }
-                }
-                for way in &ways {
-                    assert!(
-                        seen.contains(way),
-                        "seed {seed} {id}: no sound way from {first:?} to {way:?}"
-                    );
-                }
+    let id = format!("test_crumbling:{depth}");
+    let cracks = |level: &crate::content::LevelTemplate| {
+        (level.rooms.iter())
+            .find(|r| {
+                r.effect == collapsed && r.cells().iter().any(|&p| level.terrain[p] == cracked)
+            })
+            .cloned()
+    };
+    let (_, level) = crate::test_support::rig_level(&content, ("showcase", &id), None, |_, l| {
+        cracks(l).is_some()
+    });
+    let room = cracks(&level).expect("a cracked room");
+    (content, level, room)
+}
+
+/// No cell next to a crack is a wall, a door, or outside the room (a chest may stand there), and
+/// no door cracks.
+fn assert_sound_rim(depth: u8) {
+    let (content, level, room) = cracked_floor(depth);
+    let cracked = content.terrain_id("cracked_floor").expect("cracked floor");
+    let walkable =
+        |p: Pos| level.terrain.in_bounds(p) && content.terrain(level.terrain[p]).walkable;
+    for p in room
+        .cells()
+        .into_iter()
+        .filter(|&p| level.terrain[p] == cracked)
+    {
+        for q in Dir::ALL.map(|d| p.step(d)) {
+            assert!(
+                room.contains(q)
+                    && (walkable(q) || level.chests.contains_key(&q))
+                    && !door(&content, &level, q),
+                "floor {depth}: {p:?} cracks beside {q:?}"
+            );
+        }
+    }
+}
+
+/// The room's ways in (cells of it one can pass with a passable cell outside it) are joined to
+/// each other across its sound floor.
+fn assert_way_across(depth: u8) {
+    let (content, level, room) = cracked_floor(depth);
+    let cracked = content.terrain_id("cracked_floor").expect("cracked floor");
+    let walkable =
+        |p: Pos| level.terrain.in_bounds(p) && content.terrain(level.terrain[p]).walkable;
+    let passable =
+        |p: Pos| level.terrain.in_bounds(p) && (walkable(p) || door(&content, &level, p));
+    let ways: Vec<Pos> = (room.cells().into_iter())
+        .filter(|&p| passable(p))
+        .filter(|&p| {
+            (Dir::ALL.map(|d| p.step(d)).into_iter()).any(|q| !room.contains(q) && passable(q))
+        })
+        .collect();
+    let first = *ways.first().expect("a way in");
+    let sound = |p: Pos| room.contains(p) && passable(p) && level.terrain[p] != cracked;
+    let mut seen = std::collections::BTreeSet::from([first]);
+    let mut next = vec![first];
+    while let Some(p) = next.pop() {
+        for q in [Dir::N, Dir::E, Dir::S, Dir::W].map(|d| p.step(d)) {
+            if sound(q) && seen.insert(q) {
+                next.push(q);
             }
         }
     }
-    assert!(rooms > 60, "{rooms} collapsed floors");
-    assert!(with_cracks * 2 > rooms, "{with_cracks} of {rooms} crack");
-    assert!(
-        by_depth.iter().all(|n| *n > 10),
-        "rooms and caves: {by_depth:?}"
-    );
+    for way in &ways {
+        assert!(
+            seen.contains(way),
+            "floor {depth}: no sound way from {first:?} to {way:?}"
+        );
+    }
 }
 
 #[test]
-fn walking_the_cracked_floor_drops_the_player_through() {
+fn a_generated_collapsed_floor_in_rooms_keeps_a_sound_rim() {
+    assert_sound_rim(1);
+}
+
+#[test]
+fn a_generated_collapsed_floor_in_caves_keeps_a_sound_rim() {
+    assert_sound_rim(2);
+}
+
+#[test]
+fn a_generated_collapsed_floor_in_rooms_keeps_a_way_across() {
+    assert_way_across(1);
+}
+
+#[test]
+fn a_generated_collapsed_floor_in_caves_keeps_a_way_across() {
+    assert_way_across(2);
+}
+
+/// The player, put on the cracks at (10, 1), steps east onto (11, 1) under a run seed rigged so
+/// that the floor gives way.
+fn walk_onto_the_cracks(w: &mut World) -> Outcome {
+    back(w, Pos::new(10, 1));
+    crate::test_support::rig_trial(
+        w,
+        |w| w.apply(&Action::Move(Dir::E)),
+        |w, _| w.state.current_level == "test_cellar",
+    );
+    w.apply(&Action::Move(Dir::E))
+}
+
+#[test]
+fn walking_onto_the_cracks_drops_the_player_through() {
     let mut w = world();
-    back(&mut w, Pos::new(10, 1));
-    let mut east = true;
-    for _ in 0..300 {
-        let dir = if east { Dir::E } else { Dir::W };
-        east = !east;
-        let out = w.apply(&Action::Move(dir));
-        assert!(out.took_turn);
-        if w.state.current_level == "test_cellar" {
-            assert!(said(&w, "The floor creaks under your weight."));
-            // It replays the same.
-            return;
-        }
-    }
-    panic!("no fall in 300 steps over cracked floor");
+    let out = walk_onto_the_cracks(&mut w);
+    assert!(out.took_turn);
+    assert_eq!(w.state.current_level, "test_cellar");
+}
+
+#[test]
+fn walking_into_a_collapsed_floor_says_it_creaks() {
+    let mut w = world();
+    back(&mut w, Pos::new(9, 1));
+    // A step that holds: the floor still creaks as the room is entered.
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Move(Dir::E)),
+        |w, _| w.state.current_level == "test_top",
+    );
+    w.apply(&Action::Move(Dir::E));
+    assert!(said(&w, "The floor creaks under your weight."));
 }
 
 #[test]

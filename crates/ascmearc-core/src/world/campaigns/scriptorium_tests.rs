@@ -141,9 +141,9 @@ fn a_check_inside_marks_decipher_script_twice_and_a_study_too() {
         2,
         "a read by the check: two marks"
     );
-    // Decipher script 40 more: learning 6, Frost's level.
+    // Decipher script 200 more: `study` +22, so Frost's check cannot fail.
     let decipher = skill(&w, "decipher_script");
-    w.player_mut().skills.add(decipher, 40);
+    w.player_mut().skills.add(decipher, 200);
     let grimoire = w.content.object_id("grimoire_of_frost").expect("object");
     w.player_mut()
         .inventory

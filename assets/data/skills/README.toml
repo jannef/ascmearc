@@ -92,8 +92,9 @@
 #                 see you, at most 20), "song_degrees" (degrees added to what your songs give,
 #                 up to the status's own most, at most 10), "song_craft" (points added to the
 #                 difficulty of the check your songs ask of those who hear them against them, at
-#                 most 20), "study"(points off the
-#                 difficulty of studying a spell, at most 20). The percent effects stay
+#                 most 20), "study" (points added to the
+#                 check of studying a spell, at most 40; trained, a skill with it lets you learn
+#                 from a grimoire at all). The percent effects stay
 #                 within 0 to 100.
 #
 # The player sees their own trained skills and their values, never a benefit's number, a mark, or

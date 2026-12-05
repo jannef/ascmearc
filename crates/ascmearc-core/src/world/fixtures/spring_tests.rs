@@ -154,20 +154,25 @@ fn each_outcome_does_what_it_says() {
 }
 
 #[test]
-fn the_shares_follow_the_table() {
-    let mut w = world(false);
-    let table = table(&w);
-    let mut counts = [0u32; 3];
-    let n = 4000;
-    for _ in 0..n {
-        let o = w.draw_outcome(&table, table.kinds).expect("an outcome");
-        counts[o.kind as usize] += 1;
-    }
+fn the_kind_is_drawn_by_the_springs_kind_weights() {
+    // Each kind's band of the kind draw's `below(total)` (`Rng::weighted` over boon, nothing,
+    // bane): its first and its last index draw it.
+    let fresh = world(false);
+    let table = table(&fresh);
     let total: u32 = table.kinds.iter().sum();
+    let mut at = 0;
     for kind in OutcomeKind::ALL {
-        let want = f64::from(table.weight(kind)) / f64::from(total);
-        let got = f64::from(counts[kind as usize]) / f64::from(n);
-        assert!((got - want).abs() < 0.03, "{kind:?}: {got} against {want}");
+        let weight = table.weight(kind);
+        for drawn in [at, at + weight.max(1) - 1]
+            .into_iter()
+            .filter(|_| weight > 0)
+        {
+            let mut w = fresh.clone();
+            crate::test_support::rig(&mut w, "outcome/kind/player", |r| r.below(total) == drawn);
+            let o = w.draw_outcome(&table, table.kinds).expect("an outcome");
+            assert_eq!(o.kind, kind, "{kind:?} at {drawn}");
+        }
+        at += weight;
     }
 }
 

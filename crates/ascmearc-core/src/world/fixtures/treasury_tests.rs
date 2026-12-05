@@ -136,15 +136,23 @@ fn vault() -> World {
     World::new(content, "test_vault", None).expect("world")
 }
 
-/// Searches beside the breach until it is found (a few hundred turns at most).
+/// The player put beside the breach at (4, 2), searching one turn under a run seed rigged so
+/// that it finds the breach.
 fn search_out(w: &mut World) {
-    for _ in 0..20 {
-        if w.state.current().hollows.contains(&BREACH) {
-            return;
-        }
-        run(w, "search:100");
-    }
-    panic!("the breach was never found");
+    crate::test_support::stand_at(w, Pos::new(4, 2));
+    crate::test_support::rig_trial(
+        w,
+        |w| drop(run(w, "search:1")),
+        |w, ()| w.state.current().hollows.contains(&BREACH),
+    );
+    run(w, "search:1");
+}
+
+/// [`vault`], the breach found.
+fn found() -> World {
+    let mut w = vault();
+    search_out(&mut w);
+    w
 }
 
 #[test]
@@ -178,59 +186,117 @@ fn a_level_file_s_sealed_room_needs_a_breach() {
 }
 
 #[test]
-fn the_breach_sounds_hollow_to_a_searcher_and_is_remembered() {
-    let mut w = vault();
-    assert_eq!(told(&w, GREAT), 1, "the hint at the start");
+fn the_hint_is_said_at_the_start() {
+    let w = vault();
+    assert_eq!(told(&w, GREAT), 1);
     assert!(!w.perception().hollow(BREACH));
-    // Nothing is found from across the hall.
+}
+
+#[test]
+fn nothing_is_found_from_across_the_hall() {
+    let mut w = vault();
     run(&mut w, "search:5");
     assert!(w.state.current().hollows.is_empty());
-    run(&mut w, "move:SE move:E*2");
-    search_out(&mut w);
+}
+
+#[test]
+fn a_search_that_finds_the_breach_says_it_sounds_hollow() {
+    let w = found();
     assert_eq!(told(&w, "The wall here sounds hollow."), 1);
+}
+
+#[test]
+fn the_breach_found_is_seen_and_known_as_hollow() {
+    let w = found();
     assert!(w.perception().hollow(BREACH));
     assert_eq!(w.perception().known_hollows(), [BREACH]);
-    // The wall is the same wall; only look mode's word and the memory know it.
+}
+
+#[test]
+fn the_breach_found_is_remembered_as_the_wall_it_is() {
+    // Only look mode's word and the memory know it.
+    let w = found();
     assert_eq!(
         w.state.current().memory[BREACH],
         Some(w.state.current().terrain[BREACH])
     );
-    // Found once: searching on finds nothing more there.
+}
+
+#[test]
+fn searching_on_finds_the_breach_no_more() {
+    let mut w = found();
     run(&mut w, "search:10");
     assert_eq!(told(&w, "The wall here sounds hollow."), 1);
-    // Saved and loaded, it is still known; the hint still nags on arrival.
+}
+
+#[test]
+fn the_breach_found_is_still_known_after_a_save() {
+    let w = found();
     let bytes = crate::save::encode(&w);
-    let mut w = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    let w = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert!(w.perception().hollow(BREACH));
+}
+
+#[test]
+fn the_hint_still_nags_on_arrival_once_the_breach_is_found() {
+    let mut w = found();
     w.travel("other", None).expect("travels");
     w.travel("test_vault", None).expect("travels back");
     assert_eq!(told(&w, GREAT), 2);
 }
 
-#[test]
-fn digging_the_breach_opens_the_room() {
+/// [`found`], the breach dug through with the pick-axe the player stood on.
+fn dug() -> World {
     let mut w = vault();
     w.learn_mining();
     run(&mut w, "pickup");
     let pick = (w.state.player().inventory.iter())
         .position(|s| w.content().object(s.object).id == "pick_axe")
         .expect("a pick-axe");
-    run(&mut w, &format!("equip:tool:{pick} move:SE move:E*2"));
+    run(&mut w, &format!("equip:tool:{pick}"));
     search_out(&mut w);
     run(&mut w, "dig:E");
+    w
+}
+
+#[test]
+fn digging_the_breach_opens_the_wall() {
+    let w = dug();
     let (level, _) = w.ground_truth();
-    assert!(level.is_walkable(w.content(), BREACH), "the wall gave way");
-    assert!(level.hollows.is_empty(), "no hollow wall once broken");
+    assert!(level.is_walkable(w.content(), BREACH));
+}
+
+#[test]
+fn a_broken_breach_is_no_hollow_wall() {
+    let w = dug();
+    assert!(w.ground_truth().0.hollows.is_empty());
     assert!(!w.perception().hollow(BREACH));
+}
+
+#[test]
+fn through_the_breach_the_player_enters_the_room() {
+    let mut w = dug();
     run(&mut w, "move:E move:E");
     assert!(w.state.current().rooms[0].entered);
+}
+
+#[test]
+fn entering_the_room_says_its_air() {
+    let mut w = dug();
+    run(&mut w, "move:E move:E");
     assert_eq!(
         told(&w, "The air is stale and heavy with the smell of old gold."),
         1
     );
+}
+
+#[test]
+fn the_hint_is_never_said_again_once_the_room_is_entered() {
+    let mut w = dug();
+    run(&mut w, "move:E move:E");
     w.travel("other", None).expect("travels");
     w.travel("test_vault", None).expect("travels back");
-    assert_eq!(told(&w, GREAT), 1, "never again once entered");
+    assert_eq!(told(&w, GREAT), 1);
 }
 
 #[test]

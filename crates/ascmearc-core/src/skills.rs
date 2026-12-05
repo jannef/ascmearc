@@ -66,18 +66,15 @@ pub const MAX_SIDESTEP_BONUS: i32 = 25;
 /// The most points a skill takes off a fall's damage (`world/skills/fall.rs`).
 pub const MAX_FALL_CUT: i32 = 20;
 
-/// The most a skill takes off the difficulty of studying a spell.
-pub const MAX_STUDY_BONUS: i32 = 20;
+/// The most a skill adds to the check of studying a spell (as Spellcraft's to the cast's: the
+/// spell difficulty design §5).
+pub const MAX_STUDY_BONUS: i32 = 40;
 
 /// The most a skill adds to the Spellcraft check every cast makes (`world/magic/miscast.rs`).
 pub const MAX_CAST_BONUS: i32 = 40;
 
 /// The most a skill takes off a miscast's total.
 pub const MAX_WARD_BONUS: i32 = 30;
-
-/// The most a skill adds to a character's learning, the last spell level (the spell difficulty
-/// design §4: the highest difficulty, 78, less `data/study.toml`'s `learning_from`, 8).
-pub const MAX_LEARNING: i32 = 70;
 
 /// The most cells farther a search may reach than the cells around the searcher.
 pub const MAX_SEARCH_REACH: i32 = 2;
@@ -182,16 +179,14 @@ pub enum Effect {
     /// (`world/skills/search.rs`), in place of Search's and Spot's; a skill with it, trained, lets
     /// the actor notice traps in passing at all.
     DetectTraps,
-    /// Points taken off the difficulty of studying a spell (`world/magic/learn.rs`).
+    /// Points added to the check of studying a spell (`world/magic/learn.rs`); a skill with it,
+    /// trained, lets the actor learn from a grimoire at all.
     Study,
     /// Points added to the Spellcraft check every cast with one's own mana makes
     /// (`world/magic/miscast.rs`).
     Cast,
     /// Points taken off a miscast's total on the miscast table.
     Ward,
-    /// The spell level up to which a scroll teaches for certain (`world/magic/learn.rs`); a skill
-    /// with it, trained, lets the actor learn from a scroll at all.
-    Learn,
     /// Points added to reading a scroll one cannot simply read (`world/magic/decipher.rs`). The
     /// check is everyone's: none of it asks for the skill.
     Decipher,
@@ -354,7 +349,6 @@ impl Effect {
             Effect::Study => MAX_STUDY_BONUS,
             Effect::Cast => MAX_CAST_BONUS,
             Effect::Ward => MAX_WARD_BONUS,
-            Effect::Learn => MAX_LEARNING,
             Effect::Decipher => MAX_DECIPHER_BONUS,
             Effect::Hide | Effect::Quiet => MAX_HIDE_BONUS,
             Effect::Listen => MAX_LISTEN_BONUS,
@@ -764,7 +758,6 @@ impl Effect {
             Effect::Study => "study",
             Effect::Cast => "cast",
             Effect::Ward => "ward",
-            Effect::Learn => "learn",
             Effect::Decipher => "decipher",
             Effect::Disarm => "disarm",
             Effect::Burden => "burden",

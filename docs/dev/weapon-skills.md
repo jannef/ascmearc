@@ -51,10 +51,10 @@ whatever is wielded, `World::player_kicks`), and `fight.rs::resolve` takes the s
 picked (`AttackSkills`: the weapon skill and the fighting style); `Profile::with(&Benefit)` and
 `Actor::melee`/`ranged`/`thrown`/`bash`/`kick` apply to-hit, damage, and threat; `Actor::defence` adds
 parry, and the style's `shield` (Sword and Board, Two Shields) to a held shield's (there is no
-shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost and
+shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost (in the one capped pool with Celerity and
+Iron grip, `World::attack_speed_pool`) and
 `World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
-style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: with the weapon's `attack_cost` and magic
-items' speed; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
+style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: the weapon's `attack_cost`; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
 weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` skills' own,
 `docs/dev/time.md`);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
@@ -105,8 +105,8 @@ skill's benefit `plus` the style's (and `attack_benefit` a talent's narrow `way`
 `Actor::on_its_way`: the elves' Way of the longbow and the rest), read by `Actor::melee`/`off_hand_blow`/`ranged`/
 `thrown(item)`/`bash`, `Actor::defence` (the hands' style's parry and shield), and
 `World::attack_price(id, action, with, skills)` (`World::attack_cost` of what the attack is made
-`with`, then the speed of the weapon skill and the style together, then the stance and the
-burden; priced as the attack begins, `docs/dev/time.md`); `World::resolve` practises the style
+`with`, less the pool: the speed of the weapon skill and the style together with Celerity and
+Iron grip, capped; then the stance and the burden; priced as the attack begins, `docs/dev/time.md`); `World::resolve` practises the style
 after the weapon skill. A profile adds the style's benefit right after the weapon skill's, before
 the affixes and the stance. A kick (`World::player_kicks`, `door.rs`) is made whatever the hands
 hold: unarmed fighting alone (`AttackSkills::only`), in no style, so no style speeds it either. Two weapons: a
@@ -127,8 +127,8 @@ attack `with` the off-hand weapon or the shield (`Actor::attack_skill` tells the
 
 Two shields (#611; `world/combat/two_shields.rs`, its module docs the summary): `Grip::TwoShields`
 (`Actor::grip`: two held objects with `bash`), the `two_shields` style (`hidden = true`, no class
-gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`,
-`spell_failure`) eased by `Benefit::ease_bash`/`ease_slow`/`ease_spell` (checked per grip like
+gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`) eased by `Benefit::ease_bash`/`ease_slow`
+(checked per grip like
 the others; `shield` and `bash` are allowed for the grip too), mirroring `[two_weapons]`. Shields
 fit every hand slot (`Content::fits_properly`, as light weapons; `equipment::free_slot` tries an
 object's own `slot` first, so spawn data and kits still put a shield in the off hand). One hook
@@ -137,8 +137,9 @@ each: `Actor::melee_skill` (shield bashing in the grip, so `attack_skills(Melee,
 `ai.rs`), `Actor::opening_bash` (the first blow: `fight.rs::player_blow` and `World::attack`),
 `World::other_shield` (the follow-up, from `off_hand_or_bash`), `Actor::bash_with` (the to-hit
 bane on every bash in the grip, `Actor::bash` too), `World::shields_slowed`
-(`World::attack_price`, after the stance), `World::shields_fumble` (`cast.rs::cast_spell`, own
-casts paid in mana only, before `perform`). Hidden: no choice until held, `WeaponSkillDef::hidden`
+(`World::attack_price`, after the stance). Two shields leave no free hand, so a spell with a
+gesture is refused (`world/magic/free_hand.rs`; the old spell-failure bane retired with the spell
+components design §8). Hidden: no choice until held, `WeaponSkillDef::hidden`
 read by `PerceptionView::talents` (a talent needing a hidden skill the player does not hold) and
 `talent::may_take` (a hidden choice is a bad choice); like every skill not held it is not listed
 (`WeaponSkills::holds`). No talent of its own: Anvil and hammer went in #965, and Loose straps

@@ -141,6 +141,25 @@ from = "measured 100.0 (2026-12-05, 200 seeds), at least 90"
 range = [2.5, 5]
 from = "measured 3.5 turns (2026-12-05, 200 seeds), about ± a third"
 
+# The fixtures: a level-1 human warrior's step, kick, or prayer at one, %
+# (`fixtures.rs`; the rules are core's `world/fixtures` tests).
+
+[fixture_collapse_step_warrior1]
+range = [6, 26]
+from = "the collapsed floor's chance, 15 % a step (room_effects 170-collapsed); measured 15.5 (2026-12-05, 200 seeds)"
+
+[fixture_unstable_step_warrior1]
+range = [3, 20]
+from = "the unstable room's warp, 10 % a step (room_effects 140-unstable); measured 15.0 (2026-12-05, 200 seeds; 9.9 over 1000)"
+
+[fixture_door_kick_warrior1]
+range = [45, 75]
+from = "measured 60.0 (2026-12-05, 200 seeds) ± 15; no design target"
+
+[fixture_altar_spent_warrior1]
+range = [35, 65]
+from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 43.9 (2026-12-05, 200 seeds)"
+
 # Learning: the study succeeding, %.
 
 [study_sleep_wizard1]
