@@ -61,27 +61,28 @@ fn a_great_axe_blow_costs_1400() {
 
 #[test]
 fn a_mithril_great_sword_costs_1105() {
-    // All steel, so it weighs half: 85 % of 1300.
+    // All steel, so it weighs two fifths: 100 + ⌊−60 × 30 / 100⌋ = 82 %, held at the bound: 85 %
+    // of 1300.
     let mut w = world();
     let sword = carry(&mut w, "great_sword", Some("mithril"));
     assert_eq!(blow(&w, Some(sword)), 1105 * 6);
 }
 
 #[test]
-fn a_mithril_long_sword_costs_860() {
-    // Its blade of mithril (90 % of the weight, at half) and its leather grip (10 %) weigh 55 %:
-    // 100 + ⌊−45 × 30 / 100⌋ = 86 % of 1000.
+fn a_mithril_long_sword_costs_850() {
+    // Its blade of mithril (90 % of the weight, at two fifths) and its leather grip (10 %) weigh
+    // 46 %: 100 + ⌊−54 × 30 / 100⌋ = 83 %, held at the bound: 85 % of 1000.
     let mut w = world();
     let sword = carry(&mut w, "long_sword", Some("mithril"));
-    assert_eq!(blow(&w, Some(sword)), 860 * 6);
+    assert_eq!(blow(&w, Some(sword)), 850 * 6);
 }
 
 #[test]
-fn an_adamantium_long_sword_costs_1050() {
-    // The blade at 120 % and the grip as it was weigh 118 %: 100 + ⌊18 × 30 / 100⌋ = 105 %.
+fn an_adamantium_long_sword_costs_1130() {
+    // The blade at 150 % and the grip as it was weigh 145 %: 100 + ⌊45 × 30 / 100⌋ = 113 %.
     let mut w = world();
     let sword = carry(&mut w, "long_sword", Some("adamantium"));
-    assert_eq!(blow(&w, Some(sword)), 1050 * 6);
+    assert_eq!(blow(&w, Some(sword)), 1130 * 6);
 }
 
 #[test]

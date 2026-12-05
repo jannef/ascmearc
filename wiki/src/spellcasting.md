@@ -69,8 +69,8 @@ Only a spell with a gesture (S) pays it:
 
 A spell of words alone (V) is cast in plate as in a robe.
 
-The weight is the piece's real weight. A [mithril](materials.md) piece weighs half as much as
-steel, so it hinders half as much. A piece made lighter by magic hinders less too. A
+The weight is the piece's real weight. A [mithril](materials.md) piece weighs two fifths as much
+as steel, so it hinders two fifths as much. A piece made lighter by magic hinders less too. A
 *Mage-wrought* piece hinders less by its own number of points, never below nothing, and only
 for itself.
 

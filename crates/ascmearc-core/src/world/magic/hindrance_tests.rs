@@ -94,7 +94,7 @@ fn a_gestured_spells_miscast_difficulty_rises_a_point_per_ten_percent() {
 }
 
 #[test]
-fn mithril_plate_hinders_half_of_steel_plate() {
+fn mithril_plate_hinders_by_its_weight_against_steel_plate() {
     let mut w = bare();
     let content = w.content().clone();
     wear(&mut w, "body", piece(&content, "plate_armour"));
@@ -106,8 +106,11 @@ fn mithril_plate_hinders_half_of_steel_plate() {
         piece_of(&content, "plate_armour", "mithril"),
     );
     let mithril = w.state.player().armour_spell_cost(&content);
-    // 22 kg, 44 %; mithril weighs half as much: 11 kg, 22 %.
-    assert_eq!((steel, mithril), (44, 22));
+    // The hindrance is the plate's weight: mithril's weight over steel's, rounded down.
+    let weight = content
+        .material(content.material_id("mithril").expect("mithril"))
+        .weight;
+    assert_eq!(mithril, steel * weight / 100);
 }
 
 #[test]

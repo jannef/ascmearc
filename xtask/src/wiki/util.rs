@@ -187,7 +187,11 @@ pub(super) fn at_speed(price: i64, speed: u32) -> String {
     if tenths % 10 != 0 && tenths < 600 {
         return format!("{}.{} seconds", tenths / 10, tenths % 10);
     }
-    let seconds = u64::try_from(price.div_euclid(speed)).unwrap_or(0);
+    // Under a minute, the whole seconds are the rounded tenths' (8.97 is 9, not 8).
+    let seconds = match tenths < 600 {
+        true => u64::try_from(tenths / 10).unwrap_or(0),
+        false => u64::try_from(price.div_euclid(speed)).unwrap_or(0),
+    };
     time_words(Duration::seconds(seconds))
 }
 
@@ -320,4 +324,15 @@ pub(super) fn stat_key() -> String {
         .map(|&s| format!("**{}** {}", stat_abbrev(s), stat_link(s)))
         .collect();
     format!("Stats: {}.\n\n", names.join(", "))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::at_speed;
+
+    #[test]
+    fn a_time_that_rounds_up_to_a_whole_second_says_that_second() {
+        // 8.97 seconds is 9.0 to the tenth: never the 8 its whole seconds round down to.
+        assert_eq!(at_speed(8970, 1000), "9 seconds");
+    }
 }

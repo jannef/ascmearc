@@ -850,9 +850,9 @@ fn the_built_in_materials_are_the_issues_tables() {
         ("chromium", 92, 0, 1, 110, 900),
         ("nicrosil", 108, 0, 1, 110, 1000),
         ("silver", 134, -1, -1, 50, 1500),
-        // The dread design §5.8's two (#1131): light and quick, heavy and hard.
-        ("mithril", 50, 1, 0, 100, 2000),
-        ("adamantium", 120, 0, 1, 200, 3000),
+        // The dread design §5.8's two (#1131): light and quick, heavy and hard (#2855).
+        ("mithril", 40, 1, 0, 100, 2000),
+        ("adamantium", 150, 0, 1, 200, 3000),
     ];
     for (id, weight, hit, damage, protection, value) in metals {
         let def = m(id);
