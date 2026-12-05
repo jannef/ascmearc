@@ -1,6 +1,7 @@
 //! The renderer on a real device, drawing small frames made by hand into an [`Offscreen`] (no
 //! window), on the one device the crate's tests share (`test_gpu.rs`, which also says what
-//! happens where there is no adapter; the shaders are still compiled there, `shaders.rs`).
+//! happens where there is no adapter; the shaders are still compiled there, `shaders.rs`). Every
+//! test here draws, so each is `#[ignore]`d: run them with `--ignored` (`test_gpu.rs`).
 
 use super::test_gpu::SharedGpu;
 use super::*;
@@ -111,6 +112,7 @@ fn at(picture: &[[u8; 4]], x: usize, y: usize) -> [u8; 4] {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_console_is_drawn_cell_by_cell_from_the_top_left() {
     let Some(gpu) = gpu() else { return };
     let picture = picture(&gpu, &[frame()]);
@@ -126,6 +128,7 @@ fn a_console_is_drawn_cell_by_cell_from_the_top_left() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_layers_lie_in_order() {
     let Some(gpu) = gpu() else { return };
     // A free glyph over the map's bottom-left cell, in pixels with y down.
@@ -166,6 +169,7 @@ fn flat(max: [f32; 2], color: [f32; 4]) -> Tint {
 /// Several tints are drawn in the frame's order, each with its own colour, and a frame with
 /// fewer draws only its own.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn tints_are_drawn_in_order() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
@@ -200,6 +204,7 @@ fn tints_are_drawn_in_order() {
 /// screen) over white, pixel by pixel as its reference `Tint::opacity` has it, with bloom and
 /// without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_shaped_tint_is_its_reference_on_every_pixel() {
     let Some(gpu) = gpu() else { return };
     const SIDE: u32 = 16;
@@ -264,6 +269,7 @@ fn a_shaped_tint_is_its_reference_on_every_pixel() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn what_a_frame_does_not_carry_stays_as_it_was() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
@@ -284,6 +290,7 @@ fn what_a_frame_does_not_carry_stays_as_it_was() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
@@ -303,6 +310,7 @@ fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
 /// cell), at once with no time since the last frame drawn; dark frames after it bring the
 /// exposure back, slowly, to exactly 1. The UI is drawn over all of it, never dimmed.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     let Some(gpu) = gpu() else { return };
     let mut dark = frame();
@@ -352,6 +360,7 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
 /// after a second, and 1 by 1.25 s: `exposure.rs`), and is told once each way. A dip held under
 /// a flash that stays is not easing, and neither is a frame without bloom.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_exposure_is_easing_until_it_is_back_at_one() {
     let Some(gpu) = gpu() else { return };
     let mut dark = frame();
@@ -397,6 +406,7 @@ fn the_exposure_is_easing_until_it_is_back_at_one() {
 /// Bloom turned off in a dip and on again a frame later: the exposure is not the dip's, it is
 /// at its target at once (a dark frame: exactly the picture without the flash).
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn bloom_turned_on_again_starts_from_no_dip() {
     let Some(gpu) = gpu() else { return };
     let mut dark = frame();
@@ -424,6 +434,7 @@ fn bloom_turned_on_again_starts_from_no_dip() {
 /// With the UI out of the scene, nothing of bloom reaches it: a flash under it neither dims nor
 /// lights its ink, and with nothing overbright the picture is the one without bloom.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_ui_is_drawn_over_bloom_untouched() {
     let Some(gpu) = gpu() else { return };
     let mut first = frame();
@@ -512,6 +523,7 @@ fn within(clip: Rect, width: u32, i: usize) -> bool {
 /// without. One renderer given another frost the next frame draws that one, and given none
 /// after it draws the picture without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_frost_over_a_flat_colour_is_that_colour_tinted() {
     let Some(gpu) = gpu() else { return };
     const SIZE: [u32; 2] = [16, 12];
@@ -549,6 +561,7 @@ fn a_frost_over_a_flat_colour_is_that_colour_tinted() {
 /// A frost across the edge between a black half and a white one blurs the edge inside its
 /// clip, and leaves it sharp outside, with bloom and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_frost_blurs_an_edge_inside_its_rect_only() {
     let Some(gpu) = gpu() else { return };
     const SIZE: [u32; 2] = [32, 16];
@@ -594,6 +607,7 @@ fn a_frost_blurs_an_edge_inside_its_rect_only() {
 /// white on the right, and mid-grey at the middle pixel, blurred, stays the same seen from either
 /// end (each pixel's light and its mirror's add up to white), with bloom and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_frost_on_an_odd_screen_is_not_shifted() {
     let Some(gpu) = gpu() else { return };
     const SIZE: [u32; 2] = [33, 4];
@@ -623,6 +637,7 @@ fn a_frost_on_an_odd_screen_is_not_shifted() {
 /// The UI is drawn over a frost as it was: its opaque cells are the same to the byte, and
 /// where its cells are clear the frost shows, with bloom and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_ui_over_a_frost_is_drawn_as_it_was() {
     let Some(gpu) = gpu() else { return };
     let mut first = painted(SIZE, |_, _| WHITE);
@@ -652,6 +667,7 @@ fn the_ui_over_a_frost_is_drawn_as_it_was() {
 /// A frost whose clip lies partly or wholly off the screen, or is empty or turned inside out,
 /// draws what of it is on the screen and nothing else, and does not fail.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_frost_off_the_screen_draws_nothing_and_does_not_panic() {
     let Some(gpu) = gpu() else { return };
     let tint = [0.0, 0.0, 1.0, 1.0];
@@ -690,6 +706,7 @@ fn a_frost_off_the_screen_draws_nothing_and_does_not_panic() {
 /// device. Losing the device itself, and a new one drawing again, is the host's test
 /// (`host/headless.rs`).
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_new_renderer_draws_a_whole_frame_as_the_old_one_did() {
     let Some(gpu) = gpu() else { return };
     let whole = frame();
@@ -754,6 +771,7 @@ fn dark_open_grid() -> LightGrid {
 
 /// Dynamic light with no point source draws what basic light draws, pixel for pixel.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn dynamic_light_without_sources_is_basic_light() {
     let Some(gpu) = gpu() else { return };
     let grid = dark_open_grid();
@@ -770,6 +788,7 @@ fn dynamic_light_without_sources_is_basic_light() {
 /// Dynamic light's 2D shadows: a wall the player knows between a point light and a pixel keeps
 /// its light off the pixel, though the game lets it reach the cell.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_wall_between_shadows_a_point_light() {
     let Some(gpu) = gpu() else { return };
     // The light in the map's first cell reaches all four in the game, but the second is a wall
@@ -810,6 +829,7 @@ fn a_wall_between_shadows_a_point_light() {
 /// A point light in the first cell lights the row per pixel, brighter toward it inside each
 /// cell, and nothing on a cell its reach leaves out.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_point_light_lights_each_pixel_by_its_distance() {
     let Some(gpu) = gpu() else { return };
     // Bit 0 and a share of 1 (128) in every channel on the map's first three cells; none on the
@@ -917,6 +937,7 @@ pub(super) fn fresh(gpu: &Gpu, frame: &Frame, size: [u32; 2]) -> Vec<[u8; 4]> {
 /// size mid-run (its textures and the bind groups that name them made anew), draws what a new
 /// renderer draws, with bloom and a frost and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_resize_reallocates() {
     let Some(gpu) = gpu() else { return };
     let glass = frost([1.0, 1.0], [5.0, 3.0], 1.0, [0.0, 0.0, 1.0, 0.3]);
@@ -970,6 +991,7 @@ fn a_resize_reallocates() {
 /// reduce passes; 65x37, odd: one), dims the white by the target of the true overbright mean,
 /// within the 8-bit readback and the filtering.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_exposure_measures_the_mean_of_the_whole_screen() {
     let Some(gpu) = gpu() else { return };
     const OVER: f32 = 0.002;
@@ -1109,6 +1131,7 @@ fn morph_picture(gpu: &Gpu, slot: u32, morph: Option<(u32, f32)>, crisp: bool) -
 /// The ends of a morph are its two glyphs, drawn exactly as glyphs that do not morph are:
 /// nothing of the distance field shows at a blend of 0 or of 1.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_morph_begins_as_the_one_glyph_and_ends_as_the_other_exactly() {
     let Some(gpu) = gpu() else { return };
     for crisp in [true, false] {
@@ -1128,6 +1151,7 @@ fn a_morph_begins_as_the_one_glyph_and_ends_as_the_other_exactly() {
 /// stroke stands halfway between where the two glyphs have it. About where the two strokes
 /// meet there is ink, and their far sides are bare; a cross-fade is half ink over both.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_morph_halfway_is_a_shape_between_the_two() {
     let Some(gpu) = gpu() else { return };
     let half = morph_picture(&gpu, 1, Some((2, 0.5)), false);

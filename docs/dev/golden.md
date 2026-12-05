@@ -1,6 +1,6 @@
-# Golden screenshots: the manifest and the update procedure
+# Golden screenshots and renderer tests: local checks of visuals
 
-Developer notes for the golden-image check (moved from CLAUDE.md, #1505). When a golden may be
+Developer notes for the golden-image check, a local tool (moved from CLAUDE.md, #1505). When a golden may be
 added at all, and the cheaper tools to use first, is CLAUDE.md "Golden screenshots"; read that
 first. Keep it current with `xtask/src/golden.rs`, as CLAUDE.md says.
 
@@ -23,70 +23,52 @@ missing reference, or a mismatch is reported and the run goes on; it fails at th
 them all (and any reference that no entry names). An entry that passes near its budget is
 reported as drifting, a warning ("Drift" below).
 
-References are produced with **Mesa lavapipe only**, the renderer of the Linux CI job; other GPUs
-and drivers rasterize differently, so on macOS `cargo xtask golden` is advisory and `--local` is
-the way to look at the captures. The cloud agents' sandbox (`ops/agents/`) has the same lavapipe,
-and its captures have matched CI's every time so far, so references are made there. CI compares
-and never updates.
+**CI runs no goldens** (the owner, 2026-12-05): as far as anyone found, the golden check and the
+renderer tests that draw on lavapipe caught only false positives, and they were the slowest part
+of CI. `cargo xtask golden` is a local tool for looking at a visual change by hand; a PR need not
+bring the references up to date, and nothing fails when they fall behind.
 
-Deliberate update procedure (after an intended visual change, e.g. lighting or effects landing),
-done by the PR's cloud finisher in the same pass as its merge of `main`:
+References are produced with **Mesa lavapipe only** (Linux, `WGPU_BACKEND=vulkan`); other GPUs
+and drivers rasterize differently, so on macOS `cargo xtask golden` is advisory and `--local` is
+the way to look at the captures. The cloud agents' sandbox (`ops/agents/`) has lavapipe.
+
+To check a visual change against them (on Linux with lavapipe):
 1. `WGPU_BACKEND=vulkan cargo xtask golden` lists the entries that differ; look at each
    `target/xtask/golden/<name>.{actual,diff}.png` and check the change explains it.
-2. `WGPU_BACKEND=vulkan cargo xtask golden --update`, then keep only the references step 1
-   flagged and the change explains (`git checkout -- tests/golden/<name>.png` the rest: rewriting
-   an unchanged screen may give sub-tolerance noise), and commit them with the merge.
-3. Adding an entry (rare; see the warning in CLAUDE.md "Golden screenshots", and never for a screen:
-   screens are text snapshots): add it to the feature's manifest file (or a new file); its
-   reference is made the same way, in the same PR (CI fails on an entry without a
-   reference). Never update references just to make a failing check pass: an unexplained
-   difference is a bug to fix.
+2. To refresh references, `WGPU_BACKEND=vulkan cargo xtask golden --update`, then keep only the
+   references step 1 flagged and the change explains (`git checkout -- tests/golden/<name>.png`
+   the rest: rewriting an unchanged screen may give sub-tolerance noise). An unexplained
+   difference is a bug to fix, never a reference.
+3. Adding an entry (rare; see the warning in CLAUDE.md "Golden screenshots", and never for a
+   screen: screens are text snapshots): add it to the feature's manifest file (or a new file)
+   and make its reference the same way.
 
-Without lavapipe (macOS), or when CI disagrees with the sandbox, the references come from CI's
-update run: "References from a CI run" below.
+## Renderer tests
 
-## References from a CI run
-
-`cargo xtask golden --from-ci` (`xtask/src/golden_ci.rs`) makes CI's Linux update run do step
-2 and shows its result against the branch's references; copying any of it in is a second,
-deliberate command.
+The engine's tests that draw a frame on a GPU device (`crates/ascmearc-engine/src/renderer/`:
+`tests.rs`, `burn_tests.rs`, `curve_tests.rs`, `particle_tests.rs`, `shape_tests.rs`,
+`warp_tests.rs`, the fill probe's timing in `fill_probe.rs`; and `host/headless.rs`'s capture and
+lost-device runs) are `#[ignore]`d, so `cargo test` and CI skip them, for the same reason as the
+goldens. The tests that draw nothing (the shaders parsed and validated by naga, layouts, the
+particle reference, bloom's and the exposure's maths, the pump) run everywhere as before. Run
+the drawing ones by hand after a renderer change, on the machine's GPU (Metal on macOS; on Linux
+lavapipe with `WGPU_BACKEND=vulkan`):
 
 ```sh
-cargo xtask golden --from-ci                 # the checked-out branch (pushed first)
-cargo xtask golden --from-ci --pr 1234       # that PR's head branch; --ref BRANCH names one
-cargo xtask golden --from-ci --run 98765     # a run started already: no new one
-cargo xtask golden --from-ci --run 98765 --accept spell-still courtyard-noon
+cargo test -p ascmearc-engine --lib -- --ignored --skip particle_stress
 ```
 
-- Without `--run` it starts the run (`gh workflow run ci.yml --ref <branch> -f
-  update_golden=true`; it warns when the checked-out `HEAD` is not what origin's branch holds,
-  since the run renders origin's) and prints its id and URL. It then waits for the run (polling
-  every 20 s, at most 90 minutes); `--no-wait` only looks, and says how to come back with `--run`
-  if it is not done. A run that failed still uploads what it made: the entries it could not
-  capture show as missing.
-- It downloads the `golden-references` artifact into `target/xtask/golden/ci/<run>/references/`
-  (once: a second command on the same run reads that copy), never into `tests/golden/`, and
-  compares every manifest entry's image with the working tree's reference by the entry's own
-  `tolerance` and `mask`, as the check does. One line per entry: `same` (no pixel over
-  tolerance); `DIFFERS` with the pixels over tolerance, their share and whether it is over the
-  entry's budget (whether the check would fail), the largest channel delta, and the rectangle
-  they lie in, its diff image written beside the download as `<name>.diff.png`; `SIZE`; `NEW`
-  (no reference yet); `MISSING` (the run made none: read its log); `NO ENTRY` (an image no
-  entry names). It ends with the `--accept` command for every entry that differs or is new, as
-  a suggestion: it copies nothing.
-- `--accept NAME...` copies the named entries' images from the run into `tests/golden/`. It
-  needs `--run` (the run whose differences were looked at), and refuses the whole list, copying
-  nothing, if a name is no entry or its image is the same within tolerance (rewriting an
-  unchanged screen only adds noise). Accept only what the change explains, after looking at the
-  run's image and the diff of each: an unexplained difference is a bug, never a reference.
+`particle_stress` is a measurement (it prints a table); `particle_demo` writes pictures only with
+`ASCMEARC_PARTICLE_DEMO=DIR`. Where there is no adapter the drawing tests pass unrun, saying so on
+stderr; `ASCMEARC_GPU_TESTS=required` makes that a failure (`renderer/test_gpu.rs`).
 
 ## Drift
 
 An entry that passes but uses more than half its pixel budget (`max_diff_ratio`) is printed as
-`DRIFT` and listed again at the end, with its `actual` and `diff` images kept; on GitHub Actions
-it is also a `::warning` annotation on the run. It never fails the check. A drifting reference is
+`DRIFT` and listed again at the end, with its `actual` and `diff` images kept. It never fails
+the check. A drifting reference is
 stale (the `MP 2/2` that sat in three references until #2264, an old version line in `main-menu`
-until #2084 crossed the line): refresh it deliberately, by the procedure below, before an
+until #2084 crossed the line): refresh it deliberately, by the steps above, before an
 unrelated small change pushes it over the budget. On macOS every entry differs (another
 rasterizer), so drift there means nothing.
 

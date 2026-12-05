@@ -193,15 +193,12 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   runs `mdbook build wiki` into `wiki/book/` (needs `cargo install mdbook --locked`);
   `--check-links` builds, then fails on any link to a missing page or anchor, or an anchor
   defined twice (CI runs it).
-- **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
-  captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
-  (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
-  listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
-  rectangles out of the compare (`docs/dev/golden.md`). `--from-ci [--pr N | --ref BRANCH |
-  --run ID] [--no-wait] [--accept NAME...]` (`xtask/src/golden_ci.rs`, #2274) starts CI's
-  Linux update run on a branch (or takes one), waits, downloads its references, and lists each
-  entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
-  In full: docs/dev/golden.md "References from a CI run".
+- **Golden screenshots**, `cargo xtask golden`: a local tool for checking a visual change by
+  hand, not a CI check (CI runs no goldens since 2026-12-05); compare, authoritative on Linux with
+  lavapipe only; `--local` captures to `target/xtask/golden/*.local.png`, no compare; `--update`
+  rewrites references (CLAUDE.md "Golden screenshots"). An entry that passes with over half its
+  pixel budget used is listed as `DRIFT`, a warning, not a failure; an entry's `mask` leaves
+  rectangles out of the compare (`docs/dev/golden.md`).
 - **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
   abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
   the ABC corpus and of the game's pieces, and writes them beside the cases as

@@ -83,6 +83,7 @@ fn matches_reference(gpu: &Gpu, frame: &Frame, w: &Warp) -> usize {
 /// A warp that moves nothing (no sway, no rings) draws the picture without one, to the byte,
 /// with bloom and without; and so does a frame with none after one with a warp.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_warp_that_moves_nothing_is_the_picture_without_one() {
     let Some(gpu) = test_gpu::shared() else {
         return;
@@ -119,6 +120,7 @@ fn tests_drawn(gpu: &Gpu, renderer: &mut Renderer) -> Vec<[u8; 4]> {
 /// A sway of a whole pixel across moves the picture inside the clip one column to the right
 /// (its left column held at the clip's edge), and leaves the outside as it was.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_whole_pixel_sway_moves_the_picture_one_column() {
     let Some(gpu) = test_gpu::shared() else {
         return;
@@ -141,6 +143,7 @@ fn a_whole_pixel_sway_moves_the_picture_one_column() {
 /// A slow waver (a sway with a wavelength) and a ring each read the picture between its
 /// pixels where the reference says, with bloom and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_wave_and_a_ring_read_the_picture_where_the_reference_does() {
     let Some(gpu) = test_gpu::shared() else {
         return;
@@ -182,6 +185,7 @@ fn a_wave_and_a_ring_read_the_picture_where_the_reference_does() {
 /// The UI console is drawn over the warped picture untouched: its red ink and green
 /// background where they were, with bloom and without.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_ui_is_drawn_over_the_warp_untouched() {
     let Some(gpu) = test_gpu::shared() else {
         return;
@@ -218,6 +222,7 @@ fn the_ui_is_drawn_over_the_warp_untouched() {
 /// One renderer drawing a warp at another size, with bloom and without, draws what a new one
 /// does (the warp's scene made anew).
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_warp_survives_a_resize() {
     let Some(gpu) = test_gpu::shared() else {
         return;

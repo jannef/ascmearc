@@ -56,6 +56,7 @@ const WHOLE: [[u8; 4]; 16] = [
 ];
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn off_or_before_its_moment_the_map_is_drawn_whole() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -71,6 +72,7 @@ fn off_or_before_its_moment_the_map_is_drawn_whole() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn past_its_moment_the_map_shows_the_fields_colour_glyph_and_all() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -88,6 +90,7 @@ fn past_its_moment_the_map_shows_the_fields_colour_glyph_and_all() {
 /// Two texels a cell wide side by side, burning at 0 and 4: between their centres the moment
 /// runs from 0 to 4, so at 0.5 the front has burnt half of the left cell, pixel by pixel.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_front_moves_between_the_texels_finer_than_a_cell() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -117,6 +120,7 @@ fn blue(gpu: &Gpu, time: f32, ash: f32, fray: f32) -> Vec<bool> {
 /// have after the last, and in between some have and some have not, those gone only more as
 /// the time goes on.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_edge_is_ragged_within_the_time_it_is_given() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -180,6 +184,7 @@ fn staged(time: f32) -> Frame {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn each_stage_in_turn_scorching_flames_char_and_what_is_left() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -212,6 +217,7 @@ fn each_stage_in_turn_scorching_flames_char_and_what_is_left() {
 /// the pixels' moments of 0, 1, 3, and 4 put them at four stages (gone, burning, scorching, and
 /// not yet), two within the right-hand cell.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn each_pixel_picks_its_own_stage_finer_than_a_cell() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -234,6 +240,7 @@ fn each_pixel_picks_its_own_stage_finer_than_a_cell() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn only_the_field_burns_and_never_the_ui() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -325,6 +332,7 @@ fn lin([r, g, b]: [f32; 3]) -> [u8; 4] {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn outside_the_fire_or_before_its_scorching_the_map_is_drawn_whole() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -339,6 +347,7 @@ fn outside_the_fire_or_before_its_scorching_the_map_is_drawn_whole() {
 /// The top-right cell caught at 0; the others are outside the fire, their moments later than
 /// its own: by its hold it is painted all over, glyph and all, and the fire stays in it.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_caught_cell_is_painted_and_the_fire_stays_in_its_cell() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -363,6 +372,7 @@ fn a_caught_cell_is_painted_and_the_fire_stays_in_its_cell() {
 /// The paint is drawn before the light: a map darkened by half (`dim`, its cells unlit)
 /// darkens it too.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_paint_is_lit_as_its_cell() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -378,6 +388,7 @@ fn the_paint_is_lit_as_its_cell() {
 /// Two cells side by side catching at 0 and 4: between their centres the moment runs from 0
 /// to 4, so at 0.5 the front has painted half of the left cell, pixel by pixel.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_front_moves_through_the_cells_finer_than_a_cell() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -395,6 +406,7 @@ fn the_front_moves_through_the_cells_finer_than_a_cell() {
 /// colour, which fades out over `cooling`; just before, from its release, it is painted again,
 /// its flame giving way to the embers.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn burnt_out_the_cell_shows_with_its_embers_cooling() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -418,6 +430,7 @@ fn burnt_out_the_cell_shows_with_its_embers_cooling() {
 /// A cell that does not burn scorches to its soot and no further: half of the way to the
 /// light char, the glyph kept.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn soot_stops_at_its_share_of_the_char() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -435,6 +448,7 @@ fn soot_stops_at_its_share_of_the_char() {
 /// The death scene's mode reads nothing of the map's: a map field in the scene's mode burns
 /// as the scene's field would (its blue is a look's index there).
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_map_mode_is_its_own() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -448,6 +462,7 @@ fn the_map_mode_is_its_own() {
 /// While painted a burning pixel gives off its look's flame, as its cell's flames will,
 /// mottled (still) by up to `BURN_MOTTLE` (0.45) either way.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_caught_pixel_gives_off_its_flame() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -468,6 +483,7 @@ fn a_caught_pixel_gives_off_its_flame() {
 /// The fire overhangs a cell beside it by up to `edge` texels, by a noise: none of it without
 /// an edge, some of its pixels with one.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_fire_overhangs_the_cells_beside_it() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -498,6 +514,7 @@ fn the_fire_overhangs_the_cells_beside_it() {
 /// as at its pixel nearest them), so the edge wanders either side of the cells' line. None
 /// without an edge; some, and only the look of the cells beside, with one.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_fire_gives_way_to_the_cells_beside_it() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -528,6 +545,7 @@ fn the_fire_gives_way_to_the_cells_beside_it() {
 /// is still painted. Without an edge the paint stops exactly on the line; with one, the more
 /// painted cell's paint reaches into the other in places, by a noise, and keeps all its own.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn burning_cells_at_different_stages_meet_off_the_cells_line() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -558,6 +576,7 @@ fn burning_cells_at_different_stages_meet_off_the_cells_line() {
 /// does not show up to the cells' line: thinned to no body here, nothing of the paint is left
 /// without an edge, and some of it by the line with one.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_thinned_cell_meets_the_cells_outside_the_fire_painted() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -578,6 +597,7 @@ fn a_thinned_cell_meets_the_cells_outside_the_fire_painted() {
 /// moment, later than every fire beside it (here the 100 another fire gave it), is no part of
 /// the cell's, so none of its pixels by the soot burn on after the rest.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_by_soot_burns_out_with_itself() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -593,6 +613,7 @@ fn a_cell_by_soot_burns_out_with_itself() {
 /// burn-out no more than `apart` later than their own, so they burn out with the grass, not
 /// halfway to the tree's, while the tree burns on.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_beside_a_slower_one_burns_out_with_itself() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -618,6 +639,7 @@ fn a_cell_beside_a_slower_one_burns_out_with_itself() {
 /// once that has gone, what the fire left shows there as on the rest of the cell, and nothing
 /// of the fire is left on either side.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_edge_leaves_nothing_once_the_fire_is_out() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -631,6 +653,7 @@ fn the_edge_leaves_nothing_once_the_fire_is_out() {
 /// Soot and the cells beside the fire meet as the fire and they do: the soot reaches into them
 /// in places and gives way to them in others.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn soot_and_the_cells_beside_it_meet_off_the_cells_line() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -673,6 +696,7 @@ fn soot_and_the_cells_beside_it_meet_off_the_cells_line() {
 /// and neighbours: cells burning out early and late, thinned and painted, soot, and the cells
 /// beside the fire.
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_skips_change_no_pixel() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
