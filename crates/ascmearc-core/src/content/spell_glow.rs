@@ -191,7 +191,7 @@ mod tests {
                 .map(|r| (r.school, r.hex))
         };
         assert_eq!(row("lit"), Some((School::Evocation, false)));
-        assert_eq!(row("blessed"), Some((School::Abjuration, false)));
+        assert_eq!(row("blessed"), Some((School::Enchantment, false)));
         assert_eq!(row("webbed"), None, "webs are strands on the ground");
         assert_eq!(row("ill_wished"), Some((School::Enchantment, true)));
         assert_eq!(row("fortified"), None, "a potion's boost does not glow");
