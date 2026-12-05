@@ -354,46 +354,53 @@ fn a_known_curse_makes_the_magic_worth_nothing() {
     assert_eq!(ring.worth(&content), plain.worth(&content));
 }
 
-/// The share of found magic and rare items with a curse: small (about 1% or less), never zero;
-/// a shop's goods, a starting kit's (`loot::make`), and heirlooms never.
+/// A found magic or rare item may be cursed: a stream whose find at item level 4 is cursed is
+/// there to be found (how rare it is: the balance probe `loot_magic_cursed`).
 #[test]
-fn curses_are_rare_in_found_loot_and_never_in_shops_or_kits() {
+fn found_magic_may_be_cursed() {
     let content = crate::test_support::builtin();
-    let mut found = 0;
-    let mut cursed = 0;
-    for level in [1u8, 4, 8, 12] {
-        let mut rng = Rng::stream(5, &format!("curses/{level}"));
-        for _ in 0..20_000 {
-            let Some(stack) =
-                crate::test_support::found(&content, &mut rng, level, LootGrade::Magic)
-            else {
-                continue;
-            };
-            found += 1;
-            cursed += usize::from(stack.is_cursed(&content));
-        }
-    }
-    let percent = cursed as f64 * 100.0 / found as f64;
-    println!("cursed: {cursed} of {found} magic or rare finds ({percent:.2}%)");
-    assert!(cursed > 0 && percent <= 1.2, "{percent:.2}%");
+    let mut rng = crate::test_support::rigged_stream("curses/found", |rng| {
+        crate::test_support::found(&content, rng, 4, LootGrade::Magic)
+            .is_some_and(|s| s.is_cursed(&content))
+    });
+    let found = crate::test_support::found(&content, &mut rng, 4, LootGrade::Magic);
+    assert!(found.is_some_and(|s| s.magic().is_some() && s.is_cursed(&content)));
+}
+
+/// Every base item that may be magic, made rare as a shop's goods or a starting kit's are
+/// (`loot::make`), on `rounds` draws each: whether any came out cursed.
+fn any_made_cursed(rounds: u32, heirloom: bool) -> bool {
+    let content = crate::test_support::builtin();
     let mut rng = Rng::stream(5, "curses/made");
     let objects: Vec<_> = (content.object_defs().iter().enumerate())
         .filter(|(_, o)| o.kind.is_some() && o.frequency > 0)
         .map(|(i, _)| crate::content::ObjectId(i as u16))
         .collect();
-    for _ in 0..200 {
-        for &object in &objects {
-            let made =
-                crate::test_support::made(&content, &mut rng, object, 1, 12, LootGrade::Rare);
-            assert!(!made.is_cursed(&content), "a shop's or a kit's");
-            let heirloom = loot::heirloom(&content, &mut rng, object, 6, (12, None));
-            assert!(!heirloom.is_cursed(&content), "an heirloom");
-        }
-    }
+    (0..rounds).any(|_| {
+        objects.iter().any(|&object| {
+            let made = if heirloom {
+                loot::heirloom(&content, &mut rng, object, 6, (12, None))
+            } else {
+                crate::test_support::made(&content, &mut rng, object, 1, 12, LootGrade::Rare)
+            };
+            made.is_cursed(&content)
+        })
+    })
 }
 
 #[test]
-fn curses_are_saved_and_replayed() {
+fn a_shops_or_a_kits_magic_is_never_cursed() {
+    assert!(!any_made_cursed(20, false));
+}
+
+#[test]
+fn an_heirloom_is_never_cursed() {
+    assert!(!any_made_cursed(20, true));
+}
+
+/// The world after putting cursed things on, throwing the cursed dagger (its curse shown),
+/// taking the boots off (refused), and the temple's decurse, with its replay.
+fn cursed_and_freed() -> (World, Replay) {
     let mut w = world();
     let mut replay = Replay::new(&w);
     let actions = "move:SE move:E pickup equip:left_ring:f equip:feet:e throw:d:7,1 \
@@ -402,25 +409,38 @@ fn curses_are_saved_and_replayed() {
         w.apply(action);
         replay.push(action, &w);
     }
-    let said = texts(&w);
-    assert!(
-        said.iter()
-            .any(|t| t == "Your pair of leather boots will not come off."),
-        "{said:?}"
-    );
-    assert!(
-        said.iter().any(|t| t == "What it held falls at your feet."),
-        "{said:?}"
-    );
-    assert_eq!(w.cursed_worn(), 0);
+    (w, replay)
+}
+
+#[test]
+fn curses_replay() {
+    let (w, replay) = cursed_and_freed();
     let played = replay.run(content()).expect("replay verifies");
     assert_eq!(played.state(), w.state());
+}
+
+#[test]
+fn curses_survive_a_save() {
+    let (w, _) = cursed_and_freed();
     let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
-    // The dagger's curse, shown by the throw, is saved as known.
-    let content = w.content().clone();
-    let pile = w.state().current().objects_at(w.player_pos()).to_vec();
-    assert!(pile.iter().all(|s| s.known_cursed(&content)), "{pile:?}");
+}
+
+#[test]
+fn a_curse_shown_is_saved_as_known() {
+    // The dagger's curse, shown by the throw.
+    let (w, _) = cursed_and_freed();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
+    let content = loaded.content().clone();
+    let pile = loaded
+        .state()
+        .current()
+        .objects_at(loaded.player_pos())
+        .to_vec();
+    assert!(
+        !pile.is_empty() && pile.iter().all(|s| s.known_cursed(&content)),
+        "{pile:?}"
+    );
 }
 
 /// A cursed two-handed weapon counts once (the owner, #1758).

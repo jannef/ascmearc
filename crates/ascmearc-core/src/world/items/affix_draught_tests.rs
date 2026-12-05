@@ -99,14 +99,18 @@ fn potions(w: &World) -> u32 {
 }
 
 #[test]
-fn of_the_alchemist_keeps_potions_by_its_chance_until_taken_off() {
+fn a_drink_with_no_keep_chance_draws_nothing() {
     let mut w = world(false);
     assert_eq!(kept(&w), 0);
     let rng = draws(&w);
     run(&mut w, "eat:a");
     assert_eq!(draws(&w), rng, "no chance, no draw");
     assert_eq!(potions(&w), 29);
+}
 
+/// The hall with an unidentified ring of the Alchemist at 40 worn.
+fn alchemists() -> World {
+    let mut w = world(false);
     wear(
         &mut w,
         "left_ring",
@@ -114,22 +118,55 @@ fn of_the_alchemist_keeps_potions_by_its_chance_until_taken_off() {
         "fixture_of_the_alchemist",
         40,
     );
+    w
+}
+
+#[test]
+fn of_the_alchemist_unidentified_gives_its_chance() {
+    let w = alchemists();
     assert!(!w.state.player().inventory.last().unwrap().is_identified());
-    assert_eq!(kept(&w), 40, "unidentified as it is");
-    run(&mut w, "eat:a*20");
-    let left = potions(&w);
-    assert!(left > 9 && left < 29, "some kept, some drunk: {left} left");
+    assert_eq!(kept(&w), 40);
+}
+
+/// [`alchemists`], the next drink's keep (`potion/kept/player`, a `below(100)`) rigged to draw
+/// `drawn`, then drunk.
+fn drunk_drawing(drawn: u32) -> World {
+    let mut w = alchemists();
+    crate::test_support::rig(&mut w, "potion/kept/player", |r| r.below(100) == drawn);
+    run(&mut w, "eat:a");
+    w
+}
+
+#[test]
+fn of_the_alchemist_keeps_the_potion_on_a_draw_under_its_chance() {
+    let w = drunk_drawing(39);
+    assert_eq!(potions(&w), 30);
+}
+
+#[test]
+fn a_potion_kept_is_told() {
+    let w = drunk_drawing(39);
     assert!(
         w.messages().iter().any(|m| m.display() == KEPT),
         "the kept line"
     );
+}
 
+#[test]
+fn of_the_alchemist_lets_the_potion_go_on_a_draw_of_its_chance() {
+    let w = drunk_drawing(40);
+    assert_eq!(potions(&w), 29);
+}
+
+#[test]
+fn of_the_alchemist_taken_off_keeps_nothing_and_draws_nothing() {
+    let mut w = alchemists();
     run(&mut w, "remove:left_ring");
     assert_eq!(kept(&w), 0, "taken off, the chance is gone");
     let rng = draws(&w);
     run(&mut w, "eat:a");
     assert_eq!(draws(&w), rng);
-    assert_eq!(potions(&w), left - 1);
+    assert_eq!(potions(&w), 29);
 }
 
 #[test]

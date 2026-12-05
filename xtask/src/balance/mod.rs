@@ -13,9 +13,11 @@ mod classes;
 mod fight;
 mod fixtures;
 mod folk;
+mod items;
 mod loot;
 mod rig;
 mod school;
+mod skills;
 mod sound;
 mod stealth;
 mod study;
@@ -67,6 +69,8 @@ fn all() -> Vec<Probe> {
     all.extend(folk::probes());
     all.extend(loot::probes());
     all.extend(tables::probes());
+    all.extend(items::probes());
+    all.extend(skills::probes());
     all.extend(classes::probes());
     all
 }

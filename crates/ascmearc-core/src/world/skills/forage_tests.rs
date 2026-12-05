@@ -161,109 +161,165 @@ fn foraging_is_for_the_wild_only() {
     }
 }
 
-#[test]
-fn a_forage_takes_its_time_and_finds_fresh_food_by_chance() {
-    let rules_seconds = content(false, None).forage().expect("rules").seconds;
-    // Every ground at 100 %: always found, one of the ground's finds, fresh, in the pack.
-    let mut interrupted = 0;
-    for seed in 0..10 {
-        let mut w = World::new(content(false, Some(100)), "forest", Some(seed)).expect("world");
-        train(&mut w, Some(0));
-        let before = food_count(&w);
-        let start = w.state.time;
-        w.apply(&Action::Forage);
-        // A creature coming into view cuts it short, finding nothing.
-        if w.state.time.since(start) < Duration::seconds(u64::from(rules_seconds)) {
-            assert!(
-                last_message(&w).contains("stop foraging"),
-                "{}",
-                last_message(&w)
-            );
-            assert_eq!(food_count(&w), before, "seed {seed}");
-            interrupted += 1;
-            continue;
-        }
-        assert_eq!(
-            w.state.time.since(start),
-            Duration::seconds(u64::from(rules_seconds)),
-            "seed {seed}"
-        );
-        let got = food_count(&w) - before;
-        let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
-        assert!(
-            (1..=ground.count.max().unsigned_abs()).contains(&got),
-            "seed {seed}: {got}"
-        );
-        assert!(
-            last_message(&w).starts_with("You gather "),
-            "{}",
-            last_message(&w)
-        );
-        let made: Vec<_> = (w.state.player().inventory.iter())
-            .filter(|s| ground.finds.iter().any(|(o, _)| *o == s.object))
-            .map(|s| s.died)
-            .collect();
-        assert!(
-            made.contains(&Some(w.state.time)),
-            "fresh: made as it was found"
-        );
-    }
-    assert!(interrupted < 5, "{interrupted} of 10 cut short");
-    // At the data's chance, sometimes nothing: the same spot may be tried again at once.
+/// The Thornwood's glade with the player alone in it (no one comes into view to cut a forage
+/// short), trained in Survival at `survival` and never in Herbalism.
+fn forager(survival: u16) -> World {
     let mut w = world("forest");
-    train(&mut w, Some(0));
-    let (mut found, mut empty) = (0, 0);
-    for _ in 0..40 {
-        let before = food_count(&w);
-        w.apply(&Action::Forage);
-        if food_count(&w) > before {
-            found += 1;
-        } else {
-            assert_eq!(last_message(&w), "You find nothing worth eating.");
-            empty += 1;
-        }
-    }
-    assert!(found > 0 && empty > 0, "{found} found, {empty} empty");
+    crate::test_support::alone(&mut w);
+    train(&mut w, Some(survival));
+    w
+}
+
+/// The second the forage begun now ends at, when its find is drawn.
+fn forage_ends(w: &World) -> u64 {
+    let seconds = w.content().forage().expect("rules").seconds;
+    w.state.time.seconds() + u64::from(seconds)
+}
+
+/// The chance in percent the player's forage here finds food: the ground's and Survival's.
+fn food_chance(w: &World) -> u32 {
+    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let bonus = w.state.player().skill_effect(w.content(), Effect::Forage);
+    (i32::from(ground.chance) + bonus)
+        .clamp(0, 100)
+        .unsigned_abs()
+}
+
+/// Rigs the find of the forage begun now (`forage/food/player`, its chance's `below(100)`) to
+/// draw `drawn`: the run seed becomes the first under which that draw is so and the forage runs
+/// its time (nothing said on the way cuts it short).
+fn rig_food(w: &mut World, drawn: u32) {
+    rig_forage(w, &[("forage/food/player", drawn)]);
+}
+
+/// [`rig_food`] for several of the forage's draws: each label's `below(100)` drawn as given.
+fn rig_forage(w: &mut World, draws: &[(&str, u32)]) {
+    let (end, start) = (forage_ends(w), w.state.time);
+    let seed = (0..100_000u64)
+        .find(|&seed| {
+            let peeked = (draws.iter())
+                .all(|(label, d)| w.state.draws.peek(seed, end, label).below(100) == *d);
+            peeked && {
+                let mut copy = w.clone();
+                copy.state.seed = seed;
+                copy.apply(&Action::Forage);
+                copy.state.time.seconds() == end && copy.state.time > start
+            }
+        })
+        .expect("a seed rigs the forage");
+    w.state.seed = seed;
+}
+
+/// A forager of Survival 0 whose forage begun now finds food (drawn just under its chance).
+fn finding() -> World {
+    let mut w = forager(0);
+    let chance = food_chance(&w);
+    rig_food(&mut w, chance - 1);
+    w
 }
 
 #[test]
-fn survival_raises_the_chance() {
-    let w = world("forest");
-    let mut w100 = world("forest");
-    train(&mut w100, Some(100));
-    let mut w0 = world("forest");
-    train(&mut w0, Some(0));
+fn a_forage_takes_its_time() {
+    let mut w = finding();
+    let seconds = w.content().forage().expect("rules").seconds;
+    let start = w.state.time;
+    w.apply(&Action::Forage);
     assert_eq!(
-        w0.state.player().skill_effect(w.content(), Effect::Forage),
-        0
+        w.state.time.since(start),
+        Duration::seconds(u64::from(seconds))
     );
-    assert_eq!(
-        w100.state
-            .player()
-            .skill_effect(w.content(), Effect::Forage),
-        15
+}
+
+#[test]
+fn a_forage_finds_food_on_a_draw_under_its_chance() {
+    let mut w = finding();
+    let before = food_count(&w);
+    w.apply(&Action::Forage);
+    assert!(food_count(&w) > before);
+}
+
+#[test]
+fn a_forage_finds_nothing_on_a_draw_of_its_chance() {
+    let mut w = forager(0);
+    let chance = food_chance(&w);
+    assert!(chance < 100, "a chance that may fail: {chance}");
+    rig_food(&mut w, chance);
+    let before = food_count(&w);
+    w.apply(&Action::Forage);
+    assert_eq!(food_count(&w), before);
+    assert_eq!(last_message(&w), "You find nothing worth eating.");
+}
+
+#[test]
+fn a_find_is_told() {
+    let mut w = finding();
+    w.apply(&Action::Forage);
+    assert!(
+        last_message(&w).starts_with("You gather "),
+        "{}",
+        last_message(&w)
     );
-    let mut w999 = world("forest");
-    train(&mut w999, Some(999));
-    assert_eq!(
-        w999.state
-            .player()
-            .skill_effect(w.content(), Effect::Forage),
-        30
+}
+
+#[test]
+fn a_find_is_one_of_the_grounds_finds_by_its_count() {
+    let mut w = finding();
+    let before = food_count(&w);
+    w.apply(&Action::Forage);
+    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let got = food_count(&w) - before;
+    assert!(
+        (1..=ground.count.max().unsigned_abs()).contains(&got),
+        "{got}"
     );
-    // Found more often by a master than by a novice, over the same seeds.
-    let finds = |value: u16| {
-        (0..60)
-            .filter(|&seed| {
-                let mut w = World::new(content(false, None), "forest", Some(seed)).expect("world");
-                train(&mut w, Some(value));
-                let before = food_count(&w);
-                w.apply(&Action::Forage);
-                food_count(&w) > before
-            })
-            .count()
-    };
-    assert!(finds(999) > finds(0));
+}
+
+#[test]
+fn food_found_is_fresh() {
+    let mut w = finding();
+    w.apply(&Action::Forage);
+    let ground = forage_ground(w.content(), w.state.current(), w.player_pos()).expect("wild");
+    let made: Vec<_> = (w.state.player().inventory.iter())
+        .filter(|s| ground.finds.iter().any(|(o, _)| *o == s.object))
+        .map(|s| s.died)
+        .collect();
+    assert!(made.contains(&Some(w.state.time)), "made as it was found");
+}
+
+#[test]
+fn a_forage_that_found_nothing_may_be_tried_again_at_once() {
+    let mut w = forager(0);
+    let chance = food_chance(&w);
+    rig_food(&mut w, chance);
+    w.apply(&Action::Forage);
+    let out = w.apply(&Action::Forage);
+    assert!(out.took_turn && !out.elapsed.is_zero());
+}
+
+#[test]
+fn survival_adds_its_forage_effect_to_the_grounds_chance() {
+    // The draw a master finds food on, just under the ground's chance and their Survival's.
+    let mut master = forager(100);
+    let chance = food_chance(&master);
+    assert!(chance < 100, "{chance}");
+    rig_food(&mut master, chance - 1);
+    let before = food_count(&master);
+    master.apply(&Action::Forage);
+    assert!(food_count(&master) > before, "found");
+}
+
+#[test]
+fn without_survivals_effect_the_masters_draw_finds_nothing() {
+    let drawn = food_chance(&forager(100)) - 1;
+    let mut novice = forager(0);
+    assert!(
+        food_chance(&novice) <= drawn,
+        "Survival 100 adds to the chance"
+    );
+    rig_food(&mut novice, drawn);
+    let before = food_count(&novice);
+    novice.apply(&Action::Forage);
+    assert_eq!(food_count(&novice), before);
 }
 
 #[test]
@@ -308,41 +364,53 @@ fn herbs_found(w: &World) -> usize {
         .count()
 }
 
-#[test]
-fn a_herbalists_forage_that_finds_something_may_find_a_herb_besides() {
-    let content = content(false, Some(100));
-    // Any herb a forage may find (angelica root, moonwort, ...: #1340).
-    let rules = content.forage().expect("forage.toml");
-    let all: Vec<_> = (rules.grounds.iter())
+/// A forager of Survival 0 and Herbalism 200 whose forage begun now finds food, its herb's draw
+/// (`forage/herbs/player`, Herbalism's chance's `below(100)`) rigged to `drawn` (`None`: just
+/// under the chance); the world and the herbs any ground may give.
+fn herbalist(drawn: Option<u32>) -> (World, Vec<crate::content::ObjectId>) {
+    let mut w = forager(0);
+    train_herbalism(&mut w, 200);
+    let herbs = w.state.player().skill_effect(w.content(), Effect::Herbs);
+    let herbs = u32::try_from(herbs.clamp(1, 100)).expect("a percent");
+    let drawn = drawn.unwrap_or(herbs - 1);
+    let food = food_chance(&w) - 1;
+    rig_forage(
+        &mut w,
+        &[("forage/food/player", food), ("forage/herbs/player", drawn)],
+    );
+    let rules = w.content().forage().expect("forage.toml");
+    let all = (rules.grounds.iter())
         .flat_map(|g| g.herbs.iter().map(|(o, _)| *o))
         .collect();
-    let roots = |w: &World| {
-        (w.state.player().inventory.iter())
-            .filter(|s| all.contains(&s.object))
-            .map(|s| s.count)
-            .sum::<u32>()
+    (w, all)
+}
+
+fn roots(w: &World, herbs: &[crate::content::ObjectId]) -> u32 {
+    (w.state.player().inventory.iter())
+        .filter(|s| herbs.contains(&s.object))
+        .map(|s| s.count)
+        .sum()
+}
+
+#[test]
+fn a_herbalists_find_brings_a_herb_on_a_draw_under_herbalisms_chance() {
+    let (mut w, herbs) = herbalist(None);
+    let before = roots(&w, &herbs);
+    w.apply(&Action::Forage);
+    assert_eq!(herbs_found(&w), 1);
+    assert!(roots(&w, &herbs) > before, "the herb is in the pack");
+}
+
+#[test]
+fn a_herbalists_find_brings_no_herb_on_a_draw_of_herbalisms_chance() {
+    let herbs = {
+        let (w, _) = herbalist(Some(0));
+        w.state.player().skill_effect(w.content(), Effect::Herbs)
     };
-    let (mut tried, mut herbs) = (0, 0);
-    for seed in 0..20 {
-        let mut w = World::new(content.clone(), "forest", Some(seed)).expect("world");
-        train(&mut w, Some(0));
-        train_herbalism(&mut w, 200);
-        assert_eq!(w.state.player().skill_effect(&content, Effect::Herbs), 80);
-        let before = (food_count(&w), roots(&w));
-        w.apply(&Action::Forage);
-        if last_message(&w).contains("stop foraging") {
-            continue; // cut short by a creature coming into view
-        }
-        tried += 1;
-        if herbs_found(&w) == 1 {
-            herbs += 1;
-            assert!(roots(&w) > before.1, "seed {seed}: the herb is in the pack");
-            // The find is food; the herb may be (angelica root) or not (moonwort).
-            assert!(food_count(&w) > before.0, "the find");
-        }
-    }
-    assert!(tried >= 10, "{tried} forages ran their time");
-    assert!(herbs > 0 && herbs < tried, "{herbs} herbs in {tried}");
+    assert!(herbs < 100, "a chance that may fail: {herbs}");
+    let (mut w, _) = herbalist(Some(herbs.unsigned_abs()));
+    w.apply(&Action::Forage);
+    assert_eq!(herbs_found(&w), 0);
 }
 
 #[test]

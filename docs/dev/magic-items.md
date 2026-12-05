@@ -314,7 +314,8 @@ reads each creature's own step cost; only a hastening would break the rest batch
 goods and kit rows (a shop's `lay_out`, starting kits, the background's gifts, the crafting
 trade), `heirloom`/`favoured` (`affixed` with curses off),
 or enchanting (`roll_affix_within` and `rolls_within` leave curses out; `roll_affix` is loot's).
-About 0.4% of magic-or-rare finds carry one (`world/items/curse_tests.rs` measures it).
+About 0.4% of magic-or-rare finds carry one (the balance probe `loot_magic_cursed` measures it,
+`docs/dev/balance.md`).
 **Knowledge**: `Magic::cursed` is the truth (`Stack::is_cursed`, crate-private); `Magic::curse_known`
 (saved, skipped when false) is the perceived fact that it is cursed without its affixes, set by
 `Stack::show_curse` when it is put on or thrown; `Stack::known_cursed` (identified or

@@ -113,13 +113,11 @@ fn a_lantern_gives_light_only_ready_in_the_tool_slot() {
 
 #[test]
 fn hooded_in_the_dark_the_player_gets_too_little_light_for_any_eyes() {
-    // The darkness chamber's inner room, unlit: hooded, the lantern lights the player's
-    // neighbours for their eyes, and leaves their own cell below every eye's threshold (only the
-    // bounce off the ring, at most an eighth of it).
+    // The darkness chamber's inner room, unlit, the player put there: hooded, the lantern lights
+    // the player's neighbours for their eyes, and leaves their own cell below every eye's
+    // threshold (only the bounce off the ring, at most an eighth of it).
     let mut w = showcase();
-    let walk = "move:N*3 open:N move:N*2 move:E*30 open:N move:N*3 move:W*6 move:N*5 move:E*6 \
-                move:S*2 use_tool*2";
-    for action in crate::action::parse_actions(walk).expect("actions") {
+    for action in crate::action::parse_actions("goto:37,4 use_tool*2").expect("actions") {
         w.apply(&action);
     }
     assert_eq!(light_mode(&w), Some(LightMode::Hooded));

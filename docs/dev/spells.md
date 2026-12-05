@@ -70,7 +70,9 @@ cast path shares.
     `somatic` spell needs a free hand (`Actor::hands_full_for`, docs/dev/equipment.md "The free
     hand"); after a denying status `Ability::unavailable` gives `Unavailable::NoFreeHand` ("your
     hands are full"; `World::cast_spell` says "Your hands are full: Spark needs a free hand.",
-    no time, no mana), and `World::affords` skips it for a creature. Two shields' old
+    no time, no mana), and `World::affords` skips it for a creature. Spell in hand and
+    Shield-hand signs (#2826, §10) free a hand that holds a weapon or a shield
+    (docs/dev/equipment.md "The free hand"). Two shields' old
     spell-failure chance retired with it (docs/dev/weapon-skills.md).
     Scrolls, wands, and rods have none. A spell with `corpse` shows M (its corpse the material).
   - **Materials** (#2825; the design's §9, §12; `SpellMaterial` in `content/spell_component.rs`,

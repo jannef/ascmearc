@@ -55,8 +55,10 @@ fn befell(w: &World, outcome: &OutcomeDef) -> bool {
     (outcome.messages.iter().chain(&outcome.otherwise)).any(|m| lines.iter().any(|l| l == m))
 }
 
-#[test]
-fn the_fourth_quick_prayer_is_answered_at_its_price_and_brings_wrath_once() {
+/// A devout priest (piety 1000, hard to kill) after three quick prayers, hurt again, about to
+/// pray a fourth time: the world, its piety then, and the wrath outcome that prayer's roll draws
+/// (mirrored from its stream, in the tier of the strain it leaves).
+fn before_the_fourth() -> (World, i32, OutcomeDef) {
     let mut w = world_with(BUILTIN.clone(), "priest");
     w.player_mut().hp_base = 1000;
     devout(&mut w, 1000);
@@ -64,23 +66,55 @@ fn the_fourth_quick_prayer_is_answered_at_its_price_and_brings_wrath_once() {
         hurt(&mut w);
         run(&mut w, "pray");
     }
-    assert_eq!(w.state.progress.wrath, 0);
-    let rng = draws(&w);
+    assert_eq!(w.state.progress.wrath, 0, "three are free of wrath");
     let found = w.strain_now();
     assert!(found > 200, "{found}");
     let tier = BUILTIN.prayer().expect("rules").wrath.tier(found + 100);
     let outcome = next_wrath(&w, tier);
     hurt(&mut w);
+    let before = piety(&w);
+    (w, before, outcome)
+}
+
+#[test]
+fn the_fourth_quick_prayer_is_answered_first() {
+    let (mut w, _, outcome) = before_the_fourth();
     run(&mut w, "pray");
     let me = w.state.player();
     assert!(
         outcome.effect.smite.is_some() || me.hp == me.max_hp(w.content()),
         "answered first"
     );
-    assert_eq!(piety(&w), 1000 - 4 * 50, "the usual price");
+}
+
+#[test]
+fn the_fourth_quick_prayer_costs_the_usual_price() {
+    let (mut w, before, _) = before_the_fourth();
+    let usual = (1000 - before) / 3;
+    run(&mut w, "pray");
+    assert_eq!(before - piety(&w), usual);
+}
+
+#[test]
+fn the_fourth_quick_prayer_rolls_the_wrath_once() {
+    let (mut w, _, _) = before_the_fourth();
+    let rng = draws(&w);
+    run(&mut w, "pray");
     assert_eq!(w.state.progress.wrath, 1, "one roll");
     assert!(draws(&w) > rng, "the roll draws");
+}
+
+#[test]
+fn the_fourth_quick_prayer_says_it_asked_too_much() {
+    let (mut w, _, _) = before_the_fourth();
+    run(&mut w, "pray");
     assert!(said(&w).iter().any(|l| l == "You have asked too much."));
+}
+
+#[test]
+fn the_wrath_of_the_fourth_is_the_outcome_its_tier_draws() {
+    let (mut w, _, outcome) = before_the_fourth();
+    run(&mut w, "pray");
     assert!(befell(&w, &outcome), "{}: {:?}", outcome.id, said(&w));
 }
 

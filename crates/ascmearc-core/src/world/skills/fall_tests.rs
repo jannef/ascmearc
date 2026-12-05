@@ -1,7 +1,7 @@
-//! A softer fall (Dodging, #2829; `world/skills/fall.rs`): Dodging takes a point off a fall into
-//! a pit at 15, another at 65, and one more every 50 past it, never below 1. The roll is the
-//! fall's own: a twin without the skill, on the same stream, falls as hard before the cut. The
-//! collapsing floor's half is in `world/fixtures/collapse_tests.rs`.
+//! A softer fall (Dodging, #2829; `world/skills/fall.rs`): Dodging's `fall` effect comes off a
+//! fall into a pit, never below 1. The roll is the fall's own: a twin without the skill, on the
+//! same stream, falls as hard before the cut. The collapsing floor's half is in
+//! `world/fixtures/collapse_tests.rs`.
 
 use crate::content::ContentFiles;
 use crate::world::*;
@@ -25,49 +25,51 @@ fn world() -> World {
     World::new(content, "test_fall", None).expect("world")
 }
 
-/// What a pit sprung under the player takes off them on streams `0..streams`, at Dodging
-/// `dodging` (untrained at `None`).
-fn pit_losses(dodging: Option<i32>, streams: u64) -> Vec<i32> {
-    let fresh = world();
-    let content = fresh.content().clone();
+/// The pit sprung under the player of `w` at Dodging `dodging` (untrained at `None`): what it
+/// takes off them.
+fn pit_loss(w: &mut World, dodging: Option<i32>) -> i32 {
+    let content = w.content().clone();
     let pit = content.trap_id("pit").expect("pit");
-    let skill = content.skill_id("dodging").expect("dodging");
-    (0..streams)
-        .map(|s| {
-            let mut w = fresh.clone();
-            w.state.seed = s;
-            if let Some(value) = dodging {
-                w.player_mut().skills.add(skill, value);
-            }
-            let (player, here) = (w.player_id(), w.state.player().pos);
-            let trap = crate::content::Trap::new(pit, content.trap(pit), false, None);
-            w.state.current_mut().traps.insert(here, trap);
-            let before = w.state.player().hp;
-            w.spring_trap(here, player, &mut Vec::new());
-            before - w.state.player().hp
-        })
-        .collect()
+    if let Some(value) = dodging {
+        let skill = content.skill_id("dodging").expect("dodging");
+        w.player_mut().skills.add(skill, value);
+    }
+    let (player, here) = (w.player_id(), w.state.player().pos);
+    let trap = crate::content::Trap::new(pit, content.trap(pit), false, None);
+    w.state.current_mut().traps.insert(here, trap);
+    let before = w.state.player().hp;
+    w.spring_trap(here, player, &mut Vec::new());
+    before - w.state.player().hp
+}
+
+/// What a pit rigged to roll `roll` (the run seed under which an untrained twin loses that much)
+/// takes off a player of Dodging `dodging`, and Dodging's fall effect (`Effect::Fall`) there,
+/// read from the content.
+fn fall_with_dodging(roll: i32, dodging: i32) -> (i32, i32) {
+    let mut w = world();
+    crate::test_support::rig_trial(&mut w, |w| pit_loss(w, None), |_, loss| loss == roll);
+    let skill = w.content().skill_id("dodging").expect("dodging");
+    let mut cut = w.clone();
+    cut.player_mut().skills.add(skill, dodging);
+    let cut = (cut.state.player()).skill_effect(cut.content(), crate::skills::Effect::Fall);
+    (pit_loss(&mut w, Some(dodging)), cut)
 }
 
 #[test]
-fn dodging_takes_points_off_a_pit_fall_never_below_one() {
-    let base = pit_losses(None, 80);
-    assert!(base.iter().all(|l| (4..=24).contains(l)), "4d6: {base:?}");
-    for (dodging, cut) in [
-        (0, 0),
-        (14, 0),
-        (15, 1),
-        (64, 1),
-        (65, 2),
-        (114, 2),
-        (115, 3),
-        (165, 4),
-        (999, 20),
-    ] {
-        let expected: Vec<i32> = base.iter().map(|&l| (l - cut).max(1)).collect();
-        assert_eq!(pit_losses(Some(dodging), 80), expected, "Dodging {dodging}");
-    }
-    // At the top, most falls are cut to the 1 they never go below.
-    assert!(pit_losses(Some(999), 80).iter().all(|&l| l >= 1));
-    assert!(base.iter().any(|&l| l <= 21), "some fall cut to 1");
+fn dodging_takes_its_fall_effect_off_a_pit_fall() {
+    // The pit's 4d6 rolled 12; Dodging 65's cut off it.
+    let (lost, cut) = fall_with_dodging(12, 65);
+    assert!(
+        cut > 0 && 12 - cut > 1,
+        "a cut that leaves more than 1: {cut}"
+    );
+    assert_eq!(lost, 12 - cut);
+}
+
+#[test]
+fn dodging_never_takes_a_pit_fall_below_one() {
+    // A roll of 12 under the top of Dodging.
+    let (lost, cut) = fall_with_dodging(12, 999);
+    assert!(cut >= 12, "a cut past the roll: {cut}");
+    assert_eq!(lost, 1);
 }

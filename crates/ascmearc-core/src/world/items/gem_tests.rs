@@ -1,8 +1,9 @@
 //! Gems (#191): the data is checked; a gem is worth its value × size × cut, and
 //! an ornament adds its gem's worth to its item; names, descriptions, colours, and weights follow
-//! the gems; identical gems stack; loot finds gems and sets items with them, rarely and
-//! deterministically, larger and finer at higher item levels; gems survive saves and replays;
-//! shops price them by their gem.
+//! the gems; identical gems stack; loot finds gems and sets items with them, larger and finer at
+//! higher item levels; gems survive saves and replays; shops price them by their gem. How often
+//! a purse holds a gem and loot sets an item with one: the balance probes `purse_drop_gem_*` and
+//! `loot_set_*` (`cargo xtask balance`).
 
 use crate::action::{Positions, parse_actions};
 use crate::color::Rgb;
@@ -12,7 +13,6 @@ use crate::magic::describe::lines;
 use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::rng::Rng;
 use crate::test_support::builtin;
 use crate::world::*;
 
@@ -458,166 +458,179 @@ fn placements_and_items_name_their_gems() {
     }
 }
 
-#[test]
-fn purses_find_gems_rarely_and_larger_and_finer_at_higher_item_levels() {
+/// A creature's drop purse at item level 1 on a stream rigged so it holds something.
+fn a_full_purse() -> Vec<Stack> {
     use crate::wealth::{PurseSpec, Source, purse};
     let content = builtin();
-    let gems = content.gems().expect("gems");
-    // Across seeds: 5000 purses of a creature's drop (a gem 5 times in 100) from each of four
-    // runs' streams.
-    let roll_many = |level: u8| {
-        let spec = PurseSpec::of(&content, Source::Drop, level, None);
-        let none = &crate::magic::loot::Finder::NONE;
-        let mut found = Vec::new();
-        for seed in 1..=4 {
-            let mut rng = Rng::stream(seed, &format!("test/gems/{level}"));
-            for _ in 0..5000 {
-                found.push(purse(&content, &spec, none, rng.fork()));
-            }
-        }
-        found
-    };
-    for level in [1, 8] {
-        let purses = roll_many(level);
-        let found: Vec<&Stack> = purses.iter().flatten().collect();
-        let loose: Vec<Cutting> = found
-            .iter()
-            .filter_map(|s| s.gem(&content))
-            .map(|(_, c)| c)
-            .collect();
-        // About `chance` percent of purses hold a gem, and nothing else.
-        assert_eq!(loose.len(), found.len(), "level {level}: gems alone");
-        let share = loose.len() * 1000 / purses.len();
-        assert!((40..=60).contains(&share), "level {level}: {share}‰ gems");
-        // Uncut is the most common find.
-        let uncut = gems.cut_id("uncut").unwrap();
-        let by_cut = |c| loose.iter().filter(|g| g.cut == c).count();
-        for (i, _) in gems.cuts().iter().enumerate() {
-            assert!(
-                by_cut(uncut) >= by_cut(crate::content::CutId(i as u8)),
-                "level {level}"
-            );
-        }
-        // Every stack found is valid: gems, ornaments, and magic alike.
-        for stack in &found {
-            assert!(stack.is_valid_for(&content), "{stack:?}");
-        }
-    }
-    // Deeper finds run larger and finer.
-    let average = |level: u8| {
-        let loose: Vec<Cutting> = roll_many(level)
-            .iter()
-            .flatten()
-            .filter_map(|s| s.gem(&content))
-            .map(|(_, c)| c)
-            .collect();
-        let sum: usize = loose
-            .iter()
-            .map(|c| usize::from(c.size.0) + usize::from(c.cut.0))
-            .sum();
-        sum * 100 / loose.len().max(1)
-    };
-    assert!(average(8) > average(1), "{} vs {}", average(8), average(1));
+    let spec = PurseSpec::of(&content, Source::Drop, 1, None);
+    let none = &crate::magic::loot::Finder::NONE;
+    let mut rng = crate::test_support::rigged_stream("test/gems/purse", |r| {
+        !purse(&content, &spec, none, r.fork()).is_empty()
+    });
+    purse(&content, &spec, none, rng.fork())
 }
 
 #[test]
-fn loot_sets_rings_often_and_weapons_sometimes() {
+fn a_purse_that_holds_a_gem_holds_it_alone() {
     let content = builtin();
-    let mut rng = Rng::stream(7, "test/ornaments");
-    let (mut rings, mut set_rings, mut weapons, mut set_weapons) = (0, 0, 0, 0);
-    let ring_class = content.object(object(&content, "gold_ring")).class;
-    let weapon_class = content.object(object(&content, "long_sword")).class;
-    for _ in 0..30_000 {
-        let Some(stack) = crate::test_support::found(&content, &mut rng, 5, LootGrade::Any) else {
-            continue;
-        };
-        let class = content.object(stack.object).class;
-        // Set with a gem (its material may be its own or another, #193).
-        let ornamented =
-            stack.gem(&content).is_none() && stack.parts(&content).iter().any(|p| p.gem.is_some());
-        if ornamented {
-            // Never an uncut gem in an item, and the item's main part is its own.
-            let parts = stack.parts(&content);
-            assert!(parts[0].gem.is_none());
-            let set = parts.iter().find_map(|p| p.gem).expect("a gem");
-            assert!(!content.gems().unwrap().cut(set.cut).rough);
-        }
-        if class == ring_class {
-            rings += 1;
-            set_rings += usize::from(ornamented);
-        } else if class == weapon_class {
-            weapons += 1;
-            set_weapons += usize::from(ornamented);
-        }
-    }
-    let ring_share = set_rings * 100 / rings;
-    let weapon_share = set_weapons * 100 / weapons;
+    let found = a_full_purse();
     assert!(
-        (28..=42).contains(&ring_share),
-        "{ring_share}% of rings set"
-    );
-    assert!(
-        (3..=9).contains(&weapon_share),
-        "{weapon_share}% of weapons set"
+        found.len() == 1 && found[0].gem(&content).is_some(),
+        "{found:?}"
     );
 }
 
 #[test]
-fn creatures_drop_gems_now_and_then_from_their_own_stream() {
-    // The arena's kobolds drop loot one time in four.
-    let w = World::new(content(), "arena", None).expect("world");
+fn a_purses_gem_is_valid() {
+    let content = builtin();
+    assert!(a_full_purse().iter().all(|s| s.is_valid_for(&content)));
+}
+
+/// The weighted mean of the indices `weights` give their entries, in hundredths.
+fn mean_index<T>(weights: &[(T, u32)]) -> u32 {
+    let total: u32 = weights.iter().map(|(_, w)| w).sum();
+    let sum: u32 = (weights.iter().enumerate())
+        .map(|(i, (_, w))| i as u32 * w)
+        .sum();
+    sum * 100 / total.max(1)
+}
+
+#[test]
+fn gems_found_deeper_run_larger() {
+    let gems = builtin().gems().expect("gems").clone();
+    assert!(mean_index(&gems.size_weights(8)) > mean_index(&gems.size_weights(1)));
+}
+
+#[test]
+fn gems_found_deeper_run_finer() {
+    let gems = builtin().gems().expect("gems").clone();
+    assert!(mean_index(&gems.cut_weights(8, false)) > mean_index(&gems.cut_weights(1, false)));
+}
+
+/// A ring found at item level 5 on a stream rigged so it is set with a gem (its material may be
+/// its own or another, #193).
+fn a_set_ring() -> Stack {
+    let content = builtin();
+    let ring = content.object(object(&content, "gold_ring")).class;
+    let set = |s: &Stack| {
+        content.object(s.object).class == ring
+            && s.gem(&content).is_none()
+            && s.parts(&content).iter().any(|p| p.gem.is_some())
+    };
+    let mut rng = crate::test_support::rigged_stream("test/ornaments", |r| {
+        crate::test_support::found(&content, r, 5, LootGrade::Any).is_some_and(|s| set(&s))
+    });
+    crate::test_support::found(&content, &mut rng, 5, LootGrade::Any).expect("a ring")
+}
+
+#[test]
+fn a_gem_loot_sets_is_never_uncut() {
+    let content = builtin();
+    let parts = a_set_ring().parts(&content);
+    let set = parts.iter().find_map(|p| p.gem).expect("a gem");
+    assert!(!content.gems().expect("gems").cut(set.cut).rough);
+}
+
+#[test]
+fn a_set_items_main_part_is_no_gem() {
+    let content = builtin();
+    assert!(a_set_ring().parts(&content)[0].gem.is_none());
+}
+
+/// The arena with the run seed rigged so that its first creature that drops loot drops a gem
+/// when it dies: the world, that creature, and what it drops.
+fn gem_dropper() -> (World, Actor, Vec<Stack>) {
+    let mut w = World::new(content(), "arena", None).expect("world");
     let kobold = (w.state().actors.values())
         .find(|a| w.content().creature(a.creature).loot > 0)
         .cloned()
         .expect("a creature that drops loot");
-    let (mut drops, mut gems) = (0, 0);
-    for id in 1..8000 {
-        let mut a = kobold.clone();
-        a.id = ActorId(id);
-        let dropped = w.loot_of(&a);
-        if dropped.is_empty() {
-            continue;
-        }
-        drops += 1;
-        let (loose, items): (Vec<&Stack>, Vec<&Stack>) =
-            dropped.iter().partition(|s| s.gem(w.content()).is_some());
-        // The gem comes beside the item, never in its place, and after it.
-        assert!(loose.len() <= 1 && !items.is_empty(), "{dropped:?}");
-        assert!(dropped.last().is_some_and(|s| s.gem(w.content()).is_some()) == !loose.is_empty());
-        gems += loose.len();
-        assert!(dropped.iter().all(|s| s.is_valid_for(w.content())));
-        assert_eq!(w.loot_of(&a), dropped, "the same actor drops the same");
-    }
-    // About the drop purse's chance (5%) of drops hold a gem.
-    let share = gems * 1000 / drops;
-    assert!((25..=80).contains(&share), "{gems} gems of {drops} drops");
+    let gem = |w: &World, s: &Stack| s.gem(w.content()).is_some();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.loot_of(&kobold),
+        |w, dropped| dropped.iter().any(|s| gem(w, s)),
+    );
+    let dropped = w.loot_of(&kobold);
+    (w, kobold, dropped)
 }
 
 #[test]
-fn gems_survive_saves_and_a_replay_picks_them_up() {
+fn a_creatures_gem_comes_beside_its_item_never_in_its_place() {
+    let (w, _, dropped) = gem_dropper();
+    let (loose, items): (Vec<&Stack>, Vec<&Stack>) =
+        dropped.iter().partition(|s| s.gem(w.content()).is_some());
+    assert_eq!(loose.len(), 1, "{dropped:?}");
+    assert!(!items.is_empty(), "{dropped:?}");
+}
+
+#[test]
+fn a_creatures_gem_comes_after_its_item() {
+    let (w, _, dropped) = gem_dropper();
+    assert!(dropped.last().is_some_and(|s| s.gem(w.content()).is_some()));
+}
+
+#[test]
+fn what_a_creature_drops_is_valid() {
+    let (w, _, dropped) = gem_dropper();
+    assert!(dropped.iter().all(|s| s.is_valid_for(w.content())));
+}
+
+#[test]
+fn the_same_creature_drops_the_same() {
+    let (w, kobold, dropped) = gem_dropper();
+    assert_eq!(w.loot_of(&kobold), dropped);
+}
+
+/// The gem room after picking up its pile, with the replay of it.
+fn picked_up() -> (World, Replay) {
     let content = content();
-    let mut w = World::new(content.clone(), "gems", None).expect("world");
+    let mut w = World::new(content, "gems", None).expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E pickup").expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    (w, replay)
+}
+
+#[test]
+fn picked_up_gems_are_named_by_their_gem_size_and_cut() {
+    let (w, _) = picked_up();
     let names: Vec<String> = (w.perception().inventory().iter())
-        .map(|s| s.describe(&content))
+        .map(|s| s.describe(w.content()))
         .collect();
     assert_eq!(names, ["a large fine emerald", "2 rubies"]);
-    // The inventory dump names them as the player knows them.
+}
+
+#[test]
+fn the_inventory_dump_names_gems_as_the_player_knows_them() {
+    let (w, _) = picked_up();
     let dump = crate::dump::layer_rows(&w, crate::dump::Layer::Inventory).join("\n");
     assert!(dump.contains("a large fine emerald"), "{dump}");
+}
+
+#[test]
+fn gems_survive_a_save() {
+    let (w, _) = picked_up();
     let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(back.state(), w.state());
     assert_eq!(back.state_hash(), w.state_hash());
-    // The replay of those steps plays back to the same state, hash for hash.
+}
+
+#[test]
+fn picking_up_gems_replays() {
+    let (w, replay) = picked_up();
     let replayed = Replay::from_json(&replay.to_json()).expect("replay");
-    let again = replayed.run(content.clone()).expect("no divergence");
+    let again = replayed.run(w.content().clone()).expect("no divergence");
     assert_eq!(again.state_hash(), w.state_hash());
-    // A save whose gem content does not know is refused.
+}
+
+#[test]
+fn a_save_with_a_gem_content_does_not_know_is_refused() {
+    let (w, _) = picked_up();
+    let content = w.content().clone();
     let mut bad = w.state().clone();
     let player = bad.player;
     let pack = &mut bad.actors.get_mut(&player).expect("player").inventory;
@@ -631,28 +644,31 @@ fn gems_survive_saves_and_a_replay_picks_them_up() {
             }),
         }]),
     );
-    assert!(World::from_state(content.clone(), bad).is_err());
-    // So is a loose gem without its gem.
+    assert!(World::from_state(content, bad).is_err());
+}
+
+#[test]
+fn a_save_with_a_loose_gem_without_its_gem_is_refused() {
+    let (w, _) = picked_up();
+    let content = w.content().clone();
     let mut bad = w.state().clone();
+    let player = bad.player;
     let pack = &mut bad.actors.get_mut(&player).expect("player").inventory;
     pack.push(Stack::one(object(&content, "gem")));
     assert!(World::from_state(content, bad).is_err());
 }
 
-/// From the courtyard's start into Grimbold's General Store (shop_tests.rs).
-const INTO_SHOP: &str = "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 \
-                         move:S*5 move:E*5";
-
-#[test]
-fn the_general_store_buys_gems_and_sells_them_back_by_their_gem() {
+/// Grimbold's General Store, the player put inside by the door (shop_tests' `IN_SHOP`), carrying
+/// a medium fine garnet (worth more than the keeper's purse) and a tiny uncut one besides what
+/// they had: the world, the store's kind, the two gems, and the keeper's favour.
+fn gems_in_the_store() -> (World, crate::content::ShopId, Stack, Stack, i32) {
     let content = builtin();
     let mut w = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    for action in parse_actions(INTO_SHOP).expect("actions") {
+    for action in parse_actions("goto:54,14 open:W").expect("actions") {
         w.apply(&action);
     }
     let shops = content.shops().expect("shops");
     let kind = w.state.current().shops[0].kind;
-    // A medium fine garnet, 384 gold (the keeper's purse is 300), and an uncut tiny one, 5.
     let fine = gem(&content, "garnet", "medium", "fine");
     let rough = gem(&content, "garnet", "tiny", "uncut");
     let player = w.state.player;
@@ -660,20 +676,54 @@ fn the_general_store_buys_gems_and_sells_them_back_by_their_gem() {
     pack.push(fine.clone());
     pack.push(rough.clone());
     let f = crate::world::people::shop::favour(&content, shops, w.state.player());
-    let offer = shops.offer(&content, kind, &fine, f);
-    // The store pays its share of the gem's worth, not of a "gem".
-    assert!(offer >= 100, "{offer}");
-    assert!(shops.offer(&content, kind, &fine, f) > shops.offer(&content, kind, &rough, f));
+    (w, kind, fine, rough, f)
+}
+
+/// [`gems_in_the_store`] with the fine garnet sold.
+fn fine_garnet_sold() -> (World, crate::content::ShopId, Stack, i32) {
+    let (mut w, kind, fine, _, f) = gems_in_the_store();
     let len = w.perception().inventory().len();
-    let sell = Positions::of([len - 2]);
-    w.apply(&Action::Sell(sell));
+    w.apply(&Action::Sell(Positions::of([len - 2])));
+    (w, kind, fine, f)
+}
+
+#[test]
+fn the_general_store_pays_for_a_gem_by_its_gem_size_and_cut() {
+    let (w, kind, fine, rough, f) = gems_in_the_store();
+    let shops = w.content().shops().expect("shops");
+    assert!(shops.offer(w.content(), kind, &fine, f) > shops.offer(w.content(), kind, &rough, f));
+}
+
+#[test]
+fn selling_a_gem_is_told_by_its_gem() {
+    let (w, ..) = fine_garnet_sold();
     let last = w.messages().iter().last().expect("said").text.clone();
     assert!(last.contains("medium fine garnet"), "{last}");
-    // Picking it back up owes its price, by its gem, size, and cut.
+}
+
+#[test]
+fn a_sold_gem_picked_back_up_owes_its_price_by_its_gem() {
+    let (mut w, kind, fine, f) = fine_garnet_sold();
+    let content = w.content().clone();
+    let shops = content.shops().expect("shops");
     w.apply(&Action::PickUp(Positions::of([0])));
     let owed = w.state.current().shops[0].owed(shops, &content, f);
     assert_eq!(owed, shops.price(&content, kind, &fine, f));
-    assert!(owed > offer);
-    // Nobody stocks gems: the store only buys them.
-    assert!(!shops.stocks(&content, kind, fine.object));
+}
+
+#[test]
+fn a_gem_bought_back_costs_more_than_it_sold_for() {
+    let (mut w, kind, fine, f) = fine_garnet_sold();
+    let content = w.content().clone();
+    let shops = content.shops().expect("shops");
+    let offer = shops.offer(&content, kind, &fine, f);
+    w.apply(&Action::PickUp(Positions::of([0])));
+    assert!(w.state.current().shops[0].owed(shops, &content, f) > offer);
+}
+
+#[test]
+fn nobody_stocks_gems() {
+    let (w, kind, fine, ..) = gems_in_the_store();
+    let shops = w.content().shops().expect("shops");
+    assert!(!shops.stocks(w.content(), kind, fine.object));
 }
