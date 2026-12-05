@@ -58,7 +58,7 @@ equals the table level, so the druid is granted it before it could pick it, and 
 - lizardfolk (`races.toml:475`, `1d4+2`);
 - seven background lines (`background/02-birth.toml:27`, `03-childhood.toml:141`,
   `04-youth.toml:155`, `05-trial.toml:82,116`, `07-leaving.toml:64`,
-  `campaigns/ascmearc/data/background/08-road.toml:19`).
+  `assets/campaigns/ascmearc/data/background/08-road.toml:19`).
 
 Those are the non-casters who live in the wild, which is the talent's fiction. A trained holder
 reaches 20 by level 18 with a few rolls; it marks on travel, lookout and foraging
@@ -75,7 +75,7 @@ it (the witch, druid, halfling, a ranger by chance, a Wortcunner).
 ## 3. What stays the druid's, and why
 
 The druid keeps its top enhancers, as the thief keeps Improved sneak attack and Master thief
-(`classes/08-thief.toml`):
+(`classes/08-thief.toml:40,43`):
 - **Pack leader** and **Lord of the wild**. The owner on #828 (q8, 2026-11-02): *"let's start with
   cap per spell of 1 or something, and then let druid abilities increase these numbers as druid
   level up"*. They enhance a shared system: anyone who learns a call casts it, and the druid's
@@ -131,7 +131,7 @@ with Nature's ward").
 (`assets/lang/fi/data/talent.toml:763-764` keeps its hash). `cargo xtask lang --check --strict fi`.
 
 **Wiki**: generated, Nature's ward's row moves to `talents-exploring.md` (Wayfarer,
-`xtask/src/wiki/talents.rs:56`), and the druid's level table links it there
+`xtask/src/wiki/talents.rs:57`), and the druid's level table links it there
 (`talents.rs:398-405`). By hand: one line in `wiki/src/diseases.md:87-89` (Marshes and swamps)
 saying Nature's ward spares you. No hand page links `class-druid.md#talent-natures-ward`
 (`--check-links`). No `> **Example:**` box names it.
@@ -141,5 +141,5 @@ effect only). **Spec**: none.
 
 Saves are pinned per version: no shim. A saved druid keeps the talent by id.
 
-**With the siblings**: no shared file. The Ranger (#2983) and Berserker (#2973) also open Wayfarer
-or Survival-gated picks, but none edits `natures_ward.toml` or `land_talent_tests.rs`.
+**With the siblings**: no shared file. The Berserker (#2973) also gates Rage on Survival 20, so a
+berserker may reach both; no sibling edits `natures_ward.toml` or `land_talent_tests.rs`.
