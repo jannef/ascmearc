@@ -7,7 +7,6 @@ description = "The plain by the grey sea where Master Sigeric's tower stands: it
 start_level = "steorratorr"
 seed = 1
 character = { race = "human", gender = "male", class = "warrior", name = "Wulfstan" }
-# Ready for the climb (the replay up the tower: docs/dev/towers.md "Steorratorr"): a sword, a
-# shield, mail, and a lantern for the dark halls.
+# Ready for the climb: a sword, a shield, mail, and a lantern for the dark halls.
 wield = ["long_sword", "small_shield", "chain_mail", "lantern"]
 start_time = "10:00"

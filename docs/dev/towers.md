@@ -270,8 +270,8 @@ cargo dev --scenario wedertorr --scale 1 --capture target/wedertorr.png
 cargo dev-cli dump --scenario wedertorr --actions "quest_given:the_wizards_quarrel" --layers quests
 ```
 
-The generated floors are dark but for a sconce a stretch: a climber needs a light (the replay
-lights the lantern with `use_tool`).
+The generated floors are dark but for a sconce a stretch: a climber needs a light (the
+scenario's lantern).
 
 ## Steorratorr (`assets/campaigns/ascmearc/`)
 
@@ -463,17 +463,17 @@ cargo dev-cli dump --scenario quarrel --actions "ask:E:quest-quarrel move:N move
 - `ui/screen_snapshots/talk.rs`: `quarrel-offer` (the screen on arrival), `quarrel-parting`
   (the dialog, Esc doing nothing), and `the_parting_opens_once_the_thanks_are_read`.
 - `world/campaigns/wedertorr_tests.rs`: the hidden cell on Hlāwdūn marked by Ordgar's quarrel and
-  the way in, the `<` on the down; her topics and no offer before the quarrel; her offer on the
+  the way in, the `<` on the down; her talk and no offer before the quarrel; her offer on the
   first arrival only, taking her side (Ordgar turned), refusing her; her pay (her reward's skills,
-  the wand, its gold and experience, the two other wizards' deaths tallied, not fought) and her
+  the wand, its gold and experience, the two other wizards killed by `world/people/slain.rs`, not fought) and her
   parting words, betrayed, each its own test; her corpse's Spellcraft and Decipher script; her
   household in no other population and never a stray; `quest_given`; and a short replay from
   `--scenario wedertorr` up her last stair to her side, verified.
 - `world/campaigns/steorratorr_tests.rs`: the hidden cell by the sea marked by Ordgar's quarrel
-  and the way in, the `<` on the plain; his topics and no offer before the quarrel; his offer on
+  and the way in, the `<` on the plain; his talk and no offer before the quarrel; his offer on
   the first arrival only, taking his side (Ordgar turned, Ælfswīð turned and still to offer),
   refusing him; his pay (his reward's skills, the ring, its gold and experience, Ordgar's and
-  Ælfswīð's deaths tallied, not fought) and the parting left, each its own test; his corpse's
+  Ælfswīð killed by `world/people/slain.rs`, not fought) and the parting left, each its own test; his corpse's
   Spellcraft and Decipher script; his household in no other population and never a stray; his
   ring a unique of his reward; `travel`; and two short replays from `--scenario steorratorr`,
   verified: up his last stair to his side, and to his refusal.

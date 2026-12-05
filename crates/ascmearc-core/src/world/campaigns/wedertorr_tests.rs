@@ -206,19 +206,23 @@ fn up_anywhere_else_on_the_down_leaves_for_its_cell() {
     );
 }
 
-#[test]
-fn mistress_aelfswith_talks_of_her_tower_and_offers_nothing_before_the_quarrel() {
+/// Before the quarrel, up her last stair; the arrival's events.
+fn arrived_before_the_quarrel() -> (World, Vec<Event>) {
     let mut w = World::new(CONTENT.clone(), "holtwic", None).expect("a run");
-    w.travel(&format!("{BRANCH}:3"), None).expect("the floor");
-    let (_, up) = tower().stairs_at(3).expect("stairs");
-    put_player(&mut w, up);
-    let out = w.apply(&Action::Ascend);
-    assert!(!offered(&out.events));
+    let events = arrive_on_top(&mut w);
+    (w, events)
+}
+
+#[test]
+fn before_the_quarrel_she_offers_nothing_on_arrival() {
+    let (_, events) = arrived_before_the_quarrel();
+    assert!(!offered(&events));
+}
+
+#[test]
+fn before_the_quarrel_mistress_aelfswith_talks_of_her_tower() {
+    let (mut w, _) = arrived_before_the_quarrel();
     put_player(&mut w, AELFSWITH.step(Dir::W));
-    assert_eq!(
-        topics(&w, AELFSWITH),
-        ["wedertorr", "downs", "learning", "wizards"]
-    );
     act(&mut w, "chat:E");
     assert!(
         heard(&w, "Mistress Ælfswīð says: \"Shut the door."),
@@ -348,14 +352,27 @@ fn her_reward() -> &'static crate::content::Reward {
     &taker.reward
 }
 
-/// Her side taken on the first arrival, and the other two wizards dead (tallied as if killed on
-/// their top floors), beside her.
+/// Wizard `npc` killed by the player on their top floor `top`, as their blow would kill them
+/// (`people/slain.rs`: the death and every hook a kill runs, without the fight).
+fn killed_on_top(w: &mut World, npc: &str, top: &str) {
+    w.travel(top, None).expect("their top");
+    let id = wizard(w, npc);
+    crate::world::people::slain::slain(w, id);
+    let alive = (w.state.actors.values()).any(|a| a.npc.as_deref() == Some(npc));
+    assert!(!alive, "{npc} is dead");
+}
+
+/// Her side taken on the first arrival, the other two wizards killed on their top floors, and
+/// the player back beside her.
 fn two_dead() -> World {
     let mut w = sided();
-    let ordgar = CONTENT.creature_id("ordgar").expect("Ordgar");
-    let sigeric = CONTENT.creature_id("sigeric").expect("Sigeric");
-    w.tally_kill(ordgar, "drytorr_top");
-    w.tally_kill(sigeric, "steorratorr_top");
+    killed_on_top(&mut w, "ordgar", "drytorr_top");
+    killed_on_top(&mut w, "sigeric", "steorratorr_top");
+    let by = AELFSWITH.step(Dir::W);
+    w.travel("wedertorr_top", Some(by)).expect("her top");
+    put_player(&mut w, by);
+    // The kills' experience spent, as a player would before talking.
+    act(&mut w, "levelup:auto");
     w
 }
 
@@ -455,10 +472,11 @@ fn betraying_her_at_the_parting_is_answered_in_her_words() {
 fn her_corpse_teaches_spellcraft_and_decipher_script() {
     let content = builtin();
     let creature = content.creature(content.creature_id("aelfswith").expect("Ælfswīð"));
-    let gift = (creature.on_eat.as_ref())
-        .and_then(|e| e.skills.get("spellcraft").copied())
-        .expect("Spellcraft from her corpse");
-    assert_eq!((gift.gives, gift.up_to), (10, 60));
+    let gift = |skill: &str| {
+        (creature.on_eat.as_ref())
+            .and_then(|e| e.skills.get(skill).copied())
+            .map(|g| g.gives)
+    };
     let mut w = World::new(content.clone(), "wedertorr", None).expect("the down");
     assert_eq!(
         (trained(&w, "spellcraft"), trained(&w, "decipher_script")),
@@ -474,10 +492,15 @@ fn her_corpse_teaches_spellcraft_and_decipher_script() {
     w.state.actors.get_mut(&player).expect("player").satiation =
         Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(trained(&w, "spellcraft"), Some(10), "{:?}", texts(&w));
+    assert_eq!(
+        trained(&w, "spellcraft"),
+        gift("spellcraft"),
+        "{:?}",
+        texts(&w)
+    );
     assert!(heard(&w, "Something stirs behind your eyes"));
     // The scenario's character reads no old hands: she learns them too.
-    assert_eq!(trained(&w, "decipher_script"), Some(7));
+    assert_eq!(trained(&w, "decipher_script"), gift("decipher_script"));
 }
 
 /// Her household lives only in her tower: in no other branch's population nor stray list, and

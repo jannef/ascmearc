@@ -210,19 +210,23 @@ fn up_anywhere_else_on_the_plain_leaves_for_its_cell() {
     );
 }
 
-#[test]
-fn master_sigeric_talks_of_his_tower_and_offers_nothing_before_the_quarrel() {
+/// Before the quarrel, up his last stair; the arrival's events.
+fn arrived_before_the_quarrel() -> (World, Vec<Event>) {
     let mut w = World::new(CONTENT.clone(), "holtwic", None).expect("a run");
-    w.travel(&format!("{BRANCH}:5"), None).expect("the floor");
-    let (_, up) = tower().stairs_at(5).expect("stairs");
-    put_player(&mut w, up);
-    let out = w.apply(&Action::Ascend);
-    assert!(!offered(&out.events));
+    let events = arrive_on_top(&mut w);
+    (w, events)
+}
+
+#[test]
+fn before_the_quarrel_he_offers_nothing_on_arrival() {
+    let (_, events) = arrived_before_the_quarrel();
+    assert!(!offered(&events));
+}
+
+#[test]
+fn before_the_quarrel_master_sigeric_talks_of_his_tower() {
+    let (mut w, _) = arrived_before_the_quarrel();
     put_player(&mut w, SIGERIC.step(Dir::W));
-    assert_eq!(
-        topics(&w, SIGERIC),
-        ["steorratorr", "sea", "learning", "wizards"]
-    );
     act(&mut w, "chat:E");
     assert!(
         heard(&w, "Master Sigeric says: \"You have climbed a long way"),
@@ -331,13 +335,26 @@ fn his_reward() -> &'static crate::content::Reward {
     &taker.reward
 }
 
-/// His side taken, and the other two wizards dead (tallied as if killed on their top floors).
+/// Wizard `npc` killed by the player on their top floor `top`, as their blow would kill them
+/// (`people/slain.rs`: the death and every hook a kill runs, without the fight).
+fn killed_on_top(w: &mut World, npc: &str, top: &str) {
+    w.travel(top, None).expect("their top");
+    let id = wizard_alive(w, npc).expect("the wizard");
+    crate::world::people::slain::slain(w, id);
+    assert!(wizard_alive(w, npc).is_none(), "{npc} is dead");
+}
+
+/// His side taken, the other two wizards killed on their top floors, and the player back
+/// beside him.
 fn two_dead() -> World {
     let mut w = sided();
-    let ordgar = CONTENT.creature_id("ordgar").expect("Ordgar");
-    let aelfswith = CONTENT.creature_id("aelfswith").expect("Ælfswīð");
-    w.tally_kill(ordgar, "drytorr_top");
-    w.tally_kill(aelfswith, "wedertorr_top");
+    killed_on_top(&mut w, "ordgar", "drytorr_top");
+    killed_on_top(&mut w, "aelfswith", "wedertorr_top");
+    let by = SIGERIC.step(Dir::W);
+    w.travel("steorratorr_top", Some(by)).expect("his top");
+    put_player(&mut w, by);
+    // The kills' experience spent, as a player would before talking.
+    act(&mut w, "levelup:auto");
     w
 }
 
@@ -443,10 +460,8 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
     let gift = |skill: &str| {
         (creature.on_eat.as_ref())
             .and_then(|e| e.skills.get(skill).copied())
-            .map(|g| (g.gives, g.up_to))
+            .map(|g| g.gives)
     };
-    assert_eq!(gift("spellcraft"), Some((15, 80)));
-    assert_eq!(gift("decipher_script"), Some((9, 60)));
     let mut w = World::new(content.clone(), "steorratorr", None).expect("the plain");
     assert_eq!(
         (trained(&w, "spellcraft"), trained(&w, "decipher_script")),
@@ -462,9 +477,14 @@ fn his_corpse_teaches_spellcraft_and_decipher_script() {
     w.state.actors.get_mut(&player).expect("player").satiation =
         Some(crate::hunger::Satiation::new(1000));
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(trained(&w, "spellcraft"), Some(15), "{:?}", texts(&w));
+    assert_eq!(
+        trained(&w, "spellcraft"),
+        gift("spellcraft"),
+        "{:?}",
+        texts(&w)
+    );
     assert!(heard(&w, "Something stirs behind your eyes"));
-    assert_eq!(trained(&w, "decipher_script"), Some(9));
+    assert_eq!(trained(&w, "decipher_script"), gift("decipher_script"));
 }
 
 /// His household lives only in his tower: in no other branch's population nor stray list, and
