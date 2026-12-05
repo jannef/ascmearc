@@ -95,7 +95,8 @@ far = 5
 #             shield_bash  bashing with a held shield (an ability)
 #             armour       an armour skill: worn pieces name it (`armour_skill`, objects/);
 #                          the attacks aimed at its wearer and the wearer's gestured casts
-#                          train it ([marks]); it gives only `max_dex` and `protection`
+#                          train it ([marks]); it gives only `max_dex`, `protection`, and
+#                          `hinder`
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
 #   curve   its `auto_at` curve above
@@ -122,6 +123,8 @@ far = 5
 #   max_dex armour only: added to the Dexterity cap (`max_dex`) of each worn piece that names
 #           it and has a cap
 #   protection  armour only: Protection while the body armour worn names it
+#   hinder  armour only: percent off the casting hindrance (spells.toml `[somatic]`) of each
+#           worn piece that names it, which only a spell with a somatic component pays
 # 100 is where later active or triggered abilities will hang.
 
 # Melee
@@ -309,7 +312,8 @@ speed = [[0, 0], [100, 10]]
 # leather, buckler and small shield, cap and iron helm, gloves, boots) or heavy (mail and plate,
 # large and tower shield, great helm, gauntlets, iron-shod boots). Every armour piece names one
 # (`armour_skill`); every attack aimed at its wearer marks each skill of which a piece is worn,
-# once, and so does every spell with a gesture cast in it.
+# once, and so does every spell with a gesture cast in it. Each eases the casting hindrance of
+# its own pieces (`hinder`, #2822): Light armour to nothing at rank 10, Heavy armour by half.
 [[skill]]
 id = "light_armour"
 name = "Light armour"
@@ -318,6 +322,7 @@ role = "armour"
 curve = "armour"
 max_dex = [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3]
 protection = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
+hinder = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
 [[skill]]
 id = "heavy_armour"
@@ -327,6 +332,7 @@ role = "armour"
 curve = "armour"
 max_dex = [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3]
 protection = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
+hinder = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 
 # Fighting styles, after AD&D 2e's Complete Fighter's Handbook: skills
 # of how weapons are held and used, with the same values, marks, curves, and benefits as weapon
@@ -367,12 +373,12 @@ protection = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
 #              other shield after a bash that hits
 #   ease_bash  two_shields: points off the to-hit penalty
 #   ease_slow  two_shields: percent points off the slowness
+#   ease_shield weapon_and_shield: percent of the shield's slowness (actions.toml [shields])
+#              taken off the blows and throws beside it
 #   far_to_hit ranged_spell: added to the to-hit at a target [spell_attacks] `far` or more away
 #   far_threat ranged_spell: added to the threat widening at such a target
 #   cells      ranged_spell: cells farther (a range, a length)
 #   bonus      touch_spell: added to the roll, harm or healing
-#   armour     armoured_spell: percent off the worn armour's hindrance (spells.toml
-#              `[somatic]`), which only a spell with a somatic component pays
 #   hidden     true: listed (the weapon skills screen, the dumps, talents that ask for it) only
 #              once its owner has marks or a value in it; nobody starts with it
 # 100 is where a style's later active or triggered abilities will hang (a duelist's
@@ -420,6 +426,8 @@ grip = "weapon_and_shield"
 curve = "melee"
 shield = [0, 1, 1, 1, 2, 2, 2, 3, 4, 5, 6]
 bash = [0, 0, 0, 5, 5, 10, 10, 15, 20, 25, 35]
+# Half of a shield's slowness gone at 100, evenly (#2834 §8).
+ease_shield = [[0, 0], [100, 50]]
 
 # A shield on each arm (#611): every blow a bash, the other shield following up. Hidden until
 # the first marks, given by no class: found by fighting so. Of the banes ([two_shields]), the
@@ -522,4 +530,3 @@ role = "style"
 grip = "armoured_spell"
 curve = "caster"
 to_hit = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4]
-armour = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]

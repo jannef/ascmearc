@@ -33,7 +33,10 @@ like an optional skill it gets no class bonus on a level-up roll; Decipher scrip
 `docs/dev/spells.md` "Learning": wizard, witch, priest, druid `2d6+10` in `skills`, bard,
 paladin, ranger `2d4+4`, aristocrat `{ chance = 35, dice = "2d4+4" }`, ascetic `{ chance = 20,
 dice = "2d4" }`, and merchant `{ chance = 25, dice = "2d4" }` in `optional_skills`; Spellcraft,
-which only casting trains, keeps the dice it had, #987), and the level table's
+which only casting trains, keeps the dice it had, #987; the school skills (`docs/dev/skills.md`
+"School skills"), by the spell difficulty design §8: the class's Spellcraft dice for its main
+schools, one step lower (`2d6+10` → `2d4+4` → `2d4`) for the rest; no `affinity`, which the
+loader refuses), and the level table's
 `abilities` (`docs/dev/progression.md` "Class tables"; level 1's are given
 in `start_run`); no `hp`, `mana`, `experience`, `rolls`, or `bonus_talents`, which the loader
 refuses (#2807); one file per class, `NN-id.toml` in the order offered; `Start::hp` and

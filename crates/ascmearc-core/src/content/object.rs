@@ -134,6 +134,9 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
     ("thrown", "thrown weapon"),
 ];
 
+/// The most a shield's `bulk` may be, in percent (#2834 §8).
+const MOST_BULK: u8 = 50;
+
 /// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
 /// cast with; the spell components design §8).
 const SPELL_HAND_SKILL: &str = "staves";
@@ -228,6 +231,9 @@ pub(super) struct ObjectSpec {
     /// Defence while held (the Shield category).
     #[serde(default)]
     pub shield: i32,
+    /// A shield's size: what it slows every blow and throw beside it by, in percent, besides
+    /// its weight (#2834, `[shields]` in `data/actions.toml`). Every shield (`kind`) has one.
+    pub bulk: Option<u8>,
     /// A shield's damage dice when bashing with it.
     pub bash: Option<Dice>,
     /// How much of a target's Protection a blow or a shot with it ignores (a weapon, a
@@ -382,6 +388,9 @@ pub struct ObjectDef {
     pub protection: i32,
     /// Defence while held: its Shield bonus.
     pub shield: i32,
+    /// A shield's size: the part of how much it slows the blows and throws beside it that its
+    /// material never changes ([`crate::content::Shields::slow`]); 0 for anything else.
+    pub bulk: u8,
     /// What a bash with it does, if it is a shield one can bash with.
     pub bash: Option<Attack>,
     /// How much of a target's Protection an attack with it ignores (a weapon, a missile weapon,
@@ -551,6 +560,7 @@ impl ObjectDef {
             max_dex: None,
             protection: 0,
             shield: 0,
+            bulk: 0,
             bash: None,
             penetration: 0,
             verb: None,
@@ -913,6 +923,7 @@ impl ObjectSpec {
             max_dex: self.max_dex,
             protection: self.protection,
             shield: self.shield,
+            bulk: self.bulk.unwrap_or(0),
             bash,
             penetration: self.penetration,
             verb: self.verb,
@@ -1116,6 +1127,17 @@ impl ObjectSpec {
                 COSTS.start(),
                 COSTS.end()
             ));
+        }
+        let shield = self.kind == Some(ItemKind::Shield);
+        match self.bulk {
+            None if shield => return Err("a shield (`kind`) needs its `bulk`".into()),
+            Some(_) if !shield => {
+                return Err("`bulk` is for shields (`kind = \"shield\"`)".into());
+            }
+            Some(bulk) if bulk > MOST_BULK => {
+                return Err(format!("`bulk = {bulk}` must be 0 to {MOST_BULK}"));
+            }
+            _ => {}
         }
         if self.reload_cost.is_some() && !self.reloads {
             return Err("`reload_cost` is for missile weapons that `reloads`".into());
@@ -1408,6 +1430,7 @@ mod tests {
             max_dex: None,
             protection: 0,
             shield: 0,
+            bulk: 0,
             bash: None,
             penetration: 0,
             verb: None,

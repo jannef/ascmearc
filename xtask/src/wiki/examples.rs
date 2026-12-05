@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1120,8 +1120,11 @@ fn spellcasting_a_paladins_kit() {
     let world = run(&content, "human,male,paladin");
     let view = world.perception();
     let rules = (content.spell_rules().and_then(|r| r.somatic.as_ref())).expect("[somatic]");
+    let table = content.weapon_skills();
     let mut tenths = 0;
+    let mut eased = 0;
     let mut grams = 0;
+    let mut hinders = Vec::new();
     for (object, said) in [
         ("leather_jerkin", "hardened leather jerkin"),
         ("iron_helm", "iron helm"),
@@ -1137,6 +1140,13 @@ fn spellcasting_a_paladins_kit() {
         let weight = worn.weight(&content);
         grams += weight;
         tenths += rules.share(weight);
+        // Its armour skill's ease at the paladin's start (`world/magic/hindrance.rs`).
+        let skill = content.object(id).armour_skill.expect("an armour skill");
+        let hinder = table
+            .benefit(skill, view.own_weapon_skills().value(skill))
+            .hinder;
+        eased += rules.share(weight) * u64::from(100 - hinder);
+        hinders.push((table.skill(skill).id.clone(), hinder));
         says(&block, &format!("{said} ({})", format_weight(weight)));
     }
     let hindrance = u32::try_from(tenths / 10).expect("a percent");
@@ -1144,12 +1154,21 @@ fn spellcasting_a_paladins_kit() {
         &block,
         &format!("{}, a hindrance of {hindrance} %", format_weight(grams)),
     );
-    says(&block, &format!("costs up to {hindrance} % more"));
-    // Battle caster's ease at the paladin's start (value 10, a few percent off) leaves 10 to 19.
+    let percent = |skill: &str| {
+        let found = hinders.iter().find(|(id, _)| id == skill);
+        found.map(|h| h.1).expect(skill)
+    };
+    let (light, heavy) = (percent("light_armour"), percent("heavy_armour"));
+    let eased = u32::try_from(eased / 1000).expect("a percent");
+    says(
+        &block,
+        &format!("take {light} % off the light pieces and {heavy} % off the gauntlets: {eased} %"),
+    );
+    says(&block, &format!("costs {eased} % more"));
     let spark = content.spell(content.spell_id("spark").expect("spark"));
     let miscast = content.miscast_rules().expect("miscast.toml");
-    let harder = miscast.difficulty(spark.difficulty, hindrance, 1)
-        - miscast.difficulty(spark.difficulty, 0, 1);
+    let harder =
+        miscast.difficulty(spark.difficulty, eased, 1) - miscast.difficulty(spark.difficulty, 0, 1);
     says(&block, &format!("is {harder} harder to cast cleanly"));
     let blessing = content.spell(content.spell_id("blessing").expect("blessing"));
     assert!(
@@ -1158,6 +1177,10 @@ fn spellcasting_a_paladins_kit() {
     );
     says(&block, "Blessing, words alone, costs the same");
     assert!(hindrance >= rules.grip_at);
+    says(
+        &block,
+        &format!("At {hindrance} %, counted before the ease"),
+    );
     let battle = (content.weapon_skills().id("battle_caster")).expect("Battle caster");
     assert!(view.own_styles_in_use().contains(&battle));
     says(&block, "is a Battle caster's");
@@ -1249,4 +1272,72 @@ fn weapon_skills_a_warriors_long_blades() {
         &block,
         &format!("from 100 by {} (always 1)", gain.divisor(100)),
     );
+}
+
+/// What a loose `gem` of `size` and `cut` is worth, and what spell `spell` asks a gem be worth.
+fn gem_worth(content: &Content, gem: &str, size: &str, cut: &str) -> u32 {
+    let gems = content.gems().expect("gems.toml");
+    let material = content.material(content.material_id(gem).expect(gem));
+    let cutting = ascmearc_core::content::Cutting {
+        size: gems.size_id(size).expect(size),
+        cut: gems.cut_id(cut).expect(cut),
+    };
+    gems.value(material.gem.as_ref().expect("a gem"), cutting)
+}
+
+/// The least worth spell `spell` asks of a gem (its `material`).
+fn gem_asked(content: &Content, spell: &str) -> u32 {
+    let def = content.spell(content.spell_id(spell).expect(spell));
+    match def.material {
+        Some(ascmearc_core::content::SpellMaterial::Gem(worth)) => worth,
+        other => panic!("{spell} asks for {other:?}"),
+    }
+}
+
+#[test]
+fn spellcasting_the_cheapest_gem_goes() {
+    let content = content();
+    let block = example("spellcasting.md", "the cheapest gem goes");
+    let asked = gem_asked(&content, "sunfire");
+    says(
+        &block,
+        &format!("Sunfire (a gem worth at least {asked} gold)"),
+    );
+    let ruby = gem_worth(&content, "ruby", "medium", "fair");
+    let large = gem_worth(&content, "garnet", "large", "fair");
+    let small = gem_worth(&content, "garnet", "small", "fair");
+    says(&block, &format!("a medium ruby (300 × 4 = {ruby})"));
+    says(&block, &format!("a large garnet (60 × 15 = {large})"));
+    says(&block, &format!("a small garnet ({small})"));
+    assert!(small < asked && asked <= large && large < ruby);
+}
+
+#[test]
+fn gems_a_cut_that_makes_a_gem_worth_a_spell() {
+    let content = content();
+    let block = example("gems.md", "a cut that makes a gem worth a spell");
+    let uncut = gem_worth(&content, "topaz", "small", "uncut");
+    let fair = gem_worth(&content, "topaz", "small", "fair");
+    let chain = gem_asked(&content, "chain_lightning");
+    says(&block, &format!("120 × 1 × 0.25 = {uncut} gold"));
+    says(
+        &block,
+        &format!("Cut fair it is worth {fair}, enough for Chain lightning ({chain})"),
+    );
+    assert!(fair >= chain && uncut < chain);
+    let uncut = gem_worth(&content, "heliodor", "medium", "uncut");
+    let fair = gem_worth(&content, "heliodor", "medium", "fair");
+    let fine = gem_worth(&content, "heliodor", "medium", "fine");
+    let elements = gem_asked(&content, "call_the_elements");
+    let sunfire = gem_asked(&content, "sunfire");
+    says(&block, &format!("(110 × 4 × 0.25 = {uncut})"));
+    says(
+        &block,
+        &format!("cut fair is worth {fair}, enough for Call the elements ({elements})"),
+    );
+    says(
+        &block,
+        &format!("it is worth {fine}, enough for Sunfire ({sunfire})"),
+    );
+    assert!(fair >= elements && fair < sunfire && fine >= sunfire);
 }

@@ -13,6 +13,7 @@ kind = "summon"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
+material = { gem = 300 }
 effect = { summon = { creatures = ["greater_earth_elemental", "greater_water_elemental", "greater_air_elemental", "greater_fire_elemental"], count = "1", most = 1, minutes = 5 } }
 
 [spell.cast]

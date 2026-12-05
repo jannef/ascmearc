@@ -27,6 +27,7 @@ cfg_if! {
         mod rest_close_tests;
         mod run_stairs_tests;
         mod run_tests;
+        mod shield_slow_tests;
         mod speed_tests;
         mod stamina_tests;
         mod stride_tests;

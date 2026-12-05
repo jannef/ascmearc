@@ -1,20 +1,25 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
-
-
-
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Skills                                                                                          │
-│   Concentration      21  ────                                                                   │
+│   Abjuration          7  ────                                                                   │
+│   Concentration      19  ────                                                                   │
 │   Decipher script    19  ────                                                                   │
-│ > Heal                4  ────                                                                   │
-│   Knowledge          19  ────                                                                   │
+│   Divination          8  ────                                                                   │
+│   Enchantment         6  ────                                                                   │
+│   Evocation          24  ────                                                                   │
+│   Heal                4  ────                                                                   │
+│   Illusion           10  ────                                                                   │
+│ > Knowledge          20  ────                                                                   │
 │   Mining              2  ────                                                                   │
-│   Spellcraft         15  ────                                                                   │
+│   Necromancy         11  ────                                                                   │
+│   Spellcraft         19  ────                                                                   │
+│   Transmutation       9  ────                                                                   │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │   Staves             10  ────                                                                   │
@@ -22,8 +27,8 @@ expression: shown
 │ Fighting styles                                                                                 │
 │   Sniper             10  ────                                                                   │
 │                                                                                                 │
-│ Binding wounds and tending the sick.                                                            │
-│                                                                                                 │
+│ Lore of history, peoples, places, and the things that live there. Knowing your enemy helps you  │
+│ resist its powers and tells you what it shrugs off and what it fears.                           │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

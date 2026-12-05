@@ -84,6 +84,7 @@ above.
 | Action cost, a normal pace | `turns.md#what-actions-cost` |
 | Speed (fast, slow) | `turns.md#speed` |
 | Weapon tier (quick, light, standard, great), how long a blow takes, light or heavy in the hand | `combat.md#damage` |
+| A shield's slowness, how much a shield slows the blows beside it | `combat.md#a-shield-slows-your-blows` |
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |
@@ -268,6 +269,7 @@ above.
 | Drained stats, stat damage | `stats.md#drained-stats`, `diseases.md#stat-damage` |
 | Skills, trained and untrained | `skills.md` (a skill: its row); what each gives: `skill-benefits.md` |
 | Skill rolls, skill marks | `skills.md#improving-a-skill` |
+| School skills (Evocation, Necromancy, … as skills) | `schools.md#school-skills` |
 | A skill's ladder (what it gives by value: Music's song degrees and difficulty, …) | `skill-benefits.md` |
 | Noticing (by creatures and by you), being noticed, stillness, a busy watcher | `skill-uses.md#being-noticed` |
 | Hide, Quiet, Notice, Listen (the four stealth and senses numbers) | `skill-uses.md#hide-quiet-notice-listen` |
@@ -353,6 +355,7 @@ above.
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
 | Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
+| Spell materials (a gem, herbs, used up as a spell is cast) | `spellcasting.md#materials` |
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
 | Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |
 | Spell type, what a spell of a damage type does beyond its damage | `spell-types.md` |

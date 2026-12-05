@@ -18,7 +18,7 @@
 //!   message is said: a blow, a status); then the time is lost.
 //! - **The check** at the end (the spell difficulty design §5): one 2d12 check ([`check::roll`])
 //!   with the bonuses (Intelligence's modifier, the skills' `study` benefit (Decipher script),
-//!   the class's affinity with the school, Quick study) against the spell's difficulty. No sure
+//!   the skill of the spell's school (`school.rs`), Quick study) against the spell's difficulty. No sure
 //!   ends: within 2 of the bonus it cannot fail. Made: learned.
 //! - **Failure**: a mishap (`data/mishaps/`), one draw by weight among the band's and the lucky
 //!   ones ([`crate::content::Band`], by how far the check missed, [`StudyRules::band`]), then
@@ -44,12 +44,12 @@
 //! a failure, then the effect's own (a backfire's damage roll, a drain's, a teleport's hash),
 //! then the crumbling's one draw (`learn/crumble/player`) on a failure the reader survives that
 //! taught nothing.
-//! Training: the `study` use (Decipher script, Intelligence) at the end, whatever comes of it;
+//! Training: the `study` use (Decipher script, Intelligence, the spell's school skill) at the
+//! end, whatever comes of it;
 //! casting, not learning, trains Spellcraft (#1270).
 
 use super::spell::Caster;
 use crate::action::{Event, Positions};
-use crate::character::Character;
 use crate::check;
 use crate::content::{
     ActionKind, Band, Content, CreatureSpawn, Drain, MAX_SPELL_RANK, Mishap, MishapEffect,
@@ -129,27 +129,11 @@ impl Actor {
     }
 }
 
-/// The class's affinity with the school of `spell`: study check points; 0
-/// without a class.
-fn affinity(content: &Content, character: Option<&Character>, spell: SpellId) -> i32 {
-    let Some(def) = content.spell_of(spell) else {
-        return 0;
-    };
-    (character.and_then(|c| c.spec.class(content).ok()))
-        .and_then(|class| class.affinity.get(&def.school).copied())
-        .map_or(0, i32::from)
-}
-
-/// How `actor` (of `character`) would study `spell` (module docs): to learn it, or, knowing
+/// How `actor` would study `spell` (module docs): to learn it, or, knowing
 /// it, to deepen it to the next rank; `None` when it cannot learn from a grimoire
 /// ([`Actor::can_study`]), knows the spell at its last rank, or without the study rules or the
 /// spell's file.
-pub fn study_odds(
-    actor: &Actor,
-    content: &Content,
-    character: Option<&Character>,
-    spell: SpellId,
-) -> Option<Odds> {
+pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Odds> {
     let (study, def) = (content.study_rules()?, content.spell_of(spell)?);
     if !actor.can_study(content) {
         return None;
@@ -161,7 +145,7 @@ pub fn study_odds(
     };
     let bonus = (actor.effective_stats(content).modifier(Stat::Intelligence))
         + actor.skill_effect(content, Effect::Study)
-        + affinity(content, character, spell)
+        + actor.school_bonus(content, def.school)
         + actor.talent_mods(content).magic.study_bonus;
     let difficulty = i32::from(def.difficulty) + rank.map_or(0, |r| study.rank_difficulty(r));
     Some(Odds {
@@ -181,8 +165,7 @@ pub fn study_turns(rules: &StudyRules, difficulty: u8, percent: i32) -> u32 {
 impl World {
     /// The odds of the player studying `spell` now.
     pub(crate) fn player_study_odds(&self, spell: SpellId) -> Option<Odds> {
-        let character = self.state.character.as_ref();
-        study_odds(self.state.player(), &self.content, character, spell)
+        study_odds(self.state.player(), &self.content, spell)
     }
 
     /// The player begins to read grimoire stack `item`, which teaches `spell` (module docs), or
@@ -269,6 +252,9 @@ impl World {
         }
         if self.trains(Use::Study) {
             self.train(Use::Study);
+        }
+        if let Some(def) = self.content.spell_of(lesson.spell) {
+            self.train_school(Use::Study, def.school);
         }
         // Without odds (the rules gone, say) the study teaches, as it did with no check.
         let checked = match self.player_study_odds(lesson.spell) {

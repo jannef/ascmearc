@@ -31,8 +31,10 @@ followed by its components, dimmed: **V** for words (verbal), **S** for a gestur
 - **Words only (V):** the blessings and the paladin's spells, and Fear.
 - **A gesture only (S):** the signs and looks: Blink, Evil eye, Mesmerise, Silence, and
   Thunderclap.
-- **Material (M):** the three spells aimed at a [corpse](food.md#corpses) use it as their
-  material (see [What your class gives](magic.md#what-your-class-gives)).
+- **Material (M):** a few strong spells use up something you carry each time you cast them:
+  a [gem](gems.md) worth enough, or [herbs](herbs.md). The three spells aimed at a
+  [corpse](food.md#corpses) use the corpse as their material (see
+  [What your class gives](magic.md#what-your-class-gives)).
 
 A status can take one away:
 
@@ -47,6 +49,30 @@ it says so ("You cannot cast Spark while silenced.") and takes no time and no ma
 caster can still cast a spell of gestures alone, and a webbed one a spell of words alone.
 Creatures follow the same rules: a silenced caster casts only its silent spells, and with none
 left it fights hand to hand.
+
+### Materials
+
+A spell that asks for a **gem** uses up one loose gem worth at least the gold the table below
+names. The gem's worth is its kind's worth times its size's and its cut's factors (see
+[Size and cut](gems.md#size-and-cut)). Of the gems that are worth enough, the **cheapest** one
+goes, so a diamond is never spent where a garnet would do. A gem set in a ring or a weapon never
+counts. A spell that asks for **herbs** uses up that many herbs of any kinds, taken from your
+biggest stack first.
+
+The material is used up only when the spell goes off. A spell that
+[fizzles](miscasts.md#fizzles) still costs its mana and its time, but you keep the gem or the herbs.
+Without the material the spell is greyed out in the menu ("no gem fine enough", "too few
+herbs"), and trying it takes no time and no mana. The menu's description of the
+spell says what it uses up and how many casts your pack holds it for. It counts gems only if
+you can tell what a gem is worth (the [Gem lore](talents-origins.md#talent-gem-lore) talent).
+
+Only your own casts need materials. A [scroll](scrolls.md), a [wand](wands-and-rods.md), and a
+creature's spell use none.
+
+> **Example: the cheapest gem goes.** You cast Sunfire (a gem worth at least 500 gold) carrying
+> a medium ruby (300 × 4 = 1200), a large garnet (60 × 15 = 900), and a small garnet (60). The
+> small garnet is worth too little. The large garnet is the cheaper of the two that are worth
+> enough, so it crumbles to dust.
 
 [Scrolls](scrolls.md), [wands, and rods](wands-and-rods.md) have no components: their magic is
 the item's. A scroll is still read aloud, so you cannot read one while silenced.
@@ -74,10 +100,17 @@ as steel, so it hinders two fifths as much. A piece made lighter by magic hinder
 *Mage-wrought* piece hinders less by its own number of points, never below nothing, and only
 for itself.
 
+Wearing armour well eases it. Every piece is light or heavy, and your
+[armour skill](weapon-skills.md#armour-skills) of its kind takes a percent off that piece's
+share: Light armour **10 %** for every 10 of value, so at 100 light armour no longer hinders at
+all; Heavy armour **5 %** for every 10, half at 100. A *Mage-wrought* piece's points come off
+first, then the skill's percent.
+
 > **Example: a paladin's kit.** A paladin starts in a hardened leather jerkin (4.5 kg), an iron
 > helm (1.5 kg), gauntlets (1 kg), and a small shield (2.5 kg): 9.5 kg, a hindrance of 19 %.
-> Every spell with a gesture costs up to 19 % more (Battle caster takes its share off) and is 1
-> harder to cast cleanly. Blessing, words alone, costs the same as without armour. At 19 %,
+> His Light armour and Heavy armour at 10 take 10 % off the light pieces and 5 % off the
+> gauntlets: 17 %. Every spell with a gesture costs 17 % more and is 1 harder to cast cleanly.
+> Blessing, words alone, costs the same as without armour. At 19 %, counted before the ease,
 > every spell the paladin casts is a Battle caster's.
 
 From a hindrance of **10 %**, counted before any ease, every spell you cast, words or gesture,

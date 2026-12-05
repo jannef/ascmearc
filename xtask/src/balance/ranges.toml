@@ -164,7 +164,30 @@ from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 4
 
 [study_sleep_wizard1]
 range = [65, 92]
-from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower"
+from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
+
+# School skills: a level-1 wizard's Fireball, cast (the check made, %) and studied (learned, %),
+# with Evocation 17 and without it (the spell difficulty design §9, character A).
+
+[cast_fireball_wizard1_evocation]
+range = [45, 78]
+from = "design target 62 (spell difficulty §9, A) ± 15"
+
+[cast_fireball_wizard1_no_school]
+range = [17, 45]
+from = "design target 31 (spell difficulty §9, A) ± 14"
+
+[study_fireball_wizard1_evocation]
+range = [60, 90]
+from = "design target 75 (spell difficulty §9, A) ± 15, a lucky mishap counting as learned"
+
+[study_fireball_wizard1_no_school]
+range = [32, 62]
+from = "design target 46 (spell difficulty §9, A) ± 15, a lucky mishap counting as learned"
+
+[cast_spark_wizard1_no_school]
+range = [82, 99]
+from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often: 1 in 20 to 1 in 10 miscast (made 90-95) ± a few, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
 
 # The tower-folk probe: all four of Drȳtorr's own folk among its two trap floors' creatures, %
 # (docs/dev/towers.md "A tower's household"; #2931 moved it here from a test of 12 seeds).

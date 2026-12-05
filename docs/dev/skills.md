@@ -377,6 +377,24 @@ it, `Use::Climb` per climb out (Escape artist 100 %, Athletics 50 % and no effec
 #1032: a step into a neutral creature that keeps its post, an automatic Dexterity check against
 11 plus its Willpower modifier, one more `Use::Wriggle` at 50 %; tests `wriggle_tests.rs`).
 
+## School skills
+
+One regular skill per school of magic (the spell difficulty design §7, #2905):
+`data/skills/abjuration.toml` … `transmutation.toml`, each `kind = "rules"`, its id the school's
+(`content::School::id`). Their one benefit, `school` (`Effect::School`, at most
+`MAX_SCHOOL_BONUS` 20), is read in `world/magic/school.rs` (`Actor::school_bonus(content,
+school)`: the skill of that id through `Actor::skill_effect_of`, so affixes and talents that raise
+it count; 0 without it) on the learn check (`learn.rs::study_odds`) and the cast check
+(`Actor::cast_bonus(content, spell)`, `miscast.rs`) of its own school's spells, nothing else. The
+loader refuses the `school` benefit on a skill whose id is not a school's (`content/skill.rs`).
+Trained only, as every regular skill: a class's or a race's `skills` dice give one
+(`docs/dev/character-creation.md`). **Marks**: their `cast` and `study` rules count
+only for spells of their school: `World::mark_uses` (`world/character/train.rs`) passes every
+skill with the `school` benefit by unless asked for it alone, and `World::train_school(used,
+school)` marks the school's skill for a cast paid in mana that did not fizzle (`cast.rs`, beside
+`train_spell`) and for a grimoire read to its end (`learn.rs::finish_study`). Tests
+`world/magic/school_tests.rs`; the loader's in `content/skill.rs` and `content/class.rs`.
+
 ## Dodging: three ladders, interleaved
 
 Dodging (`data/skills/dodging.toml`; Tumble until #2829) gives Dodge (+1 at 20, 40, 60, 80, 100,

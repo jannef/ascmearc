@@ -11,6 +11,7 @@ weight = 6000
 value = 70
 slot = "off_hand"
 shield = 2
+bulk = 8
 bash = "1d4"
 kind = "shield"
 level = 3

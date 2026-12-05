@@ -66,7 +66,7 @@ pub enum Role {
     Style,
     /// An armour skill (the spell components design §7): pieces of armour name it
     /// (`armour_skill`); the attacks aimed at its wearer and the wearer's gestured casts train it
-    /// (`world/combat/armour_skill.rs`), and it gives only `max_dex` and `protection`.
+    /// (`world/combat/armour_skill.rs`), and it gives only `max_dex`, `protection`, and `hinder`.
     Armour,
 }
 
@@ -344,12 +344,16 @@ pub struct Benefit {
     pub ease_bash: u8,
     /// Percent points off the slowness of fighting with two shields.
     pub ease_slow: u8,
+    /// Percent of a shield's slowness ([`crate::content::Shields`]) taken off the blows and
+    /// throws beside it (Sword and Board).
+    pub ease_shield: u8,
     /// Added to the to-hit of a ranged spell at a target [`SpellAttacks::far`] or more away.
     pub far_to_hit: i32,
     /// Added to the threat widening of a ranged spell at such a target.
     pub far_threat: u8,
-    /// Percent off the worn armour's hindrance (`world/magic/hindrance.rs`).
-    pub armour: u8,
+    /// An armour skill's: percent off the hindrance of each worn piece that names it
+    /// (`world/magic/hindrance.rs`).
+    pub hinder: u8,
     /// A Toucher's spells (a touch that rolls to hit): added to every roll (the dice hook).
     pub bonus: i32,
     /// A Sniper's spells (a ray or a bolt that rolls to hit): cells farther (the reach hook).
@@ -380,9 +384,10 @@ impl Benefit {
             bash: self.bash.saturating_add(other.bash).min(100),
             ease_bash: self.ease_bash.saturating_add(other.ease_bash),
             ease_slow: self.ease_slow.saturating_add(other.ease_slow),
+            ease_shield: self.ease_shield.saturating_add(other.ease_shield).min(100),
             far_to_hit: self.far_to_hit + other.far_to_hit,
             far_threat: self.far_threat.saturating_add(other.far_threat),
-            armour: self.armour.saturating_add(other.armour).min(100),
+            hinder: self.hinder.saturating_add(other.hinder).min(100),
             bonus: self.bonus + other.bonus,
             cells: self.cells + other.cells,
             sneak: self.sneak.saturating_add(other.sneak),
@@ -588,9 +593,10 @@ struct SkillSpec {
     bash: Option<ListSpec>,
     ease_bash: Option<ListSpec>,
     ease_slow: Option<ListSpec>,
+    ease_shield: Option<ListSpec>,
     far_to_hit: Option<ListSpec>,
     far_threat: Option<ListSpec>,
-    armour: Option<ListSpec>,
+    hinder: Option<ListSpec>,
     bonus: Option<ListSpec>,
     cells: Option<ListSpec>,
     sneak: Option<ListSpec>,
@@ -661,7 +667,7 @@ fn small(amount: i32) -> u8 {
 }
 
 /// Every field of [`Benefit`], in the order a skill's benefits are kept.
-const FIELDS: [Field; 21] = [
+const FIELDS: [Field; 22] = [
     Field {
         id: "to_hit",
         small: false,
@@ -741,6 +747,12 @@ const FIELDS: [Field; 21] = [
         set: |b, a| b.ease_slow = small(a),
     },
     Field {
+        id: "ease_shield",
+        small: true,
+        given: |s| &s.ease_shield,
+        set: |b, a| b.ease_shield = small(a),
+    },
+    Field {
         id: "far_to_hit",
         small: false,
         given: |s| &s.far_to_hit,
@@ -753,10 +765,10 @@ const FIELDS: [Field; 21] = [
         set: |b, a| b.far_threat = small(a),
     },
     Field {
-        id: "armour",
+        id: "hinder",
         small: true,
-        given: |s| &s.armour,
-        set: |b, a| b.armour = small(a),
+        given: |s| &s.hinder,
+        set: |b, a| b.hinder = small(a),
     },
     Field {
         id: "bonus",
@@ -801,7 +813,7 @@ impl SkillSpec {
         let armour = role == Role::Armour;
         let used = |field: &str| match field {
             // An armour skill gives what armour does, and nothing else does.
-            "max_dex" | "protection" => armour,
+            "max_dex" | "protection" | "hinder" => armour,
             _ if armour => false,
             "speed" => !casts,
             "parry" => role == Role::Melee || grip.is_some_and(Grip::wields),
@@ -809,8 +821,8 @@ impl SkillSpec {
             "reload" => role == Role::Launcher || is(Grip::Launcher),
             "ease_main" | "ease_off" => is(Grip::TwoWeapons),
             "ease_bash" | "ease_slow" => is(Grip::TwoShields),
+            "ease_shield" => is(Grip::WeaponAndShield),
             "far_to_hit" | "far_threat" => is(Grip::RangedSpell),
-            "armour" => is(Grip::ArmouredSpell),
             // The caster styles: a ray's or a bolt's reach (Sniper), a touch's roll (Toucher).
             "bonus" => is(Grip::TouchSpell),
             "cells" => is(Grip::RangedSpell),
@@ -1391,6 +1403,13 @@ mod tests {
                 ),
                 "`ease_slow` does nothing for a style of grip `weapon_and_shield`",
             ),
+            (
+                format!(
+                    "{MARKS}{}",
+                    style("a", "two_shields", &format!("ease_shield = {eleven}"))
+                ),
+                "`ease_shield` does nothing for a style of grip `two_shields`",
+            ),
         ] {
             let e = parse(&text).unwrap_err();
             assert!(e.contains(why), "{why}: {e}");
@@ -1723,9 +1742,9 @@ mod tests {
             (
                 format!(
                     "{MARKS}{}",
-                    caster("s", "ranged_spell", &format!("armour = {eleven}"))
+                    caster("s", "armoured_spell", &format!("hinder = {eleven}"))
                 ),
-                "`armour` does nothing",
+                "`hinder` does nothing for a style of grip `armoured_spell`",
             ),
             // A style's reach and roll (the spell scaling design §10.2): from afar and up close
             // only, never another grip's.

@@ -3,8 +3,7 @@ id = "bard"
 name = "Bard"
 description = "A wandering singer and teller of tales who gets by on charm, quick fingers, and a quicker tongue."
 stats = { dexterity = 1, intelligence = "1d2", presence = "1d3+1" }
-affinity = { enchantment = 2, divination = 1, illusion = 1 }
-skills = { bluff = "2d6+10", music = "2d6+10", appraise = "2d4+4", negotiation = "2d4+4", decipher_script = "2d4+4", knowledge = "2d4+4", spellcraft = "2d4+4", dodging = "2d4+4" }
+skills = { bluff = "2d6+10", music = "2d6+10", appraise = "2d4+4", negotiation = "2d4+4", decipher_script = "2d4+4", knowledge = "2d4+4", spellcraft = "2d4+4", dodging = "2d4+4", enchantment = "2d4+4", divination = "2d4", illusion = "2d4", restoration = "2d4" }
 known_for = ["bluff", "music"]
 optional_skills = { listen = { chance = 30, dice = "2d4" }, spot = { chance = 30, dice = "2d4" }, steal = { chance = 15, dice = "2d4" } }
 creation_talents = 1

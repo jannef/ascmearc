@@ -10,6 +10,7 @@ kind = "damage"
 shape = "burst"
 resolution = "area"
 components = ["verbal", "somatic"]
+material = { gem = 500 }
 damage_type = "fire"
 range = 10
 radius = 3

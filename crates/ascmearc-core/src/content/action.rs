@@ -425,13 +425,59 @@ impl WeaponTiers {
     }
 }
 
-/// The cost of every action (`data/actions.toml`), the weapons' tiers (`[weapon_tiers]`), and
-/// the cap on attack speed (`[attack_speed]`).
+/// The cost of every action (`data/actions.toml`), the weapons' tiers (`[weapon_tiers]`), the
+/// cap on attack speed (`[attack_speed]`), and what a shield slows the blows beside it by
+/// (`[shields]`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionCosts {
     costs: [u32; ActionKind::ALL.len()],
     tiers: Option<WeaponTiers>,
     attack_speed: AttackSpeed,
+    shields: Shields,
+}
+
+/// `[shields]`: how much a shield on the arm slows every blow and throw beside it (#2834,
+/// `docs/design/attack-speed.md` §8), in percent: its `bulk` (its size) plus `slow_per_kg` for
+/// each kilogram it weighs as made, at most `most` ([`Shields::slow`]; `World::attack_price`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Shields {
+    pub slow_per_kg: u32,
+    pub most: u32,
+}
+
+impl Shields {
+    /// The most `slow_per_kg` may be.
+    const MOST_PER_KG: u32 = 10;
+
+    /// The percent a shield of `bulk` weighing `grams` as made slows a blow beside it by:
+    /// `bulk + grams × slow_per_kg / 1000`, rounded down, at most `most`.
+    pub fn slow(&self, bulk: u8, grams: u64) -> u32 {
+        let weight = grams.saturating_mul(u64::from(self.slow_per_kg)) / 1000;
+        let slow = u64::from(bulk).saturating_add(weight);
+        u32::try_from(slow).unwrap_or(u32::MAX).min(self.most)
+    }
+
+    /// The loader's checks: `slow_per_kg` 0 to 10, `most` a percent.
+    fn check(&self) -> Result<(), String> {
+        if self.slow_per_kg > Self::MOST_PER_KG {
+            return Err(format!("`slow_per_kg` must be 0 to {}", Self::MOST_PER_KG));
+        }
+        if self.most > 100 {
+            return Err("`most` is a percent: 0 to 100".into());
+        }
+        Ok(())
+    }
+}
+
+impl Default for Shields {
+    /// Without the table a shield slows by its bulk alone, at most by half.
+    fn default() -> Self {
+        Self {
+            slow_per_kg: 0,
+            most: 50,
+        }
+    }
 }
 
 /// `[attack_speed]`: everything that makes attacks quicker adds into one percent, at most `most`
@@ -458,6 +504,7 @@ impl Default for ActionCosts {
             costs: [NORMAL_COST; ActionKind::ALL.len()],
             tiers: None,
             attack_speed: AttackSpeed::default(),
+            shields: Shields::default(),
         }
     }
 }
@@ -484,6 +531,15 @@ impl ActionCosts {
                 return Err(err("[attack_speed]: `most` is a percent: 0 to 90".into()));
             }
             costs.attack_speed = speed;
+        }
+        if let Some(shields) = parsed.remove("shields") {
+            let shields: Shields = shields
+                .try_into()
+                .map_err(|e: toml::de::Error| err(format!("[shields]: {e}")))?;
+            shields
+                .check()
+                .map_err(|m| err(format!("[shields]: {m}")))?;
+            costs.shields = shields;
         }
         for (id, cost) in parsed {
             let kind = ActionKind::ALL
@@ -513,6 +569,11 @@ impl ActionCosts {
     /// together (`[attack_speed] most`).
     pub fn attack_speed_most(&self) -> u32 {
         self.attack_speed.most
+    }
+
+    /// What a shield slows the blows beside it by (`[shields]`).
+    pub fn shields(&self) -> Shields {
+        self.shields
     }
 }
 
@@ -548,6 +609,12 @@ mod tests {
     fn an_attack_speed_cap_over_90_is_refused() {
         let err = ActionCosts::parse("a", "[attack_speed]\nmost = 91\n").unwrap_err();
         assert!(err.message.contains("`most`"), "{}", err.message);
+    }
+
+    #[test]
+    fn a_shield_slow_per_kg_over_10_is_refused() {
+        let err = ActionCosts::parse("a", "[shields]\nslow_per_kg = 11\nmost = 50\n").unwrap_err();
+        assert!(err.message.contains("`slow_per_kg`"), "{}", err.message);
     }
 
     #[test]

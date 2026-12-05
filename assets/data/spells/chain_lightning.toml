@@ -11,6 +11,7 @@ kind = "damage"
 shape = "bolt"
 resolution = "auto"
 components = ["verbal", "somatic"]
+material = { gem = 100 }
 damage_type = "electricity"
 range = 8
 damage = "6d6"

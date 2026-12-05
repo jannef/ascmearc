@@ -74,6 +74,8 @@ fn hall(seed: u64) -> World {
     ] {
         learn(&mut w, spell);
     }
+    // Gems for Chain lightning's material (`material.rs`).
+    crate::test_support::run(&mut w, "wish:gem:ruby:20");
     w
 }
 

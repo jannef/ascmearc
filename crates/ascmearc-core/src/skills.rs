@@ -73,6 +73,10 @@ pub const MAX_STUDY_BONUS: i32 = 40;
 /// The most a skill adds to the Spellcraft check every cast makes (`world/magic/miscast.rs`).
 pub const MAX_CAST_BONUS: i32 = 40;
 
+/// The most a school skill adds to the learn and cast checks of its school's spells
+/// (`world/magic/school.rs`).
+pub const MAX_SCHOOL_BONUS: i32 = 20;
+
 /// The most a skill takes off a miscast's total.
 pub const MAX_WARD_BONUS: i32 = 30;
 
@@ -185,6 +189,9 @@ pub enum Effect {
     /// Points added to the Spellcraft check every cast with one's own mana makes
     /// (`world/magic/miscast.rs`).
     Cast,
+    /// Points added to the learn and the cast checks of the spells of the skill's school: the
+    /// school whose id is the skill's (`world/magic/school.rs`). Nothing else reads it.
+    School,
     /// Points taken off a miscast's total on the miscast table.
     Ward,
     /// Points added to reading a scroll one cannot simply read (`world/magic/decipher.rs`). The
@@ -348,6 +355,7 @@ impl Effect {
             Effect::Search | Effect::Spot | Effect::DetectTraps => MAX_SEARCH_BONUS,
             Effect::Study => MAX_STUDY_BONUS,
             Effect::Cast => MAX_CAST_BONUS,
+            Effect::School => MAX_SCHOOL_BONUS,
             Effect::Ward => MAX_WARD_BONUS,
             Effect::Decipher => MAX_DECIPHER_BONUS,
             Effect::Hide | Effect::Quiet => MAX_HIDE_BONUS,
@@ -757,6 +765,7 @@ impl Effect {
             Effect::DetectTraps => "detect_traps",
             Effect::Study => "study",
             Effect::Cast => "cast",
+            Effect::School => "school",
             Effect::Ward => "ward",
             Effect::Decipher => "decipher",
             Effect::Disarm => "disarm",

@@ -14,6 +14,7 @@ mod fixtures;
 mod folk;
 mod loot;
 mod rig;
+mod school;
 mod sound;
 mod stealth;
 mod study;
@@ -61,6 +62,7 @@ fn all() -> Vec<Probe> {
     all.extend(fight::probes());
     all.extend(fixtures::probes());
     all.extend(study::probes());
+    all.extend(school::probes());
     all.extend(folk::probes());
     all.extend(loot::probes());
     all.extend(tables::probes());

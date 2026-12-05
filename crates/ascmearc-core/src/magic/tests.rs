@@ -764,6 +764,34 @@ fn a_weapon_of_a_much_lighter_material_is_said_to_be_light_in_the_hand() {
     );
 }
 
+/// The English lines of `object`'s description.
+fn described(c: &Content, object_id: &str) -> Vec<String> {
+    let stack = Stack::one(object(c, object_id));
+    (super::describe::lines(&stack, c).into_iter())
+        .map(|l| l.english(c))
+        .collect()
+}
+
+#[test]
+fn a_tower_shield_is_said_to_slow_the_blows_beside_it() {
+    let c = content();
+    let words = described(&c, "tower_shield");
+    assert!(
+        words.contains(&"Slows the blows and throws beside it".to_string()),
+        "{words:?}"
+    );
+}
+
+#[test]
+fn a_buckler_is_not_said_to_slow_the_blows_beside_it() {
+    let c = content();
+    let words = described(&c, "buckler");
+    assert!(
+        !words.contains(&"Slows the blows and throws beside it".to_string()),
+        "{words:?}"
+    );
+}
+
 /// A spell scroll is among loot's bases from its own item level on, and not below it: the deep
 /// spells come only deep. Which spell each scroll teaches and how common it is are data.
 #[test]
@@ -1132,6 +1160,10 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
         S::Cast | S::Ward => (
             "world/magic/miscast.rs",
             include_str!("../world/magic/miscast.rs"),
+        ),
+        S::School => (
+            "world/magic/school.rs",
+            include_str!("../world/magic/school.rs"),
         ),
         S::Decipher => (
             "world/magic/decipher.rs",
