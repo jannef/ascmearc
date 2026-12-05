@@ -48,6 +48,12 @@ fn marks(w: &World, stat: Stat) -> i32 {
 /// Lays a corpse of `creature` that died `ago` seconds back on the player's cell and eats it,
 /// after a meal that leaves room for it.
 fn eat(w: &mut World, creature: &str, ago: u64) {
+    lay(w, creature, ago);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+}
+
+/// [`eat`]'s corpse laid and the room for it made, not yet eaten.
+fn lay(w: &mut World, creature: &str, ago: u64) {
     let corpse = (w.content().object_id(&format!("{creature}_corpse"))).expect("a corpse");
     let died = GameTime::from_seconds(w.time().seconds() - ago);
     let here = w.player_pos();
@@ -56,7 +62,6 @@ fn eat(w: &mut World, creature: &str, ago: u64) {
         .set_pile(here, vec![Stack::corpse(corpse, died)]);
     let player = w.state.player;
     w.state.actors.get_mut(&player).unwrap().satiation = Some(crate::hunger::Satiation::new(1000));
-    w.apply(&Action::Eat(Meal::Floor(0)));
 }
 
 fn pantry(content: &Arc<Content>) -> World {
@@ -165,44 +170,84 @@ fn a_rotten_or_vomited_corpse_gives_nothing() {
     assert!(marks(&w, Stat::Toughness) <= after_vomit);
 }
 
-#[test]
-fn a_corpse_may_widen_the_potential_and_gourmand_doubles_its_gifts() {
-    let content = content_with(&[(
+/// The content with the beetle's corpse widening Toughness one time in five.
+fn widening() -> Arc<Content> {
+    content_with(&[(
         "train = { toughness = 60 }",
         "train = { toughness = 60 }, widen = { toughness = 20 }",
-    )]);
-    let mut w = pantry(&content);
-    let (score, potential) = {
-        let s = w.state.player().stats;
-        (s.score(Stat::Toughness), s.potential(Stat::Toughness))
-    };
-    let before = marks(&w, Stat::Toughness);
-    for _ in 0..30 {
-        eat(&mut w, "beetle", 0);
+    )])
+}
+
+/// A fresh beetle eaten (by a Gourmand if `gourmand`), the widen draw (`eat/widen/player`, made
+/// as the meal ends) rigged to `draw` of 100: the world after, and the Toughness potential
+/// before.
+fn widen_drawn(gourmand: bool, draw: u32) -> (World, u8) {
+    let mut w = pantry(&widening());
+    if gourmand {
+        w.player_mut().talents.take("gourmand", None);
     }
-    let widened = (w.messages().iter())
-        .filter(|m| m.text == "You feel you could grow tougher yet.")
-        .count();
-    let stats = w.state.player().stats;
-    assert_eq!(stats.score(Stat::Toughness), score);
+    lay(&mut w, "beetle", 0);
+    let mut meal = w.clone();
+    meal.apply(&Action::Eat(Meal::Floor(0)));
+    let ends = meal.time().seconds();
+    crate::test_support::rig_all_at(&mut w, ends, ["eat/widen/player"], |[mut r]| {
+        r.below(100) == draw
+    });
+    let potential = w.state.player().stats.potential(Stat::Toughness);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    (w, potential)
+}
+
+#[test]
+fn a_corpse_widens_the_potential_when_its_draw_falls_under_the_chance() {
+    let (w, before) = widen_drawn(false, 19);
     assert_eq!(
-        usize::from(stats.potential(Stat::Toughness) - potential),
-        widened
+        w.state.player().stats.potential(Stat::Toughness),
+        before + 1
     );
-    // One in five, 30 times: 6 on average.
-    assert!((1..=15).contains(&widened), "{widened}");
-    assert_eq!(marks(&w, Stat::Toughness), before + 30 * 60);
-    // Gourmand: twice the marks, twice the chance.
-    let mut w = pantry(&content);
+    assert!(said(&w, "You feel you could grow tougher yet."));
+}
+
+#[test]
+fn a_corpse_widens_nothing_when_its_draw_falls_on_the_chance() {
+    let (w, before) = widen_drawn(false, 20);
+    assert_eq!(w.state.player().stats.potential(Stat::Toughness), before);
+    assert!(!said(&w, "You feel you could grow tougher yet."));
+}
+
+#[test]
+fn a_widened_potential_leaves_the_score() {
+    let score = pantry(&widening())
+        .state
+        .player()
+        .stats
+        .score(Stat::Toughness);
+    let (w, _) = widen_drawn(false, 19);
+    assert_eq!(w.state.player().stats.score(Stat::Toughness), score);
+}
+
+#[test]
+fn gourmand_doubles_a_corpses_marks() {
+    let mut w = pantry(&widening());
     w.player_mut().talents.take("gourmand", None);
     let before = marks(&w, Stat::Toughness);
-    let potential = w.state.player().stats.potential(Stat::Toughness);
-    for _ in 0..30 {
-        eat(&mut w, "beetle", 0);
-    }
-    assert_eq!(marks(&w, Stat::Toughness), before + 30 * 120);
-    let more = w.state.player().stats.potential(Stat::Toughness) - potential;
-    assert!(usize::from(more) > widened, "{more} against {widened}");
+    eat(&mut w, "beetle", 0);
+    assert_eq!(marks(&w, Stat::Toughness), before + 120);
+}
+
+#[test]
+fn gourmand_widens_on_a_draw_under_twice_the_chance() {
+    let (w, before) = widen_drawn(true, 39);
+    assert_eq!(
+        w.state.player().stats.potential(Stat::Toughness),
+        before + 1
+    );
+}
+
+#[test]
+fn gourmand_widens_nothing_on_a_draw_of_twice_the_chance() {
+    let (w, before) = widen_drawn(true, 40);
+    assert_eq!(w.state.player().stats.potential(Stat::Toughness), before);
 }
 
 /// The player's Decipher script, `None` while untrained.

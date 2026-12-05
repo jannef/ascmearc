@@ -541,73 +541,79 @@ fn diseases_slow_healing_once_they_show() {
     assert_eq!(w.healing_rate(player), 50, "Diseased: half");
 }
 
+/// A plain hit of one point, as a bite lands.
+const BITE: Blow = Blow {
+    strike: Strike::Hit { critical: false },
+    damage: 1,
+    kind: None,
+};
+
+/// The biter beside the player (Toughness 10), its bite carrying fever (12) at 100 %.
+fn beside_the_biter() -> World {
+    world_with(
+        "#####\n#@b.#\n#####\n",
+        "stats = { toughness = 10 }\nhp = 1000",
+        &[],
+        Some(1),
+    )
+}
+
+/// The biter's bite lands on the player.
+fn bitten(w: &mut World) {
+    let (player, biter) = (w.player_id(), ActorId(1));
+    let on_hit = w.state.actors[&biter].melee(&w.content).on_hit.clone();
+    w.after_blow(
+        biter,
+        player,
+        AttackKind::Melee,
+        (&BITE, &on_hit),
+        &mut Vec::new(),
+    );
+}
+
+/// [`beside_the_biter`], the fever's check (`disease/expose/player`) rigged to be `made` at
+/// its edge or failed by one, then bitten: the world and the draws the bite made.
+fn bitten_rigged(made: bool) -> (World, u64) {
+    let mut w = beside_the_biter();
+    let fever = disease(&w, "fever");
+    let def = w.content().disease(fever);
+    let (stat, difficulty) = (def.check, def.difficulty);
+    let modifier = w.disease_modifier(w.state.player(), stat);
+    crate::test_support::rig_check(&mut w, "disease/expose/player", modifier, difficulty, made);
+    let before = draws(&w);
+    bitten(&mut w);
+    let drawn = draws(&w) - before;
+    (w, drawn)
+}
+
+/// Nothing is said: the sufferer finds out when it shows.
 #[test]
-fn bites_expose_their_target_who_resists_with_a_check() {
-    let blow = Blow {
-        strike: Strike::Hit { critical: false },
-        damage: 1,
-        kind: None,
-    };
-    let caught = |seed: u64, toughness: u8| {
-        let scenario = format!("stats = {{ toughness = {toughness} }}\nhp = 1000");
-        let mut w = world_with("#####\n#@b.#\n#####\n", &scenario, &[], Some(seed));
-        let (player, biter) = (w.player_id(), ActorId(1));
-        let mut expected = peek(&w, "disease/expose/player");
-        let modifier = crate::stats::modifier(i32::from(toughness));
-        let resisted = check(&mut expected, modifier, 12);
-        let expected = draws(&w) + 1 + u64::from(!resisted);
-        w.after_blow(
-            biter,
-            player,
-            AttackKind::Melee,
-            (
-                &blow,
-                &w.state.actors[&biter].melee(&w.content).on_hit.clone(),
-            ),
-            &mut Vec::new(),
-        );
-        assert_eq!(
-            draws(&w),
-            expected,
-            "the check at 100 %, then the incubation"
-        );
-        let got = infection(&w, "fever");
-        assert_eq!(got.is_some(), !resisted, "seed {seed}");
-        if let Some(i) = got {
-            assert_eq!(
-                (i.by, i.shown),
-                (Some(biter), false),
-                "silent until it shows"
-            );
-        }
-        // Bitten again while it carries it: nothing drawn.
-        let rng = draws(&w);
-        if got.is_some() {
-            w.after_blow(
-                biter,
-                player,
-                AttackKind::Melee,
-                (
-                    &blow,
-                    &w.state.actors[&biter].melee(&w.content).on_hit.clone(),
-                ),
-                &mut Vec::new(),
-            );
-            assert_eq!(draws(&w), rng);
-        }
-        got.is_some()
-    };
-    let average: Vec<bool> = (1..=30).map(|seed| caught(seed, 10)).collect();
-    assert!(
-        average.contains(&true) && average.contains(&false),
-        "{average:?}"
-    );
-    assert_eq!(
-        average,
-        (1..=30).map(|seed| caught(seed, 10)).collect::<Vec<_>>()
-    );
-    let hardy = (1..=30).filter(|&seed| caught(seed, 40)).count();
-    assert!(hardy <= 1, "Toughness 40 resists all but a natural 2");
+fn a_bite_whose_check_fails_infects_silently_by_the_biter() {
+    let (w, _) = bitten_rigged(false);
+    let got = infection(&w, "fever").expect("caught");
+    assert_eq!((got.by, got.shown), (Some(ActorId(1)), false));
+}
+
+#[test]
+fn a_bite_whose_check_is_made_infects_nothing() {
+    let (w, _) = bitten_rigged(true);
+    assert_eq!(infection(&w, "fever"), None);
+}
+
+/// The check at 100 %, then, caught, the incubation.
+#[test]
+fn a_bite_draws_its_check_and_on_a_failure_the_incubation() {
+    assert_eq!(bitten_rigged(true).1, 1);
+    assert_eq!(bitten_rigged(false).1, 2);
+}
+
+#[test]
+fn a_bite_on_one_who_carries_the_disease_draws_nothing() {
+    let mut w = beside_the_biter();
+    run(&mut w, "infect:fever");
+    let rng = draws(&w);
+    bitten(&mut w);
+    assert_eq!(draws(&w), rng);
 }
 
 #[test]
@@ -745,58 +751,106 @@ fn the_dev_infection_names_a_disease_and_the_umbrella_cannot_be_afflicted() {
 }
 
 #[test]
-fn diseases_and_stat_damage_are_saved_hashed_and_replayed() {
+fn diseases_and_stat_damage_replay() {
     let content = Arc::new(Content::load(&files(ALONE, WEAK_WILLED, &[])).expect("content"));
     let mut w = World::new(content.clone(), "sick", None).expect("world");
     let mut replay = Replay::new(&w);
-    let plain = w.state_hash();
     for action in parse_actions("infect:ache infect:fever rest:24h rest:24h wait*3").expect("ok") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_ne!(w.state_hash(), plain);
-    assert!(w.state().player().damage.is_damaged());
+    assert!(w.state().player().damage.is_damaged(), "the premise");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    // Saved and loaded, it goes on the same.
+}
+
+/// The weak-willed player with the ache showing (its incubation cut to its last second, then a
+/// wait) and two points of Strength damage: no day rested out.
+fn aching() -> World {
+    let mut w = world_on(ALONE, WEAK_WILLED);
+    run(&mut w, "infect:ache");
+    let ache = disease(&w, "ache");
+    let player = w.player_id();
+    let strength = w.state.player().stats.score(Stat::Strength);
+    let actor = w.state.actors.get_mut(&player).expect("player");
+    actor.diseases.get_mut(ache).expect("caught").left = 1;
+    assert!(
+        !actor.damage.take(Stat::Strength, 2, strength),
+        "no score left at 0"
+    );
+    run(&mut w, "wait");
+    let shown = infection(&w, "ache").is_some_and(|i| i.shown);
+    assert!(shown, "the premise: {:?}", infection(&w, "ache"));
+    w
+}
+
+#[test]
+fn diseases_and_stat_damage_survive_a_save() {
+    let w = aching();
+    assert_ne!(w.state_hash(), world_on(ALONE, WEAK_WILLED).state_hash());
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn a_loaded_run_goes_on_with_its_diseases_as_the_saved_one() {
+    let mut w = aching();
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
     rest_day(&mut w);
     rest_day(&mut loaded);
     assert_eq!(loaded.state_hash(), w.state_hash());
-    // A save whose diseases make no sense is refused: Diseased without one showing, an
-    // unknown disease, damage a score cannot carry.
-    let player = w.player_id();
-    let refuse = |change: &dyn Fn(&mut Actor)| {
-        let mut state = w.state().clone();
-        change(state.actors.get_mut(&player).expect("player"));
-        assert!(matches!(
-            World::from_state(w.content().clone(), state),
-            Err(WorldError::InconsistentState(_))
-        ));
-    };
-    let status = diseased(&w);
-    refuse(&|a| {
+}
+
+/// Whether a save of [`aching`] changed by `change` is refused as inconsistent.
+fn refused(change: impl Fn(&mut Actor, StatusId)) -> bool {
+    let w = aching();
+    let mut state = w.state().clone();
+    change(
+        state.actors.get_mut(&w.player_id()).expect("player"),
+        diseased(&w),
+    );
+    matches!(
+        World::from_state(w.content().clone(), state),
+        Err(WorldError::InconsistentState(_))
+    )
+}
+
+#[test]
+fn a_save_diseased_with_no_disease_is_refused() {
+    assert!(refused(|a, status| {
         a.diseases = Default::default();
         assert!(a.effects.has(status));
-    });
-    refuse(&|a| {
+    }));
+}
+
+#[test]
+fn a_save_with_a_disease_showing_and_not_diseased_is_refused() {
+    assert!(refused(|a, status| {
         a.effects.remove(status);
-    });
-    refuse(&|a| {
+    }));
+}
+
+#[test]
+fn a_save_with_an_unknown_disease_is_refused() {
+    assert!(refused(|a, _| {
         a.diseases.catch(DiseaseId(99), DAY, None);
-    });
-    refuse(&|a| {
+    }));
+}
+
+#[test]
+fn a_save_with_damage_a_score_cannot_carry_is_refused() {
+    assert!(refused(|a, _| {
         a.damage.take(Stat::Toughness, 5, 40);
         a.stats = crate::stats::Stats::new(
             crate::stats::PerStat::splat(3),
             crate::stats::PerStat::splat(3),
         );
-    });
+    }));
 }
 
 #[test]

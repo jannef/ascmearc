@@ -1039,8 +1039,8 @@ id on another rarity than unique, and a unique without its id.
   Bedes' darkvision on and off and under the dev override, the Turncoat's ward, the Radiant's
   light on and off and on a creature, Silverstrike's doubled range, the load's checks of both
   powers, a save), `world/health/restore_tests.rs` (Restore: the wearer, an ally, a foe, a
-  creature wearer; the undead and beyond the radius; no experience or loot; each death rolled
-  anew at half; the stone's curse; never rolled); `world/combat/unique_spell_tests.rs`
+  creature wearer; the undead and beyond the radius; no experience or loot; each death drawn
+  anew, rigged under and on the half; the stone's curse; never rolled); `world/combat/unique_spell_tests.rs`
   (Demonsoul's block from beside and none from range, in play too, its bash, bash bonus,
   immunity and weakness; Deep Night's invisibility on and off and its douse's radius, carried
   lights too; nothing of either rolled); the

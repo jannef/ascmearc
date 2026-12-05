@@ -5,7 +5,7 @@
 use crate::ability::{Ability, OwnAbility, Unavailable};
 use crate::action::parse_actions;
 use crate::burden::Burden;
-use crate::combat::Category;
+use crate::combat::{Category, Defence, Profile};
 use crate::content::{ContentFiles, StatusId};
 use crate::equipment;
 use crate::replay::Replay;
@@ -121,57 +121,92 @@ fn rat(w: &World) -> ActorId {
         .expect("a rat")
 }
 
-#[test]
-fn buffs_and_hexes_join_every_attack_and_defence() {
+/// The player beside the rat: its melee and defence before and after it is Heartened.
+fn heartened() -> (World, (Profile, Defence), (Profile, Defence)) {
     let mut w = world(NEXT_TO_RAT);
     let content = w.content().clone();
-    let (player, rat) = (w.player_id(), rat(&w));
+    let player = w.player_id();
     let me = |w: &World| w.state.actors[&player].clone();
-    let (melee, defence) = (
+    let before = (
         me(&w).melee(&content),
         me(&w).defence(&content, Burden::Unburdened, None),
     );
     afflict(&mut w, player, "heartened", Some(player));
-    let (buffed, guarded) = (
+    let after = (
         me(&w).melee(&content),
         me(&w).defence(&content, Burden::Unburdened, None),
     );
+    (w, before, after)
+}
+
+#[test]
+fn heartened_adds_to_hit_and_damage_as_a_stance_does() {
+    let (_, (melee, _), (buffed, _)) = heartened();
     assert_eq!(
         (buffed.to_hit, buffed.bonus),
-        (melee.to_hit + 1, melee.bonus + 2),
-        "to-hit and damage, as a stance's"
+        (melee.to_hit + 1, melee.bonus + 2)
     );
+}
+
+#[test]
+fn heartened_adds_to_dodge() {
+    let (_, (_, defence), (_, guarded)) = heartened();
     assert_eq!(
         guarded.bonus(Category::Dodge),
-        defence.bonus(Category::Dodge) + 1,
-        "Dodge stacks"
+        defence.bonus(Category::Dodge) + 1
     );
+}
+
+#[test]
+fn of_parry_the_highest_counts() {
+    let (_, (_, defence), (_, guarded)) = heartened();
     assert_eq!(
         guarded.bonus(Category::Parry),
-        defence.bonus(Category::Parry).max(3),
-        "of Parry the highest counts"
+        defence.bonus(Category::Parry).max(3)
     );
-    // On top of the stance: both count.
+}
+
+/// On top of the stance: both count.
+#[test]
+fn a_buff_counts_on_top_of_the_stance() {
+    let (mut w, _, (_, guarded)) = heartened();
+    let content = w.content().clone();
     run(&mut w, "stance:aggressive");
-    let stanced = me(&w).defence(&content, Burden::Unburdened, None);
+    let stanced = w.state.player().defence(&content, Burden::Unburdened, None);
     let aggressive = content.stance_def(crate::content::CombatStance::Aggressive);
     assert_eq!(
         stanced.bonus(Category::Dodge),
         guarded.bonus(Category::Dodge) + aggressive.dodge
     );
-    // A hex is a status on a creature: its bite misses more.
+}
+
+/// A hex is a status on a creature: its bite misses more.
+#[test]
+fn a_hex_on_a_creature_lowers_its_bite_to_hit() {
+    let mut w = world(NEXT_TO_RAT);
+    let content = w.content().clone();
+    let (player, rat) = (w.player_id(), rat(&w));
     let bite = w.state.actors[&rat].melee(&content);
     afflict(&mut w, rat, "hexed", Some(player));
     assert_eq!(w.state.actors[&rat].melee(&content).to_hit, bite.to_hit - 2);
-    // It shows by its `seen` word, as any status does.
+}
+
+/// It shows by its `seen` word, as any status does.
+#[test]
+fn a_hex_shows_in_look_mode() {
+    let mut w = world(NEXT_TO_RAT);
+    let (player, rat) = (w.player_id(), rat(&w));
+    afflict(&mut w, rat, "hexed", Some(player));
     run(&mut w, "wait");
     let hexed = status(&w, "hexed");
-    assert!(
-        w.perception().effects_of(rat).any(|s| s == hexed),
-        "look mode names it"
-    );
-    // Worn off, nothing is left of it.
+    assert!(w.perception().effects_of(rat).any(|s| s == hexed));
+}
+
+/// Worn off, nothing is left of it.
+#[test]
+fn a_buff_worn_off_leaves_nothing() {
     let mut calm = world(ALONE);
+    let content = calm.content().clone();
     let alone = calm.player_id();
     let plain = calm.state.actors[&alone].melee(&content);
     afflict(&mut calm, alone, "heartened", None);

@@ -2,6 +2,7 @@
 //! undead beside the caster, Benison about them, and the creature healers that never heal one.
 
 use crate::action::Action;
+use crate::test_support::Rolled;
 use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::magic::spell_type_tests::{cell, files, start};
 use crate::world::*;
@@ -68,24 +69,36 @@ fn the_healing_spells_are_the_heals_that_feed_on_no_corpse() {
     assert_eq!(heals, ["benison", "cure_wounds", "mend"]);
 }
 
-#[test]
-fn a_healing_touch_on_an_undead_is_an_attack_that_sears_it() {
+/// Cure wounds cast at a skeleton of a thousand hit points beside the player, its touch's attack
+/// roll (`cast/strike/player/<skeleton>`) rigged to come to `rolled`: the world, and the
+/// skeleton's hit points before and after.
+fn touched_skeleton(rolled: Rolled) -> (World, i32, i32) {
     let mut w = world(3);
     let skeleton = put(&mut w, "skeleton", (1, 0), 1000);
-    let mut harmed = 0;
-    for _ in 0..20 {
-        let before = w.state.actors[&skeleton].hp;
-        cast(&mut w, "cure_wounds", Some(cell(3, 3)));
-        let after = w.state.actors[&skeleton].hp;
-        assert!(after <= before, "a heal never mends the dead");
-        harmed += i32::from(after < before);
-    }
-    assert!(harmed > 0, "some touches land");
-    assert!(harmed < 20, "a touch on an undead is an attack: some miss");
+    let label = format!("cast/strike/player/{}", w.state.actors.key(skeleton));
+    let rolls = |r: &mut crate::rng::Rng| rolled.rolls(r);
+    crate::test_support::rig_each(&mut w, &[(&label, &rolls)]);
+    let before = w.state.actors[&skeleton].hp;
+    cast(&mut w, "cure_wounds", Some(cell(3, 3)));
+    let after = w.state.actors[&skeleton].hp;
+    (w, before, after)
+}
+
+#[test]
+fn a_healing_touch_that_lands_on_an_undead_sears_it() {
+    let (w, before, after) = touched_skeleton(Rolled::Hit);
+    assert!(after < before);
     assert!(
         said(&w, "light of mending sears the skeleton"),
         "said as harm"
     );
+}
+
+/// A touch on an undead is an attack: it may miss, and then nothing comes of it.
+#[test]
+fn a_healing_touch_that_misses_an_undead_does_nothing() {
+    let (_, before, after) = touched_skeleton(Rolled::Miss);
+    assert_eq!(after, before);
 }
 
 #[test]

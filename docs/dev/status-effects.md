@@ -290,7 +290,9 @@ and symptoms `say`, recovery `note`s; a batched rest turn with an onset or sympt
 batch). Presentation: Diseased via `own_effects`, `PerceptionView::own_diseases` (known ones:
 the character screen's `Diseased` row, the `stats` dump layer). Saved and hashed.
 Tests: `check.rs`, `disease.rs`, `content/disease.rs`,
-`world/health/disease_tests.rs` (custom content with extreme stats, mirrored draws).
+`world/health/disease_tests.rs` (custom content with extreme stats). A health test rigs a check
+at its edge, made by 0 or failed by 1 (`test_support::rig_check`), so a modifier left out of the
+rule shows; a chance at its edge, the draw just under it or on it (#2931).
 
 Treating oneself (#549): the Heal skill's use. `crate::heal` holds
 what may be treated (`Ailment::{Status, Disease}`, `treatable` in status then disease order,

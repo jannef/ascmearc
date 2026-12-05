@@ -177,14 +177,9 @@ fn a_restored_foe_pays_no_experience_and_drops_nothing() {
     assert!(!w.state.current().objects_at(at).is_empty());
 }
 
-/// The shipped stone: half of all deaths, each drawn anew (one creature dying again and again
-/// comes back by the same half), from the run's own keyed stream.
 #[test]
-fn every_death_rolls_again_by_half() {
-    let mut w = world();
-    let player = w.state.player;
-    wear(&mut w, player, STONE);
-    let content = w.content().clone();
+fn the_shipped_stone_restores_by_half_within_ten_cells() {
+    let content = content();
     assert_eq!(
         content.unique(STONE).expect("stone").power,
         Some(Power::Restore {
@@ -192,19 +187,45 @@ fn every_death_rolls_again_by_half() {
             radius: 10
         })
     );
-    let mut restored = 0;
-    for _ in 0..400 {
-        let died = kill(&mut w, player, Harm::Place);
-        if died {
-            // Undo the death by hand and go on: the next death draws again.
-            w.state.death = None;
-            let me = w.player_mut();
-            me.hp = me.max_hp(&content);
-        } else {
-            restored += 1;
-        }
-    }
-    assert!((160..=240).contains(&restored), "{restored} of 400");
+}
+
+/// The world with the shipped stone on the player, the next `outcomes.len()` draws of the
+/// restore stream (`unique/restore`, one a death) rigged each to fall just under its 50
+/// (`true`: restored) or on it (`false`).
+fn stone_rigged<const N: usize>(outcomes: [bool; N]) -> World {
+    let mut w = world();
+    let player = w.state.player;
+    wear(&mut w, player, STONE);
+    crate::test_support::rig_all(&mut w, ["unique/restore"; N], |rngs| {
+        (rngs.into_iter().zip(outcomes)).all(|(mut r, back)| r.below(100) == 50 - u32::from(back))
+    });
+    w
+}
+
+#[test]
+fn a_death_whose_draw_falls_under_the_chance_is_restored() {
+    let mut w = stone_rigged([true]);
+    let player = w.state.player;
+    assert!(!kill(&mut w, player, Harm::Place));
+    assert!(w.state.death.is_none());
+}
+
+#[test]
+fn a_death_whose_draw_falls_on_the_chance_is_a_death() {
+    let mut w = stone_rigged([false]);
+    let player = w.state.player;
+    assert!(kill(&mut w, player, Harm::Place));
+    assert!(w.state.death.is_some());
+}
+
+/// One creature dying again draws again: restored once, the next death is the stream's next
+/// draw.
+#[test]
+fn each_death_draws_again() {
+    let mut w = stone_rigged([true, false]);
+    let player = w.state.player;
+    assert!(!kill(&mut w, player, Harm::Place), "the first draw");
+    assert!(kill(&mut w, player, Harm::Place), "the second draw");
 }
 
 #[test]

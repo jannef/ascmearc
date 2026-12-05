@@ -456,37 +456,70 @@ fn the_player_is_told_when_their_burden_changes_and_only_then() {
 }
 
 #[test]
-fn burden_slows_every_action_exactly() {
+fn unburdened_actions_take_six_seconds_each() {
+    let mut w = world("yard");
+    assert_eq!(took(&mut w, "wait move:E move:W"), 18);
+}
+
+/// The yard's player carrying `kg` kilograms, put on cell `at` (no walk there).
+fn laden_at(kg: u32, at: (i32, i32)) -> World {
     let mut w = world("yard");
     let player = w.player_id();
-    assert_eq!(
-        took(&mut w, "wait move:E move:W"),
-        18,
-        "unburdened: 6 s each"
-    );
-    // Burdened (20 kg): 7.5 s each, so eight waits take exactly a minute and no energy is left.
-    carry(&mut w, player, 20);
+    carry(&mut w, player, kg);
+    run(&mut w, &format!("goto:{},{}", at.0, at.1));
+    w
+}
+
+/// Burdened (20 kg): 7.5 s each, so eight waits take exactly a minute and no energy is left.
+#[test]
+fn burdened_waits_take_seven_and_a_half_seconds_with_no_drift() {
+    let mut w = laden_at(20, (2, 1));
     let outs = run(&mut w, "wait*8");
     let each: Vec<u64> = outs.iter().map(|o| o.elapsed.as_seconds()).collect();
     assert_eq!(each, [8, 7, 8, 7, 8, 7, 8, 7]);
-    assert_eq!(w.state().player().energy, 0, "no drift");
-    assert_eq!(took(&mut w, "move:E*4"), 30, "steps");
-    // Packed earth, 90 %: 6.75 s a step.
-    assert_eq!(took(&mut w, "move:SW move:E*3"), 27);
-    // The stairs, and back.
-    run(&mut w, "move:W*5 move:SW");
+    assert_eq!(w.state().player().energy, 0);
+}
+
+#[test]
+fn burdened_steps_take_seven_and_a_half_seconds() {
+    let mut w = laden_at(20, (2, 1));
+    assert_eq!(took(&mut w, "move:E*4"), 30);
+}
+
+/// Packed earth, 90 %: 6.75 s a step.
+#[test]
+fn burdened_steps_on_packed_earth_take_ninety_percent() {
+    let mut w = laden_at(20, (1, 2));
+    assert_eq!(took(&mut w, "move:E*4"), 27);
+}
+
+#[test]
+fn burdened_stairs_take_seven_and_a_half_seconds_each_way() {
+    let mut w = laden_at(20, (1, 3));
     assert_eq!(took(&mut w, "descend ascend"), 15);
-    // Strained (40 kg): 9 s each, any action.
-    carry(&mut w, player, 40);
+}
+
+/// Strained (40 kg): 9 s each, any action.
+#[test]
+fn strained_actions_take_nine_seconds() {
+    let mut w = laden_at(40, (1, 3));
     assert_eq!(took(&mut w, "wait*4 move:E move:W descend"), 7 * 9);
-    // Putting on body armor (3000: 18 s at normal speed) takes 27 s strained (31 kg and the
-    // mail's 9).
-    carry(&mut w, player, 31);
+}
+
+/// Putting on body armor (3000: 18 s at normal speed) takes 27 s strained (31 kg and the mail's
+/// 9).
+#[test]
+fn putting_on_body_armour_strained_takes_half_again() {
+    let mut w = laden_at(31, (2, 1));
     let mail = w.content().object_id("mail").expect("mail");
     w.player_mut().inventory.push(Stack::one(mail));
     assert_eq!(burden(&w), Burden::Strained);
     assert_eq!(took(&mut w, "equip:body:b"), 27);
-    // A rest still ends exactly at its goal.
+}
+
+#[test]
+fn a_rest_burdened_still_ends_exactly_at_its_goal() {
+    let mut w = laden_at(20, (2, 1));
     let start = w.time();
     run(&mut w, "rest:1h");
     assert_eq!(w.time().since(start), Duration::hours(1));
@@ -681,7 +714,7 @@ fn creatures_carry_by_the_same_rules() {
 }
 
 #[test]
-fn burden_is_derived_never_saved_and_replays() {
+fn burden_replays() {
     let content = content();
     let mut fresh = World::new(content.clone(), "yard", None).expect("world");
     let mut replay = Replay::new(&fresh);
@@ -689,20 +722,34 @@ fn burden_is_derived_never_saved_and_replays() {
         fresh.apply(&action);
         replay.push(&action, &fresh);
     }
-    assert_eq!(burden(&fresh), Burden::Unburdened);
     let (played, divergence) = (Replay::from_json(&replay.to_json()))
         .expect("replay parses")
         .play(content.clone())
         .expect("plays");
     assert_eq!(divergence, None);
     assert_eq!(played.state_hash(), fresh.state_hash());
-    // A burdened run saves and loads as it was: its burden follows from what it carries.
+}
+
+/// The yard's player Burdened by two anvils picked up, and the run saved and loaded.
+fn burdened_and_loaded() -> (World, World) {
     let mut w = world("yard");
     run(&mut w, "pickup:a pickup:a");
-    assert_eq!(burden(&w), Burden::Burdened);
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    assert_eq!(burden(&w), Burden::Burdened, "the premise");
+    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
+    (w, loaded)
+}
+
+/// A burdened run saves and loads as it was: its burden follows from what it carries.
+#[test]
+fn a_burdened_run_loads_its_load() {
+    let (w, loaded) = burdened_and_loaded();
     assert_eq!(loaded.perception().own_load(), w.perception().own_load());
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_loaded_burdened_run_acts_as_the_saved_one() {
+    let (mut w, mut loaded) = burdened_and_loaded();
     assert_eq!(took(&mut loaded, "wait*2"), took(&mut w, "wait*2"));
     assert_eq!(loaded.state_hash(), w.state_hash());
 }

@@ -8,7 +8,7 @@ use crate::character::CharacterSpec;
 use crate::content::{ContentFiles, StatusId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::draws;
+use crate::test_support::{Rolled, blow_label, draws, rig_blow};
 use crate::test_support::{builtin, said_text as said};
 use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::*;
@@ -106,26 +106,38 @@ fn the_cloak_burns_whoever_lands_a_blow_in_melee_and_only_them() {
     assert_eq!(draws(&plain), rng);
 }
 
-/// How many of 400 strikers burn, by `seed`.
-fn burns(seed: u64) -> u32 {
-    let (mut w, player, kobold) = cloaked(seed, 1000);
-    let burning = status(&w, "burning");
-    let mut count = 0;
-    for _ in 0..400 {
-        let actor = w.state.actors.get_mut(&kobold).expect("there");
-        actor.hp = 1000;
-        actor.effects = Default::default();
-        w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());
-        count += u32::from(w.state.actors[&kobold].effects.has(burning));
-    }
-    count
+/// [`cloaked`] with the fire type's rider (Burning, one time in four) on the striker rigged: its
+/// draw (`spell_type/rider/player/<striker>`) falls just under the chance (`burns`) or on it.
+fn cloaked_rigged(burns: bool) -> (World, ActorId, ActorId) {
+    let (mut w, player, kobold) = cloaked(3, 1000);
+    let fire = w.content().damage_type_id("fire");
+    let rider = (w.content().spell_type(fire).and_then(|r| r.rider)).expect("fire's rider");
+    let wanted = u32::from(rider.chance) - u32::from(burns);
+    let label = format!("spell_type/rider/player/{}", w.state.actors.key(kobold));
+    crate::test_support::rig(&mut w, &label, |rng| rng.below(100) == wanted);
+    (w, player, kobold)
 }
 
 #[test]
-fn the_fire_types_burn_falls_on_the_striker_one_time_in_four_by_the_draw() {
-    let count = burns(3);
-    assert!((70..=130).contains(&count), "about 100 of 400, not {count}");
-    assert_eq!(count, burns(3), "the same seed, the same burns");
+fn the_fire_types_rider_is_burning_one_time_in_four() {
+    let w = showcase(1);
+    let fire = w.content().damage_type_id("fire");
+    let rider = (w.content().spell_type(fire).and_then(|r| r.rider)).expect("fire's rider");
+    assert_eq!((rider.status, rider.chance), (status(&w, "burning"), 25));
+}
+
+#[test]
+fn the_cloaks_fire_burns_the_striker_when_the_riders_draw_falls_under_its_chance() {
+    let (mut w, player, kobold) = cloaked_rigged(true);
+    w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());
+    assert!(w.state.actors[&kobold].effects.has(status(&w, "burning")));
+}
+
+#[test]
+fn the_cloaks_fire_does_not_burn_the_striker_when_the_riders_draw_falls_on_its_chance() {
+    let (mut w, player, kobold) = cloaked_rigged(false);
+    w.barbed(kobold, player, AttackKind::Melee, &mut Vec::new());
+    assert!(!w.state.actors[&kobold].effects.has(status(&w, "burning")));
 }
 
 #[test]
@@ -152,57 +164,61 @@ fn a_kill_of_the_cloak_is_the_wearers_unlike_the_barbs() {
     assert!(said(&w, "The kobold dies."), "{:?}", w.messages());
 }
 
-#[test]
-fn a_player_who_strikes_a_cloaked_foe_burns_and_may_die_of_it() {
+/// A kobold of a thousand hit points beside the player (east), cloaked in fire, and the player's
+/// next blow at it rigged to come to `rolled`, the player on `hp` hit points.
+fn striking_the_cloaked(rolled: Rolled, hp: i32) -> World {
     let mut w = showcase(5);
+    let player = w.state.player;
     let kobold = kobold_at(&mut w, (1, 0), 1000);
     on(&mut w, kobold, "fire_cloaked");
-    w.player_mut().hp = 1;
-    for _ in 0..200 {
-        look(&mut w);
-        w.apply(&Action::Move(Dir::E));
-        let me = w.state.player();
-        if me.hp < 1 || w.state.death.is_some() {
-            break;
-        }
-        // Whatever else it did, a landed blow burnt the player: keep them on one hit point
-        // until one kills.
-        let pos = w.player_pos();
-        let actor = w.state.actors.get_mut(&kobold).expect("there");
-        actor.hp = 1000;
-        actor.pos = Pos::new(pos.x + 1, pos.y);
-    }
-    assert!(w.state.death.is_some(), "the fire killed them");
-    assert!(said(&w, "The fire burns you."), "{:?}", w.messages());
-}
-
-/// A real fight: a kobold that bites a cloaked player until the fire has answered a blow; the
-/// state's hash at the end, for the replay's sake.
-fn bitten(seed: u64) -> u64 {
-    let (mut w, player, kobold) = cloaked(seed, 1000);
-    let s = status(&w, "fire_cloaked");
-    for _ in 0..500 {
-        let max = w.state.player().max_hp(w.content());
-        w.player_mut().hp = max;
-        w.player_mut().effects.remove(s);
-        w.afflict(player, s, 1, None, &mut Vec::new());
-        look(&mut w);
-        w.apply(&Action::Wait);
-        if w.state.actors[&kobold].hp < 1000 {
-            break;
-        }
-    }
-    assert!(
-        w.state.actors[&kobold].hp < 1000,
-        "a bite landed and burnt it"
-    );
-    assert!(said(&w, "The fire burns the kobold."));
-    w.state_hash()
+    w.player_mut().hp = hp;
+    look(&mut w);
+    rig_blow(&mut w, (player, kobold), rolled);
+    w
 }
 
 #[test]
-fn a_creatures_bite_is_answered_in_a_real_turn_and_the_same_every_time() {
-    assert_eq!(bitten(11), bitten(11));
+fn a_player_whose_blow_lands_on_a_cloaked_foe_is_burnt() {
+    let mut w = striking_the_cloaked(Rolled::Hit, 1000);
+    w.apply(&Action::Move(Dir::E));
+    assert!(said(&w, "The fire burns you."), "{:?}", w.messages());
+    assert!(w.state.player().hp < 1000);
+}
+
+#[test]
+fn a_player_whose_blow_misses_a_cloaked_foe_is_not_burnt() {
+    let mut w = striking_the_cloaked(Rolled::Miss, 1000);
+    w.apply(&Action::Move(Dir::E));
+    assert!(!said(&w, "The fire burns you."), "{:?}", w.messages());
+}
+
+#[test]
+fn the_cloaks_fire_may_kill_the_player_who_strikes() {
+    let mut w = striking_the_cloaked(Rolled::Hit, 1);
+    w.apply(&Action::Move(Dir::E));
+    assert!(w.state.death.is_some(), "the fire killed them");
+}
+
+#[test]
+fn a_creatures_bite_on_the_cloaked_is_answered_in_its_own_turn() {
+    let (mut w, player, kobold) = cloaked(11, 1000);
+    // The kobold's bite rigged to land in the turn a wait passes (the premise), and nothing else.
+    let bit = |w: &mut World| w.apply(&Action::Wait).events;
+    crate::test_support::rig_trial(&mut w, bit, |_, events| {
+        (events.iter()).any(|e| {
+            matches!(
+                e,
+                Event::Attacked { attacker, target, kind: AttackKind::Melee, strike: Some(s), .. }
+                    if *attacker == kobold && *target == player && s.is_hit()
+            )
+        })
+    });
+    w.apply(&Action::Wait);
+    assert!(
+        w.state.actors[&kobold].hp < 1000,
+        "the fire answered the bite"
+    );
+    assert!(said(&w, "The fire burns the kobold."));
 }
 
 fn pond(seed: u64) -> World {
@@ -335,26 +351,25 @@ fn brands_fire_rides_both_hands_blows_and_the_attack_line_and_no_other_attack() 
 }
 
 #[test]
-fn brands_fire_hurts_and_never_burns_for_type_rules_never_reach_a_blow() {
+fn brands_fire_never_burns_for_type_rules_never_reach_a_blow() {
     let mut w = showcase(9);
     let player = w.state.player;
     let kobold = kobold_at(&mut w, (1, 0), 100_000);
     on(&mut w, player, "branded_blade");
-    let burning = status(&w, "burning");
-    let mut hits = 0;
-    for _ in 0..200 {
-        look(&mut w);
-        let max = w.state.player().max_hp(w.content());
-        w.player_mut().hp = max;
-        let pos = w.player_pos();
-        let hp = w.state.actors[&kobold].hp;
-        let actor = w.state.actors.get_mut(&kobold).expect("there");
-        actor.pos = Pos::new(pos.x + 1, pos.y);
-        w.apply(&Action::Move(Dir::E));
-        hits += u32::from(w.state.actors[&kobold].hp < hp);
-        assert!(!w.state.actors[&kobold].effects.has(burning));
-    }
-    assert!(hits > 20, "it struck home, {hits} times");
+    look(&mut w);
+    // The blow lands, and the fire type's rider draw, were it made, would burn.
+    let rider = format!("spell_type/rider/player/{}", w.state.actors.key(kobold));
+    let blow = blow_label(&w, player, kobold);
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            (&blow, &|r: &mut crate::rng::Rng| Rolled::Hit.rolls(r)),
+            (&rider, &|r: &mut crate::rng::Rng| r.below(100) == 0),
+        ],
+    );
+    w.apply(&Action::Move(Dir::E));
+    assert!(w.state.actors[&kobold].hp < 100_000, "it struck home");
+    assert!(!w.state.actors[&kobold].effects.has(status(&w, "burning")));
 }
 
 #[test]
