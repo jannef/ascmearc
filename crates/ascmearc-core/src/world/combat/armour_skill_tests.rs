@@ -244,3 +244,16 @@ fn heavy_armour_gives_no_protection_in_a_jerkin() {
         protection_in("leather_jerkin", "heavy_armour", 0)
     );
 }
+
+#[test]
+fn a_creatures_spell_that_rolls_to_hit_trains_the_armour_it_meets() {
+    let (mut w, kobold) = bare();
+    wear(&mut w, "body", "chain_mail");
+    let content = w.content().clone();
+    let def = content.spell(sp("ray_of_frost"));
+    let (from, at) = (w.state.actors[&kobold].pos, w.player_pos());
+    let shot = ("ray_of_frost", def.damage.expect("a roll"), 0);
+    let by = (def, Some(AttackSkills::default()));
+    w.cast_single(kobold, (from, at, 6), shot, by, &mut Vec::new());
+    assert!(trained(&w, "heavy_armour").marks > 0);
+}
