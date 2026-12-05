@@ -353,7 +353,13 @@ and `cast.rs::cast_single`, which now takes its caster's id, then `spell_type_sp
 `world/creatures/creature_cast_tests.rs`, the silent vault's in `silent_tests.rs`. Adding a caster:
 `combat = "caster"`, a `range`, `spells` (up to level 10 only level-1 harm and level ≤ 3 hexes,
 heals, and buffs, and `rarity = "very_rare"`), and `mana` for a
-handful of its main spell.
+handful of its main spell. Its gear obeys the spell components (#2827, the review of
+`docs/design/spell-components.md` §11): it leaves a free hand (a staff, or one weapon and
+nothing else; `World::affords` would otherwise skip every gestured spell), and armour in it is
+worn with that armour's skill in `weapon_skills` at the duergar rule, 10 × (1 + level / 7,
+rounded down): the drow priestesses' and the duergar priest's `heavy_armour` (chain mail), the
+hobgoblin warcaster's `light_armour` (studded leather). The deathless king's iron helm (3 %) is
+left without one.
 
 Natural Protection by body and level (#563, `docs/design/combat-progression.md` §8, #2584): data
 only. Every type's `natural.protection` is the body's at its level, the hide's `body` (`none`,
