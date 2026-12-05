@@ -1373,6 +1373,10 @@ impl World {
         if actor.hp > 0 {
             // Near death, the rage of a Wakes power it wears wakes (`wakes.rs`).
             self.rage_wakes(id, events);
+            // A big hit by another may set a rage loose (`classes/rage.rs`).
+            if let Harm::Actor(by) = harm {
+                self.rage_provoked(id, damage, by, events);
+            }
             // A blow, or any harm, wakes a sleeper (`den.rs`).
             self.wake(id);
             return false;

@@ -1,0 +1,13 @@
+# Involuntary rage (the rage design §4, #2998; world/classes/rage.rs, `World::rage_provoked`).
+#
+# Whoever can rage (holds the Rage ability, from any source) and loses at least 1/big_share of
+# their maximum hit points to one harm by another (a blow, a shot, a throw, a spell, a trap
+# someone set; never their own, a status, a fall, fire on the ground, or starving) makes a
+# Willpower check: 2d12 + their Willpower modifier (and what talents add to it) against
+# `difficulty`. Failed, the rage begins as the ability begins it, free and taking no time; made,
+# "Your blood rises, but you master it." Already raging, or Exhausted: no check.
+
+# A harm that takes at least 1/big_share of your maximum hit points (3: a third) is a big hit.
+big_share = 3
+# The Willpower check against flying into a rage: 2d12 + your Willpower modifier against this.
+difficulty = 12

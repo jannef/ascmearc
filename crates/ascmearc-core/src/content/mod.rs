@@ -172,6 +172,7 @@ mod quest;
 mod quest_roll;
 mod race;
 mod race_beasts;
+mod rage;
 mod ranged;
 mod recipe;
 #[cfg(test)]
@@ -473,6 +474,7 @@ pub(crate) use quest_roll::roll_known;
 pub use quest_roll::{Candidate, Pick, Roll, Rolled, Variant, one_of};
 pub use race::{HUNGER, LightBlind, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
+pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
 pub use recipe::{
     EnchantKind, InputKind, MOST_CRYSTALS, PartSource, ProfessionText, RecipeCount, RecipeDef,
@@ -796,6 +798,9 @@ pub struct Content {
     /// Smoking a pipe (`data/rules/pipe.toml`: the halfling's); none without the file, when
     /// nobody smokes.
     pipe: Option<PipeRules>,
+    /// Involuntary rage (`data/rules/rage.toml`): the big hit and the Willpower check against
+    /// it; none without the file, when no hit provokes a rage.
+    rage: Option<RageRules>,
     /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it;
     /// none without the file, when nothing catches fire.
     fire: Option<FireRules>,
@@ -1372,6 +1377,7 @@ impl Content {
         content.herbs = content.load_optional(files)?;
         content.feint = content.load_optional(files)?;
         content.pipe = content.load_optional(files)?;
+        content.rage = content.load_optional(files)?;
         content.fire = content.load_optional(files)?;
         content.blood = content.load_optional(files)?;
         content.scorch = content.load_optional(files)?;

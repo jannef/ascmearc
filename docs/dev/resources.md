@@ -126,6 +126,15 @@ statuses).
   4 }` on its talent): `short_of` greys it with the pool's `lacking`, and `World::may_use_class`
   says a pool's `lacking` words, capitalized, when it has them ("You have not the rage for
   it."), else "You have too little X.".
+  **Involuntary rage** (#2998, the rage design §4): `World::hurt` calls `World::rage_provoked`
+  after `rage_wakes`, while the hurt are alive, for a `Harm::Actor(by)` with `by` someone else.
+  Whoever holds the `rage` effect and lost at least 1/`big_share` of `max_hp`
+  (`RageRules::big`, the damage after Immune to pain) makes a Willpower check
+  (`Actor::check_modifier`) against `difficulty` on the keyed draw `rage/provoked/<key>`
+  (`data/rules/rage.toml`, `content/rage.rs`; optional: without it no hit provokes). Failed, the
+  pool and Raging begin through `grant_resource_with_status`, free; made, the player is told
+  `rage_mastered`. No check while `class_cooldown` says Rage is unavailable (Raging or
+  Exhausted). Tests: `world/classes/rage_tests.rs`.
 - **Ki** (R4, #252; the ki tricks design S2, #846): Martial arts (level 1) grants it
   (`grants_resource`), full; `max = 4`, `max_from = { stat = "willpower", per_levels = 6,
   least = 3 }` (no code: stamina's field), `lacking = "your ki is spent"`. Perfect self (60)
