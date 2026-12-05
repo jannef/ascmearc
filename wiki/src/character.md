@@ -96,11 +96,8 @@ Until you have a faith, no god hears you. Pray away from an altar does nothing a
 nothing ("You cannot: you have no god yet."). A priest's or a paladin's powers do not wait for a
 faith: see [the paladin](class-paladin.md) and [the priest](class-priest.md).
 
-Two classes need a certain kind of faith, so they are closed to peoples whose own faith is the
-wrong kind. A [paladin](class-paladin.md) is a knight of a church of the Light, and may take up
-only a faith of the Light. A [priest](class-priest.md) serves a god of the Light or of the dark,
-so no goblin or lizardfolk can be a priest: the Big Ones and the Frogs Beyond are neither. Every
-other class may take up any faith open to its people.
+Your class plays no part in your faith. Any class may take up any faith open to its people: a
+human paladin may take up the Dark, and a goblin or a lizardfolk may be a priest.
 
 Your faith changes none of your stats, skills, or rolls. It decides who hears your
 [prayers](prayer.md#who-answers): the Light, the dark powers, or nothing at all. A faith that

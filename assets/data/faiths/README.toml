@@ -1,7 +1,6 @@
 # Faiths: what a character professes, one file per faith holding one `[[faith]]`. A new
 # character starts with none and takes up, at its altar, the faith of their people (races.toml:
-# `faith`) or another open to their race (`faiths`), as a heretic may be taken in; a class's `faith` closes it to a race whose own
-# faith lacks the face (classes/README.toml). The design is docs/design/prayer.md (§3, §10.1), the lore
+# `faith`) or another open to their race (`faiths`), as a heretic may be taken in; no class plays a part. The design is docs/design/prayer.md (§3, §10.1), the lore
 # docs/design/religions.md. This file holds only the notes below: a file of comments defines
 # nothing.
 #
@@ -15,7 +14,7 @@
 #   description   one line, shown when choosing
 #   face          who answers its prayers: "holy" (the Light, every church of it), "dark" (the
 #                 Dark and the powers under the hills), "alien" (the wordless hum of the crude
-#                 altars, of no side, a face no class's `faith` takes), or "none" (nothing
+#                 altars, of no side), or "none" (nothing
 #                 answers as a god does); a faith with no face says how it does not answer, with
 #                 `answers` or `listens`, and at its own altar is answered in the crude altar's
 #                 face, the alien one (data/altars.toml)

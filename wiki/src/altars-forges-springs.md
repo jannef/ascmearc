@@ -170,8 +170,7 @@ anything ails you. It takes the time of a spell, and nothing is mended. Then, ev
 
 Only a church's altar can take you in, and only if that church is open to you: it
 must be your people's own or one of the others open to them (see
-[Your faith](character.md#your-faith)), and your class must allow it. A
-[paladin](class-paladin.md) serves only the Light, so no unhallowed altar ever takes one. Pray at
+[Your faith](character.md#your-faith)). Your class plays no part. Pray at
 any other altar of the other side and you suffer all the rest, but you keep your god ("Something
 here notices you.").
 
@@ -200,8 +199,7 @@ prayer.
 Every character starts with no faith. To take one up, stand on or beside a living altar of a
 faith open to you and [pray](abilities.md#ability-pray). The faith of your people is always
 open to you, and some peoples have others besides (see [Your faith](character.md#your-faith)).
-A [paladin](class-paladin.md) may take up only a faith of the Light. A
-[priest](class-priest.md) may take up any faith whose god answers, of the Light or of the dark.
+Your class plays no part.
 
 Beside a living altar, Pray in the menu tells you whether its god will take you: "To pray here
 is to take up this god's faith." or "This god will not take you in."

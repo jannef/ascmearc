@@ -114,7 +114,7 @@ pub enum Relation {
     Heresy,
     /// An old altar: the dead gods' gamble, open to everyone.
     Gamble,
-    /// A living altar, to the faithless: taking up its faith, if their race and class may hold
+    /// A living altar, to the faithless: taking up its faith, if their race may hold
     /// it (`world/faith/convert.rs`, #2810).
     Convert,
 }

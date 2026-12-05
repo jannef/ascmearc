@@ -22,7 +22,7 @@
 # heresy) is heresy (world/faith/heresy.rs): whatever the standing and whatever ails the player,
 # it takes a cast's time, tears `heresy` piety from their god (piety.toml), adds `heresy_strain`,
 # and brings the god's wrath, every time; at a piety of 0 or less the altar's church takes them
-# in, if their race and class may hold it.
+# in, if their race may hold it.
 #
 # `[words]`: `pray`, `nothing`, `unheard`, `stranger` (what an altar of the other side says to a
 # heretic it does not take in, in the altar's face), `weary` (said before the wrath of a prayer

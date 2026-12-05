@@ -24,12 +24,6 @@
 #   hidden        `true`: never offered at character creation (no class now); the
 #                 class keeps its data and stays usable through `--character` and a scenario's
 #                 own character, for development and tests (default false)
-#   faith         the face the character's faith must have (../faiths/): "holy" (the
-#                 paladin) or "any", any face but none (the priest); default none, any faith.
-#                 Everyone starts faithless and takes up a faith open to their people
-#                 (../races.toml) at its altar; the class is closed to every race whose own faith
-#                 fails it, as if `races_not` named the race (no goblin or lizardfolk priest), and
-#                 only a church that fits takes the character in (at its altar or by heresy)
 #   stats        adjustments to the starting scores by stat id (strength, dexterity, toughness,
 #                 intelligence, willpower, presence; a missing one 0): a number (`1`) or
 #                 dice (`"1d3+1"`), rolled in the background when the character is made,

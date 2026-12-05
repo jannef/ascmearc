@@ -1,8 +1,7 @@
 //! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/faith.md`, the design
 //! `docs/design/prayer.md` §3 and §10): what a character professes, the faith of their people
-//! from creation (`races.toml`'s `faith`; #2566), and a class closed to a race whose faith lacks
-//! the face it needs (a class file's `faith`: the paladin a holy one, the priest any with a face).
-//! A heretic may be taken in by another of their race's open faiths (`faiths`).
+//! from creation (`races.toml`'s `faith`; #2566). A faithless character or a heretic may be taken
+//! in by another of their race's open faiths (`faiths`); no class plays a part (#2927).
 //!
 //! A faith's **face** is who answers its prayers, one of the prayer's [`Face`]s (holy: the
 //! Light's churches; dark: the Dark and the deep powers) or none (the Frogs Beyond, the Big Ones).
@@ -17,7 +16,7 @@
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
-use super::{ClassDef, Content, ContentError, Face, LightId, PrayerUse, Races, load_table};
+use super::{Content, ContentError, Face, LightId, PrayerUse, Races, load_table};
 use crate::alignment::Alignment;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -63,27 +62,6 @@ pub enum Listens {
     Anywhere,
     /// Only at its own living altar, at the plain price (the Big Ones).
     Altar,
-}
-
-/// The face a class's faith must have (a class file's `faith`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum NeedsFace {
-    /// A holy one (the paladin: a Light church's knight).
-    Holy,
-    /// A god's face, holy or dark (the priest serves a god); never none, and never the alien
-    /// face of a crude altar, which is no god a priest serves (#2887).
-    Any,
-}
-
-impl NeedsFace {
-    /// Whether a faith of `face` (`None`: no face) will do.
-    pub fn allows(self, face: Option<Face>) -> bool {
-        match self {
-            NeedsFace::Holy => face == Some(Face::Holy),
-            NeedsFace::Any => matches!(face, Some(Face::Holy | Face::Dark)),
-        }
-    }
 }
 
 fn yes() -> bool {
@@ -437,24 +415,6 @@ pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), Co
     Ok(())
 }
 
-/// Closes each class whose `faith` a race's own faith fails to that race (no goblin priest: the
-/// Big Ones have no face): everyone starts with the faith of their people, so creation does not
-/// offer the class to them and `--character` refuses it ([`ClassDef::refuses`]).
-fn close_classes(classes: &mut [ClassDef], races: &Races, faiths: &Faiths) {
-    if faiths.is_empty() {
-        return;
-    }
-    for class in classes {
-        let Some(needs) = class.needs_face else {
-            continue;
-        };
-        class.closed_by_faith = (races.list.iter())
-            .filter(|r| !needs.allows(r.faith.and_then(|f| faiths.get(f).face)))
-            .map(|r| r.id.clone())
-            .collect();
-    }
-}
-
 impl Content {
     /// The faiths (`data/faiths/`, optional: none, nobody professes anything), a file per faith
     /// in path order (`NNN-<id>.toml`: the number keeps the order creation lists them).
@@ -469,12 +429,9 @@ impl Content {
         Ok(())
     }
 
-    /// Resolves the races' faiths, then closes the classes whose `faith` a race's own fails:
-    /// once both are loaded.
+    /// Resolves the races' faiths, once both are loaded.
     pub(super) fn resolve_faiths(&mut self) -> Result<(), ContentError> {
-        resolve_races(&mut self.races, &self.faiths)?;
-        close_classes(&mut self.classes, &self.races, &self.faiths);
-        Ok(())
+        resolve_races(&mut self.races, &self.faiths)
     }
 
     /// The faiths (empty without `data/faiths/`).
@@ -487,14 +444,13 @@ impl Content {
         self.faiths.get(id)
     }
 
-    /// The faiths a character of `race` and `class` may hold, in the order the faiths are
-    /// listed: the race's own and its others open (`faiths` in `data/races.toml`), those whose
-    /// face the class's `faith` allows. A heretic is taken in only by one of them
-    /// (`world/faith/heresy.rs`); a new character holds the race's own.
-    pub fn faiths_open(&self, race: &super::RaceDef, class: &ClassDef) -> Vec<FaithId> {
+    /// The faiths a character of `race` may take up, in the order the faiths are listed: the
+    /// race's own and its others open (`faiths` in `data/races.toml`). No class plays a part
+    /// (#2927). A faithless character or a heretic is taken in only by one of them
+    /// (`world/faith/convert.rs`, `heresy.rs`).
+    pub fn faiths_open(&self, race: &super::RaceDef) -> Vec<FaithId> {
         (self.faiths.list())
             .filter(|(id, _)| race.faith == Some(*id) || race.faiths.contains(id))
-            .filter(|(_, def)| class.needs_face.is_none_or(|n| n.allows(def.face)))
             .map(|(id, _)| id)
             .collect()
     }
