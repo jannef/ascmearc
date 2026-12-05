@@ -6,6 +6,46 @@ use crate::wiki::util::signed;
 use ascmearc_core::content::Content;
 use ascmearc_core::talent::MagicEffect;
 
+/// The name of weapon skill `id` as the wiki writes it, its id if the content lacks it.
+fn weapon_skill_name(content: &Content, id: &str) -> String {
+    let table = content.weapon_skills();
+    table
+        .id(id)
+        .map_or_else(|| id.to_string(), |s| table.skill(s).name.clone())
+}
+
+/// The shields by the armour skill each names: "Light armour for a buckler or a small shield,
+/// Heavy armour for a large shield or a tower shield".
+fn shields_by_skill(content: &Content) -> String {
+    let shields: Vec<_> = (crate::wiki::order::objects(content).into_iter())
+        .map(|(_, o)| o)
+        .filter(|o| o.bash.is_some())
+        .filter_map(|o| o.armour_skill.map(|skill| (skill, o.name.as_str())))
+        .collect();
+    let table = content.weapon_skills();
+    let mut skills: Vec<_> = shields.iter().map(|&(skill, _)| skill).collect();
+    skills.sort_unstable();
+    skills.dedup();
+    let each = skills.into_iter().map(|skill| {
+        let names: Vec<String> = (shields.iter())
+            .filter(|&&(s, _)| s == skill)
+            .map(|&(_, name)| format!("a {name}"))
+            .collect();
+        format!("{} for {}", table.skill(skill).name, or_list(&names))
+    });
+    each.collect::<Vec<_>>().join(", ")
+}
+
+/// `a`, `a or b`, `a, b, or c`.
+fn or_list(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [a, b] => format!("{a} or {b}"),
+        [rest @ .., last] => format!("{}, or {last}", rest.join(", ")),
+    }
+}
+
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
@@ -104,6 +144,29 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
              study of the spell takes (Quick study does not shorten it). The mana is spent and \
              the blank used up only at the end; interrupted, nothing is spent. Refused, with no \
              time spent, without a blank scroll or the mana"
+        ),
+        MagicEffect::SpellHandWeapon { skill } => {
+            let kind = skill.as_deref().map_or_else(
+                || {
+                    let skills = content.weapon_skills();
+                    let names: Vec<String> = (skills.ids())
+                        .filter(|&(id, _)| ascmearc_core::talent::frees_a_hand(content, id))
+                        .map(|(_, def)| def.name.clone())
+                        .collect();
+                    format!("your chosen weapon skill ({})", or_list(&names))
+                },
+                |id| weapon_skill_name(content, id),
+            );
+            format!(
+                "a hand holding a weapon of {kind} counts as a [free \
+                 hand](spellcasting.md#the-free-hand) for a spell's gesture"
+            )
+        }
+        MagicEffect::SpellHandShield { value } => format!(
+            "a hand holding a shield counts as a [free hand](spellcasting.md#the-free-hand) for \
+             a spell's gesture while your value in the shield's own [armour \
+             skill](weapon-skills.md#armour-skills) is {value} or more ({})",
+            shields_by_skill(content)
         ),
     }
 }

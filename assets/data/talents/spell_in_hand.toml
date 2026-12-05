@@ -1,0 +1,10 @@
+# Held for the weapon skill it was taken for (the spell components design §10).
+[[talent]]
+id = "spell_in_hand"
+name = "Spell in hand"
+tree = "weaponcraft"
+choice = "weapon_skill"
+description = "You have learnt to weave a spell's gestures around the hilt: a weapon of your chosen kind leaves its hand free to cast."
+needs = { chosen = 40 }
+effects = [{ kind = "spell_hand_weapon" }]
+systems = ["spells", "weapon_skills"]

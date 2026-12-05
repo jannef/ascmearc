@@ -797,6 +797,15 @@ impl TalentEffect {
             TalentEffect::Magic(MagicEffect::SpellType { when, .. }) => {
                 when.iter().try_for_each(|id| damage_type(id))
             }
+            TalentEffect::Magic(MagicEffect::SpellHandWeapon { skill }) => match skill {
+                Some(id) => weapon_skill(id),
+                None if choice == Some(Choice::WeaponSkill) => Ok(()),
+                None => Err(
+                    "`spell_hand_weapon` without a `skill` is for the chosen weapon \
+                             skill: it needs `choice = \"weapon_skill\"`"
+                        .into(),
+                ),
+            },
             TalentEffect::Offence(OffenceEffect::LauncherRange {
                 skill: Some(id), ..
             }) => weapon_skill(id),
