@@ -63,6 +63,17 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
   folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
   (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).
+- **Noises** (`noise.rs`; #2931 moved them here from `ascmearc-synth`'s tests, which hold each
+  noise to its formula): a one-layer sound rendered through the synthesiser's voice at 48 kHz,
+  each seed's noise its own, measured in decibels (`dB`, the mean over the seeds). Pink's and
+  brown's level against a sine over four seconds, and brown's over its first 30 ms (its filter is
+  run in first: a cold start would read about 10 dB down); the farthest octave from 160 Hz to
+  10 kHz off pink's flat line and brown's fall of 3 dB an octave; the farthest of a clocked
+  white and the two shift registers at three clocks against a sine; white heard (20 Hz to
+  20 kHz) at 44.1 and 96 kHz against 48 kHz; and the peak (of full scale) of a resonant
+  low-pass swept sixty times a second over the whole range. The voice's DC blocker and band top
+  are in every measure (the tests held the bare layers), so brown reads about 6 dB under a sine.
+  These run no game: nothing of the content is read.
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

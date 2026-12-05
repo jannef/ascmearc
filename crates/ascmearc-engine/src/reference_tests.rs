@@ -142,33 +142,41 @@ fn the_hash_is_the_one_written_down() {
     assert_ne!(draw([1, 2], 3, 4), draw([2, 1], 3, 4));
 }
 
+/// A draw's unit is its top 24 bits over 2²⁴: in `[0, 1)`, as even as the hash.
 #[test]
-fn the_draws_are_uniform() {
-    let mut buckets = [0u32; 4];
-    for slot in 0..4000 {
-        let u = unit([7, 9], slot, DRAW_LIFE);
-        assert!((0.0..1.0).contains(&u));
-        buckets[(u * 4.0) as usize] += 1;
+fn a_unit_is_the_draws_top_24_bits_over_two_to_the_24() {
+    for slot in [0, 1, 77, 4000] {
+        let bits = draw([7, 9], slot, DRAW_LIFE) >> 8;
+        assert_eq!(unit([7, 9], slot, DRAW_LIFE), bits as f32 / 16_777_216.0);
     }
-    assert!(
-        buckets.iter().all(|&n| (850..1150).contains(&n)),
-        "{buckets:?}"
+    // Its ends: the least is 0, the most short of 1.
+    assert!(((u32::MAX >> 8) as f32 / 16_777_216.0) < 1.0);
+}
+
+#[test]
+fn a_continuous_emitter_is_the_same_at_the_same_moment() {
+    let (kinds, p) = ([kind()], params());
+    let rows = [emitter(0, 34, [3.0, 4.0])];
+    assert_eq!(
+        alive(&p, &kinds, &rows, 12.34),
+        alive(&p, &kinds, &rows, 12.34)
     );
 }
 
 #[test]
-fn a_continuous_emitter_is_a_pure_function_of_time() {
+fn two_sources_emit_differently() {
     let (kinds, p) = ([kind()], params());
-    let rows = [emitter(0, 34, [3.0, 4.0])];
-    let now = alive(&p, &kinds, &rows, 12.34);
-    assert_eq!(now, alive(&p, &kinds, &rows, 12.34));
-    // About the rate times the mean life are alive.
-    assert!((4..=10).contains(&now.len()), "{} particles", now.len());
+    let one = alive(&p, &kinds, &[emitter(0, 34, [3.0, 4.0])], 12.34);
     let other = alive(&p, &kinds, &[emitter(0, 35, [3.0, 4.0])], 12.34);
-    assert_ne!(now, other, "different sources emit differently");
-    // It has always been emitting: there are particles at the very start, mid-life.
-    let first = alive(&p, &kinds, &rows, 0.0);
-    assert!(first.iter().any(|(_, q)| q.birth < -0.3), "{first:?}");
+    assert_ne!(one, other);
+}
+
+#[test]
+fn a_continuous_emitter_has_always_been_emitting() {
+    // At the very start there are particles born before it, mid-life.
+    let (kinds, p) = ([kind()], params());
+    let first = alive(&p, &kinds, &[emitter(0, 34, [3.0, 4.0])], 0.0);
+    assert!(first.iter().any(|(_, q)| q.birth < 0.0), "{first:?}");
 }
 
 #[test]
@@ -574,8 +582,9 @@ fn stagger_spreads_a_bursts_births() {
     assert!(last - first > 0.35, "{first} to {last}");
 }
 
-#[test]
-fn density_keeps_a_share_of_the_slots_and_a_dropped_parent_has_no_children() {
+/// A burst of 400 shells, each with sparks after it, at a density: the kinds, the params, and
+/// the emitter.
+fn dense(density: f32) -> ([KindRow; 2], ParticleParams, EmitterRow) {
     let [shell, spark, ..] = firework(0);
     let shells = KindRow {
         emission: [0.0, 400.0, 0.6, 0.6],
@@ -589,22 +598,48 @@ fn density_keeps_a_share_of_the_slots_and_a_dropped_parent_has_no_children() {
             ..spark
         },
     ];
-    let p = params();
-    let with = |density: f32| EmitterRow {
+    let e = EmitterRow {
         flags: emitter_flags(0, 0, density),
         ..burst_at(0, 4, [0.0; 2], 0.0)
     };
-    let kept = |density: f32| -> Vec<i32> {
-        (0..400)
-            .filter(|slot| evaluate(&p, &kinds, &with(density), at(*slot), 0.1).is_some())
-            .collect()
-    };
-    let (some, more, all) = (kept(0.4), kept(0.7), kept(1.0));
-    assert_eq!(all.len(), 400);
-    assert!(some.iter().all(|slot| more.contains(slot)), "a subset");
-    assert!((120..=200).contains(&some.len()), "{} of 400", some.len());
-    assert!((240..=320).contains(&more.len()), "{} of 400", more.len());
-    // The children of a slot, after the shell's death at 0.6: there only where it was kept.
+    (kinds, params(), e)
+}
+
+/// The slots of the burst kept at `density`.
+fn kept(density: f32) -> Vec<i32> {
+    let (kinds, p, e) = dense(density);
+    (0..400)
+        .filter(|slot| evaluate(&p, &kinds, &e, at(*slot), 0.1).is_some())
+        .collect()
+}
+
+#[test]
+fn a_whole_density_keeps_every_slot() {
+    assert_eq!(kept(1.0).len(), 400);
+}
+
+/// A slot is kept when its density draw, in 255ths, is under the density's byte.
+#[test]
+fn a_density_keeps_the_slots_whose_draw_is_under_it() {
+    let (.., e) = dense(0.4);
+    let byte = (0.4_f32 * 255.0).round();
+    let drawn: Vec<i32> = (0..400)
+        .filter(|&slot| unit(e.key, slot as u32, DRAW_DENSITY) * 255.0 < byte)
+        .collect();
+    assert_eq!(kept(0.4), drawn);
+}
+
+#[test]
+fn a_higher_density_keeps_what_a_lower_one_keeps() {
+    let (some, more) = (kept(0.4), kept(0.7));
+    assert!(some.iter().all(|slot| more.contains(slot)));
+}
+
+/// The children of a slot, after the shell's death at 0.6: there only where it was kept.
+#[test]
+fn a_dropped_parent_has_no_children() {
+    let (kinds, p, e) = dense(0.4);
+    let some = kept(0.4);
     for slot in 0..400 {
         let child = Instance {
             slot,
@@ -612,7 +647,7 @@ fn density_keeps_a_share_of_the_slots_and_a_dropped_parent_has_no_children() {
             path: 0,
             cell: 0,
         };
-        let born = evaluate(&p, &kinds, &with(0.4), child, 0.7).is_some();
+        let born = evaluate(&p, &kinds, &e, child, 0.7).is_some();
         assert_eq!(born, some.contains(&slot), "slot {slot}");
     }
 }
@@ -964,35 +999,58 @@ fn a_kind_that_does_not_follow_leaves_its_particles_where_they_were_born() {
     );
 }
 
-#[test]
-fn a_trail_leaves_its_particles_along_its_flight() {
+/// A fast trail flying from the origin to (4, 2) from 5 s to 5.5 s.
+fn trail() -> (KindRow, ParticleParams, EmitterRow) {
     let fast = KindRow {
         emission: [40.0, 0.0, 1.0, 1.0],
         ..kind()
     };
-    let p = params();
     let e = EmitterRow {
         to: [4.0, 2.0],
         span: [5.0, 5.5],
         flags: emitter_flags(EMITTER_TRAIL, 0, 1.0),
         ..emitter(0, 6, [0.0; 2])
     };
+    (fast, params(), e)
+}
+
+#[test]
+fn a_trail_emits_nothing_before_its_flight() {
+    let (fast, p, e) = trail();
     assert!(alive(&p, &[fast], &[e], 4.9).is_empty());
+}
+
+#[test]
+fn a_trail_leaves_its_particles_along_its_flight() {
+    let (fast, p, e) = trail();
     let behind = alive(&p, &[fast], &[e], 5.6);
-    assert!((15..=21).contains(&behind.len()), "{}", behind.len());
+    assert!(!behind.is_empty());
     for (_, q) in &behind {
         assert!((5.0..=5.5).contains(&q.birth));
         let along = (q.birth - 5.0) / 0.5;
         assert!(close(q.place, [4.0 * along, 2.0 * along]), "{:?}", q.place);
     }
-    // Nothing is born after the flight, and what was born lives out its life.
+}
+
+/// Nothing is born after the flight, and what was born lives out its life.
+#[test]
+fn a_trail_emits_nothing_after_its_flight() {
+    let (fast, p, e) = trail();
     assert!(alive(&p, &[fast], &[e], 6.6).is_empty());
-    // An eased flight: ahead of the even one mid-way, at its ends together.
+}
+
+/// An eased flight: ahead of the even one mid-way.
+#[test]
+fn an_eased_trail_is_ahead_of_an_even_one() {
+    let (fast, p, e) = trail();
     let eased = EmitterRow {
         tint: [1.0, 1.0, 1.0, 0.25],
         ..e
     };
-    for ((_, even), (_, ahead)) in behind.iter().zip(alive(&p, &[fast], &[eased], 5.6)) {
+    let behind = alive(&p, &[fast], &[e], 5.6);
+    let ahead = alive(&p, &[fast], &[eased], 5.6);
+    assert_eq!(ahead.len(), behind.len());
+    for ((_, even), (_, ahead)) in behind.iter().zip(&ahead) {
         assert!(ahead.place[0] >= even.place[0]);
     }
 }

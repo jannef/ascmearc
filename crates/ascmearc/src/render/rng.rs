@@ -44,21 +44,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rng_is_deterministic_and_uniform() {
+    fn equal_inputs_draw_equal_sequences() {
         let a: Vec<u64> = (0..4).map(|_| Rng::new(7, 3).next_u64()).collect();
         assert!(a.windows(2).all(|w| w[0] == w[1]));
+    }
+
+    #[test]
+    fn another_stream_or_key_draws_otherwise() {
         assert_ne!(Rng::new(7, 3).next_u64(), Rng::new(7, 4).next_u64());
         assert_ne!(Rng::new(7, 3).next_u64(), Rng::new(8, 3).next_u64());
+    }
+
+    /// A unit is the draw's top 24 bits over 2²⁴: in `[0, 1)`, as even as the generator.
+    #[test]
+    fn a_unit_is_the_draws_top_24_bits_over_two_to_the_24() {
         let mut rng = Rng::new(1, 2);
-        let mut buckets = [0u32; 4];
-        for _ in 0..4000 {
-            let u = rng.unit();
-            assert!((0.0..1.0).contains(&u));
-            buckets[(u * 4.0) as usize] += 1;
+        for _ in 0..4 {
+            let mut same = rng.clone();
+            let bits = same.next_u64() >> 40;
+            assert_eq!(rng.unit(), bits as f32 / 16_777_216.0);
         }
-        assert!(
-            buckets.iter().all(|&n| (850..1150).contains(&n)),
-            "{buckets:?}"
-        );
+        // Its ends: the least is 0, the most short of 1.
+        assert!(((u64::MAX >> 40) as f32 / 16_777_216.0) < 1.0);
     }
 }

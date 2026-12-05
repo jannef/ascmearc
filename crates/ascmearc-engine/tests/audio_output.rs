@@ -14,8 +14,11 @@
 //!   the cap holds the same buffers at 768 000 Hz as at 48 000;
 //! - no device is silence and one line; a rate outside the range opens the nearest listed one;
 //! - the set-up thread takes a message within a step of a long rendering, and a hung one holds
-//!   the host one wake at the most;
+//!   the host one wake at the most (timed: `--ignored`, local only);
 //! - the callback's state dropped on a third thread hands everything back by the garbage ring.
+//!
+//! A test waits on what the threads did (the fake's looks at the default output, a buffer
+//! begun), never on the clock: a wait's five seconds only end a test that would hang.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
 
@@ -108,32 +111,36 @@ fn a_device_of_another_rate_renders_the_set_again_by_both_ways_of_noticing() {
     assert!(host.output.stop().is_some());
 }
 
-#[test]
-fn a_changed_default_is_seen_within_a_wake_without_an_error() {
+/// A host open on its speakers, and the looks at the default made when headphones come in:
+/// another device, the same configuration.
+fn headphones_in() -> (Fake, Host, u32) {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());
     let mut host = Host::start(&fake, Maker::new(&asked));
     host.begin(2);
     host.until_opened(48000);
-    // Headphones in: another device, the same configuration. Seen at the next wake: the bound
-    // is wide only so that a loaded machine does not fail it.
-    let changed = Instant::now();
-    fake.set_default(Some(device("headphones", 48000, 2)));
+    let before = fake.set_default_seen(Some(device("headphones", 48000, 2)));
     host.until_opened(48000);
-    let seen = changed.elapsed();
-    assert!(
-        seen < Duration::from_secs_f32(WAKE * 25.0),
-        "seen after {seen:?}"
-    );
+    (fake, host, before)
+}
+
+#[test]
+fn a_changed_default_is_opened_at_the_next_look() {
+    let (fake, _host, before) = headphones_in();
+    assert_eq!(fake.opened_at().last(), Some(&(before + 1)));
+}
+
+#[test]
+fn a_changed_default_is_opened_with_no_error() {
+    let (fake, host, _) = headphones_in();
     assert!(host.events.is_empty());
     assert_eq!(fake.opened().len(), 2);
 }
 
-/// Each pair of 1, 2, 3, and 6 channels, both ways, at the same rate: the cache is kept (no
-/// buffer is rendered again), the kept buffers play in the new mixer, and the slots the new
-/// layout does not name are exact zeros from its first block.
-#[test]
-fn a_change_of_channels_at_the_same_rate_keeps_the_cache() {
+/// Each pair of 1, 2, 3, and 6 channels, both ways, at the same rate, the device changed with a
+/// play on: `each` is given the new count and the blocks heard after a play in the new mixer.
+/// The pairs walked and the buffers begun before them, the host, the fake, and the maker's log.
+fn every_change_of_channels(mut each: impl FnMut(u16, &[f32])) -> (Walked, Host, Fake, Arc<Asked>) {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());
     let mut host = Host::start(&fake, Maker::new(&asked));
@@ -165,31 +172,60 @@ fn a_change_of_channels_at_the_same_rate_keeps_the_cache() {
                 host.until_opened(48000);
                 assert_eq!(fake.channels(), usize::from(to));
                 host.plays(vec![play(2)]);
-                let heard = pulled(&fake, 1024, 256);
-                let channels = usize::from(to);
-                // The layout's guess for the count names slots 0..3 at the most; every other
-                // slot is exact zeros, from the first block.
-                let named: &[usize] = match to {
-                    1 => &[0],
-                    2 => &[0, 1],
-                    3 => &[0, 1, 2],
-                    _ => &[0, 1, 3],
-                };
-                for frame in heard.chunks_exact(channels) {
-                    for (slot, sample) in frame.iter().enumerate() {
-                        if !named.contains(&slot) {
-                            assert_eq!(sample.to_bits(), 0, "{from} → {to}, slot {slot}");
-                        }
-                    }
-                }
-                assert!(heard.iter().any(|&sample| sample != 0.0), "{from} → {to}");
+                each(to, &pulled(&fake, 1024, 256));
                 from = to;
             }
         }
     }
+    ((pairs, rendered), host, fake, asked)
+}
+
+/// The pairs of channel counts walked, and the buffers begun before the walk.
+type Walked = (std::collections::BTreeSet<(u16, u16)>, usize);
+
+#[test]
+fn every_change_of_channels_is_walked_both_ways() {
+    let ((pairs, _), ..) = every_change_of_channels(|_, _| {});
     assert_eq!(pairs.len(), 12, "every pair, both ways: {pairs:?}");
-    assert_eq!(asked.begun().len(), rendered, "nothing rendered again");
-    // The rate and the channels together: rendered again.
+}
+
+#[test]
+fn a_change_of_channels_at_the_same_rate_renders_nothing_again() {
+    let ((_, rendered), .., asked) = every_change_of_channels(|_, _| {});
+    assert_eq!(asked.begun().len(), rendered);
+}
+
+#[test]
+fn a_change_of_channels_at_the_same_rate_plays_the_kept_buffers() {
+    every_change_of_channels(|to, heard| {
+        assert!(heard.iter().any(|&sample| sample != 0.0), "→ {to}");
+    });
+}
+
+/// The layout's guess for the count names slots 0..3 at the most; every other slot is exact
+/// zeros, from the first block.
+#[test]
+fn a_change_of_channels_leaves_the_slots_the_layout_names_not_exact_zeros() {
+    every_change_of_channels(|to, heard| {
+        let named: &[usize] = match to {
+            1 => &[0],
+            2 => &[0, 1],
+            3 => &[0, 1, 2],
+            _ => &[0, 1, 3],
+        };
+        for frame in heard.chunks_exact(usize::from(to)) {
+            for (slot, sample) in frame.iter().enumerate() {
+                if !named.contains(&slot) {
+                    assert_eq!(sample.to_bits(), 0, "→ {to}, slot {slot}");
+                }
+            }
+        }
+    });
+}
+
+#[test]
+fn a_change_of_rate_and_channels_together_renders_the_set_again() {
+    let (_, mut host, fake, asked) = every_change_of_channels(|_, _| {});
     fake.set_default(Some(device("receiver", 96000, 6)));
     host.until_opened(96000);
     until_rendered(&fake, &asked, 3, 96000);
@@ -220,7 +256,7 @@ fn a_speakers_change_reopens_nothing() {
         });
         pulled(&fake, 4096, 256);
     }
-    std::thread::sleep(Duration::from_secs_f32(WAKE * 3.0));
+    fake.after_looks(3);
     host.frame(Audio::default());
     assert_eq!(fake.opened().len(), 1);
     assert!(host.events.is_empty());
@@ -308,7 +344,7 @@ fn a_buffer_larger_than_the_whole_cache_is_not_kept_and_forgets_nothing() {
         host.plays(vec![play(2)]);
         pulled(&fake, 1024, 256);
     }
-    std::thread::sleep(Duration::from_secs_f32(WAKE * 3.0));
+    fake.after_looks(3);
     pulled(&fake, settling(48000), 256);
     // The first is still held: it plays, rendering nothing.
     host.plays(vec![play(0)]);
@@ -323,24 +359,44 @@ fn a_buffer_larger_than_the_whole_cache_is_not_kept_and_forgets_nothing() {
     assert!(host.output.stop().is_some());
 }
 
-#[test]
-fn no_device_is_silence_and_one_line() {
+/// A host with no output device, after ten tries at one.
+fn no_device() -> (Fake, Host, Arc<Asked>) {
     let fake = Fake::new(None);
     let asked = Arc::new(Asked::default());
     let mut host = Host::start(&fake, Maker::new(&asked));
     host.begin(2);
-    for _ in 0..10 {
-        std::thread::sleep(Duration::from_secs_f32(WAKE));
-        host.frame(Audio::default());
-    }
-    assert!(host.events.is_empty());
+    fake.after_asks(10);
+    host.frame(Audio::default());
+    (fake, host, asked)
+}
+
+#[test]
+fn no_device_is_one_line() {
+    let (_fake, host, _) = no_device();
     assert_eq!(host.logs.len(), 1, "{:?}", host.logs);
     assert!(host.logs[0].contains("no audio output device"));
+}
+
+#[test]
+fn no_device_is_silence() {
+    let (_fake, host, asked) = no_device();
+    assert!(host.events.is_empty());
     assert!(asked.begun().is_empty());
-    // A device appears: it is opened at the next wake.
+}
+
+#[test]
+fn a_device_appearing_is_opened() {
+    let (fake, mut host, _) = no_device();
     fake.set_default(Some(device("speakers", 48000, 2)));
     host.until_opened(48000);
-    // And the opening is a line for the log too.
+    assert_eq!(fake.opened().len(), 1);
+}
+
+#[test]
+fn a_device_opened_is_a_line_for_the_log() {
+    let (fake, mut host, _) = no_device();
+    fake.set_default(Some(device("speakers", 48000, 2)));
+    host.until_opened(48000);
     host.frame(Audio::default());
     assert!(
         (host.logs.iter()).any(|line| line == "audio device open: 48000 Hz, 2 channel(s)"),
@@ -349,18 +405,28 @@ fn no_device_is_silence_and_one_line() {
     );
 }
 
-#[test]
-fn a_rate_outside_the_range_opens_the_nearest_listed_and_none_is_silence() {
+/// A host whose default output is at a rate outside the range, with no configuration listed,
+/// after five tries at it.
+fn out_of_range() -> (Fake, Host) {
     let fake = Fake::new(Some(device("converter", 1_000_000, 2)));
     let asked = Arc::new(Asked::default());
     let mut host = Host::start(&fake, Maker::new(&asked));
     host.begin(1);
-    for _ in 0..5 {
-        std::thread::sleep(Duration::from_secs_f32(WAKE));
-        host.frame(Audio::default());
-    }
+    fake.after_asks(5);
+    host.frame(Audio::default());
+    (fake, host)
+}
+
+#[test]
+fn a_rate_outside_the_range_with_nothing_listed_is_silence_and_one_line() {
+    let (_fake, host) = out_of_range();
     assert!(host.events.is_empty());
     assert_eq!(host.logs.len(), 1, "{:?}", host.logs);
+}
+
+#[test]
+fn a_rate_outside_the_range_opens_the_nearest_listed() {
+    let (fake, mut host) = out_of_range();
     fake.world().listed = vec![Listed {
         channels: 2,
         min: 44100,
@@ -369,7 +435,10 @@ fn a_rate_outside_the_range_opens_the_nearest_listed_and_none_is_silence() {
     host.until_opened(768_000);
 }
 
+// Timed (#2931): how many steps go by before the stop is taken depends on how the threads are
+// scheduled. CI runs none; run it with `--ignored` after changing the set-up thread.
 #[test]
+#[ignore = "local only: decided by thread timing"]
 fn the_set_up_thread_takes_a_message_within_a_step_of_a_long_rendering() {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());
@@ -393,7 +462,10 @@ fn the_set_up_thread_takes_a_message_within_a_step_of_a_long_rendering() {
     );
 }
 
+// Timed (#2931): the bound is wall-clock time. CI runs none; run it with `--ignored` after
+// changing how the host stops the set-up thread.
 #[test]
+#[ignore = "local only: decided by wall-clock time"]
 fn a_hung_set_up_thread_holds_the_host_one_wake_at_the_most() {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());

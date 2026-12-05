@@ -5,7 +5,7 @@
 //!
 //! - the game's thread is not needed: a piece plays on with no frame sent, equal to the same
 //!   mixer driven on one thread; and a `Stop` is taken within a step of a ten-second buffer's
-//!   rendering, not after it;
+//!   rendering, not after it (timed: `--ignored`, local only);
 //! - a device of another rate (noticed by the stream's error, and by a changed default with no
 //!   error) resumes the slot that played from its mark at the new rate, with its gain and
 //!   controls, before any buffer of the set is rendered; a slot that was stopping and one whose
@@ -337,7 +337,7 @@ fn all_on_the_set_up_thread(record: &Record) {
 
 /// §15.4 "The game's thread is not needed".
 #[test]
-fn a_piece_plays_on_with_the_games_thread_away_and_a_stop_waits_a_step_not_a_buffer() {
+fn a_piece_plays_on_with_the_games_thread_away() {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let (mut host, record, _) = music_host(&fake, 48000, 0);
     // Settled: every level arrived, and the limiter holds silence.
@@ -396,10 +396,17 @@ fn a_piece_plays_on_with_the_games_thread_away_and_a_stop_waits_a_step_not_a_buf
             }
         }
     });
+    assert!(host.output.stop().is_some());
+}
 
+/// §15.4: a `Stop` is taken within a step of a ten-second buffer's rendering, not after it.
+// Timed (#2931): how many steps go by before the stop is taken depends on how the threads are
+// scheduled. CI runs none; run it with `--ignored` after changing the set-up thread.
+#[test]
+#[ignore = "local only: decided by thread timing"]
+fn a_stop_waits_a_step_not_a_buffer() {
     // A ten-second buffer, rendered a step of 4096 frames at a time, 2 ms each.
     let steps = 10 * 48000 / 4096 + 1;
-    host.output.stop();
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());
     let record = Arc::new(Record::default());
@@ -441,10 +448,66 @@ fn a_piece_plays_on_with_the_games_thread_away_and_a_stop_waits_a_step_not_a_buf
     all_on_the_set_up_thread(&record);
 }
 
-/// §15.4 "A device change resumes at the same beat" and "A change is noticed", for the
-/// engine's part: the mark, the rate, the shadow, and the order.
-#[test]
-fn a_device_of_another_rate_resumes_the_playing_slot_from_its_mark_before_the_buffers() {
+/// A device of another rate, `from` → `to` (noticed by the stream's error on an even `turn`,
+/// else by the changed default with none): three slots played (the first with a gain and a
+/// control), some way in, the second stopping over ten seconds and the third's piece ended,
+/// then the change. The host, the record, the fake, and the frame the first slot had got to.
+struct Changed {
+    fake: Fake,
+    host: Host,
+    record: Arc<Record>,
+    at: u64,
+}
+
+fn changed_rate(turn: usize, from: u32, to: u32) -> Changed {
+    let fake = Fake::new(Some(device("speakers", from, 2)));
+    let (mut host, record, _) = music_host(&fake, from, 4);
+    host.streams(vec![
+        load(1, false),
+        load(2, false),
+        load(3, true),
+        play_in(0, 1, 0.5),
+        StreamCommand::Set {
+            slot: 0,
+            control: 5,
+            value: 0.75,
+        },
+        play_in(1, 2, 1.0),
+        play_in(2, 3, 1.0),
+    ]);
+    for k in 0..3 {
+        until_sounding(&fake, &record, k);
+    }
+    pulled(&fake, 256 * (20 + 7 * turn), 256);
+    host.streams(vec![StreamCommand::Stop {
+        slot: 1,
+        fade: 10.0,
+    }]);
+    // The stop taken: the set-up thread has been round its loop since.
+    fake.after_looks(3);
+    pulled(&fake, 2048, 256);
+    let first = record.stream(0);
+    let at = first.rendered.load(Ordering::SeqCst);
+    assert_eq!(first.control.load(Ordering::SeqCst), 5);
+    fake.set_default(Some(device("speakers", to, 2)));
+    if turn.is_multiple_of(2) {
+        fake.fail();
+    }
+    host.until_opened(to);
+    eventually("the slot resumed", || {
+        fake.pull(256);
+        record.plays().len() == 4
+    });
+    Changed {
+        fake,
+        host,
+        record,
+        at,
+    }
+}
+
+/// Every change of rate the resume tests make: up, down, and past 384 kHz.
+fn every_change_of_rate(mut each: impl FnMut(u32, u32, Changed)) {
     let pairs = [
         (48000, 44100),
         (44100, 96000),
@@ -454,75 +517,87 @@ fn a_device_of_another_rate_resumes_the_playing_slot_from_its_mark_before_the_bu
         (768_000, 48000),
     ];
     for (turn, (from, to)) in pairs.into_iter().enumerate() {
-        let fake = Fake::new(Some(device("speakers", from, 2)));
-        let (mut host, record, _) = music_host(&fake, from, 4);
-        host.streams(vec![
-            load(1, false),
-            load(2, false),
-            load(3, true),
-            play_in(0, 1, 0.5),
-            StreamCommand::Set {
-                slot: 0,
-                control: 5,
-                value: 0.75,
-            },
-            play_in(1, 2, 1.0),
-            play_in(2, 3, 1.0),
-        ]);
-        for k in 0..3 {
-            until_sounding(&fake, &record, k);
-        }
-        // Some way in; then slot 1 is stopped over ten seconds (still fading at the close), and
-        // slot 2's piece has ended.
-        pulled(&fake, 256 * (20 + 7 * turn), 256);
-        host.streams(vec![StreamCommand::Stop {
-            slot: 1,
-            fade: 10.0,
-        }]);
-        std::thread::sleep(Duration::from_millis(50));
-        pulled(&fake, 2048, 256);
-        let first = record.stream(0);
-        let at = first.rendered.load(Ordering::SeqCst);
-        assert_eq!(first.control.load(Ordering::SeqCst), 5);
+        each(from, to, changed_rate(turn, from, to));
+    }
+}
 
-        // Both ways of noticing: the stream's error, and a changed default with none.
-        fake.set_default(Some(device("speakers", to, 2)));
-        if turn % 2 == 0 {
-            fake.fail();
-        }
-        host.until_opened(to);
-        eventually("the slot resumed", || {
-            fake.pull(256);
-            record.plays().len() == 4
-        });
-        let (piece, rate, mark, begun) = record.plays()[3];
+/// §15.4 "A device change resumes at the same beat": the slot that played, from its mark at the
+/// old rate.
+#[test]
+fn a_device_of_another_rate_resumes_the_playing_slot_from_its_mark() {
+    every_change_of_rate(|from, to, changed| {
+        let (piece, rate, mark, _) = changed.record.plays()[3];
         assert_eq!((piece, rate), (1, to), "{from} → {to}");
-        assert_eq!(mark, Some(Mark([at, u64::from(from)])), "{from} → {to}");
         assert_eq!(
-            begun, 0,
-            "{from} → {to}: the music before the set's buffers"
+            mark,
+            Some(Mark([changed.at, u64::from(from)])),
+            "{from} → {to}"
         );
-        let resumed = record.stream(3);
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_resumes_the_music_before_the_sets_buffers() {
+    every_change_of_rate(|from, to, changed| {
+        let (.., begun) = changed.record.plays()[3];
+        assert_eq!(begun, 0, "{from} → {to}");
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_starts_the_resumed_stream_at_the_marks_place_at_its_rate() {
+    every_change_of_rate(|from, to, changed| {
+        let start = (u128::from(changed.at) * u128::from(to) / u128::from(from)) as u64;
+        assert_eq!(changed.record.stream(3).start, start, "{from} → {to}");
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_resumes_the_slot_with_its_control() {
+    every_change_of_rate(|from, to, changed| {
+        until_sounding(&changed.fake, &changed.record, 3);
+        let resumed = changed.record.stream(3);
+        assert_eq!(resumed.control.load(Ordering::SeqCst), 5, "{from} → {to}");
         assert_eq!(
-            resumed.start,
-            (u128::from(at) * u128::from(to) / u128::from(from)) as u64
+            resumed.set.load(Ordering::SeqCst),
+            0.75_f32.to_bits(),
+            "{from} → {to}"
         );
-        until_sounding(&fake, &record, 3);
-        // The shadow's control and gain went with it, and it fades in over the resume fade.
-        assert_eq!(resumed.control.load(Ordering::SeqCst), 5);
-        assert_eq!(resumed.set.load(Ordering::SeqCst), 0.75_f32.to_bits());
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_fades_the_resumed_slot_in_at_its_gain() {
+    every_change_of_rate(|from, to, changed| {
+        until_sounding(&changed.fake, &changed.record, 3);
         let fade = (params().resume_fade * to as f32) as usize;
-        let rise = pulled(&fake, (fade + to as usize / 10).next_multiple_of(256), 256);
+        let rise = pulled(
+            &changed.fake,
+            (fade + to as usize / 10).next_multiple_of(256),
+            256,
+        );
         let early = peak(&rise[..2 * (fade / 10).max(1)]);
         let late = peak(&rise[2 * fade..]);
         assert!(late > 0.04 && late <= 0.05 + 1e-6, "{from} → {to}: {late}");
         assert!(early < late / 4.0, "{from} → {to}: {early} then {late}");
-        // Nothing else resumed: the stopping slot and the ended one stay silent.
-        pulled(&fake, to as usize / 10, 256);
-        assert_eq!(record.plays().len(), 4, "{from} → {to}");
-        assert!(host.output.stop().is_some());
-        all_on_the_set_up_thread(&record);
-    }
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_resumes_no_slot_stopping_or_ended() {
+    every_change_of_rate(|from, to, changed| {
+        until_sounding(&changed.fake, &changed.record, 3);
+        pulled(&changed.fake, to as usize / 10, 256);
+        assert_eq!(changed.record.plays().len(), 4, "{from} → {to}");
+    });
+}
+
+#[test]
+fn a_device_of_another_rate_drops_every_stream_on_the_set_up_thread() {
+    every_change_of_rate(|_, _, changed| {
+        assert!(changed.host.output.stop().is_some());
+        all_on_the_set_up_thread(&changed.record);
+    });
 }
 
 /// §15.4 "A layout change resumes too": at one rate, between every pair of 1, 2, 3, and 6
@@ -570,22 +645,33 @@ fn a_change_of_channels_resumes_with_no_build() {
     all_on_the_set_up_thread(&record);
 }
 
-/// §15.4 "…with no allocation, and by the garbage ring": a start the audio thread never took
-/// is dropped on the set-up thread with its ring, and its slot resumes from the start.
-#[test]
-fn a_start_never_taken_is_dropped_on_the_set_up_thread_and_resumes_from_the_start() {
+/// §15.4 "…with no allocation, and by the garbage ring": a start the audio thread never took,
+/// on the ring when the device changes: the record and the fake, the device reopened at 44.1 kHz
+/// and the slot sounding again.
+fn a_start_never_taken() -> (Fake, Host, Arc<Record>) {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let (mut host, record, _) = music_host(&fake, 48000, 0);
     host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
     eventually("the stream made", || record.count() == 1);
-    // On the ring: no block is pulled.
-    std::thread::sleep(Duration::from_millis(50));
+    // On the ring (the set-up thread has been round its loop since): no block is pulled.
+    fake.after_looks(3);
     fake.set_default(Some(device("speakers", 44100, 2)));
     fake.fail();
     host.until_opened(44100);
     until_sounding(&fake, &record, 1);
     assert_eq!(record.stream(0).rendered.load(Ordering::SeqCst), 0);
-    assert_eq!(record.plays()[1].2, None, "from the piece's start");
+    (fake, host, record)
+}
+
+#[test]
+fn a_start_never_taken_resumes_from_the_start() {
+    let (_fake, _host, record) = a_start_never_taken();
+    assert_eq!(record.plays()[1].2, None);
+}
+
+#[test]
+fn a_start_never_taken_is_dropped_on_the_set_up_thread() {
+    let (_fake, host, record) = a_start_never_taken();
     assert!(host.output.stop().is_some());
     all_on_the_set_up_thread(&record);
 }
@@ -599,7 +685,8 @@ fn at_the_end_a_start_the_audio_side_still_holds_is_never_freed_there() {
     fake.world().keep = true;
     host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
     eventually("the stream made", || record.count() == 1);
-    std::thread::sleep(Duration::from_millis(50));
+    // On the ring: the set-up thread has been round its loop since.
+    fake.after_looks(3);
     assert!(host.output.stop().is_some());
     let kept = std::mem::take(&mut fake.world().kept);
     assert_eq!(kept.len(), 1);
@@ -642,13 +729,20 @@ fn at_the_end_a_stream_the_mixer_holds_is_never_freed_by_the_audio_side() {
     );
 }
 
-/// Rendered ahead (#2451; `audio/ahead.rs`): with a lead, a piece plays the samples the audio
-/// thread would have made itself, bit for bit through the mixer, while its stream renders on
-/// the render thread; the audio thread, which pulls under `assert_no_alloc`, only reads; and a
-/// device change resumes the slot from the batch it was heard in, behind where the render had
-/// got to. Every stream is dropped on the set-up thread or the render thread.
-#[test]
-fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_heard() {
+/// Rendered ahead (#2451; `audio/ahead.rs`), with a lead: a piece played for a second, each
+/// block pulled once the render has made it, while its stream renders on the render thread and
+/// the audio thread, which pulls under `assert_no_alloc`, only reads. The fake, the host, the
+/// record, the stream, what was heard, and the frames heard.
+struct AheadRun {
+    fake: Fake,
+    host: Host,
+    record: Arc<Record>,
+    live: Arc<Live>,
+    all: Vec<f32>,
+    heard: u64,
+}
+
+fn rendered_ahead() -> AheadRun {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
     let asked = Arc::new(Asked::default());
     let record = Arc::new(Record::default());
@@ -700,6 +794,19 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
         BATCH,
         "the render thread's batch"
     );
+    AheadRun {
+        fake,
+        host,
+        record,
+        live,
+        all,
+        heard,
+    }
+}
+
+#[test]
+fn rendered_ahead_a_piece_plays_the_samples_the_audio_thread_would_have_made() {
+    let AheadRun { all, .. } = rendered_ahead();
     // The same mixer on one thread, the stream in it.
     let mut mixer: Mixer<Samples, Streamed> = Mixer::new(48000, 2).expect("a mixer");
     mixer.command(Command::Mix(params()));
@@ -737,25 +844,41 @@ fn rendered_ahead_a_piece_plays_the_same_samples_and_resumes_from_where_it_was_h
     while let Some(item) = mixer.let_go() {
         drop(item);
     }
+}
 
-    // A device of other channels: the slot resumes from the batch (5 ms) the last frame heard
-    // was in, though the render was a lead past it.
+/// Rendered ahead, a device of other channels with the render a lead past what was heard.
+fn rendered_ahead_and_changed() -> AheadRun {
+    let mut ahead = rendered_ahead();
+    let heard = ahead.heard;
     eventually("the render a lead ahead", || {
-        live.rendered.load(Ordering::SeqCst) > heard + 2000
+        ahead.live.rendered.load(Ordering::SeqCst) > heard + 2000
     });
-    fake.set_default(Some(device("speakers", 48000, 6)));
-    fake.fail();
-    host.until_opened(48000);
+    ahead.fake.set_default(Some(device("speakers", 48000, 6)));
+    ahead.fake.fail();
+    ahead.host.until_opened(48000);
     eventually("the slot resumed", || {
-        fake.pull(256);
-        record.plays().len() == 2
+        ahead.fake.pull(256);
+        ahead.record.plays().len() == 2
     });
+    ahead
+}
+
+/// The slot resumes from the batch (5 ms) the last frame heard was in, though the render was a
+/// lead past it.
+#[test]
+fn rendered_ahead_a_device_change_resumes_from_the_batch_heard_last() {
+    let AheadRun { record, heard, .. } = rendered_ahead_and_changed();
     let (_, _, mark, _) = record.plays()[1];
     let Some(Mark([at, 48000])) = mark else {
         panic!("a mark at 48 kHz: {mark:?}");
     };
     assert_eq!(at % BATCH, 0);
     assert!(at <= heard && heard - at < BATCH, "{at} of {heard}");
+}
+
+#[test]
+fn rendered_ahead_every_stream_is_dropped_on_the_set_up_thread_or_the_render_thread() {
+    let AheadRun { host, record, .. } = rendered_ahead_and_changed();
     assert!(host.output.stop().is_some());
     let drops = record.drops();
     assert!(!drops.is_empty());

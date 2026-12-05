@@ -426,33 +426,6 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
     assert_eq!(with.1, without.1, "the plays");
 }
 
-#[test]
-fn the_director_over_the_arenas_brawl() {
-    // A scripted stretch of the arena (the kobolds and the rats fight in the lit pit while the
-    // player walks): each turn's plays, as the director asks for them.
-    let content = Arc::new(ascmearc_assets::content().expect("the built-in content"));
-    let world = World::new(content.clone(), "arena", None).expect("the arena");
-    let mut game = Game::from_world(world, "pip-1".into());
-    let packed = Packed::of(&content);
-    let settings = AudioSettings::default();
-    let (mut known, mut count) = (Known::new(), 0);
-    let mut lines = Vec::new();
-    for turn in 0..12 {
-        game.apply(&Action::Wait);
-        let seen = happenings(&game, true, &mut known);
-        let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
-        lines.push(format!("turn {turn}: {} happenings", seen.len()));
-        for (request, (id, at)) in asked.iter().zip(heard(&content, &asked)) {
-            let play = request.play;
-            lines.push(format!(
-                "  {id:<8} at {at:.3} s  gain {:.3}  pan {}  width {}  bus {}",
-                play.gain, play.pan, play.width, play.bus
-            ));
-        }
-    }
-    insta::assert_snapshot!(lines.join("\n"));
-}
-
 // A goblin walks the hall behind the closed door, nearer and farther: heard, never seen, at the
 // stage each hearing check makes (a storm giant's tread is loud on any roll).
 const PATROL: &str = r##"

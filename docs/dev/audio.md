@@ -304,8 +304,8 @@ it (the no-leak test: core tells of no sound, and the happenings and the plays a
 a storm giant patrolling a hall behind a closed door, heard as exactly what the perception
 snapshot says (kind, volume, rough place) at all three volumes, each at its volume's gain and
 muffled rendering (an `insta` snapshot); the lightning at 3 and 20 cells, a pick-up, and
-footsteps at each volume, in stereo and with the Speakers on Mono (a snapshot); `delay_per_cell`, and no duck with
-reduced audio; and an `insta` snapshot of the director over twelve turns of the arena's brawl.
+footsteps at each volume, in stereo and with the Speakers on Mono (a snapshot); and
+`delay_per_cell`, and no duck with reduced audio.
 
 `cargo xtask sfx ID... --play` plays sounds through the same output on the default device, as
 the game would (`xtask/src/sfx/play.rs`; docs/dev/cli.md).

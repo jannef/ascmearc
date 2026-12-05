@@ -513,21 +513,14 @@ mod tests {
         assert_ne!(cell_hash(Pos::new(1, 2)), cell_hash(Pos::new(2, 1)));
     }
 
+    /// A cell's phase is its hash's top 24 bits over 2²⁴: in `[0, 1)`, as even as the hash.
     #[test]
-    fn hash_phases_spread_over_the_cycle() {
-        let mut buckets = [0u32; 8];
-        for y in 0..40 {
-            for x in 0..40 {
-                let phase = cell_phase(Pos::new(x, y));
-                assert!((0.0..1.0).contains(&phase));
-                buckets[(phase * 8.0) as usize] += 1;
-            }
-        }
-        // 1600 samples, 200 expected per bucket.
-        assert!(
-            buckets.iter().all(|&n| (140..260).contains(&n)),
-            "{buckets:?}"
-        );
+    fn a_cells_phase_is_its_hashs_top_24_bits_over_two_to_the_24() {
+        assert_eq!(hash_phase(0), 0.0);
+        assert_eq!(hash_phase(0x8000_0000), 0.5);
+        assert_eq!(hash_phase(u32::MAX), 16_777_215.0 / 16_777_216.0);
+        let p = Pos::new(3, -7);
+        assert_eq!(cell_phase(p), hash_phase(cell_hash(p)));
     }
 
     #[test]
