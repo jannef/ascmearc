@@ -23,7 +23,7 @@ ears = -2
 weight = 10000
 size = "small"
 stats = { strength = 11, dexterity = 16, toughness = 12, intelligence = 14, willpower = 14, presence = 16 }
-skills = { stealth = 100 }
+skills = { stealth = 60 }
 base_hp = 11
 # A shadow with a knife: it strikes the unwary.
 attack = { damage = "1d10", damage_type = "piercing", name = "knife", verb = "stabs", to_hit = 2 }

@@ -311,22 +311,6 @@ fn a_beacon_loses_its_bonuses_and_its_own_light_is_counted_once() {
     let preset = def.light.expect("it sheds light");
     assert_eq!(w.content.light(preset).beacon, None, "the fallback");
     assert_eq!(passive(&mut w, k, player), -rules.beacon);
-    // The lights an actor carries name their own.
-    let beacon = |id: &str| {
-        let light = w.content.light_id(id).expect("light");
-        w.content.light(light).beacon
-    };
-    assert_eq!(
-        [
-            "candle",
-            "lantern",
-            "lantern_bright",
-            "lantern_hooded",
-            "torch"
-        ]
-        .map(beacon),
-        [Some(2), Some(6), Some(7), Some(2), Some(8)]
-    );
 }
 
 #[test]

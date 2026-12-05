@@ -148,7 +148,7 @@ stability.dips = { depth = 0.06, every = 14, length = 0.8 }
 id = "lantern_hooded"
 color = [125, 108, 80, 0]
 radius = 2
-beacon = 2
+beacon = 3
 hollow = true
 stability.intensity = { amount = 0.04, speed = 0.6 }
 stability.hue = { degrees = 3, speed = 0.3 }

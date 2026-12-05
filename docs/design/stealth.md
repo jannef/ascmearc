@@ -263,7 +263,7 @@ when the modifiers say so. One keyed draw pair, `notice/<watcher>/<hider>` at th
 | Its **Hide** (§9): Stealth's **`hide`** (today's `slip`, renamed and steepened) + its Hide talents (Shadow-wise +2, the thief's Skulk +2) | `hide`: **+12 at Stealth 15, +16 at 100, +20 at 200**, straight between, from 0 at 0 (so +4 at 5, +9 at 12, +12 at 17 and 22, +14 at 60) |
 | **Distance**: Chebyshev cells between them | (distance − 3) × 2: **−4 beside, −2 at 2, 0 at 3, +2 at 4, at most +6** (6 cells and more) (`neutral`, `per_cell`, `least`, `most`); **no bonus while the hider gives off light** (the penalty stays) |
 | **Light on the hider's square**, to the watcher's eyes (§4.3) | +2 below the eye's threshold (not while the hider gives off light); above it −1 per 20 of light over the threshold, at most −10 (`dark`, `light_step`, `light_most`) |
-| **The light the hider gives off** (§4.4) | less its strongest light's `beacon` (candle 2, hooded lantern 2, lantern 6, torch 8) |
+| **The light the hider gives off** (§4.4) | less its strongest light's `beacon` (candle 2, hooded lantern 3, lantern 6, torch 8) |
 | **Busy**: the watcher has noticed another hostile and saw it within the last 5 turns (`busy_turns`) | +4 (`busy`) |
 | **Stillness**: the hider's last action was a wait (§9.4) | +2 (`still`), part of its Hide; the thief's Lurk +4 more |
 
@@ -329,7 +329,7 @@ says its `beacon`; one without falls back to `[notice] beacon` (4).
 
 | Light | Its light at the source | `beacon` |
 |---|---|---|
-| hooded lantern (hollow: its bearer's cell dark) | 109, reach 2 | 2 |
+| hooded lantern (hollow: its bearer's cell dark) | 109, reach 2 | 3 (2 until #2917) |
 | candle | 201, reach 4 | 2 |
 | lantern | 218, reach 5 | 6 |
 | lantern, a Lamplighter's | 231, reach 6 | 7 |
@@ -385,11 +385,11 @@ creatures of §2 stay 0.
 | Panther (6) | 80 (+15) | — | 30 | stalker |
 | Quickling (6) | 60 (+14) | — | — | fey trickster |
 | Warg (7) | — | 20 | 40 | pack hunter |
-| Darkling (9) | 100 (+16) | — | — | lives in shadow (sneak attack already) |
+| Darkling (9) | 60 (+14; 100 until #2918) | — | — | lives in shadow (sneak attack already) |
 | Meenlock (16) | 100 (+16) | — | — | lurks in the dark (sneak attack already) |
 | Drow stalker (19) | 120 (+16) | 50 (as now) | 40 | its name |
 | Invisible stalker (22) | 100 (+16) | — | 40 | soft steps: invisibility quiets nothing |
-| Drow assassin (32) | 160 (+18) | 40 (as now) | 40 | its name |
+| Drow assassin (32) | 140 (+17; 160 until #2918) | 40 (as now) | 40 | its name |
 
 Gatewarden (Spot 40) and deer (Listen 30) keep theirs. Spot keeps its gentle curve (+3 at 40,
 +8 at 100): noticing rests on Willpower and the base, and a watcher's Spot only trims a hider's
@@ -429,50 +429,101 @@ goblin, the chance to be noticed at one look:
 | none, dark, the goblin busy | 10 % | 0.7 % | not seen |
 | none, dim (50) | 46 % | 19 % | 0.7 % |
 | none, lit (100) | 69 % | 38 % | 7 % |
-| hooded lantern, dark | 62 % | 31 % | 31 % |
+| hooded lantern, dark | 69 % | 38 % | 38 % |
 | lantern open, dark | 85 % | 62 % | 62 % |
 
-**Arriving beside unnoticed**, by thief (all Dexterity +1; Stealth 17, 100, 200: `hide` +12,
-+16, +20). Level-1 thief:
+**The thief's Dexterity grows, moderately** (the owner, 2026-12-05: "assume moderate dexterity
+growth"; #2917). Dexterity counts one for one in the passive, as Hide does, so the columns below
+assume a thief whose Dexterity grows as a **secondary** stat of `docs/design/stat-training.md`
+§6.1 does, not as one they live by: 5 marks a day at level 5, rising evenly to 80 a day by level
+60, on §3.1's days a level (one to level 5, two to 15, three to 30, four beyond), each point at its
+price in `data/stats.toml` (20 + 10 × score, ramped past the potential by `ramp_divisor` 2). For a
+human thief (start 13, potential 25: `races.toml`'s `base_potential` 15 + 1d2, × 150 %, marks ×
+`marks_percent` 125) that gives:
+
+| Level | 1–9 | 10–19 | 20 | 25 | 30 | 35–45 | 50–60 |
+|---|---|---|---|---|---|---|---|
+| Dexterity (modifier) | 13 (+1) | 14–16 (+2 to +3) | 17 (+3) | 20 (+5) | 23 (+6) | 26–27 (+8) | 28–29 (+9) |
+
+Stealth reaches 100 near level 10 and 200 near level 35 to 40 (`docs/design/progression.md`
+§5.3), so the three thieves below are **Dexterity +1 at Stealth 17, +2 at Stealth 100, and +8 at
+Stealth 200**. A thief who lives by Dexterity (it rises past its potential by level 40), or who
+stacks it and Stealth with gear (the Lynx, `of_stealth`), is above this curve and beats these
+numbers; that is allowed and rewarded, and nothing caps it. Dexterity's share of the check is
+unchanged.
+
+**Arriving beside unnoticed**, by thief (Dexterity +1, +2, +8; Stealth 17, 100, 200: `hide`
++12, +16, +20; passive +13, +18, +28 before distance and light). Level-1 thief:
 
 | Approach | Kobold (its torch) | Goblin | Orc warrior | Skeleton |
 |---|---|---|---|---|
-| dark, no light | 0.7 % | 47 % (22 %) | 36 % (14 %) | 3 % |
-| dark, the watcher busy | 11 % (1 %) | 85 % (68 %) | 78 % (57 %) | 26 % (8 %) |
-| dark, hooded lantern (or a candle) | under 0.1 % | 5 % | 2 % | under 0.1 % |
+| dark, no light | 0.8 % | 47 % (22 %) | 36 % (14 %) | 2.9 % |
+| dark, the watcher busy | 11 % (1.1 %) | 85 % (68 %) | 78 % (57 %) | 26 % (7.6 %) |
+| dark, hooded lantern | under 0.1 % | 2.1 % | 0.8 % | under 0.1 % |
 | dark, lantern open | 0 | 0.1 % | under 0.1 % | 0 |
-| dim room (50) | under 0.1 % | 26 % (8 %) | 17 % (3 %) | 0.4 % |
-| lit room (100) | under 0.1 % | 5 % | 3 % | under 0.1 % |
-| lit room, the watcher busy | 0.7 % | 36 % (14 %) | 26 % (8 %) | 1 % |
+| dim room (50) | under 0.1 % | 26 % (7.5 %) | 17 % (3.5 %) | 0.4 % |
+| lit room (100) | under 0.1 % | 5.3 % (0.5 %) | 2.6 % | under 0.1 % |
+| lit room, the watcher busy | 0.8 % | 36 % (14 %) | 26 % (7.5 %) | 1.1 % |
+| lit room, lantern open | 0 | under 0.1 % | under 0.1 % | 0 |
 
-Stealth 100:
-
-| Approach | Kobold (its torch) | Goblin | Orc warrior | Skeleton |
-|---|---|---|---|---|
-| dark, no light | 11 % (1 %) | 85 % (68 %) | 78 % (57 %) | 26 % (8 %) |
-| dark, the watcher busy | 46 % (18 %) | 99 % (98 %) | 98 % (94 %) | 69 % (45 %) |
-| dark, hooded lantern | 2 % | 36 % (17 %) | 25 % (9 %) | 0.8 % |
-| dark, lantern open | under 0.1 % | 5 % | 2 % | under 0.1 % |
-| dim room (50) | 2 % | 69 % (45 %) | 58 % (33 %) | 10 % (1 %) |
-| lit room (100) | 0.7 % | 36 % (14 %) | 26 % (8 %) | 1 % |
-| lit room, the watcher busy | 12 % (2 %) | 78 % (57 %) | 69 % (45 %) | 17 % (3 %) |
-
-Stealth 200:
+Stealth 100, Dexterity +2:
 
 | Approach | Kobold (its torch) | Goblin | Orc warrior | Skeleton |
 |---|---|---|---|---|
-| dark, no light | 46 % (18 %) | 99 % (98 %) | 98 % (94 %) | 69 % (45 %) |
-| dark, the watcher busy | 82 % (60 %) | 100 % | 100 % | 95 % (87 %) |
-| dark, hooded lantern | 23 % (5 %) | 83 % (67 %) | 73 % (53 %) | 16 % (5 %) |
-| dark, lantern open | 2 % | 36 % (17 %) | 25 % (9 %) | 0.8 % |
-| dim room (50) | 18 % (3 %) | 95 % (87 %) | 91 % (79 %) | 47 % (22 %) |
-| lit room (100) | 12 % (2 %) | 78 % (57 %) | 69 % (45 %) | 17 % (3 %) |
-| lit room, the watcher busy | 49 % (23 %) | 98 % (94 %) | 95 % (87 %) | 58 % (33 %) |
+| dark, no light | 18 % (2.6 %) | 91 % (79 %) | 85 % (68 %) | 36 % (14 %) |
+| dark, the watcher busy | 56 % (27 %) | 100 % | 99 % (98 %) | 78 % (57 %) |
+| dark, hooded lantern | 2.4 % | 36 % (17 %) | 25 % (9.4 %) | 0.8 % |
+| dark, lantern open | 0.1 % | 9 % (1.9 %) | 4.6 % | under 0.1 % |
+| dim room (50) | 3.8 % | 78 % (57 %) | 69 % (45 %) | 17 % (3.5 %) |
+| lit room (100) | 1.8 % | 47 % (22 %) | 36 % (14 %) | 2.6 % |
+| lit room, the watcher busy | 19 % (4 %) | 85 % (68 %) | 78 % (57 %) | 26 % (7.5 %) |
+| lit room, lantern open | under 0.1 % | 0.8 % | 0.3 % | under 0.1 % |
+
+Stealth 200, Dexterity +8:
+
+| Approach | Kobold (its torch) | Goblin | Orc warrior | Skeleton |
+|---|---|---|---|---|
+| dark, no light | 96 % (88 %) | 100 % | 100 % | 100 % |
+| dark, the watcher busy | 100 % | 100 % | 100 % | 100 % |
+| dark, hooded lantern | 82 % (60 %) | 100 % | 100 % | 83 % (67 %) |
+| dark, lantern open | 55 % (26 %) | 98 % (94 %) | 95 % (87 %) | 48 % (27 %) |
+| dim room (50) | 82 % (60 %) | 100 % | 100 % | 98 % (94 %) |
+| lit room (100) | 78 % (57 %) | 100 % | 100 % | 85 % (68 %) |
+| lit room, the watcher busy | 98 % (94 %) | 100 % | 100 % | 99 % (98 %) |
+| lit room, lantern open | 16 % (3.3 %) | 83 % (67 %) | 73 % (53 %) | 16 % (4.6 %) |
 
 An untrained hider arrives unnoticed in none of these rows (at most 0.2 %, the busy goblin in the
 dark). The kobold's torch lights the thief −1 at 5 cells to −7 beside it, so the commonest early
 foe is the hardest to creep up on until the thief is good (§11, for the owner); the skeleton's
 Willpower takes 5 off every passive.
+
+**Watchers of the thief's level.** The rows above keep §2's watchers. Deeper creatures have more
+Willpower: the mean Willpower modifier of the creatures in `data/creatures` is +1 at levels 1–5,
++3 at 10–15, and +9 at 35–45, so a watcher met at the thief's level takes about 2 off the Stealth
+100 thief's passive and 8 off the Stealth 200 thief's. Against such watchers the moderate thief
+plays one point under the first draft's Stealth 100 and 200 columns (which assumed Dexterity +1
+against these watchers): a goblin or an orc in the dark about 3 in 4 at Stealth 100 and 24 in 25
+at Stealth 200, in a lit room about 1 in 5 and 2 in 3.
+
+**In play** (the §2 harness rerun for #2917, seeds 1–200, without Skulk; the PR has the tables).
+The thief's Dexterity set as above, the rows land within a few points of these dice, with three
+exceptions, each for a reason of play, not of the numbers:
+
+- **Watchers that hear the thief come to them.** A watcher that hears a step walks toward it, so
+  it takes fewer looks on the way than the five or six counted here. The skeleton's keen ears
+  (Willpower +5, `ears` +1) bring it off its post in nearly every run, with about 3 looks instead
+  of 5, so a level-1 thief reaches it unnoticed in the dark about **1 time in 7** (15 % for a thief
+  exactly at Dexterity 13 and Stealth 17, 12.5 % as rolled), against the dice's 3 %. This is
+  accepted: the skeleton is still the hardest of the four at level 1, and from Stealth 100 it plays
+  the dice (38.5 % against 36 %; 99 % at Stealth 200).
+- **The hooded lantern** plays above the dice for the same reason: a goblin or an orc reaches it
+  unnoticed 5 % and 2 % at level 1 with `lantern_hooded`'s `beacon` 3 (it was 2: 10.5 % and
+  4.5 %), which is §8's "about 1 in 25"; the dice for the mean thief say 2.1 % and 0.8 %. At
+  Stealth 100 it plays 44.5 % and 32.5 % against the dice's 36 % and 25 %.
+- **The dark at Stealth 100**: the goblin and the orc 83.5 % and 78 % against the dice's 91 % and
+  85 %, the goblin (speed 1050) getting an extra look now and then and both walking to the sound.
+  This is accepted, about 7.5 points under for a cause of play, not of the numbers (for the owner
+  if it matters).
 
 **Creatures approaching the player.** A level-1 player (Willpower and Spot 0, normal eyes, no
 darkvision: they see a creature only in light), a creature walking straight at them from 6
@@ -484,14 +535,25 @@ player's chance to notice it at one look at 6, 3, and 1 cells in a lit room:
 | Goblin, kobold (Dexterity +1, untrained) | 0 | 0 | 0 | 0 | 85 %, 100 %, 100 % |
 | Barrow spider (+3, Stealth 50: +16) | 17 % | 47 % | 2 % | 0.1 % | 2 %, 25 %, 54 % |
 | Cat (+4, Stealth 60: +18) | 36 % | 69 % | 8 % | 0.9 % | 0, 15 %, 38 % |
-| Darkling (+3, Stealth 100: +19) | 47 % | 78 % | 13 % | 2 % | 0, 10 %, 31 % |
-| Drow assassin (+7, Stealth 160: +25) | 95 % | 100 % | 67 % | 39 % | 0, 0, 4 % |
+| Darkling (+3, Stealth 60: +17) | 26 % (in play 46.5 %) | 58 % (in play 95 %) | 4.6 % (12.5 %) | 0.4 % (4.5 %) | 0.7 %, 19 %, 46 % |
+| Drow assassin (+7, Stealth 140: +24) | 91 % (in play 95.5 %) | 99 % (98 %) | 58 % (70 %) | 29 % (47.5 %) | 0, 0, 7 % |
 
 In a dark room without a light of their own the player sees none of them by sight at all; they
 are heard or not (§5.3). So: an ordinary creature is seen as soon as it is in view; a real lurker
 gets to the last step about a third to a half of the time in a lit room; the player's open
 lantern is their watchman; the drow assassin, met at level 30 by a player with Willpower and Spot
 of their own, is a level-1 player's nightmare, as it should be.
+
+The creatures' passives are their own Dexterity (`stats`) and Stealth (`skills`) as the data
+gives them, the same check as the player's. In play (the §2 harness, #2918, seeds 1–200) a
+creature faster than the player takes fewer of their looks: the darkling and the drow assassin
+(speed 1400) cover the 6 cells in about 4 of the player's turns. So their Stealth is set for the
+figures in brackets, measured, to land on the first draft's targets (the darkling's 47 %, 78 %,
+13 %, 2 %; the assassin's 95 %, 100 %, 67 %, 39 %): the darkling's 100 → 60 brings the lit room
+and the lanterns onto them (46.5 %, 12.5 %, 4.5 %). Its dim room stays at 95 %: it is `shadowy`,
+hidden on a dim cell whatever the check says, which is the fey's nature and accepted. The
+assassin's 160 → 140 takes one point of Hide off (120 would take two): 95.5 %, 98 %, 70 %,
+and 47.5 % with the player's open lantern in a lit room, 8.5 over, where 160 gave 56.5 %.
 
 These are the tuning targets (§8); the numbers live in data and move there. The built slices
 rerun the §2 harness to confirm them in play, where creatures also move and hear.
@@ -574,7 +636,9 @@ loud as their burden.
 | Stealth 100 | 19 % / 4 % / 0 / out | 10 % / 0.7 % / 0 | 69 % (7 %) / 38 % / 15 % |
 | Stealth 200 | 4 % / 0 / 0 / out | 0.7 % / 0 / 0 | 38 % / 15 % / 2 % |
 
-(Where no bracket is given, heard loud is under 1 % for the thieves.) So an untrained walker is
+(Where no bracket is given, heard loud is under 1 % for the thieves.) The Stealth 100 and 200 rows
+keep Dexterity +1; §4.7's moderate thief has +2 and +8 there, so a goblin beside them hears a step
+15 % of the time at Stealth 100 and never at 200 (§8). So an untrained walker is
 heard every step nearby, mostly to the cell; a thief is heard now and then, faintly, and a keen
 skeleton hears even a master beside it a third of the time.
 
@@ -658,38 +722,48 @@ creature struck from the dark that never saw you.
 ## 8. The targets
 
 From §4.7 and §5 (a single awake creature; §2 has today's numbers). The owner judges these. An
-untrained hider walking up to a watcher arrives unnoticed under 1 time in 500, in any light.
+untrained hider walking up to a watcher arrives unnoticed under 1 time in 500, in any light. The
+thief's Dexterity grows moderately with their Stealth (§4.7; the owner, 2026-12-05): +1 at
+Stealth 17, +2 at Stealth 100, +8 at Stealth 200, against §2's watchers.
 
-| Situation | Today | Level-1 thief (Stealth 17) | Stealth 100 | Stealth 200 |
+| Situation | Today | Level-1 thief (Stealth 17) | Stealth 100 (Dexterity +2) | Stealth 200 (Dexterity +8) |
 |---|---|---|---|---|
-| Approach in the dark, no light (goblin, orc) | about 1 in 2 | about 2 in 5 | about 4 in 5 | about 49 in 50 |
-| The same, the creature busy with someone else | about 1 in 2 | about 4 in 5 | about 49 in 50 | certain |
-| Approach in a dim room (50) | never | about 1 in 5 | about 2 in 3 | about 9 in 10 |
-| Approach in a lit room (100) | never | about 1 in 25 | about 1 in 3 | about 3 in 4 |
-| Approach with the hooded lantern or a candle, dark | about 1 in 2 | about 1 in 25 | about 1 in 3 | about 4 in 5 |
-| Approach with the lantern open | never | never | about 1 in 25 | about 1 in 3 |
-| A kobold, its torch lit (dark room) | never | about 1 in 150 (busy: 1 in 9) | about 1 in 9 | about 1 in 2 |
-| A skeleton (Willpower +5), dark | about 1 in 3 | about 1 in 30 | about 1 in 4 | about 2 in 3 |
-| A step heard by a goblin beside them | always, to the cell | about 1 in 2, almost never to the cell | about 1 in 5 | about 1 in 25 |
-| Waiting for a goblin to step beside: the free blow as a sneak attack (Lurk, §9.4) | the blow always; the dice about 1 in 2 in the dark, never in light | with Lurk (level 6) at Stealth 17: 99 % dark, 78 % lit | 100 % dark, 98 % lit | 100 % |
+| Approach in the dark, no light (goblin, orc) | about 1 in 2 | about 2 in 5 | about 9 in 10 | certain |
+| The same, the creature busy with someone else | about 1 in 2 | about 4 in 5 | certain | certain |
+| Approach in a dim room (50) | never | about 1 in 5 | about 3 in 4 | certain |
+| Approach in a lit room (100) | never | about 1 in 25 | about 2 in 5 | certain |
+| Approach with the hooded lantern, dark | about 1 in 2 | about 1 in 25 in play (the dice for the mean thief: 1 in 50; `beacon` 3, §4.7) | about 1 in 3 | certain |
+| Approach with the lantern open, dark | never | never | about 1 in 15 | about 24 in 25 |
+| Approach with the lantern open, lit room | never | never | under 1 in 100 | about 4 in 5 |
+| A kobold, its torch lit (dark room) | never | about 1 in 150 (busy: 1 in 9) | about 1 in 6 | about 24 in 25 |
+| A skeleton (Willpower +5), dark | about 1 in 3 | about 1 in 30 (in play about 1 in 8: §4.7) | about 1 in 3 | certain |
+| A step heard by a goblin beside them | always, to the cell | about 1 in 2, almost never to the cell | about 1 in 7 | never |
+| Waiting for a goblin to step beside: the free blow as a sneak attack (Lurk, §9.4) | the blow always; the dice about 1 in 2 in the dark, never in light | with Lurk (level 6) at Stealth 17: 99 % dark, 78 % lit | 100 % dark, 99 % lit | 100 % |
 | Each blow while invisible (§7.2) | 0 once it hunts you | a sneak attack on every blow (no initiative check: §9.8) | as level 1 | as level 1 |
 | After the opener | Surprised (failed initiative) gives the next blow; feint, Stunned, Exploit | the thief design (§9.8): Stunned, striking unseen, and getting back to unseen (Skulk, Lurk, Vanishing act); Surprised, Exploit, and the Feint ability retired, the feint rider's Stagger not unaware | as level 1 | as level 1 |
 
 Creeping up on the player (level 1, Willpower and Spot 0): a goblin or kobold, never; a barrow
-spider across a lit room about 1 in 6, a cat about 1 in 3, a darkling about 1 in 2; with the
-player's lantern open, 1 in 1000 to 1 in 50 for those three (a lit room).
+spider across a lit room about 1 in 6, a cat about 1 in 3, a darkling about 1 in 2 (in play, with
+its Stealth 60 and speed 1400: §4.7); with the player's lantern open, 1 in 1000 to 1 in 25 for
+those three (a lit room). Each creature's check uses its own Dexterity and Stealth as the data
+gives them.
 
 So: **the untrained never sneak; the level-1 thief's opener is a real chance in the dark, a good
 one against a creature busy with someone else, and a long shot in light or with any light of
-their own; Stealth 100 makes the dark reliable and the light a gamble; Stealth 200 makes light a
-fair chance and even an open lantern possible.** Repeated sneak attacks come from Stunning,
+their own; Stealth 100 makes the dark reliable and the light a gamble; Stealth 200 makes §2's
+watchers no match even in light, and leaves an open lantern in a lit room the one real risk.**
+Against watchers of the thief's own level (their Willpower grows too, §4.7) each of the Stealth
+100 and 200 columns is about one point of passive harder than the first draft's: Stealth 100 about
+3 in 4 in the dark and 1 in 5 in light, Stealth 200 about 24 in 25 in the dark and 2 in 3 in light. A thief above the
+moderate curve (Dexterity lived by, the Lynx, `of_stealth`) beats all of these, by design. Repeated sneak attacks come from Stunning,
 from striking unseen, and from getting back to unseen (the thief design, §9.8). No flanking.
 
 The level-1 thief's figures here and in §4.7, §5.2, and §9 are **without Skulk** (the thief
 design's level-1 talent, +2 Hide and +2 Quiet, §9.8): with it each moves as Shadow-wise's and
 Light step's rows in §9.3 do (arriving beside a goblin unnoticed in the dark 47 % → 69 %, in a lit
-room 5 % → 17 %; a step heard beside 46 % → 31 %). The §2 harness rerun after S3 and S4 (§10.4)
-counts it once the thief design's slice 5 has landed.
+room 5 % → 17 %; a step heard beside 46 % → 31 %). In play (the §2 harness, #2917) the dark goes
+44.5 % → 60.5 %, a goblin walking to the sound now and then, and the lit room 6.5 % → 17.5 %;
+accepted, a level-1 row.
 
 ## 9. The talents: Hide, Quiet, Notice, Listen
 
@@ -828,7 +902,10 @@ unnoticed**, so takes the free blow (moving, as §4.7, to compare; then still +2
 | Stealth 100, lit | 58 % / 78 % / 98 % | 47 % / 69 % / 95 % | 6 % / 17 % / 58 % |
 | Stealth 200, lit | 91 % / 98 % / 100 % | 85 % / 95 % / 100 % | 36 % / 58 % / 91 % |
 
-("Moving" here leaves out the look beside, so it is higher than §4.7's arrival, which counts it.)
+("Moving" here leaves out the look beside, so it is higher than §4.7's arrival, which counts it.
+The Stealth 100 and 200 rows keep Dexterity +1; §4.7's moderate thief, +2 and +8, does better:
+at Stealth 100 in light the Lurk blow comes 99 % of the time against a goblin and 69 % against a
+skeleton, and at Stealth 200 always.)
 An untrained hider waiting still (Dexterity +1, no Lurk) is reached unnoticed by a goblin in the
 dark 0.8 times in 100, in light never: stillness alone is no stealth. The other way round, the
 player walking up to a waiting barrow spider across a lit room arrives beside it without having
@@ -1023,7 +1100,7 @@ and `quiet` changes from a percent off steps to the check's term, both with the 
 [15, 12], [100, 16], [200, 20]]` (the `stalk` curve for the overworld stays). `skills/listen.toml`:
 `hearing` (every 10) becomes `listen`, curve `[[0, 0], [100, 8], [200, 12]]`. `lights.toml`:
 `beacon` on each light an actor carries (candle 2, lantern 6, `lantern_bright` 7,
-`lantern_hooded` 2, torch 8), its README line beside `hollow`. Creatures: `hearing` becomes
+`lantern_hooded` 3 since #2917, torch 8), its README line beside `hollow`. Creatures: `hearing` becomes
 `ears` by §5.1's rule (a generated, one-time change across the types), Stealth, Spot, and Listen
 per §4.6, and `creatures/README.toml`'s paragraphs on them. Room effects' `swarm.wake` becomes a
 stage (`"loud"`). Language: "The kobold swings at empty air.", "Something bumps into you.", "The
