@@ -138,6 +138,8 @@ grimoire_unknown = "You do not know it: reading it is a study."
 hard = "hard to work"
 hard_soft = "soft and easy to work"
 hard_very = "very hard to work"
+# A weapon of another material much heavier than its base item's: slower to swing (#2834).
+heavy_in_hand = "Heavy in the hand"
 # `noun`: the weapon's kind ("long blade").
 held_both_hands = "{noun:Bare}, for both hands"
 held_in = "Held in the {slot:bare}"
@@ -145,6 +147,8 @@ held_main = "{noun:Bare}, for the {slot:bare}"
 # Parts said one after another: `first`, a part; `rest`, the others (this entry again, or the
 # last part).
 listed = "{first:bare}, {rest:bare}"
+# A weapon of another material much lighter than its base item's: quicker to swing (#2834).
+light_in_hand = "Light in the hand"
 magic_unknown = "Unidentified: what its magic does is unknown, though it works all the same."
 make_apart = "Taken apart, it would give {what:counted}."
 make_apart_batch = "Taken apart, enough of them would give {what:counted}."

@@ -83,6 +83,7 @@ above.
 | Turn, game time, seconds | `time.md#what-takes-time` |
 | Action cost, a normal pace | `turns.md#what-actions-cost` |
 | Speed (fast, slow) | `turns.md#speed` |
+| Weapon tier (quick, light, standard, great), how long a blow takes, light or heavy in the hand | `combat.md#damage` |
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |

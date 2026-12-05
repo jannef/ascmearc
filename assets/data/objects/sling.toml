@@ -13,4 +13,6 @@ damage = "1d4"
 category = "slings"
 damage_type = "bludgeoning"
 range = 9
+tier = "standard"
+attack_cost = 900
 kind = "launcher"

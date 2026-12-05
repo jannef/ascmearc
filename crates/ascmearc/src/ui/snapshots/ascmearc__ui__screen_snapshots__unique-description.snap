@@ -13,6 +13,7 @@ expression: "render(case, content.clone())"
                   │ Dagger, for the main hand                                    │
                   │ Damage 1d4; criticals on 20–24, ×2 damage                    │
                   │ Piercing damage                                              │
+                  │ Quick to strike                                              │
                   │ Thrown up to 5 cells                                         │
                   │ Finesse: Dexterity guides its blows, not Strength            │
                   │ To hit +0, damage 1d4+2, range 5                             │

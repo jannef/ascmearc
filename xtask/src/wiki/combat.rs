@@ -6,8 +6,10 @@ use super::order;
 use super::util::{Term, anchored, at_normal_pace, capital, percent_of, signed};
 use super::util::{time_words, word};
 use ascmearc_core::combat;
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, price};
+use ascmearc_core::content::{ActionKind, BASE_TURN, Content, Role, price};
 use ascmearc_core::geom::Pos;
+use ascmearc_core::item_parts::ItemPart;
+use ascmearc_core::object::Stack;
 use ascmearc_core::talent::OffenceEffect;
 use ascmearc_core::text::and_list;
 use std::fmt::Write as _;
@@ -43,37 +45,74 @@ pub(super) fn threat_range(threat: u8) -> String {
 }
 
 /// The weapons and missile weapons: their damage dice, critical (threat range and multiplier),
-/// and the time a blow takes; how they are held is [`weapon_handling`]. Rules from data, nothing
-/// about who wields them.
+/// tier, and the time a blow or a shot takes, as made and the quickest and slowest of the
+/// materials it may be made of (#2834); how they are held is [`weapon_handling`]. Rules from
+/// data, nothing about who wields them.
 pub(super) fn weapons(content: &Content) -> String {
     let mut out = String::from(
-        "| Weapon | Damage | Critical on | Critical damage | A blow takes |\n\
-         |---|:---:|:---:|:---:|---:|\n",
+        "| Weapon | Damage | Critical | Tier | A blow or shot takes |\n\
+         |---|:---:|:---:|---|---|\n",
     );
-    let melee = content.action_costs().cost(ActionKind::Melee);
-    for (_, o) in order::objects(content) {
+    for (id, o) in order::objects(content) {
         let Some(attack) = &o.attack else { continue };
-        let in_hand = (content.slots().iter()).any(|s| s.hand && o.slot.as_ref() == Some(&s.fits));
-        let blow = if in_hand {
-            at_normal_pace(price(o.attack_cost.unwrap_or(melee), BASE_TURN))
-        } else {
-            "-".to_string()
+        let tier = o.tier.map_or("-".to_string(), |t| capital(t.id()));
+        let takes = |cost: u32| at_normal_pace(price(cost, BASE_TURN));
+        let time = match o.attack_cost {
+            Some(cost) => {
+                let costs: Vec<u32> = (o.made_of(0).iter())
+                    .filter_map(|&m| {
+                        let made = ItemPart::material(content, None, m);
+                        Stack::one(id).with_parts(vec![made]).attack_cost(content)
+                    })
+                    .collect();
+                let (low, high) = (costs.iter().min(), costs.iter().max());
+                match (low, high) {
+                    (Some(&low), Some(&high)) if low != high => format!(
+                        "{} ({} to {} by material)",
+                        takes(cost),
+                        takes(low).trim_end_matches(" seconds"),
+                        takes(high)
+                    ),
+                    _ => takes(cost),
+                }
+            }
+            None => "-".to_string(),
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | ×{} | {blow} |",
+            "| {} | {} | {}, ×{} | {tier} | {time} |",
             capital(&o.name),
             attack.damage,
             threat_range(attack.threat),
             attack.crit,
         );
     }
+    // What bare hands, a throw, a bash, and a kick cost: their skill's own, else their action's.
+    let skills = content.weapon_skills();
+    let costs = content.action_costs();
+    let own = |role, action| {
+        (skills.of_role(role))
+            .and_then(|id| skills.skill(id).attack_cost)
+            .unwrap_or_else(|| costs.cost(action))
+    };
+    let takes = |cost: u32| at_normal_pace(price(cost, BASE_TURN));
     let _ = writeln!(
         out,
-        "\nBare hands: {} (plus your Strength, as every blow), critical on {}, ×{}.",
+        "\nBare hands: {} (plus your Strength, as every blow), critical on {}, ×{}; a blow takes \
+         {}, a kick {}.",
         combat::Attack::unarmed(None).damage,
         threat_range(combat::DEFAULT_THREAT),
-        combat::DEFAULT_CRIT
+        combat::DEFAULT_CRIT,
+        takes(own(Role::Unarmed, ActionKind::Melee)),
+        takes(costs.cost(ActionKind::Kick)),
+    );
+    let _ = writeln!(
+        out,
+        "\nThrowing a weapon made for it (one with a range below) takes {}, whatever its tier; \
+         throwing anything else takes {}. A shield bash takes {}.",
+        takes(own(Role::Thrown, ActionKind::Throw)),
+        takes(costs.cost(ActionKind::Throw)),
+        takes(own(Role::ShieldBash, ActionKind::Melee)),
     );
     out
 }
@@ -215,9 +254,13 @@ pub(super) fn launchers(content: &Content) -> String {
             continue;
         };
         let strength = attack.strength.map_or("-".to_string(), |s| s.to_string());
-        let mut cost = costs.cost(ActionKind::Shoot);
+        let mut cost = o
+            .attack_cost
+            .unwrap_or_else(|| costs.cost(ActionKind::Shoot));
         if o.reloads {
-            cost += costs.cost(ActionKind::Reload);
+            cost += o
+                .reload_cost
+                .unwrap_or_else(|| costs.cost(ActionKind::Reload));
         }
         let takes = at_normal_pace(price(cost, BASE_TURN));
         let takes = if o.reloads {

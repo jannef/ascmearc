@@ -5,7 +5,6 @@ expression: "render(case, content.clone())"
  You see here a dagger (unique).
  You pick up a dagger (unique).
 
-
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ ) Dagger                                                     │
@@ -15,6 +14,7 @@ expression: "render(case, content.clone())"
                   │ Dagger, for the main hand                                    │
                   │ Damage 1d4; criticals on 20–24, ×2 damage                    │
                   │ Piercing damage                                              │
+                  │ Quick to strike                                              │
                   │ Thrown up to 5 cells                                         │
                   │ Finesse: Dexterity guides its blows, not Strength            │
                   │ To hit +0, damage 1d4, range 5                               │

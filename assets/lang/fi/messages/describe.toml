@@ -135,12 +135,14 @@ grimoire_unknown = { text = "Et osaa sitä: sen lukeminen on opiskelua.", of = "
 hard = { text = "vaikea työstää", of = "9aa7e1" }
 hard_soft = { text = "pehmeä ja helppo työstää", of = "403921" }
 hard_very = { text = "hyvin vaikea työstää", of = "673e70" }
+heavy_in_hand = { text = "Raskas kädessä", of = "ed6715" }
 # `noun`: the weapon's kind.
 held_both_hands = { text = "{noun:Bare}, molemmin käsin pidettävä", of = "d5ff50" }
 held_in = { text = "Pidetään: {slot:bare}", of = "1d8bf1" }
 held_main = { text = "{noun:Bare}, pidetään: {slot:bare}", of = "c1db33" }
 # Parts said one after another: `first`, a part; `rest`, the others.
 listed = { text = "{first:bare}, {rest:bare}", of = "a51d07" }
+light_in_hand = { text = "Kevyt kädessä", of = "d31369" }
 magic_unknown = { text = "Tunnistamaton: sen taikuuden vaikutus on tuntematon, mutta se toimii silti.", of = "43b51f" }
 make_apart = { text = "Osiin purettuna siitä saisi {what:counted_acc}.", of = "9182bd" }
 make_apart_batch = { text = "Osiin purettuina riittävä määrä näitä antaisi {what:counted_acc}.", of = "47d9e3" }

@@ -197,10 +197,16 @@ fn speed_effects_make_attacks_and_steps_quicker() {
     let boots = magic(&w, "leather_boots", &[("fleet", 8)], true);
     wear(&mut w, "feet", boots);
     assert_eq!(w.step_price(player, &floor, false), step * 92 / 100);
-    // A great sword is slower, by its own attack cost.
+    // A great sword is slower, by its own attack cost against the long sword's.
+    let cost = |id| (w.content().object_id(id)).and_then(|o| w.content().object(o).attack_cost);
+    let (long, slow) = (cost("long_sword"), cost("great_sword"));
     let great = plain(&w, "great_sword");
     wear(&mut w, "main_hand", great);
-    assert_eq!(blow_price(&w), melee * 12 / 10);
+    let (long, slow) = (
+        i64::from(long.expect("a cost")),
+        i64::from(slow.expect("a cost")),
+    );
+    assert_eq!(blow_price(&w), melee * slow / long);
 }
 
 #[test]

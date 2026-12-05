@@ -14,7 +14,7 @@
 
 use super::ContentError;
 use crate::time::Duration;
-use std::collections::BTreeMap;
+use serde::Deserialize;
 use std::ops::RangeInclusive;
 
 /// The cost of a normal action, in energy.
@@ -324,36 +324,160 @@ impl ActionKind {
     }
 }
 
-/// The cost of every action (`data/actions.toml`).
+/// How quick a weapon is in the hand (#2834, `docs/design/attack-speed.md` §4): a weapon's or a
+/// missile weapon's own `attack_cost` lies in its tier's band (`[weapon_tiers]`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WeaponTier {
+    /// Knives and daggers.
+    Quick,
+    /// Short blades and the hand axe.
+    Light,
+    /// Most of the arsenal: long blades, maces, spears, staves, and every missile weapon.
+    Standard,
+    /// The great weapons and the polearms.
+    Great,
+}
+
+impl WeaponTier {
+    /// Every tier, quickest first.
+    pub const ALL: [WeaponTier; 4] = [
+        WeaponTier::Quick,
+        WeaponTier::Light,
+        WeaponTier::Standard,
+        WeaponTier::Great,
+    ];
+
+    /// Its id in `data/actions.toml` and `data/objects/` (`tier = "quick"`).
+    pub const fn id(self) -> &'static str {
+        match self {
+            WeaponTier::Quick => "quick",
+            WeaponTier::Light => "light",
+            WeaponTier::Standard => "standard",
+            WeaponTier::Great => "great",
+        }
+    }
+}
+
+/// `[weapon_tiers]`: each tier's band of costs, and how a weapon's material moves its cost.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeaponTiers {
+    quick: Band,
+    light: Band,
+    standard: Band,
+    great: Band,
+    /// The percent of a weapon's weight change against its base item's (made of another
+    /// material) that its cost moves by: 30, a weapon half the weight swings 15 % quicker.
+    pub material_share: u32,
+    /// How far, in percent, a material may move a weapon's cost either way.
+    pub material_bound: u32,
+}
+
+/// The costs a tier's base weapons lie in, both ends included.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Band {
+    low: u32,
+    high: u32,
+}
+
+impl WeaponTiers {
+    /// The costs a base weapon of `tier` may have.
+    pub fn band(&self, tier: WeaponTier) -> RangeInclusive<u32> {
+        let band = match tier {
+            WeaponTier::Quick => self.quick,
+            WeaponTier::Light => self.light,
+            WeaponTier::Standard => self.standard,
+            WeaponTier::Great => self.great,
+        };
+        band.low..=band.high
+    }
+
+    /// The percent a weapon's cost is of its base item's when it weighs `weight` percent of
+    /// it: `100 + ⌊(weight − 100) × material_share / 100⌋`, kept within `100 ± material_bound`.
+    pub fn swing(&self, weight: u32) -> u32 {
+        let change = (i64::from(weight) - 100) * i64::from(self.material_share);
+        let bound = i64::from(self.material_bound);
+        let swing = (100 + change.div_euclid(100)).clamp(100 - bound, 100 + bound);
+        u32::try_from(swing).unwrap_or(100)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        for tier in WeaponTier::ALL {
+            let band = self.band(tier);
+            if band.is_empty() || !COSTS.contains(band.start()) || !COSTS.contains(band.end()) {
+                return Err(format!(
+                    "`{}`'s band must run low to high within {} and {}",
+                    tier.id(),
+                    COSTS.start(),
+                    COSTS.end()
+                ));
+            }
+        }
+        if self.material_share > 100 {
+            return Err("`material_share` is a percent: 0 to 100".into());
+        }
+        if self.material_bound > 50 {
+            return Err("`material_bound` is 0 to 50".into());
+        }
+        Ok(())
+    }
+}
+
+/// The cost of every action (`data/actions.toml`), and the weapons' tiers (`[weapon_tiers]`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ActionCosts([u32; ActionKind::ALL.len()]);
+pub struct ActionCosts {
+    costs: [u32; ActionKind::ALL.len()],
+    tiers: Option<WeaponTiers>,
+}
 
 impl Default for ActionCosts {
-    /// Without the file every action costs [`NORMAL_COST`].
+    /// Without the file every action costs [`NORMAL_COST`], and no weapon has a tier's band.
     fn default() -> Self {
-        Self([NORMAL_COST; ActionKind::ALL.len()])
+        Self {
+            costs: [NORMAL_COST; ActionKind::ALL.len()],
+            tiers: None,
+        }
     }
 }
 
 impl ActionCosts {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let parsed: BTreeMap<String, u32> = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let mut parsed: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mut costs = Self::default();
+        if let Some(tiers) = parsed.remove("weapon_tiers") {
+            let tiers: WeaponTiers = tiers
+                .try_into()
+                .map_err(|e: toml::de::Error| err(format!("[weapon_tiers]: {e}")))?;
+            tiers
+                .check()
+                .map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
+            costs.tiers = Some(tiers);
+        }
         for (id, cost) in parsed {
             let kind = ActionKind::ALL
                 .iter()
                 .copied()
                 .find(|k| k.id() == id)
                 .ok_or_else(|| err(format!("unknown action `{id}`")))?;
-            costs.0[kind.index()] = cost;
+            let cost = (cost.as_integer())
+                .and_then(|c| u32::try_from(c).ok())
+                .ok_or_else(|| err(format!("`{id}`: invalid type: a cost is a whole number")))?;
+            costs.costs[kind.index()] = cost;
         }
         Ok(costs)
     }
 
     /// What `kind` costs, in energy (1000 for a normal action).
     pub fn cost(&self, kind: ActionKind) -> u32 {
-        self.0[kind.index()]
+        self.costs[kind.index()]
+    }
+
+    /// The weapons' tiers (`[weapon_tiers]`), if the file gives them.
+    pub fn weapon_tiers(&self) -> Option<&WeaponTiers> {
+        self.tiers.as_ref()
     }
 }
 

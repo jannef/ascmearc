@@ -12,4 +12,6 @@ slot = "main_hand"
 damage = "1d8"
 category = "maces"
 damage_type = "bludgeoning"
+tier = "standard"
+attack_cost = 1000
 kind = "weapon"

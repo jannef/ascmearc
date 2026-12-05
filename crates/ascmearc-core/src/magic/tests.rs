@@ -618,6 +618,24 @@ fn descriptions_say_base_stats_and_known_affixes_in_words() {
 }
 
 #[test]
+fn a_weapon_of_a_much_lighter_material_is_said_to_be_light_in_the_hand() {
+    // A mithril great sword swings 15 % faster than a steel one (`variant::swing`): in words only.
+    use super::describe::lines;
+    let c = content();
+    let mithril = c.material_id("mithril").expect("mithril");
+    let sword = Stack::one(object(&c, "great_sword")).with_parts(vec![
+        crate::item_parts::ItemPart::material(&c, None, mithril),
+    ]);
+    let words: Vec<String> = (lines(&sword, &c).into_iter())
+        .map(|l| l.english(&c))
+        .collect();
+    assert!(
+        words.contains(&"Light in the hand".to_string()),
+        "{words:?}"
+    );
+}
+
+#[test]
 fn spell_scrolls_drop_by_level() {
     let c = content();
     // The spell level of the spell a stack's scroll teaches, if it is one.

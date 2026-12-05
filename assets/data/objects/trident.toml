@@ -15,5 +15,7 @@ category = "spears"
 damage_type = "piercing"
 # Its tines catch blows.
 parry = 1
+tier = "standard"
+attack_cost = 1050
 kind = "weapon"
 level = 3
