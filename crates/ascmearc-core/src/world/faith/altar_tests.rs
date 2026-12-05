@@ -106,44 +106,84 @@ fn pray(w: &mut World) -> u64 {
     w.state.time.since(before).as_seconds()
 }
 
-#[test]
-fn an_altar_of_your_faith_is_your_own_at_half_price_in_your_own_words() {
-    // A Mynster sister at the Mynster's altar and a Spark dwarf at the Spark's: each answered by
-    // their own god, at half the price (25 of 50), the strain whole.
-    let mut sister = at(&named("mynster", false), "warrior", Some("mynster"));
-    assert!(pray(&mut sister) > 0);
-    assert!(healed(&sister));
-    assert_eq!(strain(&sister), 100);
-    assert_eq!(piety(&sister, "mynster"), -25);
-    assert!(said(&sister, "You kneel and pray."));
-    let mut dwarf = at(&named("spark", false), "warrior", Some("spark"));
-    pray(&mut dwarf);
-    assert!(healed(&dwarf));
-    assert_eq!(strain(&dwarf), 100);
-    assert_eq!(piety(&dwarf, "spark"), -25);
-    assert!(said(
-        &dwarf,
-        "You strike the stone once, as on the anvil, and wait."
-    ));
-    // An orc of the Howl at the Howl's, in the Howl's words; never a deed at one's own.
-    let mut orc = at(&named("howl", false), "warrior", Some("howl"));
-    pray(&mut orc);
-    assert!(healed(&orc));
-    assert_eq!(strain(&orc), 100);
-    assert!(said(&orc, "You howl, and something howls back."));
-    assert_eq!(score(&orc), 0);
-    // The altar is never spent by such a prayer.
-    for _ in 0..20 {
-        hurt(&mut sister);
-        rested(&mut sister);
-        pray(&mut sister);
-    }
-    let altar = sister.state.current().terrain_at(ALTAR).expect("cell");
-    assert_eq!(sister.content.terrain(altar).id, "altar");
+/// A Mynster sister at the Mynster's altar.
+fn sister() -> World {
+    at(&named("mynster", false), "warrior", Some("mynster"))
 }
 
-fn rested(w: &mut World) {
-    w.state.progress.prayer = None;
+/// [`sister`] put away from the altar (at (1, 1)), praying with no altar beside her.
+fn sister_away() -> World {
+    let mut w = sister();
+    crate::test_support::stand_at(&mut w, Pos::new(1, 1));
+    w
+}
+
+#[test]
+fn ones_own_altar_answers_the_prayer() {
+    let mut w = sister();
+    assert!(pray(&mut w) > 0);
+    assert!(healed(&w));
+}
+
+#[test]
+fn ones_own_altar_asks_half_the_price() {
+    let (mut w, mut away) = (sister(), sister_away());
+    pray(&mut w);
+    pray(&mut away);
+    let price = |w: &World| -piety(w, "mynster");
+    assert!(price(&away) > 0, "a price away from it");
+    assert_eq!(price(&w), price(&away) / 2);
+}
+
+#[test]
+fn ones_own_altar_takes_the_strain_whole() {
+    let (mut w, mut away) = (sister(), sister_away());
+    pray(&mut w);
+    pray(&mut away);
+    assert!(strain(&w) > 0);
+    assert_eq!(strain(&w), strain(&away));
+}
+
+#[test]
+fn the_mynster_faithful_kneel_at_their_altar() {
+    let mut w = sister();
+    pray(&mut w);
+    assert!(said(&w, "You kneel and pray."));
+}
+
+#[test]
+fn the_spark_faithful_strike_the_stone_at_theirs() {
+    let mut w = at(&named("spark", false), "warrior", Some("spark"));
+    pray(&mut w);
+    assert!(healed(&w));
+    assert!(said(
+        &w,
+        "You strike the stone once, as on the anvil, and wait."
+    ));
+}
+
+#[test]
+fn the_howl_faithful_howl_at_theirs() {
+    let mut w = at(&named("howl", false), "warrior", Some("howl"));
+    pray(&mut w);
+    assert!(healed(&w));
+    assert!(said(&w, "You howl, and something howls back."));
+}
+
+#[test]
+fn a_prayer_at_ones_own_altar_is_no_deed() {
+    // The Howl's altar is unhallowed: a stranger's prayer there would bend toward evil.
+    let mut w = at(&named("howl", false), "warrior", Some("howl"));
+    pray(&mut w);
+    assert_eq!(score(&w), 0);
+}
+
+#[test]
+fn a_prayer_at_ones_own_altar_never_spends_it() {
+    let mut w = sister();
+    pray(&mut w);
+    let altar = w.state.current().terrain_at(ALTAR).expect("cell");
+    assert_eq!(w.content.terrain(altar).id, "altar");
 }
 
 #[test]

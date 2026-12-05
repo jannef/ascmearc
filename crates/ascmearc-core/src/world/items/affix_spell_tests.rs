@@ -343,29 +343,41 @@ fn baleful_widens_an_own_spells_threat_down_to_the_floor() {
     );
 }
 
-/// Criticals in 300 casts of the ray at a kobold next to the player.
-fn criticals(w: &mut World) -> usize {
-    let target = kobold(w, 1, 10_000);
-    (0..300)
-        .filter(|_| {
-            let (strikes, _) = cast_at(w, (3, 0), (target, (1, 0)));
-            strikes == [Strike::Hit { critical: true }]
-        })
-        .count()
+/// The ray cast at a kobold next to a level-18 wizard, with Baleful 2 on a ring when `baleful`,
+/// its attack roll (`cast/strike/player/<kobold>`) rigged to the lowest natural Baleful's wider
+/// threat reaches, confirmed by a sure hit: its blows on the kobold.
+fn cast_on_balefuls_edge(baleful: bool) -> Vec<Strike> {
+    let mut w = wizard(content(true));
+    let content = w.content().clone();
+    let bolt = content.spell(sp("arcane_bolt"));
+    let mut wider = w.clone();
+    ring(&mut wider, "fixture_baleful", 2);
+    let threat = i32::from(wider.state.player().spell_threat(&content, bolt));
+    assert!(threat < i32::from(DEFAULT_THREAT), "wider: {threat}");
+    if baleful {
+        w = wider;
+    }
+    let target = kobold(&mut w, 1, 10_000);
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    crate::test_support::rig(&mut w, &label, |r| {
+        use crate::combat::{SURE_HIT, roll_natural};
+        roll_natural(r) == threat && roll_natural(r) >= SURE_HIT
+    });
+    cast_at(&mut w, (3, 0), (target, (1, 0))).0
 }
 
 #[test]
-fn baleful_makes_an_own_cast_critical_more_often() {
-    let mut plain = wizard(content(true));
-    let mut baleful =
-        World::from_state(plain.content().clone(), plain.state().clone()).expect("restores");
-    let player = baleful.player_id();
-    for (slot, object) in [("left_ring", "iron_ring"), ("right_ring", "iron_ring")] {
-        let stack = item(&baleful, object, "fixture_baleful", 30);
-        wear(&mut baleful, player, slot, stack);
-    }
-    let (few, many) = (criticals(&mut plain), criticals(&mut baleful));
-    assert!(many > few + 30, "{few} plain, {many} with Baleful");
+fn balefuls_wider_threat_makes_an_own_cast_critical() {
+    assert_eq!(
+        cast_on_balefuls_edge(true),
+        [Strike::Hit { critical: true }]
+    );
+}
+
+#[test]
+fn without_baleful_that_cast_is_no_critical() {
+    let strikes = cast_on_balefuls_edge(false);
+    assert_ne!(strikes, [Strike::Hit { critical: true }], "{strikes:?}");
 }
 
 /// Zaps wand stack `wand` at the kobold `target` until it is empty, then reads scroll stack

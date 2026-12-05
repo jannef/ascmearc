@@ -27,10 +27,6 @@ const ROOM: &str = "\
 /// faith `faith` at Neutral and `piety` with it, hard to kill, unhurt (nothing to pray for:
 /// heresy asks nothing), with no strain.
 fn at(altar: &str, class: &str, faith: &str, piety: i32) -> World {
-    at_seeded(altar, class, faith, piety, None)
-}
-
-fn at_seeded(altar: &str, class: &str, faith: &str, piety: i32, seed: Option<u64>) -> World {
     let mut files = ContentFiles::builtin();
     files.insert(
         "levels/test_chapel.toml",
@@ -47,7 +43,7 @@ fn at_seeded(altar: &str, class: &str, faith: &str, piety: i32, seed: Option<u64
         ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", seed).expect("world");
+    let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = id(&w, faith);
     let me = w.player_mut();
     me.faith = Some(faith);
@@ -285,24 +281,18 @@ fn the_unheard_and_the_shunned_cross_with_one_prayer_and_one_roll() {
 
 #[test]
 fn a_heretic_the_wrath_kills_is_not_converted() {
-    let mut died = 0;
-    for seed in 0..40 {
-        // In a hurry: the wrath great, and a smiting one kills.
-        let mut w = at_seeded(&darks(), "warrior", "mynster", 0, Some(seed));
-        let time = w.state.time;
-        w.state.progress.prayer = Some(super::pray::Strain {
-            value: 500,
-            at: time,
-            pace: None,
-        });
-        w.player_mut().hp = 1;
-        pray(&mut w);
-        if w.state.death.is_some() {
-            died += 1;
-            assert_eq!(faith_of(&w), Some("mynster"), "seed {seed}: the dead stay");
-        }
-    }
-    assert!(died > 0, "some wrath kills");
+    // In a hurry: the wrath great, and a smiting one kills; the run seed rigged so it does.
+    let mut w = at(&darks(), "warrior", "mynster", 0);
+    let time = w.state.time;
+    w.state.progress.prayer = Some(super::pray::Strain {
+        value: 500,
+        at: time,
+        pace: None,
+    });
+    w.player_mut().hp = 1;
+    crate::test_support::rig_trial(&mut w, pray, |w, _| w.state.death.is_some());
+    pray(&mut w);
+    assert_eq!(faith_of(&w), Some("mynster"), "the dead stay");
 }
 
 #[test]

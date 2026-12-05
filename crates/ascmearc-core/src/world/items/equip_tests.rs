@@ -360,21 +360,32 @@ fn equipping_changes_no_weight() {
     assert_eq!(w.actor_weight(w.player_id()), Some(before));
 }
 
+/// What the save and replay tests equip and take off.
+const DRESSING: &str =
+    "equip:body:e equip:main_hand:a equip:missiles:i remove:missiles equip:right_ring:g";
+
 #[test]
-fn equipment_is_saved_hashed_and_replayed() {
+fn equipment_counts_in_the_state_hash() {
     let mut w = world();
     let bare = w.state_hash();
-    let actions =
-        "equip:body:e equip:main_hand:a equip:missiles:i remove:missiles equip:right_ring:g";
-    run(&mut w, actions);
+    run(&mut w, DRESSING);
     assert_ne!(w.state_hash(), bare);
+}
+
+#[test]
+fn equipment_survives_a_save() {
+    let mut w = world();
+    run(&mut w, DRESSING);
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
     assert_eq!(worn(&loaded), worn(&w));
+}
 
+#[test]
+fn equipping_replays() {
     let mut fresh = World::new(content(), "armory", None).expect("world");
     let mut replay = Replay::new(&fresh);
-    for action in parse_actions(&format!("{PICK_ALL} {actions} drop:e")).expect("parse") {
+    for action in parse_actions(&format!("{PICK_ALL} {DRESSING} drop:e")).expect("parse") {
         fresh.apply(&action);
         replay.push(&action, &fresh);
     }
@@ -386,8 +397,12 @@ fn equipment_is_saved_hashed_and_replayed() {
         .expect("plays");
     assert_eq!(divergence, None);
     assert_eq!(played.state_hash(), fresh.state_hash());
+}
 
-    // A save whose equipment does not fit its inventory is refused.
+#[test]
+fn a_save_whose_equipment_does_not_fit_its_inventory_is_refused() {
+    let mut w = world();
+    run(&mut w, DRESSING);
     let mut state = w.state().clone();
     let player = state.player;
     let head = w.content().slot_id("head").expect("slot");

@@ -171,9 +171,10 @@ items"). Tests:
 names and colours, the description, placements and refusals, combat, saves and replays, the
 weights and the cap, loot determinism, the built-in tables, a property test over thousands of
 loot items and drops across seeds and depths); `world/items/material_draw_tests.rs` (#1191: the base
-share and the odd share of every object's weights at every level, sampled loot by use against
-the targets (own 85–93 %, poor under 3 %, odd under 0.5 % at levels 1 and 5), the fits of tin
-swords and wool rings, the factions' favourites within the list, and rolled skeleton gear).
+share and the odd share of every object's weights at every level, the fits of tin swords and wool
+rings, the factions' favourites within the list, and a skeleton's rolled arm drawn by its tribe's
+weights); how often found loot is of its own material, and a skeleton's arms bronze, are the
+balance probes `loot_own_material_*` and `gear_skeleton_bronze_arms` (`docs/dev/balance.md`).
 
 **Item damage** (#1131, #1168; the dread design §5.8): a material's file sets `resists =
 { acid, rust, fire }` (`content/material.rs::Resists`, percent, every kind given;
@@ -236,8 +237,9 @@ glyph colour every screen and the map read: a loose gem's, or a ring's gem's by 
 `"gem:ruby*3"` (`parse_stacks`, plain size and cut) and any gem with `[[item]]` `parts`
 (`dagger:ruby` is refused: only a loose gem names its gem).
 Loot, drops, and the item description are in `docs/dev/magic-items.md`. Tests:
-`world/items/gem_tests.rs` (data, value, names, naming order, colour, stacking, placements, loot
-frequency across seeds, drops, saves and a replay, the general store).
+`world/items/gem_tests.rs` (data, value, names, naming order, colour, stacking, placements, a
+purse's gem, a set gem, a creature's drop, saves and a replay, the general store); how often a
+purse holds a gem and loot sets one: the balance probes `purse_drop_gem_*` and `loot_set_*`.
 
 **Carried lights** (#643; `world/items/lamp.rs`): an object with a `light`
 and a `slot` but no `burns` is a carried light (`ObjectDef::carried_light`; the lantern,

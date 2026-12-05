@@ -3,7 +3,6 @@
 //! and capped; it earns marks from discovery experience and from every such check; creatures
 //! get nothing of it.
 
-use crate::check::check;
 use crate::content::{Affliction, Drain};
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stat, Stats};
@@ -79,68 +78,129 @@ fn knowledge_adds_only_above_the_creatures_level_a_little() {
     );
 }
 
-#[test]
-fn knowledge_raises_the_check_against_a_creatures_drain_only() {
+/// The showcase with the player's Knowledge 40 above its creature's level, the next drain check
+/// (`drain/resist/player`) rigged to be made at the edge of the modifier with Knowledge's bonus
+/// against that creature: the world, the creature, and the drain.
+fn drain_at_the_edge() -> (World, ActorId, Drain) {
     let drain = drain();
-    // Each seed's outcome matches the check rolled with the bonus Knowledge gives (+6 at 40
-    // above), and against no creature (a scroll's backlash) without it.
-    let holds = |by_creature: bool| -> usize {
-        let mut held = 0;
-        for seed in 1..=60 {
-            let (mut w, creature) = world(seed);
-            let above = i32::from(level(&w, creature)) + 40;
-            let player = w.player_id();
-            w.player_mut().skills.add(knowledge(), above);
-            // What the rules add besides (talents, a sign's).
-            let talents = w.state.player().talent_mods(&BUILTIN);
-            let base = talents.vigour.check(Stat::Willpower) + talents.vigour.drain_checks;
-            let bonus = if by_creature { 6 } else { 0 };
-            let mut expected = crate::test_support::peek(&w, "drain/resist/player");
-            let resisted = check(&mut expected, base + bonus, drain.difficulty);
-            let expected = draws(&w) + 1;
-            let by = by_creature.then_some(creature);
-            w.drain(player, drain, by, &mut Vec::new());
-            let kept = w.state.player().stats.score(Stat::Strength) == 10;
-            assert_eq!(kept, resisted, "seed {seed}");
-            assert_eq!(draws(&w), expected, "the check's one draw only");
-            held += usize::from(resisted);
-        }
-        held
-    };
-    let (known, unknown) = (holds(true), holds(false));
-    assert!(known > unknown, "{known} {unknown}");
+    let (mut w, creature) = world(1);
+    let at = level(&w, creature);
+    w.player_mut().skills.add(knowledge(), i32::from(at) + 40);
+    let bonus = super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at);
+    assert!(bonus > 0, "Knowledge adds above the level");
+    // What the rules add besides (talents, a sign's).
+    let talents = w.state.player().talent_mods(&BUILTIN);
+    let base = talents.vigour.check(Stat::Willpower) + talents.vigour.drain_checks;
+    let label = "drain/resist/player";
+    crate::test_support::rig_check(&mut w, label, base + bonus, drain.difficulty, true);
+    (w, creature, drain)
+}
+
+/// Whether the player kept their Strength through the drain, by `by`.
+fn kept_through(w: &mut World, drain: Drain, by: Option<ActorId>) -> bool {
+    let player = w.player_id();
+    w.drain(player, drain, by, &mut Vec::new());
+    w.state.player().stats.score(Stat::Strength) == 10
 }
 
 #[test]
-fn resisting_marks_knowledge_and_creatures_get_nothing() {
-    let mut marked = 0;
-    for seed in 1..=40 {
-        let (mut w, creature) = world(seed);
-        let player = w.player_id();
-        // Untrained: nothing drawn, nothing given.
-        let training = w.state.training.clone();
-        assert_eq!(w.resisting(player, Some(creature)), 0);
-        assert_eq!(w.state.training, training);
-        w.player_mut().skills.add(knowledge(), 200);
-        // A creature resisting gets nothing and draws nothing; nor does a check no creature
-        // asked for.
-        let training = w.state.training.clone();
-        assert_eq!(w.resisting(creature, Some(player)), 0);
-        assert_eq!(w.resisting(player, None), 0);
-        assert_eq!(w.state.training, training);
-        let rng = draws(&w);
-        assert_eq!(w.resisting(player, Some(creature)), 6);
-        assert_eq!(draws(&w), rng, "never the gameplay stream");
-        marked += w
-            .state
-            .player()
-            .skills
-            .get(knowledge())
-            .expect("trained")
-            .marks;
-    }
-    // A mark at 25 %: some seeds, not all.
-    assert!(marked > 0 && marked < 40, "{marked}");
+fn knowledge_resists_a_creatures_drain_on_a_roll_short_by_its_bonus() {
+    let (mut w, creature, drain) = drain_at_the_edge();
+    assert!(kept_through(&mut w, drain, Some(creature)));
+}
+
+#[test]
+fn against_no_creature_the_same_roll_is_drained() {
+    // A scroll's backlash: no creature, no Knowledge.
+    let (mut w, _, drain) = drain_at_the_edge();
+    assert!(!kept_through(&mut w, drain, None));
+}
+
+#[test]
+fn resisting_a_creatures_drain_is_the_checks_one_draw() {
+    let (mut w, creature, drain) = drain_at_the_edge();
+    let before = draws(&w);
+    kept_through(&mut w, drain, Some(creature));
+    assert_eq!(draws(&w), before + 1);
+}
+
+#[test]
+fn an_untrained_player_resisting_gets_nothing_and_draws_no_mark() {
+    let (mut w, creature) = world(1);
+    let player = w.player_id();
+    let training = w.state.training.clone();
+    assert_eq!(w.resisting(player, Some(creature)), 0);
+    assert_eq!(w.state.training, training);
+}
+
+/// [`world`] with the player's Knowledge at 200.
+fn knowing() -> (World, ActorId) {
+    let (mut w, creature) = world(1);
+    w.player_mut().skills.add(knowledge(), 200);
+    (w, creature)
+}
+
+#[test]
+fn a_creature_resisting_gets_nothing_of_the_players_knowledge_and_draws_nothing() {
+    let (mut w, creature) = knowing();
+    let player = w.player_id();
+    let training = w.state.training.clone();
+    assert_eq!(w.resisting(creature, Some(player)), 0);
+    assert_eq!(w.state.training, training);
+}
+
+#[test]
+fn a_check_no_creature_asked_for_gets_nothing_and_draws_nothing() {
+    let (mut w, _) = knowing();
+    let player = w.player_id();
+    let training = w.state.training.clone();
+    assert_eq!(w.resisting(player, None), 0);
+    assert_eq!(w.state.training, training);
+}
+
+#[test]
+fn resisting_a_creature_gives_the_bonus_above_its_level() {
+    let (mut w, creature) = knowing();
+    let player = w.player_id();
+    let bonus = super::knowledge::resist_bonus(&BUILTIN, w.state.player(), level(&w, creature));
+    assert!(bonus > 0);
+    assert_eq!(w.resisting(player, Some(creature)), bonus);
+}
+
+#[test]
+fn resisting_never_draws_from_the_gameplay_stream() {
+    let (mut w, creature) = knowing();
+    let player = w.player_id();
+    let rng = draws(&w);
+    w.resisting(player, Some(creature));
+    assert_eq!(draws(&w), rng);
+}
+
+/// The Knowledge marks after the player resists the showcase's creature once, the training
+/// stream rigged so that every chance drawn there is `each`'s.
+fn resisting_marks(each: fn(u32) -> bool) -> u32 {
+    let (mut w, creature) = knowing();
+    plain_marks(&mut w);
+    let player = w.player_id();
+    crate::test_support::rig_training(
+        &mut w,
+        |w| {
+            w.resisting(player, Some(creature));
+        },
+        each,
+    );
+    w.resisting(player, Some(creature));
+    (w.state.player().skills.get(knowledge()).expect("trained")).marks
+}
+
+#[test]
+fn resisting_marks_knowledge_on_a_training_draw_that_comes_up() {
+    assert_eq!(resisting_marks(|d| d == 0), 1);
+}
+
+#[test]
+fn resisting_marks_no_knowledge_on_a_training_draw_that_fails() {
+    assert_eq!(resisting_marks(|d| d == 99), 0);
 }
 
 #[test]

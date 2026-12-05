@@ -78,19 +78,6 @@ fn rig(world: &mut World, avoid: bool) {
     });
 }
 
-/// How many of `tries` fresh worlds (`map`, `stats`; one built, then copied), each on its own
-/// stream, step onto the trap east without setting it off.
-fn avoided(map: &str, stats: &str, tries: u64) -> u64 {
-    let fresh = world(map, stats);
-    (0..tries)
-        .filter(|&s| {
-            let mut w = fresh.clone();
-            w.state.seed = s;
-            !sprung(&step(&mut w))
-        })
-        .count() as u64
-}
-
 fn dodging(world: &World) -> SkillId {
     let i = (world.content().skills().iter())
         .position(|s| s.id == "dodging")
@@ -159,15 +146,26 @@ fn a_hidden_trap_always_goes_off() {
 }
 
 #[test]
-fn dodge_sets_the_odds_and_armour_caps_it() {
+fn the_agile_avoid_a_known_trap_on_a_roll_the_clumsy_set_it_off_on() {
+    // The roll an agile player avoids it on at their edge: the clumsy, a lower dodge, fail on it.
     let map = "#####\n#@a.#\n#####\n";
-    // Against the arrow trap (14), with the bonus (2): Dexterity 10, dodge 0, 89 of 144; 18,
-    // +4, 123; 4, -3, 55.
-    assert_eq!(ways(&world(map, AVERAGE)), 89);
-    assert_eq!(ways(&world(map, AGILE)), 123);
-    assert_eq!(ways(&world(map, CLUMSY)), 55);
-    // Plate armour caps Dexterity at +1: 99.
+    let mut agile = world(map, AGILE);
+    let kind = agile.state.current().traps[&EAST].kind;
+    let difficulty = i32::from(agile.content().trap(kind).difficulty);
+    let modifier = agile.sidestep_modifier();
+    crate::test_support::rig_check(&mut agile, "sidestep/player", modifier, difficulty, true);
+    let mut clumsy = world(map, CLUMSY);
+    assert!(clumsy.sidestep_modifier() < agile.sidestep_modifier());
+    clumsy.state.seed = agile.state.seed;
+    assert!(!sprung(&step(&mut agile)), "avoided");
+    assert!(sprung(&step(&mut clumsy)), "set off");
+}
+
+#[test]
+fn plate_armour_lowers_an_agile_players_dodge() {
+    let map = "#####\n#@a.#\n#####\n";
     let mut w = world(map, AGILE);
+    let bare = w.trap_dodge();
     let content = w.content().clone();
     let me = w.player_mut();
     me.inventory = std::iter::once(crate::object::Stack::one(
@@ -176,19 +174,16 @@ fn dodge_sets_the_odds_and_armour_caps_it() {
     .collect();
     me.equipment
         .put(&[content.slot_id("body").expect("body")], 0);
-    assert_eq!(w.trap_dodge(), 1);
-    assert_eq!(ways(&w), 99);
-    // The Dodge skill adds: Dodging 40 is +2 Dodge more, and +2 to the check besides (its
-    // sidestep, #2829): 2 + 3 + 2 = 7, 129.
+    assert!(w.trap_dodge() < bare, "{} of {bare}", w.trap_dodge());
+}
+
+#[test]
+fn dodging_raises_the_sidestep_modifier() {
+    let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
+    let before = w.sidestep_modifier();
     let id = dodging(&w);
     w.player_mut().skills.add(id, 40);
-    assert_eq!(w.trap_dodge(), 3);
-    assert_eq!(ways(&w), 129);
-    // On many streams, the odds show; the agile sometimes still sets it off.
-    let agile = avoided(map, AGILE, 200);
-    let clumsy = avoided(map, CLUMSY, 200);
-    assert!((150..195).contains(&agile), "{agile} of 200 at 123 of 144");
-    assert!((50..105).contains(&clumsy), "{clumsy} of 200 at 55 of 144");
+    assert!(w.sidestep_modifier() > before);
 }
 
 #[test]

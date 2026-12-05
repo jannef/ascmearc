@@ -6,6 +6,7 @@ use crate::character::CharacterSpec;
 use crate::content::CreatureSpawn;
 use crate::geom::Pos;
 use crate::object::Stack;
+use crate::stats::Stat;
 use crate::test_support::{CONTENT as BUILTIN, last};
 use crate::world::*;
 
@@ -111,120 +112,167 @@ fn snatch_until(w: &mut World, thief: ActorId, tries: u32) -> Option<u32> {
     None
 }
 
-#[test]
-fn a_thief_s_hit_takes_one_small_stack_by_the_contest_then_rests_on_its_cooldown() {
+/// Rigs the next snatch of `thief` at the player (`snatch/<thief>/<player>`: the Steal contest,
+/// the player's Willpower against the thief's Dexterity, Steal, and hand) to be `made` at its
+/// edge or failed by one.
+fn rig_snatch(w: &mut World, thief: ActorId, made: bool) {
+    let content = w.content().clone();
+    let player = w.state.player;
+    let them = &w.state.actors[&thief];
+    let steals = content
+        .creature(them.creature)
+        .steals
+        .as_ref()
+        .expect("a thief");
+    let hand = them.effective_stats(&content).modifier(Stat::Dexterity)
+        + them.skill_effect(&content, crate::skills::Effect::Steal)
+        + steals.hand;
+    let will = (w.state.player().effective_stats(&content)).modifier(Stat::Willpower);
+    let label = format!(
+        "snatch/{}/{}",
+        w.state.actors.key(thief),
+        w.state.actors.key(player)
+    );
+    crate::test_support::rig(w, &label, |rng| {
+        let theirs = crate::combat::roll_natural(rng);
+        crate::combat::roll_natural(rng) == theirs + will - hand - i32::from(!made)
+    });
+}
+
+/// `thief`'s melee hit on the player, its contest rigged `made` or failed by one.
+fn snatch(w: &mut World, thief: ActorId, made: bool) {
+    rig_snatch(w, thief, made);
+    let player = w.state.player;
+    w.snatch(thief, player, AttackKind::Melee, &mut Vec::new());
+}
+
+/// The arena with a pixie (a thief of small things) east of the player, who carries 3 loaves and
+/// 40 gold coins.
+fn pixie_and_purse() -> (World, ActorId) {
     let mut w = arena();
     let me = w.player_pos();
     let pixie = put(&mut w, "pixie", me.step(Dir::E));
     w.perceive(&mut Vec::new());
     give(&mut w, "bread", 3);
     give(&mut w, "gold_coin", 40);
-    // Some tries, but never many: the contest is about one in four.
-    let tries = snatch_until(&mut w, pixie, 60).expect("it steals in the end");
-    assert!(tries < 60);
+    (w, pixie)
+}
+
+/// The arena with a nymph (a thief of anything) east of the player, who carries only what they
+/// wear and wield.
+fn nymph() -> (World, ActorId) {
+    let mut w = arena();
+    let me = w.player_pos();
+    let nymph = put(&mut w, "nymph", me.step(Dir::E));
+    w.perceive(&mut Vec::new());
+    (w, nymph)
+}
+
+#[test]
+fn a_thief_s_hit_takes_a_small_stack_whole_on_a_made_contest() {
+    let (mut w, pixie) = pixie_and_purse();
+    snatch(&mut w, pixie, true);
     assert_eq!(
         carries(&w, pixie, "gold_coin"),
         40,
         "the coins, all of them"
     );
     assert_eq!(carries(&w, w.state.player, "gold_coin"), 0);
+}
+
+#[test]
+fn a_thief_s_hit_takes_nothing_on_a_contest_failed_by_one() {
+    let (mut w, pixie) = pixie_and_purse();
+    snatch(&mut w, pixie, false);
+    assert_eq!(carries(&w, w.state.player, "gold_coin"), 40);
+    assert!(w.state.actors[&pixie].inventory.is_empty());
+}
+
+#[test]
+fn a_thief_of_small_things_never_takes_what_is_not_small() {
+    let (mut w, pixie) = pixie_and_purse();
+    snatch(&mut w, pixie, true);
     assert_eq!(carries(&w, pixie, "bread"), 0, "bread is not small");
+    assert_eq!(carries(&w, w.state.player, "bread"), 3);
+}
+
+#[test]
+fn a_snatch_is_told() {
+    let (mut w, pixie) = pixie_and_purse();
+    snatch(&mut w, pixie, true);
     assert_eq!(last(&w), "The pixie snatches 40 gold coins from you!");
-    // On its cooldown, its hits take nothing.
+}
+
+#[test]
+fn a_snatch_puts_the_thief_on_its_cooldown() {
+    let (mut w, pixie) = pixie_and_purse();
+    snatch(&mut w, pixie, true);
     assert!(has_status(&w, pixie, "theft"));
-    give(&mut w, "gold_coin", 5);
-    let player = w.state.player;
-    for _ in 0..50 {
-        w.snatch(pixie, player, AttackKind::Melee, &mut Vec::new());
-    }
-    assert_eq!(carries(&w, player, "gold_coin"), 5);
-    // A shot takes nothing either: theft is up close.
-    clear_status(&mut w, pixie, "theft");
-    for _ in 0..50 {
-        w.snatch(pixie, player, AttackKind::Ranged, &mut Vec::new());
-    }
-    assert_eq!(carries(&w, player, "gold_coin"), 5);
-}
-
-/// How often in 1000 hits, its cooldown cleared each time, the nymph beside the player takes
-/// their bread, with the player's Willpower at `willpower`; and how often the Steal contest says
-/// it should.
-fn nymph_takes(willpower: u8) -> (u32, u32) {
-    let mut w = arena();
-    let me = w.player_pos();
-    let nymph = put(&mut w, "nymph", me.step(Dir::E));
-    w.perceive(&mut Vec::new());
-    let player = w.state.player;
-    let mut scores = w.state.player().stats.scores();
-    scores[crate::stats::Stat::Willpower] = willpower;
-    w.player_mut().stats = crate::stats::Stats::new(scores, scores);
-    let at = give(&mut w, "bread", 1);
-    let bread = w.state.player().inventory[at].clone();
-    let content = w.content().clone();
-    let them = &w.state.actors[&nymph];
-    let hand = them
-        .effective_stats(&content)
-        .modifier(crate::stats::Stat::Dexterity)
-        + them.skill_effect(&content, crate::skills::Effect::Steal)
-        + (content.creature(them.creature).steals.as_ref()).map_or(0, |s| s.hand);
-    let will = (w.state.player().effective_stats(&content)).modifier(crate::stats::Stat::Willpower);
-    let expected = crate::check::contest_ways(hand, will) * 1000 / crate::check::CONTEST_WAYS;
-    let mut took = 0;
-    for _ in 0..1000 {
-        clear_status(&mut w, nymph, "theft");
-        w.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
-        let robbed = w.state.actors.get_mut(&nymph).expect("the nymph");
-        if !robbed.inventory.is_empty() {
-            took += 1;
-            robbed.inventory.clear();
-            w.player_mut().inventory.push(bread.clone());
-        }
-    }
-    (took, expected)
 }
 
 #[test]
-fn a_snatch_is_the_players_steal_contest() {
-    // The nymph's Dexterity (16: +3) and its hand (-7) against the player's Willpower: the one
-    // contest the player's Steal makes (#2582), so a strong will keeps more of its pack. At
-    // Willpower 10 it stays near the old flat three hits in ten (31.2 %).
-    let (weak, expected_weak) = nymph_takes(10);
-    let (strong, expected_strong) = nymph_takes(18);
-    assert!(
-        weak.abs_diff(expected_weak) <= 50,
-        "{weak} of 1000, {expected_weak} expected"
-    );
-    assert!(
-        strong.abs_diff(expected_strong) <= 50,
-        "{strong} of 1000, {expected_strong} expected"
-    );
-    assert!(
-        (300..=320).contains(&expected_weak) && (130..=160).contains(&expected_strong),
-        "{expected_weak}, {expected_strong}"
-    );
+fn on_its_cooldown_a_thief_s_hit_takes_nothing() {
+    let (mut w, pixie) = pixie_and_purse();
+    let status = w.content().status_id("theft").expect("a status");
+    w.afflict(pixie, status, 1, None, &mut Vec::new());
+    snatch(&mut w, pixie, true);
+    assert_eq!(carries(&w, w.state.player, "gold_coin"), 40);
 }
 
 #[test]
-fn never_what_is_worn_or_wielded() {
-    let mut w = arena();
-    let me = w.player_pos();
-    let nymph = put(&mut w, "nymph", me.step(Dir::E));
-    w.perceive(&mut Vec::new());
+fn a_thief_s_shot_takes_nothing() {
+    // Theft is up close.
+    let (mut w, pixie) = pixie_and_purse();
+    rig_snatch(&mut w, pixie, true);
     let player = w.state.player;
-    // Only what the warrior wears and wields: nothing to take, and no cooldown.
+    w.snatch(pixie, player, AttackKind::Ranged, &mut Vec::new());
+    assert_eq!(carries(&w, player, "gold_coin"), 40);
+}
+
+#[test]
+fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
+    // The roll a will of 10 loses to, a will of 18 keeps its loaf against: the one contest the
+    // player's Steal makes (#2582).
+    let (mut w, nymph) = nymph();
+    give(&mut w, "bread", 1);
+    let willpower = |w: &mut World, score: u8| {
+        let mut scores = w.state.player().stats.scores();
+        scores[crate::stats::Stat::Willpower] = score;
+        w.player_mut().stats = crate::stats::Stats::new(scores, scores);
+    };
+    willpower(&mut w, 10);
+    rig_snatch(&mut w, nymph, true);
+    let mut strong = w.clone();
+    willpower(&mut strong, 18);
+    let player = w.state.player;
+    w.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
+    strong.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
+    assert_eq!(carries(&w, nymph, "bread"), 1, "a will of 10 loses it");
+    assert_eq!(carries(&strong, nymph, "bread"), 0, "a will of 18 keeps it");
+}
+
+#[test]
+fn a_snatch_never_takes_what_is_worn_or_wielded() {
+    let (mut w, nymph) = nymph();
     assert!((0..w.state.player().inventory.len()).any(|i| w.state.player().equipment.holds(i)));
     let count = w.state.player().inventory.len();
-    for _ in 0..200 {
-        w.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
-    }
+    snatch(&mut w, nymph, true);
     assert_eq!(w.state.player().inventory.len(), count);
-    assert!(
-        !has_status(&w, nymph, "theft"),
-        "nothing taken, no cooldown"
-    );
-    // With a loaf among them, the loaf goes, and the kit stays on.
+}
+
+#[test]
+fn a_snatch_with_nothing_to_take_starts_no_cooldown() {
+    let (mut w, nymph) = nymph();
+    snatch(&mut w, nymph, true);
+    assert!(!has_status(&w, nymph, "theft"));
+}
+
+#[test]
+fn a_snatch_takes_the_loose_loaf_and_leaves_the_kit_on() {
+    let (mut w, nymph) = nymph();
+    let count = w.state.player().inventory.len();
     give(&mut w, "bread", 1);
-    snatch_until(&mut w, nymph, 100).expect("the loaf");
+    snatch(&mut w, nymph, true);
     assert_eq!(carries(&w, nymph, "bread"), 1);
     assert_eq!(w.state.player().inventory.len(), count);
     assert!((0..count).all(|i| w.state.player().equipment.holds(i)));
@@ -238,7 +286,8 @@ fn what_it_took_falls_where_it_dies() {
     let pixie = put(&mut w, "pixie", at);
     w.perceive(&mut Vec::new());
     give(&mut w, "gold_coin", 12);
-    snatch_until(&mut w, pixie, 100).expect("the coins");
+    snatch(&mut w, pixie, true);
+    assert_eq!(carries(&w, pixie, "gold_coin"), 12, "taken");
     let now = w.state.time;
     w.dies(pixie, Some(w.state.player), None, now, &mut Vec::new());
     let gold = w.content().object_id("gold_coin").expect("gold");
@@ -252,31 +301,38 @@ fn what_it_took_falls_where_it_dies() {
 }
 
 /// #2672: a quest's object is never stolen; the thief picks among the rest, or takes nothing.
-#[test]
-fn never_a_quests_object() {
-    let mut w = arena();
-    let me = w.player_pos();
-    let nymph = put(&mut w, "nymph", me.step(Dir::E));
-    w.perceive(&mut Vec::new());
-    let player = w.state.player;
-    // The showcase's apples quest asks for apples.
+/// The nymph's world with the player carrying 5 apples, which the showcase's quest asks for.
+fn nymph_and_apples() -> (World, ActorId) {
+    let (mut w, nymph) = nymph();
     let apple = w.content().object_id("apple").expect("apple");
     assert!(w.quest_objects().contains(&apple), "a quest asks for them");
     give(&mut w, "apple", 5);
-    for _ in 0..200 {
-        w.snatch(nymph, player, AttackKind::Melee, &mut Vec::new());
-    }
-    assert_eq!(carries(&w, player, "apple"), 5);
+    (w, nymph)
+}
+
+/// #2672: a quest's object is never stolen.
+#[test]
+fn a_snatch_never_takes_a_quests_object() {
+    let (mut w, nymph) = nymph_and_apples();
+    snatch(&mut w, nymph, true);
+    assert_eq!(carries(&w, w.state.player, "apple"), 5);
     assert!(w.state.actors[&nymph].inventory.is_empty());
-    assert!(
-        !has_status(&w, nymph, "theft"),
-        "nothing taken, no cooldown"
-    );
-    // With a loaf beside them, the loaf goes.
+}
+
+#[test]
+fn a_snatch_at_only_a_quests_object_starts_no_cooldown() {
+    let (mut w, nymph) = nymph_and_apples();
+    snatch(&mut w, nymph, true);
+    assert!(!has_status(&w, nymph, "theft"));
+}
+
+#[test]
+fn beside_a_quests_object_a_snatch_takes_the_rest() {
+    let (mut w, nymph) = nymph_and_apples();
     give(&mut w, "bread", 1);
-    snatch_until(&mut w, nymph, 100).expect("the loaf");
+    snatch(&mut w, nymph, true);
     assert_eq!(carries(&w, nymph, "bread"), 1);
-    assert_eq!(carries(&w, player, "apple"), 5);
+    assert_eq!(carries(&w, w.state.player, "apple"), 5);
 }
 
 /// #2672: a thief that leaves nothing where it dies (risen, summoned) never steals, nor strikes

@@ -104,34 +104,74 @@ fn woodcraft_adds_to_the_wedge() {
     }
 }
 
+/// The hobgoblin put beside the door, on its own side (no walk across the hall).
+fn hobgoblin_at_the_door(w: &mut World) -> ActorId {
+    let hob = (w.state.actors.values())
+        .find(|a| w.content.creature(a.creature).id == "hobgoblin")
+        .map(|a| a.id)
+        .expect("the hobgoblin");
+    w.state.actors.get_mut(&hob).expect("there").pos = Pos::new(3, 3);
+    hob
+}
+
+/// The events of `turns` waits.
+fn waits(w: &mut World, turns: usize) -> Vec<Event> {
+    (0..turns)
+        .flat_map(|_| w.apply(&Action::Wait).events)
+        .collect()
+}
+
 #[test]
-fn a_door_opening_creature_opens_a_plain_door_but_must_kick_a_wedged_one() {
-    // Control: the hobgoblin opens an unwedged door.
+fn a_door_opening_creature_opens_a_plain_door() {
     let mut w = world(Some(50));
-    let opened = (0..40).map(|_| w.apply(&Action::Wait)).any(|o| {
-        o.events
-            .iter()
-            .any(|e| matches!(e, Event::DoorOpened { .. }))
-    });
-    assert!(opened, "the hobgoblin opens a plain door");
-    // Wedged: it never opens it; it kicks until the door breaks.
+    hobgoblin_at_the_door(&mut w);
+    let events = waits(&mut w, 3);
+    assert!(
+        (events.iter()).any(|e| matches!(e, Event::DoorOpened { .. })),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn a_door_opening_creature_kicks_a_wedged_door_and_never_opens_it() {
     let mut w = world(Some(50));
     w.apply(&Action::Wedge(Dir::SW));
-    let (mut kicks, mut broke) = (0, false);
-    for _ in 0..600 {
-        let out = w.apply(&Action::Wait);
-        for e in &out.events {
-            assert!(!matches!(e, Event::DoorOpened { .. }), "{e:?}");
-            kicks += usize::from(matches!(e, Event::DoorKicked { .. }));
-            broke |= matches!(e, Event::DoorBroken { .. });
-        }
-        if broke {
-            break;
-        }
-    }
-    assert!(kicks > 0 || broke, "the hobgoblin kicks at the wedge");
-    assert!(broke, "and breaks it in the end");
+    hobgoblin_at_the_door(&mut w);
+    let events = waits(&mut w, 3);
+    assert!(
+        !(events.iter()).any(|e| matches!(e, Event::DoorOpened { .. })),
+        "{events:?}"
+    );
+    assert!(
+        (events.iter()).any(|e| matches!(e, Event::DoorKicked { .. } | Event::DoorBroken { .. })),
+        "{events:?}"
+    );
+}
+
+/// The wedged door, the hobgoblin beside it, the run seed rigged so that its kick in the next
+/// wait breaks it.
+fn kicked_in_by_the_hobgoblin() -> World {
+    let mut w = world(Some(50));
+    w.apply(&Action::Wedge(Dir::SW));
+    hobgoblin_at_the_door(&mut w);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| waits(w, 1),
+        |_, events| (events.iter()).any(|e| matches!(e, Event::DoorBroken { .. })),
+    );
+    waits(&mut w, 1);
+    w
+}
+
+#[test]
+fn a_creatures_kick_breaks_a_wedged_door_to_floor() {
+    let w = kicked_in_by_the_hobgoblin();
     assert_eq!(terrain(&w), "floor");
+}
+
+#[test]
+fn a_wedge_is_gone_with_the_door_a_creature_breaks() {
+    let w = kicked_in_by_the_hobgoblin();
     assert_eq!(wedged(&w), None);
 }
 
@@ -150,20 +190,37 @@ fn the_player_opens_a_wedged_door_as_usual() {
     );
 }
 
-#[test]
-fn a_wedge_makes_the_door_sturdier_against_the_players_kick() {
-    // Strength 10 against sturdiness 30 plus 12: the average kick is a third likely to hold
-    // less than it did; the wedge is gone once the door breaks.
+/// The door wedged by Woodcraft 200, the player's next kick at it (`door/kick/4,3`, a
+/// `below` of the door's sturdiness and the wedge's points) rigged to draw `drawn`.
+fn wedged_and_kicked(drawn: impl Fn(u32) -> u32) -> World {
     let mut w = world(Some(200));
     w.apply(&Action::Wedge(Dir::SW));
-    assert_eq!(wedged(&w), Some(12));
-    for _ in 0..400 {
-        w.apply(&Action::Kick(Dir::SW));
-        if terrain(&w) == "floor" {
-            break;
-        }
-    }
+    let door = w.content().terrain_id("door_closed").expect("door");
+    let sturdiness = (w.content().terrain(door).kicked_in).expect("a door that breaks");
+    let wedge = wedged(&w).expect("wedged");
+    assert!(wedge > 0);
+    let force = u32::from(w.kick_force());
+    let n = u32::from(sturdiness) + u32::from(wedge);
+    crate::test_support::rig(&mut w, "door/kick/4,3", |r| r.below(n) == drawn(force));
+    w.apply(&Action::Kick(Dir::SW));
+    w
+}
+
+#[test]
+fn a_kick_at_a_wedged_door_breaks_it_on_a_draw_in_its_sturdiness_and_wedge_under_the_strength() {
+    let w = wedged_and_kicked(|force| force - 1);
     assert_eq!(terrain(&w), "floor");
+}
+
+#[test]
+fn a_kick_at_a_wedged_door_holds_on_a_draw_of_the_strength() {
+    let w = wedged_and_kicked(|force| force);
+    assert_eq!(terrain(&w), "door_closed");
+}
+
+#[test]
+fn a_wedge_is_gone_with_the_door_the_player_breaks() {
+    let w = wedged_and_kicked(|force| force - 1);
     assert_eq!(wedged(&w), None);
 }
 

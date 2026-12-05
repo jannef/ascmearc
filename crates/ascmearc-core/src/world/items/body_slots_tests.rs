@@ -161,39 +161,79 @@ fn an_aristocrat_keeps_the_ring_when_many_fingered_goes() {
     );
 }
 
-#[test]
-fn clawed_bare_hands_make_bleeding() {
+/// A human warrior who wore leather gloves and then grew claws.
+fn clawed() -> World {
     let mut w = world("human,male,warrior");
     let gloves = carry(&mut w, "leather_gloves");
     run(&mut w, &format!("equip:hands:{gloves}"));
     give(&mut w, "clawed");
-    assert!(said(&w, "Your nails thicken into claws."));
-    assert!(on_floor(&w, "leather_gloves"), "the gloves fell");
+    w
+}
+
+#[test]
+fn growing_claws_is_told() {
+    assert!(said(&clawed(), "Your nails thicken into claws."));
+}
+
+#[test]
+fn growing_claws_drops_the_gloves() {
+    assert!(on_floor(&clawed(), "leather_gloves"));
+}
+
+#[test]
+fn clawed_bare_hands_carry_the_claws_rider() {
+    let w = clawed();
+    assert!(!w.state.player().melee(&w.content).on_hit.is_empty());
+}
+
+/// A clawed blow at the showcase's rat that lands, the claws' rider's draw
+/// (`status/rider/player/<rat>`) rigged to `drawn(chance)`: whether the rat bleeds.
+fn clawed_blow(drawn: impl Fn(u32) -> u32) -> bool {
+    use crate::test_support::{Rolled, blow_label, rig_each};
+    let mut w = clawed();
     let bleeding = w.content.status_id("bleeding").expect("bleeding");
-    let profile = w.state.player().melee(&w.content);
-    assert!(
-        profile.on_hit.iter().any(|h| h.chance == 25),
-        "the claws' rider rides bare hands"
-    );
     let (player, rat) = (w.player_id(), creature(&w, "rat"));
-    let mut bled = false;
-    for _ in 0..200 {
-        w.state.actors.get_mut(&rat).expect("rat").hp = 1000;
-        let profile = w.state.player().melee(&w.content);
-        w.attack_with(
-            player,
-            rat,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
-        if w.state.actors[&rat].effects.has(bleeding) {
-            bled = true;
-            break;
-        }
-    }
-    assert!(bled, "a clawed blow made the rat bleed");
-    // With a weapon in hand, no claws.
+    w.state.actors.get_mut(&rat).expect("rat").hp = 1000;
+    let profile = w.state.player().melee(&w.content);
+    let chance = u32::from(profile.on_hit[0].chance);
+    assert!(chance < 100, "a rider that draws: {chance}");
+    let rider = format!(
+        "status/rider/{}/{}",
+        w.state.actors.key(player),
+        w.state.actors.key(rat)
+    );
+    let blow = blow_label(&w, player, rat);
+    let drawn = drawn(chance);
+    rig_each(
+        &mut w,
+        &[
+            (&blow, &|r| Rolled::Hit.rolls(r)),
+            (&rider, &|r| r.below(100) == drawn),
+        ],
+    );
+    w.attack_with(
+        player,
+        rat,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    );
+    w.state.actors[&rat].effects.has(bleeding)
+}
+
+#[test]
+fn a_clawed_blow_makes_bleeding_on_a_rider_draw_under_its_chance() {
+    assert!(clawed_blow(|chance| chance - 1));
+}
+
+#[test]
+fn a_clawed_blow_makes_no_bleeding_on_a_rider_draw_of_its_chance() {
+    assert!(!clawed_blow(|chance| chance));
+}
+
+#[test]
+fn with_a_weapon_in_hand_no_claws() {
+    let mut w = clawed();
     let sword = carry(&mut w, "short_sword");
     run(&mut w, &format!("equip:main_hand:{sword}"));
     assert!(w.state.player().melee(&w.content).on_hit.is_empty());

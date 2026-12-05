@@ -5,7 +5,6 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::check;
 use crate::content::ContentFiles;
 use crate::door::{LOCK_DIFFICULTY, Lock};
 use crate::replay::Replay;
@@ -13,7 +12,6 @@ use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
 use crate::test_support::draws;
 use crate::test_support::last_text as last_message;
-use crate::time::Duration;
 use crate::world::*;
 
 /// A lit hall: the player west of a locked door (`L`, the usual difficulty), a hard one (`H`), an
@@ -180,89 +178,137 @@ fn picking_nothing_or_an_unlocked_door_takes_no_time() {
     assert_eq!(last_message(&w), "There is no lock there.", "an open door");
 }
 
+/// The player of `scenario`, trained in Open lock at `value`, put beside the door of row `row`
+/// (no walk down the aisle).
+fn picker(scenario: &str, value: u16, row: i32) -> World {
+    let mut w = World::new(content(false), scenario, None).expect("world");
+    train(&mut w, value);
+    crate::test_support::stand_at(&mut w, Pos::new(1, row));
+    w
+}
+
+/// Rigs the player's next try at the lock east (`lockpick/player`: their Dexterity and Open lock
+/// against the lock's difficulty) to be `made` at its edge or failed by one.
+fn rig_pick(w: &mut World, made: bool) {
+    let door = w.player_pos().step(Dir::E);
+    let (plus, difficulty) = (modifier(w), w.lock_difficulty(door));
+    crate::test_support::rig_check(w, "lockpick/player", plus, difficulty, made);
+}
+
+/// An average picker barely trained (Open lock 1) beside the usual lock, their try rigged `made`
+/// or failed by one, then made: the world and what the try did.
+fn tried(made: bool) -> (World, Outcome) {
+    let mut w = picker("hall", 1, 1);
+    rig_pick(&mut w, made);
+    let out = w.apply(&Action::PickLock(Dir::E));
+    (w, out)
+}
+
+const USUAL: Pos = Pos::new(2, 1);
+
 #[test]
-fn a_try_is_a_dexterity_check_plus_open_lock_against_the_locks_difficulty() {
-    // Dexterity 18 (+4) and Open lock 100 (+8) against the usual lock (14) and the hard one (50:
-    // only a natural 24 makes it); then average and barely trained against the usual one.
-    for (scenario, value, row, difficulty, plus, at_least, at_most) in [
-        ("deft", 100, 1, i32::from(LOCK_DIFFICULTY), 4 + 8, 36, 40),
-        ("deft", 100, 2, 50, 4 + 8, 0, 3),
-        ("hall", 1, 1, i32::from(LOCK_DIFFICULTY), 0, 5, 35),
-    ] {
-        let mut picked = 0;
-        for seed in 0..40 {
-            let mut w = World::new(content(false), scenario, Some(seed)).expect("world");
-            train(&mut w, value);
-            assert_eq!(modifier(&w), plus);
-            go_to_row(&mut w, row);
-            let door = Pos::new(2, row);
-            assert_eq!(w.lock_difficulty(door), difficulty);
-            let mut rng = crate::test_support::peek(&w, "lockpick/player");
-            let expected = check::check(&mut rng, plus, difficulty);
-            let out = w.apply(&Action::PickLock(Dir::E));
-            assert!(out.took_turn);
-            assert_eq!(!locked(&w, door), expected, "{scenario} seed {seed}");
-            if expected {
-                picked += 1;
-                assert_eq!(terrain(&w, door), "door_open");
-                assert_eq!(last_message(&w), "You pick the lock and open the door.");
-                assert!(out.events.contains(&Event::DoorOpened { pos: door }));
-                assert_eq!(out.elapsed, Duration::seconds(18), "pick_lock + open_door");
-            } else {
-                assert_eq!(terrain(&w, door), "door_closed");
-                assert_eq!(last_message(&w), "You fail to pick the lock.");
-                assert_eq!(out.elapsed, Duration::seconds(12), "pick_lock");
-            }
-        }
-        assert!(
-            (at_least..=at_most).contains(&picked),
-            "{scenario} against {difficulty}: {picked} of 40"
-        );
-    }
+fn a_try_made_at_its_edge_picks_the_lock_and_opens_the_door() {
+    let (w, _) = tried(true);
+    assert!(!locked(&w, USUAL));
+    assert_eq!(terrain(&w, USUAL), "door_open");
 }
 
 #[test]
-fn a_lock_may_be_tried_again_and_again_until_it_gives() {
-    let mut w = world("hall");
-    train(&mut w, 0);
-    let door = Pos::new(2, 1);
-    let mut tries = 0;
-    while locked(&w, door) {
-        assert!(tries < 200, "a lock of 14 gives within 200 tries");
-        let out = w.apply(&Action::PickLock(Dir::E));
-        assert!(out.took_turn, "every try takes its time");
-        tries += 1;
-    }
-    assert_eq!(terrain(&w, door), "door_open");
-    // Unlocked for good: shut, it opens like any door.
+fn a_try_failed_by_one_leaves_the_door_locked() {
+    let (w, _) = tried(false);
+    assert!(locked(&w, USUAL));
+    assert_eq!(terrain(&w, USUAL), "door_closed");
+}
+
+#[test]
+fn a_picked_lock_is_told() {
+    let (w, out) = tried(true);
+    assert_eq!(last_message(&w), "You pick the lock and open the door.");
+    assert!(out.events.contains(&Event::DoorOpened { pos: USUAL }));
+}
+
+#[test]
+fn a_failed_try_is_told() {
+    let (w, _) = tried(false);
+    assert_eq!(last_message(&w), "You fail to pick the lock.");
+}
+
+#[test]
+fn every_try_takes_its_time() {
+    let (_, out) = tried(false);
+    assert!(out.took_turn && !out.elapsed.is_zero());
+}
+
+#[test]
+fn a_picked_lock_takes_the_try_and_the_opening() {
+    let ((_, made), (_, failed)) = (tried(true), tried(false));
+    assert!(made.elapsed > failed.elapsed, "{made:?} {failed:?}");
+}
+
+#[test]
+fn dexterity_and_open_lock_count_in_the_try() {
+    // Dexterity 18 and Open lock 100: the roll that makes it at their edge, far under the lock's
+    // difficulty alone.
+    let mut w = picker("deft", 100, 1);
+    assert!(modifier(&w) > 0);
+    rig_pick(&mut w, true);
+    w.apply(&Action::PickLock(Dir::E));
+    assert!(!locked(&w, USUAL));
+}
+
+#[test]
+fn a_lock_out_of_reach_is_never_picked_even_on_a_natural_24() {
+    // The hard lock (50) against Dexterity 18 and Open lock 100: no sure ends (#2578).
+    let mut w = picker("deft", 100, 2);
+    let door = Pos::new(2, 2);
+    assert!(modifier(&w) + 24 < w.lock_difficulty(door), "out of reach");
+    crate::test_support::rig(&mut w, "lockpick/player", |r| {
+        crate::combat::roll_natural(r) == 24
+    });
+    w.apply(&Action::PickLock(Dir::E));
+    assert!(locked(&w, door));
+}
+
+#[test]
+fn a_lock_failed_may_be_tried_again_and_give() {
+    let (mut w, _) = tried(false);
+    rig_pick(&mut w, true);
+    w.apply(&Action::PickLock(Dir::E));
+    assert!(!locked(&w, USUAL));
+}
+
+#[test]
+fn a_picked_lock_shut_again_opens_like_any_door() {
+    let (mut w, _) = tried(true);
     w.apply(&Action::Close(Dir::E));
     w.apply(&Action::Open(Dir::E));
     assert_eq!(last_message(&w), "You open the door.");
 }
 
+/// The trapped door's springs at its own cell among `out`'s events: who they went off at.
+fn springs_at(out: &Outcome, door: Pos) -> Vec<ActorId> {
+    (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::TrapSprung { at, victim, .. } if at == door => Some(victim),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
-fn a_trapped_doors_trap_goes_off_at_whoever_picks_its_lock() {
-    let mut w = world("deft");
-    train(&mut w, 200);
-    go_to_row(&mut w, 4);
-    let door = Pos::new(2, 4);
-    let player = w.state.player;
-    let mut sprung = Vec::new();
-    while locked(&w, door) {
-        let out = w.apply(&Action::PickLock(Dir::E));
-        let springs: Vec<ActorId> = (out.events.iter())
-            .filter_map(|e| match *e {
-                Event::TrapSprung { at, victim, .. } if at == door => Some(victim),
-                _ => None,
-            })
-            .collect();
-        if locked(&w, door) {
-            assert!(springs.is_empty(), "a failed try sets nothing off");
-        }
-        sprung.extend(springs);
-    }
-    assert_eq!(sprung, [player], "the trap went off once, at the picker");
-    assert_eq!(terrain(&w, door), "door_open");
+fn a_picked_trapped_lock_springs_its_trap_at_the_picker() {
+    let mut w = picker("hall", 1, 4);
+    rig_pick(&mut w, true);
+    let out = w.apply(&Action::PickLock(Dir::E));
+    assert_eq!(springs_at(&out, Pos::new(2, 4)), [w.state.player]);
+}
+
+#[test]
+fn a_failed_try_at_a_trapped_lock_sets_nothing_off() {
+    let mut w = picker("hall", 1, 4);
+    rig_pick(&mut w, false);
+    let out = w.apply(&Action::PickLock(Dir::E));
+    assert!(springs_at(&out, Pos::new(2, 4)).is_empty());
 }
 
 #[test]
