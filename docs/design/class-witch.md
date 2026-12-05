@@ -1,100 +1,146 @@
 # The Witch enhances shared systems (#2802)
 
-Part of #2791. This is the final design after two rounds (round 1 in this file's history, round 2
-in PR #2979's comments). Written against `origin/main` at 33418b3af. Nothing is built. Paths are
-`assets/data/` for data and `crates/ascmearc-core/src/` for code.
+Part of #2791. This is the final design after two rounds and the owner's redirect (verbatim):
+- *"no. we make familiar a spell. witch starts with it, and has a talent that reduces it's mana
+  cost at level 1. it can scale with levels, but also with ability score rungs. Perhaps with
+  enough ability scores it can gain a template? Infernal/Celestial depending on caster
+  alignment?"*
+- *"just load all the familiar related stuff from witch to the spell"*
+- *"actually, make multiple familiar spells. higher difficulty variants are basically the same,
+  but have mighter base creatures"*
+- *"better witch abilities could just be in better familiar spells for example"*
+
+Written against `origin/main` at 7708c0f94. Nothing is built. Paths are `assets/data/` for data
+and `crates/ascmearc-core/src/` for code.
 
 ## Summary
 
-- **The common system is the familiar.** Every line of its code already ignores the class. It
-  comes to whoever holds the `familiar` effect (`world/allies/familiar.rs:118`). Call familiar's
-  draw reads the character's level (`familiar.rs:247`). The touch lays Evil eye at the master's
-  `spell_degrees` (`familiar.rs:300`), so the master needs no spell of their own. The model is
-  D&D 3.5's *Obtain Familiar* feat: a familiar is a caster's pick, not a class feature.
-  So Familiar becomes a **Spellcraft** pick, and Familiar's senses the pick after it.
-- **No clean-slate design issue is needed.** The familiar was designed in the owner's own rounds
-  (`docs/design/witch-familiar.md` §16, PR #924) and built class-blind. Only the gate is new.
-- **Hexes are already shared:** 17 spells are `kind = "hex"`, in five schools
-  (`git grep -l 'kind = "hex"' assets/data/spells`). The witch's two hex enhancers, Cackle and
-  Malison, become Spellcraft picks that anyone who hexes can take.
-- **Removed:** Second sight and Cauldron. Each one copies talents that exist already. **Parked:**
-  Hag's bargain.
-- **The thinner witch:** 14 spell rows (each already has a scroll), and four granted rows: Herb
-  lore and Familiar at 1, Cackle at 6, Familiar's senses at 25. Her edge is the beast from the
-  first turn, with no pick and no gate.
-- **Machinery:** 2 match arms (the abilities menu's group), 1 call (Q2), and 1 wiki-generator line.
+- **The common system: three familiar spells** in Conjuration, the summoning school after #3039.
+  They all work the same way, and each higher tier is harder to learn and brings mightier beasts
+  (§1). Each has a scroll and a grimoire, so anyone can learn them.
+- **The witch's later powers move into the tiers.** Familiar's senses and Malison's bite come with
+  tier 2, and Malison's tithe with tier 3 (§3). Anyone who learns a tier gets the same.
+- **Scaling:** the familiar's level follows the caster's level, as now, and each rung of the
+  spell raises it further. At the top rung the familiar gains a template: Celestial if the caster
+  is good, Infernal if evil, none at exactly 0 (§2).
+- **The thin witch:** she knows Call familiar from level 1, and **Old craft** (level 1) makes
+  every familiar spell cheaper. She also keeps her 14 other spell rows. Nothing else is granted.
+- **Depends on** #3039 (Conjuration) and, for the template only, #3036 (polymorph's `template`
+  tree).
+- **Machinery (counted):**
+  - 1 spell effect (`familiar`), with its cast path;
+  - 1 tier table in `familiars.toml`;
+  - 3 reads of the tier (senses, bite, tithe);
+  - 1 line that adds a spell's id to its tags;
+  - 1 menu arm (Cackle);
+  - 1 wiki-generator line.
 
-## 1. The table (`classes/10-witch.toml:30-54`) before and after
+## 1. The familiar spells
 
-| Lvl | Talent | After | Why |
-|---|---|---|---|
-| 1 | Familiar | kept; also a pick: tree `spellcraft`, `needs = { skills = { spellcraft = 20 }, level = 6 }` | §2 |
-| 1 | Herb lore | kept; also a pick: tree `grit`, `needs = { skills = { herbalism = 20 } }` | it uses only hunger's kinds (`talents/herb_lore.toml`). Gourmand is in Grit already |
-| 1–44 | 14 spells | kept | every one has `objects/scroll_of_<id>.toml`: they are shared already, and the witch knows them for free |
-| 6 | Cackle | kept; also a pick: tree `spellcraft`, `needs = { level = 6 }` | §2 |
-| 12 | Poison lore | **row gone**; a pick: tree `vigour`, `needs = { skills = { alchemy = 20 }, level = 12 }` | it helps any poisoner. Vigour already holds Poison resistance. The witch starts at Alchemy `2d6+10` (`:9`), so she gets there early |
-| 18 | Malison | **row gone**; a pick: tree `spellcraft`, `needs = { level = 18 }` | it bites hexes of every school (`talents/malison.toml`). It works without Cackle, so it isn't chained to it |
-| 25 | Second sight | **removed** | Alert gives the same `notice_hidden 2` (`talents/alert.toml`). Keen searcher gives `searching 4` (`talents/keen_searcher.toml`) |
-| 25 | Familiar's senses | kept; also a pick: `needs = { talents = ["familiar"], level = 25 }` | it does nothing without a familiar. The owner's Q3: *"shared sight + nose at some level"* (witch-familiar.md §16) |
-| 50 | Cauldron | **removed** | `corpse_harmless` is Herb lore's, and `corpse_stats_percent 100` is Gourmand's (`talents/gourmand.toml`). Only a fresh corpse's 1d4 heal goes |
-| 60 | Hag's bargain | **parked**: row dropped, the talent stays `granted` and so can't be picked (the warrior's method) | a pact is for a god or a profane gift to give. `reprieve` stays, because Oath of doom uses it |
+| Tier | Spell (id) | Difficulty, mana | Base creatures | Adds |
+|---|---|---|---|---|
+| 1 | Call familiar (`call_familiar`) | 10, 10 | the race lists as now (`familiars.toml` `[start.by_race]`: cat, toad, raven, hare, bat, ...) | the touch and the hunt (below) |
+| 2 | Call greater familiar (`call_greater_familiar`) | 18, 20 | `black_hound` (level 5), `panther` (6): today's rares | its senses; the bite on hexed foes |
+| 3 | Call fiend familiar (`call_fiend_familiar`) | 26, 30 | `imp` (9), `quasit` (12) | the tithe |
 
-A granted talent skips `needs` (`world/classes/class.rs:60-80`). The witch's rows sit at or
-below each gate, so she never has to pick them.
+The numbers are in data. Each file follows `spells/call_of_the_wild.toml`: `kind = "summon"`,
+`shape = "self"`, `effect = { familiar = { tier = N } }`, and a scroll. Each tier adds to the
+tiers below it.
 
-## 2. The two gates the evaluator weighed (who can reach each)
+- **Race lists:** kept for tier 1 only, where they are the flavour the owner chose (#907 Q2).
+  Tiers 2 and 3 have one list each.
+- **Gone:** the rares, `rare_per_mille`, and `bargain_level` (`familiars.toml:24`). The imp
+  moves to tier 3.
+- **Every tier keeps** the touch (Evil eye at the caster's `spell_degrees`, `familiar.rs:300`),
+  hunting hexed foes first (`World::quarry`), and two kept beasts side by side (#924 Q8: *"can
+  have both"*).
 
-School skills and every other regular skill are trained-only. An untrained skill can't be raised
-(`world/character/skill_roll.rs:217-223`).
+**Casting a familiar spell:**
+- **No familiar alive:** the remembered familiar comes back if it is of this tier
+  (`Character::familiar`, then tagged with its tier). Otherwise one is drawn from the tier's list,
+  as `calling_draw` draws now (`familiar.rs:247-252`).
+- **One alive, of a lower tier:** it departs, with no corpse, and the new one comes.
+- **One alive, of the same or a higher tier:** refused, with no mana spent and a new line.
+- **No free cell:** the mana is spent and nothing comes.
 
-| Gate | Classes that hold the skill (`classes/*.toml`) | Verdict |
-|---|---|---|
-| Familiar: Enchantment 25 or Handle animal 20 (round 1) | Ench.: bard, druid, wizard, witch. Handle animal: druid, paladin, ranger, commoner; optional for the berserker, witch, aristocrat, merchant | gives a hex-laying beast to non-casters (a commoner) and leaves out the priest. A beast of the old craft is a caster's thing |
-| **Familiar: Spellcraft 20, level 6 (round 2's skill, round 1's level)** | bard, priest, druid, paladin, ranger, wizard, witch; optional for the aristocrat (35 %) and the ascetic (20 %) | **kept.** It covers every caster, rangers included (so a familiar sits beside a companion, owner's Q8 *"can have both"*). Level 6 keeps the first-turn beast the witch's alone |
-| Cackle: Enchantment 15 (round 2) | bard, druid, wizard, witch | **rejected.** Cackle lengthens *every* hex. 10 of the 17 hexes are not enchantments: Silence (abjuration) is for the priest and paladin, and Web, Slick and Bramble (transmutation) are for the ranger. None of these classes can ever train Enchantment |
-| **Cackle: level 6 (round 1)** | anyone | **kept.** It is the Spellcraft tree's convention: Brimming, Channeler, Conductor and Sure hand gate on level only. Without a hex it does nothing, so it gates itself |
+**Gone with the spells:**
+- the Familiar talent and `TalentMods::beast.familiar` (`talent.rs:422`);
+- Call familiar the ability (`ClassActive::CallFamiliar`, `content/class.rs:541`) and its action
+  (`ActionKind::CallFamiliar`, `content/action.rs:97`);
+- the hour's sitting (`actions.toml:78`, `call_turns`, `start_calling`);
+- the beast at the run's start (`bring_familiar`, `familiar.rs:110-127`) and its stream.
 
-## 3. Machinery
+## 2. Rungs and the template (every tier)
 
-| Part | What |
+| What | Design |
 |---|---|
-| Menu group, 2 arms (`ability.rs:943-945`) | `Ability::Class(ClassActive::Sic \| CallFamiliar) => Source::Ally`. `Ability::Class(ClassActive::Cackle) => Source::Talent`: the arm the sibling slices (Rage, Charge, Knock, Scribe) share, so the first to land adds it and the rest widen it. Round 2 missed this: without it a priest's Cackle is filed under "Class" |
-| 1 call (Q2) | `World::take_talent` (`world/character/talent.rs:303`) calls `bring_familiar` after `hand_out` (`:375`). That function already returns early with no talent or with a living familiar (`familiar.rs:110-123`) |
-| Wiki, 1 line | `class_holders` (`xtask/src/wiki/abilities.rs:346`) adds "anyone who takes it" for an active whose talent is not in the `class` tree |
+| The rung | each spell has `[spell.grows] count = "presence 14 1, 18 1, 22 1"`, so the value stays one beast. `Actor::spell_rung` reads the rung from that ladder (`spell_rung.rs:66-80`, `spell_def.rs:644-648`), and Empower's rungs add to it. The rung is read at the cast and kept on the familiar |
+| Rungs 1 and 2 | the familiar's level rises `rung_grade = 2` per rung above its master's grade (`familiar.rs:150`) |
+| Rung 3 | a template, by `Actor::leans` (`world/turn/actor.rs:386`): good gets `celestial`, evil gets `infernal`, 0 gets none |
 
-## 4. Build slices (test first)
+The templates live in polymorph's `templates/` (`docs/design/polymorph.md` §3 "Templates"), and
+`World::bestow` gives them. They are data only, after 3.5's celestial and fiendish creatures:
 
-| # | Content | The red test it starts from |
+| Template | `needs` | `effects` |
 |---|---|---|
-| W1 | Familiar and Familiar's senses become picks, plus the call and the Ally arm | `a_priest_who_picks_familiar_has_one_at_once`; `familiar_is_not_offered_below_spellcraft_20`; `call_familiar_is_in_the_allies_group` |
-| W2 | Cackle, Malison, Poison lore and Herb lore become picks, plus the Talent arm; the table is trimmed | `a_ranger_who_picks_cackle_lengthens_his_web`; `cackle_is_in_the_talents_group`; one offer-at-gate test per talent |
-| W3 | Second sight and Cauldron removed; Hag's bargain parked | `the_witch_table_names_no_removed_talent` |
+| `celestial` | `beast` | `vision darkvision`; `resist` 25 to acid, cold and electricity |
+| `infernal` | `beast` | `vision darkvision`; `resist` 25 to cold and fire |
 
-Each test reaches its level and skill by `xp:` and direct setup. None restates a number from data.
+`needs = beast` keeps the template off tier 3's fiends (imp, quasit), so they never get one,
+under polymorph's own rule. No `alignment` pull is set. The template slice ships after #3036.
 
-**Homes per slice:**
-- Descriptions, en and fi: Familiar's text stays true under Q2 A. The removed talents' lang rows go.
-- Docs: `docs/dev/familiar.md` ("the witch's" becomes "a familiar's"), `docs/dev/progression.md`,
-  the module docs of `familiar.rs`, and the comments in `familiars.toml`.
-- Spec: `spec/09-creatures.md` (the familiar).
-- Wiki: `class-witch.md`, `familiars.md`, `buffs.md` and `mana.md`. The five links into
-  `class-witch.md#talent-…` are repointed (`--check-links` catches any missed). Run
-  `cargo xtask wiki` for the talent tables.
+## 3. Where each witch power goes
 
-**Snapshots:** the witch's `abilities-menu-*.snap` files lose the **Class** heading. The druid's
-`levelup:auto` cases may take Poison lore at 12. Read every diff.
+| Power (`classes/10-witch.toml:30-54`) | Where it goes | Why |
+|---|---|---|
+| Familiar (1) | **tier 1 spell**, known by the witch at level 1 | the owner's redirect |
+| Familiar's senses (25) | **built into tier 2**: the familiar's tier replaces the `familiar_senses` talent read (`perception/seeing.rs:35-42`) | it is a familiar power. Talent and rung are both gone |
+| Malison (18): the bite, `status_damage` +3 on 11 hex statuses | **tier 2**: the familiar's own blows bite foes under its master's hex. Read beside the touch (`combat/fight.rs:1215`) | a beast that savages the hexed is what a greater familiar does. The talent is **removed** |
+| Malison (18): the tithe, `hex_tithe` | **tier 3**: while the familiar lives, a hexed foe's death pays its master mana (`world/magic/malison.rs:30` reads the familiar's tier as well) | the fiend's bargain. It needs no talent |
+| Cackle (6) | **a Spellcraft pick** at `level = 6`; no longer granted | it works on anyone's hexes, with no familiar involved. A familiar that cackles would need AI work for no gain |
+| Herb lore (1) | **a Grit pick** at `herbalism = 10`; no longer granted | hunger, not a familiar thing. Gourmand is in Grit. The witch's `2d4+4` reaches 10 |
+| Poison lore (12) | **a Vigour pick** at `alchemy = 20, level = 12`; no longer granted | any poisoner can use it. Vigour already holds Poison resistance |
+| Second sight (25) | **removed** | Alert (`notice_hidden 2`) and Keen searcher (`searching 4`) cover it |
+| Cauldron (50) | **removed** | Herb lore (`corpse_harmless`) and Gourmand (`corpse_stats_percent 100`) cover it |
+| Hag's bargain (60) | **parked**: the row is dropped, and the talent stays `granted`, so it can't be picked | a pact is a god's or a profane gift's to give |
+| 14 spells (1–44) | **kept** | each already has a scroll: a learning head start, the druid's pattern |
 
-**Saves** are pinned to the version, so there is no shim.
+**Old craft** (`talents/old_craft.toml`) is tree `class`, granted at 1:
+`spell_mod { cost = -40, when = ["call_familiar", "call_greater_familiar", "call_fiend_familiar"] }`.
+`when` takes spell tags (`content/spell_def.rs:1008`), so one line adds the spell's id to them,
+plus the tag validator (`content/spell_mod.rs:161`). Until #3038 is fixed, the cost cut sits
+outside the half-price cap. −40 leaves room under the cap once it holds.
+
+**The witch's skills** gain `conjuration = "2d4+4"`. After #3039 she has none, and school skills
+are trained-only (`world/character/skill_roll.rs:217-223`).
+
+## 4. Slices (test first)
+
+| # | Content | Red tests |
+|---|---|---|
+| W1 | tier 1, Old craft, the tag line, and the removals in §1 | `casting_call_familiar_brings_a_familiar`, `a_familiar_spell_is_refused_while_one_of_its_tier_lives`, `call_familiar_brings_back_the_remembered_one`, `old_craft_cuts_only_familiar_spells` |
+| W2 | tiers 2 and 3: senses, bite, tithe; Malison and Familiar's senses removed | `a_greater_familiar_replaces_a_lesser`, `a_greater_familiar_shares_its_sight`, `a_greater_familiars_blow_bites_a_hexed_foe`, `a_hexed_foe_dying_pays_mana_with_a_fiend_familiar` |
+| W3 | rungs raise the grade | `a_higher_rung_familiar_has_a_higher_grade` |
+| W4 | the templates (after #3036) | `top_rung_familiar_of_a_good_caster_is_celestial`, `of_an_evil_caster_is_infernal`, `of_a_caster_at_zero_has_none`, `a_fiend_familiar_takes_no_template` |
+| W5 | the picks (Cackle, Herb lore, Poison lore), the removals, the menu arm | `a_ranger_who_picks_cackle_lengthens_his_web`, `cackle_is_in_the_talents_group` |
+
+Each test sets up its state directly or with dev actions (`xp:`, `learn:`) and restates no
+number from data.
+
+**Homes:**
+- Text: new en and fi lines for the three spells, Old craft, the refusal, the departure and the
+  templates. The removed talents' lines go.
+- Docs: `docs/dev/familiar.md` (rewritten around the tiers) and `docs/dev/spells.md`.
+- Spec: `spec/09-creatures.md:63,66` and `spec/11-magic.md`.
+- Wiki: `familiars.md`, `class-witch.md`, the spell and talent tables (`cargo xtask wiki`,
+  `--check-links`).
+- Saves are pinned to the version.
 
 ## 5. Owner questions
 
-1. **Who may take the familiar?** *Recommend Spellcraft 20 from level 6*, which covers every
-   caster. The alternative is round 1's "Enchantment 25 or Handle animal 20", which also lets in
-   beast handlers who cast nothing. A third option, a ritual spell (5e's *Find familiar*), needs a
-   new spell effect. The hour's sitting is already the ritual.
-2. **When does a picked familiar come?** *Recommend at once, on the pick* (1 call, §3).
-   Familiar's description then stays true. The other option is to come only through Call
-   familiar's hour: no code changes, but the en and fi description must be reworded.
-3. **Should each kind of familiar give its master a small gift** while it is near (a cat helps
-   Stealth, a raven helps Appraise; round 2's idea)? *Recommend not now.* It is new content on a
-   system the owner already designed. File it as its own issue if wanted.
+1. **Does the witch start with a familiar beside her, or cast it on her first turn?**
+   *Recommend casting it.* That leaves one path instead of two, and Old craft makes it cheap.
+2. **How big is Old craft's cut?** *Recommend −40 %.* At −50 % it alone would fill the half-price
+   cap once #3038 holds, so the spells' rank cuts would add nothing for her.
+3. **Should tier 3 have a non-fiend choice, for a good caster who wants a template?**
+   *Recommend not now.* The creature data has no celestial beast. One can be added later as data.
