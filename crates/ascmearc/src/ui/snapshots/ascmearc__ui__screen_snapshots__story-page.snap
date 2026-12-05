@@ -4,35 +4,27 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
-      ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
+
+
+
+
+
+
+
+      ┌─ Thora's story ─────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
-      │ Thora                                                                                           │
+      │  You were born to farming folk, who had little but gave what they had. You were named for a     │
+      │  grandparent you never met, and told every year how little you resembled them.                  │
       │                                                                                                 │
-      │ Race    Dwarf                                                                                   │
-      │ Gender  Female                                                                                  │
-      │ Class   Warrior                                                                                 │
-      │ Age 101 · born 23 Rainmoon 1343 · year of the Earth Kraken                                      │
-      │ Stars   Grasping arms, Of the deep, Ungainly ashore, Stone hide, Stonewise                      │
+      │  A winter wolf came into the yard when you were six, and you faced it with a stick until the    │
+      │  grown folk came. The story grew; so did you. At fourteen you stood in the levy with a          │
+      │  borrowed spear, and found you had a taste for it.                                              │
       │                                                                                                 │
-      │ St  Strength      15   Main hand  long sword                                                    │
-      │ Dx  Dexterity     10              +3 to hit, 1d9+3 slashing or piercing                         │
-      │ To  Toughness     17   Missile    crossbow                                                      │
-      │ In  Intelligence  10              +2 to hit, 1d10+1 piercing, range 13                          │
-      │ Wi  Willpower     14                                                                            │
-      │ Pr  Presence       7                                                                            │
+      │  You were promised once, and the promise was broken, and you have not made another. Fortune     │
+      │  never found your door; whatever you have, you got yourself.                                    │
       │                                                                                                 │
-      │ Lv  Level         1                                                                             │
-      │ XP  Experience    0 / 147                                                                       │
-      │     Talents       9                                                                             │
-      │ HP  Hit points    24/24   MP  Mana       2/2                                                    │
-      │ Dv  Defence       14      Pv  Protection  6                                                     │
-      │     Stance        Neutral                                                                       │
-      │     Stamina       13/13                                                                         │
-      │     Alignment     Neutral                                                                       │
-      │     Resistant to  cold, acid                                                                    │
+      │  You left, as the young do, because staying was the one thing you could not bear. You came to   │
+      │  the Hall by the road everyone comes by.                                                        │
       │                                                                                                 │
-      │ Weight 93.2 kg (you 70 kg, carrying 23.2 kg)                                                    │
-      │ Burdened over 23.5 kg, strained over 47 kg, overloaded over 70.5 kg                             │
-      │                                                                                                 │
-      │ @ or Esc close   A skills                                                                       │
+      │ Esc close                                                                                       │
       └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

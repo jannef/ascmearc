@@ -164,7 +164,7 @@ a number of its own, far larger than 100.
 The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
 skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
 adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). A weapon skill's roll is divided sooner: by
-2 from 50, by 4 from 70 (`(1d2+1)/4`). For the selected skill it explains how
+2 from 50, by 4 from 70 (`(1d2+1)/4`), by 5 from 90, and by 10 from 100. For the selected skill it explains how
 they came about (`Rolls 1d5+1: practice (20 marks) gives 1d5, +1 as your class trains it.`), with a
 line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.

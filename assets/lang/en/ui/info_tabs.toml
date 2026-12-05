@@ -46,7 +46,7 @@ text = "Story"
 [story_short]
 text = "Story"
 
-# A page on the tab line and in hint lines ("6 Magic"): `digit`, the key that turns to it;
+# A page on the tab line and in hint lines ("5 Magic"): `digit`, the key that turns to it;
 # `page`, its name or short name.
 [tab]
 text = "{digit:bare} {page:bare}"
