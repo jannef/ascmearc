@@ -1,6 +1,6 @@
 # The Magic page (`crates/ascmearc/src/ui/magic_screen.rs`). Ids alphabetical.
 #
-# The caster styles' and the spells' names come from the game's data. The keys named in the
+# The spells' names come from the game's data. The keys named in the
 # footer are fixed (`Esc`): translate the words around them. The screen fits each text to its
 # panel (docs/dev/localization.md "UI text").
 
@@ -8,16 +8,8 @@
 [aimed]
 text = "{cost:bare}, aimed"
 
-# The caster styles' heading.
-[caster_styles]
-text = "Caster styles"
-
 [close]
 text = "Esc close"
-
-# What the caster styles' heading says, after the mark, while one is marked.
-[legend]
-text = "the style you cast in now"
 
 # The player's mana: `mana`, what they have; `max`, their most.
 [mana]

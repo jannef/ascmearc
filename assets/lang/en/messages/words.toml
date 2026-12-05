@@ -1,10 +1,10 @@
 # The fixed words core picks from a few (#1996): a stat's name, abbreviation, and comparative, a
 # burden's and a hunger's name, how hurt a creature looks, a span of time, a resistance, an item's
 # rarity, what a status keeps one from doing, a gender, an alignment band, the weather, a compass
-# direction, the weapon skills screen's sections, the abilities menu's sources, and the chance of a study. Core passes
+# direction, the abilities menu's sources, and the chance of a study. Core passes
 # them as message ids (`Stat::name`, `Burden::name`, `Hunger::name`, `Health::word`,
 # `Duration::spoken`, `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`, `Gender::name`,
-# `Band::name`, `Weather::name`, `Dir::compass_word`, `Section::name`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
+# `Band::name`, `Weather::name`, `Dir::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
 # that says them (`docs/dev/localization.md` "Nested messages"). A word is lower case, as it stands
 # in a sentence; a label asks `Bare` for its capital ("Strength", "Not hungry"). Ids alphabetical
 # (`docs/dev/localization.md` "Literal lines").
@@ -115,11 +115,6 @@ resistance_resistant = "resistant"
 resistance_resistant_to = "resistant to"
 resistance_vulnerable = "vulnerable"
 resistance_vulnerable_to = "vulnerable to"
-# The weapon skills screen's sections.
-section_fighting_styles = "fighting styles"
-section_melee = "melee"
-section_missile = "missile and thrown"
-section_shields = "shields"
 # The abilities menu's headings, by where each ability comes from.
 source_ally = "allies"
 source_class = "class"

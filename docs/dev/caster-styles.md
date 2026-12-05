@@ -82,11 +82,10 @@ nothing.
 
 ## The Magic page
 
-`ui/magic_screen.rs`, page 6 of the info pages (`docs/dev/screens.md`): the mana, the caster
-styles (Battle caster marked from `own_styles_in_use`; listed for a player who knows a spell or
-has marks or a value in one), and the spells known with their rolls. `Role::section` puts the
-caster styles among the Fighting styles, but the weapon skills screen leaves out every style
-whose grip casts.
+`ui/magic_screen.rs`, page 5 of the info pages (`docs/dev/screens.md`): the mana and the spells
+known with their rolls. The caster styles held are on the Skills screen (`ui/skills_screen.rs`,
+#2841), among the Fighting styles (`Role::section`), Battle caster marked `•` from
+`own_styles_in_use` while armour hinders casting.
 
 ## Classes
 

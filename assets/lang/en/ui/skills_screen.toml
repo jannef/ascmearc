@@ -1,4 +1,5 @@
-# The Skills screen (`crates/ascmearc/src/ui/skills_screen.rs`). Ids alphabetical.
+# The Skills screen (`crates/ascmearc/src/ui/skills_screen.rs`): the skills, weapon skills, and
+# fighting styles. Ids alphabetical.
 #
 # The skills' names and descriptions come from the game's data. The keys named in the footer are
 # fixed (`Esc`): translate the words around them. The screen fits each text to its panel
@@ -15,9 +16,24 @@ text = "Esc close"
 [close_own]
 text = "{own:bare} or Esc close"
 
+# The fighting styles' heading says this after the mark while a style under it is in use.
+[in_use]
+text = "in use"
+
 # The list has no rows.
 [none]
 text = "You are not trained in any skill."
 
+# The sections' headings: the regular skills, the weapon skills, the fighting styles (the caster
+# styles among them).
+[skills]
+text = "Skills"
+
+[styles]
+text = "Fighting styles"
+
 [title]
 text = "Skills"
+
+[weapons]
+text = "Weapons"

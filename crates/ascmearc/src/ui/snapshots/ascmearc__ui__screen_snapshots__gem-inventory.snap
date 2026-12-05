@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  There are several objects here.
  You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins.
@@ -9,18 +9,18 @@ expression: "render(case, content.clone())"
 
 
 
-┌─ Inventory ──────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│ Tools                                                                                            │
-│   a - ( a lantern (in use)                                                                400 g  │
-│ Gems                                                                                             │
-│   b - * a medium fine sapphire                                                              2 g  │
-│   c - * an uncut tiny garnet                                                                1 g  │
-│ Coins                                                                                            │
-│   d - $ 25 gold coins                                                                     250 g  │
-│                                                                                                  │
-│ Carrying 653 g   ·   Your weight 70.7 kg (you 70 kg)                                             │
-│ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg                                  │
-│                                                                                                  │
-│ a-d look   D drop   I or Esc close                                                               │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+┌─ Inventory ─────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Tools                                                                                           │
+│   a - ( a lantern (in use)                                                               400 g  │
+│ Gems                                                                                            │
+│   b - * a medium fine sapphire                                                             2 g  │
+│   c - * an uncut tiny garnet                                                               1 g  │
+│ Coins                                                                                           │
+│   d - $ 25 gold coins                                                                    250 g  │
+│                                                                                                 │
+│ Carrying 653 g   ·   Your weight 70.7 kg (you 70 kg)                                            │
+│ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg                                 │
+│                                                                                                 │
+│ a-d look   D drop   I or Esc close                                                              │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

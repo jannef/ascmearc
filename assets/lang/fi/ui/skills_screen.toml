@@ -12,10 +12,26 @@ text = "Esc sulje"
 of = "2a7cbf"
 text = "{own:bare} tai Esc sulje"
 
+[in_use]
+of = "be4492"
+text = "käytössä"
+
 [none]
 of = "913e81"
 text = "Et ole harjaantunut yhteenkään taitoon."
 
+[skills]
+of = "ecba07"
+text = "Taidot"
+
+[styles]
+of = "5f8547"
+text = "Taistelutyylit"
+
 [title]
 of = "ecba07"
 text = "Taidot"
+
+[weapons]
+of = "e95c3b"
+text = "Aseet"

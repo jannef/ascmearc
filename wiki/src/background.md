@@ -12,8 +12,8 @@ The story is shown once, as the run begins. Right after you start the run from t
 nothing to choose on it. `Enter` (or `Esc`) goes on into the run, and the arrow keys scroll it on a
 small window.
 
-Afterwards it is page 9 of the [info pages](the-screen.md#info-pages), "Story": open any info page
-and press `9`. A character with no story reads "Your story is not written." there. That is the
+Afterwards it is page 8 of the [info pages](the-screen.md#info-pages), "Story": open any info page
+and press `8`. A character with no story reads "Your story is not written." there. That is the
 start of a scenario played as its own character, or a character saved before stories were told. A
 run you continue never shows the story again, and the death screen does not repeat it.
 

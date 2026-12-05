@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -17,12 +17,12 @@ expression: "render(case, content.clone())"
 
 
 
-┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                             │
-│ Mana 6/6                                                                                                    │
-│                                                                                                             │
-│ Spells                                                                                                      │
-│   You know no spells.                                                                                       │
-│                                                                                                             │
-│ Esc close                                                                                                   │
-└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Weapons · 6 Magic · 7 Quests · 8 Talents · 9 Story ─┘
+      ┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────┐
+      │                                                                                                 │
+      │ Mana 6/6                                                                                        │
+      │                                                                                                 │
+      │ Spells                                                                                          │
+      │   You know no spells.                                                                           │
+      │                                                                                                 │
+      │ Esc close                                                                                       │
+      └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

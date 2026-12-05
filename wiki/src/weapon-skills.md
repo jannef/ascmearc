@@ -30,20 +30,20 @@ direction. It has no key of its own by default. You can give it one in the
 [Controls screen](controls-rebinding.md) ("Bash with your shield").
 
 Spells have their own page. The [caster styles](schools.md#caster-styles) are trained the same way,
-by casting, and a spell that rolls to hit aims with its caster style's value. They are on the
-[Magic page](schools.md#the-magic-page), page 6.
+by casting, and a spell that rolls to hit aims with its caster style's value. They are listed with
+the other fighting styles.
 
 ## Seeing your skills
 
-`W` opens the **weapon skills screen**. It lists the skills you have by kind (melee, missile and
-thrown, shields), then your [fighting styles](fighting-styles.md). Each shows your value and a faint bar of your marks
-toward the skill's next roll of its own. A `•` marks the styles you fight in now. Opening it takes no time.
+`W` opens the **[Skills screen](the-screen.md#skills)** at your weapon skills. The same screen
+lists your [skills](skills.md) above them and your [fighting styles](fighting-styles.md) below,
+the [caster styles](schools.md#caster-styles) among them. Each shows your value and a small meter
+(`━━──`) of how practised it is, which is how big its next roll will be. A `•` after the meter
+marks the styles you fight or cast in now. Opening it takes no time.
 
 A skill you have never used is not listed: your first attack with it gives you the skill at 1,
-which does nothing yet. In a wide window the list is in two
-columns. In a small one it scrolls (↑↓). It is page 5 of the [info pages](the-screen.md#info-pages), right after your
-[skills](skills.md) and before the [Magic page](schools.md#the-magic-page) (`6`, named on its bottom line), where the
-[caster styles](schools.md#caster-styles) are listed.
+which does nothing yet. In a small window the list scrolls as you move through it (↑↓). It is
+page 4 of the [info pages](the-screen.md#info-pages).
 
 The game never tells you in numbers what a value gives you. You see your values, and you feel the
 difference in a fight. The tables below are the exact rules.

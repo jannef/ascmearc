@@ -266,7 +266,7 @@ mod tests {
             "0 / 3 killed.",
             "The old hermit: \"Here we don't fight.",
             "↑↓ choose   q or Esc close",
-            "7 Qst",
+            "6 Qst",
         ] {
             assert!(shown.contains(expected), "{expected:?} in\n{shown}");
         }

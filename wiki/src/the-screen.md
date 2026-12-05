@@ -85,30 +85,32 @@ It takes no time. Press `@` or `Esc` to close it, or `A` for your skills.
 
 ## Skills
 
-`A` lists the [skills](skills.md) you are trained in. Each shows its value and a small meter of how
+`A` lists everything you have trained, in three parts: the [skills](skills.md) you are trained in,
+your [weapon skills](weapon-skills.md), and your [fighting styles](fighting-styles.md) (the
+[caster styles](schools.md#caster-styles) among them). Each shows its value and a small meter of how
 practised it is, which is how big its next [roll at a level-up](skills.md#improving-a-skill) will be.
-Pick a skill with the arrow keys to read what it does. It takes no time. Press `A` or `Esc` to
-close it.
+A `•` after the meter marks the styles you fight or cast in now. `W` opens the same screen at your
+weapon skills. Pick a row with the arrow keys; a skill's row tells what it does. It takes no time.
+Press `A`, `W`, or `Esc` to close it.
 
 ## Info pages
 
-Nine screens form one set of numbered pages: the [character screen](#character), the
+Eight screens form one set of numbered pages: the [character screen](#character), the
 [inventory](objects.md#your-pack), the [equipment screen](equipment.md#the-equipment-screen), the
-[skills screen](#skills), the [weapon skills](weapon-skills.md) screen, the [Magic
-page](schools.md#the-magic-page), the [quest log](quests.md#the-quest-log), the
+[skills screen](#skills), the [Magic page](schools.md#the-magic-page), the [quest log](quests.md#the-quest-log), the
 [talents](talents.md) page, and [your story](background.md#when-it-is-told). The bottom edge of
 each shows
 
-`1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Weapons · 6 Magic · 7 Quests · 8 Talents · 9 Story`
+`1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story`
 
 with the page you are on highlighted. All pages are the same width, so the frame stays put as you
 turn them. The game keeps most of its numbers hidden, with one exception: every list of items,
 the inventory and the equipment screen among them, shows after each item what it gives, its
 to-hit and damage, or its Defence and Protection, "a long sword (+0 hit, 1d9)", "a chain mail
-shirt (Dv +2, Pv 3)" (see [Equipment](equipment.md#numbers)). In a small window the pages go by short names (`1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap
-· 6 Mag · 7 Qst · 8 Tal · 9 Story`), and in the narrowest by their numbers alone.
+shirt (Dv +2, Pv 3)" (see [Equipment](equipment.md#numbers)). In a small window the pages go by short names (`1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag
+· 6 Qst · 7 Tal · 8 Story`), and in the narrowest by their numbers alone.
 
-While one of them is open, `1` to `9` switch to the page with that number. These are the number
+While one of them is open, `1` to `8` switch to the page with that number. These are the number
 keys above the letters; on a page the numpad moves the selection, as the arrows do. `Tab` and `Shift`+`Tab` go to the next or previous
 page, wrapping around. The new page replaces the one you were on, so `Esc` closes it and takes you
 back to where you opened the first one.

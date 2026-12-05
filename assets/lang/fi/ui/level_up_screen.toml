@@ -112,6 +112,14 @@ text = "a tai {confirm:bare} heitä"
 of = "ecba07"
 text = "Taidot"
 
+[styles]
+of = "5f8547"
+text = "Taistelutyylit"
+
+[weapons]
+of = "e95c3b"
+text = "Aseet"
+
 [sources]
 of = "860549"
 by = "total.number"

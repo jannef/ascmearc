@@ -118,8 +118,8 @@ mod view;
 pub use below::{BelowActor, BelowCell, BelowView};
 pub use own::OwnGathered;
 pub use own::{
-    Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, Progress,
-    TalentView,
+    Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
+    Progress, TalentView,
 };
 pub use played::Played;
 pub use seen::{

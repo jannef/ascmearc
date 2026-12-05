@@ -23,15 +23,12 @@ How well you cast depends on your stats, your [talents](talents.md), your items,
 
 ## The Magic page
 
-The **Magic page** is page `6` of the [info pages](the-screen.md#info-pages), between the
-[weapon skills](weapon-skills.md#seeing-your-skills) and the [quest log](quests.md#the-quest-log).
-Open any info page and press `6`, or `Tab` to it. It has no key of its own in play. It is one
+The **Magic page** is page `5` of the [info pages](the-screen.md#info-pages), between the
+[Skills screen](the-screen.md#skills) and the [quest log](quests.md#the-quest-log).
+Open any info page and press `5`, or `Tab` to it. It has no key of its own in play. It is one
 column, which scrolls (↑↓) when the window is too small for it. From the top, it shows:
 
 - your [mana](mana.md#how-much-mana-you-have), as the status bar does;
-- the [caster styles](#caster-styles), each with your value and a faint bar of your marks toward the
-  next, with a `•` on Battle caster while your armour hinders casting ("• the style you cast in
-  now"). They are shown to anyone who knows a spell or has trained a caster style;
 - every spell you know, by level then name, with its [rank](learning-spells.md#spell-ranks) and the roll it
   makes now and its mana, as the [abilities menu](abilities.md) shows them ("Magic missile
   rank 1   4d4 force, 4 mana, aimed").
@@ -98,7 +95,8 @@ The [wizard](class-wizard.md) and the [druid](class-druid.md) start in Sniper, t
 [paladin](class-paladin.md) in Battle caster. Any caster may advance in any of them by casting
 that way.
 
-The [Magic page](#the-magic-page) marks Battle caster as the style you cast in while you wear
+The [Skills screen](the-screen.md#skills) lists your caster styles with the other fighting styles,
+and marks Battle caster with a `•` as the style you cast in while you wear
 such armour. Sniper and Toucher depend on the spell, so it never marks them.
 
 What each value gives, exactly: *To hit far away* and *Critical range far away* count from five

@@ -11,7 +11,7 @@ text path (#1900): the app's words in `assets/lang/en/ui/`, the abilities screen
 text"), with its widths in the screens' layout, not the text (#1908), and the further L6 parts:
 the controls, settings, and mods screens (#1935), the object and rig screens (#1928), the
 character, characters, skills, and talents screens (#1933), the UI core, `--more--`, info tabs,
-and encounter dialog (#1930), the magic, scribe, and weapon skills screens (#1938), the look
+and encounter dialog (#1930), the magic, scribe, and weapon skills (now the Skills screen's sections) screens (#1938), the look
 line (#1927), the dialogue screens and dialogs (#1934), the screens module, menus, paged list,
 messages and files screens (#1931), the quest, almanac, and targeting screens (#1939), and the
 settings module (#1936), which complete L6 (#1889); **L4a**,
@@ -845,8 +845,7 @@ The rest of #1996 follows the same pattern: a resistance's word and its row labe
 (`ResistanceWord::word`, `label`: "resistant", "resistant to"), an item's rarity (`Rarity::word`,
 all four, `Unique` too), what a status keeps one from doing (`ActionKind::doing`, said in
 `health.cannot_while`), a gender's and an alignment band's name (`Gender::name`, `Band::name`),
-the weather's (`Weather::name`; its `Display` is its id, developer text), the weapon skills
-screen's sections (`Section::name`), and a compass direction as a sentence says it
+the weather's (`Weather::name`; its `Display` is its id, developer text), and a compass direction as a sentence says it
 (`Dir::compass_word`: the voice heard from afar, a sound's direction, the way to an ally in the
 Heal ability's list). A worn thing's mark (`equipment::mark`) is an `Arg`: the slot's `mark` as the data's text, or
 `words.in_both_hands` nesting it. A vision profile is the lexicon id `vision:<id>` (its name in
@@ -1197,9 +1196,9 @@ hunger's, the burden's, and a kept beast's health word are words core picks; the
 rest prompt's words are the settings part's (`settings::fixed::REST`, #1936). The bar's developer
 segments (turn, position, light, vision, seed) and `dev.rs`'s overlay line stay literal.
 
-**The magic, scribe, and weapon skills screens** (#1938; `spells.rs` draws effects and has no
-text) take the weapon skills' section names as messages (`Section::name`); the spell, school,
-caster style, and skill names are labels (#2000). The magic
+**The magic, scribe, and skills screens** (#1938; `spells.rs` draws effects and has no
+text; the weapon skills screen is the Skills screen's sections since #2841, its headings UI text):
+the spell, school, caster style, and skill names are labels (#2000). The magic
 screen's spell detail is cut in its room, not run over the frame (#1910 stays in `KNOWN` until its
 layout gives the detail the room).
 

@@ -31,7 +31,11 @@ held is not listed anywhere, the dumps, the screens, `PerceptionView::talents` f
 `add_marks` (a skill not held appears at 1 with them), `roll` (`Trained::grow` by the table's
 `gain`, the regular skills' spend; that skill only, #1188), `raise`, `raise_to` (a floor: `raise` only
 from below, for a talent's `weapon_values` hand-out, Travelled hands), `from_values` (starting values,
-order-free), `progress` (marks against `auto_at`, the screens' bar). `World::mark_weapon`
+order-free), `progress` (marks against `auto_at`, the dumps'). The player sees each held one's value
+and meter through `PerceptionView::own_weapon_skills_held` (`OwnWeaponSkill`: the ladder step in
+quarters, read in percent of its `auto_at`, as a regular skill's) on the Skills screen's Weapons and
+Fighting styles sections, and a level's roll on it through `weapon_skill_roll` on the level-up
+screen (#2841). `World::mark_weapon`
 (`world/character/skill_roll.rs`) is the one hook of weapon marks (`practise_at`, a background
 story's `weapon_marks`): it adds them and, while they are at the skill's `auto_at`, rolls through
 `World::roll_skill(SkillRef::Weapon, ..)`, the regular skills' one path (`skill_roll`: the ladder's

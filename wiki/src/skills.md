@@ -9,7 +9,8 @@ treating a wound; those uses are explained on [Using your skills](skill-uses.md)
   That is not the same as a skill at 0: a skill you are trained in at 0 is shown, and it can grow.
 - A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. Past
   100 a skill still grows, but slowly.
-- `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in, with its value and a
+- `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in, then your
+  [weapon skills](weapon-skills.md#seeing-your-skills) and fighting styles, each with its value and a
   small meter (`━━──`) of how practised it is, which is how big its next roll will
   be (see [Improving a skill](#improving-a-skill)). Use the arrow keys to read what each skill is about. Looking takes no
   time. `A` on the [character screen](character.md) (`@`) opens it too, and the summary at the end of character
@@ -160,8 +161,10 @@ Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s steal
 rolls: you may spend a level's roll on one you have, and one rolls by itself when its marks reach
 a number of its own, far larger than 100.
 
-The level-up screen shows these numbers before you choose. Beside each skill it shows the dice a
-roll on it adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). For the selected skill it explains how
+The level-up screen shows these numbers before you choose. It lists your skills, then your weapon
+skills and fighting styles under their own headings. Beside each it shows the dice a roll on it
+adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). A weapon skill's roll is divided sooner: by
+2 from 50, by 4 from 70 (`(1d2+1)/4`), by 5 from 90, and by 10 from 100. For the selected skill it explains how
 they came about (`Rolls 1d5+1: practice (20 marks) gives 1d5, +1 as your class trains it.`), with a
 line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.

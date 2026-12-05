@@ -15,7 +15,8 @@
 
 use super::{
     BelowView, CellView, Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy,
-    OwnTalent, PerceivedLight, PerceptionView, Sale, SeenActor, SeenBlaze, ShopView, TalentView,
+    OwnTalent, OwnWeaponSkill, PerceivedLight, PerceptionView, Sale, SeenActor, SeenBlaze,
+    ShopView, TalentView,
 };
 use crate::ability::{Ability, OwnAbility};
 use crate::action::Positions;
@@ -1226,6 +1227,26 @@ impl<'a> PerceptionView<'a> {
         &self.player.weapon_skills
     }
 
+    /// The weapon skills and fighting styles the player holds, in the table's order (#2841):
+    /// each one's value and how practised it is, its marks' step on the ladder read in percent of
+    /// its `auto_at` ([`skills::progress`]). Those not held are not here.
+    pub fn own_weapon_skills_held(&self) -> Vec<OwnWeaponSkill> {
+        let table = self.content.weapon_skills();
+        let ladder = self.content.ladder();
+        let own = &self.player.weapon_skills;
+        (table.ids())
+            .filter(|&(id, _)| own.holds(id))
+            .map(|(id, _)| {
+                let trained = own.get(id);
+                OwnWeaponSkill {
+                    skill: id,
+                    value: trained.value,
+                    progress: skills::progress(trained, ladder, table.auto_at(id, trained.value)),
+                }
+            })
+            .collect()
+    }
+
     /// The fighting styles the player fights in now, in skill
     /// order: their hands', their readied missile weapon's, and throwing's while something is
     /// ready to throw. They know how they hold their weapons.
@@ -1291,6 +1312,21 @@ impl<'a> PerceptionView<'a> {
             world::SkillRef::Skill(skill),
             trained,
         ))
+    }
+
+    /// What a level-up roll on held weapon skill or style `skill` would be (#2841), as
+    /// [`Self::skill_roll`] says a regular skill's; `None` for one the player does not hold.
+    pub fn weapon_skill_roll(&self, skill: WeaponSkillId) -> Option<SkillRoll> {
+        let own = &self.player.weapon_skills;
+        own.holds(skill).then(|| {
+            world::skill_roll(
+                self.content,
+                self.character,
+                &[],
+                world::SkillRef::Weapon(skill),
+                own.get(skill),
+            )
+        })
     }
 
     /// Whether the player's own bursts spare them (Scroll savant), so a

@@ -12,8 +12,8 @@ text". Its keys stay fixed in its code.
 Modal screens — main menu, the saved characters (Characters), new run and character
 creation (race, gender, class, talents, name, summary), pause, settings, controls, the `?` help, the inventory (`I`), the equipment screen
 (`i`) and its choice of what goes in a slot, an item's description (a letter in the inventory,
-an upper-case slot letter on the equipment screen), the character screen (`@`), the weapon skills
-screen (`W`), the quest log (`q`), the message history (`v`), choosing what to
+an upper-case slot letter on the equipment screen), the character screen (`@`), the Skills
+screen (`A`; `W` opens it at its Weapons section), the quest log (`q`), the message history (`v`), choosing what to
 pick up (`,`/`;` on several stacks), drop (`d`: the inventory in its drop mode), eat (`e`), or read (`r`; then, for the scroll of
 identify, what to read it on, `ScreenName::Identify`, which takes the read list's place), the
 Decipher ability's list (`ScreenName::Decipher`, `ObjectList::Decipher`: the scrolls carried of a type
@@ -33,7 +33,7 @@ main menu without saving; no `--screen`: capture a dead replay instead), the end
 `screens::on_level_up` whenever `World::due` is set and the game changed, over whatever is open, the
 death and end screens winning; its choices are `ScreenAction::Act`, which closes it, and it opens again on
 what is left; no `--screen`: a replay that ends with choices due opens it), the Talents page
-(page 8, `KeyCommand::Talents`, `G`), the Magic page (page 6, `ui/magic_screen.rs`, below), and the story screen (`ScreenName::Story`,
+(page 7, `KeyCommand::Talents`, `G`), the Magic page (page 5, `ui/magic_screen.rs`, below), and the story screen (`ScreenName::Story`,
 `ui/story_screen.rs`, below) — are one
 screen stack (`ui/screens.rs`: `ScreenStack`, a field of the client, `docs/dev/client.md`); add a screen there, never a second way
 to open, read keys for, or draw one:
@@ -149,9 +149,9 @@ to open, read keys for, or draw one:
   `--screen dialog` shows the quit dialog. On wasm, quit saves then reloads the page
   (`storage::web::reload`), and neither the main menu nor the pause menu has Quit (`MainMenu::items_for`, #2590).
 - **Info pages** (`ui/info_tabs.rs`): the screens about the player (Character, Inventory,
-  Equipment, Skills, Weapon skills, Magic, Quests, Talents, Story) are an ordered group, `PAGES`, each with its name and
+  Equipment, Skills, Magic, Quests, Talents, Story; eight, so `9` names none) are an ordered group, `PAGES`, each with its name and
   a short name for the tab line ("Inv"; the short line fits an 80-column console). Every page's panel is at least `info_tabs::panel_width`
-  wide (111 cells, sized to the tab line by every name, `1 Character · … · 9 Story`; clamped
+  wide (99 cells, sized to the tab line by every name, `1 Character · … · 8 Story`; clamped
   to the console like any panel), so the pages share one frame and the tab line stays put as
   they turn: only its highlight moves. The tab line takes the first of these that fits, the same
   form on every page: every name; every short name; bare keys. The keys shown are the page keys
@@ -175,19 +175,16 @@ to open, read keys for, or draw one:
   or answers; a text field types the digit's text (Num Lock on). The look and aiming cursors
   read play's `Move` bindings, so they take all eight numpad directions.
 - **The Magic page** (`ui/magic_screen.rs`, `MagicScreen`, `ScreenName::Magic`, `--screen
-  magic`; the spell scaling design §11): page 6, no `KeyCommand` of its own
-  (reached by its number or Tab; the weapon skills screen's footer names it with
-  `info_tabs::hint`). One column of rows built once when it opens (`rows`): `Mana a/b`, the
-  caster styles (the styles whose `Grip::casts`; only for a player who
-  knows a spell or has a value or marks in one), and the spells, filtered from
+  magic`; the spell scaling design §11): page 5, no `KeyCommand` of its own
+  (reached by its number or Tab). One column of rows built once when it opens (`rows`): `Mana
+  a/b` and the spells, filtered from
   `PerceptionView::abilities` in its order, each with its rank (`PerceptionView::own_spell_rank`,
   `rank 3` in a column of `RANK_W`; #1264) and
   `abilities_screen::spell_head` (the menu's row,
-  "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). Scrolls as the weapon
-  skills screen does (gaps give way, then ↑↓, `most` stored at draw). The weapon skills screen
-  leaves the caster styles out. Snapshots `magic-screen` (the showcase wizard at level 1),
-  `-trained` (level 18, `weapon:sniper:50 weapon:toucher:30`), `-armoured` (a paladin in the
-  forge's chain mail: Battle caster marked), `-none` (a warrior), `-short` (80 × 20: the scroll).
+  "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). Gaps give way, then ↑↓
+  scroll (`most` stored at draw). The caster styles are the Skills screen's (#2841). Snapshots
+  `magic-screen` (the showcase wizard at level 1), `-trained` (level 18), `-none` (a warrior),
+  `-short` (80 × 14: the scroll).
 - **The story** (`ui/story_screen.rs`, `StoryScreen`, `ScreenName::Story`;
   #703; `docs/dev/background.md` "Shown"): the paragraphs of `PerceptionView::story`, wrapped,
   scrolled a line by `Nav::Up`/`Down` when the console is short (the stack calls its `fit` before
@@ -317,9 +314,16 @@ to open, read keys for, or draw one:
   condition the status bar can show, from the same `ui::conditions` it draws, wrapped, never
   dropped, #1695), weight and burden thresholds; the attacks beside the stats (`draw_attacks`, from `PerceptionView::own_attacks`:
   two rows each, label and name, then `OwnAttack::summary` under the name); 80 wide),
-  `ui/weapon_skills_screen.rs` (an info page: sections, values, and a faint ten-cell marks bar,
-  the fighting styles in use marked `•`; two columns from 88 wide, else one that drops its gaps
-  and margins and then scrolls with ↑↓; never a benefit), `ui/chargen_screen.rs` (character creation: `ChoiceScreen` per
+  `ui/skills_screen.rs` (`SkillsScreen`, the Skills page, the skill scale design §11, #2841: one
+  list of sections, Skills (`PerceptionView::own_skills`), Weapons and Fighting styles
+  (`own_weapon_skills_held`, split by `Role::section`; the caster styles among the styles), each
+  row a value and the four-quarter meter (`skills::progress`, the ladder read in percent of the
+  skill's `auto_at`), a style in use marked `•` after its meter and its heading carrying the
+  legend; ↑↓ choose across the sections, the list scrolling to keep the choice in view (`top`
+  kept at draw); a regular skill's description below; `ScreenName::WeaponSkills` (`W`, `--screen
+  weapon-skills`) builds it with `SkillsScreen::at_weapons`, the first weapon row chosen, and
+  once open it is named `Skills`; its own keys, `A` and `W`, close it; never a benefit;
+  snapshots `skills-screen`, `-knowledge`, `-wizard`, `-weapons`, `-two-shields`, `-armoured`), `ui/chargen_screen.rs` (character creation: `ChoiceScreen` per
   step with a Random row rolled from the seed, `SummaryScreen` (with the starting kit,
   `kit_words`, the band `Start::alignment` falls in, and a Sign row that returns to the reveal;
   84 wide, dropping its gaps on a short console), `Draft`), `ui/sign_screen.rs`
@@ -377,8 +381,11 @@ to open, read keys for, or draw one:
   talent with several openings lists them in its place; Esc only says what is left, in the panel;
   the stack calls its `fit` before a press; the roll step, #543, shows each skill's dice from
   `PerceptionView::skill_roll` and a line of `roll_count`'s parts, three rows taller,
-  `ROLLS_EXTRA`; snapshots `level-up-rolls`, `level-up-rolls-marks` at 80×25,
-  `level-up-rolls-halved`), `ui/talents_screen.rs` (`TalentsScreen`, the Talents
+  `ROLLS_EXTRA`; after the skills, the weapon skills and fighting styles held under the Skills
+  screen's headings (`Group::Weapons`, `Group::Styles`, #2841), their dice from
+  `PerceptionView::weapon_skill_roll`, a letter `advance:<weapon id>`; snapshots
+  `level-up-rolls`, `level-up-rolls-marks` at 80×25, `level-up-rolls-halved`,
+  `level-up-rolls-weapon-divided` (`(dice)/4` past `gain`'s 70)), `ui/talents_screen.rs` (`TalentsScreen`, the Talents
   page: own talents, then the others with `NeedView`s, scrolling), `ui/chargen_talents_screen.rs`
   (`ChargenTalentsScreen`, the creation step: a `World::draft` held for the screen's life, marks
   checked with `creation_offers`, Random and Done under Chance; its marks are
@@ -393,8 +400,8 @@ key), turns the mode on in place, where Esc turns it off again with nothing drop
 gone; the mode shows the title "Inventory: drop", no page tabs (the info-page keys do nothing there:
 `Screen::name` calls it `Drop`, no page), and marks, Enter dropping the marked stacks as one
 `Action::Drop`, which in a shop the sale dialog takes over as before),
-`I` (`Inventory` screen), `i` (`Equipment` screen), `@` (`Character` screen), `W` (`WeaponSkills`
-screen), `v` (`KeyCommand::Messages`: the `Messages` screen), `r` (`Read` screen, `KeyCommand::Read`: a basic command, not an ability; the scrolls and the
+`I` (`Inventory` screen), `i` (`Equipment` screen), `@` (`Character` screen), `W` (the `Skills`
+screen at its Weapons section, `ScreenName::WeaponSkills`), `v` (`KeyCommand::Messages`: the `Messages` screen), `r` (`Read` screen, `KeyCommand::Read`: a basic command, not an ability; the scrolls and the
 grimoires carried, a grimoire in `PerceptionView::studies` marked with the chance in words
 (`learning: a struggle`, or `rank 3 of 10: a struggle` for a spell known that it would deepen, #1264) and
 asking in the one dialog before its `Action::Read`; there is no Study command of its own, #1260), `p`

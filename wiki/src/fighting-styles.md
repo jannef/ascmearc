@@ -60,7 +60,7 @@ hand has any penalty: a full attack with each. Creatures that hold two weapons f
 ## Two shields
 
 A shield fits either hand. With one on each arm you fight in **Two Shields**. Nobody starts with
-this style. It is not listed on the weapon skills screen, and neither are the talents that need it,
+this style. It is not listed on the [Skills screen](the-screen.md#skills), and neither are the talents that need it,
 until you earn your first marks in it.
 
 Every attack you make up close is a **[shield bash](abilities.md#ability-shield-bash)** with the first shield. It happens by itself; you need
@@ -176,7 +176,7 @@ Two abilities that do the same thing never add up:
 Your [class](classes.md) starts you with a value in a style or two. A [warrior](class-warrior.md) fights with
 [sword and board](fighting-styles.md#style-sword-and-board), a [berserker](class-berserker.md) with a [great weapon](fighting-styles.md#style-great-weapon), and a [ranger](class-ranger.md) is a [marksman](fighting-styles.md#style-marksman). A [thief](class-thief.md) has learned
 either [Twin Blades](fighting-styles.md#style-twin-blades) or [Duelist](fighting-styles.md#style-duelist), and an [ascetic](class-ascetic.md) either [Brawler](fighting-styles.md#style-brawler) or [Staff Fighter](fighting-styles.md#style-staff-fighter); the dice decide. The
-[weapon skills screen](weapon-skills.md#seeing-your-skills) (`W`) lists your styles below your weapon skills, and marks the ones you
+[Skills screen](weapon-skills.md#seeing-your-skills) (`W` opens it at your weapon skills) lists your styles below your weapon skills, and marks the ones you
 fight in now with a `•`.
 
 See also: [Combat](combat.md), [Schools and caster styles](schools.md), and

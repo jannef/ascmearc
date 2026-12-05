@@ -50,7 +50,7 @@ bar, and the info pages.
 | [Quest log](quests.md#the-quest-log) | `q` |
 | [Talents](talents.md) (yours, and every other with what it needs) | `G` |
 | [Message history](the-screen.md#messages) | `v` |
-| [Info page](the-screen.md#info-pages) 1 to 9 (while an info screen is open) | `1` to `9` |
+| [Info page](the-screen.md#info-pages) 1 to 8 (while an info screen is open) | `1` to `8` |
 | Next / previous info page (wraps) | `Tab` / `Shift`+`Tab` |
 | [Rest](resting.md#how-resting-works) | `b` |
 | Consume ([eat](food.md#eating)) | `e` |

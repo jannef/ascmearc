@@ -30,6 +30,15 @@ cases! {
         size: (80, 25),
         ..BASE
     },
+    // A weapon skill past `gain`'s 70 rises by a quarter of its roll (#2840): `(dice)/4`, among
+    // the weapon skills listed after the skills (#2841).
+    level_up_rolls_weapon_divided: Case {
+        name: "level-up-rolls-weapon-divided",
+        character: Some("human,male,warrior"),
+        actions: "weapon:long_blades:75 xp:461",
+        size: (80, 40),
+        ..BASE
+    },
     level_up_talent: Case {
         name: "level-up-talent",
         character: Some("human,male,warrior"),
@@ -114,7 +123,7 @@ cases! {
         ..BASE
     },
     // The background story (#703): opened by the app as the run New run's summary started
-    // begins (the showcase's character, its seed), then page 9 of a kit run, and page 9 of a
+    // begins (the showcase's character, its seed), then page 8 of a kit run, and page 8 of a
     // scenario's own character, who has none.
     story_screen: Case {
         name: "story-screen",
@@ -128,7 +137,7 @@ cases! {
         character: Some("dwarf,female,warrior"),
         run: true,
         screen: Some("character"),
-        keys: Some("9"),
+        keys: Some("8"),
         size: (112, 36),
         ..BASE
     },
@@ -136,7 +145,7 @@ cases! {
         name: "story-page-none",
         run: true,
         screen: Some("character"),
-        keys: Some("9"),
+        keys: Some("8"),
         ..BASE
     },
     // A Unicorn (seed 12) after Horn's grace: the Birth sign group, the grace greyed out while

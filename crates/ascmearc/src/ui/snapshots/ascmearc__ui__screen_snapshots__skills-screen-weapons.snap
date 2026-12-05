@@ -1,0 +1,34 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│   Detect traps        16  ────                                                                  ↑
+│   Disable device      20  ────                                                                  │
+│   Dodging             21  ────                                                                  │
+│   Escape artist       10  ────                                                                  │
+│   Herbalism            6  ────                                                                  │
+│   Listen              16  ────                                                                  │
+│   Negotiation          8  ────                                                                  │
+│   Open lock           15  ────                                                                  │
+│   Search              11  ────                                                                  │
+│   Spot                22  ━───                                                                  │
+│   Steal               15  ────                                                                  │
+│   Stealth             27  ────                                                                  │
+│                                                                                                 │
+│ Weapons                                                                                         │
+│ > Daggers and knives  20  ────                                                                  │
+│   Bows                 1  ━───                                                                  │
+│   Slings              10  ────                                                                  │
+│   Thrown weapons      10  ────                                                                  │
+│                                                                                                 │
+│ Fighting styles                 • in use                                                        │
+│   Twin Blades         10  ────                                                                  │
+│   Marksman             1  ━───  •                                                               │
+│                                                                                                 │
+│                                                                                                 │
+│                                                                                                 │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

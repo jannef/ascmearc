@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
 ┌─ Inventory ─────────────────────────────────────────────────────── Page 2/2 ─┐
 │ Boots                                                                        │
@@ -24,4 +24,4 @@ expression: "render(case, content.clone())"
 │ Carrying 25.5 kg (burdened)   ·   Your weight 95.5 kg (you 70 kg)            │
 │ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg              │
 │ > < page   a-d look   D drop   I or Esc close                                │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──┘
+└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘

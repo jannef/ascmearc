@@ -32,7 +32,8 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, out of a shop while owing, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
 - An action on a cell beside the player (open, chat, dig, a directional ability) counts the targets the player knows of there. With none, the rules refuse it at once, taking no time. With one, it acts on it. With several, it asks the direction. Kick always asks.
 - Every way to quit asks first. Closing the window saves without asking.
-- The info pages (Character, Inventory, Equipment, Skills, Weapons, Magic, Quests, Talents, Story) are switched by number keys and Tab, each replacing the last. They share one frame.
+- The info pages (Character, Inventory, Equipment, Skills, Magic, Quests, Talents, Story) are switched by number keys and Tab, each replacing the last. They share one frame.
+- One Skills screen lists everything the player has trained, by section: the skills, the weapon skills, and the fighting styles (the caster styles among them), each with its value and a meter of how big its next roll is. `W` opens it at the weapon skills. The level-up rolls list the same sections.
 - The level-up screen opens by itself and cannot be left until its choices are made.
 - The quest log is read-only. Quests are never abandoned.
 - The death screen replaces every other screen. The save is deleted at once.

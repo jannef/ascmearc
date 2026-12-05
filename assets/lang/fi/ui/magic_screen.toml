@@ -4,17 +4,9 @@
 of = "82aee0"
 text = "{cost:bare}, tähdättävä"
 
-[caster_styles]
-of = "4fd17e"
-text = "Loitsintatyylit"
-
 [close]
 of = "12c352"
 text = "Esc sulje"
-
-[legend]
-of = "c9524a"
-text = "tyyli, jolla nyt loitsit"
 
 [mana]
 of = "d7ef45"

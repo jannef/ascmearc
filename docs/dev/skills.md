@@ -233,7 +233,8 @@ saved and hashed by that index. Their first effects (#1343, one hook each):
   `world/skills/forage_tests.rs`, `world/skills/appraise_tests.rs`.
 A new
 effect or use is a variant there plus its one hook. The player sees values only
-(`PerceptionView::own_skills`, the Skills screen `ui/skills_screen.rs`, `A`); never marks or
+(`PerceptionView::own_skills`, the Skills screen `ui/skills_screen.rs`, `A`, whose Weapons and
+Fighting styles sections list the weapon skills and styles, #2841); never marks or
 benefit numbers. Skills get no keys of their own: active uses are chosen from the one abilities
 menu (#156, `docs/dev/screens.md`): each trained skill of kind `action` is an `Ability::Skill`
 there (`ascmearc_core::ability`), unavailable ("not usable yet") until its use exists, when it

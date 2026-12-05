@@ -11,14 +11,14 @@ expression: shown
 
 
 
-┌─ Quests ─────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│ Active                                                                                           │
-│ > Your errand                                                                                    │
-│                                                                                                  │
-│ Find Stonebiter, the quarry's notched dagger, and carry it out by the cart road. It lies in the  │
-│ quarry, beside the pick-axe.                                                                     │
-│ You carry Stonebiter. The cart road lies open.                                                   │
-│                                                                                                  │
-│ ↑↓ choose   q or Esc close                                                                       │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+┌─ Quests ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Active                                                                                          │
+│ > Your errand                                                                                   │
+│                                                                                                 │
+│ Find Stonebiter, the quarry's notched dagger, and carry it out by the cart road. It lies in the │
+│ quarry, beside the pick-axe.                                                                    │
+│ You carry Stonebiter. The cart road lies open.                                                  │
+│                                                                                                 │
+│ ↑↓ choose   q or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

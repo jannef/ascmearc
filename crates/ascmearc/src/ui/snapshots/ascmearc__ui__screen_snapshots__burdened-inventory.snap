@@ -1,34 +1,33 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 149
-expression: "render(case, content.clone())"
+expression: shown
 ---
  There are several objects here.
-┌─ Inventory ──────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│ Melee weapons                                                                                    │
-│   a - ) a quarterstaff (+0 hit, 1d6, Dv +1)                                                2 kg  │
-│ Missile weapons                                                                                  │
-│   b - } a short bow (+0 hit, 1d6, range 10)                                               700 g  │
-│ Missiles                                                                                         │
-│   c - / 24 arrows (quivered)                                                              720 g  │
-│ Shields                                                                                          │
-│   d - [ a small shield (Dv +1)                                                           2.5 kg  │
-│ Body armour                                                                                      │
-│   e - [ a chain mail shirt (Dv +2, Pv 3)                                                  11 kg  │
-│ Helmets                                                                                          │
-│   f - [ an iron helm (Dv +0, Pv 1)                                                       1.5 kg  │
-│ Cloaks                                                                                           │
-│   g - [ a wool cloak (Dv +0, Pv 0)                                                       1.2 kg  │
-│ Gloves                                                                                           │
-│   h - [ a pair of leather gloves (Dv +0, Pv 0)                                            250 g  │
-│ Boots                                                                                            │
-│   i - [ a pair of leather boots (Dv +0, Pv 0)                                              1 kg  │
-│ Tools                                                                                            │
-│   j - ( a lantern (in use)                                                                400 g  │
-│                                                                                                  │
-│ Carrying 21.3 kg (burdened)   ·   Your weight 91.3 kg (you 70 kg)                                │
-│ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg                                  │
-│                                                                                                  │
-│ a-j look   D drop   I or Esc close                                                               │
-└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Weap · 6 Mag · 7 Qst · 8 Tal · 9 Story ──────────────────────┘
+┌─ Inventory ─────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Melee weapons                                                                                   │
+│   a - ) a quarterstaff (+0 hit, 1d6, Dv +1)                                               2 kg  │
+│ Missile weapons                                                                                 │
+│   b - } a short bow (+0 hit, 1d6, range 10)                                              700 g  │
+│ Missiles                                                                                        │
+│   c - / 24 arrows (quivered)                                                             720 g  │
+│ Shields                                                                                         │
+│   d - [ a small shield (Dv +1)                                                          2.5 kg  │
+│ Body armour                                                                                     │
+│   e - [ a chain mail shirt (Dv +2, Pv 3)                                                 11 kg  │
+│ Helmets                                                                                         │
+│   f - [ an iron helm (Dv +0, Pv 1)                                                      1.5 kg  │
+│ Cloaks                                                                                          │
+│   g - [ a wool cloak (Dv +0, Pv 0)                                                      1.2 kg  │
+│ Gloves                                                                                          │
+│   h - [ a pair of leather gloves (Dv +0, Pv 0)                                           250 g  │
+│ Boots                                                                                           │
+│   i - [ a pair of leather boots (Dv +0, Pv 0)                                             1 kg  │
+│ Tools                                                                                           │
+│   j - ( a lantern (in use)                                                               400 g  │
+│                                                                                                 │
+│ Carrying 21.3 kg (burdened)   ·   Your weight 91.3 kg (you 70 kg)                               │
+│ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg                                 │
+│                                                                                                 │
+│ a-j look   D drop   I or Esc close                                                              │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

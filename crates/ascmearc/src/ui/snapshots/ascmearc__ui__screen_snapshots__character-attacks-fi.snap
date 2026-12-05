@@ -6,35 +6,35 @@ expression: shown
  Brūn, koirasi, astelee kintereilläsi.
 
 
-┌─ Hahmo ──────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                                  │
-│ Garrick                                                                                          │
-│                                                                                                  │
-│ Kansa   Ihminen                                                                                  │
-│ Sukup.  Mies                                                                                     │
-│ Luokka  Samooja                                                                                  │
-│ Ikä 34 · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi                                     │
-│ Tähdet  Räpäyttämätön, Lamauttava tuijotus, Epäluotettava, Aina keino, Vuorovesi                 │
-│ Mukana  Brūn, koira                                                                              │
-│                                                                                                  │
-│ Vo  Voima         12   Pääkäsi    lyhytmiekka                                                    │
-│ Ke  Ketteryys     12              osuma +2, 1d6+1 viilto tai pisto                               │
-│ Si  Sitkeys       11   Ammus      lyhytjousi                                                     │
-│ Äl  Äly           11              osuma +3, 1d6 pisto, kantama 10                                │
-│ Ta  Tahto         14                                                                             │
-│ Ka  Karisma        9                                                                             │
-│                                                                                                  │
-│ Ts  Taso          1                                                                              │
-│ KP  Kokemus       0 / 128                                                                        │
-│     Kyvyt         9                                                                              │
-│ OP  Osumapisteet  19/19   MP  Mana       6/6                                                     │
-│ Tj  Torjunta      12      Sj  Suojaus     1                                                      │
-│     Asento        Tasapainoinen                                                                  │
-│     Mielenlaatu   Neutraali                                                                      │
-│     Kestää        happo                                                                          │
-│                                                                                                  │
-│ Paino 79.3 kg (itse 70 kg, kannat 9.3 kg)                                                        │
-│ Kuormittunut yli 17.5 kg, raskaasti kuormittunut yli 35 kg, ylikuormittunut yli 52.5 kg          │
-│                                                                                                  │
-│ @ tai Esc sulje   A taidot                                                                       │
-└─ 1 Hahmo · 2 Tav · 3 Var · 4 Taid · 5 Aset · 6 Taik · 7 Teht · 8 Kyvyt · 9 Tarina ───────────────┘
+┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Garrick                                                                                         │
+│                                                                                                 │
+│ Kansa   Ihminen                                                                                 │
+│ Sukup.  Mies                                                                                    │
+│ Luokka  Samooja                                                                                 │
+│ Ikä 34 · syntynyt 29. lehtikuuta 1410 · Vesibasiliskin vuosi                                    │
+│ Tähdet  Räpäyttämätön, Lamauttava tuijotus, Epäluotettava, Aina keino, Vuorovesi                │
+│ Mukana  Brūn, koira                                                                             │
+│                                                                                                 │
+│ Vo  Voima         12   Pääkäsi    lyhytmiekka                                                   │
+│ Ke  Ketteryys     12              osuma +2, 1d6+1 viilto tai pisto                              │
+│ Si  Sitkeys       11   Ammus      lyhytjousi                                                    │
+│ Äl  Äly           11              osuma +3, 1d6 pisto, kantama 10                               │
+│ Ta  Tahto         14                                                                            │
+│ Ka  Karisma        9                                                                            │
+│                                                                                                 │
+│ Ts  Taso          1                                                                             │
+│ KP  Kokemus       0 / 128                                                                       │
+│     Kyvyt         9                                                                             │
+│ OP  Osumapisteet  19/19   MP  Mana       6/6                                                    │
+│ Tj  Torjunta      12      Sj  Suojaus     1                                                     │
+│     Asento        Tasapainoinen                                                                 │
+│     Mielenlaatu   Neutraali                                                                     │
+│     Kestää        happo                                                                         │
+│                                                                                                 │
+│ Paino 79.3 kg (itse 70 kg, kannat 9.3 kg)                                                       │
+│ Kuormittunut yli 17.5 kg, raskaasti kuormittunut yli 35 kg, ylikuormittunut yli 52.5 kg         │
+│                                                                                                 │
+│ @ tai Esc sulje   A taidot                                                                      │
+└─ 1 Hahmo · 2 Tavarat · 3 Varusteet · 4 Taidot · 5 Taikuus · 6 Tehtävät · 7 Kyvyt · 8 Tarina ────┘

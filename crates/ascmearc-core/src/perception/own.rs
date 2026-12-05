@@ -1,6 +1,6 @@
 //! What the player knows of themselves: their skills, resources, talents, needs, and experience.
 
-use crate::content::{Choice, ResourceId, TalentId, TreeId};
+use crate::content::{Choice, ResourceId, TalentId, TreeId, WeaponSkillId};
 use crate::skills::SkillId;
 use serde::Serialize;
 
@@ -13,6 +13,17 @@ pub struct OwnSkill {
     pub value: u16,
     /// How practised it is, its marks' step on the skill ladder in quarters: 0 (no marks, or
     /// just spent) to 4 (the top dice): how big its next level-up roll is, coarsely.
+    pub progress: u8,
+}
+
+/// One of the player's own weapon skills or fighting styles, held (#2841): its value and how
+/// practised it is, as an [`OwnSkill`]'s. Never its marks or what it gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct OwnWeaponSkill {
+    pub skill: WeaponSkillId,
+    pub value: u16,
+    /// Its marks' step on the skill ladder, read in percent of its `auto_at`, in quarters (0 to
+    /// 4): how big its next roll is, coarsely.
     pub progress: u8,
 }
 
