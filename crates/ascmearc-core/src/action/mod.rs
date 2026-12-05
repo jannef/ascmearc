@@ -466,6 +466,11 @@ pub enum Action {
     /// start, else on its first staircase. For replays and tests that cross the map between two
     /// places (`world/levels/travel_dev.rs`). Takes no game time; recorded in replays.
     Travel(String),
+    /// Dev command: the player is put on cell (X, Y) of the level they are on at once, if it is
+    /// walkable and no one stands there, with nothing met on the way. For tests, replays, and
+    /// captures that start beside a person, in a shop, or on a pile (`world/levels/goto_dev.rs`).
+    /// Takes no game time; recorded in replays.
+    Goto(Pos),
     /// Dev command: the player is given profane gift `ID` (an id in `data/profane/`) as a draw
     /// would give it, its relations applied (`world/character/profane.rs`); refused for one a draw would
     /// not offer. For tests and captures. Takes no game time; recorded in replays.

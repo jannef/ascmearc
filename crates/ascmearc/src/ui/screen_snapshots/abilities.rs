@@ -257,7 +257,7 @@ cases! {
     // message line says why she was refused.
     abilities_menu_gather: Case {
         name: "abilities-menu-gather",
-        actions: "move:N*3 open:N move:N*2 move:E*30 open:N move:N*2 move:W*6 gather:W",
+        actions: "goto:31,8 gather:W",
         screen: Some("abilities"),
         ..BASE
     },
@@ -269,19 +269,20 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A ranger beside their hound with the darkness chamber's amulet: Give in the Allies group,
-    // asking for something carried, then its list, what fits a neck only.
+    // A ranger beside their hound (at the start) with a bone amulet, the darkness chamber's
+    // (#2931: wished for, not fetched): Give in the Allies group, asking for something carried,
+    // then its list, what fits a neck only.
     abilities_menu_give: Case {
         name: "abilities-menu-give",
         character: Some("human,male,ranger"),
-        actions: "move:N*3 open:N move:N*2 move:E*30 open:N move:N*3 move:W*6 move:N*5 move:E*6 move:S*2 move:W*2 pickup move:E*2 move:N*2 wait*2 move:W",
+        actions: "wish:bone_amulet",
         screen: Some("abilities"),
         ..BASE
     },
     give_list: Case {
         name: "give-list",
         character: Some("human,male,ranger"),
-        actions: "move:N*3 open:N move:N*2 move:E*30 open:N move:N*3 move:W*6 move:N*5 move:E*6 move:S*2 move:W*2 pickup move:E*2 move:N*2 wait*2 move:W",
+        actions: "wish:bone_amulet",
         screen: Some("give"),
         ..BASE
     },

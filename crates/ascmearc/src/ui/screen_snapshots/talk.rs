@@ -2,10 +2,10 @@
 
 use super::*;
 
-/// Next to the hub's hermit.
+/// Next to the hub's hermit, put there (#2931: no walk).
 macro_rules! hermit {
     () => {
-        "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3"
+        "goto:77,17"
     };
 }
 
@@ -15,17 +15,6 @@ cases! {
         name: "dialogue-screen",
         actions: concat!(hermit!(), " chat:SE ask:SE:rooms"),
         screen: Some("dialogue"),
-        ..BASE
-    },
-    // The test quarrel's parting (#1785): both rivals refused and killed, the quest handed in to
-    // the scholar, and the one dialog asks Leave or Betray; Esc does not close it.
-    quarrel_parting: Case {
-        name: "quarrel-parting",
-        scenario: "quarrel",
-        actions: "ask:E:quest-quarrel move:N move:W*2 move:N ascend move:N ask:N:refuse-quarrel \
-                  move:N*8 move:S*3 descend move:E*6 ascend move:N ask:N:refuse-quarrel \
-                  move:N*8 move:S*3 descend move:SW move:W ask:SW:quest-quarrel levelup:auto",
-        keys: Some("Esc"),
         ..BASE
     },
     // A rival's offer on the first arrival at her top (#1785): the dialogue screen opens on it,
@@ -41,7 +30,7 @@ cases! {
     dialogue_services: Case {
         name: "dialogue-services",
         scenario: "ceaptun",
-        actions: "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE",
+        actions: "goto:26,24 chat:SE",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -51,7 +40,7 @@ cases! {
         name: "dialogue-temple-dark",
         scenario: "ceaptun",
         character: Some("drow,male,warrior"),
-        actions: "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE",
+        actions: "goto:26,24 chat:SE",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -60,7 +49,7 @@ cases! {
         name: "dialogue-temple-spark",
         scenario: "ceaptun",
         character: Some("dwarf,male,warrior"),
-        actions: "move:SW*4 move:W*15 open:SW move:SW move:S*2 chat:SE",
+        actions: "goto:26,24 chat:SE",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -68,7 +57,7 @@ cases! {
     dialogue_appraisal: Case {
         name: "dialogue-appraisal",
         scenario: "ceaptun",
-        actions: "move:E*26 move:S*4 open:S move:S*4 chat:S",
+        actions: "goto:72,25 chat:S",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -77,7 +66,7 @@ cases! {
     dialogue_guild: Case {
         name: "dialogue-guild",
         scenario: "ceaptun",
-        actions: "move:E*26 move:S*4 move:E*9 open:S move:S*5 chat:S",
+        actions: "goto:81,26 chat:S",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -85,7 +74,7 @@ cases! {
     dialogue_guild_fi: Case {
         name: "dialogue-guild-fi",
         scenario: "ceaptun",
-        actions: "move:E*26 move:S*4 move:E*9 open:S move:S*5 chat:S",
+        actions: "goto:81,26 chat:S",
         screen: Some("dialogue"),
         lang: Some("fi"),
         ..BASE
@@ -115,8 +104,7 @@ cases! {
         name: "partner-invest",
         scenario: "ceaptun",
         character: Some("human,male,merchant"),
-        actions: "move:SE*4 move:E*22 open:S move:S*2 move:E*2 chat:E ask:E:invest_100 \
-                  skip:24h*30 chat:E",
+        actions: "goto:74,23 chat:E ask:E:invest_100 skip:24h*30 chat:E",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -142,7 +130,7 @@ cases! {
     quest_offer_rolled: Case {
         name: "quest-offer-rolled",
         scenario: "courtyard",
-        actions: "move:E*9 move:NE*6 wait*12 move:E ask:N:quest-slug_charm",
+        actions: "goto:22,3 ask:N:quest-slug_charm",
         screen: Some("dialogue"),
         ..BASE
     },
@@ -158,7 +146,7 @@ cases! {
     quest_log_rolled: Case {
         name: "quest-log-rolled",
         scenario: "courtyard",
-        actions: "move:E*9 move:NE*6 wait*12 move:E ask:N:quest-slug_charm",
+        actions: "goto:22,3 ask:N:quest-slug_charm",
         screen: Some("quests"),
         keys: Some("Down"),
         ..BASE
@@ -186,7 +174,8 @@ cases! {
 
 /// Factor Wulfrun asked about the lost shaft before level 5: the topic is listed, her reply
 /// says the player is not ready yet, and nothing is given or marked. The content lifts the
-/// quest's prerequisite (the barrow's heart, deep in Cealdhlāw) so a short walk reaches her.
+/// quest's prerequisite (the barrow's heart, deep in Cealdhlāw), and the player stands beside
+/// her.
 #[test]
 fn quest_refused_as_too_early() {
     let mut files = ascmearc_assets::files();
@@ -199,43 +188,112 @@ fn quest_refused_as_too_early() {
     let case = Case {
         name: "quest-refused-early",
         scenario: "ceaptun",
-        actions: "move:E*26 move:S*4 open:S move:S*4 ask:S:quest-lost_shaft",
+        actions: "goto:72,25 ask:S:quest-lost_shaft",
         screen: Some("dialogue"),
         ..BASE
     };
     check_with(&case, content);
 }
 
-/// The test quarrel's parting (#1785) waits for the thanks: asked on the dialogue screen, the
-/// hand-in reopens the screen on the scholar's words, and the one dialog asks the parting only
-/// once every screen is closed; then it must be answered.
+/// The test quarrel (#1785) with its goal met as it is given: its two kills lifted to none, so
+/// the scholar takes it in at once, with no climb and no fight (#2931). What the parting does is
+/// the same whoever fell.
+fn quarrel_met() -> Arc<Content> {
+    let mut files = ascmearc_assets::files();
+    let path = "campaigns/showcase/data/quests/quarrel.toml";
+    let quests = include_str!("../../../../../assets/campaigns/showcase/data/quests/quarrel.toml");
+    let met = quests.replacen("count = 2\n", "count = 0\n", 1);
+    assert_ne!(met, quests, "the quarrel asks for two kills");
+    files.insert(path, &met);
+    Arc::new(Content::load(&files).expect("content"))
+}
+
+/// The test quarrel's parting (#1785): the quest handed in to the scholar, and the one dialog
+/// asks Leave or Betray; Esc does not close it.
 #[test]
-fn the_parting_opens_once_the_thanks_are_read() {
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+fn quarrel_parting() {
+    let case = Case {
+        name: "quarrel-parting",
+        scenario: "quarrel",
+        actions: "ask:E:quest-quarrel ask:E:quest-quarrel",
+        keys: Some("Esc"),
+        ..BASE
+    };
+    check_with(&case, quarrel_met());
+}
+
+/// The quarrel's hand-in asked on the dialogue screen, for the tests of what opens after it.
+/// A level bought first, so the hand-in brings none to choose over the dialog.
+fn handed_in() -> App {
     let case = Case {
         scenario: "quarrel",
-        // A level bought first, so the hand-in brings none to choose over the dialog.
-        actions: "xp:1500 levelup:auto ask:E:quest-quarrel move:N move:W*2 move:N ascend move:N \
-                  ask:N:refuse-quarrel move:N*8 move:S*3 descend move:E*6 ascend move:N \
-                  ask:N:refuse-quarrel move:N*8 move:S*3 descend move:SW move:W chat:SW",
+        actions: "xp:1500 levelup:auto ask:E:quest-quarrel chat:E",
         screen: Some("dialogue"),
         ..BASE
     };
-    let mut app = start(&case, content);
+    let mut app = start(&case, quarrel_met());
     press_keys(&mut app, "1");
-    let parting = |app: &App| {
-        let game = app.game();
-        game.world.perception().parting().is_some()
+    app
+}
+
+/// Whether the run has a parting pending.
+fn parting(app: &App) -> bool {
+    app.game().world.perception().parting().is_some()
+}
+
+/// The other side: the quest given and not yet handed in, nothing pends.
+#[test]
+fn no_parting_pends_before_the_hand_in() {
+    let case = Case {
+        scenario: "quarrel",
+        actions: "ask:E:quest-quarrel",
+        ..BASE
     };
-    assert!(parting(&app), "the hand-in leaves the parting pending");
+    assert!(!parting(&start(&case, quarrel_met())));
+}
+
+#[test]
+fn the_hand_in_leaves_the_parting_pending() {
+    assert!(parting(&handed_in()));
+}
+
+/// The scholar's thanks, on the dialogue screen still open, and nothing asked yet.
+#[test]
+fn the_thanks_show_before_the_parting_is_asked() {
+    let app = handed_in();
+    let thanks = "Two of us, and I am still talking.";
+    let said = app
+        .game()
+        .world
+        .messages()
+        .iter()
+        .any(|m| m.text.contains(thanks));
+    assert!(said, "the thanks");
+    assert!(!app.client.screens().is_empty(), "the thanks shown");
     assert!(!app.client.screens().asks_required());
-    assert!(!app.client.screens().is_empty(), "the thanks first");
-    // Closing the thanks opens it.
+}
+
+#[test]
+fn closing_the_thanks_asks_the_parting() {
+    let mut app = handed_in();
     press_keys(&mut app, "Esc");
     assert!(app.client.screens().asks_required());
+}
+
+#[test]
+fn the_parting_must_be_answered() {
+    let mut app = handed_in();
     press_keys(&mut app, "Esc");
-    assert!(app.client.screens().asks_required(), "it must be answered");
+    press_keys(&mut app, "Esc");
+    assert!(app.client.screens().asks_required());
+}
+
+#[test]
+fn leave_answers_the_parting() {
+    let mut app = handed_in();
+    press_keys(&mut app, "Esc");
+    assert!(parting(&app), "the premise: a parting asked");
     press_keys(&mut app, "Enter");
-    assert!(!parting(&app), "Leave answers it");
+    assert!(!parting(&app));
     assert!(!app.client.screens().asks_required());
 }

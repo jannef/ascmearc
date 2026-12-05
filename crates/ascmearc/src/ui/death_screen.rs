@@ -225,50 +225,143 @@ mod tests {
         assert!(!shown.contains("Killed by"), "{shown}");
     }
 
-    #[test]
-    fn it_says_who_died_where_when_and_by_what() {
+    /// The content with the arena made a pit: a player of one hit point (Toughness 1; a
+    /// scenario's own, with no character) beside a kobold placed with `status`, awake and
+    /// hostile, whose first blow that lands kills them (#2931: no arena fight waited out on a
+    /// hunted seed).
+    fn pit_with(status: &str) -> Arc<Content> {
+        let pit = r##"
+name = "Pit"
+ambient = [255, 255, 255, 0]
+map = '''
+#####
+#@k.#
+#####
+'''
+[legend]
+"@" = { terrain = "floor", spawn = "player" }
+"k" = { terrain = "floor", creature = "kobold", status = [STATUS] }
+"##
+        .replace("STATUS", status);
+        let mut files = ascmearc_assets::files();
+        files.insert("campaigns/showcase/levels/arena.toml", &pit);
+        files.insert(
+            "scenarios/pit.toml",
+            "name = \"Pit\"\nstart_level = \"arena\"\nstats = { toughness = 1 }\n",
+        );
+        Arc::new(Content::load(&files).expect("content"))
+    }
+
+    /// The pit's player, waited on until the kobold's blow lands (its landing is what kills);
+    /// an invisible kobold, unseen.
+    fn killed_unseen() -> World {
+        killed_in(pit_with("\"invisible\""))
+    }
+
+    /// The pit of `content`'s player, waited on until the kobold's blow lands.
+    fn killed_in(content: Arc<Content>) -> World {
+        let mut w = World::new(content, "pit", None).expect("world");
+        for _ in 0..100 {
+            if w.death().is_some() {
+                break;
+            }
+            w.apply(&Action::Wait);
+        }
+        assert!(w.death().is_some(), "killed");
+        w
+    }
+
+    /// Pip, the arena's thief, bled out unseen in its dark corner (no lantern lit).
+    fn pip_bled_out() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        // Waiting with the lantern lit in the arena's dark corner until the kobolds' archer
-        // kills Pip unseen: the first seed it happens with (the fight goes by Pip's birth sign
-        // too).
-        let (screen, shown) = (1u64..100)
-            .find_map(|seed| {
-                let mut w = World::with_character_named(
-                    content.clone(),
-                    "arena",
-                    Some(seed),
-                    None,
-                    Some("Pip"),
-                )
-                .expect("world");
-                w.apply(&Action::UseTool);
-                while w.death().is_none() {
-                    w.apply(&Action::Wait);
-                }
-                let screen = DeathScreen::new(Some(&w.perception()));
-                let mut console = Console::default();
-                console.resize(80, 30);
-                screen.draw(&mut console, Clock::H24);
-                let shown = text(&console);
-                shown
-                    .contains("something you did not see")
-                    .then_some((screen, shown))
-            })
-            .expect("an unseen killer");
+        let mut w = World::new(content, "arena", None).expect("world");
+        for _ in 0..5 {
+            w.apply(&Action::Afflict("bleeding".into()));
+        }
+        for _ in 0..100 {
+            if w.death().is_some() {
+                break;
+            }
+            w.apply(&Action::Wait);
+        }
+        assert!(w.death().is_some(), "bled out");
+        w
+    }
+
+    /// The death screen over `w`, drawn at 80 by 30.
+    fn shown(w: &World) -> String {
+        let screen = DeathScreen::new(Some(&w.perception()));
+        let mut console = Console::default();
+        console.resize(80, 30);
+        screen.draw(&mut console, Clock::H24);
+        text(&console)
+    }
+
+    #[test]
+    fn it_says_you_died() {
+        let shown = shown(&killed_unseen());
         assert!(shown.contains("Y O U   D I E D"), "{shown}");
-        assert!(shown.contains("in the Arena,"), "{shown}");
-        assert!(shown.contains("Darkening, Year 1444, at 08:"), "{shown}");
-        assert!(shown.contains("turns."), "{shown}");
-        assert!(shown.contains("You had reached level 1."), "{shown}");
-        // The epitaph names the character; the archer shot from the dark: the player never saw
-        // it.
+    }
+
+    /// The epitaph names the character.
+    #[test]
+    fn it_says_who_died() {
+        let shown = shown(&pip_bled_out());
         assert!(shown.contains("Here lies Pip,"), "{shown}");
+    }
+
+    #[test]
+    fn it_says_where() {
+        let shown = shown(&killed_unseen());
+        assert!(shown.contains("in the Arena,"), "{shown}");
+    }
+
+    #[test]
+    fn it_says_when() {
+        let shown = shown(&killed_unseen());
+        assert!(shown.contains("Darkening, Year 1444, at 08:"), "{shown}");
+    }
+
+    #[test]
+    fn it_says_after_how_many_turns() {
+        let w = killed_unseen();
+        let turns = match w.turn() {
+            1 => "after 1 turn.".to_string(),
+            n => format!("after {n} turns."),
+        };
+        let shown = shown(&w);
+        assert!(shown.contains(&turns), "{turns:?} in {shown}");
+    }
+
+    #[test]
+    fn it_says_the_level_reached() {
+        let shown = shown(&killed_unseen());
+        assert!(shown.contains("You had reached level 1."), "{shown}");
+    }
+
+    /// The kobold was invisible: the player never saw it. With no character's epitaph, the
+    /// cause starts the line.
+    #[test]
+    fn a_killer_never_seen_is_something_you_did_not_see() {
+        let shown = shown(&killed_unseen());
         assert!(
-            shown.contains("killed by something you did not see,"),
+            shown.contains("Killed by something you did not see,"),
             "{shown}"
         );
-        // Enter or Esc leaves the run; nothing else does.
-        let mut screen = screen;
+    }
+
+    /// The other side: a kobold seen is named.
+    #[test]
+    fn a_killer_seen_is_named() {
+        let shown = shown(&killed_in(pit_with("")));
+        assert!(shown.contains("Killed by a kobold,"), "{shown}");
+    }
+
+    /// Enter or Esc leaves the run; nothing else does.
+    #[test]
+    fn enter_or_esc_leave_the_run_and_nothing_else_does() {
+        let w = killed_unseen();
+        let mut screen = DeathScreen::new(Some(&w.perception()));
         assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),
@@ -282,27 +375,28 @@ mod tests {
 
     #[test]
     fn it_says_when_hunger_killed_the_player() {
-        // Starting with nothing to eat, never fainting, starving a hit point a second.
+        // Starting with nothing to eat, never fainting, starving a hit point a second, with one
+        // hit point (#2931: dies in a rest or two, not a hundred).
         let mut files = ascmearc_assets::files();
         let hunger = include_str!("../../../../assets/data/hunger.toml")
             .replace("start = 3600", "start = 0")
             .replace("chance = 5", "chance = 0")
             .replace("seconds = 600", "seconds = 1");
         files.insert("data/hunger.toml", &hunger);
+        files.insert(
+            "scenarios/frail.toml",
+            "name = \"Frail\"\nstart_level = \"hub\"\nstats = { toughness = 1 }\n",
+        );
         let content = Arc::new(Content::load(&files).expect("content"));
-        let mut w = World::new(content, "showcase", None).expect("world");
-        // Starving stops the first rest, and every hit point it costs stops the next.
-        for _ in 0..100 {
+        let mut w = World::with_character_named(content, "frail", None, None, Some("Tamsin"))
+            .expect("world");
+        // Starving stops the first rest, and the hit point it costs ends the next.
+        for _ in 0..3 {
             w.apply(&Action::Rest(ascmearc_core::Rest::Dusk));
         }
         assert!(w.death().is_some(), "starved");
-        let screen = DeathScreen::new(Some(&w.perception()));
-        let mut console = Console::default();
-        console.resize(80, 30);
-        screen.draw(&mut console, Clock::H24);
-        let shown = text(&console);
-        assert!(shown.contains("Here lies Tamsin,"), "{shown}");
-        assert!(shown.contains("starved to death,"), "{shown}");
-        assert!(shown.contains("in the Hub,"), "{shown}");
+        // No character's epitaph (a scenario with no character): the cause starts the line.
+        let shown = shown(&w);
+        assert!(shown.contains("Starved to death,"), "{shown}");
     }
 }

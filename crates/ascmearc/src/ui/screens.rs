@@ -1746,10 +1746,11 @@ mod tests {
 
     #[test]
     fn a_second_step_in_one_frame_waits_for_the_first() {
-        // Two below the arrow trap at the west end of the trap hall's proving row.
+        // Two below the arrow trap at the west end of the trap hall's proving row (put there,
+        // #2931).
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
-        let walk = "move:NW*14 move:W*7 move:N";
+        let walk = "goto:16,4";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
@@ -2100,11 +2101,12 @@ mod tests {
     }
 
     /// In Grimbold's store in the courtyard with 60 gold (a), a scroll of light
-    /// (b), and an unpaid dagger (c), on the cell inside the door (to the west).
+    /// (b), and an unpaid dagger (c), on the cell inside the open door (to the west): each
+    /// picked up where it lies (#2931: put there, no walk).
     fn in_the_shop(content: Arc<Content>) -> ascmearc_core::World {
         let mut world = ascmearc_core::World::new(content, "courtyard", None).expect("run");
-        let walk = "drop:a move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 \
-                    move:S*5 move:E*5 move:E move:NE pickup move:SW move:W";
+        let walk = "drop:a goto:42,10 pickup goto:44,8 pickup:b goto:56,13 pickup goto:54,14 \
+                    open:W";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
@@ -2325,9 +2327,8 @@ mod tests {
     fn the_equipment_screen_chooses_what_goes_in_a_slot_and_stays_open() {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        // Into the storeroom, to pick up the chain mail shirt and the iron helm.
-        let walk = "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*5 \
-                    move:N pickup";
+        // The storeroom's chain mail shirt and iron helm, picked up where they lie (#2931).
+        let walk = "drop:a goto:18,13 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
@@ -2363,8 +2364,7 @@ mod tests {
     fn the_equipment_screen_shows_what_was_done_once_it_is_done() {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        let walk = "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*5 \
-                    move:N pickup";
+        let walk = "drop:a goto:18,13 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
@@ -2522,35 +2522,59 @@ mod tests {
         assert_eq!(name, "E82");
     }
 
+    const SKILLS: (KeyCode, &str) = (KeyCode::KeyW, "W");
+
+    /// `W` opens the Skills screen at its Weapons section (#2841): one screen, one name.
     #[test]
-    fn w_opens_the_skills_screen_and_a_bash_with_no_foe_is_refused_at_once() {
+    fn w_opens_the_skills_screen() {
         let mut app = app(true);
-        let skills = (KeyCode::KeyW, "W");
-        frame(&mut app, &[skills]);
-        // `W` opens the Skills screen at its Weapons section (#2841): one screen, one name.
+        frame(&mut app, &[SKILLS]);
         assert_eq!(names(&app), [ScreenName::Skills]);
+    }
+
+    #[test]
+    fn a_play_key_on_the_skills_screen_keeps_it_open() {
+        let mut app = app(true);
+        frame(&mut app, &[SKILLS]);
         frame(&mut app, &[WAIT]);
         assert_eq!(names(&app), [ScreenName::Skills]);
-        frame(&mut app, &[skills]);
+    }
+
+    #[test]
+    fn w_closes_the_skills_screen_and_no_time_passes() {
+        let mut app = app(true);
+        frame(&mut app, &[SKILLS]);
+        frame(&mut app, &[WAIT]);
+        frame(&mut app, &[SKILLS]);
         assert!(names(&app).is_empty());
         assert!(actions(&app).is_empty(), "no time passes");
-        // Bash is an ability: unbound by default. Bound (here to `B`) without a shield, the
-        // rules say why at once (no prompt, no time).
-        let bind_b = |app: &mut App| {
-            let bindings = app.client.bindings_mut();
-            let bash = crate::input::KeyCommand::Bash;
-            assert!(bindings.keys_of(bash).is_empty());
-            let key = crate::input::KeyBinding::from_text("B").expect("a key");
-            bindings.0.push((key, bash));
-        };
-        bind_b(&mut app);
+    }
+
+    /// Bash is an ability: unbound by default. Binds it here to `B`.
+    fn bind_bash(app: &mut App) {
+        let bindings = app.client.bindings_mut();
+        let bash = crate::input::KeyCommand::Bash;
+        assert!(bindings.keys_of(bash).is_empty());
+        let key = crate::input::KeyBinding::from_text("B").expect("a key");
+        bindings.0.push((key, bash));
+    }
+
+    /// Bound without a shield, the rules say why at once (no prompt, no time).
+    #[test]
+    fn a_bash_with_no_shield_is_refused_at_once() {
+        let mut app = app(true);
+        bind_bash(&mut app);
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
         assert_eq!(app.mode(), &InputMode::Normal);
-        // With a shield in hand and no foe beside, the same, toward the storeroom's wall north
-        // (#1327).
+    }
+
+    /// With a shield in hand and no foe beside, the same, toward the storeroom's wall north
+    /// (#1327).
+    #[test]
+    fn a_bash_with_a_shield_and_no_foe_is_refused_at_once() {
         let mut app = with_a_shield();
-        bind_b(&mut app);
+        bind_bash(&mut app);
         frame(&mut app, &[(KeyCode::KeyB, "B")]);
         assert_eq!(actions(&app), [Action::Bash(Dir::N)]);
         assert_eq!(app.mode(), &InputMode::Normal);
@@ -2751,11 +2775,10 @@ mod tests {
     }
 
     /// A run of the showcase's thief with the storeroom's small shield in hand.
+    /// The storeroom's door opened and its small shield picked up where it lies (#2931: put
+    /// there, no walk) and readied.
     fn with_a_shield() -> App {
-        thief_after(
-            "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-             pickup:a equip:off_hand:b",
-        )
+        thief_after("goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b")
     }
 
     #[test]
@@ -2873,63 +2896,104 @@ mod tests {
         );
     }
 
-    #[test]
-    fn death_deletes_only_that_characters_save_and_the_death_screen_leads_to_the_main_menu() {
-        let content = content();
-        let dir = std::env::temp_dir().join(format!("ascmearc-death-{}", std::process::id()));
+    /// The saved characters' names in `store`.
+    fn saved(store: &SaveStore) -> Vec<String> {
+        store.characters().into_iter().map(|c| c.id).collect()
+    }
+
+    /// A save folder of the test's own, `tag` naming it, emptied.
+    fn save_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("ascmearc-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    /// Pip, saved while his run went on beside another saved character, then dead: bleeding,
+    /// unseen in the arena's dark corner, until he bleeds out (#2931: no fight waited out). The
+    /// app's frame runs `on_death`.
+    fn pip_dead(dir: &std::path::Path) -> (App, SaveStore) {
+        let content = content();
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
         let store = SaveStore::from_args(&args);
-        let saved = |store: &SaveStore| -> Vec<String> {
-            store.characters().into_iter().map(|c| c.id).collect()
-        };
-        // Another character is saved too.
         let other = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         store.save_run("tamsin-1", &other).expect("saved");
-        // The run was saved while it went on; then the archer shoots the lit player down.
         let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
         store.save_run("pip-1", &world).expect("saved");
         assert_eq!(saved(&store), ["pip-1", "tamsin-1"]);
-        world.apply(&Action::UseTool);
-        while world.death().is_none() {
+        for _ in 0..5 {
+            world.apply(&Action::Afflict("bleeding".into()));
+        }
+        for _ in 0..100 {
+            if world.death().is_some() {
+                break;
+            }
             world.apply(&Action::Wait);
         }
+        assert!(world.death().is_some(), "bled out");
         let game = Game::from_world(world, "pip-1".into());
         let client = Client::for_test(&args, content, Some(game)).with_saves(store.clone());
         let mut app = App::new(client);
         app.then.push(Client::on_death);
         app.update();
+        (app, store)
+    }
+
+    #[test]
+    fn death_opens_the_death_screen() {
+        let dir = save_dir("death-screen");
+        let (app, _) = pip_dead(&dir);
         assert_eq!(names(&app), [ScreenName::Death]);
-        assert_eq!(
-            saved(&store),
-            ["tamsin-1"],
-            "permadeath: the dead character's save is gone, and only that one"
-        );
-        // It takes every key; gameplay sees none.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Permadeath: the dead character's save is gone, and only that one.
+    #[test]
+    fn death_deletes_only_that_characters_save() {
+        let dir = save_dir("death-save");
+        let (_, store) = pip_dead(&dir);
+        assert_eq!(saved(&store), ["tamsin-1"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// It takes every key; gameplay sees none.
+    #[test]
+    fn the_death_screen_takes_every_key() {
+        let dir = save_dir("death-keys");
+        let (mut app, _) = pip_dead(&dir);
         frame(&mut app, &[WAIT, (KeyCode::KeyK, "k"), HELP]);
         assert_eq!(names(&app), [ScreenName::Death]);
         assert!(actions(&app).is_empty());
-        // Enter leaves the run for the main menu, which offers to continue as the other one.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Enter leaves the run for the main menu, which offers to continue as the other one.
+    #[test]
+    fn enter_on_the_death_screen_leads_to_the_main_menu() {
+        let dir = save_dir("death-enter");
+        let (mut app, store) = pip_dead(&dir);
         frame(&mut app, &[ENTER]);
-        assert!(!app.client.run().is_some());
+        assert!(app.client.run().is_none());
         assert_eq!(names(&app), [ScreenName::Main]);
         assert_eq!(saved(&store), ["tamsin-1"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    #[test]
-    fn leaving_by_an_ending_asks_deletes_the_save_records_the_departed_and_ends_the_run() {
+    /// The frame's actions applied while the run lasts (Enter leaves it).
+    fn apply_while_run(client: &mut Client) {
+        if client.run().is_some() {
+            apply_each(client);
+        }
+    }
+
+    /// The quarry's player on the cart road, the showcase's ending place, saved; the app's frame
+    /// applies actions while the run lasts and runs `on_ending`. `dir` holds the saves and the
+    /// graveyard (`config/`).
+    fn on_the_cart_road(dir: &std::path::Path) -> (App, SaveStore) {
         let content = content();
-        let dir = std::env::temp_dir().join(format!("ascmearc-ending-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
         let store = SaveStore::from_args(&args);
         let graves = crate::graveyard::GraveyardStore::at(dir.join("config"));
         std::fs::create_dir_all(dir.join("config")).expect("config");
-        let saved = |store: &SaveStore| -> Vec<String> {
-            store.characters().into_iter().map(|c| c.id).collect()
-        };
-        // The quarry's player walks onto the cart road, the showcase's ending place.
         let mut world = ascmearc_core::World::new(content.clone(), "quarry", None).expect("run");
         for action in ascmearc_core::action::parse_actions("move:W move:W*4").expect("actions") {
             world.apply(&action);
@@ -2937,50 +3001,106 @@ mod tests {
         assert!(world.perception().departure().is_some());
         store.save_run("bram-1", &world).expect("saved");
         let game = Game::from_world(world, "bram-1".into());
-        let client = Client::for_test(&args, content.clone(), Some(game))
+        let client = Client::for_test(&args, content, Some(game))
             .with_saves(store.clone())
-            .with_graveyard(graves.clone());
+            .with_graveyard(graves);
         let mut app = App::new(client);
-        // The frame's actions applied while the run lasts (Enter leaves it).
-        fn apply_while_run(client: &mut Client) {
-            if client.run().is_some() {
-                apply_each(client);
-            }
-        }
         app.then.push(apply_while_run);
         app.then.push(Client::on_ending);
-        // `<` asks first, in the one dialog; Esc stays, and nothing was sent.
+        (app, store)
+    }
+
+    /// [`on_the_cart_road`], gone: `<` and `y`.
+    fn departed(dir: &std::path::Path) -> (App, SaveStore) {
+        let (mut app, store) = on_the_cart_road(dir);
+        frame(&mut app, &[(KeyCode::Comma, "<")]);
+        frame(&mut app, &[(KeyCode::KeyY, "y")]);
+        (app, store)
+    }
+
+    #[test]
+    fn leaving_by_an_ending_asks_first_in_the_one_dialog() {
+        let dir = save_dir("ending-asks");
+        let (mut app, _) = on_the_cart_road(&dir);
         frame(&mut app, &[(KeyCode::Comma, "<")]);
         assert_eq!(names(&app), [ScreenName::Dialog]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Esc stays, and nothing was sent.
+    #[test]
+    fn esc_on_the_ending_dialog_stays() {
+        let dir = save_dir("ending-stays");
+        let (mut app, _) = on_the_cart_road(&dir);
+        frame(&mut app, &[(KeyCode::Comma, "<")]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
         assert!(actions(&app).is_empty());
         assert!(!app.game().world.run_over());
-        // `<` again, and `y` leaves: the run is over, its save gone, the end screen open.
-        frame(&mut app, &[(KeyCode::Comma, "<")]);
-        frame(&mut app, &[(KeyCode::KeyY, "y")]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn yes_departs_and_opens_the_end_screen() {
+        let dir = save_dir("ending-departs");
+        let (app, _) = departed(&dir);
         assert_eq!(actions(&app), [Action::Depart]);
         assert_eq!(names(&app), [ScreenName::Ending]);
-        assert!(saved(&store).is_empty(), "the character's save is deleted");
-        // Saving the ended run again writes nothing: it deletes instead.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn leaving_by_an_ending_deletes_the_save() {
+        let dir = save_dir("ending-save");
+        let (_, store) = departed(&dir);
+        assert!(saved(&store).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Saving the ended run again writes nothing: it deletes instead.
+    #[test]
+    fn an_ended_run_is_never_written() {
+        let dir = save_dir("ending-written");
+        let (app, store) = departed(&dir);
         store
             .save_run("bram-1", &app.game().world)
             .expect("nothing to save");
-        assert!(saved(&store).is_empty(), "an ended run is never written");
-        // The graveyard keeps one departed, a loss, and none of the fallen.
+        assert!(saved(&store).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The graveyard keeps one departed, a loss (no Stonebiter), and none of the fallen.
+    #[test]
+    fn leaving_by_an_ending_records_the_departed() {
+        let dir = save_dir("ending-departed");
+        let _ = departed(&dir);
         let text = std::fs::read_to_string(dir.join("config").join(crate::graveyard::FILE_NAME))
             .expect("the graveyard");
         let departed = crate::graveyard::parse_departed(&text);
         assert_eq!(departed.len(), 1, "{text}");
         assert_eq!(departed[0].ending, "the_cart_road");
-        assert!(departed[0].loss(&content));
+        assert!(departed[0].loss(&content()));
         assert!(
             crate::graveyard::parse(&text).is_empty(),
             "never buried: {text}"
         );
-        // It takes every key; gameplay sees none; Enter leaves for the main menu.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// It takes every key; gameplay sees none.
+    #[test]
+    fn the_end_screen_takes_every_key() {
+        let dir = save_dir("ending-keys");
+        let (mut app, _) = departed(&dir);
         frame(&mut app, &[WAIT, HELP]);
         assert_eq!(names(&app), [ScreenName::Ending]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn enter_on_the_end_screen_leads_to_the_main_menu() {
+        let dir = save_dir("ending-enter");
+        let (mut app, _) = departed(&dir);
         frame(&mut app, &[ENTER]);
         assert!(app.client.run().is_none());
         assert_eq!(names(&app), [ScreenName::Main]);
@@ -3055,24 +3175,32 @@ mod tests {
         assert!(names(&app).is_empty());
     }
 
-    #[test]
-    fn chat_talks_to_the_one_beside_and_the_dialogue_stays_open_while_asking() {
+    /// The showcase beside the old hermit in the stairs nook (put there, #2931), the
+    /// simulation applying what is chosen and the dialogue following it.
+    fn beside_the_hermit() -> App {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        // Into the stairs nook, beside the old hermit.
-        let walk = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_core::action::parse_actions("goto:77,17").expect("actions") {
             world.apply(&action);
         }
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
         app.then
             .extend([apply_each, Client::converse, Client::show_identified]);
-        // `C` talks to the one creature beside the player at once; he has topics.
+        app
+    }
+
+    #[test]
+    fn chat_talks_to_the_one_beside_at_once() {
+        let mut app = beside_the_hermit();
         frame(&mut app, &[(KeyCode::KeyC, "C")]);
         assert_eq!(actions(&app), [Action::Chat(Dir::SE)]);
         assert_eq!(names(&app), [ScreenName::Dialogue]);
-        // A topic's number asks (no time passes); the answer reopens the screen.
-        let turn = app.game().world.turn();
+    }
+
+    #[test]
+    fn a_topics_number_asks_and_the_dialogue_reopens_on_the_answer() {
+        let mut app = beside_the_hermit();
+        frame(&mut app, &[(KeyCode::KeyC, "C")]);
         frame(&mut app, &[(KeyCode::Digit6, "6")]);
         let ask = Action::Ask {
             dir: Dir::SE,
@@ -3081,33 +3209,44 @@ mod tests {
         assert_eq!(actions(&app).last(), Some(&ask));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
         let game = app.game();
-        assert_eq!(game.world.turn(), turn);
         let last = game.world.messages().iter().last().map(|m| m.text.clone());
         assert!(last.is_some_and(|m| m.contains("Five stairs")));
-        // His quest comes first: asking gives it, and the screen reopens with it as a topic
-        // still (now the reminder).
+    }
+
+    #[test]
+    fn asking_takes_no_time() {
+        let mut app = beside_the_hermit();
+        frame(&mut app, &[(KeyCode::KeyC, "C")]);
+        let turn = app.game().world.turn();
+        frame(&mut app, &[(KeyCode::Digit6, "6")]);
+        assert_eq!(app.game().world.turn(), turn);
+    }
+
+    /// His quest comes first: asking gives it, and the screen reopens with it as a topic still
+    /// (now the reminder).
+    #[test]
+    fn asking_for_the_quest_gives_it_and_keeps_it_a_topic() {
+        let mut app = beside_the_hermit();
+        frame(&mut app, &[(KeyCode::KeyC, "C")]);
         frame(&mut app, &[(KeyCode::Digit1, "1")]);
-        let topics = |app: &App| {
-            let game = app.game();
-            let talk = last_talk(&game.last_outcome).expect("talk");
-            (talk
-                .topics
-                .iter()
-                .filter_map(|t| t.name.text(game.world.content()))
-                .take(2))
-            .collect::<Vec<_>>()
-        };
         let given = Action::Ask {
             dir: Dir::SE,
             topic: "quest-rats".into(),
         };
         assert_eq!(actions(&app).last(), Some(&given));
         assert_eq!(names(&app), [ScreenName::Dialogue]);
-        assert_eq!(topics(&app)[0], "Rats in the arena");
         let game = app.game();
+        let talk = last_talk(&game.last_outcome).expect("talk");
+        let first = (talk.topics.iter()).find_map(|t| t.name.text(game.world.content()));
+        assert_eq!(first.as_deref(), Some("Rats in the arena"));
         // The showcase's errand (#2714) and the hermit's quest.
         assert_eq!(game.world.perception().quests().len(), 2);
-        // Esc leaves; the next press is gameplay again.
+    }
+
+    #[test]
+    fn esc_leaves_the_dialogue_and_the_next_press_is_gameplay() {
+        let mut app = beside_the_hermit();
+        frame(&mut app, &[(KeyCode::KeyC, "C")]);
         frame(&mut app, &[ESC, WAIT]);
         assert!(names(&app).is_empty());
         assert_eq!(actions(&app).last(), Some(&Action::Wait));
@@ -3121,8 +3260,8 @@ mod tests {
     fn the_screen_beneath_a_dialog_that_acted_shows_the_run_as_it_is_now() {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        // Into the stairs nook, beside the old hermit.
-        let walk = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3";
+        // Beside the old hermit in the stairs nook (put there, #2931).
+        let walk = "goto:77,17";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

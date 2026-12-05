@@ -277,70 +277,116 @@ mod tests {
             .join("\n")
     }
 
-    /// The first seed whose `race` is born on a lucky day (`want`) or not.
-    fn seed_where(race: &str, want: bool) -> u64 {
-        (1u64..5000)
-            .find(|&seed| {
-                let d = draft(seed, race);
-                let spec = d.spec(&CONTENT).expect("a spec");
-                let start = spec.start(&CONTENT, seed, d.start()).expect("starts");
-                start.character.lucky(&CONTENT).is_some() == want
-            })
-            .expect("a seed")
+    /// Whether `race` is born on a lucky day at `seed`.
+    fn lucky_at(seed: u64, race: &str) -> bool {
+        let d = draft(seed, race);
+        let spec = d.spec(&CONTENT).expect("a spec");
+        let start = spec.start(&CONTENT, seed, d.start()).expect("starts");
+        start.character.lucky(&CONTENT).is_some()
+    }
+
+    /// A seed whose human is born on no lucky day (#2931: the seed set, its premise checked,
+    /// not hunted for).
+    const PLAIN_HUMAN: u64 = 1;
+    /// A seed whose half-orc is born on a lucky day (half-orcs reach three lucky signs at the
+    /// showcase's start).
+    const LUCKY_HALF_ORC: u64 = 223;
+    /// A seed whose human is born in the year of the Salamander: Brisk, Slip away, but Slight.
+    const SALAMANDER: u64 = 129;
+
+    /// The reveal of the plain human.
+    fn plain_reveal() -> (SignScreen, String) {
+        assert!(!lucky_at(PLAIN_HUMAN, "human"), "the premise: no lucky day");
+        let screen = SignScreen::new(&CONTENT, &draft(PLAIN_HUMAN, "human"));
+        let shown = text(&screen);
+        (screen, shown)
     }
 
     #[test]
-    fn the_reveal_says_the_birth_the_sign_and_its_gifts_in_words() {
-        let seed = seed_where("human", false);
-        let d = draft(seed, "human");
-        let screen = SignScreen::new(&CONTENT, &d);
-        let shown = text(&screen);
+    fn the_reveal_says_the_birth_and_the_sign() {
+        let (_, shown) = plain_reveal();
         assert!(shown.contains("Born under the stars"), "{shown}");
         assert!(shown.contains("You were born on"), "{shown}");
         assert!(shown.contains("in the year of the"), "{shown}");
-        assert!(!shown.contains("lucky"), "no hint of lucky days: {shown}");
-        assert!(!shown.to_lowercase().contains("seed"), "{shown}");
+    }
+
+    #[test]
+    fn the_reveal_names_each_gift() {
+        let (screen, shown) = plain_reveal();
         for gift in &screen.gifts {
             let name = gift.name.trim_start_matches("but ");
             assert!(shown.contains(name), "{name}: {shown}");
         }
-        // Gender and class never move the stars.
-        let mut other = d.clone();
-        other.chosen.set(Step::Gender, "other");
-        other.chosen.set(Step::Class, "wizard");
-        assert_eq!(SignScreen::new(&CONTENT, &other).born, screen.born);
     }
 
     #[test]
-    fn a_lucky_day_shows_its_legend_and_extra_gift() {
-        // Half-orcs reach three lucky signs at the showcase's start.
-        let seed = seed_where("half_orc", true);
-        let screen = SignScreen::new(&CONTENT, &draft(seed, "half_orc"));
+    fn a_plain_birth_shows_no_hint_of_lucky_days() {
+        let (_, shown) = plain_reveal();
+        assert!(!shown.contains("lucky"), "{shown}");
+    }
+
+    #[test]
+    fn the_reveal_never_says_seed() {
+        let (_, shown) = plain_reveal();
+        assert!(!shown.to_lowercase().contains("seed"), "{shown}");
+    }
+
+    /// Gender and class never move the stars.
+    #[test]
+    fn gender_and_class_never_move_the_stars() {
+        let d = draft(PLAIN_HUMAN, "human");
+        let mut other = d.clone();
+        other.chosen.set(Step::Gender, "other");
+        other.chosen.set(Step::Class, "wizard");
+        let born = |d: &Draft| SignScreen::new(&CONTENT, d).born;
+        assert_eq!(born(&other), born(&d));
+    }
+
+    #[test]
+    fn a_lucky_day_shows_its_legend() {
+        assert!(
+            lucky_at(LUCKY_HALF_ORC, "half_orc"),
+            "the premise: a lucky day"
+        );
+        let screen = SignScreen::new(&CONTENT, &draft(LUCKY_HALF_ORC, "half_orc"));
         let lucky = screen.lucky.clone().expect("a lucky day");
         assert!(lucky.starts_with("A lucky day."), "{lucky}");
         let shown = text(&screen);
         assert!(shown.contains("A lucky day."), "{shown}");
     }
 
+    /// The Salamander's gifts, its flaw last and dim.
+    fn salamander() -> SignScreen {
+        let d = draft(SALAMANDER, "human");
+        let spec = d.spec(&CONTENT).expect("a spec");
+        let start = spec.start(&CONTENT, SALAMANDER, d.start()).expect("starts");
+        assert!(
+            start.character.born_in_year_of("salamander"),
+            "the premise: a Salamander"
+        );
+        SignScreen::new(&CONTENT, &d)
+    }
+
     #[test]
-    fn flaws_read_but_and_enter_goes_on_esc_back() {
-        // A Salamander: Brisk, Slip away, but Slight.
-        let seed = (1u64..5000)
-            .find(|&seed| {
-                let d = draft(seed, "human");
-                let spec = d.spec(&CONTENT).expect("a spec");
-                let start = spec.start(&CONTENT, seed, d.start()).expect("starts");
-                start.character.born_in_year_of("salamander")
-            })
-            .expect("a salamander");
-        let mut screen = SignScreen::new(&CONTENT, &draft(seed, "human"));
+    fn a_flaw_reads_but() {
+        let screen = salamander();
         let names: Vec<&str> = screen.gifts.iter().map(|g| g.name.as_str()).collect();
         assert_eq!(&names[..3], ["Brisk", "Slip away", "but Slight"]);
         assert_eq!(screen.gifts[2].look, Look::Dim);
+    }
+
+    #[test]
+    fn enter_goes_on_to_the_gender() {
+        let mut screen = salamander();
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter)),
             ScreenAction::Open(ScreenName::Gender)
         );
+    }
+
+    #[test]
+    fn esc_goes_back() {
+        let mut screen = salamander();
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 }

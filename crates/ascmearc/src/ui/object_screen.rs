@@ -1676,8 +1676,7 @@ mod tests {
         // rows the margin and the gaps give way so they fit on one page.
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content, "showcase", None).expect("world");
-        let walk = "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-                    pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup";
+        let walk = "drop:a goto:21,13 pickup goto:21,15 pickup goto:18,13 pickup goto:17,14 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

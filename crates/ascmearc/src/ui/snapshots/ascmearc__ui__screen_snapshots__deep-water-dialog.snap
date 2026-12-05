@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(&case, content)"
+expression: shown
 ---
  Welcome to Quarry. Press ? for controls.
- You see here a pick-axe.
+
 
 
 

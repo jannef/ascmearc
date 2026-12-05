@@ -2,10 +2,11 @@
 
 use super::*;
 
-/// At the courtyard's shop door.
+/// The courtyard's gold and scroll of light picked up where they lie (#2931: put on each, no
+/// walk); Grimbold's shop is entered from its door, `54,14`, its wares at `56,13` and `58,13`.
 macro_rules! shop {
     () => {
-        "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 move:S*5 move:E*5"
+        "goto:42,10 pickup goto:44,8 pickup:b"
     };
 }
 
@@ -14,7 +15,7 @@ cases! {
     shop_unpaid: Case {
         name: "shop-unpaid",
         scenario: "courtyard",
-        actions: concat!(shop!(), " move:E move:NE pickup move:E move:E pickup"),
+        actions: concat!(shop!(), " goto:56,13 pickup goto:58,13 pickup"),
         screen: Some("inventory"),
         ..BASE
     },
@@ -22,7 +23,7 @@ cases! {
     shop_sell: Case {
         name: "shop-sell",
         scenario: "courtyard",
-        actions: concat!(shop!(), " move:E move:NE pickup move:SW move:W"),
+        actions: concat!(shop!(), " goto:56,13 pickup goto:54,14"),
         screen: Some("inventory"),
         keys: Some("D b Enter"),
         ..BASE
@@ -30,7 +31,7 @@ cases! {
     shop_leaving: Case {
         name: "shop-leaving",
         scenario: "courtyard",
-        actions: concat!(shop!(), " move:E move:NE pickup move:W move:SW"),
+        actions: concat!(shop!(), " goto:56,13 pickup goto:54,14 open:W"),
         keys: Some("Left"),
         ..BASE
     },
@@ -39,16 +40,16 @@ cases! {
     shop_leaving_warned: Case {
         name: "shop-leaving-warned",
         scenario: "courtyard",
-        actions: "move:E*44 move:SE move:SE move:S move:S move:S open:E move:E move:E move:E*7 \
-                  move:SE eat:floor:a move:NW move:W*7 sell:a pay move:W*2",
+        actions: "goto:62,15 eat:floor:a goto:54,14 sell:a pay open:W move:W*2",
         keys: Some("Left"),
         ..BASE
     },
-    // The one trap known beside the player: `a c` (Disarm a trap, after the thief's birth
-    // sign's stare and Bede, #266) disarms it at once, with no prompt (#1327).
+    // The one trap known beside the player, the trap hall's arrow trap (put beside it, #2931):
+    // `a c` (Disarm a trap, after the thief's birth sign's stare and Bede, #266) disarms it at
+    // once, with no prompt (#1327).
     trap_disarm_at_once: Case {
         name: "trap-disarm-at-once",
-        actions: "move:N*3 open:N move:N*2 move:E*67 open:S move:S*7 move:SW descend",
+        actions: "travel:trap_hall goto:16,3",
         keys: Some("a c"),
         ..BASE
     },
@@ -62,9 +63,10 @@ cases! {
     death_screen: Case {
         name: "death-screen",
         scenario: "arena",
-        // Pip's birth sign has gifts (#265): seed 3 is one where the fight still ends in his death.
+        // Pip's birth sign has gifts (#265), at seed 3. Unseen in the dark corner (no lantern
+        // lit), he bleeds to death (#2931: no fight waited out).
         seed: Some(3),
-        actions: "use_tool wait*60",
+        actions: "afflict:bleeding*5 wait*40",
         ..BASE
     },
     // The death remembered in the graveyard (#1137).
@@ -72,16 +74,16 @@ cases! {
         name: "death-screen-graveyard",
         scenario: "arena",
         seed: Some(3),
-        actions: "use_tool wait*60",
+        actions: "afflict:bleeding*5 wait*40",
         graveyard: Some(GRAVEYARD),
         ..BASE
     },
     death_screen_lucky: Case {
         name: "death-screen-lucky",
         scenario: "arena",
-        // Seed 142 gives Pip a lucky day, the Iron Scourge (#269), and the fight his death.
+        // Seed 142 gives Pip a lucky day, the Iron Scourge (#269); he bleeds to death.
         seed: Some(142),
-        actions: "use_tool wait*60",
+        actions: "afflict:bleeding*5 wait*40",
         ..BASE
     },
     // Leaving by an ending (docs/design/first-victory.md §5.3): `<` on the quarry's cart road

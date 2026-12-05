@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
+ Welcome to Showcase. Press ? for controls.
  You pick up 2 loaves of bread.
- There are several objects here.
 
 
 

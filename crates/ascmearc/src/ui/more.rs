@@ -262,8 +262,8 @@ mod tests {
             .collect()
     }
 
-    /// Into the stairs nook beside the old hermit, talking with him.
-    const NOOK: &str = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3 chat:SE";
+    /// Beside the old hermit in the stairs nook (put there, #2931), talking with him.
+    const NOOK: &str = "goto:77,17 chat:SE";
 
     #[test]
     fn a_short_turn_shows_below_the_message_before_it() {

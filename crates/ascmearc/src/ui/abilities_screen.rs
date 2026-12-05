@@ -496,10 +496,10 @@ mod tests {
     use ascmearc_core::action::parse_actions;
     use std::sync::Arc;
 
-    /// The showcase's thief, with the storeroom's small shield in hand if `shield`.
+    /// The showcase's thief, with the storeroom's small shield in hand if `shield`: its door
+    /// opened, then the shield picked up where it lies (#2931: put there, no walk).
     fn thief(shield: bool) -> World {
-        let walk = "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 \
-                    move:N pickup:a equip:off_hand:b";
+        let walk = "goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b";
         thief_after(if shield { walk } else { "" })
     }
 

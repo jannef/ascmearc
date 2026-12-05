@@ -314,28 +314,33 @@ mod tests {
     use ascmearc_core::time::Duration;
     use ascmearc_core::{Pos, Rest};
 
-    #[test]
-    fn leaving_a_shop_owing_and_selling_open_dialogs() {
+    /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (#2931:
+    /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
+    fn in_the_store(then: &str) -> ascmearc_core::World {
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
         let mut world = ascmearc_core::World::new(content, "courtyard", None).expect("run");
-        let walk = |world: &mut ascmearc_core::World, actions: &str| {
-            for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
-                world.apply(&action);
-            }
-        };
-        // Into Grimbold's store with the purse (a) and the scroll of light (b), on the cell
-        // inside the door (to the west).
-        walk(
-            &mut world,
-            "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 move:S*5 move:E*5",
-        );
-        assert!(
-            leaving_dialog(&world.perception(), Dir::W).is_none(),
-            "owing nothing"
-        );
-        // With an unpaid dagger (c): pay and leave in one action, or not (the step, which the
-        // rules turn back).
-        walk(&mut world, "move:E move:NE pickup move:SW move:W");
+        let actions = format!("goto:42,10 pickup goto:44,8 pickup:b {then} goto:54,14 open:W");
+        for action in ascmearc_core::action::parse_actions(&actions).expect("actions") {
+            world.apply(&action);
+        }
+        world
+    }
+
+    /// [`in_the_store`] with an unpaid dagger (c), the store's at `56,13`.
+    fn owing_a_dagger() -> ascmearc_core::World {
+        in_the_store("goto:56,13 pickup")
+    }
+
+    #[test]
+    fn leaving_a_shop_owing_nothing_asks_nothing() {
+        let world = in_the_store("");
+        assert!(leaving_dialog(&world.perception(), Dir::W).is_none());
+    }
+
+    /// Pay and leave in one action, or not (the step, which the rules turn back).
+    #[test]
+    fn leaving_a_shop_owing_what_the_purse_holds_asks_to_pay_and_leave() {
+        let world = owing_a_dagger();
         let view = world.perception();
         let owed = view.shop_here().map(|s| s.owed()).expect("owing");
         assert!(owed <= view.own_gold());
@@ -353,10 +358,20 @@ mod tests {
                 .decline("Don't pay", Action::Move(Dir::W))
             )
         );
-        assert!(leaving_dialog(&view, Dir::E).is_none(), "a step inside");
-        // Selling the scroll asks; putting back the dagger does not.
+    }
+
+    #[test]
+    fn a_step_inside_a_shop_owing_asks_nothing() {
+        let world = owing_a_dagger();
+        assert!(leaving_dialog(&world.perception(), Dir::E).is_none());
+    }
+
+    /// Unread, the scroll goes by its label.
+    #[test]
+    fn selling_asks_with_the_offer() {
+        let world = owing_a_dagger();
+        let view = world.perception();
         let offer = view.sale(&Positions::of([2])).expect("an offer").offer;
-        // Unread, the scroll goes by its label.
         let scroll = view.lore().describe(&view.inventory()[2]);
         assert!(scroll.starts_with("a scroll labelled "), "{scroll}");
         assert_eq!(
@@ -373,12 +388,18 @@ mod tests {
                 .cancel("Keep it", ScreenAction::Close)
             )
         );
-        assert!(sale_dialog(&view, &Positions::of([3])).is_none());
-        // With the short sword too, more than the purse holds: no way to pay, only back.
-        walk(
-            &mut world,
-            "move:E move:NE move:E*2 pickup move:W*3 move:SW",
-        );
+    }
+
+    #[test]
+    fn putting_back_what_is_unpaid_asks_nothing() {
+        let world = owing_a_dagger();
+        assert!(sale_dialog(&world.perception(), &Positions::of([3])).is_none());
+    }
+
+    /// With the short sword too (`58,13`), more than the purse holds: no way to pay, only back.
+    #[test]
+    fn owing_more_than_the_purse_holds_offers_only_to_go_back() {
+        let world = in_the_store("goto:56,13 pickup goto:58,13 pickup");
         let view = world.perception();
         let owed = view.shop_here().map(|s| s.owed()).expect("owing");
         assert!(owed > view.own_gold());
@@ -404,8 +425,8 @@ mod tests {
         use std::sync::Arc;
         let content = Arc::new(ascmearc_assets::content().unwrap());
         let mut world = World::new(content, "traps", None).expect("the trap hall");
-        // Below the arrow trap at the west end of the proving row.
-        for action in parse_actions("move:NW*14 move:W*7 move:N*2").unwrap() {
+        // Below the arrow trap at the west end of the proving row (put there, #2931).
+        for action in parse_actions("goto:16,3").unwrap() {
             world.apply(&action);
         }
         assert_eq!(world.player_pos(), Pos::new(16, 3));
@@ -628,20 +649,12 @@ mod tests {
         use ascmearc_core::action::parse_actions;
         use std::sync::Arc;
         let content = Arc::new(ascmearc_assets::content().unwrap());
-        // Below the west closet's door, which shows its arrow trap: walking into the door opens
-        // it (and sets the trap off) without asking, as `o` does. A run whose kobolds keep out
-        // of the walk's way.
-        let world = (0..40u64)
-            .map(|seed| {
-                let mut world =
-                    World::new(content.clone(), "traps", Some(seed)).expect("the trap hall");
-                for action in parse_actions("move:NW*14 move:W*21").unwrap() {
-                    world.apply(&action);
-                }
-                world
-            })
-            .find(|world| world.player_pos() == Pos::new(2, 5))
-            .expect("a clear walk");
+        // Below the west closet's door, which shows its arrow trap (put there, #2931): walking
+        // into the door opens it (and sets the trap off) without asking, as `o` does.
+        let mut world = World::new(content, "traps", None).expect("the trap hall");
+        for action in parse_actions("goto:2,5").unwrap() {
+            world.apply(&action);
+        }
         let view = world.perception();
         assert!(view.trap(Pos::new(2, 4)).is_some());
         assert!(trap_dialog(&view, Dir::N).is_none());

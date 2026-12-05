@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You open the door. (×2)
+ Welcome to Showcase. Press ? for controls.
  You do not know what to do with these: gathering herbs takes the Herbalism skill.
 
                     ┌─ Abilities ──────────────────────────────────────────────┐

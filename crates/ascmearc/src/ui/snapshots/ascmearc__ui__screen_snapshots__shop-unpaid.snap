@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You see here a short sword (for sale, 78 gold).
+ You pick up a dagger (unpaid, 47 gold).
  You pick up a short sword (unpaid, 78 gold). You owe Grimbold 125 gold.
 
 

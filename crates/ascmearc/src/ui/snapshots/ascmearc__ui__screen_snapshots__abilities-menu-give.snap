@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You see here a bone amulet.
- You pick up a bone ┌─ Abilities ──────────────────────────────────────────────┐
+ Brūn, your hound, pads at your heel.
+ Wished for: a bone ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │

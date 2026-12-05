@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You see here a dagger (for sale, 47 gold).
  You pick up a dagger (unpaid, 47 gold).
+ You open the door.
 
 
 

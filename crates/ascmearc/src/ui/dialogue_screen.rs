@@ -369,11 +369,12 @@ mod tests {
             .join("\n")
     }
 
-    /// The showcase, next to the old hermit in the stairs nook, having chatted with him.
+    /// The showcase, next to the old hermit in the stairs nook (put there, #2931), having
+    /// chatted with him.
     fn at_the_hermit() -> (World, Outcome) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content, "showcase", None).expect("run");
-        let walk = "move:N*3 open:N move:N*2 move:E*67 open:S move:S*4 move:SE*3";
+        let walk = "goto:77,17";
         for action in parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

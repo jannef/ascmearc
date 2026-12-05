@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- There are several objects here.
+ You are burdened.
 ┌─ Inventory ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Melee weapons                                                                                   │

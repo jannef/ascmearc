@@ -1,7 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 181
 expression: shown
 ---
- You notice a pressure plate: an arrow trap.
- You set off the arrow trap! An arrow shoots out of the wall! The arrow stabs you.
+ You are on the Trap Hall (dev).
+ You fail to disarm the arrow trap.

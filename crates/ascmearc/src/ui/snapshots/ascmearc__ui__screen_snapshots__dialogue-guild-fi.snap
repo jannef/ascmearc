@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Avaat oven.
+ Tervetuloa Cēaptūniin! Paina ? nähdäksesi ohjaimet.
  Wat Yksisilmä sanoo: "Taas yks solalta? Istu jos haluut. Seisominen maksaa saman verran."
 
 

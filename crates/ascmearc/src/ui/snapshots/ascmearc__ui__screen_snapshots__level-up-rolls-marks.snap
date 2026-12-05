@@ -14,8 +14,8 @@ expression: shown
   │   g  Listen                9  ────  1d2+1                                │
   │   h  Negotiation           9  ────  1d2+1                                │
   │   i  Open lock            29  ────  1d3                                  │
-  │   j  Search               11  ━━──  2d4+1                                │
-  │   k  Spot                 12  ━───  1d5                                  │
+  │   j  Search               11  ━───  1d3+1                                │
+  │   k  Spot                 12  ━───  2d4                                  │
   │   l  Steal                16  ────  1d3                                  │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │

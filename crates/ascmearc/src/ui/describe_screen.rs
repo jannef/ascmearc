@@ -200,14 +200,14 @@ mod tests {
 
     use ascmearc_core::{Action, Positions, World};
 
-    /// The showcase, the lantern put down, standing on the storeroom's magic arms with them picked up: a the magic ring
+    /// The showcase, the lantern put down, the storeroom's magic arms picked up where they lie (put
+    /// on each pile, #2931): a the magic ring
     /// (unidentified), b the rare bow (unidentified), c the rare helm, d the magic sword, its
     /// pommel an emerald.
     fn armed() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content, "showcase", None).expect("world");
-        let walk = "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*5 pickup \
-                    move:E pickup";
+        let walk = "drop:a goto:18,14 pickup goto:19,14 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
@@ -242,8 +242,7 @@ mod tests {
             .with_talents(["gem_lore", "healthy"].map(String::from).to_vec());
         let mut world =
             World::start_run(content, "showcase", None, Some(&spec), None, true).expect("world");
-        let walk = "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*5 pickup \
-                    move:E pickup";
+        let walk = "goto:18,14 pickup goto:19,14 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }

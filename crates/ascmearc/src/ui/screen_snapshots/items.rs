@@ -3,15 +3,21 @@
 
 use super::*;
 
-/// The showcase's storeroom, with the first stacks picked up (the arrows go into the quiver by
-/// themselves) and armour on (equipment cases).
-const ARMED: &str = "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-    pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup equip:head:g \
-    equip:body:f equip:main_hand:c equip:missile_weapon:d equip:feet:j";
-/// Enough stacks carried for a second page.
-const HOARD: &str = "move:SW*2 pickup move:NE*2 move:E*2 move:NE pickup move:SW move:W*2 \
-    move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N pickup move:S*2 \
-    pickup move:NW move:W*2 move:N pickup move:SW pickup";
+/// The showcase's storeroom's arms and armour picked up where they lie (#2931: put on each pile,
+/// no walk): a small shield and a quarterstaff, a short bow and 24 arrows (into the quiver by
+/// themselves), a chain mail shirt and an iron helm, a wool cloak, gloves, and boots.
+macro_rules! storeroom {
+    () => {
+        "goto:21,13 pickup goto:21,15 pickup goto:18,13 pickup goto:17,14 pickup"
+    };
+}
+/// [`storeroom!`] with armour on (equipment cases).
+const ARMED: &str = concat!(
+    storeroom!(),
+    " equip:head:g equip:body:f equip:main_hand:c equip:missile_weapon:d equip:feet:j"
+);
+/// Enough stacks carried for a second page: the start room's two piles, then [`storeroom!`].
+const HOARD: &str = concat!("goto:5,17 pickup goto:10,14 pickup ", storeroom!());
 
 cases! {
     // Items.
@@ -49,9 +55,8 @@ cases! {
     equipment_horned: Case {
         name: "equipment-horned",
         actions: concat!(
-            "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N ",
-            "pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup equip:head:g ",
-            "equip:body:f gift:horned gift:many_fingered"
+            storeroom!(),
+            " equip:head:g equip:body:f gift:horned gift:many_fingered"
         ),
         screen: Some("equipment"),
         ..BASE
@@ -61,9 +66,8 @@ cases! {
     equipment_extra_arm: Case {
         name: "equipment-extra-arm",
         actions: concat!(
-            "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N ",
-            "pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup ",
-            "equip:main_hand:c gift:extra_arm equip:third_hand:b"
+            storeroom!(),
+            " equip:main_hand:c gift:extra_arm equip:third_hand:b"
         ),
         screen: Some("equipment"),
         ..BASE
@@ -71,9 +75,8 @@ cases! {
     equipment_prehensile_tail: Case {
         name: "equipment-prehensile-tail",
         actions: concat!(
-            "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N ",
-            "pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup ",
-            "equip:main_hand:c gift:prehensile_tail"
+            storeroom!(),
+            " equip:main_hand:c gift:prehensile_tail"
         ),
         screen: Some("equipment"),
         ..BASE
@@ -119,22 +122,19 @@ cases! {
     },
     burdened_inventory: Case {
         name: "burdened-inventory",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*2 move:N \
-            pickup move:S*2 pickup move:NW move:W*2 move:N pickup move:SW pickup",
+        actions: storeroom!(),
         screen: Some("inventory"),
         ..BASE
     },
     magic_inventory: Case {
         name: "magic-inventory",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*5 pickup \
-            move:E pickup equip:head:d",
+        actions: "goto:18,14 pickup goto:19,14 pickup equip:head:d",
         screen: Some("inventory"),
         ..BASE
     },
     gem_inventory: Case {
         name: "gem-inventory",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*7 move:W*4 move:S move:W*3 \
-            pickup",
+        actions: "goto:17,18 pickup",
         screen: Some("inventory"),
         ..BASE
     },
@@ -146,8 +146,7 @@ cases! {
     },
     eat_screen: Case {
         name: "eat-screen",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 kick:E*4 move:E*2 move:N \
-            pickup move:E*2",
+        actions: "goto:25,13 pickup goto:27,13",
         screen: Some("eat"),
         ..BASE
     },
@@ -181,22 +180,19 @@ cases! {
     // (the hub's pile underfoot) together, unknown ones by their word and colour.
     consume_list: Case {
         name: "consume-list",
-        actions: "move:N*3 open:N move:N*2 move:E*16 open:S move:S*3 open:S move:S*4 move:E*4 \
-            open:N move:N*2 move:NE move:E pickup move:SW",
+        actions: "goto:29,14 pickup goto:28,15",
         screen: Some("eat"),
         ..BASE
     },
     potion_description_unidentified: Case {
         name: "potion-description-unidentified",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*3 open:S move:S*4 move:E*4 \
-            open:N move:N*2 move:E pickup",
+        actions: "drop:a goto:28,15 pickup",
         screen: Some("describe"),
         ..BASE
     },
     potion_description: Case {
         name: "potion-description",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*3 open:S move:S*4 move:E*4 \
-            open:N move:N*2 move:E pickup eat:a",
+        actions: "drop:a goto:28,15 pickup eat:a",
         screen: Some("describe"),
         ..BASE
     },
@@ -204,35 +200,31 @@ cases! {
     // throwing weapons, and a known flask says what its throw does.
     throw_list_flasks: Case {
         name: "throw-list-flasks",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*3 open:S move:S*4 move:E*4 \
-            open:N move:N*2 move:E move:W*3 pickup identify",
+        actions: "drop:a goto:25,15 pickup identify",
         keys: Some("T"),
         ..BASE
     },
     potion_description_flask: Case {
         name: "potion-description-flask",
-        actions: "drop move:N*3 open:N move:N*2 move:E*16 open:S move:S*3 open:S move:S*4 move:E*4 \
-            open:N move:N*2 move:E move:W*3 pickup:c identify",
+        actions: "drop goto:25,15 pickup:c identify",
         screen: Some("describe"),
         ..BASE
     },
     item_description: Case {
         name: "item-description",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*4 pickup \
-            equip:head:a",
+        actions: "drop:a goto:19,14 pickup equip:head:a",
         screen: Some("describe"),
         ..BASE
     },
     ornament_description: Case {
         name: "ornament-description",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*4 pickup:b",
+        actions: "drop:a goto:19,14 pickup:b",
         screen: Some("describe"),
         ..BASE
     },
     variant_description: Case {
         name: "variant-description",
-        actions: "drop:a move:N*3 open:N move:N*2 move:E*16 open:S move:S*4 open:W move:W*3 move:N \
-            pickup:b",
+        actions: "drop:a goto:20,13 pickup:b",
         screen: Some("describe"),
         ..BASE
     },
