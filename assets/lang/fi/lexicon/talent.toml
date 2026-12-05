@@ -85,7 +85,6 @@ curse_of_sloth = "Laiskuuden kirous/39"
 dark_adaptation = "Pimeään tottuminen/38"
 deadly_aim = "Kuolettava/10 tähtäys/39"
 deep_lungs = { word = "Syvä/10 keuhko/1", plural_only = true }
-deep_pockets = { word = "Syvä/10 tasku/1", plural_only = true }
 deep_roots = { word = "Syvä/10 juuri/26", plural_only = true }
 deep_well = "Syvä/10 lähde/48*F"
 defile = { word = "Häpäisy/2", forms = { bare = "Häpäise" } }

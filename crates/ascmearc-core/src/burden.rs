@@ -241,15 +241,7 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32)
     // to it.
     let talents = actor.talent_mods(content);
     let base = TalentMods::scaled(base, talents.movement.carry_percent);
-    // Deep pockets: coins weigh nothing.
-    let coins = content.item_class_id("coins");
-    let carried = match talents.movement.weightless_coins {
-        false => weight_of(&actor.inventory, content),
-        true => (actor.inventory.iter())
-            .filter(|s| coins.is_none_or(|c| content.object(s.object).class != c))
-            .map(|s| s.weight(content))
-            .sum(),
-    };
+    let carried = weight_of(&actor.inventory, content);
     let limit = with_carry(base, actor.mods(content).get(Effect::Carry));
     Load {
         carried,

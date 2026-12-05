@@ -1,8 +1,0 @@
-[[talent]]
-id = "deep_pockets"
-name = "Deep pockets"
-tree = "class"
-granted = true
-description = "You carry a fortune well: coins weigh nothing to you."
-effects = [{ kind = "weightless_coins" }]
-systems = ["burden"]
