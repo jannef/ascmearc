@@ -61,7 +61,6 @@ pinned = "maahan naulittu/1*C"
 poison_proof = "myrkyn|kestävä/10"
 poisoned = { word = "myrkyttynyt/47", forms = { label = "Myrkytys" } }
 quick_sensed = { word = "eläviä aistiva/10", forms = { label = "Elävien tunto" } }
-radiant = "säteilevä/10"
 raging = { word = "raivo/1", forms = { nom = "raivon vallassa", ill = "raivon vallassa", tra = "raivon valtaan", label = "Raivo" } }
 renewing = { word = "elpyminen/38", forms = { nom = "elpymässä", ill = "elpymässä", tra = "elpymään", label = "Elpymässä" } }
 savage = "hurja/10"

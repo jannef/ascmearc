@@ -344,11 +344,7 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
     let horoscope = content.horoscope().expect("a horoscope");
     let worst = horoscope.animals.iter().map(|a| a.alignment).min();
     let worst = worst.expect("animals");
-    for active in [
-        ClassActive::LayOnHands,
-        ClassActive::Smite,
-        ClassActive::HolyRadiance,
-    ] {
+    for active in [ClassActive::LayOnHands, ClassActive::Smite] {
         let def = content.class_active(active).expect("a paladin's power");
         assert_eq!(def.side, Some(Alignment::Good), "{active:?}");
     }

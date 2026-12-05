@@ -1,7 +1,7 @@
 //! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
 //! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
 //! faces' answers, the bands of favour (what a prayer mends by the standing, with its names), and
-//! the priest's rites beside it (Consecrate, Communion with the dark, Sanctuary). Every number
+//! the priest's rites beside it (Consecrate, Defile, Sanctuary). Every number
 //! here is hidden in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
 
 use super::piety::standing_name;
@@ -59,8 +59,7 @@ pub(super) fn prayer_price(content: &Content) -> String {
         (i64::from(price.at(0)) * i64::from(own) + 99) / 100
     );
     out.push_str(
-        "| In an unholy place, for a priest who [communes with the dark](class-priest.md#talent-communion) | the same as at an altar of your own faith |\n\
-         | When a prayer is answered | at a piety of 0 or more (Heard or better); the price is taken whole, even below 0 |\n\
+        "| When a prayer is answered | at a piety of 0 or more (Heard or better); the price is taken whole, even below 0 |\n\
          | Below 0 (Unheard, Shunned) | not heard: the prayer takes its time, answers nothing, and takes nothing |\n\
          | Nothing to answer | refused: no time, nothing taken |\n",
     );
@@ -283,17 +282,18 @@ pub(super) fn prayer_favour(content: &Content) -> String {
     out
 }
 
-/// The rites of the classes that pray, beside the prayer: Consecrate, Communion with the dark,
-/// and Sanctuary, by level, with the bands they work for and their exact numbers.
+/// The rites of the classes that pray, beside the prayer: Consecrate, Defile, and Sanctuary, by
+/// level, with the bands they work for and their exact numbers.
 pub(super) fn prayer_rites(content: &Content) -> String {
     let mut out = String::new();
     for class in content.classes() {
-        // The class that communes with the dark: the priest (the paladin's Consecrate is its own
+        // The class that hallows a sanctuary: the priest (the paladin's Consecrate is its own
         // page's).
-        let communes = class_talents(content, &class.abilities).any(|(_, d)| {
-            (d.effects.iter()).any(|e| matches!(e, TalentEffect::Faith(FaithEffect::Communion)))
+        let hallows = class_talents(content, &class.abilities).any(|(_, d)| {
+            (d.effects.iter())
+                .any(|e| matches!(e, TalentEffect::Faith(FaithEffect::Sanctuary { .. })))
         });
-        if !communes {
+        if !hallows {
             continue;
         }
         for (level, def) in class_talents(content, &class.abilities) {
@@ -312,10 +312,6 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                             "{mana} [mana](mana.md#spending-it) and {} of a dark rite at an altar, which becomes your god's (see [the rite](altars-forges-springs.md#giving-an-altar-to-your-faith))",
                             spoken(time)
                         ),
-                    ),
-                    TalentEffect::Faith(FaithEffect::Communion) => (
-                        super::talents::talent_link(content, &def.id, &def.name),
-                        "a passive: standing in a [cursed](special-rooms.md#room-cursed), [draining](special-rooms.md#room-draining), or [haunted](special-rooms.md#room-haunted) room, or on a level such a curse lies over, your prayers cost half the price, as at an altar of your own faith, and the place's [Ebbing](status-list.md#status-ebbing) never touches you; only while the dark powers answer you".into(),
                     ),
                     TalentEffect::Faith(FaithEffect::Sanctuary {
                         mana,

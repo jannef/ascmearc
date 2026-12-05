@@ -3,7 +3,6 @@
 //! worship), worship at 99, at 100, twice in a day and again after the dawn, from below 0 and
 //! from the bottom, nothing taken and no strain; nothing changed away from an altar, at the
 //! other side's or an old one; the Big Ones at both sides' altars; what Pray says; saves.
-//! Communion's worship: `dark_face_tests.rs`.
 
 use crate::ability::Ability;
 use crate::alignment::Score;

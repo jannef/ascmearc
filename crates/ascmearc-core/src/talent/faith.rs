@@ -1,12 +1,12 @@
 //! The faith talents (#1495): what a talent does for the holy and the unholy: altars, temples, the
-//! paladin's healing and smites, holy radiance, the priest's rites, and retribution. The prayer
+//! paladin's healing and smites, the priest's rites, and retribution. The prayer
 //! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
 //! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
 //! [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the area is a
 //! variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/faith.rs`, and its one read.
 
-use crate::content::{Content, LightId, ResourceCost, SmiteRiderKind, StatusId};
+use crate::content::{Content, ResourceCost, SmiteRiderKind, StatusId};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -59,9 +59,6 @@ pub enum FaithEffect {
     /// target) rolls `dice` more, after the blow's own damage, of its kind, resisted but never
     /// soaked (the paladin's Holy wrath, `world/classes/smite.rs`).
     HolyWrath { dice: Dice },
-    /// The class active Holy radiance: a toggle; while it suffers `status` it sheds light
-    /// `light` (an id in `data/lights.toml`).
-    Radiance { status: String, light: String },
     /// A hostile's melee attack beside it that lands a blow on it is answered by its smite at
     /// once, free, spending `cost` of `resource`; with less, nothing (Retribution, the
     /// paladin's at 25, on zeal; `world/classes/smite.rs`).
@@ -73,11 +70,6 @@ pub enum FaithEffect {
     /// design `docs/design/defile.md`): `time` of a dark rite, for `mana` mana, gives an altar
     /// to the player's wicked faith.
     Defile { mana: i32, time: String },
-    /// Communion with the dark (the priest design §6.3, `world/faith/dark_face.rs`): standing in an
-    /// unholy place, its prayers cost half (its own faith's altar's share) and the place's status
-    /// never touches it. A
-    /// band-gated passive: outside its talent's `alignment` it does nothing.
-    Communion,
     /// The class active Sanctuary: `time` (a duration) of a kneeling rite, for `mana` mana,
     /// hallows the ground within `radius` of the player for `lasts`: no hostile sets foot in it,
     /// and those in it heal and regain mana `regen` percent as fast (`world/classes/sanctuary.rs`).
@@ -93,15 +85,13 @@ pub enum FaithEffect {
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 12] = [
+    pub const KINDS: [&'static str; 10] = [
         "avatar",
-        "communion",
         "consecrate",
         "defile",
         "holy_wrath",
         "lay_on_hands",
         "pilgrim",
-        "radiance",
         "retribution",
         "sanctuary",
         "smite",
@@ -128,8 +118,6 @@ pub struct FaithMods {
     pub smite_modes: Vec<SmiteRider>,
     /// Holy wrath's dice (`world/classes/smite.rs`), if it has it.
     pub holy_wrath: Option<Dice>,
-    /// The active Holy radiance: its status and the light it sheds while it lasts.
-    pub radiance: Option<(StatusId, LightId)>,
     /// What each smite Retribution answers a blow with costs (the paladin's, on zeal); `None`
     /// without it.
     pub retribution: Option<ResourceCost>,
@@ -137,9 +125,6 @@ pub struct FaithMods {
     pub consecrate: Option<Rite>,
     /// The active Defile, if it has it.
     pub defile: Option<Rite>,
-    /// Communion with the dark: in an unholy place its prayers cost half and the place's
-    /// status never touches it, within its talent's bands (`World::communes`).
-    pub communion: bool,
     /// The active Sanctuary, if it has it.
     pub sanctuary: Option<Sanctuary>,
 }
@@ -192,13 +177,6 @@ impl FaithMods {
                 }
             }
             FaithEffect::HolyWrath { dice } => self.holy_wrath = Some(dice),
-            FaithEffect::Radiance { status, light } => {
-                if let (Some(status), Some(light)) =
-                    (content.status_id(&status), content.light_id(&light))
-                {
-                    self.radiance = Some((status, light));
-                }
-            }
             FaithEffect::Retribution { resource, cost } => {
                 if let Some(resource) = content.resource_id(&resource) {
                     self.retribution = Some(ResourceCost {
@@ -234,7 +212,6 @@ impl FaithMods {
                     });
                 }
             }
-            FaithEffect::Communion => self.communion = true,
         }
     }
 

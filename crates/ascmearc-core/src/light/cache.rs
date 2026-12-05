@@ -18,8 +18,6 @@ const CARRIED: u64 = 1 << 63;
 const OWN_LIGHT: u64 = 1 << 62;
 /// Extra key tag for the light of a glowing magic item an actor wears or wields.
 const GLOW: u64 = 1 << 61;
-/// Extra key tag for the light an actor sheds by a status of its own (Holy radiance).
-const RADIANCE: u64 = 1 << 60;
 /// Extra key tag for the light an actor always sheds (Inner light).
 const INNER: u64 = 1 << 59;
 /// Extra key tag for the light of a status that sheds one (Lit, the Light spell's).
@@ -319,19 +317,9 @@ impl LevelLights {
                     preset,
                 });
             }
-            // Its own light while a status of its lasts (Holy
-            // radiance), and the light it always sheds (Inner light).
+            // The light it always sheds (Inner light).
             if !actor.talents.is_empty() {
                 let talents = actor.talent_mods(content);
-                if let Some((status, preset)) = talents.faith.radiance
-                    && actor.effects.has(status)
-                {
-                    sources.push(Source {
-                        key: CARRIED | RADIANCE | id,
-                        pos: actor.pos,
-                        preset,
-                    });
-                }
                 if let Some(preset) = talents.senses.inner_light {
                     // A full moon brightens it (the flavour).
                     let moon = (content.flavour())
@@ -528,8 +516,7 @@ mod tests {
         assert!(is_flash(flash));
         assert_ne!(flash, flash_key(Pos::new(4, 3)));
         assert!(!is_flash(a) && !is_flash(fire) && !is_flash(SUN_KEY));
-        let carried =
-            [OWN_LIGHT, GLOW, RADIANCE, INNER, LIT].map(|tag| CARRIED | tag | 0xffff_ffff);
+        let carried = [OWN_LIGHT, GLOW, INNER, LIT].map(|tag| CARRIED | tag | 0xffff_ffff);
         assert!(
             carried.iter().all(|&k| !is_flash(k)),
             "no actor's light is a flash"

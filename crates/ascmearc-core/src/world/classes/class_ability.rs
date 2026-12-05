@@ -1,7 +1,7 @@
 //! The class actives in the world: what a class's level table gives
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
-//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Veteran's wind, Lay on hands, Smite (for zeal, `world/classes/smite.rs`), Holy
-//! radiance, Roundhouse, Stunning strike, Quivering palm and Step of the wind (for ki, `world/classes/ascetic.rs`; the last takes no time), the thief's
+//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Veteran's wind, Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
+//! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for ki, `world/classes/ascetic.rs`; the last takes no time), the thief's
 //! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
 //! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
 //! abilities themselves are talents of the class tree, given as levels come (`world/classes/class.rs`)
@@ -10,7 +10,7 @@
 //! blow) with nobody hostile there, before anything is spent. Nothing here draws at random but
 //! the blows themselves.
 //!
-//! A holy power (Lay on hands, Smite and its modes, Holy radiance: a talent with `side =
+//! A holy power (Lay on hands, Smite and its modes: a talent with `side =
 //! "good"`) is held only while the player leans good by the sign of their alignment
 //! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
 //! (`may_use_class`). No faith is asked. The rite (Consecrate and Defile) also asks the player's
@@ -85,7 +85,6 @@ impl World {
             (ClassActive::WarCry, _) => self.war_cry(events),
             (ClassActive::VeteransWind, _) => self.veterans_wind(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
-            (ClassActive::HolyRadiance, _) => self.holy_radiance(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
             (ClassActive::Stillness, _) => self.stillness(events),
@@ -228,30 +227,6 @@ impl World {
             self.heal_by_magic(player, back, events);
         }
         self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
-        Spent::Turn(self.price_of(player, ActionKind::Cast))
-    }
-
-    /// Holy radiance: the light on (its status begins) or off again (it ends), for the time of
-    /// a `cast`. Putting it out always works.
-    fn holy_radiance(&mut self, events: &mut Vec<Event>) -> Spent {
-        let player = self.state.player;
-        let Some((status, _)) = self
-            .state
-            .player()
-            .talent_mods(&self.content)
-            .faith
-            .radiance
-        else {
-            return Spent::Nothing;
-        };
-        let lit = self.state.player().effects.get(status).copied();
-        match lit {
-            Some(effect) => {
-                self.player_mut().effects.remove(status);
-                self.ended(player, &[effect], events);
-            }
-            None => self.afflict(player, status, 1, Some(player), events),
-        }
         Spent::Turn(self.price_of(player, ActionKind::Cast))
     }
 

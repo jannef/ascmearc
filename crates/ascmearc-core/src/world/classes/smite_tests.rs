@@ -167,7 +167,6 @@ fn holy_listed(w: &World) -> Vec<crate::content::ClassActive> {
         C::WrathfulSmite,
         C::BanishingSmite,
         C::LayOnHands,
-        C::HolyRadiance,
     ];
     (w.perception().abilities().into_iter())
         .filter_map(|o| match o.ability {
@@ -235,5 +234,5 @@ fn a_paladin_at_0_holds_no_holy_power() {
         "refused, free"
     );
     lean(&mut w, 1);
-    assert_eq!(holy_listed(&w).len(), 6, "all six at +1");
+    assert_eq!(holy_listed(&w).len(), 5, "all five at +1");
 }

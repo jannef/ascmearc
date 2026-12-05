@@ -3,9 +3,8 @@
 //! something that offends it, lies on it.
 //!
 //! - **Where**: a hearer that takes worship ([`Hearer::worships`]) at an altar: a living altar of
-//!   the player's own faith (the Big Ones' crude one for them). Communion with the dark has no
-//!   stone to lay things on, and another faith's altar (refused), the other side's (heresy), and
-//!   an old one (the gamble) touch nothing that lies there.
+//!   the player's own faith (the Big Ones' crude one for them). Another faith's altar (refused),
+//!   the other side's (heresy), and an old one (the gamble) touch nothing that lies there.
 //! - **When**: before the prayer and the worship, at any standing, whatever ails the player, while
 //!   anything on the altar's cell is **wanted** (matched by a row of their god's offerings:
 //!   `piety.toml`'s side base with the faith's own over it, `content/offering.rs`) or

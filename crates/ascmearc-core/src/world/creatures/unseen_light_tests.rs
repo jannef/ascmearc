@@ -1,8 +1,8 @@
 //! The invisible shed no light (`world/creatures/unseen.rs`; docs/design/stealth.md §7.1): every
 //! light an actor carries goes out while it is invisible, by status, by type, or by a unique it
 //! wears, and comes back as the invisibility ends. One test per kind of source
-//! (`light/cache.rs`): a type's light, the player's lantern (open and hooded), glowing gear, Holy
-//! radiance, Inner light, and a status's light (Lit, Burning, a fire cloak).
+//! (`light/cache.rs`): a type's light, the player's lantern (open and hooded), glowing gear,
+//! Inner light, and a status's light (Lit, Burning, a fire cloak).
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
@@ -202,22 +202,14 @@ fn the_invisible_players_lantern_is_dark_open_or_hooded_until_the_status_ends() 
 }
 
 #[test]
-fn holy_radiance_and_inner_light_go_out_on_the_invisible_player() {
-    for talent in ["holy_radiance", "inner_light"] {
-        let mut w = room("rat");
-        let me = w.player_id();
-        grant(&mut w, talent);
-        if talent == "holy_radiance" {
-            afflict(&mut w, me, "radiant");
-        }
-        assert!(sheds(&mut w, me), "{talent}: it shines");
-        afflict(&mut w, me, "invisible");
-        assert!(!sheds(&mut w, me), "{talent}: out while invisible");
-        assert!(
-            only_the_torch(&mut w),
-            "{talent}: no light of theirs in the snapshot"
-        );
-        cure(&mut w, me, "invisible");
-        assert!(sheds(&mut w, me), "{talent}: back");
-    }
+fn inner_light_goes_out_on_the_invisible_player() {
+    let mut w = room("rat");
+    let me = w.player_id();
+    grant(&mut w, "inner_light");
+    assert!(sheds(&mut w, me), "it shines");
+    afflict(&mut w, me, "invisible");
+    assert!(!sheds(&mut w, me), "out while invisible");
+    assert!(only_the_torch(&mut w), "no light of theirs in the snapshot");
+    cure(&mut w, me, "invisible");
+    assert!(sheds(&mut w, me), "back");
 }

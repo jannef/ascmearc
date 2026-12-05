@@ -103,8 +103,7 @@ Above the cap only deeds raise it.
 Worship works however far your god has turned from you. It is the way back from silence, a day
 at a time.
 
-A goblin of the Big Ones worships at the Big Ones' own crude altars. A dark priest in
-[communion](class-priest.md#talent-communion) worships in an unholy place too. Anywhere else, a
+A goblin of the Big Ones worships at the Big Ones' own crude altars. Anywhere else, a
 prayer with nothing to answer is still refused, and a silent god still says nothing.
 
 > **Example: a warrior who worships.** A warrior of the Mynster starts at 0. She eats the flesh

@@ -33,14 +33,12 @@ random_scrolls = { count = "1d2", below_level = 10 }
 # what it mends follows the standing with the god, not the level (data/prayer.toml).
 # Consecrate is shared with the paladin; Defile is its wicked mirror: each is held only while the
 # priest's faith is of its side (`side` in its talent file; docs/design/defile.md), so a priest
-# sees one. Communion with the dark is a passive that works only for a priest of a dark faith
-# (docs/dev/prayer.md).
+# sees one.
 abilities = [
     { level = 1, talent = "mend" },
     { level = 3, talent = "blessing" },
     { level = 3, talent = "cure_wounds" },
     { level = 9, talent = "consecrate" },
-    { level = 9, talent = "communion" },
     { level = 9, talent = "defile" },
     { level = 9, talent = "renewal" },
     { level = 12, talent = "silence" },

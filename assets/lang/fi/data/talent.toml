@@ -248,9 +248,6 @@ slower = { text = "Kova kuumuus laantuu, mutta veresi kulkee yhä vilkkaasti.", 
 [cold_blooded.effects.temperature_speed.bands.4]
 faster = { text = "Kova kuumuus panee veresi kiitämään.", of = "ce89cd" }
 
-[communion]
-description = { text = "Epäpyhät paikat ovat sinun: kirotussa, imevässä tai kummittelevassa huoneessa, tai tasolla, jonka yllä sellainen kirous lepää, rukouksesi maksavat vain puolet niin paljon jumalasi suosiota, eikä paikan imu kosketa sinua.", of = "2eb36d" }
-
 [conductor]
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
 
@@ -553,9 +550,6 @@ description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pime�
 
 [hollowed]
 description = { text = "Terät ja iskut kulkevat puoliksi lävitsesi, mutta haavasi umpeutuvat hitaasti, ja muut tuntevat sinussa puutteen.", of = "6bb5d4" }
-
-[holy_radiance]
-description = { text = "Pehmeä valo loistaa ympärilläsi niin kauan kuin tahdot (kyky, päälle ja pois); kaikki näkevät sen.", of = "e248af" }
 
 [holy_wrath]
 description = { text = "Jokainen epäpyhään osuva iskusi kantaa nopallisen jumalasi vihaa.", of = "74c304" }

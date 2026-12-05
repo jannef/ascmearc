@@ -81,7 +81,7 @@ and the `invisibility` cooldown, a degree per 6 s as a breath's), and `hunts` (w
 sight it goes to the player's cell as to a noise: `World::hunted`, one line in `ai.rs::decide`).
 The status flags are `unseen` (Invisible: `Effects::unseen`, read by `Actor::invisible`, and by
 `light/cache.rs`, which skips every light of an invisible actor's: its type's, the player's
-lantern, glowing gear, Holy radiance, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
+lantern, glowing gear, Inner light, and a status's; `unseen_light_tests.rs`) and `sees_unseen` (Seeing: See
 invisible's and the potion of seeing's). **The unnoticed** (#2657): a hostile the player has not
 noticed (`world/combat/notice.rs`, the player's own `Actor::noticed`) is unseen exactly as these
 are: `unseen_by_player` gives it the reason (`notice::knows`), and everything below holds for it

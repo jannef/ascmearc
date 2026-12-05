@@ -78,7 +78,7 @@ kind. It is [resisted](damage-types.md#armour-and-resistance) but never soaked b
 that hits you builds 2 zeal instead of 1, for a paladin who stands in the doorway and takes them.
 
 **Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), the smites,
-[Holy radiance](abilities.md#ability-holy-radiance), Retribution, Holy wrath, and
+Retribution, Holy wrath, and
 [Consecrate](abilities.md#ability-consecrate) are yours only while your alignment score is 1 or
 more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
 exactly 0, or below it, they are gone from the menu, and Retribution and Holy wrath do nothing.

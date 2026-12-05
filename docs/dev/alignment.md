@@ -66,8 +66,8 @@ they start). A power may be **held for a side** instead, by the sign of the scor
 (`docs/design/faithless-priest-paladin.md` "The rule"): `side = "good"` or `"evil"` on its talent
 (`TalentDef::side`), held only while `Actor::leans(side)`: a score of 1 or more is good, −1 or
 less evil, and exactly 0 holds neither; without alignment rules (no score) every sided power is
-held. Faith plays no part. The good ones are the paladin's Smite and its modes, Lay on hands, Holy
-radiance, Retribution and Holy wrath; Consecrate is good and Defile evil. `TalentDef::held_for`
+held. Faith plays no part. The good ones are the paladin's Smite and its modes, Lay on hands,
+Retribution and Holy wrath; Consecrate is good and Defile evil. `TalentDef::held_for`
 decides it: an active not held is not had (`Ability::had_by`), so it is off the abilities menu
 and `use:` refuses it free ("You have no such ability."); the talent list and the level-up news
 leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passives Retribution and
@@ -108,6 +108,5 @@ only: a scorning giver still offers a good quest) and shifts, a good keeper's
 prices, eating kin (the profane meal's deed, full and diminished, and the zeal it empties: `eat_tests.rs`), a paladin of a race not evil starting good under any star, save and
 replay), `class_active_tests.rs`, `smite_tests.rs` and `smite_wrath_tests.rs` (the holy powers
 held by the sign alone: listed and used at +1 without a faith, not listed and refused free at 0
-and −1; Holy wrath and Retribution only for the good), `dark_face_tests.rs` (Communion doing
-nothing for a priest the holy powers answer). The wiki's tables are
+and −1; Holy wrath and Retribution only for the good). The wiki's tables are
 `xtask/src/wiki/alignment.rs`.

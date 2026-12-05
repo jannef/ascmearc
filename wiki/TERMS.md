@@ -256,7 +256,6 @@ above.
 | Offences, an offering that insults a god | `altars-forges-springs.md#offences` |
 | The living offered on an altar | `altars-forges-springs.md#the-living` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
-| Communion with the dark | `class-priest.md#talent-communion`, `prayer.md#communion-and-sanctuary` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |
 | Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |

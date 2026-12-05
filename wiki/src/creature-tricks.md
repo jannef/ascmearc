@@ -123,7 +123,7 @@ it. No creature sees you then, however near and however bright the light, unless
 same goes for an invisible creature and your allies: they do not see it either.
 
 Every light of yours goes out while you are invisible: your [lantern](lantern.md), open or
-hooded, a glowing item you wear or wield, [Holy radiance](class-paladin.md#talent-holy-radiance),
+hooded, a glowing item you wear or wield,
 [Inner light](horoscope.md#talent-inner-light), and the light of a status such as
 [Lit](status-list.md#status-lit) or [Burning](status-list.md#status-burning). They shine again
 the moment you can be seen. Until then you see only by the light around you and by your

@@ -229,7 +229,7 @@ fn a_talent_that_names_the_prayer_effect_is_refused() {
         files.insert("data/talents/old_orison.toml", &talent(effect));
         Content::load(&files)
     };
-    if let Err(e) = load("{ kind = \"communion\" }") {
+    if let Err(e) = load("{ kind = \"pilgrim\" }") {
         panic!("the file is sound: {e}");
     }
     assert!(
