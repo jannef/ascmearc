@@ -5,13 +5,10 @@
 //!
 //! ```toml
 //! # data/study.toml
-//! base = 12             # the difficulty at overreach 0, before what is known and the bonuses
-//! per_overreach = 1     # harder per spell level of overreach
-//! known_per_point = 20  # the sum of the levels of the spells known, per point harder
-//! learning_from = 8     # a spell's level against the learning: its difficulty less this
+//! per_rank = 2          # harder per rank already held, for a deepening
 //! turns = [[8, 100], [78, 1500]] # turns of the `study` action by the spell's difficulty
-//! bad_from = 6          # the overreach a failure's mishap is bad from (slight below)
-//! terrible_from = 15    # and terrible from
+//! bad_from = 6          # the miss a failure's mishap is bad from (slight below)
+//! terrible_from = 12    # and terrible from
 //! crumble = 25          # percent: the chance a failed read uses the grimoire up (#1742)
 //! easy = 96             # ways of 144 at least this many: "easy"
 //! struggle = 36         # at least this many: "a struggle"; fewer: "far beyond you"
@@ -52,19 +49,12 @@ use std::collections::BTreeMap;
 /// The study check and its time (`data/study.toml`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StudyRules {
-    pub base: i32,
-    /// Harder per spell level of overreach.
-    pub per_overreach: i32,
-    /// Levels of the spells known per point harder (at least 1).
-    pub known_per_point: i32,
     /// Harder per rank already held, for a deepening (#1264).
     pub per_rank: i32,
-    /// What the learning measures a spell by: its difficulty less this, its spell level as it
-    /// was (the spell difficulty design §4; the learning retires in its slice 2).
-    pub learning_from: u8,
     /// Turns of the `study` action by the spell's difficulty.
     pub turns: DifficultyCurve,
-    /// The overreach a failure's mishap is bad from, and terrible from.
+    /// The miss (points short of the difficulty) a failure's mishap is bad from, and terrible
+    /// from (each at least 1).
     pub bad_from: i32,
     pub terrible_from: i32,
     /// The chance in percent that a failed read uses its grimoire up (#1742; a read that
@@ -78,11 +68,7 @@ pub struct StudyRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StudyFile {
-    base: i32,
-    per_overreach: i32,
-    known_per_point: i32,
     per_rank: i32,
-    learning_from: u8,
     turns: DifficultyCurve,
     bad_from: i32,
     terrible_from: i32,
@@ -95,9 +81,9 @@ impl StudyRules {
     pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
         let f: StudyFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-        // A divisor of the difficulty.
-        if f.known_per_point < 1 {
-            let why = "`known_per_point` is at least 1";
+        // A miss is at least 1.
+        if f.bad_from < 1 || f.terrible_from < 1 {
+            let why = "`bad_from` and `terrible_from` are misses, at least 1";
             return Err(ContentError::new(path, why.to_string()));
         }
         if f.crumble > 100 {
@@ -105,11 +91,7 @@ impl StudyRules {
             return Err(ContentError::new(path, why.to_string()));
         }
         Ok(Self {
-            base: f.base,
-            per_overreach: f.per_overreach,
-            known_per_point: f.known_per_point,
             per_rank: f.per_rank,
-            learning_from: f.learning_from,
             turns: f.turns,
             bad_from: f.bad_from,
             terrible_from: f.terrible_from,
@@ -119,34 +101,21 @@ impl StudyRules {
         })
     }
 
-    /// The spell level the learning measures a spell of `difficulty` by: `difficulty −
-    /// learning_from`, at least 0.
-    pub fn level_of(&self, difficulty: u8) -> i32 {
-        (i32::from(difficulty) - i32::from(self.learning_from)).max(0)
-    }
-
-    /// The study check's difficulty at `overreach` spell levels (after Overreach's cut) with
-    /// spells of `known` levels in all known, before the bonuses: `base + per_overreach ×
-    /// overreach + known ÷ known_per_point`.
-    pub fn difficulty(&self, overreach: i32, known: i32) -> i32 {
-        self.base + self.per_overreach * overreach + known / self.known_per_point
-    }
-
     /// What a deepening to `rank` adds to the difficulty (#1264): `per_rank` for each rank
     /// already held, `per_rank × (rank − 1)`.
     pub fn rank_difficulty(&self, rank: u8) -> i32 {
         self.per_rank * (i32::from(rank) - 1).max(0)
     }
 
-    /// The band of a failure at `overreach` (1 or more).
-    /// (Spell levels.)
-    pub fn band(&self, overreach: i32) -> Band {
-        if overreach >= self.terrible_from {
-            Band::Terrible
-        } else if overreach >= self.bad_from {
-            Band::Bad
-        } else {
-            Band::Slight
+    /// The band of a failed study's mishap by the check's `margin` (`check::margin`, below 0):
+    /// slight short of `bad_from`, bad short of `terrible_from`, terrible from there; read with
+    /// the one band reader, [`crate::check::band`].
+    pub fn band(&self, margin: i32) -> Band {
+        let floors = [1 - self.terrible_from, 1 - self.bad_from];
+        match crate::check::band(margin, &floors) {
+            0 => Band::Terrible,
+            1 => Band::Bad,
+            _ => Band::Slight,
         }
     }
 
@@ -173,7 +142,7 @@ impl super::RulesFile for StudyRules {
     }
 }
 
-/// How bad a mishap is: by the overreach of the failed study, or a lucky one beside any.
+/// How bad a mishap is: by how far the failed study missed, or a lucky one beside any.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Band {
@@ -618,22 +587,18 @@ pub fn drawn_among(mishaps: &[Mishap], band: Band) -> impl Iterator<Item = &Mish
 mod tests {
     use super::*;
 
-    const RULES: &str = "base = 12\nper_overreach = 1\nknown_per_point = 20\nper_rank = 2\n\
-        learning_from = 8\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\nterrible_from = 15\ncrumble = 25\n\
-        easy = 96\nstruggle = 36\n";
+    const RULES: &str = "per_rank = 2\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
+        terrible_from = 12\ncrumble = 25\neasy = 96\nstruggle = 36\n";
 
     #[test]
-    fn the_rules_parse_and_say_the_difficulty_band_and_words() {
+    fn the_rules_parse_and_say_the_rank_difficulty_band_and_words() {
         let r = StudyRules::parse("study.toml", RULES).expect("valid");
-        assert_eq!(r.difficulty(1, 0), 13);
-        assert_eq!(r.difficulty(2, 45), 16, "45 levels known: 2 points harder");
         assert_eq!(r.rank_difficulty(1), 0, "a learning adds nothing");
         assert_eq!(r.rank_difficulty(2), 2);
         assert_eq!(r.rank_difficulty(10), 18, "per_rank for each rank held");
-        assert_eq!(r.band(5), Band::Slight);
-        assert_eq!(r.band(6), Band::Bad);
-        assert_eq!(r.band(14), Band::Bad);
-        assert_eq!(r.band(15), Band::Terrible);
+        assert_eq!(r.band(-1), Band::Slight);
+        assert_eq!(r.band(-5), Band::Slight);
+        assert_eq!(r.band(-6), Band::Bad);
         assert_eq!(r.words(144), crate::msg::words::CHANCE_CERTAIN);
         assert_eq!(r.words(96), crate::msg::words::CHANCE_EASY);
         assert_eq!(r.words(40), crate::msg::words::CHANCE_STRUGGLE);
@@ -644,7 +609,9 @@ mod tests {
     #[test]
     fn bad_rules_are_refused() {
         for bad in [
-            RULES.replace("known_per_point = 20", "known_per_point = 0"),
+            RULES.replace("bad_from = 6", "bad_from = 0"),
+            format!("base = 12\n{RULES}"),
+            format!("learning_from = 8\n{RULES}"),
             RULES.replace("easy = 96\n", ""),
             RULES.replace("crumble = 25", "crumble = 101"),
         ] {

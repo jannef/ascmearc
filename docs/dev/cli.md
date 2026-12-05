@@ -836,8 +836,8 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   each known spell's rung of its roll's ladder with the score and the outside rungs, `fireball
   rung 2/4 (In 16; +1 Empower)`; the profane gifts held and each tier's pool, the gifts a draw
   may give now of all the tier holds, `profane 1 held; pool lesser 4/4, greater 0/1, dire 2/2`;
-  the learning, `learning 36 (Decipher script 108)` (the skill's
-  trained value) or `cannot learn: not trained in Decipher script`.
+  the study check's points, `study +14 (Decipher script 108)` (the `study` points, then the
+  skill's trained value) or `cannot learn: not trained in Decipher script`.
 - `rooms`: the level's special rooms: the terrain with their plain ground drawn as the effect's
   `mark`, then a line per room, `s shadowed room at (34, 8)-(49, 13), entered`.
 - `ice`: a line with the level's temperature and when its ice was last brought up to date, then

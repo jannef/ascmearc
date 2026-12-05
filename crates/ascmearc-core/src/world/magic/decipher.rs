@@ -2,15 +2,13 @@
 //! reading the player has asked for, with nothing left to refuse it, goes ahead.
 //!
 //! A scroll of a spell the reader knows reads at once: no draw, and [`Use::Decipher`] still marks
-//! (a trained skill only, as any mark; a scroll they wrote themselves too). Failing that, one
-//! trained in Decipher script whose learning (`Actor::learning`, #1270) is at least the scroll's
-//! spell's level (its difficulty less `data/study.toml`'s `learning_from`) reads it at once: no
-//! draw, no check's mark, no words (a read used up marks `read`, #1270). A scroll with no spell
-//! behind it counts as difficulty `no_spell` (`data/rules/decipher.toml`). Everyone else makes a
-//! check, never a refusal: 2d12 + the Intelligence modifier + what
+//! (a trained skill only, as any mark; a scroll they wrote themselves too). Every other read is a
+//! check, never a refusal (the trained reader's free read retired with the learning, the spell
+//! difficulty design §4): 2d12 + the Intelligence modifier + what
 //! talents add to its checks + Decipher script's points ([`Effect::Decipher`]; an untrained
 //! reader has none, whatever they wear that raises the skill), against
-//! [`DecipherRules::difficulty`](crate::content::DecipherRules::difficulty). Two draws of the
+//! [`DecipherRules::difficulty`](crate::content::DecipherRules::difficulty) (a scroll with no
+//! spell behind it reads as difficulty `no_spell`, `data/rules/decipher.toml`). Two draws of the
 //! gameplay stream, only when asked, and [`Use::Decipher`] marks whatever comes of it.
 //!
 //! Failed: "The writing swims before your eyes." The caller spends the read's time and stops
@@ -52,11 +50,6 @@ impl World {
         let me = self.state.player();
         if spell.is_some_and(|s| me.knows_spell(&content, s)) {
             self.train(Use::Decipher);
-            return true;
-        }
-        let read_as = difficulty.unwrap_or(rules.no_spell);
-        let level = (content.study_rules()).map_or(i32::from(read_as), |s| s.level_of(read_as));
-        if me.learning(&content).is_some_and(|l| l >= level) {
             return true;
         }
         // Untrained, the skill does nothing: not even what an item adds to it.

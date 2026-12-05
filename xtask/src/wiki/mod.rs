@@ -1263,7 +1263,7 @@ mod tests {
         assert_eq!(benefit("100", "Concentration: mana pool"), "+5 mana");
         assert_eq!(benefit("100", "Decipher script: reading scrolls"), "+8");
         assert_eq!(benefit("100", "Negotiation: prices"), "20% better");
-        assert_eq!(benefit("100", "Decipher script: learning"), "30");
+        assert_eq!(benefit("100", "Decipher script: study check"), "+14");
         assert_eq!(benefit("100", "Swim: wading's extra cost"), "\u{2212}60%");
         assert_eq!(benefit("100", "Dodging: Dodge"), "+5");
         assert_eq!(benefit("200", "Appraise: identifying, each hour"), "20%");
@@ -1599,14 +1599,6 @@ mod tests {
             "{list}"
         );
         assert!(text("wands.md").contains("| wand of fireball | Fireball | 19 | 7 | 4d6 to 8d6 |"));
-        let learning = text("learning.md");
-        assert!(
-            learning.contains("| Decipher script | Learning |"),
-            "{learning}"
-        );
-        for row in ["| 0 | 1 |", "| 60 | 10 |", "| 100 | 30 |", "| 150 | 70 |"] {
-            assert!(learning.contains(row), "{row}: {learning}");
-        }
         let resources = text("resources.md");
         assert!(
             resources.contains(

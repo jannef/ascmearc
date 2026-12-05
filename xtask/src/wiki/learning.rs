@@ -1,19 +1,17 @@
-//! Learning spells: Decipher script's curve, the study check's chances by overreach
-//! and bonus, how long a study takes by the spell's difficulty, what a deepening to each rank adds to the
-//! time and the check, how often a failure crumbles the grimoire, the classes' affinities with
-//! the schools, and the mishaps.
+//! Learning spells: the study check's chances and mishaps by how far the spell's difficulty
+//! stands above the reader's bonus, how long a study takes by the spell's difficulty, what a
+//! deepening to each rank adds to the time and the check, how often a failure crumbles the
+//! grimoire, the classes' affinities with the schools, and the mishaps.
 
 use super::util::{stat_name, time_words};
 use ascmearc_core::check;
 use ascmearc_core::content::{Band, Content, MishapEffect};
-use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::MagicEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
-    ("learning.md", curve),
     ("study-chances.md", chances),
     ("study-crumble.md", crumble),
     ("study-times.md", times),
@@ -22,74 +20,52 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("mishaps.md", mishaps),
 ];
 
-/// The bonuses the chance table shows a column for.
-const BONUSES: [i32; 7] = [-2, 0, 2, 4, 6, 8, 10];
-
-/// The levels of overreach the chance table samples, one row each (the spell scaling design
-/// §5.9): where the spells and their successors sit.
-const LEVELS: [u8; 10] = [0, 3, 6, 11, 16, 22, 29, 37, 46, 56];
+/// How far a spell's difficulty stands above the bonus, one row each past the certain ones.
+const ABOVE: [i32; 11] = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
 
 /// The spell difficulties the time table samples, one row each: the same spells, at 8 + each.
 const DIFFICULTIES: [u8; 10] = [8, 11, 14, 19, 24, 30, 37, 45, 54, 64];
 
-/// The skill values the learning table shows.
-const SKILL_VALUES: [u16; 15] = [
-    0, 17, 22, 27, 35, 50, 60, 75, 90, 100, 110, 125, 140, 150, 200,
-];
-
-/// The learning a skill's value gives (the `learn` benefit, at least 1 for those trained in it).
-pub(super) fn curve(content: &Content) -> String {
-    let Some((skill, benefit)) = (content.skills().iter()).find_map(|s| {
-        (s.benefits.iter())
-            .find(|b| b.effect == Effect::Learn)
-            .map(|b| (s, b))
-    }) else {
-        return String::new();
-    };
-    let mut out = format!("| {} | Learning |\n|:---:|:---:|\n", skill.name);
-    for value in SKILL_VALUES {
-        let _ = writeln!(out, "| {value} | {} |", benefit.at(value).max(1));
-    }
-    out
+/// `ways` of 144 as a percent, rounded.
+fn percent(ways: u32) -> String {
+    format!("{:.0} %", f64::from(ways) * 100.0 / 144.0)
 }
 
-/// The study check's difficulty by overreach in spell levels, and the chance of learning at each
-/// bonus, with nothing known; then what the levels known add, and the mishaps' bands.
+/// The study check's chances by how far the spell's difficulty stands above the bonus: learned
+/// (with the words the game says), and each band of mishap by how far the check missed.
 pub(super) fn chances(content: &Content) -> String {
     let Some(rules) = content.study_rules() else {
         return String::new();
     };
-    let mut out = String::from("| Overreach | Difficulty |");
-    for b in BONUSES {
-        let _ = write!(out, " Bonus {b:+} |");
-    }
-    out.push_str("\n|:---:|:---:|");
-    out.push_str(&":---:|".repeat(BONUSES.len()));
-    out.push('\n');
-    let _ = write!(out, "| 0 or less | none |");
-    for _ in BONUSES {
-        out.push_str(" certain |");
-    }
-    out.push('\n');
-    for overreach in LEVELS.iter().filter(|&&l| l > 0).map(|&l| i32::from(l)) {
-        let difficulty = rules.difficulty(overreach, 0);
-        let _ = write!(out, "| {overreach} | {difficulty} |");
-        for b in BONUSES {
-            let ways = check::ways(b, difficulty);
-            let percent = f64::from(ways) * 100.0 / 144.0;
-            let _ = write!(
-                out,
-                " {percent:.0} % ({}) |",
-                content.english_word(rules.words(ways), "bare")
-            );
-        }
-        out.push('\n');
+    let mut out = String::from(
+        "| Difficulty above your bonus | Learned | Slight mishap | Bad mishap | Terrible mishap |\n\
+         |:---:|:---:|:---:|:---:|:---:|\n",
+    );
+    let certain = content.english_word(rules.words(144), "bare");
+    let _ = writeln!(out, "| 2 or less | 100 % ({certain}) | — | — | — |");
+    for above in ABOVE {
+        let made = check::ways(0, above);
+        let bad = check::ways_short_by(0, above, rules.bad_from);
+        let terrible = check::ways_short_by(0, above, rules.terrible_from);
+        let _ = writeln!(
+            out,
+            "| {above} | {} ({}) | {} | {} | {} |",
+            percent(made),
+            content.english_word(rules.words(made), "bare"),
+            percent(144 - made - bad),
+            percent(bad - terrible),
+            percent(terrible)
+        );
     }
     let _ = writeln!(
         out,
-        "\nEvery {} levels of the spells you know, added up, make it a point harder. A failure's \
-         mishap is slight below {} levels of overreach, bad from {}, and terrible from {}.",
-        rules.known_per_point, rules.bad_from, rules.bad_from, rules.terrible_from
+        "\nA failure's mishap is slight when the \
+         check missed by less than {}, bad when it missed by {} to {}, and terrible when it \
+         missed by {} or more.",
+        rules.bad_from,
+        rules.bad_from,
+        rules.terrible_from - 1,
+        rules.terrible_from
     );
     out
 }
