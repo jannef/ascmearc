@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, and Sneak attacks; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Sneak attacks, and Weapon skills; #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1161,4 +1161,92 @@ fn spellcasting_a_paladins_kit() {
     let battle = (content.weapon_skills().id("battle_caster")).expect("Battle caster");
     assert!(view.own_styles_in_use().contains(&battle));
     says(&block, "is a Battle caster's");
+}
+
+#[test]
+fn weapon_skills_a_warriors_long_blades() {
+    use super::util::thousands;
+    use ascmearc_core::skills::Trained;
+    use ascmearc_core::world::{RollBonus, SkillRef, skill_roll};
+    let content = content();
+    let block = example("weapon-skills.md", "a warrior's long blades");
+    let table = content.weapon_skills();
+    let id = table.id("long_blades").expect("long blades");
+    let (value, marks) = (55, 16_200);
+    says(&block, &format!("long blades at {value}"));
+    says(&block, &format!("{} marks", thousands(marks)));
+
+    // Its own roll: the curve's points at 50 and 60, and its reading at 55, halfway.
+    let (low, high, auto_at) = (
+        table.auto_at(id, 50),
+        table.auto_at(id, 60),
+        table.auto_at(id, value),
+    );
+    assert_eq!(auto_at, low + (high - low) / 2, "55 is halfway");
+    assert!(marks < auto_at, "she has not rolled by herself yet");
+    says(
+        &block,
+        &format!(
+            "at {} marks, at 60 at {}, so at {value}, halfway, at **{}**",
+            thousands(low),
+            thousands(high),
+            thousands(auto_at)
+        ),
+    );
+
+    // Her level's roll: the ladder's half of `auto_at`, +1 for the class's own skill.
+    let world = run(&content, "human,female,warrior");
+    let trained = Trained { value, marks };
+    let roll = skill_roll(
+        &content,
+        world.character(),
+        &[],
+        SkillRef::Weapon(id),
+        trained,
+    );
+    let ladder = content.ladder();
+    let step = ladder.step_of(marks, auto_at);
+    assert_eq!(ladder.marks[step], 50, "the ladder's half");
+    assert!(!roll.known);
+    assert_eq!(roll.bonus, Some(RollBonus::Class));
+    let dice = roll.dice();
+    says(&block, &format!("the ladder gives `{}`", roll.practice));
+    says(
+        &block,
+        &format!("`{dice}`, {} to {}", dice.min(), dice.max()),
+    );
+
+    // Divided near mastery, and half the marks spent.
+    let gain = table.gain();
+    assert_eq!(roll.divisor, gain.divisor(value));
+    let gained = |at: u16| {
+        let of = |n: i32| gain.of(at, u32::try_from(n).expect("positive"));
+        (of(dice.min()), of(dice.max()))
+    };
+    let (least, most) = gained(value);
+    says(
+        &block,
+        &format!(
+            "divided by {}, rounded up, so she gains **{least} to {most}**",
+            roll.divisor
+        ),
+    );
+    says(&block, &format!("`({dice})/{}`", roll.divisor));
+    let mut after = trained;
+    after.grow(dice.max(), gain, content.skill_rolls());
+    says(&block, &format!("{} are left", thousands(after.marks)));
+    let (least, most) = gained(75);
+    says(
+        &block,
+        &format!(
+            "At 75 the same roll is divided by {} ({least} to {most})",
+            gain.divisor(75)
+        ),
+    );
+    let (least, most) = gained(100);
+    assert_eq!((least, most), (1, 1));
+    says(
+        &block,
+        &format!("from 100 by {} (always 1)", gain.divisor(100)),
+    );
 }

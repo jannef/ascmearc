@@ -383,7 +383,7 @@ fn effects_text(content: &Content, line: &StoryLine) -> String {
                     text.push_str(", identified");
                 }
                 if item.prefer_trained {
-                    text.push_str(", preferring a weapon of a weapon skill you have a rank in");
+                    text.push_str(", preferring a weapon of a weapon skill you have");
                 }
                 text
             }
@@ -399,7 +399,7 @@ fn effects_text(content: &Content, line: &StoryLine) -> String {
                 )
             }
             StoryEffect::WeaponMarks(Marks::Best, n) => {
-                format!("{n} marks in the weapon skill of your highest rank (none without one)")
+                format!("{n} marks in your weapon skill of the highest value (none without one)")
             }
             StoryEffect::Alignment(by) => format!("alignment {}", signed(*by)),
             StoryEffect::Talent(id, choice) => {

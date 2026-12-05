@@ -1,9 +1,8 @@
 //! Weapon skills in play: an actor's value and marks in every skill of
 //! `data/weapon_skills.toml` ([`crate::content::WeaponSkillTable`]), and how they grow.
 //!
-//! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale (#2828): 100 is a master, and
-//!   what was rank r is value 10·r. A value's benefits are its curves'
-//!   ([`WeaponSkillTable::benefit`]).
+//! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale (#2828): 100 is a master. A
+//!   value's benefits are its curves' ([`WeaponSkillTable::benefit`]).
 //! - **Held or not** (#2840): a skill at value 0 is not held; it does not exist for its owner
 //!   (not listed, gives nothing). Its first mark adds it at value 1 ([`WeaponSkills::add_marks`]).
 //! - **Marks** gather as the regular skills' do: each use of a skill earns some
@@ -183,7 +182,7 @@ mod tests {
         table.id(name).expect(name)
     }
 
-    /// Skill scale (#2838): a weapon skill holds a value 0 to 999, old rank r being value 10·r.
+    /// Skill scale (#2838): a weapon skill holds a value 0 to 999.
     /// Its benefits are curves over value (#2839): long blades' lists rise by at most 1 from 30
     /// to 40, so 37 reads what 30 does.
     #[test]
@@ -270,7 +269,7 @@ mod tests {
         let (long, short) = (id(&t, "long_blades"), id(&t, "short_blades"));
         let skills = WeaponSkills::from_values([(short, 30), (long, 40)]);
         assert_eq!((skills.value(long), skills.value(short)), (40, 30));
-        // Capped at the scale's top, 999 (#2828: what was rank 10, the cap before).
+        // Capped at the scale's top, 999 (#2828).
         let skills = WeaponSkills::from_values([(short, 10), (long, 1200), (short, 0)]);
         assert_eq!((skills.value(long), skills.value(short)), (999, 10));
         assert!(skills.is_valid_for(&t));

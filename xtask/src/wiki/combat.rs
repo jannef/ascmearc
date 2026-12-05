@@ -405,7 +405,7 @@ pub(super) fn to_hit(content: &Content) -> String {
          the 144 rolls), however high the Defence. A natural roll in the attack's \
          threat range ({range} unless the weapon says otherwise) threatens a critical: a second \
          2d{die} plus the same to-hit against the same Defence confirms it, and the damage is \
-         then rolled ×{crit} (unless the weapon says otherwise) and added up. Ranks and magic \
+         then rolled ×{crit} (unless the weapon says otherwise) and added up. Skill values and magic \
          widen a threat range, never past a natural {lowest}, and raise a multiplier, never past \
          ×{most}. A hit does at least 1 damage before Protection.\n\n",
         die = combat::DIE,
@@ -450,9 +450,9 @@ pub(super) fn to_hit(content: &Content) -> String {
         signed(combat::IMPROVISED_TO_HIT)
     );
     out.push_str(
-        "| Rank in the weapon skill ([table](weapon-skills.md#what-a-value-gives)) | to hit, \
+        "| Value in the weapon skill ([table](weapon-skills.md#what-a-value-gives)) | to hit, \
          damage, critical range | the same | the same |\n\
-         | Rank in the fighting style ([table](fighting-styles.md#what-a-value-gives)) | the same, \
+         | Value in the fighting style ([table](fighting-styles.md#what-a-value-gives)) | the same, \
          and more | the same | the same |\n",
     );
     let _ = writeln!(

@@ -4,8 +4,9 @@ A sword is one thing; how you hold it is another. A **fighting style** is the wa
 one blade and a free hand, a weapon in each hand, a great two-handed weapon, behind a shield, with
 a bow, by throwing, with your fists, or with a staff.
 
-Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** from 0 (untrained) to 100 (a master) and
-more, **marks** toward its next rise of 10, and benefits that add to your weapon skill's.
+Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** (100 is a master),
+**marks** that grow it by [skill rolls](skills.md#improving-a-skill), and benefits that add to your weapon skill's. A style
+you have never fought in is not yours: your first attack in it gives it to you at 1.
 
 ## The styles
 
@@ -13,7 +14,8 @@ more, **marks** toward its next rise of 10, and benefits that add to your weapon
 
 You train a style by fighting in it. Every attack you make while you hold your weapons its way
 earns marks in the style as well as in the weapon's own skill. The rules are the same: more for a
-hit, more against stronger opponents (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
+hit, more against stronger opponents, a roll of its own when the marks are many, and your level's
+rolls to spend on it (see [Raising a weapon skill](weapon-skills.md#raising-a-weapon-skill)). A [dagger](weapon-skills.md#weapon-skill-daggers) alone in your hand
 trains [Duelist](fighting-styles.md#style-duelist). The same dagger beside a sword trains [Twin Blades](fighting-styles.md#style-twin-blades). A shield alone is no style at
 all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an empty other hand.
 

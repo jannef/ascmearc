@@ -80,6 +80,18 @@ gentler curve of their own (the Caster column). You start every skill with no ma
 
 {{#include generated/weapon-marks.md}}
 
+> **Example: a warrior's long blades.** A [warrior](class-warrior.md) has
+> [long blades](weapon-skills.md#weapon-skill-long-blades) at 55 and has gathered 16,200 marks
+> in them since her last roll.
+>
+> - **A roll of its own:** at 50, long blades roll by themselves at 12,000 marks, at 60 at 52,500,
+>   so at 55, halfway, at **32,250**. Her 16,200 are not there yet.
+> - **Her level's roll:** 16,200 is just past half of 32,250, so the ladder gives `3d3`. A
+>   warrior starts in long blades, so the roll adds 1: `3d3+1`, 4 to 10.
+> - **Near mastery:** at 55 the result is divided by 2, rounded up, so she gains **2 to 5**. The
+>   level-up screen shows it as `(3d3+1)/2`. The roll spends half her marks: 8,100 are left.
+> - At 75 the same roll is divided by 4 (1 to 3), and from 100 by 10 (always 1).
+
 ## Target dummies
 
 The [Weyfarers' Gilde](guild.md#the-yard) keeps a yard of training dummies in Cēaptūn, straw men

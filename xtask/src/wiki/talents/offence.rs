@@ -182,7 +182,7 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             format!("off-hand blows {} damage", signed(value))
         }
         OffenceEffect::BestSkillThreat { value } => format!(
-            "attacks with your best weapon skill (the highest rank you hold of the melee, \
+            "attacks with your best weapon skill (the highest value you hold of the melee, \
              unarmed, launcher, and thrown skills; ties all count) threaten a critical {value} \
              lower"
         ),
