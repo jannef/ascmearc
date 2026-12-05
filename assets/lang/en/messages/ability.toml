@@ -16,6 +16,8 @@ have_companion = "you already have a companion"
 lacking = "{words:bare}"
 no_allies = "no allies here"
 no_companion = "no companion here"
+# A spell asking for a gem worth more than any the pack holds (its `material`).
+no_gem = "no gem fine enough"
 no_knife = "you have no knife"
 no_mana = "you have too little mana"
 no_shield = "you hold no shield"
@@ -43,6 +45,8 @@ nothing_to_treat = "nothing to treat"
 # `name`: the resource, too little of it held.
 short = "not enough {name:bare}"
 still = "your mind is already still"
+# A spell asking for more herbs than the pack holds (its `material`).
+too_few_herbs = "too few herbs"
 unanswered = "nothing answers you here"
 # `skill`: the skill the actor is not trained in.
 untrained = "you are untrained in {skill:Bare}"

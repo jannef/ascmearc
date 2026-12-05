@@ -146,7 +146,8 @@ The druid calls the wild:
 - [Call of the forest](magic.md#spell-call-of-the-forest) at 25;
 - [Call the elements](magic.md#spell-call-the-elements) at 40, whose element the wild chooses.
 
-Each call keeps one of its own beside you. From [Pack leader](class-druid.md#talent-pack-leader) (level
+Each call uses up a [material](spellcasting.md#materials) as you cast it: herbs for the first
+two, a gem for Call the elements. Each call keeps one of its own beside you. From [Pack leader](class-druid.md#talent-pack-leader) (level
 32), every call brings one more, keeps two of its own, and lasts half again as long.
 [Lord of the wild](class-druid.md#talent-lord-of-the-wild) (level 60) keeps three of each, and what you
 call stays until it is slain.

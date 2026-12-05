@@ -271,11 +271,23 @@ cases! {
         ..BASE
     },
     // A druid past Pack leader (#839) who has called two wolves: the calls among the spells,
-    // "2 called" with Pack leader's one more, and the Allies group's orders.
+    // "2 called" with Pack leader's one more, and the Allies group's orders. The herbs the calls
+    // use up (#2825) are given first.
     abilities_menu_druid_calls: Case {
         name: "abilities-menu-druid-calls",
         character: Some("human,female,druid"),
-        actions: "xp:666667 levelup:auto use:call_of_the_wild",
+        actions: "xp:666667 levelup:auto wish:glowcap:9 use:call_of_the_wild",
+        screen: Some("abilities"),
+        // On Call of the wild: what it uses up, and the casts the pack holds it for.
+        keys: Some("Down Down Down Down Down Down"),
+        ..BASE
+    },
+    // The same druid with no herbs (the spell components design §9, §12): the spells that use
+    // up herbs tagged M and greyed out, "too few herbs".
+    abilities_menu_no_herbs: Case {
+        name: "abilities-menu-no-herbs",
+        character: Some("human,female,druid"),
+        actions: "xp:666667 levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },

@@ -147,6 +147,14 @@ other = "{who:Counted_nom} vastaa kutsuusi."
 of = "a1da20"
 text = "{who:And} vastaavat kutsuusi."
 
+# A spell's material used up: `what` the gem or the herbs of one stack, with their count. A
+# numeral subject takes the singular verb.
+[crumbles_to_dust]
+of = "ed19dc"
+by = "what.number"
+one = "{what:Nom} murenee tomuksi."
+other = "{what:Counted_nom} murenee tomuksi."
+
 [hostile_call]
 of = "e5d887"
 by = "who.number"

@@ -68,6 +68,20 @@ cast path shares.
     menu greys it), and `World::affords` skips it for a creature (its AI never picks it, nor
     closes to its reach). `blocks = ["cast"]` still refuses every spell (Raging, Swallowed).
     Scrolls, wands, and rods have none. A spell with `corpse` shows M (its corpse the material).
+  - **Materials** (#2825; the design's §9, §12; `SpellMaterial` in `content/spell_component.rs`,
+    the rule `world/magic/material.rs`, tests `world/magic/material_tests.rs`): an optional
+    `material = { gem = N }` or `{ herbs = N }` (exactly one, above 0, never beside `corpse`;
+    `SpellData::material`). `Actor::material_picks` is the one reading of the pack: the least
+    valuable loose gem (`Stack::gem`) whose `Stack::value` is at least N (ties: the first), or N
+    herbs (`herbs.toml`'s objects) from the biggest stack down (ties: the first). None:
+    `Ability::unavailable` gives `Unavailable::NoMaterial(material)` after a denied component (so
+    `cast_spell` refuses it at no time, and the menu greys it). Spent in `World::pay_cast` for
+    `Pay::Mana` only, after the check (`World::spend_material`; a fizzle returns before it), one
+    `crumbles_to_dust` line per stack taken, named as the player knows it. Creatures, scrolls,
+    wands, flasks, and powers never ask for it. `PerceptionView::own_spell_material` gives the
+    menu's description the material and the casts the pack holds it for
+    (`Actor::material_casts`), a gem's count only with Gem lore (`appraisal().gems`); the tag
+    shows M.
   - Arcane training, the wizard's, is `skill { decipher_script, 10 }` (#988, #1270).
   - `mana_level = 60` in `data/experience.toml` (the last level), and the
     damage types `force` and `necrotic` at the end of `data/damage_types.toml` (non-physical:

@@ -506,7 +506,7 @@ pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use spell::{Bolt, Burst, BurstIce};
-pub use spell_component::Component;
+pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{
     ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_DIFFICULTY, OnlyTerrain, Ratio,
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,

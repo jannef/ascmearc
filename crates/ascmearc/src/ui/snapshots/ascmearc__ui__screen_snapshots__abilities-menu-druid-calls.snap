@@ -2,32 +2,32 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You call, and the wild answers. Two wolves come to your call. Your power leaks away through a
- fraying ┌─ Abilities ───────────────────────────────────────────────────────── Page 1/2 ─┐
-         │                                                                                │
-         │ Birth sign                                                                     │
-         │ > a  Transfixing stare      at a place you see                                 │
-         │ Faith                                                                          │
-         │   b  Pray                   you have no god yet                                │
-         │ Spells                                                                         │
-         │   c  Spark VS               2d4 electricity, may arc, conducts, 4 mana, aimed  │
-         │   d  Willow's sway VS       4 mana                                             │
-         │   e  Water walking VS       5 mana                                             │
-         │   f  Bramble VS             19 mana, aimed                                     │
-         │   g  Call of the wild VS    2 called, 5 mana                                   │
-         │   h  Rime VS                6d6 cold, numbs, 14 mana, aimed                    │
-         │   i  Call lightning VS      6d6 electricity, may arc, conducts, 20 mana, aimed │
-         │   j  Gale VS                20 mana, aimed                                     │
-         │   k  Cloudburst VS          20 mana                                            │
-         │   l  Call of the forest VS  2 called, 20 mana                                  │
-         │ Skills                                                                         │
-         │   m  Alchemy…                                                                  │
-         │   n  Decipher               no unknown scroll                                  │
-         │   o  Tame                   no beast beside you to tame                        │
-         │                                                                                │
-         │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment;    │
-         │ your eyes then rest two hours.                                                 │
-         │                                                                                │
-         │                                                                                │
-         │ a-o or Enter use   > < page   Esc close                                        │
-         └────────────────────────────────────────────────────────────────────────────────┘
+ The glowcap crumbles to dust. You call, and the wild answers. Two wolves come to your call. Your
+ power l┌─ Abilities ────────────────────────────────────────────────────────── Page 1/2 ─┐
+        │                                                                                 │
+        │ Birth sign                                                                      │
+        │   a  Transfixing stare       at a place you see                                 │
+        │ Faith                                                                           │
+        │   b  Pray                    you have no god yet                                │
+        │ Spells                                                                          │
+        │   c  Spark VS                2d4 electricity, may arc, conducts, 4 mana, aimed  │
+        │   d  Willow's sway VS        4 mana                                             │
+        │   e  Water walking VS        5 mana                                             │
+        │   f  Bramble VS              19 mana, aimed                                     │
+        │ > g  Call of the wild VSM    2 called, 5 mana                                   │
+        │   h  Rime VS                 6d6 cold, numbs, 14 mana, aimed                    │
+        │   i  Call lightning VS       6d6 electricity, may arc, conducts, 20 mana, aimed │
+        │   j  Gale VS                 20 mana, aimed                                     │
+        │   k  Cloudburst VSM          20 mana                                            │
+        │   l  Call of the forest VSM  2 called, 20 mana                                  │
+        │ Skills                                                                          │
+        │   m  Alchemy…                                                                   │
+        │   n  Decipher                no unknown scroll                                  │
+        │   o  Tame                    no beast beside you to tame                        │
+        │                                                                                 │
+        │ Call the wild to your side: a wolf comes out of the dark to fight beside you    │
+        │ for a few minutes. Uses up herbs, 1 a cast (you carry enough for 8).            │
+        │                                                                                 │
+        │                                                                                 │
+        │ a-o or Enter use   > < page   Esc close                                         │
+        └─────────────────────────────────────────────────────────────────────────────────┘

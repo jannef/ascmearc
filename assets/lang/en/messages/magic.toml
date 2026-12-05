@@ -202,6 +202,13 @@ other = "{who:Num} {who:plural} come to your call."
 [comes_to_call_mixed]
 text = "{who:And} come to your call."
 
+# A spell's material used up as it goes off (its `material`): `what` the gem or the herbs of one
+# stack, with their count, as the player knows them ("the medium ruby", "the 2 glowcaps").
+[crumbles_to_dust]
+by = "what.number"
+one = "{what:The} crumbles to dust."
+other = "The {what:counted} crumble to dust."
+
 # A backfired summon: `who` the creatures that came, all of one type, with their count ("a
 # kobold", "two kobolds").
 [hostile_call]

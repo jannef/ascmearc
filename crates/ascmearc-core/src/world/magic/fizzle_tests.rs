@@ -11,7 +11,7 @@ use crate::world::*;
 /// The built-in content where every cast misses its check by far (every spell at difficulty
 /// 78) and the table is `fizz` as a fizzle over every total a miss reaches, then a harmless last
 /// row; all of it protected.
-fn fizzle_content() -> Arc<Content> {
+pub(super) fn fizzle_content() -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/miscast.toml",
