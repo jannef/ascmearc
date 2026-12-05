@@ -1,9 +1,21 @@
 # Schools and caster styles
 
 Every [spell](magic.md#the-spells) belongs to one of eight **schools of magic**: evocation,
-necromancy, abjuration, restoration, transmutation, enchantment, divination, and illusion. A school
-is the kind of magic a spell is. Illusion is the magic that fools the senses: Glamour is one. Each
-school is also a [skill](#school-skills) of the same name.
+necromancy, abjuration, conjuration, transmutation, enchantment, divination, and illusion. A school
+is the kind of magic a spell is. Each school is also a [skill](#school-skills) of the same name.
+
+What each school is for:
+
+- **Abjuration** wards: it turns the dead away and breaks hexes.
+- **Conjuration** calls, carries, and makes. It summons creatures to your side, moves you through
+  space (Blink), makes things out of nothing (webs, smoke, acid, a slick of grease, a poison
+  cloud), and heals.
+- **Divination** reveals what is hidden.
+- **Enchantment** works on the mind: sleep, charm, binding, and blessing.
+- **Evocation** is raw force and the elements: fire, frost, lightning, wind, light, and darkness.
+- **Illusion** fools the senses: Glamour and Silence.
+- **Necromancy** is death and decay: wounds, withering, fear, and the risen dead.
+- **Transmutation** changes what is: your speed, your sight, the weather, a weapon, the ground.
 
 A spell's school matters for:
 
@@ -24,10 +36,10 @@ How well you cast depends on your stats, your [talents](talents.md), your items,
 ## School skills
 
 Each school has a [skill](skills.md) of the same name: *[Abjuration](skills.md#skill-abjuration)*,
-*[Divination](skills.md#skill-divination)*, *[Enchantment](skills.md#skill-enchantment)*,
+*[Conjuration](skills.md#skill-conjuration)*, *[Divination](skills.md#skill-divination)*,
+*[Enchantment](skills.md#skill-enchantment)*,
 *[Evocation](skills.md#skill-evocation)*, *[Illusion](skills.md#skill-illusion)*,
-*[Necromancy](skills.md#skill-necromancy)*, *[Restoration](skills.md#skill-restoration)*, and
-*[Transmutation](skills.md#skill-transmutation)*.
+*[Necromancy](skills.md#skill-necromancy)*, and *[Transmutation](skills.md#skill-transmutation)*.
 
 A school skill adds points to two [checks](stats.md#checks-and-contests), and only for the
 spells of its own school: the check to [learn the spell](learning-spells.md#learning-a-spell)
