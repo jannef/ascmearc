@@ -23,7 +23,7 @@ const HASTE: &str = "\"scroll_of_haste*2\"";
 const FIREBALL: &str = "\"scroll_of_fireball\"";
 const RESTORATION: &str = "\"scroll_of_restoration\"";
 
-/// Who reads: their Decipher script, the skill of learning too (#1270), or untrained.
+/// Who reads: their Decipher script, or untrained.
 type Reader = Option<u16>;
 
 const UNTRAINED: Reader = None;
@@ -102,17 +102,6 @@ fn reading(reader: Reader, made: bool) -> World {
     w
 }
 
-/// The Decipher script value whose learning is exactly `level`.
-fn decipher_for(level: i32) -> u16 {
-    let mut w = world("", UNTRAINED, 0);
-    (0..=200)
-        .find(|&v| {
-            train(&mut w, "decipher_script", Some(v));
-            w.state.player().learning(&w.content) == Some(level)
-        })
-        .expect("a value teaches exactly this level")
-}
-
 #[test]
 fn the_numbers_are_the_designs() {
     let w = world("", UNTRAINED, 0);
@@ -141,24 +130,6 @@ fn the_numbers_are_the_designs() {
         .find(|b| b.effect == Effect::Decipher)
         .expect("the benefit");
     assert_eq!([0, 100, 200].map(|v| benefit.at(v)), [0, 8, 12]);
-}
-
-#[test]
-fn a_learning_at_or_above_the_level_reads_the_scroll_at_once() {
-    for value in [decipher_for(11), 200] {
-        let mut w = world(HASTE, Some(value), 0);
-        let out = run(&mut w, "read:a");
-        assert!(out[0].took_turn);
-        assert_eq!(carried(&w, "scroll_of_haste"), 1, "read, at {value}");
-        assert!(!said(&w, SWIMS));
-    }
-}
-
-#[test]
-fn a_learning_one_short_of_the_level_makes_the_check() {
-    let mut w = reading(Some(decipher_for(11) - 1), false);
-    run(&mut w, "read:a");
-    assert!(said(&w, SWIMS));
 }
 
 #[test]
@@ -222,14 +193,11 @@ fn hurt(reader: Reader) -> World {
 }
 
 #[test]
-fn any_decipher_script_reads_a_scroll_with_no_spell_at_once() {
+fn a_trained_reader_makes_the_check_on_a_scroll_with_no_spell() {
     let mut w = hurt(Some(0));
-    let before = draws(&w);
+    rig_check(&mut w, false);
     run(&mut w, "read:a");
-    assert!(!said(&w, SWIMS));
-    assert_eq!(carried(&w, "scroll_of_restoration"), 0);
-    assert!(!w.state.player().damage.is_damaged());
-    assert_eq!(draws(&w), before, "no check");
+    assert!(said(&w, SWIMS));
 }
 
 #[test]
@@ -277,28 +245,28 @@ fn a_decipher_check_marks_no_spellcraft() {
 
 #[test]
 fn a_scroll_read_and_used_up_may_mark_decipher_script() {
-    // A learning that reaches haste: no check, so a mark is the read's (by its chance, half:
-    // the training stream chosen so this read's comes up).
-    let mut w = world(HASTE, Some(decipher_for(11)), 0);
+    // A made check marks once; a second mark is the read's (by its chance, half: the training
+    // stream chosen so this read's comes up).
+    let mut w = reading(Some(10), true);
     let training = (0..1000u64)
         .map(crate::rng::Rng::training)
         .find(|training| {
             let mut copy = w.clone();
             copy.state.training = training.clone();
             run(&mut copy, "read:a");
-            marks(&copy, "decipher_script") == 1
+            marks(&copy, "decipher_script") == 2
         })
         .expect("a stream under which the read marks");
     w.state.training = training;
     run(&mut w, "read:a");
     assert_eq!(carried(&w, "scroll_of_haste"), 1, "read and used up");
-    assert_eq!(marks(&w, "decipher_script"), 1);
+    assert_eq!(marks(&w, "decipher_script"), 2);
 }
 
 #[test]
 fn decipher_scripts_points_are_on_the_check() {
-    // At 55 the learning (9) is short of the level, so a check, with 4 points on it. The same
-    // natural roll, one short of what makes it untrained, fails untrained and is made at 55.
+    // At 55, 4 points on the check. The same natural roll, one short of what makes it
+    // untrained, fails untrained and is made at 55.
     let check_of = |reader: Reader| {
         let mut w = world(HASTE, reader, 0);
         let difficulty = w
@@ -383,15 +351,7 @@ fn scribe_asks_no_check_and_what_it_writes_reads_by_the_rule() {
         assert_eq!(marks(&w, "decipher_script"), 0);
         w
     };
-    let reader = Some(decipher_for(11));
-    let mut w = scribe(reader, 0);
-    run(&mut w, "read:a:6,1");
-    assert_eq!(
-        carried(&w, "scroll_of_fireball"),
-        0,
-        "the writer's learning reaches it"
-    );
-    // A writer whose learning does not reach their own spell still knows it: it reads at once.
+    // The writer knows their own spell: it reads at once, whatever their Decipher script.
     for seed in 0..40 {
         let reader = Some(10);
         let mut w = scribe(reader, seed);
@@ -443,28 +403,17 @@ fn a_known_spell_read_untrained_marks_nothing() {
 }
 
 #[test]
-fn a_learning_that_reaches_the_level_without_the_spell_keeps_the_bypass() {
-    let reader = Some(decipher_for(11));
-    let mut w = world(HASTE, reader, 0);
-    let rng = draws(&w);
-    run(&mut w, "read:a");
-    assert_eq!(rng, draws(&w), "no draw");
-    let marks = marks(&w, "decipher_script");
-    assert!(marks <= 1, "no check's mark, at most the read's: {marks}");
-}
-
-#[test]
-fn study_odds_read_decipher_scripts_tenth_not_its_reading_points() {
+fn study_odds_read_decipher_scripts_study_points_not_its_reading_points() {
     let bonus = |decipher| {
         let w = world(FIREBALL, Some(decipher), 0);
         let spell = w.content.spell_id("fireball").expect("fireball");
-        let odds = w.player_study_odds(spell).expect("odds");
-        odds.check
-            .expect("a check: learning 1 and 4 are short of 11")
-            .0
+        w.player_study_odds(spell).expect("odds").check.0
     };
-    // 0 to 30: the study tenth 0 to 3; the reading points (0 to 2) are not on it.
-    assert_eq!(bonus(30) - bonus(0), 3);
+    let study = {
+        let w = world(FIREBALL, Some(30), 0);
+        w.state.player().skill_effect(&w.content, Effect::Study)
+    };
+    assert_eq!(bonus(30) - bonus(0), study);
 }
 
 #[test]
@@ -598,4 +547,13 @@ fn the_ability_is_refused_with_no_time_for_a_non_scroll() {
     let out = run(&mut w, &format!("decipher:{stack}"));
     assert!(!out[0].took_turn);
     assert_eq!(w.state.time, before, "no time");
+}
+
+#[test]
+fn a_wizard_of_learning_3_reads_a_scroll_of_light_with_a_check() {
+    // Decipher script 27, a starting wizard's (its learning, 3, once read Light for free).
+    let mut w = world("\"scroll_of_light\"", Some(27), 0);
+    rig_check(&mut w, false);
+    run(&mut w, "read:a");
+    assert!(said(&w, SWIMS));
 }

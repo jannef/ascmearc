@@ -11,7 +11,7 @@ A spell's school matters for:
   which you take for one school (or one element) and which help only its spells, and the
   gnomes' *[Gnomish illusionist](races.md#race-gnome)*, which helps only illusion spells;
 - your class's affinity with each school, which makes its spells easier or harder to
-  [learn](learning-spells.md#your-learning);
+  [learn](learning-spells.md#learning-a-spell);
 - the colour of a [spell glow](spell-glow.md).
 
 How well you cast depends on your stats, your [talents](talents.md), your items, and the

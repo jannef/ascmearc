@@ -45,31 +45,36 @@ The world goes on around you while you read. A creature coming into view, a blow
 else that would stop a rest stops the reading. The time is lost. Once you begin, you cannot stop
 of your own accord.
 
-A spell whose difficulty is at most your [learning](#your-learning) + 8 is learned for certain.
-Above that, every point too high (the **overreach**) makes it harder:
+Learning a spell is one check:
 
-- You roll 2d12 plus your bonus, and must reach the check's difficulty.
-- That difficulty is 12, plus 1 per point of overreach
-  (*[Overreach](talents-mind.md#talent-overreach)* counts a third fewer, rounded down), plus a
-  point for every 20 of the spells you already know, each counted as its difficulty less 8,
-  added together.
-- Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers), a
-  tenth of your *[Decipher script](skills.md#skill-decipher-script)* (at most +20), your class's affinity with
-  the spell's school, and *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
+- You roll 2d12 plus your bonus, and must reach the spell's [difficulty](magic.md#spell-difficulty).
+- Your bonus is your [Intelligence](stats.md#stat-intelligence) [modifier](stats.md#modifiers),
+  the study points of your *[Decipher script](skills.md#skill-decipher-script)* (+3 at 27, +8 at
+  60, +14 at 100, +22 at 200, at most +40), your class's affinity with the spell's school, and
+  *[Quick study](talents-mind.md#talent-quick-study)*'s +2.
 - Only the total counts (see [Checks and contests](stats.md#checks-and-contests)): a spell whose
-  difficulty is more than 24 above your bonus cannot be learnt yet.
+  difficulty is at most 2 above your bonus is learned for certain, and one more than 24 above it
+  cannot be learnt yet.
+
+The spells you already know never make the next one harder.
+
+A starting [wizard](class-wizard.md) with Intelligence 14 (+2) and Decipher script 17
+(*[Arcane training](class-wizard.md#talent-arcane-training)* reads it as 27: +3), whose class adds
+2 for evocation, has a bonus of 7. Magic missile, difficulty 11, is learned unless the dice show 2
+or 3: 141 ways in 144.
 
 The game tells you the chance in words: *certain*, *easy*, *a struggle*, or *far beyond you*.
+
+If you fail, a **mishap** befalls you. The more the check missed by, the worse it is: *slight*
+when it missed by less than 6, *bad* from 6, and *terrible* from 12. A few lucky mishaps can come
+with any of them. A failure costs the time and the mishap, and the grimoire may crumble. This table
+gives the chances by how far the spell's difficulty is above your bonus:
 
 {{#include generated/study-chances.md}}
 
 {{#include generated/study-crumble.md}}
 
 {{#include generated/study-affinities.md}}
-
-If you fail, a **mishap** befalls you. The farther the spell was beyond you, the worse it is:
-*slight* below 6 points of overreach, *bad* from 6, and *terrible* from 15. A few lucky mishaps can
-come with any of them. A failure costs the time and the mishap, and the grimoire may crumble.
 
 {{#include generated/mishaps.md}}
 
@@ -81,30 +86,15 @@ always does.
 Casting trains *[Spellcraft](skills.md#skill-spellcraft)*: spending [mana](mana.md) on a spell
 trains it one time in four. Spellcraft does nothing else for now.
 
-## Your learning
-
-Your **learning** is how far your study of magic reaches. A grimoire of a spell whose
-[difficulty](magic.md#spell-difficulty) is at most your learning + 8 teaches you for certain. Above it, reading it is a check (see
-[Learning a spell](#learning-a-spell)).
-
-Learning never changes what a spell does or costs. Your [stats](stats.md) make a spell grow (see
-[How a spell grows](spellcasting.md#how-a-spell-grows)), and your [mana](mana.md#how-much-mana-you-have) is what
-holds you back.
-
-Learning comes from the [Decipher script](skills.md#skill-decipher-script) skill and nothing else. Take the
-skill's value, add what [magic items](magic-items.md) (*of the Scholar*) and [talents](talents.md)
-add to it, and read it on this curve; it is at least 1. The first fifty points buy the cantrips and
-the first spells. The soft cap of 100 reaches difficulty 38, and 150 reaches the hardest spells, 78:
-
-{{#include generated/learning.md}}
+## Who can learn
 
 **A character not trained in Decipher script cannot learn a spell from a grimoire at all**, not even a
 cantrip. Reading one is refused and takes no time. "Trained" means the skill is among your
 [skills](skills.md); an item's or a talent's bonus to a skill you do not have does not train you.
 
 Without the skill you can still read a scroll to [cast it](scrolls.md#spell-scrolls), which needs
-[a check](scrolls.md#making-out-a-scroll) (with learning, you read a scroll of a spell of difficulty up to your learning + 8 with no
-check). Your class's own spells still come at their levels.
+[a check](scrolls.md#making-out-a-scroll), as it does with the skill. Your class's own spells
+still come at their levels.
 
 Every class that casts starts trained in Decipher script, with the dice given in
 [the class table](skills.md):
@@ -129,10 +119,8 @@ rank, and so does the grimoire's description.
 **Reading a spell's grimoire again raises its rank.** Each rank takes a grimoire of its own,
 since a reading that succeeds uses the grimoire up. Nothing else raises a rank: casting a spell a
 thousand times leaves it where it was. Reading for rank 2 takes twice the
-[learning time](#learning-a-spell), rank 3 three times, and so on to rank 10, and the
-check is always made, however high your [learning](#your-learning): the same 2d12 check as learning the
-spell, 2 harder for every rank you already hold (the overreach counts as 0 when the spell is within
-your learning). The read list shows the rank a grimoire would bring you to and your chance
+[learning time](#learning-a-spell), rank 3 three times, and so on to rank 10, and it is the
+same 2d12 check as learning the spell, 2 harder for every rank you already hold. The read list shows the rank a grimoire would bring you to and your chance
 ("rank 3 of 10: a struggle"), and asks before you begin.
 
 {{#include generated/deepening.md}}

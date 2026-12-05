@@ -28,7 +28,7 @@
 use crate::action::Event;
 use crate::content::Effect as ItemEffect;
 use crate::content::{
-    ActionKind, BASE_TURN, Benefit, LevelKind, Role, TerrainDef, percent_of, price,
+    ActionKind, BASE_TURN, Benefit, COSTS, LevelKind, Role, TerrainDef, percent_of, price,
 };
 use crate::geom::Pos;
 use crate::magic::Mods;
@@ -115,26 +115,51 @@ impl World {
     /// inventory (the weapon it wields for a blow, the shield it bashes with, the missile weapon
     /// it shoots, what it throws), or with nothing (bare hands, a kick, a creature's throw): its
     /// creature type's cost of the attack if it gives one, else what the attack is made with
-    /// says ([`World::own_attack_cost`]), else the action's; then faster by the attack speed of
-    /// what it wears and wields and of the object's own affixes (not a thrown thing's). So a
-    /// shield bash costs a bash, never what a blow with the wielded weapon would.
+    /// says ([`World::own_attack_cost`]), else the action's. So a shield bash costs a bash, never
+    /// what a blow with the wielded weapon would.
     pub(super) fn attack_cost(&self, id: ActorId, kind: ActionKind, with: Option<usize>) -> u32 {
         let content = &self.content;
         let actor = &self.state.actors[&id];
         let cost = content.action_cost(actor.creature, kind);
         let stack = with.and_then(|i| actor.inventory.get(i));
-        let cost = match content.creature(actor.creature).attack_cost {
+        match content.creature(actor.creature).attack_cost {
             Some(_) => cost,
             None => self.own_attack_cost(actor, kind, stack).unwrap_or(cost),
-        };
+        }
+    }
+
+    /// The percent off attack `kind` by actor `id` made `with` the object at that position in its
+    /// inventory, drawing on `skills`: the one pool of "faster" (#2834,
+    /// `docs/design/attack-speed.md` §7). The weapon skill's and the style's `speed` (with the
+    /// talents that add to it: Thrower), the attack speed of what it wears and of the object's
+    /// own affixes (Celerity; not a thrown thing's), and Iron grip's on a blow with a two-handed
+    /// weapon, added; at most `[attack_speed] most` in `actions.toml`. No curse slows attacks
+    /// (attack speed is no effect a curse may have, `Effect::may_be_cursed`), so the pool is all
+    /// there is of the affixes.
+    pub(in crate::world) fn attack_speed_pool(
+        &self,
+        id: ActorId,
+        kind: ActionKind,
+        with: Option<usize>,
+        skills: AttackSkills,
+    ) -> u32 {
+        let content = &self.content;
+        let actor = &self.state.actors[&id];
+        let stack = with.and_then(|i| actor.inventory.get(i));
+        let trained = i32::from(actor.benefit_of(content, skills).speed);
         let local = (stack.filter(|_| kind != ActionKind::Throw))
             .map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
-        let speed = actor.mods(content).get(ItemEffect::AttackSpeed) + local;
-        if speed == 0 {
-            cost
-        } else {
-            faster(cost, speed)
-        }
+        let affixes = actor.mods(content).get(ItemEffect::AttackSpeed) + local;
+        // Iron grip: blows with a two-handed weapon come quicker.
+        let two_handed = stack.is_some_and(|s| content.object(s.object).two_handed);
+        let grip = match kind == ActionKind::Melee && two_handed {
+            true => -actor.talent_mods(content).offence.two_handed_price,
+            false => 0,
+        };
+        let most = content.action_costs().attack_speed_most();
+        u32::try_from((trained + affixes + grip).max(0))
+            .unwrap_or(0)
+            .min(most)
     }
 
     /// What attack `kind` by `actor` made with `stack` costs by what it is made with (#2834,
@@ -186,7 +211,8 @@ impl World {
     /// The energy price of attack `kind` (a blow, a bash, a kick, a shot, a throw, a spell) for
     /// actor `id`, made `with` the object at that position in its inventory, if any, drawing on
     /// weapon skill and fighting style `skills`:
-    /// its cost ([`World::attack_cost`]) less what the ranks of both take off (`speed`), as dear
+    /// its cost ([`World::attack_cost`]) less the pool of what makes it quicker
+    /// ([`World::attack_speed_pool`]; rounded down, at least the cheapest action), as dear
     /// as the actor's combat stance makes every attack, slowed by its burden
     /// ([`World::burdened`]). Every attack is priced as it begins, before it is made: a rank its
     /// marks raise, a load it lightens (a throw), or a kill changes the price of the next one,
@@ -199,24 +225,16 @@ impl World {
         skills: AttackSkills,
     ) -> i64 {
         let actor = &self.state.actors[&id];
-        let saving = actor.benefit_of(&self.content, skills).speed;
-        let base = price(
-            Benefit::saving(self.attack_cost(id, kind, with), saving),
-            BASE_TURN,
-        );
+        let pool = self.attack_speed_pool(id, kind, with, skills);
+        let cost =
+            u64::from(self.attack_cost(id, kind, with)) * u64::from(100 - pool.min(100)) / 100;
+        let cost = u32::try_from(cost).unwrap_or(u32::MAX).max(*COSTS.start());
+        let base = price(cost, BASE_TURN);
         let stance = self
             .content
             .stance_def(actor.fought_as(&self.content))
             .attack_cost;
         let base = percent_of(base, stance);
-        // Iron grip: blows with a two-handed weapon cost less.
-        let two_handed = (with.and_then(|i| actor.inventory.get(i)))
-            .is_some_and(|s| self.content.object(s.object).two_handed);
-        let base = match actor.talent_mods(&self.content).offence.two_handed_price {
-            0 => base,
-            _ if kind != ActionKind::Melee || !two_handed => base,
-            percent => percent_of(base, u32::try_from((100 + percent).max(0)).unwrap_or(0)),
-        };
         // Blood frenzy (while raging, the sum's `while`): every
         // melee attack costs less.
         let base = match actor

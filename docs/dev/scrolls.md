@@ -67,8 +67,7 @@ calls `deciphers` with the scroll's spell and level (`Reading::Cast`, else none 
 **Making out a scroll** (#1024, `world/magic/decipher.rs`, `content/decipher.rs`,
 `data/rules/decipher.toml`; the skill uses design §6.6): `World::deciphers(spell, difficulty)` stands between a
 reading's refusals and its `use_up`. A spell the player knows (`Actor::knows_spell`, a scroll they
-wrote too): true, no draw, and `Use::Decipher` still marks (a trained skill only). Else trained in Decipher script (the skill of learning, #1270) with `Actor::learning` at
-least the spell's level (its difficulty, or `no_spell` for a scroll with none, less `data/study.toml`'s `learning_from`; `StudyRules::level_of`): true, no draw, no mark, no words. Otherwise a `check::check` of the Intelligence modifier +
+wrote too): true, no draw, and `Use::Decipher` still marks (a trained skill only). Every other read (the trained reader's free read retired with the learning, #2904) is a `check::check` of the Intelligence modifier +
 `VigourMods::check(Intelligence)` + `skill_effect(Effect::Decipher)` (0 unless trained in Decipher script) against
 `DecipherRules::difficulty` (`base` 9 + the spell's difficulty ÷ `per_point` 5; a scroll with no spell behind it, restoration's, reads as difficulty `no_spell` 8), then `Use::Decipher` (100 %,
 whatever came of it; none for Spellcraft), and on a failure
@@ -82,10 +81,9 @@ failure saves nothing new; the labels stay as they were, because `say_read` neve
 
 Under this rule **the scroll of identify** still lists and refuses as it did (`cast_identify`'s
 refusals come before `pay_cast`, so a stack with nothing to tell draws nothing); read and failed, it
-is kept and identifies nothing. It is a spell of level 6, so a character trained in Decipher script below
-learning 6 makes the check. **Scribe** (`world/magic/scribe.rs`, below) reads nothing and asks no check:
+is kept and identifies nothing. **Scribe** (`world/magic/scribe.rs`, below) reads nothing and asks no check:
 it needs the spell known, the blank, and the mana, as before, and its scroll is an ordinary scroll,
-which reads by this rule for its writer too (the spell is known, so it reads at once, whatever their learning).
+which reads by this rule for its writer too (the spell is known, so it reads at once).
 The dev `identify` and F8 are not reads. Wands, rods, and spells cast for mana never ask. The file
 is optional (`Content::decipher`): without it every scroll simply reads; fixtures whose tests are
 about what a read does remove it (`files.remove("data/rules/decipher.toml")`) rather than draw a check.

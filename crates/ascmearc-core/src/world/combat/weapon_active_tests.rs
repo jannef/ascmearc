@@ -91,6 +91,7 @@ two_handed = true
 damage = "1d2"
 to_hit = 20
 category = "staves"
+spell_hand = true
 damage_type = "bludgeoning"
 
 [[object]]

@@ -823,9 +823,6 @@ description = { text = "Vihollinen, joka kääntyy sinusta, maksaa siitä: se, j
 [orcish_hide]
 description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
 
-[overreach]
-description = { text = "Olet kotonasi syvillä vesillä: oppisi ylittävä loitsu on kolmanneksen vähemmän ulottumattomissasi.", of = "5ba9c1" }
-
 [owl_eyed]
 description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet yöllä kauemmas, mutta päivällä et yhtä kauas.", of = "884a4b" }
 

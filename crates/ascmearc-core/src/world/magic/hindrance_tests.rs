@@ -94,20 +94,19 @@ fn a_gestured_spells_miscast_difficulty_rises_a_point_per_ten_percent() {
 }
 
 #[test]
-fn mithril_plate_hinders_half_of_steel_plate() {
+fn plate_of_another_metal_hinders_by_its_own_weight() {
     let mut w = bare();
     let content = w.content().clone();
-    wear(&mut w, "body", piece(&content, "plate_armour"));
-    let steel = w.state.player().armour_spell_cost(&content);
-    let mut w = bare();
-    wear(
-        &mut w,
-        "body",
-        piece_of(&content, "plate_armour", "mithril"),
-    );
-    let mithril = w.state.player().armour_spell_cost(&content);
-    // 22 kg, 44 %; mithril weighs half as much: 11 kg, 22 %.
-    assert_eq!((steel, mithril), (44, 22));
+    let plate = piece_of(&content, "plate_armour", "mithril");
+    let grams = plate.weight(&content);
+    assert_ne!(grams, piece(&content, "plate_armour").weight(&content));
+    wear(&mut w, "body", plate);
+    let rules = (content.spell_rules())
+        .and_then(|r| r.somatic.as_ref())
+        .expect("[somatic]");
+    // Its share of `per_kg` tenths of a percent a kilogram, rounded down to whole percent.
+    let percent = u32::try_from(rules.share(grams) / 10).expect("a percent");
+    assert_eq!(w.state.player().armour_spell_cost(&content), percent);
 }
 
 #[test]

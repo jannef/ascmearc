@@ -4,7 +4,7 @@ Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185
 rules it implements are in spec/06-content.md and spec/05-interface.md. Keep it current with the code, as CLAUDE.md says.
 
 Equipment (M16): slots are data, `data/slots.toml`
-(`content/slot.rs`: `SlotDef` with `id`, `name`, `fits`, `action`, `mark`, `hand`, `class`; `SlotId` is an
+(`content/slot.rs`: `SlotDef` with `id`, `name`, `fits`, `action`, `mark`, `hand`, `signs`, `class`; `SlotId` is an
 index in screen order, in the content fingerprint), so **a new slot is one entry there** (saves
 change). **A class's own slots** (#1404: the aristocrat's `extra_ring_1` to `_3`, after the hands'
 rings): `SlotDef::class` names the one class whose characters have the slot (checked in
@@ -35,6 +35,14 @@ lists it), so a two-handed object takes the main and off hand only, and what it 
 beside the pair's grip (`docs/dev/weapon-skills.md` "Extra limbs"). A `light_only` slot (the
 tail) fits a light weapon and nothing else (`Content::fits_properly`). When the gift goes, what
 the grown hand held falls: "Your dagger falls from a grip that is no longer there.".
+**The free hand** (the spell components design §8, `world/magic/free_hand.rs`): a `signs` slot
+(a `hand` no `class` owns, checked by the loader: the main, off, and third hands, not the tail)
+makes a spell's gestures; `Actor::has_free_hand` is true while one of the actor's own (`has_slot`,
+so a grown hand only once opened) is empty or holds an object with `spell_hand` (every staff:
+the loader refuses a weapon of `staves` without it; `spell_hand` needs a hand `slot`).
+`Actor::hands_full_for` (a somatic spell, no free hand) gives `Unavailable::NoFreeHand` in
+`Ability::unavailable` and is skipped by `World::affords` for creatures (docs/dev/spells.md
+"Components").
 `free_slot` (kits, heirlooms' fallback, spawn data, escorts) never picks a class's slot, so a
 creature or an ally never wears there; what reads the equipment itself (`Mods::worn`, Defence,
 `Actor::weapon`) reads whatever is in it, so a ring there works as on either hand. Objects say where they go (`slot` = a slot's `fits`,

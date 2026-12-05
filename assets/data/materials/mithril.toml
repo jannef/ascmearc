@@ -1,14 +1,17 @@
 # The dread design §5.8 (#1131). Mithril: as light as linen and as hard as steel, quicker in the
 # hand, and acid runs off it. Better than steel and far dearer: very rare, found from item level
 # 20 (on creatures, from level 24) and more often the higher the item level (#1436; the item
-# level 40 design §7, #2046).
+# level 40 design §7, #2046). The light, fast metal (#2855): two fifths of steel's weight, so a
+# blade of it swings as much quicker as a material may (weight is a material's one speed number,
+# the attack-speed design §4), and mail of it keeps steel's Protection at little more than an
+# aluminium shirt's burden and casting hindrance.
 [[material]]
 id = "mithril"
 name = "mithril"
 resists = { acid = 95, rust = 100, fire = 95 }
 group = "metal"
 color = "#c8d8e8"
-weight = 50
+weight = 40
 to_hit = 1
 damage = 0
 protection = 100

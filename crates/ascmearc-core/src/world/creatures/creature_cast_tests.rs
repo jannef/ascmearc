@@ -335,6 +335,25 @@ fn a_silenced_caster_casts_only_its_silent_spells() {
     assert_eq!(w.spell_reach_at(nymph, player), None);
 }
 
+/// A shaman with a sword and a shield in hand has no hand to sign Spark with: it casts nothing
+/// (the spell components design §11).
+#[test]
+fn hands_full_a_caster_casts_no_gestured_spell() {
+    let mut w = world(HALL, "kobold_shaman", "kobold");
+    let shaman = of(&w, "kobold_shaman");
+    let (player, at) = (w.state.player, w.player_pos());
+    let content = w.content.clone();
+    let me = w.state.actors.get_mut(&shaman).expect("shaman");
+    for id in ["long_sword", "small_shield"] {
+        let object = content.object_id(id).expect(id);
+        me.inventory.push(crate::object::Stack::new(object, 1));
+        let item = me.inventory.len() - 1;
+        let slot = crate::equipment::free_slot(&content, &me.equipment, object).expect("a hand");
+        (me.equipment).put(&crate::equipment::slots_taken(&content, object, slot), item);
+    }
+    assert_eq!(w.creature_spell(shaman, player, at), None);
+}
+
 fn spell(w: &World, id: &str) -> crate::content::SpellId {
     w.content.spell_id(id).expect("a spell")
 }

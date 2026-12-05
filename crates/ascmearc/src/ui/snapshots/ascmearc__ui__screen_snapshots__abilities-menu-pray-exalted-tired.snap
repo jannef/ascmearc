@@ -16,7 +16,7 @@ expression: shown
                     │   e  Heal               nothing to treat                 │
                     │   f  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   g  Shield bash        no foe within reach              │
+                    │   g  Shield bash        you hold no shield               │
                     │                                                          │
                     │ Pray to your god (a cast's time, no mana): it answers    │
                     │ the first two things that ail you of sickness, poison,   │

@@ -14,7 +14,8 @@
 //! and a breath): the first spell of its list, in its order, that it may cast now (it has the
 //! mana, its casting is not blocked (Raging, a unique's hush), no status of its denies a
 //! component the spell needs (Silenced a spoken one, Webbed a gesture; the spell components
-//! design §11), it is not on the overworld) and that goes from where it stands:
+//! design §11), its hands leave one free for a gesture (`magic/free_hand.rs`), it is not on the
+//! overworld) and that goes from where it stands:
 //! - a **buff** it does not have yet, on itself;
 //! - a **heal** by touch on itself or a friend beside it below half its hit points (itself first);
 //! - a **hex** at the hostile it fights, which does not have its status yet and whose type is
@@ -84,8 +85,8 @@ impl World {
     }
 
     /// Whether creature `id` may cast `def` now: no status of its denies a component it needs
-    /// (Silenced a spoken one), it has the mana, and, a harmful area spell, its area cooldown
-    /// is off.
+    /// (Silenced a spoken one), it has a free hand for a gesture (`free_hand.rs`), it has the
+    /// mana, and, a harmful area spell, its area cooldown is off.
     fn affords(&self, id: ActorId, def: &SpellData) -> bool {
         let me = &self.state.actors[&id];
         let cooling = || {
@@ -93,6 +94,7 @@ impl World {
             harms_an_area(def) && cooldown.is_some_and(|(_, s, _)| me.effects.has(s))
         };
         (me.effects.denying(&self.content, &def.components)).is_none()
+            && !me.hands_full_for(&self.content, def)
             && me.mana >= me.spell_cost(&self.content, def)
             && !cooling()
     }

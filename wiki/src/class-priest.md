@@ -6,7 +6,10 @@ See also: [Prayer](prayer.md), the priest's prayer in full.
 
 ## How to play
 
-You fight with mace and buckler and heal yourself. Your
+You fight with a mace and heal yourself. You start with a buckler in your pack, not in your
+hand: most of your spells need a [free hand](spellcasting.md#the-free-hand), and a buckler fills
+one. Take it up for a fight in the front rank, where [Blessing](#talent-blessing), words alone,
+still goes; put it away to heal. Your
 [prayer](abilities.md#ability-pray) in the [abilities menu](abilities.md#the-abilities-menu)
 (`a`) is everyone's: it costs no [mana](mana.md) and answers the worst thing that ails you, and
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level

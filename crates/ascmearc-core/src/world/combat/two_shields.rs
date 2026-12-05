@@ -10,14 +10,12 @@
 //!   the grip is at the to-hit bane ([`Actor::bash_with`]).
 //! - **Slowness**: every attack in the grip costs the slowness bane's percent more
 //!   (`schedule.rs::attack_price`).
-//! - **Spells**: a spell the player casts with their own mana fails by the spell-failure bane's
-//!   chance ([`World::shields_fumble`], before the cast goes off): the mana and the time are
-//!   spent, said in words, never the chance.
+//! - **Spells**: two shields leave no free hand, so a spell with a gesture is refused and a
+//!   spoken one goes (the spell components design §8, `world/magic/free_hand.rs`).
 //! - **Defence**: the style's `shield` adds to the shields' Shield bonus (`Actor::defence`).
 //!
-//! Decisions draw nothing; the second bash and the fumble each draw once from the gameplay
-//! stream, only when their chance is above 0, so fights and casts without two shields keep
-//! their draws.
+//! Decisions draw nothing; the second bash draws once from the gameplay stream, only when its
+//! chance is above 0, so fights without two shields keep their draws.
 
 use crate::combat::Profile;
 use crate::content::{Content, Grip, ObjectId, TwoShields};
@@ -31,14 +29,7 @@ pub struct ShieldBanes {
     pub to_hit: i32,
     /// Percent more every attack costs.
     pub slow: u32,
-    /// The chance in percent that a spell cast with the bearer's own mana fails.
-    pub spell_failure: u32,
 }
-
-/// What the player hears when their shields spoil a spell.
-#[cfg(test)]
-pub(super) const FUMBLED: &str =
-    "Your shields get in the way, and the spell slips from your grasp.";
 
 impl Actor {
     /// Where in its inventory its two shields are while it holds a shield in each hand, in hand
@@ -74,7 +65,6 @@ impl Actor {
         Some(ShieldBanes {
             to_hit: (base.to_hit + i32::from(eased.ease_bash)).min(0),
             slow: TwoShields::eased(base.slow, u32::from(eased.ease_slow)),
-            spell_failure: TwoShields::eased(base.spell_failure, u32::from(eased.ease_spell)),
         })
     }
 }
@@ -99,24 +89,6 @@ impl World {
             && chance > 0
             && draw!(self, "two_shields/bash/{}", me.key).chance(u32::from(chance));
         bashes.then_some(bash)
-    }
-
-    /// Whether the player's shields spoil the spell they are about to cast for `mana` (its
-    /// base cost): by the spell-failure bane's chance, one draw only when it is above 0. A
-    /// spoiled spell costs its mana (and, said by the caller, its time) and is said.
-    pub(in crate::world) fn shields_fumble(&mut self, mana: i32) -> bool {
-        let player = self.state.player;
-        let Some(banes) = self.state.player().shield_banes(&self.content) else {
-            return false;
-        };
-        if banes.spell_failure == 0
-            || !draw!(self, "two_shields/fumble/player").chance(banes.spell_failure)
-        {
-            return false;
-        }
-        self.spend_mana(player, mana);
-        self.say(crate::msg::combat::SHIELDS_FUMBLE);
-        true
     }
 
     /// `price` of actor `id`'s attack made heavier by the slowness of two shields, if it holds

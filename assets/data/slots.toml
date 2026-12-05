@@ -14,6 +14,9 @@
 #           (default false): the missile weapon slot, whose contents `t` shoots or throws
 #   hand    one of the hands (default false): a two-handed object (`two_handed` in objects.toml)
 #           takes every hand slot but a grown one
+#   signs   a hand that makes a spell's gestures (default false; a `hand` no `class` owns): a
+#           spell with a somatic component needs one of these empty, or holding a thing with
+#           `spell_hand` (a staff), else it is refused
 #   class   only a character of this class (an id in data/classes/) has the slot: nobody else
 #           sees, fills, or is given it (the aristocrat's extra ring slots); default: everyone,
 #           creatures too
@@ -53,6 +56,7 @@ name = "Main hand"
 action = "wield"
 mark = "wielded"
 hand = true
+signs = true
 
 [[slot]]
 id = "off_hand"
@@ -60,6 +64,7 @@ name = "Off hand"
 action = "wield"
 mark = "in off hand"
 hand = true
+signs = true
 
 # The limbs a profane gift grows (#1808): nobody's until the Extra arm or the Prehensile tail
 # opens it, and gone again with the gift.
@@ -70,6 +75,7 @@ name = "Third hand"
 action = "wield"
 mark = "in third hand"
 hand = true
+signs = true
 grown = true
 
 [[slot]]

@@ -299,6 +299,10 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   docs/dev/audio.md.) The design's first two sounds, as it wrote them, are the synthesiser's
   test data: `cargo xtask sfx --from crates/ascmearc-synth/tests/sounds --sheet --board`. Nothing it writes is committed; a
   sound PR posts the sheets, the board, and the WAVs with `cargo xtask pr-assets push`.
+- **Balance probes**, `cargo xtask balance [--seeds N] [--only TEXT] [--strict]`
+  (`xtask/src/balance/`, `docs/dev/balance.md`): named scenarios run over seeds 1 to N (200),
+  each measured as one number and flagged when outside its range in
+  `xtask/src/balance/ranges.toml`; exits 0 unless `--strict`. A local report, never run by CI.
 - **Frame-time benchmark**, `cargo xtask bench-frames [WxH]`: release, offscreen; the hub, again
   with the Flicker switch off (`steady`), the vast level, and fifty glowing actors with the spell glow
   on and off (`glow`, `g-off`), `xtask/src/bench_glow.rs`, and the forest in heavy rain (`rain`: the particle layer at its densest, #2268), and a big grass fire in the courtyard with its burn mask and with `motion` off (`fire`, `f-off`: their difference is about the mask's cost, #2463); method and results in `docs/perf.md`.
@@ -836,8 +840,8 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   each known spell's rung of its roll's ladder with the score and the outside rungs, `fireball
   rung 2/4 (In 16; +1 Empower)`; the profane gifts held and each tier's pool, the gifts a draw
   may give now of all the tier holds, `profane 1 held; pool lesser 4/4, greater 0/1, dire 2/2`;
-  the learning, `learning 36 (Decipher script 108)` (the skill's
-  trained value) or `cannot learn: not trained in Decipher script`.
+  the study check's points, `study +14 (Decipher script 108)` (the `study` points, then the
+  skill's trained value) or `cannot learn: not trained in Decipher script`.
 - `rooms`: the level's special rooms: the terrain with their plain ground drawn as the effect's
   `mark`, then a line per room, `s shadowed room at (34, 8)-(49, 13), entered`.
 - `ice`: a line with the level's temperature and when its ice was last brought up to date, then

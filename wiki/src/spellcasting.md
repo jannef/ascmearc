@@ -69,8 +69,8 @@ Only a spell with a gesture (S) pays it:
 
 A spell of words alone (V) is cast in plate as in a robe.
 
-The weight is the piece's real weight. A [mithril](materials.md) piece weighs half as much as
-steel, so it hinders half as much. A piece made lighter by magic hinders less too. A
+The weight is the piece's real weight. A [mithril](materials.md) piece weighs two fifths as much
+as steel, so it hinders two fifths as much. A piece made lighter by magic hinders less too. A
 *Mage-wrought* piece hinders less by its own number of points, never below nothing, and only
 for itself.
 
@@ -88,6 +88,26 @@ stand in that decides it, not how well you wear it.
 Each piece alone, before any ease:
 
 {{#include generated/spell-armour.md}}
+
+### The free hand
+
+A spell with a gesture (S) needs **one free hand** as you cast it. A hand is free when it holds
+nothing, or holds a **staff** (a quarterstaff or an ironwood staff): a staff is held to cast
+with.
+
+- One one-handed weapon leaves your other hand free.
+- A weapon and a shield, two weapons, or [two shields](fighting-styles.md#two-shields) leave no
+  hand free. A buckler is a shield: the hand that holds it is full.
+- A two-handed weapon fills both hands, unless it is a staff.
+- A bow or a sling ready to shoot, and a tool in use, are not in your hands.
+- A grown [third hand](profane-gifts.md#talent-extra-arm) left empty is free. A tail makes no
+  gestures.
+
+With no free hand, a spell with a gesture is greyed out in the menu ("your hands are full").
+Trying it says "Your hands are full: Spark needs a free hand." and takes no time and no mana.
+Put the shield away, or cast a spell of words alone: those need no hands, so a paladin with
+sword and shield still says a blessing. Creatures follow the same rule: a caster with its hands
+full casts only its spells of words, and fights on.
 
 ## Shapes
 

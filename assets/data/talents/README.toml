@@ -413,7 +413,9 @@
 #   slick                         a mimic's grip never holds it
 #   dig_percent { value }         its digging does that percent more work a turn
 #   two_handed_price { value }    its blows with a two-handed weapon cost that percent more
-#                                 (negative: cheaper)
+#                                 (negative: cheaper; the value with its sign turned joins the
+#                                 attack-speed pool, so -10 adds 10 to the skills' speed and
+#                                 Celerity, capped by actions.toml [attack_speed] most)
 #   attack_price_percent { value }   its melee attacks cost that percent more (negative:
 #                                 cheaper); shots and throws are not melee
 #   critical_status { status }    a critical it confirms in melee leaves the target that status
@@ -566,11 +568,8 @@
 #   spell_mana_percent { value }  its spells cost that percent more mana (negative: less; at
 #                                 least 1)
 #   The Spellcraft tree's (the magic design §10, docs/dev/spells.md):
-#   study { bonus, percent, overreach_percent }   studying a spell: bonus points off the check's
-#                                 difficulty, that percent more time (negative: less), and the
-#                                 spell levels of overreach counted that percent more in the
-#                                 check, rounded down (negative: less; Overreach); each default
-#                                 0, not all 0
+#   study { bonus, percent }      studying a spell: bonus points on the check, that percent more
+#                                 time (negative: less); each default 0, not all 0
 #   deflection_unarmoured { value }   Deflection, only while nothing is worn in a body armour slot
 #   corpse_harmless               a fresh corpse's own harm (on_eat sickness, vomiting) never
 #   meal_heals { object, dice }   eating that object (no object: a fresh corpse) heals dice too

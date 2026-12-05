@@ -1,0 +1,74 @@
+# Balance probes
+
+`cargo xtask balance` is a local sanity check for the game's balance: named scenarios run over
+many seeds, each measured as one number and compared with the range it is expected in. It
+answers "did something insane happen as a side effect?" (a kobold that never beats a rat any
+more, a thief noticed every time in the dark), not "is this rule right?", which is a test's job
+(`ops/agents/rules.md` "What a test is": statistics over random draws are never tests).
+
+**It is off CI.** CI never runs it, and `cargo test` never runs a probe: CI runs only the xtask
+commands its workflow names, and this is not one. CI builds and lints xtask, so the tool keeps
+compiling, and `cargo test -p xtask` checks only its bookkeeping (every probe has one range,
+each range runs low to high, the flag and the exit code).
+
+## Running it
+
+```sh
+cargo run --release -p xtask -- balance              # every probe, seeds 1 to 200
+cargo run --release -p xtask -- balance --seeds 50   # seeds 1 to 50: quicker, noisier
+cargo run --release -p xtask -- balance --only stealth_dark
+cargo run --release -p xtask -- balance --strict     # exit 1 if any probe is outside its range
+```
+
+`cargo xtask balance` works too, but the release build is several times faster: the full run
+takes a few minutes. Run it every now and then, and after a change to combat, stealth,
+learning, or creature data, and compare its table with the one on the PR that last moved a range.
+
+The output is a table, one row per probe: its id, `n` (the seeds whose run counted: a fight still
+going after 300 turns, or an approach that never arrived, does not count), the measured value (`%`
+or `t` turns), the expected range, and a flag: `LOW` or `HIGH` outside the range, `NONE` when no
+run counted. It exits 0 whatever it measures, unless `--strict` is given: it is a report, not a
+gate.
+
+The seeds are fixed (1 to N), and core is deterministic, so the same commit gives the same table.
+A sample is not a precise number: with 200 seeds a percentage near 50 is within about ±7 points
+of its true value 19 times in 20, so a range is never narrower than that.
+
+## The probes
+
+The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.toml`.
+
+- **Stealth** (`stealth.rs`): the approach of `docs/design/stealth.md` §2: a human thief 8 cells
+  from a creature standing still walks straight at it; measured is how often they stand beside
+  it unnoticed. The rows are §8's situations (dark, busy, dim, lit, hooded and open lantern, a
+  kobold's torch, a skeleton), each at §8's three columns (the level-1 thief as rolled, Stealth
+  100, Stealth 200), and the lit room with three gear kits (mid, late, and the item-level-40
+  ceiling). In the busy row a goblin on the player's side fights the watcher, both with hit
+  points past any blow, so it holds the watcher's attention and neither dies. The thief has no
+  Skulk, as §8's figures don't, so §8's targets are the ranges.
+- **Fights** (`fight.rs`): a kobold against a giant rat of the arena's pack (the player walled
+  off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
+  coming from 8 cells: who wins, and the turns a win takes.
+- **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
+  they learn it.
+
+A probe drives the game as a player would, through core's public API: `World::start_run` on
+fixture levels added to the built-in content (`rig.rs`), action text and dev actions
+(`summon:`, `wish:`, `xp:`, `levelup:auto`), and, for what no action sets (a Stealth score, worn
+magic gear, a creature's faction), the actors edited in the save's JSON and loaded back with
+`World::from_state`. Nothing in the game is reshaped for it.
+
+## Adding a probe
+
+1. Write it in the module of its kind (or a new one, listed in `all()` in `mod.rs`): a `Probe`
+   with an id, a unit, and a `sample` that runs one seed and returns `Some(0.0 or 1.0)` for a
+   percent, `Some(turns)` for a count, or `None` when that run does not count. Set the state up
+   directly (dev actions, a fixture level), never by playing through to it.
+2. Give it a range in `ranges.toml`, with `from`: a design target where one exists (a band of
+   about ±15 points around it in the middle, narrower near 0 and 100), else today's value over
+   200 seeds and a band wide enough for the seeds' scatter and small tuning, but not so wide that
+   a doubled or halved number passes. Say which.
+3. Run it, and paste its rows in the PR.
+
+A range moves only on purpose: a PR that changes a probe's number by design changes its range in
+the same PR and says why.

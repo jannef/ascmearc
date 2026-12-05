@@ -459,10 +459,10 @@ id on another rarity than unique, and a unique without its id.
   `decurse` frees it).
 - **The Masterpiece** (#2100, the owner's design): a mithril chain mail shirt in the
   shared `data/uniques/`, item level 40 (the drop pool's, as #2091 moves the three above), of the
-  drop pool (`pool = true`), placed nowhere but the quarry. Mithril, of no better make (a make would add Defence and Protection past the owner's). Featherweight 70 stacks on mithril's own half (`Stack::weight`:
-  `variant::weight`, then the affix), so it weighs 1,650 g, 15% of a steel shirt's 11,000;
+  drop pool (`pool = true`), placed nowhere but the quarry. Mithril, of no better make (a make would add Defence and Protection past the owner's). Featherweight 70 stacks on mithril's own two fifths (`Stack::weight`:
+  `variant::weight`, then the affix), so it weighs 1,320 g, 12% of a steel shirt's 11,000;
   of Warding 5 (+5 Defence, as Deflection) and Hardened 5 (+5 Protection), both past their
-  ladders; Mage-wrought 10 takes all of its 1,650 g's 3.3 % hindrance off
+  ladders; Mage-wrought 10 takes all of its 1,320 g's 2.6 % hindrance off
   (`Actor::worn_spell_cost`, #2820), the one way armour hinders casting (a somatic spell's cost
   and miscast difficulty), so it hinders none, and 3 % is short of the armoured grip. Its power is Negate 50. No new affix: the
   four are the rollable ones with a unique's hand-set values, so no rollable pool changes.
