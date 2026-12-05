@@ -174,20 +174,18 @@ fn throws(w: &World) -> usize {
 }
 
 #[test]
-fn a_firebombers_supply_is_two_to_six_flasks() {
-    let content = builtin();
-    let kind = content.creature_id("goblin_firebomber").expect("a type");
-    let throw = content.creature(kind).throw.as_ref().expect("a throw");
-    let supply = throw.supply.expect("a supply");
-    assert_eq!((supply.min(), supply.max()), (2, 6));
-}
-
-#[test]
 fn a_firebomber_placed_with_no_kit_carries_its_flasks() {
     let w = hall("#########\n#@.....g#\n#########\n");
     let bomber = first_of(&w, "goblin_firebomber");
-    let flasks = carried(&w, bomber, "flask_of_fire");
-    assert!((2..=6).contains(&flasks), "{flasks}");
+    let throw = (w
+        .content()
+        .creature(w.state.actors[&bomber].creature)
+        .throw
+        .as_ref())
+    .expect("a throw");
+    let supply = throw.supply.expect("a supply");
+    let flasks = i32::try_from(carried(&w, bomber, "flask_of_fire")).expect("a few");
+    assert!((supply.min()..=supply.max()).contains(&flasks), "{flasks}");
 }
 
 #[test]

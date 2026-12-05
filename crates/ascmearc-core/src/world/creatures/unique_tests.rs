@@ -639,7 +639,7 @@ fn high_toby() -> (World, ActorId, ActorId) {
 }
 
 /// A blunt hit of High Toby's on the rat (no wound of its own bleeds it, a big hit's,
-/// docs/dev/combat.md), its rider's draw rigged to land or not (`status/rider`, chance 25).
+/// docs/dev/combat.md), its rider's draw rigged to land or not (`status/rider`, at its chance).
 fn shot_with_high_toby(lands: bool) -> World {
     let (mut w, player, foe) = high_toby();
     let profile = w.state.actors[&player].ranged(w.content()).expect("a shot");
@@ -648,7 +648,8 @@ fn shot_with_high_toby(lands: bool) -> World {
         ..HIT
     };
     let label = format!("status/rider/player/{}", w.state.actors.key(foe));
-    rig(&mut w, &label, |rng| rng.chance(25) == lands);
+    let chance = u32::from(profile.on_hit[0].chance);
+    rig(&mut w, &label, |rng| rng.chance(chance) == lands);
     let made = profile.on_hit.clone();
     w.after_blow(
         player,

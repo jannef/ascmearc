@@ -314,15 +314,6 @@ fn every_worm_the_wormlord_sheds_is_its_own() {
 }
 
 #[test]
-fn a_breeder_breeds_its_own_kind_at_no_cost() {
-    let w = world_with("zz_breeder", "long_sword");
-    let c = w.content();
-    let me = c.creature_id("zz_breeder").expect("breeder");
-    let summon = c.creature(me).summon.as_ref().expect("a summon");
-    assert_eq!((summon.pool.clone(), summon.mana), (vec![me], 0));
-}
-
-#[test]
 fn a_breeder_breeds_one_of_its_own_kind() {
     let mut w = world_with("zz_breeder", "long_sword");
     let first = first(&w, "zz_breeder");

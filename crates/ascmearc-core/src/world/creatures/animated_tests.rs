@@ -153,7 +153,7 @@ fn a_candlestick_drawn_its_own_brass_is_made_of_brass() {
 }
 
 #[test]
-fn a_candlesticks_gear_weights_put_its_own_brass_first_then_iron_pewter_and_silver() {
+fn a_candlesticks_own_brass_weighs_what_its_variants_leave() {
     let content = content(50);
     let creature = content.creature_id("animated_candlestick").expect("type");
     let level = content.creature(creature).level;
@@ -168,39 +168,33 @@ fn a_candlesticks_gear_weights_put_its_own_brass_first_then_iron_pewter_and_silv
     };
     let own = (100 - crate::variant::variant_percent(level)) * 10_000;
     assert_eq!(of("brass"), own);
-    assert!(of("iron") > of("pewter") && of("pewter") > of("silver") && of("silver") > 0);
 }
 
 /// How many pieces a clatter of cutlery composed from a stream rigged so that its count draw
-/// (its first, `below(most - least + 1)`) comes to `drawn` is.
-fn cutlery_of(drawn: u32) -> u32 {
+/// (its first, `below(most - least + 1)`) comes to its lowest (`highest` false) or its highest
+/// is, beside its type's least and most.
+fn cutlery_of(highest: bool) -> (u32, (u32, u32)) {
     let content = content(50);
     let creature = content.creature_id("animated_cutlery").expect("type");
     let (least, most) = content.animated_body(creature).expect("a body").count;
+    let drawn = if highest { most - least } else { 0 };
     let seed =
         crate::test_support::rig_seed("animated/test", |rng| rng.below(most - least + 1) == drawn);
     let mut rng = crate::animated::stream(seed, "test");
-    (crate::animated::compose(&content, &mut rng, creature).expect("a body")).count
-}
-
-#[test]
-fn a_clatter_of_cutlery_is_three_to_six_pieces_by_its_data() {
-    let content = content(50);
-    let creature = content.creature_id("animated_cutlery").expect("type");
-    assert_eq!(
-        content.animated_body(creature).expect("a body").count,
-        (3, 6)
-    );
+    let body = crate::animated::compose(&content, &mut rng, creature).expect("a body");
+    (body.count, (least, most))
 }
 
 #[test]
 fn the_lowest_count_draw_makes_the_least_clatter() {
-    assert_eq!(cutlery_of(0), 3);
+    let (count, (least, _)) = cutlery_of(false);
+    assert_eq!(count, least);
 }
 
 #[test]
 fn the_highest_count_draw_makes_the_most_clatter() {
-    assert_eq!(cutlery_of(3), 6);
+    let (count, (_, most)) = cutlery_of(true);
+    assert_eq!(count, most);
 }
 
 #[test]

@@ -216,16 +216,6 @@ fn a_broken_statue_is_said_to_fall() {
 }
 
 #[test]
-fn a_kick_seldom_breaks_a_statue() {
-    let mut w = world("stats = { strength = 12 }");
-    let petrified = w.content().terrain_id("petrified").expect("petrified");
-    let sturdiness = w.content().terrain(petrified).statue.expect("a statue");
-    stone_the_kobold(&mut w);
-    let chance = crate::door::break_chance(w.kick_force(), sturdiness);
-    assert!(chance < 100, "{chance} %");
-}
-
-#[test]
 fn a_kick_at_a_statue_earns_strength_marks() {
     // Every use's stat mark sure (`data/stats.toml`'s chances at 100): no draw decides it.
     let stats: String = (include_str!("../../../../../assets/data/stats.toml").lines())

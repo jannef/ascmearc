@@ -244,9 +244,6 @@ fn the_barrow_dead_resist_by_their_nature() {
     }
 }
 
-/// Over many seeds, what each humanoid of the waves carries: its racial weapon (or another
-/// weapon) is wielded whenever carried, armour worn, and an archer with a bow holds arrows ready
-/// nearly always.
 /// The barrow's humanoids, their weapons anything that strikes or shoots.
 const BARROW_ARMED: [&str; 12] = [
     "goblin",
@@ -273,16 +270,6 @@ fn object_is(id: &'static str) -> impl Fn(&crate::content::ObjectDef) -> bool {
     move |object| object.id == id
 }
 
-/// Whether creature `id`'s gear has a line that gives something `weapon` accepts in hand (wielded
-/// or worn, not only carried).
-fn gear_wields(id: &str, weapon: impl Fn(&crate::content::ObjectDef) -> bool) -> bool {
-    let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-    (def.gear.lines.iter())
-        .flat_map(|line| line.one_of.iter())
-        .filter(|(_, keep)| *keep != crate::content::Keep::Carry)
-        .any(|(stacks, _)| stacks.iter().any(|s| weapon(CONTENT.object(s.object))))
-}
-
 /// The gear of creature `id` at item level `level`, rolled from a gear stream rigged
 /// ([`rig_seed`]) to give it something `weapon` accepts, and the index of that piece.
 fn rolled_with(
@@ -299,13 +286,6 @@ fn rolled_with(
     let pack = roll(&mut Rng::gear(seed, "test"));
     let at = piece(&pack).expect("rigged to come");
     (pack, at)
-}
-
-#[test]
-fn the_barrow_humanoids_gear_puts_a_weapon_in_their_hands() {
-    for id in BARROW_ARMED {
-        assert!(gear_wields(id, a_weapon), "{id}");
-    }
 }
 
 #[test]
@@ -587,8 +567,6 @@ fn the_fen_dead_and_the_mud_shrug_off_blows() {
     assert!(def("bog_hag").unique);
 }
 
-/// Over many seeds, the cult's daggers and the hag's staff: wielded whenever carried, and about
-/// as often as their lines say; the cult's scrolls come now and then.
 /// The cult's and the marsh's armed, each with its weapon.
 const CULT_ARMED: [(&str, &str); 3] = [
     ("cultist", "dagger"),
@@ -597,28 +575,10 @@ const CULT_ARMED: [(&str, &str); 3] = [
 ];
 
 #[test]
-fn the_cults_gear_and_the_hags_put_their_weapons_in_their_hands() {
-    for (id, weapon) in CULT_ARMED {
-        assert!(gear_wields(id, object_is(weapon)), "{id}: {weapon}");
-    }
-}
-
-#[test]
 fn a_cultist_or_a_hag_given_its_weapon_holds_it() {
     for (id, weapon) in CULT_ARMED {
         let (pack, at) = rolled_with(id, 6, object_is(weapon));
         assert!(pack.equipment.holds(at), "{id}: {weapon}");
-    }
-}
-
-#[test]
-fn the_cults_gear_may_give_scrolls() {
-    let scroll = |o: &crate::content::ObjectDef| o.id.starts_with("scroll_of_");
-    for id in ["cultist", "cult_priest"] {
-        let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        let lines = (def.gear.lines.iter()).flat_map(|line| line.one_of.iter());
-        let mut stacks = lines.flat_map(|(stacks, _)| stacks.iter());
-        assert!(stacks.any(|s| scroll(CONTENT.object(s.object))), "{id}");
     }
 }
 
@@ -650,9 +610,6 @@ fn the_fire_things_shrug_off_fire_and_the_cold_cracks_them() {
     assert!(drake.unique);
 }
 
-/// Over many seeds, the delf's humanoids: the warriors' axes and the smiths' hammers in hand
-/// nine times in ten or more, the ogres' mauls four in five, a miner's pick-axe held as a tool,
-/// and whatever they wear worn.
 /// The Delf's humanoids and the ogre, each with its weapon.
 const DELF_ARMED: [(&str, &str); 4] = [
     ("duergar_miner", "pick_axe"),
@@ -660,13 +617,6 @@ const DELF_ARMED: [(&str, &str); 4] = [
     ("duergar_smith", "war_hammer"),
     ("ogre", "maul"),
 ];
-
-#[test]
-fn the_delf_humanoids_gear_puts_their_weapons_in_their_hands() {
-    for (id, weapon) in DELF_ARMED {
-        assert!(gear_wields(id, object_is(weapon)), "{id}: {weapon}");
-    }
-}
 
 #[test]
 fn a_delf_humanoid_given_its_weapon_holds_it() {

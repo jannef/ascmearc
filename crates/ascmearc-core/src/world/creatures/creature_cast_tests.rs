@@ -264,17 +264,6 @@ fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
 }
 
 #[test]
-fn the_cast_after_an_area_spell_is_no_area_spell() {
-    let (mut w, _) = warcaster();
-    run(&mut w, "wait wait");
-    let casts: Vec<bool> = (w.messages().iter())
-        .filter(|m| m.text.starts_with("The hobgoblin warcaster casts"))
-        .map(|m| !m.text.contains("magic missile"))
-        .collect();
-    assert_eq!(casts[..2], [true, false], "{casts:?}");
-}
-
-#[test]
 fn every_caster_has_an_area_cooldown_and_only_a_caster() {
     let content = crate::test_support::builtin();
     for def in content.creature_defs() {

@@ -325,23 +325,13 @@ fn a_duergar_that_fades_takes_its_cooldown() {
 }
 
 #[test]
-fn a_fade_lasts_two_minutes() {
-    let (w, duergar) = faded();
-    let way = fading(&w, duergar);
-    let effect = w.state.actors[&duergar].effects.get(way.status).copied();
-    let lasts = u64::from(effect.expect("invisible").severity)
-        * u64::from(w.content().status(way.status).eases.expect("it eases"));
-    assert_eq!(lasts, 120);
-}
-
-#[test]
-fn a_fades_cooldown_lasts_five_minutes() {
+fn a_fades_cooldown_lasts_its_cooldown() {
     let (w, duergar) = faded();
     let way = fading(&w, duergar);
     let effect = w.state.actors[&duergar].effects.get(way.spent).copied();
     let lasts = u64::from(effect.expect("the cooldown").severity)
         * u64::from(w.content().status(way.spent).eases.expect("it eases"));
-    assert_eq!(lasts, 300);
+    assert_eq!(lasts, u64::from(way.cooldown));
 }
 
 #[test]

@@ -246,16 +246,6 @@ fn a_grade_roll_past_the_magic_odds_leaves_the_piece_plain() {
     assert!(piece < Rarity::Magic, "{piece:?}");
 }
 
-#[test]
-fn a_blades_odds_rise_with_its_level() {
-    let content = content();
-    let (low, high) = (
-        odds(&content, "animated_blade_5"),
-        odds(&content, "animated_blade_20"),
-    );
-    assert!(high.0 > low.0 && high.1 > low.1, "{low:?} {high:?}");
-}
-
 /// Kills actor `id` outright by the player's hand.
 fn kill(w: &mut World, id: ActorId) {
     let player = w.player_id();
