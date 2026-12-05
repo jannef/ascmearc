@@ -472,7 +472,7 @@ fn sniper_and_toucher_teach_no_ability() {
 }
 
 #[test]
-fn in_armour_battle_caster_is_the_style_and_eases_the_armours_cost() {
+fn in_armour_battle_caster_is_the_style() {
     let mut w = ray_wizard();
     let content = w.content().clone();
     let me = w.state.player();
@@ -505,9 +505,6 @@ fn in_armour_battle_caster_is_the_style_and_eases_the_armours_cost() {
     );
     // Plate armour, 22 kg at 2 % a kilogram (#2820).
     assert_eq!(me.armour_spell_cost(&content), 44);
-    values(&mut w, &[("battle_caster", 100)]);
-    assert_eq!(w.state.player().worn_spell_cost(&content), 44);
-    assert_eq!(w.state.player().armour_spell_cost(&content), 22, "half off");
 }
 
 /// A plate-armoured wizard with Battle caster 40 whose Arcane bolt has just landed on a kobold

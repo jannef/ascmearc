@@ -188,12 +188,10 @@ spell's to-hit scales; `World::spell_practised` calls `resolve_triggers` with `A
 as for a blow; `kill` and `big_hit` are not raised for spells, decided). The marks are the whole
 cast's, once, at its end (`World::practise_cast`): the style it was cast
 in, on every spell paid in mana, by its outcome, lands or not, toward the `caster` `auto_at`
-curve (#1251, #2840). Battle caster's `armour`
-(percent off the
-armour's hindrance) is read by `Actor::armour_spell_cost`, which only a somatic spell pays
-(`Actor::spell_hindrance`). No `speed` for the
+curve (#1251, #2840). Battle caster eases no hindrance: its `armour` ease moved to the armour
+skills' `hinder` (#2822, the spell components design §7.5). No `speed` for the
 caster grips (the loader refuses it: where one casts from never quickens a cast). `Benefit` fields of theirs: `far_to_hit`, `far_threat`, `cells` (Sniper's
-reach), `bonus` (Toucher's roll), `armour` (checked per grip like the others; `cells` and
+reach), `bonus` (Toucher's roll) (checked per grip like the others; `cells` and
 `bonus` join the cast's hooks after the talents' and items', `Actor::spell_mods_in_style`). Creatures' spells (`world/creatures/creature_cast.rs`) practise nothing and read no caster style, so no
 creature data gives values in them. Classes: wizard and druid Sniper 10, witch and priest
 Toucher 10, paladin Battle caster 10. Talents: none new;
@@ -205,8 +203,8 @@ Armour skills (#2821, the spell components design §7; `world/combat/armour_skil
 module docs the summary): rows of `Role::Armour` (`light_armour`, `heavy_armour`, `curve =
 "armour"`, its own `[auto_at] armour`), listed in the Skills screen's Armour section
 (`Section::Armour`, between Weapons and the styles; the level-up screen's group likewise). Their
-only `Benefit` fields are `max_dex` and `protection` (the loader refuses any other on them, and
-those two on any other role). `Role::attacks` is false for them as for a style: no weapon names
+only `Benefit` fields are `max_dex`, `protection`, and `hinder` (the loader refuses any other on
+them, and those three on any other role). `Role::attacks` is false for them as for a style: no weapon names
 one (`Choice::WeaponSkill` options, the background's best weapon, Tempered, a `weapon_values`
 hand-out that names no `skills`, and the wiki's weapon tables leave them out). Pieces name theirs
 (`armour_skill`, `docs/dev/equipment.md`). One hook each: `World::armour_struck` (from
@@ -216,10 +214,11 @@ level), `World::armour_gestured` (`cast.rs::cast_spell`, a spell paid in mana th
 fizzled or not: a somatic spell marks the skills of the worn pieces that hinder casting, an
 attempt weighed by `MarkRules::spell_level`, the difficulty less `[marks] spell_from` 8),
 `Actor::armour_max_dex` (`Actor::defence`, each worn piece's cap), `Actor::armour_protection`
-(`Actor::protection_plus`, the body armour's skill's). Classes give starting values
+(`Actor::protection_plus`, the body armour's skill's), and `hinder` in
+`Actor::armour_spell_cost` (`world/magic/hindrance.rs`, #2822: percent off each worn piece's
+share of the casting hindrance, after its Mage-wrought ease, by the skill the piece names). Classes give starting values
 (`weapon_skills`); Armour drill is a `weapon_values` hand-out to 50 of both, and Stalwart's need is
-`any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. The
-hindrance's ease by value (`hinder`) is #2822's. Tests: `world/combat/armour_skill_tests.rs`,
+`any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. Tests: `world/combat/armour_skill_tests.rs`,
 `content/load_items.rs` (the pieces' check), `content/weapon_skill.rs` (the refusals); wiki:
 `armour-skills.md` (`xtask/src/wiki/weapon_skills.rs::armour`).
 
