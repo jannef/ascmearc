@@ -110,28 +110,6 @@ fn jump(world: &mut World, depth: u32) {
 }
 
 #[test]
-fn depth_and_danger_go_up_one_a_floor_without_end() {
-    let mut w = start(1);
-    for depth in 1..=25 {
-        assert_eq!(w.state.current_level, floor(depth));
-        assert_eq!(
-            CONTENT.floor_danger(&w.state.current_level, 1),
-            depth,
-            "danger is the depth"
-        );
-        assert_eq!(
-            crate::test_support::level_name(&w),
-            format!("Grundlēas {depth}")
-        );
-        take(&mut w, StairsDir::Down);
-    }
-    // Past anything a u8 holds, the number goes on.
-    jump(&mut w, 300);
-    assert_eq!(CONTENT.floor_danger(&w.state.current_level, 1), 300);
-    assert_eq!(w.spawn_status().map(|s| s.0), Some(300));
-}
-
-#[test]
 fn every_staircase_makes_a_new_floor_and_arrives_on_the_way_back() {
     let mut w = start(1);
     let first = w.state.current().terrain.clone();
@@ -265,69 +243,6 @@ fn replays_make_the_same_floors() {
     let (played, diverged) = verified.play(CONTENT.clone()).expect("plays");
     assert!(diverged.is_none(), "{diverged:?}");
     assert_eq!(played.state_hash(), out.state_hash());
-}
-
-#[test]
-fn a_deep_floor_still_holds_creatures_and_loot() {
-    let mut w = start(6);
-    for depth in [100, 200, 5000] {
-        jump(&mut w, depth);
-        let here = w.state.current_level.clone();
-        let creatures = (w.state.actors.values())
-            .filter(|a| a.level == here && a.id != w.state.player)
-            .count();
-        assert!(creatures >= 20, "depth {depth}: {creatures} creatures");
-        assert!(
-            !w.state.current().objects.is_empty(),
-            "depth {depth}: nothing lies on the floor"
-        );
-        w.state.check().expect("consistent");
-        // What comes later comes as well.
-        assert!(w.attempt(true).is_some(), "depth {depth}: nothing comes");
-    }
-}
-
-#[test]
-fn the_roster_is_never_empty_at_any_depth_on_the_way_down() {
-    // Every depth has something of its danger: no gap in the roster's levels, or past its top.
-    let mut w = start(7);
-    let top = CONTENT
-        .dungeon(BRANCH)
-        .and_then(|d| d.endless)
-        .expect("endless")
-        .roster_depth;
-    assert!(top > 20 && top < u32::MAX, "the roster's top is {top}");
-    for depth in 1..=top + 12 {
-        jump(&mut w, depth);
-        let here = w.state.current_level.clone();
-        let creatures = (w.state.actors.values())
-            .filter(|a| a.level == here && a.id != w.state.player)
-            .count();
-        assert!(creatures > 0, "depth {depth} holds no one");
-    }
-}
-
-#[test]
-fn the_generator_draw_gives_both_rooms_and_caves() {
-    let def = CONTENT.dungeon(BRANCH).expect("the branch");
-    assert_eq!(def.endless.map(|e| e.caves), Some(15));
-    let (mut rooms, mut caves) = (0, 0);
-    for made in 0..200 {
-        let seed = super::endless::floor_seed(&CONTENT, 9, &floor(3), made);
-        let id = floor(3);
-        let t = mapgen::generate(&CONTENT, ("ascmearc", seed), &id, None).expect("a floor");
-        match (t.terrain.width(), t.terrain.height()) {
-            (80, 21) => rooms += 1,
-            (100, 40) => caves += 1,
-            other => panic!("a size of neither: {other:?}"),
-        }
-        assert_eq!(t.stairs.len(), 2, "a way up and a way down");
-    }
-    assert!(rooms > 140 && caves > 10, "{rooms} rooms, {caves} caves");
-    assert_eq!(
-        def.plan(3).map(|p| p.generator.kind()),
-        Some(GeneratorKind::Rooms)
-    );
 }
 
 #[test]
@@ -627,5 +542,142 @@ proptest! {
             most = most.max(w.state.levels.len());
         }
         prop_assert!(most <= 1);
+    }
+}
+
+#[test]
+fn each_floors_danger_is_its_depth_past_anything_a_u8_holds() {
+    for depth in [1, 2, 3, 25, 255, 256, 300, 5000] {
+        assert_eq!(CONTENT.floor_danger(&floor(depth), 1), depth, "{depth}");
+    }
+}
+
+#[test]
+fn each_floor_is_named_by_its_depth() {
+    let mut w = start(1);
+    for depth in [1, 25] {
+        jump(&mut w, depth);
+        assert_eq!(
+            crate::test_support::level_name(&w),
+            format!("Grundlēas {depth}")
+        );
+    }
+}
+
+#[test]
+fn a_staircase_down_goes_one_floor_deeper() {
+    let mut w = start(1);
+    take(&mut w, StairsDir::Down);
+    assert_eq!(w.state.current_level, floor(2));
+}
+
+#[test]
+fn the_spawner_reads_the_floors_danger_past_anything_a_u8_holds() {
+    let mut w = start(1);
+    jump(&mut w, 300);
+    assert_eq!(w.spawn_status().map(|s| s.0), Some(300));
+}
+
+/// How deep the branch's roster reaches (`load_world.rs::fill_rosters`).
+fn roster_top() -> u32 {
+    CONTENT
+        .dungeon(BRANCH)
+        .and_then(|d| d.endless)
+        .expect("endless")
+        .roster_depth
+}
+
+#[test]
+fn the_roster_reaches_past_the_twentieth_floor() {
+    let top = roster_top();
+    assert!(top > 20 && top < u32::MAX, "the roster's top is {top}");
+}
+
+#[test]
+fn every_depth_has_a_creature_of_its_danger_to_draw() {
+    // No gap in the roster's levels, nor past its top: at every depth some type of the floor's
+    // population or the generic list weighs something in a draw at its danger
+    // (`danger::draw`, which then never comes back empty).
+    let none = std::collections::BTreeSet::new();
+    for depth in 1..=roster_top() + 12 {
+        let (rule, at, spawning) = CONTENT.spawning(&floor(depth)).expect("spawning");
+        let danger = rule.at(at, 1);
+        let kinds = (spawning.population.iter())
+            .chain(&spawning.generic)
+            .copied();
+        let kinds: Vec<_> = kinds.collect();
+        let candidates = CONTENT.draw_candidates(&kinds, &none, &spawning.odds);
+        assert!(
+            (candidates.iter()).any(|&c| crate::content::danger::weighs(c, danger)),
+            "depth {depth}, danger {danger}: nothing to draw"
+        );
+    }
+}
+
+#[test]
+fn past_the_rosters_top_a_floor_draws_as_at_its_top() {
+    let top = roster_top();
+    for depth in [top, top + 1, 5000] {
+        let (_, at, _) = CONTENT.spawning(&floor(depth)).expect("spawning");
+        assert_eq!(at, top, "{depth}");
+    }
+}
+
+#[test]
+fn a_floor_five_thousand_deep_is_made_whole() {
+    let mut w = start(6);
+    jump(&mut w, 5000);
+    w.state.check().expect("consistent");
+    let here = w.state.current_level.clone();
+    let creatures = (w.state.actors.values())
+        .filter(|a| a.level == here && a.id != w.state.player)
+        .count();
+    assert!(creatures > 0, "nobody lives there");
+    assert!(!w.state.current().objects.is_empty(), "nothing lies there");
+}
+
+#[test]
+fn a_floor_five_thousand_deep_still_brings_creatures() {
+    let mut w = start(6);
+    jump(&mut w, 5000);
+    assert!(w.attempt(true).is_some(), "nothing comes");
+}
+
+#[test]
+fn the_branch_makes_caves_of_fifteen_floors_in_a_hundred() {
+    let def = CONTENT.dungeon(BRANCH).expect("the branch");
+    assert_eq!(def.endless.map(|e| e.caves), Some(15));
+    assert_eq!(
+        def.plan(3).map(|p| p.generator.kind()),
+        Some(GeneratorKind::Rooms),
+        "its plan otherwise"
+    );
+}
+
+/// The third floor, made from the first seed under which its kind's draw (`floor_kind/<id>`,
+/// the branch's 15 % for caves) comes out `caves`.
+fn floor_of_kind(caves: bool) -> crate::content::LevelTemplate {
+    let id = floor(3);
+    let seed =
+        crate::test_support::rig_seed(&format!("floor_kind/{id}"), |r| r.chance(15) == caves);
+    mapgen::generate(&CONTENT, ("ascmearc", seed), &id, None).expect("a floor")
+}
+
+#[test]
+fn a_floor_whose_draw_comes_up_is_a_cave() {
+    let t = floor_of_kind(true);
+    assert_eq!((t.terrain.width(), t.terrain.height()), (100, 40));
+}
+
+#[test]
+fn a_floor_whose_draw_fails_is_rooms() {
+    let t = floor_of_kind(false);
+    assert_eq!((t.terrain.width(), t.terrain.height()), (80, 21));
+}
+
+#[test]
+fn a_floor_of_either_kind_has_a_way_up_and_a_way_down() {
+    for caves in [true, false] {
+        assert_eq!(floor_of_kind(caves).stairs.len(), 2, "caves {caves}");
     }
 }

@@ -65,79 +65,6 @@ fn untrained_the_refusal_stands_and_takes_no_time() {
 }
 
 #[test]
-fn trained_a_try_costs_a_step_and_wriggling_swaps_places() {
-    let mut w = world();
-    train(&mut w, 100);
-    let start = w.player_pos();
-    let (mut tries, mut past) = (0, false);
-    for _ in 0..200 {
-        let out = w.apply(&Action::Move(Dir::E));
-        assert!(out.took_turn, "a try takes the step's time");
-        tries += 1;
-        if w.player_pos() == start {
-            assert_eq!(
-                last(&w),
-                "You try to wriggle past the shopkeeper, but it is in the way."
-            );
-        } else {
-            assert_eq!(w.player_pos(), Pos::new(3, 1));
-            assert!(
-                w.messages()
-                    .iter()
-                    .any(|m| m.text == "You wriggle past the shopkeeper.")
-            );
-            past = true;
-            break;
-        }
-    }
-    assert!(past, "a +8 wriggler gets past a shopkeeper in the end");
-    assert!(marks(&w) <= tries, "at most a mark a try");
-}
-
-#[test]
-fn it_can_fail_and_it_can_succeed() {
-    // Barely trained, at an average Dexterity.
-    let mut w = world();
-    w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
-    train(&mut w, 1);
-    let (start, post) = (w.player_pos(), Pos::new(3, 1));
-    let level = w.state.current().id.clone();
-    let id = w.state.actor_at(&level, post).expect("shopkeeper").id;
-    let (mut stuck, mut past) = (0, 0);
-    for _ in 0..80 {
-        w.apply(&Action::Move(Dir::E));
-        match w.player_pos() == start {
-            true => stuck += 1,
-            false => past += 1,
-        }
-        // Put them back as they were, the keeper's mind too (displaced, it is off its post).
-        w.player_mut().pos = start;
-        let keeper = w.state.actors.get_mut(&id).expect("shopkeeper");
-        keeper.pos = post;
-        keeper.mind = Default::default();
-    }
-    assert!(stuck > 0 && past > 0, "{stuck} stuck, {past} past");
-}
-
-#[test]
-fn every_try_is_a_draw_for_a_mark_at_half() {
-    let mut w = world();
-    train(&mut w, 100);
-    let level = w.state.current().id.clone();
-    let id = w
-        .state
-        .actor_at(&level, Pos::new(3, 1))
-        .expect("shopkeeper")
-        .id;
-    // Direct tries: a turn's end would spend the marks on a skill roll.
-    for _ in 0..60 {
-        w.wriggle(id, Refusal::Budge, Pos::new(3, 1), true);
-    }
-    let marked = marks(&w);
-    assert!((15..=45).contains(&marked), "{marked} marks in 60 tries");
-}
-
-#[test]
 fn the_other_refusals_stand_for_the_trained() {
     let mut w = world();
     train(&mut w, 200);
@@ -165,4 +92,115 @@ fn tries_are_deterministic() {
         w.state_hash()
     };
     assert_eq!(run(), run());
+}
+
+/// The shopkeeper east of the player.
+fn keeper(w: &World) -> ActorId {
+    let level = w.state.current().id.clone();
+    (w.state.actor_at(&level, Pos::new(3, 1)))
+        .expect("shopkeeper")
+        .id
+}
+
+/// The next try at wriggling past the shopkeeper (`wriggle/<its key>`) rolls natural `n`.
+fn wriggle_rolls(w: &mut World, n: i32) {
+    let label = format!("wriggle/{}", w.state.actors.key(keeper(w)));
+    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == n);
+}
+
+#[test]
+fn trained_a_try_made_swaps_places_at_a_steps_price() {
+    let mut w = world();
+    train(&mut w, 100);
+    wriggle_rolls(&mut w, crate::combat::HIGHEST);
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(out.took_turn, "a try takes the step's time");
+    assert_eq!(w.player_pos(), Pos::new(3, 1));
+    assert_eq!(
+        w.state.actors[&keeper_of(&w)].pos,
+        Pos::new(2, 1),
+        "swapped"
+    );
+    assert!(
+        w.messages()
+            .iter()
+            .any(|m| m.text == "You wriggle past the shopkeeper.")
+    );
+}
+
+/// The shopkeeper, wherever it stands now.
+fn keeper_of(w: &World) -> ActorId {
+    let kind = w.content().creature_id("shopkeeper").expect("a type");
+    (w.state.actors.values())
+        .find(|a| a.creature == kind)
+        .expect("the shopkeeper")
+        .id
+}
+
+#[test]
+fn trained_a_try_failed_leaves_the_player_where_they_were_at_a_steps_price() {
+    let mut w = world();
+    train(&mut w, 100);
+    let start = w.player_pos();
+    wriggle_rolls(&mut w, crate::combat::FUMBLE);
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(out.took_turn, "a try takes the step's time");
+    assert_eq!(w.player_pos(), start);
+    assert_eq!(
+        last(&w),
+        "You try to wriggle past the shopkeeper, but it is in the way."
+    );
+}
+
+#[test]
+fn a_try_is_dexterity_and_escape_artist_against_the_tuning_and_the_creatures_nerve() {
+    // Barely trained (+0) at Dexterity 10 (+0): the natural that makes the difficulty exactly gets
+    // past, one less does not.
+    let w = world();
+    let nerve = w.state.actors[&keeper(&w)].check_modifier(w.content(), Stat::Willpower);
+    let against = w.content().tuning().wriggle.difficulty + nerve;
+    for (natural, past) in [(against, true), (against - 1, false)] {
+        let mut w = world();
+        w.player_mut().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
+        train(&mut w, 1);
+        let start = w.player_pos();
+        wriggle_rolls(&mut w, natural);
+        w.apply(&Action::Move(Dir::E));
+        assert_eq!(w.player_pos() != start, past, "natural {natural}");
+    }
+}
+
+#[test]
+fn a_try_marks_escape_artist_half_the_time() {
+    let w = world();
+    let id = skill(&w);
+    let rule = (w.content().skill(id).marks.iter())
+        .find(|m| m.on == crate::skills::Use::Wriggle)
+        .expect("a wriggle's mark");
+    assert_eq!(rule.chance, 50);
+}
+
+/// A direct try at wriggling past the shopkeeper: a turn's end would spend the marks on a skill
+/// roll.
+fn try_past(w: &mut World) {
+    let id = keeper(w);
+    w.wriggle(id, Refusal::Budge, Pos::new(3, 1), true);
+}
+
+#[test]
+fn a_try_whose_mark_draw_comes_up_marks_escape_artist() {
+    let mut w = world();
+    train(&mut w, 100);
+    crate::test_support::rig_training(&mut w, try_past, |w| marks(w) == 1);
+    try_past(&mut w);
+    assert_eq!(marks(&w), 1);
+}
+
+#[test]
+fn a_try_whose_mark_draw_fails_leaves_escape_artist_unmarked() {
+    let mut w = world();
+    train(&mut w, 100);
+    crate::test_support::rig_training(&mut w, try_past, |w| marks(w) == 0);
+    try_past(&mut w);
+    assert_eq!(marks(&w), 0);
 }

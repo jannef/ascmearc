@@ -567,41 +567,6 @@ fn resting_accounts_for_fast_creatures() {
 }
 
 #[test]
-fn energy_is_saved_hashed_and_replayed() {
-    let mut a = world("track");
-    run(&mut a, "wait move:E");
-    assert!(a.state().actors.values().any(|a| a.energy < 0));
-    let mut b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("loads");
-    assert_eq!(b.state(), a.state());
-    run(&mut a, "wait move:E move:E rest:1h");
-    run(&mut b, "wait move:E move:E rest:1h");
-    assert_eq!(b.state(), a.state());
-    // The hash covers energy.
-    let mut state = a.state().clone();
-    state.actors.get_mut(&FAST).expect("fast").energy += 1;
-    assert_ne!(state.hash(), a.state_hash());
-    // A player who is not ready to act is not a state the game saves.
-    let mut state = a.state().clone();
-    let player = state.player;
-    state.actors.get_mut(&player).expect("player").energy = -1;
-    assert!(matches!(
-        World::from_state(CONTENT.clone(), state),
-        Err(WorldError::InconsistentState(_))
-    ));
-
-    // Replays reproduce every action of every creature.
-    let mut w = world("track");
-    let mut replay = Replay::new(&w);
-    let actions = "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(CONTENT.clone()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-}
-
-#[test]
 fn speed_never_reaches_the_perception_snapshot() {
     let mut w = world("track");
     run(&mut w, "wait wait");
@@ -611,4 +576,61 @@ fn speed_never_reaches_the_perception_snapshot() {
         !dump.contains("speed") && !dump.contains("energy"),
         "{dump}"
     );
+}
+
+/// The track after a wait and a step: someone owes energy.
+fn mid_track() -> World {
+    let mut a = world("track");
+    run(&mut a, "wait move:E");
+    assert!(a.state().actors.values().any(|a| a.energy < 0));
+    a
+}
+
+#[test]
+fn energy_is_saved() {
+    let a = mid_track();
+    let b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("loads");
+    assert_eq!(b.state(), a.state());
+}
+
+#[test]
+fn a_loaded_game_goes_on_as_the_saved_one() {
+    let mut a = mid_track();
+    let mut b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("loads");
+    run(&mut a, "wait move:E move:E rest:1h");
+    run(&mut b, "wait move:E move:E rest:1h");
+    assert_eq!(b.state(), a.state());
+}
+
+#[test]
+fn the_hash_covers_energy() {
+    let a = mid_track();
+    let mut state = a.state().clone();
+    state.actors.get_mut(&FAST).expect("fast").energy += 1;
+    assert_ne!(state.hash(), a.state_hash());
+}
+
+#[test]
+fn a_player_not_ready_to_act_is_no_state_the_game_loads() {
+    let a = mid_track();
+    let mut state = a.state().clone();
+    let player = state.player;
+    state.actors.get_mut(&player).expect("player").energy = -1;
+    assert!(matches!(
+        World::from_state(CONTENT.clone(), state),
+        Err(WorldError::InconsistentState(_))
+    ));
+}
+
+#[test]
+fn replays_reproduce_every_action_of_every_creature() {
+    let mut w = world("track");
+    let mut replay = Replay::new(&w);
+    let actions = "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend";
+    for action in parse_actions(actions).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    let played = replay.run(CONTENT.clone()).expect("replay verifies");
+    assert_eq!(played.state(), w.state());
 }

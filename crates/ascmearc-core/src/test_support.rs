@@ -308,6 +308,27 @@ pub(crate) fn rig_trial<T>(
     world.state_mut().seed = seed;
 }
 
+/// Sets `world`'s training stream (the chances of skills' and stats' marks,
+/// [`Rng::training`]) to the first one (of run seeds from 0) under which a copy of it that `act`s
+/// shows `premise`: a test rigs whether a use's mark comes up, or does not. Panics after 1 000
+/// streams.
+pub(crate) fn rig_training(
+    world: &mut World,
+    mut act: impl FnMut(&mut World),
+    mut premise: impl FnMut(&World) -> bool,
+) {
+    let training = (0..1_000u64)
+        .map(Rng::training)
+        .find(|training| {
+            let mut copy = world.clone();
+            copy.state_mut().training = training.clone();
+            act(&mut copy);
+            premise(&copy)
+        })
+        .unwrap_or_else(|| panic!("no training stream shows the premise"));
+    world.state_mut().training = training;
+}
+
 /// [`rig`] for a stream made from the run seed alone (`Rng::stream(seed, label)`: a level's
 /// chest stream `chests/<level>`, say): the first run seed (from 0) under which stream `label`
 /// satisfies `wanted`. A test generates with that seed, or hands the stream to the rule

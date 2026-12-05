@@ -231,51 +231,6 @@ fn a_closed_door_s_muffle_counts_as_cells() {
 }
 
 #[test]
-fn each_stage_picks_among_its_cells_never_a_wall_the_listener_or_one_it_sees() {
-    let mut w = world();
-    let (player, g) = (w.state.player, goblin(&w));
-    // The goblin at (8, 1) hears something at (9, 1); the player stands out of the way.
-    put(&mut w, player, Pos::new(12, 2));
-    let at = Pos::new(9, 1);
-    let mut picked = std::collections::BTreeMap::<Volume, std::collections::BTreeSet<Pos>>::new();
-    for turn in 0..200 {
-        w.state.turn = turn;
-        for v in Volume::ALL {
-            picked.entry(v).or_default().insert(w.guess(g, at, v));
-        }
-    }
-    assert_eq!(picked[&Volume::Loud], [at].into());
-    let clear = &picked[&Volume::Clear];
-    assert!(
-        clear.iter().all(|p| p.x == at.x || p.y == at.y),
-        "{clear:?}"
-    );
-    assert!(!clear.contains(&Pos::new(8, 1)), "never its own cell");
-    assert!(!clear.contains(&Pos::new(9, 0)), "never a wall");
-    assert_eq!(clear.len(), 3, "the source, east, and south: {clear:?}");
-    let faint = &picked[&Volume::Faint];
-    assert!(
-        faint.iter().all(|p| p.chebyshev(at) <= 1 && p.y >= 1),
-        "{faint:?}"
-    );
-    assert_eq!(
-        faint.len(),
-        5,
-        "the 3×3 but its cell and the walls: {faint:?}"
-    );
-    // An unseen character's cell is always among them; a seen one's never.
-    put(&mut w, player, Pos::new(10, 2));
-    let seen = w.sees_now(g, player);
-    let cells: std::collections::BTreeSet<Pos> = (0..200)
-        .map(|turn| {
-            w.state.turn = turn;
-            w.guess(g, at, Volume::Faint)
-        })
-        .collect();
-    assert_eq!(cells.contains(&Pos::new(10, 2)), !seen, "seen: {seen}");
-}
-
-#[test]
 fn the_player_hears_a_creature_on_the_picked_cell_and_a_save_shows_the_same() {
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));
@@ -352,27 +307,137 @@ fn hearing_replays_and_restores() {
     assert_eq!(a.state(), b.state());
 }
 
+/// Where a sound at (9, 1) beside the goblin (8, 1) may be placed at `volume`: its cells
+/// (`noise::guess_cells`), as a set.
+fn cells_of(w: &World, volume: Volume) -> std::collections::BTreeSet<Pos> {
+    let at = Pos::new(9, 1);
+    noise::guess_cells(w.state.current(), &w.content, at, volume)
+        .into_iter()
+        .collect()
+}
+
 #[test]
-fn each_step_a_goblin_misses_trains_stealth() {
+fn a_loud_sound_is_placed_where_it_was_made() {
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));
-    // A level-1 thief beside it: heard about half the time.
+    put(&mut w, player, Pos::new(12, 2));
+    assert_eq!(w.guess(g, Pos::new(9, 1), Volume::Loud), Pos::new(9, 1));
+}
+
+#[test]
+fn a_clear_sound_is_among_its_cell_and_those_straight_beside_it_never_a_wall() {
+    let w = world();
+    let cells = [(9, 1), (10, 1), (8, 1), (9, 2)].map(|(x, y)| Pos::new(x, y));
+    assert_eq!(cells_of(&w, Volume::Clear), cells.into());
+}
+
+#[test]
+fn a_faint_sound_is_among_the_open_cells_around_it_never_a_wall() {
+    let w = world();
+    let cells = [(9, 1), (8, 1), (10, 1), (8, 2), (9, 2), (10, 2)].map(|(x, y)| Pos::new(x, y));
+    assert_eq!(cells_of(&w, Volume::Faint), cells.into());
+}
+
+/// What the goblin picks for a sound at (9, 1) heard at `volume`, its draw rigged to index `i` of
+/// `n` cells.
+fn picked(w: &mut World, volume: Volume, i: usize, n: usize) -> Pos {
+    let g = goblin(w);
+    let label = format!("guess/{}/{}", w.state.actors.key(g), w.state.turn);
+    crate::test_support::rig(w, &label, |r| r.index(n) == i);
+    w.guess(g, Pos::new(9, 1), volume)
+}
+
+#[test]
+fn the_listener_picks_evenly_among_the_cells_but_its_own() {
+    // Clear: the source, east, and south; never the goblin's own cell, west.
+    let mut w = world();
+    let player = w.state.player;
+    put(&mut w, player, Pos::new(12, 2));
+    let picks: std::collections::BTreeSet<Pos> = (0..3)
+        .map(|i| picked(&mut w, Volume::Clear, i, 3))
+        .collect();
+    let cells = [(9, 1), (10, 1), (9, 2)].map(|(x, y)| Pos::new(x, y));
+    assert_eq!(picks, cells.into());
+}
+
+#[test]
+fn a_cell_where_the_listener_sees_someone_is_never_picked() {
+    // The player beside the goblin, at (9, 2), a lit lantern in hand in the dark hall: seen, so
+    // of the Clear cells only the source and east are left.
+    let mut w = world();
+    let player = w.state.player;
+    put(&mut w, player, Pos::new(9, 2));
+    crate::test_support::run(&mut w, "wish:lantern");
+    let item = w.state.player().inventory.len() - 1;
+    w.apply(&Action::Equip {
+        slot: "tool".into(),
+        item,
+    });
+    w.apply(&Action::UseTool);
+    look(&mut w);
+    let g = goblin(&w);
+    assert!(w.sees_now(g, player), "the goblin sees the player");
+    let picks: std::collections::BTreeSet<Pos> = (0..2)
+        .map(|i| picked(&mut w, Volume::Clear, i, 2))
+        .collect();
+    assert_eq!(picks, [Pos::new(9, 1), Pos::new(10, 1)].into());
+}
+
+#[test]
+fn a_cell_where_an_unseen_character_stands_may_be_picked() {
+    let mut w = world();
+    let player = w.state.player;
+    put(&mut w, player, Pos::new(9, 2));
+    let g = goblin(&w);
+    let invisible = w.content.status_id("invisible").expect("invisible");
+    let def = w.content.status(invisible).clone();
+    w.player_mut().effects.add(invisible, &def, 50, None);
+    assert!(!w.sees_now(g, player), "the goblin does not see the player");
+    let picks: std::collections::BTreeSet<Pos> = (0..3)
+        .map(|i| picked(&mut w, Volume::Clear, i, 3))
+        .collect();
+    assert!(picks.contains(&Pos::new(9, 2)), "{picks:?}");
+}
+
+/// A level-1 thief's step beside the goblin, its hearing check rigged to natural `n`.
+fn thiefs_step(n: i32) -> World {
+    let mut w = world();
+    let (player, g) = (w.state.player, goblin(&w));
     score(&mut w, player, Stat::Dexterity, 12);
     train(&mut w, player, "stealth", 17);
     put(&mut w, player, Pos::new(7, 1));
+    let label = format!("hear/{}/player", w.state.actors.key(g));
+    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == n);
+    w
+}
+
+fn stealth_marks(w: &World) -> u32 {
     let stealth = w.content.skill_id("stealth").expect("stealth");
-    let marks = |w: &World| w.state.player().skills.get(stealth).map_or(0, |t| t.marks);
-    let (mut heard, mut missed) = (0, 0);
-    for turn in 0..200 {
-        w.state.turn = turn;
-        w.state.actors.get_mut(&g).expect("goblin").heard.clear();
-        w.make_step_noise(player, Pos::new(7, 1), false);
-        if w.state.actors[&g].heard.is_empty() {
-            missed += 1;
-        } else {
-            heard += 1;
-        }
-    }
-    assert!(heard > 0 && missed > 0, "{heard} heard, {missed} missed");
-    assert!(marks(&w) > 0, "missed steps train Stealth");
+    w.state.player().skills.get(stealth).map_or(0, |t| t.marks)
+}
+
+fn step_beside(w: &mut World) {
+    let player = w.state.player;
+    w.make_step_noise(player, Pos::new(7, 1), false);
+}
+
+#[test]
+fn a_step_the_goblin_misses_marks_stealth_when_its_draw_comes_up() {
+    let mut w = thiefs_step(crate::combat::FUMBLE);
+    crate::test_support::rig_training(&mut w, step_beside, |w| stealth_marks(w) == 1);
+    step_beside(&mut w);
+    assert!(w.state.actors[&goblin(&w)].heard.is_empty(), "missed");
+    assert_eq!(stealth_marks(&w), 1);
+}
+
+#[test]
+fn a_step_the_goblin_hears_marks_no_stealth() {
+    // Under the training stream that would mark a missed step.
+    let mut missed = thiefs_step(crate::combat::FUMBLE);
+    crate::test_support::rig_training(&mut missed, step_beside, |w| stealth_marks(w) == 1);
+    let mut w = thiefs_step(crate::combat::HIGHEST);
+    w.state.training = missed.state.training.clone();
+    step_beside(&mut w);
+    assert!(!w.state.actors[&goblin(&w)].heard.is_empty(), "heard");
+    assert_eq!(stealth_marks(&w), 0);
 }
