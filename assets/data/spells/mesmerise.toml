@@ -4,7 +4,7 @@
 id = "mesmerise"
 name = "Mesmerise"
 description = "Catch the eye of a foe you see nearby: transfixed a while, all it does takes twice as long."
-level = 5
+difficulty = 13
 school = "enchantment"
 kind = "hex"
 shape = "ray"

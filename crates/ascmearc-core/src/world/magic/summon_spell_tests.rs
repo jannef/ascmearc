@@ -1,6 +1,6 @@
 //! Player summons (`summon_spell.rs`): the spell kind's checks, the
 //! call, its count, cap, and time, the oldest giving way, the global cap, the `ally_mod` reads,
-//! the draw's bias, a slain summon's nothing, `study_difficulty`, saves, and determinism. On the
+//! the draw's bias, a slain summon's nothing, saves, and determinism. On the
 //! built-in content's buffs and hexes hall (peaceful kobolds) with fixture spells and talents, and
 //! the druid's Pack leader (the druid's calls themselves: `caster_tests.rs`).
 
@@ -15,7 +15,7 @@ components = ["verbal", "somatic"]
 id = "zz_call_rats"
 name = "Call rats"
 description = "x"
-level = 1
+difficulty = 9
 school = "enchantment"
 kind = "summon"
 shape = "self"
@@ -34,7 +34,7 @@ components = ["verbal", "somatic"]
 id = "zz_call_one"
 name = "Call one"
 description = "x"
-level = 1
+difficulty = 9
 school = "enchantment"
 kind = "summon"
 shape = "self"
@@ -49,7 +49,7 @@ components = ["verbal", "somatic"]
 id = "zz_call_mixed"
 name = "Call mixed"
 description = "x"
-level = 1
+difficulty = 9
 school = "enchantment"
 kind = "summon"
 shape = "self"
@@ -57,19 +57,18 @@ resolution = "auto"
 effect = { summon = { creatures = ["rat", "bat"], count = "1", most = 12, minutes = 5 } }
 "#;
 
-/// A buff made very hard to learn.
+/// A buff (once made very hard to learn; the spell difficulty design §4 retired that).
 const HARD: &str = r#"
 [[spell]]
 components = ["verbal", "somatic"]
 id = "zz_hard"
 name = "Hard"
 description = "x"
-level = 1
+difficulty = 9
 school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
-study_difficulty = 10
 effect = { status = "hasted" }
 "#;
 
@@ -307,29 +306,6 @@ fn a_slain_call_leaves_no_corpse_and_nothing_else() {
 }
 
 #[test]
-fn study_difficulty_makes_a_study_a_check_at_any_learning() {
-    let content = content();
-    let w = World::new(content.clone(), "glow", None).expect("world");
-    let decipher = content.skill_id("decipher_script").expect("skill");
-    // Two spells of level 1, one made ten harder.
-    let hard = content.spell_id("zz_hard").expect("the spell");
-    let plain = content.spell_id("zz_call_one").expect("the spell");
-    let odds = |value: u16, spell| {
-        let mut me = w.state.player().clone();
-        me.skills = crate::skills::Skills::default();
-        me.skills.add(decipher, i32::from(value));
-        // Nothing known, so the known levels add nothing to the difficulty.
-        me.spells.clear();
-        super::learn::study_odds(&me, &content, None, spell).expect("odds")
-    };
-    // At any learning, even the most: the plain one is certain, the hard one still a check, ten
-    // harder than the plain one's base.
-    assert_eq!(odds(150, plain).check, None);
-    let (_, far) = odds(150, hard).check.expect("a check");
-    assert_eq!(far, 12 + 10, "no overreach counted above its level");
-}
-
-#[test]
 fn a_summon_spell_is_checked_as_it_loads() {
     let refused = |text: &str, says: &str| {
         let mut files = files();
@@ -339,7 +315,7 @@ fn a_summon_spell_is_checked_as_it_loads() {
     };
     let call = |effect: &str, more: &str| {
         format!(
-            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz_bad\"\nname = \"Bad\"\ndescription = \"x\"\nlevel = 1\n\
+            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz_bad\"\nname = \"Bad\"\ndescription = \"x\"\ndifficulty = 9\n\
              school = \"enchantment\"\nkind = \"summon\"\nshape = \"self\"\n\
              resolution = \"auto\"\neffect = {{ summon = {{ {effect} }} }}\n{more}"
         )

@@ -84,8 +84,9 @@ PR merges only after that approval. A design that needs approval first is a draf
 
 ## Golden screenshots
 
-CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<name>.png` on Linux
-(lavapipe) and fails on any mismatch (CLAUDE.md "Golden screenshots", `docs/dev/golden.md`).
+CI runs no goldens and none of the engine's tests that draw a frame (the owner, 2026-12-05): they
+are local tools for checking a visual change by hand (CLAUDE.md "Golden screenshots",
+`docs/dev/golden.md`).
 
 - **Do not add golden entries** unless nothing else can see the change. Goldens are reserved for
   what only the GPU produces (lighting, sky, weather, glow, water, blood tint, spell effects). A
@@ -93,28 +94,12 @@ CI compares every entry in `tests/golden/manifest/*.toml` with `tests/golden/<na
   `crates/ascmearc/src/ui/screen_snapshots.rs` (a text snapshot; read its diff). Map state gets
   core tests and dumps. A one-off look is a capture or clip on the PR. If you are certain only a
   golden can show your change, say why in the PR.
-- **A feature agent makes no references** and starts no update run: it greps the manifest for the
-  entries its change touches and names them in the PR and its report. The PR's finisher (or a
-  golden regenerator) makes the references on lavapipe, keeping only the images the change
-  explains: in the cloud sandbox, or from CI's Linux update run ("Golden references from a CI
-  run").
-- An unexplained difference is a bug to fix, never a reference to update. If a merge conflicts on
-  a PNG, take main's version and regenerate; never hand-merge an image. A `DRIFT` warning
-  (`docs/dev/golden.md` "Drift") never fails the check, but say so in the report.
-
-### Golden references from a CI run
-
-For an agent without lavapipe (macOS). `cargo xtask golden --from-ci` does the steps below but
-the looking and the choosing (`--no-wait` to start the run and stop; `--run RUN` to compare it
-later; `--accept NAME...` to copy in; `docs/dev/golden.md` "References from a CI run"). Trigger the run once on the pushed branch (`gh workflow
-run ci.yml --ref <BRANCH> -f update_golden=true`) unless GOLDEN_RUN gives one; don't wait on it:
-report its run id and stop if it isn't done. Then `gh run download <RUN> -n golden-references -D
-<scratch>/<SLUG>-golden` (never straight into `tests/golden`), and compare each image with the
-branch's reference with a tolerance (per-channel 2; re-rendering an unchanged screen gives noise).
-Look at every image that differs beyond that, check that exactly the entries the PR named differ,
-and copy in only the images the change explains. An entry without a reference, or a reference no
-entry names, is fixed in the manifest or the files. Report each kept image and why, and each
-unexplained difference.
+- A renderer change runs the engine's drawing tests by hand (`cargo test -p ascmearc-engine
+  --lib -- --ignored --skip particle_stress`) and says so in the PR.
+- A PR need not refresh golden references. One that does (on Linux with lavapipe, never on
+  macOS) keeps only the images the change explains: an unexplained difference is a bug to fix,
+  never a reference to update. If a merge conflicts on a PNG, take main's version; never
+  hand-merge an image.
 
 ## Pictures on a PR
 
@@ -229,9 +214,7 @@ For a conflict the integrator judged simple: registry lists, docs paragraphs whe
 stay, generated files and snapshots taken from one side. `git fetch origin && git merge
 origin/main` once on the PR's branch; resolve per `docs/dev/merging.md` (both sides of registry
 insertions; generated files from main, then regenerated; the false-conflict trick when a squash
-already in the branch conflicts); commit and push at once. A conflicting PNG: take main's and
-name its manifest entries in the report; their references go to a golden regenerator or a cloud
-finisher with NOTES "goldens only" (you have no lavapipe). Run no clippy, tests, replays, or
+already in the branch conflicts); commit and push at once. A conflicting PNG: take main's. Run no clippy, tests, replays, or
 goldens: CI is the check. If a conflict turns out to be real code (both sides changed the same
 logic), push nothing and report it: it goes to a full finisher.
 
@@ -408,7 +391,7 @@ the previous agent built. `ops/agents/slot.sh` runs them; the slots live in
 
 `caccy` is a Linux machine (Arch, 24 threads, 31 GB RAM, an NVIDIA GPU and Mesa lavapipe) that
 takes the heavy work off the Mac: `cargo build --workspace`, `cargo test --workspace`, clippy,
-`cargo xtask golden` (Linux with lavapipe, as CI: authoritative), `cargo xtask smoke`, the window
+`cargo xtask golden` (Linux with lavapipe: authoritative), `cargo xtask smoke`, the window
 smoke test under its own Xvfb, the web smoke test, and performance measurements on a real GPU
 (`--capture`, `cargo xtask clip`, timings), so no game window opens on the owner's Mac. Checks
 that need macOS stay on the Mac, and CLAUDE.md "Workflow" still asks for the full local check

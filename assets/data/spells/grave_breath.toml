@@ -6,7 +6,7 @@
 id = "grave_breath"
 name = "Grave breath"
 description = "The breath of an open grave toward a place you aim at: everyone in its fan withers."
-level = 1
+difficulty = 9
 school = "necromancy"
 kind = "damage"
 shape = "cone"

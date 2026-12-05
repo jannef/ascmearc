@@ -6,7 +6,7 @@
 
 use crate::content::{ContentFiles, Stance};
 use crate::test_support::builtin;
-use crate::world::magic::caster_tests::{kobold, world_with};
+use crate::world::magic::caster_tests::{every_spell_at, kobold, world_with};
 use crate::world::*;
 
 /// The built-in content where every cast miscasts and the table is the `only` row alone,
@@ -15,9 +15,11 @@ fn content(only: &str) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/miscast.toml",
-        "stat = \"intelligence\"\nbase = 1000\nper_level = 1\narmour_percent = 10\n\
-         rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 75\nnear = 6\n",
+        "stat = \"intelligence\"\narmour_percent = 10\nrank_ease = 1\ndie = \"2d12\"\n\
+         per_margin = 5\nsafe_below = 75\nnear = 6\nbackfire = { from = 8, every = 3 }\n\
+         backfire_full = { from = 8, every = 2 }\n",
     );
+    every_spell_at(&mut files, 78);
     let builtin = builtin();
     for m in builtin.miscasts() {
         files.remove(&format!("data/miscasts/{}.toml", m.id));

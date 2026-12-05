@@ -6,7 +6,7 @@
 id = "burning_hands"
 name = "Burning hands"
 description = "A fan of flame from your hands toward a place you aim at: everyone in it is burnt."
-level = 1
+difficulty = 9
 school = "evocation"
 kind = "damage"
 shape = "cone"

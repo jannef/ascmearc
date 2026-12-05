@@ -77,7 +77,7 @@ tiers = [{ level = 1, min = 1, max = 5 }]
 /// An attack ray of level 6, 3d6, a die more at Intelligence 13 and two at 16: the wizard's
 /// Arcane bolt, its file replaced.
 const RAY: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-                   level = 6\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
+                   difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n\
                    shape = \"ray\"\nresolution = \"attack\"\nrange = 6\n\
                    damage = \"3d6\"\n[spell.grows]\n\
                    damage = \"intelligence 13 4d6, 16 5d6\"\n";

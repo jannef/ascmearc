@@ -1082,13 +1082,15 @@ mod tests {
         let launchers = text("launchers.md");
         assert!(
             launchers.contains(
-                "| Long war bow | 1d8+2 | 22–24 | ×3 | 14 | 15 cells | Brittle arrows, arrows, flaming arrows | 6 \
+                "| Long war bow | 1d8+2 | 22–24 | ×3 | 14 | 15 cells | Brittle arrows, arrows, flaming arrows | 6.6 \
                  seconds |"
             ),
             "{launchers}"
         );
+        // A crossbow's shot and reload, 1000 and 1000; a heavy crossbow's windlass, 1500 more.
         assert!(
-            launchers.contains("| 12 seconds (reloading) |"),
+            launchers.contains("| 12 seconds (reloading) |")
+                && launchers.contains("| 15 seconds (reloading) |"),
             "{launchers}"
         );
         let ammunition = text("ammunition.md");
@@ -1476,7 +1478,9 @@ mod tests {
         let weapons = text("weapons.md");
         let handling = text("weapon-handling.md");
         assert!(
-            weapons.contains("| Dagger | 1d4 | 20–24 | ×2 | 6 seconds |"),
+            weapons.contains(
+                "| Dagger | 1d4 | 20–24, ×2 | Quick | 4.2 seconds (3.6 to 4.8 seconds by material) |"
+            ),
             "{weapons}"
         );
         assert!(
@@ -1484,17 +1488,19 @@ mod tests {
                 .contains("| Dagger | Daggers and knives | main hand or off hand | 5 cells | - |"),
             "{handling}"
         );
-        assert!(weapons.contains("| Spear | 1d8 | 22–24 | ×3 |"));
+        assert!(weapons.contains("| Spear | 1d8 | 22–24, ×3 | Standard |"));
         assert!(
             handling.contains("| Quarterstaff | Staves | main hand (both hands) | - | parry +1 |")
         );
-        assert!(weapons.contains("| Short bow | 1d6 | 22–24 | ×3 | - |"));
+        assert!(weapons.contains("| Short bow | 1d6 | 22–24, ×3 | Standard | 5.4 seconds"));
         assert!(
             handling
                 .contains("| Short bow | Bows | missile weapon, shoots | - | needs Strength 10 |")
         );
         assert!(weapons.contains("| Great sword | 2d6 |") && handling.contains("| Great blades |"));
-        assert!(weapons.contains("| 7.2 seconds |"));
+        // Mithril takes the most off a great sword's 1300: 15 %, 1105.
+        assert!(weapons.contains("| Great | 7.8 seconds (6.6 to "));
+        assert!(weapons.contains("a blow takes 4.2 seconds, a kick 6 seconds."));
         assert!(
             weapons.contains("| Rock | 1d3 |")
                 && handling.contains("| Rock | Thrown weapons | missile weapon | 6 cells | - |")
@@ -1592,7 +1598,7 @@ mod tests {
             ),
             "{list}"
         );
-        assert!(text("wands.md").contains("| wand of fireball | Fireball | 11 | 7 | 4d6 to 8d6 |"));
+        assert!(text("wands.md").contains("| wand of fireball | Fireball | 19 | 7 | 4d6 to 8d6 |"));
         let learning = text("learning.md");
         assert!(
             learning.contains("| Decipher script | Learning |"),

@@ -2,13 +2,15 @@
 # design §5.4; reading one, `read:b`, is a study: grimoires.toml). All first guesses, to be tuned
 # by play.
 #
-# A study takes turns_base turns of the `study` action (actions.toml) and turns_per_level more
-# for each level of the spell: 100 turns are 10 minutes, so a level-11 spell takes 320 turns, 32
-# minutes (Quick study: half). Only a character
-# trained in Decipher script may study at all. A spell of a level
-# at most the learning (Decipher script's `learn` curve, skills/; at least 1) is learned for
-# certain. Above it, by `overreach` levels (the spell's level less the learning; Overreach counts
-# a third fewer, rounded down), a 2d12 check decides:
+# A study takes `turns` turns of the `study` action (actions.toml) by the spell's difficulty
+# (spells/README.toml), straight between the points: 100 at difficulty 8 and 20 more a point, so
+# Fireball (19) takes 320 turns, 32 minutes (100 turns are 10 minutes; Quick study: half). Only a
+# character trained in Decipher script may study at all. A spell's level here is its difficulty
+# less `learning_from` (the spell difficulty design §4: the level it replaced; a stopgap that
+# #2904, the design's slice 2, deletes with the learning). A spell of a
+# level at most the learning (Decipher script's `learn` curve, skills/; at least 1) is learned
+# for certain. Above it, by `overreach` levels (the spell's level less the learning; Overreach
+# counts a third fewer, rounded down), a 2d12 check decides:
 #
 #   difficulty = base + per_overreach × overreach + (the levels of the spells known, added up) ÷
 #                known_per_point (rounded down)
@@ -32,8 +34,8 @@ base = 12
 per_overreach = 1
 known_per_point = 20
 per_rank = 2
-turns_base = 100
-turns_per_level = 20
+learning_from = 8
+turns = [[8, 100], [78, 1500]]
 bad_from = 6
 terrible_from = 15
 crumble = 25

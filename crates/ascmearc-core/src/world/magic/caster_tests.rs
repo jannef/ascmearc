@@ -302,7 +302,11 @@ fn the_first_fan_does_not_outclass_magic_missile() {
         let fan = def(fan);
         assert!(rules.mana(fan, 0) > rules.mana(missile, 0), "{}", fan.id);
         assert_eq!((rules.mana(fan, 0), rules.mana(missile, 0)), (6, 4));
-        assert!(i32::from(fan.level) <= 1, "{} from level 1", fan.id);
+        assert!(
+            i32::from(fan.difficulty) <= 9,
+            "{} from difficulty 9",
+            fan.id
+        );
         assert!(fan.length.map(i32::from) < missile.range.map(i32::from));
         let rungs = |d: &crate::content::SpellData| {
             (0..=3)
@@ -315,17 +319,17 @@ fn the_first_fan_does_not_outclass_magic_missile() {
 }
 
 #[test]
-fn the_spells_are_abilities_by_level() {
+fn the_spells_are_abilities_by_difficulty() {
     let content = BUILTIN.clone();
     let every = Ability::every(&content);
-    let levels: Vec<u8> = (every.iter())
+    let difficulties: Vec<u8> = (every.iter())
         .filter_map(|a| match a {
-            Ability::Spell(id) => Some(content.spell(*id).level),
+            Ability::Spell(id) => Some(content.spell(*id).difficulty),
             _ => None,
         })
         .collect();
-    assert!(!levels.is_empty());
-    assert!(levels.is_sorted(), "{levels:?}");
+    assert!(!difficulties.is_empty());
+    assert!(difficulties.is_sorted(), "{difficulties:?}");
     let bolt = Ability::Spell(sp("arcane_bolt"));
     assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
@@ -830,4 +834,33 @@ fn a_cast_is_written_and_read_as_action_text() {
         text.parse::<Action>(),
         Ok(Action::Cast("frost".into(), Some(Pos::new(4, 7))))
     );
+}
+
+/// Sets every spell of `files` to `difficulty` (the miscast tests: 1, a cast that never fails;
+/// 78, one that always fails, by far), each at its built-in cost (its `mana` given outright, as
+/// the difficulty would move it), and the kits' random scrolls drawn below 79 so that some spell
+/// is still below their bound.
+pub(in crate::world) fn every_spell_at(files: &mut crate::content::ContentFiles, difficulty: u8) {
+    let builtin = crate::test_support::builtin();
+    let rules = builtin.spell_rules().expect("the cost table");
+    files.edit_table("classes", |text| {
+        text.replace("below_difficulty = 18", "below_difficulty = 79")
+    });
+    files.edit_table("spells", |text| {
+        let id = (text.lines())
+            .find_map(|l| l.strip_prefix("id = \""))
+            .map(|l| l.trim_end_matches('"').to_string());
+        let cost = (id.as_deref())
+            .and_then(|id| builtin.spell_id(id))
+            .filter(|&s| builtin.spell(s).mana.is_none())
+            .map(|s| rules.mana(builtin.spell(s), 0));
+        let lines = text.lines().map(|l| match l.starts_with("difficulty = ") {
+            true => match cost {
+                Some(cost) => format!("difficulty = {difficulty}\nmana = {cost}"),
+                None => format!("difficulty = {difficulty}"),
+            },
+            false => l.to_string(),
+        });
+        lines.collect::<Vec<_>>().join("\n") + "\n"
+    });
 }

@@ -4,7 +4,7 @@
 id = "bind"
 name = "Bind"
 description = "Bind a foe you see nearby where it stands: it cannot step for a few actions, though it may still strike."
-level = 9
+difficulty = 17
 school = "enchantment"
 kind = "hex"
 shape = "ray"

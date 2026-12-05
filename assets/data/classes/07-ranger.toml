@@ -19,8 +19,8 @@ kit = [
     "dried_meat*3",
     "gold_coin*8",
 ]
-# Spell scrolls more, each a random spell below spell level 10 (#1104).
-random_scrolls = { count = "1d2", below_level = 10 }
+# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table. Evasion is the Finesse talent, given; Stalker's
 # eye is the ranger's own (#788). Rapid shot and Volley move onto a Focus pool with the
 # alternative resources (#225). Animal companion is the pet class's signature (#916): a beast

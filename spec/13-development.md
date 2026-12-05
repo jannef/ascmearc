@@ -17,7 +17,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - CI on Linux is green: formatting, lints with warnings as errors, tests, headless screenshots, the web target's compile check, the dependency audit, and the release configuration. macOS is checked locally before each PR.
 - Core: unit tests, property tests (line-of-sight symmetry, no light or sight through walls), dump snapshots, and replay determinism.
-- Renderer: golden screenshots only for what only the GPU shows. Keep them few. They are updated deliberately, never to make a check pass.
+- Renderer: golden screenshots only for what only the GPU shows, a local check, not in CI. Keep them few. They are updated deliberately, never to make a check pass.
 - UI: text snapshots of the screens.
 - No panics on player paths. Errors are shown gracefully. Release builds log to a file.
 - Every release is a downloadable build for each OS, plus the web build.

@@ -6,7 +6,7 @@
 id = "web"
 name = "Web"
 description = "Sticky strands burst where you aim them and stay, clinging to the ground: whoever stands in them or walks into them may be caught fast. Fire burns them away."
-level = 7
+difficulty = 15
 school = "transmutation"
 kind = "hex"
 shape = "burst"

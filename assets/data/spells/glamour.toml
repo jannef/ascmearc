@@ -5,7 +5,7 @@
 id = "glamour"
 name = "Glamour"
 description = "A glamour lies over you a while: you seem a little to one side of where you stand, and blows meant for you miss more often."
-level = 8
+difficulty = 16
 school = "illusion"
 kind = "buff"
 shape = "self"

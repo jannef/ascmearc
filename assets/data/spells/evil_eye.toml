@@ -3,7 +3,7 @@
 id = "evil_eye"
 name = "Evil eye"
 description = "Cast the evil eye on a foe you see nearby: hexed a while, its blows land worse."
-level = 0
+difficulty = 8
 school = "enchantment"
 kind = "hex"
 shape = "ray"

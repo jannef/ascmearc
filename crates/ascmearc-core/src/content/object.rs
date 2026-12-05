@@ -56,8 +56,11 @@
 //! Base items: an object that may be found magic says what `kind` of
 //! item it is ([`ItemKind`]: a weapon, a missile weapon, ammunition, body armour, a helmet, a
 //! cloak, gloves, boots, a shield, a ring, or an amulet), the item `level` from which loot holds
-//! it (default 1), and how often (`frequency`, default 100; 0: never). Weapons may cost more or
-//! less than a normal attack (`attack_cost`, instead of the `melee` or `shoot` action's).
+//! it (default 1), and how often (`frequency`, default 100; 0: never). Every weapon and missile
+//! weapon says how quick it is in the hand (`tier`, [`WeaponTier`]) and what an attack with it
+//! costs (`attack_cost`, within its tier's band in `data/actions.toml`'s `[weapon_tiers]`); a
+//! missile weapon that reloads may take longer to reload than the `reload` action
+//! (`reload_cost`: a heavy crossbow's windlass).
 //!
 //! Food says what it gives, how long it takes to eat, and how long it keeps
 //! and lasts: `food = { nutrition = 1500, turns = 4, keeps = "30d", lasts = "60d" }` (it rots
@@ -89,7 +92,7 @@ use super::scroll::{ReadSpec, Reading};
 use super::slot::SlotDef;
 use super::wand::{Wand, WandSpec};
 use super::weapon_skill::{WeaponSkillId, WeaponSkillTable};
-use super::{Content, ContentError, CreatureId, DamageTypeId, SpellId};
+use super::{COSTS, Content, ContentError, CreatureId, DamageTypeId, SpellId, WeaponTier};
 use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
 use crate::damage::{Kinds, Rider};
@@ -282,6 +285,12 @@ pub(super) struct ObjectSpec {
     /// What an attack with it costs, instead of the `melee` action's (a missile weapon: the
     /// `shoot` action's).
     pub attack_cost: Option<u32>,
+    /// How quick it is in the hand: the band its `attack_cost` lies in (weapons and missile
+    /// weapons).
+    pub tier: Option<WeaponTier>,
+    /// What reloading it costs instead of the `reload` action's (a missile weapon that
+    /// `reloads`).
+    pub reload_cost: Option<u32>,
     /// The lowest item level loot holds it at (default 1).
     pub level: Option<u8>,
     /// How often loot holds it among what may be there (default 100; 0: never).
@@ -409,8 +418,12 @@ pub struct ObjectDef {
     /// The kind of item it is for magic; `None`: never magic, never loot.
     pub kind: Option<ItemKind>,
     /// What an attack with it costs instead of the action's (`melee`, or `shoot` for a missile
-    /// weapon).
+    /// weapon); one made of another material costs more or less ([`crate::variant::attack_cost`]).
     pub attack_cost: Option<u32>,
+    /// How quick it is in the hand (weapons and missile weapons; [`WeaponTier`]).
+    pub tier: Option<WeaponTier>,
+    /// What reloading it costs instead of the `reload` action's (a missile weapon that reloads).
+    pub reload_cost: Option<u32>,
     /// The lowest item level loot holds it at.
     pub level: u8,
     /// How often loot holds it, relative to the rest (0 for what is no loot: neither a base item,
@@ -553,6 +566,8 @@ impl ObjectDef {
             key: None,
             kind: None,
             attack_cost: None,
+            tier: None,
+            reload_cost: None,
             level: 1,
             frequency: 0,
         }
@@ -900,6 +915,8 @@ impl ObjectSpec {
             particles: self.particles,
             kind: self.kind,
             attack_cost: self.attack_cost,
+            tier: self.tier,
+            reload_cost: self.reload_cost,
             level: self.level.unwrap_or(1),
             frequency: if loot {
                 self.frequency.unwrap_or(100)
@@ -1060,8 +1077,35 @@ impl ObjectSpec {
                     .into(),
             );
         }
-        if self.attack_cost.is_some() && (!weapon || self.slot.is_none()) {
-            return Err("`attack_cost` is for weapons worn or wielded (`damage`, `slot`)".into());
+        let wielded = matches!(self.kind, Some(ItemKind::Weapon | ItemKind::Launcher));
+        if wielded && (self.tier.is_none() || self.attack_cost.is_none()) {
+            return Err(
+                "a weapon or missile weapon (`kind`) needs its `tier` and its `attack_cost`".into(),
+            );
+        }
+        if !wielded && (self.tier.is_some() || self.attack_cost.is_some()) {
+            return Err(
+                "`tier` and `attack_cost` are for weapons and missile weapons (`kind = \"weapon\"` \
+                 or `\"launcher\"`)"
+                    .into(),
+            );
+        }
+        if let Some(cost) = self.attack_cost.filter(|c| !COSTS.contains(c)) {
+            return Err(format!(
+                "`attack_cost = {cost}` must be within {} and {}",
+                COSTS.start(),
+                COSTS.end()
+            ));
+        }
+        if self.reload_cost.is_some() && !self.reloads {
+            return Err("`reload_cost` is for missile weapons that `reloads`".into());
+        }
+        if let Some(cost) = self.reload_cost.filter(|c| !COSTS.contains(c)) {
+            return Err(format!(
+                "`reload_cost = {cost}` must be within {} and {}",
+                COSTS.start(),
+                COSTS.end()
+            ));
         }
         Ok(())
     }
@@ -1324,6 +1368,8 @@ mod tests {
             particles: Vec::new(),
             kind: None,
             attack_cost: None,
+            tier: None,
+            reload_cost: None,
             level: 1,
             frequency: 0,
             food: None,

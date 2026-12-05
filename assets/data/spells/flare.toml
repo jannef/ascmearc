@@ -5,7 +5,7 @@
 id = "flare"
 name = "Flare"
 description = "A blinding flash where you aim it: everyone it reaches who has eyes is stunned a moment."
-level = 2
+difficulty = 10
 school = "evocation"
 kind = "hex"
 shape = "burst"

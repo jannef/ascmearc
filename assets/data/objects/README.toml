@@ -81,9 +81,15 @@
 #   crit       how many times a confirmed critical rolls the damage: 2 (default)
 #   to_hit     a weapon's own bonus to hit (default 0)
 #   strength   the Strength a bow needs: each point short is -1 to hit and -1 damage
+#   tier       how quick it is in the hand: quick, light, standard, or great (every weapon and
+#              missile weapon, `kind = "weapon"` or `"launcher"`; #2834)
 #   attack_cost what an attack with it costs instead of the `melee` action's (a missile weapon:
-#              the `shoot` action's), 100 to 10000 (actions.toml): light weapons are quicker,
-#              great ones slower; its weapon skill's `speed` takes its percent off this
+#              the `shoot` action's): every weapon and missile weapon has one, within its tier's
+#              band (`[weapon_tiers]` in actions.toml). One made of another material costs more
+#              or less by its weight (`material_share`, `material_bound` there); its weapon
+#              skill's `speed` takes its percent off this
+#   reload_cost what reloading it costs instead of the `reload` action's (a missile weapon that
+#              `reloads`: the heavy crossbow's windlass)
 #   parry      Defence while wielded (the Parry category)
 #   armour     Defence while worn (the Armour category); max_dex the most a worn armour lets
 #              Dexterity add to Defence
@@ -233,11 +239,11 @@
 #
 # Scrolls. A spell's scroll (`kind = "spell"`, teaching a spell of spells/) takes its loot
 # numbers by convention (the spell scaling design §5.7; a template, not a rule): an item level
-# about half its spell's level, rounded up, at least 1 (1 at spell levels 0 and 1, 2 at 3 and 4,
-# 4 at 6 and 7, 6 at 11 and 12; the druid's calls carry it on: 3 at 5, 10 at 20, 18 at 35); a
+# about half its spell's difficulty less 8, rounded up, at least 1 (1 at difficulties 8 and 9, 2
+# at 11 and 12, 4 at 14 and 15, 6 at 19 and 20; the druid's calls kept theirs: 3, 10, 18); a
 # frequency of 60 at item level 1 falling to 20 at 6 (35 at 3, 10 at 10, 5 at 18); a value of
 # 40 to 200 the same way (100, 320, 500). A wand's (`[object.wand]`): an item level about 3 + half its
-# spell's level (Fireball's 8), a frequency of 10 falling to 5, a value of 250 to 600.
+# spell's difficulty less 8 (Fireball's 8), a frequency of 10 falling to 5, a value of 250 to 600.
 #
 # Food: a ration feeds a human for about a day.
 #

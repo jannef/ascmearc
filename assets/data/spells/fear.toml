@@ -7,7 +7,7 @@
 id = "fear"
 name = "Fear"
 description = "Dread bursts where you aim it: everyone it reaches runs from you a while, and fights only when cornered."
-level = 10
+difficulty = 18
 school = "enchantment"
 kind = "hex"
 shape = "burst"

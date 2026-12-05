@@ -37,8 +37,8 @@ impl World {
             self.say(msg::magic::NOTHING_TO_RESTORE);
             return false;
         }
-        // A read with no spell behind it: level 0 (`decipher.rs`). Failed, its time and no more.
-        if !self.deciphers(None, 0) {
+        // A read with no spell behind it: `no_spell` (`decipher.rs`). Failed, its time and no more.
+        if !self.deciphers(None, None) {
             return true;
         }
         let Some((scroll, kept)) = self.use_up(item) else {

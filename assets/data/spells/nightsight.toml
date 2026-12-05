@@ -4,7 +4,7 @@
 id = "nightsight"
 name = "Nightsight"
 description = "Your eyes open to the dark a while: you see as a cat does."
-level = 4
+difficulty = 12
 school = "transmutation"
 kind = "buff"
 shape = "self"

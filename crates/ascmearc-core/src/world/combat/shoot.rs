@@ -201,8 +201,9 @@ impl World {
             profile,
             range,
         };
-        // Priced as the throw begins, with what is thrown still in the pack.
-        let price = self.attack_price(self.state.player, ActionKind::Throw, None, throwing);
+        // Priced as the throw begins, with what is thrown still in the pack: a throwing weapon
+        // at the thrown skill's cost, anything else at the throw's.
+        let price = self.attack_price(self.state.player, ActionKind::Throw, Some(item), throwing);
         self.player_looses(at, loose, events);
         self.exert(ActionKind::Throw);
         Spent::Turn(price)

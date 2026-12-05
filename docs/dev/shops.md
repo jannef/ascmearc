@@ -30,7 +30,7 @@ of its type's, a town's folk's, #2197; generated: `mapgen/shop.rs`, last after s
 rooms, rooms levels only, from the map stream, by the branch's `ShopOdds`: its own `shops` table
 or the shared odds, docs/dev/mapgen.md; each stack after `always` drawn from what the kind
 stocks by its loot `frequency`, 100 for what is never loot, `Shops::goods` and
-`magic::loot::pick_weighted`, one draw, so spell scrolls come by spell level, #397, then made by
+`magic::loot::pick_weighted`, one draw, so spell scrolls come by their spell's difficulty, #397, then made by
 `Shops::lay_out` at the item level "Restocking" below gives a level-1 player on the floor,
 `Canvas::item_level`) whose keeper is spawned at its post; at
 instantiation it becomes a `world::Shop` in `LevelState::shops` (saved, hashed; format 30): the

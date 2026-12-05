@@ -1,7 +1,6 @@
 //! Miscast backfires (`backfire.rs`; docs/design/miscasts-review.md §5.3, #1291): the rebound
 //! heal on the nearest hostile, the buff on it, the hostile summon, and the fallback harm.
 
-use super::backfire::fallback_dice;
 use super::cast::Cast;
 use super::caster_tests::{kobold, world_with};
 use super::miscast::Aim;
@@ -58,12 +57,20 @@ fn backfire(w: &mut World, spell: &str, id: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_fallback_harm_grows_with_the_spell_level() {
-    // The design's examples: Cure wounds 3, Haste 11, Benison 12.
-    assert_eq!((fallback_dice(3, false), fallback_dice(3, true)), (2, 2));
-    assert_eq!((fallback_dice(11, false), fallback_dice(11, true)), (4, 6));
-    assert_eq!((fallback_dice(12, false), fallback_dice(12, true)), (5, 7));
-    assert_eq!((fallback_dice(0, false), fallback_dice(0, true)), (1, 1));
+fn the_backfire_of_a_difficulty_19_spell_rolls_4d6_from_miscast_toml() {
+    let rules = *builtin().miscast_rules().expect("rules");
+    assert_eq!(rules.backfire_dice(19, false), 4);
+}
+
+#[test]
+fn the_fallback_harm_grows_with_the_spell_difficulty() {
+    // The design's examples: Cure wounds 11, Haste 19, Benison 20.
+    let rules = *builtin().miscast_rules().expect("rules");
+    let fallback_dice = |d, full| rules.backfire_dice(d, full);
+    assert_eq!((fallback_dice(11, false), fallback_dice(11, true)), (2, 2));
+    assert_eq!((fallback_dice(19, false), fallback_dice(19, true)), (4, 6));
+    assert_eq!((fallback_dice(20, false), fallback_dice(20, true)), (5, 7));
+    assert_eq!((fallback_dice(8, false), fallback_dice(8, true)), (1, 1));
 }
 
 #[test]
@@ -114,7 +121,7 @@ components = ["verbal", "somatic"]
 id = "zz_call_kobolds"
 name = "Call kobolds"
 description = "x"
-level = 1
+difficulty = 9
 school = "enchantment"
 kind = "summon"
 shape = "self"
@@ -182,7 +189,7 @@ fn a_summon_comes_hostile() {
 fn a_cleanse_falls_back_on_harm_and_a_damage_spell_on_its_burst() {
     let mut w = alone();
     let max = w.state.player().hp;
-    // Remove disease, level 11: 4d6 force at base.
+    // Remove disease, difficulty 19: 4d6 force at base.
     backfire(&mut w, "remove_disease", "backlash");
     assert!((max - 24..=max - 4).contains(&w.state.player().hp));
     let mut w = alone();

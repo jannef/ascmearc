@@ -10,8 +10,8 @@
 //!   stats, school, or style.
 //! - **The check** ([`check::roll`]): 2d12 + [`Actor::cast_bonus`] (the modifier of
 //!   `data/miscast.toml`'s `stat`, what talents add to its checks, and Spellcraft's `cast`
-//!   points, [`Effect::Cast`]) against [`Actor::cast_difficulty`] (the rules' `base` +
-//!   `per_level` × the spell's level + a point for each `armour_percent` of
+//!   points, [`Effect::Cast`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
+//!   [`SpellData::difficulty`], + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` × the caster's rank in the spell above the first,
 //!   [`Actor::spell_rank`]; a creature's spells are rank 1). No sure ends (#2578): a caster whose
 //!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
@@ -90,7 +90,7 @@ impl Actor {
     ) -> Option<i32> {
         let rules = content.miscast_rules()?;
         let rank = self.spell_rank(content, spell).unwrap_or(1);
-        Some(rules.difficulty(def.level, self.spell_hindrance(content, def), rank))
+        Some(rules.difficulty(def.difficulty, self.spell_hindrance(content, def), rank))
     }
 
     /// What it takes off a miscast's total: Spellcraft's `ward` and its stance's `miscast`.

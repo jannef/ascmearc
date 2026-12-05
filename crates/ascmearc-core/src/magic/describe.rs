@@ -10,7 +10,8 @@
 use super::{AffixKind, Effect, Rolled};
 use crate::combat::HIGHEST;
 use crate::content::{
-    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, data_line, weapon_noun_phrase,
+    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, WeaponTier, data_line,
+    weapon_noun_phrase,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
@@ -205,7 +206,6 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
     let def = content.spell(spell);
     let teaches = (Msg::new(msg::describe::GRIMOIRE_TEACHES)
         .role("spell", content.spell_phrase(def)))
-    .role("level", num(def.level))
     .role("about", Arg::said(data_line::spell_description(&def.id)));
     let mut out = vec![line(LineKind::Stat, teaches)];
     let most = crate::content::MAX_SPELL_RANK;
@@ -223,7 +223,7 @@ fn grimoire_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Li
 /// What a wand holds, as the player knows it: once its type is
 /// known, its spell and what it does in `user`'s hands at the wand's rung (`Holds Fireball: 4d6
 /// fire, radius 2`, [`wand_does`]), or the spell in words where it rolls nothing or nobody holds
-/// it (`Holds Sleep (level 7): ...`), else that it is unknown; its charges once it is identified
+/// it (`Holds Drowse: ...`), else that it is unknown; its charges once it is identified
 /// (`7 charges left`), else that they are unknown. Nothing for anything else.
 fn wand_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Line> {
     let content = lore.content;
@@ -239,7 +239,6 @@ fn wand_lines(stack: &Stack, lore: Lore<'_>, user: Option<&Actor>) -> Vec<Line> 
                 (Msg::new(msg::describe::WAND_HOLDS).role("spell", named)).role("does", does)
             }
             None => (Msg::new(msg::describe::WAND_HOLDS_SPELL).role("spell", named))
-                .role("level", num(spell.level))
                 .role("about", Arg::said(data_line::spell_description(&spell.id))),
         };
         out.push(line(LineKind::Stat, said));
@@ -472,10 +471,17 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     let protection = stack.base_protection(content);
     let shield = def.shield + crate::variant::shield(def, &parts, content);
     let attack = stack.attack(content);
+    let swing = crate::variant::swing(def, &parts, content);
     out.extend(
-        stats(def, attack.as_ref(), content, damage, (protection, shield))
-            .into_iter()
-            .map(|t| line(LineKind::Stat, t)),
+        stats(
+            def,
+            attack.as_ref(),
+            content,
+            (damage, swing),
+            (protection, shield),
+        )
+        .into_iter()
+        .map(|t| line(LineKind::Stat, t)),
     );
     // Then what it gives in all, in numbers, as the player knows it (`numbers`): to hit and
     // damage with its material and known affixes, Dv and Pv.
@@ -701,18 +707,24 @@ pub fn base_stats(def: &ObjectDef, content: &Content) -> Vec<Msg> {
         def,
         def.attack.as_ref(),
         content,
-        0,
+        (0, 100),
         (def.protection, def.shield),
     )
 }
 
+/// The swing ([`crate::variant::swing`]) at or below which a weapon of another material is said
+/// to be light in the hand, and at or above which heavy (`docs/design/attack-speed.md` §14).
+const LIGHT_IN_HAND: u32 = 90;
+const HEAVY_IN_HAND: u32 = 110;
+
 /// [`base_stats`] of one made of another material: `damage` more to its damage dice (its dice
-/// are `attack`'s), and `protection` its Protection and `shield` its Defence as a shield.
+/// are `attack`'s), its attack cost `swing` percent of its base item's, and `protection` its
+/// Protection and `shield` its Defence as a shield.
 fn stats(
     def: &ObjectDef,
     attack: Option<&crate::combat::Attack>,
     content: &Content,
-    damage: i32,
+    (damage, swing): (i32, u32),
     (protection, shield): (i32, i32),
 ) -> Vec<Msg> {
     let mut out = Vec::new();
@@ -750,19 +762,18 @@ fn stats(
         if let Some(strength) = attack.strength {
             out.push(n(msg::describe::NEEDS_STRENGTH, i32::from(strength)));
         }
-        if def.attack_cost.is_some() || def.launches.is_some() {
-            let action = if def.launches.is_some() {
-                ActionKind::Shoot
-            } else {
-                ActionKind::Melee
-            };
-            let normal = content.action_costs().cost(action);
-            let cost = def.attack_cost.unwrap_or(normal);
-            if cost < normal {
-                out.push(msg::describe::QUICK.into());
-            } else if cost > normal {
-                out.push(msg::describe::SLOW.into());
-            }
+        // Its tier in words (#2834): the quick and the light weapons are quick, the great ones
+        // slow, the standard ones go unsaid.
+        match def.tier {
+            Some(WeaponTier::Quick | WeaponTier::Light) => out.push(msg::describe::QUICK.into()),
+            Some(WeaponTier::Great) => out.push(msg::describe::SLOW.into()),
+            Some(WeaponTier::Standard) | None => {}
+        }
+        // Another material's weight in the hand, when it tells (`variant::swing`).
+        if swing <= LIGHT_IN_HAND {
+            out.push(msg::describe::LIGHT_IN_HAND.into());
+        } else if swing >= HEAVY_IN_HAND {
+            out.push(msg::describe::HEAVY_IN_HAND.into());
         }
     }
     match (def.range, def.launches.is_some()) {

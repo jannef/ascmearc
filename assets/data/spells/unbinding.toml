@@ -4,7 +4,7 @@
 id = "unbinding"
 name = "Unbinding"
 description = "A word that breaks the hexes on you: the evil eye, weakness, sloth, drowsiness, webs, and fear are gone."
-level = 8
+difficulty = 16
 school = "abjuration"
 kind = "cleanse"
 shape = "self"

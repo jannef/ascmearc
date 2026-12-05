@@ -201,7 +201,7 @@ fn a_blank_scroll_has_nothing_to_read() {
 #[test]
 fn every_shipped_spell_has_a_scroll_to_write() {
     let content = builtin();
-    for spell in content.spells_by_level() {
+    for spell in content.spells_by_difficulty() {
         let scroll = content.scroll_of(spell);
         let id = &content.spell(spell).id;
         assert!(scroll.is_some(), "{id}");

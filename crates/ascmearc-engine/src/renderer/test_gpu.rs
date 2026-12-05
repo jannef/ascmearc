@@ -1,12 +1,14 @@
 //! The one device the crate's tests draw on, shared and taken in turn. Mesa's software Vulkan
-//! (lavapipe, CI's) crashed the test binary with devices made, used, and dropped on several test
+//! (lavapipe) crashed the test binary with devices made, used, and dropped on several test
 //! threads at once, so every test that touches a GPU takes [`shared`]: one device for the whole
 //! run, never dropped, and a lock that lets one test use it at a time. A test that needs a
 //! device of its own (to lose it: `host/headless.rs`) makes it while it holds the lock.
 //!
-//! Where the machine has no graphics adapter at all the tests have nothing to run on and pass,
-//! saying so on stderr past the test harness's capture; with `ASCMEARC_GPU_TESTS=required` (CI)
-//! a missing adapter fails them instead.
+//! The tests that draw are `#[ignore]`d: CI runs none of them (the owner, 2026-12-05), and
+//! `cargo test -p ascmearc-engine --lib -- --ignored --skip particle_stress` runs them on the
+//! machine's GPU (`docs/dev/golden.md` "Renderer tests"). Where the machine has no graphics adapter at all
+//! they have nothing to run on and pass, saying so on stderr past the test harness's capture;
+//! with `ASCMEARC_GPU_TESTS=required` a missing adapter fails them instead.
 
 use super::Gpu;
 use std::io::Write;

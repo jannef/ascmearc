@@ -90,6 +90,9 @@ far = 5
 #             style        a fighting style (below)
 #           unarmed, thrown, and shield_bash may have one skill each
 #   curve   its `auto_at` curve above
+#   attack_cost  unarmed, thrown, and shield_bash only: what an attack of its role costs instead
+#           of the action's (actions.toml): a blow with bare hands, a throw of a throwing weapon
+#           (one with a `range`; anything else thrown costs `throw`), a shield bash (#2834)
 # and what each value gives, as 11 numbers for values 0, 10, ..., 100, or as [value, amount]
 # pairs, the first at 0 (a list left out is all 0; a value between reads straight between; all but
 # `to_hit`, `damage`, `parry`, `shield`, `far_to_hit`, `bonus`, and `cells` are 0 to 255):
@@ -215,6 +218,8 @@ name = "Unarmed"
 phrase = "at fighting unarmed"
 role = "unarmed"
 curve = "melee"
+# A punch is the quickest blow there is: as quick as a dagger (a kick costs `kick`).
+attack_cost = 700
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
@@ -260,6 +265,8 @@ name = "Thrown weapons"
 phrase = "at throwing"
 role = "thrown"
 curve = "missile"
+# A weapon balanced for throwing; its melee tier does not count: a thrown dagger is no stab.
+attack_cost = 900
 to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
@@ -272,6 +279,7 @@ name = "Shield bashing"
 phrase = "at bashing with a shield"
 role = "shield_bash"
 curve = "melee"
+attack_cost = 1000
 to_hit = [0, 1, 1, 2, 2, 2, 3, 4, 4, 5, 6]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]

@@ -4,7 +4,7 @@
 id = "sunfire"
 name = "Sunfire"
 description = "A piece of the sun bursts where you aim it: everything in it burns, the dark is driven out, and eyes that shun the light are dazzled."
-level = 30
+difficulty = 38
 school = "evocation"
 kind = "damage"
 shape = "burst"

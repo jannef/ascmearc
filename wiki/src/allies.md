@@ -67,9 +67,10 @@ Your own spells that harm an area hurt your allies in it too.
 
 {{#include generated/summon-spells.md}}
 
-"Learning" is what the spell adds to the difficulty of
-[learning it from its grimoire](learning-spells.md#learning-a-spell). The calls are very hard to
-learn, even for a caster well above their level.
+The druid's three calls have a mana cost of their own, not the one their
+[difficulty](magic.md#spell-difficulty) would give. Call of the wild and Call of the forest are
+harder to cast and to [learn from a grimoire](learning-spells.md#learning-a-spell) than other
+spells of their price; Call the elements is a little easier.
 
 Calling up a fiend breaks an old law (the sort *fiend* in the
 [table of sorts](quests.md#sorts-of-creatures)). Every fiend that comes by your own doing

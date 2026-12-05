@@ -16,5 +16,7 @@ damage_type = "piercing"
 threat = 20
 range = 13
 reloads = true
+tier = "standard"
+attack_cost = 1000
 kind = "launcher"
 level = 2

@@ -1,6 +1,6 @@
 # A scroll of light: read it (`r`), and it casts Light, a cantrip, at
 # its own rungs, free of mana; its grimoire teaches the spell for good. Level and frequency by its
-# spell's level (README.toml): the lower, the commoner the scroll.
+# spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_light"
 name = "scroll of light"

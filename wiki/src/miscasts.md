@@ -6,7 +6,7 @@ miscast comes *after* the spell has done everything it would have done. Then som
 happens as well, from a harmless shimmer to a blast that can kill you.
 
 **Can a miscast kill you?** Only when you cast a spell far beyond your
-[Spellcraft](skills.md#skill-spellcraft): about ten [spell levels](magic.md#spell-levels) more
+[Spellcraft](skills.md#skill-spellcraft): about ten points of [difficulty](magic.md#spell-difficulty) more
 than your skill and the spell's [rank](learning-spells.md#spell-ranks) carry. Below that, every miscast is
 [protected](#the-protected-half): it can hurt you, but it always leaves you alive.
 
@@ -26,11 +26,10 @@ against a difficulty. Your bonus is your [Intelligence](stats.md#stat-intelligen
 [modifier](stats.md#modifiers) plus what [Spellcraft](skills.md#skill-spellcraft) adds (the second
 table below). Missing the check is a miscast.
 
-The difficulty is 8, and then:
+The difficulty is the spell's own [difficulty](magic.md#spell-difficulty), and then:
 
-- **+1 for each [spell level](magic.md#spell-levels).**
 - **−1 for each [rank](learning-spells.md#spell-ranks)** you hold in the spell above the first. A spell at
-  rank 10 is as safe to cast as one nine levels lower. A creature's spells count as rank 1.
+  rank 10 is as safe to cast as one nine points easier. A creature's spells count as rank 1.
 - **+1 for every 10 %** of your armour's [hindrance](spellcasting.md#armour-and-gestures), for a
   spell with a gesture only, counted as the [cost](magic.md#what-a-spell-costs) counts it. A spell
   of words alone is as safe in plate as in a robe.
@@ -38,19 +37,20 @@ The difficulty is 8, and then:
 The check has no sure ends (see [Checks and contests](stats.md#checks-and-contests)): once a roll
 of **1 and 1** plus your bonus reaches the difficulty, you never miscast that spell.
 
-The chance of a miscast, by spell level and your bonus, out of armour, at rank 1. The second table
+The chance of a miscast, by the spell's difficulty and your bonus, out of armour, at rank 1. The second table
 gives what Spellcraft adds to your bonus, and what it takes off a miscast's total (see
 [The miscast table](#the-miscast-table)):
 
 {{#include generated/miscast-chances.md}}
 
-A new [wizard](class-wizard.md) has a bonus of about 3, so about one cast in fourteen of a level-1
-spell goes wrong. A spell ten levels above that miscasts most of the time.
+A new [wizard](class-wizard.md) has a bonus of about 3, so about one cast in fourteen of a spell of
+difficulty 9 goes wrong. A spell ten points harder than that miscasts most of the time.
 
 Spellcraft is how you move the odds. A wizard who puts every [skill
 roll](skills.md#improving-a-skill) on Spellcraft has a bonus of about 20 at level 10 and 28 at level
-20. At level 10 only a roll of 1 and 1 goes wrong on any spell up to level 15, and at level 20 on
-any spell up to level 23. A spell twenty levels above them still goes wrong four casts in five,
+20. At level 10 only a roll of 1 and 1 goes wrong on any spell up to difficulty 23, and at level 20
+on any spell up to difficulty 31. A spell twenty points above them still goes wrong four casts in
+five,
 and one in five at [rank](learning-spells.md#spell-ranks) 10. A wizard who puts no roll on it stays at
 about 5 to 8 all career.
 
@@ -75,7 +75,7 @@ gets:
   berserker's Frenzy adds 10.
 
 The total is never below 1. How far you missed matters far more than the dice: a near miss lands in
-the first rows, and a spell twenty levels beyond you lands at the bottom of the table. Some near
+the first rows, and a spell twenty points of difficulty beyond you lands at the bottom of the table. Some near
 misses are even boons: your mana back, the spell a second time for free, a blessing, or haste.
 Just above the boons come the [fizzles](#fizzles).
 

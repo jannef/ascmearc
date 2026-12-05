@@ -13,7 +13,8 @@
 //! the next; the run fails at the end, listing them all. A comparison also fails on a reference
 //! image that no entry names.
 //!
-//! References are authoritative only when produced on Linux CI (Mesa lavapipe); other GPUs and
+//! A local tool for checking visual changes by hand: CI runs none (docs/dev/golden.md).
+//! References are authoritative only when produced on Linux with Mesa lavapipe; other GPUs and
 //! drivers rasterize slightly differently. On other platforms use `--local` to just capture.
 
 use crate::{run_game, target_dir, workspace_root};
@@ -307,7 +308,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
 
     if !cfg!(target_os = "linux") && mode == Mode::Compare {
         eprintln!(
-            "note: references are produced on Linux CI (lavapipe); comparisons on this platform \
+            "note: references are produced on Linux with lavapipe; comparisons on this platform \
              are advisory only (use --local to capture without comparing)"
         );
     }
@@ -369,7 +370,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
     let what = match mode {
         Mode::Compare => format!(
             "differ or could not be captured (images in {}). If a change is intended, \
-             regenerate references on Linux CI; see CLAUDE.md \"Golden screenshots\"",
+             regenerate references on Linux with lavapipe; see docs/dev/golden.md",
             out_dir.display()
         ),
         Mode::Update | Mode::Local => "could not be captured".to_string(),
@@ -480,7 +481,7 @@ fn check(
     let reference_img = image::open(reference)
         .map_err(|e| {
             format!(
-                "{name}: cannot open reference {} ({e}); generate it with `cargo xtask golden --update` on Linux CI",
+                "{name}: cannot open reference {} ({e}); generate it with `cargo xtask golden --update` on Linux with lavapipe",
                 reference.display()
             )
         })?

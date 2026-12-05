@@ -16,5 +16,7 @@ damage = "1d8"
 category = "staves"
 damage_type = "bludgeoning"
 parry = 1
+tier = "standard"
+attack_cost = 1000
 kind = "weapon"
 level = 4

@@ -5,7 +5,7 @@ have their own heading, *Spells*. Spells are paid for in [mana](mana.md). You kn
 once your class gives it to you or once you have learned it from a grimoire (see [Learning spells](learning-spells.md)), unless a
 [miscast](miscasts.md#forgotten-spells) makes you forget it.
 
-Every spell follows the same rules: its [spell level](#spell-levels), its
+Every spell follows the same rules: its [difficulty](#spell-difficulty), its
 [shape](spellcasting.md#shapes), and how it finds its target. Your [learning](learning-spells.md#your-learning)
 decides which spells you can learn. Creatures that cast use the same spells by the same rules (see
 [Spells](creature-tricks.md#spells)).
@@ -25,7 +25,7 @@ More about magic:
 
 Each casting class gives only a few spells, at the levels in its [class table](classes.md#levels):
 
-- A full caster gets a [cantrip](#spell-levels) at level 1, and from three to a dozen spells in all.
+- A full caster gets a [cantrip](#spell-difficulty) at level 1, and from three to a dozen spells in all.
   The [wizard](class-wizard.md) and the [witch](class-witch.md) also start with a short
   [cone](spellcasting.md#shapes) that needs no hit roll: [Burning hands](#spell-burning-hands) and
   [Grave breath](#spell-grave-breath). These are good against a few weak foes, but a few casts
@@ -56,9 +56,8 @@ itself again, wherever it stands.
 
 ## The spells
 
-Every spell has a **[level](#spell-levels)**, from 0 to 70. The level sets its cost in
-[mana](mana.md#spending-it), and how learned a caster must be to learn it from a grimoire for
-certain.
+Every spell has a **[difficulty](#spell-difficulty)**, from 1 to 78. It is how hard the spell is
+to cast, and it sets its cost in [mana](mana.md#spending-it) and how long it takes to learn.
 
 Every spell has a **base**: what it does for anyone who casts it. It may also have **ladders** for
 its damage (or healing), its reach, and how long its effect lasts. A ladder names one
@@ -72,7 +71,7 @@ up, a die more, bigger dice, a bonus, a die rolled again (see
 [How a spell grows](spellcasting.md#how-a-spell-grows)). A [scroll](scrolls.md#spell-scrolls) you
 read and a [wand](wands-and-rods.md#wands) you use cast at a rung of their own.
 
-The list below gives each spell's level, its base (what it does and how far it reaches), its
+The list below gives each spell's difficulty, its base (what it does and how far it reaches), its
 ladders, and its [mana](mana.md#how-much-mana-you-have) cost without armour or talents. Under "Grows with", a
 stat alone is the damage or healing ladder; "range", "length", "radius", and "degrees" name the
 others.
@@ -94,26 +93,38 @@ Every [scroll](scrolls.md) holds a spell, and reading it casts that spell once. 
 for good from [grimoires](learning-spells.md#learning-a-spell): the grimoire of identify teaches
 [Identify](#spell-identify), and the grimoire of light teaches [Light](#spell-light).
 
-## Spell levels
+## Spell difficulty
 
-Every spell has a level, from 0 to 70. It is the spell's base [mana](mana.md#spending-it) cost
-(at least 4: see [What a spell costs](#what-a-spell-costs)), and the [learning](learning-spells.md#your-learning) at which
-you learn it from a grimoire for certain.
+Every spell has a difficulty, from 1 to 78. The game never shows it: the
+[abilities menu](abilities.md#the-abilities-menu) and the read list tell you in words how a spell
+or a grimoire will go. The tables on this wiki give the exact numbers.
 
-A spell of level 0 or 1 is a *cantrip*. It is priced as a level-4 spell, like every spell below
-level 4: [Ray of frost](#spell-ray-of-frost) costs 4 mana, [Burning hands](#spell-burning-hands)
-6 (a cone), [Mend](#spell-mend) 3 (a touch). Anyone trained in
+The difficulty is the number your [cast check](miscasts.md#the-check) must reach. The same number
+also sets:
+
+- the spell's base [mana](#what-a-spell-costs) cost: 4 up to difficulty 12, then one more for each
+  point above it;
+- how long a grimoire of it takes to [read](learning-spells.md#learning-a-spell), and the
+  [experience](experience.md) learning it pays;
+- whether your [learning](learning-spells.md#your-learning) teaches it for certain: a spell whose
+  difficulty is at most your learning + 8;
+- how hard its [scroll](scrolls.md#making-out-a-scroll) is to make out, and how hard it hits you
+  when it [backfires](miscasts.md#the-miscast-table).
+
+A spell of difficulty 8 or 9 is a *cantrip*. It costs as much as a spell of difficulty 12:
+[Ray of frost](#spell-ray-of-frost) costs 4 mana, [Burning hands](#spell-burning-hands) 6 (a
+cone), [Mend](#spell-mend) 3 (a touch). Anyone trained in
 [Decipher script](skills.md#skill-decipher-script) learns a cantrip for certain.
 
 What a spell does comes from its own roll and ladders (the list above) and its
-[rank](learning-spells.md#spell-ranks), whatever its level.
+[rank](learning-spells.md#spell-ranks), whatever its difficulty.
 
 ## What a spell costs
 
 A spell's mana cost is worked out in steps:
 
-1. Start with its [level](#spell-levels), at least 4: a spell of level 0 to 4 counts as level 4,
-   so a cantrip is never a trifle. A starting [wizard](class-wizard.md)'s pool buys four to
+1. Start with its [difficulty](#spell-difficulty) less 8, at least 4: every spell of difficulty
+   12 or less starts at 4, so a cantrip is never a trifle. A starting [wizard](class-wizard.md)'s pool buys four to
    eight casts of [Ray of frost](#spell-ray-of-frost).
 2. Multiply by its [shape](spellcasting.md#shapes)'s share and by its
    [resolution](spellcasting.md#how-a-spell-finds-its-target)'s share (a touch is cheaper).
@@ -133,11 +144,14 @@ A spell's mana cost is worked out in steps:
 Your [learning](learning-spells.md#your-learning) never counts. A spell you know costs the same whoever you are, and your
 [mana](mana.md#how-much-mana-you-have) is what holds you back.
 
-A few spells have a cost of their own instead, whatever their level. **[Identify](#spell-identify)**
+A few spells have a cost of their own instead, whatever their difficulty. **[Identify](#spell-identify)**
 costs 60 [mana](mana.md#spending-it) (before your armour and talents), so no caster can cast it in
 their first levels. A [wizard](class-wizard.md) has the mana for it from about level 7, and a
-[priest](class-priest.md) or a [druid](class-druid.md) from about level 8. Its level (6) only
-says how hard it is to learn.
+[priest](class-priest.md) or a [druid](class-druid.md) from about level 8. Its difficulty (14)
+only says how hard it is to cast and learn. The druid's three calls have a cost of their own
+too, lower than their difficulty would give: [Call of the wild](#spell-call-of-the-wild) 5,
+[Call of the forest](#spell-call-of-the-forest) 20, and
+[Call the elements](#spell-call-the-elements) 35.
 
 Every piece of [armour](objects.md#class-body-armour) you wear hinders a spell's gestures by its
 weight, 2 % a kilogram, and a spell with a gesture costs that much more. A spell of words alone

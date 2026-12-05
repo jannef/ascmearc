@@ -130,17 +130,19 @@ gem_rough = { text = "{size:bare} {gem:bare}, {cut:bare}", of = "aaedc0" }
 gem_worth = { text = "{line:bare} (arvo {worth:bare} kultaa)", of = "b30b29" }
 grimoire_known = { text = "Osaat sen tasolla {n:bare}/{most:bare}: sen lukeminen syventäisi taitoasi.", of = "0e9e1a" }
 grimoire_known_all = { text = "Osaat sen tasolla {most:bare}/{most:bare}: sillä ei ole enää mitään opetettavaa.", of = "18c584" }
-grimoire_teaches = { text = "Opettaa {spell:Acc} (taso {level:bare}): {about:bare}", of = "345910" }
+grimoire_teaches = { text = "Opettaa {spell:Acc}: {about:bare}", of = "cf512f" }
 grimoire_unknown = { text = "Et osaa sitä: sen lukeminen on opiskelua.", of = "9a50db" }
 hard = { text = "vaikea työstää", of = "9aa7e1" }
 hard_soft = { text = "pehmeä ja helppo työstää", of = "403921" }
 hard_very = { text = "hyvin vaikea työstää", of = "673e70" }
+heavy_in_hand = { text = "Raskas kädessä", of = "ed6715" }
 # `noun`: the weapon's kind.
 held_both_hands = { text = "{noun:Bare}, molemmin käsin pidettävä", of = "d5ff50" }
 held_in = { text = "Pidetään: {slot:bare}", of = "1d8bf1" }
 held_main = { text = "{noun:Bare}, pidetään: {slot:bare}", of = "c1db33" }
 # Parts said one after another: `first`, a part; `rest`, the others.
 listed = { text = "{first:bare}, {rest:bare}", of = "a51d07" }
+light_in_hand = { text = "Kevyt kädessä", of = "d31369" }
 magic_unknown = { text = "Tunnistamaton: sen taikuuden vaikutus on tuntematon, mutta se toimii silti.", of = "43b51f" }
 make_apart = { text = "Osiin purettuna siitä saisi {what:counted_acc}.", of = "9182bd" }
 make_apart_batch = { text = "Osiin purettuina riittävä määrä näitä antaisi {what:counted_acc}.", of = "47d9e3" }
@@ -246,7 +248,7 @@ wand_does_radius = { text = "{roll:bare}, säde {radius:bare}", of = "945df7" }
 wand_empty = { text = "Tyhjä: se ei tee nyt mitään.", of = "d9d78f" }
 # `does`: what it does in the user's hands.
 wand_holds = { text = "Sisältää {spell:Acc}: {does:bare}", of = "93db40" }
-wand_holds_spell = { text = "Sisältää {spell:Acc} (taso {level:bare}): {about:bare}", of = "f64889" }
+wand_holds_spell = { text = "Sisältää {spell:Acc}: {about:bare}", of = "f6b50a" }
 wand_unknown = { text = "Tunnistamaton: sen sisältämä loitsu on tuntematon, kunnes sitä käytetään tai se tunnistetaan.", of = "1c9e72" }
 worn = { text = "Puettuna: {slot:bare}", of = "3c8714" }
 worn_finger = { text = "Pidetään sormessa", of = "f7962a" }

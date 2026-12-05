@@ -20,26 +20,25 @@ turn 5: 28 happenings
   miss     at 0.056 s  gain 0.422  pan 0.45  width 1  bus 2
   hit      at 0.086 s  gain 0.354  pan 0.45  width 1  bus 2
   hit      at 0.140 s  gain 0.362  pan 0.48  width 1  bus 2
-turn 6: 16 happenings
+turn 6: 19 happenings
   step     at 0.000 s  gain 0.553  pan 0.27  width 1  bus 1
   hit      at 0.214 s  gain 0.361  pan 0.48  width 1  bus 2
+  miss     at 0.440 s  gain 0.422  pan 0.45  width 1  bus 2
 turn 7: 16 happenings
-  step     at 0.000 s  gain 0.531  pan 0.3  width 1  bus 1
-  hit      at 0.056 s  gain 0.324  pan 0.48  width 1  bus 2
+  step     at 0.000 s  gain 0.458  pan 0.3  width 1  bus 1
+  hit      at 0.056 s  gain 0.325  pan 0.48  width 1  bus 2
   miss     at 0.086 s  gain 0.422  pan 0.45  width 1  bus 2
-turn 8: 15 happenings
-  step     at 0.000 s  gain 0.526  pan 0.3  width 1  bus 1
+turn 8: 13 happenings
+  step     at 0.000 s  gain 0.477  pan 0.3  width 1  bus 1
   miss     at 0.056 s  gain 0.376  pan 0.51  width 1  bus 2
-  hit      at 0.086 s  gain 0.349  pan 0.51  width 1  bus 2
-  hit      at 0.187 s  gain 0.298  pan 0.54  width 1  bus 2
-turn 9: 8 happenings
-  step     at 0.000 s  gain 0.356  pan 0.42  width 1  bus 1
+  hit      at 0.086 s  gain 0.315  pan 0.51  width 1  bus 2
+turn 9: 10 happenings
+  step     at 0.000 s  gain 0.317  pan 0.48  width 1  bus 1
   hit      at 0.056 s  gain 0.319  pan 0.51  width 1  bus 2
-turn 10: 12 happenings
-  step     at 0.000 s  gain 0.442  pan 0.36  width 1  bus 1
-  hit      at 0.056 s  gain 0.318  pan 0.51  width 1  bus 2
-  hit      at 0.187 s  gain 0.325  pan 0.54  width 1  bus 2
-turn 11: 14 happenings
-  step     at 0.000 s  gain 0.228  pan 0.6  width 1  bus 1
+  hit      at 0.197 s  gain 0.353  pan 0.54  width 1  bus 2
+turn 10: 10 happenings
+  step     at 0.000 s  gain 0.464  pan 0.36  width 1  bus 1
+  hit      at 0.056 s  gain 0.344  pan 0.51  width 1  bus 2
+turn 11: 11 happenings
+  step     at 0.000 s  gain 0.406  pan 0.42  width 1  bus 1
   hit      at 0.030 s  gain 0.318  pan 0.54  width 1  bus 2
-  miss     at 0.167 s  gain 0.355  pan 0.54  width 1  bus 2

@@ -5,7 +5,7 @@
 id = "acid_splash"
 name = "Acid splash"
 description = "A spray of acid bursts where you aim it: it burns everyone it reaches, keeps eating, and eats at what they wear."
-level = 3
+difficulty = 11
 school = "evocation"
 kind = "damage"
 shape = "burst"

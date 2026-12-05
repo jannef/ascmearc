@@ -5,7 +5,7 @@
 id = "chain_lightning"
 name = "Chain lightning"
 description = "A bolt of lightning toward a place you aim at: it strikes the first creature in its way, then leaps to the next, and the next."
-level = 20
+difficulty = 28
 school = "evocation"
 kind = "damage"
 shape = "bolt"

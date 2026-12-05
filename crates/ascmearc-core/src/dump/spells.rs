@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// The spells the player knows, one a line with its spell level, rank, and cost, then what it
-/// does now as the abilities menu will show it (`Fireball (level 11, rank 1, 26 mana): 4d6
+/// The spells the player knows, one a line with its difficulty, rank, and cost, then what it
+/// does now as the abilities menu will show it (`Fireball (difficulty 19, rank 1, 26 mana): 4d6
 /// fire, range 11, radius 2`).
 pub(super) fn spell_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
@@ -18,8 +18,8 @@ pub(super) fn spell_rows(view: &PerceptionView<'_>) -> Vec<String> {
             format!(": {}", does.join(", "))
         };
         Some(format!(
-            "{} (level {}, rank {rank}, {cost} mana){does}",
-            def.name, def.level
+            "{} (difficulty {}, rank {rank}, {cost} mana){does}",
+            def.name, def.difficulty
         ))
     });
     let rows: Vec<String> = known.collect();
@@ -49,7 +49,7 @@ pub(super) fn spell_does(view: &PerceptionView<'_>, spell: crate::content::Spell
     parts
 }
 
-/// The spells the player knows (`[{"id", "level", "rank", "cost", "roll", "damage_type",
+/// The spells the player knows (`[{"id", "difficulty", "rank", "cost", "roll", "damage_type",
 /// "reach"}]`: the roll's text as the abilities menu shows it, `"healed"` for a heal's type,
 /// `"called"` for a summon's count, `reach` with `range`, `length`, `radius`, `jumps`; each null
 /// where none).
@@ -72,7 +72,7 @@ pub(super) fn spells_json(view: &PerceptionView<'_>) -> Value {
             };
             Some(json!({
                 "id": def.id,
-                "level": def.level,
+                "difficulty": def.difficulty,
                 "rank": view.own_spell_rank(spell),
                 "cost": view.own_spell_cost(spell),
                 "roll": roll.map(|r| crate::messages::english_msg(content, &r.text)),

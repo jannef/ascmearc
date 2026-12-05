@@ -30,21 +30,21 @@ pub(super) fn class_kit(content: &Content, c: &ClassDef) -> String {
         let _ = write!(
             text,
             "; {} random [spell scrolls](scrolls.md) (each the scroll of one of the {} spells of \
-             [spell level](magic.md#spell-levels) {} or below, as likely as any other)",
+             [difficulty](magic.md#spell-difficulty) {} or below, as likely as any other)",
             random.count,
             random.scrolls.len(),
-            highest_level(content, &random.scrolls),
+            highest_difficulty(content, &random.scrolls),
         );
     }
     text
 }
 
-/// The highest spell level among the spells `scrolls` cast.
-fn highest_level(content: &Content, scrolls: &[ascmearc_core::content::ObjectId]) -> u8 {
+/// The highest difficulty among the spells `scrolls` cast.
+fn highest_difficulty(content: &Content, scrolls: &[ascmearc_core::content::ObjectId]) -> u8 {
     (scrolls.iter())
         .filter_map(|&o| match &content.object(o).read {
             Some(ascmearc_core::content::Reading::Cast(cast)) => {
-                Some(content.spell(cast.spell).level)
+                Some(content.spell(cast.spell).difficulty)
             }
             _ => None,
         })

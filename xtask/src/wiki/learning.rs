@@ -1,5 +1,5 @@
 //! Learning spells: Decipher script's curve, the study check's chances by overreach
-//! and bonus, how long a study takes by spell level, what a deepening to each rank adds to the
+//! and bonus, how long a study takes by the spell's difficulty, what a deepening to each rank adds to the
 //! time and the check, how often a failure crumbles the grimoire, the classes' affinities with
 //! the schools, and the mishaps.
 
@@ -25,9 +25,12 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// The bonuses the chance table shows a column for.
 const BONUSES: [i32; 7] = [-2, 0, 2, 4, 6, 8, 10];
 
-/// The spell levels the tables sample, one row each (the spell scaling design §5.9): where the
-/// spells and their successors sit.
+/// The levels of overreach the chance table samples, one row each (the spell scaling design
+/// §5.9): where the spells and their successors sit.
 const LEVELS: [u8; 10] = [0, 3, 6, 11, 16, 22, 29, 37, 46, 56];
+
+/// The spell difficulties the time table samples, one row each: the same spells, at 8 + each.
+const DIFFICULTIES: [u8; 10] = [8, 11, 14, 19, 24, 30, 37, 45, 54, 64];
 
 /// The skill values the learning table shows.
 const SKILL_VALUES: [u16; 15] = [
@@ -103,7 +106,7 @@ pub(super) fn crumble(content: &Content) -> String {
     )
 }
 
-/// How long studying a spell takes by its spell level, and with Quick study's time.
+/// How long studying a spell takes by its difficulty, and with Quick study's time.
 pub(super) fn times(content: &Content) -> String {
     let Some(rules) = content.study_rules() else {
         return String::new();
@@ -119,16 +122,20 @@ pub(super) fn times(content: &Content) -> String {
             })
         });
     let mut out = String::from(
-        "| Spell level | Turns | Takes | With Quick study |\n|:---:|:---:|:---:|:---:|\n",
+        "| Spell's difficulty | Turns | Takes | With Quick study |\n|:---:|:---:|:---:|:---:|\n",
     );
     let took = |turns: u32| time_words(Duration::seconds(u64::from(turns) * 6));
-    for level in LEVELS {
-        let turns = ascmearc_core::world::study_turns(rules, level, 0);
+    for difficulty in DIFFICULTIES {
+        let turns = ascmearc_core::world::study_turns(rules, difficulty, 0);
         let quick = quick.map_or_else(
             || "—".to_string(),
-            |p| took(ascmearc_core::world::study_turns(rules, level, p)),
+            |p| took(ascmearc_core::world::study_turns(rules, difficulty, p)),
         );
-        let _ = writeln!(out, "| {level} | {turns} | {} | {quick} |", took(turns));
+        let _ = writeln!(
+            out,
+            "| {difficulty} | {turns} | {} | {quick} |",
+            took(turns)
+        );
     }
     out
 }

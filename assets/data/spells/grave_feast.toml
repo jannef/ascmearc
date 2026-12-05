@@ -4,7 +4,7 @@
 id = "grave_feast"
 name = "Grave feast"
 description = "Draw what life is left out of a corpse beside you: hit points and mana back."
-level = 6
+difficulty = 14
 school = "necromancy"
 kind = "heal"
 shape = "touch"

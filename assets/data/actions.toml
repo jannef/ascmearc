@@ -35,7 +35,11 @@ stairs = 1000
 pick_up = 1000
 drop = 1000
 # Attacks: the player moving into a hostile creature, and creatures' attacks; a shot from a
-# missile weapon (the player's `t`, a creature's), a throw (`T`), a spell.
+# missile weapon (the player's `t`, a creature's), a throw (`T`), a spell. A weapon or missile
+# weapon has a cost of its own instead (`attack_cost` in objects/, by its tier below), and so
+# have bare hands, a throwing weapon thrown, and a shield bash (`attack_cost` on the unarmed,
+# thrown, and shield_bash skills in weapon_skills.toml): `melee` is what is left, a creature's
+# natural attack; `throw` anything thrown that is no throwing weapon.
 melee = 1000
 shoot = 1000
 throw = 1000
@@ -60,12 +64,11 @@ eat = 1000
 # item. The scroll is used up, unless the reader fails to make it out (rules/decipher.toml): the time is
 # spent all the same.
 read = 1000
-# A turn of reading a grimoire to learn its spell: a study takes study.toml's
-# turns_base of them and turns_per_level more for each level of the spell (100 and 20: 10
-# minutes and 2 a level).
+# A turn of reading a grimoire to learn its spell: a study takes study.toml's `turns` of them
+# by the spell's difficulty (100 at difficulty 8 and 20 more a point: 10 minutes and 2 a point).
 study = 1000
 # A turn of writing a scroll (the wizard's Scribe ability): a scroll takes as
-# many turns as reading its spell's grimoire would (study.toml's turns_base and turns_per_level).
+# many turns as reading its spell's grimoire would (study.toml's `turns`).
 scribe = 1000
 # A turn of calling a familiar (the witch's Call familiar): the ritual
 # takes familiars.toml's call_turns of these.
@@ -133,3 +136,20 @@ throw_voice = 1000
 # Climbing out of the water onto ice, on top of the step onto the ice: hauling
 # oneself up out of a hole takes a few turns.
 climb = 2000
+
+# A weapon's tier is how quick it is in the hand (#2834): its own attack_cost (objects/) must fall
+# in its tier's band. Bands may touch; the light and standard bands share 900.
+#
+# A weapon made of another material than its base item (a mithril long sword) weighs what its
+# materials make it, and its cost moves with that weight: by `material_share` percent of the
+# change (30: a weapon half the weight is 15 % quicker, not twice as quick), kept within
+# `material_bound` percent either way. Its weight is its parts' (a long sword's leather grip stays
+# leather), in percent of its base item's, rounded down; the cost is rounded down. A material may
+# carry a weapon out of its band by that much: the bands bound the base items.
+[weapon_tiers]
+quick = { low = 600, high = 750 }
+light = { low = 800, high = 900 }
+standard = { low = 900, high = 1100 }
+great = { low = 1300, high = 1400 }
+material_share = 30
+material_bound = 15

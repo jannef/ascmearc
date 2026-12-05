@@ -5,7 +5,7 @@
 id = "magic_missile"
 name = "Magic missile"
 description = "A dart of force that weaves past everyone in its way to strike the creature you aim at, and never misses."
-level = 3
+difficulty = 11
 school = "evocation"
 kind = "damage"
 shape = "bolt"

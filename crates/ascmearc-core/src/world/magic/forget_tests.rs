@@ -102,8 +102,8 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     set_decipher(&mut w, 200);
     let ray = sp("ray_of_frost");
     befall(&mut w, player, "ray_of_frost", "forgetting");
-    let level = w.content.spell(ray).level;
-    let xp = w.content.experience().spell_xp(level);
+    let difficulty = w.content.spell(ray).difficulty;
+    let xp = w.content.experience().spell_xp(difficulty);
     assert!(xp > 0);
     let item = given(&mut w, "grimoire_of_ray_of_frost");
     let before = w.state.experience;
@@ -123,7 +123,7 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     let paid = w
         .content
         .experience()
-        .spell_xp(w.content.spell(sp("frost")).level);
+        .spell_xp(w.content.spell(sp("frost")).difficulty);
     assert_eq!(w.state.experience - before, paid);
 }
 

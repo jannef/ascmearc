@@ -76,7 +76,7 @@ jerkin and iron-shod boots, a kobold's patched smock and footwraps.
   random when your character is made: a [wizard](class-wizard.md) or a
   [witch](class-witch.md) 1d3, a [priest](class-priest.md), [druid](class-druid.md), or
   [ranger](class-ranger.md) 1d2, a [bard](class-bard.md) 1d4 (the table above says the same).
-  Each is the scroll of a spell of [spell level](magic.md#spell-levels) 0 to 9, every such spell as
+  Each is the scroll of a spell of [difficulty](magic.md#spell-difficulty) 17 or less, every such spell as
   likely as any other, so two may be the same. Read one to cast its spell.
 - **Grimoires.** Every spell scroll your kit gives you, a fixed one or a random one, is that
   spell's [grimoire](learning-spells.md#learning-a-spell) instead one time in ten, scroll by scroll. Read it to learn the spell

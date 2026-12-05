@@ -1,6 +1,6 @@
-# A scroll of drowse: read it (`r`), and it casts Drowse, a level-6
+# A scroll of drowse: read it (`r`), and it casts Drowse, a difficulty-14
 # spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_sleep"
 name = "scroll of drowse"

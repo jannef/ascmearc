@@ -4,7 +4,7 @@
 id = "sense_the_quick"
 name = "Sense the quick"
 description = "For a while you feel the living about you: their heartbeats, roughly placed, as you hear a footstep."
-level = 5
+difficulty = 13
 school = "divination"
 kind = "buff"
 shape = "self"

@@ -4,7 +4,7 @@
 //! the miscasts design (#1288): the rank eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
-use super::caster_tests::{kobold, world_with};
+use super::caster_tests::{every_spell_at, kobold, world_with};
 use super::miscast::{Aim, entry_for};
 use crate::check;
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
@@ -12,18 +12,18 @@ use crate::dice::Dice;
 use crate::test_support::{CONTENT as BUILTIN, builtin, said};
 use crate::world::*;
 
-/// The built-in content with `data/miscast.toml`'s `base` set to `base` (−1000: only the 1 and
-/// 1 fails; 1000: every cast fails, by far), and, with `only`, the table cut to that one entry
+/// The built-in content with every spell at `difficulty` ([`every_spell_at`]: 1, no cast ever
+/// fails; 78, every cast fails, by far), and, with `only`, the table cut to that one entry
 /// covering every total.
-fn content(base: i32, only: Option<&str>) -> Arc<Content> {
+fn content(difficulty: u8, only: Option<&str>) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/miscast.toml",
-        &format!(
-            "stat = \"intelligence\"\nbase = {base}\nper_level = 1\narmour_percent = 10\n\
-             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 75\nnear = 6\n"
-        ),
+        "stat = \"intelligence\"\narmour_percent = 10\nrank_ease = 1\ndie = \"2d12\"\n\
+         per_margin = 5\nsafe_below = 75\nnear = 6\nbackfire = { from = 8, every = 3 }\n\
+         backfire_full = { from = 8, every = 2 }\n",
     );
+    every_spell_at(&mut files, difficulty);
     if let Some(only) = only {
         let builtin = builtin();
         for m in builtin.miscasts() {
@@ -102,7 +102,7 @@ fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
     // No sure ends (#2578): a bonus that reaches the difficulty on a natural 2 never miscasts.
     assert_eq!(check::ways(1000, 0), 144);
     assert!(check::makes(2, 1000, 0));
-    let (mut w, _) = wizard(content(-1000, None));
+    let (mut w, _) = wizard(content(1, None));
     let die: Dice = "2d12".parse().expect("dice");
     for _ in 0..200 {
         let total = w.miscast_total(w.state.player, die, 0, 0);
@@ -114,7 +114,7 @@ fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
 
 #[test]
 fn the_miss_carries_the_total() {
-    let (mut w, _) = wizard(content(-1000, None));
+    let (mut w, _) = wizard(content(1, None));
     let rules = *w.content.miscast_rules().expect("rules");
     assert_eq!(rules.per_margin, 5);
     // A miss of 10 lands from 52 to 74: the edge of the protected half, below 75.
@@ -149,8 +149,20 @@ fn each_rank_above_the_first_eases_the_check() {
 }
 
 #[test]
+fn a_spell_of_difficulty_30_is_cast_against_30() {
+    let content = builtin();
+    let mut w = world_with(content.clone(), "wizard");
+    let spark = content.spell_id("spark").expect("spark");
+    let mut def = content.spell(spark).clone();
+    def.difficulty = 30;
+    w.player_mut().spells.insert(spark, 1);
+    let me = w.state.player();
+    assert_eq!(me.cast_difficulty(&content, (spark, &def)), Some(30));
+}
+
+#[test]
 fn a_master_far_above_the_difficulty_never_miscasts() {
-    let (mut w, k) = wizard(content(-1000, None));
+    let (mut w, k) = wizard(content(1, None));
     let casts = 300;
     let miscasts = (0..casts).filter(|_| miscast(&spark(&mut w, k))).count();
     // No sure ends (#2578): a bonus that reaches the difficulty on a 1 and 1 never fails.
@@ -168,15 +180,15 @@ fn a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often() {
     let me = w.state.player();
     let bonus = me.cast_bonus(&content);
     let spark = content.spell_id("spark").expect("spark");
-    let rate = |level: u8| {
+    let rate = |difficulty: u8| {
         let mut def = content.spell(spark).clone();
-        def.level = level;
+        def.difficulty = difficulty;
         let difficulty = me.cast_difficulty(&content, (spark, &def)).expect("rules");
         144 - check::ways(bonus, difficulty)
     };
-    // 1 in 20 to 1 in 10 for a level-1 spell; most of the time ten levels on.
-    assert!((7..=15).contains(&rate(1)), "{} of 144", rate(1));
-    assert!(rate(11) > 72, "{} of 144", rate(11));
+    // 1 in 20 to 1 in 10 for a difficulty-9 spell; most of the time ten points on.
+    assert!((7..=15).contains(&rate(9)), "{} of 144", rate(9));
+    assert!(rate(19) > 72, "{} of 144", rate(19));
 }
 
 #[test]
@@ -329,7 +341,7 @@ fn a_creatures_swap_never_takes_the_player() {
 #[test]
 fn the_spell_goes_off_in_full_before_the_rider() {
     // Every cast fails by far, and the table is the deadly harm alone.
-    let (mut w, k) = wizard(content(1000, Some("sparks")));
+    let (mut w, k) = wizard(content(78, Some("sparks")));
     let lines = spark(&mut w, k);
     let hit = lines.iter().position(|l| l.contains("kobold"));
     let slip = lines
@@ -347,7 +359,7 @@ fn the_spell_goes_off_in_full_before_the_rider() {
 #[test]
 fn a_deadly_miscast_can_kill_and_is_put_down_to_it() {
     // At 1 hit point: the first seed under which unravelling kills.
-    let (mut w, k) = wizard(content(1000, Some("unravelling")));
+    let (mut w, k) = wizard(content(78, Some("unravelling")));
     w.player_mut().hp = 1;
     w.player_mut().mana = 40;
     let at = w.state.actors[&k].pos;
@@ -373,7 +385,7 @@ fn a_miscast_deaths_epitaph_names_the_spell() {
 
 #[test]
 fn the_echo_casts_again_free_with_no_check_of_its_own() {
-    let (mut w, k) = wizard(content(1000, Some("echo")));
+    let (mut w, k) = wizard(content(78, Some("echo")));
     spark(&mut w, k);
     let struck = 10_000 - w.state.actors[&k].hp;
     assert!(struck > 0);
@@ -386,7 +398,7 @@ fn the_echo_casts_again_free_with_no_check_of_its_own() {
 
 #[test]
 fn the_refund_gives_the_spent_mana_back() {
-    let (mut w, k) = wizard(content(1000, Some("refund")));
+    let (mut w, k) = wizard(content(78, Some("refund")));
     let lines = spark(&mut w, k);
     assert!(miscast(&lines));
     assert_eq!(w.state.player().mana, 40, "the spent mana flows back");
@@ -395,7 +407,7 @@ fn the_refund_gives_the_spent_mana_back() {
 /// A wizard with the table cut to `entry`, the kobold two cells east and the showcase's others
 /// sent far off, so it alone is near: the world, the kobold, and the player's cell and its.
 fn alone_with_the_kobold(entry: &str) -> (World, ActorId, Pos, Pos) {
-    let (mut w, k) = wizard(content(1000, Some(entry)));
+    let (mut w, k) = wizard(content(78, Some(entry)));
     let here = w.player_pos();
     let there = Pos::new(here.x + 2, here.y);
     w.state.actors.get_mut(&k).expect("the kobold").pos = there;
@@ -440,7 +452,7 @@ fn a_boon_reaches_the_one_near_its_draw_names() {
 
 #[test]
 fn a_creature_miscasts_too_and_is_told_when_seen() {
-    let c = content(1000, Some("wobble"));
+    let c = content(78, Some("wobble"));
     let (mut w, _) = wizard(c.clone());
     let shaman = kobold(&mut w, 3, 50);
     let spark = c.spell_id("spark").expect("spark");
@@ -465,7 +477,7 @@ fn a_creature_miscasts_too_and_is_told_when_seen() {
 
 #[test]
 fn a_seen_line_names_the_caster_in_lower_case_inside_it() {
-    let c = content(1000, Some("sparks"));
+    let c = content(78, Some("sparks"));
     let (mut w, _) = wizard(c.clone());
     let shaman = kobold(&mut w, 3, 50);
     let spark = c.spell_id("spark").expect("spark");

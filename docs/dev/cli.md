@@ -193,15 +193,12 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   runs `mdbook build wiki` into `wiki/book/` (needs `cargo install mdbook --locked`);
   `--check-links` builds, then fails on any link to a missing page or anchor, or an anchor
   defined twice (CI runs it).
-- **Golden screenshots**, `cargo xtask golden`: compare, authoritative on Linux only; `--local`
-  captures to `target/xtask/golden/*.local.png`, no compare; `--update` rewrites references
-  (CLAUDE.md "Golden screenshots"). An entry that passes with over half its pixel budget used is
-  listed as `DRIFT`, a warning (on CI, an annotation), not a failure; an entry's `mask` leaves
-  rectangles out of the compare (`docs/dev/golden.md`). `--from-ci [--pr N | --ref BRANCH |
-  --run ID] [--no-wait] [--accept NAME...]` (`xtask/src/golden_ci.rs`, #2274) starts CI's
-  Linux update run on a branch (or takes one), waits, downloads its references, and lists each
-  entry as the same or how it differs from the branch's; `--accept` copies the named ones in.
-  In full: docs/dev/golden.md "References from a CI run".
+- **Golden screenshots**, `cargo xtask golden`: a local tool for checking a visual change by
+  hand, not a CI check (CI runs no goldens since 2026-12-05); compare, authoritative on Linux with
+  lavapipe only; `--local` captures to `target/xtask/golden/*.local.png`, no compare; `--update`
+  rewrites references (CLAUDE.md "Golden screenshots"). An entry that passes with over half its
+  pixel budget used is listed as `DRIFT`, a warning, not a failure; an entry's `mask` leaves
+  rectangles out of the compare (`docs/dev/golden.md`).
 - **The abcjs oracle**, `cargo xtask abc-oracle [--check]` (`xtask/src/abc_oracle.rs`): asks
   abcjs (`tools/abc-oracle/`, pinned; `npm ci` on the first run) for the notes of each case of
   the ABC corpus and of the game's pieces, and writes them beside the cases as
@@ -753,8 +750,8 @@ and are **dev-only**.
   focus (long blades)`, a birth sign's gifts first, `Brisk (sign)`, `Slight (sign,
   flaw)`, those their class gives marked `Haggler (class)`, a profane gift `Oak-hearted
   (profane)`, a profane bane `Withered (profane, bane)`; never what a value gives.
-- `spells`: the spells the player knows with spell level, rank, and cost and what each does now,
-  its roll and reach as they would cast it, `Fireball (level 11, rank 1, 26 mana): 4d6 fire,
+- `spells`: the spells the player knows with difficulty, rank, and cost and what each does now,
+  its roll and reach as they would cast it, `Fireball (difficulty 19, rank 1, 26 mana): 4d6 fire,
   burns one in four, range 11, radius 2`.
 - `recipes`: every profession's recipes as its screen lists them for the player, a
   `Metalcraft:` line, then `  Temper: a metal weapon or armour, an anvil, about 10 minutes (no

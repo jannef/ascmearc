@@ -3,7 +3,7 @@
 id = "bramble"
 name = "Bramble"
 description = "Where things grow, you call them up: everyone on living ground where you aim it is caught in thorn and root a while."
-level = 8
+difficulty = 16
 school = "transmutation"
 kind = "hex"
 shape = "burst"

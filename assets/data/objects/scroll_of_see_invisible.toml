@@ -1,6 +1,6 @@
 # A scroll of see invisible: read it (`r`), and it casts See
-# invisible, a level-7 spell, free of mana; its grimoire teaches the spell for good. Level and
-# frequency by its spell's level (README.toml): the lower, the commoner the scroll.
+# invisible, a difficulty-15 spell, free of mana; its grimoire teaches the spell for good. Level and
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]
 id = "scroll_of_see_invisible"
 name = "scroll of see invisible"

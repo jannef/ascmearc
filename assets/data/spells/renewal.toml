@@ -4,7 +4,7 @@
 id = "renewal"
 name = "Renewal"
 description = "Your flesh knits fast a while: wounds close at four times the pace, awake or asleep."
-level = 10
+difficulty = 18
 school = "restoration"
 kind = "buff"
 shape = "self"

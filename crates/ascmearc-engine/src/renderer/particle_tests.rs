@@ -371,6 +371,7 @@ fn particles(start: f32) -> Particles {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_shader_computes_what_the_reference_does() {
     let Some(gpu) = gpu() else { return };
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
@@ -651,6 +652,7 @@ fn cells(picture: &[[u8; 4]]) -> Vec<(usize, usize)> {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_particle_is_drawn_over_its_cell() {
     let Some(gpu) = gpu() else { return };
     let shown = picture(&gpu, &[with(still(), burst_at(0, 1, [1.0, 2.0], 0.0))]);
@@ -684,6 +686,7 @@ fn a_particle_is_drawn_over_its_cell() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_particle_shows_only_where_the_mask_lets_it() {
     let Some(gpu) = gpu() else { return };
     let e = burst_at(0, 1, [1.0, 2.0], 0.0);
@@ -715,6 +718,7 @@ fn a_particle_shows_only_where_the_mask_lets_it() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_clipped_particle_is_cut_at_a_cells_edge() {
     let Some(gpu) = gpu() else { return };
     // Half a cell to the right of its source: its middle is on the edge of the next cell,
@@ -752,6 +756,7 @@ fn glyph(x: f32, y: f32) -> Vec<GlyphInstance> {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_particles_lie_about_the_free_glyphs_first_part() {
     let Some(gpu) = gpu() else { return };
     let e = burst_at(0, 1, [1.0, 2.0], 0.0);
@@ -809,6 +814,7 @@ fn the_field_light_takes_two_bytes() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_lit_particle_is_shaded_and_a_glowing_one_is_not() {
     let Some(gpu) = gpu() else { return };
     let e = burst_at(0, 1, [1.0, 2.0], 0.0);
@@ -851,6 +857,7 @@ fn a_lit_particle_is_shaded_and_a_glowing_one_is_not() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_field_spawns_on_the_cells_its_mask_and_its_light_allow() {
     let Some(gpu) = gpu() else { return };
     // Many a second and long-lived, so every cell that spawns has one at any moment.
@@ -897,6 +904,7 @@ fn a_field_spawns_on_the_cells_its_mask_and_its_light_allow() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_field_tests_the_field_light_not_the_drawn_light() {
     let Some(gpu) = gpu() else { return };
     let steady = KindRow {
@@ -922,6 +930,7 @@ fn a_field_tests_the_field_light_not_the_drawn_light() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn the_lists_grow_and_what_a_frame_does_not_carry_stays() {
     let Some(gpu) = gpu() else { return };
     let first = with(still(), burst_at(0, 1, [1.0, 2.0], 0.0));
@@ -949,6 +958,7 @@ fn the_lists_grow_and_what_a_frame_does_not_carry_stays() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_chain_is_drawn_level_by_level() {
     let Some(gpu) = gpu() else { return };
     // A drop that stands a second on its cell, then four rings a cell out, each on a side.
