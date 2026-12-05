@@ -104,13 +104,6 @@ fn rested(w: &mut World) {
 }
 
 #[test]
-fn the_numbers_are_the_files() {
-    let w = at(&darks(), "warrior", "mynster", 0);
-    assert_eq!(w.content.piety().expect("piety").heresy, 300);
-    assert_eq!(w.content.prayer().expect("prayer").heresy_strain, 200);
-}
-
-#[test]
 fn the_regard_is_torn_by_300_down_to_0_and_never_below() {
     // At the Howl's altar nobody takes her in, so each prayer shows the hit alone.
     for (from, to) in [

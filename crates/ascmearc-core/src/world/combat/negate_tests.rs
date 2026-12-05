@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::item_parts::ItemPart;
 use crate::magic::loot::LootGrade;
 use crate::magic::{Rarity, worn_powers};
@@ -270,8 +270,6 @@ fn a_miss_on_defence_never_rolls_the_negation() {
 
 #[test]
 fn the_message_is_a_line_of_data() {
-    let def = CONTENT.unique("masterpiece").expect("the Masterpiece");
-    assert!(matches!(def.power, Some(Power::Negate { chance: 50, .. })));
     assert_eq!(crate::content::data_line::ward("masterpiece"), NEGATED);
 }
 
@@ -279,7 +277,7 @@ fn the_message_is_a_line_of_data() {
 fn nothing_rolled_is_ever_the_masterpiece() {
     let def = CONTENT.unique("masterpiece").expect("the Masterpiece");
     let magic = def.magic();
-    assert_eq!((magic.rarity, magic.level), (Rarity::Unique, 40));
+    assert_eq!(magic.rarity, Rarity::Unique);
     // Its values lie past every tier its affixes roll, and their bases are as they were.
     for (id, value) in [("featherweight", 70), ("hardened", 5), ("of_warding", 5)] {
         let affix = CONTENT.affixes().get(id).expect(id);

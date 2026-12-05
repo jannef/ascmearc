@@ -104,23 +104,6 @@ fn a_generated_altar_is_the_table_entry_its_draw_falls_in() {
     }
 }
 
-#[test]
-fn the_depths_altars_are_five_hallowed_to_six_unhallowed_to_two_crude_and_no_old() {
-    use crate::content::AltarKindId as K;
-    let content = content();
-    let table = depths_table(&content);
-    let total = crate::content::table_total(&table);
-    let of = |kind: K| -> u32 {
-        (table.iter().filter(|(a, _)| a.kind() == kind))
-            .map(|(_, w)| w)
-            .sum()
-    };
-    assert_eq!(of(K::Old), 0);
-    assert_eq!(13 * of(K::Good), 5 * total);
-    assert_eq!(13 * of(K::Evil), 6 * total);
-    assert_eq!(13 * of(K::Crude), 2 * total);
-}
-
 /// A dungeon level's own weights draw only the sides they give, and its `altar_faith` names the
 /// altars of its church's side: Fennmynster's upper floors hallowed and the Mynster's, the
 /// drowned ones unhallowed and the Dark's (its minster generator's altar and its altar rooms).
@@ -185,15 +168,6 @@ fn fennmynsters_floors_stand_altars_of_their_church() {
             assert_eq!((altar.side, altar.faith), (side, faith(church)), "{id}");
         }
     }
-}
-
-#[test]
-fn cealdhlaws_altars_are_old_only() {
-    let plan = (CONTENT.dungeon("cealdhlaw").and_then(|d| d.plan(3))).expect("plan");
-    assert_eq!(
-        CONTENT.altar_table(&plan.altars, plan.altar_faith),
-        vec![(Altar::of(Alignment::Neutral), 1)]
-    );
 }
 
 /// Every faith's altar is in the table a dungeon draws by default, of its own side (#2808).

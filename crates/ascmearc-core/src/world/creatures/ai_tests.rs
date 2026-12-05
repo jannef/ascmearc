@@ -1059,46 +1059,35 @@ fn creature_sight_matches_the_players_under_the_sun_and_the_moon() {
     }
 }
 
+/// The arena after a short fight, and its replay.
+fn arena_fought() -> (World, Replay) {
+    let mut w = World::new(builtin(), "arena", None).expect("arena");
+    let mut replay = Replay::new(&w);
+    for action in parse_actions("wait*30 move:E*3 wait*10").expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
+    }
+    (w, replay)
+}
+
 #[test]
-fn the_arena_fights_the_same_way_every_time() {
-    let content = builtin();
-    let play = || {
-        let mut w = World::new(content.clone(), "arena", None).expect("arena");
-        let mut replay = Replay::new(&w);
-        for action in parse_actions("wait*30 move:E*3 wait*10").expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        (w, replay)
-    };
-    let (a, replay) = play();
-    let (b, _) = play();
-    assert_eq!(a.state_hash(), b.state_hash());
-    assert_eq!(a.messages(), b.messages());
+fn an_arena_fight_replays_exactly() {
+    let (w, replay) = arena_fought();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(builtin())
         .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), a.state_hash());
-    // They did fight, and the player saw some of it: blows, shots, spells, and deaths.
-    let shown = messages(&a);
-    for what in [
-        "bites the kobold",
-        "stabs the giant rat",
-        "kobold archer",
-        "casts ",
-        "dies.",
-    ] {
-        assert!(shown.iter().any(|m| m.contains(what)), "{what}: {shown:?}");
-    }
-    // Saved mid-fight and loaded, the run goes on identically.
-    let bytes = crate::save::encode(&a);
-    let mut loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(loaded.state(), a.state());
-    let mut a = a;
-    run(&mut a, "wait*5");
+    assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn an_arena_fight_saved_and_loaded_goes_on_identically() {
+    let (mut w, _) = arena_fought();
+    let bytes = crate::save::encode(&w);
+    let mut loaded = crate::save::decode(&bytes, builtin()).expect("loads");
+    run(&mut w, "wait*5");
     run(&mut loaded, "wait*5");
-    assert_eq!(loaded.state_hash(), a.state_hash());
+    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 #[test]

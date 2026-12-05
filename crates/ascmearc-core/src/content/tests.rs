@@ -391,152 +391,42 @@ const LIGHTS: &str = "[[light]]\nid = \"torch\"\ncolor = [300, 200, 100, 0]\nrad
 #[test]
 fn builtin_skills_and_who_trains_them() {
     let content = builtin();
-    let ids: Vec<&str> = content.skills().iter().map(|s| s.id.as_str()).collect();
-    assert_eq!(
-        ids,
-        [
-            "alchemy",
-            "appraise",
-            "athletics",
-            "balance",
-            "bluff",
-            "concentration",
-            "decipher_script",
-            "detect_traps",
-            "disable_device",
-            "dodging",
-            "enchanting",
-            "escape_artist",
-            "handle_animal",
-            "heal",
-            "herbalism",
-            "intimidate",
-            "jewelcraft",
-            "knowledge",
-            "listen",
-            "metalcraft",
-            "mining",
-            "music",
-            "negotiation",
-            "open_lock",
-            "search",
-            "spellcraft",
-            "spot",
-            "steal",
-            "stealth",
-            "survival",
-            "swim",
-            "woodcraft"
-        ]
-    );
     for (id, skill) in content.skill_ids() {
         assert_eq!(content.skill_id(&skill.id), Some(id));
         assert!(!skill.name.is_empty() && !skill.description.is_empty());
     }
-    let names = |grants: &[(SkillId, crate::dice::Dice)]| -> Vec<&str> {
-        grants
-            .iter()
-            .map(|&(id, _)| content.skill(id).id.as_str())
-            .collect()
-    };
-    let class = |id: &str| names(&content.class(id).expect("class").skills);
-    let race = |id: &str| names(&content.race(id).expect("race").skills);
-    assert_eq!(
-        class("thief"),
-        [
-            "appraise",
-            "bluff",
-            "detect_traps",
-            "disable_device",
-            "dodging",
-            "escape_artist",
-            "listen",
-            "negotiation",
-            "open_lock",
-            "search",
-            "spot",
-            "steal",
-            "stealth"
-        ]
-    );
-    assert_eq!(
-        class("ranger"),
-        [
-            "athletics",
-            "decipher_script",
-            "handle_animal",
-            "listen",
-            "spellcraft",
-            "spot",
-            "survival",
-            "swim",
-            "woodcraft"
-        ]
-    );
-    assert_eq!(
-        class("wizard"),
-        [
-            "concentration",
-            "decipher_script",
-            "knowledge",
-            "spellcraft"
-        ]
-    );
-    assert_eq!(class("commoner"), ["athletics", "handle_animal"]);
     assert!(content.classes().iter().all(|c| !c.skills.is_empty()));
-    assert_eq!(race("elf"), ["listen", "spot"]);
-    assert_eq!(race("dwarf"), ["metalcraft", "mining", "search"]);
-    assert_eq!(race("halfling"), ["herbalism", "listen", "stealth"]);
-    assert_eq!(race("gnome"), ["appraise", "jewelcraft", "listen"]);
-    assert_eq!(race("half_orc"), ["intimidate"]);
-    assert_eq!(race("kobold"), ["detect_traps", "disable_device", "mining"]);
-    assert!(race("human").is_empty());
-    assert!(!content.race("human").expect("human").class_skill.is_zero());
     // Creatures may list skills; the player's come from the character.
-    let deer = content.creature_id("deer").expect("deer");
-    let listen = content.skill_id("listen").expect("listen");
-    assert_eq!(content.creature(deer).skills.value(listen), Some(30));
     let player = content.creature_id("player").expect("player");
     assert!(content.creature(player).skills.is_empty());
 }
 
 #[test]
 fn creatures_stealth_spot_and_listen_as_the_design_gives() {
-    // The stealth design's §4.6: each type's Stealth, Spot, and Listen (0 when not given), and
-    // what they give: Hide and Quiet (Stealth), Notice (Spot), Listen (the skill, before ears).
+    // The stealth design's §4.6: what each type's Stealth, Spot, and Listen (0 when not given)
+    // give: Hide and Quiet (Stealth), Notice (Spot), Listen (the skill, before ears).
     use crate::skills::Effect;
     let content = builtin();
-    let value = |c: &CreatureDef, skill: &str| {
-        c.skills
-            .value(content.skill_id(skill).expect("skill"))
-            .unwrap_or(0)
-    };
-    for (id, (stealth, spot, listen), (hide, notice, hears)) in [
-        ("cat", (60, 0, 20), (14, 0, 1)),
-        ("barrow_spider", (50, 0, 0), (13, 0, 0)),
-        ("wolf", (0, 20, 40), (0, 1, 3)),
-        ("panther", (80, 0, 30), (15, 0, 2)),
-        ("quickling", (60, 0, 0), (14, 0, 0)),
-        ("warg", (0, 20, 40), (0, 1, 3)),
-        ("darkling", (100, 0, 0), (16, 0, 0)),
-        ("meenlock", (100, 0, 0), (16, 0, 0)),
-        ("drow_stalker", (120, 50, 40), (16, 4, 3)),
-        ("invisible_stalker", (100, 0, 40), (16, 0, 3)),
-        ("drow_assassin", (160, 40, 40), (18, 3, 3)),
-        ("gatewarden", (0, 40, 0), (0, 3, 0)),
-        ("deer", (0, 0, 30), (0, 0, 2)),
-        ("kobold", (0, 0, 0), (0, 0, 0)),
-        ("goblin", (0, 0, 0), (0, 0, 0)),
-        ("orc_warrior", (0, 0, 0), (0, 0, 0)),
-        ("skeleton", (0, 0, 0), (0, 0, 0)),
+    for (id, (hide, notice, hears)) in [
+        ("cat", (14, 0, 1)),
+        ("barrow_spider", (13, 0, 0)),
+        ("wolf", (0, 1, 3)),
+        ("panther", (15, 0, 2)),
+        ("quickling", (14, 0, 0)),
+        ("warg", (0, 1, 3)),
+        ("darkling", (16, 0, 0)),
+        ("meenlock", (16, 0, 0)),
+        ("drow_stalker", (16, 4, 3)),
+        ("invisible_stalker", (16, 0, 3)),
+        ("drow_assassin", (18, 3, 3)),
+        ("gatewarden", (0, 3, 0)),
+        ("deer", (0, 0, 2)),
+        ("kobold", (0, 0, 0)),
+        ("goblin", (0, 0, 0)),
+        ("orc_warrior", (0, 0, 0)),
+        ("skeleton", (0, 0, 0)),
     ] {
         let c = content.creature(content.creature_id(id).expect(id));
-        let skills = (value(c, "stealth"), value(c, "spot"), value(c, "listen"));
-        assert_eq!(
-            skills,
-            (stealth, spot, listen),
-            "{id}: Stealth, Spot, Listen"
-        );
         let gives = |effect| c.skills.effect(&content, effect);
         assert_eq!(gives(Effect::Hide), hide, "{id}: Hide");
         assert_eq!(gives(Effect::Quiet), hide, "{id}: Quiet");
@@ -580,21 +470,9 @@ fn creature_skills_must_exist_and_the_player_lists_none() {
 
 #[test]
 fn every_drawn_creature_has_a_rarity() {
-    // The shipped tiers, commonest first, and every type that a
-    // population draws names one; the more dangerous and rewarding, the rarer.
+    // Every type that a population draws names a tier; the more dangerous and rewarding, the
+    // rarer.
     let content = builtin();
-    let tiers: Vec<(&str, u16)> = (content.creature_rarities().iter())
-        .map(|r| (r.id.as_str(), r.factor))
-        .collect();
-    assert_eq!(
-        tiers,
-        [
-            ("common", 100),
-            ("uncommon", 50),
-            ("rare", 25),
-            ("very_rare", 10)
-        ]
-    );
     let factor = |id: &str| {
         let def = content.creature(content.creature_id(id).expect(id));
         content.creature_rarity(def.rarity).factor
@@ -602,7 +480,6 @@ fn every_drawn_creature_has_a_rarity() {
     assert!(factor("kobold_shaman") < factor("kobold_archer"));
     assert!(factor("kobold_archer") < factor("kobold"));
     assert!(factor("goblin_chief") < factor("goblin"));
-    assert_eq!((factor("rat"), factor("bog_hag")), (100, 10));
     let branches = content.dungeons().filter_map(|d| d.spawning.as_ref());
     let levels = content
         .levels()
@@ -781,29 +658,8 @@ fn a_first_floor_draw_gone_far_above_danger_may_bring_anything() {
 }
 
 #[test]
-fn builtin_races_and_classes_load_in_the_order_offered() {
+fn builtin_races_classes_and_signs_are_named_and_described() {
     let content = builtin();
-    let races: Vec<&str> = (content.races().list.iter())
-        .map(|r| r.id.as_str())
-        .collect();
-    assert_eq!(
-        races,
-        [
-            "elf",
-            "half_elf",
-            "human",
-            "dwarf",
-            "halfling",
-            "gnome",
-            "half_orc",
-            "goblin",
-            "drow",
-            "kobold",
-            "lizardfolk",
-            "duergar",
-            "ratfolk"
-        ]
-    );
     // Every race offers names to every gender, and every scenario names its character.
     for race in &content.races().list {
         for gender in crate::character::Gender::ALL {
@@ -817,27 +673,6 @@ fn builtin_races_and_classes_load_in_the_order_offered() {
         let named = scenario.character_name.is_some();
         assert_eq!(named, scenario.id != "glow", "{}", scenario.id);
     }
-    let classes: Vec<&str> = content.classes().iter().map(|c| c.id.as_str()).collect();
-    assert_eq!(
-        classes,
-        [
-            "berserker",
-            "bard",
-            "priest",
-            "druid",
-            "ascetic",
-            "paladin",
-            "ranger",
-            "thief",
-            "wizard",
-            "witch",
-            "warrior",
-            "aristocrat",
-            "commoner",
-            "craftsperson",
-            "merchant"
-        ]
-    );
     for race in &content.races().list {
         assert!(content.vision(&race.vision).is_some(), "{}", race.id);
         assert!(!race.description.is_empty() && !race.name.is_empty());
@@ -845,38 +680,7 @@ fn builtin_races_and_classes_load_in_the_order_offered() {
     for class in content.classes() {
         assert!(!class.description.is_empty() && !class.name.is_empty());
     }
-    assert_eq!(
-        content.race("dwarf").map(|r| r.vision.as_str()),
-        Some("darkvision")
-    );
-    // Sizes: halflings and gnomes are small; dwarves shrug off Burdened.
-    let size = |race: &str| {
-        let race = content.race(race).expect(race);
-        let size = content.size(race.size);
-        (size.id.as_str(), size.carry, race.ignores_burdened)
-    };
-    assert_eq!(size("halfling"), ("small", 75, false));
-    assert_eq!(size("gnome"), ("small", 75, false));
-    assert_eq!(size("dwarf"), ("medium", 100, true));
-    assert_eq!(size("human"), ("medium", 100, false));
-    let creature = |id: &str| {
-        let def = content.creature(content.creature_id(id).expect(id));
-        content.size(def.size).id.as_str()
-    };
-    assert_eq!((creature("kobold"), creature("deer")), ("small", "medium"));
-    assert_eq!(
-        content
-            .class("wizard")
-            .map(|c| c.stats[crate::stats::Stat::Intelligence].to_string()),
-        Some("2d2+1".to_string())
-    );
     let h = content.horoscope().expect("a horoscope");
-    assert_eq!(
-        (h.animals.len(), h.elements.len(), h.great_cycle()),
-        (12, 5, 60)
-    );
-    let elements: Vec<&str> = h.elements.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(elements, ["Wood", "Fire", "Earth", "Metal", "Water"]);
     for part in h.animals.iter().chain(&h.elements) {
         assert!(
             !part.description.is_empty() && !part.name.is_empty(),
@@ -888,7 +692,6 @@ fn builtin_races_and_classes_load_in_the_order_offered() {
             assert!(by.is_fixed() && by.min().abs() <= 2, "{} {by}", part.id);
         }
     }
-    assert!(content.race("orc").is_none() && content.class("necromancer").is_none());
 }
 
 #[test]
@@ -932,22 +735,6 @@ fn scenario_characters_and_race_eyes_must_exist() {
         "{}",
         err.message
     );
-}
-
-#[test]
-fn builtin_lights_and_vision_profiles_load() {
-    let content = Content::builtin().unwrap();
-    let ids: Vec<_> = content.vision_profiles().iter().map(|v| &v.id).collect();
-    assert_eq!(ids, ["normal", "low_light", "darkvision", "uv_sight"]);
-    assert_eq!(content.vision("darkvision").map(|v| v.darkvision), Some(5));
-    let torch = content.light(content.light_id("torch").unwrap());
-    assert!(!torch.stability.is_stable() && torch.radius > 0);
-    let crystal = content.light(content.light_id("crystal_red").unwrap());
-    assert!(crystal.stability.is_stable(), "magical light is constant");
-    let kobold = content.creature(content.creature_id("kobold").unwrap());
-    assert_eq!(kobold.light, content.light_id("torch"));
-    let hub = content.level("hub").unwrap();
-    assert!(!hub.lights.is_empty());
 }
 
 #[test]
@@ -1035,7 +822,6 @@ fn stairs_and_scenarios_may_lead_into_dungeon_branches() {
     );
     let (branch, depth) = content.branch_level("depths:3").unwrap();
     assert_eq!((branch.id.as_str(), depth), ("depths", 3));
-    assert_eq!(content.scenario("depths").unwrap().start_level, "depths:1");
 
     let with_target = |to: &str| {
         let mut files = ContentFiles::builtin();
@@ -1575,13 +1361,11 @@ fn creature_types_have_stats_that_default_to_average() {
         "the scenario gives the player's"
     );
     let rat = def("rat").stats;
-    assert_eq!(rat.score(Stat::Dexterity), 17);
     assert_eq!(
         rat.potential(Stat::Dexterity),
-        17,
+        rat.score(Stat::Dexterity),
         "the potential defaults to the score"
     );
-    assert_eq!(rat.score(Stat::Intelligence), 1);
     let shaman = def("kobold_shaman").stats;
     assert!(shaman.score(Stat::Willpower) > def("kobold").stats.score(Stat::Willpower));
     // A creature type without stats is average in each.

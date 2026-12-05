@@ -493,13 +493,22 @@ fn a_panoply_survives_a_save() {
     let w = hall();
     let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_panoplys_pieces_and_skills_survive_a_save() {
+    let w = hall();
+    let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("decodes");
     let panoply = at(&w, Pos::new(6, 2));
     let (a, b) = (&loaded.state.actors[&panoply], &w.state.actors[&panoply]);
     assert_eq!(
         (&a.inventory, &a.weapon_skills),
         (&b.inventory, &b.weapon_skills)
     );
-    // A fight with them (the player falls soon), replayed.
+}
+
+#[test]
+fn a_fight_with_a_panoply_replays_exactly() {
     let mut w = hall();
     let mut replay = crate::replay::Replay::new(&w);
     for action in crate::action::parse_actions("wait*4 move:W wait*4").expect("actions") {

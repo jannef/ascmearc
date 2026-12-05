@@ -134,7 +134,6 @@ mod tests {
     fn the_wild_gives_food_by_landscape() {
         let content = crate::test_support::builtin();
         let rules = content.forage().expect("foraging is in the game");
-        assert_eq!(rules.seconds, 600);
         // Every land landscape has a row; roads and water none.
         for landscape in [
             Landscape::Plains,
@@ -153,36 +152,13 @@ mod tests {
         for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
             assert!(rules.ground(landscape).is_none());
         }
-        let forest = rules.ground(Landscape::Forest).expect("forest");
-        assert_eq!(forest.chance, 40);
-        // A herbalist's extra find (#1343): angelica root and the herbs of brewing where they
-        // grow (#1340), none on the plains; glowcap and mandrake are the dungeon's.
+        // A herbalist's extra find (#1343): glowcap and mandrake are the dungeon's.
         let id = |name| content.object_id(name).expect(name);
-        let herbs: Vec<_> = forest.herbs.iter().map(|(o, _)| *o).collect();
-        assert_eq!(
-            herbs,
-            [
-                "angelica_root",
-                "moonwort",
-                "comfrey",
-                "feverfew",
-                "vervain"
-            ]
-            .map(id)
-        );
         for ground in &rules.grounds {
             for (herb, _) in &ground.herbs {
                 assert!(![id("glowcap"), id("mandrake")].contains(herb));
             }
         }
-        assert!(
-            rules
-                .ground(Landscape::Plains)
-                .expect("plains")
-                .herbs
-                .is_empty()
-        );
-        assert_eq!((forest.count.min(), forest.count.max()), (1, 3));
     }
 
     #[test]

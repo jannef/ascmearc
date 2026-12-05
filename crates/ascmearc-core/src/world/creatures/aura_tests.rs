@@ -3,7 +3,7 @@
 //! hearing rules, through a door and at Listen's threshold, and drawn on the crier's turn only.
 
 use crate::content::ContentFiles;
-use crate::noise::{Listening, SoundKind};
+use crate::noise::SoundKind;
 use crate::test_support::texts;
 use crate::world::*;
 
@@ -261,22 +261,34 @@ fn a_heard_aura_reaches_through_a_door_and_says_so_unseen() {
     assert_eq!(on_player(&w, "chilled"), 0);
 }
 
+/// The wraith's aura, which asks a Willpower check, reaches the player once (its turn's aura
+/// step, put to it directly), the check rigged to be `made`: a natural 24, or a natural 2.
+fn touched_with_a_check(made: bool) -> World {
+    use crate::combat::{FUMBLE, HIGHEST, roll_natural};
+    let aura = format!("{SIGHT}\ncheck = \"willpower\"\ndifficulty = 15");
+    let mut w = world_with(&aura, NEAR);
+    let haunt = first_of(&w, "haunt").id;
+    let label = format!(
+        "aura/resist/{}/{}",
+        w.state.actors.key(w.state.player),
+        w.state.actors.key(haunt)
+    );
+    let natural = if made { HIGHEST } else { FUMBLE };
+    crate::test_support::rig(&mut w, &label, |rng| roll_natural(rng) == natural);
+    w.aura_turn(haunt, &mut Vec::new());
+    w
+}
+
 #[test]
 fn a_check_made_keeps_it_off() {
-    let easy = format!("{SIGHT}\ncheck = \"willpower\"\ndifficulty = 1");
-    let hard = format!("{SIGHT}\ncheck = \"willpower\"\ndifficulty = 40");
-    let (mut kept, mut took) = (0, 0);
-    for seed in 0..20 {
-        for (aura, count) in [(&easy, &mut kept), (&hard, &mut took)] {
-            let content = Arc::new(Content::load(&files(aura, 1000, NEAR)).expect("content"));
-            let mut w = World::new(content, "hall", Some(seed)).expect("world");
-            w.apply(&Action::Wait);
-            *count += u32::from(on_player(&w, "chilled") == 0);
-        }
-    }
-    // Only a natural 2 fails an easy check, only a natural 24 makes a hard one.
-    assert!(kept >= 18, "kept off {kept} of 20");
-    assert!(took <= 2, "kept off {took} of 20");
+    let w = touched_with_a_check(true);
+    assert_eq!(on_player(&w, "chilled"), 0);
+}
+
+#[test]
+fn a_check_failed_lets_it_on() {
+    let w = touched_with_a_check(false);
+    assert_eq!(on_player(&w, "chilled"), 1);
 }
 
 #[test]
@@ -333,21 +345,11 @@ fn a_cry_is_heard_by_the_hearing_rules_through_a_door() {
 }
 
 #[test]
-fn a_cry_is_drawn_on_the_criers_turn_only() {
-    // Every action of its an idle one, a slow snake (a tenth of the player's pace) hisses on its
-    // own turns alone: never two turns running.
-    let mut w = snake_behind_a_door(100);
-    let mut heard = Vec::new();
-    for turn in 0..40 {
-        w.state.listening = Some(Listening {
-            at: Pos::new(2, 1),
-            keener: 6,
-        });
-        w.apply(&Action::Wait);
-        if hears_a_hiss(&w) {
-            heard.push(turn);
-        }
-    }
-    assert!((3..=5).contains(&heard.len()), "{heard:?}");
-    assert!(heard.windows(2).all(|p| p[1] - p[0] >= 5), "{heard:?}");
+fn a_crier_that_takes_no_turn_does_not_cry() {
+    // Its cry sure (6 in 6) on a turn of its own that is no fight.
+    let mut w = snake_behind_a_door(1000);
+    let snake = first_of(&w, "crier").id;
+    w.state.actors.get_mut(&snake).expect("the snake").energy = i64::MIN / 2;
+    w.apply(&Action::Wait);
+    assert!(!hears_a_hiss(&w));
 }

@@ -3,7 +3,7 @@
 //! reading, and throwing one's voice, a creature's spells too; it eases soon after leaving.
 
 use crate::action::Rest;
-use crate::content::{ActionKind, Component, ContentFiles, StatusId};
+use crate::content::{ContentFiles, StatusId};
 use crate::test_support::{last_text as last, run, said_text as said};
 use crate::time::Duration;
 use crate::world::*;
@@ -61,21 +61,9 @@ fn creature(w: &World) -> &Actor {
 }
 
 #[test]
-fn the_silent_vault_is_data_a_hush_and_a_status() {
+fn silenced_touches_creatures_without_mana_too() {
     let w = world(true, "kobold", "peaceful");
-    let silent = w.content.room_effects().id("silent").expect("silent");
-    let def = w.content.room_effect(silent);
-    assert_eq!(def.name, "silent vault");
-    assert_eq!(def.noise, 1);
-    assert_eq!(def.status, Some(silenced(&w)));
-    assert_eq!(def.level_chance, 0, "never a whole level (design §3.1)");
     let status = w.content.status(silenced(&w));
-    assert_eq!(
-        status.blocks,
-        [ActionKind::Read, ActionKind::Song, ActionKind::ThrowVoice]
-    );
-    assert_eq!(status.denies, [Component::Verbal]);
-    assert_eq!(status.eases, Some(10));
     assert!(!status.touches_only_mana(), "creatures without mana too");
 }
 

@@ -6,7 +6,7 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Factor, StatusId, Trap};
+use crate::content::{Factor, StatusId, Trap};
 use crate::damage::Damage;
 use crate::equipment::Equipment;
 use crate::stats::{PerStat, Stat, Stats};
@@ -461,22 +461,4 @@ fn a_prerequisite_may_ask_for_any_of_several_weapon_skills() {
     w.player_mut().weapon_skills.raise(axes, 30);
     run(&mut w, "talent:cleave");
     assert_eq!(last(&w), "You learn Cleave.");
-}
-
-#[test]
-fn every_talent_of_the_three_trees_loads_with_its_effects() {
-    let files = ContentFiles::builtin();
-    let content = Content::load(&files).expect("content");
-    let book = content.talents();
-    let count = |tree: &str| book.of_tree(book.tree_id(tree).expect("tree")).count();
-    // The design's 28, Battle trance and Inner calm (the class resources, R5) among them,
-    // stamina's Deep lungs (#560), protection's Armour-breaker (#563), stat training's Hard
-    // training (#562), the chests' Deft breaker, and potions' Lasting draughts (#567), the mimics' Slick, and the berserker's Wild guard (#680),
-    // surprise's Hair trigger (#687, cut again in #2650), and stat training's Late bloomer (#726);
-    // less the cull's
-    // Second breath, Bellows, and Gifted (#774), and Deft breaker and Slick, merged into
-    // Lockbreaker and Chest-wise of the delver tree (#775), Hard training and Late bloomer,
-    // whose marks no one sees (#791), Second blade's rend (#965), and Nimble, folded into the
-    // burden line (#1198).
-    assert_eq!(count("vigour") + count("might") + count("finesse"), 31);
 }

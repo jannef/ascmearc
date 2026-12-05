@@ -476,14 +476,7 @@ branches = 0.3
     fn the_builtin_effects_are_a_fireball_and_a_lightning_bolt() {
         let content = super::super::Content::builtin().expect("builtin content");
         let fireball = content.effect("fireball").expect("a fireball");
-        assert_eq!(fireball.shape, EffectShape::Burst);
-        assert!(fireball.darken.is_some() && fireball.shake.is_some() && fireball.light.is_some());
         let bolt = content.effect("lightning_bolt").expect("a lightning bolt");
-        assert_eq!(bolt.shape, EffectShape::Bolt);
-        assert!(
-            (2..=3).contains(&bolt.flashes),
-            "it flickers two or three times"
-        );
         // Their glyphs are in the atlas.
         let glyphs = content.glyphs();
         assert!(

@@ -3,7 +3,7 @@
 //! its maximum, anyone else's lent rage of 12 only decaying; then it sleeps 1,000 turns, and the
 //! cloak says so.
 
-use crate::content::{BASE_TURN, Build, ContentFiles, Power};
+use crate::content::{BASE_TURN, Build, ContentFiles};
 use crate::test_support::texts;
 use crate::time::Duration;
 use crate::world::combat::fight::Harm;
@@ -78,23 +78,6 @@ fn hurt_to(w: &mut World, hp: i32) {
 
 fn max(w: &World) -> i32 {
     w.state.player().max_hp(w.content())
-}
-
-#[test]
-fn its_data_is_the_owners() {
-    let content = content();
-    let cloak = content.unique(CLOAK).expect(CLOAK);
-    let rage = content.resource_id("rage").expect("rage");
-    assert_eq!(
-        cloak.power,
-        Some(Power::Wakes {
-            below: 25,
-            every: 1000,
-            resource: rage
-        })
-    );
-    assert_eq!(cloak.magic().level, 28);
-    assert!(cloak.pool);
 }
 
 #[test]

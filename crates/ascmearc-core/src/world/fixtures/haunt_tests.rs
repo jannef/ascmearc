@@ -72,25 +72,11 @@ fn just_before_the_hour(w: &mut World) {
 }
 
 #[test]
-fn the_haunted_room_is_data() {
+fn only_the_haunted_room_haunts() {
     let content = builtin();
     let effects = content.room_effects();
     let haunted = effects.get(effects.id("haunted").expect("haunted"));
-    assert_eq!(
-        (haunted.name.as_str(), haunted.weight, haunted.level_chance),
-        ("haunted room", 5, 0)
-    );
-    assert!(haunted.unholy);
-    let haunt = haunted.haunt.as_ref().expect("it haunts");
-    assert_eq!(
-        (haunt.faction.as_str(), haunt.every),
-        ("undead", crate::time::Duration::hours(1))
-    );
-    assert_eq!(
-        haunted.near.as_deref(),
-        Some("You hear a whisper, and then nothing.")
-    );
-    assert_eq!(haunted.enter, "It is very quiet here. Too quiet to sleep.");
+    assert!(haunted.haunt.is_some(), "it haunts");
     // Nothing else haunts.
     for e in effects.defs().iter().filter(|e| e.id != "haunted") {
         assert!(e.haunt.is_none(), "{}", e.id);

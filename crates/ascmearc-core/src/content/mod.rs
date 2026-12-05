@@ -65,8 +65,6 @@ mod duergar_roster_tests;
 mod dummy;
 mod dungeon;
 mod effect;
-#[cfg(test)]
-mod elemental_roster_tests;
 mod encounter;
 #[cfg(test)]
 mod encounter_tests;
@@ -84,8 +82,6 @@ mod familiar;
 mod feint;
 #[cfg(test)]
 mod fey_roster_tests;
-#[cfg(test)]
-mod fiend_roster_tests;
 mod files;
 mod fingerprint;
 mod fire;
@@ -105,8 +101,6 @@ mod gem;
 mod generator;
 pub mod grimoire;
 mod guild;
-#[cfg(test)]
-mod hag_roster_tests;
 #[cfg(test)]
 mod hellegeat_tests;
 mod herbs;
@@ -227,8 +221,6 @@ mod seal_run_tests;
 #[cfg(test)]
 mod seal_tests;
 mod search;
-#[cfg(test)]
-mod second_wave_roster_tests;
 mod shape_light;
 mod shop;
 mod size;

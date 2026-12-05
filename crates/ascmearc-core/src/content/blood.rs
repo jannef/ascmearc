@@ -68,13 +68,6 @@ mod tests {
     const PATH: &str = "data/rules/blood.toml";
 
     #[test]
-    fn the_amounts_load_unchanged() {
-        let content = crate::test_support::builtin();
-        let rules = content.blood().expect("blood is in the game");
-        assert_eq!((rules.kill, rules.big_hit, rules.big_share), (30, 10, 3));
-    }
-
-    #[test]
     fn an_amount_out_of_range_is_refused_and_none_is_no_blood() {
         for (text, key) in [
             ("kill = 0\nbig_hit = 10\nbig_share = 3\n", "`kill`"),

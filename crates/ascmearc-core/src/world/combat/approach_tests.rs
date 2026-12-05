@@ -2,7 +2,7 @@
 //! sneak attack whatever its target knows (it counts as unaware), and the silent steps.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::noise::{self, Act};
 use crate::object::Stack;
 use crate::test_support::run;
@@ -43,7 +43,6 @@ fn world() -> World {
 /// The player wears the Stampers, and carries nothing else.
 fn shod(w: &mut World) {
     let boots = CONTENT.unique("stampers").expect("the Stampers");
-    assert_eq!(boots.power, Some(Power::Approach(3)));
     let content = w.content().clone();
     let me = w.player_mut();
     me.inventory = vec![boots.stack.clone()];

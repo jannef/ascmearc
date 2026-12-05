@@ -13,7 +13,7 @@ use crate::test_support::{builtin, last_text as last, run, said};
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@` (a ration and a pick-axe under them), a
-/// creature of type `them` at `k`, a kobold walking west and back at `r`, a deer at `d`,
+/// creature of type `them` at `k`, a kobold archer with a bow and arrows at `a`, a kobold walking west and back at `r`, a deer at `d`,
 /// statues (transparent, not walkable) at `S`, packed earth to dig at `E`.
 fn world_seeded(map: &str, them: &str, seed: u64) -> World {
     let mut files = ContentFiles::builtin();
@@ -26,6 +26,8 @@ fn world_seeded(map: &str, them: &str, seed: u64) -> World {
              \"k\" = {{ terrain = \"floor\", creature = \"{them}\" }}\n\
              \"r\" = {{ terrain = \"floor\", creature = \"kobold\", route = \"W8 E8\" }}\n\
              \"d\" = {{ terrain = \"floor\", creature = \"deer\" }}\n\
+             \"a\" = {{ terrain = \"floor\", creature = \"kobold_archer\", \
+             carry = [\"short_bow\", \"arrow*20\"], wield = [\"short_bow\", \"arrow\"] }}\n\
              \"S\" = \"statue\"\n\"E\" = \"packed_earth\"\n"
         ),
     );
@@ -138,74 +140,6 @@ fn a_neutral_creature_never_stops_a_rest_however_close() {
     assert!(!w.disturbs_rest(&w.state.actors[&deer]));
 }
 
-/// Rests in `map` with a creature of type `them` behind the statues, over seeds; asserts every
-/// rest stopped on the turn of its first attack on the player, made from afar, and that one of
-/// them was of `kind` with a strike `wanted` approves.
-fn rest_stops_at_the_first_attack(
-    map: &str,
-    them: &str,
-    kind: AttackKind,
-    wanted: impl Fn(Option<Strike>) -> bool,
-) {
-    let (mut found, mut attacks) = (false, 0);
-    for seed in 0..40 {
-        let fresh = world_seeded(map, them, seed);
-        let caster = of(&fresh, them);
-        // The turn of its first attack on the player, waiting turn by turn. A spell that
-        // fizzled (#2819) never went off, so it makes no `Attacked`, but its cast at the player
-        // stops a rest all the same: told by its fizzle's line.
-        let mut waited = fresh.clone();
-        let player = waited.state.player;
-        let first = loop {
-            let before = said(&waited).len();
-            let out = waited.apply(&Action::Wait);
-            let fizzled = said(&waited)[before..]
-                .iter()
-                .any(|l| fizzle_said(&fresh, l));
-            let attacked = (out.events.iter()).find_map(|e| match e {
-                Event::Attacked {
-                    attacker,
-                    target,
-                    kind,
-                    strike,
-                    ..
-                } if *attacker == caster && *target == player => Some((*kind, *strike)),
-                _ => None,
-            });
-            let attacked = attacked.or(fizzled.then_some((AttackKind::Spell, None)));
-            if attacked.is_some() || waited.turn() >= 200 {
-                break attacked;
-            }
-        };
-        // Without arrows (its gear is rolled) an archer never shoots.
-        let Some(first) = first else { continue };
-        attacks += 1;
-        assert!(
-            dist(&waited, caster) > waited.stop_within(),
-            "seed {seed}: from afar"
-        );
-        let mut rested = fresh.clone();
-        rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-        assert_eq!(
-            rested.turn(),
-            waited.turn(),
-            "seed {seed}: {}",
-            last(&rested)
-        );
-        let at = |w: &World| w.state.actors[&caster].pos;
-        assert_eq!(at(&rested), at(&waited), "seed {seed}");
-        assert!(
-            last(&rested).starts_with("You stop resting after"),
-            "seed {seed}"
-        );
-        found |= first.0 == kind && wanted(first.1);
-    }
-    assert!(
-        attacks > 20 && found,
-        "{attacks} attacks, none the attack wanted"
-    );
-}
-
 /// Whether `line` is a fizzle's line of a creature seen (a built-in `fizzle` entry's `seen`,
 /// past the caster's name).
 fn fizzle_said(w: &World, line: &str) -> bool {
@@ -213,19 +147,6 @@ fn fizzle_said(w: &World, line: &str) -> bool {
         .filter(|m| m.fizzle)
         .filter_map(|m| m.seen.split_once("} ").map(|(_, rest)| rest))
         .any(|rest| line.ends_with(rest))
-}
-
-#[test]
-fn a_missed_arrow_from_afar_stops_a_rest() {
-    // The archer shoots over the statues from seven rows off.
-    let missed = |strike| matches!(strike, Some(Strike::Missed { .. }));
-    rest_stops_at_the_first_attack(PEN, "kobold_archer", AttackKind::Ranged, missed);
-}
-
-#[test]
-fn a_spell_from_afar_stops_a_rest_resisted_or_not() {
-    let any = |_| true;
-    rest_stops_at_the_first_attack(PEN, "hobgoblin_warcaster", AttackKind::Spell, any);
 }
 
 /// The position in the player's pack of their stack of `id`, as action text names it.
@@ -300,4 +221,117 @@ fn a_rest_beside_a_far_hostile_replays() {
         .run(w.content.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+/// The archer's pen: [`PEN`] with an armed kobold archer behind the statues.
+const ARCHERS_PEN: &str = "\
+###############
+#E@...........#
+#.............#
+#.............#
+#.............#
+#.............#
+#.............#
+#SSSSSSSSSSSSS#
+#..a..........#
+###############
+";
+
+/// The first attack on the player by creature `them`, waiting turn by turn (at most 200 turns):
+/// its turn, kind, and strike. A spell that fizzled (#2819) never went off, so it makes no
+/// `Attacked`, but its cast at the player stops a rest all the same: told by its fizzle's line.
+fn first_attack(w: &World, them: ActorId) -> Option<(u64, AttackKind, Option<Strike>)> {
+    let mut w = w.clone();
+    let player = w.state.player;
+    while w.turn() < 200 {
+        let before = said(&w).len();
+        let out = w.apply(&Action::Wait);
+        let fizzled = said(&w)[before..].iter().any(|l| fizzle_said(&w, l));
+        let attacked = (out.events.iter()).find_map(|e| match e {
+            Event::Attacked {
+                attacker,
+                target,
+                kind,
+                strike,
+                ..
+            } if *attacker == them && *target == player => Some((*kind, *strike)),
+            _ => None,
+        });
+        if let Some((kind, strike)) = attacked.or(fizzled.then_some((AttackKind::Spell, None))) {
+            return Some((w.turn(), kind, strike));
+        }
+    }
+    None
+}
+
+/// `map` with `them` behind the statues, its run seed rigged (`rig_trial`) so that its first
+/// attack on the player is one `wanted` approves, made from farther off than a rest's stop; the
+/// world, the attacker, and the turn of that attack.
+fn first_attack_from_afar(
+    map: &str,
+    them: &str,
+    wanted: impl Fn(AttackKind, Option<Strike>) -> bool,
+) -> (World, ActorId, u64) {
+    let mut w = world(map, them);
+    let attacker = of(&w, them);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| {
+            let first = first_attack(w, attacker);
+            if let Some((turn, ..)) = first {
+                while w.turn() < turn {
+                    w.apply(&Action::Wait);
+                }
+            }
+            first
+        },
+        |w, first| {
+            first.is_some_and(|(_, kind, strike)| wanted(kind, strike))
+                && dist(w, attacker) > w.stop_within()
+        },
+    );
+    let (turn, ..) = first_attack(&w, attacker).expect("rigged to attack");
+    (w, attacker, turn)
+}
+
+#[test]
+fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
+    // The archer shoots over the statues from seven rows off, and misses.
+    let missed =
+        |kind, strike| kind == AttackKind::Ranged && matches!(strike, Some(Strike::Missed { .. }));
+    let (mut w, _, turn) = first_attack_from_afar(ARCHERS_PEN, "kobold_archer", missed);
+    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    assert_eq!(w.turn(), turn, "{}", last(&w));
+    assert!(
+        last(&w).starts_with("You stop resting after"),
+        "{}",
+        last(&w)
+    );
+}
+
+#[test]
+fn a_spell_from_afar_stops_a_rest_on_its_turn() {
+    let spell = |kind, _| kind == AttackKind::Spell;
+    let (mut w, _, turn) = first_attack_from_afar(PEN, "hobgoblin_warcaster", spell);
+    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    assert_eq!(w.turn(), turn, "{}", last(&w));
+    assert!(
+        last(&w).starts_with("You stop resting after"),
+        "{}",
+        last(&w)
+    );
+}
+
+#[test]
+fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_would() {
+    let any = |_, _| true;
+    let (w, attacker, turn) = first_attack_from_afar(PEN, "hobgoblin_warcaster", any);
+    let mut waited = w.clone();
+    while waited.turn() < turn {
+        waited.apply(&Action::Wait);
+    }
+    let mut rested = w;
+    rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let at = |w: &World| w.state.actors[&attacker].pos;
+    assert_eq!(at(&rested), at(&waited));
 }

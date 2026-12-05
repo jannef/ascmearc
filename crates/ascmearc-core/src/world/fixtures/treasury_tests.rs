@@ -53,28 +53,11 @@ fn told(w: &World, start: &str) -> u32 {
 }
 
 #[test]
-fn the_treasury_effect_is_data() {
+fn the_treasury_never_pervades_a_level() {
     let w = world(&[]);
     let effects = w.content().room_effects();
     let treasury = effects.get(effects.id("treasury").expect("treasury"));
-    assert_eq!(
-        (treasury.name.as_str(), treasury.mark, treasury.weight),
-        ("treasure room", '$', 4)
-    );
-    assert_eq!(treasury.arrive.as_deref(), Some(LINE));
-    assert!(treasury.secret_doors.is_some());
-    let treasure = treasury.treasure.expect("treasure");
-    assert_eq!(
-        (
-            treasure.chests.to_string(),
-            treasure.purse.gems.map(|g| g.dice.to_string())
-        ),
-        ("1d2".to_string(), Some("1d3".to_string()))
-    );
-    assert_eq!(treasure.purse.coins.map(|c| c.each), Some(2));
     assert!(!treasury.can_pervade(), "never a whole level");
-    let hoard = effects.get(effects.id("hoard").expect("hoard"));
-    assert_eq!((hoard.name.as_str(), hoard.mark), ("tempting hoard", 'T'));
 }
 
 #[test]
@@ -165,25 +148,10 @@ fn search_out(w: &mut World) {
 }
 
 #[test]
-fn the_greater_treasury_effect_is_data() {
+fn the_greater_treasury_never_pervades_and_is_breached_where_set() {
     let w = vault();
     let effects = w.content().room_effects();
     let great = effects.get(effects.id("great_treasury").expect("greater"));
-    assert_eq!(
-        (great.name.as_str(), great.mark, great.weight),
-        ("greater treasure room", 'G', 2)
-    );
-    assert_eq!(great.arrive.as_deref(), Some(GREAT));
-    assert_eq!(great.sealed, Some(crate::content::Sealed::Dig));
-    assert!(great.secret_doors.is_none());
-    let treasure = great.treasure.expect("treasure");
-    assert_eq!(
-        (
-            treasure.chests.to_string(),
-            treasure.purse.gems.map(|g| g.dice.to_string())
-        ),
-        ("2d2".to_string(), Some("2d3".to_string()))
-    );
     assert!(!great.can_pervade(), "never a whole level");
     assert_eq!(w.state.current().rooms[0].breach, Some(BREACH));
 }

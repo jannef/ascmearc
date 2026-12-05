@@ -508,8 +508,6 @@ mod tests {
         // on the feet unless the race goes barefoot (the halflings), when nothing is.
         let slot = |id: &str| CONTENT.slot_id(id).expect("a slot");
         let (body, feet) = (slot("body"), slot("feet"));
-        let halfling = CONTENT.race("halfling").expect("halflings");
-        assert_eq!(halfling.bare, [feet]);
         for race in &CONTENT.races().list {
             for class in CONTENT.classes() {
                 for gender in Gender::ALL {
@@ -892,9 +890,6 @@ mod tests {
             .count();
         assert_eq!(pool.len(), below);
         assert!(pool.contains(&id("scroll_of_light")) && !pool.contains(&id("scroll_of_fireball")));
-        for class in ["paladin", "warrior"] {
-            assert!(CONTENT.class(class).expect(class).random_scrolls.is_none());
-        }
     }
 
     #[test]

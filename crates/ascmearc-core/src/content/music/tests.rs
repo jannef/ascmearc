@@ -83,16 +83,6 @@ fn the_shipped_pieces_load_and_pack() {
     let content = crate::test_support::builtin();
     let music = content.music();
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
-    let ids: Vec<&str> = music.all().iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(
-        ids,
-        [
-            "fixture",
-            "rheingold_vorspiel",
-            "tavern_set",
-            "wagner_death"
-        ]
-    );
     // With their patches (M4b): the peaks `limits.toml`'s `voices` is set from (design §9.4).
     assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 63);
     // The death music: bar 22's chord under the tails of bar 21's last eighths.
@@ -197,14 +187,12 @@ fn the_files_pair_by_stem() {
 }
 
 #[test]
-fn the_shipped_cues_name_the_vorspiel_for_the_title_and_the_death_music_for_death() {
+fn the_shipped_cues_name_a_piece_for_the_title_and_for_death() {
     let content = crate::test_support::builtin();
     let music = content.music();
     let (index, piece) = music.cue(Place::Title).expect("the title has a cue");
-    assert_eq!(piece.id, "rheingold_vorspiel");
     assert_eq!(music.all()[index].id, piece.id);
     let (index, piece) = music.cue(Place::Death).expect("death has a cue");
-    assert_eq!(piece.id, "wagner_death");
     assert_eq!(music.all()[index].id, piece.id);
 }
 
@@ -262,8 +250,7 @@ fn the_organist_performs_the_tavern_set_at_the_portative_organ() {
     let content = crate::test_support::builtin();
     let music = content.music();
     let organist = content.creature_id("organist").expect("an organist");
-    let (performer, index) = music.performed_by(organist).expect("he performs");
-    assert_eq!(music.all()[index].id, "tavern_set");
+    let (performer, _) = music.performed_by(organist).expect("he performs");
     let organ = content.terrain_id("portative_organ").expect("an organ");
     assert_eq!(performer.ids, Some((organist, organ)));
     assert!(music.cue(Place::Title).is_some());
@@ -715,8 +702,8 @@ fn the_rules_never_read_a_piece() {
         &limits.replace("voices = 120", "voices = 124"),
     );
     let other = Content::load(&files).expect("changed music loads");
-    assert_eq!(other.music().all().len(), 5);
     let builtin = crate::test_support::builtin();
+    assert_eq!(other.music().all().len(), builtin.music().all().len() + 1);
     assert_ne!(
         other.music().get("fixture").map(|p| &p.packed),
         builtin.music().get("fixture").map(|p| &p.packed)

@@ -1117,9 +1117,9 @@ All in docs/dev/crafting.md unless named.
     player's Alchemy or short of an input ("Brewing").
   - `craft:cut:k` cuts loose gem `k` (Jewelcraft's Cut, the trained's: half an hour, then a
     Dexterity check plus Jewelcraft against 12 plus the gem's `work`; the margin by `cut_step`
-    sets crude to flawless, an uncut gem losing a size on a failure or a crude cut, a re-cut
-    never worse and always a size smaller, a failure by `cut_shatters_by` shattering it; refused, with no time, for
-    a tiny cut gem, a flawless one, or no gem; "Cutting a gem").
+    sets crude to flawless, a finer cut than the gem's keeping its size, a failure or a cut no
+    finer keeping its cut a size smaller, a failure by `cut_shatters_by` shattering it; refused,
+    with no time, for a flawless gem or no gem; "Cutting a gem").
   - `craft:set:a,k` sets cut loose gem `k` in item `a` (Jewelcraft's Set, from 10: twenty
     minutes, then Cut's check; made, the gem is the item's ornament part ("a ruby-pommelled long
     sword"); failed, the item untouched and the gem a cut rougher or a size smaller; failed by

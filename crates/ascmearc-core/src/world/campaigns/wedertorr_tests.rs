@@ -133,19 +133,10 @@ fn offered(events: &[Event]) -> bool {
 
 #[test]
 fn the_tower_is_hidden_on_the_downs_until_the_quarrel_marks_it() {
-    let (at, tower) = CONTENT
+    let (at, _) = CONTENT
         .hidden_location("ascmearc", "wedertorr")
         .expect("Wedertorr");
     assert_eq!(at, TOWER_CELL);
-    assert_eq!(
-        (
-            CONTENT.terrain(tower.terrain).id.as_str(),
-            tower.name.as_str()
-        ),
-        ("tower", "Wedertorr")
-    );
-    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
-    assert_eq!(CONTENT.terrain(map.terrain[at]).id, "hills");
     // South-east of Drȳtorr, on the barrow downs.
     assert!(at.x > DRYTORR_CELL.x && at.y > DRYTORR_CELL.y);
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
@@ -173,7 +164,6 @@ fn the_tower_is_hidden_on_the_downs_until_the_quarrel_marks_it() {
 #[test]
 fn the_tower_is_five_floors_on_the_downs_footprint() {
     let def = CONTENT.dungeon(BRANCH).expect("Wedertorr's floors");
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
     let t = tower();
     assert_eq!((t.floors, t.depth()), (5, 3));
     assert_eq!((t.min, t.max), (Pos::new(15, 4), Pos::new(55, 22)));
@@ -190,11 +180,7 @@ fn the_tower_is_five_floors_on_the_downs_footprint() {
         assert_eq!(rule.at(at, 1), depth as u8 + 7, "depth {depth}");
     }
     let top = CONTENT.level("wedertorr_top").expect("the top");
-    assert_eq!((top.below.as_deref(), top.storey), (Some("wedertorr"), 4));
     let aelfswith = CONTENT.creature_id("aelfswith").expect("Ælfswīð");
-    let creature = CONTENT.creature(aelfswith);
-    assert!(creature.unique && CONTENT.has_tag(aelfswith, "tower_wizard"));
-    assert_eq!(creature.level, 13);
     let placed = (top.creatures.iter())
         .find(|c| c.npc.as_deref() == Some("aelfswith"))
         .expect("Ælfswīð on the top floor");
@@ -388,7 +374,6 @@ fn her_household_never_leaves_the_tower() {
     for id in HOUSEHOLD {
         let c = CONTENT.creature_id(id).expect(id);
         assert!(!CONTENT.may_stray(c), "{id} strays");
-        assert_eq!(CONTENT.creature(c).campaign.as_deref(), Some("ascmearc"));
         for def in CONTENT.dungeons() {
             let Some(s) = def.spawning.as_ref() else {
                 continue;

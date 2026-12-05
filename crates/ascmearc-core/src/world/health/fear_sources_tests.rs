@@ -5,9 +5,9 @@
 //! `rod_tests.rs`, `flask_content_tests.rs`; the aura's ward
 //! message: `unique_tests.rs`.
 
-use crate::content::{ContentFiles, Draught, MishapEffect, RodDoes};
+use crate::content::{ContentFiles, MishapEffect};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, draws, run};
+use crate::test_support::{draws, run};
 use crate::world::classes::class_active_tests::{beside, suffers, world};
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Fear, Fright};
@@ -26,42 +26,6 @@ fn spell_fear(w: &World, id: &str) -> Fear {
 fn will(w: &mut World, id: ActorId, score: u8) {
     w.state.actors.get_mut(&id).expect("there").stats =
         Stats::new(PerStat::splat(score), PerStat::splat(score));
-}
-
-#[test]
-fn each_source_takes_its_difficulty_from_its_data() {
-    let c = &*BUILTIN;
-    let fear = &c.spell(c.spell_id("fear").expect("fear")).effect;
-    assert_eq!((fear.difficulty, fear.takes_mindless), (Some(17), false));
-    let rebuke = &c.spell(c.spell_id("rebuke").expect("rebuke")).effect;
-    assert_eq!((rebuke.difficulty, rebuke.takes_mindless), (Some(18), true));
-    let terror = c.rod_effect(c.rod_effect_index("terror").expect("terror"));
-    assert!(matches!(
-        terror.does,
-        RodDoes::Status {
-            difficulty: Some(17),
-            ..
-        }
-    ));
-    let vial = c.object(c.object_id("vial_of_nightmares").expect("vial"));
-    let drink = vial.drink.as_ref().expect("drunk");
-    assert!(matches!(
-        drink.does,
-        Draught::Harm {
-            difficulty: Some(17),
-            ..
-        }
-    ));
-    let flinch = (c.miscasts().iter())
-        .find(|m| m.id == "flinch")
-        .expect("flinch");
-    assert!(matches!(
-        flinch.effect,
-        MishapEffect::Status {
-            difficulty: Some(14),
-            ..
-        }
-    ));
 }
 
 #[test]

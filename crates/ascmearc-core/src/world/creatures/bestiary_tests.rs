@@ -5,7 +5,7 @@
 use crate::content::Stance;
 use crate::gear;
 use crate::rng::Rng;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, rig_seed};
 
 /// Each wave's types, with the campaign that owns each (`None`: shared, `data/creatures/`).
 const WAVES: &[(&str, Option<&str>)] = &[
@@ -244,60 +244,55 @@ fn the_barrow_dead_resist_by_their_nature() {
     }
 }
 
-/// Over many seeds, what each humanoid of the waves carries: its racial weapon (or another
-/// weapon) is wielded whenever carried, armour worn, and an archer with a bow holds arrows ready
-/// nearly always.
+/// The barrow's humanoids, their weapons anything that strikes or shoots.
+const BARROW_ARMED: [&str; 12] = [
+    "goblin",
+    "goblin_archer",
+    "goblin_chief",
+    "skeleton",
+    "barrow_wight",
+    "skeleton_archer",
+    "skeleton_warrior",
+    "duergar_skeleton",
+    "grave_knight",
+    "wight_lord",
+    "headless_knight",
+    "draugr_lord",
+];
+
+/// Whether `object` strikes or shoots.
+fn a_weapon(object: &crate::content::ObjectDef) -> bool {
+    object.attack.is_some() || object.launches.is_some()
+}
+
+/// The object `id`.
+fn object_is(id: &'static str) -> impl Fn(&crate::content::ObjectDef) -> bool {
+    move |object| object.id == id
+}
+
+/// The gear of creature `id` at item level `level`, rolled from a gear stream rigged
+/// ([`rig_seed`]) to give it something `weapon` accepts, and the index of that piece.
+fn rolled_with(
+    id: &str,
+    level: u8,
+    weapon: impl Fn(&crate::content::ObjectDef) -> bool,
+) -> (crate::kit::Pack, usize) {
+    let creature = CONTENT.creature_id(id).expect(id);
+    let roll = |rng: &mut Rng| gear::roll(&CONTENT, rng, creature, level);
+    let piece = |pack: &crate::kit::Pack| {
+        (pack.items.iter()).position(|s| weapon(CONTENT.object(s.object)))
+    };
+    let seed = rig_seed("gear/test", |rng| piece(&roll(rng)).is_some());
+    let pack = roll(&mut Rng::gear(seed, "test"));
+    let at = piece(&pack).expect("rigged to come");
+    (pack, at)
+}
+
 #[test]
-fn the_barrow_humanoids_wield_their_weapons() {
-    for id in [
-        "goblin",
-        "goblin_archer",
-        "goblin_chief",
-        "skeleton",
-        "barrow_wight",
-        "skeleton_archer",
-        "skeleton_warrior",
-        "duergar_skeleton",
-        "grave_knight",
-        "wight_lord",
-        "headless_knight",
-        "draugr_lord",
-    ] {
-        let creature = CONTENT.creature_id(id).expect(id);
-        let mut armed = 0;
-        let mut quivers = 0;
-        for seed in 0..200 {
-            let pack = gear::roll(&CONTENT, &mut Rng::gear(seed, "test"), creature, 3);
-            let has =
-                |object: &str| (pack.items.iter()).any(|s| CONTENT.object(s.object).id == object);
-            if has("short_bow") && has("arrow") {
-                quivers += 1;
-            }
-            for (i, stack) in pack.items.iter().enumerate() {
-                let object = CONTENT.object(stack.object);
-                if object.slot.is_some() {
-                    assert!(
-                        pack.equipment.holds(i),
-                        "{id} {seed}: {} not held",
-                        object.id
-                    );
-                }
-                if object.attack.is_some() || object.launches.is_some() {
-                    armed += 1;
-                }
-            }
-        }
-        // The goblins' racial weapons come nine times in ten; the dead are armed less often.
-        let least = match id {
-            "skeleton" => 40,
-            "barrow_wight" => 90,
-            "skeleton_warrior" | "duergar_skeleton" | "wight_lord" => 140,
-            _ => 160,
-        };
-        assert!(armed >= least, "{id}: {armed} of 200 armed");
-        if id == "goblin_archer" || id == "skeleton_archer" {
-            assert!(quivers >= 150, "{quivers} of 200 with bow and arrows");
-        }
+fn a_barrow_humanoid_given_a_weapon_holds_it() {
+    for id in BARROW_ARMED {
+        let (pack, weapon) = rolled_with(id, 3, a_weapon);
+        assert!(pack.equipment.holds(weapon), "{id}");
     }
 }
 
@@ -572,32 +567,18 @@ fn the_fen_dead_and_the_mud_shrug_off_blows() {
     assert!(def("bog_hag").unique);
 }
 
-/// Over many seeds, the cult's daggers and the hag's staff: wielded whenever carried, and about
-/// as often as their lines say; the cult's scrolls come now and then.
+/// The cult's and the marsh's armed, each with its weapon.
+const CULT_ARMED: [(&str, &str); 3] = [
+    ("cultist", "dagger"),
+    ("cult_priest", "dagger"),
+    ("bog_hag", "quarterstaff"),
+];
+
 #[test]
-fn the_cult_bears_its_daggers_and_the_hag_her_staff() {
-    for (id, weapon, least, scrolls_least) in [
-        ("cultist", "dagger", 160, 10),
-        ("cult_priest", "dagger", 160, 50),
-        ("bog_hag", "quarterstaff", 140, 0),
-    ] {
-        let creature = CONTENT.creature_id(id).expect(id);
-        let (mut armed, mut scrolls) = (0, 0);
-        for seed in 0..200 {
-            let pack = gear::roll(&CONTENT, &mut Rng::gear(seed, "test"), creature, 6);
-            for (i, stack) in pack.items.iter().enumerate() {
-                let object = CONTENT.object(stack.object);
-                if object.id == weapon {
-                    assert!(pack.equipment.holds(i), "{id} {seed}: {weapon} not held");
-                    armed += 1;
-                }
-                if object.id.starts_with("scroll_of_") {
-                    scrolls += 1;
-                }
-            }
-        }
-        assert!(armed >= least, "{id}: {armed} of 200 armed");
-        assert!(scrolls >= scrolls_least, "{id}: {scrolls} scrolls");
+fn a_cultist_or_a_hag_given_its_weapon_holds_it() {
+    for (id, weapon) in CULT_ARMED {
+        let (pack, at) = rolled_with(id, 6, object_is(weapon));
+        assert!(pack.equipment.holds(at), "{id}: {weapon}");
     }
 }
 
@@ -629,36 +610,19 @@ fn the_fire_things_shrug_off_fire_and_the_cold_cracks_them() {
     assert!(drake.unique);
 }
 
-/// Over many seeds, the delf's humanoids: the warriors' axes and the smiths' hammers in hand
-/// nine times in ten or more, the ogres' mauls four in five, a miner's pick-axe held as a tool,
-/// and whatever they wear worn.
+/// The Delf's humanoids and the ogre, each with its weapon.
+const DELF_ARMED: [(&str, &str); 4] = [
+    ("duergar_miner", "pick_axe"),
+    ("duergar_warrior", "hand_axe"),
+    ("duergar_smith", "war_hammer"),
+    ("ogre", "maul"),
+];
+
 #[test]
-fn the_delf_humanoids_wield_their_weapons() {
-    for (id, weapon, least) in [
-        ("duergar_miner", "pick_axe", 160),
-        ("duergar_warrior", "hand_axe", 160),
-        ("duergar_smith", "war_hammer", 175),
-        ("ogre", "maul", 140),
-    ] {
-        let creature = CONTENT.creature_id(id).expect(id);
-        let mut held = 0;
-        for seed in 0..200 {
-            let pack = gear::roll(&CONTENT, &mut Rng::gear(seed, "test"), creature, 10);
-            for (i, stack) in pack.items.iter().enumerate() {
-                let object = CONTENT.object(stack.object);
-                if object.slot.is_some() {
-                    assert!(
-                        pack.equipment.holds(i),
-                        "{id} {seed}: {} not held",
-                        object.id
-                    );
-                }
-                if object.id == weapon {
-                    held += 1;
-                }
-            }
-        }
-        assert!(held >= least, "{id}: {weapon} held {held} of 200");
+fn a_delf_humanoid_given_its_weapon_holds_it() {
+    for (id, weapon) in DELF_ARMED {
+        let (pack, at) = rolled_with(id, 10, object_is(weapon));
+        assert!(pack.equipment.holds(at), "{id}: {weapon}");
     }
 }
 

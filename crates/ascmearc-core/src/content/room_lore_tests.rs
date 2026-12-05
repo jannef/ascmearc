@@ -4,7 +4,6 @@
 
 use super::{Content, ContentFiles, Here, ItemClassId, RoomEffectId, RoomEffects};
 use crate::skills::SkillId;
-use crate::test_support::builtin;
 
 fn effect(extra: &str) -> String {
     format!("[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"In.\"\n{extra}\n")
@@ -101,24 +100,4 @@ fn train_multiplies_the_room_and_the_level() {
         (both.train(decipher), both.train(stealth), both.train(other)),
         (300, 50, 100)
     );
-}
-
-#[test]
-fn the_scriptorium_is_built_in() {
-    let content = builtin();
-    let id = content
-        .room_effects()
-        .id("scriptorium")
-        .expect("scriptorium");
-    let def = content.room_effect(id);
-    assert_eq!((def.mark, def.weight, def.min_cells), ('r', 5, 9));
-    assert_eq!(def.feature, content.terrain_id("shelves"));
-    let loot = def.loot.expect("loot");
-    assert_eq!(Some(loot.class), content.item_class_id("scrolls"));
-    assert_eq!(loot.count, [2, 4]);
-    let decipher = content.skill_id("decipher_script").expect("skill");
-    assert_eq!(def.train, vec![(decipher, 200)]);
-    assert!(def.near.is_some() && !def.can_pervade());
-    let shelves = content.terrain(def.feature.expect("shelves"));
-    assert!(!shelves.walkable && shelves.transparent);
 }

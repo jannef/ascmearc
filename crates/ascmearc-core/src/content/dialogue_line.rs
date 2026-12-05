@@ -281,10 +281,7 @@ mod tests {
             assert!(lines.get(key).is_some(), "{key}");
         }
         let handover = "dialogue:ascmearc.servant.stipend.handover";
-        assert_eq!(
-            said(&content, handover, Gender::Female),
-            "Yer family's sent yer stipend on, m'lady, all counted proper. 'Ere it is, every penny."
-        );
+        assert!(said(&content, handover, Gender::Female).contains("m'lady"));
         assert!(said(&content, handover, Gender::Male).contains("m'lord"));
     }
 

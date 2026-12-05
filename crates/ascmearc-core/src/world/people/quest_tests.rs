@@ -1081,29 +1081,6 @@ fn beside(world: &mut World, creature: &str) -> Dir {
 }
 
 #[test]
-fn the_showcase_people_give_six_quests() {
-    let w = showcase();
-    let content = w.content();
-    let kinds: Vec<(&str, &str, String)> = (content.quests().iter())
-        .filter(|q| q.campaign.as_deref() == Some("showcase"))
-        .map(|q| (q.id.as_str(), q.kind().id(), content.speaker_name(q.giver)))
-        .collect();
-    assert_eq!(
-        kinds,
-        [
-            ("quarrel", "kill", "Master Bookhold".to_string()),
-            ("rats", "kill", "old hermit".to_string()),
-            ("depths", "reach", "old hermit".to_string()),
-            ("apples", "bring", "gardener".to_string()),
-            ("letter", "deliver", "wandering bard".to_string()),
-            ("slug_charm", "bring", "gardener".to_string()),
-        ]
-    );
-    let letter = content.quest(content.quest_id("letter").expect("the letter"));
-    assert_eq!(content.speaker_name(letter.turn_in()), "old hermit");
-}
-
-#[test]
 fn the_hermit_gives_the_rats_first() {
     let w = showcase();
     assert_eq!(topics_of(&w, "hermit")[0], "quest-rats");

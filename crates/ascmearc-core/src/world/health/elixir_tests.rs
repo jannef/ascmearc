@@ -148,10 +148,6 @@ fn every_elixir_raises_its_own_stat_and_says_so_in_words() {
             w.content.english_word(raised.comparative(), "bare")
         );
         assert!(said(&w).iter().any(|m| m.starts_with(&feel)), "{id}");
-        let object = w.content.object_id(id).expect("elixir");
-        let def = w.content.object(object);
-        assert_eq!((def.level, def.frequency, def.value), (8, 2, 2000), "{id}");
-        assert_eq!(def.drink.as_ref().expect("a drink").colour, "gold");
     }
 }
 

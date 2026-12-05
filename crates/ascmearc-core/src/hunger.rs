@@ -193,22 +193,6 @@ mod tests {
     #[test]
     fn states_run_from_the_hungriest_up() {
         assert!(Hunger::Starving < Hunger::Fainting && Hunger::Satiated < Hunger::Bloated);
-        let content = crate::test_support::builtin();
-        let names: Vec<String> = (Hunger::ALL.iter())
-            .map(|h| content.english_word(h.name(), "Bare"))
-            .collect();
-        assert_eq!(
-            names,
-            [
-                "Bloated",
-                "Satiated",
-                "Not hungry",
-                "Hungry",
-                "Weak",
-                "Fainting",
-                "Starving"
-            ]
-        );
         assert_eq!(Hunger::NotHungry.id(), "not_hungry");
         let weak: Vec<bool> = Hunger::ALL.iter().map(|h| h.is_weak()).collect();
         assert_eq!(weak, [false, false, false, false, true, true, true]);

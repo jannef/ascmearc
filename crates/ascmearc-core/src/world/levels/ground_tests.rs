@@ -15,6 +15,12 @@ const SCONCE: Pos = Pos::new(25, 22);
 const BRAZIER: Pos = Pos::new(39, 18);
 /// Grass north of the town's houses.
 const GRASS: Pos = Pos::new(10, 1);
+/// The player put before the Mynster's door, its torches in sight.
+const BEFORE_THE_DOOR: &str = "goto:26,21";
+/// The player put inside the Mynster, its door opened behind them, its altar in sight.
+const INSIDE: &str = "goto:26,21 open:S goto:26,24";
+/// Then out on the square, the altar out of sight.
+const OUT_AGAIN: &str = "goto:32,19";
 
 fn id(w: &World, name: &str) -> TerrainId {
     w.content().terrain_id(name).expect("a terrain")
@@ -73,33 +79,6 @@ fn a_terrain_change_keeps_the_ground() {
 }
 
 #[test]
-fn a_broken_door_is_gone_to_its_ground_and_leaves_its_wood() {
-    // The Mynster's door, on planks though the town's floor is not, broken: the doorway is the
-    // planks, and its wood lies there, 1d3 billets (`door_closed.toml`'s `pieces`).
-    let mut counts = std::collections::BTreeSet::new();
-    for seed in 0..40 {
-        let mut w = World::new(builtin(), "ceaptun", Some(seed)).expect("world");
-        let mut events = Vec::new();
-        w.break_door(DOOR, &mut events);
-        let door = id(&w, "door_closed");
-        assert_eq!(events, vec![Event::DoorBroken { pos: DOOR, door }]);
-        assert_eq!(
-            w.state.current().terrain_at(DOOR),
-            Some(id(&w, "plank_floor"))
-        );
-        let pile = &w.state.current().objects[&DOOR];
-        let [stack] = &pile[..] else {
-            panic!("one stack of pieces: {pile:?}");
-        };
-        let wood = w.content().material_id("wood").expect("wood");
-        let billets = crate::piece::make(w.content(), wood, stack.count).expect("pieces");
-        assert_eq!(*stack, billets);
-        counts.insert(stack.count);
-    }
-    assert_eq!(counts, (1..=3).collect(), "1d3, each count by chance");
-}
-
-#[test]
 fn a_feature_laid_on_plain_ground_stands_on_it() {
     let mut w = world("ceaptun");
     // A web spun on the grass, though the level's floor is planks; burning, it is still there.
@@ -125,50 +104,11 @@ fn a_feature_laid_on_plain_ground_stands_on_it() {
 }
 
 #[test]
-fn the_view_shows_the_ground_seen_and_remembers_it() {
-    let mut w = world("ceaptun");
-    let content = builtin();
-    let planks = content.terrain(id(&w, "plank_floor")).bg;
-    let altar = id(&w, "altar");
-    // Unseen, the player knows no ground there.
-    assert_eq!(w.perception().ground(ALTAR), None);
-    // Into the Mynster, as far as its altar is in sight.
-    run(&mut w, "move:W*20 move:S*4 open:S move:S*3");
-    let view = w.perception();
-    assert!(view.is_visible(ALTAR), "the altar is in sight");
-    assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
-    assert_eq!(view.bg(ALTAR, altar), planks);
-    // The open door behind, a feature over the same planks.
-    assert_eq!(view.bg(DOOR, id(&w, "door_open")), planks);
-    // Plain ground and a closed door keep their own colour.
-    let closed = id(&w, "door_closed");
-    assert_eq!(view.bg(DOOR, closed), content.terrain(closed).bg);
-    let rows = layer_rows(&w, Layer::Ground);
-    assert!(
-        rows.contains(&format!("{ALTAR} altar on plank_floor")),
-        "{rows:?}"
-    );
-    // Out again and out of sight: remembered as seen, whatever the ground is now.
-    run(&mut w, "move:N*5 move:E*6");
-    assert!(!w.perception().is_visible(ALTAR));
-    let grass = id(&w, "grass");
-    w.state_mut().current_mut().ground.insert(ALTAR, grass);
-    let view = w.perception();
-    assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
-    assert_eq!(view.bg(ALTAR, altar), planks);
-    let rows = layer_rows(&w, Layer::Ground);
-    assert!(
-        rows.contains(&format!("{ALTAR} altar on plank_floor (remembered)")),
-        "{rows:?}"
-    );
-}
-
-#[test]
 fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
     // Before the Mynster's door, its torches in sight: the west one stands in the stone wall
     // line, the door east of it, its planks under it.
     let mut w = world("ceaptun");
-    run(&mut w, "move:W*20 move:S*4");
+    run(&mut w, BEFORE_THE_DOOR);
     let content = builtin();
     let torch = id(&w, "wall_sconce");
     let colour = |name: &str| {
@@ -317,4 +257,119 @@ fn a_generated_level_keeps_the_floor_under_what_it_lays() {
             assert_ne!(Some(g), level.floor, "{id} {p}: the floor needs no entry");
         }
     }
+}
+
+/// Ceaptun with its Mynster's door broken, the count of its billets rigged to `n` if given.
+fn broken(n: Option<i32>) -> World {
+    let mut w = world("ceaptun");
+    if let Some(n) = n {
+        let door = id(&w, "door_closed");
+        let pieces = w.content().terrain(door).pieces.expect("pieces");
+        let label = format!("door/pieces/{},{}", DOOR.x, DOOR.y);
+        crate::test_support::rig(&mut w, &label, |r| pieces.count.roll(r) == n);
+    }
+    w
+}
+
+#[test]
+fn a_broken_door_is_gone_to_its_ground() {
+    // The Mynster's door, on planks though the town's floor is not: the doorway is the planks.
+    let mut w = broken(None);
+    let mut events = Vec::new();
+    w.break_door(DOOR, &mut events);
+    let door = id(&w, "door_closed");
+    assert_eq!(events, vec![Event::DoorBroken { pos: DOOR, door }]);
+    assert_eq!(
+        w.state.current().terrain_at(DOOR),
+        Some(id(&w, "plank_floor"))
+    );
+}
+
+#[test]
+fn a_broken_door_leaves_the_billets_its_pieces_roll() {
+    // `door_closed.toml`'s `pieces`: 1d3 billets of wood, each count rigged in turn.
+    for n in 1..=3 {
+        let mut w = broken(Some(n));
+        w.break_door(DOOR, &mut Vec::new());
+        let pile = &w.state.current().objects[&DOOR];
+        let wood = w.content().material_id("wood").expect("wood");
+        let billets = crate::piece::make(w.content(), wood, n as u32).expect("pieces");
+        assert_eq!(pile, &vec![billets], "{n}");
+    }
+}
+
+#[test]
+fn unseen_the_player_knows_no_ground_there() {
+    let w = world("ceaptun");
+    assert_eq!(w.perception().ground(ALTAR), None);
+}
+
+#[test]
+fn in_sight_the_view_shows_the_ground_under_a_feature() {
+    let mut w = world("ceaptun");
+    run(&mut w, INSIDE);
+    let view = w.perception();
+    assert!(view.is_visible(ALTAR), "the altar is in sight");
+    assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
+    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
+    assert_eq!(view.bg(ALTAR, id(&w, "altar")), planks);
+}
+
+#[test]
+fn an_open_door_is_drawn_over_its_ground() {
+    let mut w = world("ceaptun");
+    run(&mut w, INSIDE);
+    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
+    assert_eq!(w.perception().bg(DOOR, id(&w, "door_open")), planks);
+}
+
+#[test]
+fn a_closed_door_keeps_its_own_colour() {
+    let mut w = world("ceaptun");
+    run(&mut w, INSIDE);
+    let closed = id(&w, "door_closed");
+    let own = builtin().terrain(closed).bg;
+    assert_eq!(w.perception().bg(DOOR, closed), own);
+}
+
+#[test]
+fn the_ground_dump_says_what_a_feature_seen_stands_on() {
+    let mut w = world("ceaptun");
+    run(&mut w, INSIDE);
+    let rows = layer_rows(&w, Layer::Ground);
+    assert!(
+        rows.contains(&format!("{ALTAR} altar on plank_floor")),
+        "{rows:?}"
+    );
+}
+
+/// Ceaptun after the player saw the altar and went out of sight of it, its ground since made
+/// grass.
+fn seen_then_changed() -> World {
+    let mut w = world("ceaptun");
+    run(&mut w, INSIDE);
+    run(&mut w, OUT_AGAIN);
+    assert!(!w.perception().is_visible(ALTAR));
+    let grass = id(&w, "grass");
+    w.state_mut().current_mut().ground.insert(ALTAR, grass);
+    w
+}
+
+#[test]
+fn out_of_sight_the_ground_is_remembered_as_seen() {
+    let w = seen_then_changed();
+    let view = w.perception();
+    assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
+    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
+    assert_eq!(view.bg(ALTAR, id(&w, "altar")), planks);
+}
+
+#[test]
+fn the_ground_dump_says_what_is_remembered() {
+    let w = seen_then_changed();
+    let rows = layer_rows(&w, Layer::Ground);
+    assert!(
+        rows.contains(&format!("{ALTAR} altar on plank_floor (remembered)")),
+        "{rows:?}"
+    );
 }

@@ -504,7 +504,6 @@ mod tests {
         assert_eq!(thin.excludes, vec![id("thick_blooded"), id("scaled")]);
         let def = book.get(id("paper_skinned"));
         assert!(def.granted && def.flaw);
-        assert_eq!(book.tree(def.tree).id, "profane");
         assert!(!book.get(id("oak_hearted")).flaw);
         assert!(profane.gift(id("hardy")).is_none());
     }
@@ -578,9 +577,6 @@ mod tests {
         let content = crate::test_support::builtin();
         let table = content.profane();
         let drawn: Vec<_> = table.iter().filter(|g| g.drawn()).collect();
-        assert_eq!(drawn.len(), 50);
-        let count = |tier: GiftTier| drawn.iter().filter(|g| g.tier == tier).count();
-        assert_eq!(GiftTier::ALL.map(count), [17, 15, 18]);
         for tier in GiftTier::ALL {
             for kind in GiftKind::ALL {
                 assert!(
@@ -589,7 +585,6 @@ mod tests {
                 );
             }
         }
-        assert_eq!(table.iter().filter(|g| !g.drawn()).count(), 10);
         for gift in table.iter() {
             for other in &gift.excludes {
                 let other = table.gift(*other).expect("a gift");

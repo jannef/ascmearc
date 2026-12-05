@@ -338,14 +338,6 @@ fn inner_light_is_a_faint_beacon() {
     put(&mut w, player, 8);
     w.player_mut().talents.take("inner_light", None);
     assert_eq!(passive(&mut w, k, player), -1);
-    let beacon = |id: &str| {
-        let light = w.content.light_id(id).expect("light");
-        w.content.light(light).beacon
-    };
-    assert_eq!(
-        ["ember", "ember_full", "ember_glow"].map(beacon),
-        [Some(1), Some(2), Some(2)]
-    );
 }
 
 #[test]

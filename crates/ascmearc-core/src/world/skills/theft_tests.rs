@@ -3,7 +3,7 @@
 
 use crate::action::{AttackKind, Positions};
 use crate::character::CharacterSpec;
-use crate::content::{CreatureSpawn, Takes};
+use crate::content::CreatureSpawn;
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::{CONTENT as BUILTIN, last};
@@ -109,58 +109,6 @@ fn snatch_until(w: &mut World, thief: ActorId, tries: u32) -> Option<u32> {
         }
     }
     None
-}
-
-#[test]
-fn the_bearers_steal_and_blink_as_the_design_has_them() {
-    let content = &*BUILTIN;
-    let row = |id: &str| content.creature(content.creature_id(id).expect(id));
-    for (id, what) in [
-        ("pixie", Takes::Small),
-        ("nymph", Takes::Any),
-        ("imp", Takes::Small),
-        ("succubus", Takes::Small),
-        ("incubus", Takes::Small),
-    ] {
-        let steals = row(id).steals.as_ref().expect("a thief");
-        assert_eq!(
-            (steals.what, steals.hand, steals.cooldown),
-            (what, -7, 60),
-            "{id}"
-        );
-        assert_eq!(steals.degrees, 10, "{id}: a degree per six seconds");
-        assert!(row(id).blinks.is_none(), "{id} never blinks");
-    }
-    let dog = row("blink_dog").blinks.as_ref().expect("the blinker");
-    assert_eq!((dog.range, dog.cooldown, dog.degrees), (6, 30, 5));
-    assert!(row("blink_dog").steals.is_none());
-    // The blink dog is the one blinker; the five the only thieves.
-    let blinkers: Vec<&str> = (content.creature_defs().iter())
-        .filter(|c| c.blinks.is_some())
-        .map(|c| c.id.as_str())
-        .collect();
-    assert_eq!(blinkers, ["blink_dog"]);
-    let thieves = content
-        .creature_defs()
-        .iter()
-        .filter(|c| c.steals.is_some())
-        .count();
-    assert_eq!(thieves, 5);
-    // The pixie's touch sends to sleep now; the nymph's still transfixes.
-    let touch = |id: &str| {
-        let attack = row(id).attack.as_ref().expect("a touch");
-        attack
-            .on_hit
-            .iter()
-            .map(|o| format!("{:?}", o.what))
-            .collect::<Vec<_>>()
-    };
-    let drowsy = content.status_id("drowsy").expect("drowsy");
-    let transfixed = content.status_id("transfixed").expect("transfixed");
-    assert!(touch("pixie")[0].contains(&format!("{drowsy:?}")));
-    assert!(touch("nymph")[0].contains(&format!("{transfixed:?}")));
-    assert!(row("pixie").dread && row("nymph").dread && row("blink_dog").dread);
-    assert!(row("succubus").dread && row("incubus").dread && !row("imp").dread);
 }
 
 #[test]

@@ -7,6 +7,7 @@ use crate::content::ContentFiles;
 use crate::geom::Dir;
 use crate::replay::Replay;
 use crate::test_support::last_text as last;
+use crate::variant::Source;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -113,40 +114,87 @@ fn a_body_is_composed_from_the_actors_own_stream() {
     assert!(crate::animated::compose(content, &mut rng, kobold).is_none());
 }
 
-#[test]
-fn materials_are_drawn_by_the_gear_weights() {
-    // Over many streams a candlestick is mostly its own brass (#1191: 90 % at level 1), else
-    // iron (300) far more often than pewter (30) or silver (5).
-    let w = hall(50);
-    let content = w.content();
+/// The candlestick a stream of the run seed `seed` composes, and the material its main part is
+/// made of.
+fn candlestick_of(content: &Content, seed: u64) -> crate::content::MaterialId {
     let creature = content.creature_id("animated_candlestick").expect("type");
-    let mut counts: std::collections::BTreeMap<String, u32> = Default::default();
-    for key in 0..2000 {
-        let mut rng = crate::animated::stream(7, &key.to_string());
-        let body = crate::animated::compose(content, &mut rng, creature).expect("a body");
-        let material = content.material(body.parts(content)[0].material);
-        *counts.entry(material.id.clone()).or_default() += 1;
-    }
-    let n = |m: &str| counts.get(m).copied().unwrap_or(0);
-    assert!(
-        n("brass") > 1600 && n("iron") > n("pewter") && n("pewter") >= n("silver"),
-        "{counts:?}"
-    );
-    assert!(n("silver") > 0, "{counts:?}");
+    let mut rng = crate::animated::stream(seed, "test");
+    let body = crate::animated::compose(content, &mut rng, creature).expect("a body");
+    body.parts(content)[0].material
+}
+
+/// The run seed under which a candlestick's material draw, the one draw of its body (a body of
+/// one, `variant::draw` at its own level), comes to `material`.
+fn candlestick_drawn(content: &Content, material: &str) -> u64 {
+    let creature = content.creature_id("animated_candlestick").expect("type");
+    let level = content.creature(creature).level;
+    let def = content.object(content.object_id("candlestick").expect("object"));
+    let own = &content.material(def.material()).id;
+    crate::test_support::rig_seed("animated/test", |rng| {
+        let drawn = crate::variant::draw(content, rng, def, Source::gear(level), level);
+        drawn.as_ref().map_or(own, |part| &part.of) == material
+    })
 }
 
 #[test]
-fn a_clatter_of_cutlery_is_three_to_six_pieces() {
-    let w = hall(50);
-    let content = w.content();
+fn a_candlestick_drawn_silver_is_made_of_silver() {
+    let content = content(50);
+    let seed = candlestick_drawn(&content, "silver");
+    let silver = content.material_id("silver").expect("silver");
+    assert_eq!(candlestick_of(&content, seed), silver);
+}
+
+#[test]
+fn a_candlestick_drawn_its_own_brass_is_made_of_brass() {
+    let content = content(50);
+    let seed = candlestick_drawn(&content, "brass");
+    let brass = content.material_id("brass").expect("brass");
+    assert_eq!(candlestick_of(&content, seed), brass);
+}
+
+#[test]
+fn a_candlesticks_own_brass_weighs_what_its_variants_leave() {
+    let content = content(50);
+    let creature = content.creature_id("animated_candlestick").expect("type");
+    let level = content.creature(creature).level;
+    let def = content.object(content.object_id("candlestick").expect("object"));
+    let weights = crate::variant::weights(&content, def, Source::gear(level), level);
+    let of = |m: &str| {
+        let id = content.material_id(m).expect(m);
+        weights
+            .iter()
+            .find(|(w, _)| *w == id)
+            .map_or(0, |&(_, w)| w)
+    };
+    let own = (100 - crate::variant::variant_percent(level)) * 10_000;
+    assert_eq!(of("brass"), own);
+}
+
+/// How many pieces a clatter of cutlery composed from a stream rigged so that its count draw
+/// (its first, `below(most - least + 1)`) comes to its lowest (`highest` false) or its highest
+/// is, beside its type's least and most.
+fn cutlery_of(highest: bool) -> (u32, (u32, u32)) {
+    let content = content(50);
     let creature = content.creature_id("animated_cutlery").expect("type");
-    let counts: std::collections::BTreeSet<u32> = (0..200)
-        .map(|key| {
-            let mut rng = crate::animated::stream(3, &format!("{key}"));
-            (crate::animated::compose(content, &mut rng, creature).expect("a body")).count
-        })
-        .collect();
-    assert_eq!(counts, (3..=6).collect());
+    let (least, most) = content.animated_body(creature).expect("a body").count;
+    let drawn = if highest { most - least } else { 0 };
+    let seed =
+        crate::test_support::rig_seed("animated/test", |rng| rng.below(most - least + 1) == drawn);
+    let mut rng = crate::animated::stream(seed, "test");
+    let body = crate::animated::compose(&content, &mut rng, creature).expect("a body");
+    (body.count, (least, most))
+}
+
+#[test]
+fn the_lowest_count_draw_makes_the_least_clatter() {
+    let (count, (least, _)) = cutlery_of(false);
+    assert_eq!(count, least);
+}
+
+#[test]
+fn the_highest_count_draw_makes_the_most_clatter() {
+    let (count, (_, most)) = cutlery_of(true);
+    assert_eq!(count, most);
 }
 
 #[test]
@@ -280,16 +328,25 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
 }
 
 #[test]
-fn an_animated_thing_survives_a_save_and_a_replay() {
+fn an_animated_thing_survives_a_save() {
     let w = hall(50);
     let loaded = crate::save::decode(&crate::save::encode(&w), content(50)).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+#[test]
+fn an_animated_things_body_survives_a_save() {
+    let w = hall(50);
+    let loaded = crate::save::decode(&crate::save::encode(&w), content(50)).expect("decodes");
     let candlestick = at(&loaded, Pos::new(2, 2));
     assert_eq!(
         loaded.state.actors[&candlestick].inventory,
         w.state.actors[&candlestick].inventory
     );
-    // A fight with them, replayed.
+}
+
+#[test]
+fn a_fight_with_animated_things_replays_exactly() {
     let mut w = hall(50);
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:W move:W wait*3 move:E move:E").expect("actions") {

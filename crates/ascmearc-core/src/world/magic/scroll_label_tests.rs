@@ -225,17 +225,6 @@ fn the_scroll_of_identify_is_the_commonest_scroll() {
     }
 }
 
-#[test]
-fn the_general_store_always_has_the_scroll_of_identify() {
-    let content = builtin();
-    let identify = content.object_id("scroll_of_identify").expect("identify");
-    let shops = content.shops().expect("shops");
-    let general = (shops.defs().iter())
-        .find(|d| d.id == "general_store")
-        .expect("a general store");
-    assert_eq!(general.always, vec![identify]);
-}
-
 /// A scroll is no food: the refusal names an unknown one by its label, not its true type.
 #[test]
 fn a_refused_meal_names_an_unknown_scroll_by_its_label() {

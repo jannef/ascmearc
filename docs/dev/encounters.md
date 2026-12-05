@@ -244,11 +244,13 @@ level's picks, which `refuse_due` asks first, show over it. The messages are the
 each refusal; #1017: `talk_past_is_only_for_a_hostile_group`); `world/levels/encounter_tests.rs` (no draws without tables or while pending, a certain
 roll, the choices by outcome, pass by makes nothing, the positions and awareness by outcome and
 their order from the edge, the ambushing party unaware and in debt, the ambushed player
-struck with no check, evade both ways, the known party, a save mid-question, replays through every
-outcome, the dumps; #807: no draws resting without tables, a share, or the overworld, a rest stopped
-and never the drop for a sleeper, met and ambushed, a forage cut short, camping replays; #1017:
-talking past offered only when flagged, met, and trained, made and failed by chance, time, marks,
-a replay);
+struck with no check, evade both ways (its check rigged), the known party, a save mid-question,
+replays through every outcome, the dumps; #807: no draws resting without tables, a share, or the
+overworld, a rest stopped, and a sleeper met or set upon, never the drop (a camp of kobolds alone
+whose rest rolls on its first turn, the sleeper's waking rigged), a forage cut short, camping
+replays; #1017: talking past offered only when flagged, met, and trained, made and failed (the
+lead's check rigged), the natural the lead needs and what Presence and Bluff do to it, time, peace
+made, marks, a replay);
 `world/campaigns/ascmearc_encounter_tests.rs` (#806: the regions and no level gates, every land cell
 covered, the road's rate, a replay through a forced encounter of each outcome and kind, the
 pedlar's topics and his way marked, the villagers' npc, a `draw`'s members, the variant, quest,

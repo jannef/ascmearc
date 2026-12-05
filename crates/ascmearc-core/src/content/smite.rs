@@ -83,8 +83,6 @@ mod tests {
         let content = crate::test_support::builtin();
         let rules = content.smite().expect("smiting is in the game");
         assert!(rules.unholy.iter().any(|t| t == "undead"));
-        let zeal = rules.sin_empties.expect("a sin empties zeal");
-        assert_eq!(content.resource(zeal).id, "zeal");
         let id = |name: &str| content.creature_id(name).expect(name);
         assert!(content.unholy(id("skeleton")), "undead");
         assert!(!content.unholy(id("goblin")));

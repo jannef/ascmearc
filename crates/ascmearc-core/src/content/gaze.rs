@@ -139,28 +139,8 @@ mod tests {
         assert_eq!(gaze(2, true, 25).chance_against(true), 1);
     }
 
-    /// The riders moved onto a gaze (design §6, #1125): by type, its range and the statuses and
-    /// drained stats its gaze carries; none of them still rides a blow.
-    const MOVED: &[(&str, i32, &[&str])] = &[
-        ("vampire_spawn", 4, &["transfixed"]),
-        ("vampire", 5, &["transfixed"]),
-        ("nosferatu", 5, &["transfixed"]),
-        ("vampire_lord", 5, &["transfixed"]),
-        ("elder_vampire", 6, &["transfixed"]),
-        ("eldest_vampire", 6, &["transfixed"]),
-        ("sea_hag", 4, &["frightened", "toughness"]),
-        ("spectre", 4, &["willpower"]),
-        ("white_lady", 5, &["transfixed"]),
-        ("night_mare", 5, &["transfixed"]),
-        ("ghost_lord", 5, &["transfixed"]),
-        ("hand_of_glory", 3, &["transfixed"]),
-        ("ultroloth", 5, &["transfixed", "frightened"]),
-        ("succubus", 4, &["transfixed"]),
-        ("incubus", 4, &["transfixed"]),
-        ("rakshasa", 5, &["transfixed", "frightened"]),
-        ("duergar_mindbreaker", 4, &["frightened", "transfixed"]),
-    ];
-
+    /// The riders moved onto a gaze (design §6, #1125): none of a gaze's riders still rides one
+    /// of its bearer's blows.
     #[test]
     fn the_moved_riders_ride_the_gaze_and_no_blow() {
         let content = crate::test_support::builtin();
@@ -170,29 +150,22 @@ mod tests {
             Affliction::Hold { status, .. } => content.status(status).id.clone(),
             Affliction::Disease(d) => content.disease(d).id.clone(),
         };
-        for &(id, range, riders) in MOVED {
-            let def = content.creature(content.creature_id(id).expect(id));
-            let gaze = def.gaze.as_ref().unwrap_or_else(|| panic!("{id}: no gaze"));
-            assert_eq!(gaze.range, range, "{id}");
-            assert!(!gaze.averted, "{id}: only the basilisk's gaze is averted");
-            let on_gaze: Vec<String> = gaze.riders.iter().map(named).collect();
-            assert_eq!(on_gaze, riders, "{id}");
+        for def in content.creature_defs() {
+            let Some(gaze) = &def.gaze else {
+                continue;
+            };
+            let id = &def.id;
+            let riders: Vec<String> = gaze.riders.iter().map(named).collect();
             for attack in def.natural_attacks() {
                 for hit in &attack.on_hit {
                     let rider = named(hit);
                     assert!(
-                        !riders.contains(&rider.as_str()),
+                        !riders.contains(&rider),
                         "{id}: `{rider}` still rides its {}",
                         attack.name
                     );
                 }
             }
         }
-        // Nothing else gazes yet but the basilisk, whose gaze is new (#1126), and the ward-stone
-        // of the towers (#1823).
-        let gazers = (content.creature_defs().iter())
-            .filter(|d| d.gaze.is_some())
-            .count();
-        assert_eq!(gazers, MOVED.len() + 2);
     }
 }

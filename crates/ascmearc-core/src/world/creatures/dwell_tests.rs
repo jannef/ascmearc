@@ -84,38 +84,81 @@ fn ebbing_is_a_status_of_mana_alone() {
     assert_eq!(def.level_chance, 5);
 }
 
-#[test]
-fn a_draining_room_ebbs_the_player_s_mana_while_inside_and_eases_after() {
+/// The player put in the draining room, one wait taken there.
+fn inside() -> World {
     let mut w = world(true, "");
-    let full = w.state.player().mana;
-    assert!(full >= 10, "a pool to drain: {full}");
-    wait(&mut w, 20);
-    assert_eq!(w.state.player().mana, full, "outside, nothing drains");
-    assert!(!w.state.player().effects.has(ebbing(&w)));
     w.player_mut().pos = Pos::new(16, 3);
-    let start = w.state.time;
     wait(&mut w, 1);
-    assert!(w.state.player().effects.has(ebbing(&w)), "inside: Ebbing");
-    assert!(said(&w, "Your power ebbs away."));
-    wait(&mut w, 20);
-    // A point every 20 seconds, none coming back.
-    let seconds = w.state.time.since(start).as_seconds();
-    let lost = full - w.state.player().mana;
-    let expected = i32::try_from(seconds / 20).expect("small");
-    assert!(
-        (expected - 1..=expected).contains(&lost),
-        "lost {lost} in {seconds} s"
-    );
-    // Out of the room it eases within half a minute, and then mana comes back.
+    w
+}
+
+/// [`inside`], then put out of the room again; when they left.
+fn left() -> (World, crate::time::GameTime) {
+    let mut w = inside();
     w.player_mut().pos = Pos::new(4, 3);
-    let left = w.state.player().mana;
-    wait(&mut w, 8);
-    assert!(!w.state.player().effects.has(ebbing(&w)), "eased away");
+    let at = w.state.time;
+    (w, at)
+}
+
+#[test]
+fn outside_a_draining_room_nothing_ebbs() {
+    let mut w = world(true, "");
+    wait(&mut w, 1);
+    assert!(!w.state.player().effects.has(ebbing(&w)));
+}
+
+#[test]
+fn inside_a_draining_room_the_player_ebbs() {
+    let w = inside();
+    assert!(w.state.player().effects.has(ebbing(&w)));
+}
+
+#[test]
+fn ebbing_is_said_as_it_begins() {
+    let w = inside();
+    assert!(said(&w, "Your power ebbs away."));
+}
+
+#[test]
+fn ebbing_takes_a_point_of_mana_a_tick_and_gives_none_back() {
+    let mut w = inside();
+    let status = w.content.status(ebbing(&w)).clone();
+    let effect = *w.state.player().effects.get(ebbing(&w)).expect("ebbing");
+    let (mana, start) = (w.state.player().mana, w.state.time);
+    wait(&mut w, 20);
+    // Each second adds its degree toward the next tick (`Effect::tick`).
+    let seconds = w.state.time.since(start).as_seconds();
+    let ticks = (u64::from(effect.tick) + seconds * u64::from(effect.severity))
+        / u64::from(status.tick.expect("it ticks"));
+    let lost = mana - w.state.player().mana;
+    assert_eq!(i64::from(lost), i64::try_from(ticks).expect("small"));
+}
+
+#[test]
+fn out_of_the_room_ebbing_stays_until_it_eases() {
+    let (mut w, _) = left();
+    wait(&mut w, 1);
+    assert!(w.state.player().effects.has(ebbing(&w)));
+}
+
+#[test]
+fn out_of_the_room_ebbing_eases_after_its_time() {
+    let (mut w, from) = left();
+    let eases = u64::from(w.content.status(ebbing(&w)).eases.expect("it eases"));
+    while w.state.time.since(from).as_seconds() < eases {
+        wait(&mut w, 1);
+    }
+    assert!(!w.state.player().effects.has(ebbing(&w)));
+}
+
+#[test]
+fn the_end_of_ebbing_is_said() {
+    let (mut w, from) = left();
+    let eases = u64::from(w.content.status(ebbing(&w)).eases.expect("it eases"));
+    while w.state.time.since(from).as_seconds() < eases {
+        wait(&mut w, 1);
+    }
     assert!(said(&w, "Your power stops ebbing."));
-    let after = w.state.player().mana;
-    assert!(after <= left, "nothing came back meanwhile");
-    wait(&mut w, 100);
-    assert!(w.state.player().mana > after, "mana comes back outside");
 }
 
 #[test]

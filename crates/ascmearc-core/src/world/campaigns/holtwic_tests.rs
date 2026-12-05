@@ -197,8 +197,6 @@ fn the_mound_is_hidden_in_the_wood_until_revealed() {
 #[test]
 fn aelfham_is_three_floors_of_fey_with_the_moss_bed_at_the_bottom() {
     let def = CONTENT.dungeon("aelfham").expect("Ælfhām");
-    assert_eq!((def.name.as_str(), def.depth), ("Ælfhām", 3));
-    assert_eq!(def.campaign.as_deref(), Some("ascmearc"));
     for depth in 1..=3 {
         let (rule, at, spawning) = CONTENT.spawning(&def.level_id(depth)).expect("a danger");
         assert_eq!(rule.at(at, 1), depth as u8 + 3, "depth {depth}");

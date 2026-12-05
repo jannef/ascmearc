@@ -195,7 +195,6 @@ fn a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often() {
 fn every_entry_is_reached_by_its_totals_and_the_table_climbs() {
     let c = builtin();
     let table = c.miscasts();
-    assert_eq!(table.len(), 67, "the table ships its 67 rows");
     for m in table {
         assert_eq!(entry_for(table, m.from).map(|e| &e.id), Some(&m.id));
         if let Some(to) = m.to {

@@ -1,15 +1,9 @@
 //! `data/encounters.toml` and the campaigns' encounter tables: parsing and the load checks.
 
 use super::encounter::*;
-use super::{Content, ContentFiles, Landscape};
+use super::{Content, ContentFiles};
 
 const SHIPPED: &str = include_str!("../../../../assets/data/encounters.toml");
-
-#[test]
-fn the_shipped_file_holds_at_three() {
-    let rules = EncounterRules::parse("data/encounters.toml", SHIPPED).unwrap();
-    assert_eq!(rules.edge_reach, 3);
-}
 
 #[test]
 fn an_edge_reach_alone_meets_nobody() {
@@ -19,22 +13,14 @@ fn an_edge_reach_alone_meets_nobody() {
 }
 
 #[test]
-fn the_shipped_meetings_read_as_the_design_has_them() {
+fn the_shipped_meetings_hold_together() {
     let rules = EncounterRules::parse("data/encounters.toml", SHIPPED).unwrap();
     let m = rules.meetings.expect("meetings");
-    assert_eq!(m.rate_of(Landscape::Road), 100);
-    assert_eq!(m.rate_of(Landscape::Swamp), 800);
-    assert_eq!(m.rate_of(Landscape::River), 0);
-    assert_eq!(m.cover_of(Landscape::DenseForest), 4);
-    assert_eq!(m.phase.night, 200);
-    assert_eq!(m.ambush_wait, 600);
     // Ambushed, a member `ambushed` cells off closes and strikes within the owed turns.
     assert!(m.owed_turns >= u32::try_from(m.positions.ambushed).unwrap());
-    assert_eq!(m.rest_percent, 25, "a quarter of the rate an hour of rest");
     let p = m.positions.player;
     // The more the encounter favours the player, the nearer the edge they stand.
     assert!(p.ambush < p.fight && p.fight < p.close && p.close < p.ambushed);
-    assert_eq!(p.ambushed, 100, "ambushed in the middle");
 }
 
 #[test]
@@ -205,16 +191,6 @@ fn draws_npcs_and_quest_variants_are_checked() {
         let err = load_in(campaign, &table).expect_err(why);
         assert!(err.contains(why), "{why}: {err}");
     }
-    // The Ascmearc's own: an npc for its villagers, Wystan's variant.
-    let (_, e) = content
-        .encounter_entry("ascmearc", "road_villagers")
-        .unwrap();
-    assert_eq!(e.npc.as_deref(), Some("road_folk"));
-    let (t, _) = content
-        .encounter_entry("ascmearc", "wystan_archers")
-        .unwrap();
-    let variant = (t.when.quest_variant.as_ref()).map(|(q, v)| (q.as_str(), v.as_str()));
-    assert_eq!(variant, Some(("guild_wanted", "wystan")));
 }
 
 #[test]

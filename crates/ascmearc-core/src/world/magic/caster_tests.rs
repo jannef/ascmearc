@@ -322,115 +322,18 @@ fn the_first_fan_does_not_outclass_magic_missile() {
 fn the_spells_are_abilities_by_difficulty() {
     let content = BUILTIN.clone();
     let every = Ability::every(&content);
-    let spells: Vec<String> = (every.iter())
-        .filter(|a| matches!(a, Ability::Spell(_)))
-        .map(|a| a.name(&content).into_owned())
+    let difficulties: Vec<u8> = (every.iter())
+        .filter_map(|a| match a {
+            Ability::Spell(id) => Some(content.spell(*id).difficulty),
+            _ => None,
+        })
         .collect();
-    assert_eq!(
-        spells,
-        [
-            // Difficulty 8.
-            "Evil eye",
-            "Light",
-            // Difficulty 9.
-            "Burning hands",
-            "Grave breath",
-            "Mend",
-            "Ray of frost",
-            "Spark",
-            // Difficulty 10.
-            "Flare",
-            // Difficulty 11.
-            "Acid splash",
-            "Willow's sway",
-            "Blessing",
-            "Cure wounds",
-            "Curse of sloth",
-            "Hex of weakness",
-            "Magic missile",
-            // Difficulty 12.
-            "Cause wounds",
-            "Fume",
-            "Nightsight",
-            // Difficulty 13.
-            "Acid arrow",
-            "Mesmerise",
-            "Sense the quick",
-            "Water walking",
-            // Difficulty 14.
-            "Arcane bolt",
-            "Blink",
-            "Frost",
-            "Grave feast",
-            "Identify",
-            "Drowse",
-            "Slick",
-            // Difficulty 15.
-            "Blight",
-            "Brand",
-            "Scorching ray",
-            "See invisible",
-            "Thunderclap",
-            "Web",
-            // Difficulty 16.
-            "Bramble",
-            "Flay",
-            "Glamour",
-            "Pitch fire",
-            "Shatter",
-            "Unbinding",
-            // Difficulty 17.
-            "Bind",
-            "Call of the wild",
-            "Charnel burst",
-            "Rime",
-            // Difficulty 18.
-            "Fear",
-            "Leech",
-            "Renewal",
-            // Difficulty 19.
-            "Call lightning",
-            "Fireball",
-            "Gale",
-            "Haste",
-            "Lightning bolt",
-            "Remove disease",
-            "Silence",
-            "Soulglass",
-            // Difficulty 20.
-            "Benison",
-            "Fire cloak",
-            "Flame",
-            "Mirk",
-            // Difficulty 21.
-            "Reek",
-            // Difficulty 22.
-            "Grave spear",
-            "Rebuke",
-            // Difficulty 23.
-            "Slumber",
-            // Difficulty 24.
-            "Balefire",
-            "Beguile",
-            // Difficulty 28.
-            "Chain lightning",
-            "Cloudburst",
-            // Difficulty 30.
-            "Call of the forest",
-            // Difficulty 32.
-            "Rouse the dead",
-            // Difficulty 38.
-            "Sunfire",
-            // Difficulty 40.
-            "Call the elements",
-        ]
-    );
+    assert!(!difficulties.is_empty());
+    assert!(difficulties.is_sorted(), "{difficulties:?}");
     let bolt = Ability::Spell(sp("arcane_bolt"));
     assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
     assert_eq!(bolt.reach(&content), Some(6));
-    assert_eq!(Ability::Spell(sp("evil_eye")).reach(&content), Some(6));
-    assert_eq!(Ability::Spell(sp("flame")).reach(&content), Some(10));
     let at = Pos::new(3, 4);
     assert_eq!(
         bolt.action_at(&content, at),

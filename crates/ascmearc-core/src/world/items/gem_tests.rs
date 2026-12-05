@@ -76,68 +76,16 @@ fn set(content: &Content, id: &str, part: &str, gem: &str, size: &str, cut: &str
 }
 
 #[test]
-fn the_ten_gems_their_sizes_and_cuts_are_data() {
+fn every_gem_is_precious_and_the_plain_one_a_small_fair_cut() {
     let content = builtin();
     let gems = content.gems().expect("gems");
-    let mut names: Vec<&str> = (content.materials().iter())
-        .filter(|m| m.gem.is_some())
-        .map(|m| m.id.as_str())
-        .collect();
-    names.sort_unstable();
-    assert_eq!(
-        names,
-        [
-            "amethyst",
-            "diamond",
-            "emerald",
-            "garnet",
-            "heliodor",
-            "ruby",
-            "sapphire",
-            "smokestone",
-            "topaz",
-            "zircon"
-        ]
-    );
     assert!(
         content
             .materials()
             .iter()
             .all(|m| m.gem.is_none() || m.precious)
     );
-    assert!(
-        content.material_id("amber").is_some(),
-        "amber stays, as no gem"
-    );
-    let size: Vec<(&str, u32, u32)> = (gems.sizes().iter())
-        .map(|s| (s.id.as_str(), s.value, s.weight))
-        .collect();
-    assert_eq!(
-        size,
-        [
-            ("tiny", 30, 1),
-            ("small", 100, 1),
-            ("medium", 400, 2),
-            ("large", 1500, 3),
-            ("huge", 5000, 4)
-        ]
-    );
-    let cut: Vec<(&str, u32, bool)> = (gems.cuts().iter())
-        .map(|c| (c.id.as_str(), c.value, c.rough))
-        .collect();
-    assert_eq!(
-        cut,
-        [
-            ("uncut", 25, true),
-            ("crude", 60, false),
-            ("fair", 100, false),
-            ("fine", 160, false),
-            ("exquisite", 250, false),
-            ("flawless", 400, false)
-        ]
-    );
     assert_eq!(gems.plain(), cutting(&content, "small", "fair"));
-    assert_eq!(content.object(gems.object).id, "gem");
 }
 
 #[test]

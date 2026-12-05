@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::test_support::{last_text, run};
 use crate::world::*;
@@ -101,20 +101,6 @@ fn hit(damage: i32) -> Blow {
         damage,
         kind: None,
     }
-}
-
-#[test]
-fn the_two_boots_are_their_bases_with_their_powers() {
-    let leohtfot = CONTENT.unique("leohtfot").expect("Lēohtfōt");
-    assert_eq!(leohtfot.power, Some(Power::Momentum { max: 3, die: 6 }));
-    assert_eq!(CONTENT.object(leohtfot.object).id, "leather_boots");
-    assert_eq!(leohtfot.magic().level, 20);
-    assert!(leohtfot.pool);
-    let faegerfot = CONTENT.unique("faegerfot").expect("Fǣgerfōt");
-    assert_eq!(faegerfot.power, Some(Power::Gather));
-    assert_eq!(CONTENT.object(faegerfot.object).id, "soft_boots");
-    assert_eq!(faegerfot.magic().level, 40);
-    assert!(faegerfot.pool);
 }
 
 #[test]

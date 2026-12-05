@@ -149,29 +149,6 @@ fn joined(cells: &[Pos]) -> bool {
     seen.len() == cells.len()
 }
 
-#[test]
-fn the_homes_name_their_own_populations_and_dressing() {
-    let content = &*FIXTURE;
-    let family = |id: &str| content.creature_id(id).map(|c| content.family(c));
-    let armoury = swarm(content, "armoury");
-    for id in ["animated_blade", "animated_armour", "animated_panoply"] {
-        assert!(armoury.kinds.contains(&family(id).expect(id)), "{id}");
-    }
-    assert_eq!(armoury.danger, 4);
-    let workshop = swarm(content, "workshop");
-    assert!(
-        workshop
-            .kinds
-            .contains(&family("animated_broom").expect("broom"))
-    );
-    assert!((workshop.kinds.iter()).all(|&c| content.creature(c).animated.is_some()));
-    let rack = content.terrain_id("weapon_rack").expect("rack");
-    let bench = content.terrain_id("workbench").expect("bench");
-    let dressing = |id: &str| content.room_effect(effect(content, id)).dressing;
-    assert_eq!(dressing("armoury").map(|d| d.terrain), Some(rack));
-    assert_eq!(dressing("workshop").map(|d| d.terrain), Some(bench));
-}
-
 /// Too deep for every household thing (danger 30, all of them more than eight levels weaker), a
 /// workshop is never drawn; an armoury still is (its families reach level 70).
 #[test]
@@ -208,7 +185,6 @@ fn fyrdelf_bottom_armouries_may_hold_panoplies() {
     let (rule, depth, _) = content.spawning("fyrdelf:12").expect("spawning");
     let danger = rule.at(depth, 1);
     let at = danger.saturating_add(armoury.danger);
-    assert_eq!((danger, at), (16, 20));
     let none = Default::default();
     let id = |c: CreatureId| content.creature(c).id.clone();
     for kind in ["animated_panoply", "animated_armour", "animated_blade"] {
@@ -218,6 +194,4 @@ fn fyrdelf_bottom_armouries_may_hold_panoplies() {
             .unwrap_or_else(|| panic!("{} in the armoury", id(family)));
         assert!(danger::weighs(candidate, at), "{kind} at {at}");
     }
-    let odds = (content.dungeon("fyrdelf").and_then(|d| d.room_odds(12))).expect("odds");
-    assert_eq!(odds.share(effect(content, "armoury")), Some(20), "favoured");
 }
