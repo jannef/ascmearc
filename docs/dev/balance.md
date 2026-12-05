@@ -63,6 +63,11 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   tests (#2931 moved these here from them).
 - **Skills** (`skills.rs`): the Thornwood's ranger (the `forest` scenario) forages once where
   they start: how often it finds food (a forage cut short does not count).
+- **School skills** (`school.rs`): the spell difficulty design §9's character A, a level-1
+  wizard with Spellcraft 17, casts Fireball (how often the cast's check is made: no miscast or
+  fizzle) and studies its grimoire (how often they learn it), each with Evocation 17 and without
+  it: the cost of lacking a school's bonus; and, without Evocation, Spark (difficulty 9): a first
+  spell miscast rarely where Fireball, ten points harder, is miscast often.
 - **Tower folk** (`folk.rs`): Drȳtorr's two trap floors made for a run: how often all four of the
   folk made for the tower (gargoyle, loam man, mannikin, ward stone) are among their creatures
   (`docs/dev/towers.md` "A tower's household"; #2931 moved it here from a test).

@@ -563,13 +563,20 @@ fn a_druid_calls_the_wild_from_level_6() {
     let mut w = world("druid");
     assert_eq!(own(&w, sp("call_of_the_wild")), None);
     reach(&mut w, 6);
+    gather(&mut w);
     assert_eq!(own(&w, sp("call_of_the_wild")), Some(None));
+}
+
+/// Herbs and gems enough for every call a test makes (their `material`, `material.rs`).
+fn gather(w: &mut World) {
+    run(w, "wish:glowcap:30 wish:gem:ruby:5");
 }
 
 /// A druid at `level`, the wild called once.
 fn called(level: u8) -> World {
     let mut w = world("druid");
     reach(&mut w, level);
+    gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_of_the_wild");
     w
@@ -617,6 +624,7 @@ fn the_elements_called_with_pack_leader_are_two_greater_elementals() {
     // Of the elements the wild chooses.
     let mut w = world("druid");
     reach(&mut w, 40);
+    gather(&mut w);
     w.player_mut().mana = 100;
     run(&mut w, "use:call_the_elements");
     let elementals = (pack(&w).into_iter())
@@ -642,6 +650,7 @@ fn lord_of_the_wild_keeps_one_more_and_they_stay_until_slain() {
 fn a_called_wolf_fights_as_yours() {
     let mut w = world("druid");
     reach(&mut w, 6);
+    gather(&mut w);
     kobold(&mut w, 3, 500);
     run(&mut w, "use:call_of_the_wild wait*6");
     assert!(

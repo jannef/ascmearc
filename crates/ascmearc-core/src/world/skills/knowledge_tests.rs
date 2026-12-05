@@ -88,9 +88,11 @@ fn drain_at_the_edge() -> (World, ActorId, Drain) {
     w.player_mut().skills.add(knowledge(), i32::from(at) + 40);
     let bonus = super::knowledge::resist_bonus(&BUILTIN, w.state.player(), at);
     assert!(bonus > 0, "Knowledge adds above the level");
-    // What the rules add besides (talents, a sign's).
-    let talents = w.state.player().talent_mods(&BUILTIN);
-    let base = talents.vigour.check(Stat::Willpower) + talents.vigour.drain_checks;
+    // What the rules add besides: the check's own modifier (its stat's, its talents') and a
+    // drain's (`World::drain`).
+    let me = w.state.player();
+    let base =
+        me.check_modifier(&BUILTIN, drain.check) + me.talent_mods(&BUILTIN).vigour.drain_checks;
     let label = "drain/resist/player";
     crate::test_support::rig_check(&mut w, label, base + bonus, drain.difficulty, true);
     (w, creature, drain)

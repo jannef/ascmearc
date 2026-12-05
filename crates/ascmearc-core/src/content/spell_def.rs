@@ -18,7 +18,7 @@
 use super::effect::EffectShape;
 use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
-use super::spell_component::{Component, checked};
+use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
 use super::trap::TrapNoise;
@@ -459,6 +459,8 @@ struct SpellSpec {
     resolution: Resolution,
     /// What casting it needs (required: `["verbal", "somatic"]`, the spell components design §3).
     components: Vec<Component>,
+    /// What it uses up as it goes off (`{ gem = 300 }`, `{ herbs = 2 }`; the design's §9).
+    material: Option<MaterialSpec>,
     damage_type: Option<String>,
     range: Option<u8>,
     radius: Option<u8>,
@@ -868,6 +870,9 @@ pub struct SpellData {
     /// What casting it needs, in [`Component::ALL`]'s order (at least one): a status that
     /// `denies` one of them refuses it (`spell_component.rs`).
     pub components: Vec<Component>,
+    /// What its caster's own cast uses up as it goes off: a gem of some worth, or herbs
+    /// (`world/magic/material.rs`). A corpse spell's corpse is not this ([`SpellData::aims_corpse`]).
+    pub material: Option<SpellMaterial>,
     /// The kind of harm a `damage` spell does (a tag too).
     pub damage_type: Option<DamageTypeId>,
     /// Its base reach: a ray's, bolt's, or burst's range, a burst's radius, a cone's or a
@@ -1167,6 +1172,9 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         return Err("a `blink` or a `weather` spell is cast on `self`".into());
     }
     corpse_fits(&effect, spec.kind, shape)?;
+    let material = (spec.material)
+        .map(|m| material(m, effect.corpse.is_some()))
+        .transpose()?;
     let attack = spec.kind == SpellPurpose::Damage
         && matches!(spec.resolution, Resolution::Attack | Resolution::Touch);
     let aim = match &spec.aim {
@@ -1237,6 +1245,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         shape,
         resolution: spec.resolution,
         components,
+        material,
         damage_type,
         range,
         radius,

@@ -8,8 +8,8 @@
 # character trained in Decipher script may study at all. At the end, one 2d12 check decides (the
 # spell difficulty design §5):
 #
-#   2d12 + the Intelligence modifier + Decipher script's `study` benefit (skills/) + the class's
-#   affinity with the spell's school (classes/) + Quick study's bonus  ≥  the spell's difficulty
+#   2d12 + the Intelligence modifier + Decipher script's `study` benefit (skills/) + the `school`
+#   benefit of the spell's school skill (skills/) + Quick study's bonus  ≥  the spell's difficulty
 #
 # No sure ends: a spell whose difficulty is at most 2 above the bonus is learned for certain.
 # A failure draws a mishap (mishaps/) by how far the check missed: slight below `bad_from`

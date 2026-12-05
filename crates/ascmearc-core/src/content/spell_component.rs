@@ -2,7 +2,9 @@
 //! caster. Each spell file names its own (`components = ["verbal", "somatic"]`, required), and a
 //! status names the ones it refuses while it lasts (`denies = ["verbal"]`: Silenced). A spell
 //! needing a denied component is refused, the player's and a creature's alike
-//! ([`crate::status::Effects::denying`]).
+//! ([`crate::status::Effects::denying`]). A spell may also name a material (`material = { gem =
+//! 300 }` or `{ herbs = 2 }`; §9), used up when its caster's own cast goes off
+//! (`world/magic/material.rs`).
 
 use serde::Deserialize;
 
@@ -21,6 +23,41 @@ pub enum Component {
 impl Component {
     /// Every component, in the order they are shown (`V S`).
     pub const ALL: [Component; 2] = [Component::Verbal, Component::Somatic];
+}
+
+/// What a spell uses up as it goes off (the spell components design §9): the least valuable
+/// loose gem worth at least this many gold coins, or this many herbs (`herbs.toml`'s), the most
+/// plentiful first. A corpse spell's corpse is its material too, but by its own rule
+/// ([`super::SpellData::aims_corpse`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpellMaterial {
+    /// A loose gem whose value (its gem's × its size's × its cut's) is at least this.
+    Gem(u32),
+    /// This many herbs, of any kinds.
+    Herbs(u8),
+}
+
+/// `material = { ... }` as written: exactly one of its fields.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct MaterialSpec {
+    gem: Option<u32>,
+    herbs: Option<u8>,
+}
+
+/// `spec` checked: exactly one of `gem` and `herbs`, above 0, and none on a spell aimed at a
+/// corpse (`corpse`: the corpse is its material).
+pub(super) fn material(spec: MaterialSpec, corpse: bool) -> Result<SpellMaterial, String> {
+    if corpse {
+        return Err(
+            "a spell aimed at a corpse has the corpse as its material: no `material`".into(),
+        );
+    }
+    match (spec.gem, spec.herbs) {
+        (Some(gem), None) if gem > 0 => Ok(SpellMaterial::Gem(gem)),
+        (None, Some(herbs)) if herbs > 0 => Ok(SpellMaterial::Herbs(herbs)),
+        _ => Err("`material` names one of `gem` and `herbs`, above 0".into()),
+    }
 }
 
 /// `list` checked: no component twice, and with `required`, at least one; sorted in
@@ -58,5 +95,28 @@ mod tests {
         assert!(empty.contains("at least one"), "{empty}");
         let twice = checked(vec![Verbal, Verbal], "components", true).expect_err("twice");
         assert!(twice.contains("twice"), "{twice}");
+    }
+
+    #[test]
+    fn a_material_names_one_thing_above_0_and_never_beside_a_corpse() {
+        let spec = |gem, herbs| MaterialSpec { gem, herbs };
+        assert_eq!(
+            material(spec(Some(300), None), false),
+            Ok(SpellMaterial::Gem(300))
+        );
+        assert_eq!(
+            material(spec(None, Some(2)), false),
+            Ok(SpellMaterial::Herbs(2))
+        );
+        for wrong in [
+            spec(None, None),
+            spec(Some(300), Some(2)),
+            spec(Some(0), None),
+        ] {
+            let error = material(wrong, false).expect_err("refused");
+            assert!(error.contains("one of"), "{error}");
+        }
+        let corpse = material(spec(Some(300), None), true).expect_err("refused");
+        assert!(corpse.contains("corpse"), "{corpse}");
     }
 }

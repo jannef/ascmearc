@@ -996,6 +996,10 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/magic/miscast.rs",
             include_str!("../world/magic/miscast.rs"),
         ),
+        S::School => (
+            "world/magic/school.rs",
+            include_str!("../world/magic/school.rs"),
+        ),
         S::Decipher => (
             "world/magic/decipher.rs",
             include_str!("../world/magic/decipher.rs"),

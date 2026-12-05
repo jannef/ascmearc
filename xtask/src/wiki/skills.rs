@@ -7,7 +7,7 @@ use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect};
 use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, SkillId};
+use ascmearc_core::skills::{Effect, SkillId, Use};
 use ascmearc_core::stats::Stat;
 use ascmearc_core::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -49,8 +49,16 @@ pub(super) fn skills(content: &Content) -> String {
         } else {
             gives.join("; ")
         };
+        // A school skill's marks come from its own school's spells alone.
+        let school = (skill.benefits.iter()).any(|b| b.effect == Effect::School);
         let trains: Vec<String> = (skill.marks.iter())
-            .map(|m| format!("{} ({}%)", m.on.describe(), m.chance))
+            .map(|m| match (school, m.on) {
+                (true, Use::Cast) => format!("casting a spell of its school ({}%)", m.chance),
+                (true, Use::Study) => {
+                    format!("reading a grimoire of its school through ({}%)", m.chance)
+                }
+                _ => format!("{} ({}%)", m.on.describe(), m.chance),
+            })
             .collect();
         let trains = if trains.is_empty() {
             "nothing yet".to_string()
@@ -116,6 +124,7 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::DetectTraps => "finding hidden traps, searching and in passing",
         Effect::Study => "learning spells from grimoires",
         Effect::Cast => "the Spellcraft check every cast makes: fewer miscasts",
+        Effect::School => "learning and casting the spells of its school",
         Effect::Ward => "milder miscasts",
         Effect::Decipher => "reading a scroll you cannot simply read",
         Effect::Disarm => "disarming traps",
@@ -236,6 +245,7 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::DetectTraps => "finding traps",
         Effect::Study => "study check",
         Effect::Cast => "casting check",
+        Effect::School => "its school's learn and cast checks",
         Effect::Ward => "off a miscast's total",
         Effect::Decipher => "reading scrolls",
         Effect::Disarm => "disarming traps",
@@ -292,6 +302,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::DetectTraps
         | Effect::Study
         | Effect::Cast
+        | Effect::School
         | Effect::Decipher
         | Effect::Hide
         | Effect::Quiet

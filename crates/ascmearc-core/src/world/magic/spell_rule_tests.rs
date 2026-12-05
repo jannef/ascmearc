@@ -501,6 +501,8 @@ fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
     w.player_mut().spells.insert(sp("cloudburst"), 1);
     w.player_mut().mana_base = 400;
     w.player_mut().mana = 400;
+    // Its herbs (`material.rs`).
+    run(&mut w, "wish:glowcap:5");
     let player = w.state.player;
     let burning = status(&w, "burning");
     let mut events = Vec::new();

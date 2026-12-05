@@ -376,8 +376,10 @@ fn balefuls_wider_threat_makes_an_own_cast_critical() {
 
 #[test]
 fn without_baleful_that_cast_is_no_critical() {
-    let strikes = cast_on_balefuls_edge(false);
-    assert_ne!(strikes, [Strike::Hit { critical: true }], "{strikes:?}");
+    assert_eq!(
+        cast_on_balefuls_edge(false),
+        [Strike::Hit { critical: false }]
+    );
 }
 
 /// Zaps wand stack `wand` at the kobold `target` until it is empty, then reads scroll stack

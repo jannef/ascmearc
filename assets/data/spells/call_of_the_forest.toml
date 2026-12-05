@@ -12,6 +12,7 @@ kind = "summon"
 shape = "self"
 resolution = "auto"
 components = ["verbal", "somatic"]
+material = { herbs = 3 }
 effect = { summon = { creatures = ["bear"], count = "1", most = 1, minutes = 5 } }
 
 [spell.cast]

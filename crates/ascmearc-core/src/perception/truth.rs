@@ -1052,8 +1052,7 @@ impl<'a> PerceptionView<'a> {
         (self.player.inventory.iter().enumerate())
             .filter_map(|(item, stack)| {
                 let spell = self.content.object(stack.object).grimoire?;
-                let odds =
-                    crate::world::study_odds(self.player, self.content, self.character, spell)?;
+                let odds = crate::world::study_odds(self.player, self.content, spell)?;
                 Some(OwnStudy {
                     item,
                     spell,
@@ -1175,6 +1174,20 @@ impl<'a> PerceptionView<'a> {
     pub fn own_spell_cost(&self, spell: crate::content::SpellId) -> Option<i32> {
         let def = self.content.spell_of(spell)?;
         Some((self.player).spell_cost(self.content, def))
+    }
+
+    /// What spell `spell` uses up as it goes off, and how many casts the player's pack holds it
+    /// for (`world/magic/material.rs`): `None` for a gem while they cannot tell a gem's worth (no
+    /// Gem lore). `None` for a spell with no material.
+    pub fn own_spell_material(
+        &self,
+        spell: crate::content::SpellId,
+    ) -> Option<(crate::content::SpellMaterial, Option<u32>)> {
+        use crate::content::SpellMaterial;
+        let material = self.content.spell_of(spell)?.material?;
+        let known = !matches!(material, SpellMaterial::Gem(_)) || self.appraisal().gems;
+        let casts = known.then(|| (self.player).material_casts(self.content, material));
+        Some((material, casts))
     }
 
     /// Whether the player's Charge costs them nothing now (Onrǣs' onset worn,
