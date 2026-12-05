@@ -60,29 +60,80 @@ fn the_untrained_are_told_nothing() {
     assert!(told(&w, &breads(&w, 40)).iter().all(Option::is_none));
 }
 
+/// Bread made `ago` seconds before now.
+fn bread_made(w: &World, ago: u64) -> Stack {
+    let mut s = Stack::new(w.content().object_id("bread").expect("bread"), 1);
+    s.died = Some(GameTime::from_seconds(w.time().seconds() - ago));
+    s
+}
+
+/// What the warrior trained in Appraise at 40 is told of bread made `ago` seconds back, its
+/// freshness draw (the stream `freshness/<object>/<made>/<hour>` of the run seed) rigged to fall
+/// just under the chance (`under`) or on it.
+fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
+    let mut w = world(false);
+    let appraise = skill(&w, "appraise");
+    w.player_mut().skills.add(appraise, 40);
+    let food = bread_made(&w, ago);
+    let content = w.content().clone();
+    let now = w.time();
+    let stage = rot::stage(&content, &food, now).expect("food");
+    let rules = content.hunger().expect("hunger").freshness;
+    let ease = if stage.is_rotten() {
+        rules.rotten_ease
+    } else {
+        0
+    };
+    let me = w.state.player();
+    let chance = (me.skill_effect(&content, crate::skills::Effect::Freshness) + ease)
+        .clamp(0, rules.most) as u32;
+    assert!(chance > 0, "the premise: a chance to tell");
+    let label = format!(
+        "freshness/{}/{}/{}",
+        food.object.0,
+        food.died.expect("made").seconds(),
+        now.seconds() / crate::time::HOUR
+    );
+    let seed = crate::test_support::rig_seed(&label, |r| r.below(100) == chance - u32::from(under));
+    super::freshness::judged(&content, me, seed, &food, now)
+}
+
+/// A day in seconds: bread keeps five and lasts ten.
+const DAY: u64 = 24 * 3600;
+
 #[test]
-fn a_trained_eye_is_told_the_true_stage_when_the_check_passes_and_nothing_when_it_fails() {
+fn a_trained_eye_is_told_fresh_food_is_fresh_when_its_draw_falls_under_the_chance() {
+    assert_eq!(judged_rigged(3600, true), Some(rot::Stage::Fresh));
+}
+
+#[test]
+fn a_trained_eye_is_told_old_food_is_old() {
+    assert_eq!(judged_rigged(3 * DAY, true), Some(rot::Stage::Old));
+}
+
+#[test]
+fn a_trained_eye_is_told_rotten_food_is_rotten() {
+    assert_eq!(judged_rigged(6 * DAY, true), Some(rot::Stage::Rotten));
+}
+
+#[test]
+fn food_rotted_away_is_told_as_rotten() {
+    assert_eq!(judged_rigged(11 * DAY, true), Some(rot::Stage::Rotten));
+}
+
+#[test]
+fn a_trained_eye_is_told_nothing_when_its_draw_falls_on_the_chance() {
+    assert_eq!(judged_rigged(3600, false), None);
+}
+
+/// The same hour, the same answer: the screens look again at every frame.
+#[test]
+fn food_looked_at_again_within_the_hour_is_told_the_same() {
     let mut w = world(false);
     let appraise = skill(&w, "appraise");
     w.player_mut().skills.add(appraise, 1);
     let food = breads(&w, 120);
-    let words = told(&w, &food);
-    let content = w.content().clone();
-    for (stack, word) in food.iter().zip(&words) {
-        if let Some(word) = word {
-            let stage = rot::stage(&content, stack, w.time()).expect("food");
-            let truth = if stage == rot::Stage::Gone {
-                "rotten"
-            } else {
-                stage.id()
-            };
-            assert_eq!(*word, truth);
-        }
-    }
-    let n = words.iter().flatten().count();
-    assert!(n > 0 && n < food.len(), "some told, some not: {n}");
-    // The same hour, the same answer.
-    assert_eq!(words, told(&w, &food));
+    assert_eq!(told(&w, &food), told(&w, &food));
 }
 
 #[test]

@@ -6,7 +6,7 @@
 //! message: `unique_tests.rs`.
 
 use crate::content::{ContentFiles, Draught, MishapEffect, RodDoes};
-use crate::stats::{PerStat, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, draws, run};
 use crate::world::classes::class_active_tests::{beside, suffers, world};
 use crate::world::classes::war_cry_tests::foe_at;
@@ -80,11 +80,11 @@ fn a_spells_fear_passes_the_mindless_by_and_draws_nothing() {
 }
 
 #[test]
-fn rebuke_takes_the_mindless_dead_with_no_check_and_the_thinking_dead_by_their_will() {
+fn rebuke_takes_the_mindless_dead_with_no_check() {
     let mut w = world("berserker");
     let player = w.state.player;
     let at = w.player_pos().step(Dir::E);
-    // An iron will is no help to the mindless: Rebuke takes them unchecked.
+    // An iron will is no help to the mindless.
     let bones = foe_at(&mut w, "skeleton", at, 40);
     let f = spell_fear(&w, "rebuke");
     let before = draws(&w);
@@ -94,29 +94,41 @@ fn rebuke_takes_the_mindless_dead_with_no_check_and_the_thinking_dead_by_their_w
     );
     assert!(suffers(&w, bones, "frightened"));
     assert_eq!(draws(&w), before, "no draw");
-    // The dead that think check their will against 18: a feeble one (-5) mostly breaks, an
-    // iron one (+15) mostly holds.
-    let spawn = foe_at(&mut w, "vampire_spawn", at.step(Dir::S), 1);
+}
+
+/// A vampire spawn (one of the dead that think) beside the player with Willpower 10, Rebuke's
+/// Willpower check against its difficulty (`fear/<source>/<spawn>`) rigged to be `made` at its
+/// edge or failed by one: how it took the fright.
+fn rebuked_thinking_dead(made: bool) -> Fright {
+    let mut w = world("berserker");
+    let player = w.state.player;
+    let at = w.player_pos().step(Dir::E);
+    let spawn = foe_at(&mut w, "vampire_spawn", at, 10);
     assert!(w.has_mind(spawn));
-    let (mut quailed, mut stood) = (0, 0);
-    for score in [1, 40] {
-        will(&mut w, spawn, score);
-        for _ in 0..20 {
-            w.state.actors.get_mut(&spawn).expect("there").effects = Default::default();
-            match w.frighten(Some(player), spawn, f, &mut Vec::new()) {
-                Fright::Quails if score == 1 => quailed += 1,
-                Fright::Stands if score == 40 => stood += 1,
-                _ => {}
-            }
-        }
-    }
-    assert!(
-        quailed >= 15 && stood >= 15,
-        "{quailed} quailed, {stood} stood"
-    );
-    // Any other spell's fear passes the same skeleton by.
+    let f = spell_fear(&w, "rebuke");
+    let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);
+    let label = format!("fear/{}/{}", f.source, w.state.actors.key(spawn));
+    super::rigged::rig_check(&mut w, &label, modifier, f.difficulty, made);
+    w.frighten(Some(player), spawn, f, &mut Vec::new())
+}
+
+#[test]
+fn rebuke_takes_a_thinking_undead_whose_will_fails() {
+    assert_eq!(rebuked_thinking_dead(false), Fright::Quails);
+}
+
+#[test]
+fn a_thinking_undead_whose_will_holds_stands_against_rebuke() {
+    assert_eq!(rebuked_thinking_dead(true), Fright::Stands);
+}
+
+#[test]
+fn another_spells_fear_passes_the_mindless_dead_by() {
+    let mut w = world("berserker");
+    let player = w.state.player;
+    let at = w.player_pos().step(Dir::E);
+    let bones = foe_at(&mut w, "skeleton", at, 40);
     let f = spell_fear(&w, "fear");
-    w.state.actors.get_mut(&bones).expect("there").effects = Default::default();
     assert_eq!(
         w.frighten(Some(player), bones, f, &mut Vec::new()),
         Fright::NoHeed

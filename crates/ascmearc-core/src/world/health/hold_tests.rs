@@ -117,58 +117,80 @@ fn ends(events: &[Event], status: StatusId) -> bool {
 }
 
 #[test]
-fn a_bite_holds_with_its_grip_for_a_few_turns_tied_to_the_biter() {
+fn a_hold_lasts_three_to_twelve_turns() {
     let w = world();
-    let content = w.content();
-    let def = content.status(held(&w));
-    let turns = def.hold.expect("held is a hold").turns;
+    let turns = (w.content().status(held(&w)).hold)
+        .expect("held is a hold")
+        .turns;
     assert_eq!((turns.min(), turns.max()), (3, 12));
-    let claw = |id: &str| {
-        let kind = content.creature_id(id).expect(id);
-        content
-            .creature(kind)
-            .attack
-            .as_ref()
-            .expect("a claw")
-            .on_hit[0]
-            .what
-    };
-    let status = held(&w);
+}
+
+/// The claw of creature `id` of the grabbers.
+fn claw(w: &World, id: &str) -> Affliction {
+    let content = w.content();
+    let kind = content.creature_id(id).expect(id);
+    let attack = content.creature(kind).attack.as_ref().expect("a claw");
+    attack.on_hit[0].what
+}
+
+/// Slipped as its status's `rider_check` says, at a level-1 creature's.
+#[test]
+fn the_grabbers_claw_holds_with_its_grip_of_forty() {
+    let w = world();
     assert_eq!(
-        claw("zz_grabber"),
+        claw(&w, "zz_grabber"),
         Affliction::Hold {
-            status,
+            status: held(&w),
             difficulty: Some(40),
             damage: None,
-            // Slipped as its status's `rider_check` says, at a level-1 creature's.
             check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
+}
+
+#[test]
+fn the_clutchers_claw_holds_with_the_holds_own_grip() {
+    let w = world();
     assert_eq!(
-        claw("zz_clutcher"),
+        claw(&w, "zz_clutcher"),
         Affliction::Hold {
-            status,
+            status: held(&w),
             difficulty: None,
             damage: None,
             check: Some((crate::stats::Stat::Dexterity, 15)),
         }
     );
-    // A hold's degrees are the turns it lasts, drawn.
+}
+
+/// A hold's degrees are the turns it lasts, drawn (`hold/turns/player`), and it is tied to the
+/// biter.
+#[test]
+fn a_hold_lasts_the_turns_drawn_and_is_tied_to_its_holder() {
     let mut w = world();
     let g = grabber(&w);
+    let turns = (w.content().status(held(&w)).hold)
+        .expect("held is a hold")
+        .turns;
+    crate::test_support::rig(&mut w, "hold/turns/player", |r| turns.roll(r) == 7);
     grab(&mut w, Some(g));
-    let (turns, by) = hold(&w).expect("held");
-    assert!((3..=12).contains(&turns), "{turns}");
-    assert_eq!(by, Some(g));
-    // Its claw holds: the first that lands.
+    assert_eq!(hold(&w), Some((7, Some(g))));
+}
+
+/// A claw that holds (rigged: the premise, a hold begun in the turn a wait passes) ties the
+/// hold to the one whose claw it was.
+#[test]
+fn a_claw_that_holds_ties_the_hold_to_the_clawer() {
     let mut w = world();
-    let g = grabber(&w);
-    for _ in 0..10 {
-        if hold(&w).is_some() {
-            break;
-        }
-        w.apply(&Action::Wait);
-    }
+    let (g, player, status) = (grabber(&w), w.state.player, held(&w));
+    let wait = |w: &mut World| w.apply(&Action::Wait).events;
+    crate::test_support::rig_trial(&mut w, wait, |_, events| {
+        events.contains(&Event::Status {
+            actor: player,
+            status,
+            began: true,
+        })
+    });
+    w.apply(&Action::Wait);
     assert_eq!(hold(&w).map(|(_, by)| by), Some(Some(g)));
 }
 
@@ -228,51 +250,69 @@ fn no_hold_outlasts_its_turns() {
     assert!(hold(&w).is_none(), "free after {turns} turns");
 }
 
-#[test]
-fn a_step_while_held_is_a_struggle_that_costs_the_turn_or_breaks_free() {
+/// The player held by the grabber beside them (its type turned to `holder`, a zz_ creature), the
+/// struggle's check (`hold/struggle/player`) rigged to the natural roll `natural`, and a step
+/// west tried: the world, what the step took, what was said since, and where the player stood.
+fn struggled(holder: &str, natural: i32) -> (World, Outcome, Vec<String>, Pos) {
     let mut w = world();
     let g = grabber(&w);
+    let kind = w.content().creature_id(holder).expect(holder);
+    w.state.actors.get_mut(&g).expect("grabber").creature = kind;
     let start = w.player_pos();
-    // One struggle, from where it began with the grabber beside, held anew: whether it broke
-    // free, checking what it cost and what was said.
-    let struggle = |w: &mut World, holder: &str| {
-        w.player_mut().pos = start;
-        let max = w.state.player().max_hp(w.content());
-        w.player_mut().hp = max;
-        w.state.actors.get_mut(&g).expect("grabber").pos = start.step(Dir::E);
-        let status = held(w);
-        w.player_mut().effects.remove(status);
-        grab(w, Some(g));
-        let turn = w.state.turn;
-        let outcome = w.apply(&Action::Move(Dir::W));
-        // What was said since (a repeat is logged again at its latest turn).
-        let said: Vec<String> = (w.messages().iter())
-            .filter(|m| m.turn >= turn)
-            .map(|m| m.text.clone())
-            .collect();
-        if w.player_pos() == start {
-            assert!(outcome.took_turn && w.state.turn == turn + 1, "{said:?}");
-            assert!(hold(w).is_some());
-            let fast = format!("You struggle, but the {holder} holds you fast.");
-            assert!(said.contains(&fast), "{said:?}");
-            false
-        } else {
-            assert_eq!(w.player_pos(), start.step(Dir::W));
-            let free = format!("You break free of the {holder}.");
-            assert!(said.contains(&free), "{said:?}");
-            true
-        }
-    };
-    // A grip of 40: only a natural 24 (1 in 144) breaks it.
-    let freed = (0..20).filter(|_| struggle(&mut w, "grabber")).count();
-    assert!(freed <= 1, "freed {freed}");
-    // The clutcher's bite names no grip: the hold's own (13), which a strong arm breaks but
-    // for a natural 2.
-    let clutcher = w.content().creature_id("zz_clutcher").expect("clutcher");
-    w.state.actors.get_mut(&g).expect("grabber").creature = clutcher;
-    w.player_mut().stats = Stats::new(PerStat::splat(40), PerStat::splat(40));
-    let freed = (0..20).filter(|_| struggle(&mut w, "clutcher")).count();
-    assert!(freed >= 19, "freed {freed}");
+    grab(&mut w, Some(g));
+    crate::test_support::rig(&mut w, "hold/struggle/player", |r| {
+        crate::combat::roll_natural(r) == natural
+    });
+    let turn = w.state.turn;
+    let outcome = w.apply(&Action::Move(Dir::W));
+    // What was said since (a repeat is logged again at its latest turn).
+    let said: Vec<String> = (w.messages().iter())
+        .filter(|m| m.turn >= turn)
+        .map(|m| m.text.clone())
+        .collect();
+    (w, outcome, said, start)
+}
+
+/// The natural roll that makes (`made`) the player's struggle against the hold's own grip at its
+/// edge, or fails it by one.
+fn own_grip_edge(made: bool) -> i32 {
+    let w = world();
+    let hold = (w.content().status(held(&w)).hold).expect("held is a hold");
+    let modifier = w.state.player().check_modifier(w.content(), hold.check);
+    super::rigged::edge(made, modifier, hold.difficulty)
+}
+
+#[test]
+fn a_struggle_made_against_the_holds_own_grip_breaks_free_and_steps() {
+    let (w, _, said, start) = struggled("zz_clutcher", own_grip_edge(true));
+    assert_eq!(w.player_pos(), start.step(Dir::W));
+    assert!(hold(&w).is_none());
+    assert!(
+        said.contains(&"You break free of the clutcher.".to_string()),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn a_struggle_failed_costs_the_turn_and_holds_fast() {
+    let (w, outcome, said, start) = struggled("zz_clutcher", own_grip_edge(false));
+    assert_eq!(w.player_pos(), start);
+    assert!(outcome.took_turn);
+    assert!(hold(&w).is_some());
+    let fast = "You struggle, but the clutcher holds you fast.".to_string();
+    assert!(said.contains(&fast), "{said:?}");
+}
+
+/// A holder's grip is the difficulty, not the hold's own: the roll that breaks the clutcher's
+/// leaves the grabber's 40 fast, and so does the highest.
+#[test]
+fn a_grip_of_forty_holds_where_the_holds_own_would_break() {
+    for natural in [own_grip_edge(true), crate::combat::HIGHEST] {
+        let (w, _, said, start) = struggled("zz_grabber", natural);
+        assert_eq!(w.player_pos(), start, "{natural}");
+        let fast = "You struggle, but the grabber holds you fast.".to_string();
+        assert!(said.contains(&fast), "{natural}: {said:?}");
+    }
 }
 
 #[test]
@@ -287,7 +327,7 @@ fn an_attack_while_held_is_no_struggle() {
 }
 
 #[test]
-fn holds_replay_and_the_holder_survives_a_save() {
+fn holds_replay() {
     let mut w = fresh();
     let content = w.content().clone();
     let mut replay = Replay::new(&w);
@@ -300,7 +340,11 @@ fn holds_replay_and_the_holder_survives_a_save() {
         .run(content)
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    // The holder is the effect's cause, saved with it.
+}
+
+/// The holder is the effect's cause, saved with it.
+#[test]
+fn the_holder_survives_a_save() {
     let mut w = world();
     let g = grabber(&w);
     grab(&mut w, Some(g));
@@ -310,7 +354,6 @@ fn holds_replay_and_the_holder_survives_a_save() {
     let effect = loaded.state.player().effects.get(status).copied();
     assert_eq!(effect.and_then(|e| e.by), Some(g));
 }
-
 #[test]
 fn a_held_or_webbed_creature_struggles_by_the_players_check() {
     use crate::world::creatures::ai::Plan;

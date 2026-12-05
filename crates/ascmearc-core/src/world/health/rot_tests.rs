@@ -399,46 +399,96 @@ fn creatures_lose_their_food_at_its_moment_and_only_while_they_live_through_time
     assert!(!carries_bread(&w));
 }
 
+/// Old bread (three days of five) is eaten as fresh.
 #[test]
-fn rotten_food_of_any_kind_does_what_rotten_food_does_and_old_food_is_fine() {
-    // Old bread (three days of five) is eaten as fresh.
-    let content = content_with(&[("[rotten]\nvomit = 50", "[rotten]\nvomit = 0")]);
+fn old_food_is_eaten_as_fresh() {
+    let content = content();
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{}h", KEEPS - 48));
     w.apply(&Action::Eat(Meal::Floor(0)));
     assert_eq!(said(&w, "You eat the loaf of bread."), 1);
     assert!(!texts(&w).iter().any(|t| t.contains("rotten")));
-    // Rotten bread: "Ugh!", sick, and it feeds.
-    run(&mut w, "skip:48h");
-    let before = w.state.player().satiation.unwrap().nutrition;
-    w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(said(&w, "You feel sick."), 1);
-    assert!(w.state.player().satiation.unwrap().nutrition > before + 700);
-    // Or it comes back up.
-    let content = content_with(&[("[rotten]\nvomit = 50", "[rotten]\nvomit = 100")]);
+}
+
+/// The larder's bread rotten (past its five days), eaten with the rotten food's vomit chance
+/// edited to `vomit`: the world, and the nutrition before the meal.
+fn rotten_bread_eaten(vomit: &str) -> (World, i32) {
+    let content = content_with(&[("[rotten]\nvomit = 50", vomit)]);
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{KEEPS}h"));
+    let before = w.state.player().satiation.unwrap().nutrition;
     w.apply(&Action::Eat(Meal::Floor(0)));
+    (w, before)
+}
+
+/// Rotten bread kept down: "Ugh!", and sick (the sickness's 1d4 degrees are never 0).
+#[test]
+fn rotten_food_kept_down_sickens() {
+    let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 0");
     assert_eq!(said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(said(&w, "You vomit!"), 1);
-    // Kept down, rotten bread exposes the eater to grave rot as a rotten corpse does.
-    let content = content_with(&[("[rotten]\nvomit = 50", "[rotten]\nvomit = 0")]);
-    let rot = content.disease_id("grave_rot").expect("grave rot");
-    let caught = (0..20u64).filter(|&seed| {
-        let mut w = World::new(content.clone(), "larder", Some(seed)).expect("world");
-        run(&mut w, &format!("skip:{KEEPS}h"));
-        w.apply(&Action::Eat(Meal::Floor(0)));
-        w.state.player().diseases.has(rot)
-    });
-    let caught = caught.count();
-    assert!((1..20).contains(&caught), "caught {caught} times in 20");
+    assert_eq!(said(&w, "You feel sick."), 1);
 }
 
 #[test]
-fn the_dev_dump_shows_the_stage_that_food_never_shows_the_player() {
+fn rotten_food_kept_down_feeds() {
+    let (w, before) = rotten_bread_eaten("[rotten]\nvomit = 0");
+    assert!(w.state.player().satiation.unwrap().nutrition > before + 700);
+}
+
+#[test]
+fn rotten_food_may_come_back_up() {
+    let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 100");
+    assert_eq!(said(&w, "Ugh! The loaf of bread was rotten."), 1);
+    assert_eq!(said(&w, "You vomit!"), 1);
+}
+
+/// Rotten bread kept down, its grave rot check (`disease/expose/player`, drawn as the meal ends)
+/// rigged to fail by one (`caught`) or be made at its edge: whether the eater caught it.
+fn rotten_bread_exposes(caught: bool) -> bool {
+    let content = content_with(&[("[rotten]\nvomit = 50", "[rotten]\nvomit = 0")]);
+    let rot = content.disease_id("grave_rot").expect("grave rot");
+    let mut w = larder(&content);
+    run(&mut w, &format!("skip:{KEEPS}h"));
+    let def = content.disease(rot);
+    let modifier = w.disease_modifier(w.state.player(), def.check);
+    let mut meal = w.clone();
+    meal.apply(&Action::Eat(Meal::Floor(0)));
+    let ends = meal.time().seconds();
+    let label = "disease/expose/player";
+    super::rigged::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    w.state.player().diseases.has(rot)
+}
+
+/// Kept down, rotten bread exposes the eater to grave rot as a rotten corpse does.
+#[test]
+fn rotten_food_kept_down_gives_grave_rot_when_the_check_fails() {
+    assert!(rotten_bread_exposes(true));
+}
+
+#[test]
+fn rotten_food_kept_down_gives_nothing_when_the_check_is_made() {
+    assert!(!rotten_bread_exposes(false));
+}
+
+/// The dev dump (truth) names each food's stage; the player's pack, the same names whatever the
+/// age. The carried bread's age set past its keeping, not rested out.
+fn carrying_rotten_bread() -> World {
     let (mut w, _) = carrying();
-    run(&mut w, &format!("rest:24h*{}", KEEPS / 24));
+    let bread = object(&w, "bread");
+    let made = GameTime::from_seconds(w.time().seconds() - KEEPS * 3600);
+    for stack in &mut w.player_mut().inventory {
+        if stack.object == bread {
+            stack.died = Some(made);
+        }
+    }
+    w.perceive(&mut Vec::new());
+    w
+}
+
+#[test]
+fn the_dev_dump_shows_the_stage_of_food() {
+    let w = carrying_rotten_bread();
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Actors);
     assert!(
         rows.iter()
@@ -449,7 +499,11 @@ fn the_dev_dump_shows_the_stage_that_food_never_shows_the_player() {
         rows.iter()
             .any(|r| r.starts_with("food ration carried by 0") && r.ends_with("fresh"))
     );
-    // The player sees the same names whatever the age.
+}
+
+#[test]
+fn the_player_sees_food_by_its_name_whatever_its_age() {
+    let w = carrying_rotten_bread();
     let view = w.perception();
     let names: Vec<String> = (view.inventory().iter())
         .map(|s| s.describe(w.content()))
@@ -458,68 +512,114 @@ fn the_dev_dump_shows_the_stage_that_food_never_shows_the_player() {
 }
 
 #[test]
-fn food_ages_survive_a_save_and_replay() {
+fn food_ages_replay() {
     let content = content();
     let mut w = larder(&content);
     let mut replay = Replay::new(&w);
-    for action in parse_actions("pickup rest:24h*10 rest:1h wait").expect("parse") {
+    let actions = format!("pickup skip:{LASTS}h wait");
+    for action in parse_actions(&actions).expect("parse") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert_eq!(said(&w, "Your 2 loaves of bread have rotted away."), 1);
+    assert_eq!(
+        said(&w, "Your 2 loaves of bread have rotted away."),
+        1,
+        "the premise"
+    );
     let (played, divergence) = (Replay::from_json(&replay.to_json()))
         .expect("replay parses")
         .play(content.clone())
         .expect("plays");
     assert_eq!(divergence, None);
     assert_eq!(played.state_hash(), w.state_hash());
-    // Saved and loaded, the ages are as they were, and the food goes when it would have.
+}
+
+/// Saved and loaded, the ages are as they were, and the food goes when it would have.
+#[test]
+fn food_ages_survive_a_save() {
+    let content = content();
     let (mut saved, left) = carrying();
-    run(&mut saved, "rest:24h*5");
+    run(&mut saved, "skip:120h");
     let mut loaded =
         crate::save::decode(&crate::save::encode(&saved), content.clone()).expect("loads");
     assert_eq!(loaded.state_hash(), saved.state_hash());
-    let rest = format!("rest:24h*4 rest:{}s wait", left - 9 * 24 * 3600);
+    let rest = format!("skip:{}s wait", left - 120 * 3600);
     run(&mut saved, &rest);
     run(&mut loaded, &rest);
     assert_eq!(loaded.state_hash(), saved.state_hash());
     assert!(find(&loaded, &loaded.state.player().inventory, "bread").is_none());
-    // Food that does not know its age is no valid save.
+}
+
+/// Food that does not know its age is no valid save.
+#[test]
+fn food_without_its_age_is_no_valid_save() {
+    let content = content();
     let mut broken = larder(&content);
     let bread = object(&broken, "bread");
     broken.player_mut().inventory.push(Stack::one(bread));
     assert!(crate::save::decode(&crate::save::encode(&broken), content.clone()).is_err());
 }
+/// Where Grimbold's General Store in the courtyard sells its dried meat.
+const MEAT_AT: Pos = Pos::new(62, 15);
 
-/// From the courtyard's start: east along the path, the purse in the gazebo (a), the scroll of
-/// light beside it (b), then along the flagstones to Grimbold's General Store, and in (as
-/// `shop_tests.rs` walks it).
-const INTO_SHOP: &str = "move:E*36 move:S pickup move:NE move:NE pickup:b move:SE move:E*5 \
-                         move:S*5 move:E*5";
+/// The courtyard with the player put in Grimbold's store, on the dried meat for sale (no walk
+/// there); `rotten`, the meat is two months and a day old. The meat as it lies.
+fn in_the_store(rotten: bool) -> (World, Stack) {
+    let mut w = World::new(builtin(), "courtyard", None).expect("courtyard");
+    run(&mut w, &format!("goto:{},{}", MEAT_AT.x, MEAT_AT.y));
+    let mut meat = find(&w, w.state.current().objects_at(MEAT_AT), "dried_meat")
+        .cloned()
+        .expect("the meat");
+    if rotten {
+        meat.died = Some(GameTime::from_seconds(w.time().seconds() - 61 * 24 * 3600));
+        w.state.current_mut().set_pile(MEAT_AT, vec![meat.clone()]);
+    }
+    w.perceive(&mut Vec::new());
+    (w, meat)
+}
+
+fn asked(w: &World, s: &Stack) -> Option<u32> {
+    w.perception().shop_here().and_then(|v| v.price(s))
+}
 
 #[test]
-fn rotten_food_is_worth_nothing_in_a_shop() {
-    let mut w = World::new(builtin(), "courtyard", None).expect("courtyard");
-    run(&mut w, INTO_SHOP);
-    let meat_at = Pos::new(62, 15);
-    let meat = find(&w, w.state.current().objects_at(meat_at), "dried_meat")
-        .cloned()
-        .unwrap();
-    let asked = |w: &World, s: &Stack| w.perception().shop_here().and_then(|v| v.price(s));
-    assert!(asked(&w, &meat).is_some(), "fresh, it is for sale");
-    // Two months and a day old, it is rotten: not for sale (free to take), and not bought.
-    let mut old = meat.clone();
-    old.died = Some(GameTime::from_seconds(w.time().seconds() - 61 * 24 * 3600));
-    w.state.current_mut().set_pile(meat_at, vec![old.clone()]);
-    assert_eq!(asked(&w, &old), None);
-    run(&mut w, "move:E*7 move:SE pickup");
+fn fresh_food_is_for_sale() {
+    let (w, meat) = in_the_store(false);
+    assert!(asked(&w, &meat).is_some());
+}
+
+#[test]
+fn rotten_food_is_not_for_sale() {
+    let (w, meat) = in_the_store(true);
+    assert_eq!(asked(&w, &meat), None);
+}
+
+/// Not for sale, it is free to take: nothing is owed for it.
+#[test]
+fn rotten_food_taken_in_a_shop_is_owed_nothing() {
+    let (mut w, _) = in_the_store(true);
+    run(&mut w, "pickup");
     assert!(find(&w, &w.state.player().inventory, "dried_meat").is_some());
-    assert!(
-        w.state.current().shops[0].unpaid.is_empty(),
-        "nothing owed for it"
-    );
-    assert_eq!(w.perception().sale(&Positions::of([3])), None);
-    run(&mut w, "sell:d");
+    assert!(w.state.current().shops[0].unpaid.is_empty());
+}
+
+/// [`in_the_store`] with the meat in the player's pack instead, rotten or not: its place there.
+fn carried_in_the_store(rotten: bool) -> (World, usize) {
+    let (mut w, meat) = in_the_store(rotten);
+    w.state.current_mut().set_pile(MEAT_AT, Vec::new());
+    let pack = &mut w.player_mut().inventory;
+    pack.push(meat);
+    let at = pack.len() - 1;
+    w.perceive(&mut Vec::new());
+    (w, at)
+}
+
+#[test]
+fn a_shopkeeper_buys_no_rotten_food() {
+    let (mut w, at) = carried_in_the_store(true);
+    assert_eq!(w.perception().sale(&Positions::of([at])), None);
+    let letter = crate::action::letter(at).expect("a letter");
+    run(&mut w, &format!("sell:{letter}"));
     assert_eq!(
         said(
             &w,
@@ -529,17 +629,11 @@ fn rotten_food_is_worth_nothing_in_a_shop() {
         "{:#?}",
         texts(&w)
     );
-    assert!(
-        find(&w, &w.state.player().inventory, "dried_meat").is_some(),
-        "still carried"
-    );
-    // Fresh, the same is bought.
-    let fresh = w
-        .state
-        .player()
-        .inventory
-        .iter()
-        .position(|s| s.object == meat.object);
-    w.player_mut().inventory[fresh.unwrap()].died = Some(w.time());
-    assert!(w.perception().sale(&Positions::of([2])).is_some());
+    assert!(find(&w, &w.state.player().inventory, "dried_meat").is_some());
+}
+
+#[test]
+fn a_shopkeeper_buys_the_same_food_fresh() {
+    let (w, at) = carried_in_the_store(false);
+    assert!(w.perception().sale(&Positions::of([at])).is_some());
 }

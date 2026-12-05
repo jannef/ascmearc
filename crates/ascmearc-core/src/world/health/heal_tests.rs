@@ -6,13 +6,11 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
-use crate::check;
 use crate::content::{ContentFiles, DiseaseId, StatusId};
 use crate::heal::Ailment;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
 use crate::test_support::english_of;
-use crate::test_support::peek;
 use crate::test_support::{last_text as last_message, texts as messages};
 use crate::time::Duration;
 use crate::world::*;
@@ -133,6 +131,13 @@ fn heal_in_menu(w: &World) -> Option<Option<Unavailable>> {
         .map(|a| a.unavailable)
 }
 
+/// Rigs the player's next try (`heal/player`, drawn as it is made) against `difficulty` to be
+/// `made` at its edge or failed by one, with what the player adds now ([`modifier`]).
+fn rig_try(w: &mut World, difficulty: i32, made: bool) {
+    let plus = modifier(w);
+    super::rigged::rig_check(w, "heal/player", plus, difficulty, made);
+}
+
 #[test]
 fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     let mut w = world("room");
@@ -193,165 +198,170 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     assert_eq!(heal_in_menu(&priest), Some(None));
 }
 
+/// Bleeding at five degrees: its treat's difficulty, 6 and 2 a degree.
+const BLEEDING_AT_FIVE: i32 = 6 + 2 * 5;
+
 #[test]
-fn bleeding_is_an_intelligence_check_and_stops_or_may_be_tried_again() {
-    // Intelligence 18 and Heal 100 (+8) against bleeding at five degrees (6 + 2 x 5 = 16), and
-    // average and barely trained against it.
-    let difficulty = 6 + 2 * 5;
-    for (scenario, value, at_least, at_most) in [("sage", 100, 30, 40), ("room", 1, 5, 25)] {
-        let mut stopped = 0;
-        for seed in 0..40 {
-            let mut w = World::new(content(false), scenario, Some(seed)).expect("world");
-            train(&mut w, value);
-            afflict(&mut w, "bleeding", 5);
-            let plus = modifier(&w);
-            let treat = (w.content().status(status(&w, "bleeding")).treat.clone()).expect("treat");
-            assert_eq!(treat.difficulty_at(5), difficulty);
-            let mut rng = peek(&w, "heal/player");
-            let expected = check::check(&mut rng, plus, difficulty);
-            let out = w.apply(&"heal:bleeding".parse().expect("action"));
-            assert!(out.took_turn);
-            assert_eq!(out.elapsed, Duration::seconds(15), "a quarter of a minute");
-            assert_eq!(
-                severity(&w, "bleeding").is_none(),
-                expected,
-                "{scenario} {seed}"
-            );
-            let said = messages(&w);
-            if expected {
-                stopped += 1;
-                assert!(said.ends_with(&[
-                    "You bind the wound.".to_string(),
-                    "The bleeding stops.".to_string(),
-                ]));
-            } else {
-                assert_eq!(last_message(&w), "The blood still runs.");
-                assert_eq!(heal_in_menu(&w), Some(None), "it may be tried again");
-            }
-        }
-        assert!(
-            (at_least..=at_most).contains(&stopped),
-            "{scenario}: {stopped} of 40"
-        );
-    }
-    // Tried again and again, it stops.
+fn bleedings_difficulty_rises_with_its_degrees() {
+    let w = world("room");
+    let treat = (w.content().status(status(&w, "bleeding")).treat.clone()).expect("treat");
+    assert_eq!(treat.difficulty_at(5), BLEEDING_AT_FIVE);
+}
+
+/// The sage (Intelligence 18) trained in Heal at 100, bleeding five degrees, the try rigged.
+fn sage_bleeding(made: bool) -> (World, Outcome) {
+    let mut w = world("sage");
+    train(&mut w, 100);
+    afflict(&mut w, "bleeding", 5);
+    rig_try(&mut w, BLEEDING_AT_FIVE, made);
+    let out = w.apply(&"heal:bleeding".parse().expect("action"));
+    (w, out)
+}
+
+#[test]
+fn a_try_takes_a_quarter_of_a_minute() {
+    let (_, out) = sage_bleeding(true);
+    assert!(out.took_turn);
+    assert_eq!(out.elapsed, Duration::seconds(15));
+}
+
+/// Made at its edge with Intelligence and Heal added: neither may be left out of the check.
+#[test]
+fn a_made_try_stops_the_bleeding() {
+    let (w, _) = sage_bleeding(true);
+    assert_eq!(severity(&w, "bleeding"), None);
+    assert!(messages(&w).ends_with(&[
+        "You bind the wound.".to_string(),
+        "The bleeding stops.".to_string(),
+    ]));
+}
+
+#[test]
+fn a_failed_try_leaves_the_blood_running_and_may_be_tried_again() {
+    let (w, _) = sage_bleeding(false);
+    assert_eq!(severity(&w, "bleeding"), Some(5));
+    assert_eq!(last_message(&w), "The blood still runs.");
+    assert_eq!(heal_in_menu(&w), Some(None));
+}
+
+/// The untrained-looking room, trained in Heal at 0, poisoned four degrees, its first try rigged
+/// to be `made`: a poison's difficulty is 8 and a degree.
+fn poisoned_after_a_try(made: bool) -> World {
     let mut w = world("room");
     train(&mut w, 0);
-    afflict(&mut w, "bleeding", 5);
-    let mut tries = 0;
-    while severity(&w, "bleeding").is_some() {
-        assert!(tries < 100, "bleeding stops within 100 tries");
-        assert!(
-            w.apply(&Action::Heal {
-                what: None,
-                ally: None
-            })
-            .took_turn,
-            "each try takes its time"
-        );
-        tries += 1;
-    }
+    afflict(&mut w, "poisoned", 4);
+    rig_try(&mut w, 8 + 4, made);
+    assert!(w.apply(&"heal:poisoned".parse().expect("action")).took_turn);
+    w
 }
 
 #[test]
-fn a_poison_may_be_tried_again_after_a_failure_and_after_a_success() {
-    let (mut made, mut failed) = (0, 0);
-    for seed in 0..30 {
-        let mut w = World::new(content(false), "room", Some(seed)).expect("world");
-        train(&mut w, 0);
-        afflict(&mut w, "poisoned", 4);
-        let mut rng = peek(&w, "heal/player");
-        let expected = check::check(&mut rng, modifier(&w), 8 + 4);
-        assert!(w.apply(&"heal:poisoned".parse().expect("action")).took_turn);
-        let poisoned = status(&w, "poisoned");
-        let effect = *w
-            .state
-            .player()
-            .effects
-            .get(poisoned)
-            .expect("still poisoned");
-        if expected {
-            made += 1;
-            assert_eq!(effect.severity, 3, "eased a degree");
-            assert_eq!(last_message(&w), "You draw out some of the poison.");
-        } else {
-            failed += 1;
-            assert_eq!(effect.severity, 4);
-            assert_eq!(last_message(&w), "The poison will not come out.");
-        }
-        // Whatever came of it, it may be tried again at once.
-        assert_eq!(heal_in_menu(&w), Some(None));
-        let severity_before = effect.severity;
-        let mut rng = peek(&w, "heal/player");
-        let expected = check::check(&mut rng, modifier(&w), 8 + i32::from(severity_before));
-        let out = w.apply(&"heal:poisoned".parse().expect("action"));
-        assert!(out.took_turn && !out.elapsed.is_zero());
-        let now = w.state.player().effects.get(poisoned).map(|e| e.severity);
-        assert_eq!(
-            now,
-            Some(if expected {
-                severity_before - 1
-            } else {
-                severity_before
-            }),
-            "{seed}: a second try is a try"
-        );
-    }
-    assert!(made > 0 && failed > 0, "{made} made, {failed} failed");
+fn a_made_try_eases_a_poison_a_degree() {
+    let w = poisoned_after_a_try(true);
+    assert_eq!(severity(&w, "poisoned"), Some(3));
+    assert_eq!(last_message(&w), "You draw out some of the poison.");
 }
 
 #[test]
-fn a_disease_may_be_tried_again_eased_never_cured() {
-    let (mut made, mut failed) = (0, 0);
-    for seed in 0..30 {
-        let mut w = World::new(content(false), "room", Some(seed)).expect("world");
-        train(&mut w, 0);
-        let fever = sicken(&mut w, "filth_fever");
-        let own = w.perception().own_ailments();
-        assert_eq!(own.len(), 1);
-        assert_eq!(
-            english_of(w.content(), &own[0].name),
-            "Sickness",
-            "not known by name yet"
-        );
-        assert_eq!(own[0].action, "heal:filth_fever".parse().expect("action"));
-        let before = *w.state.player().diseases.get(fever).expect("it");
-        let difficulty = w.content().disease(fever).difficulty;
-        let mut rng = peek(&w, "heal/player");
-        let expected = check::check(&mut rng, modifier(&w), difficulty);
-        assert!(
-            w.apply(&Action::Heal {
-                what: None,
-                ally: None
-            })
-            .took_turn
-        );
-        let after = *w
-            .state
-            .player()
-            .diseases
-            .get(fever)
-            .expect("never cured outright");
-        if expected {
-            made += 1;
-            assert_eq!(last_message(&w), "You ease the sickness somewhat.");
-            // Filth fever is shaken off by two checks won in a row: this counts as one.
-            assert_eq!(after.streak, before.streak + 1);
-        } else {
-            failed += 1;
-            assert_eq!(last_message(&w), "You can do no more for the sickness.");
-            assert_eq!(after.streak, before.streak);
-        }
-        // Made or failed, it may be tried again at once, and a try never cures it.
-        assert_eq!(heal_in_menu(&w), Some(None));
-        let out = w.apply(&Action::Heal {
-            what: Some("filth_fever".into()),
-            ally: None,
-        });
-        assert!(out.took_turn);
-        assert!(w.state.player().diseases.get(fever).is_some());
-    }
-    assert!(made > 0 && failed > 0, "{made} made, {failed} failed");
+fn a_failed_try_leaves_the_poison() {
+    let w = poisoned_after_a_try(false);
+    assert_eq!(severity(&w, "poisoned"), Some(4));
+    assert_eq!(last_message(&w), "The poison will not come out.");
+}
+
+/// After a try that came out `made`, a second, made, eases the poison a degree more.
+fn poison_tried_again_after(made: bool) {
+    let mut w = poisoned_after_a_try(made);
+    assert_eq!(heal_in_menu(&w), Some(None));
+    let before = severity(&w, "poisoned").expect("still poisoned");
+    rig_try(&mut w, 8 + i32::from(before), true);
+    let out = w.apply(&"heal:poisoned".parse().expect("action"));
+    assert!(out.took_turn && !out.elapsed.is_zero());
+    assert_eq!(severity(&w, "poisoned"), Some(before - 1));
+}
+
+#[test]
+fn a_poison_may_be_tried_again_after_a_failure() {
+    poison_tried_again_after(false);
+}
+
+#[test]
+fn a_poison_may_be_tried_again_after_a_success() {
+    poison_tried_again_after(true);
+}
+
+#[test]
+fn a_disease_not_known_by_name_is_offered_as_a_sickness() {
+    let mut w = world("room");
+    train(&mut w, 0);
+    sicken(&mut w, "filth_fever");
+    let own = w.perception().own_ailments();
+    assert_eq!(own.len(), 1);
+    assert_eq!(english_of(w.content(), &own[0].name), "Sickness");
+    assert_eq!(own[0].action, "heal:filth_fever".parse().expect("action"));
+}
+
+/// The room's player, trained in Heal at 0, with filth fever showing, before and after a try
+/// rigged to be `made`.
+fn fever_tried(made: bool) -> (World, crate::disease::Infection, crate::disease::Infection) {
+    let mut w = world("room");
+    train(&mut w, 0);
+    let fever = sicken(&mut w, "filth_fever");
+    let before = *w.state.player().diseases.get(fever).expect("it");
+    let difficulty = w.content().disease(fever).difficulty;
+    rig_try(&mut w, difficulty, made);
+    let none = Action::Heal {
+        what: None,
+        ally: None,
+    };
+    assert!(w.apply(&none).took_turn);
+    let after = *w
+        .state
+        .player()
+        .diseases
+        .get(fever)
+        .expect("never cured outright");
+    (w, before, after)
+}
+
+/// Filth fever is shaken off by two checks won in a row: a made try counts as one.
+#[test]
+fn a_made_try_eases_a_disease_as_a_check_won() {
+    let (w, before, after) = fever_tried(true);
+    assert_eq!(last_message(&w), "You ease the sickness somewhat.");
+    assert_eq!(after.streak, before.streak + 1);
+}
+
+#[test]
+fn a_failed_try_does_no_more_for_a_disease() {
+    let (w, before, after) = fever_tried(false);
+    assert_eq!(last_message(&w), "You can do no more for the sickness.");
+    assert_eq!(after.streak, before.streak);
+}
+
+/// Made or failed, a disease may be tried again at once, and the try never cures it.
+fn disease_tried_again_after(made: bool) {
+    let (mut w, _, _) = fever_tried(made);
+    assert_eq!(heal_in_menu(&w), Some(None));
+    let fever = w.content().disease_id("filth_fever").expect("filth fever");
+    let difficulty = w.content().disease(fever).difficulty;
+    rig_try(&mut w, difficulty, true);
+    let out = w.apply(&Action::Heal {
+        what: Some("filth_fever".into()),
+        ally: None,
+    });
+    assert!(out.took_turn);
+    assert!(w.state.player().diseases.get(fever).is_some());
+}
+
+#[test]
+fn a_disease_may_be_tried_again_after_a_failure_and_is_never_cured() {
+    disease_tried_again_after(false);
+}
+
+#[test]
+fn a_disease_may_be_tried_again_after_a_success_and_is_never_cured() {
+    disease_tried_again_after(true);
 }
 
 #[test]
@@ -415,40 +425,44 @@ fn one_template_names_a_disease_with_or_without_its_own_article_and_agrees_with_
     assert_eq!(said("mummy_rot"), "The mummy rot is cured.");
 }
 
+/// Disease `id` showing on the room's player, trained in Heal at 0, its `streak` of checks won set and
+/// a hundred seconds to its next turn, after a try rigged made: its streak stays, and its next
+/// turn is a full interval from the try (less the try's own seconds, which passed).
+fn put_off(id: &str, streak: u8) {
+    let mut w = world("room");
+    train(&mut w, 0);
+    let disease = sicken(&mut w, id);
+    let player = w.state.player;
+    let infection = (w.state.actors.get_mut(&player))
+        .and_then(|a| a.diseases.get_mut(disease))
+        .expect("it");
+    infection.streak = streak;
+    infection.left = 100;
+    let difficulty = w.content().disease(disease).difficulty;
+    rig_try(&mut w, difficulty, true);
+    w.apply(&Action::Heal {
+        what: Some(id.into()),
+        ally: None,
+    });
+    assert!(
+        last_message(&w).starts_with("You ease"),
+        "{}",
+        last_message(&w)
+    );
+    let after = *w.state.player().diseases.get(disease).expect("not cured");
+    let interval = w.content().disease(disease).interval_seconds();
+    assert_eq!(after.streak, streak);
+    assert!(u64::from(after.left) > interval - 60, "{}", after.left);
+}
+
 #[test]
-fn a_disease_that_never_recovers_or_is_one_check_from_it_has_its_next_turn_put_off() {
-    for (id, streak) in [("grave_rot", 0), ("filth_fever", 1)] {
-        let mut eased = false;
-        for seed in 0..40 {
-            let mut w = World::new(content(false), "sage", Some(seed)).expect("world");
-            train(&mut w, 200);
-            let disease = sicken(&mut w, id);
-            let player = w.state.player;
-            let infection = (w.state.actors.get_mut(&player))
-                .and_then(|a| a.diseases.get_mut(disease))
-                .expect("it");
-            infection.streak = streak;
-            infection.left = 100;
-            w.apply(&Action::Heal {
-                what: Some(id.into()),
-                ally: None,
-            });
-            if last_message(&w).starts_with("You ease") {
-                let after = *w.state.player().diseases.get(disease).expect("not cured");
-                let interval = w.content().disease(disease).interval_seconds();
-                assert_eq!(after.streak, streak, "{id}");
-                // A full interval from the try (less the try's own seconds, which passed).
-                assert!(
-                    u64::from(after.left) > interval - 60,
-                    "{id}: {}",
-                    after.left
-                );
-                eased = true;
-                break;
-            }
-        }
-        assert!(eased, "{id}: eased at least once in 40 tries");
-    }
+fn a_disease_that_never_recovers_has_its_next_turn_put_off() {
+    put_off("grave_rot", 0);
+}
+
+#[test]
+fn a_disease_one_check_from_recovering_has_its_next_turn_put_off() {
+    put_off("filth_fever", 1);
 }
 
 #[test]
@@ -486,17 +500,24 @@ fn ally_beside(w: &World) -> Option<(ActorId, crate::geom::Dir)> {
     (crate::world::allies_beside(&w.state).first()).map(|&(d, a)| (a.id, d))
 }
 
-#[test]
-fn heal_tends_an_ally_beside_the_player_and_not_a_far_one() {
-    // Design ranger-companion.md §9, "Tending": anyone trained in Heal, from the start.
-    let mut w = world("sage");
-    train(&mut w, 100);
+/// The room's player, trained in Heal at 0, with a wolf beside them bleeding two degrees: the world,
+/// the wolf, and the way to it.
+fn wolf_bleeding() -> (World, ActorId, crate::geom::Dir) {
+    let mut w = world("room");
+    train(&mut w, 0);
     w.apply(&parse_actions("ally:wolf").expect("action")[0]);
     let (wolf, dir) = ally_beside(&w).expect("the wolf beside the player");
     let bleeding = status(&w, "bleeding");
     w.afflict(wolf, bleeding, 2, None, &mut Vec::new());
     w.perceive(&mut Vec::new());
-    // Offered by name and way, though the player has nothing of their own to treat.
+    (w, wolf, dir)
+}
+
+/// Design ranger-companion.md §9, "Tending": anyone trained in Heal, from the start.
+#[test]
+fn an_allys_ailment_beside_the_player_is_offered_by_name_and_way() {
+    let (w, _, dir) = wolf_bleeding();
+    // Offered though the player has nothing of their own to treat.
     let offered = w.perception().own_ailments();
     assert_eq!(offered.len(), 1, "{offered:?}");
     assert_eq!(
@@ -508,31 +529,40 @@ fn heal_tends_an_ally_beside_the_player_and_not_a_far_one() {
         format!("heal:bleeding:{dir}")
     );
     assert_eq!(heal_in_menu(&w), Some(None), "usable for the ally's sake");
-    // A bare `heal` is the player's own: nothing.
+}
+
+#[test]
+fn a_bare_heal_is_the_players_own_and_leaves_the_ally() {
+    let (mut w, _, _) = wolf_bleeding();
     let out = w.apply(&Action::Heal {
         what: None,
         ally: None,
     });
     assert!(!out.took_turn);
     assert_eq!(last_message(&w), "There is nothing to treat.");
-    // The try takes the time and stops the bleeding sooner or later.
-    let mut stopped = false;
-    for _ in 0..20 {
-        let Some((_, dir)) = ally_beside(&w) else {
-            break;
-        };
-        let text = format!("heal:bleeding:{dir}");
-        let out = w.apply(&parse_actions(&text).expect("action")[0]);
-        assert!(out.took_turn, "{text}");
-        if !w.state.actors[&wolf].effects.has(bleeding) {
-            stopped = true;
-            break;
-        }
-    }
-    assert!(stopped, "the wolf's bleeding stopped: {:?}", messages(&w));
+}
+
+#[test]
+fn a_made_try_stops_an_allys_bleeding() {
+    let (mut w, wolf, dir) = wolf_bleeding();
+    rig_try(&mut w, 6 + 2 * 2, true);
+    let out = w.apply(&parse_actions(&format!("heal:bleeding:{dir}")).expect("action")[0]);
+    assert!(out.took_turn);
+    assert!(!w.state.actors[&wolf].effects.has(status(&w, "bleeding")));
     assert!(messages(&w).iter().any(|m| m == "You bind the wound."));
-    // An ally two cells off is not tended: refused, no time.
-    w.afflict(wolf, bleeding, 2, None, &mut Vec::new());
+}
+
+#[test]
+fn a_failed_try_leaves_an_allys_bleeding() {
+    let (mut w, wolf, dir) = wolf_bleeding();
+    rig_try(&mut w, 6 + 2 * 2, false);
+    w.apply(&parse_actions(&format!("heal:bleeding:{dir}")).expect("action")[0]);
+    assert!(w.state.actors[&wolf].effects.has(status(&w, "bleeding")));
+}
+
+#[test]
+fn an_ally_two_cells_off_is_not_tended() {
+    let (mut w, wolf, _) = wolf_bleeding();
     let me = w.state.player().pos;
     let far = Pos::new(me.x + 2, me.y);
     w.state.actors.get_mut(&wolf).expect("the wolf").pos = far;

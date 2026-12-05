@@ -4,13 +4,12 @@
 //! mending gives the points back; all of it is saved, hashed, and replayed.
 
 use crate::action::{AttackKind, parse_actions};
-use crate::check::check;
 use crate::combat::{Blow, Strike};
 use crate::content::{Affliction, ContentFiles, Drain};
 use crate::replay::Replay;
 use crate::stats::{DRAIN_FLOOR, PerStat, Stat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, run, said};
-use crate::test_support::{draws, peek};
+use crate::test_support::draws;
+use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
@@ -136,175 +135,247 @@ fn drain_of(content: &Content, id: &str) -> Drain {
     }
 }
 
-#[test]
-fn a_failed_check_takes_points_for_good_and_a_made_one_nothing() {
-    let (mut drained, mut held) = (false, false);
-    for seed in 1..=400 {
-        let mut w = world_on(BESIDE, VICTIM, seed);
-        let (player, drinker) = (w.player_id(), ActorId(1));
-        let mut expected = peek(&w, "drain/resist/player");
-        let resisted = check(&mut expected, crate::stats::modifier(1), 19);
-        let expected = draws(&w) + 1;
-        let mut events = Vec::new();
-        w.after_blow(
-            drinker,
-            player,
-            AttackKind::Melee,
-            (
-                &HIT,
-                &w.state.actors[&drinker].melee(&w.content).on_hit.clone(),
-            ),
-            &mut events,
-        );
-        assert_eq!(draws(&w), expected, "the check's one draw, at 100 %");
-        let me = w.state.player();
-        let stat = (!resisted).then_some(Stat::Strength);
-        assert_eq!(
-            events,
-            vec![Event::Drained {
-                actor: player,
-                stat
-            }]
-        );
-        let lost = u8::from(!resisted);
-        assert_eq!(me.stats.score(Stat::Strength), 12 - lost);
-        assert_eq!(
-            me.stats.potential(Stat::Strength),
-            15,
-            "the potential stays"
-        );
-        assert_eq!(me.drained[Stat::Strength], lost);
-        drained |= !resisted;
-        held |= resisted;
-        if drained && held {
-            return;
-        }
-    }
-    panic!("400 seeds: drained {drained}, held {held}");
+/// The drinker's touch landing on the player of [`VICTIM`] (Willpower 1, −5, against 19), its
+/// check rigged to be `made` at its edge or failed by one: the events and the draws it made.
+fn touched(made: bool) -> (World, Vec<Event>, u64) {
+    let mut w = world_on(BESIDE, VICTIM, 1);
+    super::rigged::rig_check(
+        &mut w,
+        "drain/resist/player",
+        crate::stats::modifier(1),
+        19,
+        made,
+    );
+    let (player, drinker) = (w.player_id(), ActorId(1));
+    let before = draws(&w);
+    let mut events = Vec::new();
+    let on_hit = w.state.actors[&drinker].melee(&w.content).on_hit.clone();
+    w.after_blow(
+        drinker,
+        player,
+        AttackKind::Melee,
+        (&HIT, &on_hit),
+        &mut events,
+    );
+    let drawn = draws(&w) - before;
+    (w, events, drawn)
 }
 
 #[test]
-fn the_player_is_told_in_words_and_the_loss_stays() {
+fn a_sure_drain_draws_only_its_check() {
+    let (_, _, drawn) = touched(false);
+    assert_eq!(drawn, 1, "the check's one stream, at 100 %");
+}
+
+#[test]
+fn a_failed_check_takes_points_for_good() {
+    let (w, events, _) = touched(false);
+    let player = w.player_id();
+    assert_eq!(
+        events,
+        vec![Event::Drained {
+            actor: player,
+            stat: Some(Stat::Strength)
+        }]
+    );
+    let me = w.state.player();
+    assert_eq!(me.stats.score(Stat::Strength), 11);
+    assert_eq!(me.drained[Stat::Strength], 1);
+}
+
+#[test]
+fn a_drain_leaves_the_potential() {
+    let (w, _, _) = touched(false);
+    let stats = w.state.player().stats;
+    assert_eq!(stats.score(Stat::Strength), 11, "the premise: drained");
+    assert_eq!(stats.potential(Stat::Strength), 15);
+}
+
+#[test]
+fn a_made_check_takes_nothing() {
+    let (w, events, _) = touched(true);
+    let player = w.player_id();
+    assert_eq!(
+        events,
+        vec![Event::Drained {
+            actor: player,
+            stat: None
+        }]
+    );
+    let me = w.state.player();
+    assert_eq!(me.stats.score(Stat::Strength), 12);
+    assert_eq!(me.drained[Stat::Strength], 0);
+}
+
+/// [`VICTIM`] beside the drinker, its touch rigged to land and drain in the turn a wait passes.
+fn drained_in_a_turn() -> World {
     let mut w = world_on(BESIDE, VICTIM, 3);
-    run(&mut w, "wait*5");
-    let words = said(&w);
-    let lost = (words.iter())
+    let player = w.player_id();
+    let wait = |w: &mut World| w.apply(&Action::Wait).events;
+    crate::test_support::rig_trial(&mut w, wait, |_, events| {
+        events.contains(&Event::Drained {
+            actor: player,
+            stat: Some(Stat::Strength),
+        })
+    });
+    w
+}
+
+#[test]
+fn the_player_is_told_of_a_drain_in_words() {
+    let mut w = drained_in_a_turn();
+    w.apply(&Action::Wait);
+    let lost = (said(&w).iter())
         .filter(|m| m.contains("You feel your strength drain away!"))
         .count();
-    assert!(lost > 0, "{words:?}");
-    let me = w.state.player();
-    assert_eq!(usize::from(me.drained[Stat::Strength]), lost);
-    assert_eq!(
-        w.perception().own_scores()[Stat::Strength],
-        12 - me.drained[Stat::Strength]
-    );
-    // It is no stat damage, which would mend a point a day.
-    assert!(!me.damage.is_damaged());
+    assert_eq!(lost, 1, "{:?}", said(&w));
 }
 
 #[test]
-fn no_drain_goes_below_the_floor_nor_below_the_stat_damage() {
+fn the_player_sees_the_drained_score() {
+    let mut w = drained_in_a_turn();
+    w.apply(&Action::Wait);
+    assert_eq!(w.perception().own_scores()[Stat::Strength], 11);
+}
+
+/// It is no stat damage, which would mend a point a day.
+#[test]
+fn a_drain_is_no_stat_damage() {
+    let mut w = drained_in_a_turn();
+    w.apply(&Action::Wait);
+    assert_eq!(w.state.player().drained[Stat::Strength], 1, "the premise");
+    assert!(!w.state.player().damage.is_damaged());
+}
+
+/// A drain of five points that no check holds (40 is out of Willpower 1's reach: no sure ends,
+/// #2578) of `stat`.
+fn sure(stat: Stat) -> Drain {
+    Drain {
+        stat: Some(stat),
+        points: 5,
+        check: Stat::Willpower,
+        difficulty: 40,
+    }
+}
+
+#[test]
+fn no_drain_goes_below_the_floor() {
     let mut w = world_on(
         BESIDE,
         "stats = { willpower = 1, strength = 6 }\nhp = 1000",
         1,
     );
     let player = w.player_id();
-    let drain = Drain {
-        stat: Some(Stat::Strength),
-        points: 5,
-        check: Stat::Willpower,
-        difficulty: 40,
-    };
-    for _ in 0..20 {
-        w.drain(player, drain, None, &mut Vec::new());
-    }
+    w.drain(player, sure(Stat::Strength), None, &mut Vec::new());
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), DRAIN_FLOOR);
     assert_eq!(me.drained[Stat::Strength], 6 - DRAIN_FLOOR);
-    // At the floor, a failed check takes nothing, and says only the chill.
+}
+
+/// At the floor, a failed check takes nothing, and says only the chill.
+#[test]
+fn a_failed_check_at_the_floor_takes_nothing() {
+    let mut w = world_on(
+        BESIDE,
+        "stats = { willpower = 1, strength = 3 }\nhp = 1000",
+        1,
+    );
+    let player = w.player_id();
     let mut events = Vec::new();
-    let mut tries = 0;
-    while events.is_empty() || matches!(events[0], Event::Drained { stat: Some(_), .. }) {
-        events.clear();
-        w.drain(player, drain, None, &mut events);
-        tries += 1;
-        assert!(tries < 50);
-    }
+    w.drain(player, sure(Stat::Strength), None, &mut events);
+    assert_eq!(
+        events,
+        vec![Event::Drained {
+            actor: player,
+            stat: None
+        }]
+    );
     assert_eq!(w.state.player().stats.score(Stat::Strength), DRAIN_FLOOR);
-    // A score carries its stat damage: Dexterity 10 with 6 points of damage keeps 7.
-    let me = w.player_mut();
-    me.damage.take(Stat::Dexterity, 6, 10);
-    let dexterity = Drain {
-        stat: Some(Stat::Dexterity),
-        ..drain
-    };
-    for _ in 0..20 {
-        w.drain(player, dexterity, None, &mut Vec::new());
-    }
+}
+
+/// A score carries its stat damage: Dexterity 10 with 6 points of damage keeps 7.
+#[test]
+fn no_drain_goes_below_the_stat_damage() {
+    let mut w = world_on(BESIDE, "stats = { willpower = 1 }\nhp = 1000", 1);
+    let player = w.player_id();
+    w.player_mut().damage.take(Stat::Dexterity, 6, 10);
+    w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
+    w.drain(player, sure(Stat::Dexterity), None, &mut Vec::new());
     assert_eq!(w.state.player().stats.score(Stat::Dexterity), 7);
     assert!(World::from_state(w.content().clone(), w.state().clone()).is_ok());
 }
 
 #[test]
-fn a_toughness_drain_lowers_the_most_hit_points_and_never_kills() {
+fn a_toughness_drain_lowers_the_most_hit_points_and_what_is_left_to_them() {
     let mut w = world_on(BESIDE, "stats = { willpower = 1, toughness = 12 }", 1);
     let player = w.player_id();
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
-    let drain = Drain {
-        stat: Some(Stat::Toughness),
-        points: 5,
-        check: Stat::Willpower,
-        difficulty: 40,
-    };
-    for _ in 0..10 {
-        w.drain(player, drain, None, &mut Vec::new());
-    }
+    w.drain(player, sure(Stat::Toughness), None, &mut Vec::new());
     let me = w.state.player();
-    assert_eq!(me.stats.score(Stat::Toughness), DRAIN_FLOOR);
+    assert_eq!(me.stats.score(Stat::Toughness), 7);
     let now = me.max_hp(w.content());
     assert!(now < max, "{now} < {max}");
     assert_eq!(me.hp, now, "cut down to the new most");
-    assert!(me.hp >= 1 && w.state.actors.contains_key(&player));
 }
 
 #[test]
-fn a_random_drain_draws_its_stat_first() {
-    let mut picked = std::collections::BTreeSet::new();
-    for seed in 1..=60 {
-        let mut w = world_on(
-            "#####\n#@l.#\n#####\n",
-            "stats = { toughness = 1 }\nhp = 1000",
-            seed,
-        );
-        let (player, leech) = (w.player_id(), ActorId(1));
-        let stat = Stat::ALL[peek(&w, "drain/stat/player").below(Stat::COUNT as u32) as usize];
-        let resisted = check(
-            &mut peek(&w, "drain/resist/player"),
-            crate::stats::modifier(1),
-            40,
-        );
-        let expected = draws(&w) + 2;
-        let before = w.state.player().stats.score(stat);
-        w.after_blow(
-            leech,
-            player,
-            AttackKind::Melee,
-            (
-                &HIT,
-                &w.state.actors[&leech].melee(&w.content).on_hit.clone(),
-            ),
-            &mut Vec::new(),
-        );
-        assert_eq!(draws(&w), expected);
-        let after = w.state.player().stats.score(stat);
-        if !resisted && before > DRAIN_FLOOR {
-            assert_eq!(after, before.saturating_sub(5).max(DRAIN_FLOOR), "{stat:?}");
-            picked.insert(stat);
+fn a_drain_never_kills() {
+    let mut w = world_on(BESIDE, "stats = { willpower = 1, toughness = 12 }", 1);
+    let player = w.player_id();
+    w.player_mut().hp = 1;
+    w.drain(player, sure(Stat::Toughness), None, &mut Vec::new());
+    assert_eq!(w.state.player().hp, 1);
+    assert!(w.state.actors.contains_key(&player));
+}
+
+/// The leech's touch (five points of a random stat, a check no one makes) landing on a player
+/// whose stat draw (`drain/stat/player`, one of six) is rigged to pick `stat`: the scores after,
+/// and the draws it made.
+fn leeched(stat: Stat) -> (Stats, u64) {
+    let mut w = world_on("#####\n#@l.#\n#####\n", "hp = 1000", 1);
+    let (player, leech) = (w.player_id(), ActorId(1));
+    let index = Stat::ALL.iter().position(|&s| s == stat).expect("a stat") as u32;
+    crate::test_support::rig(&mut w, "drain/stat/player", |r| {
+        r.below(Stat::COUNT as u32) == index
+    });
+    let before = draws(&w);
+    let on_hit = w.state.actors[&leech].melee(&w.content).on_hit.clone();
+    w.after_blow(
+        leech,
+        player,
+        AttackKind::Melee,
+        (&HIT, &on_hit),
+        &mut Vec::new(),
+    );
+    (w.state.player().stats, draws(&w) - before)
+}
+
+#[test]
+fn a_random_drain_draws_its_stat_then_its_check() {
+    let (_, drawn) = leeched(Stat::Dexterity);
+    assert_eq!(drawn, 2);
+}
+
+#[test]
+fn a_random_drain_takes_from_the_stat_its_draw_picks_and_no_other() {
+    let plain = world_on("#####\n#@l.#\n#####\n", "hp = 1000", 1)
+        .state
+        .player()
+        .stats;
+    for stat in Stat::ALL {
+        let (after, _) = leeched(stat);
+        for other in Stat::ALL {
+            let was = plain.score(other);
+            let expected = if other == stat {
+                was.saturating_sub(5).max(DRAIN_FLOOR)
+            } else {
+                was
+            };
+            assert_ne!(was, DRAIN_FLOOR, "{other:?} has points to lose");
+            assert_eq!(after.score(other), expected, "{stat:?} drawn, {other:?}");
         }
     }
-    assert!(picked.len() >= 4, "{picked:?}");
 }
 
 #[test]
@@ -321,42 +392,37 @@ fn the_pale_drinker_drains_strength_against_willpower() {
     );
 }
 
-#[test]
-fn talents_raise_the_check_against_a_drain() {
+/// Whether the player, Willpower 10 (no modifier) and holding `talents`, keeps their Strength
+/// against the pale drinker's touch (14) when the check's natural roll is rigged to `natural`.
+fn holds_with(talents: &[&str], natural: i32) -> bool {
     let drain = drain_of(&BUILTIN, "pale_drinker");
-    // How many of 40 seeds hold against the pale drinker's touch with Willpower 10, by the
-    // talents held: each must match the check the rules roll.
-    let holds = |talents: &[&str]| -> usize {
-        let mut held = 0;
-        for seed in 1..=40 {
-            let mut w = World::new(BUILTIN.clone(), "showcase", Some(seed)).expect("world");
-            let player = w.player_id();
-            let me = w.player_mut();
-            me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-            for id in talents {
-                me.talents.take(id, None);
-            }
-            let bonus = me.talent_mods(&BUILTIN);
-            let modifier = bonus.vigour.drain_checks + bonus.vigour.check(Stat::Willpower);
-            let mut expected = peek(&w, "drain/resist/player");
-            let resisted = check(&mut expected, modifier, drain.difficulty);
-            let mut events = Vec::new();
-            w.drain(player, drain, None, &mut events);
-            let kept = w.state.player().stats.score(Stat::Strength) == 10;
-            assert_eq!(kept, resisted, "seed {seed} {talents:?}");
-            held += usize::from(resisted);
-        }
-        held
-    };
-    let (plain, unbroken, both) = (
-        holds(&[]),
-        holds(&["unbroken_soul"]),
-        holds(&["unbroken_soul", "iron_will"]),
-    );
-    assert!(
-        plain < unbroken && unbroken <= both,
-        "{plain} {unbroken} {both}"
-    );
+    let mut w = World::new(BUILTIN.clone(), "showcase", Some(1)).expect("world");
+    let player = w.player_id();
+    let me = w.player_mut();
+    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    for id in talents {
+        me.talents.take(id, None);
+    }
+    crate::test_support::rig(&mut w, "drain/resist/player", |r| {
+        crate::combat::roll_natural(r) == natural
+    });
+    w.drain(player, drain, None, &mut Vec::new());
+    w.state.player().stats.score(Stat::Strength) == 10
+}
+
+/// What `talents` add to a Willpower check against a drain (`drain_checks` and Iron will's).
+fn talent_bonus(talents: &[&str]) -> i32 {
+    let mut w = World::new(BUILTIN.clone(), "showcase", Some(1)).expect("world");
+    let me = w.player_mut();
+    for id in talents {
+        me.talents.take(id, None);
+    }
+    let bonus = me.talent_mods(&BUILTIN);
+    bonus.vigour.drain_checks + bonus.vigour.check(Stat::Willpower)
+}
+
+#[test]
+fn unbroken_soul_adds_four_to_a_drains_check() {
     let book = BUILTIN.talents();
     let unbroken_soul = book.id("unbroken_soul").expect("unbroken soul");
     let mods =
@@ -364,13 +430,31 @@ fn talents_raise_the_check_against_a_drain() {
     assert_eq!(mods.vigour.drain_checks, 4);
 }
 
+/// The roll that holds at the edge with Unbroken soul's four fails without it.
+#[test]
+fn the_roll_unbroken_soul_holds_on_fails_without_it() {
+    let natural = super::rigged::edge(true, 4, 14);
+    assert!(holds_with(&["unbroken_soul"], natural));
+    assert!(!holds_with(&[], natural));
+}
+
+/// Iron will adds to every Willpower check, a drain's too: the roll that holds at the edge with
+/// both fails with Unbroken soul alone.
+#[test]
+fn iron_will_adds_to_a_drains_check_on_top_of_unbroken_soul() {
+    let both = ["unbroken_soul", "iron_will"];
+    let bonus = talent_bonus(&both);
+    assert!(bonus > talent_bonus(&["unbroken_soul"]), "{bonus}");
+    let natural = super::rigged::edge(true, bonus, 14);
+    assert!(holds_with(&both, natural));
+    assert!(!holds_with(&["unbroken_soul"], natural));
+}
+
 #[test]
 fn a_temples_mending_gives_drained_points_back() {
     let mut w = world_on(BESIDE, VICTIM, 3);
-    run(&mut w, "wait*5");
-    let lost = w.state.player().drained[Stat::Strength];
-    assert!(lost > 0);
     let player = w.player_id();
+    assert_eq!(w.drain_points(player, Stat::Strength, 2), 2);
     w.mend(player);
     let me = w.state.player();
     assert_eq!(me.stats.score(Stat::Strength), 12);
@@ -379,24 +463,44 @@ fn a_temples_mending_gives_drained_points_back() {
 }
 
 #[test]
-fn drains_are_saved_hashed_and_replayed() {
-    let content = content(BESIDE, VICTIM);
-    let mut w = World::new(content.clone(), "crypt", Some(5)).expect("world");
-    let mut replay = Replay::new(&w);
+fn a_save_leaves_out_drains_while_there_are_none() {
+    let w = world_on(BESIDE, VICTIM, 5);
     let json = serde_json::to_string(w.state()).expect("json");
-    assert!(!json.contains("drained"), "left out while none");
-    for action in parse_actions("wait*6").expect("ok") {
+    assert!(!json.contains("drained"));
+}
+
+#[test]
+fn drains_survive_a_save() {
+    let mut w = world_on(BESIDE, VICTIM, 5);
+    let player = w.player_id();
+    w.drain_points(player, Stat::Strength, 2);
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state(), w.state());
+    assert_eq!(loaded.state_hash(), w.state_hash());
+}
+
+/// A replay starts where the scenario does: [`VICTIM`]'s run of the first seed whose first wait
+/// brings a drain.
+#[test]
+fn a_turn_with_a_drain_replays() {
+    let drains = |seed: &u64| {
+        let mut w = world_on(BESIDE, VICTIM, *seed);
+        w.apply(&Action::Wait);
+        w.state.player().drained[Stat::Strength] > 0
+    };
+    let seed = (0..2_000).find(drains).expect("a seed drains");
+    let mut w = world_on(BESIDE, VICTIM, seed);
+    let content = w.content().clone();
+    let mut replay = Replay::new(&w);
+    for action in parse_actions("wait").expect("ok") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state.player().drained[Stat::Strength] > 0);
+    assert_eq!(w.state.player().drained[Stat::Strength], 1, "the premise");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(content)
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }

@@ -308,30 +308,35 @@ fn time_cut_up_differently_ends_the_same() {
     assert!(a.hp >= b.hp, "resting heals at least as fast");
 }
 
-#[test]
-fn big_hits_and_criticals_make_their_target_bleed() {
-    // 30 hit points: the brute's fists (1d3 + 10) take a third of them every time.
+/// The pit's player beside the kobold brute (every blow of its a big hit on 20 hit points), its
+/// blow rigged to land, no critical, in the turn a wait passes (the premise), and that wait.
+fn struck_by_the_brute() -> World {
     let mut w = world_on("#####\n#@k.#\n#####\n", "hp = 20");
-    let bleeding = status(&w, "bleeding");
-    let player = w.player_id();
-    let mut hits = 0;
-    for _ in 0..30 {
-        let out = w.apply(&Action::Wait);
-        hits += (out.events.iter())
-            .filter(|e| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit()))
-            .count();
-        if hits > 0 {
-            assert!(
-                out.events.contains(&Event::Status {
-                    actor: player,
-                    status: bleeding,
-                    began: true
-                }) || effect(&w, player, "bleeding").is_some()
-            );
-            break;
-        }
-    }
-    assert_eq!(hits, 1, "the brute hit");
+    let (player, brute) = (w.player_id(), ActorId(1));
+    let wait = |w: &mut World| w.apply(&Action::Wait).events;
+    crate::test_support::rig_trial(&mut w, wait, |_, events| {
+        (events.iter()).any(|e| {
+            matches!(
+                e,
+                Event::Attacked { attacker, target, strike: Some(Strike::Hit { critical: false }), .. }
+                    if *attacker == brute && *target == player
+            )
+        })
+    });
+    w.apply(&Action::Wait);
+    w
+}
+
+#[test]
+fn a_big_hit_makes_the_player_bleed_a_degree_by_the_striker() {
+    let w = struck_by_the_brute();
+    let e = effect(&w, w.player_id(), "bleeding").expect("bleeding");
+    assert_eq!((e.severity, e.by), (1, Some(ActorId(1))));
+}
+
+#[test]
+fn the_bleeding_is_said_after_the_blow() {
+    let w = struck_by_the_brute();
     let shown = messages(&w);
     let i = shown.iter().position(|m| m == "You are bleeding.");
     let i = i.expect("the player is told");
@@ -339,169 +344,221 @@ fn big_hits_and_criticals_make_their_target_bleed() {
         shown[i - 1].starts_with("The kobold brute hits you"),
         "{shown:?}"
     );
-    let e = effect(&w, player, "bleeding").expect("bleeding");
-    assert!((1..=2).contains(&e.severity), "a big hit, or a critical");
-    assert_eq!(e.by, Some(ActorId(1)), "the brute's doing");
-    // Unit rules: a big hit takes at least a third; a critical bleeds more.
+}
+
+/// A big hit takes at least a third of the most hit points.
+#[test]
+fn a_big_hit_takes_at_least_a_third() {
     assert!(crate::combat::big_hit(10, 30) && !crate::combat::big_hit(9, 30));
     assert!(crate::combat::big_hit(1, 1) && !crate::combat::big_hit(0, 1));
-    let blow = |critical, damage| Blow {
+}
+
+/// The player's blow of `damage`, a critical if `critical`, on the frail rat (the rat at hand).
+fn blow(w: &mut World, critical: bool, damage: i32) {
+    let (player, rat) = (w.player_id(), ActorId(1));
+    let blow = Blow {
         strike: Strike::Hit { critical },
         damage,
         kind: None,
     };
-    let mut w = world_on("#####\n#@r.#\n#####\n", "hp = 1000");
-    let rat = ActorId(1);
     w.after_blow(
         player,
         rat,
         AttackKind::Melee,
-        (&blow(false, 1), &[]),
-        &mut Vec::new(),
-    );
-    assert_eq!(effect(&w, rat, "bleeding"), None, "a scratch");
-    w.after_blow(
-        player,
-        rat,
-        AttackKind::Melee,
-        (&blow(false, 2), &[]),
-        &mut Vec::new(),
-    );
-    assert_eq!(effect(&w, rat, "bleeding").map(|e| e.severity), Some(1));
-    w.after_blow(
-        player,
-        rat,
-        AttackKind::Thrown,
-        (&blow(true, 1), &[]),
-        &mut Vec::new(),
-    );
-    let e = effect(&w, rat, "bleeding").expect("worse");
-    assert_eq!((e.severity, e.by), (3, Some(player)), "a critical adds two");
-    // Severity stacks to the most there is.
-    for _ in 0..5 {
-        w.after_blow(
-            player,
-            rat,
-            AttackKind::Melee,
-            (&blow(true, 3), &[]),
-            &mut Vec::new(),
-        );
-    }
-    assert_eq!(effect(&w, rat, "bleeding").map(|e| e.severity), Some(5));
-    // A creature's bleeding shows; the player sees it in look mode (after a turn: perception).
-    w.apply(&Action::Wait);
-    assert!(w.state.actors.contains_key(&rat), "still alive");
-    let shows: Vec<StatusId> = w.perception().effects_of(rat).collect();
-    assert_eq!(shows, [status(&w, "bleeding")]);
-}
-
-#[test]
-fn bites_poison_by_their_chance_drawing_only_below_a_sure_thing() {
-    let blow = Blow {
-        strike: Strike::Hit { critical: false },
-        damage: 1,
-        kind: None,
-    };
-    // The biter always poisons: no draw.
-    let mut w = world_on("#####\n#@b.#\n#####\n", "hp = 1000");
-    let (player, biter) = (w.player_id(), ActorId(1));
-    let rng = draws(&w);
-    w.after_blow(
-        biter,
-        player,
-        AttackKind::Melee,
-        (
-            &blow,
-            &w.state.actors[&biter].melee(&w.content).on_hit.clone(),
-        ),
-        &mut Vec::new(),
-    );
-    assert_eq!(draws(&w), rng, "nothing drawn at 100 %");
-    assert_eq!(effect(&w, player, "poisoned").map(|e| e.severity), Some(4));
-    // Only its bite: a shot or a spell by it carries nothing.
-    let mut w = world_on("#####\n#@b.#\n#####\n", "hp = 1000");
-    w.after_blow(
-        biter,
-        player,
-        AttackKind::Ranged,
         (&blow, &[]),
         &mut Vec::new(),
     );
-    assert_eq!(effect(&w, player, "poisoned"), None);
-    // The nipper poisons half the time: one draw per hit, the same for the same seed.
-    let nips = |seed: u64| {
-        let files = files("#####\n#@n.#\n#####\n", "hp = 1000", &[]);
-        let content = Arc::new(Content::load(&files).expect("content"));
-        let mut w = World::new(content, "fight", Some(seed)).expect("world");
-        (0..40)
-            .map(|_| {
-                let label = format!("status/rider/{}/player", w.state.actors.key(ActorId(1)));
-                let lands = crate::test_support::peek(&w, &label).chance(50);
-                let expected = crate::test_support::draws(&w) + 1;
-                let poisoned = status(&w, "poisoned");
-                let me = w.state.actors.get_mut(&player).expect("player");
-                me.effects.remove(poisoned);
-                w.after_blow(
-                    ActorId(1),
-                    player,
-                    AttackKind::Melee,
-                    (
-                        &blow,
-                        &w.state.actors[&ActorId(1)].melee(&w.content).on_hit.clone(),
-                    ),
-                    &mut Vec::new(),
-                );
-                assert_eq!(crate::test_support::draws(&w), expected, "one draw");
-                assert_eq!(effect(&w, player, "poisoned").is_some(), lands);
-                lands
-            })
-            .collect::<Vec<bool>>()
-    };
-    let (a, b) = (nips(7), nips(7));
-    assert_eq!(a, b, "deterministic");
-    assert!(a.contains(&true) && a.contains(&false), "{a:?}");
-    assert_ne!(a, nips(8));
+}
+
+fn rat_world() -> World {
+    world_on("#####\n#@r.#\n#####\n", "hp = 1000")
 }
 
 #[test]
-fn a_poisonous_bite_is_said_after_the_bite_and_weakens() {
+fn a_scratch_draws_no_blood() {
+    let mut w = rat_world();
+    blow(&mut w, false, 1);
+    assert_eq!(effect(&w, ActorId(1), "bleeding"), None);
+}
+
+#[test]
+fn a_big_hit_on_a_creature_bleeds_a_degree() {
+    let mut w = rat_world();
+    blow(&mut w, false, 2);
+    assert_eq!(
+        effect(&w, ActorId(1), "bleeding").map(|e| e.severity),
+        Some(1)
+    );
+}
+
+#[test]
+fn a_critical_bleeds_two_degrees_more_by_the_striker() {
+    let mut w = rat_world();
+    blow(&mut w, false, 2);
+    blow(&mut w, true, 1);
+    let e = effect(&w, ActorId(1), "bleeding").expect("worse");
+    assert_eq!((e.severity, e.by), (3, Some(w.player_id())));
+}
+
+#[test]
+fn bleeding_stacks_to_the_most_there_is() {
+    let mut w = rat_world();
+    for _ in 0..3 {
+        blow(&mut w, true, 3);
+    }
+    assert_eq!(
+        effect(&w, ActorId(1), "bleeding").map(|e| e.severity),
+        Some(5)
+    );
+}
+
+/// A creature's bleeding shows; the player sees it in look mode (after a turn: perception).
+#[test]
+fn a_creatures_bleeding_shows_in_look_mode() {
+    let mut w = rat_world();
+    afflict(&mut w, ActorId(1), "bleeding", 5, None);
+    w.apply(&Action::Wait);
+    assert!(w.state.actors.contains_key(&ActorId(1)), "still alive");
+    let shows: Vec<StatusId> = w.perception().effects_of(ActorId(1)).collect();
+    assert_eq!(shows, [status(&w, "bleeding")]);
+}
+
+/// A plain hit of one point, as a bite lands.
+const NIP: Blow = Blow {
+    strike: Strike::Hit { critical: false },
+    damage: 1,
+    kind: None,
+};
+
+/// Actor 1 of `w` lands a bite of `kind` on the player, its own `on_hit` carried by a bite.
+fn bitten_by_one(w: &mut World, kind: AttackKind) {
+    let (player, biter) = (w.player_id(), ActorId(1));
+    let on_hit = match kind {
+        AttackKind::Melee => w.state.actors[&biter].melee(&w.content).on_hit.clone(),
+        _ => Vec::new(),
+    };
+    w.after_blow(biter, player, kind, (&NIP, &on_hit), &mut Vec::new());
+}
+
+#[test]
+fn a_sure_bite_poisons_and_draws_nothing() {
     let mut w = world_on("#####\n#@b.#\n#####\n", "hp = 1000");
     let player = w.player_id();
-    let before = w.perception().own_scores();
-    let (dv, limit) = (
-        w.perception().own_defence(),
-        w.perception().own_load().limit,
-    );
-    for _ in 0..30 {
-        w.apply(&Action::Wait);
-        if effect(&w, player, "poisoned").is_some() {
-            break;
-        }
-    }
+    let rng = draws(&w);
+    bitten_by_one(&mut w, AttackKind::Melee);
+    assert_eq!(draws(&w), rng, "nothing drawn at 100 %");
+    assert_eq!(effect(&w, player, "poisoned").map(|e| e.severity), Some(4));
+}
+
+/// Only its bite: a shot by it carries nothing.
+#[test]
+fn only_a_bite_carries_the_poison() {
+    let mut w = world_on("#####\n#@b.#\n#####\n", "hp = 1000");
+    let player = w.player_id();
+    bitten_by_one(&mut w, AttackKind::Ranged);
+    assert_eq!(effect(&w, player, "poisoned"), None);
+}
+
+/// The nipper beside the player, whose bite poisons half the time, its rider's draw
+/// (`status/rider/<nipper>/player`) rigged to `draw` of 100: whether a bite poisoned, and the
+/// draws it made.
+fn nipped(draw: u32) -> (bool, u64) {
+    let mut w = world_on("#####\n#@n.#\n#####\n", "hp = 1000");
+    let label = format!("status/rider/{}/player", w.state.actors.key(ActorId(1)));
+    crate::test_support::rig(&mut w, &label, |r| r.below(100) == draw);
+    let before = draws(&w);
+    bitten_by_one(&mut w, AttackKind::Melee);
+    let player = w.player_id();
+    (effect(&w, player, "poisoned").is_some(), draws(&w) - before)
+}
+
+#[test]
+fn a_half_chance_bite_poisons_when_its_draw_falls_under_it() {
+    assert!(nipped(49).0);
+}
+
+#[test]
+fn a_half_chance_bite_does_not_poison_when_its_draw_falls_on_it() {
+    assert!(!nipped(50).0);
+}
+
+#[test]
+fn a_bite_below_a_sure_thing_draws_once() {
+    assert_eq!(nipped(49).1, 1);
+}
+
+/// The biter beside the player, its bite rigged to land in the turn a wait passes (the
+/// premise), and that wait.
+fn bitten_in_a_turn() -> World {
+    let mut w = world_on("#####\n#@b.#\n#####\n", "hp = 1000");
+    let (player, biter) = (w.player_id(), ActorId(1));
+    let wait = |w: &mut World| w.apply(&Action::Wait).events;
+    crate::test_support::rig_trial(&mut w, wait, |_, events| {
+        (events.iter()).any(|e| {
+            matches!(
+                e,
+                Event::Attacked { attacker, target, strike: Some(s), .. }
+                    if *attacker == biter && *target == player && s.is_hit()
+            )
+        })
+    });
+    w.apply(&Action::Wait);
+    w
+}
+
+#[test]
+fn a_poisonous_bite_is_said_after_the_bite() {
+    let w = bitten_in_a_turn();
     let shown = messages(&w);
     let i = shown.iter().position(|m| m == "You feel sick.");
     let i = i.expect("the player is told");
     assert!(shown[i - 1].starts_with("The biter bites you"), "{shown:?}");
     assert_eq!(count(&w, "You feel sick."), 1);
-    // Four degrees: Strength and Dexterity are a point lower to every rule.
-    let now = w.perception().own_scores();
+}
+
+/// The room's player before and after four degrees of poison.
+fn poisoned_four() -> (World, World) {
+    let before = world_on(ALONE, "hp = 1000");
+    let mut w = before.clone();
+    let player = w.player_id();
+    afflict(&mut w, player, "poisoned", 4, None);
+    w.perceive(&mut Vec::new());
+    (before, w)
+}
+
+/// Four degrees: Strength and Dexterity are a point lower to every rule.
+#[test]
+fn four_degrees_of_poison_lower_strength_and_dexterity_to_every_rule() {
+    let (before, w) = poisoned_four();
+    let (was, now) = (before.perception(), w.perception());
     for stat in Stat::ALL {
         let lower = matches!(stat, Stat::Strength | Stat::Dexterity);
-        assert_eq!(now[stat], before[stat] - u8::from(lower), "{stat:?}");
+        assert_eq!(
+            now.own_scores()[stat],
+            was.own_scores()[stat] - u8::from(lower),
+            "{stat:?}"
+        );
     }
-    assert_eq!(w.perception().own_base_scores(), before);
-    assert_eq!(w.perception().own_defence(), dv - 1, "Dexterity 9");
+    assert_eq!(now.own_defence(), was.own_defence() - 1, "Dexterity 9");
     assert!(
-        w.perception().own_load().limit < limit,
+        now.own_load().limit < was.own_load().limit,
         "Strength 9 carries less"
     );
-    let me = w.state().player();
-    assert_eq!(me.melee(w.content()).to_hit, -1, "Strength 9 to hit");
     assert_eq!(
-        me.stats.score(Stat::Strength),
-        10,
-        "the score itself is untouched"
+        w.state().player().melee(w.content()).to_hit,
+        -1,
+        "Strength 9 to hit"
     );
+}
+
+#[test]
+fn poison_leaves_the_scores_themselves() {
+    let (before, w) = poisoned_four();
+    assert_eq!(
+        w.perception().own_base_scores(),
+        before.perception().own_scores()
+    );
+    assert_eq!(w.state().player().stats.score(Stat::Strength), 10);
 }
 
 #[test]
@@ -770,25 +827,22 @@ fn status_effects_are_saved_and_in_the_state_hash() {
 }
 
 #[test]
-fn fights_with_wounds_and_poison_replay_exactly() {
+fn wounds_and_poison_replay() {
     let map = "#######\n#@k.n.#\n#..b..#\n#######\n";
     let content = Arc::new(Content::load(&files(map, "hp = 1000", &[])).expect("content"));
     let mut w = World::new(content.clone(), "fight", None).expect("world");
     let mut replay = Replay::new(&w);
-    let mut statuses = 0;
-    for action in parse_actions("wait*30 rest:1h wait*5").expect("actions") {
+    let actions = "afflict:poisoned*4 afflict:bleeding*2 wait*5";
+    for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
-        statuses += w.state().player().effects.iter().count();
     }
-    assert!(statuses > 0, "something ailed the player");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }
-
 #[test]
 fn the_built_in_rat_may_sicken_and_wounds_may_bleed() {
     let content = builtin();

@@ -147,22 +147,44 @@ use crate::content::ObjectId;
 use crate::test_support::draws;
 
 #[test]
-fn a_new_run_starts_not_hungry_and_the_clock_burns_nutrition() {
-    let mut w = world("pantry");
+fn a_new_run_starts_not_hungry() {
+    let w = world("pantry");
     assert_eq!(nutrition(&w), 3600);
     assert_eq!(hunger(&w), Hunger::NotHungry);
-    // A point a minute for a human: an hour's rest burns 60, and so do 600 waits.
+}
+
+/// A point a minute for a human: an hour's rest burns 60.
+#[test]
+fn an_hours_rest_burns_sixty_points() {
+    let mut w = world("pantry");
     run(&mut w, "rest:1h");
     assert_eq!(nutrition(&w), 3540);
-    run(&mut w, "wait*600");
-    assert_eq!(nutrition(&w), 3480);
-    // The dev time skip passes no turn: nothing is burned, like nothing heals.
+}
+
+/// Ten waits of six seconds are a minute: a point.
+#[test]
+fn waits_burn_a_point_a_minute() {
+    let mut w = world("pantry");
+    run(&mut w, "wait*10");
+    assert_eq!(nutrition(&w), 3599);
+}
+
+/// The dev time skip passes no turn: nothing is burned, like nothing heals.
+#[test]
+fn the_dev_skip_burns_nothing() {
+    let mut w = world("pantry");
     run(&mut w, "skip:5h");
-    assert_eq!(nutrition(&w), 3480);
-    // Nothing of the counter is perceived but the state.
+    assert_eq!(nutrition(&w), 3600);
+}
+
+/// Nothing of the counter is perceived but the state.
+#[test]
+fn the_dump_shows_the_state_and_never_the_counter() {
+    let mut w = world("pantry");
+    set_nutrition(&mut w, 3487);
     let json = crate::dump::json(&w, &[], false);
     assert_eq!(json["hunger"], "not_hungry");
-    assert!(!json.to_string().contains("3480"));
+    assert!(!json.to_string().contains("3487"));
 }
 
 #[test]
@@ -249,32 +271,43 @@ fn weak_saps_strength_and_dexterity_where_the_rules_use_them() {
     assert_eq!(w.perception().own_scores(), fed);
 }
 
+/// The pantry's player Fainting, the faint draw (`hunger/faint/player`, one as the turn begins)
+/// rigged just under the data's 5 % (`faints`) or on it: what a wait then took.
+fn fainting_wait(faints: bool) -> (World, Outcome) {
+    let content = content();
+    assert_eq!(content.hunger().expect("hunger").faint.chance, 5);
+    let mut w = world_in(&content, "pantry");
+    set_nutrition(&mut w, 100);
+    assert_eq!(hunger(&w), Hunger::Fainting);
+    let wanted = 5 - u32::from(faints);
+    crate::test_support::rig(&mut w, "hunger/faint/player", |r| r.below(100) == wanted);
+    let out = w.apply(&Action::Wait);
+    (w, out)
+}
+
+/// A faint costs 5 more turns on top of the wait: 36 s.
 #[test]
-fn fainting_costs_turns_and_is_deterministic() {
-    let play = || {
-        let content = content_with(&[("chance = 5", "chance = 50")]);
-        let mut w = world_in(&content, "pantry");
-        set_nutrition(&mut w, 100);
-        assert_eq!(hunger(&w), Hunger::Fainting);
-        let outs = run(&mut w, "wait*20");
-        (w, outs)
-    };
-    let (a, outs) = play();
-    assert!(said(&a, "You faint from hunger."));
-    // A faint costs 5 more turns on top of the wait: 36 s; about half the turns faint.
-    let fainted = (outs.iter())
-        .filter(|o| o.elapsed == Duration::seconds(36))
-        .count();
-    assert!((3..=17).contains(&fainted), "{fainted}");
-    let short = outs.iter().filter(|o| o.elapsed == Duration::seconds(6));
-    assert_eq!(short.count(), 20 - fainted);
-    let (b, _) = play();
-    assert_eq!(a.state_hash(), b.state_hash(), "the same draws");
-    // Not hungry enough, nobody faints, and nothing is drawn.
+fn a_faint_costs_five_turns_on_top_of_the_wait() {
+    let (w, out) = fainting_wait(true);
+    assert_eq!(out.elapsed, Duration::seconds(36));
+    assert!(said(&w, "You faint from hunger."));
+}
+
+#[test]
+fn no_faint_comes_when_the_draw_falls_on_the_chance() {
+    let (w, out) = fainting_wait(false);
+    assert_eq!(out.elapsed, Duration::seconds(6));
+    assert!(!said(&w, "You faint from hunger."));
+}
+
+/// Not hungry enough, nobody faints, and nothing is drawn, though fainting is sure.
+#[test]
+fn the_not_hungry_never_faint_and_draw_nothing() {
     let mut fed = world_in(&content_with(&[("chance = 5", "chance = 100")]), "pantry");
     let rng = draws(&fed);
-    run(&mut fed, "wait*5");
+    let outs = run(&mut fed, "wait*5");
     assert_eq!(draws(&fed), rng);
+    assert!(outs.iter().all(|o| o.elapsed == Duration::seconds(6)));
 }
 
 #[test]
@@ -536,43 +569,57 @@ fn overeating_may_choke_vomit_or_be_lost() {
     assert_eq!(nutrition(&w), 5500);
 }
 
-/// The pit after the player killed its rat: the rat's corpse lies where it fell.
+/// Where the pit's rat stands, east of the player.
+const RAT: Pos = Pos::new(2, 1);
+
+/// The pit after its rat died by the player's hand (`World::dies`, no fight): its corpse lies
+/// where it fell.
 fn killed_the_rat() -> World {
     let mut w = world("pit");
-    let rat = w.state.actor_at("pit", Pos::new(2, 1)).unwrap().id;
-    let r = w.state.actors.get_mut(&rat).unwrap();
-    r.energy = -1_000_000_000;
-    r.hp = 1;
-    for _ in 0..50 {
-        if !w.state.actors.contains_key(&rat) {
-            return w;
-        }
-        w.apply(&Action::Move(Dir::E));
-    }
-    panic!("the rat would not die");
+    let rat = w.state.actor_at("pit", RAT).unwrap().id;
+    let (player, now) = (w.state.player, w.time());
+    w.dies(rat, Some(player), None, now, &mut Vec::new());
+    w
 }
 
 #[test]
-fn creatures_leave_corpses_that_weigh_what_they_did() {
-    let w = killed_the_rat();
+fn a_corpse_is_named_coloured_and_weighs_as_its_creature() {
+    let w = world("pit");
     let corpse = object(&w, "rat_corpse");
     let def = w.content().object(corpse);
     assert_eq!(def.name, "giant rat corpse");
     assert_eq!((def.glyph, def.weight), ('%', 4000));
-    assert_eq!(
-        def.fg,
-        w.content()
-            .creature(w.content().creature_id("rat").unwrap())
-            .fg
-    );
-    // Small: 400 nutrition, three turns.
+    let rat = w
+        .content()
+        .creature(w.content().creature_id("rat").unwrap());
+    assert_eq!(def.fg, rat.fg);
+}
+
+/// Small: 400 nutrition, three turns.
+#[test]
+fn a_corpse_feeds_by_its_creatures_size() {
+    let w = world("pit");
+    let def = w.content().object(object(&w, "rat_corpse"));
     assert_eq!(def.food.map(|f| (f.nutrition, f.turns)), Some((400, 3)));
-    let pile = w.state.current().objects_at(Pos::new(2, 1));
-    assert_eq!(pile[0].object, corpse, "on top");
-    assert!(pile[0].died.is_some_and(|d| d <= w.time()));
-    // The player never eats their own: there is no player corpse.
+}
+
+#[test]
+fn a_creature_killed_leaves_its_corpse_on_top_of_where_it_fell() {
+    let w = killed_the_rat();
+    let pile = w.state.current().objects_at(RAT);
+    assert_eq!(pile[0].object, object(&w, "rat_corpse"), "on top");
+    assert_eq!(pile[0].died, Some(w.time()));
+}
+
+/// The player never eats their own: there is no player corpse.
+#[test]
+fn the_player_leaves_no_corpse() {
+    let w = world("pit");
     assert!(w.content().object_id("player_corpse").is_none());
-    // Level files cannot place corpses.
+}
+
+#[test]
+fn level_files_cannot_place_corpses() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "levels/morgue.toml",
@@ -586,43 +633,78 @@ fn creatures_leave_corpses_that_weigh_what_they_did() {
     );
 }
 
+/// Old past half of the 8 hours it keeps (fine to eat), then rotten.
 #[test]
-fn corpses_rot_and_then_are_gone_from_the_floor_and_the_pack() {
+fn a_corpse_lying_rots_by_its_age() {
+    let mut w = killed_the_rat();
+    let lying = |w: &World| w.stage(&w.state.current().objects_at(RAT)[0]);
+    assert_eq!(lying(&w), Some(Age::Fresh));
+    run(&mut w, "skip:3h");
+    assert_eq!(lying(&w), Some(Age::Fresh));
+    run(&mut w, "skip:1h");
+    assert_eq!(lying(&w), Some(Age::Old));
+    run(&mut w, "skip:4h");
+    assert_eq!(lying(&w), Some(Age::Rotten));
+}
+
+/// A day and a half after the death it is gone.
+#[test]
+fn a_corpse_lying_is_gone_a_day_and_a_half_after_the_death() {
     let mut w = killed_the_rat();
     let corpse = object(&w, "rat_corpse");
-    let at = Pos::new(2, 1);
-    let lying = |w: &World| w.state.current().objects_at(at).to_vec();
-    assert_eq!(w.stage(&lying(&w)[0]), Some(Age::Fresh));
-    run(&mut w, "skip:3h");
-    assert_eq!(w.stage(&lying(&w)[0]), Some(Age::Fresh));
-    // Old past half of the 8 hours it keeps (fine to eat), then rotten.
-    run(&mut w, "skip:1h");
-    assert_eq!(w.stage(&lying(&w)[0]), Some(Age::Old));
-    run(&mut w, "skip:4h");
-    assert_eq!(w.stage(&lying(&w)[0]), Some(Age::Rotten));
-    // A day and a half after the death it is gone.
-    run(&mut w, "skip:28h");
-    assert!(lying(&w).iter().all(|s| s.object != corpse));
-    // Carried, it rots away from the pack, said without stopping a rest.
-    let mut w = killed_the_rat();
-    run(&mut w, "move:E pickup");
-    assert_eq!(count_of(&w.state.player().inventory, corpse), 1);
+    run(&mut w, "skip:36h");
+    let lying = w.state.current().objects_at(RAT);
+    assert!(lying.iter().all(|s| s.object != corpse));
+}
+
+#[test]
+fn a_corpse_carried_weighs_what_its_creature_did() {
+    let mut w = world("pantry");
+    run(&mut w, "wish:corpse:rat");
     assert_eq!(w.perception().own_weight().carried, 4000);
+}
+
+/// Carried, it rots away from the pack, said without stopping a rest.
+#[test]
+fn a_corpse_carried_rots_away_from_the_pack() {
+    let mut w = world("pantry");
+    let corpse = object(&w, "rat_corpse");
+    run(&mut w, "wish:corpse:rat");
+    assert_eq!(count_of(&w.state.player().inventory, corpse), 1);
     run(&mut w, "skip:36h wait");
     assert_eq!(count_of(&w.state.player().inventory, corpse), 0);
     assert!(said(&w, "Your giant rat corpse has rotted away."));
 }
 
-#[test]
-fn a_fresh_corpse_feeds_by_size_and_does_what_its_creature_says() {
+/// The rat's corpse eaten where it fell, the player put on it: what the meal took.
+fn ate_the_rat() -> (World, Outcome) {
     let mut w = killed_the_rat();
-    run(&mut w, "move:E");
+    run(&mut w, "goto:2,1");
     let out = w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(out.elapsed, Duration::seconds(18), "three turns");
+    (w, out)
+}
+
+#[test]
+fn a_small_corpse_takes_three_turns_to_eat() {
+    let (_, out) = ate_the_rat();
+    assert_eq!(out.elapsed, Duration::seconds(18));
+}
+
+#[test]
+fn a_fresh_corpse_does_what_its_creature_says() {
+    let (w, _) = ate_the_rat();
     assert!(said(&w, "You eat the giant rat corpse."));
     assert!(said(&w, "Gamey and stringy, but it stays down."));
-    // 400 for a small corpse, less the minutes of the fight and the meal.
-    assert!((3990..=4000).contains(&nutrition(&w)), "{}", nutrition(&w));
+}
+
+/// 400 for a small corpse: the same three turns waited instead burn as much.
+#[test]
+fn a_fresh_corpse_feeds_its_nutrition() {
+    let (eaten, _) = ate_the_rat();
+    let mut waited = killed_the_rat();
+    run(&mut waited, "goto:2,1 wait*3");
+    assert_eq!(eaten.time(), waited.time());
+    assert_eq!(nutrition(&eaten), nutrition(&waited) + 400);
 }
 
 #[test]
@@ -661,36 +743,49 @@ fn a_rotten_corpse_makes_you_vomit_or_sick() {
     }
 }
 
-#[test]
-fn a_rotten_corpse_kept_down_may_give_grave_rot() {
-    // Rotten food carries grave rot: kept down, the eater makes a check to
-    // resist it; vomited, it never comes to that.
-    for (vomit, vomited) in [
-        ("[rotten]\nvomit = 100", true),
-        ("[rotten]\nvomit = 0", false),
-    ] {
-        let content = content_with(&[("[rotten]\nvomit = 50", vomit)]);
-        let rot = content.disease_id("grave_rot").expect("grave rot");
-        let caught = (0..20u64).filter(|&seed| {
-            let mut w = World::new(content.clone(), "pantry", Some(seed)).expect("world");
-            let corpse = object(&w, "kobold_corpse");
-            let died = GameTime::from_seconds(w.time().seconds() - 10 * 3600);
-            let here = w.player_pos();
-            w.state
-                .current_mut()
-                .set_pile(here, vec![Stack::corpse(corpse, died)]);
-            w.apply(&Action::Eat(Meal::Floor(0)));
-            assert!(said(&w, "Ugh! The kobold corpse was rotten."));
-            w.state.player().diseases.has(rot)
-        });
-        let caught = caught.count();
-        if vomited {
-            assert_eq!(caught, 0, "vomited: no exposure");
-        } else {
-            // Toughness 10 against 15: resisted about two times in five.
-            assert!((1..20).contains(&caught), "caught {caught} times in 20");
-        }
+/// The pantry with a kobold's corpse ten hours dead (rotten, past its 8) underfoot, eaten with
+/// the rotten food's vomit chance edited to `vomit`; unless `caught` is `None`, the grave rot
+/// check (`disease/expose/player`, drawn as the meal ends) rigged to fail by one (`Some(true)`)
+/// or be made at its edge. Whether the player caught grave rot.
+fn rotten_eaten(vomit: &str, caught: Option<bool>) -> bool {
+    let content = content_with(&[("[rotten]\nvomit = 50", vomit)]);
+    let rot = content.disease_id("grave_rot").expect("grave rot");
+    let mut w = world_in(&content, "pantry");
+    let corpse = object(&w, "kobold_corpse");
+    let died = GameTime::from_seconds(w.time().seconds() - 10 * 3600);
+    let here = w.player_pos();
+    w.state
+        .current_mut()
+        .set_pile(here, vec![Stack::corpse(corpse, died)]);
+    if let Some(caught) = caught {
+        let def = content.disease(rot);
+        let modifier = w.disease_modifier(w.state.player(), def.check);
+        let mut meal = w.clone();
+        meal.apply(&Action::Eat(Meal::Floor(0)));
+        let ends = meal.time().seconds();
+        let label = "disease/expose/player";
+        super::rigged::rig_check_at(&mut w, ends, label, (modifier, def.difficulty), !caught);
     }
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    assert!(said(&w, "Ugh! The kobold corpse was rotten."));
+    w.state.player().diseases.has(rot)
+}
+
+/// Rotten food carries grave rot: kept down, the eater makes a check to resist it.
+#[test]
+fn a_rotten_corpse_kept_down_gives_grave_rot_when_the_check_fails() {
+    assert!(rotten_eaten("[rotten]\nvomit = 0", Some(true)));
+}
+
+#[test]
+fn a_rotten_corpse_kept_down_gives_nothing_when_the_check_is_made() {
+    assert!(!rotten_eaten("[rotten]\nvomit = 0", Some(false)));
+}
+
+/// Vomited, it never comes to the check.
+#[test]
+fn a_rotten_corpse_vomited_gives_no_grave_rot() {
+    assert!(!rotten_eaten("[rotten]\nvomit = 100", None));
 }
 
 #[test]
@@ -767,63 +862,100 @@ fn corpses_heal_harm_feed_more_or_come_back_up() {
 }
 
 #[test]
-fn hunger_and_corpses_save_and_replay() {
+fn a_meal_of_a_corpse_replays() {
     let content = content();
-    // Fight the rat to the death (it bites back, but the player has hit points to spare), step
-    // onto its corpse, eat it, and rest.
-    let mut w = world_in(&content, "pit");
+    let mut w = world_in(&content, "pantry");
     let mut replay = Replay::new(&w);
-    let actions = "move:E*20 move:W*2 eat:floor:a rest:1h wait";
-    for action in parse_actions(actions).expect("parse") {
+    for action in parse_actions("wish:corpse:rat eat:a wait").expect("parse") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(
-        said(&w, "You eat the giant rat corpse."),
-        "{:#?}",
-        texts(&w)
-    );
+    assert!(said(&w, "You eat the giant rat corpse."), "the premise");
     let (played, divergence) = (Replay::from_json(&replay.to_json()))
         .expect("replay parses")
         .play(content.clone())
         .expect("plays");
     assert_eq!(divergence, None);
     assert_eq!(played.state_hash(), w.state_hash());
-    // Saved and loaded, nutrition, what time banked, and corpses' deaths are as they were.
-    let mut saved = killed_the_rat();
-    run(&mut saved, "move:E pickup rest:1h");
-    let mut loaded =
+}
+
+/// The pantry's player carrying a rat's corpse, part of a minute's burn banked.
+fn carrying_a_corpse() -> World {
+    let mut w = world("pantry");
+    run(&mut w, "wish:corpse:rat wait*3");
+    w
+}
+
+/// Saved and loaded, nutrition, what time banked, and a corpse's death are as they were.
+#[test]
+fn hunger_and_corpses_survive_a_save() {
+    let saved = carrying_a_corpse();
+    let loaded =
         crate::save::decode(&crate::save::encode(&saved), saved.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), saved.state_hash());
     assert_eq!(
         loaded.state.player().satiation,
         saved.state.player().satiation
     );
-    run(&mut loaded, "wait*3 eat:a");
-    run(&mut saved, "wait*3 eat:a");
-    assert_eq!(loaded.state_hash(), saved.state_hash());
-    assert!(said(&saved, "You eat the giant rat corpse."));
 }
 
 #[test]
-fn a_remedy_cures_every_disease_as_it_is_eaten_even_grave_rot() {
+fn a_loaded_run_eats_as_the_saved_one_does() {
+    let mut saved = carrying_a_corpse();
+    let mut loaded =
+        crate::save::decode(&crate::save::encode(&saved), saved.content().clone()).expect("loads");
+    run(&mut loaded, "wait*3 eat:a");
+    run(&mut saved, "wait*3 eat:a");
+    assert!(said(&saved, "You eat the giant rat corpse."), "the premise");
+    assert_eq!(loaded.state_hash(), saved.state_hash());
+}
+
+/// The pantry's player with two angelica roots in the pack and grave rot caught: showing (its
+/// incubation cut to its last second, then a wait) if `shows`.
+fn rotting_with_a_remedy(shows: bool) -> World {
     let mut w = world("pantry");
     let root = object(&w, "angelica_root");
-    let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     w.player_mut().inventory.insert(0, Stack::new(root, 2));
-    run(&mut w, "infect:grave_rot rest:24h");
-    assert!(said(&w, "Your skin turns grey and clammy."), "it shows");
+    run(&mut w, "infect:grave_rot");
+    if shows {
+        let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
+        let player = w.state.player;
+        let actor = w.state.actors.get_mut(&player).expect("player");
+        actor.diseases.get_mut(grave_rot).expect("caught").left = 1;
+        run(&mut w, "wait");
+        assert!(said(&w, "Your skin turns grey and clammy."), "it shows");
+    }
+    w
+}
+
+#[test]
+fn a_remedy_cures_a_disease_that_shows_as_it_is_eaten() {
+    let mut w = rotting_with_a_remedy(true);
     run(&mut w, "eat:a");
     assert!(said(&w, "You eat the angelica root."));
     assert!(said(&w, "The rot is gone from your flesh."));
+    let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     assert!(w.state.player().diseases.get(grave_rot).is_none());
     let diseased = w.content().status_id("diseased").expect("diseased");
     assert!(!w.state.player().effects.has(diseased));
+}
+
+#[test]
+fn a_remedy_eaten_is_one_of_the_stack() {
+    let mut w = rotting_with_a_remedy(true);
+    run(&mut w, "eat:a");
+    let root = object(&w, "angelica_root");
     assert_eq!(count_of(&w.state.player().inventory, root), 1);
-    // Eaten while it incubates, unseen, it cures it as silently as it came.
-    run(&mut w, "infect:grave_rot eat:a");
+}
+
+/// Eaten while it incubates, unseen, it cures it as silently as it came.
+#[test]
+fn a_remedy_cures_a_disease_still_incubating_silently() {
+    let mut w = rotting_with_a_remedy(false);
+    run(&mut w, "eat:a");
+    let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     assert!(w.state.player().diseases.get(grave_rot).is_none());
-    assert_eq!(count_of(&w.state.player().inventory, root), 0);
+    assert!(!said(&w, "The rot is gone from your flesh."));
 }
 
 #[test]

@@ -47,29 +47,50 @@ fn stat(w: &World, stat: Stat) -> (u8, u8) {
     (stats.score(stat), stats.potential(stat))
 }
 
+/// The elixir of might drunk with its potential's roll (`elixir/player`, its 1d2) rigged to
+/// `rolled`: the world after, and the time before.
+fn drunk(rolled: i32) -> (World, GameTime) {
+    let mut w = world("[\"elixir_of_might\"]");
+    crate::test_support::rig(&mut w, "elixir/player", |r| {
+        crate::dice::Dice::of(1, 2).roll(r) == rolled
+    });
+    let before = w.state.time;
+    run(&mut w, "eat:a");
+    (w, before)
+}
+
 #[test]
-fn an_elixir_raises_its_stat_by_one_and_its_potential_by_one_or_two() {
-    let mut rises = BTreeSet::new();
-    for seed in 0..40 {
-        let mut w = world_seeded("[\"elixir_of_might\"]", seed, 11);
-        let before = w.state.time;
-        run(&mut w, "eat:a");
-        assert!(w.state.time > before, "a turn passed");
-        assert!(w.state.player().inventory.is_empty(), "used up");
-        let (score, potential) = stat(&w, Stat::Strength);
-        assert_eq!(score, 12, "seed {seed}");
-        assert!((13..=14).contains(&potential), "seed {seed}: {potential}");
-        rises.insert(potential - 12);
-        let lines = said(&w);
-        let widened = "You feel stronger, and that you could be stronger yet.";
-        match potential {
-            14 => assert!(lines.iter().any(|m| m == widened), "{lines:?}"),
-            _ => assert!(lines.iter().any(|m| m == "You feel stronger."), "{lines:?}"),
-        }
-        // The other stats stay.
-        assert_eq!(stat(&w, Stat::Dexterity), (11, 11));
-    }
-    assert_eq!(rises, BTreeSet::from([1, 2]), "both rolls come up");
+fn an_elixir_takes_a_turn_and_is_used_up() {
+    let (w, before) = drunk(1);
+    assert!(w.state.time > before, "a turn passed");
+    assert!(w.state.player().inventory.is_empty());
+}
+
+#[test]
+fn an_elixir_raises_its_stat_by_one() {
+    let (w, _) = drunk(1);
+    assert_eq!(stat(&w, Stat::Strength).0, 12);
+}
+
+#[test]
+fn an_elixir_rolled_one_raises_the_potential_by_one() {
+    let (w, _) = drunk(1);
+    assert_eq!(stat(&w, Stat::Strength).1, 13);
+    assert!(said(&w).iter().any(|m| m == "You feel stronger."));
+}
+
+#[test]
+fn an_elixir_rolled_two_raises_the_potential_by_two_and_says_so() {
+    let (w, _) = drunk(2);
+    assert_eq!(stat(&w, Stat::Strength).1, 14);
+    let widened = "You feel stronger, and that you could be stronger yet.";
+    assert!(said(&w).iter().any(|m| m == widened), "{:?}", said(&w));
+}
+
+#[test]
+fn an_elixir_leaves_the_other_stats() {
+    let (w, _) = drunk(2);
+    assert_eq!(stat(&w, Stat::Dexterity), (11, 11));
 }
 
 #[test]

@@ -5,7 +5,7 @@
 
 use crate::action::{Meal, parse_actions};
 use crate::character::CharacterSpec;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, StatUse};
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat};
@@ -150,30 +150,79 @@ fn a_halfling_holds_twice_as_much_and_the_bands_stay() {
     }
 }
 
+/// Eight hours Bloated: 508 points at this halfling's pace (125 %, less 15 % for the Wood
+/// year's Evergreen).
 #[test]
-fn a_bloated_halfling_trains_slowly_and_no_one_else_does() {
+fn a_bloated_halfling_digests_508_points_in_eight_hours() {
     let content = content_with(&[]);
-    // Eight hours Bloated: 508 points at this halfling's pace (125 %, less 15 % for the Wood
-    // year's Evergreen), 50 uses, each a mark to each stat at 5 %.
     let mut w = as_character(&content, HALFLING);
     set_nutrition(&mut w, 13_000);
-    let before = marks(&w);
     pass(&mut w, 8 * 3600);
     assert_eq!(nutrition(&w), 12_492);
-    let gained: i32 = Stat::ALL.iter().map(|&s| marks(&w)[s] - before[s]).sum();
-    assert!((1..50).contains(&gained), "{gained}");
-    // Not Bloated, nothing.
-    let mut w = as_character(&content, HALFLING);
-    set_nutrition(&mut w, 5000);
-    let before = total(&w);
+}
+
+/// Every stat's `bloated` rule: a mark at 5 %.
+#[test]
+fn a_bloated_use_is_a_mark_to_every_stat_at_five_percent() {
+    let content = content_with(&[]);
+    let rules: Vec<(Option<Stat>, u8)> = (content.stat_training().rules(StatUse::Bloated))
+        .map(|r| (r.stat, r.chance))
+        .collect();
+    let all: Vec<(Option<Stat>, u8)> = Stat::ALL.iter().map(|&s| (Some(s), 5)).collect();
+    assert_eq!(rules, all);
+}
+
+/// The content with every `bloated` rule's chance sure, so each use is a mark to each stat.
+fn sure_bloated() -> Arc<Content> {
+    let mut files = ContentFiles::builtin();
+    files.insert("levels/pantry.toml", PANTRY);
+    files.insert(
+        "scenarios/pantry.toml",
+        "name = \"pantry\"\nstart_level = \"pantry\"\nhp = 1000\n",
+    );
+    files.replace_in_table(
+        "stats",
+        "on = \"bloated\"\nchance = 5",
+        "on = \"bloated\"\nchance = 100",
+    );
+    Arc::new(Content::load(&files).expect("test content is valid"))
+}
+
+/// `spec` with `nutrition_at` after eight hours: the marks gained by each stat (a halfling's
+/// count once: no `marks_percent`), and the nutrition left.
+fn eight_hours_sure(spec: &str, nutrition_at: i32) -> (PerStat<i32>, i32) {
+    let mut w = as_character(&sure_bloated(), spec);
+    set_nutrition(&mut w, nutrition_at);
+    let before = marks(&w);
     pass(&mut w, 8 * 3600);
-    assert_eq!(total(&w), before, "satiated trains nothing");
-    // A human Bloated, nothing either.
-    let mut w = as_character(&content, HUMAN);
-    set_nutrition(&mut w, 13_000);
-    let before = total(&w);
-    pass(&mut w, 8 * 3600);
-    assert_eq!(total(&w), before);
+    let mut gained = marks(&w);
+    for stat in Stat::ALL {
+        gained[stat] -= before[stat];
+    }
+    (gained, nutrition(&w))
+}
+
+/// Every multiple of ten points passed on the way down is one `bloated` use.
+#[test]
+fn every_ten_points_a_bloated_halfling_digests_is_a_use() {
+    let (gained, left) = eight_hours_sure(HALFLING, 13_000);
+    let uses = 13_000 / 10 - left / 10;
+    assert!(uses > 0, "{left}");
+    for stat in Stat::ALL {
+        assert_eq!(gained[stat], uses, "{stat:?}");
+    }
+}
+
+#[test]
+fn a_halfling_not_bloated_trains_nothing_by_it() {
+    let (gained, _) = eight_hours_sure(HALFLING, 5000);
+    assert_eq!(gained, PerStat::splat(0));
+}
+
+#[test]
+fn a_bloated_human_trains_nothing_by_it() {
+    let (gained, _) = eight_hours_sure(HUMAN, 13_000);
+    assert_eq!(gained, PerStat::splat(0));
 }
 
 #[test]
