@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
  You are starving! Eat, or you will die!
  You stop resting after 1 minute.
@@ -31,4 +31,4 @@ expression: "render(case, content)"
 
 
 
- The Wildlands  HP 16/16  MP 6/6  Starving  Lv 1  Lēof: with you  Greenmarch  08:01      ? controls
+ The Wildlands  HP 16/16  MP 6/6  Sta 10/10  Starving  Lv 1  Lēof: with you  08:01       ? controls

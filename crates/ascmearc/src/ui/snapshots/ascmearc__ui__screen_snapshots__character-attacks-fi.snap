@@ -5,7 +5,6 @@ expression: shown
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
  Brūn, koirasi, astelee kintereilläsi.
 
-
 ┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Garrick                                                                                         │
@@ -30,6 +29,7 @@ expression: shown
 │ OP  Osumapisteet  16/16   MP  Mana       6/6                                                    │
 │ Tj  Torjunta      12      Sj  Suojaus     1                                                     │
 │     Asento        Tasapainoinen                                                                 │
+│     Puhti         10/14                                                                         │
 │     Mielenlaatu   Neutraali                                                                     │
 │     Kestää        happo                                                                         │
 │                                                                                                 │

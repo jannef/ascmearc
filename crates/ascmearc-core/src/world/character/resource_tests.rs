@@ -49,7 +49,9 @@ const GRIT: &str = "\n[[resource]]\nid = \"grit\"\nname = \"Grit\"\nshort = \"Gr
 /// when `costly`.
 fn content(costly: bool) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
-    let resources = include_str!("../../../../../assets/data/resources.toml");
+    // Stamina, held by everyone, held only once granted here: these are the granted pools.
+    let resources =
+        include_str!("../../../../../assets/data/resources.toml").replace("everyone = true\n", "");
     files.insert("data/resources.toml", &format!("{resources}{GRIT}"));
     files.insert("levels/hall.toml", HALL);
     files.insert("levels/den.toml", DEN);

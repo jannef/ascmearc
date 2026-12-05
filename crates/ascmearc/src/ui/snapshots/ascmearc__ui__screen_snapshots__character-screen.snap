@@ -4,7 +4,6 @@ expression: shown
 ---
  There are several objects here.
  You pick up a leather jerkin, a dagger, and 2 wax candles.
-
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -28,6 +27,7 @@ expression: shown
 │ HP  Hit points    15/15   MP  Mana       6/6                                                    │
 │ Dv  Defence       11      Pv  Protection  0                                                     │
 │     Stance        Neutral                                                                       │
+│     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
 │     Faith         the Mynster                                                                   │
 │                   The humans' church of the Light: mercy, burial, and the sick, and penance     │

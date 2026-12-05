@@ -176,9 +176,8 @@ by `Actor::defence` on top of the Shield category while it is above 0: a status'
 to the shield's own instead of competing with it) and `attack_cost = 125`
 (`StatusDef::attack_cost`, `Effects::slow_attack`, multiplied into `attack_price`).
 
-**The pool**: `fight.rs::grant_stamina`, from `ranks_news`, holds stamina (`focus::hold`) for
-the player without it when the abilities they now know include an active they did not before;
-the line "You learn to pace your breath." follows that active's "You have learned the lunge."
+**The pool**: every character holds stamina from creation (`docs/dev/resources.md` "Held by
+everyone").
 
 ## The menu, the news, the dev value
 

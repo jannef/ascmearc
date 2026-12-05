@@ -1149,15 +1149,19 @@ mod tests {
             segments[2].text, "MP 0/0",
             "mana right after the hit points"
         );
-        assert_eq!(segments[3].text, "Burdened", "then the burden");
+        assert_eq!(
+            segments[3].text, "Sta 10/10",
+            "the stamina every character holds"
+        );
+        assert_eq!(segments[4].text, "Burdened", "then the burden");
         // Narrow: the time gives way first, then the burden, before the mana and hit points.
-        let line = "Hoard  HP 10/10  MP 0/0  Burdened";
+        let line = "Hoard  HP 10/10  MP 0/0  Sta 10/10  Burdened";
         assert_eq!(fit_segments(&segments, line.chars().count()), line);
         assert_eq!(
             fit_segments(&segments, line.chars().count() - 1),
-            "Hoard  HP 10/10  MP 0/0"
+            "Hoard  HP 10/10  MP 0/0  Sta 10/10"
         );
-        assert!(fit_segments(&segments, 66).contains("Burdened  Lv 1  08:"));
+        assert!(fit_segments(&segments, 77).contains("Burdened  Lv 1  08:"));
     }
 
     #[test]
@@ -1298,7 +1302,7 @@ mod tests {
             (100, "Fainting"),
         ] {
             assert_eq!(
-                texts(&world_starting_at(nutrition))[3],
+                texts(&world_starting_at(nutrition))[4],
                 shown,
                 "{nutrition}"
             );
@@ -1307,16 +1311,23 @@ mod tests {
         world.apply(&Action::PickUp(Positions::default()));
         let segments = status_segments(&world.perception(), Clock::H24, true);
         assert_eq!(
-            texts(&world)[..5],
-            ["Hoard", "HP 10/10", "MP 0/0", "Hungry", "Burdened"]
+            texts(&world)[..6],
+            [
+                "Hoard",
+                "HP 10/10",
+                "MP 0/0",
+                "Sta 10/10",
+                "Hungry",
+                "Burdened"
+            ]
         );
-        // Narrow: the time gives way first, then the burden, then the mana, the hit points, and
-        // the level's name. From Hungry down, hunger never does.
-        let line = "Hoard  HP 10/10  MP 0/0  Hungry  Burdened";
+        // Narrow: the time gives way first, then the burden, then the stamina, the mana, the hit
+        // points, and the level's name. From Hungry down, hunger never does.
+        let line = "Hoard  HP 10/10  MP 0/0  Sta 10/10  Hungry  Burdened";
         assert_eq!(fit_segments(&segments, line.chars().count()), line);
         assert_eq!(
             fit_segments(&segments, line.chars().count() - 1),
-            "Hoard  HP 10/10  MP 0/0  Hungry"
+            "Hoard  HP 10/10  MP 0/0  Sta 10/10  Hungry"
         );
         assert_eq!(fit_segments(&segments, 30), "Hoard  HP 10/10  Hungry");
         assert_eq!(fit_segments(&segments, 22), "Hoard  Hungry");
@@ -1351,13 +1362,20 @@ mod tests {
         let segments = status_segments(&world.perception(), Clock::H24, true);
         let texts: Vec<&str> = segments.iter().map(|s| s.text.as_str()).collect();
         assert_eq!(
-            texts[..5],
-            ["Hoard", "HP 10/10", "MP 0/0", "Bleeding", "Poisoned"]
+            texts[..6],
+            [
+                "Hoard",
+                "HP 10/10",
+                "MP 0/0",
+                "Sta 10/10",
+                "Bleeding",
+                "Poisoned"
+            ]
         );
         // They give way late, the least important first, but before the mana and hit points.
-        let line = "Hoard  HP 10/10  MP 0/0  Bleeding  Poisoned";
+        let line = "Hoard  HP 10/10  MP 0/0  Sta 10/10  Bleeding  Poisoned";
         assert_eq!(fit_segments(&segments, line.chars().count()), line);
-        let shorter = "Hoard  HP 10/10  MP 0/0  Bleeding";
+        let shorter = "Hoard  HP 10/10  MP 0/0  Sta 10/10  Bleeding";
         assert_eq!(fit_segments(&segments, line.chars().count() - 1), shorter);
         assert_eq!(fit_segments(&segments, 20), "Hoard  HP 10/10");
         assert!(fit_segments(&segments, 200).contains("Poisoned  "));
@@ -1383,8 +1401,8 @@ mod tests {
                 ascmearc_core::time::Duration::hours(24),
             )));
             assert_eq!(
-                texts(&world)[..4],
-                ["Hoard", "HP 10/10", "MP 0/0", "Diseased"]
+                texts(&world)[..5],
+                ["Hoard", "HP 10/10", "MP 0/0", "Sta 10/10", "Diseased"]
             );
         }
         assert!(!texts(&world).iter().any(|t| t.contains("shakes")));

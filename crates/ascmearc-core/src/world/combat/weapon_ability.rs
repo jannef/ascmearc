@@ -607,20 +607,14 @@ impl World {
     }
 
     /// The weapon abilities the player has learned, as a rank risen with marks says them:
-    /// "You have learned the deep cut.", each with the skill it is listed under and whether it
-    /// is an active.
-    pub(super) fn learned(
-        &self,
-        before: &[(WeaponSkillId, WeaponAbilityId)],
-    ) -> Vec<(WeaponSkillId, Msg, bool)> {
+    /// "You have learned the deep cut.".
+    pub(super) fn learned(&self, before: &[(WeaponSkillId, WeaponAbilityId)]) -> Vec<Msg> {
         let content = &self.content;
         (self.state.player().weapon_abilities(content).into_iter())
             .filter(|(_, id)| !before.iter().any(|(_, b)| b == id))
-            .map(|(skill, id)| {
-                let ability = content.weapon_ability(id);
+            .map(|(_, id)| {
                 let what = content.weapon_ability_phrase(id);
-                let line = Msg::new(msg::combat::LEARNED_ABILITY).role("ability", what);
-                (skill, line, ability.active.is_some())
+                Msg::new(msg::combat::LEARNED_ABILITY).role("ability", what)
             })
             .collect()
     }

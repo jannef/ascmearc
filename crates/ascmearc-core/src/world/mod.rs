@@ -832,6 +832,8 @@ impl World {
         let mut world = Self::begin(content, scenario, seed, character, name, kit)?;
         if !world.started_with_kit() && !own.is_empty() {
             world.take_scenario_picks(&own)?;
+            // Stamina full again by what the picks made of it (a Toughness gift, Deep lungs).
+            world.hold_everyones_pool();
             *world.perception =
                 Perception::compute(&world.state, &world.content, &mut world.lights);
         }
@@ -839,6 +841,7 @@ impl World {
             world.take_creation(&own)?;
             world.tell_background();
             world.player_mut().mana = world.state.player().max_mana(&world.content);
+            world.hold_everyones_pool();
             *world.perception =
                 Perception::compute(&world.state, &world.content, &mut world.lights);
             world
@@ -1103,6 +1106,8 @@ impl World {
         world.bring_familiar();
         // Music's songs bring the pools they are paid in (Inspire's inspiration).
         world.hold_song_pools();
+        // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
+        world.hold_everyones_pool();
         world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive.
         world.look_round();
