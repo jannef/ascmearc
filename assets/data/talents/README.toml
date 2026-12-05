@@ -569,7 +569,8 @@
 #                                 least 1)
 #   spell_hand_weapon { skill }   a held weapon of that weapon skill (left out: the chosen one,
 #                                 `choice = "weapon_skill"`) counts as a free hand for a spell's
-#                                 gesture (Spell in hand; world/magic/free_hand.rs)
+#                                 gesture (Spell in hand; world/magic/free_hand.rs); only a
+#                                 skill whose weapons it frees is a choice (talent/magic.rs)
 #   spell_hand_shield { value }   a held shield counts as a free hand while the holder's value in
 #                                 the shield's own armour skill (`armour_skill`) is value or more
 #                                 (Shield-hand signs)

@@ -226,3 +226,45 @@ fn shield_hand_signs_with_light_armour_refuses_beside_a_tower_shield() {
     hold(&mut w, &["long_sword", "tower_shield"]);
     assert_eq!(greyed(&w, "spark"), Some(Unavailable::NoFreeHand));
 }
+
+/// Whether the player may take Spell in hand for weapon skill `skill` now.
+fn may_take_spell_in_hand(w: &World, skill: &str) -> Result<(), crate::talent::Refusal> {
+    let book = w.content().talents();
+    let def = book.get(book.id("spell_in_hand").expect("Spell in hand"));
+    let who = crate::talent::Candidate::player(
+        w.content(),
+        w.state.player(),
+        w.state.character.as_ref(),
+        w.player_level(),
+    );
+    crate::talent::may_take(w.content(), &who, def, Some(skill))
+}
+
+#[test]
+fn spell_in_hand_may_be_taken_for_long_blades() {
+    let mut w = caster("wizard", &[]);
+    trained(&mut w, "long_blades", 40);
+    assert_eq!(may_take_spell_in_hand(&w, "long_blades"), Ok(()));
+}
+
+/// A staff's hand is free already: the pick would free nothing.
+#[test]
+fn spell_in_hand_is_no_choice_for_staves() {
+    let mut w = caster("wizard", &[]);
+    trained(&mut w, "staves", 40);
+    assert!(matches!(
+        may_take_spell_in_hand(&w, "staves"),
+        Err(crate::talent::Refusal::BadChoice(..))
+    ));
+}
+
+/// A bow is held in no hand (the missile weapon slot): the pick would free nothing.
+#[test]
+fn spell_in_hand_is_no_choice_for_bows() {
+    let mut w = caster("wizard", &[]);
+    trained(&mut w, "bows", 40);
+    assert!(matches!(
+        may_take_spell_in_hand(&w, "bows"),
+        Err(crate::talent::Refusal::BadChoice(..))
+    ));
+}

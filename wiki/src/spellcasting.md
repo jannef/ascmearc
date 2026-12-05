@@ -133,12 +133,13 @@ Two talents free a hand that holds something:
 
 - [Spell in hand](talents-fighting.md#talent-spell-in-hand), taken for one weapon skill: a
   weapon of that skill leaves its hand free. A long sword with Spell in hand for long blades
-  casts beside a shield.
+  casts beside a shield. It is offered only for skills whose weapons it would free, so not for
+  staves (their hand is free already) or bows (no hand holds one).
 - [Shield-hand signs](talents-fighting.md#talent-shield-hand-signs): a shield leaves its hand
   free while your value in the shield's own [armour skill](weapon-skills.md#armour-skills) is
-  40 or more. Light armour counts for a buckler or a small shield, Heavy armour for a large or a
-  tower shield. With Light armour 40 and Heavy armour below it, a small shield signs and a tower
-  shield does not.
+  at least the value in the talent's row. Light armour counts for a buckler or a small shield,
+  Heavy armour for a large or a tower shield. With enough Light armour and too little Heavy
+  armour, a small shield signs and a tower shield does not.
 
 With no free hand, a spell with a gesture is greyed out in the menu ("your hands are full").
 Trying it says "Your hands are full: Spark needs a free hand." and takes no time and no mana.

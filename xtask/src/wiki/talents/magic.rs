@@ -147,7 +147,14 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         ),
         MagicEffect::SpellHandWeapon { skill } => {
             let kind = skill.as_deref().map_or_else(
-                || "your chosen weapon skill".to_string(),
+                || {
+                    let skills = content.weapon_skills();
+                    let names: Vec<String> = (skills.ids())
+                        .filter(|&(id, _)| ascmearc_core::talent::frees_a_hand(content, id))
+                        .map(|(_, def)| def.name.clone())
+                        .collect();
+                    format!("your chosen weapon skill ({})", or_list(&names))
+                },
                 |id| weapon_skill_name(content, id),
             );
             format!(

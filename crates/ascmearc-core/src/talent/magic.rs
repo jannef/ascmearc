@@ -87,6 +87,15 @@ pub enum MagicEffect {
     SpellHandShield { value: u16 },
 }
 
+/// Whether Spell in hand taken for weapon skill `skill` frees a hand: some weapon of it goes in
+/// a hand that signs and does not sign already (a staff does; a bow goes in no hand). Only such
+/// a skill may be chosen (`talent::may_take`).
+pub fn frees_a_hand(content: &Content, skill: crate::content::WeaponSkillId) -> bool {
+    let signing = |fits: &String| (content.slots().iter()).any(|s| s.signs && s.fits == *fits);
+    (content.object_defs().iter())
+        .any(|o| o.skill == Some(skill) && !o.spell_hand && o.slot.as_ref().is_some_and(signing))
+}
+
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).

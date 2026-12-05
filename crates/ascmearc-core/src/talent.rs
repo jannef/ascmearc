@@ -57,7 +57,7 @@ pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, Smit
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
-pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods};
+pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, frees_a_hand};
 pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, Volley, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
@@ -685,6 +685,17 @@ pub fn may_take(
                 }) =>
         {
             return Err(Refusal::BadChoice(kind, id.to_string()));
+        }
+        // Spell in hand for a skill whose weapons free no hand would do nothing.
+        (Some(Choice::WeaponSkill), Some(id))
+            if def.effects.iter().any(|e| {
+                matches!(
+                    e,
+                    TalentEffect::Magic(MagicEffect::SpellHandWeapon { skill: None })
+                )
+            }) && (content.weapon_skills().id(id)).is_none_or(|s| !frees_a_hand(content, s)) =>
+        {
+            return Err(Refusal::BadChoice(Choice::WeaponSkill, id.to_string()));
         }
         // An untrained skill does not exist for its actor (Skill focus): nothing to be better at.
         (Some(Choice::Skill), Some(id))
