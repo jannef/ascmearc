@@ -158,13 +158,19 @@ fn a_roll_is_drawn_as_the_quest_is_given_and_never_again() {
 
 #[test]
 fn rolls_survive_a_replay_exactly() {
-    // The bounty given by Sister Hild, on the way the chalice's replay walks to her.
+    // The bounty given by Sister Hild, the player put beside her (north-west of her).
     let content = content_with(&BOUNTY.replacen("giver = \"godgifu\"", "giver = \"hild\"", 1));
     let mut w = World::new(content, "ceaptun", Some(5)).expect("a run in Cēaptūn");
+    let at = (w.state.actors.values())
+        .find(|a| a.npc.as_deref() == Some("hild") && a.level == w.state.current_level)
+        .map(|a| a.pos.step(Dir::NW))
+        .expect("Hild in Cēaptūn");
     let mut replay = Replay::new(&w);
-    let actions = "move:SW*4 move:W*15 open:SW move:SW move:S*2 ask:SE:quest-bounty wait \
-                   ask:SE:quest-bounty wait";
-    for action in parse_actions(actions).expect("actions") {
+    let actions = format!(
+        "goto:{},{} ask:SE:quest-bounty wait ask:SE:quest-bounty wait",
+        at.x, at.y
+    );
+    for action in parse_actions(&actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
@@ -247,62 +253,104 @@ fn a_tag_pick_names_its_members() {
     assert!(objective.starts_with(expected), "{objective}");
 }
 
+/// Each variant of the test wanted: its id, its location, the other's, and their names.
+const VARIANTS: [(&str, &str, &str, &str, &str); 2] = [
+    ("fen", "fennmynster", "fyrdelf", "Fennmynster", "Fyrdelf"),
+    ("fyr", "fyrdelf", "fennmynster", "Fyrdelf", "Fennmynster"),
+];
+
+/// [`town`] on a run seed rigged for the wanted's one draw (`quest/wanted`) to come to
+/// `variant`, the wanted given.
+fn wanted(variant: &str) -> World {
+    let w = town(0);
+    let (pool, variants) = {
+        let def = def(&w, "wanted");
+        let Some(crate::content::Rolled::Variants(variants)) = &def.roll else {
+            panic!("the wanted draws a variant");
+        };
+        let ids: Vec<String> = variants.iter().map(|v| v.id.clone()).collect();
+        (w.quest_pool(def), ids)
+    };
+    let seed = crate::test_support::rig_seed("quest/wanted", |rng| {
+        (rng.weighted(&pool, |c| c.weight))
+            .and_then(|c| c.variant)
+            .is_some_and(|i| variants[i] == variant)
+    });
+    let mut w = town(seed);
+    act(&mut w, "ask:E:quest-wanted");
+    let drawn = roll(&w, "wanted").and_then(|r| r.variant);
+    assert_eq!(drawn.as_deref(), Some(variant));
+    w
+}
+
 #[test]
 fn a_variant_reveals_its_own_location_and_no_other() {
-    for seed in 0..6 {
-        let mut w = town(seed);
-        act(&mut w, "ask:E:quest-wanted");
-        let drawn = roll(&w, "wanted").expect("drawn");
-        let (mine, other) = match drawn.variant.as_deref() {
-            Some("fen") => ("fennmynster", "fyrdelf"),
-            Some("fyr") => ("fyrdelf", "fennmynster"),
-            v => panic!("no variant: {v:?}"),
-        };
-        assert!(w.state.revealed.contains(mine), "{seed}: {drawn:?}");
-        assert!(!w.state.revealed.contains(other), "{seed}: {drawn:?}");
-        let name = if mine == "fyrdelf" {
-            "Fyrdelf"
-        } else {
-            "Fennmynster"
-        };
+    for (variant, mine, other, ..) in VARIANTS {
+        let w = wanted(variant);
+        assert!(w.state.revealed.contains(mine), "{variant}");
+        assert!(!w.state.revealed.contains(other), "{variant}");
+    }
+}
+
+#[test]
+fn a_variant_drawn_marks_its_location_on_the_map() {
+    for (variant, _, _, name, _) in VARIANTS {
+        let w = wanted(variant);
         assert_eq!(
             texts(&w).last().unwrap(),
             &format!("Godgifu marks {name} on your map.")
         );
-        // The variant's own words, or the quest's, filled.
-        let objective = logged(&w, "wanted").objective;
-        if mine == "fyrdelf" {
-            assert_eq!(
-                objective,
-                "Godgifu wants you to kill the fire drake. Under the mountain."
-            );
-        } else {
-            assert_eq!(
-                objective,
-                "Godgifu wants you to kill a giant leech. In the fen."
-            );
-            assert!(
-                texts(&w)
-                    .iter()
-                    .any(|m| m.contains("The leeches of the fen. Go."))
-            );
-        }
-        // Out on the overworld: the one location, by its entrance, and not the other.
+    }
+}
+
+#[test]
+fn a_variants_objective_names_its_target_and_where() {
+    for (variant, objective) in [
+        (
+            "fen",
+            "Godgifu wants you to kill a giant leech. In the fen.",
+        ),
+        (
+            "fyr",
+            "Godgifu wants you to kill the fire drake. Under the mountain.",
+        ),
+    ] {
+        assert_eq!(logged(&wanted(variant), "wanted").objective, objective);
+    }
+}
+
+#[test]
+fn a_variant_with_an_offer_of_its_own_says_it() {
+    let w = wanted("fen");
+    assert!(
+        texts(&w)
+            .iter()
+            .any(|m| m.contains("The leeches of the fen. Go."))
+    );
+}
+
+#[test]
+fn on_the_overworld_only_the_variants_location_is_known() {
+    for (variant, _, _, name, other_name) in VARIANTS {
+        let mut w = wanted(variant);
         let id = w.state.player;
         w.state.actors.get_mut(&id).expect("player").pos = Pos::new(45, 17);
         act(&mut w, "ascend");
         let known = dump::layer_rows(&w, Layer::Locations).join("\n");
         assert!(known.contains(name), "{known}");
-        let other_name = if other == "fyrdelf" {
-            "Fyrdelf"
-        } else {
-            "Fennmynster"
-        };
         assert!(!known.contains(other_name), "{known}");
-        let truth = dump::layer_rows(&w, Layer::Truth).join("\n");
-        let view = dump::layer_rows(&w, Layer::View).join("\n");
-        assert_ne!(truth, view);
     }
+}
+
+#[test]
+fn the_truth_is_not_what_the_player_sees_of_the_overworld() {
+    let mut w = wanted("fen");
+    let id = w.state.player;
+    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(45, 17);
+    act(&mut w, "ascend");
+    let truth = dump::layer_rows(&w, Layer::Truth).join("\n");
+    let view = dump::layer_rows(&w, Layer::View).join("\n");
+    assert_ne!(truth, view);
 }
 
 #[test]

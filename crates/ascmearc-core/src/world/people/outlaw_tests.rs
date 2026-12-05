@@ -143,6 +143,10 @@ fn each_criminal_spawns_with_its_unique_wielded_or_worn() {
             }
         }
     }
+}
+
+#[test]
+fn black_wystan_spawns_with_a_quiver_of_forty_arrows() {
     let wystan = CONTENT.creature_id("wystan").expect("wystan");
     let pack = gear::roll(&CONTENT, &mut Rng::gear(1, "outlaws"), wystan, 12);
     let arrows = (pack.items.iter())
