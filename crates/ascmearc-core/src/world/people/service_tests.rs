@@ -99,6 +99,16 @@ fn damage(w: &World) -> u8 {
     w.state().player().damage.get(Stat::Dexterity)
 }
 
+/// The player catches the shakes, and they show at once: the onset its incubation would end in
+/// (`World::disease_turn`), without days of rest.
+fn shaking(w: &mut World) {
+    run(w, "infect:the_shakes");
+    let shakes = w.content().disease_id("the_shakes").expect("the shakes");
+    let (player, now) = (w.state.player, w.state.time);
+    w.disease_turn(player, shakes, now, &mut Vec::new());
+    assert!(w.state().player().diseases.shows(), "the shakes show");
+}
+
 #[test]
 fn services_are_listed_after_the_topics_with_their_price() {
     let w = world(100);
@@ -112,20 +122,12 @@ fn services_are_listed_after_the_topics_with_their_price() {
 }
 
 #[test]
-fn a_cure_ends_every_disease_for_its_price_and_takes_a_chats_time() {
+fn a_cure_ends_a_disease_that_shows_and_says_so() {
     let mut w = world(100);
-    run(&mut w, "infect:the_shakes rest:24h*3");
-    assert!(sick(&w), "the shakes took hold");
-    let before = w.time();
-    let out = run(&mut w, "ask:E:cure");
+    shaking(&mut w);
+    run(&mut w, "ask:E:cure");
     assert!(!sick(&w), "cured");
-    assert_eq!(gold(&w), 40);
-    assert!(w.time() > before, "it takes time");
     let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
-    assert!(
-        said.iter().any(|m| m == "You pay the old hermit 60 gold."),
-        "{said:?}"
-    );
     assert!(
         said.iter()
             .any(|m| m == "The old hermit says: \"Go in health.\""),
@@ -135,16 +137,43 @@ fn a_cure_ends_every_disease_for_its_price_and_takes_a_chats_time() {
         said.iter().any(|m| m == "Your hands are steady again."),
         "{said:?}"
     );
-    // The conversation goes on, on the service asked for.
+}
+
+#[test]
+fn a_cure_is_paid_its_price_to_the_one_who_cures() {
+    let mut w = world(100);
+    shaking(&mut w);
+    run(&mut w, "ask:E:cure");
+    assert_eq!(gold(&w), 40);
+    let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
+    assert!(
+        said.contains(&"You pay the old hermit 60 gold.".to_string()),
+        "{said:?}"
+    );
+    let coin = w.content().object_id("gold_coin").expect("gold");
+    let hers = super::shop::count_of(&w.state().actors[&ActorId(1)].inventory, coin);
+    assert_eq!(hers, 60);
+}
+
+#[test]
+fn a_cure_takes_a_chats_time() {
+    let mut w = world(100);
+    shaking(&mut w);
+    let before = w.time();
+    run(&mut w, "ask:E:cure");
+    assert!(w.time() > before);
+}
+
+#[test]
+fn after_a_cure_the_conversation_goes_on_on_the_service_asked_for() {
+    let mut w = world(100);
+    shaking(&mut w);
+    let out = run(&mut w, "ask:E:cure");
     let talked = out[0].events.iter().find_map(|e| match e {
         Event::Talked(talk) => Some(talk),
         _ => None,
     });
     assert_eq!(talked.and_then(|t| t.asked.as_deref()), Some("cure"));
-    // The sister has the gold.
-    let coin = w.content().object_id("gold_coin").expect("gold");
-    let hers = super::shop::count_of(&w.state().actors[&ActorId(1)].inventory, coin);
-    assert_eq!(hers, 60);
 }
 
 #[test]
@@ -188,27 +217,43 @@ fn nothing_to_cure_or_mend_or_no_gold_is_refused_for_nothing() {
 }
 
 #[test]
-fn a_mending_restores_every_point_but_not_while_a_disease_shows() {
+fn a_mending_is_refused_while_a_disease_shows() {
     let mut w = world(100);
     hurt(&mut w, 3);
+    shaking(&mut w);
+    let hurt_now = damage(&w);
+    run(&mut w, "ask:E:mend");
+    assert_eq!(last_message(&w), "The old hermit says: \"Be cured first.\"");
+    assert_eq!((gold(&w), damage(&w)), (100, hurt_now));
+}
+
+#[test]
+fn a_mending_restores_every_point_for_its_price() {
+    let mut w = world(100);
     let score = |w: &World| {
         w.state()
             .player()
             .effective_stats(w.content())
             .score(Stat::Dexterity)
     };
-    let whole = score(&w) + 3;
-    run(&mut w, "infect:the_shakes rest:24h*3");
-    assert!(w.state().player().diseases.shows(), "the shakes show");
-    let hurt_now = damage(&w);
+    let whole = score(&w);
+    hurt(&mut w, 3);
     run(&mut w, "ask:E:mend");
-    assert_eq!(last_message(&w), "The old hermit says: \"Be cured first.\"");
-    assert_eq!((gold(&w), damage(&w)), (100, hurt_now));
-    run(&mut w, "ask:E:cure ask:E:mend");
     assert_eq!(damage(&w), 0);
     assert_eq!(score(&w), whole);
-    assert_eq!(gold(&w), 0);
+    assert_eq!(gold(&w), 60);
     assert_eq!(last_message(&w), "The old hermit says: \"Be whole again.\"");
+}
+
+#[test]
+fn a_cure_then_a_mending_make_the_sick_whole() {
+    let mut w = world(100);
+    hurt(&mut w, 3);
+    shaking(&mut w);
+    run(&mut w, "ask:E:cure ask:E:mend");
+    assert!(!sick(&w));
+    assert_eq!(damage(&w), 0);
+    assert_eq!(gold(&w), 0);
 }
 
 #[test]
@@ -226,20 +271,27 @@ fn pious_pays_half_and_a_cure_mends_a_point() {
     assert_eq!((gold(&w), damage(&w)), (50, 0));
 }
 
+/// A cure, a mending refused (nothing to mend), and a cure refused (nothing ails), by action
+/// text alone: the disease caught is still incubating, which a cure ends as well.
+const SERVICES: &str = "infect:the_shakes ask:E:cure ask:E:mend ask:E:cure wait";
+
 #[test]
-fn services_are_saved_and_replayed() {
+fn services_replay_exactly() {
     let mut w = world(100);
     let mut replay = Replay::new(&w);
-    let actions =
-        parse_actions("infect:the_shakes rest:24h*3 ask:E:cure ask:E:mend ask:E:cure wait")
-            .expect("text");
-    for action in &actions {
+    for action in &parse_actions(SERVICES).expect("text") {
         w.apply(action);
         replay.push(action, &w);
     }
     assert!(!sick(&w));
     let played = replay.run(content(100)).expect("replay verifies");
     assert_eq!(played.state(), w.state());
+}
+
+#[test]
+fn services_survive_a_save() {
+    let mut w = world(100);
+    run(&mut w, SERVICES);
     let loaded = crate::save::decode(&crate::save::encode(&w), content(100)).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
 }

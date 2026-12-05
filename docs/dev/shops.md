@@ -90,6 +90,10 @@ a good keeper makes of their alignment band, `world/character/alignment.rs::keep
 `MAX_FAVOUR`) is never shown: presentation reads only prices
 (`PerceptionView::shop_at`/`shop_here`, `price_tag`, `unpaid`, `owed_on_leaving`, `sale`,
 `own_gold`; look mode, the object screens, and the shop's dialogs in `ui/step_dialogs.rs`).
+Tests: `world/people/shop_tests.rs`, on Grimbold's store: the player is put inside by `wish:`
+and `goto:` (`in_shop`, shared with `magic_price_tests.rs`), never walked there; a dead keeper
+is killed by `world/people/slain.rs`, a training mark is a training stream chosen to give it
+(and one chosen not to), and a generated shop is a seed rigged to make one (`rig_level`).
 
 ## Restocking
 

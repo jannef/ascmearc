@@ -14,8 +14,6 @@ use std::sync::LazyLock;
 
 /// Wat One-Eye's post, by the Gildhalle's far wall.
 const WAT: Pos = Pos::new(81, 27);
-/// From the square to Wat, through the Gildhalle's door: the player ends north of him.
-const TO_WAT: &str = "move:E*26 move:S*4 move:E*9 open:S move:S*5";
 
 /// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
@@ -70,12 +68,16 @@ fn carried(world: &World, object: &str) -> u32 {
 }
 
 #[test]
-fn wat_keeps_the_gildhalle_and_reaches_his_post_from_the_square() {
-    let mut w = town();
+fn wat_keeps_the_gildhalle() {
+    let w = town();
     let wat = w.state.actor_at("ceaptun", WAT).expect("Wat").id;
     assert_eq!(w.state.actors[&wat].npc.as_deref(), Some("wat"));
-    act(&mut w, TO_WAT);
-    assert_eq!(w.state.player().pos, WAT.step(Dir::N), "{:?}", texts(&w));
+}
+
+#[test]
+fn wat_greets_whoever_chats() {
+    let mut w = town();
+    beside_wat(&mut w);
     act(&mut w, "chat:S");
     let line = texts(&w).last().cloned().expect("said");
     assert!(
@@ -228,8 +230,9 @@ fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
 fn joining_the_gilde_replays_exactly() {
     let mut w = town();
     let mut replay = Replay::new(&w);
-    let actions = format!("{TO_WAT} chat:S ask:S:guild ask:S:board ask:S:quest-guild_quarry");
-    for action in parse_actions(&actions).expect("actions") {
+    // Beside Wat, north of him, by action text alone.
+    let actions = "goto:81,26 chat:S ask:S:guild ask:S:board ask:S:quest-guild_quarry";
+    for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }

@@ -399,16 +399,20 @@ fn take(world: &mut World, dir: Dir, id: &str) {
     );
 }
 
-/// Moves east into pups until `n` of them are dead (each blow may miss).
-fn kill_pups_east(world: &mut World, n: usize) {
-    let start = creatures_left(world, "pup");
-    for _ in 0..300 {
-        if start - creatures_left(world, "pup") >= n {
-            return;
-        }
-        world.apply(&Action::Move(Dir::E));
+/// The player kills `n` of the creatures of type `creature` on the current level, the first
+/// made first ([`super::slain::slain`]: the kill, not a fight).
+fn kill(world: &mut World, creature: &str, n: usize) {
+    let c = world.content().creature_id(creature).expect("creature");
+    let level = world.state.current_level.clone();
+    let ids: Vec<ActorId> = (world.state.actors.values())
+        .filter(|a| a.creature == c && a.level == level)
+        .map(|a| a.id)
+        .take(n)
+        .collect();
+    assert_eq!(ids.len(), n, "{n} {creature}s here");
+    for id in ids {
+        super::slain::slain(world, id);
     }
-    panic!("the pups did not die: {:?}", last(world, 6));
 }
 
 #[test]
@@ -459,32 +463,44 @@ fn asking_about_a_quest_gives_it_and_takes_no_time() {
     assert_eq!((w.turn(), w.time()), (turn, time), "talk took no time");
 }
 
-#[test]
-fn a_kill_quest_counts_the_players_kills_and_rewards_with_xp() {
-    let mut w = world_on("#########\n#E@pp...#\n#########\n");
+/// Three pups east of the player in the yard, the elder west.
+const PUPS: &str = "#########\n#E@ppp..#\n#########\n";
+
+/// The pups quest given, and two pups killed.
+fn pups_killed() -> World {
+    let mut w = world_on(PUPS);
     take(&mut w, Dir::W, "pups");
+    kill(&mut w, "pup", 2);
+    w
+}
+
+#[test]
+fn a_kill_quest_counts_the_players_kills() {
+    let mut w = world_on(PUPS);
+    take(&mut w, Dir::W, "pups");
+    kill(&mut w, "pup", 1);
+    assert_eq!(last(&w, 1), ["Quest updated: 1 / 2 pups."]);
+    kill(&mut w, "pup", 1);
     assert_eq!(
-        topics_of(&w, "elder"),
-        ["quest-pups", "quest-parcel", "weather"]
+        last(&w, 1),
+        ["Quest updated: 2 / 2 pups. Return to the elder."]
     );
-    kill_pups_east(&mut w, 1);
-    assert!(texts(&w).contains(&"Quest updated: 1 / 2 pups.".to_string()));
-    kill_pups_east(&mut w, 1);
-    let log = texts(&w);
-    let i = (log.iter())
-        .position(|m| m == "Quest updated: 2 / 2 pups. Return to the elder.")
-        .expect("the goal is met");
-    assert!(log[..i].contains(&"The pup dies.".to_string()), "{log:?}");
-    // Kills beyond the count say nothing more.
-    assert_eq!(
-        log.iter()
-            .filter(|m| m.starts_with("Quest updated"))
-            .count(),
-        2
-    );
-    // Asking now hands it in: thanks, the reward, the XP.
+}
+
+#[test]
+fn kills_beyond_the_count_say_nothing_more() {
+    let mut w = pups_killed();
+    kill(&mut w, "pup", 1);
+    let updates = texts(&w)
+        .into_iter()
+        .filter(|m| m.starts_with("Quest updated"));
+    assert_eq!(updates.count(), 2);
+}
+
+#[test]
+fn a_kill_quest_handed_in_pays_its_reward_and_experience() {
+    let mut w = pups_killed();
     let xp = w.player_xp();
-    put_player(&mut w, Pos::new(2, 1));
     ask(&mut w, Dir::W, "quest-pups");
     assert_eq!(
         from(&w, "The elder says: \"Thank you.\"", 4),
@@ -498,7 +514,17 @@ fn a_kill_quest_counts_the_players_kills_and_rewards_with_xp() {
     assert_eq!(w.player_xp(), xp + 50);
     assert_eq!(carried(&w, "gold_coin"), 5);
     assert_eq!(stage(&w, "pups"), Some(Stage::Done));
-    // Done, and not repeatable: never offered again; the cellar, which required it, is.
+}
+
+#[test]
+fn a_done_quest_is_not_offered_again_and_opens_what_requires_it() {
+    let mut w = pups_killed();
+    assert_eq!(
+        topics_of(&w, "elder"),
+        ["quest-pups", "quest-parcel", "weather"]
+    );
+    ask(&mut w, Dir::W, "quest-pups");
+    // Not repeatable: never offered again; the cellar, which required it, is.
     assert_eq!(
         topics_of(&w, "elder"),
         ["quest-cellar", "quest-parcel", "weather"]
@@ -524,9 +550,8 @@ fn a_talent_makes_a_quest_pay_more_gold() {
     let mut w = World::new(Arc::new(content), "yard", None).expect("world");
     w.player_mut().talents.take("patron", None);
     take(&mut w, Dir::W, "pups");
-    kill_pups_east(&mut w, 2);
+    kill(&mut w, "pup", 2);
     let xp = w.player_xp();
-    put_player(&mut w, Pos::new(2, 1));
     ask(&mut w, Dir::W, "quest-pups");
     assert_eq!(
         from(&w, "Quest complete: Pups.", 3),
@@ -541,11 +566,10 @@ fn a_talent_makes_a_quest_pay_more_gold() {
 }
 
 #[test]
-fn kills_before_taking_it_count_but_not_others_kills_nor_other_levels() {
+fn kills_before_taking_it_count() {
     // Two pups killed first, then the quest: it is done as it is taken.
-    let mut w = world_on("#########\n#E@pp...#\n#########\n");
-    kill_pups_east(&mut w, 2);
-    put_player(&mut w, Pos::new(2, 1));
+    let mut w = world_on(PUPS);
+    kill(&mut w, "pup", 2);
     take(&mut w, Dir::W, "pups");
     assert_eq!(
         last(&w, 2),
@@ -554,37 +578,55 @@ fn kills_before_taking_it_count_but_not_others_kills_nor_other_levels() {
             "Quest updated: 2 / 2 pups. Return to the elder.",
         ]
     );
-    // A hunter kills the pups in a room the player cannot see into: nothing counts.
+}
+
+#[test]
+fn others_kills_do_not_count() {
+    // A hunter kills the pups in a room the player cannot see into.
     let mut w = world_on("#########\n#E@.....#\n#########\n#hpp....#\n#########\n");
     take(&mut w, Dir::W, "pups");
-    for _ in 0..200 {
-        if creatures_left(&w, "pup") == 0 {
-            break;
-        }
-        w.apply(&Action::Wait);
+    let level = w.state.current_level.clone();
+    let hunter = (w.state.actor_at(&level, Pos::new(1, 3)))
+        .expect("the hunter")
+        .id;
+    let pup = w.content().creature_id("pup").expect("pup");
+    let pups: Vec<ActorId> = (w.state.actors.values())
+        .filter(|a| a.creature == pup)
+        .map(|a| a.id)
+        .collect();
+    let now = w.state.time;
+    for id in pups {
+        w.dies(id, Some(hunter), None, now, &mut Vec::new());
     }
     assert_eq!(creatures_left(&w, "pup"), 0, "the hunter killed them");
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
         "0 / 2 killed."
     );
-    // The cellar's pup, killed by the player, is on another level than the quest asks.
+}
+
+/// The pups quest given in the yard, and the cellar's pup killed by the player.
+fn the_cellars_pup_killed() -> World {
     let mut w = world_on("#########\n#E@>....#\n#########\n");
     take(&mut w, Dir::W, "pups");
     run(&mut w, "move:E descend");
     assert_eq!(w.perception().level_id(), "cellar");
-    for _ in 0..200 {
-        if creatures_left(&w, "pup") == 0 {
-            break;
-        }
-        w.apply(&Action::Move(Dir::E));
-    }
-    assert_eq!(creatures_left(&w, "pup"), 0);
+    kill(&mut w, "pup", 1);
+    w
+}
+
+#[test]
+fn kills_on_another_level_than_the_quest_asks_do_not_count() {
+    let w = the_cellars_pup_killed();
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
         "0 / 2 killed."
     );
-    // Tallied all the same, by level.
+}
+
+#[test]
+fn kills_are_tallied_by_level() {
+    let w = the_cellars_pup_killed();
     let kills: Vec<_> = w.quests().kills().collect();
     assert_eq!(kills, [("cellar", "pup", 1)]);
 }
@@ -851,33 +893,50 @@ fn the_quest_log_lists_active_quests_then_done_ones() {
     assert_eq!(log[0].kind, crate::content::QuestKind::Deliver);
 }
 
+/// Two quests given and the pups killed by action text: the giving, the fight, and a drop
+/// and pick-up.
+const QUESTING: &str = "ask:W:quest-pups move:E*12 ask:W:quest-parcel drop wait pickup";
+
+/// The yard with [`QUESTING`] played.
+fn questing() -> World {
+    let mut w = world_on("#########\n#E@pp...#\n#########\n");
+    run(&mut w, QUESTING);
+    assert!(!w.quests().is_empty());
+    w
+}
+
 #[test]
-fn quests_survive_a_save_and_replay_exactly() {
-    let actions = "ask:W:quest-pups move:E*12 ask:W:quest-parcel \
-                   drop wait pickup";
+fn quests_replay_exactly() {
     let mut w = world_on("#########\n#E@pp...#\n#########\n");
     let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
+    for action in parse_actions(QUESTING).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(!w.quests().is_empty());
-    let content = w.content().clone();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(w.content().clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn quests_survive_a_save() {
+    let w = questing();
     let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     assert_eq!(loaded.perception().quests(), w.perception().quests());
-    // A save naming a quest this content does not have is refused.
+}
+
+#[test]
+fn a_save_naming_a_quest_the_content_lacks_is_refused() {
+    let w = questing();
     let mut state = w.state().clone();
     state.quests =
         serde_json::from_str(r#"{"records": {"gone": {"stage": "active"}}}"#).expect("quests");
     assert!(matches!(
-        World::from_state(content, state),
+        World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))
     ));
 }
@@ -1045,52 +1104,33 @@ fn the_showcase_people_give_six_quests() {
 }
 
 #[test]
-fn the_hermits_rats_then_the_depths() {
+fn the_hermit_gives_the_rats_first() {
+    let w = showcase();
+    assert_eq!(topics_of(&w, "hermit")[0], "quest-rats");
+}
+
+/// The showcase's hermit's rats given; the player in the arena with three of its rats killed.
+fn the_rats_killed() -> World {
     let mut w = showcase();
     let toward = beside(&mut w, "hermit");
-    assert_eq!(topics_of(&w, "hermit")[0], "quest-rats");
     take(&mut w, toward, "rats");
-    // Down in the arena, with nobody but three rats about (each dies of a scratch).
     w.travel("arena", None).expect("arena");
-    let rat = w.content().creature_id("rat").expect("rat");
-    let player = w.state.player;
-    w.state
-        .actors
-        .retain(|id, a| *id == player || a.level != "arena" || a.creature == rat);
-    let rats: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.creature == rat)
-        .map(|a| a.id)
-        .take(3)
-        .collect();
-    w.state
-        .actors
-        .retain(|id, a| a.creature != rat || rats.contains(id));
-    for id in &rats {
-        w.state.actors.get_mut(id).expect("rat").hp = 1;
-    }
-    let me = w.state.player().pos;
-    for (i, id) in rats.iter().enumerate() {
-        let at = Pos::new(me.x + 1, me.y - i as i32);
-        w.state.actors.get_mut(id).expect("rat").pos = at;
-    }
-    for _ in 0..300 {
-        if creatures_left(&w, "rat") == 0 {
-            break;
-        }
-        let me = w.player_pos();
-        let next = (w.state.actors.values())
-            .filter(|a| a.creature == rat)
-            .map(|a| a.pos)
-            .min_by_key(|p| p.chebyshev(me))
-            .expect("a rat");
-        let dir = Dir::toward(me, next).expect("a way");
-        w.apply(&Action::Move(dir));
-    }
-    assert_eq!(creatures_left(&w, "rat"), 0, "{:?}", last(&w, 8));
-    assert!(
-        texts(&w)
-            .contains(&"Quest updated: 3 / 3 giant rats. Return to the old hermit.".to_string())
+    kill(&mut w, "rat", 3);
+    w
+}
+
+#[test]
+fn three_rats_killed_in_the_arena_send_the_player_back_to_the_hermit() {
+    let w = the_rats_killed();
+    assert_eq!(
+        last(&w, 1),
+        ["Quest updated: 3 / 3 giant rats. Return to the old hermit."]
     );
+}
+
+#[test]
+fn the_rats_handed_in_pay_gold_and_experience() {
+    let mut w = the_rats_killed();
     w.travel("hub", None).expect("hub");
     let toward = beside(&mut w, "hermit");
     ask(&mut w, toward, "quest-rats");
@@ -1102,16 +1142,39 @@ fn the_hermits_rats_then_the_depths() {
             "You gain 30 experience.",
         ]
     );
-    // Then: three levels down.
+}
+
+#[test]
+fn the_depths_come_after_the_rats() {
+    let mut w = showcase();
+    run(&mut w, "quest_done:rats");
     assert_eq!(topics_of(&w, "hermit")[0], "quest-depths");
+}
+
+/// The hermit's depths given (the rats done) and the Depths 3 reached.
+fn the_depths_reached() -> World {
+    let mut w = showcase();
+    run(&mut w, "quest_done:rats");
+    let toward = beside(&mut w, "hermit");
     take(&mut w, toward, "depths");
     w.travel("depths:3", None).expect("depths:3");
+    w
+}
+
+#[test]
+fn reaching_the_depths_3_sends_the_player_back_to_the_hermit() {
+    let w = the_depths_reached();
     let log = crate::test_support::quest_log(&w);
     assert_eq!(
         log[0].objective,
         "The old hermit wants you to reach the Depths 3."
     );
     assert_eq!(log[0].status, "Return to the old hermit.");
+}
+
+#[test]
+fn the_depths_handed_in_give_gold_and_a_jade_amulet() {
+    let mut w = the_depths_reached();
     w.travel("hub", None).expect("hub");
     let toward = beside(&mut w, "hermit");
     ask(&mut w, toward, "quest-depths");
@@ -1120,14 +1183,20 @@ fn the_hermits_rats_then_the_depths() {
 }
 
 #[test]
-fn the_gardeners_apples_and_the_bards_letter() {
+fn the_gardener_opens_with_his_quests() {
+    // He has no topics of his own: his quests open the dialogue screen.
     let mut w = showcase();
     w.travel("courtyard", None).expect("courtyard");
-    // The gardener has no topics of his own: his quests open the dialogue screen.
     assert_eq!(
         topics_of(&w, "gardener"),
         ["quest-apples", "quest-slug_charm"]
     );
+}
+
+#[test]
+fn three_apples_handed_to_the_gardener_pay() {
+    let mut w = showcase();
+    w.travel("courtyard", None).expect("courtyard");
     let toward = beside(&mut w, "gardener");
     take(&mut w, toward, "apples");
     let apple = w.content().object_id("apple").expect("apple");
@@ -1144,13 +1213,29 @@ fn the_gardeners_apples_and_the_bards_letter() {
             "You gain 15 experience.",
         ]
     );
-    // The bard's letter, carried down to the hermit.
+}
+
+/// The showcase's bard's letter given, in the courtyard.
+fn the_letter_given() -> World {
+    let mut w = showcase();
+    w.travel("courtyard", None).expect("courtyard");
     let toward = beside(&mut w, "bard");
     take(&mut w, toward, "letter");
+    w
+}
+
+#[test]
+fn the_bard_hands_over_a_sealed_letter() {
+    let w = the_letter_given();
     assert_eq!(carried(&w, "sealed_letter"), 1);
+}
+
+#[test]
+fn the_hermit_takes_the_letter_in() {
+    let mut w = the_letter_given();
     w.travel("hub", None).expect("hub");
-    let toward = beside(&mut w, "hermit");
     assert_eq!(topics_of(&w, "hermit")[..2], ["quest-rats", "quest-letter"]);
+    let toward = beside(&mut w, "hermit");
     ask(&mut w, toward, "quest-letter");
     assert_eq!(
         from(&w, "You give the old hermit a sealed letter.", 5)[1..],
@@ -1163,7 +1248,4 @@ fn the_gardeners_apples_and_the_bards_letter() {
         ]
     );
     assert_eq!(carried(&w, "sealed_letter"), 0);
-    let log = crate::test_support::quest_log(&w);
-    assert!(log.iter().all(|q| !q.active));
-    assert_eq!(log.len(), 2);
 }

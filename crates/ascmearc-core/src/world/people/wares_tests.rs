@@ -276,7 +276,7 @@ fn an_offer_is_checked_when_content_loads() {
 }
 
 #[test]
-fn the_offer_survives_a_save_and_replays() {
+fn the_offer_replays_exactly() {
     let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("a run");
     let mut replay = Replay::new(&w);
     let mut push = |w: &mut World, text: &str| {
@@ -286,25 +286,34 @@ fn the_offer_survives_a_save_and_replays() {
         }
     };
     push(&mut w, "move:E*7 skip:4h meet:road_pedlar encounter:hail");
-    // Walk up to him.
+    // Put beside him, on a free cell.
     let pedlar = pedlar_of(&w).expect("the pedlar");
-    for _ in 0..40 {
-        let (me, him) = (w.player_pos(), w.state.actors[&pedlar].pos);
-        if me.chebyshev(him) <= 1 {
-            break;
-        }
-        let dir = Dir::from_delta((him.x - me.x).signum(), (him.y - me.y).signum()).expect("a way");
-        push(&mut w, &format!("move:{dir:?}"));
-    }
-    let (me, him) = (w.player_pos(), w.state.actors[&pedlar].pos);
-    let dir = Dir::from_delta(him.x - me.x, him.y - me.y).expect("beside him");
-    push(&mut w, &format!("chat:{dir:?} ask:{dir:?}:wares"));
+    let him = w.state.actors[&pedlar].pos;
+    let level = &w.state.levels[&w.state.current_level];
+    let dir = (Dir::ALL.into_iter())
+        .find(|&d| {
+            level.is_walkable(&CONTENT, him.step(d))
+                && (w.state.actor_at(&w.state.current_level, him.step(d))).is_none()
+        })
+        .expect("room beside him");
+    let at = him.step(dir);
+    let back = dir.opposite();
+    push(
+        &mut w,
+        &format!("goto:{},{} chat:{back:?} ask:{back:?}:wares", at.x, at.y),
+    );
     assert!(w.state.wares.contains_key(&pedlar));
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(CONTENT.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn the_offer_survives_a_save() {
+    let (mut w, _, dir) = beside_the_pedlar(&CONTENT);
+    act(&mut w, &format!("chat:{dir:?} ask:{dir:?}:wares"));
     let json = serde_json::to_string(&w.state).expect("saves");
     let state: WorldState = serde_json::from_str(&json).expect("loads");
     let loaded = World::from_state(w.content.clone(), state).expect("restores");

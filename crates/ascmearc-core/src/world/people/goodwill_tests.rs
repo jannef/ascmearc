@@ -12,7 +12,7 @@ const HILD: Pos = Pos::new(27, 25);
 const LEOFRIC: Pos = Pos::new(60, 26);
 const WULFRUN: Pos = Pos::new(72, 26);
 
-/// Built-in content with nobody hungering (a disease takes days to show).
+/// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
@@ -114,9 +114,8 @@ fn twenty_quests_make_the_town_s_services_free() {
     assert_eq!(price(&w, HILD, "cure"), Some(0), "the cap is everything");
     let before = gold(&w);
     beside(&mut w, HILD);
-    act(&mut w, "infect:the_shakes rest:24h*3");
-    assert!(w.state().player().diseases.shows(), "the shakes show");
-    act(&mut w, "ask:E:cure");
+    // Caught and incubating: a cure ends it as well, without days of rest to make it show.
+    act(&mut w, "infect:the_shakes ask:E:cure");
     assert!(w.state().player().diseases.iter().next().is_none(), "cured");
     assert_eq!(gold(&w), before, "nothing paid");
     assert!(!texts(&w).iter().any(|m| m.starts_with("You pay")));

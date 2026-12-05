@@ -358,7 +358,8 @@ is cut never changes the outcome. `World::learn_item` (`world/items/loot.rs`) is
 without its "This is ...!" line; Appraise says "You realise your X is Y." and reports
 `Use::Appraise`. Appraise also carries `Effect::Freshness` (with Survival's, #1031: the tell of how fresh
 food is, `world/health/freshness.rs`, docs/dev/hunger.md) and the mark `judged`. Tests: `world/skills/appraise_tests.rs` (the split, prices, the line, untrained,
-cutting time, rest and skip, replays), `world/people/shop_tests.rs::deals_train_negotiation`.
+cutting time, rest and skip, replays), `world/people/shop_tests.rs::a_deal_whose_training_draw_comes_up_marks_negotiation` (and its
+other side).
 
 Overworld encounters (#804; `docs/dev/encounters.md`): Spot's and Survival's `lookout`,
 Stealth's `stalk`, and Survival's `evade` are read in `world/levels/encounter.rs` only (the player's
