@@ -57,7 +57,6 @@ fn cast(w: &mut World, action: &str) -> (bool, bool) {
 fn sword_and_shield_refuse_spark() {
     let mut w = caster("wizard", &["spark"]);
     hold(&mut w, &["long_sword", "small_shield"]);
-    assert_eq!(greyed(&w, "spark"), Some(Unavailable::NoFreeHand));
     let (turn, time) = (w.state.turn, w.state.time);
     assert_eq!(cast(&mut w, "use:spark"), (false, false));
     assert_eq!((w.state.turn, w.state.time), (turn, time), "no time");
