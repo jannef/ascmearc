@@ -14,7 +14,7 @@
 //! Only the player trains for now; creatures keep the skills their type gives them.
 
 use crate::content::StatUse;
-use crate::skills::{SkillId, Use};
+use crate::skills::{Effect, SkillId, Use};
 use crate::world::World;
 
 impl World {
@@ -44,11 +44,23 @@ impl World {
 
     /// [`World::train`], for every trained skill or for `only`.
     fn train_some(&mut self, used: Use, only: Option<SkillId>) {
+        self.mark_uses(used, only);
+        if let Some(stat) = StatUse::of_skill(used) {
+            self.train_stat(stat);
+        }
+    }
+
+    /// The marks of [`World::train`] alone, no stat's: for skill `only`, or for every trained
+    /// skill but the schools', whose marks count only for spells of their own school
+    /// (`World::train_school`).
+    pub(in crate::world) fn mark_uses(&mut self, used: Use, only: Option<SkillId>) {
         let content = self.content.clone();
         let (level, at) = (self.state.player().level.clone(), self.state.player().pos);
+        let school =
+            |id: SkillId| (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
         let trained: Vec<_> = (self.state.player().skills.iter())
             .map(|(id, _)| id)
-            .filter(|&id| only.is_none_or(|o| o == id))
+            .filter(|&id| only.map_or(!school(id), |o| o == id))
             .collect();
         for id in trained {
             let def = content.skill(id);
@@ -66,9 +78,6 @@ impl World {
                     self.mark_skill(id, 1);
                 }
             }
-        }
-        if let Some(stat) = StatUse::of_skill(used) {
-            self.train_stat(stat);
         }
     }
 }

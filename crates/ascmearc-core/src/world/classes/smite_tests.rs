@@ -187,6 +187,11 @@ fn a_faithless_paladin_at_plus_1_smites() {
     w.player_mut().faith = None;
     lean(&mut w, 1);
     at_normal_speed(&mut w);
+    // The shield put away: its slowness (#2834 §8) would make a smite dearer than a turn.
+    let content = w.content().clone();
+    let me = w.player_mut();
+    let shield = me.shield_item(&content).expect("the paladin's shield");
+    me.equipment.take_off(shield);
     let kobold = beside(&mut w, "kobold", 5000);
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let smite = (w.perception().abilities().into_iter())

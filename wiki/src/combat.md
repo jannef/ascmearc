@@ -210,6 +210,24 @@ needs.
 
 {{#include generated/weapon-handling.md}}
 
+### A shield slows your blows
+
+A [shield](objects.md#class-shields) on your arm makes every blow and every throw beside it
+slower. How much depends on its size and its weight: a buckler 2%, a small shield 5%, a large
+shield 8%, and a tower shield 10%, plus 2% for each whole kilogram it weighs. So its material
+counts: a wooden or mithril shield slows you less than an iron one, a gold or adamantium one
+more. A shield never slows you by more than 50%. This comes after your skill, style, and gear
+have made the blow quicker, and before your [stance](stances.md#stances) and the rest.
+
+[Sword and Board](fighting-styles.md#style-sword-and-board) eases it: at value 100 half of the
+slowness is gone, at 50 a quarter. A bash with the shield itself is never slowed by it, and
+[two shields](fighting-styles.md#two-shields) have a slowness of their own instead. A long sword
+blow (6 seconds) beside an iron tower shield (12 kg, 10% + 24%) takes 34% longer, 8 seconds; at
+Sword and Board 100, 17% longer, 7 seconds. In the game, a shield's description says "Slows the
+blows and throws beside it" when it slows you by 20% or more.
+
+{{#include generated/shield-slowness.md}}
+
 Messages never give numbers. They say what kind of blow it was: "The kobold stabs you.", "You
 slash the giant rat hard!", "The giant rat bites the kobold.", "You cleave the kobold." (see
 [Damage types](damage-types.md)).

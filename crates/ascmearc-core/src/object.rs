@@ -468,6 +468,26 @@ impl Stack {
         }
     }
 
+    /// How much it slows every blow and throw beside it, in percent, a shield (#2834,
+    /// [`crate::content::Shields::slow`]): its bulk and its weight as made (its materials',
+    /// without what an affix takes off); `None` for what is no shield.
+    pub fn shield_slow(&self, content: &Content) -> Option<u32> {
+        let def = content.object(self.object);
+        if def.kind != Some(crate::content::ItemKind::Shield) {
+            return None;
+        }
+        let grams = match self.parts {
+            Some(_) => variant::weight(def, &self.parts(content), content),
+            None => def.weight,
+        };
+        Some(
+            content
+                .action_costs()
+                .shields()
+                .slow(def.bulk, u64::from(grams)),
+        )
+    }
+
     /// How its Protection stands against each physical kind, more or less than its total
     /// (its object's `protects`).
     pub(crate) fn protects<'c>(&self, content: &'c Content) -> &'c [(DamageTypeId, i32)] {

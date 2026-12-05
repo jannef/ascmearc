@@ -6,18 +6,19 @@ expression: shown
  You take off a hardened leather jerkin. You put on a chain mail shirt.
 
 
-
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
       │ Skills                                                                                          │
-      │ > Concentration      17  ────                                                                   │
-      │   Decipher script    12  ────                                                                   │
-      │   Handle animal      17  ────                                                                   │
-      │   Heal               14  ────                                                                   │
-      │   Intimidate         16  ────                                                                   │
+      │ > Abjuration          9  ────                                                                   │
+      │   Concentration      20  ────                                                                   │
+      │   Decipher script     6  ────                                                                   │
+      │   Handle animal      19  ────                                                                   │
+      │   Heal               11  ────                                                                   │
+      │   Intimidate         17  ────                                                                   │
       │   Knowledge           2  ────                                                                   │
       │   Open lock           4  ────                                                                   │
-      │   Spellcraft          9  ────                                                                   │
+      │   Restoration         9  ────                                                                   │
+      │   Spellcraft         12  ────                                                                   │
       │   Spot                5  ────                                                                   │
       │                                                                                                 │
       │ Weapons                                                                                         │
@@ -32,8 +33,8 @@ expression: shown
       │   Sword and Board    10  ────  •                                                                │
       │   Battle caster      10  ────  •                                                                │
       │                                                                                                 │
-      │ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
-      │ your pool runs a little deeper.                                                                 │
+      │ Spells that ward and bless: shields against harm, and magic undone.                             │
+      │                                                                                                 │
       │                                                                                                 │
       │ ↑↓ choose   A or Esc close                                                                      │
       └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

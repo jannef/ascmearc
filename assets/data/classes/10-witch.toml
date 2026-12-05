@@ -5,9 +5,8 @@ description = "A hedge-magician of herbs, hexes, and old bargains: cunning, wise
 # The elves and the dwarves keep no witches.
 races_not = ["elf", "dwarf"]
 stats = { intelligence = "1d3", willpower = "1d3", presence = "1d2-1" }
-affinity = { necromancy = 3, enchantment = 2, transmutation = 1, restoration = -1 }
 alignment = -200
-skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4" }
+skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4", necromancy = "2d6+10", enchantment = "2d6+10", transmutation = "2d4+4" }
 known_for = ["decipher_script", "heal", "spellcraft"]
 optional_skills = { bluff = { chance = 25, dice = "2d4" }, enchanting = { chance = 20, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
 weapon_skills = { daggers = 10, staves = 10 }

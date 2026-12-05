@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You kick the shopkeeper. "You will pay for that!" shouts Grimbold. You feel your heart harden. The
- shopkeeper stabs you. You are bleeding. The shopkeeper misses you.
+ shopkeeper stabs you. You are bleeding.
 
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │

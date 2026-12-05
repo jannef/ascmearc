@@ -1,8 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
- Your athletics improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
+ Your abjuration improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
  lungs. You le┌─ Abilities ────────────────────────────────────────────── Page 1/2 ─┐rly --more--
               │                                                                     │
               │ Birth sign                                                          │

@@ -47,8 +47,6 @@ struct ClassSpec {
     #[serde(default)]
     alignment: i32,
     #[serde(default)]
-    affinity: BTreeMap<super::spell_def::School, i8>,
-    #[serde(default)]
     skills: BTreeMap<String, Dice>,
     #[serde(default)]
     known_for: Vec<String>,
@@ -162,9 +160,6 @@ pub struct ClassDef {
     pub description: String,
     /// Adjustments to the starting scores.
     pub stats: PerStat<Dice>,
-    /// Its affinity with the schools of magic: points off the difficulty of
-    /// studying a spell of the school (a malus when negative); a school it leaves out, 0.
-    pub affinity: BTreeMap<super::spell_def::School, i8>,
     /// Its part of a new character's alignment score, added to the
     /// race's: a paladin starts Good.
     pub alignment: i32,
@@ -348,7 +343,6 @@ impl ClassDef {
             name: spec.name,
             description: spec.description,
             stats,
-            affinity: spec.affinity,
             alignment: spec.alignment,
             skills,
             known_for,
@@ -924,6 +918,17 @@ mod tests {
                 "{line}: {err}"
             );
         }
+    }
+
+    /// A class's schools are its school skills' starting dice (the spell difficulty design §8):
+    /// the `affinity` table is refused.
+    #[test]
+    fn a_class_file_with_affinity_is_refused() {
+        let err = match parse(&format!("{ONE}affinity = {{ evocation = 2 }}\n")) {
+            Ok(_) => panic!("`affinity` is accepted"),
+            Err(e) => e.to_string(),
+        };
+        assert!(err.contains("unknown field `affinity`"), "{err}");
     }
 
     /// No built-in class lowers a stat (#1800): every adjustment rolls 0 or more.

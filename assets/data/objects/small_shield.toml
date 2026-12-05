@@ -11,5 +11,6 @@ weight = 2500
 value = 30
 slot = "off_hand"
 shield = 1
+bulk = 5
 bash = "1d3"
 kind = "shield"

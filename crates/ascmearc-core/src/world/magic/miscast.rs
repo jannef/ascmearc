@@ -9,8 +9,8 @@
 //!   ([`World::after_cast`]). A fizzle trains what spending the mana trains, not the spell's
 //!   stats, school, or style.
 //! - **The check** ([`check::roll`]): 2d12 + [`Actor::cast_bonus`] (the modifier of
-//!   `data/miscast.toml`'s `stat`, what talents add to its checks, and Spellcraft's `cast`
-//!   points, [`Effect::Cast`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
+//!   `data/miscast.toml`'s `stat`, what talents add to its checks, Spellcraft's `cast`
+//!   points, [`Effect::Cast`], and the spell's school skill's, [`Actor::school_bonus`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
 //!   [`SpellData::difficulty`], + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` × the caster's rank in the spell above the first,
 //!   [`Actor::spell_rank`]; a creature's spells are rank 1). No sure ends (#2578): a caster whose
@@ -73,12 +73,15 @@ pub(in crate::world) enum Aim {
 }
 
 impl Actor {
-    /// The bonus of its Spellcraft check on a cast (module docs): 0 without the rules.
-    pub fn cast_bonus(&self, content: &Content) -> i32 {
+    /// The bonus of its Spellcraft check on a cast of `spell` (module docs): 0 without the
+    /// rules.
+    pub fn cast_bonus(&self, content: &Content, spell: &SpellData) -> i32 {
         let Some(rules) = content.miscast_rules() else {
             return 0;
         };
-        self.check_modifier(content, rules.stat) + self.skill_effect(content, Effect::Cast)
+        self.check_modifier(content, rules.stat)
+            + self.skill_effect(content, Effect::Cast)
+            + self.school_bonus(content, spell.school)
     }
 
     /// The difficulty of its Spellcraft check on a cast of `spell` (`def`), at its rank in it,
@@ -133,7 +136,7 @@ impl World {
         let Some(me) = self.state.actors.get(&caster).filter(|a| a.hp > 0) else {
             return false;
         };
-        let (bonus, ward) = (me.cast_bonus(&content), me.miscast_ward(&content));
+        let (bonus, ward) = (me.cast_bonus(&content, cast.def), me.miscast_ward(&content));
         let Some(difficulty) = me.cast_difficulty(&content, (cast.spell, cast.def)) else {
             return false;
         };

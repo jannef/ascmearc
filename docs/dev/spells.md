@@ -192,7 +192,7 @@ cast path shares.
     `Actor::armour_spell_cost`, else 0; `world/magic/hindrance.rs`, #2820: each worn or held
     piece of a `[somatic] classes` item class hinders `per_kg` tenths of a percent a kilogram
     of its real weight, less its own Mage-wrought `spell_ease` in whole points, never below 0,
-    summed and rounded down once, `Actor::worn_spell_cost`, then Battle caster's ease) / 100³,
+    less its armour skill's `hinder` percent, #2822, summed and rounded down once) / 100³,
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
     `spell_mana_percent` (Archmage −50, Empower −10) plus School focus's cost for a spell of
     its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of
@@ -434,7 +434,7 @@ cast path shares.
 - **Choices** (design §14 and the issue's open points, decided here):
   - The attack roll's skill: rays, bolts, and touches aim with their `aim` stat (Dexterity unless
     the spell names another; none does), threat and critical at the blows' defaults, plus a
-    caster style (#571; the schools are no skills, #1263);
+    caster style (#571; a school skill adds only to the learn and cast checks);
     Spellcraft does not aim spells (it has no benefit: learning is Decipher script's, #1270).
   - A critical rolls the damage again, and nothing holds it (decision 4).
   - S2's decisions (the issue's open points): **School focus's cost** is a `cost` field on the
@@ -671,7 +671,8 @@ cast path shares.
     `README.toml` the format: `band` slight/bad/terrible/lucky, `weight`, `message`, `effect`
     by `kind`: nothing, status, backfire, mana, teleport, lose_mark, drain, summon, learn, mark;
     only its kind's fields; `learn` and `mark` lucky by custom); `ObjectDef::grimoire` (above);
-    a class's `affinity` (`ClassDef::affinity`, school → −10 to 10 study points); the skills'
+    the school skills' `school` benefit (`skills::Effect::School`, `world/magic/school.rs`,
+    `docs/dev/skills.md` "School skills"); the skills'
     `study` benefit (`skills::Effect::Study`, Decipher script's, #1270, Spellcraft's `cast`
     curve: +3 at 27, +14 at 100, +22 at 200, `MAX_STUDY_BONUS` 40; trained at all, it lets one
     study) and `study` mark (`Use::Study`, Decipher script's 100 %, and
@@ -686,7 +687,8 @@ cast path shares.
     difficulty, Quick study's
     `MagicMods::study_percent`), times the rank sought for a deepening; interrupted (`Ended::Came`/`Said`): "…you stop reading.",
     time lost (design §14 q1, the default). Done: the grimoire is found again by object
-    (positions may shift; gone, nothing), the `study` use is trained, the odds are taken now,
+    (positions may shift; gone, nothing), the `study` use is trained (and the spell's school skill's
+    `study` mark, `World::train_school`), the odds are taken now,
     then the check. Then `World::crumble` (#1742): a read that taught (a spell learned, the
     `learn` mishap's too, a rank gained) takes one of the grimoire's stack ("The grimoire
     crumbles to dust."); a failure does by `StudyRules::crumble` percent (`data/study.toml`),
@@ -719,10 +721,10 @@ cast path shares.
     by chance, as their Spellcraft; the merchant by chance already). Spellcraft keeps its dice
     everywhere, its `cast` mark (25 %), and no benefit: nothing reads it until the owner gives it
     a rule (#1270).
-  - **Odds** (`study_odds(actor, content, character, spell) -> Option<Odds>`, pure;
+  - **Odds** (`study_odds(actor, content, spell) -> Option<Odds>`, pure;
     `World::player_study_odds`; the spell difficulty design §5): always one check,
     `Odds::check` = `(bonus, difficulty)`: Intelligence modifier + `skill_effect(Effect::Study)`
-    + the class's affinity with the school + `MagicMods::study_bonus`, against the spell's
+    + `Actor::school_bonus` of the spell's school + `MagicMods::study_bonus`, against the spell's
     difficulty + `StudyRules::rank_difficulty` for a deepening. No sure ends: a difficulty within
     2 of the bonus cannot fail ("certain"). `Odds::ways()` of 144 (`check::ways`);
     `StudyRules::words` turns ways into "certain", "easy", "a struggle", "far beyond you".
@@ -752,7 +754,7 @@ cast path shares.
     (`ui/grimoire_tests.rs`), `grimoire-read-list-after`
     (`ui/stale_list_tests.rs`).
   - **Wiki**: `xtask/src/wiki/learning.rs` (`study-chances.md`: learned and each mishap band by
-    how far the difficulty stands above the bonus, `study-times.md`, `study-affinities.md`,
+    how far the difficulty stands above the bonus, `study-times.md`,
     `mishaps.md`) on `wiki/src/magic.md`'s "Learning spells from
     grimoires"; the grimoires' weight and value in the objects table.
   - **Talents**: Quick study (`quick_study`, the new Spellcraft tree's first talent:

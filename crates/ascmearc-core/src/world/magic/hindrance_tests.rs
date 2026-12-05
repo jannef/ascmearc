@@ -1,12 +1,14 @@
 //! Armour by weight (#2820, the spell components design §5): every worn piece of an armour class
 //! hinders a spell's gestures by its real weight, 2 % a kilogram; only a spell with a somatic
 //! component pays it, in mana and in miscast difficulty; from 10 % before any ease, every spell
-//! is cast in the armoured grip.
+//! is cast in the armoured grip. The armour skills ease it (#2822, §7.3): each skill's `hinder`
+//! takes its percent off its own pieces' shares; Battle caster eases nothing (§7.5).
 
 use super::caster_tests::{quiet, world_with};
 use crate::content::{Grip, SpellData};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
+use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
 /// A wizard (14 in every score) wearing and holding nothing, with `content`.
@@ -44,6 +46,16 @@ fn piece(content: &Content, object: &str) -> Stack {
 fn piece_of(content: &Content, object: &str, material: &str) -> Stack {
     let m = content.material_id(material).expect(material);
     piece(content, object).with_parts(vec![ItemPart::material(content, None, m)])
+}
+
+/// The player's skill values (rank × 10), every other skill at 0.
+fn values(w: &mut World, values: &[(&str, u16)]) {
+    let content = w.content().clone();
+    let table = content.weapon_skills();
+    let ids: Vec<_> = (values.iter())
+        .map(|&(name, value)| (table.id(name).expect(name), value))
+        .collect();
+    w.player_mut().weapon_skills = WeaponSkills::from_values(ids);
 }
 
 fn spell<'a>(w: &'a World, id: &str) -> &'a SpellData {
@@ -174,5 +186,66 @@ fn a_leather_jerkin_hinders_but_leaves_a_ray_in_the_sniper_grip() {
     assert_eq!(
         me.spell_grip(&content, spell(&w, "ray_of_frost")),
         Some(Grip::RangedSpell)
+    );
+}
+
+#[test]
+fn light_armour_rank_10_casts_spark_in_studded_leather_at_the_unarmoured_cost() {
+    let mut w = bare();
+    let content = w.content().clone();
+    let unarmoured = w.state.player().spell_cost(&content, spell(&w, "spark"));
+    wear(&mut w, "body", piece(&content, "studded_leather"));
+    values(&mut w, &[("light_armour", 100)]);
+    assert_eq!(
+        w.state.player().spell_cost(&content, spell(&w, "spark")),
+        unarmoured
+    );
+}
+
+#[test]
+fn an_armour_skill_eases_only_the_pieces_that_name_it() {
+    let mut w = bare();
+    let content = w.content().clone();
+    // Studded leather (light) and a great helm (heavy), Heavy armour at rank 10.
+    let leather = piece(&content, "studded_leather");
+    let helm = piece(&content, "great_helm");
+    let rules = (content.spell_rules())
+        .and_then(|r| r.somatic.as_ref())
+        .expect("[somatic]");
+    let (leather_share, helm_share) = (
+        rules.share(leather.weight(&content)),
+        rules.share(helm.weight(&content)),
+    );
+    wear(&mut w, "body", leather);
+    wear(&mut w, "head", helm);
+    values(&mut w, &[("heavy_armour", 100)]);
+    let heavy = content.weapon_skills().id("heavy_armour");
+    let hinder = u64::from(w.state.player().benefit(&content, heavy).hinder);
+    assert!(hinder > 0, "Heavy armour eases at rank 10");
+    // Tenths of a percent, the helm's share eased, rounded down once to whole percent.
+    let tenths = leather_share * 100 + helm_share * (100 - hinder);
+    let percent = u32::try_from(tenths / 1000).expect("a percent");
+    assert_eq!(w.state.player().armour_spell_cost(&content), percent);
+}
+
+#[test]
+fn battle_caster_eases_no_hindrance() {
+    let mut w = bare();
+    let content = w.content().clone();
+    wear(&mut w, "body", piece(&content, "plate_armour"));
+    values(&mut w, &[("battle_caster", 100)]);
+    let me = w.state.player();
+    assert_eq!(me.armour_spell_cost(&content), me.worn_hindrance(&content));
+}
+
+#[test]
+fn the_armoured_grip_reads_the_hindrance_before_the_skills_ease() {
+    let mut w = bare();
+    let content = w.content().clone();
+    wear(&mut w, "body", piece(&content, "studded_leather"));
+    values(&mut w, &[("light_armour", 100)]);
+    assert_eq!(
+        (w.state.player()).spell_grip(&content, spell(&w, "ray_of_frost")),
+        Some(Grip::ArmouredSpell)
     );
 }

@@ -225,6 +225,7 @@ rod_unknown = { text = "Tunnistamaton: sen vaikutus on tuntematon, kunnes sitä 
 shield = { text = "Kilpi +{n:bare}", of = "401ecc" }
 shoots = { text = "Ampuu enintään {n:bare} ruudun päähän", of = "98affa" }
 slow = { text = "Hidas iskemään", of = "0b2cb8" }
+slows_blows = { text = "Hidastaa iskuja ja heittoja kilven takaa", of = "d90094" }
 some_kind = { text = "jokin laji", of = "a75aa3" }
 # How much faster or slower, in words (speed numbers stay hidden): adverbs.
 speed_faster = { text = "nopeammin", of = "9cb543" }

@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
- Your concentration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep lungs. You
- learn Healthy. You learn Mighty kick. You learn Opportunist.
+ Your abjuration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep lungs. You learn
+ Healthy. You learn Mighty kick. You learn Opportunist.
 
 
 
@@ -17,7 +18,7 @@ expression: shown
 
       ┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
-      │ Mana 76/82                                                                                      │
+      │ Mana 76/76                                                                                      │
       │                                                                                                 │
       │ Spells                                                                                          │
       │   Burning hands           rank 1  2d6 fire, burns one in four, 6 mana, aimed                    │
