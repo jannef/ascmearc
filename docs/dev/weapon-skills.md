@@ -200,5 +200,27 @@ Stylist (a chosen style) may choose a caster style, reading it 10 higher. Tests:
 `content/weapon_skill.rs` (`the_caster_ladder_loads_and_is_checked`),
 `world/magic/caster_style_tests.rs`.
 
+Armour skills (#2821, the spell components design §7; `world/combat/armour_skill.rs`, its
+module docs the summary): rows of `Role::Armour` (`light_armour`, `heavy_armour`, `curve =
+"armour"`, its own `[auto_at] armour`), listed in the Skills screen's Armour section
+(`Section::Armour`, between Weapons and the styles; the level-up screen's group likewise). Their
+only `Benefit` fields are `max_dex` and `protection` (the loader refuses any other on them, and
+those two on any other role). `Role::attacks` is false for them as for a style: no weapon names
+one (`Choice::WeaponSkill` options, the background's best weapon, Tempered, a `weapon_values`
+hand-out that names no `skills`, and the wiki's weapon tables leave them out). Pieces name theirs
+(`armour_skill`, `docs/dev/equipment.md`). One hook each: `World::armour_struck` (from
+`World::resolve`, after `train_fight`, and from `cast.rs::spell_attack`: an attack aimed at the
+player marks each skill of the pieces worn once, `World::practise` weighed by the attacker's
+level), `World::armour_gestured` (`cast.rs::cast_spell`, a spell paid in mana that went off,
+fizzled or not: a somatic spell marks the skills of the worn pieces that hinder casting, an
+attempt weighed by `MarkRules::spell_level`, the difficulty less `[marks] spell_from` 8),
+`Actor::armour_max_dex` (`Actor::defence`, each worn piece's cap), `Actor::armour_protection`
+(`Actor::protection_plus`, the body armour's skill's). Classes give starting values
+(`weapon_skills`); Armour drill is a `weapon_values` hand-out to 50 of both, and Stalwart's need is
+`any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. The
+hindrance's ease by value (`hinder`) is #2822's. Tests: `world/combat/armour_skill_tests.rs`,
+`content/load_items.rs` (the pieces' check), `content/weapon_skill.rs` (the refusals); wiki:
+`armour-skills.md` (`xtask/src/wiki/weapon_skills.rs::armour`).
+
 The schools of magic are no rows here, with no benefits, talents, or abilities of their own
 (#1263): a spell's school is only its category (docs/dev/caster-styles.md).

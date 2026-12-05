@@ -110,8 +110,11 @@ text = "a-{last:bare} or {confirm:bare} roll"
 [roll_single]
 text = "a or {confirm:bare} roll"
 
-# The headers of the skills, the weapon skills, and the fighting styles (the caster styles among
-# them).
+# The headers of the skills, the weapon skills, the armour skills, and the fighting styles (the
+# caster styles among them).
+[armour]
+text = "Armour"
+
 [skills]
 text = "Skills"
 

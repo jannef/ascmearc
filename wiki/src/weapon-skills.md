@@ -92,6 +92,30 @@ gentler curve of their own (the Caster column). You start every skill with no ma
 >   level-up screen shows it as `(3d3+1)/2`. The roll spends half her marks: 8,100 are left.
 > - At 75 the same roll is divided by 4 (1 to 3), and from 100 by 10 (always 1).
 
+## Armour skills
+
+How well you wear armour is a skill too. Every piece of armour is **light** or **heavy**, and
+each kind has its skill: **Light armour** and **Heavy armour**. They have values, marks, and
+[skill rolls](skills.md#improving-a-skill) like the weapon skills, and you can spend your level's
+rolls on them.
+
+- **Every attack aimed at you** teaches the skill of each kind of armour you wear: a blow, a shot,
+  a throw, or a spell that rolls to hit. It earns 1 mark, and 2 more if it hits you, weighed by
+  the attacker's [level](experience.md#levels) just as your own attacks are. Two heavy pieces
+  teach Heavy armour only once per attack.
+- **Every spell with a gesture** you cast in armour teaches the skill of each kind of piece that
+  [hinders](spellcasting.md#armour-and-gestures) it: 1 mark, weighed as if the spell's
+  [difficulty](magic.md#spell-difficulty) less 8 were the opponent's level. A spell of
+  words alone teaches nothing. A spell that fizzles still teaches.
+
+A value raises the **Dexterity cap** of every piece of that kind you wear: the most your
+[Dexterity](stats.md#stat-dexterity) may add to your [Defence](combat.md#defence) in it. It
+also adds **Protection** while your body armour is of that kind. The
+[warrior](class-warrior.md), [paladin](class-paladin.md), [ranger](class-ranger.md), and
+[thief](class-thief.md) start with some. The warrior's [Armour drill](class-warrior.md#talent-armour-drill) raises both to 50.
+
+{{#include generated/armour-skills.md}}
+
 ## Target dummies
 
 The [Weyfarers' Gilde](guild.md#the-yard) keeps a yard of training dummies in Cēaptūn, straw men

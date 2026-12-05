@@ -132,6 +132,11 @@
 #              launcher skill for a missile weapon, the thrown skill for what is only thrown (a
 #              rock). Every
 #              throw trains the thrown skill, whatever is thrown
+#   armour_skill the armour skill a piece of armour names (an armour skill of weapon_skills.toml,
+#              `light_armour` or `heavy_armour`): every object of an armour class (spells.toml
+#              `[somatic] classes`) names one, and nothing else does. The attacks aimed at its
+#              wearer and the wearer's gestured spells train it; its value raises the piece's
+#              `max_dex`, and gives Protection while the body armour names it (#2821)
 #
 # Ranged combat (`t` shoots or throws what is in the missile weapon slot, `T` chooses):
 #   range      how far a missile weapon shoots, in cells (without one it does not shoot);

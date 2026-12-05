@@ -159,8 +159,8 @@ fn a_level_brings_its_abilities_and_says_so() {
 }
 
 #[test]
-fn weapon_drill_shield_line_and_armour_drill() {
-    let mut w = world("warrior");
+fn weapon_drill_and_shield_line() {
+    let w = world("warrior");
     let content = w.content().clone();
     let mods = w.state.player().talent_mods(&content);
     let melee = crate::content::Role::Melee;
@@ -183,13 +183,29 @@ fn weapon_drill_shield_line_and_armour_drill() {
         .offence
         .weapon_benefit("", crate::content::Role::Style, 0);
     assert_eq!(benefit.shield, 1, "Shield line");
-    let protection = w.state.player().protection(&content, None).against(None);
+}
+
+/// Armour drill (the warrior's at 25) raises both armour skills to its `weapon_values`' `to`.
+#[test]
+fn armour_drill_raises_both_armour_skills_to_its_value() {
+    use crate::content::TalentEffect;
+    use crate::talent::GrowthEffect;
+    let mut w = world("warrior");
+    let content = w.content().clone();
+    let book = content.talents();
+    let drill = book.get(book.id("armour_drill").expect("armour drill"));
+    let to = (drill.effects.iter())
+        .find_map(|e| match e {
+            TalentEffect::Growth(GrowthEffect::WeaponValues { to, .. }) => Some(*to),
+            _ => None,
+        })
+        .expect("a hand-out of values");
     reach(&mut w, 25);
-    assert_eq!(
-        w.state.player().protection(&content, None).against(None),
-        protection + 1,
-        "Armour drill, in the warrior's leathers"
-    );
+    let table = content.weapon_skills();
+    for id in ["light_armour", "heavy_armour"] {
+        let skill = table.id(id).expect(id);
+        assert_eq!(w.state.player().weapon_skills.value(skill), to, "{id}");
+    }
 }
 
 #[test]

@@ -24,8 +24,11 @@ text = "in use"
 [none]
 text = "You are not trained in any skill."
 
-# The sections' headings: the regular skills, the weapon skills, the fighting styles (the caster
-# styles among them).
+# The sections' headings: the regular skills, the weapon skills, the armour skills, the fighting
+# styles (the caster styles among them).
+[armour]
+text = "Armour"
+
 [skills]
 text = "Skills"
 

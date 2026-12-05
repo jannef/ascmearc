@@ -784,10 +784,10 @@ impl Actor {
             })
             .collect();
         let dexterity = self.stats_with(content, &mods).modifier(Stat::Dexterity);
-        // Talents: Armour training raises worn armour's cap, Pack mule the burden's.
+        // A piece's armour skill raises its cap (`armour_skill.rs`); Pack mule the burden's.
         let talents = self.talent_mods(content);
         let worn = (equipped.iter()).filter_map(|(_, o, m, _)| {
-            Some(o.max_dex? + m.get(ItemEffect::MaxDex) + talents.defence.max_dex)
+            Some(o.max_dex? + m.get(ItemEffect::MaxDex) + self.armour_max_dex(content, o))
         });
         let cap = worn
             .chain(burden.max_dex().map(|c| c + talents.movement.burden_dex))
@@ -906,8 +906,12 @@ impl Actor {
         // A companion's body at its grade, when that is more than its type's own (`companion.rs`).
         let natural = (self.hide(content, race).map_or(0, |h| h.protection))
             .max(self.growth_protection(content));
-        // A planted shield's turns (`plant.rs`).
-        let base = base + self.talent_protection(content) + self.planted_protection(content) + more;
+        // A planted shield's turns (`plant.rs`); the body armour's skill (`armour_skill.rs`).
+        let base = base
+            + self.talent_protection(content)
+            + self.planted_protection(content)
+            + self.armour_protection(content)
+            + more;
         let adjustments = (worn.iter()).flat_map(|s| s.protects(content).iter().copied());
         if content.damage_types().is_empty() {
             return Protection::plain(base + natural);
@@ -935,14 +939,12 @@ impl Actor {
         })
     }
 
-    /// The Protection its talents add (Heavy armour mastery while its body
-    /// armour, the piece it wears with the most Protection, is heavy; Shield wall while it holds
-    /// a shield; the artisan's for every piece of armour worn, anything worn with Protection).
+    /// The Protection its talents add (Shield wall while it holds a shield; the artisan's for
+    /// every piece of armour worn, anything worn with Protection).
     fn talent_protection(&self, content: &Content) -> i32 {
         if self.talents.is_empty() {
             return 0;
         }
-        let mut body = None;
         let mut shield = false;
         let mut pieces = 0;
         for (slot, item) in self.equipment.items() {
@@ -950,19 +952,16 @@ impl Actor {
                 continue;
             };
             let object = content.object(stack.object);
-            // The body armour: the piece worn with the most Protection. A weapon's (a unique's,
-            // the Radiant's) adds to the sum above but is no piece of armour.
+            // A weapon's Protection (a unique's, the Radiant's) adds to the sum above but is no
+            // piece of armour.
             let armour = object.kind.is_some_and(|k| k.is_armour());
             let protection = if armour { stack.protection(content) } else { 0 };
-            if protection > 0 && body.is_none_or(|b| protection > b) {
-                body = Some(protection);
-            }
             pieces += i32::from(protection > 0);
             shield |= content.slot(slot).hand && object.shield > 0;
         }
         self.talent_mods(content)
             .defence
-            .protection_with(body, shield, pieces)
+            .protection_with(shield, pieces)
     }
 
     /// The unique items it wears or wields, in equipment order.

@@ -1,6 +1,6 @@
 //! The Weaponcraft and Guard talents in the world (#238): each changes the
-//! one rule it names — a weapon skill's or a role's benefits, ranges, worn armour's cap,
-//! Deflection, Protection while heavy armour or a shield is worn, a stance's to-hit penalty and
+//! one rule it names — a weapon skill's or a role's benefits, ranges,
+//! Deflection, Protection while a shield is held, a stance's to-hit penalty and
 //! fleeing steps, hits after the soak, a chosen element's resistance — and their prerequisites
 //! are checked and said in words.
 
@@ -223,38 +223,19 @@ fn far_shot_reaches_farther() {
 fn guard_talents_change_defence_and_protection() {
     let mut w = world();
     w.player_mut().stats = Stats::new(PerStat::splat(20), PerStat::splat(20));
-    // Plate caps Dexterity at 1: Armour training raises the cap by 2.
     arm(&mut w, &["plate_armour"]);
-    let dex = defence(&w).bonus(Category::Dexterity);
-    assert_eq!(dex, 1);
-    give(&mut w, "armour_training", None);
-    assert_eq!(defence(&w).bonus(Category::Dexterity), 3);
 
     // Deflection +1.
     let deflection = defence(&w).bonus(Category::Deflection);
     give(&mut w, "deflection", None);
     assert_eq!(defence(&w).bonus(Category::Deflection), deflection + 1);
 
-    // Heavy armour mastery: Protection +1 in plate (6), Shield wall +1 while a shield is held.
+    // Shield wall +1 while a shield is held.
     let worn = protection(&w);
-    give(&mut w, "heavy_armour_mastery", None);
     give(&mut w, "shield_wall", None);
-    assert_eq!(protection(&w), worn + 1, "no shield yet");
+    assert_eq!(protection(&w), worn, "no shield yet");
     arm(&mut w, &["small_shield"]);
-    assert_eq!(protection(&w), worn + 2);
-}
-
-#[test]
-fn heavy_armour_mastery_asks_for_heavy_armour() {
-    let mut w = world();
-    give(&mut w, "heavy_armour_mastery", None);
-    assert_eq!(protection(&w), 0, "nothing worn");
-    arm(&mut w, &["leather_jerkin"]);
-    assert_eq!(protection(&w), 1, "a jerkin is light");
-    let mut w = world();
-    give(&mut w, "heavy_armour_mastery", None);
-    arm(&mut w, &["chain_mail"]);
-    assert_eq!(protection(&w), 4, "chain mail (3) is heavy");
+    assert_eq!(protection(&w), worn + 1);
 }
 
 #[test]
@@ -344,8 +325,9 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     // The level's skill rolls come first, or the next level cannot be reached.
     run(&mut w, "levelup:auto");
     reach(&mut w, 9);
-    run(&mut w, "talent:armour_training");
-    assert_eq!(last(&w), "You learn Armour training.");
+    // Stalwart asks for an armour skill at 20: the warrior's light armour.
+    run(&mut w, "talent:stalwart");
+    assert_eq!(last(&w), "You learn Stalwart.");
     // The level's skill rolls come first, or the next level cannot be reached.
     run(&mut w, "levelup:auto");
     reach(&mut w, 12);

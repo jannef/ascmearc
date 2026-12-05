@@ -14,9 +14,9 @@ expression: shown
             │   d  Pray                you have no god yet                            │
             │ Spells                                                                  │
             │   e  Evil eye S          4 mana, aimed                                  │
-            │   f  Grave breath VS     2d7 necrotic, bites the wounded, 6 mana, aimed │
+            │   f  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana, aimed │
             │   g  Hex of weakness VS  4 mana, aimed                                  │
-            │   h  Flay VS             2d5 necrotic, bites the wounded, 8 mana, aimed │
+            │   h  Flay VS             2d4 necrotic, bites the wounded, 8 mana, aimed │
             │ Skills                                                                  │
             │   i  Alchemy…                                                           │
             │   j  Decipher            no unknown scroll                              │

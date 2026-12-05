@@ -189,6 +189,8 @@ impl World {
         };
         super::spell::mark_cast(&mut events[from..], here, by);
         if done {
+            // A gesture made in armour teaches the armour, fizzled or not (`armour_skill.rs`).
+            self.armour_gestured(def);
             // Its Spellcraft check was made as it was paid (`pay_cast`): a fizzle stopped it.
             if !cast.fizzled() {
                 self.train_spell(def);
@@ -1140,6 +1142,7 @@ impl World {
                 );
                 let blow = combat::strike(&profile, &against, &mut rng);
                 self.ambushed((by, target), unseen, Some(blow));
+                self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
                 let spell = (AttackKind::Spell, skills);
                 self.sneak_trigger((by, target), spell, (unseen, Some(blow)), made);

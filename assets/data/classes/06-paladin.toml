@@ -11,7 +11,7 @@ alignment = 550
 skills = { intimidate = "2d6+10", concentration = "2d4+4", decipher_script = "2d4+4", handle_animal = "2d4+4", heal = "2d4+4", spellcraft = "2d4+4" }
 known_for = ["intimidate"]
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, knowledge = { chance = 25, dice = "2d4" } }
-weapon_skills = { long_blades = 20, shield_bash = 10 }
+weapon_skills = { long_blades = 20, shield_bash = 10, light_armour = 10, heavy_armour = 10 }
 styles = { sword_and_board = 10, battle_caster = 10 }
 # Sword and shield, the order's harness (a warrior's hardened leathers and iron helm, and
 # gauntlets besides), and the order's symbol, perhaps blessed.

@@ -4,6 +4,7 @@ name = "buckler"
 glyph = "["
 fg = "#b09070"
 class = "shields"
+armour_skill = "light_armour"
 materials = ["iron"]
 made_of = ["wood", "metal", "hide", "chitin", "dragonscale"]
 weight = 1500

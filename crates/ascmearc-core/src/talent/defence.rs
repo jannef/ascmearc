@@ -16,17 +16,12 @@ pub enum DefenceEffect {
     Dodge { value: i32 },
     /// Natural armour: added to the actor's own, whatever the best item gives.
     Natural { value: i32 },
-    /// Worn armour's cap on Dexterity in Defence (`max_dex`), this much higher.
-    MaxDex { value: i32 },
     /// Defence in the Deflection category, on top of what magic items give.
     Deflection { value: i32 },
-    /// Protection, added to what is worn; only while the body armour worn has `body_armour`
-    /// Protection at least (if set), only while holding a shield (if `shield`), and once for
-    /// every armour piece worn (if `per_piece`).
+    /// Protection, added to what is worn; only while holding a shield (if `shield`), and once
+    /// for every armour piece worn (if `per_piece`).
     Protection {
         value: i32,
-        #[serde(default)]
-        body_armour: Option<i32>,
         #[serde(default)]
         shield: bool,
         /// For every piece of armour worn (anything worn with Protection of its own).
@@ -70,12 +65,11 @@ pub enum DefenceEffect {
 impl DefenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DefenceEffect`]).
-    pub const KINDS: [&'static str; 16] = [
+    pub const KINDS: [&'static str; 15] = [
         "barbs",
         "deflection",
         "deflection_unarmoured",
         "dodge",
-        "max_dex",
         "missile_dodge",
         "natural",
         "pain",
@@ -98,8 +92,6 @@ pub struct DefenceMods {
     pub dodge: i32,
     /// Natural armour, on top of the actor's own.
     pub natural: i32,
-    /// Added to worn armour's cap on Dexterity in Defence.
-    pub max_dex: i32,
     /// Defence in the Deflection category.
     pub deflection: i32,
     /// Protection, each with what it asks to be worn ([`DefenceMods::protection_with`]).
@@ -134,16 +126,13 @@ impl DefenceMods {
         match effect {
             DefenceEffect::Dodge { value } => self.dodge += value,
             DefenceEffect::Natural { value } => self.natural += value,
-            DefenceEffect::MaxDex { value } => self.max_dex += value,
             DefenceEffect::Deflection { value } => self.deflection += value,
             DefenceEffect::Protection {
                 value,
-                body_armour,
                 shield,
                 per_piece,
             } => self.protection.push(Guard {
                 value,
-                body_armour,
                 shield,
                 per_piece,
             }),
@@ -191,11 +180,10 @@ impl DefenceMods {
         }
     }
 
-    /// The Protection its talents add while it wears body armour of `body` Protection (none:
-    /// no body armour), holds a shield or not, and wears `pieces` pieces of armour.
-    pub fn protection_with(&self, body: Option<i32>, shield: bool, pieces: i32) -> i32 {
+    /// The Protection its talents add while it holds a shield or not, and wears `pieces` pieces
+    /// of armour.
+    pub fn protection_with(&self, shield: bool, pieces: i32) -> i32 {
         (self.protection.iter())
-            .filter(|g| g.body_armour.is_none_or(|at| body.is_some_and(|b| b >= at)))
             .filter(|g| !g.shield || shield)
             .map(|g| {
                 if g.per_piece {
@@ -227,8 +215,6 @@ impl DefenceMods {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Guard {
     pub value: i32,
-    /// Only while the body armour worn has this much Protection at least.
-    pub body_armour: Option<i32>,
     /// Only while holding a shield.
     pub shield: bool,
     /// Once for every armour piece worn.

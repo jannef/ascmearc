@@ -482,7 +482,9 @@ taken again went in #966): a talent is its `needs` and `effects`, `Taken` is an 
 `may_take` refuses one held (`Refusal::Held`); a talent with a `choice` is taken once per choice.
 `Talents::take` of one held does nothing. Skill focus took Apprentice's place in the Scholar tree (#963). What used to be taken again and
 repeated a number was dropped (Hardy, Thick skin, Deep well, Brawn, Quick, Keen ears,
-Pack mule, Elemental ward); Armour training's two steps were folded into `max_dex` 2. Those that did a
+Pack mule, Elemental ward); Armour training's two steps were folded into `max_dex` 2 (Armour
+training and Heavy armour mastery went with the armour skills, #2821, and the `max_dex` effect
+and `protection`'s `body_armour` with them). Those that did a
 different thing are follow-ups needing the first: Great cleave (Might; level 18), Breaker (Might;
 Strength 14; `kick_back`, `dig_percent` 25), Old hand (Delver; level 10), Weapon specialization
 (Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { value = 10 }`, a weapon skill's

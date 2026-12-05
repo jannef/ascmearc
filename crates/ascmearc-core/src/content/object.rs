@@ -253,6 +253,8 @@ pub(super) struct ObjectSpec {
     pub protects: BTreeMap<String, i32>,
     /// The weapon skill a weapon trains and draws on (`data/weapon_skills.toml`).
     pub category: Option<String>,
+    /// The armour skill a piece of armour names (an armour skill of `data/weapon_skills.toml`).
+    pub armour_skill: Option<String>,
     /// How far a missile weapon shoots, or a throwing weapon (anything else with a range) is
     /// thrown, in cells.
     pub range: Option<i32>,
@@ -398,6 +400,8 @@ pub struct ObjectDef {
     /// Its weapon skill: a weapon's `category` (`None` for anything else, and without
     /// `data/weapon_skills.toml`).
     pub skill: Option<WeaponSkillId>,
+    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else; #2821).
+    pub armour_skill: Option<WeaponSkillId>,
     /// How far it shoots (a missile weapon) or is thrown (a throwing weapon), in cells.
     pub range: Option<i32>,
     /// A missile weapon reloaded after every shot: a shot also takes the `reload` action.
@@ -554,6 +558,7 @@ impl ObjectDef {
             resist: Vec::new(),
             protects: Vec::new(),
             skill: None,
+            armour_skill: None,
             range: None,
             reloads: false,
             breaks: 0,
@@ -773,6 +778,7 @@ impl ObjectSpec {
         self.check_ranged().map_err(err)?;
         let skill = self.skill(skills).map_err(err)?;
         self.check_spell_hand(slots, skill, skills).map_err(err)?;
+        let armour_skill = self.armour_skill(skills).map_err(err)?;
         let bash = match (self.bash, self.shield) {
             (None, _) => None,
             (Some(damage), shield) if shield > 0 => Some(Attack {
@@ -914,6 +920,7 @@ impl ObjectSpec {
             resist,
             protects,
             skill,
+            armour_skill,
             range: self.range,
             reloads: self.reloads,
             breaks: self.breaks,
@@ -1195,6 +1202,24 @@ impl ObjectSpec {
         Ok(Some(id))
     }
 
+    /// The armour skill a piece of armour names (`armour_skill`): one of role `armour`, on
+    /// something worn (which pieces must name one is checked once the armour classes are known,
+    /// `Content::check_armour_skills`).
+    fn armour_skill(&self, skills: &WeaponSkillTable) -> Result<Option<WeaponSkillId>, String> {
+        let Some(name) = &self.armour_skill else {
+            return Ok(None);
+        };
+        let id = (skills.id(name))
+            .filter(|&id| skills.skill(id).is_armour())
+            .ok_or_else(|| {
+                format!("`armour_skill`: `{name}` is no armour skill (data/weapon_skills.toml)")
+            })?;
+        if self.slot.is_none() {
+            return Err("`armour_skill` is for armour worn (`slot`)".into());
+        }
+        Ok(Some(id))
+    }
+
     /// `spell_hand` is for things held in a hand, and every staff has it, so a new staff can't
     /// forget it (the spell components design §8).
     fn check_spell_hand(
@@ -1390,6 +1415,7 @@ mod tests {
             resist: Vec::new(),
             protects: Vec::new(),
             skill: None,
+            armour_skill: None,
             range: None,
             reloads: false,
             breaks: 0,

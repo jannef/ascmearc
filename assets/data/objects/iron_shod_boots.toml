@@ -5,6 +5,7 @@ plural = "pairs of iron-shod boots"
 glyph = "["
 fg = "#8a8278"
 class = "boots"
+armour_skill = "heavy_armour"
 materials = ["iron"]
 made_of = ["metal"]
 weight = 2000

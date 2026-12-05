@@ -5,6 +5,7 @@ name = "tower shield"
 glyph = "["
 fg = "#867a68"
 class = "shields"
+armour_skill = "heavy_armour"
 materials = ["iron"]
 made_of = ["wood", "metal", "hide", "chitin", "dragonscale"]
 weight = 12000

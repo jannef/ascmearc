@@ -320,7 +320,7 @@ fn half_orcs_hit_harder_when_badly_hurt_and_have_a_thicker_hide() {
     assert_eq!(bonus(&w), whole, "not while hale");
     w.player_mut().hp = (max - 1) / 3;
     assert_eq!(bonus(&w), whole + 2, "below a third");
-    let protection = |w: &World| mods(w).defence.protection_with(None, false, 0);
+    let protection = |w: &World| mods(w).defence.protection_with(false, 0);
     let before = protection(&w);
     give(&mut w, "orcish_hide");
     assert_eq!(protection(&w), before + 1);

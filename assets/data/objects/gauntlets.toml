@@ -5,6 +5,7 @@ plural = "pairs of gauntlets"
 glyph = "["
 fg = "#9aa0a6"
 class = "gloves"
+armour_skill = "heavy_armour"
 materials = ["iron"]
 made_of = ["metal"]
 weight = 1000

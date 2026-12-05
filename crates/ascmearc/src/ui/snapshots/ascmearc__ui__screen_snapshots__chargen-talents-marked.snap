@@ -23,18 +23,18 @@ expression: shown
               │   k  Sworn foe             You have sworn yourself against one kind… │
               │   l  Wand mastery          You draw more from a wand than its maker… │
               │   m  Weapon focus          You have drilled with one kind of weapon… │
-              │ Guard                                                                │
-              │   n  Armour training       You move freely in armour: it hampers yo… │
               │ Shadow                                                               │
-              │   o  Keen ears             You hear fainter sounds.                  │
-              │   p  Lamplighter           You tend your lantern well: it burns bri… │
-              │   q  Night eyes            Your eyes grow used to the dark: you see… │
-              │   r  Shadow-wise           You know how to keep to the shadows: eye… │
-              │   s  Sharp-eyed            Little escapes your eye: you notice thos… │
+              │   n  Keen ears             You hear fainter sounds.                  │
+              │   o  Lamplighter           You tend your lantern well: it burns bri… │
+              │   p  Night eyes            Your eyes grow used to the dark: you see… │
+              │   q  Shadow-wise           You know how to keep to the shadows: eye… │
+              │   r  Sharp-eyed            Little escapes your eye: you notice thos… │
               │ Wayfarer                                                             │
-              │   t  Pious                 You keep the old observances: a temple's… │
+              │   s  Pious                 You keep the old observances: a temple's… │
               │ Scholar                                                              │
-              │   u  Clear mind            A mind at peace gathers its strength qui… │
+              │   t  Clear mind            A mind at peace gathers its strength qui… │
+              │   u  Deep well             Your power runs deep: more mana, and mor… │
+              │   v  Skill focus           You have a knack for one trade you know:… │
               │                                                                      │
               │ You were born to money: you set out with far more gold than most,    │
               │ and a few gems besides.                                              │

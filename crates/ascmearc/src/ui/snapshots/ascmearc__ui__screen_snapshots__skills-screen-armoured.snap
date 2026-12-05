@@ -7,8 +7,6 @@ expression: shown
 
 
 
-
-
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
       │ Skills                                                                                          │
@@ -25,6 +23,10 @@ expression: shown
       │ Weapons                                                                                         │
       │   Long blades        20  ────                                                                   │
       │   Shield bashing     10  ────                                                                   │
+      │                                                                                                 │
+      │ Armour                                                                                          │
+      │   Light armour       10  ────                                                                   │
+      │   Heavy armour       10  ────                                                                   │
       │                                                                                                 │
       │ Fighting styles                • in use                                                         │
       │   Sword and Board    10  ────  •                                                                │

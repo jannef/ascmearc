@@ -4,6 +4,7 @@ name = "chain mail shirt"
 glyph = "["
 fg = "#aab2ba"
 class = "body_armour"
+armour_skill = "heavy_armour"
 materials = ["iron"]
 made_of = ["metal"]
 weight = 11000

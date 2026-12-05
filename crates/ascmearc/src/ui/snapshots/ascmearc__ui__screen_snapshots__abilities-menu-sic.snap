@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
- lungs. You learn He┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐kick. You --more--
+ Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Hardy. You
+ learn Healthy. You ┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐earn Light --more--
                     │                                                          │
                     │ Weapon skills                                            │
                     │ > a  Shield bash        you hold no shield               │

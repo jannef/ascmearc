@@ -20,6 +20,10 @@ text = "käytössä"
 of = "913e81"
 text = "Et ole harjaantunut yhteenkään taitoon."
 
+[armour]
+of = "f0ec53"
+text = "Panssarit"
+
 [skills]
 of = "ecba07"
 text = "Taidot"

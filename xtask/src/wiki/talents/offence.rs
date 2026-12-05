@@ -78,6 +78,7 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
                 (Some(Role::Unarmed), _) => "unarmed fighting".to_string(),
                 (Some(Role::ShieldBash), _) => "shield bashing".to_string(),
                 (Some(Role::Style), _) => "every fighting style".to_string(),
+                (Some(Role::Armour), _) => "every armour skill".to_string(),
             };
             let mut gains = Vec::new();
             for (by, what) in [(to_hit, "to hit"), (damage, "damage"), (shield, "Shield")] {

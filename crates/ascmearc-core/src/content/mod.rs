@@ -1240,6 +1240,7 @@ impl Content {
                 rules.somatic = somatic;
             }
         }
+        content.check_armour_skills()?;
         // Stock after objects and skills: its rows name material groups and skills.
         content.stock = content.load_or_default(files)?;
         // The doors' pieces after the materials and the piece object.
