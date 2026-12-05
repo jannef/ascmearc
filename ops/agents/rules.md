@@ -155,7 +155,9 @@ Every test:
 3. **Asserts only what holds by construction**: no statistical or threshold bounds over random
    draws ("over 2000 seeds the share is 30–70 %", "survival raises the chance"). Assert the
    formula (call the chance function, compare with the computed value) or the exact outcome of
-   one rigged draw. A check that cannot be put that way is dropped, not kept loose.
+   one rigged draw. A check that cannot be put that way is dropped, not kept loose. A
+   statistical check ("a kobold beats a rat 7 times in 10") is a balance probe instead
+   (`cargo xtask balance`, `docs/dev/balance.md`), off CI, never a test.
 4. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
 5. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05):
    no `assert_eq!(content.creature("darkling").dex, 16)`. A tuning or content change needs no

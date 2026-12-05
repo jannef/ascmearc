@@ -1,0 +1,145 @@
+# The balance probes' expected ranges (`cargo xtask balance`, docs/dev/balance.md), one table
+# per probe id: `range` = [low, high], both ends inside, in the probe's unit (a percent, or
+# turns); `from` = where the range comes from. A design target ("about 2 in 5") gets a band
+# around it of about ±15 points in the middle, narrower toward 0 and 100; a probe with no target
+# gets today's measured value (200 seeds) ± a band wide enough for the seeds' scatter and small
+# tuning, never so wide that a doubled or halved number passes.
+#
+# The stealth probes: arriving beside the watcher unnoticed, % (docs/design/stealth.md §8, a thief
+# without Skulk as its figures are).
+
+[stealth_dark_goblin_l1]
+range = [25, 55]
+from = "stealth.md §8, the level-1 thief: about 2 in 5"
+
+[stealth_dark_goblin_st100]
+range = [65, 95]
+from = "stealth.md §8, Stealth 100: about 4 in 5"
+
+[stealth_dark_goblin_st200]
+range = [88, 100]
+from = "stealth.md §8, Stealth 200: about 49 in 50"
+
+[stealth_dark_busy_goblin_l1]
+range = [65, 95]
+from = "stealth.md §8, the level-1 thief: about 4 in 5"
+
+[stealth_dark_busy_goblin_st100]
+range = [88, 100]
+from = "stealth.md §8, Stealth 100: about 49 in 50"
+
+[stealth_dark_busy_goblin_st200]
+range = [95, 100]
+from = "stealth.md §8, Stealth 200: certain"
+
+[stealth_dim_goblin_l1]
+range = [8, 35]
+from = "stealth.md §8, the level-1 thief: about 1 in 5"
+
+[stealth_dim_goblin_st100]
+range = [50, 82]
+from = "stealth.md §8, Stealth 100: about 2 in 3"
+
+[stealth_dim_goblin_st200]
+range = [78, 100]
+from = "stealth.md §8, Stealth 200: about 9 in 10"
+
+[stealth_lit_goblin_l1]
+range = [0, 12]
+from = "stealth.md §8, the level-1 thief: about 1 in 25"
+
+[stealth_lit_goblin_st100]
+range = [18, 48]
+from = "stealth.md §8, Stealth 100: about 1 in 3"
+
+[stealth_lit_goblin_st200]
+range = [60, 90]
+from = "stealth.md §8, Stealth 200: about 3 in 4"
+
+[stealth_dark_hooded_goblin_l1]
+range = [0, 12]
+from = "stealth.md §8, the level-1 thief: about 1 in 25"
+
+[stealth_dark_hooded_goblin_st100]
+range = [18, 48]
+from = "stealth.md §8, Stealth 100: about 1 in 3"
+
+[stealth_dark_hooded_goblin_st200]
+range = [65, 95]
+from = "stealth.md §8, Stealth 200: about 4 in 5"
+
+[stealth_dark_open_goblin_l1]
+range = [0, 1]
+from = "stealth.md §8, the level-1 thief: never"
+
+[stealth_dark_open_goblin_st100]
+range = [0, 12]
+from = "stealth.md §8, Stealth 100: about 1 in 25"
+
+[stealth_dark_open_goblin_st200]
+range = [18, 48]
+from = "stealth.md §8, Stealth 200: about 1 in 3"
+
+[stealth_dark_kobold_torch_l1]
+range = [0, 3]
+from = "stealth.md §8, the level-1 thief: about 1 in 150"
+
+[stealth_dark_kobold_torch_st100]
+range = [3, 22]
+from = "stealth.md §8, Stealth 100: about 1 in 9"
+
+[stealth_dark_kobold_torch_st200]
+range = [35, 65]
+from = "stealth.md §8, Stealth 200: about 1 in 2"
+
+[stealth_dark_skeleton_l1]
+range = [0, 10]
+from = "stealth.md §8, the level-1 thief: about 1 in 30"
+
+[stealth_dark_skeleton_st100]
+range = [12, 40]
+from = "stealth.md §8, Stealth 100: about 1 in 4"
+
+[stealth_dark_skeleton_st200]
+range = [50, 82]
+from = "stealth.md §8, Stealth 200: about 2 in 3"
+
+[stealth_lit_goblin_mid_kit]
+range = [60, 90]
+from = "measured 75.0 (2026-12-05, 200 seeds) ± 15; no design target"
+
+[stealth_lit_goblin_late_kit]
+range = [90, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds), at least 90; no design target"
+
+[stealth_lit_goblin_max_kit]
+range = [95, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds), at least 95; no design target"
+
+# The fights: the side named first winning, %; the turns its wins took, mean.
+
+[fight_kobold_vs_rat_win]
+range = [22, 52]
+from = "measured 37.0 (2026-12-05, 200 seeds) ± 15"
+
+[fight_warrior5_vs_orc_win]
+range = [90, 100]
+from = "measured 99.5 (2026-12-05, 200 seeds), at least 90"
+
+[fight_warrior5_vs_orc_turns]
+range = [6, 12]
+from = "measured 8.8 turns (2026-12-05, 200 seeds), about ± a third"
+
+[fight_archer_vs_goblin_win]
+range = [90, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds), at least 90"
+
+[fight_archer_vs_goblin_turns]
+range = [2.5, 5]
+from = "measured 3.5 turns (2026-12-05, 200 seeds), about ± a third"
+
+# Learning: the study succeeding, %.
+
+[study_sleep_wizard1]
+range = [65, 92]
+from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower"
