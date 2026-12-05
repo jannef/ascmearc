@@ -1,9 +1,9 @@
 [[talent]]
 id = "mighty_rage"
 name = "Mighty rage"
-tree = "class"
-granted = true
+tree = "might"
 description = "Your rage makes you mightier still and can grow greater, and the exhaustion after it passes sooner."
+needs = { active = "rage", level = 50 }
 effects = [
     { kind = "raise_percent", status = "raging", value = 100 },
     { kind = "resource_max", resource = "rage", value = 10 },

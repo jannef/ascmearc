@@ -311,7 +311,7 @@ fn read_more(content: &Content, a: Ability) -> String {
 }
 
 /// The class whose table first gives class active `active`, linked to its section on the
-/// classes page.
+/// classes page; for one no table gives, its talent, picked (War cry, #2999).
 fn class_of(content: &Content, active: ClassActive) -> String {
     let book = content.talents();
     let gives = |abilities: &[(u8, String)]| {
@@ -323,7 +323,10 @@ fn class_of(content: &Content, active: ClassActive) -> String {
     if let Some(c) = (content.classes().iter()).find(|c| gives(&c.abilities)) {
         return format!("[{}]({})", c.name, super::character::class_page(&c.id));
     }
-    "[Classes](classes.md#levels)".to_string()
+    match picked(content, active) {
+        Some(def) => super::talents::talent_link(content, &def.id, &def.name),
+        None => "[Classes](classes.md#levels)".to_string(),
+    }
 }
 
 /// How long a place's ability takes: the seconds of the outcome table the place that offers it
@@ -342,9 +345,22 @@ fn place_seconds(content: &Content, a: Ability) -> Option<u32> {
 }
 
 /// Who has class active `active`: the classes whose table gives it, from which level, by name
-/// ("paladins from level 12").
+/// ("paladins from level 12"); for one no table gives, who picks its talent and what that
+/// needs ("those who pick it (Rage, level 25)").
 fn class_holders(content: &Content, active: ClassActive) -> String {
-    table_holders(content, |e| e.active() == Some(active))
+    let who = table_holders(content, |e| e.active() == Some(active));
+    match picked(content, active) {
+        Some(def) if who.is_empty() => format!(
+            "those who pick it ({})",
+            super::talents::needs_text(content, def)
+        ),
+        _ => who,
+    }
+}
+
+/// The talent that gives class active `active` when it is a pick, not a table's (War cry).
+fn picked(content: &Content, active: ClassActive) -> Option<&TalentDef> {
+    content.class_active(active).filter(|def| !def.granted)
 }
 
 /// The races that grant a talent with an effect `has` says yes to ("every gnome"), then the

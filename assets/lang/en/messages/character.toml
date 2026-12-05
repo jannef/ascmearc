@@ -143,6 +143,8 @@ talent_held = "You have {talent:bare} already."
 # One prerequisite of a talent, an item of `talent_unmet`'s `needs` and a row of the Talents page
 # (`content/talent.rs::Need::message`). `animal` and `element` are a birth sign's (the data's
 # words); `n`, `rank`, `level`, and `value` numbers.
+# `ability`: a class ability held from any source (`ability:<id>`, "Rage").
+talent_needs_active = "{ability:Bare}"
 talent_needs_animal = "to be born in the year of the {animal:bare}"
 # `skill`: the skills ("a melee or unarmed weapon skill", `AnyWeaponSkill::words`).
 talent_needs_any_weapon_skill = "{skill:bare} {rank:bare}"

@@ -1,8 +1,8 @@
 [[talent]]
 id = "unstoppable"
 name = "Unstoppable"
-tree = "class"
-granted = true
+tree = "might"
 description = "While you rage, bleeding and poison cannot hurt you, and a blow that would fell you leaves you standing for some of your rage."
+needs = { active = "rage", level = 60 }
 effects = [{ kind = "unstoppable", statuses = ["bleeding", "poisoned"], cost = 10 }]
 systems = ["status", "hit_points", "resources"]

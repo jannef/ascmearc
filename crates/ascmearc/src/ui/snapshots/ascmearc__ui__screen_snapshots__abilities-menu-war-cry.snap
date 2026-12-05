@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Your athletics improves. (×72) You learn Petrifying gaze. You learn Undertow. You learn Clotting.
- You learn Deep lungs. You learn Fever-proof. You learn Hardy. You learn Healthy. You --more--
+ You learn Deep lungs. You learn Fever-proof. You learn Hardy. You learn Healthy.
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │

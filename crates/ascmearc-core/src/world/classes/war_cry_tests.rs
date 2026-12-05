@@ -3,7 +3,7 @@
 //! their nerve against Strength and Intimidate, and the failed flee; never refused but for want
 //! of rage; each cry a mark of Intimidate.
 
-use super::class_active_tests::{reach, suffers, world};
+use super::class_active_tests::{suffers, world};
 use crate::ability::{Ability, Unavailable};
 use crate::content::ClassActive;
 use crate::noise::SoundKind;
@@ -97,12 +97,9 @@ fn near(w: &World) -> Pos {
 }
 
 #[test]
-fn war_cry_comes_at_25_and_only_the_rage_refuses_it() {
+fn war_cry_without_rage_is_refused_for_want_of_it() {
     let mut w = world("berserker");
-    reach(&mut w, 24);
-    assert_eq!(own(&w), None, "not before 25");
-    reach(&mut w, 25);
-    assert!(said(&w, "You gain War cry."), "{}", last(&w));
+    w.player_mut().talents.take("war_cry", None);
     let rage_id = w.content().resource_id("rage").expect("rage");
     assert_eq!(own(&w), Some(Some(Unavailable::Short(rage_id))));
     assert_eq!(

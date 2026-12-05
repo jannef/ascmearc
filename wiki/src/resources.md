@@ -92,9 +92,9 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 ## Talents on resources
 
-Four [talents](talents.md) change a resource. Only the class that has the resource may take them,
-as a pick from its trees. Each is on its resource's page:
-[Battle trance](rage.md#the-talent-on-it), [Inner calm](ki.md#the-talent-on-it),
+Four [talents](talents.md) change a resource. Only one who has the resource may take them, as a
+pick from its trees. Each is on its resource's page:
+[Battle trance](rage.md#the-rage-talents), [Inner calm](ki.md#the-talent-on-it),
 [Steady hand](focus.md#the-talent-on-it), and [Zealot](zeal.md#the-talent-on-it).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

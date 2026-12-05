@@ -590,6 +590,10 @@ impl<'a> Candidate<'a> {
                 .is_none_or(|r| !r.teaches(*skill)),
             Need::Eyes(ids) => ids.iter().any(|id| self.eyes == Some(id.as_str())),
             Need::Class(id) => self.class == Some(id.as_str()),
+            // Held from any source: a class's table or a gift (both are talents held).
+            Need::Active(active) => (self.talents)
+                .mods_cached(content, &Effects::default())
+                .has_active(*active),
             Need::Animal(id) => self.sign.is_some_and(|s| s.is_animal(id)),
             Need::Element(id) => self.sign.is_some_and(|s| s.is_element(id)),
             Need::Lucky => self.lucky,
@@ -765,7 +769,7 @@ mod tests {
         same(&talents, &calm);
         talents.take("hardy", None);
         same(&talents, &calm);
-        talents.take("battle_scarred", None);
+        talents.take("wild_guard", None);
         same(&talents, &calm);
         same(&talents, &rage);
         assert_ne!(
@@ -776,7 +780,7 @@ mod tests {
         same(&talents, &calm);
         talents.regrant(&content, &["hardy"]);
         same(&talents, &calm);
-        talents.forget("battle_scarred");
+        talents.forget("wild_guard");
         same(&talents, &calm);
         talents.forget("hardy");
         assert_eq!(*talents.mods_cached(&content, &calm), TalentMods::default());
