@@ -1,8 +1,7 @@
 # Reading a scroll one cannot simply read (#1024; `world/magic/decipher.rs`).
 #
-# Whoever is trained in Spellcraft, with a learning (skills/: `learn`, at least 1) of at least
-# the scroll's spell's level (its difficulty, spells/README.toml, less study.toml's
-# `learning_from`), reads it at once, with no check. Everyone else rolls 2d12 + their
+# A scroll of a spell the reader knows reads at once, with no check. Every other read rolls
+# 2d12 + the reader's
 # Intelligence modifier + what talents add to its checks + Decipher script's `decipher` points
 # (skills/: +8 at 100, +12 at 200) against:
 #

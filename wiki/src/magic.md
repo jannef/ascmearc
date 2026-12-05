@@ -6,15 +6,15 @@ once your class gives it to you or once you have learned it from a grimoire (see
 [miscast](miscasts.md#forgotten-spells) makes you forget it.
 
 Every spell follows the same rules: its [difficulty](#spell-difficulty), its
-[shape](spellcasting.md#shapes), and how it finds its target. Your [learning](learning-spells.md#your-learning)
-decides which spells you can learn. Creatures that cast use the same spells by the same rules (see
+[shape](spellcasting.md#shapes), and how it finds its target. Learning one from a grimoire is a
+[check](learning-spells.md#learning-a-spell) against its difficulty. Creatures that cast use the same spells by the same rules (see
 [Spells](creature-tricks.md#spells)).
 
 More about magic:
 
 - [How spells work](spellcasting.md): shapes, targeting, spell types, zones, and how a spell grows
   with your stats.
-- [Learning spells](learning-spells.md): grimoires, your learning, and a spell's ranks.
+- [Learning spells](learning-spells.md): grimoires, the study check, and a spell's ranks.
 - [Schools and caster styles](schools.md): the eight schools of magic, the Magic page, and the
   styles you cast in.
 - [Miscasts](miscasts.md): what can go wrong when you cast, and the miscast table.
@@ -106,15 +106,15 @@ also sets:
   point above it;
 - how long a grimoire of it takes to [read](learning-spells.md#learning-a-spell), and the
   [experience](experience.md) learning it pays;
-- whether your [learning](learning-spells.md#your-learning) teaches it for certain: a spell whose
-  difficulty is at most your learning + 8;
+- how hard its grimoire is to [learn](learning-spells.md#learning-a-spell): the study check must
+  reach the difficulty;
 - how hard its [scroll](scrolls.md#making-out-a-scroll) is to make out, and how hard it hits you
   when it [backfires](miscasts.md#the-miscast-table).
 
 A spell of difficulty 8 or 9 is a *cantrip*. It costs as much as a spell of difficulty 12:
 [Ray of frost](#spell-ray-of-frost) costs 4 mana, [Burning hands](#spell-burning-hands) 6 (a
 cone), [Mend](#spell-mend) 3 (a touch). Anyone trained in
-[Decipher script](skills.md#skill-decipher-script) learns a cantrip for certain.
+[Decipher script](skills.md#skill-decipher-script) can learn one: with no bonus at all, the check against difficulty 8 is made 123 times in 144.
 
 What a spell does comes from its own roll and ladders (the list above) and its
 [rank](learning-spells.md#spell-ranks), whatever its difficulty.
@@ -141,7 +141,7 @@ A spell's mana cost is worked out in steps:
    [magic items](magic-items.md) *of Thrift* their percent with it, never more than half together
    (see [Mana](mana.md)).
 
-Your [learning](learning-spells.md#your-learning) never counts. A spell you know costs the same whoever you are, and your
+How well you [learn](learning-spells.md#learning-a-spell) never counts. A spell you know costs the same whoever you are, and your
 [mana](mana.md#how-much-mana-you-have) is what holds you back.
 
 A few spells have a cost of their own instead, whatever their difficulty. **[Identify](#spell-identify)**

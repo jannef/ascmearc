@@ -8,24 +8,21 @@
 //! - **Refusals** (no time): a spell known at its last rank ("You know all there is of Frost."),
 //!   no mana at all ("You have no gift for magic."), no training in Decipher script
 //!   ([`UNTRAINED`]), and whatever a status blocks (Raging blocks `study`).
-//! - **Learning** ([`Actor::learning`]): the spell level up to which a grimoire teaches for
-//!   certain, the `learn` benefit of the skill that has one (Decipher script; #1270) at the
-//!   skill's value with what items and talents add, at least 1. A character not trained in that
-//!   skill has none and cannot learn at all, cantrips included; an item's or a talent's bonus
-//!   alone trains nobody.
+//! - **Who may study** ([`Actor::can_study`]): one trained in the skill with the `study` benefit
+//!   (Decipher script; #1270). A character not trained in it cannot learn at all, cantrips
+//!   included; an item's or a talent's bonus alone trains nobody.
 //!   Reading a scroll to cast it, and the spells a class grants, need none of this.
 //! - **Time**: turn after turn of the `study` action ([`World::keep_at`], like a meal),
 //!   `turns` of them by the spell's difficulty (`data/study.toml`), Quick study's `percent`
 //!   less. It stops early as a rest does (a creature that disturbs a rest comes into view, a
 //!   message is said: a blow, a status); then the time is lost.
-//! - **The check** at the end: overreach is the spell's level ([`StudyRules::level_of`] its
-//!   difficulty) less the learning. At 0 or less
-//!   the spell is learned, no draw. Above, a 2d12 check ([`check::check`]) with the bonuses
-//!   (Intelligence's modifier, the skills' `study` benefit (Decipher script), the
-//!   class's affinity with the school, Quick study) against [`StudyRules::difficulty`] (the
-//!   overreach, Overreach's third off, and the levels of the spells known). Made: learned.
+//! - **The check** at the end (the spell difficulty design §5): one 2d12 check ([`check::roll`])
+//!   with the bonuses (Intelligence's modifier, the skills' `study` benefit (Decipher script),
+//!   the class's affinity with the school, Quick study) against the spell's difficulty. No sure
+//!   ends: within 2 of the bonus it cannot fail. Made: learned.
 //! - **Failure**: a mishap (`data/mishaps/`), one draw by weight among the band's and the lucky
-//!   ones ([`crate::content::Band`], by the overreach), then its effect, through the code the
+//!   ones ([`crate::content::Band`], by how far the check missed, [`StudyRules::band`]), then
+//!   its effect, through the code the
 //!   game has: a status ([`World::afflict`]), the spell going off on the reader (its burst around
 //!   them; a death by it is [`Cause::Scroll`], the grimoire's), mana lost, a teleport (the trap's),
 //!   a stat training mark lost or won, a drain ([`World::drain`]: a Willpower check), a hostile
@@ -37,13 +34,13 @@
 //!   limit but the time). A refusal or an interrupted study keeps it.
 //! - **Deepening** (#1264, `spell_rank.rs`): the grimoire of a spell already known, below
 //!   [`MAX_SPELL_RANK`], is read for the next rank. The same reading, `rank` times as long (the
-//!   rank sought) and always a check, [`StudyRules::rank_difficulty`] harder (`per_rank` for
-//!   each rank held); the overreach counts as at least 0. Made: the rank is one higher ("The
+//!   rank sought) and the same check, [`StudyRules::rank_difficulty`] harder (`per_rank` for
+//!   each rank held). Made: the rank is one higher ("The
 //!   words settle deeper: you know Frost at rank 3 of 10."). Failed: "The words add nothing
 //!   new.", the time gone, no mishap, and the grimoire crumbles by chance as above. A spell a
 //!   class gives is deepened like any other.
 //!
-//! Determinism: the check's two draws only when there is a check, the mishap's one draw only on
+//! Determinism: the check's two draws, the mishap's one draw only on
 //! a failure, then the effect's own (a backfire's damage roll, a drain's, a teleport's hash),
 //! then the crumbling's one draw (`learn/crumble/player`) on a failure the reader survives that
 //! taught nothing.
@@ -81,26 +78,20 @@ pub(in crate::world) struct Lesson {
     pub(super) turns: u32,
 }
 
-/// How a study of a spell would go: its overreach, the rank it would bring (`None`: it would
-/// teach the spell), and the check above the learning (`None`: certain).
+/// How a study of a spell would go: the rank it would bring (`None`: it would teach the
+/// spell), and its check's bonus and difficulty.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Odds {
-    /// The spell's level less the learning (before Overreach's cut, which only the check's
-    /// difficulty reads).
-    pub overreach: i32,
     /// The rank a deepening would reach, for a spell known; `None` for one to learn.
     pub rank: Option<u8>,
-    /// The check's bonus and difficulty, at overreach 1 or more, and for any deepening.
-    pub check: Option<(i32, i32)>,
+    /// The check's bonus and difficulty.
+    pub check: (i32, i32),
 }
 
 impl Odds {
     /// The ways of the 144 the study succeeds.
     pub fn ways(&self) -> u32 {
-        match self.check {
-            None => 144,
-            Some((bonus, difficulty)) => check::ways(bonus, difficulty),
-        }
+        check::ways(self.check.0, self.check.1)
     }
 }
 
@@ -131,21 +122,10 @@ impl Actor {
             .collect()
     }
 
-    /// The spell level up to which a scroll teaches it for certain (module docs), at least 1;
-    /// `None` when it is not trained in the skill that gives it, and so cannot learn from a
-    /// scroll.
-    pub fn learning(&self, content: &Content) -> Option<i32> {
-        (self.skills.trains_effect(content, Effect::Learn))
-            .then(|| self.skill_effect(content, Effect::Learn).max(1))
-    }
-
-    /// The levels of the spells it knows ([`StudyRules::level_of`]), added up (the study
-    /// check's small cumulative penalty).
-    fn known_levels(&self, content: &Content, study: &StudyRules) -> i32 {
-        (self.known_spells(content).into_iter())
-            .filter_map(|s| content.spell_of(s))
-            .map(|d| study.level_of(d.difficulty))
-            .sum()
+    /// Whether it may learn from a grimoire (module docs): trained in the skill with the `study`
+    /// benefit (Decipher script), whatever its value.
+    pub fn can_study(&self, content: &Content) -> bool {
+        self.skills.trains_effect(content, Effect::Study)
     }
 }
 
@@ -161,9 +141,9 @@ fn affinity(content: &Content, character: Option<&Character>, spell: SpellId) ->
 }
 
 /// How `actor` (of `character`) would study `spell` (module docs): to learn it, or, knowing
-/// it, to deepen it to the next rank (always a check); `None` when it cannot learn from a
-/// grimoire ([`Actor::learning`]), knows the spell at its last rank, or without the study rules
-/// or the spell's file.
+/// it, to deepen it to the next rank; `None` when it cannot learn from a grimoire
+/// ([`Actor::can_study`]), knows the spell at its last rank, or without the study rules or the
+/// spell's file.
 pub fn study_odds(
     actor: &Actor,
     content: &Content,
@@ -171,33 +151,22 @@ pub fn study_odds(
     spell: SpellId,
 ) -> Option<Odds> {
     let (study, def) = (content.study_rules()?, content.spell_of(spell)?);
-    let overreach = study.level_of(def.difficulty) - actor.learning(content)?;
+    if !actor.can_study(content) {
+        return None;
+    }
     let rank = if actor.knows_spell(content, spell) {
         Some(actor.rank_sought(content, spell)?)
     } else {
         None
     };
-    // A deepening is always a check.
-    if overreach <= 0 && rank.is_none() {
-        return Some(Odds {
-            overreach,
-            rank,
-            check: None,
-        });
-    }
-    let mods = actor.talent_mods(content);
     let bonus = (actor.effective_stats(content).modifier(Stat::Intelligence))
         + actor.skill_effect(content, Effect::Study)
         + affinity(content, character, spell)
-        + mods.magic.study_bonus;
-    // Overreach's third off, rounded down (the spell scaling design §7.2).
-    let counted = overreach.max(0) * (100 + mods.magic.study_overreach_percent).max(0) / 100;
-    let difficulty = study.difficulty(counted, actor.known_levels(content, study))
-        + rank.map_or(0, |r| study.rank_difficulty(r));
+        + actor.talent_mods(content).magic.study_bonus;
+    let difficulty = i32::from(def.difficulty) + rank.map_or(0, |r| study.rank_difficulty(r));
     Some(Odds {
-        overreach,
         rank,
-        check: Some((bonus, difficulty)),
+        check: (bonus, difficulty),
     })
 }
 
@@ -242,7 +211,7 @@ impl World {
             self.say(msg::magic::NO_GIFT_FOR_MAGIC);
             return Spent::Nothing;
         }
-        if me.learning(&content).is_none() {
+        if !me.can_study(&content) {
             self.say(UNTRAINED);
             return Spent::Nothing;
         }
@@ -301,13 +270,15 @@ impl World {
         if self.trains(Use::Study) {
             self.train(Use::Study);
         }
-        let odds = self.player_study_odds(lesson.spell);
-        let learned = match odds.and_then(|o| o.check) {
-            None => true,
-            Some((bonus, difficulty)) => {
-                check::check(&mut draw!(self, "learn/study/player"), bonus, difficulty)
-            }
+        // Without odds (the rules gone, say) the study teaches, as it did with no check.
+        let checked = match self.player_study_odds(lesson.spell) {
+            None => check::Checked::Made,
+            Some(Odds {
+                check: (bonus, difficulty),
+                ..
+            }) => check::roll(&mut draw!(self, "learn/study/player"), bonus, difficulty),
         };
+        let learned = checked == check::Checked::Made;
         if let Some(rank) = lesson.rank {
             if learned {
                 self.deepen_spell(lesson.spell, rank);
@@ -323,11 +294,11 @@ impl World {
             return;
         }
         self.say(msg::magic::WORDS_TWIST_AWAY);
-        let overreach = odds.map_or(1, |o| o.overreach);
-        let band = self
-            .content
-            .study_rules()
-            .map_or(Band::Slight, |r| r.band(overreach));
+        let margin = match checked {
+            check::Checked::Failed { by } => -by,
+            check::Checked::Made => 0,
+        };
+        let band = (self.content.study_rules()).map_or(Band::Slight, |r| r.band(margin));
         if let Some(mishap) = self.draw_mishap(band) {
             self.mishap(&mishap, lesson, events);
         }

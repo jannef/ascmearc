@@ -131,9 +131,8 @@ hidden traps, whose checks read it in place of Search and Spot, `Skills::trains_
 `world/combat/notice.rs` (docs/dev/surprise.md), steal in `world/skills/steal.rs` (trained at all lets the player steal,
 `docs/dev/stealing.md`), heal in `world/health/heal.rs` (trained at all gives the Heal ability, on oneself or an ally beside one;
 `docs/dev/status-effects.md` "Treating oneself"), forage (Survival: percent added to a forage's chance; trained at all,
-the Forage ability) in `world/skills/forage.rs`, study (Decipher script, #1270: points off the study check) in
-`world/magic/learn.rs::study_odds` and learn (Decipher script: the spell level, a spell's difficulty less `data/study.toml`'s `learning_from`, up to which a scroll teaches for certain, at least 1, and reads with no check; trained at all lets
-the player learn from a scroll) in `Actor::learning` (docs/dev/spells.md "Learning"; their use `Use::Study`, reported
+the Forage ability) in `world/skills/forage.rs`, study (Decipher script, #1270: points on the study check; trained at all lets
+the player learn from a grimoire) in `world/magic/learn.rs::study_odds` and `Actor::can_study` (docs/dev/spells.md "Learning"; its use `Use::Study`, reported
 when a study ends, is also `StatUse::Study`), decipher (Decipher script: points on the check of
 reading a scroll, read by anyone, but untrained it is 0: the skill does nothing without the skill,
 whatever raises it) in `World::deciphers`, `world/magic/decipher.rs` (docs/dev/scrolls.md "Making out a
