@@ -40,6 +40,7 @@ pub(super) fn content() -> Result<Arc<Content>, String> {
         );
     }
     super::fixtures::insert(&mut files);
+    super::swim::insert(&mut files);
     // §8's figures leave the thief's Skulk out (docs/design/stealth.md §8): so does the fixture.
     // A save's talents are granted afresh on load, so the class itself goes without it.
     let skulk = "    { level = 1, talent = \"skulk\" },\n";

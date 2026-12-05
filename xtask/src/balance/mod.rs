@@ -9,7 +9,9 @@
 //! `cargo test` or CI: statistics over random draws are not tests (`ops/agents/rules.md`, "What a
 //! test is").
 
+mod chase;
 mod classes;
+mod decipher;
 mod fight;
 mod fixtures;
 mod folk;
@@ -17,8 +19,10 @@ mod items;
 mod rig;
 mod school;
 mod skills;
+mod special_rooms;
 mod stealth;
 mod study;
+mod swim;
 
 use ascmearc_core::content::Content;
 use serde::Deserialize;
@@ -60,6 +64,10 @@ struct Expected {
 fn all() -> Vec<Probe> {
     let mut all = stealth::probes();
     all.extend(fight::probes());
+    all.extend(chase::probes());
+    all.extend(swim::probes());
+    all.extend(decipher::probes());
+    all.extend(special_rooms::probes());
     all.extend(fixtures::probes());
     all.extend(study::probes());
     all.extend(school::probes());
