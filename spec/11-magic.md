@@ -36,6 +36,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Spells
 
+- The schools of magic are D&D 3.5's eight: abjuration, conjuration, divination, enchantment, evocation, illusion, necromancy, transmutation. A spell is in the school its effect belongs to there: conjuration takes summoning, teleportation, creation (matter from nothing), and healing.
 - A spell is data: difficulty (1 to 78), school, kind, shape, resolution, damage type, base reach, and its growth as ladders on the caster's effective stats. Talents and items act on it through a fixed set of hooks.
 - The difficulty is the target number of its cast check, and its base mana (with a floor), study time, learning experience, backfire, and scroll check are each read off it by their own data. It is never shown in the game.
 - There is no cap: nothing checks a spell's strength at load and nothing holds a roll at cast.

@@ -11,13 +11,13 @@ expression: shown
       │ Skills                                                                                          │
       │ > Abjuration          9  ────                                                                   │
       │   Concentration      20  ────                                                                   │
-      │   Decipher script     6  ────                                                                   │
-      │   Handle animal      19  ────                                                                   │
-      │   Heal               11  ────                                                                   │
+      │   Conjuration         6  ────                                                                   │
+      │   Decipher script    19  ────                                                                   │
+      │   Handle animal       8  ────                                                                   │
+      │   Heal               12  ────                                                                   │
       │   Intimidate         17  ────                                                                   │
       │   Knowledge           2  ────                                                                   │
       │   Open lock           4  ────                                                                   │
-      │   Restoration         9  ────                                                                   │
       │   Spellcraft         12  ────                                                                   │
       │   Spot                5  ────                                                                   │
       │                                                                                                 │
@@ -33,7 +33,7 @@ expression: shown
       │   Sword and Board    10  ────  •                                                                │
       │   Battle caster      10  ────  •                                                                │
       │                                                                                                 │
-      │ Spells that ward and bless: shields against harm, and magic undone.                             │
+      │ Spells that ward: undead turned away, and hexes undone.                                         │
       │                                                                                                 │
       │                                                                                                 │
       │ ↑↓ choose   A or Esc close                                                                      │

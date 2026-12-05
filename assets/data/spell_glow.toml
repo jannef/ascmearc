@@ -32,7 +32,7 @@ id = "abjuration"
 color = "#80b4e0"
 
 [[school]]
-id = "restoration"
+id = "conjuration"
 color = "#e0c060"
 
 [[school]]
@@ -81,7 +81,7 @@ school = "transmutation"
 # Blessing.
 [[status]]
 status = "blessed"
-school = "abjuration"
+school = "enchantment"
 
 # A lure quest's binding (the crystal guardian's, Gimmwīc's): no spell lays it, so it names its
 # kind.
@@ -93,7 +93,7 @@ kind = "buff"
 # Fire cloak.
 [[status]]
 status = "fire_cloaked"
-school = "abjuration"
+school = "evocation"
 
 # Brand.
 [[status]]
@@ -118,7 +118,7 @@ school = "illusion"
 # Renewal.
 [[status]]
 status = "renewing"
-school = "restoration"
+school = "conjuration"
 
 # Hexes.
 
@@ -153,7 +153,7 @@ school = "enchantment"
 # Fear.
 [[status]]
 status = "frightened"
-school = "enchantment"
+school = "necromancy"
 
 # Flare.
 [[status]]
@@ -163,7 +163,7 @@ school = "evocation"
 # Silence.
 [[status]]
 status = "silenced"
-school = "abjuration"
+school = "illusion"
 
 # Mesmerise.
 [[status]]

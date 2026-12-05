@@ -1,7 +1,7 @@
 [[skill]]
 id = "transmutation"
 name = "Transmutation"
-description = "Spells that change what is: haste, webs, and water walked on."
+description = "Spells that change what is: haste, thorns, and water walked on."
 kind = "rules"
 # A school skill (the spell difficulty design §7): its id is the school's. Trained only; its marks
 # come only from spells of its school: one paid in mana and cast (not fizzled), a grimoire read to

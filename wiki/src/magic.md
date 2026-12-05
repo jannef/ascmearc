@@ -78,7 +78,7 @@ others.
 
 {{#include generated/spell-list.md}}
 
-Every spell belongs to one of seven [schools of magic](schools.md): the kind of magic it is.
+Every spell belongs to one of eight [schools of magic](schools.md): the kind of magic it is.
 
 The abilities menu shows a spell's roll as you would cast it now, with its damage type, the way the
 [character screen](character.md) shows a weapon's (`4d6 fire, 26 mana, aimed`). It also shows what

@@ -56,13 +56,13 @@ fn school_focus_cheapens_and_lengthens_only_its_own_spells() {
         frost.1.map(|r| r + 2),
         "two foci on one spell add up"
     );
-    assert_eq!(cost_and_range(&w, "mend"), mend, "restoration is untouched");
+    assert_eq!(cost_and_range(&w, "mend"), mend, "conjuration is untouched");
 }
 
 #[test]
 fn school_focus_is_chosen_among_schools_and_elements() {
     let options = Choice::School.options(&BUILTIN);
-    for id in ["evocation", "restoration", "fire", "force", "necrotic"] {
+    for id in ["evocation", "conjuration", "fire", "force", "necrotic"] {
         assert!(options.iter().any(|o| o == id), "{id} in {options:?}");
         assert!(Choice::School.name(&BUILTIN, id).is_some(), "{id}");
     }
@@ -232,7 +232,7 @@ fn keen_mind_grows_its_schools_dice_only() {
     let w = plain_wizard(&[("keen_mind", Some("evocation"))]);
     assert_eq!(roll(&w, "fireball"), "4d7");
     assert_eq!(roll(&w, "magic_missile"), "2d5");
-    assert_eq!(roll(&w, "mend"), "1d3", "restoration is untouched");
+    assert_eq!(roll(&w, "mend"), "1d3", "conjuration is untouched");
     let w = plain_wizard(&[("keen_mind", Some("fire"))]);
     assert_eq!(roll(&w, "fireball"), "4d7", "an element: fire");
     assert_eq!(

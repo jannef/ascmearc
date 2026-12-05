@@ -16,8 +16,10 @@
 #                 8 + the spell level they had (the spell difficulty design §4). A file with
 #                 `level` is refused
 #   The tags (talents, abilities, items, and the wiki key on them; magic design §6):
-#   school        evocation, necromancy, abjuration, restoration, transmutation, enchantment,
-#                 divination, or illusion (what deceives the senses: Glamour)
+#   school        evocation, necromancy, abjuration, conjuration, transmutation, enchantment,
+#                 divination, or illusion: D&D 3.5's eight. Conjuration calls, carries, and
+#                 makes (summons, teleports, matter from nothing: webs, smoke, acid) and heals;
+#                 illusion deceives the senses (Glamour, Silence)
 #   kind          damage, heal, buff, hex, cleanse, utility, or summon (a summon is cast on
 #                 `self` with `auto`: it calls creatures to the caster's side)
 #   shape         ray, bolt, touch, self (single targets), cone, line, or burst (areas)
@@ -198,8 +200,9 @@
 #   [D] a static bonus at the top (`25 5d6+2`), where a small step fits better than a die.
 #   Mixed dice (`25 3d6+1d10`) sparingly, where the spell's fiction wants them.
 #   The stat by school, unless the spell says otherwise: evocation, transmutation, divination
-#   Intelligence; necromancy, abjuration, restoration Willpower; enchantment, illusion Presence (Call
-#   lightning, the druid's, names Willpower). Reach Willpower, degrees Presence. A new spell
+#   Intelligence; necromancy, abjuration, and conjuration's heals Willpower; enchantment, illusion
+#   Presence (Call lightning, the druid's, names Willpower; a spell that moved school keeps its
+#   stats). Reach Willpower, degrees Presence. A new spell
 #   takes the difficulty of its mana; how much its top rung does is its author's call.
 #
 # Nothing checks or holds how much a spell does (the spell scaling design, decision 16): a spell
