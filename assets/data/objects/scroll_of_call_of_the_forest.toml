@@ -1,5 +1,5 @@
 # A scroll of call of the forest: read it (`r`), and it casts Call of
-# the forest, a difficulty-28 spell, at its own rungs, free of mana; its grimoire teaches the spell for
+# the forest, a difficulty-30 spell, at its own rungs, free of mana; its grimoire teaches the spell for
 # good, though it is hard to learn (its difficulty). Level and frequency by its spell's
 # difficulty (README.toml): the lower, the commoner the scroll.
 [[object]]

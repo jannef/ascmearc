@@ -6,7 +6,8 @@
 # (spells/README.toml), straight between the points: 100 at difficulty 8 and 20 more a point, so
 # Fireball (19) takes 320 turns, 32 minutes (100 turns are 10 minutes; Quick study: half). Only a
 # character trained in Decipher script may study at all. A spell's level here is its difficulty
-# less `learning_from` (the spell difficulty design §4: the level it replaced). A spell of a
+# less `learning_from` (the spell difficulty design §4: the level it replaced; a stopgap that
+# #2904, the design's slice 2, deletes with the learning). A spell of a
 # level at most the learning (Decipher script's `learn` curve, skills/; at least 1) is learned
 # for certain. Above it, by `overreach` levels (the spell's level less the learning; Overreach
 # counts a third fewer, rounded down), a 2d12 check decides:

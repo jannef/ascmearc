@@ -190,7 +190,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     let hash = w.state_hash();
     let out = run(&mut w, "read:c").remove(0);
     assert_ne!(w.state_hash(), hash);
-    // Frost is difficulty 14: 100 + 6 × 20 = 220 turns, 22 minutes.
+    // Frost is difficulty 14: 100 + (14 − 8) × 20 = 220 turns, 22 minutes.
     assert_eq!(out.elapsed, crate::time::Duration::minutes(22));
     assert!(w.state.player().spells.contains_key(&sp("frost")));
     // A read that teaches uses its grimoire up: one of the stack of two (#1742).

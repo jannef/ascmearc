@@ -893,7 +893,7 @@ cast path shares.
      `the_shipped_table_makes_areas_dearer_and_touches_cheaper`; there is no cap check at load
      (decision 16).
 - **Wiki**: `xtask/src/wiki/spells.rs` (`spell-shapes.md`, `spell-resolutions.md` (resolution,
-  roll, cost), `spell-list.md` (spell, level, school, shape and resolution,
+  roll, cost), `spell-list.md` (spell, difficulty, school, shape and resolution,
   the base reach, what the base does, **Grows with**: each ladder in words, `grows_with`, the
   roll's first and unnamed: `Intelligence 13: 3d6, 16: 4d6; range Willpower 14: 11, 18: 12`,
   mana, casts), `spell-components.md` (spell, difficulty, what it needs, material; `needs` is shared
