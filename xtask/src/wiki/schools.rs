@@ -1,4 +1,4 @@
-//! The Schools and caster styles page's tables: the seven schools of magic, each a category of
+//! The Schools and caster styles page's tables: the eight schools of magic, each a category of
 //! spells (`content::School`, the spells' `school`), with how many spells are of it; and the
 //! caster styles' values (`data/weapon_skills.toml`'s styles whose `grip` is a caster's).
 

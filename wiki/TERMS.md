@@ -49,7 +49,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A race | `races.md#race-ID` | `races.md#race-half-elf` |
 | A faith (the Mynster, the Howl, …) | `character.md#faith-ID` | `character.md#faith-elder-light` |
 | A weapon skill | `weapon-skills.md#weapon-skill-ID` | `weapon-skills.md#weapon-skill-long-blades` |
-| A school of magic (Evocation, Restoration, …) | `schools.md#school-ID` | `schools.md#school-evocation` |
+| A school of magic (Evocation, Conjuration, …) | `schools.md#school-ID` | `schools.md#school-evocation` |
 | A weapon skill's ability (Lunge, Sunder, …) | `weapon-skills.md#weapon-ability-ID` | `weapon-skills.md#weapon-ability-lunge` |
 | A fighting style | `fighting-styles.md#style-ID` | `fighting-styles.md#style-sword-and-board` |
 | A fighting style's ability (Riposte, False lead, …) | `fighting-styles.md#style-ability-ID` | `fighting-styles.md#style-ability-riposte` |

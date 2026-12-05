@@ -70,7 +70,7 @@ fn perception_shows_the_seen_buffs_and_hexes() {
         .find(|a| a.pos == Pos::new(11, 8))
         .unwrap();
     let seen: Vec<StatusId> = view.effects_of(x.id).collect();
-    assert!(seen.contains(&status("blessed")), "{seen:?}");
+    assert!(seen.contains(&status("hasted")), "{seen:?}");
     assert!(seen.contains(&status("ill_wished")), "{seen:?}");
     let m = (world.state.actors.values())
         .find(|a| a.pos == Pos::new(19, 8))

@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Your abjuration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep
@@ -20,7 +19,7 @@ expression: shown
                   │   c - Magic missile             12 mana    about 16 minutes  │
                   │   d - Arcane bolt               33 mana    about 22 minutes  │
                   │   e - Shatter                   42 mana    about 26 minutes  │
-                  │ Transmutation                                                │
+                  │ Conjuration                                                  │
                   │   f - Blink                     18 mana    about 22 minutes  │
                   │                                                              │
                   │ a-f or Enter write   Esc back                                │

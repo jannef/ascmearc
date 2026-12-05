@@ -1,7 +1,7 @@
 [[skill]]
 id = "enchantment"
 name = "Enchantment"
-description = "Spells that bend minds and call the wild: sleep, fear, and charm."
+description = "Spells that bend minds: sleep, charm, and blessing."
 kind = "rules"
 # A school skill (the spell difficulty design §7): its id is the school's. Trained only; its marks
 # come only from spells of its school: one paid in mana and cast (not fizzled), a grimoire read to
