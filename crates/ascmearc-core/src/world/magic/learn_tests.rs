@@ -122,10 +122,7 @@ fn quick_study_adds_its_bonus_to_the_check() {
     let content = w.content.clone();
     let bonus = |w: &World| {
         let me = w.state.player();
-        study_odds(me, &content, None, sp("frost"))
-            .expect("odds")
-            .check
-            .0
+        study_odds(me, &content, sp("frost")).expect("odds").check.0
     };
     let before = bonus(&w);
     w.player_mut().talents.take("quick_study", None);
@@ -493,7 +490,7 @@ fn untrained_in_decipher_script_no_study_is_offered() {
     let w = untrained();
     assert!(w.perception().studies().is_empty());
     let me = w.state.player();
-    assert_eq!(study_odds(me, &w.content, None, sp("spark")), None);
+    assert_eq!(study_odds(me, &w.content, sp("spark")), None);
 }
 
 #[test]
@@ -653,16 +650,11 @@ fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() 
     set_decipher(&mut w, 17);
     let content = w.content.clone();
     let me = w.state.player();
-    let character = w.state.character.as_ref();
     let missile = content.spell(sp("magic_missile"));
-    let class = (character.expect("a wizard").spec.class(&content)).expect("a class");
     let bonus = me.effective_stats(&content).modifier(Stat::Intelligence)
         + me.skill_effect(&content, Effect::Study)
-        + class
-            .affinity
-            .get(&missile.school)
-            .map_or(0, |&a| i32::from(a));
-    let odds = study_odds(me, &content, character, sp("magic_missile")).expect("odds");
+        + me.school_bonus(&content, missile.school);
+    let odds = study_odds(me, &content, sp("magic_missile")).expect("odds");
     assert_eq!(odds.check, (bonus, i32::from(missile.difficulty)));
 }
 
@@ -670,7 +662,7 @@ fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() 
 fn knowing_other_spells_does_not_raise_the_difficulty_of_frost() {
     let mut w = world();
     let content = w.content.clone();
-    let frost = |w: &World| study_odds(w.state.player(), &content, None, sp("frost"));
+    let frost = |w: &World| study_odds(w.state.player(), &content, sp("frost"));
     let before = frost(&w).expect("odds");
     let others: Vec<SpellId> = (content.spells_by_difficulty().into_iter())
         .filter(|&s| s != sp("frost"))

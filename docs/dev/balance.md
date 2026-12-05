@@ -51,6 +51,10 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   coming from 8 cells: who wins, and the turns a win takes.
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.
+- **School skills** (`school.rs`): the spell difficulty design §9's character A, a level-1
+  wizard with Spellcraft 17, casts Fireball (how often the cast's check is made: no miscast or
+  fizzle) and studies its grimoire (how often they learn it), each with Evocation 17 and without
+  it: the cost of lacking a school's bonus.
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

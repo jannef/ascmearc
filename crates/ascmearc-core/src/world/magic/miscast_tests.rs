@@ -177,9 +177,16 @@ fn a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often() {
     let id = content.skill_id("spellcraft").expect("spellcraft");
     let now = i32::from(w.state.player().skills.value(id).unwrap_or(0));
     w.player_mut().skills.add(id, 17 - now);
+    // Without the school's bonus (Spark is an evocation): the spell difficulty design §9's
+    // "without" row, the casting this test was written for.
+    let evocation = content.skill_id("evocation").expect("evocation");
+    let rest: crate::skills::Skills = (w.state.player().skills.iter())
+        .filter(|&(s, _)| s != evocation)
+        .collect();
+    w.player_mut().skills = rest;
     let me = w.state.player();
-    let bonus = me.cast_bonus(&content);
     let spark = content.spell_id("spark").expect("spark");
+    let bonus = me.cast_bonus(&content, content.spell(spark));
     let rate = |difficulty: u8| {
         let mut def = content.spell(spark).clone();
         def.difficulty = difficulty;

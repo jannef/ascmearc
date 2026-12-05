@@ -1,7 +1,7 @@
 //! Learning spells: the study check's chances and mishaps by how far the spell's difficulty
 //! stands above the reader's bonus, how long a study takes by the spell's difficulty, what a
 //! deepening to each rank adds to the time and the check, how often a failure crumbles the
-//! grimoire, the classes' affinities with the schools, and the mishaps.
+//! grimoire, and the mishaps.
 
 use super::util::{stat_name, time_words};
 use ascmearc_core::check;
@@ -16,7 +16,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("study-crumble.md", crumble),
     ("study-times.md", times),
     ("deepening.md", deepening),
-    ("study-affinities.md", affinities),
     ("mishaps.md", mishaps),
 ];
 
@@ -131,23 +130,6 @@ pub(super) fn deepening(content: &Content) -> String {
             rules.rank_difficulty(rank)
         );
     }
-    out
-}
-
-/// Each class's affinity with the schools: points off the study check's difficulty.
-pub(super) fn affinities(content: &Content) -> String {
-    let mut classes: Vec<_> = (content.classes().iter())
-        .filter(|c| !c.affinity.is_empty())
-        .collect();
-    classes.sort_by(|a, b| a.name.cmp(&b.name));
-    let mut out = String::from("| Class | Affinity |\n|---|---|\n");
-    for class in classes {
-        let schools: Vec<String> = (class.affinity.iter())
-            .map(|(school, n)| format!("{} {n:+}", school.id()))
-            .collect();
-        let _ = writeln!(out, "| {} | {} |", class.name, schools.join(", "));
-    }
-    out.push_str("\nEvery other class, and every school not named, is 0.\n");
     out
 }
 

@@ -1,5 +1,9 @@
 # Spell difficulty: learning and casting as plain checks; schools as skills
 
+**Built; this file is history.** Current behaviour is in `spec/11-magic.md` and `docs/dev/spells.md`
+("Learning", "Miscasts"), `docs/dev/skills.md` ("School skills"), and
+`docs/dev/character-creation.md`.
+
 Design document (2026-12-04) for #2893, **not yet approved**. Written against `origin/main` at
 cf9102ae6. Revision 2 answered the design review on #2896; revision 3 writes in the owner's
 answers to its three questions (§2). Nothing here is implemented; §13 cuts it into PRs. Every

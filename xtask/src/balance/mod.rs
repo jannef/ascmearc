@@ -11,6 +11,7 @@
 
 mod fight;
 mod rig;
+mod school;
 mod stealth;
 mod study;
 
@@ -55,6 +56,7 @@ fn all() -> Vec<Probe> {
     let mut all = stealth::probes();
     all.extend(fight::probes());
     all.extend(study::probes());
+    all.extend(school::probes());
     all
 }
 

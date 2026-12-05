@@ -20,6 +20,7 @@ mod read;
 mod restore;
 mod rod;
 mod ruin;
+mod school;
 pub(in crate::world) mod scribe;
 pub(in crate::world) mod spell;
 mod spell_arc;
@@ -60,6 +61,7 @@ cfg_if! {
         mod read_tests;
         mod rod_tests;
         mod ruin_tests;
+        mod school_tests;
         mod scribe_tests;
         mod scroll_label_tests;
         mod spell_arc_tests;

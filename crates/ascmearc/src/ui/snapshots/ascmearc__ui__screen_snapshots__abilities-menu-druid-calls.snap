@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
- You call, and the wild answers. Two wolves come to your call. Your power leaks away through a
- fraying ┌─ Abilities ───────────────────────────────────────────────────────── Page 1/2 ─┐
+ You learn Sworn foe (drow).
+ You call┌─ Abilities ───────────────────────────────────────────────────────── Page 1/2 ─┐ngs you.
          │                                                                                │
          │ Birth sign                                                                     │
          │ > a  Transfixing stare      at a place you see                                 │

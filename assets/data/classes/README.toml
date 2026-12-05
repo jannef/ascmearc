@@ -30,16 +30,16 @@
 #                 ADOM-like; the score is kept within 1 to 40. Each class rolls its key stats.
 #                 Classes give no stat penalties (#1800): no negative number or dice, and no
 #                 dice that can roll below zero (`"1d2-1"`, not `"1d3-2"`)
-#   affinity      the class's affinity with the schools of magic: a table of
-#                 school = points (-10 to 10), taken off the difficulty of studying a spell of
-#                 that school (a malus when negative); schools left out are 0
 #   alignment     the class's part of a new character's hidden alignment score (alignment.toml;
 #                 -1000 evil to 1000 good, default 0), added to the
 #                 race's: paladins start Good, thieves and witches Callous, everyone else Neutral
 #   skills        the skills the class trains (skills/), by skill id: dice
 #                 (`"2d6+10"`) or a number, rolled when the character is made; added to the
 #                 race's. Each class has a few skills it is known
-#                 for (2d6+10) and a few more (2d4+4); every other skill is untrained
+#                 for (2d6+10) and a few more (2d4+4); every other skill is untrained. A
+#                 casting class's schools of magic are school skills here (skills/evocation.toml
+#                 and the others): its Spellcraft dice for its main schools, one step lower
+#                 (2d6+10, 2d4+4, 2d4) for the rest
 #   known_for     the skills the class is known for (its 2d6+10 ones; each one of `skills`): a
 #                 level-up roll on one throws the die one step up the skill ladder (skills.toml
 #                 `[ladder]`); a roll on one of the class's other skills adds 1 (default none).
