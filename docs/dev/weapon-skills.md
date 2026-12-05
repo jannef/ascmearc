@@ -51,10 +51,10 @@ whatever is wielded, `World::player_kicks`), and `fight.rs::resolve` takes the s
 picked (`AttackSkills`: the weapon skill and the fighting style); `Profile::with(&Benefit)` and
 `Actor::melee`/`ranged`/`thrown`/`bash`/`kick` apply to-hit, damage, and threat; `Actor::defence` adds
 parry, and the style's `shield` (Sword and Board, Two Shields) to a held shield's (there is no
-shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost and
+shield blocking skill, #1093); `World::attack_price` takes `speed` off the cost (in the one capped pool with Celerity and
+Iron grip, `World::attack_speed_pool`) and
 `World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
-style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: with the weapon's `attack_cost` and magic
-items' speed; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
+style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: the weapon's `attack_cost`; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
 weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` skills' own,
 `docs/dev/time.md`);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
@@ -105,8 +105,8 @@ skill's benefit `plus` the style's (and `attack_benefit` a talent's narrow `way`
 `Actor::on_its_way`: the elves' Way of the longbow and the rest), read by `Actor::melee`/`off_hand_blow`/`ranged`/
 `thrown(item)`/`bash`, `Actor::defence` (the hands' style's parry and shield), and
 `World::attack_price(id, action, with, skills)` (`World::attack_cost` of what the attack is made
-`with`, then the speed of the weapon skill and the style together, then the stance and the
-burden; priced as the attack begins, `docs/dev/time.md`); `World::resolve` practises the style
+`with`, less the pool: the speed of the weapon skill and the style together with Celerity and
+Iron grip, capped; then the stance and the burden; priced as the attack begins, `docs/dev/time.md`); `World::resolve` practises the style
 after the weapon skill. A profile adds the style's benefit right after the weapon skill's, before
 the affixes and the stance. A kick (`World::player_kicks`, `door.rs`) is made whatever the hands
 hold: unarmed fighting alone (`AttackSkills::only`), in no style, so no style speeds it either. Two weapons: a

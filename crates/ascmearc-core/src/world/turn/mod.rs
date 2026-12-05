@@ -32,6 +32,7 @@ cfg_if! {
         mod stride_tests;
         mod sun_tests;
         mod tests;
+        mod pool_tests;
         mod tier_tests;
         mod time_tests;
         mod voice_tests;
