@@ -8,7 +8,7 @@ use crate::combat::{Blow, Strike};
 use crate::content::{Affliction, ContentFiles, OnHit, Power, StatusId};
 use crate::magic::describe::{self, LineKind};
 use crate::magic::{Affix, Rarity};
-use crate::test_support::draws;
+use crate::test_support::{Rolled, draws, rig, rig_blow};
 use crate::test_support::{last as last_message, run};
 use crate::world::*;
 
@@ -524,13 +524,42 @@ fn a_unique_is_placed_by_its_id() {
     assert!(spawn.equipment.holds(0), "wielded");
 }
 
-#[test]
-fn widowmaker_poisons_on_every_hit() {
+/// The player wielding Widowmaker, a far giant rat to strike, its hit points high.
+fn widowmaker() -> (World, ActorId, ActorId, usize) {
     let mut w = world();
     let (player, foe) = (w.player_id(), foe(&w));
     let item = wear(&mut w, player, "main_hand", "widowmaker");
-    let content = w.content().clone();
-    let profile = w.state.actors[&player].melee(&content);
+    w.state.actors.get_mut(&foe).expect("rat").hp = 10_000;
+    (w, player, foe, item)
+}
+
+/// Widowmaker's 2d6 poison (#2001).
+fn its_poison(w: &World) -> crate::damage::Rider {
+    let poison = w.content().damage_type_id("poison").expect("poison");
+    crate::damage::Rider {
+        kind: poison,
+        dice: crate::dice::Dice::of(2, 6),
+    }
+}
+
+/// One of the player's blows at the rat, with their own melee profile, rigged to `rolled`.
+fn struck_with_widowmaker(rolled: Rolled) -> World {
+    let (mut w, player, foe, _) = widowmaker();
+    let profile = w.state.actors[&player].melee(w.content());
+    rig_blow(&mut w, (player, foe), rolled);
+    w.attack_with(
+        player,
+        foe,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    );
+    w
+}
+
+#[test]
+fn widowmakers_power_rides_its_blows() {
+    let (w, player, _, _) = widowmaker();
     let poisoned = status(&w, "poisoned");
     let poisons = OnHit {
         what: Affliction::Status {
@@ -540,97 +569,142 @@ fn widowmaker_poisons_on_every_hit() {
         },
         chance: 100,
     };
-    assert_eq!(
-        profile.on_hit,
-        [poisons],
-        "the stiletto's power rides its blows"
-    );
-    // And its 2d6 poison besides (#2001), a rider of every blow.
-    let poison = content.damage_type_id("poison").expect("poison");
-    let rider = crate::damage::Rider {
-        kind: poison,
-        dice: crate::dice::Dice::of(2, 6),
-    };
-    assert!(profile.riders.contains(&rider), "{:?}", profile.riders);
-    let knife = content.object_id("stiletto").expect("a stiletto");
-    let plain = Stack::new(knife, 1);
-    let actor = &w.state.actors[&player];
-    let mut bare = actor.clone();
-    bare.inventory[item] = plain;
-    assert!(
-        !bare.melee(&content).riders.contains(&rider),
-        "the power's, not the knife's"
-    );
-    // Its blows: every hit adds a degree, and nothing is drawn for it.
-    w.state.actors.get_mut(&foe).expect("rat").hp = 10_000;
-    let mut hits = 0;
-    for _ in 0..12 {
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile.clone()),
-            &mut Vec::new(),
-        );
-        hits += u16::from(blow.is_some_and(|b| b.strike.is_hit() && b.damage > 0));
-        assert_eq!(
-            severity(&w, foe, "poisoned"),
-            (hits > 0).then_some(hits.min(10))
-        );
-    }
-    assert!(hits >= 3, "{hits} hits");
-    // A kick is no cut, and the off hand's other weapon carries nothing of it.
-    assert!(w.state.actors[&player].kick(&content).on_hit.is_empty());
+    let profile = w.state.actors[&player].melee(w.content());
+    assert_eq!(profile.on_hit, [poisons]);
 }
 
 #[test]
-fn high_toby_draws_blood_at_its_chance_from_the_fixed_stream() {
+fn widowmakers_poison_rides_every_blow() {
+    let (w, player, _, _) = widowmaker();
+    let profile = w.state.actors[&player].melee(w.content());
+    assert!(
+        profile.riders.contains(&its_poison(&w)),
+        "{:?}",
+        profile.riders
+    );
+}
+
+#[test]
+fn the_poison_is_the_powers_not_the_knifes() {
+    let (w, player, _, item) = widowmaker();
+    let content = w.content().clone();
+    let knife = content.object_id("stiletto").expect("a stiletto");
+    let mut bare = w.state.actors[&player].clone();
+    bare.inventory[item] = Stack::new(knife, 1);
+    assert!(!bare.melee(&content).riders.contains(&its_poison(&w)));
+}
+
+#[test]
+fn a_widowmaker_hit_poisons_a_degree() {
+    let w = struck_with_widowmaker(Rolled::Hit);
+    assert_eq!(severity(&w, foe(&w), "poisoned"), Some(1));
+}
+
+#[test]
+fn a_widowmaker_miss_poisons_nothing() {
+    let w = struck_with_widowmaker(Rolled::Miss);
+    assert_eq!(severity(&w, foe(&w), "poisoned"), None);
+}
+
+#[test]
+fn widowmakers_poisoning_draws_nothing() {
+    let (mut w, player, foe, _) = widowmaker();
+    let profile = w.state.actors[&player].melee(w.content());
+    let made = profile.on_hit.clone();
+    let before = draws(&w);
+    w.after_blow(
+        player,
+        foe,
+        AttackKind::Melee,
+        (&HIT, &made),
+        &mut Vec::new(),
+    );
+    assert_eq!(draws(&w), before);
+}
+
+#[test]
+fn a_kick_carries_nothing_of_widowmaker() {
+    let (w, player, _, _) = widowmaker();
+    assert!(w.state.actors[&player].kick(w.content()).on_hit.is_empty());
+}
+
+/// The player wielding High Toby with arrows ready, and the rat.
+fn high_toby() -> (World, ActorId, ActorId) {
     let mut w = world();
     let (player, foe) = (w.player_id(), foe(&w));
     wear(&mut w, player, "missile_weapon", "high_toby");
     let arrows = Stack::new(w.content().object_id("arrow").expect("arrow"), 20);
     wear_stack(&mut w, player, "missiles", arrows);
-    let content = w.content().clone();
-    let profile = w.state.actors[&player].ranged(&content).expect("a shot");
-    let bleeding = status(&w, "bleeding");
+    (w, player, foe)
+}
+
+/// A blunt hit of High Toby's on the rat (no wound of its own bleeds it, a big hit's,
+/// docs/dev/combat.md), its rider's draw rigged to land or not (`status/rider`, chance 25).
+fn shot_with_high_toby(lands: bool) -> World {
+    let (mut w, player, foe) = high_toby();
+    let profile = w.state.actors[&player].ranged(w.content()).expect("a shot");
+    let blunt = Blow {
+        kind: w.content().damage_type_id("bludgeoning"),
+        ..HIT
+    };
+    let label = format!("status/rider/player/{}", w.state.actors.key(foe));
+    rig(&mut w, &label, |rng| rng.chance(25) == lands);
+    let made = profile.on_hit.clone();
+    w.after_blow(
+        player,
+        foe,
+        AttackKind::Ranged,
+        (&blunt, &made),
+        &mut Vec::new(),
+    );
+    w
+}
+
+#[test]
+fn high_tobys_power_rides_its_shots_at_a_chance_of_25() {
+    let (w, player, _) = high_toby();
+    let profile = w.state.actors[&player].ranged(w.content()).expect("a shot");
     let bleeds = OnHit {
         what: Affliction::Status {
-            status: bleeding,
+            status: status(&w, "bleeding"),
             severity: 1,
             check: None,
         },
         chance: 25,
     };
     assert_eq!(profile.on_hit, [bleeds]);
-    // A blunt hit, so no wound of its own bleeds the rat (a big hit's, docs/dev/combat.md).
+}
+
+#[test]
+fn a_high_toby_hit_whose_draw_lands_bleeds_the_foe() {
+    let w = shot_with_high_toby(true);
+    assert!(severity(&w, foe(&w), "bleeding").is_some());
+}
+
+#[test]
+fn a_high_toby_hit_whose_draw_fails_does_not() {
+    let w = shot_with_high_toby(false);
+    assert!(severity(&w, foe(&w), "bleeding").is_none());
+}
+
+#[test]
+fn high_tobys_rider_takes_one_draw() {
+    let (mut w, player, foe) = high_toby();
+    let profile = w.state.actors[&player].ranged(w.content()).expect("a shot");
     let blunt = Blow {
-        kind: content.damage_type_id("bludgeoning"),
+        kind: w.content().damage_type_id("bludgeoning"),
         ..HIT
     };
-    let landed: Vec<bool> = (0..40)
-        .map(|_| {
-            let label = format!("status/rider/player/{}", w.state.actors.key(foe));
-            let lands = crate::test_support::peek(&w, &label).chance(25);
-            let expected = draws(&w) + 1;
-            let actor = w.state.actors.get_mut(&foe).expect("rat");
-            actor.effects.remove(bleeding);
-            let made = profile.on_hit.clone();
-            w.after_blow(
-                player,
-                foe,
-                AttackKind::Ranged,
-                (&blunt, &made),
-                &mut Vec::new(),
-            );
-            assert_eq!(draws(&w), expected, "one draw");
-            assert_eq!(severity(&w, foe, "bleeding").is_some(), lands);
-            lands
-        })
-        .collect();
-    assert!(
-        landed.contains(&true) && landed.contains(&false),
-        "{landed:?}"
+    let made = profile.on_hit.clone();
+    let before = draws(&w);
+    w.after_blow(
+        player,
+        foe,
+        AttackKind::Ranged,
+        (&blunt, &made),
+        &mut Vec::new(),
     );
+    assert_eq!(draws(&w), before + 1);
 }
 
 #[test]

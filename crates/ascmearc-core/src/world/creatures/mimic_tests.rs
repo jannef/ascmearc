@@ -352,13 +352,17 @@ fn a_disguised_mimic_is_unaware_so_a_sneak_attack_lands() {
 }
 
 #[test]
-fn mimics_survive_a_save_and_replay_exactly() {
+fn mimics_survive_a_save() {
     let mut w = world("mimics");
     below(&mut w, 3);
     run(&mut w, "move:N");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn mimics_replay_exactly() {
     let content = content();
     let mut w = World::new(content.clone(), "mimics", None).expect("world");
     let mut replay = Replay::new(&w);

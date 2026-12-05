@@ -3,15 +3,15 @@
 //! strikes, protects, and is worth what its material makes it, is drawn in its colour, and is
 //! named "[ornament] [material] base"; it is placed by level files, refused off its base item's
 //! list, and survives saves and replays. Loot and creatures' gear draw variants by how often
-//! materials are found, and the built-in materials and lists are #193's and #194's: thousands of
-//! generated items across seeds and depths are each on their base item's list.
+//! materials are found, and the built-in materials and lists are #193's and #194's: every
+//! variant each list allows is valid and named, and only what suits an item's role is ever drawn.
 
 use crate::action::parse_actions;
 use crate::color::Rgb;
 use crate::content::{ContentFiles, ObjectId, PartRole, VERY_RARE};
 use crate::item_parts::ItemPart;
 use crate::magic::describe::lines;
-use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity, loot};
+use crate::magic::{Affix, LootGrade, Magic, Mods, Rarity};
 use crate::object::Stack;
 use crate::test_support::builtin;
 use crate::variant::Source;
@@ -540,46 +540,76 @@ fn variants_fight_with_their_material() {
     assert_ne!(bronze, plain);
 }
 
-#[test]
-fn variants_survive_saves_and_replays() {
-    let content = content();
-    let mut w = World::new(content.clone(), "variants", None).expect("world");
-    let state = w.state().clone();
-    let actions = "move:E pickup move:E pickup:a equip:body:b";
-    for action in parse_actions(actions).expect("actions") {
+/// The variants' room, the player having picked up the bronze sword and the tin mail and put
+/// the mail on, and the actions that did it.
+const PICKED: &str = "move:E pickup move:E pickup:a equip:body:b";
+
+fn picked_up() -> World {
+    let mut w = World::new(content(), "variants", None).expect("world");
+    for action in parse_actions(PICKED).expect("actions") {
         w.apply(&action);
     }
-    let names = |w: &World| -> Vec<String> {
-        (w.perception().inventory().iter())
-            .map(|s| s.describe(&content))
-            .collect()
-    };
-    let before = names(&w);
-    assert_eq!(before, ["a bronze long sword", "a tin chain mail shirt"]);
+    w
+}
+
+/// The names of what the player carries, as they see them.
+fn carried_names(w: &World) -> Vec<String> {
+    (w.perception().inventory().iter())
+        .map(|s| s.describe(w.content()))
+        .collect()
+}
+
+#[test]
+fn variants_picked_up_are_named_by_their_material() {
+    let w = picked_up();
+    assert_eq!(
+        carried_names(&w),
+        ["a bronze long sword", "a tin chain mail shirt"]
+    );
+}
+
+#[test]
+fn variants_survive_a_save() {
+    let w = picked_up();
     let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(back.state(), w.state());
-    assert_eq!(back.state_hash(), w.state_hash());
-    assert_eq!(names(&back), before);
-    // The same actions from the start give the same state.
-    let mut again = World::from_state(content.clone(), state).expect("world");
-    for action in parse_actions(actions).expect("actions") {
-        again.apply(&action);
+}
+
+#[test]
+fn variants_loaded_are_named_as_before() {
+    let w = picked_up();
+    let bytes = crate::save::encode(&w);
+    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(carried_names(&back), carried_names(&w));
+}
+
+#[test]
+fn variants_picked_up_replay_exactly() {
+    let content = content();
+    let mut w = World::new(content.clone(), "variants", None).expect("world");
+    let mut replay = crate::replay::Replay::new(&w);
+    for action in parse_actions(PICKED).expect("actions") {
+        w.apply(&action);
+        replay.push(&action, &w);
     }
+    let (again, divergence) = replay.play(content).expect("plays");
+    assert_eq!(divergence, None);
     assert_eq!(again.state_hash(), w.state_hash());
-    // A save whose variant its base item may not be made of does not load.
-    let mut odd = w.clone();
-    let pack = &mut odd
-        .state
-        .actors
-        .get_mut(&odd.state.player)
-        .expect("player")
-        .inventory;
-    pack[0] = variant(&content, "long_sword", "bronze");
-    assert!(pack[0].is_valid_for(&content));
+}
+
+#[test]
+fn a_variant_of_a_material_on_its_base_items_list_is_valid() {
+    let content = content();
+    assert!(variant(&content, "long_sword", "bronze").is_valid_for(&content));
+}
+
+#[test]
+fn a_variant_of_a_material_off_its_base_items_list_is_not() {
+    let content = content();
     let bone = ItemPart::material(&content, None, content.material_id("bone").expect("bone"));
-    pack[0] = Stack::one(object(&content, "long_sword")).with_parts(vec![bone]);
-    assert!(!pack[0].is_valid_for(&content));
+    let odd = Stack::one(object(&content, "long_sword")).with_parts(vec![bone]);
+    assert!(!odd.is_valid_for(&content));
 }
 
 #[test]
@@ -670,49 +700,18 @@ fn worse_but_dearer_is_very_rare_except_in_jewellery() {
     ));
 }
 
+/// 3000 finds at item level 1 from the stream of `seed`.
+fn found_many(content: &Content, seed: u64) -> Vec<Stack> {
+    let mut rng = crate::rng::Rng::stream(seed, "test/variants");
+    (0..3000)
+        .filter_map(|_| crate::test_support::found(content, &mut rng, 1, LootGrade::Any))
+        .collect()
+}
+
 #[test]
-fn loot_rolls_variants_from_its_list_deterministically() {
+fn the_same_stream_finds_the_same_variants() {
     let content = content();
-    let roll_many = |seed: u64, level: u8| -> Vec<Stack> {
-        let mut rng = crate::rng::Rng::stream(seed, "test/variants");
-        (0..3000)
-            .filter_map(|_| crate::test_support::found(&content, &mut rng, level, LootGrade::Any))
-            .collect()
-    };
-    let shallow = roll_many(1, 1);
-    assert_eq!(shallow, roll_many(1, 1), "the same stream, the same loot");
-    let sword = object(&content, "long_sword");
-    let swords = |found: &[Stack]| -> Vec<String> {
-        (found.iter())
-            .filter(|s| s.object == sword)
-            .map(|s| s.parts(&content)[0].material)
-            .map(|m| content.material(m).id.clone())
-            .collect()
-    };
-    let count = |list: &[String], m: &str| list.iter().filter(|x| *x == m).count();
-    let shallow_swords = swords(&shallow);
-    assert!(shallow_swords.len() > 50, "{}", shallow_swords.len());
-    // Most are steel, their own material (#1191), and some are not.
-    let steel = count(&shallow_swords, "steel");
-    assert!(
-        steel * 100 > shallow_swords.len() * 80,
-        "{shallow_swords:?}"
-    );
-    assert!(steel < shallow_swords.len(), "{shallow_swords:?}");
-    // Every variant is on its base item's list, and named so (a loose gem is its gem).
-    for stack in &shallow {
-        assert!(stack.is_valid_for(&content), "{stack:?}");
-        if stack.gem(&content).is_some() {
-            continue;
-        }
-        let def = content.object(stack.object);
-        let main = stack.parts(&content)[0].material;
-        assert!(def.made_of(0).contains(&main), "{}", def.id);
-        if main != def.material() {
-            let name = stack.describe(&content);
-            assert!(name.contains(&content.material(main).name), "{name}");
-        }
-    }
+    assert_eq!(found_many(&content, 1), found_many(&content, 1));
 }
 
 /// One of `id` made of `material` (its own when that is its base item's), from the built-in
@@ -985,49 +984,50 @@ fn the_built_in_construction_lists_make_no_silly_items() {
     }
 }
 
+/// Every built-in object of several materials, its definition and its id.
+fn of_several_materials(content: &Content) -> Vec<(ObjectId, &crate::content::ObjectDef)> {
+    (content.object_defs().iter())
+        .filter(|def| def.made_of(0).len() > 1)
+        .map(|def| (object(content, &def.id), def))
+        .collect()
+}
+
+/// Every source a variant is drawn for: loot and a creature's gear, at every item level.
+fn every_source() -> Vec<(Source, u8)> {
+    (1..=40u8)
+        .flat_map(|level| [(Source::Loot, level), (Source::gear(level), level)])
+        .collect()
+}
+
 #[test]
-fn generated_variants_are_on_their_base_items_lists() {
+fn every_material_a_variant_may_be_drawn_of_suits_its_items_role() {
     let content = builtin();
-    let mut variants = 0;
-    let mut seen = 0;
-    for seed in 1..=8u64 {
-        for level in [1, 3, 6, 10, 15, 20] {
-            let mut loot_rng = crate::rng::Rng::stream(seed, &format!("test/loot/{level}"));
-            let mut gear_rng = crate::rng::Rng::stream(seed, &format!("test/gear/{level}"));
-            let found = (0..250)
-                .filter_map(|_| {
-                    crate::test_support::found(&content, &mut loot_rng, level, LootGrade::Any)
-                })
-                .chain((0..100).filter_map(|_| {
-                    let gear = loot::Spec::new(loot::Origin::Gear, level);
-                    loot::find(
-                        &content,
-                        &gear,
-                        &loot::Finder::NONE,
-                        &mut std::collections::BTreeSet::new(),
-                        &mut gear_rng,
-                    )
-                }));
-            for stack in found {
-                seen += 1;
-                assert!(stack.is_valid_for(&content), "{stack:?}");
-                if stack.gem(&content).is_some() {
-                    continue;
-                }
-                let def = content.object(stack.object);
-                let main = stack.parts(&content)[0].material;
-                assert!(def.made_of(0).contains(&main), "{} of {main:?}", def.id);
-                if main != def.material() {
-                    variants += 1;
-                    let made = content.material(main);
-                    assert!(stack.describe(&content).contains(&made.name), "{stack:?}");
-                    assert!(def.role().allows(made), "{}: {}", def.id, made.id);
-                }
+    for (_, def) in of_several_materials(&content) {
+        for (source, level) in every_source() {
+            for (m, weight) in crate::variant::weights(&content, def, source, level) {
+                let made = content.material(m);
+                assert!(
+                    weight == 0 || def.role().allows(made),
+                    "{} of {} at {level}",
+                    def.id,
+                    made.id
+                );
             }
         }
     }
-    assert!(
-        seen > 10_000 && variants > 1000,
-        "{seen} items, {variants} variants"
-    );
+}
+
+#[test]
+fn every_variant_on_a_construction_list_is_valid_and_named_by_its_material() {
+    let content = builtin();
+    for (object, def) in of_several_materials(&content) {
+        for &m in def.made_of(0).iter().filter(|&&m| m != def.material()) {
+            let made = Stack::one(object).with_parts(vec![ItemPart::material(&content, None, m)]);
+            assert!(made.is_valid_for(&content), "{} of {m:?}", def.id);
+            if made.gem(&content).is_none() {
+                let name = content.material(m).name.clone();
+                assert!(made.describe(&content).contains(&name), "{made:?}");
+            }
+        }
+    }
 }

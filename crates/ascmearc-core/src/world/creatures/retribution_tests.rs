@@ -4,7 +4,8 @@
 
 use crate::action::AttackKind;
 use crate::content::ResourceId;
-use crate::test_support::spoken;
+use crate::rng::Rng;
+use crate::test_support::{Rolled, blow_label, rig_each, spoken};
 use crate::world::classes::class_active_tests::{beside, reach, world};
 use crate::world::combat::free_blow::{Cue, Free};
 use crate::world::*;
@@ -53,46 +54,85 @@ fn attacked(w: &mut World, kobold: ActorId) -> (bool, bool) {
 
 const ANSWER: &str = "You answer the blow with holy wrath!";
 
-#[test]
-fn a_hit_is_answered_for_four_zeal_and_a_miss_is_not() {
-    let (mut w, kobold) = paladin_and_kobold();
-    let (mut answered, mut short, mut missed) = (0, 0, 0);
-    for round in 0..300 {
-        // At 3 the blow taken builds the fourth point first; at 2 it leaves three: too few.
-        let start = if round % 2 == 0 { 3 } else { 2 };
-        set(&mut w, start);
-        w.news.clear();
-        let (hit, back) = attacked(&mut w, kobold);
-        let said = spoken(&w, &w.news).iter().any(|n| n == ANSWER);
-        assert_eq!(back, said, "the line comes with the blow");
-        match (hit, start) {
-            (false, _) => {
-                assert!(!back, "a miss is never answered");
-                assert_eq!(held(&w), start);
-                missed += 1;
-            }
-            (true, 3) => {
-                assert!(
-                    back,
-                    "struck to four, it answers: {} {:?}",
-                    held(&w),
-                    w.news
-                );
-                // Four spent; the smite back may have hit (a point back).
-                assert!(held(&w) <= 1, "{}", held(&w));
-                answered += 1;
-            }
-            (true, _) => {
-                assert!(!back, "struck to three: too few");
-                assert_eq!(held(&w), 3, "only the point the blow taken built");
-                short += 1;
-            }
-        }
-    }
-    assert!(
-        answered > 0 && short > 0 && missed > 0,
-        "{answered} {short} {missed}"
+/// The kobold's blow at the paladin holding `zeal`, rigged to come to `kobold_rolls`, and the
+/// paladin's answer, if any, to `smite_rolls`: whether a blow of the kobold's hit, and whether
+/// the paladin struck back.
+fn struck(
+    w: &mut World,
+    kobold: ActorId,
+    zeal: u16,
+    kobold_rolls: Rolled,
+    smite_rolls: Rolled,
+) -> (bool, bool) {
+    set(w, zeal);
+    w.news.clear();
+    let player = w.state.player;
+    let (blow, smite) = (blow_label(w, kobold, player), blow_label(w, player, kobold));
+    rig_each(
+        w,
+        &[
+            (&blow, &|rng: &mut Rng| kobold_rolls.rolls(rng)),
+            (&smite, &|rng: &mut Rng| smite_rolls.rolls(rng)),
+        ],
     );
+    attacked(w, kobold)
+}
+
+#[test]
+fn a_hit_that_builds_the_fourth_point_is_answered() {
+    let (mut w, kobold) = paladin_and_kobold();
+    let (hit, back) = struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    assert!(hit, "rigged to hit");
+    assert!(back);
+}
+
+#[test]
+fn the_answer_is_said() {
+    let (mut w, kobold) = paladin_and_kobold();
+    struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    assert!(
+        spoken(&w, &w.news).iter().any(|n| n == ANSWER),
+        "{:?}",
+        w.news
+    );
+}
+
+#[test]
+fn the_answer_spends_four_zeal() {
+    let (mut w, kobold) = paladin_and_kobold();
+    // A smite that misses builds nothing back.
+    struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    assert_eq!(held(&w), 0);
+}
+
+#[test]
+fn a_hit_that_leaves_three_zeal_is_not_answered() {
+    let (mut w, kobold) = paladin_and_kobold();
+    let (hit, back) = struck(&mut w, kobold, 2, Rolled::Hit, Rolled::Miss);
+    assert!(hit, "rigged to hit");
+    assert!(!back);
+}
+
+#[test]
+fn a_hit_too_short_to_answer_keeps_the_point_it_built() {
+    let (mut w, kobold) = paladin_and_kobold();
+    struck(&mut w, kobold, 2, Rolled::Hit, Rolled::Miss);
+    assert_eq!(held(&w), 3);
+}
+
+#[test]
+fn a_miss_is_never_answered() {
+    let (mut w, kobold) = paladin_and_kobold();
+    let (hit, back) = struck(&mut w, kobold, 3, Rolled::Miss, Rolled::Miss);
+    assert!(!hit, "rigged to miss");
+    assert!(!back);
+}
+
+#[test]
+fn a_miss_builds_no_zeal() {
+    let (mut w, kobold) = paladin_and_kobold();
+    struck(&mut w, kobold, 3, Rolled::Miss, Rolled::Miss);
+    assert_eq!(held(&w), 3);
 }
 
 #[test]

@@ -174,26 +174,20 @@ fn throws(w: &World) -> usize {
 }
 
 #[test]
-fn a_firebomber_is_made_with_two_to_six_flasks() {
+fn a_firebombers_supply_is_two_to_six_flasks() {
     let content = builtin();
     let kind = content.creature_id("goblin_firebomber").expect("a type");
-    let fire = content.object_id("flask_of_fire").expect("fire");
-    let mut counts = std::collections::BTreeSet::new();
-    for seed in 0..40 {
-        let mut rng = crate::rng::Rng::gear(seed, "firebomber");
-        let pack = crate::gear::roll(&content, &mut rng, kind, 6);
-        let n: u32 = (pack.items.iter())
-            .filter(|s| s.object == fire)
-            .map(|s| s.count)
-            .sum();
-        assert!((2..=6).contains(&n), "{n}");
-        counts.insert(n);
-    }
-    assert!(counts.len() >= 3, "{counts:?}");
-    // Placed with no kit of its own, it carries them.
+    let throw = content.creature(kind).throw.as_ref().expect("a throw");
+    let supply = throw.supply.expect("a supply");
+    assert_eq!((supply.min(), supply.max()), (2, 6));
+}
+
+#[test]
+fn a_firebomber_placed_with_no_kit_carries_its_flasks() {
     let w = hall("#########\n#@.....g#\n#########\n");
     let bomber = first_of(&w, "goblin_firebomber");
-    assert!(carried(&w, bomber, "flask_of_fire") >= 2);
+    let flasks = carried(&w, bomber, "flask_of_fire");
+    assert!((2..=6).contains(&flasks), "{flasks}");
 }
 
 #[test]

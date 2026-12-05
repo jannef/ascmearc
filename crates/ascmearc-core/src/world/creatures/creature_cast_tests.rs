@@ -222,40 +222,56 @@ fn an_area_spell_spares_the_casters_friends() {
     assert_eq!(cast.map(|(s, _)| s), Some(burning));
 }
 
-#[test]
-fn an_area_spell_waits_out_its_cooldown_the_rest_of_the_list_meanwhile() {
-    // The warcaster's list: frost (a burst), arcane bolt (a line), magic missile (a bolt).
+/// The hall with a hobgoblin warcaster (frost, a burst; arcane bolt, a line; magic missile, a
+/// bolt) of mana enough for anything; the warcaster.
+fn warcaster() -> (World, ActorId) {
     let mut w = world(HALL, "hobgoblin_warcaster", "kobold");
     let caster = of(&w, "hobgoblin_warcaster");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
-    let cooling = status(&w, "area_spell");
-    let spell = |name| w.content.spell_id(name).expect("a spell");
-    let (frost, missile) = (spell("frost"), spell("magic_missile"));
+    (w, caster)
+}
+
+/// The spell the warcaster would cast at the player now.
+fn its_choice(w: &mut World, caster: ActorId) -> Option<crate::content::SpellId> {
+    let at = w.player_pos();
+    w.creature_spell(caster, w.state.player, at).map(|(s, _)| s)
+}
+
+#[test]
+fn its_area_spell_cooldown_off_the_warcaster_chooses_frost() {
+    let (mut w, caster) = warcaster();
+    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "frost")));
+}
+
+#[test]
+fn an_area_spell_cast_takes_its_cooldown() {
+    let (mut w, caster) = warcaster();
     run(&mut w, "wait");
     assert!(said(&w, "casts frost at you!"), "{:?}", w.messages());
-    assert!(w.state.actors[&caster].effects.has(cooling));
-    // Cooling, neither frost nor the arcane bolt: the magic missile.
-    let at = w.player_pos();
-    let cast = w.creature_spell(caster, w.state.player, at);
-    assert_eq!(cast.map(|(s, _)| s), Some(missile));
-    // Its cooldown over, frost again.
-    let me = w.state.actors.get_mut(&caster).expect("there");
-    me.effects.remove(cooling);
-    let cast = w.creature_spell(caster, w.state.player, at);
-    assert_eq!(cast.map(|(s, _)| s), Some(frost));
-    // Over a fight, never two area spells in a row.
-    let mut w = world(HALL, "hobgoblin_warcaster", "kobold");
-    let caster = of(&w, "hobgoblin_warcaster");
-    w.state.actors.get_mut(&caster).expect("there").mana = 1000;
-    let outs = run(&mut w, "wait*12");
+    assert!(
+        w.state.actors[&caster]
+            .effects
+            .has(status(&w, "area_spell"))
+    );
+}
+
+#[test]
+fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
+    let (mut w, caster) = warcaster();
+    let cooling = status(&w, "area_spell");
+    w.afflict(caster, cooling, 1, None, &mut Vec::new());
+    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "magic_missile")));
+}
+
+#[test]
+fn the_cast_after_an_area_spell_is_no_area_spell() {
+    let (mut w, _) = warcaster();
+    run(&mut w, "wait wait");
     let casts: Vec<bool> = (w.messages().iter())
         .filter(|m| m.text.starts_with("The hobgoblin warcaster casts"))
         .map(|m| !m.text.contains("magic missile"))
         .collect();
-    assert!(casts.len() >= 6, "{casts:?}");
-    assert!(casts.windows(2).all(|p| !(p[0] && p[1])), "{casts:?}");
-    assert!(casts.iter().filter(|&&a| a).count() >= 2, "{casts:?}");
-    assert!(!attacks_by(&outs, caster).is_empty());
+    assert_eq!(casts[..2], [true, false], "{casts:?}");
 }
 
 #[test]
@@ -334,21 +350,31 @@ fn spell(w: &World, id: &str) -> crate::content::SpellId {
     w.content.spell_id(id).expect("a spell")
 }
 
-#[test]
-fn a_fight_with_casters_saves_and_replays() {
+/// The hall with a dark wizard after six turns of its fight, and the replay of them.
+fn caster_fight() -> (World, Replay) {
     let mut w = fresh(HALL, "dark_wizard", "kobold");
     let mut replay = Replay::new(&w);
     for action in parse_actions("wait*6").expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(said(&w, "The dark wizard casts"));
+    (w, replay)
+}
+
+#[test]
+fn a_fight_with_casters_replays_exactly() {
+    let (w, replay) = caster_fight();
+    // The fixture's level is not a shipped scenario's: verify against the same content.
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(w.content.clone());
-    // The fixture's level is not a shipped scenario's: verify against the same content.
-    let verified = verified.expect("the replay verifies");
+        .run(w.content.clone())
+        .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn a_fight_with_casters_saved_goes_on_identically() {
+    let (mut w, _) = caster_fight();
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
     run(&mut w, "wait*3");

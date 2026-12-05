@@ -5,7 +5,7 @@
 use crate::content::{ContentFiles, Power, Stance};
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::run;
+use crate::test_support::{draws, rig_trial, run};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -95,39 +95,64 @@ fn it_is_a_jade_amulet_with_the_power() {
     assert!(def.pool);
 }
 
+/// The wearer with the kobold in sight, its first check rigged to come to `truce`
+/// ([`rig_trial`]: the check's whole rule, its Willpower against the Presence), and made.
+fn checked(truce_wanted: Truce) -> (World, ActorId) {
+    let mut w = world(0);
+    wear(&mut w);
+    let kobold = creature(&w, "kobold", 1);
+    rig_trial(
+        &mut w,
+        |w| {
+            w.parley_turn(kobold);
+            truce(w, kobold)
+        },
+        |_, made| made == Some(truce_wanted),
+    );
+    w.parley_turn(kobold);
+    (w, kobold)
+}
+
 #[test]
-fn a_thinking_foe_aware_of_the_wearer_checks_once_and_may_hold_its_hand() {
-    let (mut held, mut refused) = (false, false);
-    for seed in 0..100 {
-        let mut w = world(seed);
-        wear(&mut w);
-        let kobold = creature(&w, "kobold", 1);
-        let player = w.state.player;
-        assert_eq!(w.stance(kobold, player), Stance::Hostile);
-        w.parley_turn(kobold);
-        let first = truce(&w, kobold).expect("it checked");
-        // Never again, whatever comes.
-        w.parley_turn(kobold);
-        assert_eq!(truce(&w, kobold), Some(first));
-        match first {
-            Truce::Holds => {
-                held = true;
-                assert_eq!(w.stance(kobold, player), Stance::Neutral);
-                assert_eq!(w.stance(player, kobold), Stance::Neutral);
-                let said = w.messages();
-                let line = &said.last().expect("a line").text;
-                assert!(line.contains("holds back"), "{line}");
-            }
-            Truce::Refused => {
-                refused = true;
-                assert_eq!(w.stance(kobold, player), Stance::Hostile);
-            }
-        }
-        if held && refused {
-            return;
-        }
-    }
-    panic!("both outcomes within 100 seeds: held {held}, refused {refused}");
+fn a_foe_that_fails_its_check_holds_its_hand() {
+    let (w, kobold) = checked(Truce::Holds);
+    assert_eq!(w.stance(kobold, w.state.player), Stance::Neutral);
+}
+
+#[test]
+fn the_wearer_holds_theirs_from_a_foe_that_holds_its_own() {
+    let (w, kobold) = checked(Truce::Holds);
+    assert_eq!(w.stance(w.state.player, kobold), Stance::Neutral);
+}
+
+#[test]
+fn a_foe_that_holds_its_hand_is_said_to_hold_back() {
+    let (w, _) = checked(Truce::Holds);
+    let said = w.messages();
+    let line = &said.last().expect("a line").text;
+    assert!(line.contains("holds back"), "{line}");
+}
+
+#[test]
+fn a_foe_that_makes_its_check_stays_hostile() {
+    let (w, kobold) = checked(Truce::Refused);
+    assert_eq!(w.stance(kobold, w.state.player), Stance::Hostile);
+}
+
+#[test]
+fn a_foe_that_held_never_checks_again() {
+    let (mut w, kobold) = checked(Truce::Holds);
+    let before = draws(&w);
+    w.parley_turn(kobold);
+    assert_eq!(draws(&w), before);
+}
+
+#[test]
+fn a_foe_that_refused_never_checks_again() {
+    let (mut w, kobold) = checked(Truce::Refused);
+    let before = draws(&w);
+    w.parley_turn(kobold);
+    assert_eq!(draws(&w), before);
 }
 
 #[test]

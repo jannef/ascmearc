@@ -188,31 +188,72 @@ fn a_blade_is_composed_from_the_actors_own_stream() {
     );
 }
 
-#[test]
-fn magic_and_rare_pieces_by_the_tiers_odds() {
-    let content = content();
-    let count = |creature: &str| {
-        let c = id(&content, creature);
-        let (mut magic, mut rare) = (0, 0);
-        for n in 0..2000 {
-            let mut rng = crate::animated::stream(9, &n.to_string());
-            let pack = crate::animated::compose_slots(&content, &mut rng, c);
-            match pack.items[0].rarity() {
-                Rarity::Rare => rare += 1,
-                Rarity::Magic => magic += 1,
-                _ => {}
-            }
-        }
-        (magic, rare)
+/// The chances in percent that a piece of `creature` (a family's) is made at least magic, and
+/// rare: its tier's ramps at its level (`animated::compose_slots`).
+fn odds(content: &Content, creature: &str) -> (u32, u32) {
+    let def = content.creature(id(content, creature));
+    let tier = (content.animated())
+        .family_tier(def.animated.as_ref())
+        .expect("a family");
+    let at = |ramp: Option<crate::content::Ramp>| {
+        u32::try_from(ramp.map_or(0, |r| r.at(def.level)).clamp(0, 100)).expect("a percent")
     };
-    // Level 5: at least magic 2 % (a piece made magic may come out rare by the rarities'
-    // weights, as loot's "magic or better" does).
-    let (magic, rare) = count("animated_blade_5");
-    assert!((20..=75).contains(&(magic + rare)), "{magic} {rare}");
-    // Level 20: at least magic 10 %, rare made so 1 % of them all, and more by the weights.
-    let (magic, rare) = count("animated_blade_20");
-    assert!((130..=290).contains(&(magic + rare)), "{magic} {rare}");
-    assert!(rare >= 10 && rare > count("animated_blade_5").1, "{rare}");
+    (at(tier.magic), at(tier.rare))
+}
+
+/// The first piece of `creature` (a family's: its first line, the weapon) composed from a stream
+/// rigged so that its grade draw comes to a roll `graded` accepts: the stream mirrors
+/// `animated::piece`, its line's chance, its base item, then `below(100)`.
+fn first_piece(content: &Content, creature: &str, graded: impl Fn(u32) -> bool) -> Rarity {
+    let c = id(content, creature);
+    let def = content.creature(c);
+    let line = &content.animated().lines[def.animated.as_ref().expect("animated").tier][0];
+    let spec = crate::magic::loot::Spec::new(crate::magic::loot::Origin::Animated, def.level)
+        .classes(&line.classes);
+    let seed = crate::test_support::rig_seed("animated/test", |rng| {
+        rng.chance(u32::from(line.chance))
+            && crate::magic::loot::base(content, &spec, rng).is_some()
+            && graded(rng.below(100))
+    });
+    let mut rng = crate::animated::stream(seed, "test");
+    let pack = crate::animated::compose_slots(content, &mut rng, c);
+    pack.items[0].rarity()
+}
+
+#[test]
+fn a_grade_roll_below_the_rare_odds_makes_the_piece_rare() {
+    let content = content();
+    let (_, rare) = odds(&content, "animated_blade_20");
+    let piece = first_piece(&content, "animated_blade_20", |roll| roll < rare);
+    assert_eq!(piece, Rarity::Rare);
+}
+
+#[test]
+fn a_grade_roll_between_the_odds_makes_the_piece_magic_or_better() {
+    let content = content();
+    let (magic, rare) = odds(&content, "animated_blade_20");
+    let piece = first_piece(&content, "animated_blade_20", |roll| {
+        (rare..magic).contains(&roll)
+    });
+    assert!(piece >= Rarity::Magic, "{piece:?}");
+}
+
+#[test]
+fn a_grade_roll_past_the_magic_odds_leaves_the_piece_plain() {
+    let content = content();
+    let (magic, _) = odds(&content, "animated_blade_20");
+    let piece = first_piece(&content, "animated_blade_20", |roll| roll >= magic);
+    assert!(piece < Rarity::Magic, "{piece:?}");
+}
+
+#[test]
+fn a_blades_odds_rise_with_its_level() {
+    let content = content();
+    let (low, high) = (
+        odds(&content, "animated_blade_5"),
+        odds(&content, "animated_blade_20"),
+    );
+    assert!(high.0 > low.0 && high.1 > low.1, "{low:?} {high:?}");
 }
 
 /// Kills actor `id` outright by the player's hand.
