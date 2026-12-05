@@ -133,6 +133,7 @@ impl SkillBook {
                 ladder = Some((file, l));
             }
             if let Some(r) = parsed.rolls {
+                r.gain.check().map_err(err)?;
                 if let Some((first, _)) = rolls {
                     return Err(err(format!("`[rolls]` is set in {first} too")));
                 }
@@ -191,7 +192,7 @@ mod tests {
     fn skills_read_their_marks_and_benefits() {
         let book = parse(&format!(
             "[ladder]\ndice = [1, \"1d3\"]\nmarks = [0, 4]\n\
-             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\nsoft_cap = 50\nauto_at = 30\n{ONE}\
+             [rolls]\nbase = 2\nintelligence_from = 12\nintelligence_every = 3\nspend = 40\ngain = [[50, 2]]\nauto_at = 30\n{ONE}\
              mark = [{{ on = \"sneak\", chance = 20 }}]\n\
              benefit = [{{ effect = \"quiet\", curve = [[0, 0], [100, 16]] }}]\n"
         ))

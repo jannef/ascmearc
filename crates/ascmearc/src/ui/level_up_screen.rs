@@ -178,9 +178,7 @@ impl LevelUpScreen {
                     let def = content.skill(s.skill);
                     let roll = view.skill_roll(s.skill);
                     let dice = roll.map_or_else(String::new, |r| roll_dice(&r));
-                    let explained = roll.map_or_else(String::new, |r| {
-                        explain_roll(&r, content.skill_rolls().soft_cap)
-                    });
+                    let explained = roll.map_or_else(String::new, |r| explain_roll(&r));
                     let entry = Entry {
                         name: label(content.skill_phrase(s.skill)),
                         detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
@@ -487,18 +485,18 @@ fn roll_sources(count: RollCount) -> Option<String> {
     Some(ui_with(T::SOURCES, &args))
 }
 
-/// What a roll adds to the skill, as dice: `2d4+1`, or `(1d5+1)/2` from the soft cap on.
+/// What a roll adds to the skill, as dice: `2d4+1`, or `(1d5+1)/2` where `gain` divides it.
 fn roll_dice(roll: &SkillRoll) -> String {
     let dice = roll.dice();
-    match roll.halved {
-        true => format!("({dice})/2"),
-        false => dice.to_string(),
+    match roll.divisor {
+        1 => dice.to_string(),
+        d => format!("({dice})/{d}"),
     }
 }
 
 /// The dice explained, before the skill's own description: "Rolls 2d4+1: practice (25 marks)
 /// gives 1d5, one die up to 2d4 as your class's own skill, +1 as your race trains it."
-fn explain_roll(roll: &SkillRoll, soft_cap: u16) -> String {
+fn explain_roll(roll: &SkillRoll) -> String {
     let marks = match roll.marks {
         0 => ui(T::MARKS_NONE),
         n => ui_with(T::MARKS, &[("n", Arg::Number(i64::from(n)))]),
@@ -515,12 +513,14 @@ fn explain_roll(roll: &SkillRoll, soft_cap: u16) -> String {
         Some(RollBonus::Race) => ui(T::EXPLAIN_RACE),
         None => String::new(),
     };
-    let halved = match roll.halved {
-        true => ui_with(
-            T::EXPLAIN_HALVED,
-            &[("cap", Arg::Number(i64::from(soft_cap)))],
+    let cap = ("cap", Arg::Number(i64::from(roll.divided_from)));
+    let halved = match roll.divisor {
+        1 => String::new(),
+        2 => ui_with(T::EXPLAIN_HALVED, &[cap]),
+        d => ui_with(
+            T::EXPLAIN_DIVIDED,
+            &[cap, ("by", Arg::Number(i64::from(d)))],
         ),
-        false => String::new(),
     };
     ui_with(
         T::EXPLAIN,

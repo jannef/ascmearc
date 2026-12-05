@@ -111,14 +111,12 @@ impl WeaponSkillsScreen {
             // The caster styles are where a spell is cast from: the Magic page's.
             let casts = |def: &WeaponSkillDef| def.style.as_ref().is_some_and(|s| s.grip.casts());
             let skills: Vec<Row> = (table.ids())
-                .filter(|&(id, def)| {
-                    def.role.section() == section && !casts(def) && own.shows(table, id)
-                })
+                .filter(|&(id, def)| def.role.section() == section && !casts(def) && own.holds(id))
                 .map(|(id, _)| Row::Skill {
                     name: label(content.weapon_skill_phrase(id)),
                     value: own.value(id),
                     filled: (own.progress(table, id))
-                        .map(|(marks, need)| marks * BAR / need.max(1)),
+                        .map(|(marks, auto_at)| marks * BAR / auto_at.max(1)),
                     in_use: in_use.contains(&id),
                 })
                 .collect();
@@ -282,6 +280,17 @@ mod tests {
         World::new(content, "showcase", None).expect("world")
     }
 
+    /// The screen of one who holds every weapon skill and style at 10 but the hidden Two
+    /// Shields (the caster styles are the Magic page's): every row the screen can list.
+    fn everything() -> WeaponSkillsScreen {
+        let content = ascmearc_assets::content().expect("content");
+        let table = content.weapon_skills();
+        let held = (table.ids())
+            .filter(|(_, def)| !def.hidden)
+            .map(|(id, _)| (id, 10));
+        WeaponSkillsScreen::of(&content, &WeaponSkills::from_values(held), &[])
+    }
+
     fn text(console: &Console) -> Vec<String> {
         (0..console.rows() as i32)
             .map(|y| {
@@ -307,7 +316,7 @@ mod tests {
     }
 
     #[test]
-    fn lists_every_skill_by_section_with_its_value_and_a_bar() {
+    fn lists_every_skill_held_by_section_with_its_value_and_a_bar() {
         // The showcase thief: daggers 20 and thrown 10, and Duelist 10. In one column (80 wide).
         let world = showcase();
         let screen = WeaponSkillsScreen::new(Some(&world.perception()));
@@ -319,36 +328,47 @@ mod tests {
                 .clone()
         };
         assert!(row(" Weapon skills ").contains('─'));
-        for heading in ["Melee", "Missile and thrown", "Shields", "Fighting styles"] {
+        for heading in ["Melee", "Missile and thrown", "Fighting styles"] {
             row(heading);
         }
         assert!(row("Duelist").contains("Duelist                 10"));
         let daggers = row("Daggers and knives");
         assert!(daggers.contains("Daggers and knives      20"), "{daggers}");
         assert!(row("Thrown weapons").contains(" 10 "));
-        assert!(row("Long blades").contains(" 0 "));
         // No marks yet: an empty bar of ten.
         assert!(daggers.contains(&BAR_LEFT.to_string().repeat(BAR as usize)));
         assert!(!daggers.contains(BAR_DONE));
         row("W or Esc close");
-        // Sections in order, every skill once.
+        // Only the skills held (#2840): no long blades, no shield section.
+        let at = |needle: &str| text.iter().position(|l| l.contains(needle));
+        assert!(at("Long blades").is_none() && at("Shields").is_none());
+        assert_eq!(skill_rows(&screen), 3);
+        row("6 Magic");
+        // Sections in order, every skill held once, but the three caster styles, which are the
+        // Magic page's.
+        let screen = everything();
+        let text = drawn(&screen, 80, 60);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         assert!(at("Melee") < at("Missile and thrown") && at("Missile and thrown") < at("Shields"));
         assert!(at("Shields") < at("Fighting styles") && at("Fighting styles") < at("Duelist"));
-        // Every skill once but Two Shields, hidden until its first marks (#611), and the three
-        // caster styles, which are the Magic page's.
         let skills = world.content().weapon_skills().skills().len();
-        assert_eq!(skill_rows(&screen), skills - 1 - 3);
-        assert!(at("Two Shields").is_none());
+        assert_eq!(
+            skill_rows(&screen),
+            skills - 1 - 3,
+            "all but Two Shields and the casters"
+        );
         assert!(at("Battle caster").is_none() && at("Sniper").is_none());
-        row("6 Magic");
     }
 
     #[test]
     fn marks_the_fighting_styles_in_use() {
-        // Nothing in the showcase thief's hands: they fight as a brawler.
+        // Bare hands: a brawler.
         let world = showcase();
-        let screen = WeaponSkillsScreen::new(Some(&world.perception()));
+        let content = world.content();
+        let table = content.weapon_skills();
+        let id = |name: &str| table.id(name).expect(name);
+        let held = WeaponSkills::from_values([(id("brawler"), 1), (id("duelist"), 10)]);
+        let screen = WeaponSkillsScreen::of(content, &held, &[id("brawler")]);
         let text = drawn(&screen, 80, 40);
         let row = |needle: &str| {
             text.iter()
@@ -363,14 +383,13 @@ mod tests {
         let marked = text.iter().filter(|l| l.contains(IN_USE)).count();
         assert_eq!(marked, 2, "{text:#?}");
         // With none in use there is no legend.
-        let content = world.content();
         let none = WeaponSkillsScreen::of(content, &WeaponSkills::default(), &[]);
         let text = drawn(&none, 80, 40).join("\n");
         assert!(!text.contains(IN_USE), "{text}");
     }
 
     #[test]
-    fn the_bar_fills_with_marks_and_is_gone_at_the_last_step() {
+    fn the_bar_fills_with_marks_toward_the_automatic_roll() {
         let content = ascmearc_assets::content().expect("content");
         let table = content.weapon_skills();
         let (daggers, bows) = (
@@ -378,16 +397,17 @@ mod tests {
             table.id("bows").expect("bows"),
         );
         let mut skills = WeaponSkills::from_values([(daggers, 20), (bows, 100)]);
-        // Daggers 20 needs 190 for 30: 76 marks fill four cells of ten.
-        skills.train(table, daggers, 76);
+        // Daggers 20 rolls by itself at 570 marks: 228 fill four cells of ten.
+        skills.add_marks(daggers, 228);
         let screen = WeaponSkillsScreen::of(&content, &skills, &[]);
         let text = drawn(&screen, 80, 40).join("\n");
         let done = BAR_DONE.to_string().repeat(4);
         let left = BAR_LEFT.to_string().repeat(6);
         assert!(text.contains(&format!("{done}{left}")), "{text}");
         let bows_row = text.lines().find(|l| l.contains("Bows")).expect("bows");
+        let empty = BAR_LEFT.to_string().repeat(10);
         assert!(
-            bows_row.contains("100") && !bows_row.contains(BAR_LEFT),
+            bows_row.contains("100") && bows_row.contains(&empty),
             "{bows_row}"
         );
     }
@@ -425,8 +445,7 @@ mod tests {
         );
         let empty = drawn(&screen, 60, 12).join("\n");
         assert!(empty.contains("You know no weapon skills."), "{empty}");
-        let world = showcase();
-        let screen = WeaponSkillsScreen::new(Some(&world.perception()));
+        let screen = everything();
         for (cols, rows) in [(48, 15), (30, 8), (5, 3), (0, 0)] {
             assert_eq!(drawn(&screen, cols, rows).len(), rows as usize);
         }
@@ -462,9 +481,8 @@ mod tests {
     #[test]
     fn a_list_too_long_for_the_console_scrolls() {
         // 48 by 24 (960×540): the list is longer than the panel.
-        let world = showcase();
         let b = Bindings::default();
-        let mut screen = WeaponSkillsScreen::new(Some(&world.perception()));
+        let mut screen = everything();
         let text = drawn(&screen, 48, 24);
         let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
         assert!(has(&text, "Melee") && !has(&text, "Staff Fighter"));

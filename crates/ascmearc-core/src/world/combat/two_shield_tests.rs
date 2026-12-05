@@ -95,11 +95,11 @@ fn a_shield_fits_either_hand_and_goes_to_the_off_hand_first() {
 }
 
 #[test]
-fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_shows() {
+fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_is_held() {
     let mut w = priest();
     let table = w.content().weapon_skills().clone();
     let id = style(&w);
-    assert!(!w.state.player().weapon_skills.shows(&table, id));
+    assert!(!w.state.player().weapon_skills.holds(id));
     let rows = dump::layer_rows(&w, Layer::WeaponSkills);
     assert!(
         !rows.iter().any(|r| r.starts_with("Two Shields")),
@@ -117,11 +117,11 @@ fn a_bump_with_two_shields_is_a_bash_and_trains_the_style_which_then_shows() {
         "shield bashing trained"
     );
     assert!(me.weapon_skills.get(id).marks > 0, "the style trained");
-    assert!(me.weapon_skills.shows(&table, id));
+    assert!(me.weapon_skills.holds(id));
     let rows = dump::layer_rows(&w, Layer::WeaponSkills);
     assert!(
         rows.iter()
-            .any(|r| r.starts_with("Two Shields 0") && r.ends_with(", in use")),
+            .any(|r| r.starts_with("Two Shields 1") && r.ends_with(", in use")),
         "{rows:?}"
     );
 }
@@ -294,10 +294,7 @@ fn the_stylists_choice_waits_for_the_styles_first_marks() {
         Err(crate::talent::Refusal::BadChoice(..))
     ));
     let id = style(&w);
-    let content = w.content().clone();
-    w.player_mut()
-        .weapon_skills
-        .train(content.weapon_skills(), id, 1);
+    w.mark_weapon(id, 1);
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     assert!(!matches!(
         stylist(&w),

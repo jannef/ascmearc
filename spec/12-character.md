@@ -105,7 +105,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Skills
 
-- ADOM-like. A skill is trained (it has a value, 0 up, 100 a master, slow past the soft cap) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
+- ADOM-like. A skill is trained (it has a value, 0 up, 100 a master, a roll's result halved from 100) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
 - Items and talents add to what a skill gives, never to its trained value. Concentration gives nothing untrained, whatever raises it.
 - Race and class train skills by dice at creation. Some class skills come only by chance, never re-rolled. Humans add one more class skill.
 - Marks: a meaningful use of a trained skill may earn a mark, from the training stream. Marks are a silent reservoir; they raise nothing by themselves.
@@ -184,16 +184,18 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Weapon skills
 
-- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master; docs/design/skill-scale.md); training goes by steps of 10, and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own training, starting values, and talents: no skill raises another.
+- ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master; docs/design/skill-scale.md), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
+- A weapon skill or style not held does not exist for its owner (not listed, nothing given); its first mark adds it at value 1, which gives nothing yet.
 - Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
-- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, speed, Parry); a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. 70 to 100 take most of a career.
+- Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held, and one whose marks reach its own threshold (a curve over its value, far above a skill's, so that fighting alone grows it slowly) rolls by itself. The ladder reads its marks as a share of that threshold; a step up for a weapon the class is known for, +1 for one the class or race starts in; a roll's result is divided more steeply from 50 on.
+- Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, speed, Parry); a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. Fighting alone, 70 comes late in a career; rolls spent on a skill bring it faster.
 - Target dummies train only the first values (20, shots 40), at half pace, and never die. No daily cap.
-- A step gained is said in words; benefits are never shown, though the character screen's attack line shows the totals.
+- A roll is said in words; benefits are never shown, though the character screen's attack line shows the totals.
 
 ## Fighting styles
 
 - How weapons are held, as skills with the weapon skills' values, marks, and benefits (after AD&D 2e's *Complete Fighter's Handbook*). One grip is at most one style.
-- The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (hidden until practised), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
+- The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (no talent's choice until held), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
 - The spell decides the caster style: in armour heavy enough to hinder casting past the armoured grip's threshold, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
 - A style's benefits add to the weapon skill's, only in the style's grip. Every attack trains both.
 - Two weapons: both hands strike, each at a penalty that Twin Blades eases, as one action.

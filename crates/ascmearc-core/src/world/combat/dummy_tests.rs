@@ -1,6 +1,6 @@
 //! Target dummies (#1199; `dummy.rs`): the Gilde's yard in Cēaptūn. A dummy never acts or
-//! dies and earns no experience; blows at it train weapon skills and styles slowly up to rank
-//! 2, shots up to rank 4, and nothing else; missiles at it drop beside it or are destroyed.
+//! dies and earns no experience; blows at it train weapon skills and styles slowly up to value
+//! 20, shots up to 40, and nothing else; missiles at it drop beside it or are destroyed.
 
 use super::fight::Harm;
 use crate::action::AttackKind;
@@ -37,14 +37,18 @@ fn value(world: &World, id: &str) -> u16 {
     world.state.player().weapon_skills.value(skill(world, id))
 }
 
-/// Gives the player skill `id` at `value`, its marks one short of the next.
+/// Gives the player skill `id` at `value`, its marks one short of its automatic roll.
 fn nearly(world: &mut World, id: &str, value: u16) {
-    let content = world.content.clone();
-    let table = content.weapon_skills();
     let s = skill(world, id);
+    let auto_at = world.content().weapon_skills().auto_at(s, value);
     let me = world.player_mut();
-    me.weapon_skills.raise_to(s, value);
-    me.weapon_skills.add_marks(table, s, u32::MAX);
+    me.weapon_skills.set(
+        s,
+        crate::skills::Trained {
+            value,
+            marks: auto_at - 1,
+        },
+    );
 }
 
 /// A short bow ready, with `arrows` arrows, and nothing else carried.
@@ -137,22 +141,23 @@ fn a_hit_at_a_dummy_pays_no_experience() {
 }
 
 #[test]
-fn a_blow_at_a_dummy_brings_skill_and_style_to_rank_two_and_says_so_once_each() {
+fn a_blow_at_a_dummy_brings_skill_and_style_to_value_20_and_says_so_once_each() {
     let mut w = town();
     at_the_post(&mut w, Rolled::Hit);
-    // Bare-handed: unarmed fighting and the brawler's style, a mark short of rank 2 each.
-    nearly(&mut w, "unarmed", 10);
-    nearly(&mut w, "brawler", 10);
+    // Bare-handed: unarmed fighting and the brawler's style at 19, a mark short of a roll each:
+    // the roll adds at least 1, and may pass 20 a little (#2840).
+    nearly(&mut w, "unarmed", 19);
+    nearly(&mut w, "brawler", 19);
     act(&mut w, "move:S");
-    assert_eq!(value(&w, "unarmed"), 20, "value 20 reached");
-    assert_eq!(value(&w, "brawler"), 20);
+    assert!(value(&w, "unarmed") >= 20, "value 20 reached");
+    assert!(value(&w, "brawler") >= 20);
     let log = w.messages();
     let learned = (log.iter()).filter(|m| m.text.contains(super::dummy::LEARNED_ALL));
     assert_eq!(learned.count(), 2, "said once for each");
 }
 
 #[test]
-fn a_blow_at_a_dummy_from_rank_two_teaches_nothing() {
+fn a_blow_at_a_dummy_from_value_20_teaches_nothing() {
     let mut w = town();
     at_the_post(&mut w, Rolled::Hit);
     nearly(&mut w, "unarmed", 20);
@@ -189,8 +194,8 @@ fn a_dummy_teaches_fewer_marks_than_a_level_one_foe() {
     assert_eq!((rules.earned(true, 1, 0) * percent + 50) / 100, 2);
 }
 
-/// An archer with `arrows` arrows four cells east of the lane's dummy, bows a mark short of
-/// `bows`; the dummy.
+/// An archer with `arrows` arrows four cells east of the lane's dummy, bows at `bows` a mark
+/// short of a roll; the dummy.
 fn on_the_lane(w: &mut World, arrows: u32, bows: u16) -> ActorId {
     let dummy = dummy_at(w, LANE);
     archer(w, arrows);
@@ -204,17 +209,17 @@ fn shoot(w: &mut World) {
 }
 
 #[test]
-fn a_shot_at_a_dummy_brings_bows_to_rank_four() {
+fn a_shot_at_a_dummy_brings_bows_to_value_40() {
     let mut w = town();
-    let dummy = on_the_lane(&mut w, 10, 30);
+    let dummy = on_the_lane(&mut w, 10, 39);
     let player = w.state.player;
     rig_blow(&mut w, (player, dummy), Rolled::Hit);
     shoot(&mut w);
-    assert_eq!(value(&w, "bows"), 40, "value 40 reached");
+    assert!(value(&w, "bows") >= 40, "value 40 reached");
 }
 
 #[test]
-fn a_shot_at_a_dummy_from_rank_four_teaches_nothing() {
+fn a_shot_at_a_dummy_from_value_40_teaches_nothing() {
     let mut w = town();
     let dummy = on_the_lane(&mut w, 10, 40);
     let player = w.state.player;
@@ -264,7 +269,7 @@ fn an_arrow_a_dummy_breaks_is_gone() {
 }
 
 #[test]
-fn a_dummy_teaches_blows_no_rank_past_two() {
+fn a_dummy_teaches_blows_nothing_past_value_20() {
     let mut w = town();
     let post = dummy_at(&w, POST);
     put_player(&mut w, POST.step(Dir::N));
@@ -274,7 +279,7 @@ fn a_dummy_teaches_blows_no_rank_past_two() {
     w.practise_on(post, (AttackKind::Melee, unarmed), true, 1);
     w.practise_on(post, (AttackKind::Thrown, unarmed), true, 1);
     assert_eq!(w.state.player().weapon_skills.get(unarmed), before);
-    // Shots go on to rank 4.
+    // Shots go on to 40: one more mark rolls.
     w.practise_on(post, (AttackKind::Ranged, unarmed), true, 1);
-    assert_eq!(value(&w, "unarmed"), 30);
+    assert!(value(&w, "unarmed") > 20);
 }

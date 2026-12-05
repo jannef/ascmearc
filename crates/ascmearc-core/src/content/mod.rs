@@ -1081,6 +1081,16 @@ impl Content {
             content.creature_rarities = creature_rarity::parse(path, text)?;
         }
         content.skills = SkillBook::parse_table(files.table("skills"))?;
+        // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills
+        // (#2840): no id may be both.
+        if let Some(def) =
+            (content.weapon_skills.skills().iter()).find(|w| content.skills.id(&w.id).is_some())
+        {
+            return Err(ContentError::new(
+                "data/weapon_skills.toml",
+                format!("weapon skill `{}` has a skill's id (data/skills/)", def.id),
+            ));
+        }
         let path = "data/damage_types.toml";
         if let Some(text) = files.get_optional(path) {
             content.damage_types = damage_type::parse(path, text)?;

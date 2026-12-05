@@ -161,7 +161,9 @@ pub use character::creation::{
 };
 pub use character::experience::{Discovered, Progress};
 pub use character::gifts::Streak;
-pub use character::skill_roll::{RollBonus, RollCount, SkillRoll, roll_count, skill_roll};
+pub use character::skill_roll::{
+    RollBonus, RollCount, SkillRef, SkillRoll, roll_count, skill_roll,
+};
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
 pub use classes::rite::RiteQuestion;

@@ -175,6 +175,9 @@ pub struct ClassDef {
     /// The skills it is known for, of [`ClassDef::skills`], in skill order:
     /// a level-up roll on one throws the die one step up the ladder.
     pub known_for: Vec<SkillId>,
+    /// The weapon skills and styles it is known for (`known_for` names them beside the skills,
+    /// #2840), in skill order: a roll on one throws the die a step up, as a skill's.
+    pub known_for_weapons: Vec<WeaponSkillId>,
     /// The skills a new character may start with besides [`ClassDef::skills`], each by its
     /// chance, in skill order; none of them one of the class's skills.
     pub optional_skills: Vec<OptionalSkill>,
@@ -270,12 +273,20 @@ impl ClassDef {
         let skills = skills::grants(&spec.skills, skill_id)
             .map_err(|m| err(format!("class `{id}`: skills: {m}")))?;
         let mut known_for = Vec::with_capacity(spec.known_for.len());
+        let mut known_for_weapons = Vec::new();
         for name in &spec.known_for {
-            let skill = skill_id(name)
-                .ok_or_else(|| err(format!("class `{id}`: known_for: unknown skill `{name}`")))?;
-            known_for.push(skill);
+            match (skill_id(name), weapon_table.id(name)) {
+                (Some(skill), _) => known_for.push(skill),
+                (None, Some(weapon)) => known_for_weapons.push(weapon),
+                (None, None) => {
+                    return Err(err(format!(
+                        "class `{id}`: known_for: unknown skill `{name}`"
+                    )));
+                }
+            }
         }
         known_for.sort();
+        known_for_weapons.sort();
         let optional_skills = super::skill::optional_skills(&spec.optional_skills, skill_id)
             .map_err(|m| err(format!("class `{id}`: optional_skills: {m}")))?;
         let skill_choice = match spec.skill_choice {
@@ -349,6 +360,7 @@ impl ClassDef {
             alignment: spec.alignment,
             skills,
             known_for,
+            known_for_weapons,
             optional_skills,
             skill_choice,
             creation_talents: spec.creation_talents,
@@ -425,6 +437,21 @@ impl ClassDef {
     /// Whether it is known for skill `skill`.
     pub fn is_known_for(&self, skill: SkillId) -> bool {
         self.known_for.contains(&skill)
+    }
+
+    /// Whether it is known for weapon skill or style `id` (#2840).
+    pub fn is_known_for_weapon(&self, id: WeaponSkillId) -> bool {
+        self.known_for_weapons.contains(&id)
+    }
+
+    /// Whether a character of it may start in weapon skill or style `id`: its `weapon_skills`,
+    /// `styles`, or one of their choices (a level-up roll on it adds 1, #2840).
+    pub fn starts_in(&self, id: WeaponSkillId) -> bool {
+        let given = |list: &[(WeaponSkillId, Dice)]| list.iter().any(|&(w, _)| w == id);
+        given(&self.weapon_skills)
+            || given(&self.styles)
+            || self.weapon_skill_choice.iter().any(|set| given(set))
+            || self.style_choice.iter().any(|set| given(set))
     }
 
     /// The talents its level table gives up to `level`, in table order; none from a book
@@ -771,6 +798,31 @@ mod tests {
             _ => None,
         };
         ClassDef::parse([("c", text)], skill, content.weapon_skills())
+    }
+
+    /// Skill scale slice 3 (#2840): `known_for` may name a weapon skill or style beside the
+    /// skills; a class starts in its weapons, styles, and their choices.
+    #[test]
+    fn known_for_names_weapon_skills_and_a_class_starts_in_its_weapons() {
+        let content = super::super::Content::builtin().expect("content");
+        let table = content.weapon_skills();
+        let id = |name: &str| table.id(name).expect(name);
+        let text = format!(
+            "{ONE}known_for = [\"spellcraft\", \"staves\"]\nweapon_skills = {{ staves = 10 }}\n\
+             styles = {{ sniper = 10 }}\nweapon_skill_choice = [{{ daggers = 10 }}, {{ slings = 10 }}]\n"
+        );
+        let wizard = &parse(&text).expect("valid")[0];
+        assert_eq!(wizard.known_for, [SkillId(0)]);
+        assert_eq!(wizard.known_for_weapons, [id("staves")]);
+        assert!(wizard.is_known_for_weapon(id("staves")));
+        assert!(!wizard.is_known_for_weapon(id("daggers")));
+        for name in ["staves", "sniper", "daggers", "slings"] {
+            assert!(wizard.starts_in(id(name)), "{name}");
+        }
+        assert!(!wizard.starts_in(id("long_blades")));
+        let text = format!("{ONE}known_for = [\"juggling\"]\n");
+        let err = parse(&text).expect_err("unknown").message;
+        assert!(err.contains("known_for: unknown skill `juggling`"), "{err}");
     }
 
     #[test]

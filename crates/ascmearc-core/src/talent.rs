@@ -678,11 +678,12 @@ pub fn may_take(
         (Some(kind), Some(id)) if kind.name(content, id).is_none() => {
             return Err(Refusal::BadChoice(kind, id.to_string()));
         }
-        // A hidden weapon skill or style (Two Shields) is no choice until it has marks.
+        // A hidden weapon skill or style (Two Shields) is no choice until it is held.
         (Some(kind), Some(id))
             if kind.is_weapon_skill()
-                && (content.weapon_skills().id(id))
-                    .is_some_and(|w| !who.weapon_skills.shows(content.weapon_skills(), w)) =>
+                && (content.weapon_skills().id(id)).is_some_and(|w| {
+                    content.weapon_skills().skill(w).hidden && !who.weapon_skills.holds(w)
+                }) =>
         {
             return Err(Refusal::BadChoice(kind, id.to_string()));
         }

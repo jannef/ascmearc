@@ -156,6 +156,10 @@ stealth improves."
 
 Both stack: a [halfling](races.md#race-halfling) [thief](class-thief.md)'s stealth is both a class specialty and racial, so it rolls one step up and +1.
 
+[Weapon skills](weapon-skills.md#raising-a-weapon-skill) and fighting styles grow by these same
+rolls: you may spend a level's roll on one you have, and one rolls by itself when its marks reach
+a number of its own, far larger than 100.
+
 The level-up screen shows these numbers before you choose. Beside each skill it shows the dice a
 roll on it adds (`1d3`, `1d2+1`, `1d5+1`; `(1d3)/2` past 100). For the selected skill it explains how
 they came about (`Rolls 1d5+1: practice (20 marks) gives 1d5, +1 as your class trains it.`), with a

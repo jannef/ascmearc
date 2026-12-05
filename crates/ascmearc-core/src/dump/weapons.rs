@@ -1,23 +1,24 @@
-//! The `weapon_skills` and `attacks` layers: the player's ranks and ready attacks.
+//! The `weapon_skills` and `attacks` layers: the player's values and ready attacks.
 
 use super::*;
 
-/// How far the marks are toward the next rank, in whole percent; `None` at the last rank.
+/// How far the marks are toward the skill's automatic roll (its `auto_at`), in whole percent;
+/// `None` for a skill not held.
 pub(super) fn progress_percent(view: &PerceptionView<'_>, id: WeaponSkillId) -> Option<u32> {
     let table = view.content().weapon_skills();
-    let (marks, need) = view.own_weapon_skills().progress(table, id)?;
-    Some(marks * 100 / need.max(1))
+    let (marks, auto_at) = view.own_weapon_skills().progress(table, id)?;
+    Some(u32::try_from(u64::from(marks) * 100 / u64::from(auto_at.max(1))).unwrap_or(100))
 }
 
-/// The player's weapon skills and fighting styles, in file order, with their ranks and how far
-/// toward the next (`Long blades 2 (40%)`, `Daggers and knives 10` at the last rank), and the
-/// styles they fight in now marked (`Duelist 1 (0%), in use`).
+/// The player's weapon skills and fighting styles they hold, in file order, with their values
+/// and how far toward the automatic roll (`Long blades 20 (40%)`), and the styles they fight in
+/// now marked (`Duelist 10 (0%), in use`).
 pub(super) fn weapon_skill_rows(view: &PerceptionView<'_>) -> Vec<String> {
     ranked_rows(view, |_| true)
 }
 
-/// The player's skills of the weapon skill table that `pick` takes and that show, in file
-/// order, with their ranks and progress, the styles in use marked.
+/// The player's skills of the weapon skill table that `pick` takes and that they hold, in file
+/// order, with their values and progress, the styles in use marked.
 pub(super) fn ranked_rows(
     view: &PerceptionView<'_>,
     pick: impl Fn(WeaponSkillId) -> bool,
@@ -26,7 +27,7 @@ pub(super) fn ranked_rows(
     let in_use = view.own_styles_in_use();
     let table = view.content().weapon_skills();
     (table.ids())
-        .filter(|&(id, _)| pick(id) && skills.shows(table, id))
+        .filter(|&(id, _)| pick(id) && skills.holds(id))
         .map(|(id, def)| {
             let value = skills.value(id);
             let row = match progress_percent(view, id) {

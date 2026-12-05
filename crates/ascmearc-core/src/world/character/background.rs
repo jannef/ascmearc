@@ -128,14 +128,13 @@ impl World {
             Rolled::Item(stack, keep) => self.story_item(content, stack, keep),
             Rolled::Skill(id, by) => self.player_mut().skills.add(id, by),
             Rolled::WeaponMarks(to, count) => {
-                let table = content.weapon_skills();
-                let skills = &mut self.player_mut().weapon_skills;
                 let id = match to {
                     Marks::Skill(id) => Some(id),
-                    Marks::Best => best_weapon_skill(content, skills),
+                    Marks::Best => best_weapon_skill(content, &self.state.player().weapon_skills),
                 };
+                // The one hook of weapon marks (#2840): a skill not held appears at 1.
                 if let Some(id) = id {
-                    skills.add_marks(table, id, count);
+                    self.mark_weapon(id, count);
                 }
             }
             Rolled::Alignment(by) => {

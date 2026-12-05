@@ -142,7 +142,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         .collect();
     let table = content.weapon_skills();
     let weapon_skills: serde_json::Map<String, Value> = (table.ids())
-        .filter(|&(id, _)| view.own_weapon_skills().shows(table, id))
+        .filter(|&(id, _)| view.own_weapon_skills().holds(id))
         .map(|(id, def)| {
             let value = view.own_weapon_skills().value(id);
             let progress = progress_percent(&view, id);
@@ -162,7 +162,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         })
     };
     let caster_styles: Vec<Value> = (table.styles())
-        .filter(|(id, _, style)| style.grip.casts() && view.own_weapon_skills().shows(table, *id))
+        .filter(|(id, _, style)| style.grip.casts() && view.own_weapon_skills().holds(*id))
         .map(|(id, ..)| ranked(id))
         .collect();
     let traps: Vec<Value> = (view.known_traps().into_iter())

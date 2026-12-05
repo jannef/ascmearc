@@ -19,10 +19,13 @@ player is trained in nothing) into each level's `Due::rolls`; `refuse_due` refus
 else ("You have skill rolls to spend."); `advance:SKILL` (`World::advance_skill`) throws
 `Ladder::die(step(marks) + known_for)` from `levels_rng` (made on the first draw; a Crafts trade,
 `CraftMods::trades`, is a step up too, never a second: docs/dev/progression.md "Crafts"), adds +1 for a
-class's other or a race's skill (`ClassDef::is_known_for`/`trains`, `RaceDef::skills`), and `Skills::roll` adds it (halved from `soft_cap`) and spends
+class's other or a race's skill (`ClassDef::is_known_for`/`trains`, `RaceDef::skills`), and `Skills::roll` adds it (`Trained::grow`: divided by `RollRules::gain`, a `skills::Gain`
+of `[value, divisor]` points, `[[100, 2]]`: halved from 100) and spends
 `RollRules::spent` of the marks. The dice and the count are each computed in one public
 function the rule and the level-up screen share (#543): `world::skill_roll` (a `SkillRoll`: the
-marks, the practice die, the known-for step, the die, the `RollBonus` and why, `halved`) and
+marks, the practice die, the known-for step, the die, the `RollBonus` and why, the `divisor` and
+the value it starts from; a `SkillRef` names a skill or a weapon skill, which grow by the same
+rolls, docs/dev/weapon-skills.md) and
 `world::roll_count` (a `RollCount`: class, race, Intelligence, talents), read by the screen
 through `PerceptionView::skill_roll`/`roll_count` and by the dev `progress` dump (`rolls a
 level ...`, `roll dice athletics 1d3, ...`). `levelup:auto` spends rolls on the first trained skill
@@ -35,7 +38,9 @@ hundred; humans' and half-orcs' 125; tests `world/character/race_growth_tests.rs
 auto_at`, 100; 0 turns it off) it rolls at once through `World::roll_skill`, the one path
 `advance_skill` uses too: the same dice, `levels_rng`, words, and spend, again while the spent
 marks are still at the threshold (a big gift). No `Due` is touched, and a pending level-up does
-not hold it back. The Skills screen's meter (`skills::progress`) is the ladder step in quarters.
+not hold it back. The ladder's marks are percent of the skill's `auto_at` (`Ladder::step_of`;
+the regular skills' 100 reads them as written, a weapon skill's curve of thousands, #2840). The
+Skills screen's meter (`skills::progress`) is the ladder step in quarters.
 Tests: `skills.rs` (ladder, rolls, meter), `content/skill.rs`, `content/class.rs`
 (`known_for`; `rolls` refused), `world/character/skill_roll_tests.rs` (counts, refusals, dice and affinities,
 streams, saves and replays), `world/character/skills_tests.rs` (marks by use). Race and class grants are dice rolled in `character.rs` after every

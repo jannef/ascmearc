@@ -150,7 +150,7 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
     let skill = |id| Row::Skill {
         name: label(content.weapon_skill_phrase(id)),
         value: own.value(id),
-        filled: (own.progress(table, id)).map(|(marks, need)| marks * BAR / need.max(1)),
+        filled: (own.progress(table, id)).map(|(marks, auto_at)| marks * BAR / auto_at.max(1)),
         in_use: in_use.contains(&id),
     };
     let spells: Vec<Row> = (view.abilities().into_iter())
@@ -181,15 +181,13 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
         ];
         rows.extend([Row::Mana(ui_with(T::MANA, &args)), Row::Gap]);
     }
-    // The caster styles, for a caster: one who knows a spell, or has marks or a value in one of
-    // them (everyone has a little mana; a warrior is no caster).
+    // The caster styles, for a caster: one who knows a spell, or holds one of them (everyone
+    // has a little mana; a warrior is no caster).
     let casters: Vec<_> = (table.styles())
-        .filter(|&(id, _, style)| style.grip.casts() && own.shows(table, id))
+        .filter(|&(id, _, style)| style.grip.casts() && own.holds(id))
         .map(|(id, _, _)| id)
         .collect();
-    let trained = (casters.iter()).any(|&id| {
-        own.value(id) > 0 || own.progress(table, id).is_some_and(|(marks, _)| marks > 0)
-    });
+    let trained = !casters.is_empty();
     let styles: Vec<Row> = casters.into_iter().map(skill).collect();
     if !spells.is_empty() || trained {
         let legend = (styles.iter()).any(|r| matches!(r, Row::Skill { in_use: true, .. }));

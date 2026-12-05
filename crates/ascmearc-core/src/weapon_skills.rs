@@ -2,32 +2,35 @@
 //! `data/weapon_skills.toml` ([`crate::content::WeaponSkillTable`]), and how they grow.
 //!
 //! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale (#2828): 100 is a master, and
-//!   what was rank r is value 10·r ([`STEP`]). A value's benefits are its step's
+//!   what was rank r is value 10·r. A value's benefits are its curves'
 //!   ([`WeaponSkillTable::benefit`]).
-//! - **Marks**: each use of a skill earns marks ([`crate::content::MarkRules`]); when they reach
-//!   what the curve asks for the next step, the skill gains it, [`STEP`] more
-//!   ([`WeaponSkills::train`]), and the marks left over count toward the one after. A skill's
-//!   value comes only from its own training, starting values, talents, and the dev `weapon:`
-//!   action: no skill raises another.
+//! - **Held or not** (#2840): a skill at value 0 is not held; it does not exist for its owner
+//!   (not listed, gives nothing). Its first mark adds it at value 1 ([`WeaponSkills::add_marks`]).
+//! - **Marks** gather as the regular skills' do: each use of a skill earns some
+//!   ([`crate::content::MarkRules`]), and a roll on it ([`WeaponSkills::roll`], `World::roll_skill`:
+//!   a level-up's, or the automatic one at its `auto_at`, `World::mark_weapon`) grows its value
+//!   and spends half of them. A skill's value comes only from its own rolls, starting values,
+//!   talents, and the dev `weapon:` action: no skill raises another.
 //!
 //! Every actor has values (the player's from their race and class, a creature's from its type);
 //! only the player trains. Values and marks are part of the world state (saved and hashed). The
 //! player knows their own values and sees their marks as a bar; what a value gives stays hidden.
 
-use crate::content::{STEP, WeaponSkillId, WeaponSkillTable};
+use crate::content::{WeaponSkillId, WeaponSkillTable};
 use crate::dice::Dice;
 use crate::rng::Rng;
+use crate::skills::{Gain, RollRules};
 pub use crate::skills::{MAX_VALUE, Trained};
 use serde::{Deserialize, Serialize};
 
 /// An actor's value and marks in every skill, by [`WeaponSkillId`]; a skill past the end is
-/// untrained (value 0, no marks). Serialized as the list, in skill order.
+/// not held (value 0, no marks). Serialized as the list, in skill order.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct WeaponSkills(Vec<Trained>);
 
 impl WeaponSkills {
-    /// Starting values: at least `value` in each skill given (the rest untrained, no marks). The
+    /// Starting values: at least `value` in each skill given (the rest not held, no marks). The
     /// order does not matter.
     pub fn from_values(values: impl IntoIterator<Item = (WeaponSkillId, u16)>) -> Self {
         let mut skills = Self::default();
@@ -43,7 +46,7 @@ impl WeaponSkills {
         skills
     }
 
-    /// Whether every skill is untrained.
+    /// Whether no skill is held.
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|t| *t == Trained::default())
     }
@@ -53,15 +56,15 @@ impl WeaponSkills {
         self.0.get(usize::from(id.0)).copied().unwrap_or_default()
     }
 
-    /// The value in skill `id`: 0 untrained.
+    /// The value in skill `id`: 0 not held.
     pub fn value(&self, id: WeaponSkillId) -> u16 {
         self.get(id).value
     }
 
-    /// Whether skill `id` of `table` is listed for its owner: always, unless it is `hidden`
-    /// (Two Shields), which shows from its first marks (or a value).
-    pub fn shows(&self, table: &WeaponSkillTable, id: WeaponSkillId) -> bool {
-        !table.skill(id).hidden || self.get(id) != Trained::default()
+    /// Whether skill `id` is held (a value of 1 or more): listed, rolled on, and giving its
+    /// benefits; one not held does not exist for its owner (#2840).
+    pub fn holds(&self, id: WeaponSkillId) -> bool {
+        self.value(id) > 0
     }
 
     /// Every skill with a value or marks, in skill order.
@@ -80,23 +83,28 @@ impl WeaponSkills {
     }
 
     /// Whether these values fit `table` (a save made with other content): no skill it does not
-    /// have, no value past [`MAX_VALUE`], and no more marks than the next step asks for.
+    /// have, no value past [`MAX_VALUE`], no marks in one not held, and fewer marks than its
+    /// `auto_at` (they would have rolled).
     pub fn is_valid_for(&self, table: &WeaponSkillTable) -> bool {
         self.trained().all(|(id, t)| {
             usize::from(id.0) < table.skills().len()
                 && t.value <= MAX_VALUE
-                && table
-                    .need(id, t.value)
-                    .map_or(t.marks == 0, |need| t.marks < need)
+                && t.value > 0
+                && t.marks < table.auto_at(id, t.value)
         })
+    }
+
+    /// Skill `id` as `trained`, whatever it was (a test's or a restored run's).
+    pub fn set(&mut self, id: WeaponSkillId, trained: Trained) {
+        *self.entry(id) = Trained {
+            value: trained.value.min(MAX_VALUE),
+            marks: trained.marks,
+        };
     }
 
     /// Skill `id` reaches `value` (capped at [`MAX_VALUE`]), its marks starting again from 0.
     pub fn raise(&mut self, id: WeaponSkillId, value: u16) {
-        *self.entry(id) = Trained {
-            value: value.min(MAX_VALUE),
-            marks: 0,
-        };
+        self.set(id, Trained { value, marks: 0 });
     }
 
     /// Skill `id` raised to `value` if it holds less ([`WeaponSkills::raise`]: marks start
@@ -110,40 +118,35 @@ impl WeaponSkills {
         true
     }
 
-    /// `marks` more in skill `id`. When they reach what the next step asks for, it gains
-    /// [`STEP`] and the marks left over count toward the one after (one step at a time).
-    /// Returns whether it rose; never past the last step of its curve.
-    pub fn train(&mut self, table: &WeaponSkillTable, id: WeaponSkillId, marks: u32) -> bool {
-        let now = self.get(id);
-        let Some(need) = table.need(id, now.value) else {
-            return false;
-        };
-        let total = now.marks.saturating_add(marks);
-        if total < need {
-            self.entry(id).marks = total;
-            return false;
-        }
-        let value = now.value + STEP;
-        self.raise(id, value);
-        let next = table.need(id, value).unwrap_or(1);
-        self.entry(id).marks = (total - need).min(next - 1);
-        true
+    /// `marks` more in skill `id`; one not held is added at value 1 with them (#2840). They
+    /// gather until a roll spends them (`World::mark_weapon` rolls at its `auto_at`).
+    pub fn add_marks(&mut self, id: WeaponSkillId, marks: u32) {
+        let entry = self.entry(id);
+        entry.value = entry.value.max(1);
+        entry.marks = entry.marks.saturating_add(marks);
     }
 
-    /// `marks` more in skill `id`, never a step: they stop one short of what the next step asks
-    /// for (a background story's); none past the last step.
-    pub fn add_marks(&mut self, table: &WeaponSkillTable, id: WeaponSkillId, marks: u32) {
-        let now = self.get(id);
-        if let Some(need) = table.need(id, now.value) {
-            self.entry(id).marks = now.marks.saturating_add(marks).min(need.saturating_sub(1));
+    /// A roll of `rolled` on skill `id`, if held: the regular skills' growth
+    /// ([`Trained::grow`]) by `gain` (the weapon table's). Returns the points gained, `None` if
+    /// not held.
+    pub fn roll(
+        &mut self,
+        id: WeaponSkillId,
+        rolled: i32,
+        gain: &Gain,
+        rules: &RollRules,
+    ) -> Option<u16> {
+        if !self.holds(id) {
+            return None;
         }
+        Some(self.entry(id).grow(rolled, gain, rules))
     }
 
-    /// How far skill `id` is toward its next step: the marks it has and the marks it needs;
-    /// `None` past the last step.
+    /// How far held skill `id` is toward its automatic roll: the marks it has and its
+    /// `auto_at`; `None` if not held.
     pub fn progress(&self, table: &WeaponSkillTable, id: WeaponSkillId) -> Option<(u32, u32)> {
         let now = self.get(id);
-        table.need(id, now.value).map(|need| (now.marks, need))
+        (now.value > 0).then(|| (now.marks, table.auto_at(id, now.value)))
     }
 }
 
@@ -198,57 +201,38 @@ mod tests {
         );
     }
 
+    /// Skill scale slice 3 (#2840): a roll's result is divided by `gain`'s divisor at the value,
+    /// rounded up: weapon skills from 70 to 89 add a quarter.
     #[test]
-    fn marks_gain_steps_along_the_curve() {
+    fn a_roll_at_value_75_adds_a_quarter() {
         let t = table();
         let long = id(&t, "long_blades");
-        let mut skills = WeaponSkills::default();
-        assert!(!skills.train(&t, long, 14));
+        assert_eq!(t.gain().divisor(75), 4);
+        let mut skills = WeaponSkills::from_values([(long, 75)]);
+        skills.set(
+            long,
+            Trained {
+                value: 75,
+                marks: 40,
+            },
+        );
+        let rules = crate::skills::RollRules::default();
+        assert_eq!(
+            skills.roll(long, 9, t.gain(), &rules),
+            Some(3),
+            "9 / 4, rounded up"
+        );
         assert_eq!(
             skills.get(long),
             Trained {
-                value: 0,
-                marks: 14
+                value: 78,
+                marks: 20
             }
         );
-        assert_eq!(skills.progress(&t, long), Some((14, 15)));
-        // The 15th mark gains value 10; three left over count toward 20 (45).
-        assert!(skills.train(&t, long, 4));
-        assert_eq!(
-            skills.get(long),
-            Trained {
-                value: 10,
-                marks: 3
-            }
-        );
-        assert_eq!(skills.progress(&t, long), Some((3, 45)));
-        // One step at a time: a flood of marks stops short of the step after.
-        skills.train(&t, long, 10_000);
-        assert_eq!(
-            skills.get(long),
-            Trained {
-                value: 20,
-                marks: 189
-            }
-        );
-        // Value 100 is the last step: no more marks.
-        let mut master = WeaponSkills::from_values([(long, 100)]);
-        assert!(!master.train(&t, long, 1_000_000));
-        assert_eq!(
-            master.get(long),
-            Trained {
-                value: 100,
-                marks: 0
-            }
-        );
-        assert_eq!(master.progress(&t, long), None);
-        // Missile weapons need fewer marks.
-        let bows = id(&t, "bows");
-        assert!(t.need(bows, 0) < t.need(long, 0));
     }
 
     #[test]
-    fn a_step_raises_only_its_own_skill() {
+    fn marks_gather_and_raise_only_their_own_skill() {
         let t = table();
         let (long, short, daggers) = (
             id(&t, "long_blades"),
@@ -257,11 +241,24 @@ mod tests {
         );
         let mut skills = WeaponSkills::from_values([(long, 70)]);
         assert_eq!((skills.value(short), skills.value(daggers)), (0, 0));
-        skills.train(&t, short, 7);
-        let need = t.need(long, 70).expect("a next step");
-        assert!(skills.train(&t, long, need));
-        assert_eq!(skills.value(long), 80);
-        assert_eq!(skills.get(short), Trained { value: 0, marks: 7 });
+        // Marks gather; a skill not held appears at 1 with them.
+        skills.add_marks(short, 7);
+        skills.add_marks(long, 10_000);
+        assert_eq!(skills.get(short), Trained { value: 1, marks: 7 });
+        assert_eq!(
+            skills.get(long),
+            Trained {
+                value: 70,
+                marks: 10_000
+            }
+        );
+        assert_eq!(skills.progress(&t, long), Some((10_000, 114_000)));
+        assert_eq!(skills.progress(&t, daggers), None, "not held");
+        // A roll on one spends its marks and raises it alone; none on a skill not held.
+        let rules = crate::skills::RollRules::default();
+        assert_eq!(skills.roll(long, 3, t.gain(), &rules), Some(1), "3 / 4");
+        assert_eq!(skills.get(short), Trained { value: 1, marks: 7 });
+        assert_eq!(skills.roll(daggers, 3, t.gain(), &rules), None);
         assert!(skills.raise_to(daggers, 40));
         assert!(!skills.raise_to(daggers, 30), "a floor, never a raise");
         assert_eq!(skills.trained().count(), 3);
@@ -290,7 +287,12 @@ mod tests {
             value: 0,
             marks: 15,
         };
-        assert!(!bad.is_valid_for(&t), "15 marks would have been value 10");
+        assert!(!bad.is_valid_for(&t), "marks in a skill not held");
+        *bad.entry(long) = Trained {
+            value: 30,
+            marks: 1500,
+        };
+        assert!(!bad.is_valid_for(&t), "1500 marks at 30 would have rolled");
         let json =
             serde_json::to_string(&WeaponSkills::from_values([(short, 10)])).expect("serializes");
         assert!(
