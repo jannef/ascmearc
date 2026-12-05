@@ -37,6 +37,9 @@ const LAST_STEP: usize = 10;
 /// How many numbers a benefit's shorthand has, one per step 0 to [`LAST_STEP`].
 pub const STEPS: usize = LAST_STEP + 1;
 
+/// The most a two-weapon style's `pair` may make both hands' prices, in percent: four times.
+const PAIR_MOST: i32 = 400;
+
 /// Index of a skill in [`WeaponSkillTable::skills`], in file order.
 ///
 /// Ids are assigned in file order when content loads; saves record the content fingerprint to
@@ -238,6 +241,16 @@ impl Grip {
 pub struct Style {
     pub grip: Grip,
     pub weapons: Vec<WeaponSkillId>,
+    /// A style of grip [`Grip::TwoWeapons`] only: the percent of both hands' prices together that
+    /// one attack with a weapon in each hand costs, by value (#2834 §9); none: 100.
+    pub pair: Option<Growth>,
+}
+
+impl Style {
+    /// The percent of both hands' prices that an attack in it costs at `value` ([`Style::pair`]).
+    pub fn pair_percent(&self, value: u16) -> u32 {
+        (self.pair.as_ref()).map_or(100, |g| u32::try_from(g.at(value)).unwrap_or(100))
+    }
 }
 
 /// Fighting with a weapon in each hand: both hands strike each
@@ -574,6 +587,7 @@ struct SkillSpec {
     role: String,
     grip: Option<Grip>,
     weapons: Option<Vec<String>>,
+    pair: Option<ListSpec>,
     curve: String,
     to_hit: Option<ListSpec>,
     damage: Option<ListSpec>,
@@ -791,6 +805,28 @@ const FIELDS: [Field; 21] = [
 ];
 
 impl SkillSpec {
+    /// Its `pair` curve, checked: only on a style of grip `two_weapons`, every point a percent
+    /// of 1 to [`PAIR_MOST`].
+    fn pair<E>(&self, err: impl Fn(String) -> E) -> Result<Option<Growth>, E> {
+        let Some(list) = &self.pair else {
+            return Ok(None);
+        };
+        if self.grip != Some(Grip::TwoWeapons) {
+            return Err(err("`pair` is for a style of grip `two_weapons`".into()));
+        }
+        let growth = list.growth("pair", false).map_err(&err)?;
+        let points = match &growth {
+            Growth::Curve(points) => points.clone(),
+            Growth::Steps { .. } => Vec::new(),
+        };
+        if points.iter().any(|&(_, p)| !(1..=PAIR_MOST).contains(&p)) {
+            return Err(err(format!(
+                "`pair`: each point is a percent of 1 to {PAIR_MOST}"
+            )));
+        }
+        Ok(Some(growth))
+    }
+
     /// The benefits of a skill of `role`, each given field's index in [`FIELDS`] and its curve;
     /// a benefit the role (a style: its grip) does not use is refused.
     fn benefits(&self, role: Role) -> Result<Vec<(u8, Growth)>, String> {
@@ -898,10 +934,12 @@ impl WeaponSkillTable {
                     role.id()
                 )));
             }
+            let pair = spec.pair(skill_err)?;
             let style = match (role, spec.grip) {
                 (Role::Style, Some(grip)) => Some(Style {
                     grip,
                     weapons: Vec::new(),
+                    pair,
                 }),
                 (Role::Style, None) => {
                     return Err(skill_err("a fighting style needs its `grip`".into()));
@@ -1250,6 +1288,23 @@ mod tests {
         let nine = table.benefit(table.id("two_shields").unwrap(), 90);
         let banes = table.two_shields();
         assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
+    }
+
+    /// A two-weapon style's `pair` (#2834 §9) is its own: refused on any other grip.
+    #[test]
+    fn pair_is_only_for_a_two_weapon_style() {
+        let style = |grip: &str| {
+            format!(
+                "{MARKS}[[skill]]\nid = \"a\"\nname = \"a\"\nphrase = \"at a\"\nrole = \
+                 \"style\"\ngrip = \"{grip}\"\ncurve = \"melee\"\npair = [[0, 120], [100, 50]]\n"
+            )
+        };
+        assert!(parse(&style("two_weapons")).is_ok());
+        let e = parse(&style("one_weapon")).unwrap_err();
+        assert!(
+            e.contains("`pair` is for a style of grip `two_weapons`"),
+            "{e}"
+        );
     }
 
     #[test]

@@ -199,7 +199,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (no talent's choice until held), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
 - The spell decides the caster style: in armour heavy enough to hinder casting past the armoured grip's threshold, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
 - A style's benefits add to the weapon skill's, only in the style's grip. Every attack trains both.
-- Two weapons: both hands strike, each at a penalty that Twin Blades eases, as one action.
+- Two weapons: both hands strike, each at a penalty that Twin Blades eases, as one action. It takes both weapons' times added, each eased by its own weapon skill, times a share Twin Blades lowers: more than the sum untrained, half of it at mastery.
 - Kicks are fought in no style.
 - Never shown: a benefit, a penalty, a chance, or a creature's weapon skill values.
 

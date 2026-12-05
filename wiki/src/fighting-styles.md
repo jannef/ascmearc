@@ -51,13 +51,21 @@ The main hand strikes first, then the off hand, each at a penalty to hit.
 
 The off hand's blow is made with its own weapon and trains that weapon's skill. A magic weapon's
 own powers (see [Magic items](magic-items.md)) go with its own blow, while what your other gear gives helps both.
-Each blow can draw blood and open a [bleeding](status-effects.md#bleeding) wound on its own. Both blows are one attack, in the
-time of one. If the first blow kills, there is no second.
+Each blow can draw blood and open a [bleeding](status-effects.md#bleeding) wound on its own. Both blows are one attack.
+If the first blow kills, there is no second.
 
 {{#include generated/light-weapons.md}}
 
 [Twin Blades](fighting-styles.md#style-twin-blades) eases both penalties. From 70 it adds to hit as well, and from 90 neither
 hand has any penalty: a full attack with each. Creatures that hold two weapons fight with both too.
+
+Two weapons are slow until you learn them. One attack takes the times of both weapons added
+together, each made quicker by its own [weapon skill](weapon-skills.md) and your gear as a single
+blow would be (see [how long a blow takes](combat.md#damage)). Then Twin Blades decides the share
+of that sum you pay: more than all of it untrained, half of it at 100 (the exact figures are under
+[What a value gives](#what-a-value-gives)). Two daggers, 4.2 seconds a blow, take 10.08 seconds an
+attack untrained, 7.14 seconds at Twin Blades 50, and 4.2 seconds at 100. So untrained, two
+weapons are worse than one; they catch up with one weapon at about Twin Blades 64.
 
 ## Two shields
 

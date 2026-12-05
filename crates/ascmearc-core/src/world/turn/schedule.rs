@@ -117,7 +117,12 @@ impl World {
     /// creature type's cost of the attack if it gives one, else what the attack is made with
     /// says ([`World::own_attack_cost`]), else the action's. So a shield bash costs a bash, never
     /// what a blow with the wielded weapon would.
-    pub(super) fn attack_cost(&self, id: ActorId, kind: ActionKind, with: Option<usize>) -> u32 {
+    pub(in crate::world) fn attack_cost(
+        &self,
+        id: ActorId,
+        kind: ActionKind,
+        with: Option<usize>,
+    ) -> u32 {
         let content = &self.content;
         let actor = &self.state.actors[&id];
         let cost = content.action_cost(actor.creature, kind);
@@ -212,7 +217,8 @@ impl World {
     /// actor `id`, made `with` the object at that position in its inventory, if any, drawing on
     /// weapon skill and fighting style `skills`:
     /// its cost ([`World::attack_cost`]) less the pool of what makes it quicker
-    /// ([`World::attack_speed_pool`]; rounded down, at least the cheapest action), as dear
+    /// ([`World::attack_speed_pool`]; rounded down, at least the cheapest action; with a weapon
+    /// in each hand both hands' costs, [`World::hands_cost`]), as dear
     /// as the actor's combat stance makes every attack, slowed by its burden
     /// ([`World::burdened`]). Every attack is priced as it begins, before it is made: a rank its
     /// marks raise, a load it lightens (a throw), or a kill changes the price of the next one,
@@ -225,9 +231,8 @@ impl World {
         skills: AttackSkills,
     ) -> i64 {
         let actor = &self.state.actors[&id];
-        let pool = self.attack_speed_pool(id, kind, with, skills);
-        let cost =
-            u64::from(self.attack_cost(id, kind, with)) * u64::from(100 - pool.min(100)) / 100;
+        // Both hands' with a weapon in each (`two_weapons.rs`).
+        let cost = self.hands_cost(id, kind, with, skills);
         let cost = u32::try_from(cost).unwrap_or(u32::MAX).max(*COSTS.start());
         let base = price(cost, BASE_TURN);
         let stance = self

@@ -358,6 +358,9 @@ protection = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
 #            other style of the grip names.
 #            One configuration is one style: at most one style of a grip leaves it out, and none
 #            names a weapon skill another of its grip names
+#   pair     two_weapons only: what one attack with a weapon in each hand (both blows) costs, in
+#            percent of the two hands' costs together, each less its own pool of "faster"
+#            (actions.toml `[attack_speed]`), as [value, percent] pairs; left out: 100 (#2834 §9)
 # and may give, beyond the benefits above (parry only for the grips that wield a weapon, shield
 # only for weapon_and_shield and two_shields, reload only for launcher):
 #   ease_main  two_weapons: points off the main hand's penalty
@@ -399,6 +402,9 @@ curve = "melee"
 to_hit = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
 ease_main = [0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4]
 ease_off = [0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 8]
+# Both blows cost more than two single blows untrained, half of them at mastery: the pair passes
+# one weapon about value 64 (#2834 §9). The playtest knob is the 50.
+pair = [[0, 120], [100, 50]]
 
 [[skill]]
 id = "great_weapon"

@@ -115,6 +115,13 @@ most` in `actions.toml`; rounded down, at least 100), then outside it the combat
 `attack_cost`, Blood frenzy, two shields, attack-only statuses, the burden. `with` is the inventory position of what the attack is made with: the
 wielded weapon for a blow, the shield for a bash (never the weapon's cost or affixes), the missile
 weapon for a shot, what is thrown for the player's throw, none for a kick or a creature's throw.
+A melee attack priced `with` the main hand's weapon while the actor holds a weapon in each hand
+(`Actor::off_hand`) is both blows (#2834 §9): `World::hands_cost` (`world/combat/two_weapons.rs`)
+prices each hand's weapon less its own pool (the off hand's on its own weapon skill and its own
+affixes), adds the two, and takes the two-weapon style's `pair` percent of the sum
+(`Actor::pair_percent`: Twin Blades' curve in `weapon_skills.toml` at its value, Stylist's raise
+counted; 100 without one). Every such attack pays it: a bump, a creature's blow, a smite, a weapon
+active, a blow at glass.
 What it is made with prices it (#2834, `docs/design/attack-speed.md` §4, §5): a weapon or missile
 weapon its own `attack_cost`, which lies in its `tier`'s band (`[weapon_tiers]` in
 `actions.toml`, checked as objects load) and moves with another material's weight
