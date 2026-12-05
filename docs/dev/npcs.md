@@ -145,7 +145,8 @@ with the `handover` line, or says a one-liner (the rotation, `talk.said` counted
 `{player:address}` the gender's word (`docs/dev/localization.md` "Dialogue"); it takes `chat`'s time and trains the chat. Handed over: gold
 coins then the finds into the pack, each stack that would leave the player Overloaded set down
 on their cell ("Too much to carry, set down at your feet: …"; `World::receive`, which the
-partner's withdrawals share). Tests: `world/classes/stipend_tests.rs`.
+partner's withdrawals share). Tests: `world/classes/stipend_tests.rs`; the share of level-ups
+that bring a find is the balance probes `stipend_find*` (`docs/dev/balance.md`).
 
 **The merchant's business partner** (#1407; the merchant's Invest): `world/classes/invest.rs`,
 `content/invest.rs` (`data/rules/invest.toml`: `fees`, `week` (`base` and `dice` in basis points),
@@ -169,8 +170,9 @@ completed whose giver's town keeps a helper for a talent with `FortuneEffect::In
 the partner entry's `bonus`). `World::partner_dies` (one line in `fight.rs::dies`) zeroes the stake. The
 `progress` dump's row: `invest 98.24 gold, week 74260, bonus 0 bp`. Tests:
 `world/classes/invest_tests.rs` (the class and the partner by race, the fees and topics, refusals, a long
-skip against week-by-week and a rest across a week's turn, the quests' bonus, the death, the
-yearly return by simulation, a save and a replay), `content/invest.rs`.
+skip against week-by-week and a rest across a week's turn, the quests' bonus, the death, a save
+and a replay), `content/invest.rs`; the yearly return is the balance probes `invest_year_*`
+(`docs/dev/balance.md`).
 
 **The craftsperson's patron** (#1421; the craftsperson's Patron; the craftsperson design
 §7.4): `world/crafting/patron.rs`, `content/patron.rs` (`data/rules/patron.toml`: `pays`, the percent of the
