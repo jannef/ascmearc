@@ -1,7 +1,7 @@
 //! The rite (`docs/dev/faith.md` "The rite"; the design `docs/design/defile.md`): one rite with
 //! two names, **Consecrate** a goodly faith's (`consecrate.rs`) and **Defile** a wicked one's
 //! (`defile.rs`), each the other's mirror. What the two share lives here: who holds which (a
-//! talent's `side`, [`Actor::faith_side`]), the gate, the altars they take, and the minute's
+//! talent's `side`, the sign of their alignment: [`crate::world::Actor::leans`]), the gate, the altars they take, and the minute's
 //! work.
 //!
 //! **The gate** (the design §3): the rite is answered only while the player's god holds them at
@@ -42,7 +42,7 @@ use crate::rng::draw;
 use crate::talent::Rite as Cost;
 use crate::time::GameTime;
 use crate::world::faith::wrath::Trigger;
-use crate::world::{Actor, Deed, LevelState, Spent, World, standing_of, turn::rest::Ended};
+use crate::world::{Deed, LevelState, Spent, World, standing_of, turn::rest::Ended};
 
 /// Which rite: Consecrate or Defile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,13 +139,6 @@ pub(crate) fn altar_for(
         }
     };
     (std::iter::once(here).chain(Dir::ALL.iter().map(|&d| here.step(d)))).find_map(take)
-}
-
-impl Actor {
-    /// The side of its faith: `None` without one, or for a faith of no side.
-    pub(crate) fn faith_side(&self, content: &Content) -> Option<Alignment> {
-        self.faith.and_then(|f| content.faith(f).side)
-    }
 }
 
 impl World {

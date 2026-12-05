@@ -9,7 +9,7 @@ use crate::action::AttackKind;
 use crate::combat::{Category, Defence, Strike};
 use crate::content::{ContentFiles, STAMINA};
 use crate::equipment;
-use crate::test_support::said;
+use crate::test_support::{Rolled, rig_blow, said};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
@@ -503,138 +503,137 @@ fn whirl_and_staff_sweep_strike_all_around() {
     assert_eq!(stamina(&w), 12);
 }
 
-#[test]
-fn shield_rush_and_hip_throw_knock_back_but_not_into_a_wall() {
-    let rush = |map: &str, hip: bool| {
-        let mut w = world(map);
+/// Rigs the player's next blow at actor `target` to `rolled`.
+fn rig_at(w: &mut World, target: ActorId, rolled: Rolled) {
+    let player = w.player_id();
+    rig_blow(w, (player, target), rolled);
+}
+
+/// The player shield-rushes (a knife and a shield, Sword and Board 7), or hip-throws when `hip`
+/// (bare hands, Brawler 7), the post east of them on `map`, the blow rigged to hit: where the
+/// post ends up, and whether it is Staggered.
+fn rush(map: &str, hip: bool) -> (i32, bool) {
+    let mut w = world(map);
+    if hip {
+        values(&mut w, &[("unarmed", 10), ("brawler", 70)]);
+    } else {
+        give(&mut w, "wt_knife");
+        give(&mut w, "wt_shield");
+        values(&mut w, &[("long_blades", 10), ("sword_and_board", 70)]);
+    }
+    let post = at(&w, 2, 1);
+    rig_at(&mut w, post, Rolled::Hit);
+    let outcome = use_(
+        &mut w,
         if hip {
-            values(&mut w, &[("unarmed", 10), ("brawler", 70)]);
-        } else {
-            give(&mut w, "wt_knife");
-            give(&mut w, "wt_shield");
-            values(&mut w, &[("long_blades", 10), ("sword_and_board", 70)]);
-        }
-        let post = at(&w, 2, 1);
-        let text = if hip {
             "use:hip_throw:E"
         } else {
             "use:shield_rush:E"
-        };
-        for _ in 0..10 {
-            let outcome = use_(&mut w, text);
-            if strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()) {
-                break;
-            }
-            refill(&mut w);
-        }
-        let staggered = w.content().status_id("staggered").expect("staggered");
-        let post = &w.state.actors[&post];
-        (post.pos.x, post.effects.has(staggered))
-    };
-    for hip in [false, true] {
-        assert_eq!(
-            rush("######\n#@p..#\n######\n", hip),
-            (3, true),
-            "hip {hip}"
-        );
-        assert_eq!(
-            rush("####\n#@p#\n####\n", hip),
-            (2, false),
-            "hip {hip}: a wall behind"
-        );
-    }
+        },
+    );
+    assert!(strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()));
+    let staggered = w.content().status_id("staggered").expect("staggered");
+    let post = &w.state.actors[&post];
+    (post.pos.x, post.effects.has(staggered))
 }
 
-/// Kicks the post east of the player until one lands: where the post ends up, and whether a
-/// blow landed at all.
-fn kick_post(w: &mut World) -> (i32, bool) {
+const OPEN: &str = "######\n#@p..#\n######\n";
+const WALLED: &str = "####\n#@p#\n####\n";
+
+#[test]
+fn shield_rush_knocks_back_and_staggers() {
+    assert_eq!(rush(OPEN, false), (3, true));
+}
+
+#[test]
+fn hip_throw_knocks_back_and_staggers() {
+    assert_eq!(rush(OPEN, true), (3, true));
+}
+
+#[test]
+fn shield_rush_knocks_nothing_into_a_wall() {
+    assert_eq!(rush(WALLED, false), (2, false));
+}
+
+#[test]
+fn hip_throw_knocks_nothing_into_a_wall() {
+    assert_eq!(rush(WALLED, true), (2, false));
+}
+
+/// Kicks the post east of the player, the kick rigged to hit: where the post ends up.
+fn kick_post(w: &mut World) -> i32 {
     let post = at(w, 2, 1);
-    let mut landed = false;
-    for _ in 0..50 {
-        let outcome = use_(w, "kick:E");
-        if strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()) {
-            landed = true;
-            break;
-        }
-    }
-    (w.state.actors[&post].pos.x, landed)
+    rig_at(w, post, Rolled::Hit);
+    let outcome = use_(w, "kick:E");
+    assert!(strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()));
+    w.state.actors[&post].pos.x
+}
+
+fn breaker(map: &str) -> World {
+    let mut w = world(map);
+    w.player_mut().talents.take("breaker", None);
+    w
 }
 
 #[test]
 fn breakers_kick_drives_a_foe_back_where_the_cell_is_free() {
-    let breaker = |map: &str| {
-        let mut w = world(map);
-        w.player_mut().talents.take("breaker", None);
-        w
-    };
-    let free = "######\n#@p..#\n######\n";
-    assert_eq!(kick_post(&mut breaker(free)), (3, true));
-    let mut plain = world(free);
-    plain.player_mut().talents.take("mighty_kick", None);
-    assert_eq!(
-        kick_post(&mut plain),
-        (2, true),
-        "Mighty kick alone does not"
-    );
+    assert_eq!(kick_post(&mut breaker(OPEN)), 3);
+}
 
+#[test]
+fn mighty_kick_alone_drives_nobody_back() {
+    let mut plain = world(OPEN);
+    plain.player_mut().talents.take("mighty_kick", None);
+    assert_eq!(kick_post(&mut plain), 2);
+}
+
+#[test]
+fn breakers_kick_drives_nobody_back_where_the_cell_is_not_free() {
     // A wall, another creature, a trap, and ice behind it: the blow lands, the foe stays.
-    assert_eq!(
-        kick_post(&mut breaker("####\n#@p#\n####\n")),
-        (2, true),
-        "a wall"
-    );
+    assert_eq!(kick_post(&mut breaker(WALLED)), 2, "a wall");
     assert_eq!(
         kick_post(&mut breaker("#####\n#@pp#\n#####\n")),
-        (2, true),
+        2,
         "another creature"
     );
-    let mut trapped = breaker(free);
+    let mut trapped = breaker(OPEN);
     let content = trapped.content().clone();
     let kind = content.trap_id("pit").expect("a trap");
     let trap = crate::content::Trap::new(kind, content.trap(kind), false, None);
     (trapped.state.current_mut().traps).insert(Pos::new(3, 1), trap);
-    assert_eq!(kick_post(&mut trapped), (2, true), "a trap");
-    let mut iced = breaker(free);
+    assert_eq!(kick_post(&mut trapped), 2, "a trap");
+    let mut iced = breaker(OPEN);
     let water = content.terrain_id("water").expect("water");
     (iced.state.current_mut()).set_ice(&content, Pos::new(3, 1), water, 200_000);
-    assert_eq!(kick_post(&mut iced), (2, true), "ice");
+    assert_eq!(kick_post(&mut iced), 2, "ice");
 }
 
 #[test]
-fn breakers_kick_that_misses_or_kills_moves_nobody() {
-    // Behind a tower of a shield nearly every kick misses.
-    let mut w = world("######\n#@g..#\n######\n");
-    w.player_mut().talents.take("breaker", None);
+fn a_breakers_kick_that_misses_drives_nobody_back() {
+    let mut w = breaker("######\n#@g..#\n######\n");
     let guard = at(&w, 2, 1);
-    let mut misses = 0;
-    for _ in 0..20 {
-        let outcome = use_(&mut w, "kick:E");
-        if strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()) {
-            break;
-        }
-        misses += 1;
-        assert_eq!(w.state.actors[&guard].pos.x, 2, "a miss drives nobody back");
-    }
-    assert!(misses > 0, "the tower turned a kick");
-    // A kick that kills leaves nothing to drive back, and says nothing of it.
-    let mut w = world("######\n#@p..#\n######\n");
-    w.player_mut().talents.take("breaker", None);
+    rig_at(&mut w, guard, Rolled::Miss);
+    let outcome = use_(&mut w, "kick:E");
+    assert!(strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| !s.is_hit()));
+    assert_eq!(w.state.actors[&guard].pos.x, 2, "a miss drives nobody back");
+}
+
+#[test]
+fn a_breakers_kick_that_kills_drives_nothing_back_and_says_nothing_of_it() {
+    let mut w = breaker(OPEN);
     let post = at(&w, 2, 1);
     w.state.actors.get_mut(&post).expect("the post").hp = 1;
-    let mut alive = true;
-    for _ in 0..50 {
-        use_(&mut w, "kick:E");
-        alive = w.state.actors.get(&post).is_some_and(|a| a.hp > 0);
-        if !alive {
-            break;
-        }
-    }
-    assert!(!alive, "killed");
+    rig_at(&mut w, post, Rolled::Hit);
+    use_(&mut w, "kick:E");
+    assert!(
+        !w.state.actors.get(&post).is_some_and(|a| a.hp > 0),
+        "killed"
+    );
     assert!(!said(&w).iter().any(|m| m.contains("driven back")));
 }
 
 #[test]
-fn false_lead_rolls_without_parry_and_shield() {
+fn false_lead_rolls_without_parry_and_shield_for_one_attack() {
     let mut w = world("#####\n#@g.#\n#####\n");
     let guard = at(&w, 2, 1);
     let mut target = w.target_of(guard);
@@ -653,87 +652,99 @@ fn false_lead_rolls_without_parry_and_shield() {
     assert_eq!(misled.defence.bonus(Category::Armour), 3);
     // Taken by that one attack.
     assert_eq!(w.misled(player, target.clone()), target);
-    // Against the guard's tower, false leads land where blows do not.
-    let count = |lead: bool| {
-        let mut w = world("#####\n#@g.#\n#####\n");
-        give(&mut w, "wt_knife");
-        values(&mut w, &[("long_blades", 10), ("duelist", 70)]);
-        let mut hits = 0;
-        for _ in 0..60 {
-            let outcome = use_(&mut w, if lead { "use:false_lead:E" } else { "move:E" });
-            hits += (strikes(&outcome, AttackKind::Melee).first())
-                .is_some_and(|s| s.is_some_and(|s| s.is_hit())) as u32;
-            refill(&mut w);
-        }
-        hits
-    };
-    assert!(
-        count(true) > count(false),
-        "{} {}",
-        count(true),
-        count(false)
-    );
+}
+
+/// The player (a knife, Duelist 7) beside the guard and its tower, which has noticed them,
+/// takes `action` at it, the natural roll rigged to the one that misses its full Defence and
+/// hits it without Parry and Shield: whether the blow hit.
+fn against_the_tower(action: &str) -> bool {
+    let mut w = world("#####\n#@g.#\n#####\n");
+    crate::test_support::noticed(&mut w);
+    give(&mut w, "wt_knife");
+    values(&mut w, &[("long_blades", 10), ("duelist", 70)]);
+    let (player, guard) = (w.player_id(), at(&w, 2, 1));
+    let defence = w.target_of(guard).defence;
+    let full = defence.total();
+    let bare =
+        full - defence.bonus(Category::Parry).max(0) - defence.bonus(Category::Shield).max(0);
+    let to_hit = w.state.player().melee(w.content()).to_hit;
+    let natural = (3..crate::combat::SURE_HIT)
+        .find(|&n| crate::combat::hits(n, to_hit, bare) && !crate::combat::hits(n, to_hit, full))
+        .expect("a roll the tower turns");
+    let label = crate::test_support::blow_label(&w, player, guard);
+    crate::test_support::rig(&mut w, &label, |r| {
+        crate::combat::roll_natural(r) == natural
+    });
+    let outcome = use_(&mut w, action);
+    (strikes(&outcome, AttackKind::Melee).first()).is_some_and(|s| s.is_some_and(|s| s.is_hit()))
 }
 
 #[test]
-fn vital_strike_on_a_thing_without_vitals_is_a_plain_blow_and_says_so() {
-    let mut w = world("#####\n#@b.#\n#####\n");
-    give(&mut w, "wt_knife");
-    values(&mut w, &[("long_blades", 90)]);
-    for _ in 0..20 {
-        let outcome = use_(&mut w, "use:vital_strike:E");
-        let strike = strikes(&outcome, AttackKind::Melee)[0].expect("rolled");
-        assert_ne!(strike, Strike::Hit { critical: true });
-        if strike.is_hit() {
-            assert!(
-                said(&w).iter().any(|l| l.contains("It has no vital spot.")),
-                "{:?}",
-                said(&w)
-            );
-            return;
-        }
-        refill(&mut w);
-    }
-    panic!("no hit");
+fn a_false_lead_lands_on_the_roll_the_guards_tower_turns() {
+    assert!(!against_the_tower("move:E"), "a plain blow is turned");
+    assert!(against_the_tower("use:false_lead:E"));
 }
 
-#[test]
-fn vital_strike_hits_are_criticals_and_mighty_swing_rolls_twice() {
-    let mut w = world("#####\n#@p.#\n#####\n");
+/// The player (a knife, long blades 9) uses Vital strike at the post at (2, 1) on `map`, the
+/// blow rigged to hit: the world and what came of it.
+fn vital_strike(map: &str) -> (World, Strike) {
+    let mut w = world(map);
     give(&mut w, "wt_knife");
     values(&mut w, &[("long_blades", 90)]);
+    let post = at(&w, 2, 1);
+    rig_at(&mut w, post, Rolled::Hit);
     let outcome = use_(&mut w, "use:vital_strike:E");
     let strike = strikes(&outcome, AttackKind::Melee)[0].expect("rolled");
+    (w, strike)
+}
+
+#[test]
+fn vital_strike_on_a_thing_without_vitals_is_a_plain_blow() {
+    let (_, strike) = vital_strike("#####\n#@b.#\n#####\n");
+    assert_eq!(strike, Strike::Hit { critical: false });
+}
+
+#[test]
+fn vital_strike_on_a_thing_without_vitals_says_so() {
+    let (w, _) = vital_strike("#####\n#@b.#\n#####\n");
     assert!(
-        !strike.is_hit() || strike == Strike::Hit { critical: true },
-        "{strike:?}"
+        said(&w).iter().any(|l| l.contains("It has no vital spot.")),
+        "{:?}",
+        said(&w)
     );
+}
+
+#[test]
+fn a_vital_strike_that_hits_is_a_critical() {
+    let (_, strike) = vital_strike("#####\n#@p.#\n#####\n");
+    assert_eq!(strike, Strike::Hit { critical: true });
+}
+
+#[test]
+fn vital_strike_costs_four_stamina() {
+    let (w, _) = vital_strike("#####\n#@p.#\n#####\n");
     assert_eq!(stamina(&w), 12 - 4);
-    // The greatsword does 20d2 (and Strength's bonus): twice the dice, 40d2, is more.
-    let lost = |mighty: bool| {
+}
+
+#[test]
+fn mighty_swing_rolls_the_dice_twice() {
+    // The greatsword does 20d2 (and Strength's bonus); rigged alike, the swing's first twenty
+    // dice are the plain blow's, and twenty more come on top.
+    let lost = |action: &str| {
         let mut w = world("#####\n#@p.#\n#####\n");
         give(&mut w, "wt_greatsword");
         values(&mut w, &[("great_blades", 10), ("great_weapon", 70)]);
         let post = at(&w, 2, 1);
-        for _ in 0..10 {
-            let outcome = use_(
-                &mut w,
-                if mighty {
-                    "use:mighty_swing:E"
-                } else {
-                    "move:E"
-                },
-            );
-            if let Some(Some(Strike::Hit { critical: false })) =
-                strikes(&outcome, AttackKind::Melee).first()
-            {
-                return lost_hp(&w, post);
-            }
-            refill(&mut w);
-        }
-        panic!("no plain hit");
+        rig_at(&mut w, post, Rolled::Hit);
+        let outcome = use_(&mut w, action);
+        assert_eq!(
+            strikes(&outcome, AttackKind::Melee).first(),
+            Some(&Some(Strike::Hit { critical: false }))
+        );
+        lost_hp(&w, post)
     };
-    assert!(lost(true) > lost(false), "{} {}", lost(true), lost(false));
+    let (plain, mighty) = (lost("move:E"), lost("use:mighty_swing:E"));
+    assert!(mighty >= plain + 20, "{mighty} {plain}");
 }
 
 #[test]

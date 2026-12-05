@@ -3,7 +3,7 @@
 //!
 //! - **Cost** ([`Actor::spell_cost`], the one hook): the cost table's price
 //!   ([`crate::content::SpellRules::mana`]: the spell's level, at least 1, × shape × resolution × the armour
-//!   worn's `spell_cost_percent`, rounded once), then Archmage's
+//!   worn's hindrance for a somatic spell, `hindrance.rs`, rounded once), then Archmage's
 //!   `spell_mana_percent`
 //!   ([`Actor::spell_base`], what [`World::spend_mana`] is given), then the talents' cut there
 //!   (Frugal caster). Spent only once the cast is sure to go off.
@@ -71,15 +71,14 @@ use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::data_line;
 use crate::content::{
-    Bolt, Burst, Content, Flask, Grip, Miscast, Resolution, Shape, SpellData, SpellPurpose, Stance,
+    Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, Stance,
     StatusId, merge_rider,
 };
-use crate::content::{Effect as ItemEffect, ObjectId, SpellId};
+use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
 use crate::dice::Roll;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
-use crate::magic::Mods;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
@@ -102,38 +101,6 @@ pub struct Reach {
 }
 
 impl Actor {
-    /// The percent more mana a spell costs it for what it wears: the
-    /// `spell_cost_percent` of every piece worn or held, added up.
-    pub fn armour_spell_cost(&self, content: &Content) -> u32 {
-        let worn = self.worn_spell_cost(content);
-        if worn == 0 {
-            return 0;
-        }
-        // Battle caster: its rank eases the armour's percent.
-        let table = content.weapon_skills();
-        let style = table.style_for(Grip::ArmouredSpell, &[]);
-        let ease = u32::from(self.benefit(content, style).armour.min(100));
-        worn * (100 - ease) / 100
-    }
-
-    /// The summed `spell_cost_percent` of what it wears, before Battle caster eases it: each
-    /// piece's less its own `spell_ease` (Mage-wrought, a local affix), never below 0. Above 0,
-    /// its spells that roll to hit are cast in the armoured grip; a piece eased to 0 no longer
-    /// counts for it.
-    pub fn worn_spell_cost(&self, content: &Content) -> u32 {
-        (self.equipment.items().into_iter())
-            .filter_map(|(_, item)| self.inventory.get(item))
-            .map(|s| {
-                let cost = i32::from(content.object(s.object).spell_cost_percent);
-                if cost == 0 {
-                    return 0;
-                }
-                let ease = Mods::local(s, content).get(ItemEffect::SpellEase);
-                u32::try_from(cost - ease.max(0)).unwrap_or(0)
-            })
-            .sum()
-    }
-
     /// What `spell` asks of it before its talents cut the price: the cost table's price
     /// ([`crate::content::SpellRules::mana`], with its armour), then the cost hook's percent
     /// (School focus's, [`Actor::spell_mods`]) and Archmage's, Empower's, and Brimming's
@@ -144,7 +111,7 @@ impl Actor {
             return 1;
         };
         let mods = self.talent_mods(content);
-        let armour = self.armour_spell_cost(content);
+        let armour = self.spell_hindrance(content, spell);
         let price = rules.mana(spell, armour);
         let price = u16::try_from(price).unwrap_or(u16::MAX);
         mods.magic

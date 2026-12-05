@@ -14,6 +14,7 @@
 //!   abilities, and items key on them.
 
 use super::effect::EffectShape;
+use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, checked};
 use super::spell_ladder::{Ladder, RungValue, Unit};
@@ -293,6 +294,10 @@ struct RulesFile {
     /// Read by [`super::spell_type::parse`], once the statuses it names are known.
     #[serde(default, rename = "types")]
     _types: serde::de::IgnoredAny,
+    /// Read by [`super::somatic::parse`], once the item classes it names are loaded (after the
+    /// objects, which load after the spells).
+    #[serde(default, rename = "somatic")]
+    _somatic: serde::de::IgnoredAny,
 }
 
 #[derive(Deserialize)]
@@ -344,6 +349,8 @@ pub struct SpellRules {
     pub floor: u16,
     /// What every spell of a damage type does beyond its damage (`[types]`).
     pub types: BTreeMap<DamageTypeId, SpellType>,
+    /// How worn armour hinders a spell's gestures (`[somatic]`; none: nothing hinders).
+    pub somatic: Option<Somatic>,
 }
 
 impl SpellRules {
@@ -366,6 +373,7 @@ impl SpellRules {
             resolutions,
             floor: file.mana.floor.max(1),
             types: BTreeMap::new(),
+            somatic: None,
         })
     }
 

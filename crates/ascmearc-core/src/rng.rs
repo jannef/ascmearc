@@ -517,6 +517,20 @@ impl Draws {
         Rng::from_key(key.0)
     }
 
+    /// [`Draws::peek`] at the draw `ahead` draws of `label` after the next (0: the next one): a
+    /// test rigging two draws of one label in a moment (both blows of a two-weapon attack).
+    #[cfg(test)]
+    pub(crate) fn peek_ahead(&self, run_seed: u64, second: u64, label: &str, ahead: u32) -> Rng {
+        let mut key = Key::new(run_seed);
+        key.bytes(label.as_bytes());
+        let n = match self.second == second {
+            true => self.counts.get(&key.0).copied().unwrap_or(0),
+            false => 0,
+        };
+        write!(key, "@{second}#{}", n + ahead).expect("hashing never fails");
+        Rng::from_key(key.0)
+    }
+
     /// Counts a draw of the label whose key is `label` at `second`: how many came before it in
     /// that second.
     fn count(&mut self, second: u64, label: u64) -> u32 {

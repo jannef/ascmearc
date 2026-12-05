@@ -100,6 +100,31 @@ fn knock_until(w: &mut World, foe: ActorId, tries: u32) -> Option<u32> {
     None
 }
 
+/// Rigs the next disarming blow's stream: its chance (the ultroloth's 20) comes up or not
+/// (`chance`), and the player's hold of their long sword against its 24 is made or not (`held`).
+fn rig_knock(w: &mut World, chance: bool, held: bool) {
+    let sword = object(w, "long_sword");
+    let modifier = super::knock_away::hold(w.content(), w.state.player(), sword);
+    crate::test_support::rig(w, "knock_away/player", |r| {
+        r.chance(20) == chance && (!chance || crate::check::check(r, modifier, 24) == held)
+    });
+}
+
+/// The ultroloth beside the player in the arena, east.
+fn beside_the_ultroloth() -> (World, ActorId) {
+    let mut w = arena(7);
+    let me = w.player_pos();
+    let foe = put(&mut w, "ultroloth", me.step(Dir::E));
+    w.perceive(&mut Vec::new());
+    (w, foe)
+}
+
+/// The ultroloth's blow knocks at the player's weapon once.
+fn knock(w: &mut World, foe: ActorId) {
+    let player = w.state.player;
+    w.knock_away(foe, player, AttackKind::Melee);
+}
+
 /// Where on the level a long sword lies, as (cell, count).
 fn swords_on_floor(w: &World) -> Vec<Pos> {
     let sword = object(w, "long_sword");
@@ -135,12 +160,10 @@ fn the_duellists_carry_the_blow_and_no_one_else() {
 
 #[test]
 fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
-    let mut w = arena(7);
+    let (mut w, foe) = beside_the_ultroloth();
     let me = w.player_pos();
-    let foe = put(&mut w, "ultroloth", me.step(Dir::E));
-    w.perceive(&mut Vec::new());
-    let tries = knock_until(&mut w, foe, 200).expect("it knocks the sword away in the end");
-    assert!(tries > 1, "not on every hit: the chance and the check");
+    rig_knock(&mut w, true, false);
+    knock(&mut w, foe);
     let lying = swords_on_floor(&w);
     assert_eq!(lying.len(), 1);
     let at = lying[0];
@@ -156,12 +179,33 @@ fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
             "It lands beside you."
         ]
     );
-    // With the hand empty, its hits knock nothing more away.
-    let player = w.state.player;
-    for _ in 0..50 {
-        w.knock_away(foe, player, AttackKind::Melee);
-    }
-    assert_eq!(swords_on_floor(&w), [at]);
+}
+
+#[test]
+fn a_blow_whose_chance_does_not_come_up_knocks_nothing_away() {
+    let (mut w, foe) = beside_the_ultroloth();
+    rig_knock(&mut w, false, false);
+    knock(&mut w, foe);
+    assert!(main_hand(&w).is_some());
+}
+
+#[test]
+fn a_hold_made_keeps_the_weapon_in_hand() {
+    let (mut w, foe) = beside_the_ultroloth();
+    rig_knock(&mut w, true, true);
+    knock(&mut w, foe);
+    assert!(main_hand(&w).is_some());
+}
+
+#[test]
+fn with_the_hand_empty_nothing_more_is_knocked_away() {
+    let (mut w, foe) = beside_the_ultroloth();
+    rig_knock(&mut w, true, false);
+    knock(&mut w, foe);
+    let lying = swords_on_floor(&w);
+    rig_knock(&mut w, true, false);
+    knock(&mut w, foe);
+    assert_eq!(swords_on_floor(&w), lying);
 }
 
 #[test]
@@ -179,9 +223,8 @@ fn the_roll_is_the_same_every_time() {
 
 #[test]
 fn with_no_open_cell_beside_the_player_the_weapon_stays_in_hand() {
-    let mut w = arena(7);
+    let (mut w, foe) = beside_the_ultroloth();
     let me = w.player_pos();
-    let foe = put(&mut w, "ultroloth", me.step(Dir::E));
     let wall = w.content().terrain_id("wall").expect("wall");
     for dir in Dir::ALL {
         if dir != Dir::E {
@@ -189,25 +232,29 @@ fn with_no_open_cell_beside_the_player_the_weapon_stays_in_hand() {
         }
     }
     w.perceive(&mut Vec::new());
-    assert_eq!(knock_until(&mut w, foe, 200), None);
+    rig_knock(&mut w, true, false);
+    knock(&mut w, foe);
     assert!(swords_on_floor(&w).is_empty());
     assert!(main_hand(&w).is_some());
 }
 
 #[test]
 fn only_a_bearer_s_melee_hit_disarms() {
-    let mut w = arena(7);
+    // Each draw rigged as a bearer's would knock the sword away.
+    let (mut w, foe) = beside_the_ultroloth();
     let me = w.player_pos();
-    let kobold = put(&mut w, "kobold", me.step(Dir::E));
-    let foe = put(&mut w, "ultroloth", me.step(Dir::SE));
+    let kobold = put(&mut w, "kobold", me.step(Dir::SE));
     w.perceive(&mut Vec::new());
     let player = w.state.player;
-    for _ in 0..200 {
-        w.knock_away(kobold, player, AttackKind::Melee);
-        w.knock_away(foe, player, AttackKind::Ranged);
-        w.knock_away(player, foe, AttackKind::Melee);
+    for (by, at, kind) in [
+        (kobold, player, AttackKind::Melee),
+        (foe, player, AttackKind::Ranged),
+        (player, foe, AttackKind::Melee),
+    ] {
+        rig_knock(&mut w, true, false);
+        w.knock_away(by, at, kind);
+        assert!(main_hand(&w).is_some(), "{by:?} {kind:?}");
     }
-    assert!(main_hand(&w).is_some());
 }
 
 #[test]

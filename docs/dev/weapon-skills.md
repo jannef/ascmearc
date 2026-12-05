@@ -163,8 +163,8 @@ and a style of a caster grip (`Grip::RangedSpell`,
 `TouchSpell`, `ArmouredSpell`; `Grip::casts`; their styles name no weapons).
 `Actor::spell_skills(content, spell)` picks the style the spell
 is cast in (`world/magic/cast_style.rs`'s `Actor::spell_grip`, docs/dev/caster-styles.md "How one
-casts"): armoured first (`Actor::worn_spell_cost` above 0: anything worn with a
-`spell_cost_percent` not eased to 0 by its own Mage-wrought, #629), else for a spell that rolls
+casts"): armoured first (`Actor::in_armoured_grip`: the armour hindrance before any ease at
+`[somatic] grip_at` or more, #2820), else for a spell that rolls
 to hit a touch's Toucher or any other shape's Sniper, none for a spell that rolls no attack
 (#1251);
 `Actor::attack_skill(Spell, _)` is `None`, `Actor::style(Spell, _)` stays `None`
@@ -180,7 +180,8 @@ cast's, once, at its end (`World::practise_cast`): the style it was cast
 in, on every spell paid in mana, by its outcome, lands or not, toward the `caster` `auto_at`
 curve (#1251, #2840). Battle caster's `armour`
 (percent off the
-armour's percent) is read by `Actor::armour_spell_cost` whatever is cast. No `speed` for the
+armour's hindrance) is read by `Actor::armour_spell_cost`, which only a somatic spell pays
+(`Actor::spell_hindrance`). No `speed` for the
 caster grips (the loader refuses it: where one casts from never quickens a cast). `Benefit` fields of theirs: `far_to_hit`, `far_threat`, `cells` (Sniper's
 reach), `bonus` (Toucher's roll), `armour` (checked per grip like the others; `cells` and
 `bonus` join the cast's hooks after the talents' and items', `Actor::spell_mods_in_style`). Creatures' spells (`world/creatures/creature_cast.rs`) practise nothing and read no caster style, so no

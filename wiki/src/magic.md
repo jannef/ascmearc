@@ -117,7 +117,8 @@ A spell's mana cost is worked out in steps:
    eight casts of [Ray of frost](#spell-ray-of-frost).
 2. Multiply by its [shape](spellcasting.md#shapes)'s share and by its
    [resolution](spellcasting.md#how-a-spell-finds-its-target)'s share (a touch is cheaper).
-3. Multiply by what your [armour](objects.md#class-body-armour) adds.
+3. For a spell with a gesture, add your armour's
+   [hindrance](spellcasting.md#armour-and-gestures) as a percent.
 4. Round to the nearest point, once, and never below 1.
 5. Apply your talents and the spell's [rank](learning-spells.md#spell-ranks), their percents added together,
    rounding down and never below 1:
@@ -138,16 +139,15 @@ their first levels. A [wizard](class-wizard.md) has the mana for it from about l
 [priest](class-priest.md) or a [druid](class-druid.md) from about level 8. Its level (6) only
 says how hard it is to learn.
 
-Heavy [armour](objects.md#class-body-armour) and big [shields](objects.md#class-shields) hinder
-casting. While worn, each makes every spell cost more, and what you wear adds up.
+Every piece of [armour](objects.md#class-body-armour) you wear hinders a spell's gestures by its
+weight, 2 % a kilogram, and a spell with a gesture costs that much more. A spell of words alone
+pays nothing. The rule and every piece's number are under
+[Armour and gestures](spellcasting.md#armour-and-gestures).
 
-A *Mage-wrought* piece (body armour, a [helmet](objects.md#class-helmets), or a shield that hinders
-at all) hinders casting less, by its own number. Mage-wrought plate of 15 adds 25 % instead of 40 %.
-A piece eased to nothing (chain mail of 10 or more) adds nothing, and no longer counts as armour for
-your [caster style](schools.md#caster-styles). The ease applies only to that piece, never to
-another.
-
-{{#include generated/spell-armour.md}}
+A *Mage-wrought* piece (body armour, a [helmet](objects.md#class-helmets), or a shield) hinders
+casting less, by its own number. Mage-wrought plate armour of 15 hinders 29 % instead of 44 %.
+A piece eased to nothing adds nothing. The ease applies only to that piece, never to another, and
+your [caster style](schools.md#caster-styles) still counts the armour before any ease.
 
 See also: [Miscasts](miscasts.md), [Wands and rods](wands-and-rods.md), and
 [Spell glow](spell-glow.md).

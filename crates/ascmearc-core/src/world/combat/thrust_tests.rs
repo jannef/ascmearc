@@ -4,6 +4,7 @@
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
 use crate::content::ContentFiles;
+use crate::test_support::{Rolled, rig_blow};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -102,58 +103,58 @@ fn blows(events: &[Event], by: ActorId) -> Vec<(ActorId, bool)> {
         .collect()
 }
 
+/// The player with the gar in the line of foe and friend, their thrust at the foe rigged to
+/// come to `rolled`: the world and the blows struck.
+fn thrust(rolled: Rolled) -> (World, Vec<(ActorId, bool)>) {
+    let mut w = world("th_line", 1);
+    let player = w.player_id();
+    wield_gar(&mut w, player);
+    let foe = at(&w, 2);
+    rig_blow(&mut w, (player, foe), rolled);
+    let outcome = w.apply(&Action::Move(Dir::E));
+    let struck = blows(&outcome.events, player);
+    assert_eq!(struck.first().map(|s| s.0), Some(at(&w, 2)));
+    (w, struck)
+}
+
 #[test]
-fn a_hit_strikes_the_one_behind_too_and_a_miss_does_not() {
-    let (mut hits, mut misses) = (0, 0);
-    for seed in 1..=40 {
-        let mut w = world("th_line", seed);
-        let player = w.player_id();
-        wield_gar(&mut w, player);
-        let (foe, friend) = (at(&w, 2), at(&w, 3));
-        let outcome = w.apply(&Action::Move(Dir::E));
-        let struck = blows(&outcome.events, player);
-        let first = struck.first().copied().expect("a blow");
-        assert_eq!(first.0, foe);
-        let behind: Vec<_> = struck.iter().filter(|(t, _)| *t == friend).collect();
-        if first.1 {
-            hits += 1;
-            // The friend behind is struck too: a spear does not know.
-            assert_eq!(behind.len(), 1, "seed {seed}: {struck:?}");
-            // Said after the first blow's line.
-            let lines = crate::test_support::said(&w);
-            let line = |name: &str| lines.iter().position(|l| l.contains(name));
-            let (at_foe, at_friend) = (line("the foe"), line("the friend"));
-            assert!(
-                at_foe.is_some() && at_friend > at_foe,
-                "seed {seed}: {lines:#?}"
-            );
-        } else {
-            misses += 1;
-            assert!(behind.is_empty(), "seed {seed}: {struck:?}");
-        }
-    }
-    assert!(hits > 0 && misses > 0, "{hits} hits, {misses} misses");
+fn a_hit_strikes_the_one_behind_too() {
+    let (w, struck) = thrust(Rolled::Hit);
+    let friend = at(&w, 3);
+    // The friend behind is struck too: a spear does not know.
+    assert_eq!(
+        struck.iter().filter(|(t, _)| *t == friend).count(),
+        1,
+        "{struck:?}"
+    );
+    // Said after the first blow's line.
+    let lines = crate::test_support::said(&w);
+    let line = |name: &str| lines.iter().position(|l| l.contains(name));
+    let (at_foe, at_friend) = (line("the foe"), line("the friend"));
+    assert!(at_foe.is_some() && at_friend > at_foe, "{lines:#?}");
+}
+
+#[test]
+fn a_miss_strikes_no_one_behind() {
+    let (w, struck) = thrust(Rolled::Miss);
+    let friend = at(&w, 3);
+    assert!(struck.iter().all(|(t, _)| *t != friend), "{struck:?}");
 }
 
 #[test]
 fn a_creature_wielding_it_thrusts_through_to_the_player() {
-    let mut through = 0;
-    for seed in 1..=40 {
-        let mut w = world("th_row", seed);
+    for (rolled, hit) in [(Rolled::Hit, true), (Rolled::Miss, false)] {
+        let mut w = world("th_row", 1);
         let player = w.player_id();
         let (wielder, foe) = (at(&w, 1), at(&w, 2));
         wield_gar(&mut w, wielder);
+        rig_blow(&mut w, (wielder, foe), rolled);
         let mut events = Vec::new();
         let blow = w.attack(wielder, foe, AttackKind::Melee, &mut events);
         let at_player = blows(&events, wielder).iter().any(|&(t, _)| t == player);
-        assert_eq!(
-            at_player,
-            blow.is_some_and(|b| b.strike.is_hit()),
-            "seed {seed}"
-        );
-        through += usize::from(at_player);
+        assert_eq!(blow.is_some_and(|b| b.strike.is_hit()), hit);
+        assert_eq!(at_player, hit, "through on a hit only");
     }
-    assert!(through > 0);
 }
 
 #[test]

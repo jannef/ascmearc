@@ -130,11 +130,10 @@ impl World {
             self.take_up_skills(content.talents().get(id).effects.iter().cloned());
         }
         if news {
-            // A rite of the other side is held but not had (`TalentDef::held_for`): no news.
-            let side = self.state.player().faith_side(&content);
+            // A power of the other side is held but not had (`TalentDef::held_for`): no news.
             for id in given {
                 let def = content.talents().get(id);
-                if !def.held_for(side) {
+                if !def.held_for(self.state.player()) {
                     continue;
                 }
                 let gain =

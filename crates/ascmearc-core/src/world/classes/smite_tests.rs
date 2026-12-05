@@ -157,3 +157,83 @@ fn a_replay_of_a_smite_verifies() {
         .run(content)
         .expect("the replay verifies");
 }
+
+/// The paladin's holy actives (`side = "good"`) the player holds as listed abilities.
+fn holy_listed(w: &World) -> Vec<crate::content::ClassActive> {
+    use crate::content::ClassActive as C;
+    let holy = [
+        C::Smite,
+        C::BrandingSmite,
+        C::WrathfulSmite,
+        C::BanishingSmite,
+        C::LayOnHands,
+        C::HolyRadiance,
+    ];
+    (w.perception().abilities().into_iter())
+        .filter_map(|o| match o.ability {
+            crate::ability::Ability::Class(a) if holy.contains(&a) => Some(a),
+            _ => None,
+        })
+        .collect()
+}
+
+fn lean(w: &mut World, score: i32) {
+    w.player_mut().alignment = Some(crate::alignment::Score::new(score));
+}
+
+#[test]
+fn a_faithless_paladin_at_plus_1_smites() {
+    // The sign of alignment, not a faith, decides a holy power (#2924).
+    let mut w = world("paladin");
+    w.player_mut().faith = None;
+    lean(&mut w, 1);
+    at_normal_speed(&mut w);
+    let kobold = beside(&mut w, "kobold", 5000);
+    *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    let smite = (w.perception().abilities().into_iter())
+        .find(|o| o.ability == crate::ability::Ability::Class(crate::content::ClassActive::Smite))
+        .map(|o| o.unavailable);
+    assert_eq!(smite, Some(None), "listed and usable");
+    let profile = w.smite_profile(kobold).expect("a smite");
+    assert_eq!(profile.extra.map(|d| d.to_string()), Some("1d6".into()));
+    for _ in 0..10 {
+        set(&mut w, 5);
+        let turn = w.state.turn;
+        run(&mut w, "use:smite:E");
+        assert_eq!(w.state.turn, turn + 1, "a melee attack's time");
+        // Three spent; a hit gives one back and a blow taken one.
+        assert!(held(&w) <= Some(4), "zeal spent: {:?}", held(&w));
+    }
+    assert!(w.state.actors[&kobold].hp < 5000, "it hits");
+}
+
+#[test]
+fn a_paladin_at_minus_1_does_not_smite() {
+    let mut w = world("paladin");
+    lean(&mut w, -1);
+    at_normal_speed(&mut w);
+    assert_eq!(holy_listed(&w), vec![], "not listed, faith or not");
+    let kobold = beside(&mut w, "kobold", 5000);
+    set(&mut w, 5);
+    let turn = w.state.turn;
+    run(&mut w, "use:smite:E");
+    assert_eq!((w.state.turn, held(&w)), (turn, Some(5)), "refused, free");
+    assert_eq!(w.state.actors[&kobold].hp, 5000);
+}
+
+#[test]
+fn a_paladin_at_0_holds_no_holy_power() {
+    let mut w = world("paladin");
+    reach(&mut w, 50);
+    lean(&mut w, 0);
+    assert_eq!(holy_listed(&w), vec![], "exactly 0 holds neither side");
+    let (turn, hp) = (w.state.turn, w.state.player().hp);
+    run(&mut w, "use:lay_on_hands");
+    assert_eq!(
+        (w.state.turn, w.state.player().hp),
+        (turn, hp),
+        "refused, free"
+    );
+    lean(&mut w, 1);
+    assert_eq!(holy_listed(&w).len(), 6, "all six at +1");
+}

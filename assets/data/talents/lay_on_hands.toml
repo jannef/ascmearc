@@ -7,4 +7,4 @@ description = "Your touch heals (an ability, paid in zeal): hit points back by h
 effects = [{ kind = "lay_on_hands", per_level = 2 }]
 resource = { id = "zeal", cost = 6 }
 systems = ["hit_points", "resources"]
-alignment = { min = "kind" }
+side = "good"

@@ -45,9 +45,14 @@ fn priest(altar: &str, faith: &str, cursed: bool) -> World {
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
+    // Leaning one point to the faith's side: the rite is held by the sign of the alignment.
+    let lean = match w.content.faith(faith).side {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
     let me = w.player_mut();
     me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.alignment = Some(Score::new(lean));
     me.talents.take("consecrate", None);
     me.mana_base = 40;
     me.mana = 40;

@@ -3,6 +3,7 @@
 //! picked up again; burning arrows light the level until they burn out.
 
 use crate::action::{AttackKind, MissileEnd, Positions, parse_actions};
+use crate::combat::Strike;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::sight::{self, LineOfSight};
@@ -447,115 +448,151 @@ fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
     assert_eq!(last_message(&w), "You cannot throw an arrow.");
 }
 
-#[test]
-fn a_missile_attacks_whoever_stands_in_its_way_and_flies_on_when_it_misses() {
-    // A training post three cells away; the shot is aimed past it.
+/// Rigs the player's next shot at `target` to roll `natural`.
+fn rig_shot(w: &mut World, target: ActorId, natural: i32) {
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(w.state.player),
+        w.state.actors.key(target)
+    );
+    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
+}
+
+/// A shot aimed past a training post three cells away, rigged to roll `natural`: the world, the
+/// one blow's strike, and the missile's flight.
+fn past_the_post(natural: i32) -> (World, Option<Strike>, (Vec<Pos>, MissileEnd)) {
     let map = "###########\n#@..P.....#\n###########\n";
     let mut w = armed(map, "\"bow\", \"arrow*40\"", false);
     let post = ActorId(1);
-    let (mut hits, mut misses) = (0, 0);
-    for _ in 0..30 {
-        let out = w.apply(&Action::Fire(Pos::new(7, 1)));
-        let attacked: Vec<_> = (out.events.iter())
-            .filter_map(|e| match e {
-                Event::Attacked {
-                    target,
-                    kind,
-                    strike,
-                    with,
-                    ..
-                } => Some((*target, *kind, *strike, *with)),
-                _ => None,
-            })
-            .collect();
-        let arrow = w.content().object_id("arrow");
-        assert_eq!(attacked.len(), 1, "the post, and no one else");
-        let (target, kind, strike, with) = attacked[0];
-        assert_eq!((target, kind, with), (post, AttackKind::Ranged, arrow));
-        let [(path, end)] = &missiles(&out)[..] else {
-            panic!("one missile");
-        };
-        if strike.is_some_and(|s| s.is_hit()) {
-            hits += 1;
-            assert_eq!(
-                (path.last(), *end),
-                (Some(&Pos::new(4, 1)), MissileEnd::Struck)
-            );
-            assert!(last_message(&w).starts_with("You shoot the training post"));
-        } else {
-            misses += 1;
-            // It flew on past the post to the cell aimed at.
-            assert_eq!(
-                (path.last(), *end),
-                (Some(&Pos::new(7, 1)), MissileEnd::Fell)
-            );
-            assert!(last_message(&w).starts_with("You miss the training post."));
-        }
-    }
-    assert!(hits > 5 && misses > 1, "{hits} hits, {misses} misses");
-    let (level, _) = w.ground_truth();
-    let arrows = |p| level.objects_at(p).first().map_or(0, |s| s.count);
-    assert_eq!(arrows(Pos::new(4, 1)), hits, "under the post");
-    assert_eq!(arrows(Pos::new(7, 1)), misses, "where it was aimed");
+    rig_shot(&mut w, post, natural);
+    let out = w.apply(&Action::Fire(Pos::new(7, 1)));
+    let attacked: Vec<_> = (out.events.iter())
+        .filter_map(|e| match e {
+            Event::Attacked {
+                target,
+                kind,
+                strike,
+                with,
+                ..
+            } => Some((*target, *kind, *strike, *with)),
+            _ => None,
+        })
+        .collect();
+    let arrow = w.content().object_id("arrow");
+    assert_eq!(attacked.len(), 1, "the post, and no one else");
+    let (target, kind, strike, with) = attacked[0];
+    assert_eq!((target, kind, with), (post, AttackKind::Ranged, arrow));
+    let [flight] = &missiles(&out)[..] else {
+        panic!("one missile");
+    };
+    (w, strike, flight.clone())
 }
 
 #[test]
-fn a_shade_in_a_wall_is_shot_there_and_the_arrows_that_miss_fall_before_it() {
-    let map = "#########\n#@...G..#\n#########\n";
-    let mut w = armed(map, "\"bow\", \"arrow*40\"", false);
-    let shade = ActorId(1);
-    let wall = Pos::new(5, 1);
-    let (mut hits, mut misses, mut stone) = (0, 0, false);
-    for _ in 0..30 {
-        let out = w.apply(&Action::Fire(wall));
-        assert!(out.took_turn);
-        let [(path, end)] = &missiles(&out)[..] else {
-            panic!("one missile");
-        };
-        let struck = (out.events.iter()).any(|e| {
-            matches!(e, Event::Attacked { target, strike: Some(s), .. } if *target == shade && s.is_hit())
-        });
-        if struck {
-            hits += 1;
-            assert_eq!((path.last(), *end), (Some(&wall), MissileEnd::Struck));
-        } else {
-            misses += 1;
-            assert_eq!(
-                (path.last(), *end),
-                (Some(&Pos::new(4, 1)), MissileEnd::Fell)
-            );
-            // A miss the wall turned is put down to it.
-            stone |=
-                last_message(&w) == "Your arrow strikes stone where the shade hides in the wall.";
-        }
-    }
-    assert!(hits > 3 && misses > 3, "{hits} hits, {misses} misses");
-    assert!(stone, "some miss was the wall's");
+fn a_missile_that_hits_whoever_stands_in_its_way_stops_there() {
+    let (w, strike, (path, end)) = past_the_post(24);
+    assert!(strike.is_some_and(|s| s.is_hit()));
+    assert_eq!(
+        (path.last(), end),
+        (Some(&Pos::new(4, 1)), MissileEnd::Struck)
+    );
+    assert!(last_message(&w).starts_with("You shoot the training post"));
+    assert_eq!(
+        pile(&w, Pos::new(4, 1)),
+        [("arrow".to_string(), 1)],
+        "under the post"
+    );
+}
+
+#[test]
+fn a_missile_that_misses_whoever_stands_in_its_way_flies_on() {
+    let (w, strike, (path, end)) = past_the_post(2);
+    assert!(!strike.is_some_and(|s| s.is_hit()));
+    // It flew on past the post to the cell aimed at.
+    assert_eq!(
+        (path.last(), end),
+        (Some(&Pos::new(7, 1)), MissileEnd::Fell)
+    );
+    assert!(last_message(&w).starts_with("You miss the training post."));
+    assert_eq!(
+        pile(&w, Pos::new(7, 1)),
+        [("arrow".to_string(), 1)],
+        "where it was aimed"
+    );
+}
+
+const SHADE_IN_A_WALL: &str = "#########\n#@...G..#\n#########\n";
+
+/// A shot at the shade in the wall at (5, 1): the world and the missile's flight.
+fn at_the_shade(w: &mut World) -> (Vec<Pos>, MissileEnd) {
+    let out = w.apply(&Action::Fire(Pos::new(5, 1)));
+    assert!(out.took_turn);
+    let [flight] = &missiles(&out)[..] else {
+        panic!("one missile");
+    };
+    flight.clone()
+}
+
+#[test]
+fn a_shade_in_a_wall_is_shot_there_and_the_arrow_is_lost_in_the_stone() {
+    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    let (shade, wall) = (ActorId(1), Pos::new(5, 1));
+    rig_shot(&mut w, shade, 24);
+    let (path, end) = at_the_shade(&mut w);
+    assert_eq!((path.last(), end), (Some(&wall), MissileEnd::Struck));
     assert_eq!(w.state.actors[&shade].pos, wall);
-    // What hit is lost in the stone; what missed lies before the wall.
     assert!(pile(&w, wall).is_empty());
-    assert_eq!(pile(&w, Pos::new(4, 1)), [("arrow".to_string(), misses)]);
 }
 
 #[test]
-fn arrows_may_break_on_a_hit_and_cannot_lie_where_there_is_no_floor() {
-    // Brittle arrows always break when they hit; the post is hit sooner or later.
+fn an_arrow_that_misses_a_shade_in_a_wall_falls_before_it() {
+    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    rig_shot(&mut w, ActorId(1), 2);
+    let (path, end) = at_the_shade(&mut w);
+    assert_eq!(
+        (path.last(), end),
+        (Some(&Pos::new(4, 1)), MissileEnd::Fell)
+    );
+    assert_eq!(pile(&w, Pos::new(4, 1)), [("arrow".to_string(), 1)]);
+}
+
+#[test]
+fn a_miss_the_wall_turned_is_put_down_to_it() {
+    // The seed under which the shot misses by the wall (its Defence's reason for the miss).
+    let base = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    let by_the_wall = |seed: u64| {
+        let mut w = base.clone();
+        w.state.seed = seed;
+        let out = w.apply(&Action::Fire(Pos::new(5, 1)));
+        out.events.iter().any(|e| {
+            matches!(e, Event::Attacked { strike: Some(Strike::Missed { by }), .. }
+                if *by == Some(crate::combat::Category::Wall))
+        })
+    };
+    let seed = (0..1000)
+        .find(|&s| by_the_wall(s))
+        .expect("a miss by the wall");
+    let mut w = base.clone();
+    w.state.seed = seed;
+    at_the_shade(&mut w);
+    assert_eq!(
+        last_message(&w),
+        "Your arrow strikes stone where the shade hides in the wall."
+    );
+}
+
+#[test]
+fn a_brittle_arrow_breaks_on_a_hit() {
     let map = "#######\n#@.P..#\n#######\n";
     let mut w = armed(map, "\"bow\", \"brittle_arrow*30\"", false);
-    let mut hit = false;
-    for _ in 0..20 {
-        let out = w.apply(&Action::Fire(Pos::new(3, 1)));
-        hit |= missiles(&out)
-            .iter()
-            .any(|(_, end)| *end == MissileEnd::Struck);
-    }
-    assert!(hit);
-    let (level, _) = w.ground_truth();
-    assert!(
-        level.objects_at(Pos::new(3, 1)).is_empty(),
-        "broken, every one"
-    );
-    // Shot over a chasm, an arrow is lost.
+    rig_shot(&mut w, ActorId(1), 24);
+    let out = w.apply(&Action::Fire(Pos::new(3, 1)));
+    assert_eq!(missiles(&out)[0].1, MissileEnd::Struck);
+    assert!(pile(&w, Pos::new(3, 1)).is_empty(), "broken");
+}
+
+#[test]
+fn an_arrow_shot_over_a_chasm_is_lost() {
     let chasm = "#######\n#@.::.#\n#######\n";
     let mut w = armed(chasm, "\"bow\", \"arrow*3\"", false);
     let out = w.apply(&Action::Fire(Pos::new(3, 1)));

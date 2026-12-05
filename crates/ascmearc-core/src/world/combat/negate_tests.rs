@@ -172,78 +172,100 @@ fn it_never_hampers_casting() {
     let content = w.content().clone();
     wear(&mut w, shirt(true));
     let plain = w.state.player().worn_spell_cost(&content);
-    assert_eq!(plain, 10, "a chain mail shirt costs a caster 10%");
+    assert_eq!(
+        plain, 11,
+        "a mithril shirt, 5.5 kg, costs a caster 11% (#2820)"
+    );
     wear(&mut w, masterpiece());
     let me = w.state.player();
     assert_eq!(me.worn_spell_cost(&content), 0);
     assert_eq!(me.armour_spell_cost(&content), 0);
 }
 
-#[test]
-fn a_negated_hit_does_nothing_at_all() {
-    // A hit that lands does harm and poisons: the bite is real.
-    let mut found = (false, false);
-    for seed in 0..400 {
-        let mut w = world();
-        wear(&mut w, masterpiece());
-        w.state.seed = seed;
-        let hp = w.state.player().hp;
-        let blow = bite(&mut w, 100).expect("a blow");
-        let me = w.state.player();
-        if told(&w) {
-            found.0 = true;
-            assert_eq!(
-                blow.strike,
-                Strike::Missed {
-                    by: Some(Category::Armour)
-                }
-            );
-            assert_eq!(blow.damage, 0);
-            assert_eq!(me.hp, hp, "no damage");
-            assert!(!poisoned(&w), "no poison");
-            assert!(me.effects.is_empty(), "no status: {:?}", me.effects);
-        } else if blow.damage > 0 {
-            found.1 = true;
-            assert!(me.hp < hp);
-            assert!(poisoned(&w), "a hit that lands poisons");
-        }
-        if found.0 && found.1 {
-            return;
-        }
-    }
-    panic!("no negated hit and landed hit in 400 seeds: {found:?}");
+/// The player in the Masterpiece, the adder's next bite rigged: its attack roll satisfies
+/// `roll`, and the negation's draw `negates` or not.
+fn rigged(roll: impl Fn(i32) -> bool, negates: bool) -> World {
+    let mut w = world();
+    wear(&mut w, masterpiece());
+    let foe = adder(&w);
+    let strike = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(foe),
+        w.state.actors.key(w.state.player)
+    );
+    let negate = negate_label(&w);
+    crate::test_support::rig_all(&mut w, [&strike, &negate], |[mut s, mut n]| {
+        roll(crate::combat::roll_natural(&mut s)) && n.chance(50) == negates
+    });
+    w
+}
+
+/// Every attack roll but a fumble: with 100 more to hit, a hit.
+fn lands(natural: i32) -> bool {
+    natural != crate::combat::FUMBLE
 }
 
 #[test]
-fn half_the_hits_come_to_nothing_and_a_miss_never_rolls() {
-    let (mut hits, mut negated, mut misses) = (0, 0, 0);
-    for seed in 0..400 {
-        let mut w = world();
-        wear(&mut w, masterpiece());
-        w.state.seed = seed;
-        let label = negate_label(&w);
-        let before = peek(&w, &label);
-        // Mostly misses (only a sure hit lands), or mostly hits.
-        let to_hit = if seed % 2 == 0 { -100 } else { 100 };
-        let blow = bite(&mut w, to_hit).expect("a blow");
-        let rolled = peek(&w, &label) != before;
-        if told(&w) {
-            negated += 1;
-            assert!(rolled);
-        } else if blow.strike.is_hit() {
-            hits += 1;
-            assert!(rolled, "every hit rolls");
-        } else {
-            misses += 1;
-            assert!(!rolled, "a miss on Defence never rolls the negation");
+fn a_negated_hit_does_nothing_at_all() {
+    let mut w = rigged(lands, true);
+    let hp = w.state.player().hp;
+    let blow = bite(&mut w, 100).expect("a blow");
+    assert!(told(&w));
+    assert_eq!(
+        blow.strike,
+        Strike::Missed {
+            by: Some(Category::Armour)
         }
-    }
-    assert!(
-        misses > 100 && hits > 50 && negated > 50,
-        "{misses} {hits} {negated}"
     );
-    let share = negated * 100 / (hits + negated);
-    assert!((40..=60).contains(&share), "{share}% negated");
+    assert_eq!(blow.damage, 0);
+    let me = w.state.player();
+    assert_eq!(me.hp, hp, "no damage");
+    assert!(!poisoned(&w), "no poison");
+    assert!(me.effects.is_empty(), "no status: {:?}", me.effects);
+}
+
+#[test]
+fn a_hit_not_negated_lands_and_poisons() {
+    // The bite is real: 20 more damage, past the mail's Protection.
+    let mut w = rigged(lands, false);
+    let hp = w.state.player().hp;
+    let foe = adder(&w);
+    let mut profile = w.state.actors[&foe].melee(w.content());
+    (profile.to_hit, profile.bonus) = (profile.to_hit + 100, profile.bonus + 20);
+    let player = w.state.player;
+    let blow = (w.attack_with(
+        foe,
+        player,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    ))
+    .expect("a blow");
+    assert!(!told(&w));
+    assert!(blow.damage > 0);
+    assert!(w.state.player().hp < hp);
+    assert!(poisoned(&w), "a hit that lands poisons");
+}
+
+#[test]
+fn every_hit_rolls_the_negation() {
+    let mut w = rigged(lands, false);
+    let label = negate_label(&w);
+    let before = peek(&w, &label);
+    assert!(bite(&mut w, 100).expect("a blow").strike.is_hit());
+    assert_ne!(peek(&w, &label), before);
+}
+
+#[test]
+fn a_miss_on_defence_never_rolls_the_negation() {
+    // 100 less to hit: anything below a natural 22 misses.
+    let mut w = rigged(|natural| natural == 12, true);
+    let label = negate_label(&w);
+    let before = peek(&w, &label);
+    let blow = bite(&mut w, -100).expect("a blow");
+    assert!(!blow.strike.is_hit());
+    assert!(!told(&w));
+    assert_eq!(peek(&w, &label), before);
 }
 
 #[test]

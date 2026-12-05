@@ -31,8 +31,9 @@ The difficulty is 8, and then:
 - **+1 for each [spell level](magic.md#spell-levels).**
 - **−1 for each [rank](learning-spells.md#spell-ranks)** you hold in the spell above the first. A spell at
   rank 10 is as safe to cast as one nine levels lower. A creature's spells count as rank 1.
-- **+1 for every 10 %** that the [armour](objects.md#class-body-armour) you wear adds to a spell's
-  [cost](magic.md#what-a-spell-costs), counted as the cost counts it.
+- **+1 for every 10 %** of your armour's [hindrance](spellcasting.md#armour-and-gestures), for a
+  spell with a gesture only, counted as the [cost](magic.md#what-a-spell-costs) counts it. A spell
+  of words alone is as safe in plate as in a robe.
 
 The check has no sure ends (see [Checks and contests](stats.md#checks-and-contests)): once a roll
 of **1 and 1** plus your bonus reaches the difficulty, you never miscast that spell.

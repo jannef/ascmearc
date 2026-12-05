@@ -497,10 +497,11 @@ fn in_armour_battle_caster_is_the_style_and_eases_the_armours_cost() {
         standing(me, blessing).style,
         Some(skill(&w, "battle_caster"))
     );
-    assert_eq!(me.armour_spell_cost(&content), 40);
+    // Plate armour, 22 kg at 2 % a kilogram (#2820).
+    assert_eq!(me.armour_spell_cost(&content), 44);
     values(&mut w, &[("battle_caster", 100)]);
-    assert_eq!(w.state.player().worn_spell_cost(&content), 40);
-    assert_eq!(w.state.player().armour_spell_cost(&content), 20, "half off");
+    assert_eq!(w.state.player().worn_spell_cost(&content), 44);
+    assert_eq!(w.state.player().armour_spell_cost(&content), 22, "half off");
 }
 
 #[test]

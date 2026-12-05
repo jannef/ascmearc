@@ -47,20 +47,20 @@ fn ascetic(level: u8) -> World {
     w
 }
 
-/// Strikes east, ki topped up each time, until the kobold there is Stunned; the messages of
-/// the strike that stunned it.
-fn strike_until_stunned(w: &mut World, kobold: ActorId) -> Vec<String> {
-    for _ in 0..40 {
-        set_ki(w, 5);
-        let before = w.messages().len();
-        run(w, "use:stunning_strike:E");
-        if suffers(w, kobold, "stunned") {
-            return (w.messages().iter().skip(before))
-                .map(|m| m.display())
-                .collect();
-        }
-    }
-    panic!("forty strikes and never a wounding hit");
+/// A stunning strike at the kobold east, its blow rigged to land (a 24): what was said of it.
+fn stunning_strike(w: &mut World, kobold: ActorId) -> Vec<String> {
+    set_ki(w, 5);
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(w.state.player),
+        w.state.actors.key(kobold)
+    );
+    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == 24);
+    let before = w.messages().len();
+    run(w, "use:stunning_strike:E");
+    (w.messages().iter().skip(before))
+        .map(|m| m.display())
+        .collect()
 }
 
 #[test]
@@ -118,8 +118,10 @@ fn a_strike_is_refused_before_the_ki_is_spent() {
 fn a_wounding_strike_stuns_for_a_point_of_ki() {
     let mut w = ascetic(12);
     let kobold = beside(&mut w, "kobold", 500);
+    // Its next action, which ends the stun, not yet come.
+    w.state.actors.get_mut(&kobold).expect("kobold").energy = -100_000;
     let turn = w.state.turn;
-    let said = strike_until_stunned(&mut w, kobold);
+    let said = stunning_strike(&mut w, kobold);
     assert!(w.state.turn > turn, "a blow's time");
     assert!(said.iter().any(|s| s == "You stun the kobold."), "{said:?}");
     let hp = w.state.actors[&kobold].hp;
@@ -171,7 +173,9 @@ fn stunned_is_flat_footed_by_the_field() {
 fn the_stunned_foes_next_action_ends_it() {
     let mut w = ascetic(12);
     let kobold = beside(&mut w, "kobold", 500);
-    strike_until_stunned(&mut w, kobold);
+    let status = stunned(&w);
+    let def = w.content().status(status).clone();
+    (w.state.actors.get_mut(&kobold).expect("kobold").effects).add(status, &def, 1, None);
     for _ in 0..6 {
         if !suffers(&w, kobold, "stunned") {
             return;

@@ -107,43 +107,36 @@ fn a_foe_at_full_health_takes_a_sure_critical_a_wounded_one_does_not() {
     assert!(!w.first_blood(foe, plain).sure_critical);
 }
 
-#[test]
-fn every_hit_on_the_unhurt_is_critical_and_on_the_hurt_only_by_its_roll() {
+/// The strike of the player's blow at the kobold `wound` short of its most, its attack roll a
+/// 12 (a hit, out of the threat range).
+fn strike_at(wound: i32) -> Strike {
     let mut w = world();
     wield(&mut w, satisfaction());
-    let foe = kobold(&w);
-    let player = w.state.player;
-    let (mut opening, mut after) = (0, 0);
-    for _ in 0..100 {
-        // At full health, every time, however often it has been struck before.
-        hale(&mut w, foe, 0);
-        let profile = sure_hit(&w);
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
-        let blow = blow.expect("a blow");
-        if let Strike::Hit { critical } = blow.strike {
-            assert!(critical, "a sure critical on the unhurt");
-            opening += 1;
-        }
-        // Wounded, an ordinary blow: its threat is out of reach.
-        hale(&mut w, foe, 1);
-        let profile = sure_hit(&w);
-        let blow = w.attack_with(
-            player,
-            foe,
-            AttackKind::Melee,
-            Some(profile),
-            &mut Vec::new(),
-        );
-        if let Some(Strike::Hit { critical }) = blow.map(|b| b.strike) {
-            assert!(!critical, "an ordinary blow on the hurt");
-            after += 1;
-        }
-    }
-    assert!(opening > 30 && after > 30, "{opening} {after}");
+    let (player, foe) = (w.state.player, kobold(&w));
+    hale(&mut w, foe, wound);
+    let label = format!(
+        "fight/strike/{}/{}",
+        w.state.actors.key(player),
+        w.state.actors.key(foe)
+    );
+    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 12);
+    let profile = sure_hit(&w);
+    let blow = w.attack_with(
+        player,
+        foe,
+        AttackKind::Melee,
+        Some(profile),
+        &mut Vec::new(),
+    );
+    blow.expect("a blow").strike
+}
+
+#[test]
+fn a_hit_on_the_unhurt_is_a_critical() {
+    assert_eq!(strike_at(0), Strike::Hit { critical: true });
+}
+
+#[test]
+fn a_hit_on_the_hurt_is_a_critical_only_by_its_roll() {
+    assert_eq!(strike_at(1), Strike::Hit { critical: false });
 }

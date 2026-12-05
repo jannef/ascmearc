@@ -137,30 +137,43 @@ fn the_lit_are_flat_footed() {
 
 #[test]
 fn a_shot_out_of_the_dark_hits_the_lit_more_often() {
-    let hits = |worn: bool| {
-        let mut w = world(worn);
+    // Exhaustive over the attack roll: every roll that lands without the Sonneles lands with
+    // it, and some that miss without it land with it.
+    let lands = |base: &World, natural: i32| {
+        let mut w = base.clone();
         let (player, foe) = (w.state.player, kobold(&w));
+        let label = format!(
+            "fight/strike/{}/{}",
+            w.state.actors.key(player),
+            w.state.actors.key(foe)
+        );
+        crate::test_support::rig(&mut w, &label, |r| {
+            crate::combat::roll_natural(r) == natural
+        });
         let content = w.content().clone();
-        let mut hits = 0;
-        for _ in 0..300 {
-            let it = w.state.actors.get_mut(&foe).expect("the kobold");
-            it.hp_base = 10_000;
-            it.hp = it.max_hp(&content);
-            let mut profile: Profile = w.state.player().melee(&content);
-            profile.to_hit -= 6;
-            let blow = w.attack_with(
-                player,
-                foe,
-                AttackKind::Ranged,
-                Some(profile),
-                &mut Vec::new(),
-            );
-            hits += usize::from(blow.is_some_and(|b| b.strike.is_hit()));
-        }
-        hits
+        let mut profile: Profile = w.state.player().melee(&content);
+        profile.to_hit -= 6;
+        let blow = w.attack_with(
+            player,
+            foe,
+            AttackKind::Ranged,
+            Some(profile),
+            &mut Vec::new(),
+        );
+        blow.is_some_and(|b| b.strike.is_hit())
     };
-    let (dark, plain) = (hits(true), hits(false));
-    assert!(dark > plain + 30, "{dark} with it, {plain} without");
+    let (worn, plain) = (world(true), world(false));
+    let rolls: Vec<(bool, bool)> = (2..=24)
+        .map(|n| (lands(&worn, n), lands(&plain, n)))
+        .collect();
+    assert!(
+        rolls.iter().all(|&(dark, plain)| dark || !plain),
+        "{rolls:?}"
+    );
+    assert!(
+        rolls.iter().any(|&(dark, plain)| dark && !plain),
+        "{rolls:?}"
+    );
 }
 
 #[test]

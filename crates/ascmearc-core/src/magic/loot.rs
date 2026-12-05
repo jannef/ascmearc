@@ -761,7 +761,10 @@ pub fn favoured(
 fn rolls_any(content: &Content, def: &ObjectDef, level: u8, kind: AffixKind) -> bool {
     def.kind.is_some_and(|item| {
         (content.affixes().all().iter()).any(|a| {
-            a.kind == kind && a.weight > 0 && a.tiers_at(level) > 0 && may_roll(a, item, def)
+            a.kind == kind
+                && a.weight > 0
+                && a.tiers_at(level) > 0
+                && may_roll(content, a, item, def)
         })
     })
 }
@@ -813,7 +816,7 @@ fn candidates(
                 && !taken.contains(&a.category.as_str())
                 && families.is_none_or(|f| f.contains(&a.category))
                 && (curses || !a.cursed)
-                && may_roll(a, item, def)
+                && may_roll(content, a, item, def)
         })
         .map(|(i, a)| (i, a.weight))
         .collect();

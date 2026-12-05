@@ -211,7 +211,7 @@ fn affixes(c: &Content, p: usize, s: usize) -> Vec<Affix> {
                 break;
             }
             if a.kind == want
-                && super::super::may_roll(a, kind, def)
+                && super::super::may_roll(c, a, kind, def)
                 && !taken.contains(&a.category.as_str())
             {
                 taken.push(&a.category);

@@ -338,55 +338,78 @@ fn a_cleave_needs_a_kill_and_follows_a_kick_too() {
     assert!(cleaved);
 }
 
-#[test]
-fn a_riposte_answers_a_blow_the_parry_turned_after_it_is_said() {
+const PARRY: Option<crate::combat::Strike> = Some(crate::combat::Strike::Missed {
+    by: Some(crate::combat::Category::Parry),
+});
+
+/// The player with a foil beside a kobold (east), the riposte switched on when `riposte`, and
+/// the seed rigged so that the kobold's first blow in the next wait comes to what `parried`
+/// says (turned by the player's Parry, or anything else): the world and the kobold.
+fn kobold_strikes(riposte: bool, parried: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@k#\n#####\n");
     arm(&mut w, "foil");
     let player = w.player_id();
     let kobold = at(&w, 3, 1);
-    // Without the switch, the kobold's blows go unanswered.
-    for _ in 0..5 {
-        let outcome = w.apply(&Action::Wait);
-        assert!(blows(&outcome).iter().all(|&(by, _)| by == kobold));
-    }
-    switch(&mut w, player, |f| f.riposte = true);
-    let parry = crate::combat::Strike::Missed {
-        by: Some(crate::combat::Category::Parry),
-    };
-    let mut ripostes = 0;
-    for _ in 0..30 {
-        let outcome = w.apply(&Action::Wait);
-        let struck = strikes(&outcome);
-        let Some(&(by, at, strike)) = struck.first() else {
-            continue;
-        };
-        assert_eq!((by, at), (kobold, player));
-        if strike == Some(parry) {
-            // One blow back, after the parry: in the log too.
-            assert_eq!(blows(&outcome), [(kobold, player), (player, kobold)]);
-            let log = said(&w);
-            let parried = log.iter().rposition(|m| m.contains("parry"));
-            let back = (log.iter())
-                .rposition(|m| m.starts_with("You hit the kobold") || m.starts_with("You miss"));
-            assert!(parried < back && parried.is_some(), "{log:#?}");
-            ripostes += 1;
-        } else {
-            assert_eq!(blows(&outcome), [(kobold, player)]);
-        }
-    }
-    assert!(ripostes > 0);
-    // The ripostes trained the player's skill like any blow.
-    let blades = w
-        .content()
-        .weapon_skills()
-        .id("long_blades")
-        .expect("a skill");
-    assert!(w.state.player().weapon_skills.get(blades) != Default::default());
+    switch(&mut w, player, |f| f.riposte = riposte);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |_, out| match strikes(&out).first() {
+            Some(&(by, _, strike)) => by == kobold && (strike == PARRY) == parried,
+            None => false,
+        },
+    );
+    (w, kobold)
 }
 
 #[test]
-fn creatures_riposte_and_ripostes_are_never_answered() {
-    // The duellist parries with its foil and answers; the player parries with theirs too.
+fn without_the_switch_a_parried_blow_goes_unanswered() {
+    let (mut w, kobold) = kobold_strikes(false, true);
+    let player = w.player_id();
+    let outcome = w.apply(&Action::Wait);
+    assert_eq!(blows(&outcome), [(kobold, player)]);
+}
+
+#[test]
+fn a_riposte_answers_a_blow_the_parry_turned() {
+    let (mut w, kobold) = kobold_strikes(true, true);
+    let player = w.player_id();
+    let outcome = w.apply(&Action::Wait);
+    assert_eq!(blows(&outcome), [(kobold, player), (player, kobold)]);
+}
+
+#[test]
+fn a_riposte_is_said_after_the_parry() {
+    let (mut w, _) = kobold_strikes(true, true);
+    w.apply(&Action::Wait);
+    let log = said(&w);
+    let parried = log.iter().rposition(|m| m.contains("parry"));
+    let back = (log.iter())
+        .rposition(|m| m.starts_with("You hit the kobold") || m.starts_with("You miss"));
+    assert!(parried < back && parried.is_some(), "{log:#?}");
+}
+
+#[test]
+fn a_blow_the_parry_did_not_turn_is_not_riposted() {
+    let (mut w, kobold) = kobold_strikes(true, false);
+    let player = w.player_id();
+    let outcome = w.apply(&Action::Wait);
+    assert_eq!(blows(&outcome), [(kobold, player)]);
+}
+
+#[test]
+fn a_riposte_trains_the_weapon_skill_as_any_blow() {
+    let (mut w, _) = kobold_strikes(true, true);
+    let blades = (w.content().weapon_skills().id("long_blades")).expect("a skill");
+    let before = w.state.player().weapon_skills.get(blades);
+    w.apply(&Action::Wait);
+    assert!(w.state.player().weapon_skills.get(blades) != before);
+}
+
+/// The player (foil, riposte on) bumps the duellist (foil, riposte on, never acting of its
+/// own), the seed rigged so that the duellist parries the blow, and the player parries its
+/// riposte when `both`.
+fn duel(both: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@c#\n#####\n");
     arm(&mut w, "foil");
     let player = w.player_id();
@@ -394,20 +417,38 @@ fn creatures_riposte_and_ripostes_are_never_answered() {
     hold(&mut w, duellist);
     switch(&mut w, player, |f| f.riposte = true);
     switch(&mut w, duellist, |f| f.riposte = true);
-    let mut answered = 0;
-    for _ in 0..40 {
-        let outcome = w.apply(&Action::Move(Dir::E));
-        // The stand-in never strikes of its own: a riposte at most, never one back.
-        match blows(&outcome).as_slice() {
-            [(p, d)] => assert_eq!((*p, *d), (player, duellist)),
-            [(p, d), (d2, p2)] => {
-                assert_eq!((*p, *d, *d2, *p2), (player, duellist, duellist, player));
-                answered += 1;
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-    assert!(answered > 0);
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Move(Dir::E)),
+        |_, out| {
+            let struck = strikes(&out);
+            struck.first().is_some_and(|s| s.2 == PARRY)
+                && (!both
+                    || struck
+                        .get(1)
+                        .is_some_and(|s| s.0 == duellist && s.2 == PARRY))
+        },
+    );
+    (w, duellist)
+}
+
+#[test]
+fn a_creature_ripostes_a_blow_it_parried() {
+    let (mut w, duellist) = duel(false);
+    let player = w.player_id();
+    let outcome = w.apply(&Action::Move(Dir::E));
+    assert_eq!(
+        blows(&outcome)[..2],
+        [(player, duellist), (duellist, player)]
+    );
+}
+
+#[test]
+fn a_riposte_parried_is_never_answered() {
+    let (mut w, duellist) = duel(true);
+    let player = w.player_id();
+    let outcome = w.apply(&Action::Move(Dir::E));
+    assert_eq!(blows(&outcome), [(player, duellist), (duellist, player)]);
 }
 
 #[test]
@@ -452,13 +493,8 @@ fn a_creature_struck_down_stepping_away_is_dead_and_its_turn_goes_on() {
     let kobold = at(&w, 3, 2);
     switch(&mut w, player, |f| f.opportunist = true);
     w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    let mut events = Vec::new();
-    for _ in 0..20 {
-        if !w.state.actors.contains_key(&kobold) {
-            break;
-        }
-        w.step_or_wait(kobold, Dir::E, &mut events);
-    }
+    crate::test_support::rig_blow(&mut w, (player, kobold), crate::test_support::Rolled::Hit);
+    w.step_or_wait(kobold, Dir::E, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "the blow killed it");
 }
 
@@ -562,46 +598,65 @@ fn a_creature_walking_away_in_the_dark_takes_the_opportunists_blow() {
     );
 }
 
+/// The player (an axe) bumps the stand-in, which never acts of its own and never dies, three
+/// times, every switch on when `on`: no trigger can fire.
+fn bumped(on: bool) -> World {
+    let mut w = world("#####\n#.@c#\n#####\n");
+    arm(&mut w, "axe");
+    let player = w.player_id();
+    let stand_in = at(&w, 3, 1);
+    hold(&mut w, stand_in);
+    if on {
+        switch(&mut w, player, |f| {
+            *f = FreeBlows {
+                cleave: true,
+                great_cleave: true,
+                riposte: true,
+                opportunist: true,
+                flurry: true,
+                gatekeeper: true,
+            };
+        });
+    }
+    for _ in 0..3 {
+        w.apply(&Action::Move(Dir::E));
+    }
+    w
+}
+
 #[test]
-fn switches_draw_nothing_until_their_triggers_fire_and_are_saved_only_when_on() {
-    // The stand-in never acts of its own and never dies, and the player only attacks it: no
-    // trigger can fire.
-    let map = "#####\n#.@c#\n#####\n";
-    let run = |on: bool| {
-        let mut w = world(map);
-        arm(&mut w, "axe");
-        let player = w.player_id();
-        let stand_in = at(&w, 3, 1);
-        hold(&mut w, stand_in);
-        if on {
-            switch(&mut w, player, |f| {
-                *f = FreeBlows {
-                    cleave: true,
-                    great_cleave: true,
-                    riposte: true,
-                    opportunist: true,
-                    flurry: true,
-                    gatekeeper: true,
-                };
-            });
-        }
-        for _ in 0..20 {
-            w.apply(&Action::Move(Dir::E));
-        }
-        w
-    };
-    let (off, mut on) = (run(false), run(true));
+fn switches_draw_nothing_until_their_triggers_fire() {
+    let (off, mut on) = (bumped(false), bumped(true));
     assert_eq!(said(&off), said(&on));
-    assert_ne!(off.state_hash(), on.state_hash(), "the switches are state");
     let player = on.player_id();
     switch(&mut on, player, |f| *f = FreeBlows::default());
     assert_eq!(off.state_hash(), on.state_hash());
-    // Off, they are not written at all (old saves and hashes stand); on, they round-trip.
-    let json = serde_json::to_string(off.state.player()).expect("json");
+}
+
+#[test]
+fn the_switches_are_hashed_state() {
+    let mut w = world("#####\n#.@c#\n#####\n");
+    let before = w.state_hash();
+    let player = w.player_id();
+    switch(&mut w, player, |f| f.riposte = true);
+    assert_ne!(w.state_hash(), before);
+}
+
+#[test]
+fn switches_are_not_written_when_off() {
+    // Old saves and hashes stand.
+    let w = world("#####\n#.@c#\n#####\n");
+    let json = serde_json::to_string(w.state.player()).expect("json");
     assert!(!json.contains("free_blows"), "{json}");
-    switch(&mut on, player, |f| f.riposte = true);
-    let json = serde_json::to_string(on.state.player()).expect("json");
+}
+
+#[test]
+fn a_switch_on_round_trips() {
+    let mut w = world("#####\n#.@c#\n#####\n");
+    let player = w.player_id();
+    switch(&mut w, player, |f| f.riposte = true);
+    let json = serde_json::to_string(w.state.player()).expect("json");
     assert!(json.contains(r#""free_blows":{"riposte":true}"#), "{json}");
     let back: Actor = serde_json::from_str(&json).expect("an actor");
-    assert_eq!(back.free_blows, on.state.player().free_blows);
+    assert_eq!(back.free_blows, w.state.player().free_blows);
 }

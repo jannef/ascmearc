@@ -64,16 +64,12 @@
 #   resource      `{ id = "ki", cost = 5 }`: what using its class active costs of an
 #                 alternative resource (data/resources.toml; at most its max; 0 asks only that
 #                 it is held): unavailable while short, spent when used
-#   alignment     `{ min = "kind" }`: the alignment bands (alignment.toml; `min` the worst, `max`
-#                 the best, either or both) a holy class active works for (lay_on_hands, smite,
-#                 holy_radiance) or a band-gated passive (communion): it bars nothing
-#                 (the ability is had, listed, and used whatever the band), but outside them it
-#                 does nothing: a line, the time of a cast, no cooldown or mana spent (a passive:
-#                 nothing at all)
-#   side          `"good"` or `"evil"`: held only while the holder's faith is of that side (the
-#                 rite: consecrate good, defile evil; docs/design/defile.md §3); taken, it stays
-#                 taken, off the talent list, the abilities menu, and `use:` while the faith is
-#                 of another side or none
+#   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
+#                 sign of their alignment (1 or more good, -1 or less evil, exactly 0 neither;
+#                 never their faith; docs/design/faithless-priest-paladin.md): the paladin's
+#                 holy powers and consecrate good, defile evil; taken, it stays taken, off the
+#                 talent list, the abilities menu, and `use:`, and a passive does nothing, while
+#                 the holder leans elsewhere
 #
 # Effects (each read by one rule; a new kind is a variant in content/talent.rs, a field in
 # talent.rs's TalentMods, and one read):
@@ -682,8 +678,7 @@
 #                                 a room about the player, inside unholy ground the whole
 #                                 level; refused, no time, where it can do neither; answered
 #                                 as consecrate is
-#   communion                     Communion with the dark (a band-gated passive: give it an
-#                                 `alignment`): standing in an unholy special room (or on a
+#   communion                     Communion with the dark: standing in an unholy special room (or on a
 #                                 level an unholy effect covers), its prayers cost half (as at an
 #                                 altar of its own faith) and the place's status never touches it, while the dark answers
 #                                 its prayers (docs/dev/prayer.md)

@@ -296,9 +296,9 @@ threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
 #                                 a bolt, a burst, a cone, a line alike)
 #              touch_spell        a spell aimed at a creature beside its caster (a touch, or a
 #                                 ray, a hex, a heal at the one next to them)
-#              armoured_spell     any spell cast in armour that hinders casting (anything worn
-#                                 with a spell_cost_percent), wherever it is aimed: before the
-#                                 two above
+#              armoured_spell     any spell cast in armour that hinders casting past
+#                                 spells.toml `[somatic] grip_at` (before any ease), wherever
+#                                 it is aimed: before the two above
 #                                 A spell on oneself out of such armour is cast in no style.
 #                                 Every spell paid in mana trains the style it was cast in.
 #   weapons  the weapon skills it is fought with (a launcher's for `launcher`, what is thrown for
@@ -320,8 +320,8 @@ threat = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]
 #   far_threat ranged_spell: added to the threat widening at such a target
 #   cells      ranged_spell: cells farther (a range, a length)
 #   bonus      touch_spell: added to the roll, harm or healing
-#   armour     armoured_spell: percent off what worn armour adds to every spell's mana cost,
-#              whatever is cast (spells.toml's armour percents)
+#   armour     armoured_spell: percent off the worn armour's hindrance (spells.toml
+#              `[somatic]`), which only a spell with a somatic component pays
 #   hidden     true: listed (the weapon skills screen, the dumps, talents that ask for it) only
 #              once its owner has marks or a value in it; nobody starts with it
 # 100 is where a style's later active or triggered abilities will hang (a duelist's

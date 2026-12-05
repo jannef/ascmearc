@@ -76,8 +76,8 @@ you never choose them, they work by themselves as you fight. They have their own
   it.
   - Some leave you [winded](status-list.md#status-winded) for a while afterwards, and are greyed out until it passes.
   - Most are paid from a [resource](resources.md) instead, and are greyed out while you have too little.
-  - A [paladin](class-paladin.md)'s holy gifts are never greyed out by [alignment](alignment.md), but they do nothing unless you are
-    Kind or better (see [Alignment](alignment.md)).
+  - A [paladin](class-paladin.md)'s holy powers are never greyed out by [alignment](alignment.md): they are listed only while your
+    score is 1 or more, and gone at 0 or below.
   - They have no key of their own yet: `X` uses the one you used last again.
 - **[Charge](abilities.md#ability-charge)**, the [warrior](class-warrior.md)'s at level 1, rushes a foe you see.
   Aim it like a shot, at the creature. You run along the straight line to it, stop in the cell

@@ -4,7 +4,7 @@
 //! to-hit, damage, threat, Defence, and cost, starting ranks come from race and class, and all of
 //! it is saved and replayed.
 
-use crate::test_support::{CONTENT as BUILTIN, builtin, said as messages};
+use crate::test_support::{CONTENT as BUILTIN, Rolled, builtin, rig_blow, said as messages};
 /// The test creatures name no level: level 1.
 const UNLEVELLED: u32 = 1;
 use crate::action::{AttackKind, parse_actions};
@@ -309,52 +309,90 @@ fn players_strike(w: &World, outcome: &Outcome) -> Option<Strike> {
     })
 }
 
-#[test]
-fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_value_rises() {
+/// The dummy east of the player.
+fn dummy(w: &World) -> ActorId {
+    let level = &w.state.current().id;
+    w.state
+        .actor_at(level, Pos::new(3, 2))
+        .expect("the dummy")
+        .id
+}
+
+/// Rigs the player's next blow at the dummy to `rolled`.
+fn rig_at_dummy(w: &mut World, rolled: Rolled) {
+    let (player, dummy) = (w.player_id(), dummy(w));
+    rig_blow(w, (player, dummy), rolled);
+}
+
+/// A sword in hand in the yard, the next blow at the dummy rigged to `rolled`.
+fn swordsman(rolled: Rolled) -> World {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
+    rig_at_dummy(&mut w, rolled);
+    w
+}
+
+#[test]
+fn a_miss_earns_one_mark_a_hit_three_and_never_above_the_full_marks() {
+    let w = world_on(YARD);
     let rules = *w.content().weapon_skills().marks().expect("marks");
-    let rolls = w.content().skill_rolls().clone();
-    let (mut hits, mut misses, mut ranks) = (0, 0, 0);
-    for _ in 0..60 {
-        let before = training(&w, "long_blades");
-        let outcome = w.apply(&Action::Move(Dir::E));
-        let strike = players_strike(&w, &outcome).expect("the player struck");
-        let after = training(&w, "long_blades");
-        let earned = rules.earned(strike.is_hit(), UNLEVELLED, before.value);
-        if strike.is_hit() {
-            hits += 1;
-        } else {
-            misses += 1;
-        }
-        // The first mark adds the skill at value 1 (#2840).
-        let before = Trained {
-            value: before.value.max(1),
-            ..before
-        };
-        let total = before.marks + earned;
-        let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), before.value);
-        if after.value == before.value {
-            assert!(total < auto_at, "{before:?} {after:?}");
-            assert_eq!(after.marks, total, "{strike:?}");
-        } else {
-            // Marks reaching `auto_at` roll by themselves, spending half.
-            ranks += 1;
-            assert!(total >= auto_at && after.value > before.value);
-            assert_eq!(after.marks, total - rolls.spent(total));
-        }
-    }
-    assert!(
-        hits > 0 && misses > 0 && ranks >= 1,
-        "{hits} {misses} {ranks}"
-    );
-    // A miss earns 1 mark, a hit 3; at rank 0 against level 1 no more (never above 100 %).
+    // At rank 0 against level 1 no more (never above 100 %).
     assert_eq!(rules.earned(false, UNLEVELLED, 0), 1);
     assert_eq!(rules.earned(true, UNLEVELLED, 0), 3);
     assert_eq!(rules.earned(true, UNLEVELLED, 10), 3);
-    // Against level-1 opponents a value 60 sword learns nothing more.
-    set(&mut w, "long_blades", 60, 0);
+}
+
+#[test]
+fn a_blow_that_hits_earns_a_hits_marks() {
+    let mut w = swordsman(Rolled::Hit);
+    let rules = *w.content().weapon_skills().marks().expect("marks");
+    let outcome = w.apply(&Action::Move(Dir::E));
+    assert!(players_strike(&w, &outcome).is_some_and(|s| s.is_hit()));
+    // The first mark adds the skill at value 1 (#2840).
+    let earned = rules.earned(true, UNLEVELLED, 0);
+    assert_eq!(
+        training(&w, "long_blades"),
+        Trained {
+            value: 1,
+            marks: earned
+        }
+    );
+}
+
+#[test]
+fn a_blow_that_misses_earns_a_misses_marks() {
+    let mut w = swordsman(Rolled::Miss);
+    let rules = *w.content().weapon_skills().marks().expect("marks");
+    let outcome = w.apply(&Action::Move(Dir::E));
+    assert!(players_strike(&w, &outcome).is_some_and(|s| !s.is_hit()));
+    let earned = rules.earned(false, UNLEVELLED, 0);
+    assert_eq!(
+        training(&w, "long_blades"),
+        Trained {
+            value: 1,
+            marks: earned
+        }
+    );
+}
+
+#[test]
+fn marks_reaching_auto_at_roll_by_themselves_and_spend_half() {
+    let mut w = swordsman(Rolled::Hit);
+    let rules = *w.content().weapon_skills().marks().expect("marks");
+    let auto_at = (w.content().weapon_skills()).auto_at(skill(&w, "long_blades"), 10);
+    set(&mut w, "long_blades", 10, auto_at - 1);
     w.apply(&Action::Move(Dir::E));
+    let total = auto_at - 1 + rules.earned(true, UNLEVELLED, 10);
+    let spent = w.content().skill_rolls().spent(total);
+    let after = training(&w, "long_blades");
+    assert!(after.value > 10, "rolled: {after:?}");
+    assert_eq!(after.marks, total - spent);
+}
+
+#[test]
+fn against_level_one_foes_a_value_60_sword_learns_nothing_more() {
+    let mut w = swordsman(Rolled::Hit);
+    set(&mut w, "long_blades", 60, 0);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(
         training(&w, "long_blades"),
@@ -363,39 +401,51 @@ fn blows_earn_marks_more_for_a_hit_and_fewer_as_the_value_rises() {
             marks: 0
         }
     );
-    // The dummy fights the player, and creatures do not train.
-    let dummy = &w.state.actors[&ActorId(1)];
-    assert!(dummy.weapon_skills.is_empty());
 }
 
 #[test]
-fn an_aggressive_stance_counts_a_hits_marks_for_more() {
+fn a_creature_that_fights_trains_no_weapon_skill() {
     let mut w = world_on(YARD);
     arm(&mut w, &["sword"]);
+    let dummy = dummy(&w);
+    // The dummy fights back with its bare hands: a seed under which it strikes in this turn.
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Move(Dir::E)),
+        |_, out| {
+            (out.events.iter())
+                .any(|e| matches!(e, Event::Attacked { attacker, .. } if *attacker == dummy))
+        },
+    );
+    w.apply(&Action::Move(Dir::E));
+    assert!(w.state.actors[&dummy].weapon_skills.is_empty());
+}
+
+#[test]
+fn an_aggressive_stance_counts_a_hits_three_marks_four_and_a_misses_one_still_one() {
+    let w = world_on(YARD);
+    let stance = w
+        .content()
+        .stance_def(crate::content::CombatStance::Aggressive)
+        .clone();
+    assert_eq!(stance.weapon_mark, 125);
+    // Rounded to the nearest.
+    assert_eq!(stance.marks(3), 4);
+    assert_eq!(stance.marks(1), 1);
+}
+
+#[test]
+fn in_an_aggressive_stance_a_hit_earns_the_stances_marks() {
+    let mut w = swordsman(Rolled::Hit);
     w.player_mut().stance = crate::content::CombatStance::Aggressive;
     let rules = *w.content().weapon_skills().marks().expect("marks");
     let stance = w
         .content()
         .stance_def(crate::content::CombatStance::Aggressive)
         .clone();
-    assert_eq!(stance.weapon_mark, 125);
-    // A hit's 3 marks count 4, a miss's 1 still 1 (rounded to the nearest).
-    assert_eq!(stance.marks(3), 4);
-    assert_eq!(stance.marks(1), 1);
-    let mut hits = 0;
-    for _ in 0..20 {
-        let before = training(&w, "long_blades");
-        let outcome = w.apply(&Action::Move(Dir::E));
-        let strike = players_strike(&w, &outcome).expect("the player struck");
-        let after = training(&w, "long_blades");
-        if after.value != before.value {
-            continue;
-        }
-        let earned = stance.marks(rules.earned(strike.is_hit(), UNLEVELLED, before.value));
-        assert_eq!(after.marks, before.marks + earned, "{strike:?}");
-        hits += i32::from(strike.is_hit());
-    }
-    assert!(hits > 0);
+    w.apply(&Action::Move(Dir::E));
+    let earned = stance.marks(rules.earned(true, UNLEVELLED, 0));
+    assert_eq!(training(&w, "long_blades").marks, earned);
 }
 
 #[test]
@@ -462,32 +512,43 @@ fn a_roll_is_said_and_raises_no_other_skill() {
     );
 }
 
-#[test]
-fn a_shield_bash_is_a_blow_with_the_shield_that_trains_shield_bashing() {
-    let mut w = world_on(YARD);
-    // Without a shield, nothing to bash with: refused, no time; the abilities menu lists it,
-    // greyed out with why.
-    use crate::ability::{Ability, OwnAbility, Unavailable};
-    let bash = |unavailable| OwnAbility {
-        ability: Ability::ShieldBash,
+/// Shield bashing as the abilities menu (#156) lists it: greyed out with why, or not.
+fn listed_bash(w: &World) -> Vec<crate::ability::OwnAbility> {
+    use crate::ability::Ability;
+    (w.perception().abilities().into_iter())
+        .filter(|a| a.ability == Ability::ShieldBash)
+        .collect()
+}
+
+fn bash_row(unavailable: Option<crate::ability::Unavailable>) -> crate::ability::OwnAbility {
+    crate::ability::OwnAbility {
+        ability: crate::ability::Ability::ShieldBash,
         source: crate::ability::Source::WeaponSkill,
         unavailable,
-    };
-    let listed = |w: &World| {
-        (w.perception().abilities().into_iter())
-            .filter(|a| a.ability == Ability::ShieldBash)
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(listed(&w), [bash(Some(Unavailable::NoShield))]);
+    }
+}
+
+#[test]
+fn without_a_shield_a_bash_is_refused_and_listed_greyed_out() {
+    let mut w = world_on(YARD);
+    assert_eq!(
+        listed_bash(&w),
+        [bash_row(Some(crate::ability::Unavailable::NoShield))]
+    );
     let outcome = w.apply(&Action::Bash(Dir::E));
     assert!(!outcome.took_turn);
     assert_eq!(
         messages(&w).last().map(String::as_str),
         Some("You have no shield to bash with.")
     );
+}
+
+#[test]
+fn with_a_shield_the_bash_is_listed_and_asks_for_a_direction() {
+    use crate::ability::Ability;
+    let mut w = world_on(YARD);
     arm(&mut w, &["sword", "buckler"]);
-    // With one, the abilities menu (#156) lists it available, and it asks for a direction.
-    assert_eq!(listed(&w), [bash(None)]);
+    assert_eq!(listed_bash(&w), [bash_row(None)]);
     assert_eq!(
         Ability::ShieldBash.aim(w.content()),
         crate::ability::Aim::Direction
@@ -496,6 +557,12 @@ fn a_shield_bash_is_a_blow_with_the_shield_that_trains_shield_bashing() {
         Ability::ShieldBash.action(w.content(), Some(Dir::E)),
         Some(Action::Bash(Dir::E))
     );
+}
+
+#[test]
+fn a_bash_at_nothing_or_at_a_friend_is_refused() {
+    let mut w = world_on(YARD);
+    arm(&mut w, &["sword", "buckler"]);
     for (dir, said) in [
         (Dir::W, "There is nothing there to bash."),
         (Dir::SW, "There is nothing there to bash."),
@@ -506,7 +573,12 @@ fn a_shield_bash_is_a_blow_with_the_shield_that_trains_shield_bashing() {
         let last = messages(&w).last().cloned().unwrap_or_default();
         assert!(last.starts_with(said), "{last}");
     }
-    // A bash: the shield's dice and Strength, a melee blow's time and noise.
+}
+
+#[test]
+fn a_bash_rolls_the_shields_dice() {
+    let mut w = world_on(YARD);
+    arm(&mut w, &["sword", "buckler"]);
     let content = w.content().clone();
     let buckler = content.object_id("buckler").expect("buckler");
     let (shield, profile) = w
@@ -518,48 +590,62 @@ fn a_shield_bash_is_a_blow_with_the_shield_that_trains_shield_bashing() {
         (shield, profile.damage.to_string()),
         (buckler, "1d3".into())
     );
-    let bash = skill(&w, "shield_bash");
-    let (mut hit, mut missed) = (false, false);
-    for _ in 0..24 {
-        let before = training(&w, "shield_bash");
-        let seen = messages(&w).len();
-        let outcome = w.apply(&Action::Bash(Dir::E));
-        assert!(outcome.took_turn);
-        assert_eq!(outcome.elapsed, Duration::seconds(6));
-        let event = outcome.events.iter().find_map(|e| match e {
-            Event::Attacked {
-                kind, with, strike, ..
-            } => Some((*kind, *with, *strike)),
-            _ => None,
-        });
-        let (kind, with, strike) = event.expect("the bash is seen");
-        assert_eq!((kind, with), (AttackKind::Melee, Some(buckler)));
-        let strike = strike.expect("rolled");
-        let said = messages(&w);
-        // The bash is said first, before the dummy answers.
-        let text = said[seen..]
-            .iter()
-            .find(|m| m.contains("dummy"))
-            .expect("said");
-        match strike {
-            Strike::Hit { critical: false } => {
-                hit = true;
-                assert_eq!(text, "You bash the dummy.");
-            }
-            Strike::Hit { critical: true } => assert_eq!(text, "You bash the dummy hard!"),
-            Strike::Soaked => unreachable!("the dummy has no Protection"),
-            Strike::Resisted => unreachable!("the dummy resists nothing"),
-            Strike::Missed { .. } => {
-                missed = true;
-                assert_eq!(text, "You miss the dummy.");
-            }
-        }
-        let after = training(&w, "shield_bash");
-        assert!(after.marks > before.marks || after.value > before.value);
-    }
-    assert!(hit && missed);
-    // Bashing trained shield bashing, and nothing of the sword's.
-    assert!(w.state.player().weapon_skills.get(bash) != Trained::default());
+}
+
+/// The player (a sword and a buckler) bashes the dummy, the bash rigged to `rolled`: the
+/// outcome, what came of the bash, and the first line said of the dummy after it.
+fn bashed(rolled: Rolled) -> (World, Outcome, Strike, String) {
+    let mut w = world_on(YARD);
+    arm(&mut w, &["sword", "buckler"]);
+    rig_at_dummy(&mut w, rolled);
+    let outcome = w.apply(&Action::Bash(Dir::E));
+    let buckler = w.content().object_id("buckler").expect("buckler");
+    let event = outcome.events.iter().find_map(|e| match e {
+        Event::Attacked {
+            kind, with, strike, ..
+        } => Some((*kind, *with, *strike)),
+        _ => None,
+    });
+    let (kind, with, strike) = event.expect("the bash is seen");
+    assert_eq!((kind, with), (AttackKind::Melee, Some(buckler)));
+    // The bash is said first, before the dummy answers.
+    let said = messages(&w);
+    let text = (said.iter().find(|m| m.contains("dummy")).cloned()).expect("said");
+    (w, outcome, strike.expect("rolled"), text)
+}
+
+#[test]
+fn a_bash_takes_a_melee_blows_time() {
+    let (_, outcome, _, _) = bashed(Rolled::Hit);
+    assert!(outcome.took_turn);
+    assert_eq!(outcome.elapsed, Duration::seconds(6));
+}
+
+#[test]
+fn a_bash_that_hits_is_said() {
+    let (_, _, strike, text) = bashed(Rolled::Hit);
+    assert_eq!(strike, Strike::Hit { critical: false });
+    assert_eq!(text, "You bash the dummy.");
+}
+
+#[test]
+fn a_critical_bash_is_said_hard() {
+    let (_, _, strike, text) = bashed(Rolled::Critical);
+    assert_eq!(strike, Strike::Hit { critical: true });
+    assert_eq!(text, "You bash the dummy hard!");
+}
+
+#[test]
+fn a_bash_that_misses_is_said() {
+    let (_, _, strike, text) = bashed(Rolled::Miss);
+    assert!(matches!(strike, Strike::Missed { .. }));
+    assert_eq!(text, "You miss the dummy.");
+}
+
+#[test]
+fn a_bash_trains_shield_bashing_and_nothing_of_the_sword() {
+    let (w, _, _, _) = bashed(Rolled::Miss);
+    assert!(training(&w, "shield_bash") != Trained::default());
     assert_eq!(training(&w, "long_blades"), Trained::default());
 }
 
@@ -746,39 +832,60 @@ fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
 }
 
 #[test]
-fn starting_ranks_come_from_race_and_class_and_never_move_the_stats() {
-    let table = BUILTIN.weapon_skills();
-    let id = |name| table.id(name).expect(name);
-    // A human warrior: long blades 2, the same for the same seed.
+fn a_human_warrior_starts_with_long_blades_two_the_same_for_the_same_seed() {
+    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
     let warrior = ranks_of("human,male,warrior", 7);
     assert_eq!(warrior, ranks_of("human,male,warrior", 7));
     assert_eq!(warrior.value(id("long_blades")), 20);
-    // An elf ranger: bows 1 + 2, long blades 1 from the race, short blades 1 from the class
-    // and nothing more.
+}
+
+#[test]
+fn an_elf_ranger_starts_with_the_races_ranks_and_the_classes() {
+    // Bows 1 + 2, long blades 1 from the race, short blades 1 from the class and nothing more.
+    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
     let ranger = ranks_of("elf,female,ranger", 3);
     assert_eq!(ranger.value(id("bows")), 30);
     assert_eq!(ranger.value(id("long_blades")), 10);
     assert_eq!(ranger.value(id("short_blades")), 10);
     assert_eq!(ranger.value(id("crossbows")), 0);
-    // A thief: daggers 2 and thrown 1.
+}
+
+#[test]
+fn a_thief_starts_with_daggers_two_and_thrown_one() {
+    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
     let thief = ranks_of("human,female,thief", 1);
     assert_eq!(thief.value(id("daggers")), 20);
     assert_eq!(thief.value(id("thrown")), 10);
-    // A berserker takes axes 2 or great blades 2, by the seed, never both.
-    let (axes, great) = (id("axes"), id("great_blades"));
-    let picks: Vec<(u16, u16)> = (0..40)
-        .map(|seed| {
-            let r = ranks_of("half_orc,male,berserker", seed);
-            (r.value(axes), r.value(great))
-        })
-        .collect();
+}
+
+#[test]
+fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
     // Half-orcs have axes 10 of their own: 30 with the choice, else 10 (and great blades 20).
-    assert!(
-        picks.iter().all(|&p| p == (30, 0) || p == (10, 20)),
-        "{picks:?}"
+    let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
+    let c = "half_orc,male,berserker";
+    let (race, class) = (
+        BUILTIN.race("half_orc").expect("half-orcs"),
+        BUILTIN.class("berserker").expect("berserkers"),
     );
-    assert!(picks.contains(&(30, 0)) && picks.contains(&(10, 20)));
-    // Starting ranks roll from their own stream: without them the stats are the same.
+    // The race's values and the class's come first on the stream, then the choice.
+    let pick = |seed: u64| {
+        let mut rng = crate::rng::Rng::stream(seed, &format!("character/weapon-skills/{c}"));
+        let mut values = Vec::new();
+        crate::weapon_skills::roll_values(&race.weapon_skills, &mut rng, &mut values);
+        crate::weapon_skills::roll_values(&class.weapon_skills, &mut rng, &mut values);
+        rng.index(class.weapon_skill_choice.len())
+    };
+    for (picked, want) in [(0, (30, 0)), (1, (10, 20))] {
+        let seed = (0..1000u64).find(|&s| pick(s) == picked).expect("a seed");
+        let ranks = ranks_of(c, seed);
+        let got = (ranks.value(id("axes")), ranks.value(id("great_blades")));
+        assert_eq!(got, want, "pick {picked}, seed {seed}");
+    }
+}
+
+#[test]
+fn starting_ranks_roll_from_their_own_stream_and_move_no_stat() {
+    // Without them the stats are the same.
     let mut files = ContentFiles::builtin();
     for table in ["races", "classes"] {
         files.edit_table(table, |text| {
@@ -808,7 +915,10 @@ fn starting_ranks_come_from_race_and_class_and_never_move_the_stats() {
             assert!(plain.weapon_skills.is_empty());
         }
     }
-    // The run starts with them.
+}
+
+#[test]
+fn the_run_starts_with_the_starting_ranks() {
     let w = World::with_character(
         BUILTIN.clone(),
         "showcase",
@@ -816,44 +926,64 @@ fn starting_ranks_come_from_race_and_class_and_never_move_the_stats() {
         Some(&"human,male,warrior".parse().expect("a character")),
     )
     .expect("world");
+    let warrior = ranks_of("human,male,warrior", 7);
     assert_eq!(w.state.player().weapon_skills, warrior);
     assert_eq!(w.perception().own_weapon_skills(), &warrior);
 }
 
-#[test]
-fn weapon_skills_are_saved_hashed_and_replayed() {
-    // The sword and the buckler lie at the player's feet.
+/// The sword and the buckler picked up from the player's feet and wielded, a blow and a bash
+/// at the dummy: the content, the world, and its replay.
+fn sword_and_buckler() -> (Arc<Content>, World, Replay) {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"sword\", \"buckler\"]\n";
     let content = content_with(YARD, pile);
     let mut w = World::new(content.clone(), "yard", None).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*6 bash:E*4";
+    let actions = "pickup equip:main_hand:a equip:off_hand:b move:E bash:E";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
+    // Every blow earns marks, hit or miss.
     assert!(training(&w, "long_blades") != Trained::default());
     assert!(training(&w, "shield_bash") != Trained::default());
-    // The replay verifies, bashes and all.
+    (content, w, replay)
+}
+
+#[test]
+fn a_fight_with_weapon_skills_and_bashes_replays_exactly() {
+    let (content, w, replay) = sword_and_buckler();
     let replayed = Replay::from_json(&replay.to_json())
         .expect("json")
-        .run(content.clone())
+        .run(content)
         .expect("the replay verifies");
     assert_eq!(replayed.state_hash(), w.state_hash());
-    // The hash covers ranks and marks.
+}
+
+#[test]
+fn the_hash_covers_ranks_and_marks() {
+    let (_, w, _) = sword_and_buckler();
     let mut other = w.clone();
     let player = other.player_id();
     let me = other.state.actors.get_mut(&player).expect("the player");
     me.weapon_skills = WeaponSkills::default();
     assert_ne!(other.state_hash(), w.state_hash());
-    // A save keeps them.
+}
+
+#[test]
+fn a_save_keeps_the_weapon_skills() {
+    let (content, w, _) = sword_and_buckler();
     let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
+    let loaded = crate::save::decode(&bytes, content).expect("loads");
     assert_eq!(loaded.state(), w.state());
     assert_eq!(loaded.state_hash(), w.state_hash());
-    // A save with values this content cannot have (past 999) is refused.
+}
+
+#[test]
+fn a_save_with_values_past_999_is_refused() {
+    let (content, w, _) = sword_and_buckler();
+    let player = w.player_id();
     let mut broken = w.state().clone();
     let me = broken.actors.get_mut(&player).expect("the player");
     me.weapon_skills = serde_json::from_str("[{\"value\":1000}]").expect("parses");
-    assert!(World::from_state(content.clone(), broken).is_err());
+    assert!(World::from_state(content, broken).is_err());
 }

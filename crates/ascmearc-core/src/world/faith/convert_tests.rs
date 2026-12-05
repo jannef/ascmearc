@@ -169,25 +169,25 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
 }
 
 #[test]
-fn the_faith_bound_gifts_wait_for_a_faith() {
-    // A faithless paladin: Smite and Lay on hands are listed and refused free with the reason.
+fn the_holy_powers_ask_no_faith() {
+    // A faithless paladin leaning good: Smite and Lay on hands are listed, never
+    // refused for want of a god, and Lay on hands heals (#2924).
     let mut w = at("\"floor\"", "human", "paladin");
+    w.player_mut().alignment = Some(Score::new(1));
+    assert_eq!(w.state.player().faith, None);
     for active in [ClassActive::Smite, ClassActive::LayOnHands] {
         let why = (w.perception().abilities().into_iter())
             .find(|o| o.ability == Ability::Class(active))
             .map(|o| o.unavailable);
-        assert_eq!(why, Some(Some(Unavailable::Faithless)), "{active:?}");
+        assert!(why.is_some(), "{active:?} listed");
+        assert_ne!(why, Some(Some(Unavailable::Faithless)), "{active:?}");
     }
-    let turn = w.state.turn;
+    let zeal = w.content().resource_id("zeal").expect("zeal");
+    w.player_mut().resources.set(zeal, 6);
+    w.player_mut().hp = 1;
     crate::test_support::run(&mut w, "use:lay_on_hands");
-    assert_eq!(w.state.turn, turn, "no time");
-    assert!(said(&w, "You cannot: you have no god yet."));
-    // Professing the Mynster, Lay on hands is no longer refused for want of a faith.
-    w.player_mut().faith = Some(faith(&w, "mynster"));
-    let why = (w.perception().abilities().into_iter())
-        .find(|o| o.ability == Ability::Class(ClassActive::LayOnHands))
-        .and_then(|o| o.unavailable);
-    assert_ne!(why, Some(Unavailable::Faithless));
+    assert!(said(&w, "Warmth flows from your hands."));
+    assert!(w.state.player().hp > 1, "healed");
 }
 
 #[test]

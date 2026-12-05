@@ -128,7 +128,7 @@ fn magic_sword(w: &mut World) {
     let def = w.content.object(id).clone();
     let kind = def.kind.expect("a weapon");
     let affix = (w.content.affixes().all().iter())
-        .find(|a| may_roll(a, kind, &def))
+        .find(|a| may_roll(&w.content, a, kind, &def))
         .expect("an affix");
     let magic = Magic {
         rarity: Rarity::Magic,

@@ -10,7 +10,6 @@ made_of = ["metal", "bone", "dragonscale"]
 weight = 14000
 value = 300
 slot = "body"
-spell_cost_percent = 20
 armour = 2
 protection = 4
 # Scales turn a blade; a blow dents them.

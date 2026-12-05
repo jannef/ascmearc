@@ -105,7 +105,7 @@ fn the_builtin_affixes_cover_every_kind_of_item() {
         .collect();
     for a in affixes.all() {
         assert!(
-            bases.iter().any(|o| may_roll(a, o.kind.unwrap(), o)),
+            bases.iter().any(|o| may_roll(&c, a, o.kind.unwrap(), o)),
             "{} rolls on nothing",
             a.id
         );
@@ -114,7 +114,7 @@ fn the_builtin_affixes_cover_every_kind_of_item() {
         let kind = o.kind.unwrap();
         for k in [AffixKind::Prefix, AffixKind::Suffix] {
             let any = (affixes.all().iter())
-                .any(|a| a.kind == k && a.tiers_at(1) > 0 && may_roll(a, kind, o));
+                .any(|a| a.kind == k && a.tiers_at(1) > 0 && may_roll(&c, a, kind, o));
             assert!(any, "{} has no {k:?} at item level 1", o.id);
         }
     }
@@ -736,11 +736,29 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
             "{phrase} in {words:?}"
         );
     }
-    // Mage-wrought rolls only on a piece that hinders casting.
+    // Mage-wrought rolls only on a piece that hinders casting: every armour piece with a weight,
+    // light armour too (#2820).
     let a = c.affixes().get("fixture_mage_wrought").expect("fixture");
     let body = |id: &str| c.object(object(&c, id));
-    assert!(may_roll(a, ItemKind::Body, body("chain_mail")));
-    assert!(!may_roll(a, ItemKind::Body, body("leather_jerkin")));
+    assert!(may_roll(&c, a, ItemKind::Body, body("chain_mail")));
+    assert!(may_roll(&c, a, ItemKind::Body, body("leather_jerkin")));
+    let weightless = crate::content::ObjectDef {
+        weight: 0,
+        ..body("leather_jerkin").clone()
+    };
+    assert!(!may_roll(&c, a, ItemKind::Body, &weightless));
+}
+
+/// Mage-wrought eases only a piece that hinders casting: clothing (a robe) and a pipe weigh
+/// something but are of no armour class (`[somatic] classes`), so it never rolls on them (#2820).
+#[test]
+fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
+    let c = content();
+    let a = c.affixes().get("mage_wrought").expect("mage_wrought");
+    let def = |id: &str| c.object(object(&c, id));
+    assert!(may_roll(&c, a, ItemKind::Body, def("chain_mail")));
+    assert!(!may_roll(&c, a, ItemKind::Body, def("robe")), "a robe");
+    assert!(!may_roll(&c, a, ItemKind::Pipe, def("pipe")), "a pipe");
 }
 
 /// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest; past
@@ -855,8 +873,8 @@ fn reader(effect: Effect) -> (&'static str, &'static str) {
         Effect::Carry => ("burden.rs", include_str!("../burden.rs")),
         Effect::Stealth => ("noise.rs", include_str!("../noise.rs")),
         Effect::SpellEase => (
-            "world/magic/cast.rs",
-            include_str!("../world/magic/cast.rs"),
+            "world/magic/hindrance.rs",
+            include_str!("../world/magic/hindrance.rs"),
         ),
         Effect::SpellToHit | Effect::SpellThreat => (
             "world/magic/spell_rung.rs",

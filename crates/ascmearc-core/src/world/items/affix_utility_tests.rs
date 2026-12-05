@@ -343,7 +343,12 @@ fn the_pick_axe_is_a_tool_rolled_magic_from_item_level_3() {
     let found = rolled(3).expect("a Delving pick-axe at level 3");
     let magic = found.magic().expect("magic");
     let tool = CONTENT.object(pick);
-    assert!((magic.rolled(&CONTENT).iter()).all(|r| may_roll(r.def, ItemKind::Tool, tool)));
+    assert!((magic.rolled(&CONTENT).iter()).all(|r| may_roll(
+        &CONTENT,
+        r.def,
+        ItemKind::Tool,
+        tool
+    )));
     // It shows no numbers; its description gives its power.
     assert!(Numbers::of(&found, &CONTENT).is_empty());
     let lines: Vec<String> = (describe::lines(&found, &CONTENT).into_iter())

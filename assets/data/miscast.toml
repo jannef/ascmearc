@@ -7,8 +7,9 @@
 # 20, +14 at 100, +22 at 200, +40 at 999; magic items and talents that raise Spellcraft count) against:
 #
 #   difficulty = base + per_level × the spell's level
-#                + 1 for each `armour_percent` percent the armour worn adds to a spell's cost
-#                  (after Battle caster's ease)
+#                + 1 for each `armour_percent` percent the armour worn hinders a spell with a
+#                  somatic component (spells.toml `[somatic]`, after Battle caster's ease; a
+#                  spoken-only spell, none)
 #                − rank_ease × the caster's rank in the spell above the first (a creature's
 #                  spells are rank 1)
 #

@@ -61,14 +61,19 @@ fn priest(altar: &str, faith: &str, edit: &[(&str, &str)]) -> World {
     w
 }
 
-/// Makes the player a priest of `faith` at piety 0 holding both rites, Neutral, with mana and
+/// Makes the player a priest of `faith` at piety 0 holding both rites, a point to its side, with mana and
 /// hit points to spare.
 fn devote(w: &mut World, faith: &str) {
     let faith = id(w, faith);
     w.state.progress.piety.insert(faith, Piety::new(0));
+    // Leaning one point to the faith's side: the rite is held by the sign of the alignment.
+    let lean = match w.content.faith(faith).side {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
     let me = w.player_mut();
     me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.alignment = Some(Score::new(lean));
     me.talents.take("consecrate", None);
     me.talents.take("defile", None);
     me.mana_base = 200;
@@ -86,8 +91,14 @@ fn altar(w: &World) -> Option<Altar> {
     w.state.current().altar_at(ALTAR).copied()
 }
 
+/// How far the score has moved from the priest's start, a point to their faith's side.
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.map_or(0, i32::from)
+    let me = w.state.player();
+    let lean = match me.faith.and_then(|f| w.content.faith(f).side) {
+        Some(crate::alignment::Alignment::Evil) => -1,
+        _ => 1,
+    };
+    me.alignment.map_or(0, i32::from) - lean
 }
 
 fn found(w: &mut World, strain: u16) {

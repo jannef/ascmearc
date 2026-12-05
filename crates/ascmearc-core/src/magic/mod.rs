@@ -236,7 +236,7 @@ impl Magic {
                 .affixes()
                 .get(&affix.id)
                 .ok_or_else(|| format!("unknown affix `{}`", affix.id))?;
-            if !may_roll(a, kind, def) {
+            if !may_roll(content, a, kind, def) {
                 return Err(format!("`{}` does not roll on {}", a.id, def.plural));
             }
             let tier = a
@@ -282,17 +282,17 @@ pub fn worn_powers<'c>(
 /// Whether affix `a` may roll on `def`, an item of `kind`: its bases name the kind (for a pipe,
 /// any armour kind: [`ItemKind::rolls_as_armour`]), and the item has what the effect changes (a
 /// range to lengthen, a bow's Strength to lower, a chance to break, a Dexterity limit, Armour,
-/// Shield, a spell cost surcharge to ease, or on a pipe a Protection to raise).
-pub fn may_roll(a: &AffixDef, kind: ItemKind, def: &ObjectDef) -> bool {
+/// Shield, a hindrance to casting to ease, or on a pipe a Protection to raise).
+pub fn may_roll(content: &Content, a: &AffixDef, kind: ItemKind, def: &ObjectDef) -> bool {
     if kind.rolls_as_armour() {
         let local = matches!(a.effect, Effect::Protection) && def.protection == 0;
-        return !local && may_roll_on(a, def) && a.bases.iter().any(|k| k.is_armour());
+        return !local && may_roll_on(content, a, def) && a.bases.iter().any(|k| k.is_armour());
     }
-    may_roll_on(a, def) && a.bases.contains(&kind)
+    may_roll_on(content, a, def) && a.bases.contains(&kind)
 }
 
 /// Whether `def` has what affix `a`'s effect changes ([`may_roll`]).
-pub(crate) fn may_roll_on(a: &AffixDef, def: &ObjectDef) -> bool {
+pub(crate) fn may_roll_on(content: &Content, a: &AffixDef, def: &ObjectDef) -> bool {
     match a.effect {
         Effect::Range => def.range.is_some(),
         Effect::Draw => def.attack.is_some_and(|at| at.strength.is_some()),
@@ -300,7 +300,14 @@ pub(crate) fn may_roll_on(a: &AffixDef, def: &ObjectDef) -> bool {
         Effect::MaxDex => def.max_dex.is_some(),
         Effect::Armour => def.armour > 0,
         Effect::Shield => def.shield > 0,
-        Effect::SpellEase => def.spell_cost_percent > 0,
+        // A piece of an armour class with a weight hinders casting by it
+        // (`world/magic/hindrance.rs`); clothing and a pipe do not.
+        Effect::SpellEase => {
+            def.weight > 0
+                && (content.spell_rules())
+                    .and_then(|r| r.somatic.as_ref())
+                    .is_some_and(|s| s.hinders(def))
+        }
         _ => true,
     }
 }

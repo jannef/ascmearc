@@ -48,8 +48,9 @@ of its own:
   cast as a **[Toucher](#style-toucher)**.
 - A spell that rolls to hit and is anything else (a ray, a bolt) is cast as a
   **[Sniper](#style-sniper)**, wherever you aim it, even at the creature beside you.
-- A spell cast in **armour that hinders casting** is a **[Battle caster](#style-battle-caster)**'s,
-  whatever the spell.
+- A spell cast in **armour that hinders casting** by 10 % or more (its
+  [hindrance](spellcasting.md#armour-and-gestures) before any ease) is a
+  **[Battle caster](#style-battle-caster)**'s, whatever the spell.
 - Every other spell, out of such armour, is cast in no style: a burst, a cone, a line, a bolt that
   never misses, a heal (a touch heal too), a buff, or a hex. It trains no style, and no style helps
   it.
@@ -81,13 +82,13 @@ is the item's.
 - **[Toucher](#style-toucher)**: a touch that rolls to hit, out of such armour. It hits more often,
   its critical range is wider, and its criticals roll the damage up to twice more. From 40 it
   does a point more harm, pressed home; from 70 two, and at 100 three.
-- **[Battle caster](#style-battle-caster)**: any spell cast while you wear armour that makes spells
-  cost more (mail, plate, a great helm, a large shield), a buff on yourself as much as a bolt at a
-  foe. Its spells that roll to hit hit more often, and it shrinks your armour's extra mana cost for
-  **every** spell you cast. From 40, a spell that lands wards you with a point of
-  [Defence](combat.md#defence) until your next action
-  (*[Spell guard](#style-ability-spell-guard)*). A *Mage-wrought* piece eased so far that it makes
-  spells cost no more does not count as such armour: in it you cast as a Sniper or a Toucher.
+- **[Battle caster](#style-battle-caster)**: any spell cast while your armour hinders casting by
+  10 % or more (about 5 kg: studded leather, mail, plate, a large shield), a buff on yourself as
+  much as a bolt at a foe. Its spells that roll to hit hit more often, and it shrinks your
+  armour's hindrance for **every** spell with a gesture. From 40, a spell that lands wards you
+  with a point of [Defence](combat.md#defence) until your next action
+  (*[Spell guard](#style-ability-spell-guard)*). The armour counts before any ease: a
+  *Mage-wrought* piece still puts you in this style.
 
 A touch reaches only the creature beside you. Nothing makes it reach farther: not
 [School focus](talents-mind.md#talent-school-focus), not a style, not an item.
@@ -101,8 +102,8 @@ The [Magic page](#the-magic-page) marks Battle caster as the style you cast in w
 such armour. Sniper and Toucher depend on the spell, so it never marks them.
 
 What each value gives, exactly: *To hit far away* and *Critical range far away* count from five
-cells. *Reach* is cells farther (a range). *Every roll* is a point on the roll. *Armour's extra mana cost* is the percent taken off what your armour
-adds.
+cells. *Reach* is cells farther (a range). *Every roll* is a point on the roll. *Armour's extra mana cost* is the percent taken off your armour's
+hindrance.
 
 {{#include generated/caster-style-benefits.md}}
 

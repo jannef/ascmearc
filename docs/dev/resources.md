@@ -178,8 +178,8 @@ statuses).
   smite 3, Wrathful smite 4 (#911), Banishing smite 6 (#913), and Lay on hands `cost = 6` on their talents; both lost their cooldowns (Spent is deleted; Drained stays,
   Fire breath's). The cost is read in one place, `ability.rs::class_cost` (the talent's
   `resource`, with Avatar's `hands_cost_percent` of it for Lay on hands, `percent_of`, at least
-  1), by `Ability::unavailable` and by `use_class`, which, for a holy gift (`ClassActive::holy`),
-  asks `World::answered` before it spends, so an unanswered smite or heal spends nothing.
+  1), by `Ability::unavailable` and by `use_class`; a holy power not held (its `side`,
+  `docs/dev/alignment.md`) is refused before anything is spent.
   A unique sword's Oath power (#2117) lets its wielder use these with too little zeal, the rest
   paid in hit points, and its `resource_build` adds a second zeal a melee hit
   (docs/dev/magic-items.md "Unique items").

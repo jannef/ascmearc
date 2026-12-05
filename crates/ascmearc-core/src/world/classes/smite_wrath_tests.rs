@@ -269,7 +269,7 @@ fn a_banishing_smite_falls_twice_on_the_unholy_and_plain_on_the_rest() {
 }
 
 #[test]
-fn a_banishing_smite_spends_nothing_when_refused_or_unanswered() {
+fn a_banishing_smite_spends_nothing_when_refused() {
     let mut w = world("paladin");
     reach(&mut w, 50);
     at_normal_speed(&mut w);
@@ -285,15 +285,9 @@ fn a_banishing_smite_spends_nothing_when_refused_or_unanswered() {
     assert_eq!((w.state.turn, held(&w)), (turn, Some(5)));
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));
     set(&mut w, 6);
-    let from = w.messages().len();
     run(&mut w, "use:banishing_smite:E");
-    let first = w.messages().get(from).map(|m| m.display());
-    assert_eq!(
-        first.as_deref(),
-        Some("You call for holy wrath, but none answers.")
-    );
-    assert_eq!(w.state.turn, turn + 1);
-    assert!(held(&w) >= Some(6), "nothing spent");
+    assert_eq!(last(&w), "You have no such ability.");
+    assert_eq!((w.state.turn, held(&w)), (turn, Some(6)));
 }
 
 #[test]
@@ -313,4 +307,25 @@ fn a_replay_of_the_wrath_verifies() {
         .expect("json")
         .run(content)
         .expect("the replay verifies");
+}
+
+#[test]
+fn holy_wrath_and_retribution_fall_only_for_the_good() {
+    let mut w = world("paladin");
+    reach(&mut w, 40);
+    w.player_mut().faith = None;
+    let player = w.state.player;
+    let draugr = foe(&mut w, "draugr", 5000);
+    let (turn, key) = (w.state.turn, w.state.actors[&draugr].key.clone());
+    w.player_mut().noticed.insert(key, turn);
+    for (score, good) in [(1, true), (0, false), (-1, false)] {
+        w.player_mut().alignment = Some(crate::alignment::Score::new(score));
+        let wrath = wrath_on(&mut w, draugr, 10);
+        assert_eq!(wrath.iter().all(|d| *d > 0), good, "{score}: {wrath:?}");
+        assert_eq!(wrath.iter().all(|d| *d == 0), !good, "{score}: {wrath:?}");
+        set(&mut w, 10);
+        let mut events = Vec::new();
+        let answered = w.retribution(draugr, player, true, &mut events);
+        assert_eq!(answered.is_some(), good, "{score}: Retribution");
+    }
 }

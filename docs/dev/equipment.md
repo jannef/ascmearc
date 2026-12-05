@@ -86,5 +86,6 @@ pick-axe). Combat reads equipment (`docs/dev/combat.md`): `Actor::weapon` (the f
 `launcher` and `ammunition` (the `ready` slots), and `defence(content, burden)` (armour, shield,
 parry, Dexterity capped by worn `max_dex` and the burden's `max_dex`, the lower winning; the rules
 ask `World::defence_of(id)`, which passes the actor's `Load::penalty`). Spells read it too:
-`Actor::armour_spell_cost` (the summed `spell_cost_percent` of everything worn or held; the
-cost's armour factor, `docs/dev/spells.md`).
+the armour hindrance (`world/magic/hindrance.rs`, #2820: every worn or held piece of a
+`[somatic]` armour class of `data/spells.toml` hinders by its real weight; the cost's and the
+miscast difficulty's armour term for a somatic spell, `docs/dev/spells.md`).

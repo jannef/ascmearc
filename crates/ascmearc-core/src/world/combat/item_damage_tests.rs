@@ -24,35 +24,46 @@ fn sword_of(material: &str) -> World {
     w
 }
 
-/// Over 200 fates: how often `harm` damages the sword of `material` (from undamaged).
-fn damaged_of_200(material: &str, harm: ItemHarm) -> usize {
-    let w = sword_of(material);
-    (0..200)
-        .filter(|&n| {
-            let mut v = w.clone();
-            v.state.seed = n;
-            v.harm_item(0, harm) == Harmed::Damaged
-        })
-        .count()
+/// What `harm` does to an undamaged sword of `material`.
+fn harmed(material: &str, harm: ItemHarm) -> Harmed {
+    sword_of(material).harm_item(0, harm)
 }
 
 #[test]
-fn the_material_chance_decides_over_seeds() {
-    // Adamantium withstands everything, cloth nothing but rust; iron rusts nearly always.
+fn a_materials_sure_ends_decide_with_no_draw() {
+    // Adamantium withstands everything, cloth nothing but rust; iron always rusts.
     for harm in ItemHarm::RESISTED {
-        assert_eq!(damaged_of_200("adamantium", harm), 0, "{harm:?}");
+        assert_eq!(harmed("adamantium", harm), Harmed::Withstood, "{harm:?}");
     }
-    assert_eq!(damaged_of_200("cloth", ItemHarm::Acid), 200);
-    assert_eq!(damaged_of_200("cloth", ItemHarm::Fire), 200);
-    assert_eq!(damaged_of_200("cloth", ItemHarm::Rust), 0);
-    assert_eq!(damaged_of_200("iron", ItemHarm::Rust), 200);
-    let steel = damaged_of_200("steel", ItemHarm::Acid);
-    assert!(
-        (130..=190).contains(&steel),
-        "steel withstands acid 20%: {steel}"
-    );
-    let gold = damaged_of_200("gold", ItemHarm::Acid);
-    assert!(gold <= 25, "gold withstands acid 95%: {gold}");
+    assert_eq!(harmed("cloth", ItemHarm::Acid), Harmed::Damaged);
+    assert_eq!(harmed("cloth", ItemHarm::Fire), Harmed::Damaged);
+    assert_eq!(harmed("cloth", ItemHarm::Rust), Harmed::Withstood);
+    assert_eq!(harmed("iron", ItemHarm::Rust), Harmed::Damaged);
+}
+
+#[test]
+fn a_materials_chance_between_is_one_draw_of_it() {
+    // Steel withstands acid 20 in 100, gold 95.
+    let content = sword_of("steel").content().clone();
+    let acid = |id: &str| {
+        let m = content.material_id(id).expect(id);
+        content.material(m).resists().of(ItemHarm::Acid)
+    };
+    assert_eq!((acid("steel"), acid("gold")), (20, 95));
+    for (material, chance) in [("steel", 20), ("gold", 95)] {
+        for withstood in [true, false] {
+            let mut w = sword_of(material);
+            crate::test_support::rig(&mut w, "item_damage/withstands/player", |r| {
+                r.chance(chance) == withstood
+            });
+            let expected = if withstood {
+                Harmed::Withstood
+            } else {
+                Harmed::Damaged
+            };
+            assert_eq!(w.harm_item(0, ItemHarm::Acid), expected, "{material}");
+        }
+    }
 }
 
 #[test]

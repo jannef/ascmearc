@@ -92,8 +92,6 @@
 #              Defence, every piece worn adds up. Light armour is mostly Defence, heavy armour
 #              mostly Protection
 #   shield     Defence while held (the Shield category)
-#   spell_cost_percent  worn or held, a spell costs this percent more mana (what is
-#              worn adds up; spells.toml): heavy armour and big shields hinder casting
 #   bash       a shield's damage dice when bashing with it; the
 #              wielder's Strength modifier adds to it, as to every melee blow
 #   penetration how much of a target's Protection a blow or a shot with it ignores (

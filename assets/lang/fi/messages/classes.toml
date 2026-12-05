@@ -93,10 +93,7 @@ stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }
 too_little_to_sing = { text = "Voimasi eivät riitä sen laulamiseen.", of = "ab2807" }
-unanswered_hands = { text = "Lasket kätesi, mutta niistä ei virtaa lämpöä.", of = "02d6b2" }
 unanswered_prayer = { text = "Polvistut rukoilemaan, mutta mikään pyhä voima ei vastaa sinulle.", of = "cebbfb" }
-unanswered_radiance = { text = "Tahdot pyhää valoa, mutta sitä ei tule.", of = "065990" }
-unanswered_smite = { text = "Huudat pyhää vihaa avuksesi, mutta mikään ei vastaa.", of = "0fd74e" }
 unmade = { text = "{who:Nom} hajoaa olemattomiin!", of = "889189" }
 use_it_on_what = { text = "Mihin käytät sen?", of = "6d114a" }
 warmth_flows_from_hands = { text = "Lämpö virtaa käsistäsi.", of = "80bff0" }

@@ -11,7 +11,7 @@ use crate::content::{ContentFiles, DamageTypeId};
 use crate::damage::{Damage, IMMUNE, MAX_RESISTANCE, ResistanceWord};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::said;
+use crate::test_support::{Rolled, rig_blow, said};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -218,57 +218,65 @@ fn the_built_in_content_types_every_source_of_damage() {
     );
 }
 
+/// The player's blow at `target`, rigged to hit (they have noticed the player: no surprise,
+/// `notice.rs`): the kind it did and the first line said of it.
+fn hit(w: &mut World, target: ActorId) -> (Option<DamageTypeId>, String) {
+    crate::test_support::noticed(w);
+    let player = w.state.player;
+    rig_blow(w, (player, target), Rolled::Hit);
+    let mut events = Vec::new();
+    w.state.messages = Default::default();
+    w.player_attacks(target, true, &mut events);
+    let done = events.iter().find_map(|e| match e {
+        Event::Attacked {
+            strike: Some(strike),
+            damage,
+            ..
+        } if strike.is_hit() => Some(*damage),
+        _ => None,
+    });
+    let text = said(w).first().cloned().unwrap_or_default();
+    (done.expect("a hit"), text)
+}
+
 #[test]
-fn a_blow_does_the_kind_that_is_better_and_is_said_with_its_verb() {
+fn a_sword_stabs_a_foe_that_resists_slashing() {
     let mut w = world();
     let frostling = actor_of(&w, "frostling");
-    let salamander = actor_of(&w, "salamander");
-    // They have noticed the player: no surprise (`notice.rs`).
-    crate::test_support::noticed(&mut w);
     wear(&mut w, &[(one("long_sword"), "main_hand")]);
-    // The frostling resists slashing: the sword stabs it. The salamander resists neither: the
-    // sword's first kind, slashing.
-    let hits = |w: &mut World, target| {
-        let mut kinds = Vec::new();
-        for _ in 0..30 {
-            let mut events = Vec::new();
-            w.state.messages = Default::default();
-            w.player_attacks(target, true, &mut events);
-            for e in &events {
-                if let Event::Attacked {
-                    strike: Some(strike),
-                    damage,
-                    ..
-                } = e
-                    && strike.is_hit()
-                {
-                    kinds.push((*damage, said(w).first().cloned().unwrap_or_default()));
-                }
-            }
-        }
-        kinds
-    };
-    let stabs = hits(&mut w, frostling);
-    assert!(!stabs.is_empty());
-    for (kind_done, text) in &stabs {
-        assert_eq!(*kind_done, Some(kind("piercing")));
-        assert!(text.starts_with("You stab the frostling"), "{text}");
-    }
-    let slashes = hits(&mut w, salamander);
-    assert!(!slashes.is_empty());
-    for (kind_done, text) in &slashes {
-        assert_eq!(*kind_done, Some(kind("slashing")));
-        assert!(text.starts_with("You slash the salamander"), "{text}");
-    }
-    // An axe says its own verb; bare hands still "hit".
+    let (done, text) = hit(&mut w, frostling);
+    assert_eq!(done, Some(kind("piercing")));
+    assert!(text.starts_with("You stab the frostling"), "{text}");
+}
+
+#[test]
+fn a_sword_slashes_a_foe_that_resists_neither_kind() {
+    // The salamander resists neither: the sword's first kind, slashing.
+    let mut w = world();
+    let salamander = actor_of(&w, "salamander");
+    wear(&mut w, &[(one("long_sword"), "main_hand")]);
+    let (done, text) = hit(&mut w, salamander);
+    assert_eq!(done, Some(kind("slashing")));
+    assert!(text.starts_with("You slash the salamander"), "{text}");
+}
+
+#[test]
+fn an_axe_says_its_own_verb() {
+    let mut w = world();
+    let salamander = actor_of(&w, "salamander");
     wear(&mut w, &[(one("battle_axe"), "main_hand")]);
-    let cleaves = hits(&mut w, salamander);
-    assert!(cleaves.iter().all(|(_, t)| t.starts_with("You cleave the")));
+    let (_, text) = hit(&mut w, salamander);
+    assert!(text.starts_with("You cleave the"), "{text}");
+}
+
+#[test]
+fn bare_hands_hit_with_the_unarmed_kind() {
+    let mut w = world();
+    let salamander = actor_of(&w, "salamander");
     wear(&mut w, &[]);
-    let fists = hits(&mut w, salamander);
-    assert!(fists.iter().all(|(k, t)| {
-        *k == CONTENT.unarmed_damage() && t.starts_with("You hit the salamander")
-    }));
+    let (done, text) = hit(&mut w, salamander);
+    assert_eq!(done, CONTENT.unarmed_damage());
+    assert!(text.starts_with("You hit the salamander"), "{text}");
 }
 
 #[test]
@@ -286,26 +294,35 @@ fn protection_stands_by_kind_and_never_against_an_element() {
     assert_eq!(pv.against(Some(kind("bludgeoning"))), 4);
     assert_eq!(pv.against(Some(kind("fire"))), 0);
     assert_eq!(pv.against(None), 4, "untyped harm is soaked in full");
+}
+
+#[test]
+fn the_player_is_shown_the_total_protection_only() {
+    let mut w = world();
+    wear(
+        &mut w,
+        &[(one("chain_mail"), "body"), (one("iron_helm"), "head")],
+    );
     w.perceive(&mut Vec::new());
     assert_eq!(w.perception().own_protection(), 4, "the total only");
-    // The salamander's fiery lick is never soaked: the mail turns nothing of it.
+}
+
+#[test]
+fn the_salamanders_fiery_lick_is_never_soaked() {
+    // The mail turns nothing of it: a hit burns.
+    let mut w = world();
+    let player = w.state.player;
+    wear(
+        &mut w,
+        &[(one("chain_mail"), "body"), (one("iron_helm"), "head")],
+    );
     let salamander = actor_of(&w, "salamander");
-    let mut soaked = 0;
-    let mut burnt = 0;
-    for _ in 0..60 {
-        let mut events = Vec::new();
-        w.attack(salamander, player, AttackKind::Melee, &mut events);
-        match events.iter().find_map(|e| match e {
-            Event::Attacked { strike, .. } => *strike,
-            _ => None,
-        }) {
-            Some(Strike::Soaked) => soaked += 1,
-            Some(Strike::Hit { .. }) => burnt += 1,
-            _ => {}
-        }
-        w.state.actors.get_mut(&player).expect("player").hp = 60;
-    }
-    assert!(burnt > 0 && soaked == 0, "{burnt} burnt, {soaked} soaked");
+    rig_blow(&mut w, (salamander, player), Rolled::Hit);
+    let blow = w.attack(salamander, player, AttackKind::Melee, &mut Vec::new());
+    assert_eq!(
+        blow.map(|b| b.strike),
+        Some(Strike::Hit { critical: false })
+    );
 }
 
 #[test]
@@ -364,10 +381,9 @@ fn resistances_add_up_across_what_one_is_and_wears_and_count_capped_short_of_imm
 }
 
 #[test]
-fn added_damage_rides_unsoaked_and_is_resisted_on_its_own() {
+fn a_flaming_daggers_blows_carry_a_fire_die_after_the_point() {
     let w = world();
     let content = w.content().clone();
-    // A Flaming dagger's blows carry a fire die after the dagger's own.
     let mut me = w.state.player().clone();
     me.inventory = vec![magic("dagger", "flaming", 4, 4, false)];
     me.equipment = Default::default();
@@ -377,7 +393,13 @@ fn added_damage_rides_unsoaked_and_is_resisted_on_its_own() {
     assert_eq!(blow.kinds.main(), Some(kind("piercing")));
     let riders: Vec<_> = blow.riders.iter().map(|r| (r.kind, r.dice)).collect();
     assert_eq!(riders, [(kind("fire"), crate::dice::Dice::of(1, 4))]);
-    // A shot of a flaming arrow: the arrow's own fire, before any affix's.
+}
+
+#[test]
+fn a_flaming_arrows_shot_carries_the_arrows_own_fire() {
+    let w = world();
+    let content = w.content().clone();
+    let mut me = w.state.player().clone();
     me.inventory = vec![one("short_bow"), one("flaming_arrow")];
     me.equipment = Default::default();
     me.equipment
@@ -388,32 +410,26 @@ fn added_damage_rides_unsoaked_and_is_resisted_on_its_own() {
     assert_eq!(shot.kinds.main(), Some(kind("piercing")));
     assert_eq!(shot.riders.len(), 1);
     assert_eq!(shot.riders[0].kind, kind("fire"));
-    // Against the salamander the fire does nothing and the point still stabs; against a
-    // target in mail the fire is not soaked.
+}
+
+#[test]
+fn a_flaming_dagger_still_stabs_a_foe_immune_to_its_fire() {
+    // The fire does nothing to the salamander; the point is not resisted with it.
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
     wear(
         &mut w,
         &[(magic("dagger", "flaming", 4, 4, false), "main_hand")],
     );
+    let player = w.state.player;
+    rig_blow(&mut w, (player, salamander), Rolled::Hit);
     let mut events = Vec::new();
-    for _ in 0..30 {
-        w.player_attacks(salamander, true, &mut events);
-    }
-    assert!(events.iter().any(|e| matches!(
-        e,
-        Event::Attacked {
-            strike: Some(Strike::Hit { .. }),
-            ..
-        }
-    )));
-    assert!(!events.iter().any(|e| matches!(
-        e,
-        Event::Attacked {
-            strike: Some(Strike::Resisted),
-            ..
-        }
-    )));
+    w.player_attacks(salamander, true, &mut events);
+    let strike = events.iter().find_map(|e| match e {
+        Event::Attacked { strike, .. } => *strike,
+        _ => None,
+    });
+    assert_eq!(strike, Some(Strike::Hit { critical: false }));
 }
 
 /// Every shipped elemental prefix (#638: Flaming, Freezing, Venomous, Shocking, Corrosive,
@@ -562,8 +578,8 @@ fn spells_and_traps_are_typed_and_say_when_they_do_no_harm() {
 }
 
 #[test]
-fn the_plunge_is_cold_and_the_words_say_what_a_creature_did() {
-    let mut w = world();
+fn the_plunge_is_cold_and_the_frostling_takes_half_of_it() {
+    let w = world();
     let frostling = actor_of(&w, "frostling");
     let player = w.state.player;
     let cold = CONTENT.damage_type_id("cold");
@@ -574,34 +590,49 @@ fn the_plunge_is_cold_and_the_words_say_what_a_creature_did() {
     assert_eq!(water.freeze.expect("freeze").kind, cold);
     assert_eq!(w.resisted(frostling, Damage::new(3, cold)), 2);
     assert_eq!(w.resisted(player, Damage::new(3, cold)), 3);
-    // A creature's natural attack is said with its own verb, and shows the kind it did.
+}
+
+/// The frostling's touch on the player, rigged to hit: the world and what it made.
+fn chilled() -> (World, Vec<Event>) {
+    let mut w = world();
+    let frostling = actor_of(&w, "frostling");
+    let player = w.state.player;
+    rig_blow(&mut w, (frostling, player), Rolled::Hit);
     let mut events = Vec::new();
-    let mut chilled = false;
-    for _ in 0..40 {
-        events.clear();
-        w.attack(frostling, player, AttackKind::Melee, &mut events);
-        if let Some(Event::Attacked {
+    w.attack(frostling, player, AttackKind::Melee, &mut events);
+    (w, events)
+}
+
+#[test]
+fn a_creatures_natural_attack_does_its_own_kind() {
+    let (_, events) = chilled();
+    match events.first() {
+        Some(Event::Attacked {
             strike: Some(Strike::Hit { .. }),
             damage,
             ..
-        }) = events.first()
-        {
-            assert_eq!(*damage, cold);
-            chilled = true;
-        }
-        w.state.actors.get_mut(&player).expect("player").hp = 60;
+        }) => assert_eq!(*damage, CONTENT.damage_type_id("cold")),
+        other => panic!("{other:?}"),
     }
-    assert!(chilled);
+}
+
+#[test]
+fn a_creatures_natural_attack_is_said_with_its_own_verb() {
+    let (mut w, mut events) = chilled();
     let reports = w.perceive_events(&mut events);
     let texts: Vec<String> = (reports.iter())
         .map(|(m, _)| crate::test_support::english_of(w.content(), m))
         .collect();
     assert!(
-        texts.iter().all(|t| {
-            t.starts_with("The frostling chills you")
-                || t.starts_with("The frostling misses you")
-                || t.starts_with("You dodge the frostling's touch")
-        }),
+        texts
+            .iter()
+            .any(|t| t.starts_with("The frostling chills you")),
+        "{texts:?}"
+    );
+    assert!(
+        texts
+            .iter()
+            .all(|t| t.starts_with("The frostling chills you")),
         "{texts:?}"
     );
 }

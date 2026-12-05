@@ -20,7 +20,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{ActionKind, ClassActive};
+use crate::content::{ActionKind, ClassActive, Content, TalentEffect};
 use crate::damage::Damage;
 use crate::geom::Dir;
 use crate::lang::Msg;
@@ -29,7 +29,7 @@ use crate::rng::draw;
 use crate::talent::FaithEffect;
 use crate::talent::SmiteRider;
 use crate::world::health::fear::{Degrees, Fear, Fright};
-use crate::world::{ActorId, Spent, World};
+use crate::world::{Actor, ActorId, Spent, World};
 
 /// The modes of smiting: the plain smite, and the smites with a rider.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -208,9 +208,9 @@ impl World {
     }
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit and its holder's
-    /// wrath falls there (the unholy; with Avatar, any target), while its holder has a faith: of
-    /// the blow's kind, resisted but
-    /// never soaked, as an `extra_damage`'s, and no zeal.
+    /// wrath falls there (the unholy; with Avatar, any target), while its holder leans good (its
+    /// talent's `side`, [`Actor::leans`]): of the blow's kind, resisted but never soaked, as an
+    /// `extra_damage`'s, and no zeal.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
         attacker: ActorId,
@@ -226,8 +226,7 @@ impl World {
         ) else {
             return blow;
         };
-        // A god's gift: nothing without a faith (#2810).
-        if by.talents.is_empty() || by.faith.is_none() {
+        if by.talents.is_empty() || !holds_good_passive(&self.content, by, is_holy_wrath) {
             return blow;
         }
         let mods = by.talent_mods(&self.content);
@@ -277,7 +276,7 @@ impl World {
 impl World {
     /// Retribution (the paladin design §6.4; `Cue::Attacked`, `free_blow.rs`): hostile
     /// `attacker`'s melee attack on `target` is over and landed a blow (`hit`). When `target` is
-    /// the player, with a faith, holding Retribution and its cost, within its bands, not off guard, and the
+    /// the player, holding Retribution (leaning good: its talent's `side`) and its cost, not off guard, and the
     /// attacker still stands beside them, the cost is spent and their smite (the dice, the aim,
     /// the unholy die; no mode's rider) answers it, free but for one exertion. Unanswered, it is
     /// silent: no line, nothing spent. No draw while deciding.
@@ -294,29 +293,13 @@ impl World {
         }
         let content = self.content.clone();
         let (me, them) = (self.state.player(), self.state.actors.get(&attacker)?);
-        // A god's gift: silent without a faith (#2810).
-        me.faith?;
+        if !holds_good_passive(&content, me, is_retribution) {
+            return None;
+        }
         let cost = me.talent_mods(&content).faith.retribution?;
         let beside = me.level == them.level && me.pos.chebyshev(them.pos) == 1;
         let hostile = self.stance(player, attacker) == crate::content::Stance::Hostile;
         if !beside || !hostile || self.off_guard(player) {
-            return None;
-        }
-        // Its own bands, as a holy gift's (`World::answered`).
-        let bands = (content.talents().iter())
-            .map(|(_, def)| def)
-            .find(|def| {
-                (def.effects.iter()).any(|e| {
-                    matches!(
-                        e,
-                        crate::content::TalentEffect::Faith(FaithEffect::Retribution { .. })
-                    )
-                })
-            })
-            .and_then(|def| def.alignment);
-        if let (Some(bands), Some(_)) = (bands, content.alignment())
-            && !bands.allows(me.band(&content))
-        {
             return None;
         }
         let profile = self.smite_profile(attacker)?;
@@ -332,4 +315,22 @@ impl World {
             profile,
         })
     }
+}
+
+fn is_holy_wrath(effect: &TalentEffect) -> bool {
+    matches!(effect, TalentEffect::Faith(FaithEffect::HolyWrath { .. }))
+}
+
+fn is_retribution(effect: &TalentEffect) -> bool {
+    matches!(effect, TalentEffect::Faith(FaithEffect::Retribution { .. }))
+}
+
+/// Whether `actor` holds a talent with an effect `is` and leans to its side (Holy wrath and
+/// Retribution: `side = "good"`, [`crate::content::TalentDef::held_for`]): a sided passive does
+/// nothing while its holder leans elsewhere.
+fn holds_good_passive(content: &Content, actor: &Actor, is: fn(&TalentEffect) -> bool) -> bool {
+    let book = content.talents();
+    (actor.talents.iter())
+        .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
+        .any(|def| def.effects.iter().any(is) && def.held_for(actor))
 }

@@ -10,12 +10,11 @@
 //! blow) with nobody hostile there, before anything is spent. Nothing here draws at random but
 //! the blows themselves.
 //!
-//! Alignment bars none of them. A holy gift (Lay on hands, Smite, Holy
-//! radiance: [`ClassActive::holy`]) whose talent names the bands it works for
-//! (`alignment = { min = "kind" }` in data) asks [`World::answered`] after its free refusals:
-//! outside those bands it is used and does nothing ([`World::unanswered`]: its line, the time of
-//! a cast, no cooldown, mana, or resource spent: `use_class` asks before it spends a cost). Nothing remembers it; the next use asks again.
-//! The rite (Consecrate and Defile) asks the player's god instead (`rite.rs`: the standing).
+//! A holy power (Lay on hands, Smite and its modes, Holy radiance: a talent with `side =
+//! "good"`) is held only while the player leans good by the sign of their alignment
+//! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
+//! (`may_use_class`). No faith is asked. The rite (Consecrate and Defile) also asks the player's
+//! god (`rite.rs`: the standing).
 //!
 //! [`Action::Use`]: crate::action::Action::Use
 
@@ -71,16 +70,12 @@ impl World {
             return Spent::Nothing;
         }
         // Its cost in an alternative resource, if it has one: what
-        // `unavailable` checked is there to spend. A holy gift paid so is asked the bands first:
-        // unanswered, it spends nothing.
+        // `unavailable` checked is there to spend.
         let player = self.state.player;
         let content = self.content.clone();
         // What an Oath takes in blood for what is short, once the ability is done (`oath_paid.rs`).
         let mut blood = 0;
         if let Some(cost) = crate::ability::class_cost(self.state.player(), &content, active) {
-            if active.holy() && !self.answered(active) {
-                return self.unanswered(active);
-            }
             let (paid, hp) = self.oath_short(cost);
             self.spend_resource(player, cost.resource, paid, events);
             blood = hp;
@@ -212,9 +207,6 @@ impl World {
         let Some(hands) = mods.faith.lay_on_hands else {
             return Spent::Nothing;
         };
-        if !self.answered(ClassActive::LayOnHands) {
-            return self.unanswered(ClassActive::LayOnHands);
-        }
         if mods.faith.avatar.is_some() {
             let max = self.state.player().max_hp(&content);
             self.heal_by_magic(player, max, events);
@@ -257,9 +249,6 @@ impl World {
             Some(effect) => {
                 self.player_mut().effects.remove(status);
                 self.ended(player, &[effect], events);
-            }
-            None if !self.answered(ClassActive::HolyRadiance) => {
-                return self.unanswered(ClassActive::HolyRadiance);
             }
             None => self.afflict(player, status, 1, Some(player), events),
         }
@@ -316,32 +305,6 @@ impl World {
             return None;
         }
         Some((target, seen))
-    }
-
-    /// Whether holy gift `active` works for the player now: their alignment band is one its
-    /// talent's `alignment` allows, or it names none, or the content has no alignment rules.
-    pub(super) fn answered(&self, active: ClassActive) -> bool {
-        let content = &self.content;
-        let bands = content.class_active(active).and_then(|def| def.alignment);
-        match (bands, content.alignment()) {
-            (Some(bands), Some(_)) => bands.allows(self.state.player().band(content)),
-            _ => true,
-        }
-    }
-
-    /// Holy gift `active` used by a player outside its bands: it does nothing. Says so and takes
-    /// the time of a cast, spending nothing else.
-    pub(super) fn unanswered(&mut self, active: ClassActive) -> Spent {
-        self.say(match active {
-            ClassActive::LayOnHands => msg::classes::UNANSWERED_HANDS,
-            ClassActive::Smite
-            | ClassActive::BrandingSmite
-            | ClassActive::WrathfulSmite
-            | ClassActive::BanishingSmite => msg::classes::UNANSWERED_SMITE,
-            ClassActive::HolyRadiance => msg::classes::UNANSWERED_RADIANCE,
-            _ => msg::classes::UNANSWERED_PRAYER,
-        });
-        Spent::Turn(self.price_of(self.state.player, ActionKind::Cast))
     }
 
     /// The player gets `back` hit points, never past their maximum (nor fewer than they have):

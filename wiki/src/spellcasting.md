@@ -53,6 +53,42 @@ the item's. A scroll is still read aloud, so you cannot read one while silenced.
 
 {{#include generated/spell-components.md}}
 
+### Armour and gestures
+
+Armour gets in the way of a gesture. Every piece you wear counts: body armour, a helmet, gloves,
+boots, and a shield, the light ones too. Clothing and cloaks don't. Each piece hinders casting by
+its weight: **2 % for every kilogram**. The pieces add up into your **hindrance**, rounded down
+to a whole percent at the end.
+
+Only a spell with a gesture (S) pays it:
+
+- it costs that much more [mana](magic.md#what-a-spell-costs) (a hindrance of 20 % makes it cost
+  a fifth more);
+- it is harder to cast without a [miscast](miscasts.md#the-check): 1 more on the difficulty for
+  every full 10 %.
+
+A spell of words alone (V) is cast in plate as in a robe.
+
+The weight is the piece's real weight. A [mithril](materials.md) piece weighs half as much as
+steel, so it hinders half as much. A piece made lighter by magic hinders less too. A
+*Mage-wrought* piece hinders less by its own number of points, never below nothing, and only
+for itself.
+
+> **Example: a paladin's kit.** A paladin starts in a hardened leather jerkin (4.5 kg), an iron
+> helm (1.5 kg), gauntlets (1 kg), and a small shield (2.5 kg): 9.5 kg, a hindrance of 19 %.
+> Every spell with a gesture costs up to 19 % more (Battle caster takes its share off) and is 1
+> harder to cast cleanly. Blessing, words alone, costs the same as without armour. At 19 %,
+> every spell the paladin casts is a Battle caster's.
+
+From a hindrance of **10 %**, counted before any ease, every spell you cast, words or gesture,
+is cast in the [Battle caster](schools.md#style-battle-caster) style. That is about 5 kg of
+armour: studded leather, or a jerkin and an iron helm, or a large shield. It is the armour you
+stand in that decides it, not how well you wear it.
+
+Each piece alone, before any ease:
+
+{{#include generated/spell-armour.md}}
+
 ## Shapes
 
 A spell strikes one target (a ray, a bolt, a touch, or yourself) or an area (a cone, a line, or a

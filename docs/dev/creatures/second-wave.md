@@ -33,8 +33,9 @@ Two small extensions of what D1–D9 built, each for one of these types:
   breaths table has a *Then* column. Test: `world/creatures/statue_tests.rs`
   (`the_gorgons_breath_stiffens_...`).
 - **`corrodes` both ways** (`CorrodesWhat::Both`, `CorrodesWhat::eats`): the armour and the
-  weapon forms at the one chance. The rust monster's and the black pudding's. Test:
-  `world/combat/corrode_tests.rs::the_rust_monster_rusts_both_ways_and_never_cloth`.
+  weapon forms at the one chance. The rust monster's and the black pudding's. Tests:
+  `world/combat/corrode_tests.rs::the_rust_monsters_hit_rusts_worn_mail_and_never_the_wielded_sword`,
+  `a_blow_at_the_rust_monster_rusts_the_sword`, `leather_takes_no_rust_and_says_so_once_in_a_life`.
 
 The hydra's heads: `world/creatures/split_tests.rs::heads_crawl_out_of_a_dead_hydra`.
 
