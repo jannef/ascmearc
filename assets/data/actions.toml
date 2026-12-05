@@ -162,3 +162,13 @@ material_bound = 15
 # (Blood frenzy, Hasted) is reckoned after, outside the pool.
 [attack_speed]
 most = 50
+
+# A shield on the arm makes every blow and throw beside it dearer (#2834), by its size and its
+# weight: its `bulk` (objects/) plus `slow_per_kg` percent for each kilogram it weighs as made
+# (its material counts: a wooden or mithril shield slows less, an adamantium one more), rounded
+# down, at most `most` percent. Sword and Board's `ease_shield` (weapon_skills.toml) takes its
+# percent of that off. Not a shield bash (the shield is the weapon), not two shields (their own
+# `[two_shields] slow`, weapon_skills.toml), not a shot or a spell.
+[shields]
+slow_per_kg = 2
+most = 50

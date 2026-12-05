@@ -472,13 +472,14 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     let shield = def.shield + crate::variant::shield(def, &parts, content);
     let attack = stack.attack(content);
     let swing = crate::variant::swing(def, &parts, content);
+    let slow = stack.shield_slow(content).unwrap_or(0);
     out.extend(
         stats(
             def,
             attack.as_ref(),
             content,
             (damage, swing),
-            (protection, shield),
+            (protection, shield, slow),
         )
         .into_iter()
         .map(|t| line(LineKind::Stat, t)),
@@ -703,12 +704,18 @@ fn faster(percent: i32) -> MessageId {
 /// The base stats of `def` in words: how it is held or worn, its damage and criticals, how far it
 /// shoots or is thrown, what it needs, how quick it is, its Defence, and whether it breaks.
 pub fn base_stats(def: &ObjectDef, content: &Content) -> Vec<Msg> {
+    let slow = match def.kind {
+        Some(ItemKind::Shield) => {
+            (content.action_costs().shields()).slow(def.bulk, def.weight.into())
+        }
+        _ => 0,
+    };
     stats(
         def,
         def.attack.as_ref(),
         content,
         (0, 100),
-        (def.protection, def.shield),
+        (def.protection, def.shield, slow),
     )
 }
 
@@ -717,15 +724,19 @@ pub fn base_stats(def: &ObjectDef, content: &Content) -> Vec<Msg> {
 const LIGHT_IN_HAND: u32 = 90;
 const HEAVY_IN_HAND: u32 = 110;
 
+/// The slowness ([`crate::object::Stack::shield_slow`]) from which a shield is said to slow the
+/// blows beside it (`docs/design/attack-speed.md` §14).
+const SLOWS_BLOWS: u32 = 20;
+
 /// [`base_stats`] of one made of another material: `damage` more to its damage dice (its dice
 /// are `attack`'s), its attack cost `swing` percent of its base item's, and `protection` its
-/// Protection and `shield` its Defence as a shield.
+/// Protection, `shield` its Defence as a shield, and `slow` how much it slows the blows beside it.
 fn stats(
     def: &ObjectDef,
     attack: Option<&crate::combat::Attack>,
     content: &Content,
     (damage, swing): (i32, u32),
-    (protection, shield): (i32, i32),
+    (protection, shield, slow): (i32, i32, u32),
 ) -> Vec<Msg> {
     let mut out = Vec::new();
     let n = |id: MessageId, n: i32| Msg::new(id).role("n", num(n));
@@ -844,6 +855,9 @@ fn stats(
     }
     if shield > 0 {
         out.push(n(msg::describe::SHIELD, shield));
+    }
+    if slow >= SLOWS_BLOWS {
+        out.push(msg::describe::SLOWS_BLOWS.into());
     }
     if let Some(max) = def.max_dex {
         out.push(n(msg::describe::MAX_DEX, max));

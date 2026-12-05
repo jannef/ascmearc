@@ -101,6 +101,9 @@
 #              Defence, every piece worn adds up. Light armour is mostly Defence, heavy armour
 #              mostly Protection
 #   shield     Defence while held (the Shield category)
+#   bulk       a shield's size, 0 to 50 (required on every `kind = "shield"`, refused
+#              elsewhere): percent its every blow and throw beside it is slowed by, besides its
+#              weight (actions.toml `[shields]`); a material never changes it
 #   bash       a shield's damage dice when bashing with it; the
 #              wielder's Strength modifier adds to it, as to every melee blow
 #   penetration how much of a target's Protection a blow or a shot with it ignores (

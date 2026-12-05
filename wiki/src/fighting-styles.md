@@ -24,8 +24,9 @@ all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an em
 - **[Twin Blades](fighting-styles.md#style-twin-blades)**: a weapon in each hand. See below.
 - **[Great Weapon](fighting-styles.md#style-great-weapon)**: any two-handed weapon except a staff, such as the great sword or the great
   axe. You hit harder, your [criticals](combat.md#criticals) even more so, and you swing faster.
-- **[Sword and Board](fighting-styles.md#style-sword-and-board)**: a one-handed weapon and a [shield](objects.md#class-shields). The shield protects better, and a blow that
-  hits may be followed by a free [shield bash](abilities.md#ability-shield-bash) (which trains [shield bashing](weapon-skills.md#the-skills)).
+- **[Sword and Board](fighting-styles.md#style-sword-and-board)**: a one-handed weapon and a [shield](objects.md#class-shields). The shield protects better, a blow that
+  hits may be followed by a free [shield bash](abilities.md#ability-shield-bash) (which trains [shield bashing](weapon-skills.md#the-skills)), and the
+  shield [slows your blows](combat.md#a-shield-slows-your-blows) less.
 - **Two Shields**: a shield in each hand. See [Two shields](#two-shields) below.
 - **[Marksman](fighting-styles.md#style-marksman)**: shooting a [bow](weapon-skills.md#weapon-skill-bows), a [crossbow](weapon-skills.md#weapon-skill-crossbows), or a [sling](weapon-skills.md#weapon-skill-slings), whatever your hands hold. Shots hit more often
   and take less time, and a crossbow reloads faster.

@@ -6,12 +6,13 @@ use super::order;
 use super::util::{Term, anchored, at_normal_pace, capital, percent_of, signed};
 use super::util::{time_words, word};
 use ascmearc_core::combat;
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, Role, price};
+use ascmearc_core::content::{ActionKind, BASE_TURN, Content, Grip, ItemKind, Role, price};
 use ascmearc_core::geom::Pos;
 use ascmearc_core::item_parts::ItemPart;
 use ascmearc_core::object::Stack;
 use ascmearc_core::talent::OffenceEffect;
 use ascmearc_core::text::and_list;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -24,6 +25,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("shot-distance.md", shot_distance),
     ("ammunition.md", ammunition),
     ("armour.md", armour),
+    ("shield-slowness.md", shield_slowness),
     ("piercing.md", piercing),
     ("protection.md", protection),
     ("stances.md", stances),
@@ -388,6 +390,61 @@ pub(super) fn armour(content: &Content) -> String {
             category.unwrap_or("-"),
             number(o.protection),
         );
+    }
+    out
+}
+
+/// How much each shield slows the blows and throws beside it (#2834, `[shields]`): a row per
+/// shield and slowness, naming the materials that make it so, with their weight as made and the
+/// slowness left at Sword and Board 0, 50, and 100. The shields by bulk, then name; the rows
+/// least slow first.
+pub(super) fn shield_slowness(content: &Content) -> String {
+    let skills = content.weapon_skills();
+    let style = skills.style_for(Grip::WeaponAndShield, &[]);
+    let eases: Vec<u32> = [0, 50, 100]
+        .iter()
+        .map(|&v| style.map_or(0, |s| u32::from(skills.benefit(s, v).ease_shield.min(100))))
+        .collect();
+    let mut shields: Vec<_> = (order::objects(content).into_iter())
+        .filter(|(_, o)| o.kind == Some(ItemKind::Shield))
+        .collect();
+    shields.sort_by_key(|(_, o)| (o.bulk, o.name.to_lowercase()));
+    let kg = |grams: u32| format!("{:.1} kg", f64::from(grams) / 1000.0);
+    let mut out = String::from(
+        "| Shield | Made of | Weight | Slower at Sword and Board 0 / 50 / 100 |\n\
+         |---|---|---|---|\n",
+    );
+    for (id, o) in shields {
+        // Each slowness: the materials that give it and the weights they make.
+        let mut rows: BTreeMap<u32, (Vec<String>, u32, u32)> = BTreeMap::new();
+        for &m in o.made_of(0) {
+            let stack = Stack::one(id).with_parts(vec![ItemPart::material(content, None, m)]);
+            let Some(slow) = stack.shield_slow(content) else {
+                continue;
+            };
+            let grams = u32::try_from(stack.weight(content)).unwrap_or(u32::MAX);
+            let row = rows.entry(slow).or_insert((Vec::new(), u32::MAX, 0));
+            row.0.push(content.material(m).name.clone());
+            row.1 = row.1.min(grams);
+            row.2 = row.2.max(grams);
+        }
+        for (slow, (mut names, low, high)) in rows {
+            names.sort_unstable();
+            let weight = match low == high {
+                true => kg(low),
+                false => format!("{} to {}", kg(low).trim_end_matches(" kg"), kg(high)),
+            };
+            let slower: Vec<String> = (eases.iter())
+                .map(|ease| format!("{}%", slow * (100 - ease) / 100))
+                .collect();
+            let _ = writeln!(
+                out,
+                "| {} | {} | {weight} | {} |",
+                capital(&o.name),
+                names.join(", "),
+                slower.join(" / "),
+            );
+        }
     }
     out
 }

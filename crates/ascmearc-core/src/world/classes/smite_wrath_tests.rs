@@ -8,7 +8,7 @@ use crate::action::{Action, parse_actions};
 use crate::combat::{Blow, Strike};
 use crate::content::{ClassActive, ResourceId};
 use crate::replay::Replay;
-use crate::test_support::draws;
+use crate::test_support::{Rolled, draws, peek, rig_blow};
 use crate::test_support::{builtin, last, run};
 use crate::world::*;
 
@@ -75,27 +75,60 @@ fn the_paladin_gains_holy_wrath_at_40_and_banishing_at_50() {
     assert_eq!(action.to_string(), "use:banishing_smite:E");
 }
 
+/// Holy wrath's die (the player's talent's) rolled on the stream its next draw at `target`
+/// would take (`smite/wrath/<target>`).
+fn wrath_die(w: &World, target: ActorId) -> i32 {
+    let mods = w.state.player().talent_mods(w.content());
+    let dice = mods.faith.holy_wrath.expect("Holy wrath");
+    let label = format!("smite/wrath/{}", w.state.actors.key(target));
+    dice.roll(&mut peek(w, &label)).max(0)
+}
+
 #[test]
-fn holy_wrath_falls_on_the_unholy_alone_until_avatar() {
+fn holy_wrath_adds_its_die_to_a_hit_on_the_unholy() {
     let mut w = world("paladin");
     reach(&mut w, 40);
     let draugr = foe(&mut w, "draugr", 500);
-    let wrath = wrath_on(&mut w, draugr, 60);
-    assert!(wrath.iter().all(|d| (1..=6).contains(d)), "{wrath:?}");
-    assert!(wrath.iter().any(|d| *d != wrath[0]), "a die: {wrath:?}");
-    w.state.actors.remove(&draugr);
+    assert!(w.content().unholy(w.state.actors[&draugr].creature));
+    let die = wrath_die(&w, draugr);
+    assert_eq!(wrath_on(&mut w, draugr, 1), [die]);
+}
+
+/// A paladin of `level` beside a goblin (no unholy thing).
+fn at_a_goblin(level: u8) -> (World, ActorId) {
+    let mut w = world("paladin");
+    reach(&mut w, level);
     let goblin = foe(&mut w, "goblin", 500);
     assert!(!w.content().unholy(w.state.actors[&goblin].creature));
+    (w, goblin)
+}
+
+#[test]
+fn holy_wrath_adds_nothing_to_a_hit_on_another_foe() {
+    let (mut w, goblin) = at_a_goblin(40);
+    assert_eq!(wrath_on(&mut w, goblin, 1), [0]);
+}
+
+#[test]
+fn holy_wrath_draws_nothing_where_it_does_not_fall() {
+    let (mut w, goblin) = at_a_goblin(40);
     let rng = draws(&w);
-    assert_eq!(wrath_on(&mut w, goblin, 10), vec![0; 10]);
-    assert_eq!(draws(&w), rng, "no draw when it does not fall");
-    // Avatar: on every foe, the goblin too.
-    reach(&mut w, 60);
-    let wrath = wrath_on(&mut w, goblin, 60);
-    assert!(wrath.iter().all(|d| (1..=6).contains(d)), "{wrath:?}");
-    // Avatar alone is no wrath: the die is Holy wrath's.
+    wrath_on(&mut w, goblin, 1);
+    assert_eq!(draws(&w), rng);
+}
+
+#[test]
+fn with_avatar_holy_wrath_falls_on_every_foe() {
+    let (mut w, goblin) = at_a_goblin(60);
+    let die = wrath_die(&w, goblin);
+    assert_eq!(wrath_on(&mut w, goblin, 1), [die]);
+}
+
+#[test]
+fn avatar_alone_is_no_wrath() {
+    let (mut w, goblin) = at_a_goblin(60);
     w.player_mut().talents.forget("holy_wrath");
-    assert_eq!(wrath_on(&mut w, goblin, 10), vec![0; 10]);
+    assert_eq!(wrath_on(&mut w, goblin, 1), [0]);
 }
 
 #[test]
@@ -130,135 +163,194 @@ fn a_blow_at_the_unholy_carries_it_through_resolve() {
     at_normal_speed(&mut w);
     let player = w.state.player;
     let draugr = foe(&mut w, "draugr", 100_000);
+    rig_blow(&mut w, (player, draugr), Rolled::Hit);
     let profile = w.state.player().melee(w.content());
     let kind = (
         crate::action::AttackKind::Melee,
         None,
         AttackSkills::default(),
     );
-    let mut more = Vec::new();
-    for _ in 0..40 {
-        // The same draws with the talent and without: the difference is the die.
-        let mut without =
-            World::from_state(w.content().clone(), (*w.state).clone()).expect("restores");
-        without.player_mut().talents.forget("holy_wrath");
-        let mut events = Vec::new();
-        let plain = without.resolve(
-            player,
-            draugr,
-            kind,
-            Some(profile.clone()),
-            false,
-            &mut events,
-        );
-        let blow = w.resolve(
-            player,
-            draugr,
-            kind,
-            Some(profile.clone()),
-            false,
-            &mut events,
-        );
-        if let (Some(plain), Some(blow)) = (plain, blow)
-            && blow.strike.is_hit()
-        {
-            more.push(blow.damage - plain.damage);
-        }
-    }
-    assert!(!more.is_empty(), "a blow hit");
-    assert!(more.iter().all(|d| (1..=6).contains(d)), "{more:?}");
+    // The same draws with the talent and without: the difference is the die.
+    let mut without = World::from_state(w.content().clone(), (*w.state).clone()).expect("restores");
+    without.player_mut().talents.forget("holy_wrath");
+    let die = wrath_die(&w, draugr);
+    let mut events = Vec::new();
+    let plain = (without.resolve(
+        player,
+        draugr,
+        kind,
+        Some(profile.clone()),
+        false,
+        &mut events,
+    ))
+    .expect("a blow");
+    let blow =
+        (w.resolve(player, draugr, kind, Some(profile), false, &mut events)).expect("a blow");
+    assert!(blow.strike.is_hit());
+    assert_eq!(blow.damage - plain.damage, die);
 }
 
-#[test]
-fn a_banishing_smite_unmakes_the_summoned_whatever_its_hit_points() {
+/// A level-50 paladin with six zeal beside an imp of 100 000 hit points they summoned, which
+/// does not fade from sight (`unseen.rs`); a Banishing smite at it whose blow is rigged to come
+/// to `rolled`. The world after, the imp, what was said, and the experience before.
+fn banishing_the_summoned(rolled: Rolled) -> (World, ActorId, Vec<String>, u32) {
     let mut w = world("paladin");
     reach(&mut w, 50);
     at_normal_speed(&mut w);
     let player = w.state.player;
     let imp = foe(&mut w, "imp", 100_000);
-    w.state.actors.get_mut(&imp).expect("the imp").summoner = Some(player);
-    // It does not fade from sight meanwhile (`unseen.rs`).
     let content = w.content.clone();
     let spent = content.status_id("invisibility").expect("the cooldown");
-    let imp_actor = w.state.actors.get_mut(&imp).expect("the imp");
-    imp_actor
-        .effects
-        .add(spent, content.status(spent), 100, None);
-    // Summoned, its smite is a plain smite's dice: the unmaking is what it does.
-    let plain = w.smite_profile(imp).expect("a smite");
-    let banish = w.mode_profile(SmiteMode::Banishing, imp).expect("a smite");
-    assert_eq!(plain.extra, banish.extra);
-    let xp = w.player_xp();
-    let mut tries = 0;
-    while w.state.actors.contains_key(&imp) {
-        tries += 1;
-        assert!(tries < 100, "some blow lands");
-        w.player_mut().hp = 100_000;
-        set(&mut w, 6);
-        let from = w.messages().len();
-        run(&mut w, "use:banishing_smite:E");
-        let said: Vec<_> = (w.messages().iter().skip(from))
-            .map(|m| m.display())
-            .collect();
-        assert_eq!(said.first().map(String::as_str), Some("You smite!"));
-        let unmade = said.iter().any(|l| l == "The imp is unmade!");
-        assert_eq!(
-            unmade,
-            !w.state.actors.contains_key(&imp),
-            "said when it dies: {said:?}"
-        );
-    }
-    assert!(w.player_xp() > xp, "the kill pays");
+    let them = w.state.actors.get_mut(&imp).expect("the imp");
+    them.summoner = Some(player);
+    them.effects.add(spent, content.status(spent), 100, None);
+    set(&mut w, 6);
+    rig_blow(&mut w, (player, imp), rolled);
+    let (xp, from) = (w.player_xp(), w.messages().len());
+    run(&mut w, "use:banishing_smite:E");
+    let said: Vec<_> = (w.messages().iter().skip(from))
+        .map(|m| m.display())
+        .collect();
+    assert_eq!(said.first().map(String::as_str), Some("You smite!"));
+    (w, imp, said, xp)
 }
 
 #[test]
-fn a_banishing_smite_falls_twice_on_the_unholy_and_plain_on_the_rest() {
+fn a_banishing_smite_on_the_summoned_rolls_a_plain_smites_dice() {
+    let mut w = world("paladin");
+    reach(&mut w, 50);
+    let imp = foe(&mut w, "imp", 100_000);
+    let player = w.state.player;
+    w.state.actors.get_mut(&imp).expect("the imp").summoner = Some(player);
+    let plain = w.smite_profile(imp).expect("a smite");
+    let banish = w.mode_profile(SmiteMode::Banishing, imp).expect("a smite");
+    assert_eq!(plain.extra, banish.extra);
+}
+
+#[test]
+fn a_banishing_smite_that_lands_unmakes_the_summoned_whatever_its_hit_points() {
+    let (w, imp, _, _) = banishing_the_summoned(Rolled::Hit);
+    assert!(!w.state.actors.contains_key(&imp));
+}
+
+#[test]
+fn the_summoned_unmade_is_told() {
+    let (_, _, said, _) = banishing_the_summoned(Rolled::Hit);
+    assert!(said.iter().any(|l| l == "The imp is unmade!"), "{said:?}");
+}
+
+#[test]
+fn the_summoned_unmade_pays_as_a_kill() {
+    let (w, _, _, xp) = banishing_the_summoned(Rolled::Hit);
+    assert!(w.player_xp() > xp);
+}
+
+#[test]
+fn a_banishing_smite_that_misses_unmakes_nothing() {
+    let (w, imp, said, _) = banishing_the_summoned(Rolled::Miss);
+    assert!(w.state.actors.contains_key(&imp));
+    assert!(!said.iter().any(|l| l.contains("unmade")), "{said:?}");
+}
+
+/// A level-50 paladin beside a draugr (an unholy thing) of 100 000 hit points.
+fn at_a_draugr() -> (World, ActorId) {
     let mut w = world("paladin");
     reach(&mut w, 50);
     at_normal_speed(&mut w);
     let draugr = foe(&mut w, "draugr", 100_000);
     assert!(w.content().unholy(w.state.actors[&draugr].creature));
-    let plain = w.smite_profile(draugr).expect("a smite");
-    let twice = w
+    (w, draugr)
+}
+
+#[test]
+fn a_banishing_smite_rolls_twice_a_smites_dice_on_the_unholy() {
+    let (w, draugr) = at_a_draugr();
+    let plain = (w.smite_profile(draugr).expect("a smite").extra).expect("its dice");
+    let twice = (w
         .mode_profile(SmiteMode::Banishing, draugr)
-        .expect("a smite");
-    let dice = plain.extra.expect("its dice");
-    assert_eq!(dice.count(), 6, "a die per ten levels and the unholy's");
-    assert_eq!(twice.extra.map(|d| d.count()), Some(12));
-    assert_eq!(twice.extra.map(|d| d.sides()), Some(dice.sides()));
-    assert_eq!(twice.bonus, plain.bonus, "the bonus once");
+        .expect("a smite")
+        .extra)
+        .expect("its dice");
+    assert_eq!(twice.count(), 2 * plain.count());
+    assert_eq!(twice.sides(), plain.sides());
+}
+
+#[test]
+fn a_banishing_smite_adds_its_bonus_once_and_the_weapons_damage_unchanged() {
+    let (w, draugr) = at_a_draugr();
+    let plain = w.smite_profile(draugr).expect("a smite");
+    let twice = (w.mode_profile(SmiteMode::Banishing, draugr)).expect("a smite");
+    assert_eq!(twice.bonus, plain.bonus);
     assert_eq!(twice.damage, plain.damage);
-    // It is told, and lives.
-    let mut tries = 0;
-    loop {
-        tries += 1;
-        assert!(tries < 100, "some blow lands");
-        w.player_mut().hp = 100_000;
-        set(&mut w, 6);
-        run(&mut w, "use:banishing_smite:E");
-        let said: Vec<_> = w.messages().iter().map(|m| m.display()).collect();
-        if said
-            .iter()
-            .any(|l| l == "The draugr reels under holy wrath!")
-        {
-            break;
-        }
-    }
-    assert!(w.state.actors.contains_key(&draugr));
-    w.state.actors.remove(&draugr);
-    // A goblin: a plain smite's dice, and its zeal spent all the same.
-    let goblin = foe(&mut w, "goblin", 100_000);
-    let plain = w.smite_profile(goblin).expect("a smite");
-    let banish = w
-        .mode_profile(SmiteMode::Banishing, goblin)
-        .expect("a smite");
-    assert_eq!(banish.extra, plain.extra);
-    w.player_mut().hp = 100_000;
+}
+
+/// [`at_a_draugr`] with six zeal, a Banishing smite at it whose blow is rigged to land: the
+/// world after, the draugr, and what was said.
+fn banishing_the_unholy() -> (World, ActorId, Vec<String>) {
+    let (mut w, draugr) = at_a_draugr();
     set(&mut w, 6);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, draugr), Rolled::Hit);
     let from = w.messages().len();
     run(&mut w, "use:banishing_smite:E");
-    assert!(held(&w) <= Some(3), "six spent: {:?}", held(&w));
-    assert!(w.state.actors.contains_key(&goblin));
+    let said = (w.messages().iter().skip(from))
+        .map(|m| m.display())
+        .collect();
+    (w, draugr, said)
+}
+
+#[test]
+fn a_banishing_smite_that_lands_on_the_unholy_is_told() {
+    let (_, _, said) = banishing_the_unholy();
+    assert!(
+        said.iter()
+            .any(|l| l == "The draugr reels under holy wrath!"),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn the_unholy_that_is_not_summoned_lives_through_a_banishing_smite() {
+    let (w, draugr, _) = banishing_the_unholy();
+    assert!(w.state.actors.contains_key(&draugr));
+}
+
+/// A level-50 paladin beside a goblin of 100 000 hit points (neither unholy nor summoned).
+fn at_a_goblin_of_50() -> (World, ActorId) {
+    let mut w = world("paladin");
+    reach(&mut w, 50);
+    at_normal_speed(&mut w);
+    let goblin = foe(&mut w, "goblin", 100_000);
+    (w, goblin)
+}
+
+#[test]
+fn a_banishing_smite_on_any_other_foe_rolls_a_plain_smites_dice() {
+    let (w, goblin) = at_a_goblin_of_50();
+    let plain = w.smite_profile(goblin).expect("a smite");
+    let banish = (w.mode_profile(SmiteMode::Banishing, goblin)).expect("a smite");
+    assert_eq!(banish.extra, plain.extra);
+}
+
+#[test]
+fn a_banishing_smite_on_any_other_foe_spends_its_zeal_all_the_same() {
+    let (mut w, goblin) = at_a_goblin_of_50();
+    set(&mut w, 6);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, goblin), Rolled::Hit);
+    run(&mut w, "use:banishing_smite:E");
+    // Six spent; a hit and a minute's trickle may each build one back.
+    assert!(held(&w) <= Some(3), "{:?}", held(&w));
+}
+
+#[test]
+fn a_banishing_smite_on_any_other_foe_says_nothing_of_wrath() {
+    let (mut w, goblin) = at_a_goblin_of_50();
+    set(&mut w, 6);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, goblin), Rolled::Hit);
+    let from = w.messages().len();
+    run(&mut w, "use:banishing_smite:E");
     let said: Vec<_> = (w.messages().iter().skip(from))
         .map(|m| m.display())
         .collect();
