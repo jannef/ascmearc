@@ -135,16 +135,16 @@ fn a_level_brings_its_abilities_and_says_so() {
     let mut w = world("warrior");
     assert_eq!(
         class_rows(&w),
-        ["Weapon drill", "Charge"],
+        ["Drilled", "Charge"],
         "the signature from the start"
     );
     reach(&mut w, 5);
-    assert_eq!(class_rows(&w), ["Weapon drill", "Charge"]);
+    assert_eq!(class_rows(&w), ["Drilled", "Charge"]);
     reach(&mut w, 6);
     assert!(said(&w).contains(&"You gain Shield line.".to_string()));
     assert_eq!(
         class_rows(&w),
-        ["Weapon drill", "Charge", "Shield line", "Vigour"]
+        ["Drilled", "Charge", "Shield line", "Vigour"]
     );
     // A restored world has them too.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
@@ -156,29 +156,66 @@ fn a_level_brings_its_abilities_and_says_so() {
     assert_eq!(class_rows(&plain), ["Skulk"]);
 }
 
-#[test]
-fn weapon_drill_gives_a_quarter_more_melee_marks() {
-    let w = world("warrior");
+/// The warrior's skill or style `id`: its marks now, and the marks one miss against `foe`
+/// earns it before any talent.
+fn untalented_miss(w: &World, id: &str, foe: ActorId) -> (u32, u32) {
+    let table = w.content().weapon_skills();
+    let trained = w.state.player().weapon_skills.get(table.id(id).expect(id));
+    let rules = table.marks().expect("mark rules");
+    let earned = rules.earned(false, w.level_of(foe), trained.value);
+    (trained.marks, earned)
+}
+
+fn marks_of(w: &World, id: &str) -> u32 {
+    let table = w.content().weapon_skills();
+    w.state
+        .player()
+        .weapon_skills
+        .get(table.id(id).expect(id))
+        .marks
+}
+
+/// The marks `earned` in a skill of `role` with the warrior's talents' `weapon_marks` added
+/// (`OffenceMods::marks`), which must add some.
+fn talented(w: &World, role: crate::content::Role, earned: u32) -> u32 {
     let mods = w.state.player().talent_mods(w.content());
-    assert_eq!(mods.offence.marks(crate::content::Role::Melee, 100), 125);
+    let marks = mods.offence.marks(role, earned);
+    assert_ne!(marks, earned, "the warrior's talents add marks to {role:?}");
+    marks
 }
 
 #[test]
-fn weapon_drill_gives_a_launcher_no_more_marks() {
-    let w = world("warrior");
-    let mods = w.state.player().talent_mods(w.content());
-    assert_eq!(mods.offence.marks(crate::content::Role::Launcher, 100), 100);
+fn drilled_adds_half_the_marks_to_an_armour_skill() {
+    // The warrior's hardened leather jerkin is light armour; a kobold's blow misses it.
+    let mut w = world("warrior");
+    let kobold = beside(&mut w, "kobold", 1000);
+    let (before, earned) = untalented_miss(&w, "light_armour", kobold);
+    let player = w.state.player;
+    w.armour_struck((kobold, player), crate::combat::Strike::Missed { by: None });
+    let expected = talented(&w, crate::content::Role::Armour, earned);
+    assert_eq!(marks_of(&w, "light_armour") - before, expected);
 }
 
 #[test]
-fn weapon_drill_rounds_a_blows_few_marks_to_the_nearest() {
-    // A blow earns so few marks that only rounding to the nearest lets the quarter count: a
-    // hit's 3 are 4, a miss's 1 stays 1 (#1704).
-    let w = world("warrior");
-    let mods = w.state.player().talent_mods(w.content());
-    let melee = crate::content::Role::Melee;
-    assert_eq!(mods.offence.marks(melee, 3), 4, "a hit");
-    assert_eq!(mods.offence.marks(melee, 1), 1, "a miss");
+fn drilled_adds_half_the_marks_to_a_style() {
+    // The warrior's sword and shield: a missed blow at a kobold practises Sword and board.
+    let mut w = world("warrior");
+    let kobold = beside(&mut w, "kobold", 1000);
+    let (before, earned) = untalented_miss(&w, "sword_and_board", kobold);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, kobold), Rolled::Miss);
+    let profile = w.state.player().melee(w.content());
+    let mut events = Vec::new();
+    let blow = w.attack_with(
+        player,
+        kobold,
+        crate::action::AttackKind::Melee,
+        Some(profile),
+        &mut events,
+    );
+    assert!(blow.is_some(), "a blow");
+    let expected = talented(&w, crate::content::Role::Style, earned);
+    assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
 }
 
 #[test]

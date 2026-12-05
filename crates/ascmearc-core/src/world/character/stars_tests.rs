@@ -33,12 +33,13 @@ fn born_with(content: Arc<Content>, animal: &str, element: &str, day: u32) -> Wo
     World::from_state(content, state).expect("restores")
 }
 
-/// The talents held except a class's abilities (a warrior's come with the character: its table's,
-/// a pickable such as Charge among them).
+/// The talents held except a class's abilities (a warrior's come with the character: its
+/// table's level-1 ones, a pickable such as Charge among them).
 fn held(w: &World) -> Vec<String> {
     let book = w.content().talents();
     let class = (w.character()).and_then(|c| c.spec.class(w.content()).ok());
-    let tabled = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
+    let tabled =
+        |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(l, t)| *l == 1 && t == id));
     (w.state.player().talents.iter())
         .filter(|t| {
             book.id(&t.id)
@@ -176,7 +177,7 @@ fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
     let mut state = w.state().clone();
     let actor = state.actors.get_mut(&state.player).expect("player");
     actor.talents = Default::default();
-    actor.talents.take("weapon_drill", None); // the warrior's own ability, held before the pick
+    actor.talents.take("drilled", None); // the warrior's own ability, held before the pick
     actor.talents.take("charge", None); // and its pool's
     actor.talents.take("hardy", None);
     let restored = World::from_state(w.content().clone(), state).expect("restores");

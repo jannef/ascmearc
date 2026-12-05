@@ -55,9 +55,10 @@ fn offered(w: &World) -> Vec<String> {
 /// The talents picked at creation (granted ones left out).
 fn picked(w: &World) -> usize {
     let book = w.content().talents();
-    // A pickable the class's table gives (the warrior's Charge) was not picked.
+    // A pickable the class's table gives at level 1 (the warrior's Charge) was not picked.
     let class = (w.character()).and_then(|c| c.spec.class(w.content()).ok());
-    let tabled = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
+    let tabled =
+        |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(l, t)| *l == 1 && t == id));
     (w.state.player().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| !book.get(id).granted))
         .filter(|t| !tabled(&t.id))
