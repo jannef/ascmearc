@@ -1107,6 +1107,19 @@ mod tests {
         WeaponSkillTable::parse("w", text).map_err(|e| e.message)
     }
 
+    /// `auto_at` (#2840): a skill's curve read at its value, straight between the points at
+    /// each ten, level after 100.
+    #[test]
+    fn auto_at_reads_the_skills_curve_straight_between_its_points() {
+        let table = parse(&format!("{MARKS}{}", skill("staves", "melee", ""))).expect("valid");
+        let staves = table.id("staves").expect("staves");
+        // MARKS's melee curve: 15 at 0, ..., 7680 at 90, 9000 at 100.
+        assert_eq!(
+            [0, 5, 90, 95, 100, 999].map(|v| table.auto_at(staves, v)),
+            [15, 22, 7680, 8340, 9000, 9000]
+        );
+    }
+
     #[test]
     fn the_builtin_table_loads() {
         let text = include_str!("../../../../assets/data/weapon_skills.toml");
@@ -1115,11 +1128,7 @@ mod tests {
         for role in Role::ALL.into_iter().filter(|r| r.is_implicit()) {
             assert!(table.of_role(role).is_some(), "{role:?}");
         }
-        // `auto_at` (#2840): the melee curve, straight between its points, level after 100.
         let long = id("long_blades");
-        let between = (table.auto_at(long, 90) + table.auto_at(long, 100)) / 2;
-        assert!(table.auto_at(long, 95).abs_diff(between) <= 1);
-        assert_eq!(table.auto_at(long, 999), table.auto_at(long, 100));
         assert!(table.auto_at(id("bows"), 0) < table.auto_at(long, 0));
         // `gain`: whole below 50, then a half, a quarter, a fifth, a tenth.
         let gain = table.gain();

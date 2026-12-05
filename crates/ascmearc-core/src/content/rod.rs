@@ -290,11 +290,17 @@ mod tests {
         Content::load(&files)
     }
 
+    /// The reach is the effect's `range` below the ladder's first rung, then the value of the
+    /// highest rung the user's score in the ladder's stat reaches.
     #[test]
-    fn the_shipped_effects_load_and_reach_grows_with_willpower() {
-        let content = crate::test_support::builtin();
-        let i = content.rod_effect_index("digging").expect("digging");
-        let dig = &content.rod_effects()[i];
+    fn reach_is_the_range_below_the_ladder_then_the_rung_reached() {
+        let content = load_with(
+            "[[rod_effect]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nshape = \"bolt\"\n\
+             range = 3\ngrows.range = \"willpower 14 5, 18 9\"\nkind = \"teleport\"\n",
+        )
+        .expect("valid");
+        let i = content.rod_effect_index("x").expect("x");
+        let effect = &content.rod_effects()[i];
         let with = |willpower: u8| {
             let will = crate::stats::Stat::Willpower;
             let average = i32::from(Stats::default().score(will));
@@ -305,11 +311,9 @@ mod tests {
                     0
                 }
             });
-            dig.reach(&stats)
+            effect.reach(&stats)
         };
-        let reaches: Vec<i32> = [3, 13, 14, 17, 18, 22, 26, 40].map(with).to_vec();
-        assert!(reaches.windows(2).all(|w| w[0] <= w[1]), "{reaches:?}");
-        assert!(reaches[reaches.len() - 1] > reaches[0], "{reaches:?}");
+        assert_eq!([3, 13, 14, 17, 18, 40].map(with), [3, 3, 5, 5, 9, 9]);
     }
 
     #[test]
