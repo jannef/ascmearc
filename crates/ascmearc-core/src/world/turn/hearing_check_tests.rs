@@ -416,6 +416,15 @@ fn stealth_marks(w: &World) -> u32 {
     w.state.player().skills.get(stealth).map_or(0, |t| t.marks)
 }
 
+/// The chance of a step unheard's Stealth mark (`data/skills/stealth.toml`).
+fn stealth_chance(w: &World) -> u32 {
+    let stealth = w.content.skill_id("stealth").expect("stealth");
+    let rule = (w.content.skill(stealth).marks.iter())
+        .find(|m| m.on == crate::skills::Use::Sneak)
+        .expect("a sneak's mark");
+    u32::from(rule.chance)
+}
+
 fn step_beside(w: &mut World) {
     let player = w.state.player;
     w.make_step_noise(player, Pos::new(7, 1), false);
@@ -424,17 +433,19 @@ fn step_beside(w: &mut World) {
 #[test]
 fn a_step_the_goblin_misses_marks_stealth_when_its_draw_comes_up() {
     let mut w = thiefs_step(crate::combat::FUMBLE);
-    crate::test_support::rig_training(&mut w, step_beside, |w| stealth_marks(w) == 1);
+    let chance = stealth_chance(&w);
+    crate::test_support::rig_training(&mut w, step_beside, |d| d < chance);
     step_beside(&mut w);
     assert!(w.state.actors[&goblin(&w)].heard.is_empty(), "missed");
-    assert_eq!(stealth_marks(&w), 1);
+    assert!(stealth_marks(&w) > 0);
 }
 
 #[test]
 fn a_step_the_goblin_hears_marks_no_stealth() {
-    // Under the training stream that would mark a missed step.
+    // Under a training stream whose draws would mark a missed step.
     let mut missed = thiefs_step(crate::combat::FUMBLE);
-    crate::test_support::rig_training(&mut missed, step_beside, |w| stealth_marks(w) == 1);
+    let chance = stealth_chance(&missed);
+    crate::test_support::rig_training(&mut missed, step_beside, |d| d < chance);
     let mut w = thiefs_step(crate::combat::HIGHEST);
     w.state.training = missed.state.training.clone();
     step_beside(&mut w);

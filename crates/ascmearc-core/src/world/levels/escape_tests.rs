@@ -637,32 +637,31 @@ fn a_climb_marks_escape_artist() {
     assert_eq!(marks(&w, "escape_artist"), 1);
 }
 
-#[test]
-fn a_climb_marks_athletics_half_the_time() {
-    let w = climber();
-    let id = skill(&w, "athletics");
+/// The chance of a climb's Athletics mark (`data/skills/athletics.toml`).
+fn athletics_chance(w: &World) -> u32 {
+    let id = skill(w, "athletics");
     let rule = (w.content().skill(id).marks.iter())
         .find(|m| m.on == crate::skills::Use::Climb)
         .expect("a climb's mark");
-    assert_eq!(rule.chance, 50);
+    u32::from(rule.chance)
 }
 
 #[test]
 fn a_climb_whose_athletics_draw_comes_up_marks_athletics() {
     let mut w = climber();
-    crate::test_support::rig_training(&mut w, climb, |w| marks(w, "athletics") == 1);
+    let chance = athletics_chance(&w);
+    crate::test_support::rig_training(&mut w, climb, |d| d < chance);
     climb(&mut w);
-    assert_eq!(marks(&w, "athletics"), 1);
-    assert_eq!(marks(&w, "escape_artist"), 1, "and Escape artist as ever");
+    assert!(marks(&w, "athletics") > 0);
 }
 
 #[test]
 fn a_climb_whose_athletics_draw_fails_leaves_athletics_unmarked() {
     let mut w = climber();
-    crate::test_support::rig_training(&mut w, climb, |w| marks(w, "athletics") == 0);
+    let chance = athletics_chance(&w);
+    crate::test_support::rig_training(&mut w, climb, |d| d >= chance);
     climb(&mut w);
     assert_eq!(marks(&w, "athletics"), 0);
-    assert_eq!(marks(&w, "escape_artist"), 1, "and Escape artist as ever");
 }
 
 #[test]

@@ -308,24 +308,35 @@ pub(crate) fn rig_trial<T>(
     world.state_mut().seed = seed;
 }
 
-/// Sets `world`'s training stream (the chances of skills' and stats' marks,
-/// [`Rng::training`]) to the first one (of run seeds from 0) under which a copy of it that `act`s
-/// shows `premise`: a test rigs whether a use's mark comes up, or does not. Panics after 1 000
-/// streams.
+/// Sets `world`'s training stream (the chances of skills' and stats' marks, [`Rng::training`]) to
+/// the first one (of run seeds from 0) under which every draw a copy of the world that `act`s
+/// takes from it, each a chance's (`Rng::chance`, a `below(100)`), is one `each` approves: `|d|
+/// d < 50` makes every chance of 50 % or more come up, `|d| d >= 50` every one of 50 % or less
+/// fail. The rig sets the draws; the marks they come to are the test's to check. Panics after
+/// 100 000 streams, or when `act` draws from the stream other than by chances.
 pub(crate) fn rig_training(
     world: &mut World,
     mut act: impl FnMut(&mut World),
-    mut premise: impl FnMut(&World) -> bool,
+    each: impl Fn(u32) -> bool,
 ) {
-    let training = (0..1_000u64)
+    let training = (0..100_000u64)
         .map(Rng::training)
         .find(|training| {
             let mut copy = world.clone();
             copy.state_mut().training = training.clone();
             act(&mut copy);
-            premise(&copy)
+            let mut drawn = training.clone();
+            for _ in 0..64 {
+                if drawn == copy.state().training {
+                    return true;
+                }
+                if !each(drawn.below(100)) {
+                    return false;
+                }
+            }
+            panic!("the act draws from the training stream other than by chances");
         })
-        .unwrap_or_else(|| panic!("no training stream shows the premise"));
+        .unwrap_or_else(|| panic!("no training stream whose draws all pass"));
     world.state_mut().training = training;
 }
 

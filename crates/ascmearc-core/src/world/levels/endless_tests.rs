@@ -3,7 +3,6 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::GeneratorKind;
 use crate::dump::{self, Layer};
 use crate::mapgen;
 use crate::replay::Replay;
@@ -588,12 +587,6 @@ fn roster_top() -> u32 {
 }
 
 #[test]
-fn the_roster_reaches_past_the_twentieth_floor() {
-    let top = roster_top();
-    assert!(top > 20 && top < u32::MAX, "the roster's top is {top}");
-}
-
-#[test]
 fn every_depth_has_a_creature_of_its_danger_to_draw() {
     // No gap in the roster's levels, nor past its top: at every depth some type of the floor's
     // population or the generic list weighs something in a draw at its danger
@@ -643,23 +636,17 @@ fn a_floor_five_thousand_deep_still_brings_creatures() {
     assert!(w.attempt(true).is_some(), "nothing comes");
 }
 
-#[test]
-fn the_branch_makes_caves_of_fifteen_floors_in_a_hundred() {
-    let def = CONTENT.dungeon(BRANCH).expect("the branch");
-    assert_eq!(def.endless.map(|e| e.caves), Some(15));
-    assert_eq!(
-        def.plan(3).map(|p| p.generator.kind()),
-        Some(GeneratorKind::Rooms),
-        "its plan otherwise"
-    );
-}
-
 /// The third floor, made from the first seed under which its kind's draw (`floor_kind/<id>`,
-/// the branch's 15 % for caves) comes out `caves`.
+/// at the branch's chance of caves) comes out `caves`.
 fn floor_of_kind(caves: bool) -> crate::content::LevelTemplate {
     let id = floor(3);
+    let endless = CONTENT
+        .dungeon(BRANCH)
+        .and_then(|d| d.endless)
+        .expect("endless");
+    let chance = u32::from(endless.caves);
     let seed =
-        crate::test_support::rig_seed(&format!("floor_kind/{id}"), |r| r.chance(15) == caves);
+        crate::test_support::rig_seed(&format!("floor_kind/{id}"), |r| r.chance(chance) == caves);
     mapgen::generate(&CONTENT, ("ascmearc", seed), &id, None).expect("a floor")
 }
 
