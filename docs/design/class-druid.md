@@ -4,12 +4,18 @@ Part of #2791. The thief is the model (`docs/design/thief.md`). The method is th
 drafts use (Berserker #2973, Warrior #2974, Ascetic #2977, Witch #2979, Wizard #2980, Ranger
 #2983, Bard #2984): a class thing that the code already keys to a talent, not to the class,
 becomes a pickable talent in data, and the class table still grants it at its level. Written
-against `origin/main` at 1fdeb8260. Nothing here is built.
+against `origin/main` at 1fdeb8260; the owner's changes (§2.2, §2.3) checked at 0df787796. Nothing
+here is built.
 
-**Machinery added: none.** One talent file's `tree`, `granted` and `needs`, with one code comment,
-a wiki line, and tests. No druid row is an active (`Ability::Class`), so the shared
+**The owner's approval, with changes** (#2989, 2026-12-05): *"take the pack leader and lord of the
+wild out. give them conjuration and transmutation skills from the start. other than that, approved
+for now"*, then *"create conjuration school"* (#3018).
+
+**Machinery added: none.** No druid row is an active (`Ability::Class`), so the shared
 `Source::Talent` menu arm and the wiki's `class_holders` line (`xtask/src/wiki/abilities.rs`)
-gain nothing from the druid. **Removed:** nothing.
+gain nothing from the druid. **Removed:** two talents (Pack leader, Lord of the wild), and the
+four summon fields of `ally_mod` that only they set (`count`, `duration_percent`, `lasting`,
+`most`), with their seven reads, the menu's count line and the wiki generator's arms (§2.2).
 
 ## 1. What is exclusive today
 
@@ -22,7 +28,7 @@ from `kit.rs:844`) and the wiki's class guide (`xtask/src/wiki/class_guide.rs:76
 | Spark, Willow's sway (`barkskin`), Call of the wild, Water walking, Bramble, Call lightning, Rime, Gale, Call of the forest, Cloudburst, Call the elements, Flame and frost (12 rows, 13 spells) | each a `kind = "spell"` talent whose spell has a scroll (`objects/scroll_of_<spell>.toml`, all 13 present), so anyone learns it. The row is the spell known free |
 | Beast-friend (1) | the Wayfarer pick itself, Willpower 13 (`talents/beast_friend.toml:4,6`), named by the table (#790) |
 | **Wild kinship** (1) | enhancer: an ally's kill paid in full, `ally_share 100` (`talents/wild_kinship.toml:10`). Anyone gets the same from Beast-bond (Wayfarer, Handle animal 20, `talents/beast_bond.toml:10-11`); `World::ally_share` reads talents only (`world/allies/ally.rs:238-244`). Stays (§3) |
-| **Pack leader** (32), **Lord of the wild** (60) | enhancers of the calls: `ally_mod { count, most, duration_percent, lasting }` (`talents/pack_leader.toml:9`, `lord_of_the_wild.toml:9`), read from `talent_mods` for any summon or raised corpse the holder casts (`world/magic/summon_spell.rs:60`, `corpse_spell.rs:159-162`). Anyone who learns a call casts it, held to one of each. Stays (§3) |
+| **Pack leader** (32), **Lord of the wild** (60) | enhancers of the calls: `ally_mod { count, most, duration_percent, lasting }` (`talents/pack_leader.toml:9`, `lord_of_the_wild.toml:9`), read from `talent_mods` for any summon or raised corpse the holder casts (`world/magic/summon_spell.rs:60`, `corpse_spell.rs:159-162`). **Removed by the owner** (§2.2) |
 
 The issue's other two points are out of date:
 - `ally_share = 100` read by class id: gone since #2832, which made it Wild kinship.
@@ -30,8 +36,8 @@ The issue's other two points are out of date:
   (`spells/call_of_the_wild.toml:8`, `call_of_the_forest.toml:8`, `call_the_elements.toml:9`).
 
 So: the 12 spell rows and Beast-friend are shared; Wild kinship's effect is shared through
-Beast-bond; Pack leader and Lord of the wild stay the druid's as enhancers. Nature's ward is the one
-exclusive mechanic:
+Beast-bond; Pack leader and Lord of the wild go (§2.2). Nature's ward is the one exclusive
+mechanic:
 
 | Talent (level) | Exclusive because | Read where |
 |---|---|---|
@@ -42,7 +48,9 @@ Its other half, `status_eases poisoned 100`, is shared: Poison resistance (Vigou
 Dwarven resilience (`dwarven_resilience.toml:7`) give the same. The eases are summed
 (`talent/vigour.rs:344-356`), so holding one of them leaves Nature's ward worth having.
 
-## 2. The change: Nature's ward, a Wayfarer pick on Survival
+## 2. The change
+
+### 2.1 Nature's ward, a Wayfarer pick on Survival
 
 | Talent | `tree` | `needs` | Why this gate |
 |---|---|---|---|
@@ -77,14 +85,42 @@ poison. **Not a clone**: no talent has the same `effects` list (#790's check).
 troublesome, and removing it empties the druid's 18. Herbalism as the gate: fewer non-casters hold
 it (the witch, druid, halfling, a ranger by chance, a Wortcunner).
 
+### 2.2 Pack leader and Lord of the wild go (the owner)
+
+The owner: *"take the pack leader and lord of the wild out"*. **This reverses the owner's own #828
+q8** (*"let's start with cap per spell of 1 or something, and then let druid abilities increase
+these numbers as druid level up"*) and the lasting calls of #828 Q6, by the owner's choice.
+
+- The two talent files and the druid's rows at 32 and 60 go (`classes/04-druid.toml:46,49`). Those
+  levels are left empty: agents add no talents.
+- Every call then keeps its own `most` (1), brings its roll, and lapses on its clock, for anyone.
+- Nothing else sets `ally_mod`'s summon fields: Beast-bond sets only `to_hit` and `protection`
+  (`talents/beast_bond.toml:11`; `git grep ally_mod assets/data`). The four fields are dead, so
+  they go from `AllyEffect::AllyMod` and `AllyMods` (`talent/ally.rs:16-31,63-70,88-98`), with
+  their reads: `summon_spell.rs:61,88,96,98`, `corpse_spell.rs:160,182,200`, and the menu's count
+  `spell_words.rs:41-43`. `summon_bias` stays (its own effect).
+- The wiki generator's arms for them go (`xtask/src/wiki/talents/ally.rs:17-20` and their `parts`).
+
+### 2.3 The druid starts in Conjuration and Transmutation (the owner)
+
+The owner: *"give them conjuration and transmutation skills from the start"*. #3018 makes
+Conjuration a ninth school and moves the calls into it; its issue leaves the druid's start to this
+design.
+
+- `classes/04-druid.toml:6` gains `conjuration = "2d6+10"`, the dice of its other main schools
+  (Restoration, Transmutation, Evocation).
+- **Transmutation is already `2d6+10` there** (`04-druid.toml:6`): no change.
+- Enchantment stays at `2d4+4`. The owner did not ask to drop it; the druid's spells then hold none
+  of that school, so the owner may cut it later.
+
+**Depends on #3018**: the `conjuration` skill must exist first.
+
 ## 3. What stays the druid's, and why
 
-The druid keeps its top enhancers, as the thief keeps Improved sneak attack and Master thief
+The druid keeps its enhancers, as the thief keeps Improved sneak attack and Master thief
 (`classes/08-thief.toml:40,43`):
-- **Pack leader** and **Lord of the wild**. The owner on #828 (q8, 2026-11-02): *"let's start with
-  cap per spell of 1 or something, and then let druid abilities increase these numbers as druid
-  level up"*. They enhance a shared system: anyone who learns a call casts it, and the druid's
-  raise its cap, count and time. Making them pickable would go beyond that ruling for no need.
+- **Its schools**: Conjuration and Transmutation from the start (§2.3), so its calls and changes
+  learn and cast better than anyone's.
 - **Wild kinship**. Folding it into Beast-bond would hand the druid and the ranger Beast-bond's
   to-hit and Protection too, and touch the ranger, whose draft (#2983) keeps it the same way. The
   owner's #832 ruling (*"pet classes get 100% of xp share, but others get 50%"*,
@@ -101,16 +137,17 @@ No owner ruling on Nature's ward was found (`gh search` over issues and PRs; #80
 
 - **A berserker, ranger, warrior, commoner or lizardfolk trained in Survival**, at Survival 20:
   marshes no longer make them ill, and poison leaves twice as fast.
-- **The druid**: unchanged. Every row at its level, free, with no gate.
+- **The druid**: every remaining row at its level, free, with no gate, and a Conjuration start. It
+  loses Pack leader and Lord of the wild: one of each call, on its clock.
+- **Anyone who casts a call**: unchanged (no one else had the raises).
 
 ## 5. Owner choice
 
-None is open. Each decision above gives its reason; the two that touch owner rulings (Pack leader
-and Lord of the wild, Wild kinship) keep those rulings as they are.
+None is open. The owner decided §2.2 and §2.3; each other decision gives its reason.
 
-## 6. Slice (test-first)
+## 6. Slices, in order
 
-**Nature's ward pickable** (§2). Red today, each one thing, by `may_take` on a rigged `Candidate`
+**Druid 1/3: Nature's ward pickable** (§2.1). Red today, each one thing, by `may_take` on a rigged `Candidate`
 as `world/allies/handle_animal_tests.rs:94-126` does, in `world/character/land_talent_tests.rs`:
 - `natures_ward_is_taken_by_a_warrior_with_survival_20` (red: `Err(Refusal::Granted)`,
   `talent.rs:672`);
@@ -148,6 +185,36 @@ saying Nature's ward spares you. No hand page links `class-druid.md#talent-natur
 effect only). **Spec**: none.
 
 Saves are pinned per version: no shim. A saved druid keeps the talent by id.
+
+**Druid 2/3: Pack leader and Lord of the wild out** (§2.2). After 1/3 (both move
+`abilities-menu-druid-calls`). Red first, one thing, in `talent/ally.rs`'s tests:
+- `ally_mod_refuses_a_summon_field` (`{ kind = "ally_mod", most = 1 }` fails to load under
+  `deny_unknown_fields`, `talent/ally.rs:12`; red: it loads).
+
+Tests that go or change: `caster_tests.rs:194,197` (the table's rows), `:618`
+(`pack_leader_brings_two_wolves_from_one_call`) and `:637` (`lord_of_the_wild_…`) go; `:623`
+(the elements with Pack leader) becomes one elemental from one call; `summon_spell_tests.rs:236`
+(`ally_mod_brings_more_for_longer_and_keeps_more`) and its fixture `zz_lord` (`:77-81`) go. The
+snapshot `abilities-menu-druid-calls` (`abilities.rs:288`, comment `:284-286`) moves: "2 called"
+becomes "1 called". The slice's run confirms the rest.
+
+Data: `talents/pack_leader.toml`, `lord_of_the_wild.toml` deleted; `classes/04-druid.toml:29-31,46,49`;
+`talents/README.toml:83`; the comments of `spells/call_of_the_wild.toml:2`,
+`call_of_the_forest.toml:2`, `call_the_elements.toml:3-4`. Language: fi
+`data/talent.toml:675,829` and `lexicon/talent.toml:192,234` go (`cargo xtask lang --check --strict
+fi`). Docs: `docs/dev/allies.md:226-239`; the module docs of `summon_spell.rs:12-22`,
+`corpse_spell.rs:18-24`, `summon_spell_tests.rs:2-5`. Wiki: `wiki/src/allies.md:149-156` (one of
+each call, on its clock; Wyrtruma's line loses "Before then"); the generated class levels and ally
+effect texts. Spec: none names them.
+
+**Druid 3/3: Conjuration from the start** (§2.3). **After #3018.** Content only, so not test-first
+(`ops/agents/rules.md` "Test first"). One line in `classes/04-druid.toml:6`. A new skill roll at
+creation shifts a druid's draws, so druid runs may move: `abilities-menu-druid-calls`,
+`abilities-menu-no-herbs`, `learn_tests.rs:542`, `ui/spells.rs:1296`, `ui/target.rs:827`; the
+slice's run confirms. Wiki: generated (the starting skills table). Docs: `docs/dev/spells.md:719`
+names the druid's school dice; check it.
+
+Saves: pinned per version, no shim.
 
 **With the siblings**: no shared file. The Berserker (#2973) also gates Rage on Survival 20, so a
 berserker may reach both; no sibling edits `natures_ward.toml` or `land_talent_tests.rs`.
