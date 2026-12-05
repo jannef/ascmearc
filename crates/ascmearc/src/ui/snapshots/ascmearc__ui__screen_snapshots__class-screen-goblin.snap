@@ -3,11 +3,11 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
 
-
               ┌─ Choose your class (3 of 5) ─────────────────────────────────────────┐
               │                                                                      │
               │   Berserker                                                          │
               │   Bard                                                               │
+              │   Priest                                                             │
               │   Druid                                                              │
               │   Ascetic                                                            │
               │   Ranger                                                             │

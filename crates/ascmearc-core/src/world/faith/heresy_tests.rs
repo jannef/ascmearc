@@ -313,18 +313,21 @@ fn a_heretic_the_wrath_kills_is_not_converted() {
 }
 
 #[test]
-fn a_closed_church_or_a_paladin_is_never_taken_in_but_pays_the_hit_and_the_roll() {
+fn a_closed_church_is_never_taken_in_but_pays_the_hit_and_the_roll() {
     let mut w = at(&closed("evil"), "warrior", "mynster", 0);
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("mynster"));
     assert_eq!((w.strain_now(), w.state.progress.wrath), (200, 1));
     assert!(said_text(&w, "Something here growls, and wants you gone."));
-    // A paladin holds only a holy faith: the Dark's altar cannot have her.
+}
+
+#[test]
+fn a_paladin_heretic_is_taken_in_by_the_dark() {
+    // No class decides faith (#2927): the Dark is open to humans, so it takes a paladin in.
     let mut w = at(&darks(), "paladin", "mynster", 300);
     pray(&mut w);
     assert_eq!(piety(&w, "mynster"), 0);
-    assert_eq!(faith_of(&w), Some("mynster"));
-    assert_eq!((w.strain_now(), w.state.progress.wrath), (200, 1));
+    assert_eq!(faith_of(&w), Some("dark"));
 }
 
 #[test]

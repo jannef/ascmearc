@@ -11,8 +11,8 @@
 //! 4. **The god's wrath** (`wrath.rs`, [`Trigger::Heresy`], the forsaken god's `heresy` line),
 //!    every time, its tier by the strain now.
 //! 5. **Apostasy**: if the player lives and their score with their god is now 0 or below, the
-//!    altar's church takes them in, if the altar is named for one and their race and class may
-//!    hold it ([`Content::faiths_open`]: the race's faiths, the class's face): their faith is
+//!    altar's church takes them in, if the altar is named for one and their race may hold it
+//!    ([`Content::faiths_open`]: the race's faiths; no class plays a part): their faith is
 //!    that church's from now on (its `taken` line), and their score with it is what it was (0
 //!    for a god they never served; `convert.rs`). The old god's score stays where it ended.
 //! 6. Otherwise the altar's `stranger` line (its church's, else its face's).

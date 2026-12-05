@@ -13,7 +13,8 @@ Spend it from the [abilities menu](abilities.md#the-abilities-menu) (`a`) on
 [Lay on hands](#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
 A deed that moves you toward evil empties your zeal (see [Alignment](alignment.md)).
 
-You start with no [faith](character.md#your-faith), and none of your powers waits for one. Your
+You start with no [faith](character.md#your-faith), and none of your powers waits for one. You
+may take up any faith open to your people, the Dark too. Your
 holy powers work while your [alignment](alignment.md#what-it-changes) is good, which it is from
 the start (see [Which side you are on](#abilities)).
 

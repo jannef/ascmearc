@@ -19,9 +19,8 @@ other face coldly ("Temples", S6).
 
 | Module | What it holds |
 |---|---|
-| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar), `NeedsFace` (holy, any; `allows`); the loader (`Content::load_faiths`, then `resolve_faiths` once races and classes are in) and the reads `Content::faiths`, `faith`, `faiths_open(race, class)`; `close_classes` fills `ClassDef::closed_by_faith`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
+| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar); the loader (`Content::load_faiths`, then `resolve_faiths` once the races are in) and the reads `Content::faiths`, `faith`, `faiths_open(race)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
 | `content/race.rs` | `RaceDef::faith` (the faith of their people) and `faiths` (the others open to a heretic of the race, in the race's order), resolved from `faith_spec`/`faiths_spec` |
-| `content/class.rs` | `ClassDef::needs_face`: a class file's `faith` (`"holy"` the paladin, `"any"` the priest); `closed_by_faith`, the races whose own faith fails it, refused by `ClassDef::refuses` like `races_not` |
 | `world/turn/actor.rs` | `Actor::faith: Option<FaithId>`: `None` when the run begins (`World::begin`), set in play by taking up a faith (`world/faith/convert.rs`) and changed only by heresy's conversion (`world/faith/heresy.rs`); `None` for every creature; saved and hashed, left out while `None` |
 | `perception/truth.rs` | `PerceptionView::own_faith` (the player knows their faith) |
 | `content/lexicon.rs`, `content/data_line.rs` | `faith:<id>`, the name (a proper name with its own article, its label as written: "the Mynster"), and the lines of data `faith:<id>.description`, `faith:<id>.words.<field>`, and `faith:<id>.use.<use>` |
@@ -47,7 +46,7 @@ no one has a faith and a race may not name one.
 
 `races.toml`: `faith` (the faith of their people, required when there are faiths) and `faiths`
 (the other churches open to them, which may take in a heretic of the race); the lore's §7
-table. A class's `faith` (`classes/README.toml`) needs a face.
+table. No class has a `faith` (#2927).
 
 Load checks: unique ids; a `glow` names a light; a faith with no face says how it does not answer (`answers = false` or `listens = "altar"`); every race names
 a known faith of its own and known others, never its own among them nor one twice.
@@ -57,18 +56,14 @@ a known faith of its own and known others, never its own among them nor one twic
 - **At creation** (#2810, the owner, 2026-12-04: every new character starts with no faith, "the
   priest and the paladin start faithless too, for now"; how those classes should start is #2811):
   no step chooses a faith, nothing sets one (`World::begin` writes `Actor::faith: None`), and the
-  spec carries none (`--character` takes none). The race's `faith` is the faith of their people:
-  open to them ("Open"), and what closes classes.
-- **Closed classes** (`close_classes` in `content/faith.rs`, once races and classes are loaded):
-  a class whose `needs_face` (`NeedsFace::Holy`: a holy face; `Any`: holy or dark) the race's
-  own faith fails is closed to the race (`ClassDef::closed_by_faith`), so creation does not list
-  it, its Random never draws it, and `--character` refuses it, as `races_not` does. With the
-  shipped data: no goblin priest (the Big Ones) and no lizardfolk priest (the Frogs Beyond); the
-  paladin's `races_not` already names every race whose faith is not holy.
-- **Open** (`Content::faiths_open`): the race's own and its others, in faith order, those whose
-  face the class's `needs_face` allows: the faiths the faithless may take up and the churches that
-  may take in a heretic (below). A human
-  paladin: the Mynster and the Hearth; a human priest: the Mynster, the Hearth, the Dark.
+  spec carries none (`--character` takes none). The race's `faith` is the faith of their people,
+  open to them ("Open").
+- **No class decides faith** (#2927, `docs/design/faithless-priest-paladin.md`): a class has no
+  `faith`, and no faith closes a class to a race (a goblin or lizardfolk priest is possible).
+  Entry requirements per faith are a later design (#2922).
+- **Open** (`Content::faiths_open(race)`): the race's own and its others, in faith order: the
+  faiths the faithless may take up and the churches that may take in a heretic (below). A human
+  of any class: the Mynster, the Hearth, the Dark.
 
 ## Altars
 
@@ -88,8 +83,7 @@ default weights) and the faith files' `glow`, `altar_description`, and `altar_we
 harsh radiation green (the kind's glow: the Big Ones and the Frogs Beyond name no glow of their
 own, so both faiths' altars share it), and a prayer the Big Ones hear at their own is answered in
 the third face, `Face::Alien` (`prayer.toml`'s `alien` words: a wordless hum, the plain fixes
-with no twist). No class's `faith` takes the alien face (`NeedsFace::Any` is holy or dark), and
-a faith whose `face` is `alien` has no side by it.
+with no twist). A faith whose `face` is `alien` has no side by it.
 
 - **The record**: one `Altar` per altar cell on the level, on the `altar` terrain or a
   `spent_altar` (the record stays, so a spent altar remembers what it was). It replaces the
@@ -143,7 +137,7 @@ the prayer (`docs/dev/prayer.md`). The **relation** is `Content::altar_relation(
 | `Own` | the altar is the player's own faith's (a church's `home` altar too: `Altar::home` reads only for temples) | the prayer (`World::pray_to`) to their own god in their faith's words and face (a faith with no face, the Big Ones: the altar kind's `face`, crude alien), the standing asked, at `altar_price` percent of the price: `prayer.toml` `[place] own = 50`, rounded up, but the whole for a faith heard only at its altars (the Big Ones, as before); worship with nothing to mend or to a god that does not hear (`docs/dev/prayer.md` "Worship") |
 | `Heresy` | a living altar of the other side (a faith of side good at an evil altar, or evil at a good one) | heresy (below): never refused for the standing or for nothing to answer |
 | `Other` | any other living altar: another faith's of the player's side, a crude one for a faith of a side, any but their own for a faith of no side | refused, no time: "This is not your god's altar." (`fixtures.altar_not_yours`); Pray's description says the same beside it (`pray_place`) |
-| `Convert` | any living altar, to the faithless | taking up its faith if their race and class may hold it, else refused, no time ("Taking up a faith" below) |
+| `Convert` | any living altar, to the faithless | taking up its faith if their race may hold it, else refused, no time ("Taking up a faith" below) |
 
 Before any living altar's prayer: `living_refusal` (a faith
 that `answers = false`, `Unanswered`, the Frogs Beyond at their own altar too; a status that
@@ -170,9 +164,8 @@ heresy at any of the other side's altars of a church open to them converts ("Her
 
 #2810, `world/faith/convert.rs` (`World::take_up`). A faithless player's Pray at a living altar
 (`Relation::Convert`; refused first only by a status that blocks casting). `takes_in(content,
-character, altar)` is the altar's faith if `Content::faiths_open(race, class)` holds it: the
-faith of their people or another of the race's, of a face the class allows (a paladin only the
-holy, a priest any face). Open: a cast's time, then `World::convert` (shared with heresy): the
+character, altar)` is the altar's faith if `Content::faiths_open(race)` holds it: the faith of
+their people or another of the race's (the class plays no part). Open: a cast's time, then `World::convert` (shared with heresy): the
 faith's score written as it stands (0, never a class start: there is none), `Actor::faith` set,
 and its `taken` line (the faith's own, else its side's face's, else the altar's `face`: the Big
 Ones' crude altar answers "Something hums in you now, and does not stop."). No price, strain, deed, wrath, draw, or
@@ -202,7 +195,7 @@ the strain rises by `prayer.toml`'s `heresy_strain` (200, `World::raise_strain`,
 `prayed_evil` −10; no piety table names them); the god's wrath (`World::divine_wrath`,
 `Trigger::Heresy`, keyed `wrath/heresy/<n>`, the forsaken faith's `heresy` line, its tier by the
 strain now). Then, unless the player died of it (`state.death`): at a score of 0 or below with
-their god, and an altar named for a church open to their race and class
+their god, and an altar named for a church open to their race
 (`Content::faiths_open`), **conversion**: the church's score is written as it stands (0 for a
 god never served; `World::convert`, `convert.rs`), `Actor::faith` becomes the church, and the
 new faith's `taken` line is said. Otherwise the altar's `stranger` line (the named church's
@@ -324,17 +317,16 @@ No creation step (#2566): the summary's Faith line after Alignment (`ui/chargen_
 left out for content without faiths), the character screen's
 `Faith` row after Alignment (`ui/character_screen.rs`), the `stats` dump's `Faith the Mynster`,
 JSON `faith: "mynster"`, and the `progress` dev layer's prayer row (`faith mynster`). Text
-snapshots: `class-screen-goblin` (no priest), `character-summary`, `character-screen`.
+snapshots: `class-screen-goblin`, `character-summary`, `character-screen`.
 
 ## Tests
 
 `content/faith_tests.rs` (the faiths in order with their faces, sides, and glows; a `side` of
 its own; the loader's
-refusals of faiths and races; a class closed by the race's own faith; no faiths, no race may
-name one), `character.rs` (`the_faith_is_the_races_and_a_class_its_faith_fails_is_closed_to_them`:
-the race's faith, the closed classes, `check_open`, the spec's JSON without a faith;
+refusals of faiths and races; no faiths, no race may name one), `character.rs`
+(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`;
 `specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
-(`a_class_their_peoples_faith_fails_is_not_offered`), the dump
+(`goblins_and_lizardfolk_are_offered_the_priest`), the dump
 test `stats_show_the_players_scores_and_actors_show_everyones`. Altars: `content/altar_tests.rs`
 (the kinds, faces, and weights load, the altar table (every faith alike by default, a fixed
 faith alone in its kind, one roll read in order), the legend's and the rooms' records and their

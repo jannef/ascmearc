@@ -61,8 +61,8 @@ Not every class is open to everyone. A new run lists only the classes open to th
 [race](races.md) and gender you chose, and its Random picks only among those. No goblin, drow,
 kobold, lizardfolk, duergar, or ratfolk is taken into a [paladin](class-paladin.md)'s order.
 Elves and dwarves keep no [witches](class-witch.md). Among the drow, only women are
-[priests](class-priest.md). Goblins and lizardfolk are never priests: you start with the faith of
-your people, and nothing answers theirs (see [Your faith](character.md#your-faith)).
+[priests](class-priest.md). No class decides your [faith](character.md#your-faith): goblins and
+lizardfolk may be priests too.
 
 {{#include generated/class-limits.md}}
 

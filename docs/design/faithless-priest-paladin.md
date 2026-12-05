@@ -1,7 +1,7 @@
 # The faithless priest and paladin (#2811)
 
-Status: draft for the owner's approval (merging this PR approves it). Part of #2791. A rewrite:
-the first draft added a gift system nobody asked for and was rejected.
+**Built; this file is history.** Current behaviour is in spec §12 "The character" and
+`docs/dev/faith.md`, `docs/dev/alignment.md` (#2924, #2925, #2926, #2927). Part of #2791.
 
 This design removes code. Faith becomes a choice any character makes at an altar, and the class
 plays no part in it. A power that needs a side is bound to the sign of the character's alignment,

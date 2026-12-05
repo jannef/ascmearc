@@ -93,12 +93,12 @@ and `class-screen-dwarf`; the wiki's `class-limits.md` (`xtask/src/wiki/characte
 **Faith** (#2179, #2566, #2810, `docs/dev/faith.md`): no step chooses it, and every character
 starts with none (`Actor::faith` is `None` when the run begins; the faith is taken up at an
 altar, `docs/dev/faith.md` "Taking up a faith"). The race's `faith` in `races.toml` is the faith
-of their people. A class whose `faith` (the paladin a holy one, the priest any with a face) the
-race's own fails is closed to the race (`ClassDef::closed_by_faith`, refused by
-`ClassDef::refuses`): no goblin or lizardfolk priest. The summary shows no faith; the character
-screen shows one after Alignment once it is held. Tests: `character.rs`
-(`a_class_its_peoples_faith_fails_is_closed_to_them`), `chargen_screen.rs`
-(`a_class_their_peoples_faith_fails_is_not_offered`), the text snapshot `class-screen-goblin`.
+of their people. No class decides faith (#2927): the race alone says which faiths are open, and
+no faith closes a class, so a goblin or lizardfolk may be a priest. The summary shows no faith;
+the character screen shows one after Alignment once it is held. Tests: `character.rs`
+(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`), `chargen_screen.rs`
+(`goblins_and_lizardfolk_are_offered_the_priest`, `the_summary_names_no_faith`), the text
+snapshot `class-screen-goblin`.
 
 **Races in the rules** (#255). `WorldState::race_of(content, actor)` is the one lookup of the
 player's race (`None` for a creature, or a run without a character); `load`, `size_of`, and every

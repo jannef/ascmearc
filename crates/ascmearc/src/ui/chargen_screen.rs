@@ -1002,28 +1002,25 @@ mod tests {
     }
 
     #[test]
-    fn a_class_their_peoples_faith_fails_is_not_offered() {
-        // A class whose faith their people's own fails is closed to them: the Big Ones and the Frogs
-        // have no face, so goblins and lizardfolk are offered no priest; the drow's Weaver is
-        // dark, so no paladin.
+    fn goblins_and_lizardfolk_are_offered_the_priest() {
+        // No class decides faith (#2927): their people's faceless gods close no class, so the
+        // priest is offered; the paladin's `races_not` still names them.
         let ids =
             |s: &ChoiceScreen| -> Vec<String> { s.choices.iter().map(|c| c.id.clone()).collect() };
-        for (race, closed, open) in [
-            ("goblin", ["priest", "paladin"], "warrior"),
-            ("lizardfolk", ["priest", "paladin"], "druid"),
-        ] {
+        for race in ["goblin", "lizardfolk"] {
             for gender in ["male", "female"] {
                 let mut d = draft(3);
                 d.chosen.set(Step::Race, race);
                 d.chosen.set(Step::Gender, gender);
                 let listed = ids(&ChoiceScreen::new(Step::Class, &CONTENT, &d));
-                assert!(
-                    closed.iter().all(|c| !listed.iter().any(|l| l == c)),
-                    "{listed:?}"
-                );
-                assert!(listed.iter().any(|l| l == open), "{listed:?}");
+                assert!(listed.iter().any(|l| l == "priest"), "{listed:?}");
+                assert!(!listed.iter().any(|l| l == "paladin"), "{listed:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_summary_names_no_faith() {
         // A human priest's summary names no faith: everyone starts faithless (#2810).
         let text = drawn(&summary("human,male,priest", 3));
         assert!(!text.contains("Faith"), "{text}");

@@ -464,7 +464,7 @@ impl CharacterSpec {
     }
 
     /// [`CharacterSpec::check`], and that the class is open to the race and gender (no goblin
-    /// paladin, no goblin priest: their people's faith has no face): what `--character` asks of
+    /// paladin): what `--character` asks of
     /// a character. A hidden class passes (the everyday folk
     /// stay usable there, for development and tests).
     pub fn check_open(&self, content: &Content) -> Result<(), String> {
@@ -1229,37 +1229,18 @@ mod tests {
     }
 
     #[test]
-    fn a_class_its_peoples_faith_fails_is_closed_to_them() {
+    fn a_goblin_may_be_a_priest() {
+        // No class decides faith (#2927): the race's own faith closes no class.
         let content = content();
-        // A class whose `faith` the race's own fails is closed to the race: the Big Ones and the
-        // Frogs have no face, so no goblin or lizardfolk priest.
-        let refused = |text: &str| spec(text).check_open(&content).err();
-        assert_eq!(refused("human,male,priest"), None);
-        assert_eq!(
-            refused("goblin,male,priest").as_deref(),
-            Some("`goblin,male,priest` is refused: a goblin cannot be a priest")
-        );
-        assert!(refused("lizardfolk,female,priest").is_some());
+        assert_eq!(spec("goblin,male,priest").check_open(&content).err(), None);
         let goblins = content.classes_offered("goblin", Gender::Male);
-        assert!(
-            goblins
-                .iter()
-                .all(|c| c.id != "priest" && c.id != "paladin")
-        );
-        assert!(goblins.iter().any(|c| c.id == "warrior"));
-        // Every class open to a race takes the race's own faith.
-        for race in &content.races().list {
-            let own = content.faith(race.faith.expect("a faith"));
-            for class in content.classes() {
-                let open = Gender::ALL
-                    .iter()
-                    .any(|&g| class.refuses(race, g).is_none());
-                if open && let Some(needs) = class.needs_face {
-                    assert!(needs.allows(own.face), "{} {}", race.id, class.id);
-                }
-            }
-        }
-        // The start carries no faith (#2810: everyone starts faithless), nor does the spec.
+        assert!(goblins.iter().any(|c| c.id == "priest"));
+    }
+
+    #[test]
+    fn a_start_carries_no_faith() {
+        // Everyone starts faithless (#2810), and the spec names none.
+        let content = content();
         let start = start(&content, "human,male,priest", 3);
         let json = serde_json::to_string(&start.character.spec).expect("serializes");
         assert!(!json.contains("faith"), "{json}");

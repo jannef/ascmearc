@@ -12,7 +12,7 @@ You fight with mace and buckler and heal yourself. Your
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
 (see [What it mends](prayer.md#what-it-mends)). You start with no
 [faith](character.md#your-faith): take one up at its [altar](altars-forges-springs.md#taking-up-a-faith)
-first, and until then your prayer waits. Your spells and Sanctuary work from the start. Every answer costs some of your god's regard (the
+first, and until then your prayer waits. Any faith open to your people will do. Your spells and Sanctuary work from the start. Every answer costs some of your god's regard (the
 [price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels

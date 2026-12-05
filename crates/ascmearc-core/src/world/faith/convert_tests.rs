@@ -142,20 +142,25 @@ fn a_priest_or_paladin_converts_with_no_head_start() {
 }
 
 #[test]
-fn an_altar_of_a_faith_closed_to_them_refuses_free() {
-    // A human paladin at the Dark's altar (the class asks a holy face), a human warrior at the
-    // Spark's (not among a human's faiths): refused, no time, still faithless.
-    for (altar, class) in [("dark", "paladin"), ("spark", "warrior")] {
-        let mut w = at(&named(altar), "human", class);
-        assert_eq!(
-            place_text(&w).as_deref(),
-            Some("This god will not take you in."),
-            "{altar}"
-        );
-        assert_eq!(pray(&mut w), 0, "{altar}: no time");
-        assert!(said(&w, "This god will not take you in."), "{altar}");
-        assert_eq!(w.state.player().faith, None, "{altar}");
-    }
+fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
+    // A human warrior at the Spark's altar (not among a human's faiths): refused, no time, still
+    // faithless.
+    let mut w = at(&named("spark"), "human", "warrior");
+    assert_eq!(
+        place_text(&w).as_deref(),
+        Some("This god will not take you in.")
+    );
+    assert_eq!(pray(&mut w), 0, "no time");
+    assert!(said(&w, "This god will not take you in."));
+    assert_eq!(w.state.player().faith, None);
+}
+
+#[test]
+fn a_human_paladin_takes_up_the_dark() {
+    // No class decides faith (#2927): the Dark is open to humans, so a paladin takes it up.
+    let mut w = at(&named("dark"), "human", "paladin");
+    assert!(pray(&mut w) > 0);
+    assert_eq!(w.state.player().faith, Some(faith(&w, "dark")));
 }
 
 #[test]

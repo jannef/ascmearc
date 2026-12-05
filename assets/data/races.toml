@@ -101,11 +101,9 @@
 #                 barefoot, `bare = ["feet"]`)
 #   faith         the faith of their people, by id in faiths/ (required when there are faiths):
 #                 always open to them (every new character starts faithless and may take it up
-#                 at its altar), and a class whose `faith` it fails (classes/README.toml) is
-#                 closed to the race
+#                 at its altar)
 #   faiths        the other faiths open to them, by id (default none): the churches that may take
-#                 one of them in, faithless or turned heretic (a church whose face their class's `faith`
-#                 allows)
+#                 one of them in, faithless or turned heretic
 #
 # A new character's score in each stat is 10 (the average), plus the race's adjustment, plus the
 # gender's (male: strength +1; female: dexterity +1; other: +1 to a stat picked from the run

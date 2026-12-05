@@ -1,7 +1,7 @@
 //! Taking up a faith (`docs/dev/faith.md` "Taking up a faith", #2810): every new character
 //! starts faithless, and a faithless player's Pray at a living altar ([`Relation::Convert`]) takes
-//! up the altar's faith, if their race and class may hold it ([`Content::faiths_open`]: the
-//! faith of their people and the others open to the race, of a face the class allows):
+//! up the altar's faith, if their race may hold it ([`Content::faiths_open`]: the faith of their
+//! people and the others open to the race; no class plays a part, #2927):
 //!
 //! - **Open**: a cast's time; the faith is theirs from now on, their score with it written as it
 //!   stands (0 for a god never served), and its `taken` line said (the faith's own, else its
@@ -22,7 +22,7 @@ use crate::piety::Piety;
 use crate::world::{Spent, World};
 
 /// The church that would take a player who is `character` in at `altar`: the one it is named
-/// for, if their race and class may hold it ([`Content::faiths_open`]); `None` at an unnamed
+/// for, if their race may hold it ([`Content::faiths_open`]); `None` at an unnamed
 /// altar or without a character.
 pub(crate) fn takes_in(
     content: &Content,
@@ -32,8 +32,7 @@ pub(crate) fn takes_in(
     let church = altar.faith?;
     let spec = &character?.spec;
     let race = content.race(&spec.race)?;
-    let class = content.class(&spec.class)?;
-    (content.faiths_open(race, class))
+    (content.faiths_open(race))
         .contains(&church)
         .then_some(church)
 }

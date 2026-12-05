@@ -52,8 +52,8 @@ cases! {
         keys: Some("Down Enter Enter Enter"),
         ..BASE
     },
-    // A goblin's classes (#2566): everyone starts with the faith of their people, and the
-    // goblins' Big Ones have no face, so no priest (nor paladin).
+    // A goblin's classes: no class decides faith (#2927), so the priest is offered; the
+    // paladin's `races_not` names the goblins.
     class_screen_goblin: Case {
         name: "class-screen-goblin",
         screen: Some("race"),
