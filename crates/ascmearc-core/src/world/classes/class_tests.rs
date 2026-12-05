@@ -113,48 +113,55 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
     assert_eq!(riposte["class"], true);
 }
 
-#[test]
-fn a_talent_already_picked_is_not_given_again_but_brings_a_pick_in_its_place() {
+/// A commoner who picked Second wind early, at level 32 (which gives Second wind and brings no
+/// pick of its own: picks come every third level), its skill rolls spent and its talents due.
+fn picked_second_wind_early() -> World {
     let mut w = world("commoner");
     give(&mut w, "second_wind");
-    // Level 32 brings no pick of its own (picks come every third level): only the one in
-    // Second wind's place (#790).
     arrive(&mut w, 32);
+    w
+}
+
+#[test]
+fn a_talent_already_picked_is_not_given_again() {
+    let w = picked_second_wind_early();
     assert!(w.state.player().talents.holds("second_wind", None));
     assert!(!said(&w).contains(&"You gain Second wind.".to_string()));
+}
+
+#[test]
+fn a_talent_already_picked_is_told_to_be_chosen_in_its_place() {
+    let w = picked_second_wind_early();
     assert!(
         said(&w).contains(&"You know Second wind already: choose a talent in its place.".into()),
         "{:?}",
         said(&w)
     );
+}
+
+#[test]
+fn a_talent_already_picked_brings_a_pick_in_its_place() {
+    let w = picked_second_wind_early();
     assert_eq!(w.due().map(|d| (d.level, d.talents)), Some((32, 1)));
-    assert!(holds(&w, "big_hands"), "the others still come");
-    // Without the pick made early, the level brings nothing to choose: a run (by its seed) whose
-    // `levelup:auto` picks up to 31 left Second wind alone (they follow the character's skills
-    // and gifts, #1406's trade among them).
-    let spec: CharacterSpec = "human,male,commoner".parse().expect("a character");
-    let grant = |w: &mut World, level: u8| {
-        let spec = w.state.character.as_ref().map(|c| &c.spec);
-        let factor = Factor::of(w.content(), spec);
-        let more = w.content().experience().threshold_for(level, factor) - w.player_xp();
-        run(w, &format!("xp:{more}"));
-        w.player_level() == level
-    };
-    let mut w = (1..)
-        .find_map(|seed| {
-            let w = World::with_character(BUILTIN.clone(), "showcase", Some(seed), Some(&spec));
-            let mut w = w.expect("world");
-            // Gifts that hasten the XP (Riddler's mind) may skip a level: another seed.
-            if !grant(&mut w, 31) {
-                return None;
-            }
-            while w.due().is_some() {
-                run(&mut w, "levelup:auto");
-            }
-            (!holds(&w, "second_wind")).then_some(w)
-        })
-        .expect("a seed");
-    assert!(grant(&mut w, 32));
+}
+
+#[test]
+fn a_talent_already_picked_leaves_the_levels_others_to_come() {
+    let w = picked_second_wind_early();
+    assert!(holds(&w, "big_hands"));
+}
+
+#[test]
+fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
+    let mut w = world("commoner");
+    reach(&mut w, 31);
+    // Whatever `levelup:auto` picked on the way, Second wind is left for the level to give.
+    w.player_mut().talents.forget("second_wind");
+    let spec = w.state.character.as_ref().map(|c| &c.spec);
+    let factor = Factor::of(w.content(), spec);
+    let more = w.content().experience().threshold_for(32, factor) - w.player_xp();
+    run(&mut w, &format!("xp:{more}"));
+    assert_eq!(w.player_level(), 32);
     w.advance_auto();
     assert!(holds(&w, "second_wind"));
     assert_eq!(w.due().map(|d| d.level), None, "{:?}", said(&w));

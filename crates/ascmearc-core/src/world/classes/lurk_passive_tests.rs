@@ -268,6 +268,16 @@ fn a_run_saved_and_loaded_after_every_action_keeps_step_with_one_played_through(
     {
         crate::test_support::run(&mut straight, "wait");
         crate::test_support::run(&mut saved, "wait");
+        // Whatever the wait's turn drew, the kobold steps up having noticed nothing (a lurk
+        // blow's premise), in both runs alike.
+        for w in [&mut straight, &mut saved] {
+            w.state
+                .actors
+                .get_mut(&kobold)
+                .expect("a kobold")
+                .noticed
+                .clear();
+        }
         saved = reload(&saved);
         let blows = step_to(&mut straight, kobold, to);
         assert!(struck(&blows, player, kobold), "a lurk blow at {kobold:?}");

@@ -14,7 +14,7 @@
 #          100: twice as likely; `quantity`, `unique`, `coins`, and `gems` as a talent's; the
 #          player's own finder never counts here); what comes up is kept when it is magic or rare, or of one of the `keep` item
 #          classes (../item_classes.toml), and otherwise thrown away. Tuned so that 30 to 50 %
-#          of level-ups add an item (the owner; world/classes/stipend_tests.rs checks the band). The
+#          of level-ups add an item (the owner; the balance probe `stipend_find` measures it). The
 #          Landed noble talent (../talents/landed_noble.toml) raises the gold (the finder's
 #          `coins`) and the magic odds
 

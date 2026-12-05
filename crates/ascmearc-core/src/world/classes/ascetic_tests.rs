@@ -9,8 +9,9 @@ use crate::combat::Strike;
 use crate::content::{ClassActive, ContentFiles, ResourceId};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
+use crate::rng::Rng;
 use crate::test_support::spoken;
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run};
 use crate::world::*;
 
 fn ki(w: &World) -> ResourceId {
@@ -475,18 +476,6 @@ fn stillness_replays() {
 
 // Diamond soul's catch (#851).
 
-/// The arrow trap's attack, made sure to hit but for a natural 2 (one roll in 144).
-fn sure_shot(w: &World) -> (crate::content::TrapId, crate::combat::Profile) {
-    let content = w.content();
-    let trap = content.trap_id("arrow").expect("the arrow trap");
-    let crate::content::TrapEffect::Shot { attack, .. } = &content.trap(trap).effect else {
-        panic!("the arrow trap shoots");
-    };
-    let mut profile = crate::combat::Profile::bare(attack);
-    profile.to_hit += 60;
-    (trap, profile)
-}
-
 /// Arrows lying on cell `at`.
 fn arrows_at(w: &World, at: Pos) -> u32 {
     let arrow = w.content().object_id("arrow").expect("arrows");
@@ -496,77 +485,117 @@ fn arrows_at(w: &World, at: Pos) -> u32 {
         .sum()
 }
 
-/// A kobold east of the player shoots `shots` sure arrows at them; the attacks' strikes.
-fn shot_at(w: &mut World, shots: usize) -> Vec<Option<crate::combat::Strike>> {
+/// How often the player has been told an arrow was plucked from the air.
+fn plucked(w: &World) -> usize {
+    (spoken(w, &w.news).into_iter())
+        .filter(|n| n == "You pluck the arrow from the air.")
+        .count()
+}
+
+/// A kobold east of the player shoots one arrow at them, its attack roll rigged to come to
+/// `rolled`; the attack's strike.
+fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
     let shooter = super::class_active_tests::beside(w, "kobold", 50);
-    let (_, profile) = sure_shot(w);
-    let arrow = w.content().object_id("arrow").expect("arrows");
+    let player = w.state.player;
+    let content = w.content().clone();
+    let arrow = content.object_id("arrow").expect("arrows");
+    // The arrow trap's attack, as any arrow's: the roll is rigged, so its numbers matter not.
+    let trap = content.trap_id("arrow").expect("the arrow trap");
+    let crate::content::TrapEffect::Shot { attack, .. } = &content.trap(trap).effect else {
+        panic!("the arrow trap shoots");
+    };
+    let flight = crate::world::combat::shoot::Flight {
+        kind: AttackKind::Ranged,
+        with: arrow,
+        flies: arrow,
+        profile: crate::combat::Profile::bare(attack),
+        range: 10,
+        lands: Some(crate::object::Stack::one(arrow)),
+        breaks: 0,
+    };
+    rig_blow(w, (shooter, player), rolled);
     let at = w.player_pos();
-    let mut strikes = Vec::new();
-    for _ in 0..shots {
-        let flight = crate::world::combat::shoot::Flight {
-            kind: AttackKind::Ranged,
-            with: arrow,
-            flies: arrow,
-            profile: profile.clone(),
-            range: 10,
-            lands: Some(crate::object::Stack::one(arrow)),
-            breaks: 0,
-        };
-        let mut events = Vec::new();
-        w.fly(shooter, at, flight, &mut events);
-        strikes.extend(events.iter().filter_map(|e| match e {
-            Event::Attacked { target, strike, .. } if *target == w.state.player => Some(*strike),
+    let mut events = Vec::new();
+    w.fly(shooter, at, flight, &mut events);
+    (events.iter())
+        .find_map(|e| match e {
+            Event::Attacked { target, strike, .. } if *target == player => Some(*strike),
             _ => None,
-        }));
-    }
-    strikes
+        })
+        .expect("the arrow reached the player")
 }
 
-#[test]
-fn diamond_soul_plucks_a_shot_from_the_air_for_a_point_of_ki() {
+/// A level-40 ascetic, bare-handed with ten ki, shot at once by an arrow rigged to come to
+/// `rolled`: the world after, the strike, and where they stood.
+fn caught(rolled: Rolled) -> (World, Option<Strike>, Pos) {
     let mut w = ascetic(40);
-    let mods = w.state.player().talent_mods(w.content());
-    assert!(
-        mods.martial.catch_missiles.is_some(),
-        "the catch comes with Diamond soul"
-    );
-    assert_eq!(mods.defence.deflection, 2, "beside its Deflection");
     set_ki(&mut w, 10);
-    let (here, hp) = (w.player_pos(), w.state.player().hp);
-    let strikes = shot_at(&mut w, 5);
-    assert_eq!(strikes.len(), 5, "every arrow reached them");
-    let caught = 10 - held_ki(&w).expect("ki");
-    assert!(caught >= 4, "the sure hits were caught: {strikes:?}");
-    assert!(
-        strikes.iter().all(|s| !s.is_some_and(|s| s.is_hit())),
-        "a caught hit is a miss: {strikes:?}"
-    );
-    assert_eq!(w.state.player().hp, hp, "nothing struck home");
-    assert_eq!(
-        arrows_at(&w, here),
-        u32::from(caught),
-        "each fell at their feet"
-    );
-    let plucked =
-        (spoken(&w, &w.news).into_iter()).filter(|n| *n == "You pluck the arrow from the air.");
-    assert_eq!(plucked.count(), usize::from(caught), "{:?}", w.news);
+    let here = w.player_pos();
+    let strike = shot_at(&mut w, rolled);
+    (w, strike, here)
 }
 
 #[test]
-fn the_catch_needs_ki_and_empty_hands() {
-    // No ki: the hits stand.
+fn diamond_soul_brings_the_catch() {
+    let w = ascetic(40);
+    let mods = w.state.player().talent_mods(w.content());
+    assert!(mods.martial.catch_missiles.is_some());
+}
+
+#[test]
+fn a_shot_that_hits_is_caught_for_a_point_of_ki() {
+    let (w, _, _) = caught(Rolled::Hit);
+    assert_eq!(held_ki(&w), Some(9));
+}
+
+#[test]
+fn a_caught_shot_is_a_miss() {
+    let (_, strike, _) = caught(Rolled::Hit);
+    assert!(!strike.is_some_and(|s| s.is_hit()), "{strike:?}");
+}
+
+#[test]
+fn a_caught_shot_does_no_harm() {
+    let mut w = ascetic(40);
+    set_ki(&mut w, 10);
+    let hp = w.state.player().hp;
+    shot_at(&mut w, Rolled::Hit);
+    assert_eq!(w.state.player().hp, hp);
+}
+
+#[test]
+fn a_caught_shot_falls_at_the_feet() {
+    let (w, _, here) = caught(Rolled::Hit);
+    assert_eq!(arrows_at(&w, here), 1);
+}
+
+#[test]
+fn a_caught_shot_is_told() {
+    let (w, _, _) = caught(Rolled::Hit);
+    assert_eq!(plucked(&w), 1, "{:?}", w.news);
+}
+
+#[test]
+fn a_shot_that_misses_is_not_caught() {
+    let (w, strike, _) = caught(Rolled::Miss);
+    assert!(!strike.is_some_and(|s| s.is_hit()), "{strike:?}");
+    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(plucked(&w), 0);
+}
+
+#[test]
+fn without_ki_a_hit_stands() {
     let mut w = ascetic(40);
     set_ki(&mut w, 0);
     let hp = w.state.player().hp;
-    let strikes = shot_at(&mut w, 3);
-    assert!(
-        strikes.iter().any(|s| s.is_some_and(|s| s.is_hit())),
-        "{strikes:?}"
-    );
+    let strike = shot_at(&mut w, Rolled::Hit);
+    assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
     assert!(w.state.player().hp < hp, "struck");
-    assert!(w.news.is_empty(), "{:?}", w.news);
-    // A weapon in hand: the hits stand, the ki kept.
+    assert_eq!(plucked(&w), 0, "{:?}", w.news);
+}
+
+#[test]
+fn with_a_weapon_in_hand_a_hit_stands_and_the_ki_is_kept() {
     let mut w = ascetic(40);
     let dagger = w.content().object_id("dagger").expect("a dagger");
     w.player_mut()
@@ -576,76 +605,112 @@ fn the_catch_needs_ki_and_empty_hands() {
     run(&mut w, &format!("equip:main_hand:{item}"));
     assert!(w.state.player().weapon_item(w.content()).is_some());
     set_ki(&mut w, 10);
-    let strikes = shot_at(&mut w, 3);
-    assert!(
-        strikes.iter().any(|s| s.is_some_and(|s| s.is_hit())),
-        "{strikes:?}"
-    );
-    assert_eq!(held_ki(&w), Some(10), "nothing spent");
-    // Before Diamond soul: no catch.
-    let mut w = ascetic(39);
-    set_ki(&mut w, 10);
-    let strikes = shot_at(&mut w, 3);
-    assert!(
-        strikes.iter().any(|s| s.is_some_and(|s| s.is_hit())),
-        "{strikes:?}"
-    );
+    let strike = shot_at(&mut w, Rolled::Hit);
+    assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
     assert_eq!(held_ki(&w), Some(10), "nothing spent");
 }
 
 #[test]
-fn diamond_soul_catches_a_traps_arrow_too() {
+fn before_diamond_soul_a_hit_stands() {
+    let mut w = ascetic(39);
+    set_ki(&mut w, 10);
+    let strike = shot_at(&mut w, Rolled::Hit);
+    assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
+    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+}
+
+/// A level-40 ascetic with ten ki springs a known arrow trap where they stand, its attack
+/// rigged to come to `rolled` (`trap/strike/<player>`): the world after, the trap's events, and
+/// the cell.
+fn trap_shot(rolled: Rolled) -> (World, Vec<Event>, Pos) {
     let mut w = ascetic(40);
     let player = w.state.player;
     let here = w.player_pos();
-    set_ki(&mut w, 20);
-    let hp = w.state.player().hp;
-    let (trap, _) = sure_shot(&w);
+    set_ki(&mut w, 10);
+    let trap = w.content().trap_id("arrow").expect("the arrow trap");
     let content = w.content().clone();
+    let set = crate::content::Trap::new(trap, content.trap(trap), false, None);
+    w.state.current_mut().traps.insert(here, set);
+    let label = format!("trap/strike/{}", w.state.actors.key(player));
+    rig_each(&mut w, &[(&label, &|rng: &mut Rng| rolled.rolls(rng))]);
     let mut events = Vec::new();
-    for _ in 0..12 {
-        let set = crate::content::Trap::new(trap, content.trap(trap), false, None);
-        w.state.current_mut().traps.insert(here, set);
-        w.spring_trap(here, player, &mut events);
-    }
-    let caught = 20 - held_ki(&w).expect("ki");
-    assert!(caught > 0, "some arrow of twelve hit and was caught");
-    let struck = (events.iter())
-        .filter(|e| matches!(e, Event::TrapStruck { strike, .. } if strike.is_hit()));
-    assert_eq!(struck.count(), 0, "every hit was caught");
-    assert_eq!(w.state.player().hp, hp, "nothing struck home");
-    assert_eq!(
-        arrows_at(&w, here),
-        u32::from(caught),
-        "each fell at their feet"
-    );
-    let plucked =
-        (spoken(&w, &w.news).into_iter()).filter(|n| *n == "You pluck the arrow from the air.");
-    assert_eq!(plucked.count(), usize::from(caught), "{:?}", w.news);
+    w.spring_trap(here, player, &mut events);
+    (w, events, here)
+}
+
+/// Whether `events` hold a trap's blow that struck home.
+fn trap_hit(events: &[Event]) -> bool {
+    (events.iter()).any(|e| matches!(e, Event::TrapStruck { strike, .. } if strike.is_hit()))
 }
 
 #[test]
-fn the_catch_replays_in_the_trap_hall() {
-    let content = builtin();
+fn diamond_soul_catches_a_traps_arrow_that_hits_for_a_point_of_ki() {
+    let (w, events, _) = trap_shot(Rolled::Hit);
+    assert_eq!(held_ki(&w), Some(9));
+    assert!(!trap_hit(&events), "a caught hit is a miss");
+}
+
+#[test]
+fn a_caught_traps_arrow_does_no_harm() {
+    let (w, _, _) = trap_shot(Rolled::Hit);
+    assert_eq!(w.state.player().hp, ascetic(40).state.player().hp);
+}
+
+#[test]
+fn a_caught_traps_arrow_falls_at_the_feet() {
+    let (w, _, here) = trap_shot(Rolled::Hit);
+    assert_eq!(arrows_at(&w, here), 1);
+}
+
+#[test]
+fn a_caught_traps_arrow_is_told() {
+    let (w, _, _) = trap_shot(Rolled::Hit);
+    assert_eq!(plucked(&w), 1, "{:?}", w.news);
+}
+
+#[test]
+fn a_traps_arrow_that_misses_is_not_caught() {
+    let (w, events, _) = trap_shot(Rolled::Miss);
+    assert!(!trap_hit(&events));
+    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(plucked(&w), 0);
+}
+
+/// The cell south of the trap hall's known arrow trap in the proving row
+/// (`showcase/levels/trap_hall.toml`'s `a`, at (16, 2)).
+const BELOW_IT: Pos = Pos::new(16, 3);
+
+/// A bare-handed ascetic past level 40 in the trap hall, from run seed `seed`, put below the
+/// proving row's arrow trap and stepping on and off it: the world and its replay.
+fn catch_run(seed: u64) -> (World, Replay) {
     let spec: CharacterSpec = "human,male,ascetic".parse().expect("a character");
-    let mut w = World::start_run(content, "traps", None, Some(&spec), None, true).expect("world");
+    let mut w =
+        World::start_run(builtin(), "traps", Some(seed), Some(&spec), None, true).expect("world");
     let mut replay = Replay::new(&w);
-    // Bare-handed at level 40 and more, on and off the proving row's arrow trap, often enough
-    // that it goes off (a known trap is mostly sidestepped) and an arrow is caught.
     let text = format!(
-        "remove:main_hand xp:5000000 levelup:auto move:N*14 move:W*21 move:N*3 {}",
-        "move:S move:N ".repeat(120)
+        "remove:main_hand xp:5000000 levelup:auto goto:{},{} {}",
+        BELOW_IT.x,
+        BELOW_IT.y,
+        "move:N move:S ".repeat(3)
     );
     for action in parse_actions(&text).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(
-        said.iter()
-            .any(|m| m == "You pluck the arrow from the air."),
-        "{said:?}"
-    );
+    (w, replay)
+}
+
+#[test]
+fn the_catch_replays() {
+    // The run's seed the first (from 0) under which an arrow is caught on the way, so the replay
+    // starts from the same seed.
+    let caught = |w: &World| {
+        (w.messages().iter()).any(|m| m.display() == "You pluck the arrow from the air.")
+    };
+    let seed = (0..200)
+        .find(|&s| caught(&catch_run(s).0))
+        .expect("a seed whose arrow is caught");
+    let (w, replay) = catch_run(seed);
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(w.content().clone())

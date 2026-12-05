@@ -12,8 +12,8 @@ use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::draws;
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::test_support::{draws, rig_trial};
 use crate::world::*;
 
 /// A human of `class` in the showcase (seed 7), with their kit, born under no sign, every score
@@ -507,53 +507,80 @@ fn a_save_holding_a_talent_the_content_no_longer_has_is_refused() {
     );
 }
 
-#[test]
-fn vanishing_act_a_sneak_attack_that_kills_leaves_the_thief_light_footed() {
+/// A level-40 thief beside a kobold of 1 hit point, asleep (so unaware of them: a blow at it is
+/// a sneak attack) if `asleep`, else awake and aware; the thief's blow at it rigged to kill it
+/// (`rig_trial`: the whole blow, its roll and its damage). The world after the blow.
+fn struck_down(asleep: bool) -> World {
     let mut w = world("thief");
     let content = w.content().clone();
     reach(&mut w, 40);
-    let mods = w.state.player().talent_mods(&content);
-    assert_eq!(
-        mods.stealth.sneak_kill_status,
-        content.status_id("light_footed")
-    );
     let kobold = beside(&mut w, "kobold", 1, Dir::E);
-    // Asleep, it is unaware of the thief: every blow at it is a sneak attack.
-    let asleep = content.sleep_status().expect("asleep");
-    let def = content.status(asleep).clone();
-    let them = w.state.actors.get_mut(&kobold).expect("kobold");
-    them.effects.add(asleep, &def, 1, None);
-    for _ in 0..30 {
-        assert!(!suffers(&w, "light_footed"));
-        run(&mut w, "move:E");
-        if !w.state.actors.contains_key(&kobold) {
-            assert!(
-                suffers(&w, "light_footed"),
-                "the kill leaves them light-footed"
-            );
-            return;
-        }
+    if asleep {
+        let sleep = content.sleep_status().expect("asleep");
+        let them = w.state.actors.get_mut(&kobold).expect("kobold");
+        them.effects.add(sleep, content.status(sleep), 1, None);
     }
-    panic!("no sneak attack killed the kobold");
+    let kills = |w: &mut World| run(w, "move:E");
+    rig_trial(&mut w, kills, |w, _| !w.state.actors.contains_key(&kobold));
+    assert!(!suffers(&w, "light_footed"));
+    run(&mut w, "move:E");
+    assert!(!w.state.actors.contains_key(&kobold), "the blow killed it");
+    w
 }
 
 #[test]
-fn the_burden_line_fast_healer_and_jack_of_all_trades() {
+fn vanishing_act_leaves_a_sneak_attack_kills_status() {
+    let w = world("thief");
+    let content = w.content().clone();
+    let book = content.talents();
+    let act = book.get(book.id("vanishing_act").expect("Vanishing act"));
+    let own = crate::talent::TalentMods::of(&content, act.effects.iter().cloned());
+    assert!(own.stealth.sneak_kill_status.is_some());
+}
+
+#[test]
+fn a_sneak_attack_that_kills_leaves_the_thief_light_footed() {
+    assert!(suffers(&struck_down(true), "light_footed"));
+}
+
+#[test]
+fn a_kill_that_is_no_sneak_attack_leaves_the_thief_as_they_were() {
+    assert!(!suffers(&struck_down(false), "light_footed"));
+}
+
+/// Talent `id`'s own effects, alone.
+fn own_mods(content: &Content, id: &str) -> crate::talent::TalentMods {
+    let book = content.talents();
+    let talent = book.get(book.id(id).expect("a talent"));
+    crate::talent::TalentMods::of(content, talent.effects.iter().cloned())
+}
+
+#[test]
+fn the_thiefs_25_gives_the_burden_lines_first_two_steps() {
     let mut t = world("thief");
-    let content = t.content().clone();
-    // The thief's 25 gives the burden line's first two steps (Uncanny dodge's place, #1198).
     reach(&mut t, 25);
     let me = t.state.player();
     assert!(me.talents.holds("pack_mule", None) && me.talents.holds("porter", None));
-    assert_eq!(me.talent_mods(&content).movement.burden_dex, 2);
+}
+
+#[test]
+fn the_burden_lines_steps_count_their_dexterity_together() {
+    let mut t = world("thief");
+    let content = t.content().clone();
+    reach(&mut t, 25);
+    let steps = own_mods(&content, "pack_mule").movement.burden_dex
+        + own_mods(&content, "porter").movement.burden_dex;
+    let held = t.state.player().talent_mods(&content).movement.burden_dex;
+    assert_eq!(held, steps);
+}
+
+#[test]
+fn fast_healer_hastens_resting_by_its_percent() {
+    // Fast healer, the Vigour talent the bard's table gives at 12 (Song of rest before #790).
     let mut b = world("bard");
-    // Fast healer, the Vigour talent the table gives (Song of rest before #790): resting's pace
-    // half again (`healing_rate` reads it).
+    let content = b.content().clone();
     reach(&mut b, 12);
-    let after = b
-        .state
-        .player()
-        .talent_mods(&content)
+    let after = (b.state.player().talent_mods(&content))
         .vigour
         .resting_percent;
     // Measured against a twin without it (the level's own pick may move the pace too).
@@ -563,34 +590,46 @@ fn the_burden_line_fast_healer_and_jack_of_all_trades() {
     let before = (twin.actors[&player].talent_mods(&content))
         .vigour
         .resting_percent;
-    assert_eq!(after, before + 50, "Fast healer");
-    // Jack of all trades: every trained skill's benefits read 5 higher.
+    let own = own_mods(&content, "fast_healer").vigour.resting_percent;
+    assert!(own > 0);
+    assert_eq!(after, before + own);
+}
+
+/// The first benefit of Dodging (whose effect every trained bard has).
+fn dodging_effect(content: &Content) -> crate::skills::Effect {
     let id = content.skill_id("dodging").expect("dodging");
-    let effect = content
-        .skill(id)
-        .benefits
-        .first()
+    (content.skill(id).benefits.first())
         .expect("a benefit")
-        .effect;
-    let raised = |w: &World| {
-        let me = w.state.player();
-        let bonus: Vec<_> = me.skills.iter().map(|(s, _)| (s, 5)).collect();
-        me.skills.effect_with(&content, effect, &bonus)
-    };
-    // Jack of all trades (25) takes skills up and adds nothing to them; Master of none (50) does.
+        .effect
+}
+
+#[test]
+fn jack_of_all_trades_adds_nothing_to_the_skills_it_takes_up() {
+    let mut b = world("bard");
+    let content = b.content().clone();
+    let effect = dodging_effect(&content);
     reach(&mut b, 25);
-    let plain = b.state.player().skills.effect(&content, effect);
-    assert_eq!(b.state.player().skill_effect(&content, effect), plain);
+    let me = b.state.player();
     assert_eq!(
-        b.state.player().talent_mods(&content).growth.trained_skills,
-        0
+        me.skill_effect(&content, effect),
+        me.skills.effect(&content, effect)
     );
+    assert_eq!(me.talent_mods(&content).growth.trained_skills, 0);
+}
+
+#[test]
+fn master_of_none_raises_every_trained_skills_benefits() {
+    let mut b = world("bard");
+    let content = b.content().clone();
+    let effect = dodging_effect(&content);
     reach(&mut b, 50);
-    assert_eq!(b.state.player().skill_effect(&content, effect), raised(&b));
-    assert_eq!(
-        b.state.player().talent_mods(&content).growth.trained_skills,
-        5
-    );
+    let more = own_mods(&content, "master_of_none").growth.trained_skills;
+    assert!(more > 0);
+    let me = b.state.player();
+    let bonus: Vec<_> = me.skills.iter().map(|(s, _)| (s, more)).collect();
+    let raised = me.skills.effect_with(&content, effect, &bonus);
+    assert_eq!(me.skill_effect(&content, effect), raised);
+    assert_eq!(me.talent_mods(&content).growth.trained_skills, more);
 }
 
 /// The skills the player is trained in, by id, with their values.

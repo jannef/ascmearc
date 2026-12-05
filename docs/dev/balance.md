@@ -79,6 +79,12 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   and a half-elf's Bluff, a score of 8 or less, of 16 or more), an aristocrat's rapier being
   magic, and the game's sounds with a noise drawn every sample held to themselves at 44.1 and
   96 kHz (`docs/design/audio.md` §8.2).
+- **The everyday classes** (`classes.rs`; #2931 moved them from core's `world/classes` tests):
+  a merchant in Cēaptūn puts 1000 gold with their business partner for a year (51 weeks): its
+  mean growth and how often the year loses, with no quest done and with every quest done (the
+  largest weekly bonus); and an aristocrat rising from level 1 to 60 a level at a time: the share
+  of level-ups whose stipend puts a find by, plain and with Landed noble (`data/rules/
+  invest.toml` and `stipend.toml` give the targets).
 
 A probe drives the game as a player would, through core's public API: `World::start_run` on
 fixture levels added to the built-in content (`rig.rs`), action text and dev actions

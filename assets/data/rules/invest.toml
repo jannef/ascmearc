@@ -20,7 +20,7 @@
 # 5.3 % a year on average (1.001^(360/7)), with a standard deviation of about 8.3 %: about three
 # years in ten lose money. Each of Cēaptūn's fourteen quests adds 1 (all of them: 24, 13 % a
 # year) and Fire in the deep, which reopens the mines, 6 more (everything: 30, 16 % a year, and
-# one year in thirty loses). world/classes/invest_tests.rs checks these by simulation.
+# one year in thirty loses). The balance probes `invest_year_*` measure these (docs/dev/balance.md).
 
 fees = { invest = 2, withdraw = 2 }
 week = { base = 10, dice = "4d201-404" }

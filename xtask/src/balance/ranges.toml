@@ -346,3 +346,31 @@ from = "measured 3.5 (2026-12-05, 200 seeds); a band for the scatter, a halved o
 [sound_noise_held_at_every_rate]
 range = [38, 66]
 from = "measured 52.1 (2026-12-05, 200 seeds); a share of renderings within 1 dB and a tenth of their brightness, not the old means' 0.2 dB"
+
+# The everyday classes (`classes.rs`; #2931 moved them here from core's `world/classes` tests):
+# a merchant's stake over a year, its growth and the years that lose, %, plain and with every
+# quest done; an aristocrat's level-ups that put a find by, %, plain and with Landed noble.
+
+[invest_year_growth]
+range = [3, 9]
+from = "the data's 5.3 % a year at the base (rules/invest.toml); measured 5.9 (2026-12-05, 200 seeds)"
+
+[invest_year_lost]
+range = [12, 38]
+from = "the data's \"about three years in ten\" (rules/invest.toml); measured 23.0 (2026-12-05, 200 seeds)"
+
+[invest_year_growth_all_quests]
+range = [12, 21]
+from = "the data's 16 % a year with everything done (rules/invest.toml); measured 17.3 (2026-12-05, 200 seeds)"
+
+[invest_year_lost_all_quests]
+range = [0, 10]
+from = "the data's one year in thirty (rules/invest.toml); measured 3.0 (2026-12-05, 200 seeds)"
+
+[stipend_find]
+range = [30, 50]
+from = "the owner's 30 to 50 % of level-ups (rules/stipend.toml); measured 35.8 (2026-12-05, 200 seeds)"
+
+[stipend_find_landed_noble]
+range = [33, 58]
+from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no design target"
