@@ -41,7 +41,8 @@ Stamina is no one class's: it is the pool of anyone who fights with a weapon's a
 
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
-[Charge](class-warrior.md#talent-charge). A warrior holds it, full, from level 1 (Charge gives it).
+[Charge](talents-fighting.md#talent-charge). Whoever holds Charge holds it, full (Charge gives it),
+so a warrior has it from level 1.
 Anyone else gets it, full, from the first [weapon skill value](weapon-skills.md#what-a-value-teaches) that
 teaches an active ability.
 

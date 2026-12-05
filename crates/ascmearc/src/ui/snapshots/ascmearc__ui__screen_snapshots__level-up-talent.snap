@@ -17,27 +17,28 @@ expression: shown
             │   g  Sworn foe                   You have sworn yourself against one ki… │
             │   h  Wand mastery                You draw more from a wand than its mak… │
             │   i  Weapon focus (long blades)  You have drilled with one kind of weap… │
+            │   j  Whirling charge             Your Charge cuts a lane: every foe bes… │
             │ Guard                                                                    │
-            │   j  Stalwart                    Standing on the defensive costs your b… │
+            │   k  Stalwart                    Standing on the defensive costs your b… │
             │ Shadow                                                                   │
-            │   k  Lamplighter                 You tend your lantern well: it burns b… │
-            │   l  Night eyes                  Your eyes grow used to the dark: you s… │
-            │   m  Sharp-eyed                  Little escapes your eye: you notice th… │
+            │   l  Lamplighter                 You tend your lantern well: it burns b… │
+            │   m  Shadow-wise                 You know how to keep to the shadows: e… │
+            │   n  Sharp-eyed                  Little escapes your eye: you notice th… │
             │ Wayfarer                                                                 │
-            │   n  Pious                       You keep the old observances: a temple… │
-            │   o  Swimmer                     Water does not slow you: you wade as q… │
+            │   o  Pious                       You keep the old observances: a temple… │
+            │   p  Swimmer                     Water does not slow you: you wade as q… │
             │ Scholar                                                                  │
-            │   p  Clear mind                  A mind at peace gathers its strength q… │
-            │   q  Deep well                   Your power runs deep: more mana, and m… │
-            │   r  Skill focus                 You have a knack for one trade you kno… │
+            │   q  Clear mind                  A mind at peace gathers its strength q… │
+            │   r  Deep well                   Your power runs deep: more mana, and m… │
+            │   s  Skill focus                 You have a knack for one trade you kno… │
             │ Spellcraft                                                               │
-            │   s  Keen mind                   One school of magic, or one element, a… │
-            │   t  Quick study                 Spells come easily to you: you learn t… │
-            │   u  School focus                You have made one school of magic, or … │
+            │   t  Keen mind                   One school of magic, or one element, a… │
+            │   u  Quick study                 Spells come easily to you: you learn t… │
+            │   v  School focus                You have made one school of magic, or … │
             │                                                                          │
             │ Your stamina holds a good deal more.                                     │
             │                                                                          │
             │                                                                          │
             │                                                                          │
-            │ a-u or Enter choose   > < page                                           │
-            └──────────────────────────────────────────────────────────────────────────┘
+            │ a-v or Enter choose   > < page                                           │
+ The Hub  HP└──────────────────────────────────────────────────────────────────────────┘ ? controls

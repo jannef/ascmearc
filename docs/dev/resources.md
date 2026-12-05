@@ -203,8 +203,9 @@ statuses).
 - **Stamina** (SP1, #560; the combat progression design §4.5): the entry of
   `resources.toml` (file order is save order), `short = "Sta"`, `max = 10`, `max_from = { stat =
   "toughness", per_levels = 10, least = 5 }`, `regenerates = 12`, resting too, starting full.
-  The warrior's granted talent `charge` (`grants_resource`, beside its `charge` effect; #1466,
-  which removed Trained wind) is in the level-1 row of the warrior's table (`data/classes/`), so
+  The talent `charge` (`grants_resource`, beside its `charge` effect; #1466, which removed
+  Trained wind) is a Weaponcraft pick for Strength and Toughness 13 (#3008), so whoever picks it
+  holds the pool; it is in the level-1 row of the warrior's table (`data/classes/`), so
   `class::grant` holds it at creation and `World::grant_class` on load; every other character
   gets it from the first weapon active a value teaches (`fight.rs::grant_stamina`). The weapon
   actives spend it (#564, `world/combat/weapon_active.rs::pay_active`, through `spend_resource`, after

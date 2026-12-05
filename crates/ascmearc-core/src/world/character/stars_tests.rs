@@ -33,14 +33,18 @@ fn born_with(content: Arc<Content>, animal: &str, element: &str, day: u32) -> Wo
     World::from_state(content, state).expect("restores")
 }
 
-/// The talents held except a class's abilities (a warrior's come with the character).
+/// The talents held except a class's abilities (a warrior's come with the character: its table's,
+/// a pickable such as Charge among them).
 fn held(w: &World) -> Vec<String> {
     let book = w.content().talents();
+    let class = (w.character()).and_then(|c| c.spec.class(w.content()).ok());
+    let tabled = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
     (w.state.player().talents.iter())
         .filter(|t| {
             book.id(&t.id)
                 .is_none_or(|id| !book.tree(book.get(id).tree).class)
         })
+        .filter(|t| !tabled(&t.id))
         // A race's grant (the humans' Versatile) is no gift of the sign.
         .filter(|t| {
             book.id(&t.id)
