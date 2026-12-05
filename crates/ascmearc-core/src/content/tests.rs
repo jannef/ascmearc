@@ -602,25 +602,21 @@ fn a_lair_draws_its_strays_from_the_populations_only() {
     assert_eq!(spawning("cealdhlaw").pool, danger::StrayPool::All);
 }
 
-/// With the exploding out-of-depth draw (#1711), uncapped,
-/// anything the campaign knows may come to a level-1 floor at astronomical odds: a type no
-/// population names, and the deepest type of all.
+/// With the exploding out-of-depth draw (#1711), uncapped, anything the campaign's generic list
+/// holds may come to a level-1 floor: the barrow's draw at danger 1, out of depth and rolled
+/// deeper to the deepest type's level, picks that type on its band there. Rigged on the draws
+/// (the stray roll, the out-of-depth roll, each deeper roll, the pick), with every draw out of
+/// depth and each step deeper at 95 %.
 #[test]
-fn a_first_floor_draw_gone_far_above_danger_may_bring_anything() {
+fn a_first_floor_draw_gone_far_above_danger_may_bring_the_deepest_type() {
     let content = builtin();
     let barrow = (content
         .dungeon("cealdhlaw")
         .and_then(|d| d.spawning.as_ref()))
     .expect("cealdhlaw");
-    let lives: BTreeSet<CreatureId> = (content.dungeons.values())
-        .filter_map(|d| d.spawning.as_ref())
-        .flat_map(|s| s.population.iter().copied())
-        .collect();
     let once = BTreeSet::new();
     let own = content.candidates(&barrow.population, &once);
     let generic = content.candidates(&barrow.generic, &once);
-    // Every draw out of depth, each step deeper at 95 % (the shipped 5 % would take seeds past
-    // counting): the first of 10 000 seeds whose draw on a danger-1 floor gives `wanted`.
     let odds = danger::Odds {
         stray: 0,
         above_danger: 100,
@@ -628,21 +624,39 @@ fn a_first_floor_draw_gone_far_above_danger_may_bring_anything() {
         dread_one_in: 0,
         neutral: 100,
     };
-    let first = |wanted: &dyn Fn(CreatureId) -> bool| {
-        (0..10_000u64).find_map(|seed| {
-            let mut rng = crate::rng::Rng::stream(seed, "test");
-            let c = danger::draw(&mut rng, &own, &generic, 1, &odds).expect("a draw");
-            wanted(c).then_some(c)
-        })
+    // The deepest type of the generic list, and where its band lies among the weights there.
+    let (at, deepest) = (generic.iter())
+        .map(|&(c, levels, _, _)| (levels.1, c))
+        .max()
+        .expect("a generic list");
+    let weigh = |&(_, (from, to), factor, _): &danger::Candidate| {
+        danger::weight(at.clamp(from, to), factor, at)
     };
-    let far = first(&|c| content.creature(c).level >= 40 && !lives.contains(&c));
-    assert!(far.is_some(), "no deep type of no population");
-    // The deepest type that may come there at all, drawn on a danger-1 floor.
-    let deepest = generic.iter().map(|&(_, levels, _, _)| levels.1).max();
-    let deepest = deepest.expect("a generic list");
-    assert!(deepest >= 40, "{deepest}");
-    let c = first(&|c| content.creature(c).level == deepest).expect("the deepest type drawn");
-    assert_eq!(content.creature(c).level, deepest);
+    assert!(
+        own.iter().all(|c| weigh(c) == 0),
+        "the own folk are too weak there"
+    );
+    let total: u32 = generic.iter().map(weigh).sum();
+    let from: u32 = (generic.iter())
+        .take_while(|c| c.0 != deepest)
+        .map(weigh)
+        .sum();
+    let own_weight = weigh(
+        generic
+            .iter()
+            .find(|c| c.0 == deepest)
+            .expect("its candidate"),
+    );
+    let band = from..from + own_weight;
+    let mut rng = crate::test_support::rigged_stream("far", |r| {
+        // The stray and out-of-depth rolls; one deeper for free, then a deeper roll under 95 for
+        // each level further, and one of 95.
+        r.below(100);
+        r.below(100);
+        (2..at).all(|_| r.below(100) < 95) && r.below(100) >= 95 && band.contains(&r.below(total))
+    });
+    let drawn = danger::draw(&mut rng, &own, &generic, 1, &odds).expect("a draw");
+    assert_eq!(drawn, deepest);
 }
 
 #[test]

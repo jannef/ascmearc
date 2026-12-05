@@ -147,21 +147,45 @@ mod tests {
         assert_eq!(hard.difficulty(), 20);
     }
 
+    /// The chance to break a door is strength in sturdiness, in percent, capped at 100.
     #[test]
-    fn kicks_break_doors_with_a_chance_of_strength_in_sturdiness() {
+    fn the_chance_to_break_a_door_is_strength_in_sturdiness() {
         assert_eq!(break_chance(10, 30), 33);
         assert_eq!(break_chance(9, 30), 30);
         assert_eq!(break_chance(18, 30), 60);
         assert_eq!(break_chance(30, 30), 100);
         assert_eq!(break_chance(40, 30), 100);
         assert_eq!(break_chance(1, 100), 1);
-        // The draws agree with the chance: over every value the die can show.
-        let mut rng = Rng::stream(7, "kicks");
-        let tries = 30_000;
-        let broke = (0..tries).filter(|_| kick_breaks(10, 30, &mut rng)).count();
-        let percent = broke * 100 / tries;
-        assert!((31..=35).contains(&percent), "{percent}% broke");
-        // Deterministic: the same stream breaks the same doors.
+    }
+
+    /// A kick breaks a door on a draw of its sturdiness under the kicker's strength, and holds
+    /// on one of it: strength in sturdiness.
+    #[test]
+    fn a_kick_breaks_a_door_on_a_draw_under_the_kickers_strength() {
+        let kick = |draw| {
+            kick_breaks(
+                10,
+                30,
+                &mut crate::test_support::drawing("kicks", &[(30, draw)]),
+            )
+        };
+        assert!(kick(9));
+        assert!(!kick(10));
+    }
+
+    /// As strong as the door is sturdy: it breaks even on the highest draw.
+    #[test]
+    fn a_kick_as_strong_as_the_door_is_sturdy_always_breaks() {
+        assert!(kick_breaks(
+            30,
+            30,
+            &mut crate::test_support::drawing("kicks", &[(30, 29)])
+        ));
+    }
+
+    /// The same stream breaks the same doors.
+    #[test]
+    fn kicks_are_the_same_from_the_same_stream() {
         let rolls = |seed| {
             let mut rng = Rng::stream(seed, "kicks");
             (0..20)
@@ -169,8 +193,5 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(rolls(3), rolls(3));
-        // As strong as the door is sturdy: it always breaks.
-        let mut rng = Rng::stream(1, "kicks");
-        assert!((0..100).all(|_| kick_breaks(30, 30, &mut rng)));
     }
 }

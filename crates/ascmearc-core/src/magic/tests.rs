@@ -4,6 +4,7 @@ use super::*;
 use crate::content::{Content, ObjectId};
 use crate::object::Stack;
 use crate::rng::Rng;
+use crate::test_support::drawing;
 use std::collections::BTreeSet;
 
 /// The built-in content without the exploding item level (#2784): these tests state what a
@@ -120,142 +121,270 @@ fn the_builtin_affixes_cover_every_kind_of_item() {
     }
 }
 
+/// Magic items as loot makes them at item level 8, short of the trim.
+fn magic_items(c: &Content) -> Vec<Stack> {
+    (roll_untrimmed(c, 300, 8, LootGrade::Magic).into_iter())
+        .filter(|s| s.rarity() == Rarity::Magic)
+        .collect()
+}
+
+/// A magic item has one affix or two, at most one of each kind (an invariant of each).
 #[test]
-fn magic_items_have_one_or_two_affixes_and_mostly_one() {
+fn a_magic_item_has_one_or_two_affixes_at_most_one_of_each_kind() {
     let c = content();
     // Before the trim: a capacity-1 base keeps one (`capacity_tests.rs`).
-    let items = roll_untrimmed(&c, 3000, 8, LootGrade::Magic);
-    let (mut one, mut two) = (0, 0);
-    for stack in &items {
-        let Some(magic) = stack.magic() else { continue };
-        if magic.rarity != Rarity::Magic {
-            continue;
-        }
+    for stack in magic_items(&c) {
+        let magic = stack.magic().expect("magic");
         magic.check(c.object(stack.object), &c).expect("valid");
         let rolled = magic.rolled(&c);
         let per = |k: AffixKind| rolled.iter().filter(|r| r.def.kind == k).count();
         assert!(per(AffixKind::Prefix) <= 1 && per(AffixKind::Suffix) <= 1);
-        match rolled.len() {
-            1 => one += 1,
-            2 => two += 1,
-            n => panic!("a magic item with {n} affixes"),
-        }
-        assert!(magic.name.is_none() && !magic.identified);
+        assert!((1..=2).contains(&rolled.len()), "{} affixes", rolled.len());
     }
-    // A prefix only 40 %, a suffix only 40 %, one of each 20 % (affixes.toml).
-    let share = two * 100 / (one + two);
-    assert!(
-        (15..=25).contains(&share),
-        "{one} with one affix, {two} with two"
-    );
 }
 
+/// A magic item is found unnamed and unidentified (an invariant of each).
 #[test]
-fn rare_items_have_three_to_six_affixes_at_most_three_of_each() {
+fn a_magic_item_is_found_unnamed_and_unidentified() {
     let c = content();
-    // Before the trim: most bases hold fewer (`capacity_tests.rs`).
-    let items = roll_untrimmed(&c, 2000, 8, LootGrade::Rare);
-    let mut counts = [0usize; 7];
-    for stack in &items {
+    for stack in magic_items(&c) {
+        let magic = stack.magic().expect("magic");
+        assert!(magic.name.is_none() && !magic.identified);
+    }
+}
+
+/// `object` made as floor loot of item level `level`, at least of `grade`, short of the trim,
+/// from `rng`.
+fn made(c: &Content, object: &str, (level, grade): (u8, LootGrade), rng: &mut Rng) -> Stack {
+    let spec = loot::Spec::new(loot::Origin::Floor, level).grade(grade);
+    let base = self::object(c, object);
+    loot::make_unfinished(c, &spec, base, 1, &loot::Finder::NONE, rng)
+}
+
+/// A magic long sword's shape (a prefix, a suffix, or one of each) is drawn by the
+/// `magic_affixes` weights: each shape on the first and the last draw of its band, after the
+/// rarity's draw comes to magic. How often each comes is a balance probe (`cargo xtask balance
+/// --only loot_magic_two`).
+#[test]
+fn a_magic_items_shape_is_drawn_by_the_magic_affixes_weights() {
+    let c = content();
+    let affixes = c.affixes();
+    let rarities = affixes.rarity_weight(Rarity::Magic) + affixes.rarity_weight(Rarity::Rare);
+    let [prefix, suffix, both] = affixes.magic_affixes;
+    let total = prefix + suffix + both;
+    let shapes = [
+        (0, prefix, (1, 0)),
+        (prefix, suffix, (0, 1)),
+        (prefix + suffix, both, (1, 1)),
+    ];
+    for (from, weight, (prefixes, suffixes)) in shapes {
+        for draw in [from, from + weight - 1] {
+            let mut rng = drawing("shape", &[(rarities, 0), (total, draw)]);
+            let stack = made(&c, "long_sword", (40, LootGrade::Magic), &mut rng);
+            let rolled = stack.magic().expect("magic").rolled(&c);
+            let per = |k: AffixKind| rolled.iter().filter(|r| r.def.kind == k).count();
+            let shape = (per(AffixKind::Prefix), per(AffixKind::Suffix));
+            assert_eq!(shape, (prefixes, suffixes), "draw {draw} of {total}");
+        }
+    }
+}
+
+/// Rare items as loot makes them at item level 8, short of the trim.
+fn rare_items(c: &Content) -> Vec<Stack> {
+    roll_untrimmed(c, 200, 8, LootGrade::Rare)
+}
+
+/// A rare item has at most `most_per_kind` prefixes and as many suffixes (an invariant of each).
+#[test]
+fn a_rare_item_has_at_most_its_most_of_each_kind() {
+    let c = content();
+    let most = usize::from(c.affixes().most_per_kind);
+    for stack in rare_items(&c) {
         let magic = stack.magic().expect("rare");
         assert_eq!(magic.rarity, Rarity::Rare);
         magic.check(c.object(stack.object), &c).expect("valid");
         let rolled = magic.rolled(&c);
         let per = |k: AffixKind| rolled.iter().filter(|r| r.def.kind == k).count();
-        assert!(per(AffixKind::Prefix) <= 3 && per(AffixKind::Suffix) <= 3);
-        let categories: BTreeSet<_> = rolled.iter().map(|r| &r.def.category).collect();
-        assert_eq!(categories.len(), rolled.len(), "no two of one category");
-        let name = magic.name.as_deref().expect("a name");
-        assert_eq!(name.split(' ').count(), 2, "two words: {name}");
-        counts[rolled.len()] += 1;
+        assert!(per(AffixKind::Prefix) <= most && per(AffixKind::Suffix) <= most);
     }
-    // 3: 50 %, 4: 30 %, 5: 15 %, 6: 5 % (affixes.toml), a few short where nothing is left.
-    let share = |n: usize| counts[n] * 100 / items.len();
-    assert!((44..=56).contains(&share(3)), "half three: {counts:?}");
-    assert!((25..=35).contains(&share(4)), "{counts:?}");
-    assert!((11..=19).contains(&share(5)), "{counts:?}");
-    assert!((2..=8).contains(&share(6)), "now and then six: {counts:?}");
 }
 
-/// No item loot makes has two affixes of one category (nor, so, of one effect), at any item
-/// level, over many draws.
+/// A rare item has a name of two words (an invariant of each).
+#[test]
+fn a_rare_item_has_a_name_of_two_words() {
+    let c = content();
+    for stack in rare_items(&c) {
+        let name = stack
+            .magic()
+            .and_then(|m| m.name.as_deref())
+            .expect("a name");
+        assert_eq!(name.split(' ').count(), 2, "two words: {name}");
+    }
+}
+
+/// A rare long sword's count of affixes is drawn by the `rare_counts` weights: each count on the
+/// first and the last draw of its band (at item level 40, where enough may roll). How often each
+/// comes is a balance probe (`cargo xtask balance --only loot_rare_rolled`).
+#[test]
+fn a_rare_items_count_is_drawn_by_the_rare_counts_weights() {
+    let c = content();
+    let affixes = c.affixes();
+    let rare = affixes.rarity_weight(Rarity::Rare);
+    let total: u32 = affixes.rare_counts.iter().map(|(_, w)| w).sum();
+    let mut from = 0;
+    for &(count, weight) in &affixes.rare_counts {
+        for draw in [from, from + weight - 1] {
+            let mut rng = drawing("count", &[(rare, 0), (total, draw)]);
+            let stack = made(&c, "long_sword", (40, LootGrade::Rare), &mut rng);
+            let rolled = stack.magic().expect("rare").affixes.len();
+            assert_eq!(rolled, usize::from(count), "draw {draw} of {total}");
+        }
+        from += weight;
+    }
+}
+
+/// Rare finds of floor loot at every tenth item level and the top.
+fn rares_of_every_level(c: &Content) -> Vec<Stack> {
+    [1, 8, 16, 24, 32, 40]
+        .into_iter()
+        .flat_map(|level| roll_many(c, 200, level, LootGrade::Rare))
+        .collect()
+}
+
+/// No item loot makes has two affixes of one category, at any item level (an invariant of
+/// each).
 #[test]
 fn no_rolled_item_repeats_an_affix_category() {
     let c = content();
-    let mut rolled_any = 0;
-    for level in [1, 8, 16, 24, 32, 40] {
-        for stack in roll_many(&c, 1000, level, LootGrade::Rare) {
-            let magic = stack.magic().expect("rare");
-            magic.check(c.object(stack.object), &c).expect("valid");
-            let rolled = magic.rolled(&c);
-            let categories: BTreeSet<_> = rolled.iter().map(|r| &r.def.category).collect();
-            let groups: BTreeSet<_> = rolled.iter().map(|r| r.def.group()).collect();
-            assert_eq!(categories.len(), rolled.len(), "{:?}", magic.affixes);
-            assert_eq!(groups.len(), rolled.len(), "{:?}", magic.affixes);
-            rolled_any += rolled.len();
-        }
+    for stack in rares_of_every_level(&c) {
+        let rolled = stack.magic().expect("rare").rolled(&c);
+        let categories: BTreeSet<_> = rolled.iter().map(|r| &r.def.category).collect();
+        assert_eq!(categories.len(), rolled.len(), "{:?}", stack.magic());
     }
-    assert!(rolled_any > 6000, "{rolled_any} affixes");
 }
 
+/// Nor two of one effect's group, so (an invariant of each).
 #[test]
-fn tiers_follow_the_item_level_and_values_their_range() {
+fn no_rolled_item_repeats_an_affix_group() {
     let c = content();
-    for level in [1, 3, 8] {
-        for stack in roll_many(&c, 800, level, LootGrade::Rare) {
-            let magic = stack.magic().expect("rare");
-            assert_eq!(magic.level, level);
-            for r in magic.rolled(&c) {
-                let tier = r.def.tier(r.tier).expect("a tier");
-                assert!(
-                    tier.level <= level,
-                    "{} tier {} at level {level}",
-                    r.def.id,
-                    r.tier
-                );
-                assert!((tier.min..=tier.max).contains(&r.value));
-                let kind = c.object(stack.object).kind.expect("a base item");
-                assert!(r.def.bases.contains(&kind), "{} on {kind:?}", r.def.id);
-            }
-            // Bases come from their level on.
-            assert!(c.object(stack.object).level <= level);
-        }
+    for stack in rares_of_every_level(&c) {
+        let rolled = stack.magic().expect("rare").rolled(&c);
+        let groups: BTreeSet<_> = rolled.iter().map(|r| r.def.group()).collect();
+        assert_eq!(groups.len(), rolled.len(), "{:?}", stack.magic());
     }
-    // A higher item level reaches higher tiers; item level 1 only the first.
-    let past = |level, tier| {
-        roll_many(&c, 800, level, LootGrade::Rare).iter().any(|s| {
-            let m = s.magic().expect("rare");
-            m.rolled(&c).iter().any(|r| r.tier >= tier)
+}
+
+/// Rare finds at item levels 1, 3, and 8, with their level.
+fn rares_at_low_levels(c: &Content) -> Vec<(u8, Stack)> {
+    [1, 3, 8]
+        .into_iter()
+        .flat_map(|level| {
+            roll_many(c, 200, level, LootGrade::Rare)
+                .into_iter()
+                .map(move |s| (level, s))
         })
-    };
-    assert!(past(8, 3) && !past(1, 2));
+        .collect()
 }
 
+/// A find is made at its item level (an invariant of each).
 #[test]
-fn loot_is_mostly_normal_and_rolls_the_same_from_the_same_stream() {
+fn a_find_is_made_at_its_item_level() {
     let c = content();
-    let items = roll_many(&c, 2000, 4, LootGrade::Any);
-    let of = |r: Rarity| items.iter().filter(|s| s.rarity() == r).count();
-    let (normal, magic, rare) = (of(Rarity::Normal), of(Rarity::Magic), of(Rarity::Rare));
-    assert!(
-        normal > magic && magic > rare && rare > 0,
-        "{normal} {magic} {rare}"
-    );
+    for (level, stack) in rares_at_low_levels(&c) {
+        assert_eq!(stack.magic().expect("rare").level, level);
+    }
+}
+
+/// A find's base comes from its own level on (an invariant of each).
+#[test]
+fn a_finds_base_is_of_its_item_level_or_below() {
+    let c = content();
+    for (level, stack) in rares_at_low_levels(&c) {
+        let def = c.object(stack.object);
+        assert!(def.level <= level, "{} at {level}", def.id);
+    }
+}
+
+/// Every affix rolled is of a tier the item level reaches, its value within the tier, and on a
+/// base it may take (an invariant of each).
+#[test]
+fn every_affix_rolled_is_of_a_reached_tier_its_value_in_range_on_a_base_it_takes() {
+    let c = content();
+    for (level, stack) in rares_at_low_levels(&c) {
+        let kind = c.object(stack.object).kind.expect("a base item");
+        for r in stack.magic().expect("rare").rolled(&c) {
+            let tier = r.def.tier(r.tier).expect("a tier");
+            assert!(
+                tier.level <= level,
+                "{} tier {} at {level}",
+                r.def.id,
+                r.tier
+            );
+            assert!((tier.min..=tier.max).contains(&r.value), "{}", r.def.id);
+            assert!(r.def.bases.contains(&kind), "{} on {kind:?}", r.def.id);
+        }
+    }
+}
+
+/// A ring found as floor loot is normal, magic, or rare by the rarity weights: each on the
+/// first and the last draw of its band. How often each comes is a balance probe (`cargo xtask
+/// balance --only loot_rarity`).
+#[test]
+fn a_finds_rarity_is_drawn_by_the_rarity_weights() {
+    let c = content();
+    let weights = Rarity::ROLLED.map(|r| (r, c.affixes().rarity_weight(r)));
+    let total: u32 = weights.iter().map(|(_, w)| w).sum();
+    let ring = (c.object_defs().iter())
+        .find(|o| o.is_jewellery() && o.kind.is_some())
+        .map(|o| o.id.clone())
+        .expect("a ring");
+    let mut from = 0;
+    for (rarity, weight) in weights {
+        for draw in [from, from + weight - 1] {
+            let mut rng = drawing("rarity", &[(total, draw)]);
+            let stack = made(&c, &ring, (4, LootGrade::Any), &mut rng);
+            assert_eq!(stack.rarity(), rarity, "draw {draw} of {total}");
+        }
+        from += weight;
+    }
+}
+
+/// Loot rolls the same from the same stream.
+#[test]
+fn loot_rolls_the_same_from_the_same_stream() {
+    let c = content();
     assert_eq!(
-        items,
-        roll_many(&c, 2000, 4, LootGrade::Any),
-        "deterministic"
+        roll_many(&c, 50, 4, LootGrade::Any),
+        roll_many(&c, 50, 4, LootGrade::Any)
     );
-    // Ammunition comes in stacks.
-    let ammo: Vec<_> = (items.iter())
-        .filter(|s| c.object(s.object).kind == Some(ItemKind::Ammo))
-        .collect();
-    assert!(!ammo.is_empty());
+}
+
+/// Ammunition is found in stacks, as many as `ammo` allows (an invariant of each find).
+#[test]
+fn ammunition_is_found_in_stacks_of_the_ammo_range() {
+    let c = content();
+    let missiles = [c.item_class_id("missiles").expect("missiles")];
+    let spec = loot::Spec::new(loot::Origin::Floor, 4).classes(&missiles);
     let [least, most] = c.loot_sources().ammo;
-    assert!(
-        ammo.iter()
-            .all(|s| (least..=most).contains(&(s.count as i32)))
-    );
+    let mut rng = Rng::stream(7, "ammo");
+    for _ in 0..50 {
+        let stack = loot::find(
+            &c,
+            &spec,
+            &loot::Finder::NONE,
+            &mut BTreeSet::new(),
+            &mut rng,
+        )
+        .expect("a find");
+        if c.object(stack.object).kind != Some(ItemKind::Ammo) {
+            continue;
+        }
+        assert!(
+            (least..=most).contains(&(stack.count as i32)),
+            "{}",
+            stack.count
+        );
+    }
 }
 
 #[test]
@@ -663,33 +792,24 @@ fn a_buckler_is_not_said_to_slow_the_blows_beside_it() {
     );
 }
 
+/// A spell scroll is among loot's bases from its own item level on, and not below it: the deep
+/// spells come only deep. Which spell each scroll teaches and how common it is are data.
 #[test]
-fn spell_scrolls_drop_by_level() {
+fn a_spell_scroll_is_found_from_its_own_item_level_and_not_below() {
     let c = content();
-    // The difficulty of the spell a stack's scroll teaches, if it is one.
-    let level = |s: &Stack| {
-        let reading = c.object(s.object).read.as_ref()?;
-        Some(c.spell(reading.spell()?).difficulty)
+    let among = |id: ObjectId, level: u8| {
+        let spec = loot::Spec::new(loot::Origin::Floor, level);
+        loot::bases(&c, &spec).iter().any(|&(o, _)| o == id)
     };
-    // Shallow: no difficulty-19 scroll (item level 6) yet, but cantrips.
-    let shallow: Vec<u8> = (roll_many(&c, 4000, 3, LootGrade::Any).iter())
-        .filter_map(level)
-        .collect();
-    assert!(
-        shallow.iter().any(|&l| l <= 9) && !shallow.iter().any(|&l| l >= 19),
-        "{shallow:?}"
-    );
-    // Deep: every difficulty, the low ones commoner.
-    let deep: Vec<u8> = (roll_many(&c, 8000, 8, LootGrade::Any).iter())
-        .filter_map(level)
-        .collect();
-    let of =
-        |levels: std::ops::RangeInclusive<u8>| deep.iter().filter(|d| levels.contains(d)).count();
-    assert!(of(19..=20) > 0, "{deep:?}");
-    assert!(
-        of(8..=9) > of(19..=20) && of(11..=12) > of(19..=20),
-        "{deep:?}"
-    );
+    let scrolls = (c.object_defs().iter().enumerate())
+        .filter(|(_, o)| o.frequency > 0 && o.read.as_ref().is_some_and(|r| r.spell().is_some()));
+    for (i, def) in scrolls {
+        let id = ObjectId(i as u16);
+        assert!(among(id, def.level.max(1)), "{} at {}", def.id, def.level);
+        if def.level > 1 {
+            assert!(!among(id, def.level - 1), "{} below {}", def.id, def.level);
+        }
+    }
 }
 
 /// Fixture affixes for the system effects (docs/design/affixes-systems.md): no shipped file has
@@ -849,22 +969,39 @@ fn tiers_roll_flat_over_every_tier_the_item_level_reaches() {
     let gap = ladder(&[3, 12]);
     assert_eq!(rolled(&gap, 2), 0..0, "none found");
     assert_eq!(rolled(&gap, 9), 0..1, "a gap: the first");
-    // Loot rolls within it, the lowest tier as well as the highest.
-    let c = content();
-    let (mut lowest, mut highest) = (false, false);
-    for stack in roll_many(&c, 600, 40, LootGrade::Rare) {
-        for r in stack.magic().expect("rare").rolled(&c) {
-            let reached = loot::tiers_rolled(r.def, 40);
-            let tier = usize::from(r.tier - 1);
-            assert!(reached.contains(&tier), "{} tier {}", r.def.id, r.tier);
-            lowest |= tier == 0 && reached.len() > 1;
-            highest |= tier + 1 == reached.len() && reached.len() > 1;
+}
+
+/// An affix's tier is one even draw among those the item level reaches: the first on the
+/// lowest draw, the top one on the highest (a long sword's first prefix of more than one tier at
+/// item level 40, picked on the first draw of its band).
+#[test]
+fn loot_rolls_an_affixes_tier_evenly_from_the_first_to_the_top() {
+    let c = crate::test_support::builtin();
+    let sword = c.object(object(&c, "long_sword"));
+    let mut open: Vec<&AffixDef> = (c.affixes().all().iter())
+        .filter(|a| a.kind == AffixKind::Prefix && a.weight > 0 && a.tiers_at(40) > 0)
+        .filter(|a| may_roll(&c, a, sword.kind.expect("a weapon"), sword))
+        .collect();
+    open.sort_by(|a, b| a.id.cmp(&b.id));
+    let total: u32 = open.iter().map(|a| a.weight).sum();
+    let (mut from, mut chosen) = (0, None);
+    for a in &open {
+        if loot::tiers_rolled(a, 40).len() > 1 {
+            chosen = Some(*a);
+            break;
         }
+        from += a.weight;
     }
-    assert!(
-        lowest && highest,
-        "a level-40 find rolls the first tier and the top"
-    );
+    let a = chosen.expect("a prefix of several tiers");
+    let tiers = u32::try_from(loot::tiers_rolled(a, 40).len()).expect("few");
+    for (draw, tier) in [(0, 1), (tiers - 1, tiers)] {
+        let rng = &mut crate::test_support::drawing("tier", &[(total, from), (tiers, draw)]);
+        let got = loot::roll_affix(&c, rng, sword, 40, AffixKind::Prefix, &[]).expect("an affix");
+        assert_eq!(
+            (got.id.as_str(), u32::from(got.tier)),
+            (a.id.as_str(), tier)
+        );
+    }
 }
 
 /// The module that reads each effect, and its source. An exhaustive match, so a new effect has
@@ -1207,32 +1344,55 @@ fn every_element_has_a_resistance_and_all_but_force_a_weapon_prefix() {
     }
 }
 
-/// Proof (#1170) rolls in loot like any affix, and an identified item's description names it.
+/// Whether of Proof may roll on a long sword at item level `level` (one of the suffixes a pick
+/// draws among there).
+fn proof_may_roll(c: &Content, level: u8) -> bool {
+    let sword = c.object(object(c, "long_sword"));
+    let proof = c.affixes().get("of_proof").expect("of Proof");
+    proof.weight > 0
+        && proof.tiers_at(level) > 0
+        && may_roll(c, proof, sword.kind.expect("a weapon"), sword)
+}
+
+/// Of Proof rolls in loot from its first tier's item level, and never below it.
 #[test]
-fn proof_rolls_in_loot_and_is_named_once_identified() {
+fn of_proof_may_roll_from_its_first_tiers_level_and_not_below() {
     let c = content();
-    let proof =
-        |s: &Stack| (s.magic()).is_some_and(|m| m.affixes.iter().any(|a| a.id == "of_proof"));
-    assert!(
-        roll_many(&c, 3000, 6, LootGrade::Magic).iter().any(proof),
-        "of Proof rolls at item level 6"
-    );
-    assert!(
-        !roll_many(&c, 3000, 3, LootGrade::Magic).iter().any(proof),
-        "never below its tier's level"
-    );
-    let mut sword = item(&c, "long_sword", &[("of_proof", 1, 1)], None);
+    let first = c.affixes().get("of_proof").expect("of Proof").tiers[0].level;
+    assert!(proof_may_roll(&c, first));
+    assert!(!proof_may_roll(&c, first - 1));
+}
+
+/// Unidentified, a sword of Proof says nothing of it.
+#[test]
+fn of_proof_is_unsaid_while_unidentified() {
+    let c = content();
+    let sword = item(&c, "long_sword", &[("of_proof", 1, 1)], None);
     assert!(!(describe::lines(&sword, &c).iter()).any(|l| l.english(&c).contains("damage it")));
+}
+
+/// Identified, it is named for it.
+#[test]
+fn of_proof_is_named_once_identified() {
+    let c = content();
+    let mut sword = item(&c, "long_sword", &[("of_proof", 1, 1)], None);
     sword.identify();
     assert_eq!(sword.describe(&c), "a long sword of Proof");
+}
+
+/// Identified, it says that nothing can damage it.
+#[test]
+fn of_proof_says_nothing_can_damage_it_once_identified() {
+    let c = content();
+    let mut sword = item(&c, "long_sword", &[("of_proof", 1, 1)], None);
+    sword.identify();
+    let lines: Vec<String> = describe::lines(&sword, &c)
+        .iter()
+        .map(|l| l.english(&c))
+        .collect();
     assert!(
-        (describe::lines(&sword, &c).iter())
-            .any(|l| l.english(&c) == "of Proof: nothing can damage it"),
-        "{:?}",
-        describe::lines(&sword, &c)
-            .iter()
-            .map(|l| l.english(&c))
-            .collect::<Vec<_>>()
+        lines.iter().any(|l| l == "of Proof: nothing can damage it"),
+        "{lines:?}"
     );
 }
 

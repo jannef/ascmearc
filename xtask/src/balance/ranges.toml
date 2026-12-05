@@ -293,6 +293,157 @@ from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_o
 range = [30, 62]
 from = "measured: 46 % over 200 seeds (#2931); a band for the scatter, a halved or doubled share outside it"
 
+# Loot and tables (#2931, area 13: moved here from core's tests, which check each rule on
+# rigged draws): a share of 50 finds or 100 draws a seed, %.
+
+[loot_unique_of_rare_il40]
+range = [1, 3.5]
+from = "measured 2.0 (2026-12-05, 200 seeds); the data's 1 in 50 (`rare.unique` 200 per 10 000)"
+
+[loot_unique_of_rare_il40_finder100]
+range = [2.5, 6]
+from = "measured 4.0 (2026-12-05, 200 seeds); twice the plain share (a finder of +100 % `unique`)"
+
+[loot_rarity_normal_il4]
+range = [93, 100]
+from = "measured 97.3 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[loot_rarity_magic_il4]
+range = [1, 4.5]
+from = "measured 2.3 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[loot_rarity_rare_il4]
+range = [0, 1.2]
+from = "measured 0.4 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[loot_magic_two_affixes_il8]
+range = [12, 28]
+from = "measured 19.4 (2026-12-05, 200 seeds); the data's one of each 20 % (`magic_affixes`)"
+
+[loot_rare_rolled_three_il8]
+range = [40, 60]
+from = "measured 50.3 (2026-12-05, 200 seeds); the data's 50 % for three (`rare_counts`)"
+
+[loot_rare_rolled_six_il8]
+range = [2.5, 9]
+from = "measured 5.4 (2026-12-05, 200 seeds); the data's 5 % for six (`rare_counts`)"
+
+[loot_rare_kept_three_il1]
+range = [4, 19.9]
+from = "measured 10.5 (2026-12-05, 200 seeds); the old test's bound: under a fifth"
+
+[loot_rare_kept_three_il8]
+range = [8, 19.9]
+from = "measured 17.3 (2026-12-05, 200 seeds); the old test's bound: under a fifth"
+
+[loot_rare_kept_three_il32]
+range = [25.1, 70]
+from = "measured 52.5 (2026-12-05, 200 seeds); the old test's bound: over a quarter"
+
+[loot_rare_kept_three_il40]
+range = [25.1, 75]
+from = "measured 58.9 (2026-12-05, 200 seeds); the old test's bound: over a quarter"
+
+[loot_item_level_raised]
+range = [18, 32]
+from = "measured 24.5 (2026-12-05, 200 seeds); the data's 1 in 4 (`[item] explode` 250)"
+
+[loot_count_quantity25_three]
+range = [40, 60]
+from = "measured 49.7 (2026-12-05, 200 seeds); the fraction's half (two finds 25 % more)"
+
+[make_long_sword_il20_improved]
+range = [50, 80]
+from = "measured 65.8 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[make_arrows_il20_improved]
+range = [50, 80]
+from = "measured 65.8 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[grimoire_of_a_spell_scroll]
+range = [6, 15]
+from = "measured 10.3 (2026-12-05, 200 seeds); the data's 1 in 10 (`data/grimoires.toml`)"
+
+[chest_purse_more_coins_finder40]
+range = [85, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[danger_stray_barrow]
+range = [0.8, 4.5]
+from = "measured 2.2 (2026-12-05, 200 seeds); a type not of the own folk (the generic list shares some): under the data's 5 %"
+
+[danger_out_of_depth_barrow]
+range = [0.4, 2.5]
+from = "measured 1.1 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[danger_dread_barrow]
+range = [0, 0.5]
+from = "measured 0.1 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[gear_racial_weapon_orc_warrior]
+range = [82, 96]
+from = "measured 89.6 (2026-12-05, 200 seeds); the racial line's 90 %"
+
+[gear_arrows_orc_archer]
+range = [85, 100]
+from = "measured 95.2 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[gear_crossbow_and_bolts_duergar_crossbowman]
+range = [72, 95]
+from = "measured 85.4 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[weather_clear_year]
+range = [30, 53]
+from = "measured 41.6 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[weather_heavy_rain_year]
+range = [3.5, 12]
+from = "measured 7.3 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[weather_changes_per_block]
+range = [30, 49.9]
+from = "measured 42.6 (2026-12-05, 200 seeds); the old test's bound: fewer than half of the blocks"
+
+[weather_jumps_per_change]
+range = [4, 16.6]
+from = "measured 10.7 (2026-12-05, 200 seeds); the old test's bound: under a sixth of the changes"
+
+[temperature_frostmere_below_freezing]
+range = [90, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds); the old test: deep winter freezes"
+
+[temperature_emberheat_above_18]
+range = [90, 100]
+from = "measured 100.0 (2026-12-05, 200 seeds); the old test: high summer above 18 °C"
+
+[character_dwarf_jewelcraft]
+range = [12, 34]
+from = "measured 22.0 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[character_merchant_bluff]
+range = [32, 58]
+from = "measured 44.5 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[character_half_elf_bluff]
+range = [30, 55]
+from = "measured 42.0 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[character_weak_stat]
+range = [20, 46]
+from = "measured 32.5 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[character_strong_stat]
+range = [8, 26]
+from = "measured 16.0 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[kit_aristocrat_rapier_magic]
+range = [1, 8]
+from = "measured 3.5 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
+
+[sound_noise_held_at_every_rate]
+range = [38, 66]
+from = "measured 52.1 (2026-12-05, 200 seeds); a share of renderings within 1 dB and a tenth of their brightness, not the old means' 0.2 dB"
+
 # The item probes: shares of what loot, purses, and creature gear make, % (`items.rs`; #2931 moved
 # them here from core's `world/items` tests).
 

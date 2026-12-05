@@ -27,9 +27,6 @@ const CENTROID_SLACK: f64 = 0.02;
 /// frost's 8 kHz tinkle shows it most: 2.2 % at 44.1 kHz.
 const STEPPED_SLOWER_SLACK: f64 = 0.04;
 
-/// The slots a sound with a noise drawn every sample is rendered in, for each rate.
-const DRAWS: u32 = 12;
-
 fn sounds() -> (Vec<Sound>, Loudness) {
     let content = builtin();
     let sounds = content.sounds();
@@ -102,77 +99,79 @@ fn measure(sound: &Sound, rate: u32, mix: &Loudness) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// The mean and the variance of the mean of each plane's measures over `DRAWS` noises (one
-/// draw when the sound has no noise drawn every sample).
-fn measures(sound: &Sound, rate: u32, mix: &Loudness) -> Vec<[(f64, f64); 2]> {
-    let draws = if redrawn(sound) { DRAWS } else { 1 };
-    let all: Vec<Vec<(f64, f64)>> = (0..draws)
-        .map(|draw| {
-            let mut drawn = sound.clone();
-            if draw > 0 {
-                drawn.seed = Some(format!("{}#{draw}", sound.seed_name()));
-            }
-            measure(&drawn, rate, mix)
-        })
-        .collect();
-    let n = f64::from(draws);
-    (0..all[0].len())
-        .map(|plane| {
-            let stat = |pick: fn(&(f64, f64)) -> f64| {
-                let mean = all.iter().map(|one| pick(&one[plane])).sum::<f64>() / n;
-                let spread = (all.iter())
-                    .map(|one| (pick(&one[plane]) - mean).powi(2))
-                    .sum::<f64>()
-                    / (n - 1.0).max(1.0);
-                (mean, if draws > 1 { spread / n } else { 0.0 })
-            };
-            [stat(|m| m.0), stat(|m| m.1)]
-        })
-        .collect()
+/// Every sound is as long at every rate, to a sample-period (before the trim of a spaced
+/// sound; §8.2).
+#[test]
+fn every_sound_is_as_long_at_every_rate() {
+    let (sounds, _) = sounds();
+    for sound in &sounds {
+        let seconds = |rate| Voice::slot(sound, rate, 0).expect("a voice").seconds();
+        for rate in OTHER_RATES {
+            let off = seconds(rate) - seconds(RATE);
+            assert!(
+                off.abs() < 1.0 / 44100.0,
+                "{} at {rate}: {off} s longer",
+                sound.id
+            );
+        }
+    }
 }
 
-#[test]
-fn the_games_sounds_are_the_same_sounds_at_every_rate() {
-    // §8.2: the same length to a sample-period (before the trim of a spaced sound), and in
-    // every plane the same loudness as the layers made it, within 0.2 dB, and the same
-    // brightness, within 2 %. A noise drawn every sample is another draw at another rate, so a
-    // sound with one is held by its means over twelve draws, to the slack or three standard
-    // errors of the difference, whichever is more: a bias of the rate still shows (the
-    // lightning's crack was 26 % brighter at 96 kHz before a drive's mean spanned a fixed time).
+/// The sounds with no noise drawn every sample: one rendering is the sound at any rate. (One
+/// with such a noise is another draw at another rate: that it is held to itself over many draws
+/// is a balance probe, `cargo xtask balance --only sound_noise`.)
+fn steady() -> (Vec<Sound>, Loudness) {
     let (sounds, mix) = sounds();
+    (sounds.into_iter().filter(|s| !redrawn(s)).collect(), mix)
+}
+
+/// A sound with no noise drawn every sample is as loud at every rate as at 48 kHz, in every
+/// plane, as its layers made it (within 0.2 dB, §8.2).
+#[test]
+fn a_steady_sound_is_as_loud_at_every_rate() {
+    let (sounds, mix) = steady();
     for sound in &sounds {
-        let id = &sound.id;
-        let seconds = |rate| Voice::slot(sound, rate, 0).expect("a voice").seconds();
-        let at_48 = measures(sound, RATE, &mix);
+        let at_48 = measure(sound, RATE, &mix);
         for rate in OTHER_RATES {
-            let slack = if rate < RATE && stepped(sound) {
-                STEPPED_SLOWER_SLACK
-            } else {
-                CENTROID_SLACK
-            };
-            let off = seconds(rate) - seconds(RATE);
-            assert!(off.abs() < 1.0 / 44100.0, "{id} at {rate}: {off} s longer");
-            for (plane, (other, here)) in measures(sound, rate, &mix).iter().zip(&at_48).enumerate()
+            for (plane, (other, here)) in measure(sound, rate, &mix).iter().zip(&at_48).enumerate()
             {
-                let [(loud, loud_var), (bright, bright_var)] = *other;
-                let [(loud_48, loud_var_48), (bright_48, bright_var_48)] = *here;
-                let held = LOUDNESS_SLACK.max(3.0 * (loud_var + loud_var_48).sqrt());
                 assert!(
-                    (loud - loud_48).abs() < held,
-                    "{id} at {rate}, plane {plane}: made at {loud:.2} LUFS, not {loud_48:.2} \
-                     (held to {held:.2})"
-                );
-                let held = (slack * bright_48).max(3.0 * (bright_var + bright_var_48).sqrt());
-                assert!(
-                    (bright - bright_48).abs() < held,
-                    "{id} at {rate}, plane {plane}: centroid {bright:.0} Hz, not {bright_48:.0} \
-                     (held to {held:.0})"
+                    (other.0 - here.0).abs() < LOUDNESS_SLACK,
+                    "{} at {rate}, plane {plane}: {:.2} LUFS, not {:.2}",
+                    sound.id,
+                    other.0,
+                    here.0
                 );
             }
         }
     }
 }
 
+/// And as bright (its centroid within 2 %, or 4 % on a slower device for a sound with steps).
+#[test]
+fn a_steady_sound_is_as_bright_at_every_rate() {
+    let (sounds, mix) = steady();
+    for sound in &sounds {
+        let at_48 = measure(sound, RATE, &mix);
+        for rate in OTHER_RATES {
+            let slack = if rate < RATE && stepped(sound) {
+                STEPPED_SLOWER_SLACK
+            } else {
+                CENTROID_SLACK
+            };
+            for (plane, (other, here)) in measure(sound, rate, &mix).iter().zip(&at_48).enumerate()
+            {
+                assert!(
+                    (other.1 - here.1).abs() < slack * here.1,
+                    "{} at {rate}, plane {plane}: centroid {:.0} Hz, not {:.0}",
+                    sound.id,
+                    other.1,
+                    here.1
+                );
+            }
+        }
+    }
+}
 #[test]
 fn the_lightning_is_the_owners_pick() {
     // docs/design/audio.md §9.2: "B5 storm", chosen by ear on #2312, its noise the one heard.

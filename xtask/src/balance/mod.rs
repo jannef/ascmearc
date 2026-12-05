@@ -16,14 +16,17 @@ mod fight;
 mod fixtures;
 mod folk;
 mod items;
+mod loot;
 mod noise;
 mod rig;
 mod school;
 mod skills;
+mod sound;
 mod special_rooms;
 mod stealth;
 mod study;
 mod swim;
+mod tables;
 
 use ascmearc_core::content::Content;
 use serde::Deserialize;
@@ -75,6 +78,8 @@ fn all() -> Vec<Probe> {
     all.extend(study::probes());
     all.extend(school::probes());
     all.extend(folk::probes());
+    all.extend(loot::probes());
+    all.extend(tables::probes());
     all.extend(items::probes());
     all.extend(skills::probes());
     all.extend(classes::probes());

@@ -2,7 +2,7 @@
 //! blades, priestesses calling demons, gear worn and none wielded.
 
 use super::Content;
-use crate::test_support::builtin;
+use crate::test_support::{builtin, run, said};
 
 /// Every drow type.
 const DROW: &[&str] = &[
@@ -65,75 +65,127 @@ fn range(map: &str, legend: &str) -> crate::world::World {
     crate::world::World::new(content, "drow_range", Some(7)).expect("world")
 }
 
-#[test]
-fn a_crossbowman_shoots_venomed_bolts_and_a_warrior_cuts_with_venom() {
-    use crate::action::parse_actions;
-    // From afar the crossbowman shoots poisoned bolts, which may send the player to sleep.
-    let mut w = range(
+/// The crossbowman in its range, eight cells from the player, each aware of the other.
+fn crossbowman() -> crate::world::World {
+    crate::test_support::noticing(range(
         "##########\n#@.....c.#\n##########\n",
         "\"c\" = { terrain = \"floor\", creature = \"drow_crossbowman\" }",
+    ))
+}
+
+/// Whether the player has status `status`.
+fn has(w: &crate::world::World, status: &str) -> bool {
+    let id = w.content().status_id(status).expect(status);
+    w.state().player().effects.has(id)
+}
+
+/// From afar the crossbowman shoots poisoned bolts.
+#[test]
+fn a_drow_crossbowman_shoots_poisoned_bolts() {
+    let mut w = crossbowman();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| run(w, "wait"),
+        |w, _| {
+            said(w)
+                .iter()
+                .any(|m| m == "The drow crossbowman shoots a poisoned bolt.")
+        },
     );
-    for action in parse_actions("wait*40").expect("actions") {
-        w.apply(&action);
-    }
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
+    run(&mut w, "wait");
     assert!(
-        said.iter()
-            .any(|m| m == "The drow crossbowman shoots a poisoned bolt."),
-        "{said:?}"
-    );
-    let effects = |w: &crate::world::World, status: &str| {
-        let id = w.content().status_id(status).expect(status);
-        w.state().player().effects.has(id)
-    };
-    let said_any = |said: &[String], what: &str| said.iter().any(|m| m == what);
-    assert!(
-        said_any(&said, "You feel terribly drowsy.") || said_any(&said, "You feel sick."),
-        "{said:?}"
-    );
-    // Up close, the warrior's envenomed sword poisons.
-    let mut w = range(
-        "######\n#@w..#\n######\n",
-        "\"w\" = { terrain = \"floor\", creature = \"drow_warrior\" }",
-    );
-    for action in parse_actions("wait*30").expect("actions") {
-        w.apply(&action);
-    }
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(
-        said_any(&said, "You feel sick.") || effects(&w, "poisoned"),
-        "{said:?}"
+        said(&w)
+            .iter()
+            .any(|m| m == "The drow crossbowman shoots a poisoned bolt.")
     );
 }
 
+/// A bolt that sends the player to sleep is told so.
 #[test]
-fn a_priestess_calls_forth_demons_that_stand_with_the_drow() {
-    use crate::action::parse_actions;
-    let mut w = range(
+fn a_drow_bolt_that_drugs_the_player_is_told() {
+    let mut w = crossbowman();
+    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| has(w, "drowsy"));
+    run(&mut w, "wait");
+    assert!(
+        said(&w).iter().any(|m| m == "You feel terribly drowsy."),
+        "{:?}",
+        said(&w)
+    );
+}
+
+/// Up close, a blow of the warrior's envenomed sword that poisons is told so.
+#[test]
+fn a_drow_warriors_venom_is_told() {
+    let mut w = crate::test_support::noticing(range(
+        "######\n#@w..#\n######\n",
+        "\"w\" = { terrain = \"floor\", creature = \"drow_warrior\" }",
+    ));
+    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| has(w, "poisoned"));
+    run(&mut w, "wait");
+    assert!(
+        said(&w).iter().any(|m| m == "You feel sick."),
+        "{:?}",
+        said(&w)
+    );
+}
+
+/// The priestess in her range, aware of the player, rigged to call forth in her first turn.
+fn calling() -> crate::world::World {
+    let mut w = crate::test_support::noticing(range(
         "##########\n#@.....p.#\n##########\n",
         "\"p\" = { terrain = \"floor\", creature = \"drow_priestess\" }",
-    );
-    for action in parse_actions("wait*10").expect("actions") {
-        w.apply(&action);
-    }
-    let drow = w.content().factions().id("drow");
+    ));
+    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| !called(w).is_empty());
+    run(&mut w, "wait");
+    w
+}
+
+/// Those the priestess has called forth.
+fn called(w: &crate::world::World) -> Vec<&crate::world::Actor> {
     let priestess = w.content().creature_id("drow_priestess").expect("type");
     let by = (w.state().actors.values())
         .find(|a| a.creature == priestess)
         .expect("the priestess")
         .id;
-    let called: Vec<_> = (w.state().actors.values())
+    (w.state().actors.values())
         .filter(|a| a.summoner == Some(by))
-        .collect();
-    assert!(!called.is_empty(), "she summoned");
-    assert!(called.len() <= 4, "{} demons", called.len());
-    for a in &called {
+        .collect()
+}
+
+/// A priestess calling forth is told so.
+#[test]
+fn a_drow_priestess_calling_forth_is_told() {
+    let w = calling();
+    assert!(
+        said(&w).iter().any(|m| m.contains("calls forth")),
+        "{:?}",
+        said(&w)
+    );
+}
+
+/// What she calls forth are demons.
+#[test]
+fn a_drow_priestess_calls_forth_demons() {
+    let w = calling();
+    for a in called(&w) {
         let def = w.content().creature(a.creature);
         assert!(def.tags.iter().any(|t| t == "demon"), "{}", def.id);
-        assert_eq!(a.faction(w.content()), drow, "{} joins the drow", def.id);
     }
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(said.iter().any(|m| m.contains("calls forth")), "{said:?}");
+}
+
+/// They stand with the drow.
+#[test]
+fn the_demons_a_drow_priestess_calls_stand_with_the_drow() {
+    let w = calling();
+    let drow = w.content().factions().id("drow");
+    for a in called(&w) {
+        assert_eq!(
+            a.faction(w.content()),
+            drow,
+            "{}",
+            w.content().creature(a.creature).id
+        );
+    }
 }
 
 #[test]

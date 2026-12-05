@@ -956,7 +956,7 @@ cast path shares.
   difficulty, the spells known adding nothing, the mishap bands by the miss, the dumps), `world/magic/spell_list_tests.rs` (#397:
   scrolls of spells read, the area hexes, Haste, one scroll a spell, the scrolls' loot by spell
   level, the classes' guaranteed spells, mana for every class),
-  `magic/tests.rs` (`spell_scrolls_drop_by_level`),
+  `magic/tests.rs` (`a_spell_scroll_is_found_from_its_own_item_level_and_not_below`),
   `world/magic/spell.rs` (cone geometry),
   `ui/target.rs` (aiming by shape).
 

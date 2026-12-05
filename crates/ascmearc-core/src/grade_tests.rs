@@ -27,30 +27,34 @@ fn arena() -> World {
     World::new(CONTENT.clone(), "arena", Some(7)).expect("world")
 }
 
-#[test]
-fn one_in_six_is_greater_and_one_in_six_lesser() {
+/// The grade of a kobold keyed `key` in the run whose grade draw comes to `draw` of `ONE_IN`.
+fn graded_on(draw_at: u32) -> i8 {
     let kobold = spawn(&CONTENT, "kobold");
-    let grades: Vec<i8> = (0..6000)
-        .map(|i| draw(&CONTENT, 11, &i.to_string(), &kobold))
-        .collect();
-    let count = |g| grades.iter().filter(|&&x| x == g).count();
-    for g in [-1, 1] {
-        assert!(
-            (850..=1150).contains(&count(g)),
-            "{g}: {} of 6000",
-            count(g)
+    let seed = crate::test_support::rig_seed("grade/k", |r| r.below(ONE_IN) == draw_at);
+    draw(&CONTENT, seed, "k", &kobold)
+}
+
+/// A creature is lesser on the lowest of `ONE_IN` draws, greater on the highest, and neither
+/// on any between: one in `ONE_IN` each.
+#[test]
+fn one_draw_in_one_in_is_lesser_and_one_greater() {
+    assert_eq!(graded_on(0), -1);
+    assert_eq!(graded_on(1), 0);
+    assert_eq!(graded_on(ONE_IN - 2), 0);
+    assert_eq!(graded_on(ONE_IN - 1), 1);
+}
+
+/// The same run and actor draw the same.
+#[test]
+fn the_same_run_and_actor_draw_the_same_grade() {
+    let kobold = spawn(&CONTENT, "kobold");
+    for i in 0..50 {
+        let key = i.to_string();
+        assert_eq!(
+            draw(&CONTENT, 11, &key, &kobold),
+            draw(&CONTENT, 11, &key, &kobold)
         );
     }
-    assert_eq!(count(-1) + count(0) + count(1), 6000);
-    // The same run and actor draw the same; another run may not.
-    let again: Vec<i8> = (0..6000)
-        .map(|i| draw(&CONTENT, 11, &i.to_string(), &kobold))
-        .collect();
-    assert_eq!(grades, again);
-    let other: Vec<i8> = (0..6000)
-        .map(|i| draw(&CONTENT, 12, &i.to_string(), &kobold))
-        .collect();
-    assert_ne!(grades, other);
 }
 
 #[test]

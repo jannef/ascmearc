@@ -271,7 +271,6 @@ impl<'de> Deserialize<'de> for Roll {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
 
     fn roll(text: &str) -> Roll {
         text.parse().unwrap_or_else(|e| panic!("{e}"))
@@ -354,17 +353,17 @@ mod tests {
         assert_eq!((minus.min(), minus.max(), minus.mean_x2()), (-5, 1, -4));
     }
 
+    /// Every value from the least to the most comes up on some draws of the dice (each found by
+    /// a rigged stream).
     #[test]
     fn every_value_comes_up_within_min_and_max() {
         for text in ["3d6+1d10", "1d7+1d9-2", "2d8", "+3"] {
             let r = roll(text);
-            let mut rng = Rng::stream(7, "roll-test");
-            let mut seen = BTreeMap::new();
-            for _ in 0..20_000 {
-                *seen.entry(r.roll(&mut rng, 0)).or_insert(0) += 1;
+            for v in r.min()..=r.max() {
+                let mut rng =
+                    crate::test_support::rigged_stream("roll-test", |g| r.roll(g, 0) == v);
+                assert_eq!(r.roll(&mut rng, 0), v, "{text}");
             }
-            let all: Vec<i32> = (r.min()..=r.max()).collect();
-            assert_eq!(seen.keys().copied().collect::<Vec<_>>(), all, "{text}");
         }
     }
 

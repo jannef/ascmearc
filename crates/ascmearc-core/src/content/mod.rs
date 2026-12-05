@@ -97,6 +97,8 @@ mod gate_roster_tests;
 mod gaze;
 mod gear;
 mod gear_condition;
+#[cfg(test)]
+mod gear_roll_tests;
 mod gem;
 mod generator;
 pub mod grimoire;

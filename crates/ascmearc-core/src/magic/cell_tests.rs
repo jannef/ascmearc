@@ -40,29 +40,23 @@ fn classes(c: &Content, stacks: &[Stack]) -> BTreeSet<String> {
         .collect()
 }
 
+/// A cell of a class group rolls each of the group's classes on its own draw of the class pick
+/// (one even draw among them, the first of the cell's stream), at item level 12 where each
+/// holds something.
 #[test]
-fn a_group_rolls_all_of_its_classes_and_nothing_else() {
+fn a_group_rolls_each_of_its_classes_on_its_draw() {
     let c = content();
-    let cases: [(&str, &[&str]); 4] = [
-        ("weapons", &["melee_weapons", "missile_weapons", "missiles"]),
-        (
-            "armour",
-            &[
-                "body_armour",
-                "boots",
-                "cloaks",
-                "gloves",
-                "helmets",
-                "shields",
-            ],
-        ),
-        ("jewellery", &["amulets", "rings"]),
-        ("money", &["coins", "gems"]),
-    ];
-    for (group, want) in cases {
-        let rolled = roll_many(&c, &cell(&c, &[group], LootGrade::Any), 12, 300);
-        let want: BTreeSet<String> = want.iter().map(|s| s.to_string()).collect();
-        assert_eq!(classes(&c, &rolled), want, "{group}");
+    for group in ["weapons", "armour", "jewellery", "money"] {
+        let cell = cell(&c, &[group], LootGrade::Any);
+        let n = u32::try_from(cell.classes.len()).expect("few");
+        for (i, &class) in cell.classes.iter().enumerate() {
+            let mut rng = crate::test_support::drawing("cell", &[(n, i as u32)]);
+            let found = (cell.roll(&c, &mut rng, 12, (&Finder::NONE, &mut BTreeSet::new())))
+                .pop()
+                .expect("a find");
+            let got = c.object(found.object).class;
+            assert_eq!(got, class, "{group} draw {i}");
+        }
     }
 }
 
@@ -74,32 +68,61 @@ fn a_cell_names_classes_and_groups_together_each_class_once() {
     assert_eq!(both.classes, [id("rings"), id("amulets"), id("potions")]);
 }
 
+/// A magic cell of armour and weapons at item levels 1, 3, and 8, with the level.
+fn fitting(c: &Content) -> Vec<(u8, Stack)> {
+    let armour = cell(c, &["armour", "weapons"], LootGrade::Magic);
+    [1, 3, 8]
+        .into_iter()
+        .flat_map(|level| {
+            roll_many(c, &armour, level, 100)
+                .into_iter()
+                .map(move |s| (level, s))
+        })
+        .collect()
+}
+
+/// A cell's find is of a base found at its item level (an invariant of each).
 #[test]
-fn a_cell_s_finds_fit_the_item_level() {
+fn a_cell_s_base_is_of_its_item_level_or_below() {
     let c = content();
-    let armour = cell(&c, &["armour", "weapons"], LootGrade::Magic);
-    for level in [1, 3, 8] {
-        for stack in roll_many(&c, &armour, level, 200) {
-            let def = c.object(stack.object);
-            assert!(def.level <= level, "{} at level {level}", def.id);
-            let magic = stack.magic();
-            assert!(magic.is_none_or(|m| m.level == level), "{}", def.id);
-            for affix in magic.into_iter().flat_map(|m| &m.affixes) {
-                let affix_def = c.affixes().get(&affix.id).expect("an affix");
-                let window = loot::tiers_rolled(affix_def, level);
-                let tier = usize::from(affix.tier) - 1;
-                assert!(window.contains(&tier), "{} at level {level}", affix.id);
-            }
+    for (level, stack) in fitting(&c) {
+        let def = c.object(stack.object);
+        assert!(def.level <= level, "{} at level {level}", def.id);
+    }
+}
+
+/// A cell's magic find is made at its item level (an invariant of each).
+#[test]
+fn a_cell_s_magic_is_made_at_its_item_level() {
+    let c = content();
+    for (level, stack) in fitting(&c) {
+        assert!(stack.magic().is_none_or(|m| m.level == level));
+    }
+}
+
+/// Each affix of a cell's find is of a tier its item level rolls (an invariant of each).
+#[test]
+fn a_cell_s_affixes_are_of_tiers_its_item_level_rolls() {
+    let c = content();
+    for (level, stack) in fitting(&c) {
+        for affix in stack.magic().into_iter().flat_map(|m| &m.affixes) {
+            let def = c.affixes().get(&affix.id).expect("an affix");
+            let tier = usize::from(affix.tier) - 1;
+            assert!(
+                loot::tiers_rolled(def, level).contains(&tier),
+                "{} at level {level}",
+                affix.id
+            );
         }
     }
-    // The purse is a chest's of the same level: a higher item level pays more.
+}
+
+/// A cell of coins holds the currency (an invariant of each). How much it holds at an item
+/// level is the purse's (`wealth/`).
+#[test]
+fn a_cell_of_coins_holds_the_currency() {
+    let c = content();
     let money = cell(&c, &["coins"], LootGrade::Any);
-    let total = |level| -> u32 {
-        (roll_many(&c, &money, level, 200).iter())
-            .map(|s| s.count)
-            .sum()
-    };
-    assert!(total(40) > total(1) * 4, "{} {}", total(40), total(1));
     let currency = crate::wealth::currency(&c).expect("a currency");
     assert!(
         roll_many(&c, &money, 1, 50)
@@ -187,22 +210,47 @@ fn flooded_cell(c: &Content, seed: u64, level: u8) -> Vec<Stack> {
     template.objects[&markers[0].0].clone()
 }
 
+/// The flooded cell's loot cell, as its vault names it.
+fn flooded_classes(c: &Content) -> BTreeSet<String> {
+    let vault = (c.vaults().iter())
+        .find(|v| v.id() == "flooded_cell")
+        .expect("flooded cell");
+    let cell = &vault.template.loot[0].1;
+    (cell.classes.iter())
+        .map(|&class| c.item_class(class).id.clone())
+        .collect()
+}
+
+/// The flooded cell holds a find of its cell's classes (an invariant of each run).
 #[test]
-fn the_flooded_cell_holds_money_or_jewellery_differing_by_run() {
+fn the_flooded_cell_holds_a_find_of_its_cells_classes() {
     let c = content();
-    let mut found = BTreeSet::new();
-    for seed in 0..100 {
-        let pile = flooded_cell(&c, seed, 4);
-        assert_eq!(
-            pile,
-            flooded_cell(&c, seed, 4),
-            "the same seed, the same find"
-        );
-        found.extend(classes(&c, &pile));
+    let want = flooded_classes(&c);
+    for seed in 0..30 {
+        let got = classes(&c, &flooded_cell(&c, seed, 4));
+        assert!(got.is_subset(&want), "seed {seed}: {got:?} of {want:?}");
     }
-    let want = ["amulets", "coins", "gems", "rings"].map(String::from);
-    assert_eq!(found, BTreeSet::from(want));
-    // Its classes leave it bare on no floor, however shallow or deep.
+}
+
+/// The same seed makes the same find.
+#[test]
+fn the_flooded_cell_holds_the_same_from_the_same_seed() {
+    let c = content();
+    assert_eq!(flooded_cell(&c, 3, 4), flooded_cell(&c, 3, 4));
+}
+
+/// Another run may hold another class: some seed's find is of a class seed 0's is not.
+#[test]
+fn the_flooded_cell_differs_by_run() {
+    let c = content();
+    let first = classes(&c, &flooded_cell(&c, 0, 4));
+    assert!((1..200).any(|seed| classes(&c, &flooded_cell(&c, seed, 4)) != first));
+}
+
+/// Its classes leave it bare on no floor, however shallow or deep.
+#[test]
+fn the_flooded_cell_is_never_bare() {
+    let c = content();
     assert!(!flooded_cell(&c, 7, 1).is_empty());
     assert!(!flooded_cell(&c, 7, MAX_ITEM_LEVEL).is_empty());
 }
@@ -258,20 +306,32 @@ fn a_level_file_may_not_roll_a_cell_of_classes() {
     assert!(err.contains("rolled only in vaults"), "{err}");
 }
 
-#[test]
-fn full_plate_rolls_from_item_level_20_and_not_below() {
-    let c = content();
+/// Whether full plate is among the bases of floor loot of `classes` at item level `level`.
+fn plate_among(c: &Content, classes: &[crate::content::ItemClassId], level: u8) -> bool {
     let plate = c.object_id("full_plate").expect("full plate");
+    let spec = loot::Spec::new(loot::Origin::Floor, level).classes(classes);
+    loot::bases(c, &spec).iter().any(|&(o, _)| o == plate)
+}
+
+/// A cell of body armour may roll full plate from its own item level, and not below.
+#[test]
+fn full_plate_rolls_in_a_cell_from_its_own_item_level_and_not_below() {
+    let c = content();
     let body = cell(&c, &["body_armour"], LootGrade::Any);
-    let found = |level| (roll_many(&c, &body, level, 600).iter()).any(|s| s.object == plate);
-    assert!(!found(19), "never below its level");
-    assert!(found(20), "a suit of full plate at item level 20");
-    assert!(found(MAX_ITEM_LEVEL));
-    // Nor below it from loot of any class, not only from a cell of body armour.
-    let mut rng = Rng::stream(3, "full_plate");
-    assert!(
-        (0..4000)
-            .filter_map(|_| crate::test_support::found(&c, &mut rng, 19, LootGrade::Any))
-            .all(|s| s.object != plate)
-    );
+    let level = c
+        .object(c.object_id("full_plate").expect("full plate"))
+        .level;
+    assert!(plate_among(&c, &body.classes, level));
+    assert!(!plate_among(&c, &body.classes, level - 1));
+}
+
+/// Nor below it from loot of any class.
+#[test]
+fn full_plate_rolls_in_any_loot_from_its_own_item_level_and_not_below() {
+    let c = content();
+    let level = c
+        .object(c.object_id("full_plate").expect("full plate"))
+        .level;
+    assert!(plate_among(&c, &[], level));
+    assert!(!plate_among(&c, &[], level - 1));
 }

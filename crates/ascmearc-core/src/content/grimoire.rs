@@ -168,18 +168,31 @@ mod tests {
         assert_eq!(content.grimoires().of(restoration), None);
     }
 
+    /// A spell scroll made at random is its grimoire on a draw under the grimoires' chance, and
+    /// itself on one of it. How often, one in so many, is a balance probe (`cargo xtask balance
+    /// --only grimoire`).
     #[test]
-    fn a_spell_scroll_made_at_random_is_its_grimoire_one_time_in_ten() {
+    fn a_spell_scroll_is_its_grimoire_on_a_draw_under_the_chance() {
         let content = crate::test_support::builtin();
         let scroll = content.object_id("scroll_of_frost").expect("object");
         let grimoire = content.object_id("grimoire_of_frost").expect("object");
-        let mut rng = Rng::stream(1, "grimoire-test");
-        let books = (0..10_000)
-            .filter(|_| content.grimoire_or(&mut rng, scroll) == grimoire)
-            .count();
-        assert!((900..=1100).contains(&books), "{books}");
-        // Anything else is itself, and draws nothing.
+        let chance = u32::from(content.grimoires().chance);
+        let on = |draw| {
+            content.grimoire_or(
+                &mut crate::test_support::drawing("g", &[(100, draw)]),
+                scroll,
+            )
+        };
+        assert_eq!(on(chance - 1), grimoire);
+        assert_eq!(on(chance), scroll);
+    }
+
+    /// Anything else is itself, and draws nothing.
+    #[test]
+    fn anything_but_a_spell_scroll_is_itself_and_draws_nothing() {
+        let content = crate::test_support::builtin();
         let dagger = content.object_id("dagger").expect("object");
+        let mut rng = Rng::stream(1, "grimoire-test");
         let before = rng.clone();
         assert_eq!(content.grimoire_or(&mut rng, dagger), dagger);
         assert_eq!(rng, before);

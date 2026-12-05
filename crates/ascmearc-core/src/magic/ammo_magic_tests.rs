@@ -61,31 +61,93 @@ fn ammunition_holds_one_affix_less_than_a_weapon_by_its_grade() {
     }
 }
 
-/// Rare arrows found deep: plain ones are trimmed to one affix, Masterwork ones keep up to
-/// three; every one of them betters a shot.
-#[test]
-fn rare_arrows_keep_what_their_grade_holds() {
+/// Rare arrows found at item level 12, short of the trim, from one stream.
+fn rare_arrows() -> Vec<Stack> {
     let mut rng = Rng::stream(3, "ammo-magic");
-    let arrow = object("arrow");
-    let mut most = 0;
-    for _ in 0..200 {
-        let spec = Spec::new(Origin::Floor, 12).grade(LootGrade::Rare);
-        let rolled = make_unfinished(&CONTENT, &spec, arrow, 12, &Finder::NONE, &mut rng);
-        // The same roll, plain and Masterwork (whatever make it drew).
-        let magic = rolled.magic().expect("rare").clone();
-        let fresh = || Stack::with_magic(arrow, 12, magic.clone());
-        let plain = finished(&CONTENT, &mut rng, fresh());
+    let spec = Spec::new(Origin::Floor, 12).grade(LootGrade::Rare);
+    (0..100)
+        .map(|_| {
+            make_unfinished(
+                &CONTENT,
+                &spec,
+                object("arrow"),
+                12,
+                &Finder::NONE,
+                &mut rng,
+            )
+        })
+        .collect()
+}
+
+/// `rolled`'s magic on a stack of 12 arrows of `quality`, trimmed.
+fn trimmed(rolled: &Stack, quality: Option<Quality>, rng: &mut Rng) -> Stack {
+    let magic = rolled.magic().expect("rare").clone();
+    let stack = made(Stack::with_magic(rolled.object, 12, magic), quality);
+    finished(&CONTENT, rng, stack)
+}
+
+/// Plain rare arrows are trimmed to one affix (an invariant of each).
+#[test]
+fn plain_rare_arrows_are_trimmed_to_one_affix() {
+    let mut rng = Rng::stream(4, "trim");
+    for rolled in rare_arrows() {
+        let plain = trimmed(&rolled, None, &mut rng);
         assert_eq!(plain.magic().expect("rare").affixes.len(), 1);
-        let master = finished(&CONTENT, &mut rng, made(fresh(), Some(Quality::Masterwork)));
-        let magic = master.magic().expect("rare");
-        assert!(magic.affixes.len() <= 3, "{magic:?}");
-        most = most.max(magic.affixes.len());
-        for r in magic.rolled(&CONTENT) {
-            assert!(r.def.effect.betters_a_shot(), "{}", r.def.id);
-        }
+    }
+}
+
+/// Masterwork rare arrows keep at most their capacity, the whole stack (an invariant of each).
+#[test]
+fn masterwork_rare_arrows_keep_at_most_their_capacity() {
+    let mut rng = Rng::stream(4, "trim");
+    for rolled in rare_arrows() {
+        let master = trimmed(&rolled, Some(Quality::Masterwork), &mut rng);
+        let cap = usize::from(capacity(&master, &CONTENT));
+        assert!(master.magic().expect("rare").affixes.len() <= cap);
         assert_eq!(master.count, 12, "the whole stack");
     }
-    assert_eq!(most, 3, "a Masterwork stack fills its three");
+}
+
+/// Every affix rare arrows roll betters a shot (an invariant of each).
+#[test]
+fn rare_arrows_roll_only_what_betters_a_shot() {
+    for rolled in rare_arrows() {
+        for r in rolled.magic().expect("rare").rolled(&CONTENT) {
+            assert!(r.def.effect.betters_a_shot(), "{}", r.def.id);
+        }
+    }
+}
+
+/// A Masterwork stack of rare arrows that rolled the most affixes (`rare_counts`' largest)
+/// fills its capacity.
+#[test]
+fn a_masterwork_stack_that_rolled_the_most_fills_its_capacity() {
+    let affixes = CONTENT.affixes();
+    let rare = affixes.rarity_weight(Rarity::Rare);
+    let total: u32 = affixes.rare_counts.iter().map(|(_, w)| w).sum();
+    let most = affixes
+        .rare_counts
+        .iter()
+        .map(|&(n, _)| n)
+        .max()
+        .expect("counts");
+    let from: u32 = (affixes.rare_counts.iter())
+        .take_while(|&&(n, _)| n != most)
+        .map(|(_, w)| w)
+        .sum();
+    let mut rng = crate::test_support::drawing("full", &[(rare, 0), (total, from)]);
+    let spec = Spec::new(Origin::Floor, 12).grade(LootGrade::Rare);
+    let rolled = make_unfinished(
+        &CONTENT,
+        &spec,
+        object("arrow"),
+        12,
+        &Finder::NONE,
+        &mut rng,
+    );
+    let master = trimmed(&rolled, Some(Quality::Masterwork), &mut rng);
+    let cap = usize::from(capacity(&master, &CONTENT));
+    assert_eq!(master.magic().expect("rare").affixes.len(), cap);
 }
 
 /// No stat, Defence, or wearer's affix may roll on ammunition: its pool is what betters a shot,

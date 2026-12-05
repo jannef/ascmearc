@@ -728,82 +728,118 @@ mod tests {
         );
     }
 
+    /// A stream whose draw after `skip` draws of a hundred (the dread, stray, out-of-depth, and
+    /// deeper rolls before a pick) comes to `draw` of `total`, the pick's.
+    fn picking(skip: usize, total: u32, draw: u32) -> Rng {
+        crate::test_support::rigged_stream("pick", |r| {
+            (0..skip).for_each(|_| _ = r.below(100));
+            r.below(total) == draw
+        })
+    }
+
+    /// No draw is more than `TOO_WEAK` below the danger (an invariant of each draw). How often
+    /// a draw goes out of depth is a balance probe (`cargo xtask balance --only danger`).
     #[test]
-    fn draws_stay_within_reach_of_the_danger() {
+    fn no_draw_is_more_than_too_weak_below_the_danger() {
         let kinds: Vec<Candidate> = (1..=40)
             .map(|l| (CreatureId(l.into()), (l, l), 100, false))
             .collect();
         let mut rng = Rng::stream(7, "test");
-        let mut deeper = 0;
-        for _ in 0..4000 {
+        for _ in 0..500 {
             let c = draw(&mut rng, &kinds, &[], 10, &ODDS).expect("a draw");
             let level = kinds[usize::from(c.0) - 1].1.0;
-            // Nothing more than eight below the danger; deeper is seldom (no cap, #1711).
-            assert!(level >= 2, "{level}");
-            deeper += usize::from(level > 10);
+            assert!(level >= 10 - TOO_WEAK, "{level}");
         }
-        // Out of depth 5 % of the time, then at D + 1 its own level or the one above it (4 of
-        // 17 by weight): about 1 % of the draws, never a crowd.
-        assert!((20..=80).contains(&deeper), "{deeper}");
-        // Nothing within reach: nothing drawn; nothing at danger 0.
+    }
+
+    /// Nothing within reach: nothing is drawn.
+    #[test]
+    fn nothing_within_reach_draws_nothing() {
+        let far = [(CreatureId(0), (30, 30), 100, false)];
         assert_eq!(
-            draw(
-                &mut rng,
-                &[(CreatureId(0), (30, 30), 100, false)],
-                &[],
-                3,
-                &PLAIN
-            ),
+            draw(&mut Rng::stream(7, "test"), &far, &[], 3, &PLAIN),
             None
         );
-        assert_eq!(draw(&mut rng, &kinds, &kinds, 0, &ODDS), None);
     }
 
+    /// Nothing is drawn at danger 0.
     #[test]
-    fn about_one_draw_in_twenty_is_a_stray() {
-        // The own folk and the generic list share nothing here, so every stray shows.
-        let (own, generic) = (
-            [(CreatureId(1), (5, 5), 100, false)],
-            [(CreatureId(2), (5, 5), 100, false)],
+    fn nothing_is_drawn_at_danger_0() {
+        let kinds = [(CreatureId(1), (1, 1), 100, false)];
+        assert_eq!(
+            draw(&mut Rng::stream(7, "test"), &kinds, &kinds, 0, &ODDS),
+            None
         );
+    }
+
+    /// The own folk and a generic list that share nothing, so a stray shows.
+    const OWN: [Candidate; 1] = [(CreatureId(1), (5, 5), 100, false)];
+    const GENERIC: [Candidate; 1] = [(CreatureId(2), (5, 5), 100, false)];
+
+    /// A draw is a stray on a stray roll under the odds' `stray`, and of the own folk on one of
+    /// it. How often strays come with the shipped odds is a balance probe (`cargo xtask balance
+    /// --only danger_stray`).
+    #[test]
+    fn a_draw_is_a_stray_on_a_roll_under_the_stray_chance() {
         let odds = Odds {
             above_danger: 0,
-            ..ODDS
+            ..ODDS.without_dread()
         };
-        let mut rng = Rng::stream(3, "test");
-        let strays = (0..20_000)
-            .filter(|_| draw(&mut rng, &own, &generic, 5, &odds) == Some(CreatureId(2)))
-            .count();
-        // 5 % is 1000; the seeded count is fixed, the bounds allow for chance.
-        assert!((880..=1120).contains(&strays), "{strays}");
-        // A place with `stray = 0` never has one.
-        let mut rng = Rng::stream(3, "test");
-        assert!(
-            (0..2000).all(|_| draw(&mut rng, &own, &generic, 5, &PLAIN) == Some(CreatureId(1)))
-        );
-        // A stray that finds nothing of the danger comes from the own folk.
-        let far = [(CreatureId(2), (30, 30), 100, false)];
-        let always = Odds { stray: 100, ..odds };
-        assert_eq!(draw(&mut rng, &own, &far, 5, &always), Some(CreatureId(1)));
+        let on = |roll| {
+            let mut rng = crate::test_support::drawing("stray", &[(100, roll)]);
+            draw(&mut rng, &OWN, &GENERIC, 5, &odds)
+        };
+        assert_eq!(on(u32::from(odds.stray) - 1), Some(CreatureId(2)));
+        assert_eq!(on(u32::from(odds.stray)), Some(CreatureId(1)));
     }
 
+    /// A place with `stray = 0` never has one: not even the lowest roll.
     #[test]
-    fn above_danger_draws_explode_geometrically() {
-        let mut rng = Rng::stream(9, "test");
-        let mut steps = [0u32; 12];
-        for _ in 0..100_000 {
-            steps[usize::from(deeper(&mut rng, 10, &ODDS) - 11)] += 1;
-        }
-        // One deeper 95 % of the time, two 4.75 %, three 0.24 %, each further 5 % of the last.
-        assert!((94_600..=95_400).contains(&steps[0]), "{steps:?}");
-        assert!((4_450..=5_050).contains(&steps[1]), "{steps:?}");
-        assert!((170..=310).contains(&steps[2]), "{steps:?}");
-        assert!(steps[3..].iter().sum::<u32>() < 40, "{steps:?}");
-        // No cap (#1711), and still bounded: a sure explosion stops at the last danger.
+    fn a_place_with_no_stray_chance_never_has_one() {
+        let mut rng = crate::test_support::drawing("stray", &[(100, 0)]);
+        assert_eq!(
+            draw(&mut rng, &OWN, &GENERIC, 5, &PLAIN),
+            Some(CreatureId(1))
+        );
+    }
+
+    /// A stray that finds nothing of the danger comes from the own folk.
+    #[test]
+    fn a_stray_that_finds_nothing_comes_from_the_own_folk() {
+        let far = [(CreatureId(2), (30, 30), 100, false)];
+        let always = Odds {
+            stray: 100,
+            ..PLAIN
+        };
+        let mut rng = Rng::stream(3, "test");
+        assert_eq!(draw(&mut rng, &OWN, &far, 5, &always), Some(CreatureId(1)));
+    }
+
+    /// An out-of-depth draw goes one deeper, and one more for each deeper roll under `deeper`,
+    /// until one is not.
+    #[test]
+    fn an_out_of_depth_draw_goes_one_deeper_for_each_roll_under_deeper() {
+        let under = u32::from(ODDS.deeper) - 1;
+        let at = |rolls: &[(u32, u32)]| {
+            deeper(
+                &mut crate::test_support::drawing("deeper", rolls),
+                10,
+                &ODDS,
+            )
+        };
+        assert_eq!(at(&[(100, under + 1)]), 11);
+        assert_eq!(at(&[(100, under), (100, under + 1)]), 12);
+        assert_eq!(at(&[(100, under), (100, under), (100, under + 1)]), 13);
+    }
+
+    /// No cap (#1711), and still bounded: a sure explosion stops at the last danger.
+    #[test]
+    fn a_sure_explosion_stops_at_the_last_danger() {
         let sure = Odds {
             deeper: 100,
             ..ODDS
         };
+        let mut rng = Rng::stream(9, "test");
         assert_eq!(deeper(&mut rng, 1, &sure), 255);
         assert_eq!(deeper(&mut rng, 250, &sure), 255);
         assert_eq!(deeper(&mut rng, 255, &sure), 255);
@@ -827,69 +863,72 @@ mod tests {
         assert_eq!(draw(&mut rng, &own, &bare, 13, &one), Some(CreatureId(1)));
     }
 
+    /// A family (`animated_blade`, levels 5 to 20, numbered from 10).
+    const BLADES: Candidate = (CreatureId(10), (5, 20), 100, false);
+
+    /// At the danger a family weighs as its member there: as much as a type of that level.
     #[test]
-    fn spawns_from_the_shipped_odds_are_mostly_own_folk_at_the_danger() {
-        // Seeded statistics with the shipped odds: the own folk at the danger, a generic list
-        // of other kinds at every level.
-        let own: Vec<Candidate> = (3..=6)
-            .map(|l| (CreatureId(l.into()), (l, l), 100, false))
-            .collect();
-        let generic: Vec<Candidate> = (1..=30)
-            .map(|l| (CreatureId(100 + u16::from(l)), (l, l), 100, false))
-            .collect();
-        let mut rng = Rng::stream(21, "test");
-        let (mut strays, mut deep) = (0, 0);
-        for _ in 0..20_000 {
-            let c = draw(&mut rng, &own, &generic, 6, &ODDS).expect("a draw");
-            strays += usize::from(c.0 > 100);
-            deep += usize::from(c.0 > 106);
-        }
-        // About 5 % strays (and the generic list's draws out of depth: 0.25 % more).
-        assert!((900..=1200).contains(&strays), "{strays}");
-        // Deeper than the danger only from the generic list: a stray made out of depth, or an
-        // out-of-depth draw the own folk cannot answer (none here, they weigh at 7).
-        assert!(deep < 40, "{deep}");
+    fn a_family_weighs_as_its_member_at_the_danger() {
+        assert_eq!(weight(level_at(BLADES.1, 15), 100, 15), weight(15, 100, 15));
     }
 
-    /// A family (`animated_blade`, levels 5 to 20, numbered from 10)
-    /// is one candidate: it weighs as its member at the danger, kept within its levels, and
-    /// gives that member, out of depth too.
+    /// Beside a kobold of the danger, the family is picked on the draws past the kobold's
+    /// weight, and gives its member of that level (the 15th blade).
     #[test]
-    fn a_family_weighs_and_gives_its_member_at_the_danger() {
-        let blades: Candidate = (CreatureId(10), (5, 20), 100, false);
+    fn a_family_is_picked_by_its_weight_and_gives_its_member_at_the_danger() {
         let kobold: Candidate = (CreatureId(1), (15, 15), 100, false);
-        let mut rng = Rng::stream(3, "test");
-        // At 15 it weighs as a level-15 type: as much as the kobold, and it is the 15th blade.
-        let mut blades_at_15 = 0;
-        for _ in 0..2000 {
-            match draw(&mut rng, &[kobold, blades], &[], 15, &PLAIN) {
-                Some(CreatureId(20)) => blades_at_15 += 1,
-                Some(CreatureId(1)) => {}
-                other => panic!("{other:?}"),
-            }
-        }
-        assert!((850..=1150).contains(&blades_at_15), "{blades_at_15}");
-        // Below its least level it weighs nothing; above its most it weighs as that one, fading.
-        assert_eq!(draw(&mut rng, &[blades], &[], 3, &PLAIN), None);
-        assert_eq!(member(blades, 3), CreatureId(10));
+        let w = weight(15, 100, 15);
+        let on = |d| {
+            draw(
+                &mut picking(2, 2 * w, d),
+                &[kobold, BLADES],
+                &[],
+                15,
+                &PLAIN,
+            )
+        };
+        assert_eq!(on(w - 1), Some(CreatureId(1)));
+        assert_eq!(on(w), Some(CreatureId(20)));
+        assert_eq!(on(2 * w - 1), Some(CreatureId(20)));
+    }
+
+    /// Below its least level a family weighs nothing.
+    #[test]
+    fn below_its_least_level_a_family_weighs_nothing() {
         assert_eq!(
-            draw(&mut rng, &[blades], &[], 26, &PLAIN),
-            Some(CreatureId(25))
+            draw(&mut Rng::stream(3, "test"), &[BLADES], &[], 3, &PLAIN),
+            None
         );
-        assert_eq!(draw(&mut rng, &[blades], &[], 30, &PLAIN), None);
-        // Out of depth: one deeper, the member one level up.
-        for _ in 0..50 {
-            assert_eq!(
-                draw(&mut rng, &[blades], &[], 9, &ONE_DEEPER),
-                Some(CreatureId(15))
-            );
-        }
-        // Out of depth past its most: its last member.
-        assert_eq!(
-            draw(&mut rng, &[blades], &[], 20, &ONE_DEEPER),
-            Some(CreatureId(25))
-        );
+        assert_eq!(member(BLADES, 3), CreatureId(10));
+    }
+
+    /// Above its most it weighs as its last member, fading.
+    #[test]
+    fn above_its_most_a_family_weighs_as_its_last_member_fading() {
+        let at = |danger| draw(&mut Rng::stream(3, "test"), &[BLADES], &[], danger, &PLAIN);
+        assert_eq!(at(26), Some(CreatureId(25)));
+        assert_eq!(at(30), None);
         assert_eq!(weight(level_at((5, 20), 30), 100, 30), 0);
+    }
+
+    /// Out of depth: one deeper, the member one level up.
+    #[test]
+    fn out_of_depth_a_family_gives_its_member_one_level_up() {
+        let mut rng = Rng::stream(3, "test");
+        assert_eq!(
+            draw(&mut rng, &[BLADES], &[], 9, &ONE_DEEPER),
+            Some(CreatureId(15))
+        );
+    }
+
+    /// Out of depth past its most: its last member.
+    #[test]
+    fn out_of_depth_past_its_most_a_family_gives_its_last_member() {
+        let mut rng = Rng::stream(3, "test");
+        assert_eq!(
+            draw(&mut rng, &[BLADES], &[], 20, &ONE_DEEPER),
+            Some(CreatureId(25))
+        );
     }
 
     #[test]
@@ -900,47 +939,38 @@ mod tests {
         assert_eq!(weight(11, 100, 10), 0);
     }
 
+    /// A rare type (a quarter of the weight) beside a common one of its level is picked on the
+    /// draws of its own smaller band only.
     #[test]
-    fn a_rare_type_is_drawn_far_less_often() {
-        // Two types of one level: a common one and a rare one (a quarter of the weight).
+    fn a_rare_type_is_picked_on_its_smaller_band() {
         let kinds = [
             (CreatureId(1), (4, 4), 100, false),
             (CreatureId(2), (4, 4), 25, false),
         ];
-        let mut rng = Rng::stream(11, "test");
-        let mut rare = 0;
-        for _ in 0..4000 {
-            rare += usize::from(draw(&mut rng, &kinds, &[], 4, &PLAIN) == Some(CreatureId(2)));
-        }
-        // A fifth of the draws (800), within chance; the seeded count is fixed.
-        assert!((680..=920).contains(&rare), "{rare}");
-        let mut again = Rng::stream(11, "test");
-        let count = (0..4000)
-            .filter(|_| draw(&mut again, &kinds, &[], 4, &PLAIN) == Some(CreatureId(2)))
-            .count();
-        assert_eq!(count, rare);
+        let (common, rare) = (weight(4, 100, 4), weight(4, 25, 4));
+        let on = |d| draw(&mut picking(2, common + rare, d), &kinds, &[], 4, &PLAIN);
+        assert_eq!(on(common - 1), Some(CreatureId(1)));
+        assert_eq!(on(common), Some(CreatureId(2)));
+        assert_eq!(on(common + rare - 1), Some(CreatureId(2)));
     }
 
+    /// An out-of-depth draw weighs rarity too, at the deeper danger: a common type two below the
+    /// danger, and one deeper a common and a very rare one, each on its band there.
     #[test]
-    fn above_danger_draws_weigh_rarity_too() {
-        // A common type two below the danger; one deeper, a common and a very rare one.
+    fn an_out_of_depth_draw_weighs_rarity_at_the_deeper_danger() {
         let kinds = [
             (CreatureId(1), (3, 3), 100, false),
             (CreatureId(2), (5, 5), 100, false),
             (CreatureId(3), (5, 5), 10, false),
         ];
-        let mut rng = Rng::stream(5, "test");
-        let (mut deep, mut very_rare) = (0, 0);
-        for _ in 0..4000 {
-            let c = draw(&mut rng, &kinds, &[], 4, &ONE_DEEPER).expect("a draw");
-            deep += usize::from(c != CreatureId(1));
-            very_rare += usize::from(c == CreatureId(3));
-        }
-        // Every draw is made one deeper, at 5: the very rare type a tenth as often as the common
-        // one of its level.
-        assert!(deep > 2400, "{deep}");
-        assert!(very_rare * 6 < deep, "{very_rare} of {deep}");
-        assert!(very_rare > 0);
+        let bands = [weight(3, 100, 5), weight(5, 100, 5), weight(5, 10, 5)];
+        let total: u32 = bands.iter().sum();
+        // The stray, out-of-depth, and one deeper roll, then the pick.
+        let on = |d| draw(&mut picking(3, total, d), &kinds, &[], 4, &ONE_DEEPER);
+        assert_eq!(on(bands[0] - 1), Some(CreatureId(1)));
+        assert_eq!(on(bands[0]), Some(CreatureId(2)));
+        assert_eq!(on(bands[0] + bands[1]), Some(CreatureId(3)));
+        assert_eq!(on(total - 1), Some(CreatureId(3)));
     }
 
     /// Two plain types and two dread ones, all at the danger: the dread at rarity 100 and 10.
@@ -953,26 +983,32 @@ mod tests {
         ]
     }
 
+    /// One dread roll of 0 in `dread_one_in` draws among the dread types alone, each by its own
+    /// weight; any other among the rest, alike. How often dread types come with the shipped odds
+    /// is a balance probe (`cargo xtask balance --only danger_dread`).
     #[test]
-    fn one_draw_in_dread_one_in_is_among_the_dread_types_alone() {
+    fn a_dread_roll_of_0_draws_among_the_dread_types_alone() {
         let own = with_dread();
         let odds = Odds {
             dread_one_in: 10,
             ..PLAIN
         };
-        let mut rng = Rng::stream(5, "test");
-        let mut counts = [0u32; 5];
-        for _ in 0..20_000 {
-            let c = draw(&mut rng, &own, &own, 5, &odds).expect("a draw");
-            counts[usize::from(c.0)] += 1;
-        }
-        let dread = counts[3] + counts[4];
-        // One in ten is 2000; the seeded count is fixed, the bounds allow for chance.
-        assert!((1800..=2200).contains(&dread), "{counts:?}");
-        // Among the dread, each by its own rarity: 100 to 10.
-        assert!(counts[3] > counts[4] * 6 && counts[4] > 0, "{counts:?}");
-        // Among the rest, the plain types alike.
-        assert!(counts[1].abs_diff(counts[2]) < 800, "{counts:?}");
+        let (big, small) = (weight(5, 100, 5), weight(5, 10, 5));
+        let on = |dread: u32, d: u32, total: u32| {
+            let mut rng = crate::test_support::rigged_stream("dread", |r| {
+                // The dread roll, the stray and out-of-depth rolls, then the pick.
+                r.below(10) == dread && {
+                    r.below(100);
+                    r.below(100);
+                    r.below(total) == d
+                }
+            });
+            draw(&mut rng, &own, &own, 5, &odds)
+        };
+        assert_eq!(on(0, big - 1, big + small), Some(CreatureId(3)));
+        assert_eq!(on(0, big, big + small), Some(CreatureId(4)));
+        assert_eq!(on(1, big - 1, 2 * big), Some(CreatureId(1)));
+        assert_eq!(on(9, big, 2 * big), Some(CreatureId(2)));
     }
 
     #[test]
@@ -1013,18 +1049,18 @@ mod tests {
         assert!((0..200).all(|_| draw(&mut rng, &own, &generic, 5, &odds) == Some(CreatureId(3))));
     }
 
+    /// With no dread roll the flag is not read: the dread types are picked on their bands among
+    /// all.
     #[test]
     fn with_no_dread_roll_the_flag_is_not_read() {
         let own = with_dread();
         let none = PLAIN.without_dread();
-        let mut rng = Rng::stream(8, "test");
-        let mut counts = [0u32; 5];
-        for _ in 0..20_000 {
-            counts[usize::from(draw(&mut rng, &own, &own, 5, &none).expect("a draw").0)] += 1;
-        }
-        // Weights 100, 100, 100, 10 of 310: the dread types 110 of them, over a third.
-        let dread = counts[3] + counts[4];
-        assert!((6500..=7700).contains(&dread), "{counts:?}");
+        let (big, small) = (weight(5, 100, 5), weight(5, 10, 5));
+        let total = 3 * big + small;
+        let on = |d| draw(&mut picking(2, total, d), &own, &own, 5, &none);
+        assert_eq!(on(2 * big - 1), Some(CreatureId(2)));
+        assert_eq!(on(2 * big), Some(CreatureId(3)));
+        assert_eq!(on(3 * big), Some(CreatureId(4)));
     }
 
     #[test]

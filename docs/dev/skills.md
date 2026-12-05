@@ -60,8 +60,9 @@ Decipher script learned at `gives` or raised by it up to `up_to`; docs/dev/hunge
 (`content/skill.rs::optional_skills`) and the stream: the
 class's are rolled first, then the race's, so no class's draws move and a race without any
 draws nothing more. Tests: `content/class.rs`, `content/race.rs` (parsing, refusals),
-`character.rs` (`optional_skills_come_by_chance_and_never_move_another_roll`,
-`a_dwarf_may_start_with_jewelcraft_and_no_other_characters_skills_move`).
+`character.rs` (`an_optional_skill_comes_on_a_roll_under_its_chance`,
+`optional_skills_never_move_another_roll`, `a_races_optional_skills_move_only_its_own`); how
+often some come is a balance probe (`cargo xtask balance --only character_`).
 The use `sneak_attack` (in `ambushed`, `world/combat/ambush.rs`, a sneak attack that hit; only the
 stats train on it, as `StatUse::SneakAttack`, a Dexterity mark; `docs/dev/surprise.md`; the
 Initiative skill was retired in #2650). Intimidate's `intimidate` (#844) is read in `World::war_cry`
