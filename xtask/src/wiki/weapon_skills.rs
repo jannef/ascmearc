@@ -478,6 +478,22 @@ pub fn style_benefits(content: &Content) -> String {
         penalty(shields.to_hit),
         shields.slow,
     );
+    // What one attack with two weapons takes (#2834 §9), by the two-weapon style's `pair`.
+    let pairs = table
+        .styles()
+        .filter(|(_, _, s)| s.grip == Grip::TwoWeapons);
+    for (_, def, style) in pairs.filter(|(_, _, s)| s.pair.is_some()) {
+        let _ = writeln!(
+            out,
+            "One attack with two weapons, both blows, takes the times of the two weapons added \
+             (each made quicker by its own [weapon skill](weapon-skills.md) and your gear), times \
+             **{}%** at {} 0, **{}%** at 50, and **{}%** at 100 and above, evenly between.\n",
+            style.pair_percent(0),
+            def.name,
+            style.pair_percent(50),
+            style.pair_percent(100),
+        );
+    }
     for (id, s, _) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
         let _ = writeln!(out, "**{}**\n", s.name);
         out.push_str(&rank_table(table, id));

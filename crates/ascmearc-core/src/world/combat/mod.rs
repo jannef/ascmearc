@@ -40,6 +40,7 @@ pub(crate) mod surprise;
 pub(crate) mod tally;
 mod thrust;
 mod two_shields;
+mod two_weapons;
 mod unique_spell;
 pub(in crate::world) mod weapon_ability;
 pub(in crate::world) mod weapon_active;
@@ -92,6 +93,7 @@ cfg_if! {
         mod tally_tests;
         mod thrust_tests;
         mod two_shield_tests;
+        mod two_weapons_tests;
         mod unique_spell_tests;
         pub(in crate::world) mod vitals_tests;
         mod weapon_ability_tests;

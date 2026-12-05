@@ -1033,6 +1033,9 @@ description = { text = "Voiman jysähdys sinne, minne tähtäät (maksaa manaa):
 [shield_expert]
 description = { text = "Kilpesi torjuu useampia iskuja (kilpi +1 torjuntaasi), ja taistellessasi aseella ja kilvellä lyöt kilvellä useammin.", of = "423c4f" }
 
+[shield_hand_signs]
+description = { text = "Kannat kilpeäsi niin hyvin, että sitä pitelevä käsi pystyy yhä loitsun eleisiin, jos olet harjaantunut kilven omaan panssarilajiin.", of = "8ed41a" }
+
 [shield_line]
 description = { text = "Pidät rivin kilven takana: kilpi +1 torjuntaasi, kun taistelet kilvellä ja aseella tai kahdella kilvellä.", of = "cde6b7" }
 
@@ -1086,6 +1089,9 @@ description = { text = "Haudankylmä säde (maksaa manaa): siitä, minkä se tap
 
 [spark]
 description = { text = "Rätisevä salama sormistasi (pikkuloitsu, maksaa manaa): se iskee ensimmäiseen tiellään olevaan olentoon.", of = "c251de" }
+
+[spell_in_hand]
+description = { text = "Olet oppinut punomaan loitsun eleet kahvan ympärille: valitsemasi lajin asetta pitelevä käsi on yhä vapaa loitsimaan.", of = "463f05" }
 
 [spell_recall]
 description = { text = "Silloin tällöin kirjoitus ei haihdu lukemastasi käärystä, ja voit lukea sen uudestaan.", of = "3ebdeb" }

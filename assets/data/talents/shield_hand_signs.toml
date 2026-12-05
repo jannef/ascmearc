@@ -1,0 +1,9 @@
+# The armour skill read is the held shield's own (the spell components design §10).
+[[talent]]
+id = "shield_hand_signs"
+name = "Shield-hand signs"
+tree = "guard"
+description = "You bear your shield so well that the hand holding it can still make a spell's gestures, if you are practised in the kind of armour it is."
+needs = { any_weapon_skill = { of = ["light_armour", "heavy_armour"], value = 40 } }
+effects = [{ kind = "spell_hand_shield", value = 40 }]
+systems = ["spells", "protection"]
