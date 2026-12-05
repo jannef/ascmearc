@@ -7,7 +7,7 @@ evaluation is on the PR. Written against `origin/main` 33418b3af. Nothing here i
 It becomes a common craft, open to anyone who knows a spell, with one check: the study check
 that learning a spell already uses. Decipher script then governs all written magic: reading,
 learning and writing. The other two class-only things become ordinary spells with grimoires and
-scrolls: **Knock** (Transmutation) and **Mage armour** (Abjuration, a buff). Arcane mastery is
+scrolls: **Knock** (Transmutation) and **Mage armour** (Conjuration, a buff, as in D&D 3.5). Arcane mastery is
 parked. What is left of the wizard is a scholar's starting package and three enhancers: the
 best reader and writer of scrolls (Scroll adept, Arcane training) with the strongest spells
 (Empower, Archmage).
@@ -61,7 +61,7 @@ items, read by anyone by the shared Decipher rule (`spec/11-magic.md:134`).
 | Spell | School, kind, shape | Data | Code |
 |---|---|---|---|
 | **Knock** | Transmutation, `utility`, `touch`, verbal; difficulty ~12 | `spells/knock.toml`, `objects/scroll_of_knock.toml` (a grimoire by `grimoires.toml`), `talents/knock.toml` → `kind = "spell"` | `[spell.effect] unlock = true` beside `identify`/`blink`/`weather` (`content/spell_def.rs:692-728`); aimed at an adjacent lock as Charnel burst aims at a corpse (`spell_def.rs:935`, `ui/target.rs:272-276`); the cast runs `knock.rs`'s body (lock gone, mimic found out, no trap) |
-| **Mage armour** | Abjuration, `buff`, `self`, verbal + somatic; difficulty ~10 | `spells/mage_armour.toml`, a `status/` file with `combat = { deflection = 2 }`, ranks for time, a scroll, talent → `kind = "spell"` | status `combat` gains `deflection` (today `to_hit, damage, dodge, parry, shield`, `status/README.toml:28-31`), summed at `actor.rs:856-857` |
+| **Mage armour** | Conjuration (as in D&D 3.5), `buff`, `self`, verbal + somatic; difficulty ~10 | `spells/mage_armour.toml`, a `status/` file with `combat = { deflection = 2 }`, ranks for time, a scroll, talent → `kind = "spell"` | status `combat` gains `deflection` (today `to_hit, damage, dodge, parry, shield`, `status/README.toml:28-31`), summed at `actor.rs:856-857` |
 
 Mage armour drops its "no body armour" clause: armour already taxes every gestured spell
 (`docs/design/spell-components.md:40,42`), and Deflection differs from the Dodge buffs (Willow's
