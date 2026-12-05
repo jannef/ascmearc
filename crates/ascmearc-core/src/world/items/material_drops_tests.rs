@@ -4,7 +4,6 @@
 //! one material join one stack; the loader refuses what would drop nothing or the wrong thing;
 //! the newly tagged beasts count as beasts; the arena's dead litter stock.
 
-use crate::action::parse_actions;
 use crate::content::{ContentFiles, CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
 use crate::object::Stack;
 use crate::test_support::builtin;
@@ -131,31 +130,69 @@ fn the_untagged_beasts_are_beasts_now_and_the_gorgon_a_dragon() {
     assert_eq!(from, ["dragon", "dragon", "dragon", "own"]);
 }
 
-#[test]
-fn the_draw_has_its_own_stream_and_loot_never_moves() {
+/// The arena, its first kobold, and the chance per mille of the kobold's first row (its
+/// flint), the run seed rigged so that row's draw (`materials/<id>`, a `below(PER_MILLE)`) is
+/// `drawn(chance)`.
+fn kobold_drawing(drawn: impl Fn(u32) -> u32) -> (World, Actor, u32) {
     let content = builtin();
-    let mut bare = ContentFiles::builtin();
-    bare.remove("data/drops");
-    let bare = Arc::new(Content::load(&bare).expect("content without drops"));
-    let w = World::new(content.clone(), "arena", None).expect("world");
-    let v = World::new(bare, "arena", None).expect("world");
+    let mut w = World::new(content.clone(), "arena", None).expect("world");
     let kobold = (w.state().actors.values())
         .find(|a| content.creature(a.creature).id == "kobold")
         .cloned()
         .expect("a kobold");
-    let (mut dropped, mut flint) = (0, 0);
-    for id in 1..2000 {
-        let mut a = kobold.clone();
-        a.id = ActorId(id);
-        assert_eq!(w.loot_of(&a), v.loot_of(&a), "loot and gems stand");
-        let drops = w.drops_of(&a);
-        assert_eq!(drops, w.drops_of(&a), "the same actor drops the same");
-        assert!(v.drops_of(&a).is_empty(), "no files, no rows for a kobold");
-        dropped += usize::from(!drops.is_empty());
-        flint += usize::from(drops.iter().any(|s| names(&content, s).contains("flint")));
-    }
-    // Flint at 20 %: about 400 of 1999.
-    assert!((300..=500).contains(&flint), "{flint} flint of {dropped}");
+    let flint = &rows(&content, "kobold")[0];
+    assert_eq!(material(&content, flint), "flint");
+    let chance = u32::from(flint.chance);
+    let label = format!("materials/{}", kobold.id.0);
+    w.state.seed = crate::test_support::rig_seed(&label, |r| r.below(PER_MILLE) == drawn(chance));
+    (w, kobold, chance)
+}
+
+fn has_flint(content: &Content, drops: &[Stack]) -> bool {
+    drops.iter().any(|s| names(content, s).contains("flint"))
+}
+
+#[test]
+fn a_kobolds_body_leaves_flint_on_a_draw_under_its_rows_chance() {
+    let (w, kobold, _) = kobold_drawing(|chance| chance - 1);
+    assert!(has_flint(w.content(), &w.drops_of(&kobold)));
+}
+
+#[test]
+fn a_kobolds_body_leaves_no_flint_on_a_draw_of_its_rows_chance() {
+    let (w, kobold, _) = kobold_drawing(|chance| chance);
+    assert!(!has_flint(w.content(), &w.drops_of(&kobold)));
+}
+
+#[test]
+fn the_same_body_drops_the_same() {
+    let (w, kobold, _) = kobold_drawing(|chance| chance - 1);
+    assert_eq!(w.drops_of(&kobold), w.drops_of(&kobold));
+}
+
+/// [`kobold_drawing`] (its flint left) in the arena with and without the drop files.
+fn with_and_without_drops() -> (World, World, Actor) {
+    let (w, kobold, _) = kobold_drawing(|chance| chance - 1);
+    let mut bare = ContentFiles::builtin();
+    bare.remove("data/drops");
+    let bare = Arc::new(Content::load(&bare).expect("content without drops"));
+    let mut v = World::new(bare, "arena", None).expect("world");
+    v.state.seed = w.state.seed;
+    (w, v, kobold)
+}
+
+#[test]
+fn a_bodys_drops_leave_its_loot_and_gems_as_they_were() {
+    // The drops have their own stream: with them or without, the loot is the same.
+    let (w, v, kobold) = with_and_without_drops();
+    assert!(!w.drops_of(&kobold).is_empty());
+    assert_eq!(w.loot_of(&kobold), v.loot_of(&kobold));
+}
+
+#[test]
+fn without_the_drop_files_a_kobold_leaves_nothing() {
+    let (_, v, kobold) = with_and_without_drops();
+    assert!(v.drops_of(&kobold).is_empty());
 }
 
 fn names(content: &Content, stack: &Stack) -> String {
@@ -262,17 +299,15 @@ fn every_tag_file_loads_with_rows() {
 
 #[test]
 fn the_arenas_dead_litter_stock() {
-    let content = builtin();
-    let mut w = World::new(content.clone(), "arena", None).expect("world");
-    for action in parse_actions("wait*400").expect("actions") {
-        w.apply(&action);
-    }
+    // A kobold of the arena killed outright (no fight played out), its flint's draw rigged to
+    // leave it: the stock lies where it died.
+    let (mut w, kobold, _) = kobold_drawing(|chance| chance - 1);
+    let (player, now) = (w.state.player, w.state.time);
+    w.dies(kobold.id, Some(player), None, now, &mut Vec::new());
+    let piece = w.content().object_id(crate::piece::ID).expect("piece");
     let level = &w.state().levels[&w.state().current_level];
-    let piece = content.object_id(crate::piece::ID).expect("piece");
-    let pieces = (0..80)
-        .flat_map(|x| (0..40).map(move |y| Pos::new(x, y)))
-        .flat_map(|p| level.objects_at(p).iter())
-        .filter(|s| s.object == piece)
-        .count();
-    assert!(pieces > 0, "the arena's dead leave stock");
+    assert!(
+        (level.objects_at(kobold.pos).iter()).any(|s| s.object == piece),
+        "the arena's dead leave stock"
+    );
 }

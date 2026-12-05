@@ -1,12 +1,12 @@
 //! How often items are made of each material (#1191): the base material
 //! dominates, a material that suits the item poorly is rare and an odd one very rare, and a
-//! creature's faction favours its own materials within the item's construction list.
+//! creature's faction favours its own materials within the item's construction list. How often
+//! found loot is of its own material is a balance probe (`loot_own_material_*`, `cargo xtask
+//! balance`), as is how often a skeleton warrior's arms are bronze.
 
 use crate::content::{Content, Fit, MaterialId, ObjectDef};
-use crate::magic::LootGrade;
 use crate::rng::Rng;
 use crate::variant::{self, PER_MILLION, Source};
-use std::collections::BTreeMap;
 
 fn builtin() -> Content {
     Content::builtin().expect("built-in content")
@@ -18,18 +18,6 @@ fn share(weights: &[(MaterialId, u32)], which: impl Fn(MaterialId) -> bool) -> u
         .filter(|(m, _)| which(*m))
         .map(|(_, w)| w)
         .sum()
-}
-
-/// What kind of item `def` is, for the reports.
-fn use_of(def: &ObjectDef) -> &'static str {
-    if def.is_jewellery() {
-        return "jewellery";
-    }
-    match def.role() {
-        crate::content::PartRole::Weapon => "weapon",
-        crate::content::PartRole::Armour => "armour",
-        crate::content::PartRole::Any => "other",
-    }
 }
 
 #[test]
@@ -63,59 +51,6 @@ fn the_base_material_dominates_and_odd_ones_are_very_rare() {
         }
     }
     assert!(checked > 300, "{checked}");
-}
-
-#[test]
-fn drawn_loot_holds_the_targets_by_item_class() {
-    // Sampled through the loot roll: by what an item is for, how many finds are their own
-    // material, another that suits them, a poor one, or an odd one.
-    let content = builtin();
-    for level in [1, 5] {
-        let mut by: BTreeMap<&str, [u32; 4]> = BTreeMap::new();
-        for seed in 1..=6u64 {
-            let mut rng = Rng::stream(seed, &format!("test/materials/{level}"));
-            for _ in 0..4000 {
-                let Some(stack) =
-                    crate::test_support::found(&content, &mut rng, level, LootGrade::Any)
-                else {
-                    continue;
-                };
-                let def = content.object(stack.object);
-                if def.made_of(0).len() < 2 || stack.gem(&content).is_some() {
-                    continue;
-                }
-                let main = stack.parts(&content)[0].material;
-                let slot = if main == def.material() {
-                    0
-                } else {
-                    match variant::fit(def, content.material(main)) {
-                        Fit::Good => 1,
-                        Fit::Poor => 2,
-                        Fit::Odd => 3,
-                    }
-                };
-                by.entry(use_of(def)).or_default()[slot] += 1;
-            }
-        }
-        for (kind, counts) in &by {
-            let total: u32 = counts.iter().sum();
-            if total < 500 {
-                continue;
-            }
-            let percent = |n: u32| f64::from(n) * 100.0 / f64::from(total);
-            let own = percent(counts[0]);
-            assert!(
-                (85.0..=93.0).contains(&own),
-                "{kind} at {level}: {counts:?}"
-            );
-            assert!(percent(counts[2]) < 3.0, "{kind} at {level}: {counts:?}");
-            assert!(percent(counts[3]) < 0.5, "{kind} at {level}: {counts:?}");
-        }
-        assert!(
-            by.contains_key("weapon") && by.contains_key("armour"),
-            "{by:?}"
-        );
-    }
 }
 
 #[test]
@@ -188,27 +123,62 @@ fn a_faction_favours_its_materials_within_the_list() {
     );
 }
 
+/// The material [`variant::draw`] gives a skeleton warrior's first gear line's weapon on
+/// `rng`, after the line's own draws (its chance, its pick, its magic chance: the order
+/// `gear::roll` draws them in), drawn as `source` has it; `None` when the line gives no plain
+/// weapon on it.
+fn first_arm_material(
+    content: &Content,
+    rng: &mut Rng,
+    source: impl Fn(&crate::content::CreatureDef) -> Source,
+) -> Option<MaterialId> {
+    let def = content.creature(content.creature_id("skeleton_warrior").expect("skeleton"));
+    let line = &def.gear.lines[0];
+    if !rng.chance(u32::from(line.chance)) {
+        return None;
+    }
+    let picked = match line.one_of.len() {
+        0 | 1 => 0,
+        n => rng.index(n),
+    };
+    if line.magic > 0 && rng.chance(u32::from(line.magic)) {
+        return None;
+    }
+    let object = line.one_of[picked].0.first()?.object;
+    if content.object(object).attack.is_none() || object != content.grimoire_or(rng, object) {
+        return None;
+    }
+    let made = variant::draw(content, rng, content.object(object), source(def), 3);
+    Some(made.map_or(content.object(object).material(), |p| {
+        content.material_id(&p.of).expect("a material")
+    }))
+}
+
 #[test]
-fn rolled_creature_gear_follows_its_tribe() {
-    // Sampled through the gear roll: a skeleton warrior's sword or spear is bronze far more
-    // often than a faction's plain draw would make it.
+fn rolled_creature_gear_draws_its_material_by_its_tribe() {
+    // A gear stream under which the skeleton's first arm is bronze by the undead's favoured
+    // materials and would not be by the plain gear draw: the roll makes it bronze.
     let content = builtin();
     let skeleton = content.creature_id("skeleton_warrior").expect("skeleton");
     let bronze = content.material_id("bronze").expect("bronze");
-    let (mut arms, mut of_bronze) = (0, 0);
-    for seed in 1..=400u64 {
-        let mut rng = Rng::stream(seed, "test/tribe");
-        let pack = crate::gear::roll(&content, &mut rng, skeleton, 3);
-        for stack in &pack.items {
-            if content.object(stack.object).attack.is_none() {
-                continue;
-            }
-            arms += 1;
-            of_bronze += u32::from(stack.parts(&content)[0].material == bronze);
-        }
-    }
-    assert!(arms > 200, "{arms}");
-    assert!(of_bronze * 100 / arms > 30, "{of_bronze} of {arms}");
+    let tribe = |d: &crate::content::CreatureDef| Source::Gear {
+        level: d.level,
+        faction: d.faction,
+    };
+    let plain = |d: &crate::content::CreatureDef| Source::Gear {
+        level: d.level,
+        faction: None,
+    };
+    let mut rng = crate::test_support::rigged_stream("gear/test/tribe", |rng| {
+        let mut twin = rng.clone();
+        first_arm_material(&content, rng, tribe) == Some(bronze)
+            && first_arm_material(&content, &mut twin, plain) != Some(bronze)
+    });
+    let pack = crate::gear::roll(&content, &mut rng, skeleton, 3);
+    let arm = (pack.items.iter())
+        .find(|s| content.object(s.object).attack.is_some())
+        .expect("an arm");
+    assert_eq!(arm.parts(&content)[0].material, bronze);
 }
 
 #[test]

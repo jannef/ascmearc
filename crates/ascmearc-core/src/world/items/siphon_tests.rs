@@ -114,25 +114,25 @@ fn stamina(w: &World) -> u16 {
     (w.state.player().resources.get(id)).map_or(0, |p| p.value)
 }
 
-/// The player does `action` at `target`, kept `dx` cells east, until it dies, each try with no
-/// mana, no stamina, and full hit points: the mana and stamina they hold after the killing one.
+/// The player does `action` at `target`, kept `dx` cells east, with no mana, no stamina, and
+/// full hit points, the run seed rigged so that it kills: the mana and stamina they hold after.
 fn kill(w: &mut World, target: ActorId, dx: i32, action: &str) -> (i32, u16) {
     let stamina_id = w.content().resource_id("stamina").expect("stamina");
     let actions = parse_actions(action).expect("an action");
-    for _ in 0..80 {
-        put(w, target, dx);
-        let max = w.state.player().max_hp(w.content());
-        let me = w.player_mut();
-        (me.hp, me.mana, me.mana_regen) = (max, 0, 0);
-        me.resources.set(stamina_id, 0);
+    put(w, target, dx);
+    let max = w.state.player().max_hp(w.content());
+    let me = w.player_mut();
+    (me.hp, me.mana, me.mana_regen) = (max, 0, 0);
+    me.resources.set(stamina_id, 0);
+    let act = |w: &mut World| {
         for a in &actions {
             w.apply(a);
         }
-        if !w.state.actors.contains_key(&target) {
-            return (w.state.player().mana, stamina(w));
-        }
-    }
-    panic!("{action} never killed it");
+    };
+    crate::test_support::rig_trial(w, &act, |w, ()| !w.state.actors.contains_key(&target));
+    act(w);
+    assert!(!w.state.actors.contains_key(&target), "killed");
+    (w.state.player().mana, stamina(w))
 }
 
 /// What a kill by `action` at `dx` brings with the amulet `affix` over the same kill with a
@@ -160,16 +160,32 @@ fn shot(at: Pos) -> String {
 }
 
 #[test]
-fn a_blow_beside_siphons_mana_and_a_point_of_stamina() {
+fn a_blow_beside_siphons_mana() {
     assert_eq!(gain(("fixture_of_siphoning", 2), 1, blow), (2, 0));
+}
+
+#[test]
+fn a_blow_beside_brings_the_hunts_stamina() {
     assert_eq!(gain(("fixture_of_the_hunt", 1), 1, blow), (0, 1));
 }
 
 #[test]
-fn a_shot_counts_at_three_cells_and_not_at_four() {
+fn a_shot_at_three_cells_siphons_mana() {
     assert_eq!(gain(("fixture_of_siphoning", 3), 3, shot), (3, 0));
+}
+
+#[test]
+fn a_shot_at_three_cells_brings_the_hunts_stamina() {
     assert_eq!(gain(("fixture_of_the_hunt", 2), 3, shot), (0, 2));
+}
+
+#[test]
+fn a_shot_at_four_cells_siphons_no_mana() {
     assert_eq!(gain(("fixture_of_siphoning", 3), 4, shot), (0, 0));
+}
+
+#[test]
+fn a_shot_at_four_cells_brings_no_stamina() {
     assert_eq!(gain(("fixture_of_the_hunt", 2), 4, shot), (0, 0));
 }
 
@@ -237,22 +253,22 @@ fn never_past_the_maximum() {
 
 #[test]
 fn a_poison_death_brings_nothing() {
+    // A kobold at its last hit point, poisoned by the player, the run seed rigged so that the
+    // poison kills it within ten waits.
     let mut w = world();
     let player = w.player_id();
     amulet(&mut w, player, Some(("fixture_of_siphoning", 3)));
     let target = foe(&mut w, 2);
     let poisoned = w.content().status_id("poisoned").expect("poisoned");
     w.afflict(target, poisoned, 6, Some(player), &mut Vec::new());
-    for _ in 0..300 {
-        if !w.state.actors.contains_key(&target) {
-            break;
-        }
-        put(&mut w, target, 2);
-        let max = w.state.player().max_hp(w.content());
-        let me = w.player_mut();
-        (me.hp, me.mana, me.mana_regen) = (max, 0, 0);
-        run(&mut w, "wait");
-    }
+    w.player_mut().mana_regen = 0;
+    w.player_mut().mana = 0;
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| run(w, "wait*10"),
+        |w, _| !w.state.actors.contains_key(&target),
+    );
+    run(&mut w, "wait*10");
     assert!(
         !w.state.actors.contains_key(&target),
         "the poison killed it"
@@ -286,22 +302,19 @@ fn a_traps_kill_brings_nothing() {
 
 #[test]
 fn a_creatures_kill_siphons_its_own_mana() {
+    // The kobold beside the player at 1 hit point, the run seed rigged so that its blow in the
+    // next wait kills them.
     let mut w = world();
     let kobold = foe(&mut w, 1);
     amulet(&mut w, kobold, Some(("fixture_of_siphoning", 3)));
     let me = w.state.actors.get_mut(&kobold).expect("the kobold");
     (me.mana_base, me.hp, me.hp_base) = (10, 100, 100);
+    (me.mana, me.mana_regen) = (0, 0);
     let max = w.state.actors[&kobold].max_mana(w.content());
     assert!(max > 3, "room to show it: {max}");
-    for _ in 0..200 {
-        if w.state.death.is_some() {
-            break;
-        }
-        let me = w.state.actors.get_mut(&kobold).expect("the kobold");
-        (me.mana, me.mana_regen) = (0, 0);
-        w.player_mut().hp = 1;
-        run(&mut w, "wait");
-    }
+    w.player_mut().hp = 1;
+    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| w.state.death.is_some());
+    run(&mut w, "wait");
     assert!(w.state.death.is_some(), "the kobold killed the player");
     assert_eq!(w.state.actors[&kobold].mana, 3);
 }

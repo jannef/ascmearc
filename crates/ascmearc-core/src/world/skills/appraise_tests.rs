@@ -171,15 +171,44 @@ fn the_checks_come_on_the_hour_however_the_time_is_cut() {
     assert_eq!(w.state_hash(), hash);
 }
 
-#[test]
-fn rest_and_the_dev_skip_roll_the_hours_they_pass() {
-    for actions in ["skip:24h*10", "rest:24h*10"] {
-        let mut w = world("merchant");
-        w.player_mut().skills.add(skill("appraise"), 999);
-        let item = carry_sword(&mut w);
-        run(&mut w, actions);
-        assert!(known(&w, item), "{actions}: {:?}", said(&w));
+/// A merchant of Appraise 200 alone in the showcase (nothing comes to break a rest), carrying
+/// an unknown magic sword (its position), the run seed rigged so that the next hour's look
+/// (`appraise/<hour>`, its chance by Appraise) tells it when `told`, or fails.
+fn appraiser(told: bool) -> (World, usize) {
+    let mut w = world("merchant");
+    crate::test_support::alone(&mut w);
+    w.player_mut().skills.add(skill("appraise"), 200);
+    let item = carry_sword(&mut w);
+    let chance = (w.state.player().skill_effect(&BUILTIN, Effect::Identify)).clamp(0, 100);
+    let chance = chance.unsigned_abs();
+    if !told {
+        assert!(chance < 100, "a look that may fail: {chance}");
     }
+    let hour = w.state.time.seconds() / HOUR + 1;
+    w.state.seed =
+        crate::test_support::rig_seed(&format!("appraise/{hour}"), |r| r.chance(chance) == told);
+    (w, item)
+}
+
+#[test]
+fn the_dev_skip_rolls_the_hour_it_passes() {
+    let (mut w, item) = appraiser(true);
+    run(&mut w, "skip:1h");
+    assert!(known(&w, item), "{:?}", said(&w));
+}
+
+#[test]
+fn a_rest_rolls_the_hour_it_passes() {
+    let (mut w, item) = appraiser(true);
+    run(&mut w, "rest:1h");
+    assert!(known(&w, item), "{:?}", said(&w));
+}
+
+#[test]
+fn an_hour_whose_look_fails_tells_nothing() {
+    let (mut w, item) = appraiser(false);
+    run(&mut w, "rest:1h");
+    assert!(!known(&w, item));
 }
 
 #[test]

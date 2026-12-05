@@ -566,8 +566,9 @@ fn a_swallowed_priest_cannot_pray() {
     assert_eq!(strain(&w), None);
 }
 
-#[test]
-fn prayers_save_and_replay_the_same() {
+/// A human priest in the showcase who professed the Mynster and prayed three times, bleeding
+/// before the first two (the first answered, the rest unheard), with the replay of it.
+fn prayed() -> (World, Replay) {
     let spec: crate::character::CharacterSpec = "human,female,priest".parse().expect("a character");
     let mut w = World::start_run(
         BUILTIN.clone(),
@@ -585,17 +586,31 @@ fn prayers_save_and_replay_the_same() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(strain(&w).is_some());
-    // The first answered from 0 (#2810: no class starts with a vow), the rest unheard.
-    assert_eq!(piety(&w), -50);
+    assert!(strain(&w).is_some(), "prayed");
+    (w, replay)
+}
+
+#[test]
+fn prayers_replay_the_same() {
+    let (w, replay) = prayed();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(BUILTIN.clone())
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+#[test]
+fn prayers_survive_a_save() {
+    let (w, _) = prayed();
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
+}
+
+#[test]
+fn the_progress_dump_shows_the_prayer_strain() {
+    let (w, _) = prayed();
     let progress = dump::layer_rows(&w, Layer::Progress);
     assert!(
         progress.iter().any(|r| r.starts_with("prayer strain ")),

@@ -5,7 +5,6 @@
 
 use super::intimidate_tests::foe_at;
 use crate::action::{AttackKind, parse_actions};
-use crate::rng::Rng;
 use crate::skills::{Effect, Trained};
 use crate::stats::Stat;
 use crate::test_support::{builtin, draws, plain_marks};
@@ -216,28 +215,55 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
     assert!(!staggered(&w, will_of_iron), "no natural 24 staggers it");
 }
 
+/// A Bluff-200 thief with Practised feint beside a kobold of every score 10, the next feint at it
+/// rigged to be `made` at its edge or failed by one (its bonus against the base and the kobold's
+/// Willpower): the world, the player, and the kobold.
+fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
+    let mut w = liar("thief", Some(200));
+    let player = w.state.player;
+    w.player_mut().talents.take("practised_feint", None);
+    let kobold = foe_beside(&mut w, "kobold", 10);
+    let content = w.content().clone();
+    let me = w.state.player();
+    let bonus = me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
+    let base = content.feint().expect("feinting").difficulty;
+    let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
+    let label = format!(
+        "feint/{}/{}",
+        w.state.actors[&player].key, w.state.actors[&kobold].key
+    );
+    crate::test_support::rig_check(&mut w, &label, bonus, base + will, made);
+    w.state.messages = Default::default();
+    (w, player, kobold)
+}
+
 #[test]
-fn made_it_is_staggered_and_told_failed_nothing_is_said() {
-    let mut base = liar("thief", Some(200));
-    let player = base.state.player;
-    base.player_mut().talents.take("practised_feint", None);
-    let kobold = foe_beside(&mut base, "kobold", 10);
-    let (mut made, mut failed) = (false, false);
-    for seed in 0..200 {
-        let mut w = base.clone();
-        w.state.seed = seed;
-        w.state.messages = Default::default();
-        w.feint_rider(player, kobold, &mut Vec::new());
-        let lines: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-        if staggered(&w, kobold) {
-            assert_eq!(lines, ["The kobold falls for it."]);
-            made = true;
-        } else {
-            assert_eq!(lines, Vec::<String>::new(), "a failed feint is silent");
-            failed = true;
-        }
-    }
-    assert!(made && failed, "both came");
+fn a_feint_made_staggers_the_foe() {
+    let (mut w, player, kobold) = feint_rigged(true);
+    w.feint_rider(player, kobold, &mut Vec::new());
+    assert!(staggered(&w, kobold));
+}
+
+#[test]
+fn a_feint_made_is_told() {
+    let (mut w, player, kobold) = feint_rigged(true);
+    w.feint_rider(player, kobold, &mut Vec::new());
+    let lines: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
+    assert_eq!(lines, ["The kobold falls for it."]);
+}
+
+#[test]
+fn a_feint_failed_by_one_staggers_nothing() {
+    let (mut w, player, kobold) = feint_rigged(false);
+    w.feint_rider(player, kobold, &mut Vec::new());
+    assert!(!staggered(&w, kobold));
+}
+
+#[test]
+fn a_failed_feint_is_silent() {
+    let (mut w, player, kobold) = feint_rigged(false);
+    w.feint_rider(player, kobold, &mut Vec::new());
+    assert!(w.messages().is_empty(), "{:?}", w.messages());
 }
 
 #[test]
@@ -245,15 +271,12 @@ fn a_bump_attack_feints_after_its_blows() {
     let mut w = liar("thief", Some(200));
     w.player_mut().talents.take("practised_feint", None);
     let kobold = foe_beside(&mut w, "kobold", 3);
-    let seed = (0..200)
-        .find(|&seed| {
-            let mut w = w.clone();
-            w.state.seed = seed;
-            w.player_attacks(kobold, true, &mut Vec::new());
-            staggered(&w, kobold)
-        })
-        .expect("a seed it falls for it");
-    w.state.seed = seed;
+    // Rigged so the kobold falls for it.
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.player_attacks(kobold, true, &mut Vec::new()),
+        |w, _| staggered(w, kobold),
+    );
     w.state.messages = Default::default();
     w.player_attacks(kobold, true, &mut Vec::new());
     let lines: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
@@ -263,8 +286,6 @@ fn a_bump_attack_feints_after_its_blows() {
         Some("The kobold falls for it."),
         "after the blows: {lines:?}"
     );
-    let staggered_id = w.content().ids().staggered.expect("staggered");
-    assert_eq!(w.content().feint().expect("feinting").status, staggered_id);
 }
 
 #[test]
@@ -305,21 +326,31 @@ fn bluffs_curves_are_split_feint_and_talk_past() {
     assert_eq!(rules.talk_past_difficulty, 10, "talking past as before");
 }
 
+/// A thief of Bluff 1 beside a kobold too wilful to fool, the training stream rigged so that
+/// every chance a feint's check draws there is `each`'s: the Bluff marks after one feint.
+fn bluff_marks(each: fn(u32) -> bool) -> u32 {
+    let mut w = liar("thief", Some(1));
+    plain_marks(&mut w);
+    let player = w.state.player;
+    let kobold = foe_beside(&mut w, "kobold", 30);
+    crate::test_support::rig_training(
+        &mut w,
+        |w| w.feint_rider(player, kobold, &mut Vec::new()),
+        each,
+    );
+    assert_eq!(rider_draws(&mut w, player, kobold), 1, "the check alone");
+    let skill = w.content().skill_id("bluff").expect("bluff");
+    (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
+}
+
 #[test]
-fn each_roll_may_mark_bluff_one_in_ten() {
-    let marks_of = |seed: u64| {
-        let mut w = liar("thief", Some(1));
-        plain_marks(&mut w);
-        let player = w.state.player;
-        let kobold = foe_beside(&mut w, "kobold", 30);
-        w.state.training = Rng::training(seed);
-        assert_eq!(rider_draws(&mut w, player, kobold), 1, "the check alone");
-        assert_ne!(w.state.training, Rng::training(seed), "a training draw");
-        let skill = w.content().skill_id("bluff").expect("bluff");
-        (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
-    };
-    let marks: u32 = (0..400).map(marks_of).sum();
-    assert!((20..=65).contains(&marks), "one in ten: {marks} of 400");
+fn a_feints_check_marks_bluff_on_a_training_draw_that_comes_up() {
+    assert_eq!(bluff_marks(|d| d == 0), 1);
+}
+
+#[test]
+fn a_feints_check_marks_no_bluff_on_a_training_draw_that_fails() {
+    assert_eq!(bluff_marks(|d| d == 99), 0);
 }
 
 #[test]

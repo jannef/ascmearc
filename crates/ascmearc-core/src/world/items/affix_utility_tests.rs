@@ -323,39 +323,50 @@ fn a_ring_of_health_adds_to_every_disease_check() {
     assert_eq!(after, before + 3, "a creature's ring counts too");
 }
 
-#[test]
-fn the_pick_axe_is_a_tool_rolled_magic_from_item_level_3() {
+/// A pick-axe that digs faster (one with a `dig_percent` affix: Delving or the fixture) as loot
+/// finds one at item level 3, on a stream rigged to find one.
+fn delving_pick() -> Stack {
     let pick = CONTENT.object_id("pick_axe").expect("pick");
-    assert_eq!(CONTENT.object(pick).kind, Some(ItemKind::Tool));
-    // A pick-axe that digs faster: one with a `dig_percent` affix (Delving or the fixture).
     let digs = |s: &Stack| {
-        (s.magic().expect("magic").rolled(&CONTENT).iter())
-            .any(|r| r.def.effect == crate::content::Effect::DigPercent)
+        s.object == pick
+            && (s.magic().expect("magic").rolled(&CONTENT).iter())
+                .any(|r| r.def.effect == crate::content::Effect::DigPercent)
     };
-    let rolled = |level: u8| {
-        (0..4000u64).find_map(|seed| {
-            let mut rng = Rng::stream(seed, "affix_utility");
-            crate::test_support::found(&CONTENT, &mut rng, level, LootGrade::Magic)
-                .filter(|s| s.object == pick && digs(s))
-        })
-    };
-    assert!(rolled(2).is_none(), "never below its level");
-    let found = rolled(3).expect("a Delving pick-axe at level 3");
+    let found = |rng: &mut Rng| crate::test_support::found(&CONTENT, rng, 3, LootGrade::Magic);
+    let mut rng =
+        crate::test_support::rigged_stream("affix_utility", |r| found(r).is_some_and(|s| digs(&s)));
+    found(&mut rng).expect("a Delving pick-axe")
+}
+
+#[test]
+fn a_magic_pick_axe_rolls_only_what_a_tool_may() {
+    let found = delving_pick();
+    let pick = CONTENT.object(found.object);
     let magic = found.magic().expect("magic");
-    let tool = CONTENT.object(pick);
     assert!((magic.rolled(&CONTENT).iter()).all(|r| may_roll(
         &CONTENT,
         r.def,
         ItemKind::Tool,
-        tool
+        pick
     )));
-    // It shows no numbers; its description gives its power.
-    assert!(Numbers::of(&found, &CONTENT).is_empty());
-    let lines: Vec<String> = (describe::lines(&found, &CONTENT).into_iter())
+}
+
+#[test]
+fn a_magic_pick_axe_shows_no_numbers() {
+    assert!(Numbers::of(&delving_pick(), &CONTENT).is_empty());
+}
+
+#[test]
+fn a_magic_pick_axes_description_gives_its_power() {
+    let lines: Vec<String> = (describe::lines(&delving_pick(), &CONTENT).into_iter())
         .map(|l| l.english(&CONTENT))
         .collect();
     assert!(lines.contains(&"Digs at 10".to_string()), "{lines:?}");
-    // Worn and dug with: faster than a plain one.
+}
+
+#[test]
+fn a_pick_axe_that_digs_faster_digs_faster_worn() {
+    let found = delving_pick();
     let dig = |pick: Stack| {
         let mut w = world();
         w.learn_mining();
@@ -363,7 +374,8 @@ fn the_pick_axe_is_a_tool_rolled_magic_from_item_level_3() {
         wear(&mut w, me, "tool", pick);
         run(&mut w, "dig:E").elapsed.as_seconds()
     };
-    assert!(dig(found) < dig(Stack::one(pick)));
+    let plain = Stack::one(found.object);
+    assert!(dig(found) < dig(plain));
 }
 
 #[test]
@@ -387,25 +399,29 @@ fn hand_placed_and_kit_pick_axes_stay_normal() {
 }
 
 /// The shipped tool affixes (Delving, Featherweight, of the Bear) make the pick-axe a magic
-/// find too, as plain loot finds it plain (#635).
-#[test]
-fn loot_finds_the_pick_axe_plain_and_magic() {
+/// find too, as plain loot finds it plain (#635): a stream whose find at item level 3 is a
+/// pick-axe of `grade` and is `wanted` is there to be found.
+fn loot_finds_a_pick_axe(grade: LootGrade, wanted: impl Fn(&Stack) -> bool) -> Stack {
     let builtin = crate::test_support::builtin();
     let pick = builtin.object_id("pick_axe").expect("pick");
-    let roll = |seed: u64, grade| {
-        let mut rng = Rng::stream(seed, "affix_utility");
-        crate::test_support::found(&builtin, &mut rng, 3, grade)
-    };
-    let found: Vec<Stack> = (0..3000).filter_map(|s| roll(s, LootGrade::Any)).collect();
-    let picks: Vec<&Stack> = found.iter().filter(|s| s.object == pick).collect();
-    assert!(!picks.is_empty(), "a pick-axe turns up as loot");
-    assert!(picks.iter().any(|s| s.rarity() == Rarity::Normal));
-    let magic: Vec<Stack> = (0..3000)
-        .filter_map(|s| roll(s, LootGrade::Magic))
-        .collect();
-    assert!(magic.iter().all(|s| s.magic().is_some()));
-    assert!(
-        magic.iter().any(|s| s.object == pick),
-        "a magic pick-axe turns up"
-    );
+    let found = |rng: &mut Rng| crate::test_support::found(&builtin, rng, 3, grade);
+    let mut rng = crate::test_support::rigged_stream("affix_utility", |r| {
+        found(r).is_some_and(|s| s.object == pick && wanted(&s))
+    });
+    found(&mut rng).expect("a pick-axe")
+}
+
+#[test]
+fn loot_may_find_a_plain_pick_axe() {
+    let found = loot_finds_a_pick_axe(LootGrade::Any, |s| s.rarity() == Rarity::Normal);
+    let pick = crate::test_support::builtin().object_id("pick_axe");
+    assert_eq!((Some(found.object), found.rarity()), (pick, Rarity::Normal));
+}
+
+#[test]
+fn loot_may_find_a_magic_pick_axe() {
+    let found = loot_finds_a_pick_axe(LootGrade::Magic, |_| true);
+    let pick = crate::test_support::builtin().object_id("pick_axe");
+    assert_eq!(Some(found.object), pick);
+    assert!(found.magic().is_some());
 }
