@@ -1,7 +1,7 @@
 # The Masterpiece (#2100, the owner's design): a mithril chain mail shirt for the drop pool
 # (#2103; placed nowhere else but the test world's quarry), item level 40 as the pool's uniques are
-# (docs/design/item-level-40.md §10). Very light: Featherweight 70 stacked on mithril's own half,
-# 15% of a steel shirt (1,650 g of 11,000). +5 Defence (of Warding's Deflection) and +5
+# (docs/design/item-level-40.md §10). Very light: Featherweight 70 stacked on mithril's own two
+# fifths, 12% of a steel shirt (1,320 g of 11,000). +5 Defence (of Warding's Deflection) and +5
 # Protection, both past their affixes' top tiers; Mage-wrought 10 takes off all of the shirt's
 # spell cost, so it hinders no casting. Its power: half the hits that beat its wearer's Defence
 # come to nothing (`world/combat/negate.rs`). Every value set by hand (`=`), so a regrade of the

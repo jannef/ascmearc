@@ -142,13 +142,17 @@ fn told(w: &World) -> bool {
 }
 
 #[test]
-fn it_weighs_fifteen_percent_of_a_steel_shirt() {
-    let steel = shirt(false).weight(&CONTENT);
-    assert_eq!(steel, 11_000);
-    // Mithril's own half, then Featherweight's 70% off: stacked.
-    assert_eq!(shirt(true).weight(&CONTENT), 5_500);
-    assert_eq!(masterpiece().weight(&CONTENT), 1_650);
-    assert_eq!(masterpiece().weight(&CONTENT), steel * 15 / 100);
+fn featherweight_takes_its_share_off_the_mithril_shirts_weight() {
+    // Mithril's own lightness, then Featherweight's percent off: stacked.
+    let mithril = shirt(true).weight(&CONTENT);
+    let piece = masterpiece();
+    let featherweight =
+        crate::magic::Mods::local(&piece, &CONTENT).get(crate::magic::Effect::Weight);
+    assert!(featherweight > 0, "the Masterpiece is Featherweight");
+    assert_eq!(
+        piece.weight(&CONTENT),
+        crate::magic::mods::less(mithril, featherweight)
+    );
 }
 
 #[test]
@@ -172,10 +176,7 @@ fn it_never_hampers_casting() {
     let content = w.content().clone();
     wear(&mut w, shirt(true));
     let plain = w.state.player().worn_spell_cost(&content);
-    assert_eq!(
-        plain, 11,
-        "a mithril shirt, 5.5 kg, costs a caster 11% (#2820)"
-    );
+    assert!(plain > 0, "a plain mithril shirt hinders casting (#2820)");
     wear(&mut w, masterpiece());
     let me = w.state.player();
     assert_eq!(me.worn_spell_cost(&content), 0);

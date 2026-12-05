@@ -107,9 +107,12 @@ last turn, deliberately does). Price an action that changes the load before it d
 drop). **Every attack** (a blow, a bash, a kick at a creature, a shot, a throw, a creature's
 attack or spell) is priced by `World::attack_price(id, kind, with, skills)`: `World::attack_cost`
 (the creature type's cost if it gives one, else `World::own_attack_cost` of what the attack is
-made with, else the action's; then the attack speed of what the actor wears and wields plus the
-`with` object's own affixes), less the weapon skill's and style's `speed`, the combat stance's
-`attack_cost`, the burden. `with` is the inventory position of what the attack is made with: the
+made with, else the action's), less the pool of "faster" (`World::attack_speed_pool`, #2834
+§7: the weapon skill's and style's `speed` with the talents that add to it (Thrower), the attack
+speed of what the actor wears plus the `with` object's own affixes (not a thrown thing's), and
+Iron grip's `two_handed_price` on a blow with a two-handed weapon, added, at most `[attack_speed]
+most` in `actions.toml`; rounded down, at least 100), then outside it the combat stance's
+`attack_cost`, Blood frenzy, two shields, attack-only statuses, the burden. `with` is the inventory position of what the attack is made with: the
 wielded weapon for a blow, the shield for a bash (never the weapon's cost or affixes), the missile
 weapon for a shot, what is thrown for the player's throw, none for a kick or a creature's throw.
 What it is made with prices it (#2834, `docs/design/attack-speed.md` §4, §5): a weapon or missile

@@ -5,7 +5,9 @@
 # one (#1444): it binds less magic than mithril, but a weapon of it rolls a die more of its own
 # size (a long sword's 1d9 is 2d9), armour of it gives twice steel's Protection, a shield twice
 # its Defence, and it is never damaged: not by acid, rust, heat, a failed working, or a spell's
-# ruin, and never found damaged.
+# ruin, and never found damaged. The slow, durable metal (#2855): half as heavy again as steel, so
+# a weapon of it swings as much slower as a material may (the attack-speed design §4) and armour
+# of it burdens and hinders casting half as much again: its price for the die and the Protection.
 [[material]]
 id = "adamantium"
 name = "adamantium"
@@ -13,7 +15,7 @@ resists = { acid = 100, rust = 100, fire = 100 }
 proof = true
 group = "metal"
 color = "#4c5a70"
-weight = 120
+weight = 150
 to_hit = 0
 damage = 1
 dice = 1

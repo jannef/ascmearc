@@ -153,3 +153,12 @@ standard = { low = 900, high = 1100 }
 great = { low = 1300, high = 1400 }
 material_share = 30
 material_bound = 15
+
+# Everything that makes an attack quicker adds into one percent off its cost (#2834): the weapon
+# skill's and the fighting style's speed, the talents that add to them (Thrower, Iron grip), and
+# the attack speed of what is worn and of what the attack is made with (Celerity). Together they
+# take at most `most` percent off: no attack costs less than half its weapon's cost from gear and
+# training. What slows an attack (the stance, a status, burden) and what quickens it as a state
+# (Blood frenzy, Hasted) is reckoned after, outside the pool.
+[attack_speed]
+most = 50

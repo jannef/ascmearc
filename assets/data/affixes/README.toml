@@ -26,7 +26,8 @@
 #                           never soaked by armour
 #             threat        widens the critical threat range by N natural rolls
 #             crit          + to the critical multiplier (at most ×5)
-#             attack_speed  attacks N% faster (less of their cost; at most 50 in all)
+#             attack_speed  attacks N% faster (less of their cost; added to the skills' speed
+#                           and talents', at most actions.toml's [attack_speed] most in all)
 #             range         + cells it shoots or is thrown
 #             draw          a bow needs N less Strength
 #             durability    breaks N% less often
