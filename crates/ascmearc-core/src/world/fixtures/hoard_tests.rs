@@ -289,40 +289,80 @@ population = ["kobold", "rat"]
 room_effects = { chance = 100, per_level = 1, favoured = { hoard = 100 } }
 "#;
 
-#[test]
-fn a_generated_hoard_holds_its_items_and_no_one() {
+/// The built-in content with [`HOARDS`].
+fn hoard_content() -> Content {
     let mut files = ContentFiles::builtin();
     let dungeons = format!(
         "{}{HOARDS}",
         include_str!("../../../../../assets/data/dungeons.toml")
     );
     files.insert("data/dungeons.toml", &dungeons);
-    let content = Content::load(&files).expect("content");
+    Content::load(&files).expect("content")
+}
+
+/// The first floor (by seed) of the hoards' branch that holds a hoard: the content, its seed,
+/// the level, and the hoard's room.
+fn hoard_floor() -> (
+    Content,
+    u64,
+    crate::content::LevelTemplate,
+    crate::content::SpecialRoom,
+) {
+    let content = hoard_content();
     let hoard = content.room_effects().id("hoard").expect("hoard");
-    let mut found = 0;
-    for seed in 0..20 {
-        let make = |s| crate::mapgen::generate(&content, ("showcase", s), "hoards:1", None);
-        let level = make(seed).expect("hoards:1");
-        assert_eq!(make(seed).expect("again"), level, "deterministic");
-        let Some(room) = level.rooms.iter().find(|r| r.effect == hoard) else {
-            continue;
-        };
-        found += 1;
-        // Its three items, and now and then a loose gem beside them (its purse).
-        let gem = content.gems().expect("gems").object;
-        let (gems, items): (Vec<_>, Vec<_>) = (level.objects.iter())
-            .filter(|(p, _)| room.contains(**p))
-            .flat_map(|(_, pile)| pile.iter())
-            .partition(|s| s.object == gem);
-        assert!(
-            (1..=3).contains(&items.len()),
-            "seed {seed}: {items:?} items"
-        );
-        assert!(gems.len() <= 1, "seed {seed}: {gems:?}");
-        assert!(
-            !level.creatures.iter().any(|c| room.contains(c.pos)),
-            "seed {seed}: unguarded"
-        );
-    }
-    assert!(found >= 10, "{found} hoards in 20 floors");
+    let (seed, level) =
+        crate::test_support::rig_level(&content, ("showcase", "hoards:1"), None, |_, l| {
+            l.rooms.iter().any(|r| r.effect == hoard)
+        });
+    let room = (level.rooms.iter())
+        .find(|r| r.effect == hoard)
+        .expect("the hoard")
+        .clone();
+    (content, seed, level, room)
+}
+
+/// What lies in a generated hoard: its loose gems (its purse) and its items.
+fn hoarded() -> (Content, Vec<Stack>, Vec<Stack>) {
+    let (content, _, level, room) = hoard_floor();
+    let gem = content.gems().expect("gems").object;
+    let (gems, items): (Vec<Stack>, Vec<Stack>) = (level.objects.iter())
+        .filter(|(p, _)| room.contains(**p))
+        .flat_map(|(_, pile)| pile.iter().cloned())
+        .partition(|s| s.object == gem);
+    (content, gems, items)
+}
+
+#[test]
+fn a_generated_hoard_holds_its_items() {
+    let (content, _, items) = hoarded();
+    let hoard = content.room_effects().id("hoard").expect("hoard");
+    let most = content
+        .room_effect(hoard)
+        .hoard
+        .as_ref()
+        .expect("a hoard")
+        .items;
+    assert!(
+        (1..=usize::from(most)).contains(&items.len()),
+        "{items:?} items"
+    );
+}
+
+#[test]
+fn a_generated_hoard_holds_at_most_one_loose_gem() {
+    let (_, gems, _) = hoarded();
+    assert!(gems.len() <= 1, "{gems:?}");
+}
+
+#[test]
+fn no_one_stands_in_a_generated_hoard() {
+    let (_, _, level, room) = hoard_floor();
+    assert!(!level.creatures.iter().any(|c| room.contains(c.pos)));
+}
+
+#[test]
+fn a_floor_with_a_hoard_is_made_the_same_twice() {
+    let (content, seed, level, _) = hoard_floor();
+    let again = crate::mapgen::generate(&content, ("showcase", seed), "hoards:1", None);
+    assert_eq!(again.expect("hoards:1"), level);
 }

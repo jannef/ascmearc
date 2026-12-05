@@ -193,37 +193,80 @@ fn an_echoing_hall_carries_steps_farther() {
     assert!(heard("echoing"), "echoing steps are");
 }
 
+/// The hit points a player at 1 standing at `at` in [`hall`] of `effect` gets back in four
+/// minutes (one at Toughness 10 outside any room).
+fn healed(effect: &str, at: Pos) -> i32 {
+    let w = hall(effect);
+    let mut state = w.state().clone();
+    let player = state.player;
+    let actor = state.actors.get_mut(&player).expect("player");
+    actor.pos = at;
+    actor.hp = 1;
+    let mut w = World::from_state(w.content().clone(), state).expect("state");
+    for _ in 0..40 {
+        w.apply(&Action::Wait);
+    }
+    w.perception().own_hp().0 - 1
+}
+
+const OUTSIDE: Pos = Pos::new(5, 3);
+const INSIDE: Pos = Pos::new(18, 3);
+
 #[test]
-fn sanctuaries_heal_three_times_as_fast_and_glow() {
-    let healed = |effect: &str, at: Pos| {
-        let w = hall(effect);
-        let mut state = w.state().clone();
-        let player = state.player;
-        let actor = state.actors.get_mut(&player).expect("player");
-        actor.pos = at;
-        actor.hp = 1;
-        let mut w = World::from_state(w.content().clone(), state).expect("state");
-        // Four minutes: one hit point back at Toughness 10.
-        for _ in 0..40 {
-            w.apply(&Action::Wait);
-        }
-        w.perception().own_hp().0 - 1
-    };
-    let (outside, inside) = (Pos::new(5, 3), Pos::new(18, 3));
-    assert_eq!(healed("", inside), 1);
-    assert_eq!(healed("sanctuary", outside), 1);
-    assert_eq!(healed("sanctuary", inside), 3);
-    // In the dark, the sanctuary's glow lights it faintly, enough for normal eyes.
-    let dark = world_in(HALL, 0, "sanctuary", "");
-    let w = teleport(&dark, Pos::new(13, 3));
-    let view = w.perception();
-    assert!(view.is_visible(Pos::new(17, 3)), "the glowing room is seen");
-    assert!(!view.is_visible(Pos::new(10, 3)), "the dark hall is not");
-    let glow = view.light(Pos::new(17, 3)).expect("visible").light();
+fn outside_a_sanctuary_a_player_heals_at_the_plain_rate() {
+    assert_eq!(healed("sanctuary", OUTSIDE), healed("", INSIDE));
+}
+
+#[test]
+fn a_sanctuary_heals_by_its_regen() {
+    let content = builtin();
+    let effects = content.room_effects();
+    let regen = i32::from(
+        effects
+            .get(effects.id("sanctuary").expect("sanctuary"))
+            .regen,
+    );
+    let plain = healed("", INSIDE);
+    assert!(plain > 0, "four minutes heal something");
+    assert_eq!(healed("sanctuary", INSIDE), plain * regen / 100);
+}
+
+/// The dark hall of a sanctuary, the player at (13, 3) outside it.
+fn dark_sanctuary() -> World {
+    teleport(&world_in(HALL, 0, "sanctuary", ""), Pos::new(13, 3))
+}
+
+#[test]
+fn a_sanctuarys_glow_lights_it_to_be_seen_in_the_dark() {
+    assert!(dark_sanctuary().perception().is_visible(Pos::new(17, 3)));
+}
+
+#[test]
+fn a_sanctuarys_glow_stays_in_it() {
+    assert!(!dark_sanctuary().perception().is_visible(Pos::new(10, 3)));
+}
+
+/// The light seen inside the dark sanctuary.
+fn glow() -> crate::light::Light {
+    let w = dark_sanctuary();
+    w.perception()
+        .light(Pos::new(17, 3))
+        .expect("visible")
+        .light()
+}
+
+#[test]
+fn a_sanctuarys_glow_is_faint() {
+    let glow = glow();
     assert!(
         glow.brightness() >= 40 && glow.brightness() < 80,
         "faint: {glow:?}"
     );
+}
+
+#[test]
+fn a_sanctuarys_glow_is_warm() {
+    let glow = glow();
     assert!(glow.rgb[0] > glow.rgb[2], "warm: {glow:?}");
 }
 

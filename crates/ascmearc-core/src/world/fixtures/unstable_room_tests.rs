@@ -44,28 +44,30 @@ fn world(rat: bool) -> World {
     World::new(content, "test_unstable", None).expect("world")
 }
 
-/// Actor `who` steps onto `at` `times` times (put back there after each warp); how many of the
-/// steps moved it elsewhere.
-fn warps(w: &mut World, who: ActorId, at: Pos, times: u32) -> u32 {
-    let mut moved = 0;
-    for _ in 0..times {
-        w.state.actors.get_mut(&who).expect("actor").pos = at;
-        let mut events = Vec::new();
-        w.step_onto_trap(at, who, &mut events);
-        let to = w.state.actors[&who].pos;
-        if to != at {
-            moved += 1;
-            assert!(
-                events.contains(&Event::ActorMoved {
-                    actor: who,
-                    from: at,
-                    to
-                }),
-                "a warp is a move: {events:?}"
-            );
-        }
-    }
-    moved
+/// The unstable room's chance a step inside warps, read from the content.
+fn chance(w: &World) -> u32 {
+    let effects = w.content.room_effects();
+    u32::from(effects.get(effects.id("unstable").expect("unstable")).warp)
+}
+
+/// Actor `who` is put on `at` and steps onto it, its draw (`warp/<key>`, its first `below(100)`)
+/// rigged to `drawn`: where it ends up, and the events.
+fn step(w: &mut World, who: ActorId, at: Pos, drawn: u32) -> (Pos, Vec<Event>) {
+    w.state.actors.get_mut(&who).expect("actor").pos = at;
+    let label = format!("warp/{}", w.state.actors.key(who));
+    crate::test_support::rig(w, &label, |r| r.below(100) == drawn);
+    let mut events = Vec::new();
+    w.step_onto_trap(at, who, &mut events);
+    (w.state.actors[&who].pos, events)
+}
+
+/// The giant rat inside the room, the player having looked once.
+fn rat(w: &mut World) -> ActorId {
+    w.apply(&Action::Wait);
+    (w.state.actors.values())
+        .find(|a| a.pos == INSIDE)
+        .map(|a| a.id)
+        .expect("the rat")
 }
 
 #[test]
@@ -83,16 +85,50 @@ fn the_unstable_room_takes_small_rooms_and_only_it_warps() {
 }
 
 #[test]
-fn about_one_step_in_ten_inside_warps_the_player_and_none_outside() {
+fn a_step_inside_warps_the_player_on_a_draw_under_the_effects_chance() {
+    let mut w = world(false);
+    let (player, c) = (w.state.player, chance(&w));
+    let (to, _) = step(&mut w, player, INSIDE, c - 1);
+    assert_ne!(to, INSIDE);
+}
+
+#[test]
+fn a_step_inside_holds_on_a_draw_of_the_effects_chance() {
+    let mut w = world(false);
+    let (player, c) = (w.state.player, chance(&w));
+    let (to, _) = step(&mut w, player, INSIDE, c);
+    assert_eq!(to, INSIDE);
+}
+
+#[test]
+fn a_warp_is_a_move() {
+    let mut w = world(false);
+    let (player, c) = (w.state.player, chance(&w));
+    let (to, events) = step(&mut w, player, INSIDE, c - 1);
+    assert!(
+        events.contains(&Event::ActorMoved {
+            actor: player,
+            from: INSIDE,
+            to
+        }),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn a_warp_of_the_player_is_told_with_the_traps_line() {
+    let mut w = world(false);
+    let (player, c) = (w.state.player, chance(&w));
+    step(&mut w, player, INSIDE, c - 1);
+    assert!(said(&w, "You are wrenched elsewhere."));
+}
+
+#[test]
+fn a_step_outside_never_warps_whatever_the_draw() {
     let mut w = world(false);
     let player = w.state.player;
-    let inside = warps(&mut w, player, INSIDE, 2000);
-    assert!(
-        (150..=250).contains(&inside),
-        "{inside} warps in 2000 steps"
-    );
-    assert!(said(&w, "You are wrenched elsewhere."));
-    assert_eq!(warps(&mut w, player, OUTSIDE, 500), 0);
+    let (to, _) = step(&mut w, player, OUTSIDE, 0);
+    assert_eq!(to, OUTSIDE);
 }
 
 #[test]
@@ -111,41 +147,41 @@ fn steps_outside_draw_nothing() {
 }
 
 #[test]
-fn a_walk_inside_warps_the_player_somewhere_free() {
+fn a_step_inside_that_warps_lands_the_player_somewhere_free() {
     let mut w = world(false);
-    for action in crate::action::parse_actions("move:SE move:E*9").expect("actions") {
-        w.apply(&action);
-    }
-    let mut warped = None;
-    for i in 0..200 {
-        let before = w.player_pos();
-        let dir = if before.x < 15 { Dir::E } else { Dir::W };
-        w.apply(&Action::Move(dir));
-        if w.player_pos() != before.step(dir) {
-            warped = Some(i);
-            break;
-        }
-    }
-    assert!(warped.is_some(), "200 steps inside and never warped");
-    assert!(said(&w, "You are wrenched elsewhere."));
-    let level = w.state.current();
+    crate::test_support::stand_at(&mut w, Pos::new(14, 2));
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Move(Dir::E)),
+        |w, _| w.player_pos() != Pos::new(15, 2),
+    );
+    w.apply(&Action::Move(Dir::E));
     let here = w.player_pos();
-    assert!(level.is_walkable(&w.content, here));
+    assert_ne!(here, Pos::new(15, 2));
+    assert!(w.state.current().is_walkable(&w.content, here));
 }
 
 #[test]
-fn creatures_warp_too_and_the_player_sees_them_go() {
+fn a_creature_inside_warps_on_a_draw_under_the_effects_chance() {
     let mut w = world(true);
-    w.apply(&Action::Wait);
-    let rat = (w.state.actors.values())
-        .find(|a| a.pos == INSIDE)
-        .map(|a| a.id)
-        .expect("the rat");
-    let inside = warps(&mut w, rat, INSIDE, 2000);
-    assert!(
-        (150..=250).contains(&inside),
-        "{inside} warps in 2000 steps"
-    );
+    let (rat, c) = (rat(&mut w), chance(&w));
+    let (to, _) = step(&mut w, rat, INSIDE, c - 1);
+    assert_ne!(to, INSIDE);
+}
+
+#[test]
+fn a_creature_inside_holds_on_a_draw_of_the_effects_chance() {
+    let mut w = world(true);
+    let (rat, c) = (rat(&mut w), chance(&w));
+    let (to, _) = step(&mut w, rat, INSIDE, c);
+    assert_eq!(to, INSIDE);
+}
+
+#[test]
+fn the_player_sees_a_creature_warp_away() {
+    let mut w = world(true);
+    let (rat, c) = (rat(&mut w), chance(&w));
+    step(&mut w, rat, INSIDE, c - 1);
     assert!(said(&w, "The giant rat vanishes!"));
 }
 

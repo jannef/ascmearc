@@ -5,21 +5,20 @@ use crate::geom::Dir;
 use crate::test_support::run;
 use crate::world::*;
 
-/// In play, on a generated floor: searching beside the breach finds the hollow wall, and a
-/// pick-axe opens it into the cave.
-#[test]
-fn searching_finds_the_hollow_wall_and_digging_opens_it() {
+/// The first floor (by seed) of the hidden caves' fixture with a hidden cave, the player alone on
+/// it, put beside the cave's breach: the world, the breach, and the way from the player to it.
+fn at_the_breach() -> (World, Pos, Dir) {
     let content = std::sync::Arc::new(crate::mapgen::hidden_cave_fixture(100, 0));
+    let cave = |w: &World| {
+        (w.state.current().rooms.iter())
+            .find(|r| content.room_effect(r.effect).cave.is_some())
+            .cloned()
+    };
     let mut w = (0..16)
         .map(|seed| World::new(content.clone(), "test_hollow", Some(seed)).expect("world"))
-        .find(|w| {
-            (w.state.current().rooms.iter()).any(|r| content.room_effect(r.effect).cave.is_some())
-        })
+        .find(|w| cave(w).is_some())
         .expect("a floor with a hidden cave");
-    let room = (w.state.current().rooms.iter())
-        .find(|r| content.room_effect(r.effect).cave.is_some())
-        .expect("a cave")
-        .clone();
+    let room = cave(&w).expect("a cave");
     let breach = room.breach.expect("a breach");
     let (dir, mouth) = ([Dir::N, Dir::E, Dir::S, Dir::W].iter())
         .map(|d| (*d, breach.step(d.opposite())))
@@ -29,25 +28,60 @@ fn searching_finds_the_hollow_wall_and_digging_opens_it() {
     let player = w.player_id();
     w.state.actors.retain(|id, _| *id == player);
     w.player_mut().pos = mouth;
-    for _ in 0..20 {
-        if w.state.current().hollows.contains(&breach) {
-            break;
-        }
-        run(&mut w, "search:100");
-    }
-    assert!(w.state.current().hollows.contains(&breach), "never found");
-    assert!(w.perception().hollow(breach));
+    (w, breach, dir)
+}
+
+/// [`at_the_breach`], searching one turn under a run seed rigged so that it finds the breach.
+fn found() -> (World, Pos, Dir) {
+    let (mut w, breach, dir) = at_the_breach();
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| drop(run(w, "search:1")),
+        |w, ()| w.state.current().hollows.contains(&breach),
+    );
+    run(&mut w, "search:1");
+    (w, breach, dir)
+}
+
+/// [`found`], the breach dug through with a pick-axe.
+fn dug() -> (World, Pos, Dir) {
+    let (mut w, breach, dir) = found();
     w.learn_mining();
-    let pick = content.object_id("pick_axe").expect("a pick-axe");
+    let pick = w.content().object_id("pick_axe").expect("a pick-axe");
     let me = w.player_mut();
     me.inventory.push(crate::object::Stack::new(pick, 1));
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:tool:{item} dig:{dir:?}"));
-    assert!(
-        w.state.current().is_walkable(&content, breach),
-        "the wall gave way"
-    );
-    assert!(!w.state.current().breach_at(&content, breach));
+    (w, breach, dir)
+}
+
+#[test]
+fn searching_beside_the_breach_may_find_the_hollow_wall() {
+    let (w, breach, _) = found();
+    assert!(w.state.current().hollows.contains(&breach));
+}
+
+#[test]
+fn the_hollow_wall_found_is_seen_as_hollow() {
+    let (w, breach, _) = found();
+    assert!(w.perception().hollow(breach));
+}
+
+#[test]
+fn a_pick_axe_digs_through_the_breach() {
+    let (w, breach, _) = dug();
+    assert!(w.state.current().is_walkable(w.content(), breach));
+}
+
+#[test]
+fn a_breach_dug_through_is_no_breach() {
+    let (w, breach, _) = dug();
+    assert!(!w.state.current().breach_at(w.content(), breach));
+}
+
+#[test]
+fn through_the_breach_dug_the_player_enters_the_cave() {
+    let (mut w, breach, dir) = dug();
     run(&mut w, &format!("move:{dir:?} move:{dir:?}"));
     let level = w.state.current();
     assert!(

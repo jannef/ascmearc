@@ -925,9 +925,10 @@ creatures' aim, the dumps, a rest among reflections), `content/room_warp_tests.r
 `Here::warp`), `content/outcome_tests.rs` (the altar's table, `offer_at`, defaults, the lean,
 refusals), `mapgen/altar_tests.rs` (one altar a room, never by a door, its side's light, the
 level still joined, the sides one to two to one), `world/fixtures/outcome_tests.rs` (Pray only beside an
-altar not spent, a minute, a broken prayer, the lean and Pious, the draw's shares, the nothing
-lines, each hook, the explosion, the deed, exhaustion near half and a spent altar after a save
-and load), `world/crafting/temper_tests.rs` (Temper only beside an anvil, refusals with no time, ten
+altar not spent, a minute, a broken prayer, no lean and Pious changing nothing, the kind and
+the outcome drawn by their weights (each band's edges rigged), the nothing lines, each hook, the
+explosion, the deed, exhaustion on a draw under the table's `exhaust` and none at it, and a spent
+altar after a save and load), `world/crafting/temper_tests.rs` (Temper only beside an anvil, refusals with no time, ten
 minutes, identifying and the Metalcraft mark, an interrupted one changing nothing and counting
 nothing, metal only, the rising check through damage and repair, each row of the table, the
 numbers, names, and worth, affixes kept and lost, one of a stack worked apart, saves and the hash,
@@ -936,15 +937,15 @@ refused, never over a whole level, `Here::train` folding, the built-in scriptori
 `mapgen/scriptorium_tests.rs` (one shelf a room, two to four scrolls, the rest of the level
 unchanged), `world/campaigns/scriptorium_tests.rs` (Decipher script's marks two a check inside and one outside, other skills
 as anywhere, a check inside marking and a study not, the near and enter lines and look
-mode's shelves), `world/fixtures/unstable_room_tests.rs` (the unstable room: about one step in ten inside
-warps the player and a creature, never outside, no draw outside, the messages, a free landing
-cell, saving), `content/room_collapse_tests.rs` (the `collapse` field, its refusals, never
+mode's shelves), `world/fixtures/unstable_room_tests.rs` (the unstable room: a step inside warps the player or a
+creature on a draw under the room's `warp` chance and holds at it, never outside whatever the
+draw, no draw outside, the messages, a free landing cell, saving), `content/room_collapse_tests.rs` (the `collapse` field, its refusals, never
 over a whole level, `Here::collapse`), `world/fixtures/collapse_tests.rs` (the collapsed floor: its data,
-about 15 % of steps on cracked floor fall and none on sound floor or outside, twice as often
-Burdened, Old delver and the other no-draw cases, creatures never fall, the landing, hurt and
+a step on cracked floor gives way on a draw under the effect's chance and holds at it, twice
+the chance Burdened, none on sound floor or outside whatever the draw, Old delver and the other no-draw cases, creatures never fall, the landing, hurt and
 Staggered, a fall that kills and its `Cause::Fall`, the messages, a walk through `World::apply`,
-and over a fixture branch of rooms and caves every generated collapsed floor's sound rim and a
-sound way between its ways in), `world/fixtures/hoard_tests.rs` (the
+and on a fixture branch's rooms floor and caves floor a generated collapsed floor's sound rim
+and a sound way between its ways in), `world/fixtures/hoard_tests.rs` (the
 tempting hoard: its data and refusals, the first stack sealing it with both doors shut and locked
 and two to four hostile guardians, the guardians on the edge and out of view, nothing lifted
 outside counting, Old hand, sealing once, an open door with something in it left open, a

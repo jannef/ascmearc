@@ -400,83 +400,124 @@ fn a_kicked_in_locked_door_loses_its_lock() {
     assert_eq!((terrain(&w, EAST), lock(&w, EAST)), ("floor".into(), None));
 }
 
+/// The closed door east of the player: its sturdiness, read from the content.
+fn sturdiness(w: &World) -> u32 {
+    let door = w.content().terrain_id("door_closed").expect("door");
+    u32::from(
+        w.content()
+            .terrain(door)
+            .kicked_in
+            .expect("a door that breaks"),
+    )
+}
+
+/// The next kick's draw at the door east (`door/kick/2,1`, its `below(sturdiness)`) rigged to
+/// `drawn`.
+fn rig_kick(w: &mut World, drawn: u32) {
+    let sturdiness = sturdiness(w);
+    crate::test_support::rig(w, "door/kick/2,1", |r| r.below(sturdiness) == drawn);
+}
+
 #[test]
-fn a_door_that_holds_says_whamm_and_an_unbreakable_one_always_holds() {
+fn a_kick_that_holds_says_whamm() {
     let mut w = world("weak");
-    // Strength 1 against sturdiness 30: one kick in thirty breaks it.
-    let mut kicks = 0;
-    while terrain(&w, EAST) == "door_closed" {
-        let out = w.apply(&Action::Kick(Dir::E));
-        assert!(out.took_turn);
-        kicks += 1;
-        if terrain(&w, EAST) == "door_closed" {
-            assert_eq!(last_message(&w), "WHAMM!");
-            assert!(out.events.contains(&Event::DoorKicked { pos: EAST }));
-        }
-        assert!(kicks < 500, "it breaks sooner or later");
-    }
-    // An iron door has no sturdiness: it never breaks, and no die is rolled.
+    let force = u32::from(w.kick_force());
+    rig_kick(&mut w, force);
+    let out = w.apply(&Action::Kick(Dir::E));
+    assert!(out.took_turn);
+    assert_eq!(terrain(&w, EAST), "door_closed");
+    assert_eq!(last_message(&w), "WHAMM!");
+    assert!(out.events.contains(&Event::DoorKicked { pos: EAST }));
+}
+
+#[test]
+fn an_iron_door_holds_every_kick() {
+    // An iron door has no sturdiness: it never breaks.
+    let mut w = world("iron");
+    assert!(w.apply(&Action::Kick(Dir::E)).took_turn);
+    assert_eq!(last_message(&w), "WHAMM!");
+    assert_eq!(terrain(&w, EAST), "iron_door");
+}
+
+#[test]
+fn kicking_an_iron_door_draws_nothing() {
     let mut w = world("iron");
     let rng = crate::test_support::draws(&w);
-    for _ in 0..20 {
-        assert!(w.apply(&Action::Kick(Dir::E)).took_turn);
-        assert_eq!(last_message(&w), "WHAMM!");
-    }
-    assert_eq!(terrain(&w, EAST), "iron_door");
+    w.apply(&Action::Kick(Dir::E));
     assert_eq!(crate::test_support::draws(&w), rng);
 }
 
 #[test]
-fn the_chance_to_break_a_door_is_strength_in_sturdiness() {
-    // Strength 10 against sturdiness 30: a third of first kicks break it.
-    let content = content();
-    let seeds = 600;
-    let broke = (0..seeds)
-        .filter(|&seed| {
-            let mut w = World::new(content.clone(), "average", Some(seed)).expect("world");
-            w.apply(&Action::Kick(Dir::E));
-            terrain(&w, EAST) == "floor"
-        })
-        .count();
-    assert!((160..=240).contains(&broke), "{broke} of {seeds}");
-    // The same seed kicks the same way.
-    let kick = |seed| {
-        let mut w = World::new(content.clone(), "average", Some(seed)).expect("world");
-        run(&mut w, "kick:E kick:E kick:E");
-        (terrain(&w, EAST), w.state_hash())
-    };
-    assert_eq!(kick(5), kick(5));
+fn a_kick_breaks_a_door_on_a_draw_under_the_kickers_strength() {
+    // Strength in sturdiness: the draw below the sturdiness breaks it under the Strength.
+    let mut w = world("average");
+    let force = u32::from(w.kick_force());
+    rig_kick(&mut w, force - 1);
+    w.apply(&Action::Kick(Dir::E));
+    assert_eq!(terrain(&w, EAST), "floor");
 }
 
 #[test]
-fn athletics_helps_kick_a_door_in_and_kicking_doors_trains_it() {
+fn a_kick_holds_on_a_draw_of_the_kickers_strength() {
+    let mut w = world("average");
+    let force = u32::from(w.kick_force());
+    rig_kick(&mut w, force);
+    w.apply(&Action::Kick(Dir::E));
+    assert_eq!(terrain(&w, EAST), "door_closed");
+}
+
+/// The doors' content with the built-in skills, for athletics.
+fn athletic_content() -> Arc<Content> {
     let mut files = files();
     files.insert_builtin_table("skills");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    Arc::new(Content::load(&files).expect("test content is valid"))
+}
+
+#[test]
+fn athletics_adds_its_kick_effect_to_the_kickers_strength() {
+    let content = athletic_content();
     let athletics = content.skill_id("athletics").expect("athletics");
-    // Strength 10 and athletics 100 (+8 Strength) against sturdiness 30: 60 % of first kicks
-    // break the door, not a third.
-    let seeds = 600;
-    let broke = (0..seeds)
-        .filter(|&seed| {
-            let mut w = World::new(content.clone(), "average", Some(seed)).expect("world");
-            w.player_mut().skills.add(athletics, 100);
-            w.apply(&Action::Kick(Dir::E));
-            terrain(&w, EAST) == "floor"
-        })
-        .count();
-    assert!((310..=410).contains(&broke), "{broke} of {seeds}");
-    // Kicking at a door that holds earns athletics marks; kicking a creature trains unarmed
-    // fighting instead.
-    let mut w = World::new(content.clone(), "iron", None).expect("world");
+    let mut w = World::new(content.clone(), "average", None).expect("world");
+    let strength = w.kick_force();
+    w.player_mut().skills.add(athletics, 100);
+    let effect = (w.state.player()).skill_effect(&content, crate::skills::Effect::Kick);
+    assert!(effect > 0, "athletics 100 helps a kick");
+    assert_eq!(i32::from(w.kick_force()), i32::from(strength) + effect);
+}
+
+#[test]
+fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
+    let content = athletic_content();
+    let athletics = content.skill_id("athletics").expect("athletics");
+    let mut w = World::new(content, "average", None).expect("world");
+    let strength = u32::from(w.kick_force());
+    w.player_mut().skills.add(athletics, 100);
+    rig_kick(&mut w, strength);
+    w.apply(&Action::Kick(Dir::E));
+    assert_eq!(terrain(&w, EAST), "floor");
+}
+
+/// Athletics' marks on the player of `scenario` (athletics trained, at 0) after one kick east,
+/// every chance of the training stream rigged to come up.
+fn athletics_marks_after_a_kick(scenario: &str) -> Option<u32> {
+    let content = athletic_content();
+    let athletics = content.skill_id("athletics").expect("athletics");
+    let mut w = World::new(content, scenario, None).expect("world");
     w.player_mut().skills.add(athletics, 0);
-    run(&mut w, "kick:E*20");
-    let marks = |w: &World| w.state.player().skills.get(athletics).map(|t| t.marks);
-    assert!(marks(&w) > Some(0), "{:?}", marks(&w));
-    let mut w = World::new(content.clone(), "brawl", None).expect("world");
-    w.player_mut().skills.add(athletics, 0);
-    run(&mut w, "kick:E*20");
-    assert_eq!(marks(&w), Some(0));
+    crate::test_support::rig_training(&mut w, |w| drop(w.apply(&Action::Kick(Dir::E))), |d| d == 0);
+    w.apply(&Action::Kick(Dir::E));
+    w.state.player().skills.get(athletics).map(|t| t.marks)
+}
+
+#[test]
+fn kicking_a_door_marks_athletics() {
+    assert_eq!(athletics_marks_after_a_kick("iron"), Some(1));
+}
+
+#[test]
+fn kicking_a_creature_marks_no_athletics() {
+    // It trains unarmed fighting instead.
+    assert_eq!(athletics_marks_after_a_kick("brawl"), Some(0));
 }
 
 #[test]
@@ -490,50 +531,72 @@ fn kicks_are_loud() {
     assert_eq!(w.state().actors[&rat].pos, start.step(Dir::N), "it comes");
 }
 
-#[test]
-fn kicking_a_creature_is_an_unarmed_blow() {
+/// The brawl, the player wielding the maul (40 a blow in this content), their next blow at the
+/// rat rigged to come to `rolled`: the world and the rat.
+fn brawl(rolled: crate::test_support::Rolled) -> (World, ActorId) {
     let mut w = world("brawl");
     let rat = ActorId(1);
-    // Wielding a maul (40 damage a blow) changes nothing: a kick is bare hands, 1d3.
     give(&mut w, "maul");
     run(&mut w, "equip:main_hand:a");
-    let mut hits = 0;
-    for _ in 0..30 {
-        let before = w.state().actors[&rat].hp;
-        let out = w.apply(&Action::Kick(Dir::E));
-        assert_eq!(out.elapsed, Duration::seconds(6));
-        let kicks: Vec<_> = (out.events.iter())
-            .filter_map(|e| match *e {
-                Event::Attacked {
-                    attacker: ActorId(0),
-                    target,
-                    kind,
-                    ..
-                } => Some((target, kind)),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(kicks, [(rat, AttackKind::Melee)]);
-        let lost = before - w.state().actors[&rat].hp;
-        assert!(lost <= 6, "a kick did {lost}");
-        let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
-        let said = (said.into_iter().rev())
-            .find(|t| t.contains("kick") || t.starts_with("You miss"))
-            .unwrap_or_default();
-        assert!(
-            said.starts_with("You kick the giant rat")
-                || said == "You miss the giant rat."
-                || said.ends_with("your kick."),
-            "{said}"
-        );
-        hits += usize::from(lost > 0);
-    }
-    assert!(hits > 0, "some kicks land");
-    // A blow with the maul does its 40.
+    let player = w.state.player;
+    crate::test_support::rig_blow(&mut w, (player, rat), rolled);
+    (w, rat)
+}
+
+#[test]
+fn a_kick_at_a_creature_is_one_melee_attack_on_it() {
+    let (mut w, rat) = brawl(crate::test_support::Rolled::Hit);
+    let out = w.apply(&Action::Kick(Dir::E));
+    let kicks: Vec<_> = (out.events.iter())
+        .filter_map(|e| match *e {
+            Event::Attacked {
+                attacker: ActorId(0),
+                target,
+                kind,
+                ..
+            } => Some((target, kind)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(kicks, [(rat, AttackKind::Melee)]);
+}
+
+#[test]
+fn a_kick_that_lands_is_bare_handed_whatever_is_wielded() {
+    // Wielding a maul changes nothing: a kick is bare hands, 1d3.
+    let (mut w, rat) = brawl(crate::test_support::Rolled::Hit);
     let before = w.state().actors[&rat].hp;
-    for _ in 0..10 {
-        w.apply(&Action::Move(Dir::E));
-    }
+    w.apply(&Action::Kick(Dir::E));
+    let lost = before - w.state().actors[&rat].hp;
+    assert!((1..=3).contains(&lost), "a kick did {lost}");
+}
+
+#[test]
+fn a_kick_that_lands_is_told_as_a_kick() {
+    let (mut w, _) = brawl(crate::test_support::Rolled::Hit);
+    w.apply(&Action::Kick(Dir::E));
+    let said = crate::test_support::said(&w);
+    assert!(
+        said.iter().any(|t| t.starts_with("You kick the giant rat")),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn a_kick_that_misses_is_told_as_a_miss() {
+    let (mut w, _) = brawl(crate::test_support::Rolled::Miss);
+    w.apply(&Action::Kick(Dir::E));
+    assert!(crate::test_support::said_text(
+        &w,
+        "You miss the giant rat."
+    ));
+}
+
+#[test]
+fn a_blow_that_lands_with_the_maul_does_its_damage() {
+    let (mut w, rat) = brawl(crate::test_support::Rolled::Hit);
+    let before = w.state().actors[&rat].hp;
+    w.apply(&Action::Move(Dir::E));
     assert!(before - w.state().actors[&rat].hp >= 40, "the maul hits");
 }
 
@@ -623,19 +686,32 @@ fn kicks_and_keys_replay_exactly() {
     }
 }
 
+/// The showcase, the player put before the hub pantry's west door (the corridor at (23, 14)).
+fn at_the_pantry() -> World {
+    let mut w = World::new(builtin(), "showcase", None).expect("world");
+    crate::test_support::stand_at(&mut w, Pos::new(23, 14));
+    w
+}
+
 #[test]
-fn the_hubs_pantry_is_locked_and_its_key_lies_in_the_storeroom() {
-    let content = builtin();
-    let mut w = World::new(content, "showcase", None).expect("world");
-    // From the start room up the door corridor to the pantry's west door.
-    run(&mut w, "move:N*3 open:N move:N*2 move:E*16 open:S move:S*4");
-    assert_eq!(w.player_pos(), Pos::new(23, 14));
+fn the_hubs_pantry_is_locked() {
+    let mut w = at_the_pantry();
     w.apply(&Action::Open(Dir::E));
     assert_eq!(last_message(&w), "The door is locked.");
-    // The key lies just inside the storeroom across the corridor, on the pick-axe.
+}
+
+#[test]
+fn the_pantrys_key_lies_just_inside_the_storeroom() {
+    // Across the corridor, on the pick-axe.
+    let mut w = at_the_pantry();
     run(&mut w, "open:W move:W*2 pickup:a");
     assert_eq!(last_message(&w), "You pick up an iron key.");
-    run(&mut w, "move:E*2 open:E");
+}
+
+#[test]
+fn the_storerooms_key_unlocks_the_pantry() {
+    let mut w = at_the_pantry();
+    run(&mut w, "open:W move:W*2 pickup:a move:E*2 open:E");
     assert_eq!(
         last_message(&w),
         "You unlock the door with your iron key and open it."

@@ -101,8 +101,9 @@ softer kick is Lockbreaker's kick.
 
 `content/chest.rs` (the shipped bands parse and rise, `band_of`, refusals), `world/fixtures/chest_tests.rs`
 (legends, a bump and `open`, keys, Pick lock, Knock and its refusals, the wizard's table, kicks
-that hold and that smash, coins and gems spared, the smash's half and Lockbreaker's quarter, a
-blast sparing nothing and not reaching a kist, digging refused, the snapshot, Chest-wise, a
+that hold and that smash, coins and gems spared, a stack destroyed on a draw under the
+`destroyed` percent and kept at it, Lockbreaker's cut of it, a blast sparing nothing and not
+reaching a kist, what no harm reaches surviving, digging refused, the snapshot, Chest-wise, a
 save and replays, the dumps), `world/fixtures/chest_trap_tests.rs` (C2: legends, an arrow out of the box
 on a bump, a fireball blowing a coffer apart and a frost trap a kist, a kick that holds springing
 nothing and one that breaks springing the trap, a fireball kicked, Pick lock, Disarm made and
