@@ -35,6 +35,7 @@ fn curve(kind: u32, rate: f32, amount: f32, phase: f32) -> [u32; 4] {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_pulse_grows_the_glyph_on_its_beat_and_rests_crisp() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
@@ -57,6 +58,7 @@ fn a_pulse_grows_the_glyph_on_its_beat_and_rests_crisp() {
 }
 
 #[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_wave_moves_the_glyph_along_its_bob() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;

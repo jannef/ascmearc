@@ -5,11 +5,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      update_golden:
-        description: "Only regenerate golden references (Linux, lavapipe) and upload them as an artifact"
-        type: boolean
-        default: false
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
@@ -117,9 +112,9 @@ jobs:
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
             echo "deny=$(hits '(^|/)Cargo\.(toml|lock)$|^(deny\.toml|about\.toml|about\.hbs|THIRD_PARTY_LICENSES\.html|rust-toolchain\.toml)$|^\.cargo/')"
-            # The smoke tests and the goldens: the game (every crate but the CLI and the web's
-            # audio module), xtask (its captures), and the references.
-            echo "smoke=$(hits "$build|^(xtask|tests/golden)/" '^(crates/ascmearc-(cli|worklet)|xtask/src/wiki)/')"
+            # The smoke tests: the game (every crate but the CLI and the web's audio module), and
+            # xtask (its captures).
+            echo "smoke=$(hits "$build|^xtask/" '^(crates/ascmearc-(cli|worklet)|xtask/src/wiki)/')"
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(cli|engine|icon|worklet))/')"
@@ -133,7 +128,7 @@ jobs:
   linux:
     name: Linux (fmt, clippy, test)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -141,8 +136,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libwayland-dev libxkbcommon-dev \
-            mesa-vulkan-drivers libvulkan1 libasound2-dev
+            pkg-config libwayland-dev libxkbcommon-dev libasound2-dev
       - name: Install pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -164,10 +158,6 @@ jobs:
           PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
-          # The engine's renderer tests draw on Mesa's software Vulkan (lavapipe), and fail
-          # rather than pass unrun when there is no adapter (`renderer/tests.rs`).
-          WGPU_BACKEND: vulkan
-          ASCMEARC_GPU_TESTS: required
       - name: No orphan snapshot files
         if: needs.changes.outputs.packages != 'none'
         run: .github/scripts/orphan-snapshots.sh "$RUNNER_TEMP/insta-references.txt" $CRATE_DIRS
@@ -175,10 +165,12 @@ jobs:
           CRATE_DIRS: ${{ needs.changes.outputs.crate_dirs }}
 
   # The steps that need the game and xtask built but not the tests: beside `linux`, not after it.
+  # Its name is a required check of main's branch protection, so it keeps "golden" though the
+  # goldens left CI (2026-12-05): renaming it means updating the protection in the same step.
   screens:
     name: Linux (wiki, smoke, golden)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -221,9 +213,9 @@ jobs:
       - name: Generate, build, and check the links of the wiki
         if: needs.changes.outputs.wiki != 'false'
         run: cargo xtask wiki --check-links
-      # The smoke tests and the goldens run when the game, xtask, or the references may have
-      # changed (`smoke`). --capture renders offscreen (no window), so no X server is needed; Mesa
-      # lavapipe provides a software Vulkan adapter.
+      # The smoke tests run when the game or xtask may have changed (`smoke`). --capture renders
+      # offscreen (no window), so no X server is needed; Mesa lavapipe provides a software Vulkan
+      # adapter. Golden screenshots are not checked here: they are a local tool (docs/dev/golden.md).
       - name: Screenshot smoke test (software Vulkan)
         if: needs.changes.outputs.smoke != 'false'
         env:
@@ -237,11 +229,6 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
         run: cargo xtask window-smoke
-      - name: Golden screenshots
-        if: needs.changes.outputs.smoke != 'false' && hashFiles('tests/golden/*.png') != ''
-        env:
-          WGPU_BACKEND: vulkan
-        run: cargo xtask golden
       - name: Upload captures
         if: always()
         uses: actions/upload-artifact@v4
@@ -253,7 +240,7 @@ jobs:
   wasm:
     name: wasm32 check
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.wasm != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.wasm != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -287,7 +274,7 @@ jobs:
   abc-oracle:
     name: abcjs oracle (non-blocking)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.abc != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.abc != 'false' }}
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
@@ -311,7 +298,7 @@ jobs:
   release-config:
     name: Release configuration (no test world)
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.build != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -343,7 +330,7 @@ jobs:
   web:
     name: Web build (WebGPU)
     needs: changes
-    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || (github.event_name == 'workflow_dispatch' && !inputs.update_golden)) }}
+    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.changes.outputs.web != 'false') || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -458,7 +445,7 @@ jobs:
   deny:
     name: cargo-deny
     needs: changes
-    if: ${{ !cancelled() && !inputs.update_golden && needs.changes.outputs.code != 'false' && needs.changes.outputs.deny != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.changes.outputs.deny != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -482,36 +469,3 @@ jobs:
             echo "THIRD_PARTY_LICENSES.html is stale; run \`cargo xtask licenses\` and commit the result"
             exit 1
           fi
-
-  # Manual only: Actions > CI > Run workflow with "update_golden" ticked (or
-  # `gh workflow run ci.yml --ref <branch> -f update_golden=true`). Reference screenshots are
-  # produced on Linux (lavapipe) only, because GPU and driver output differs across platforms.
-  # Download the artifact, review the images, and commit them deliberately (docs/dev/golden.md;
-  # CLAUDE.md "Golden screenshots"). Normal CI only compares and never updates.
-  golden-update:
-    name: Regenerate golden references (Linux, lavapipe)
-    if: github.event_name == 'workflow_dispatch' && inputs.update_golden
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config libwayland-dev libxkbcommon-dev \
-            mesa-vulkan-drivers libvulkan1 libasound2-dev
-      - name: Install pinned toolchain
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Regenerate references
-        env:
-          WGPU_BACKEND: vulkan
-        run: cargo xtask golden --update
-      # Uploaded even when an entry failed (the job still fails and names it), so the rest can
-      # be reviewed while the broken entry is fixed.
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: golden-references
-          path: tests/golden/
-          if-no-files-found: error

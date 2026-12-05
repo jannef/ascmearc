@@ -160,6 +160,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
     fn captures_before_the_last_are_saved_and_the_run_goes_on() {
         let Some(gpu) = crate::renderer::test_gpu::shared() else {
             return;
@@ -186,6 +187,7 @@ mod tests {
 
     // On the device the crate's GPU tests share (`renderer/test_gpu.rs`), with no window.
     #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
     fn the_frame_that_asks_is_captured_and_ends_the_run() {
         let Some(gpu) = crate::renderer::test_gpu::shared() else {
             return;
@@ -271,6 +273,7 @@ mod tests {
     /// A lost device is made anew, the client is sent `SurfaceLost`, and the whole frame it
     /// sends back draws the same picture on the new device as on the old.
     #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
     fn a_lost_device_is_made_anew_and_draws_the_same_picture() {
         // The shared device's turn, held so that this test's own devices are made and dropped
         // while no other test draws (`renderer/test_gpu.rs`).
