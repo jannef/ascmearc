@@ -312,7 +312,6 @@ struct GroupSpec {
 #[cfg(test)]
 mod tests {
     use crate::content::{Content, ContentFiles};
-    use crate::stats::Stat;
 
     const TEXT: &str = include_str!("../../../../assets/data/stock.toml");
 
@@ -326,34 +325,15 @@ mod tests {
         let stock = content.stock();
         let of = |id: &str| {
             let m = content.material_id(id).expect(id);
-            (stock.profession_of(&content, m))
-                .map(|p| (content.skill(p.skill).id.as_str(), p.stat, p.verb.as_str()))
+            stock.profession_of(&content, m)
         };
-        assert_eq!(of("steel"), Some(("metalcraft", Stat::Strength, "Forge")));
-        assert_eq!(of("hardwood"), Some(("woodcraft", Stat::Dexterity, "Make")));
-        assert_eq!(of("horn"), Some(("woodcraft", Stat::Dexterity, "Make")));
-        assert_eq!(of("leather"), Some(("woodcraft", Stat::Dexterity, "Make")));
-        assert_eq!(of("sinew"), Some(("woodcraft", Stat::Dexterity, "Make")));
-        // Jewelcraft cuts jade, amber, and the gems; flint, stone, and obsidian are knapped by
-        // hand, Woodcraft's by their own rows, with Woodcraft's stat and verb.
-        for cut in ["jade", "amber", "ruby"] {
-            assert_eq!(
-                of(cut),
-                Some(("jewelcraft", Stat::Dexterity, "Cut")),
-                "{cut}"
-            );
-        }
-        for knapped in ["flint", "stone", "obsidian"] {
-            assert_eq!(
-                of(knapped),
-                Some(("woodcraft", Stat::Dexterity, "Make")),
-                "{knapped}"
-            );
-        }
-        // No profession takes cloth or glass yet; paper has no group.
-        for none in ["wool", "glass", "paper"] {
-            assert_eq!(of(none), None, "{none}");
-        }
+        // A gem is the gems' profession's.
+        let ruby = content.material_id("ruby").expect("ruby");
+        assert!(content.material(ruby).gem.is_some());
+        let gems = stock.gems.as_ref().expect("the gems' profession");
+        assert!(of("ruby").is_some_and(|p| std::ptr::eq(p, gems)));
+        // Paper has no group.
+        assert!(of("paper").is_none());
     }
 
     #[test]
@@ -361,22 +341,8 @@ mod tests {
         let content = content();
         let stock = content.stock();
         let m = |id: &str| content.material_id(id).expect(id);
-        let units: Vec<u32> = (["steel", "leather", "fur", "wool", "sinew", "paper"].iter())
-            .map(|id| stock.unit_of(&content, m(id)))
-            .collect();
-        assert_eq!(units, [1, 8, 8, 4, 1, 1]);
-        assert_eq!(
-            stock.form_of(&content, m("fur")),
-            Some(("pelt", "pelts", false))
-        );
-        assert_eq!(
-            stock.form_of(&content, m("leather")),
-            Some(("hide", "hides", false))
-        );
-        assert_eq!(
-            stock.form_of(&content, m("sinew")),
-            Some(("length", "lengths", true))
-        );
+        // A material of no group: a unit of 1, and no form of its own.
+        assert_eq!(stock.unit_of(&content, m("paper")), 1);
         assert_eq!(stock.form_of(&content, m("paper")), None);
     }
 

@@ -650,43 +650,7 @@ mod tests {
     const PATH: &str = "data/prayer.toml";
 
     #[test]
-    fn the_builtin_file_holds_every_number_of_the_prayer() {
-        let content = crate::test_support::builtin();
-        let rules = content.prayer().expect("the prayer is in the game");
-        let order: Vec<&str> = rules.uses.iter().map(|u| u.id.id()).collect();
-        assert_eq!(
-            order,
-            [
-                "disease",
-                "poison",
-                "wounds",
-                "release",
-                "mana",
-                "hunger",
-                "restoration",
-                "curse",
-                "identify"
-            ]
-        );
-        assert_eq!(
-            (rules.strain, rules.decay.as_seconds(), rules.patience),
-            (100, 300, 200)
-        );
-        assert_eq!((rules.price.least, rules.price.percent), (50, 5));
-        assert_eq!(rules.place.own, 50);
-        assert_eq!((rules.wrath.moderate, rules.wrath.great), (401, 601));
-        assert_eq!(rules.release.len(), 12);
-        let bands: Vec<_> = rules.favour.iter().map(|f| f.standing).collect();
-        assert_eq!(
-            bands,
-            [
-                Standing::Heard,
-                Standing::Favoured,
-                Standing::Blessed,
-                Standing::Exalted,
-                Standing::Chosen
-            ]
-        );
+    fn the_silent_standings_are_never_answered() {
         assert_eq!(
             Standing::ALL.map(Standing::answers),
             [true, true, true, true, true, false, false]
@@ -707,28 +671,6 @@ mod tests {
             [Disease, Poison, Wounds, Release, Hunger, Curse]
         );
         assert_eq!(uses(Standing::Exalted), PrayerUse::ALL);
-        assert!(held(Standing::Chosen).all);
-        let answers = Standing::ALL.map(|s| (held(s).answers, held(s).all));
-        assert_eq!(
-            answers.map(|(n, all)| if all { 0 } else { n }),
-            [0, 2, 1, 1, 1, 1, 1]
-        );
-        let names = Standing::ALL.map(|s| {
-            let title = &rules.band(s).expect("a band").title;
-            (title.of(Face::Holy), title.of(Face::Dark))
-        });
-        assert_eq!(
-            names,
-            [
-                ("Miracle", "Miracle"),
-                ("Litany", "Rite"),
-                ("Prayer", "Invocation"),
-                ("Orison", "Whisper"),
-                ("Bede", "Mutter"),
-                ("Bede", "Mutter"),
-                ("Bede", "Mutter"),
-            ]
-        );
         // The silent standings are judged and named as the lowest band.
         assert_eq!(held(Standing::Shunned).band, Standing::Heard);
     }
@@ -749,8 +691,9 @@ mod tests {
     fn the_strain_after_the_prayer_picks_the_tier() {
         let rules = crate::test_support::builtin();
         let tiers = rules.prayer().expect("rules").wrath;
+        let (moderate, great) = (tiers.moderate, tiers.great);
         assert_eq!(
-            [0, 400, 401, 600, 601, 2000].map(|s| tiers.tier(s)),
+            [0, moderate - 1, moderate, great - 1, great, 2000].map(|s| tiers.tier(s)),
             [
                 OutcomeTier::Minor,
                 OutcomeTier::Minor,
@@ -766,7 +709,6 @@ mod tests {
     fn every_wrath_row_loads_and_none_touches_an_altar() {
         let content = crate::test_support::builtin();
         let table = content.divine_wrath().expect("the wrath table");
-        assert_eq!(table.outcomes.len(), 17);
         assert!(table.outcomes.iter().all(|o| o.kind == OutcomeKind::Bane));
         assert!(
             (table.outcomes.iter())

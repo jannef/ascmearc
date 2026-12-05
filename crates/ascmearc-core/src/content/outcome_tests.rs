@@ -24,46 +24,12 @@ const ONE_EACH: &str = "[[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"a
                         message = \"C.\"\n";
 
 #[test]
-fn the_old_altars_table_loads_with_its_minor_and_moderate_outcomes() {
+fn every_outcome_of_the_old_altars_table_has_a_line() {
     let content = content();
     let table = content
         .outcomes()
         .get("dead_altar")
         .expect("the altar's table");
-    assert_eq!((table.seconds, table.turns()), (60, 6));
-    assert_eq!(table.kinds, [35, 30, 35]);
-    assert_eq!(table.exhaust, 50);
-    assert_eq!(table.spent, content.terrain_id("spent_altar"));
-    // Six "nothing happens" lines, the omen of four.
-    assert_eq!(table.of(OutcomeKind::Nothing).count(), 6);
-    assert_eq!(table.total(OutcomeKind::Nothing), 100);
-    let omen = table
-        .of(OutcomeKind::Nothing)
-        .find(|o| o.id == "omen")
-        .expect("omen");
-    assert_eq!(omen.messages.len(), 4);
-    // Within each kind: the tiers as the design gives them (the great ones 6 in each, #407).
-    let tier = |kind, tier| -> u32 {
-        (table.of(kind).filter(|o| o.tier == tier))
-            .map(|o| o.weight)
-            .sum()
-    };
-    assert_eq!(tier(OutcomeKind::Boon, OutcomeTier::Minor), 65);
-    assert_eq!(tier(OutcomeKind::Boon, OutcomeTier::Moderate), 29);
-    assert_eq!(tier(OutcomeKind::Bane, OutcomeTier::Minor), 60);
-    assert_eq!(tier(OutcomeKind::Bane, OutcomeTier::Moderate), 34);
-    assert_eq!(tier(OutcomeKind::Boon, OutcomeTier::Great), 6);
-    assert_eq!(tier(OutcomeKind::Bane, OutcomeTier::Great), 6);
-    // The explosion: a fireball of radius 2, and rubble.
-    let burst = table
-        .outcomes
-        .iter()
-        .find(|o| o.id == "burst")
-        .expect("burst");
-    let explosion = burst.effect.explode.as_ref().expect("it explodes");
-    assert_eq!(explosion.burst.radius, 2);
-    assert_eq!(burst.effect.becomes, content.terrain_id("rubble"));
-    // Every outcome of the table in the design's order of hooks has a line.
     assert!(table.outcomes.iter().all(|o| !o.messages.is_empty()));
 }
 
@@ -77,7 +43,6 @@ fn a_room_offers_pray_beside_its_feature_and_nothing_once_spent() {
     assert!(content.offer_at(spent).is_none());
     let room = content.room_effects().id("altar").expect("the altar room");
     let def = content.room_effect(room);
-    assert_eq!((def.weight, def.min_cells), (8, 9));
     assert_eq!(def.feature, Some(altar));
     assert!(def.side_light(crate::alignment::Alignment::Good).is_some());
     assert!(

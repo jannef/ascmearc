@@ -511,17 +511,6 @@ mod tests {
                 );
             }
         }
-        // Rainmoon is wet, Highsun dry.
-        let wet = |m| {
-            let s = shares(&climate, m);
-            s[2] + s[3]
-        };
-        assert!(
-            wet(4) > 2 * wet(6),
-            "Rainmoon {} Highsun {}",
-            wet(4),
-            wet(6)
-        );
     }
 
     #[test]

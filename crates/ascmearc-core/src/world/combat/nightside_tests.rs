@@ -5,7 +5,7 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::{Category, Defence, Profile, Target};
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::world::*;
@@ -77,22 +77,6 @@ fn light(w: &mut World, p: Pos) -> u16 {
     } = w;
     let eye = &content.vision_profiles()[content.vision_index("normal").unwrap_or(0)];
     crate::sight::light(state, content, lights, p, eye, true).brightness()
-}
-
-#[test]
-fn it_is_a_bone_amulet_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("sonneles").expect("the Sonneles");
-    assert_eq!(
-        def.power,
-        Some(Power::Nightside {
-            dark_below: 12,
-            lit_from: 250,
-            to_hit: 3
-        })
-    );
-    assert_eq!(CONTENT.object(def.object).id, "bone_amulet");
-    assert_eq!(def.magic().level, 40);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]

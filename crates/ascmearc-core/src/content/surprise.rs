@@ -217,26 +217,14 @@ mod tests {
     const PATH: &str = "data/surprise.toml";
 
     #[test]
-    fn the_shipped_rules_parse() {
-        let content = crate::test_support::builtin();
-        let rules = content.surprise().expect("surprise is in the game");
-        assert_eq!(rules.missile_reach, 6);
-        assert_eq!((rules.multiplier, rules.no_vitals_less), (2, 1));
-        assert!(rules.no_vitals.iter().any(|t| t == "skeleton"));
-        let notice = rules.notice.expect("noticing is in the game");
-        assert_eq!((notice.base, notice.memory_turns, notice.still), (4, 20, 2));
-        let heard = rules.heard.expect("hearing is in the game");
-        assert_eq!((heard.clear, heard.loud), (5, 10));
-    }
-
-    #[test]
     fn the_loudness_term_and_the_stages_are_the_designs() {
         use crate::noise::Volume;
         let content = crate::test_support::builtin();
         let heard = content.surprise().and_then(|r| r.heard).expect("hearing");
         // A darkling's 15, a step's 60, a fighter in mail's 75, a goblin's 120.
         assert_eq!([15, 60, 75, 120].map(|l| heard.loudness(l)), [4, 0, -2, -6]);
-        let stages = [0, 4, 5, 9, 10, 20].map(|m| heard.stage(m));
+        let (clear, loud) = (heard.clear, heard.loud);
+        let stages = [0, clear - 1, clear, loud - 1, loud, loud * 2].map(|m| heard.stage(m));
         use Volume::{Clear, Faint, Loud};
         assert_eq!(stages, [Faint, Faint, Clear, Clear, Loud, Loud]);
     }

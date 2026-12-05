@@ -167,10 +167,6 @@ fn a_place_and_its_grave_are_the_same_in_every_rule() {
 #[test]
 fn a_place_for_the_departed_needs_their_words_and_each_names_them() {
     const MAUSOLEUM: &str = "campaigns/showcase/levels/mausoleum.toml";
-    let content = Content::load(&ContentFiles::builtin()).expect("builtin content");
-    let burial = (content.level("mausoleum").and_then(|l| l.burial.as_ref())).expect("burial");
-    assert_eq!(burial.plinths.len(), 12);
-    assert_eq!(burial.departed_epitaphs.len(), 3);
     let files = ContentFiles::builtin();
     let text = files.get(MAUSOLEUM).expect("builtin");
     let start = text.find("departed_epitaphs = [").expect("the lines");

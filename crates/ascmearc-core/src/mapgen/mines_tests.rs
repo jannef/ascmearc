@@ -33,11 +33,6 @@ fn fyrdelf_opens_up_and_grows_lava_from_top_to_bottom() {
         Generator::Mines(p) => p.clone(),
         g => panic!("{g:?}"),
     };
-    assert_eq!((params(1).openness, params(1).lava), (0, 0));
-    assert_eq!(
-        (params(def.depth).openness, params(def.depth).lava),
-        (100, 100)
-    );
     let all: Vec<MinesParams> = (1..=def.depth).map(params).collect();
     for pair in all.windows(2) {
         assert!(pair[0].openness < pair[1].openness, "{all:?}");

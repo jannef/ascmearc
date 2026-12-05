@@ -177,18 +177,6 @@ fn a_restored_foe_pays_no_experience_and_drops_nothing() {
     assert!(!w.state.current().objects_at(at).is_empty());
 }
 
-#[test]
-fn the_shipped_stone_restores_by_half_within_ten_cells() {
-    let content = content();
-    assert_eq!(
-        content.unique(STONE).expect("stone").power,
-        Some(Power::Restore {
-            chance: 50,
-            radius: 10
-        })
-    );
-}
-
 /// The world with the shipped stone on the player, the next `outcomes.len()` draws of the
 /// restore stream (`unique/restore`, one a death) rigged each to fall just under its 50
 /// (`true`: restored) or on it (`false`).

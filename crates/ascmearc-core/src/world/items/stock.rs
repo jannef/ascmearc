@@ -90,17 +90,17 @@ mod tests {
         assert_eq!(ingots.value(&content), 3);
     }
 
-    /// The herbs and the essences (docs/design/recipes.md §8, §9): weight and worth.
-    const HERBS: [(&str, &str, u64); 9] = [
-        ("glowcap", "glowcap", 5),
-        ("moonwort", "sprig of moonwort", 5),
-        ("comfrey", "sprig of comfrey", 8),
-        ("feverfew", "sprig of feverfew", 15),
-        ("henbane", "sprig of henbane", 15),
-        ("eyebright", "sprig of eyebright", 25),
-        ("bog_myrtle", "sprig of bog myrtle", 25),
-        ("vervain", "sprig of vervain", 25),
-        ("mandrake", "mandrake root", 60),
+    /// The herbs and the essences (docs/design/recipes.md §8, §9).
+    const HERBS: [&str; 9] = [
+        "glowcap",
+        "moonwort",
+        "comfrey",
+        "feverfew",
+        "henbane",
+        "eyebright",
+        "bog_myrtle",
+        "vervain",
+        "mandrake",
     ];
     const ELEMENTS: [&str; 6] = ["fire", "ice", "lightning", "air", "water", "earth"];
 
@@ -109,25 +109,15 @@ mod tests {
         let content = crate::test_support::builtin();
         let one = |id: &str| Stack::one(content.object_id(id).expect(id));
         let essences: Vec<String> = ELEMENTS.iter().map(|e| format!("essence_of_{e}")).collect();
-        let all = (HERBS.iter().map(|&(id, _, value)| (id, 20, value)))
-            .chain(essences.iter().map(|id| (id.as_str(), 50, 30)));
-        for (id, grams, value) in all {
+        let all = (HERBS.iter().copied()).chain(essences.iter().map(String::as_str));
+        for id in all {
             let stack = one(id);
             let def = content.object(stack.object);
-            assert_eq!(content.item_class(def.class).id, "materials", "{id}");
             assert!(def.stackable && def.kind.is_none(), "{id}: never loot");
-            assert_eq!(
-                (stack.weight(&content), stack.value(&content)),
-                (grams, value),
-                "{id}"
-            );
             let mut pack = Vec::new();
             add_to_inventory(&mut pack, stack.clone(), &content);
             add_to_inventory(&mut pack, stack, &content);
             assert_eq!((pack.len(), pack[0].count), (1, 2), "{id} stacks");
-        }
-        for (id, name, _) in HERBS {
-            assert_eq!(content.object(one(id).object).name, name);
         }
         let mut fire = one("essence_of_fire");
         assert_eq!(fire.describe(&content), "an essence of fire");
@@ -159,7 +149,7 @@ mod tests {
         assert!(shops.buys(&content, kind, &ingot));
         // The general store stocks pieces, never a herb or an essence.
         let store = shops.id("general_store").expect("store");
-        for (herb, _, _) in HERBS {
+        for herb in HERBS {
             assert!(!shops.stocks(&content, store, id(herb)), "{herb}");
         }
         for e in ELEMENTS {

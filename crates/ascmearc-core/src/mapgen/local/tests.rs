@@ -159,17 +159,6 @@ const WILD: [((i32, i32), &[&str]); 4] = [
     ((60, 44), &[]),
 ];
 
-#[test]
-fn each_land_names_its_own_wild_beast() {
-    use crate::content::Landscape::*;
-    let lands = CONTENT.lands();
-    let beast = |l| (lands.get(l).expect("a land").beast.as_ref()).map(|b| b.creature.clone());
-    assert_eq!(beast(Forest).as_deref(), Some("boar"));
-    assert_eq!(beast(DenseForest).as_deref(), Some("lynx"));
-    assert_eq!(beast(Hills).as_deref(), Some("badger"));
-    assert_eq!(beast(Swamp), None);
-}
-
 /// An area's creatures are its land's deer and its beast (a fairy ring's sprite, ruins in any
 /// land, aside).
 #[test]

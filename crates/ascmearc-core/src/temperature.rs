@@ -202,9 +202,13 @@ mod tests {
             let want = i64::from(climate.temperature(month as usize - 1)) * 10;
             assert_eq!(mean(mid, &climate), want, "month {month}");
         }
-        // Halfway from the middle of Darkening (1 °C) to the middle of Deepwinter (-4 °C): the
-        // first of Deepwinter, -1.5 °C. The year wraps from Deepwinter to Frostmere.
-        assert_eq!(mean(at(12, 1, 0, 0), &climate), -15);
+        // Halfway from the middle of Darkening to the middle of Deepwinter: the first of
+        // Deepwinter. The year wraps from Deepwinter to Frostmere.
+        let (darkening, deepwinter) = (climate.temperature(10), climate.temperature(11));
+        assert_eq!(
+            mean(at(12, 1, 0, 0), &climate),
+            (i64::from(darkening) + i64::from(deepwinter)) * 5
+        );
         let new_year = mean(at(1, 1, 0, 0), &climate);
         let (deepwinter, frostmere) = (climate.temperature(11), climate.temperature(0));
         assert_eq!(new_year, (i64::from(deepwinter) + i64::from(frostmere)) * 5);

@@ -165,10 +165,6 @@ mod tests {
     fn the_shipped_bands_parse_and_rise() {
         let text = include_str!("../../../../assets/data/chests.toml");
         let rules = parse(text).expect("data/chests.toml");
-        assert_eq!(rules.bands.len(), 10);
-        assert_eq!(rules.destroyed, 50);
-        assert_eq!(rules.bands[0].id, "coffer");
-        assert_eq!(rules.bands[9].id, "gilded_ark");
         assert!(rules.bands.windows(2).all(|w| w[0].from < w[1].from));
         assert!(
             rules
@@ -183,14 +179,18 @@ mod tests {
         let text = include_str!("../../../../assets/data/chests.toml");
         let rules = parse(text).expect("data/chests.toml");
         let id = |level| rules.band_of(level).map(|b| b.id.as_str());
-        assert_eq!(id(1), Some("coffer"));
-        assert_eq!(id(2), Some("coffer"));
-        assert_eq!(id(3), Some("chest"));
-        assert_eq!(id(7), Some("hutch"));
-        assert_eq!(id(10), Some("banded_chest"));
-        assert_eq!(id(12), Some("strongbox"));
-        assert_eq!(id(60), Some("gilded_ark"));
-        assert_eq!(id(0), Some("coffer"), "below every band: the first");
+        for pair in rules.bands.windows(2) {
+            let (band, next) = (&pair[0], &pair[1]);
+            assert_eq!(id(band.from), Some(band.id.as_str()));
+            assert_eq!(id(next.from - 1), Some(band.id.as_str()), "{}", band.id);
+        }
+        let (first, last) = (&rules.bands[0], &rules.bands[rules.bands.len() - 1]);
+        assert_eq!(id(60), Some(last.id.as_str()));
+        assert_eq!(
+            id(0),
+            Some(first.id.as_str()),
+            "below every band: the first"
+        );
         assert_eq!(ChestRules::default().band_of(5), None);
     }
 

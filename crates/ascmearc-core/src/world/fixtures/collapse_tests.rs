@@ -100,32 +100,12 @@ fn falls(w: &mut World, at: Pos, times: u32) -> u32 {
 }
 
 #[test]
-fn the_collapsed_floor_is_data() {
+fn the_collapsed_floor_needs_a_level_below_and_only_it_collapses() {
     let content = builtin();
     let effects = content.room_effects();
     let def = effects.get(effects.id("collapsed").expect("collapsed"));
-    assert_eq!(
-        (def.name.as_str(), def.mark, def.weight, def.needs_below),
-        ("collapsed floor", 'k', 3, true)
-    );
-    assert_eq!(def.floor, content.terrain_id("cracked_floor"));
-    assert_eq!(
-        content.terrain(def.floor.expect("floor")).name,
-        "cracked floor"
-    );
-    let collapse = def.collapse.expect("collapse");
-    assert_eq!(
-        (collapse.chance, collapse.damage.to_string()),
-        (15, "2d6".into())
-    );
-    assert_eq!(def.enter, "The floor creaks under your weight.");
-    assert_eq!(
-        def.near.as_deref(),
-        Some("The floor ahead is cracked and sagging.")
-    );
-    // Only on a level with another below it, and never the whole level.
+    // Only on a level with another below it.
     assert!(def.eligible(40, true) && !def.eligible(40, false));
-    assert_eq!(def.level_chance, 0);
     for e in effects.defs().iter().filter(|e| e.id != "collapsed") {
         assert!(e.collapse.is_none(), "{}", e.id);
     }

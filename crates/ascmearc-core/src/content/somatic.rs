@@ -86,14 +86,6 @@ mod tests {
         let rules = parse("data/spells.toml", SHIPPED, &content)
             .expect("valid")
             .expect("a table");
-        let names: Vec<&str> = (rules.classes.iter())
-            .map(|&c| content.item_class(c).id.as_str())
-            .collect();
-        assert_eq!(
-            names,
-            ["body_armour", "helmets", "gloves", "boots", "shields"]
-        );
-        assert_eq!((rules.per_kg, rules.grip_at), (20, 10));
         // Full plate, 25 kg: 50 %.
         assert_eq!(rules.share(25_000), 500);
     }

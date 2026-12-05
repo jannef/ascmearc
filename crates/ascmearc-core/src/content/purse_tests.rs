@@ -1,7 +1,7 @@
 //! The purse table (`data/purses.toml`): the shipped rows, the refusals, and a row's purse
 //! resolved (its own, the chest band's coins, or the caller's data).
 
-use super::{Content, ContentFiles, RowCoins};
+use super::{Content, ContentFiles};
 use crate::wealth::{Coins, Purse, Source};
 
 const PATH: &str = "data/purses.toml";
@@ -25,9 +25,6 @@ fn the_shipped_table_has_a_row_for_every_source() {
         assert_eq!(row.purse.is_none(), source.given().is_some(), "{source:?}");
         assert_eq!(row.finder, source != Source::Quarrel, "{source:?}");
     }
-    let cell = purses.row(Source::VaultCell).purse.expect("the cell's own");
-    assert_eq!(cell.coins, Some(RowCoins::Band));
-    assert_eq!(cell.gems.map(|g| g.chance), Some(5));
 }
 
 #[test]

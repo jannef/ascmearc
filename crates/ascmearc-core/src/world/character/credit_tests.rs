@@ -2,7 +2,7 @@
 //! by any hand or of anything: the experience, the tallies, the alignment's judgement (a
 //! peaceful's death too); an ally's kill in full; never a death out of sight.
 
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -69,15 +69,6 @@ fn kobolds_killed(w: &World) -> u32 {
 
 fn score(w: &World) -> i32 {
     w.state.player().alignment.map_or(0, |s| s.value())
-}
-
-#[test]
-fn its_data_is_the_owners() {
-    let w = world(false);
-    let amulet = w.content().unique(AMULET).expect(AMULET);
-    assert_eq!(amulet.power, Some(Power::Credit));
-    assert_eq!(amulet.magic().level, 40);
-    assert!(amulet.pool);
 }
 
 #[test]

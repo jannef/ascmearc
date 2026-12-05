@@ -10,7 +10,7 @@ yet. Each dread type has a `first_sight` line (D9); the leavings are the ones th
 
 They follow #383's formulas by level and role, the natural attacks' dice summed (the hydra's five
 heads share a brute's budget). XP, max HP and dice follow the guideline and the ±35 % band;
-`content/second_wave_roster_tests.rs` checks each type's gimmick; `content/dread_roster_tests.rs` lists the five at their tiers and their leavings.
+`content/dread_roster_tests.rs` checks that every leaving is laid.
 
 ## Roster
 

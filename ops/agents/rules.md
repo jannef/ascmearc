@@ -157,6 +157,9 @@ Every test:
    formula (call the chance function, compare with the computed value) or the exact outcome of
    one rigged draw. A check that cannot be put that way is dropped, not kept loose.
 4. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
+5. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05):
+   no `assert_eq!(content.creature("darkling").dex, 16)`. A tuning or content change needs no
+   test of its numbers.
 
 A property that holds for every input (a proptest that it never panics or round-trips, every
 hand-made level loading) is by construction. A short suite is a consequence of these, not the

@@ -5,7 +5,7 @@
 //! budget, and the legend's `name` and `note`.
 
 use crate::action::parse_actions;
-use crate::content::{CampaignKind, ContentFiles, LevelTemplate};
+use crate::content::{ContentFiles, LevelTemplate};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::test_support::{run as act, texts};
@@ -106,15 +106,8 @@ fn journeys(from: Pos, except: &[&str]) -> BTreeMap<Pos, u32> {
 }
 
 #[test]
-fn the_ascmearc_is_a_campaign_with_a_120_by_60_overworld() {
-    let campaign = (CONTENT.campaigns().iter())
-        .find(|c| c.id == "ascmearc")
-        .expect("the Ascmearc");
-    assert_eq!(campaign.kind, CampaignKind::Campaign);
-    assert_eq!(campaign.start, "ascmearc");
+fn the_ascmearc_overworld_is_about_a_third_mountains_and_sea() {
     let map = overworld();
-    assert_eq!((map.terrain.width(), map.terrain.height()), (120, 60));
-    assert_eq!(map.name, "The Ascmearc");
     let walkable = (map.terrain.cells().iter())
         .filter(|t| CONTENT.terrain(**t).walkable)
         .count();

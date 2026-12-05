@@ -683,9 +683,6 @@ mod tests {
         // Its glyphs are in the content's, so the atlas has them.
         assert!(scene.glyphs().is_subset(&content.glyphs()));
         assert!(scene.frost.is_some());
-        let death = scene.death.as_ref().expect("the death scene");
-        assert_eq!(content.particles().kind(death.embers).id, "death_embers");
-        assert_eq!(content.particles().kind(death.ash_flakes).id, "death_ash");
     }
 
     #[test]

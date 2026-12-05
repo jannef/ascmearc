@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Strike;
-use crate::content::{ContentFiles, Power, Shrive};
+use crate::content::{ContentFiles, Power};
 use crate::object::Stack;
 use crate::world::faith::pray::Strain;
 use crate::world::*;
@@ -124,13 +124,10 @@ fn strain(w: &World) -> Option<u16> {
 #[test]
 fn its_power_rides_its_blows_and_no_other_weapons() {
     let w = world(None, None);
-    let shrive = Shrive {
-        per_hit: 40,
-        per_crit: 120,
-    };
     let scrift = CONTENT.unique("scrift").expect("Scrift");
-    assert_eq!(scrift.power, Some(Power::Shrive(shrive)));
-    assert_eq!(scrift.magic().level, 26);
+    let Some(Power::Shrive(shrive)) = scrift.power else {
+        panic!("a Shrive power: {:?}", scrift.power);
+    };
     let player = w.state.player;
     assert_eq!(w.state.actors[&player].melee(&CONTENT).shrive, Some(shrive));
     let mace = Stack::one(CONTENT.object_id("mace").expect("a mace"));

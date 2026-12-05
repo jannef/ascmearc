@@ -3,7 +3,7 @@
 //! refusals.
 
 use crate::action::AttackKind;
-use crate::content::{ContentFiles, Pilfer, Power};
+use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::said;
@@ -122,19 +122,6 @@ fn snaffling() -> World {
     let foe = kobold(&w);
     w.state.actors.get_mut(&foe).expect("kobold").hp = 10_000;
     w
-}
-
-#[test]
-fn snaffle_pilfers_three_in_ten_and_disarms_one_in_ten() {
-    assert_eq!(
-        CONTENT.unique("snaffle").and_then(|u| u.power.clone()),
-        Some(Power::Pilfer(Pilfer {
-            chance: 30,
-            contest: false,
-            disarm: 10,
-            skill: None,
-        }))
-    );
 }
 
 #[test]

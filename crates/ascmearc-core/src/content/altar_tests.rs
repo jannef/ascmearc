@@ -1,4 +1,4 @@
-//! Altars (`content/altar.rs`): the kinds and weights load, a level's legend and altar rooms give
+//! Altars (`content/altar.rs`): the altar table's draw, a level's legend and altar rooms give
 //! each altar its record (side, church, home) and its glow, and the loader refuses what does not
 //! hold together, a bare altar in shipped content among it.
 
@@ -7,45 +7,6 @@ use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::test_support::builtin;
 
-#[test]
-fn the_kinds_and_weights_load() {
-    let content = builtin();
-    let altars = content.altars();
-    assert_eq!(altars.terrain, content.terrain_id("altar"));
-    assert_eq!(altars.spent, content.terrain_id("spent_altar"));
-    // Five hallowed to six unhallowed to two crude, no old: the faiths of each kind.
-    let w = altars.weights;
-    assert_eq!((w.good, w.evil, w.crude, w.unaligned), (5, 6, 2, 0));
-    let names: Vec<&str> = (AltarKindId::ALL.iter())
-        .map(|&k| altars.kind(k).name.as_str())
-        .collect();
-    assert_eq!(
-        names,
-        [
-            "hallowed altar",
-            "old altar",
-            "unhallowed altar",
-            "crude altar"
-        ]
-    );
-    assert_eq!(
-        altars.kind(AltarKindId::Good).glow,
-        content.light_id("altar_good")
-    );
-    assert_eq!(
-        altars.kind(AltarKindId::Evil).glow,
-        content.light_id("altar_evil")
-    );
-    use crate::content::Face;
-    let faces: Vec<Option<Face>> = (AltarKindId::ALL.iter())
-        .map(|&k| altars.kind(k).face)
-        .collect();
-    assert_eq!(
-        faces,
-        [Some(Face::Holy), None, Some(Face::Dark), Some(Face::Alien)]
-    );
-}
-
 /// The table a generated altar is drawn from: every faith once by default, each as likely; a
 /// dungeon level's `altar_faith` alone in its kind; an old altar its kind's only entry; one roll
 /// read in the table's order.
@@ -53,7 +14,6 @@ fn the_kinds_and_weights_load() {
 fn the_altar_table_draws_a_kind_then_a_faith() {
     let content = builtin();
     let defaults = content.altar_table(&content.altars().weights, None);
-    assert_eq!(defaults.len(), 13);
     assert!(
         defaults.iter().all(|&(_, w)| w == defaults[0].1),
         "{defaults:?}"
@@ -70,7 +30,6 @@ fn the_altar_table_draws_a_kind_then_a_faith() {
         crude: 0,
     };
     let table = content.altar_table(&half, None);
-    assert_eq!(table.len(), 7);
     let old = table[0];
     assert_eq!(old.0, Altar::of(Alignment::Neutral));
     assert_eq!(old.1 * 2, table_total(&table));

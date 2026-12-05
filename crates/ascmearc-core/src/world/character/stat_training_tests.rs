@@ -425,27 +425,6 @@ fn a_replay_with_marks_and_a_rise_verifies() {
 }
 
 #[test]
-fn the_raised_chances_and_the_new_uses_are_read_from_data() {
-    let rules = BUILTIN.stat_training();
-    let chance = |used| {
-        (rules.rules(used))
-            .map(|r| (r.stat, r.chance))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(chance(StatUse::Blow), [(Some(Stat::Strength), 15)]);
-    assert_eq!(chance(StatUse::Critical), [(Some(Stat::Strength), 40)]);
-    assert_eq!(chance(StatUse::Block), [(Some(Stat::Strength), 20)]);
-    assert_eq!(chance(StatUse::Dodge), [(Some(Stat::Dexterity), 30)]);
-    assert_eq!(chance(StatUse::Parry), [(Some(Stat::Dexterity), 25)]);
-    assert_eq!(chance(StatUse::Hurt), [(Some(Stat::Toughness), 15)]);
-    assert_eq!(chance(StatUse::Killed), [(Some(Stat::Toughness), 30)]);
-    assert_eq!(chance(StatUse::Cast), [(Some(Stat::Willpower), 30)]);
-    // A potion's and an elixir's name their stat where they are drunk: sure marks.
-    assert_eq!(chance(StatUse::Drank), [(None, 100)]);
-    assert_eq!(chance(StatUse::Elixir), [(None, 100)]);
-}
-
-#[test]
 fn a_critical_up_close_a_shield_block_and_a_parry_train_their_stats() {
     let mut w = world_with(SURE.clone());
     let player = w.state.player;

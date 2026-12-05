@@ -69,24 +69,13 @@ fn warps(w: &mut World, who: ActorId, at: Pos, times: u32) -> u32 {
 }
 
 #[test]
-fn the_unstable_room_is_data() {
+fn the_unstable_room_takes_small_rooms_and_only_it_warps() {
     let content = builtin();
     let effects = content.room_effects();
     let unstable = effects.get(effects.id("unstable").expect("unstable"));
-    assert_eq!(
-        (
-            unstable.name.as_str(),
-            unstable.mark,
-            unstable.warp,
-            unstable.weight,
-            unstable.max_cells
-        ),
-        ("unstable room", 'u', 10, 4, Some(60))
-    );
-    assert_eq!(unstable.enter, "The floor shimmers under your feet.");
-    // Only the warp: never the whole level, and only for small rooms.
-    assert!(unstable.level_chance == 0 && unstable.status.is_none() && !unstable.shunned);
-    assert!(unstable.eligible(60, false) && !unstable.eligible(61, false));
+    // Only for small rooms.
+    let most = usize::from(unstable.max_cells.expect("a size cap"));
+    assert!(unstable.eligible(most, false) && !unstable.eligible(most + 1, false));
     // No other effect warps.
     for e in effects.defs().iter().filter(|e| e.id != "unstable") {
         assert_eq!(e.warp, 0, "{}", e.id);

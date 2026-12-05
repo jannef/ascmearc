@@ -9,7 +9,6 @@ use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::builtin;
 use crate::test_support::plain_marks;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -104,55 +103,37 @@ fn only(stats: &[Stat], n: i32) -> PerStat<i32> {
 #[test]
 fn every_new_use_has_its_rules_by_stat_in_the_data() {
     let rules = SURE.stat_training();
-    let stats = |used| {
-        (rules.rules(used))
-            .filter_map(|r| r.stat)
-            .collect::<Vec<_>>()
-    };
-    use Stat::*;
-    for (used, want) in [
-        (
-            StatUse::Crafted,
-            vec![Strength, Dexterity, Intelligence, Willpower],
-        ),
-        (StatUse::Struggled, vec![Strength, Willpower]),
-        (
-            StatUse::Resisted,
-            vec![Strength, Dexterity, Toughness, Willpower],
-        ),
-        (StatUse::Waded, vec![Strength]),
-        (StatUse::Hauled, vec![Strength]),
-        (StatUse::Picked, vec![Dexterity]),
-        (StatUse::Disarmed, vec![Dexterity, Intelligence]),
-        (StatUse::Stole, vec![Dexterity]),
-        (StatUse::Aimed, vec![Dexterity]),
-        (StatUse::Marched, vec![Toughness]),
-        (StatUse::HungryStep, vec![Toughness]),
-        (StatUse::ShookOff, vec![Toughness]),
-        (StatUse::Exerted, vec![Toughness]),
-        (StatUse::Chilled, vec![Toughness]),
-        (StatUse::Spell, vec![Intelligence, Willpower, Presence]),
-        (StatUse::Explored, vec![Intelligence]),
-        (StatUse::Appraised, vec![Intelligence]),
-        (StatUse::Searched, vec![Intelligence]),
-        (StatUse::Foraged, vec![Intelligence]),
-        (StatUse::Prayed, vec![Willpower]),
-        (StatUse::Consumed, vec![Willpower]),
-        (StatUse::HeldOut, vec![Willpower]),
-        (StatUse::Inspired, vec![Presence]),
-        (StatUse::Promoted, vec![Presence]),
-        (StatUse::Bargained, vec![Presence]),
-        (StatUse::Greeted, vec![Presence]),
+    for used in [
+        StatUse::Crafted,
+        StatUse::Struggled,
+        StatUse::Resisted,
+        StatUse::Waded,
+        StatUse::Hauled,
+        StatUse::Picked,
+        StatUse::Disarmed,
+        StatUse::Stole,
+        StatUse::Aimed,
+        StatUse::Marched,
+        StatUse::HungryStep,
+        StatUse::ShookOff,
+        StatUse::Exerted,
+        StatUse::Chilled,
+        StatUse::Spell,
+        StatUse::Explored,
+        StatUse::Appraised,
+        StatUse::Searched,
+        StatUse::Foraged,
+        StatUse::Prayed,
+        StatUse::Consumed,
+        StatUse::HeldOut,
+        StatUse::Inspired,
+        StatUse::Promoted,
+        StatUse::Bargained,
+        StatUse::Greeted,
     ] {
-        assert_eq!(stats(used), want, "{used:?}");
+        assert!(rules.rules(used).any(|r| r.stat.is_some()), "{used:?}");
         assert!(!used.describe().is_empty());
     }
-    // Being hurt is a little less sure than it was (decision 13): 15 %.
-    let builtin = builtin();
-    let hurt: Vec<_> = (builtin.stat_training().rules(StatUse::Hurt))
-        .map(|r| r.chance)
-        .collect();
-    assert_eq!(hurt, [15]);
 }
 
 #[test]

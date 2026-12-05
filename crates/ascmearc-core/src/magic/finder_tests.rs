@@ -311,12 +311,6 @@ fn a_wealth_field_brings_more_of_its_own_kind() {
     );
 }
 
-#[test]
-fn the_stipend_brings_its_own_finder() {
-    let rules = CONTENT.stipend().expect("the stipend");
-    assert_eq!(rules.finder, quality(0).with_rarity(100));
-}
-
 impl Finder {
     fn with_rarity(self, rarity: i32) -> Self {
         Self { rarity, ..self }

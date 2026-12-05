@@ -3,7 +3,7 @@
 //! none; the smoke blinds the shooter as well; and it fades.
 
 use crate::action::Action;
-use crate::content::{Power, ZoneKind};
+use crate::content::ZoneKind;
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::run;
@@ -72,21 +72,6 @@ fn around(c: Pos) -> Vec<Pos> {
         .collect();
     cells.sort();
     cells
-}
-
-#[test]
-fn smoulder_is_written_as_the_owner_set_it() {
-    let w = world();
-    let u = w.content().unique("smoulder").expect("Smoulder");
-    assert_eq!(
-        u.power,
-        Some(Power::Zone {
-            kind: ZoneKind::Smoke,
-            radius: 1,
-            turns: 8
-        })
-    );
-    assert!(u.pool && u.magic().level == 40);
 }
 
 /// A bolt at an empty cell leaves smoke around where it fell, which hides what lies beyond it

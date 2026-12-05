@@ -75,16 +75,6 @@ mod tests {
     const PATH: &str = "data/rules/char.toml";
 
     #[test]
-    fn the_amounts_load_unchanged() {
-        let content = crate::test_support::builtin();
-        let rules = content.scorch().expect("char is in the game");
-        assert_eq!(
-            (rules.area, rules.zone, rules.wall, rules.blow),
-            (20, 24, 75, 3)
-        );
-    }
-
-    #[test]
     fn an_amount_out_of_range_is_refused_and_none_is_no_char() {
         for (text, key) in [
             ("area = 0\nzone = 24\nwall = 75\nblow = 3\n", "`area`"),

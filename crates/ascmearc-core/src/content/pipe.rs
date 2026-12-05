@@ -63,14 +63,6 @@ mod tests {
     const PATH: &str = "data/rules/pipe.toml";
 
     #[test]
-    fn a_halfling_smokes_an_hour() {
-        let content = crate::test_support::builtin();
-        let rules = content.pipe().expect("pipes are smoked");
-        assert_eq!(rules.race, "halfling");
-        assert_eq!(rules.seconds, 3600);
-    }
-
-    #[test]
     fn a_bad_file_is_refused_and_none_is_no_smoking() {
         for (text, says) in [
             (

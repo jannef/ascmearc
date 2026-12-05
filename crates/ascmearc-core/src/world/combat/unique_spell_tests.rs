@@ -5,7 +5,7 @@
 
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::object::Stack;
@@ -104,27 +104,6 @@ fn spell_blows(events: &[Event], by: ActorId) -> Vec<ActorId> {
             _ => None,
         })
         .collect()
-}
-
-#[test]
-fn demonsoul_is_written_as_the_owner_set_it() {
-    let w = world();
-    let content = w.content().clone();
-    let u = content.unique("demonsoul").expect("Demonsoul");
-    let Some(Power::Cast(cast)) = u.power else {
-        panic!("a Cast power: {:?}", u.power);
-    };
-    assert_eq!(
-        cast.spell,
-        content.spell_id("burning_hands").expect("a spell")
-    );
-    assert_eq!((cast.length, cast.damage.to_string()), (4, "6d6".into()));
-    assert_eq!((cast.on_block, cast.on_bash), (25, 33));
-    assert_eq!(u.bash, 6);
-    assert_eq!(u.magic().level, 40);
-    // The spell itself is untouched: a wizard's, a wand's, a scroll's Burning hands is 3 long.
-    let spell = content.spell(cast.spell);
-    assert_eq!(spell.length, Some(3));
 }
 
 /// A melee blow blocked from beside casts the spell at the attacker, through the spell's code:

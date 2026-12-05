@@ -561,10 +561,9 @@ fn rigging_replays() {
 /// Rigging is a craft like the others (#2593): its stat in data, and a rig's own `difficulty`
 /// over the file's.
 #[test]
-fn a_rigs_own_difficulty_overrides_the_files_and_its_stat_is_in_data() {
+fn a_rigs_own_difficulty_overrides_the_files() {
     let content = builtin();
     let rules = content.rigs().expect("rigs.toml");
-    assert_eq!(rules.stat, crate::stats::Stat::Dexterity);
     let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
     assert_eq!(rules.difficulty(tripwire), rules.difficulty);
     let mut own = tripwire.clone();

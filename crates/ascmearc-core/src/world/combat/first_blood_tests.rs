@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::{ContentFiles, Power};
+use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -76,15 +76,6 @@ fn sure_hit(w: &World) -> Profile {
     profile.to_hit += 100;
     profile.threat = 24;
     profile
-}
-
-#[test]
-fn it_is_a_rapier_with_the_power_and_its_numbers() {
-    let def = CONTENT.unique("satisfaction").expect("Satisfaction");
-    assert_eq!(def.power, Some(Power::FirstBlood));
-    assert_eq!(CONTENT.object(def.object).id, "rapier");
-    assert_eq!(def.magic().level, 32);
-    assert!(def.pool, "of the drop pool");
 }
 
 #[test]

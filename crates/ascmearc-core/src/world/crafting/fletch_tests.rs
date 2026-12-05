@@ -345,8 +345,6 @@ fn no_head_makes_brittle_arrows_of_the_shafts_wood() {
     sure_batch(&mut w, "craft:arrows:-,c");
     let made = count_of(&w, "brittle_arrow");
     assert!(made > 0 && count_of(&w, "arrow") == 0, "{:?}", pack(&w));
-    let def = w.content.object(object(&w, "brittle_arrow"));
-    assert_eq!(def.breaks, 100);
     let brittle = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "brittle_arrow"))
         .expect("made");

@@ -4,7 +4,7 @@
 //! for a throw or another sling; and the load's checks of the launcher powers.
 
 use crate::action::{Action, AttackKind, Event};
-use crate::content::{ContentFiles, Power, ZoneKind};
+use crate::content::{ContentFiles, ZoneKind};
 use crate::geom::Pos;
 use crate::magic::LootGrade;
 use crate::rng::Rng;
@@ -88,23 +88,6 @@ fn sluggish(w: &World, id: ActorId) -> bool {
 
 const ABOUT: [Pos; 3] = [Pos::new(7, 1), Pos::new(7, 3), Pos::new(8, 3)];
 const FAR: Pos = Pos::new(9, 5);
-
-#[test]
-fn hagolscur_is_written_as_the_issue_set_it() {
-    let w = world(None);
-    let content = w.content().clone();
-    let u = content.unique("hagolscur").expect("Hagolscūr");
-    let Some(Power::Burst(burst)) = u.power else {
-        panic!("a Burst power: {:?}", u.power);
-    };
-    assert_eq!(burst.spell, content.spell_id("rime").expect("Rime"));
-    assert_eq!(
-        (burst.radius, burst.damage.to_string(), burst.ice),
-        (1, "2d6".into(), 5)
-    );
-    assert_eq!(u.magic().level, 22);
-    assert_eq!(content.object(u.object).id, "sling");
-}
 
 /// A stone at an empty cell, a miss by any name: hail on it and the eight about it, everyone
 /// there struck and chilled, the one far off untouched, the shooter spared; the cells iced.

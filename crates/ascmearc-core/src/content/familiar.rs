@@ -138,21 +138,8 @@ mod tests {
                 .unwrap_or_else(|| panic!("{}", race.id));
             assert!(!list.is_empty(), "{}", race.id);
         }
-        assert_eq!(rules.start.rare.len(), 2);
-        assert_eq!(rules.start.rare_per_mille, 50);
-        assert_eq!(content.spell(rules.touch).id, "evil_eye");
-        let cat = content.creature_id("cat").unwrap();
-        assert_eq!(rules.arrives(cat), Some("winds about your ankles"));
-        assert_eq!(rules.call_turns, 600);
-        assert_eq!(rules.bargain_level, 30);
         let imp = content.creature_id("imp").unwrap();
-        assert_eq!(rules.bargain_kinds, [imp]);
         assert!(rules.every_kind().contains(&imp) && !rules.start.every_start().contains(&imp));
-        // The old craft's five are all drawn somewhere.
-        for kind in ["cat", "toad", "raven", "hare", "bat"] {
-            let id = content.creature_id(kind).unwrap();
-            assert!(rules.start.every_start().contains(&id), "{kind}");
-        }
     }
 
     #[test]

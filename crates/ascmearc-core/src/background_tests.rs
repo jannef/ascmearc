@@ -475,7 +475,6 @@ fn the_same_seed_tells_the_same_story_and_another_seed_another() {
     let stories: Vec<Story> = (0..10).map(|seed| tell(&CONTENT, seed, &w)).collect();
     for (seed, story) in stories.iter().enumerate() {
         assert_eq!(*story, tell(&CONTENT, seed as u64, &w));
-        assert_eq!(story.told.len(), 9, "every chapter tells a line");
     }
     let distinct: BTreeSet<Vec<String>> = stories.iter().map(ids).collect();
     assert!(distinct.len() > 5, "{distinct:?}");
