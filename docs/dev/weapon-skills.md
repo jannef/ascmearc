@@ -127,8 +127,8 @@ attack `with` the off-hand weapon or the shield (`Actor::attack_skill` tells the
 
 Two shields (#611; `world/combat/two_shields.rs`, its module docs the summary): `Grip::TwoShields`
 (`Actor::grip`: two held objects with `bash`), the `two_shields` style (`hidden = true`, no class
-gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`,
-`spell_failure`) eased by `Benefit::ease_bash`/`ease_slow`/`ease_spell` (checked per grip like
+gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`) eased by `Benefit::ease_bash`/`ease_slow`
+(checked per grip like
 the others; `shield` and `bash` are allowed for the grip too), mirroring `[two_weapons]`. Shields
 fit every hand slot (`Content::fits_properly`, as light weapons; `equipment::free_slot` tries an
 object's own `slot` first, so spawn data and kits still put a shield in the off hand). One hook
@@ -137,8 +137,9 @@ each: `Actor::melee_skill` (shield bashing in the grip, so `attack_skills(Melee,
 `ai.rs`), `Actor::opening_bash` (the first blow: `fight.rs::player_blow` and `World::attack`),
 `World::other_shield` (the follow-up, from `off_hand_or_bash`), `Actor::bash_with` (the to-hit
 bane on every bash in the grip, `Actor::bash` too), `World::shields_slowed`
-(`World::attack_price`, after the stance), `World::shields_fumble` (`cast.rs::cast_spell`, own
-casts paid in mana only, before `perform`). Hidden: no choice until held, `WeaponSkillDef::hidden`
+(`World::attack_price`, after the stance). Two shields leave no free hand, so a spell with a
+gesture is refused (`world/magic/free_hand.rs`; the old spell-failure bane retired with the spell
+components design §8). Hidden: no choice until held, `WeaponSkillDef::hidden`
 read by `PerceptionView::talents` (a talent needing a hidden skill the player does not hold) and
 `talent::may_take` (a hidden choice is a bad choice); like every skill not held it is not listed
 (`WeaponSkills::holds`). No talent of its own: Anvil and hammer went in #965, and Loose straps
