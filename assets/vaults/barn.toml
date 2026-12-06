@@ -1,0 +1,20 @@
+# Farmland's barn (#2705; docs/design/level-generators.md §6.5): timber walls round a plank
+# floor, its wide doors gone, last year's turnips in a heap and the rope still on its peg.
+# Stamped only in farmland (`lands`).
+name = "The Barn"
+kind = "outdoor"
+lands = ["farmland"]
+map = '''
+ WWWWWWWWW 
+ W===t===W 
+ W=r=====W 
+ W=====b=W 
+ WWW===WWW 
+'''
+
+[legend]
+"W" = "timber_wall"
+"=" = "plank_floor"
+"t" = { terrain = "plank_floor", objects = ["turnip*4"] }
+"r" = { terrain = "plank_floor", objects = ["rope"] }
+"b" = { terrain = "plank_floor", objects = ["bucket"] }
