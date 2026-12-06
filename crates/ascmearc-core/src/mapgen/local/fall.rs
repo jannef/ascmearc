@@ -9,8 +9,8 @@
 //! ground rises smoothly from square to square and only a lower land walled in by a higher one
 //! makes a hollow; a mountain or the volcano the file's `[mountains]`
 //! elevation at the foot of its range (beside land or water), `rise` more for each cell further
-//! in, so above every land. A location's cell (stairs), a bridge, a ford, and the pass carry no
-//! water: it goes round them.
+//! in, so above every land. A location's cell (stairs; not a steading's, whose square is made
+//! like a road's), a bridge, a ford, and the pass carry no water: it goes round them.
 //!
 //! The **fall** is a priority flood from the water: cells are taken lowest first (ties by a hash
 //! of the seed and the cell), each reached from the lowest of its neighbours, its water **level**
