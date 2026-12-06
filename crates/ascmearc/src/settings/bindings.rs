@@ -103,6 +103,9 @@ pub enum KeyCommand {
     MoreAggressive,
     /// Take a more defensive combat stance (the other way).
     MoreDefensive,
+    /// The stance menu (#3013): every stance the player knows, to take one (its own keys are
+    /// fixed, `ui/stance_screen.rs`).
+    Stances,
     /// Use the tool the player has ready (ADOM's `U`): toward a direction, dig into a wall with
     /// a pick-axe; a light (a lantern) at once, from unlit to lit to hooded and back. An item's
     /// use, not an ability (abilities get a menu of their own).
@@ -249,6 +252,7 @@ impl KeyCommand {
             Throw => T::COMMAND_THROW,
             MoreAggressive => T::COMMAND_MORE_AGGRESSIVE,
             MoreDefensive => T::COMMAND_MORE_DEFENSIVE,
+            Stances => T::COMMAND_STANCES,
             Abilities => T::COMMAND_ABILITIES,
             RepeatAbility => T::COMMAND_REPEAT_ABILITY,
             Bash => T::COMMAND_BASH,
@@ -424,6 +428,7 @@ impl Default for Bindings {
             (ch("T"), Throw),
             (ch("+"), MoreAggressive),
             (ch("-"), MoreDefensive),
+            (ch("="), Stances),
             (ch("a"), Abilities),
             (ch("X"), RepeatAbility),
             (ch("C"), Chat),

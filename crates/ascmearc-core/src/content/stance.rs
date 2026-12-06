@@ -93,8 +93,9 @@ impl CombatStance {
         }
     }
 
-    /// The chosen stance `+` and `-` step from: Neutral for a martial stance.
-    fn stepped(self) -> Self {
+    /// The chosen stance `+` and `-` step from, and the craving's floor ranks it as: Neutral for
+    /// a martial stance.
+    pub(crate) fn stepped(self) -> Self {
         match self {
             CombatStance::Martial(_) => CombatStance::Neutral,
             other => other,
@@ -311,9 +312,29 @@ impl Stances {
 impl super::RulesFile for Stances {
     const PATH: &'static str = "data/stances.toml";
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
+    fn parse(path: &str, text: &str, _: &super::Content) -> Result<Self, ContentError> {
         Self::parse(path, text)
     }
+}
+
+/// Refuses a stance style (`data/weapon_skills.toml`, #3014) whose `stance` names no martial
+/// stance of `stances`: the stance a style is fought in is one a talent teaches.
+pub(super) fn check_styles(
+    stances: &Stances,
+    skills: &super::WeaponSkillTable,
+) -> Result<(), ContentError> {
+    for (_, def, style) in skills.styles() {
+        let Some(stance) = &style.stance else {
+            continue;
+        };
+        if !matches!(stances.find(stance), Some(CombatStance::Martial(_))) {
+            return Err(ContentError::new(
+                "data/weapon_skills.toml",
+                format!("style `{}`: no martial stance `{stance}`", def.id),
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

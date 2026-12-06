@@ -74,6 +74,9 @@ description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suoj
 [battle_trance]
 description = { text = "Raivosi alkaa 6 korkeammalta ja palaa hitaammin loppuun.", of = "ae2bd0" }
 
+[bear_shape]
+description = { text = "Otat hetkeksi karhun hahmon (loitsu, maksaa manaa): karhun voima ja nahka, karhun kynnet, eikä mitään kantamaasi, sillä se sulautuu sinuun, kunnes olet taas oma itsesi.", of = "c1742b" }
+
 [beast_bond]
 description = { text = "Rinnallasi taistelevat taistelevat sen ansiosta paremmin: liittolaisesi lyövät varmemmin ja kärsivät vähemmän vahinkoa, ja liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "77e8c8" }
 

@@ -22,6 +22,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - Basic roguelike commands keep their own keys. Digging is using a tool, not an ability.
 - An ability may have a key of its own for players who want one. It is unbound by default.
 - The menu says why an ability cannot be used now. It opens on the last ability used, and one key repeats it.
+- A stance menu (`=`) lists every stance the character knows and greys one that cannot be taken now, with why (rage, the craving, a martial stance's weapons not in hand). `+` and `-` stay quick steps through the four chosen stances.
 
 ## Screens and prompts
 

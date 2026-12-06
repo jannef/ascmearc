@@ -117,9 +117,9 @@ impl World {
         hidden
     }
 
-    /// What finding `hidden` takes: its own difficulty, plus on a branch
+    /// What finding `hidden` at `at` takes: its own difficulty, plus on a branch
     /// level the branch's `hidden_danger_percent` of the floor's danger.
-    pub(in crate::world) fn difficulty_of(&self, hidden: Hidden) -> i32 {
+    pub(in crate::world) fn difficulty_of(&self, hidden: Hidden, at: Pos) -> i32 {
         let own = match hidden {
             Hidden::Door(difficulty) => i32::from(difficulty),
             Hidden::Trap(kind) => i32::from(self.content.trap(kind).difficulty),
@@ -128,16 +128,16 @@ impl World {
             }),
             Hidden::Hollow => i32::from(self.content.search().secret_door),
         };
-        let here = &self.state.current_level;
+        let here = self.place_at(at);
         let danger = self.content.floor_danger(here, self.player_level());
         let harder = (self.content.branch_level(here))
             .map_or(0, |(def, depth)| def.hidden_at(depth, danger));
         own.saturating_add(harder)
     }
 
-    /// What finding `hidden` takes the player: its difficulty, a hidden trap less the
+    /// What finding `hidden` at `at` takes the player: its difficulty, a hidden trap less the
     /// talents' `trap_ease` (disarming is not eased).
-    pub(super) fn finding(&self, hidden: Hidden) -> i32 {
+    pub(super) fn finding(&self, hidden: Hidden, at: Pos) -> i32 {
         let ease = match hidden {
             Hidden::Trap(_) => {
                 self.state
@@ -148,7 +148,7 @@ impl World {
             }
             Hidden::Door(_) | Hidden::Mimic(_) | Hidden::Hollow => 0,
         };
-        self.difficulty_of(hidden) - ease
+        self.difficulty_of(hidden, at) - ease
     }
 
     /// What the player adds to a check of `look` for `hidden`: the stat's modifier (of the
@@ -282,7 +282,7 @@ impl World {
         let hidden = self.hidden_near(reach);
         let mut found = false;
         for (at, hidden) in hidden {
-            let difficulty = self.finding(hidden);
+            let difficulty = self.finding(hidden, at);
             let modifier = self.search_modifier(Look::Active, hidden) + self.stone_find(at);
             if check(
                 &mut draw!(self, "search/active/{},{}", at.x, at.y),
@@ -319,7 +319,7 @@ impl World {
             if !self.notices(at, hidden) {
                 continue;
             }
-            let difficulty = self.finding(hidden);
+            let difficulty = self.finding(hidden, at);
             let modifier = self.search_modifier(Look::Passive, hidden) + self.stone_find(at);
             if check(
                 &mut draw!(self, "search/passive/{},{}", at.x, at.y),

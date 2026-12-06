@@ -173,6 +173,7 @@ pub use combat::free_blow::FreeBlows;
 pub use combat::gather::Gathered;
 pub(crate) use combat::item_damage::protected_in;
 pub use combat::plant::Planted;
+pub use combat::stance_menu::{StanceRefusal, StanceRow};
 pub(crate) use crafting::craft::recipe_rows;
 pub use crafting::craft::{RecipeLack, RecipeRow};
 #[cfg(test)]
@@ -193,6 +194,7 @@ pub use crafting::seal::MOST_SEALS;
 pub use crafting::set::{SetBand, set_band, settable};
 pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
+pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{
@@ -209,6 +211,7 @@ pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
 pub use health::form::Underneath;
+pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
@@ -1730,6 +1733,7 @@ impl World {
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
+            Action::Resume => return self.resume_shape(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
             Action::UseAt(active, at) => return self.use_class_at(*active, *at, events),
             Action::UseOn(active, item) => return self.use_class_on(*active, *item),
@@ -1813,7 +1817,9 @@ impl World {
     /// The player takes combat stance `id`. Takes no time, but a wait's
     /// for those set in their ways.
     /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it (`frenzy.rs`).
+    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
+    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
+    /// `stance_menu.rs`).
     fn set_stance(&mut self, id: &str) -> Spent {
         let Some(stance) = self.stance_named(id) else {
             return Spent::Nothing;

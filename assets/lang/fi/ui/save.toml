@@ -20,6 +20,10 @@ text = "Jatkaminen ei onnistunut: {error:bare}. Vanha tallennus jätettiin paika
 of = "7c0a1c"
 text = "Peli tallennettu."
 
+[other_generator]
+of = "ddebd3"
+text = "tämä tallennus on tehty eri maailmageneraattorilla, eikä sitä voi ladata"
+
 [snapshot_loaded]
 of = "b897e1"
 text = "Tilannekuva ladattu."

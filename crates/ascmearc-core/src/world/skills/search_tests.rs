@@ -354,7 +354,10 @@ fn hidden_features_are_harder_the_more_dangerous_the_floor() {
     assert_eq!(def.hidden_at(8, 8), 7);
     assert_eq!(def.hidden_at(1, 20), 18, "the danger, not the depth");
     let w = World::new(content, "depths", None).expect("world");
-    assert_eq!(w.difficulty_of(super::search::Hidden::Door(14)), 14);
+    assert_eq!(
+        w.difficulty_of(super::search::Hidden::Door(14), w.player_pos()),
+        14
+    );
 }
 
 #[test]

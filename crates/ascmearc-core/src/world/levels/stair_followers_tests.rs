@@ -146,7 +146,7 @@ fn a_followed_vault_monster_counts_toward_the_new_levels_cap() {
     use crate::world::creatures::spawn::Spawner;
     let mut w = world();
     let k = beside(&w);
-    let spawner = Spawner::new(1, "test_top", w.state.time, Duration::seconds(60));
+    let spawner = Spawner::new(1, "test_top", w.state.time, Duration::seconds(60), 0);
     let top = w.state.levels.get_mut("test_top").expect("top");
     top.record.spawner = Some(spawner);
     top.record

@@ -70,13 +70,14 @@ impl World {
         for id in ids {
             let town = content.town_at(&id);
             let bonus = town.map_or(0, |t| self.restock_bonus(t));
-            let danger = if town.is_some() {
-                0
-            } else {
-                content.item_level(&id)
-            };
             for i in 0..self.state.levels[&id].shops.len() {
-                let shop = &self.state.levels[&id].shops[i];
+                let level = &self.state.levels[&id];
+                let shop = &level.shops[i];
+                // A shop's goods are of the place it stands in (`LevelState::record_at`).
+                let danger = match town {
+                    Some(_) => 0,
+                    None => content.item_level(&level.record_at(shop.min).id),
+                };
                 let from = shop.stocked.max(1);
                 if from >= player {
                     continue;

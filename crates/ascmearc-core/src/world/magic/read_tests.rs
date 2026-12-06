@@ -66,9 +66,13 @@ fn at(w: &World, p: Pos) -> ActorId {
 }
 
 /// How many of `object` the player carries.
+/// How many of `object` the player carries: in the pack, or melded into a form (a scroll of
+/// Bear shape read melds the rest of the stack, `world/health/form.rs`).
 fn count(w: &World, object: &str) -> u32 {
     let id = w.content.object_id(object).expect("object");
-    (w.state.player().inventory.iter())
+    let me = w.state.player();
+    let melded = me.underneath.as_ref().map(|u| u.inventory.as_slice());
+    (me.inventory.iter().chain(melded.unwrap_or_default()))
         .filter(|s| s.object == id)
         .map(|s| s.count)
         .sum()

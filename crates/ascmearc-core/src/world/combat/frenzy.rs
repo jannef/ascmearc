@@ -11,7 +11,7 @@ use crate::world::{Actor, ActorId, Spent, World};
 
 /// Whether `actor` rages with its own Rage: the status its Rage ability brings is on it. A
 /// creature, or anyone without the ability, never is, whatever statuses they suffer.
-pub(super) fn raging(actor: &Actor, content: &Content) -> bool {
+pub(in crate::world) fn raging(actor: &Actor, content: &Content) -> bool {
     (actor.talent_mods(content).martial.rage_status(content)).is_some_and(|s| actor.effects.has(s))
 }
 
@@ -45,18 +45,13 @@ impl World {
         self.notes.push(text.into());
     }
 
-    /// Why the player may not take `stance` now, said, if they may not: the frenzy comes
-    /// only of rage, and rage holds them in it.
+    /// Why the player may not take `stance` now, said, if they may not
+    /// ([`Actor::stance_refusal`], the stance menu's check): rage holds them, the frenzy comes
+    /// only of rage, the craving's floor, a martial stance's weapons not in hand.
     pub(in crate::world) fn stance_refused(&mut self, stance: CombatStance) -> Option<Spent> {
-        if raging(self.state.player(), &self.content) {
-            self.say(crate::msg::combat::FRENZY_HOLDS);
-            return Some(Spent::Nothing);
-        }
-        if stance == CombatStance::Frenzy {
-            self.say(crate::msg::combat::FRENZY_NEEDS_RAGE);
-            return Some(Spent::Nothing);
-        }
-        // The ratfolk craving's floor (`world/character/craving.rs`).
-        self.craving_refuses(stance)
+        let content = self.content.clone();
+        let refusal = self.state.player().stance_refusal(&content, stance)?;
+        self.say(refusal.said(stance, &content));
+        Some(Spent::Nothing)
     }
 }

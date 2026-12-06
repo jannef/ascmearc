@@ -550,3 +550,45 @@ fn hunger_harm_scales_and_keeps_at_least_the_data() {
     assert_eq!(mods(100).harm(0), 0);
     assert!(mods(-1).softens() && !mods(100).softens());
 }
+
+#[test]
+fn the_floor_is_a_reason_the_stance_menu_gives() {
+    let at = |count: u32, stance: CombatStance| {
+        let w = ratfolk_at(count);
+        w.state.player().stance_refusal(w.content(), stance)
+    };
+    assert_eq!(at(50, CombatStance::Coward), Some(StanceRefusal::Craving));
+    assert_eq!(
+        at(200, CombatStance::Defensive),
+        Some(StanceRefusal::Craving)
+    );
+    assert_eq!(at(200, CombatStance::Neutral), None);
+    assert_eq!(at(300, CombatStance::Neutral), Some(StanceRefusal::OneWay));
+}
+
+/// The craving's files with a martial stance (`wind`) and the talent that teaches it.
+fn with_wind() -> ContentFiles {
+    let mut files = files();
+    files.edit_table("stances", |text| {
+        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n")
+    });
+    files.insert(
+        "data/talents/wind_stance.toml",
+        "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
+         description = \"You know the wind stance.\"\n\
+         effects = [{ kind = \"stance\", stance = \"wind\" }]\nsystems = [\"stances\"]\n",
+    );
+    files
+}
+
+#[test]
+fn the_floor_ranks_a_martial_stance_as_neutral() {
+    let mut w = crossed(world_of(&with_wind(), "ratfolk,female,thief"), 200);
+    w.player_mut().talents.take("wind_stance", None);
+    let wind = w.content().stances().find("wind").expect("wind");
+    let refusal = w.state.player().stance_refusal(w.content(), wind);
+    assert_eq!(refusal, None, "a Neutral floor allows it");
+    w.player_mut().stance = wind;
+    cross(&mut w, 300);
+    assert_eq!(w.state.player().stance, CombatStance::Aggressive);
+}
