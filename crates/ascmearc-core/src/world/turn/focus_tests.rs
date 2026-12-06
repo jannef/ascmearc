@@ -80,3 +80,33 @@ fn a_creature_outside_focus_does_not_block_a_shot() {
     anchor_at(&mut w, Chunk::new(0, 0));
     assert!(w.clear_shot(from, to, shooter, target));
 }
+
+#[test]
+fn a_chunked_level_put_in_the_run_is_keyed_by_chunk_at_once() {
+    let (here, east) = (Chunk::new(0, 0), Chunk::new(1, 0));
+    let mut w = crate::test_support::world("showcase");
+    w.state
+        .insert_level(crate::test_support::chunked_world(&[here, east]));
+    let spawn = CreatureSpawn {
+        creature: w.content().creature_id("rat").expect("a rat"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: Pos::new(CHUNK + 5, 5),
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let content = w.content.clone();
+    let rat =
+        crate::world::levels::travel::make_creature(&mut w.state, &content, "world:0", &spawn);
+    let only_here = crate::light::Area {
+        min: here.origin(),
+        max: Pos::new(CHUNK - 1, CHUNK - 1),
+    };
+    let ids = w.state.actors.in_focus("world:0", Some(only_here));
+    assert!(!ids.contains(&rat));
+}

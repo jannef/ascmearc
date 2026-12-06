@@ -107,3 +107,15 @@ fn a_chunks_record_keeps_its_static_lights_as_its_terrain_changes() {
     lights.terrain_changed(level, &builtin(), lamp);
     assert!(level.chunks[&EAST].statics.is_empty());
 }
+
+#[test]
+fn with_an_anchor_light_gathers_from_its_ring_alone() {
+    // The lamp's chunk is beyond the ring around the anchor, `HERE`, though within the ring
+    // around the cell asked about, just west of it.
+    let lamp = west_edge(BEYOND, 5);
+    let between = [Chunk::new(15, 27), Chunk::new(16, 27)];
+    let (mut state, mut lights) = lit(&[HERE, between[0], between[1], BEYOND], lamp);
+    (state.levels.get_mut("world:0").expect("the level")).anchor = Some(HERE);
+    let beside = Pos::new(lamp.x - 1, lamp.y);
+    assert!(!gathers(&mut lights, &state, beside, 0, lamp));
+}

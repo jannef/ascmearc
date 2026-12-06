@@ -459,6 +459,8 @@ impl World {
         // A player asleep sleeps on after their action (`den.rs`).
         let price = price.saturating_add(self.doze());
         let player = self.state.player;
+        // Focus follows where the action left the player, before anyone else acts (`anchor.rs`).
+        self.refocus();
         let mut schedule = self.turn_order();
         schedule[0].energy = schedule[0].energy.saturating_sub(price.max(1));
         // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).

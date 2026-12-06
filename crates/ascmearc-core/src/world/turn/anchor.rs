@@ -1,0 +1,59 @@
+//! The anchor follows the player (`docs/design/continuous-world.md` §5.2, §13 O10a): on a
+//! world-sized level, right after the player's action and before any creature acts
+//! (`World::run_turn`), the anchor ([`crate::world::LevelState::anchor`]) becomes the player's
+//! chunk when the level has none, or when the player stands more than [`MARGIN`] (H) cells
+//! outside the anchor's square. Stepping back and forth across a line, or circling a corner
+//! where four chunks meet, keeps them within H of the square, so the anchor stays put; moving it
+//! back after a move takes 42 steps at the least.
+//!
+//! A made chunk that comes into focus as the anchor moves has its spawner put off as arrival
+//! puts a level's off ([`World::arrive_spawner`]), so it makes no attempts it missed while away.
+//!
+//! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
+
+use super::focus::MARGIN;
+use crate::chunk::{CHUNK, Chunk};
+use crate::geom::Pos;
+use crate::world::World;
+
+impl World {
+    /// The anchor's rule (module docs), after the player's action.
+    pub(in crate::world) fn refocus(&mut self) {
+        if self.state.current().terrain.dense().is_none() {
+            self.refocus_world();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn refocus_world(&mut self) {
+        let at = self.player_pos();
+        let level = self.state.current();
+        let was = level.anchor;
+        if was.is_some_and(|a| outside(a, at) <= MARGIN) {
+            return;
+        }
+        let to = Chunk::of(at);
+        let coming: Vec<Chunk> = (focus_of(to))
+            .filter(|c| !was.is_some_and(|a| focus_of(a).any(|f| f == *c)))
+            .filter(|c| level.chunks.contains_key(c))
+            .collect();
+        let id = self.state.current_level.clone();
+        self.state.current_mut().anchor = Some(to);
+        for c in coming {
+            self.arrive_spawner(&id, c.origin());
+        }
+    }
+}
+
+/// How far `p` stands outside chunk `c`'s square: the Chebyshev distance to it, 0 inside.
+fn outside(c: Chunk, p: Pos) -> i32 {
+    let o = c.origin();
+    let axis = |v: i32, lo: i32| (lo - v).max(v - (lo + CHUNK - 1)).max(0);
+    axis(p.x, o.x).max(axis(p.y, o.y))
+}
+
+/// The chunks in focus around anchor `a`: it and its eight neighbours, in row order.
+fn focus_of(a: Chunk) -> impl Iterator<Item = Chunk> {
+    (a.y - 1..=a.y + 1).flat_map(move |y| (a.x - 1..=a.x + 1).map(move |x| Chunk::new(x, y)))
+}

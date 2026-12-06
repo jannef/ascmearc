@@ -722,7 +722,7 @@ pub(in crate::world) fn instantiate_level(
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
         level.record.spawner = Some(spawner);
     }
-    state.levels.insert(id.to_string(), level);
+    state.insert_level(level);
     state.endless.made(content, id);
     crate::world::fixtures::graveyard::name_statues(state, content, id);
     crate::world::fixtures::graves::bury(state, content, id);
