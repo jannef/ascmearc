@@ -100,7 +100,7 @@
 //! | A rolled quest's draw | `quest/<quest id>` |
 //! | A quarrel's hoard (`world/people/quarrel.rs`): one fork, its items and its purse apart | `hoard/<quest id>` |
 //! | Appraising | `appraise/<hour>` |
-//! | Whether food is told stale | `freshness/<object>/<died>/<hour>` |
+//! | Whether food is told stale | `freshness/<object id>/<died>/<hour>` |
 //! | An investment's week | `invest/<week>` |
 //! | An aristocrat's stipend: one fork, its loot roll and its purse apart | `stipend/<level>` |
 //! | A patron's gift | `patron/<taken>` |

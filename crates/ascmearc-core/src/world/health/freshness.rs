@@ -7,10 +7,11 @@
 //! (Appraise's and Survival's), and only a skill with the effect, trained, gives it at all; food
 //! that has rotted is plainer to tell, so it adds `rotten_ease` points; at most `most` and at least
 //! 0 (`[freshness]` in `data/hunger.toml`; no freshness without the file, as no rot). One draw from
-//! the stream `freshness/<object>/<made>/<hour>` settles it, so a food looked at again in the same
-//! hour is told the same way (the screens draw again at every frame), and an hour later it is tried
-//! afresh: no state is kept and no gameplay stream moves, which is why looking can be a read-only
-//! view method. Eating food the check told trains Appraise ([`Use::Judged`], in
+//! the stream `freshness/<object id>/<made>/<hour>` settles it (named by the id string, not the
+//! load-order index, so a new object type re-decides nothing; #3185), so a food looked at again
+//! in the same hour is told the same way (the screens draw again at every frame), and an hour later
+//! it is tried afresh: no state is kept and no gameplay stream moves, which is why looking can be a
+//! read-only view method. Eating food the check told trains Appraise ([`Use::Judged`], in
 //! [`World::train_judged`]).
 
 use crate::content::Content;
@@ -43,7 +44,7 @@ pub(crate) fn judged(
     let chance = (actor.skill_effect(content, Effect::Freshness) + ease).clamp(0, rules.most);
     let label = format!(
         "freshness/{}/{}/{}",
-        stack.object.0,
+        content.object(stack.object).id,
         stack.died?.seconds(),
         now.seconds() / HOUR
     );
