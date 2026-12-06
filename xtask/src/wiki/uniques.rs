@@ -611,7 +611,7 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
              any other action loses it all. Their next bare-handed blow (a punch or a kick, with \
              nothing wielded) spends it, hit or miss: a hit does 1d{die} more damage a point. \
              At {max} points the one hit is knocked a cell back once the attack is over, and a \
-             Flurry's second blow in that attack costs no ki"
+             Flurry's second blow in that attack costs no stamina"
         ),
         Some(Power::Gather) => "every melee or missile attack that misses its wearer gives \
              them +1 Dodge, with no cap, until one hits (even one their armour soaks whole): \

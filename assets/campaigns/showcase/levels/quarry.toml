@@ -169,7 +169,7 @@ at = [3, 7]
 objects = ["unique:hushfoot"]
 
 # Three more of the pool along the south wall (#2115, #2127, #2137): Hǣrsceorp, a hair shirt
-# that turns pain into ki; the Kettle Hat, which rings when struck; and Scarhide, which keeps the
+# that turns pain into stamina; the Kettle Hat, which rings when struck; and Scarhide, which keeps the
 # scars of every critical hit its wearer takes.
 [[pile]]
 at = [5, 12]

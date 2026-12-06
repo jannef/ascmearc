@@ -71,19 +71,6 @@ max = 10
 regenerates = 6
 resting = false
 
-# The ascetic's ki (the ki tricks design): granted full by Martial arts at level 1, a point back
-# every three base turns, resting too; it never ends. Its maximum is 4, plus the Willpower
-# modifier, plus a point per 6 character levels, at least 3; talents add on top (Inner calm),
-# and so does the affix of Stillness. Perfect self and Inner calm bring it back faster.
-[[resource]]
-id = "ki"
-name = "Ki"
-short = "Ki"
-max = 4
-max_from = { stat = "willpower", per_levels = 6, least = 3 }
-regenerates = 18
-lacking = "your ki is spent"
-
 # Inspiration: Inspire's price (rules/songs.toml), held by whoever may sing Inspire (#2792), built by
 # their own kills, a point lost every 30 base turns.
 [[resource]]
@@ -95,11 +82,13 @@ start = 0
 decays = 180
 builds = [{ on = "kill", amount = 1 }]
 
-# Stamina (the combat progression design §4.5, #560): the pool weapon actives are paid from.
+# Stamina (the combat progression design §4.5, #560): the pool weapon actives are paid from, and
+# the ascetic's tricks (Ki removed, #3010).
 # Every character holds it, full, from creation (#3017).
 # It comes back a point every two base turns, resting too, and sits at 0 when spent; it is
 # granted full. Its maximum is 10, plus the Toughness modifier, plus a point per 10 levels, at
-# least 5; talents add on top (Deep lungs).
+# least 5; talents add on top (Deep lungs, Inner calm), and so do the affixes Tireless and of
+# Stillness. Inner calm and Perfect self bring it back faster.
 [[resource]]
 id = "stamina"
 name = "Stamina"

@@ -1,5 +1,5 @@
 //! The resource talents (#253): Battle trance's higher start
-//! and slower decay of rage, Inner calm's larger and quicker ki, Steady hand's quicker focus,
+//! and slower decay of rage, Inner calm's larger and quicker stamina, Steady hand's quicker focus,
 //! and Zealot's second zeal a blow taken (#914).
 //! Each reads the one hook it names: `Actor::resource_start`, `Actor::resource_max`,
 //! `World::resource_rate`, and `World::gain_resource`.
@@ -83,25 +83,22 @@ fn battle_trance_starts_the_rage_higher_and_slows_its_decay() {
 }
 
 #[test]
-fn inner_calm_holds_more_ki_and_brings_it_back_faster() {
+fn inner_calm_holds_more_stamina() {
     let mut w = world(1);
     give(&mut w, "inner_calm");
-    let mut twin = plain(&w);
-    run(&mut w, "resource:ki");
-    run(&mut twin, "resource:ki");
-    // Willpower 10 at level 1: 4.
-    assert_eq!(held(&twin, "ki"), Some(4));
-    assert_eq!(held(&w, "ki"), Some(4), "it starts at the data's start");
-    assert_eq!(w.state.player().resource_max(&CONTENT, id("ki"), 1), 6);
-    set(&mut w, "ki", 0);
-    set(&mut twin, "ki", 0);
-    // A point every three base turns, half again as fast: every two.
-    run(&mut w, "wait*6");
-    run(&mut twin, "wait*6");
-    assert_eq!(held(&twin, "ki"), Some(2));
-    assert_eq!(held(&w, "ki"), Some(3));
-    run(&mut w, "wait*20");
-    assert_eq!(held(&w, "ki"), Some(6), "up to its larger maximum");
+    let twin = plain(&w);
+    let max = |w: &World| (w.state.player()).resource_max(&CONTENT, id("stamina"), 1);
+    assert!(max(&w) > max(&twin), "{} > {}", max(&w), max(&twin));
+}
+
+#[test]
+fn inner_calm_brings_stamina_back_faster() {
+    let mut w = world(1);
+    give(&mut w, "inner_calm");
+    let twin = plain(&w);
+    let player = w.state.player;
+    let rate = |w: &World| w.resource_rate(player, id("stamina"));
+    assert!(rate(&w) > rate(&twin), "{} > {}", rate(&w), rate(&twin));
 }
 
 #[test]

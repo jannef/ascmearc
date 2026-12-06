@@ -3,7 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{ContentFiles, Power};
+use crate::content::{ContentFiles, Power, ResourceId};
 use crate::magic::loot::LootGrade;
 use crate::magic::scars::Scar;
 use crate::magic::{Rarity, worn_powers};
@@ -128,19 +128,31 @@ fn told(w: &World, text: &str) -> bool {
     (w.news.iter()).any(|m| english_of(w.content(), m).contains(text))
 }
 
-fn ki(w: &World) -> Option<u16> {
-    let ki = w.content().resource_id("ki").expect("ki");
-    w.state.player().resources.get(ki).map(|p| p.value)
+fn stamina(w: &World) -> Option<u16> {
+    let stamina = w.content().resource_id("stamina").expect("stamina");
+    w.state.player().resources.get(stamina).map(|p| p.value)
 }
 
-/// The player holds a ki pool, at `value`; its maximum.
-fn hold_ki(w: &mut World, value: u16) -> u16 {
-    let ki = w.content().resource_id("ki").expect("ki");
+/// The player holds their stamina at `value`; its maximum.
+fn hold_stamina(w: &mut World, value: u16) -> u16 {
+    let stamina = w.content().resource_id("stamina").expect("stamina");
     let player = w.state.player;
-    let max = w.resource_max(player, ki).max(4);
+    let max = w.resource_max(player, stamina);
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.resources.set(ki, value);
+    me.resources.set(stamina, value);
     max
+}
+
+/// Hǣrsceorp's Pain, by its data: the pool it pays into, and what a hit and a critical pay.
+fn pain() -> (ResourceId, u16, u16) {
+    match CONTENT.unique("haersceorp").expect("Hǣrsceorp").power {
+        Some(Power::Pain {
+            resource,
+            gain,
+            critical,
+        }) => (resource, gain, critical),
+        _ => panic!("Hǣrsceorp's power is Pain"),
+    }
 }
 
 #[test]
@@ -168,49 +180,50 @@ fn rig_bite(w: &mut World, rolled: Rolled) {
 }
 
 #[test]
-fn pain_pays_a_point_of_ki_for_a_blow_that_lands() {
+fn pain_gathers_stamina_for_a_blow_that_lands() {
     let mut w = world(0);
     wear(&mut w, "body", unique("haersceorp"));
-    hold_ki(&mut w, 0);
+    hold_stamina(&mut w, 0);
     rig_bite(&mut w, Rolled::Hit);
     let blow = bite(&mut w, 100);
     assert_eq!(blow.strike, Strike::Hit { critical: false });
     assert!(blow.damage > 0, "a hit that does harm");
-    assert_eq!(ki(&w), Some(1));
+    let (pool, gain, _) = pain();
+    assert_eq!(pool, CONTENT.resource_id("stamina").expect("stamina"));
+    assert_eq!(stamina(&w), Some(gain));
 }
 
 #[test]
-fn pain_pays_two_points_of_ki_for_a_critical() {
+fn pain_pays_its_critical_price_for_a_critical() {
     let mut w = world(0);
     wear(&mut w, "body", unique("haersceorp"));
-    let max = hold_ki(&mut w, 0);
+    let max = hold_stamina(&mut w, 0);
     rig_bite(&mut w, Rolled::Critical);
     let blow = bite(&mut w, 100);
     assert!(critical(&blow));
-    assert_eq!(ki(&w), Some(2.min(max)));
+    assert_eq!(stamina(&w), Some(pain().2.min(max)));
 }
 
 #[test]
-fn pain_stops_at_the_pool_s_most_and_gives_none_without_a_pool() {
+fn pain_stops_at_the_pool_s_most() {
     let mut w = world(3);
     wear(&mut w, "body", unique("haersceorp"));
-    let max = hold_ki(&mut w, 0);
-    hold_ki(&mut w, max);
+    let max = hold_stamina(&mut w, 0);
+    hold_stamina(&mut w, max);
+    rig_bite(&mut w, Rolled::Hit);
     bite(&mut w, 100);
-    assert_eq!(ki(&w), Some(max));
-    // A miss gives nothing.
+    assert_eq!(stamina(&w), Some(max));
+}
+
+#[test]
+fn pain_pays_nothing_for_a_miss() {
     let mut w = world(3);
     wear(&mut w, "body", unique("haersceorp"));
-    hold_ki(&mut w, 0);
+    hold_stamina(&mut w, 0);
+    rig_bite(&mut w, Rolled::Miss);
     let blow = bite(&mut w, -100);
-    if !blow.strike.is_hit() {
-        assert_eq!(ki(&w), Some(0));
-    }
-    // One without ki gains no pool.
-    let mut w = world(3);
-    wear(&mut w, "body", unique("haersceorp"));
-    bite(&mut w, 100);
-    assert_eq!(ki(&w), None);
+    assert!(!blow.strike.is_hit());
+    assert_eq!(stamina(&w), Some(0));
 }
 
 /// The player in the Kettle Hat, the east adder's next bite rigged to hit, and the Toughness

@@ -2,7 +2,7 @@
 # placed nowhere else but the test world's quarry), item level 20. Every step its wearer takes
 # builds a point of momentum, to 3; any other action empties it. Their next bare-handed blow (a
 # hand or a kick, nothing wielded) spends it: +1d6 damage a point, and at 3 the one struck is
-# driven a cell back and a flurry's blow costs no ki (its Momentum power,
+# driven a cell back and a flurry's blow costs no stamina (its Momentum power,
 # `world/combat/gather.rs`). 15% faster steps (Fleet: the issue named `of_the_hare`, which is
 # Dodging), +2 Dodge (Nimble). Every value set by hand (docs/dev/magic-items.md "Unique items").
 # The issue's +6 Balance (`of_balance=6`) and +4 Dodging (its `supple=4`: Supple is a Dexterity

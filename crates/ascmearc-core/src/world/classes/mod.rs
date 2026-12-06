@@ -27,6 +27,7 @@ cfg_if! {
         mod ascetic_tests;
         mod charge_tests;
         pub(in crate::world) mod class_active_tests;
+        mod class_pool_tests;
         mod class_rogue_tests;
         mod lurk_passive_tests;
         mod class_tests;
@@ -34,7 +35,6 @@ cfg_if! {
         mod defile_ground_tests;
         mod focus_tests;
         mod invest_tests;
-        mod ki_tests;
         mod merchants_eye_tests;
         mod oath_paid_tests;
         mod rage_tests;

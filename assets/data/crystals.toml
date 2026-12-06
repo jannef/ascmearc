@@ -62,7 +62,7 @@ families = [
     "mana", "mana_regeneration", "mana_cost", "spell_power", "spell_to_hit", "spell_reach",
     "spell_duration", "spell_armour", "spell_critical", "wand_rungs", "intelligence", "willpower",
     "cold_damage", "cold_resistance", "electricity_damage", "electricity_resistance", "deflection",
-    "focus", "ki", "inspiration", "decipher_script",
+    "focus", "inspiration", "decipher_script",
 ]
 
 [[colour]]
@@ -224,9 +224,6 @@ word = "inspiration"
 [[family]]
 category = "intelligence"
 word = "intelligence"
-[[family]]
-category = "ki"
-word = "ki"
 [[family]]
 category = "kick"
 word = "the kick"

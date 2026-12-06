@@ -1,7 +1,6 @@
 # A class's resources (`resource:<id>`), nouns ("liian vähän raivoa").
 focus = "keskittyneisyys/40"
 inspiration = "innoitus/39"
-ki = "ki/21"
 rage = "raivo/1"
 stamina = "puhti/5*F"
 zeal = "into/1*J"

@@ -8,10 +8,6 @@ short = { text = "Keskitys", of = "57b10f" }
 [resource.inspiration]
 short = { text = "Innoitus", of = "661fa6" }
 
-[resource.ki]
-lacking = { text = "kisi on lopussa", of = "5046a1" }
-short = { text = "Ki", of = "eed766" }
-
 [resource.rage]
 lacking = { text = "raivosi ei riitä siihen", of = "51d5da" }
 short = { text = "Raivo", of = "defbd2" }

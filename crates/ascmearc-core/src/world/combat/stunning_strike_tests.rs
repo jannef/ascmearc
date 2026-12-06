@@ -1,6 +1,6 @@
 //! The ascetic's Stunning strike and the Stunned status (the ki tricks design §6, #848): the trick
-//! comes at level 12, is refused (no time, no ki) before the spend, spends a point of ki on a
-//! bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
+//! comes at level 12, is refused (no time, no stamina) before the spend, spends its stamina
+//! (#3010) on a bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
 //! `flat_footed` field, no free blows, a sneak attack, and its next action is
 //! slowed and ends it.
 
@@ -13,20 +13,12 @@ use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::test_support::{builtin, last, run};
-use crate::world::classes::class_active_tests::{at_normal_speed, beside, reach, suffers, world};
+use crate::world::classes::class_active_tests::{
+    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+};
 use crate::world::*;
 
 const STRIKE: Ability = Ability::Class(ClassActive::StunningStrike);
-
-fn ki(w: &World) -> Option<u16> {
-    let ki = w.content().resource_id("ki").expect("ki");
-    (w.state.player().resources.get(ki)).map(|p| p.value)
-}
-
-fn set_ki(w: &mut World, value: u16) {
-    let ki = w.content().resource_id("ki").expect("ki");
-    w.player_mut().resources.set(ki, value);
-}
 
 fn own(w: &World) -> Option<Option<Unavailable>> {
     (w.perception().abilities().into_iter())
@@ -49,7 +41,7 @@ fn ascetic(level: u8) -> World {
 
 /// A stunning strike at the kobold east, its blow rigged to land (a 24): what was said of it.
 fn stunning_strike(w: &mut World, kobold: ActorId) -> Vec<String> {
-    set_ki(w, 5);
+    set_stamina(w, 5);
     let label = format!(
         "fight/strike/{}/{}",
         w.state.actors.key(w.state.player),
@@ -83,24 +75,39 @@ fn stunning_strike_comes_at_level_twelve_in_place_of_deflect_missiles() {
 }
 
 #[test]
-fn a_strike_is_refused_before_the_ki_is_spent() {
+fn a_strike_at_nobody_is_refused_before_the_stamina_is_spent() {
     let mut w = ascetic(12);
     let turn = w.state.turn;
-    // Nobody there.
-    set_ki(&mut w, 3);
+    set_stamina(&mut w, 3);
     run(&mut w, "use:stunning_strike:E");
     assert_eq!(last(&w), "There is nobody there to strike.");
-    assert_eq!((w.state.turn, ki(&w)), (turn, Some(3)));
-    // No ki: greyed in the menu, and refused.
+    assert_eq!((w.state.turn, held_stamina(&w)), (turn, Some(3)));
+}
+
+#[test]
+fn a_strike_is_refused_short_of_stamina() {
+    let mut w = ascetic(12);
+    let turn = w.state.turn;
+    let cost = active_cost(&w, "stunning_strike");
+    assert_eq!(cost.resource, stamina(&w), "paid in stamina");
     let kobold = beside(&mut w, "kobold", 500);
-    set_ki(&mut w, 0);
-    let ki_id = w.content().resource_id("ki").expect("ki");
-    assert_eq!(own(&w), Some(Some(Unavailable::Short(ki_id))));
+    set_stamina(&mut w, cost.amount - 1);
+    assert_eq!(own(&w), Some(Some(Unavailable::Short(stamina(&w)))));
     run(&mut w, "use:stunning_strike:E");
-    assert_eq!(last(&w), "Your ki is spent.");
-    assert_eq!((w.state.turn, ki(&w)), (turn, Some(0)));
-    // A weapon in hand.
-    set_ki(&mut w, 3);
+    assert_eq!(last(&w), "You are short of breath.");
+    assert_eq!(
+        (w.state.turn, held_stamina(&w)),
+        (turn, Some(cost.amount - 1))
+    );
+    assert!(!suffers(&w, kobold, "stunned"));
+}
+
+#[test]
+fn a_strike_with_a_weapon_in_hand_is_refused_before_the_stamina_is_spent() {
+    let mut w = ascetic(12);
+    let turn = w.state.turn;
+    let kobold = beside(&mut w, "kobold", 500);
+    set_stamina(&mut w, 3);
     let content = w.content().clone();
     let dagger = content.object_id("dagger").expect("a dagger");
     let me = w.player_mut();
@@ -110,12 +117,21 @@ fn a_strike_is_refused_before_the_ki_is_spent() {
     me.equipment.put(&slots_taken(&content, dagger, slot), item);
     run(&mut w, "use:stunning_strike:E");
     assert_eq!(last(&w), "Your hands are not free.");
-    assert_eq!((w.state.turn, ki(&w)), (turn, Some(3)));
+    assert_eq!((w.state.turn, held_stamina(&w)), (turn, Some(3)));
     assert!(!suffers(&w, kobold, "stunned"));
 }
 
 #[test]
-fn a_wounding_strike_stuns_for_a_point_of_ki() {
+fn a_strike_spends_its_stamina() {
+    let mut w = ascetic(12);
+    let kobold = beside(&mut w, "kobold", 500);
+    stunning_strike(&mut w, kobold);
+    let cost = active_cost(&w, "stunning_strike").amount;
+    assert_eq!(held_stamina(&w), Some(5 - cost));
+}
+
+#[test]
+fn a_wounding_strike_stuns() {
     let mut w = ascetic(12);
     let kobold = beside(&mut w, "kobold", 500);
     // Its next action, which ends the stun, not yet come.

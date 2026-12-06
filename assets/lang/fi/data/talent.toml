@@ -321,7 +321,7 @@ description = { text = "Iskut kimpoavat sinusta kuin näkymätön käsi käänt�
 description = { text = "Saat syömästäsi enemmän: raadon vahvuudet siirtyvät sinuun helpommin, eikä mikään ateria tee sinusta hidastunutta.", of = "b3e634" }
 
 [diamond_soul]
-description = { text = "Iskut kääntyvät sivuun ennen kuin ehtivät sinuun: kimmotus +2. Kun kätesi ovat tyhjät, nappaat ilmasta laukauksen tai heiton, joka osuisi sinuun, yhden ki-pisteen hinnalla.", of = "e9f4ee" }
+description = { text = "Iskut kääntyvät sivuun ennen kuin ehtivät sinuun: kimmotus +2. Kun kätesi ovat tyhjät, nappaat ilmasta laukauksen tai heiton, joka osuisi sinuun, yhden puhtipisteen hinnalla.", of = "790c37" }
 
 [dim_eyed]
 description = { text = "Kalvo silmilläsi: tarvitset enemmän valoa nähdäksesi.", of = "551c70" }
@@ -447,7 +447,7 @@ description = { text = "Liikut ja toimit hieman nopeammin.", of = "af5be2" }
 description = { text = "Teet omat nuolesi ja varsijousen nuolesi, ja teet ne hyvin: puolessa ajassa, kaksi kertaa niin monta ja varmemmin.", of = "27f42c" }
 
 [flurry]
-description = { text = "Tyhjin käsin taistellessasi lyöt kahdesti, jälkimmäinen isku hieman villimpi, yhden ki-pisteen hinnalla.", of = "1ee4df" }
+description = { text = "Tyhjin käsin taistellessasi lyöt kahdesti, jälkimmäinen isku hieman villimpi, yhden puhtipisteen hinnalla.", of = "6bf502" }
 
 [forge_born]
 description = { text = "Opit aseet nopeasti: jokaisen asetaidon ja taistelutyylin.", of = "ba8aec" }
@@ -594,7 +594,7 @@ description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja l
 description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "4e7425" }
 
 [inner_calm]
-description = { text = "Ki-voimaasi mahtuu enintään 2 enemmän, ja se palaa nopeammin.", of = "3f4e9a" }
+description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nopeammin.", of = "04524c" }
 
 [inner_light]
 description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näet pimeässä sen, mikä on vierelläsi, ja niin näkee kaikki muukin.", of = "4bc7d4" }
@@ -713,7 +713,7 @@ description = { text = "Tahtosi on jakautunut: tahtoheittosi onnistuvat huonommi
 description = { text = "Jokin syvällä alhaalla on saanut vainusi: olentoja tulee useammin sinne, missä olet.", of = "23f6f4" }
 
 [martial_arts]
-description = { text = "Harjoitetut kädet ja jalat: paljain käsin lyömäsi iskut ja potkusi osuvat paljon kovemmin. Saat ki-voimaa, joka kasvaa kanssasi ja palaa ajan myötä, myös levätessä.", of = "2d61c2" }
+description = { text = "Harjoitetut kädet ja jalat: paljain käsin lyömäsi iskut ja potkusi osuvat paljon kovemmin.", of = "732e50" }
 
 [master_hunter]
 description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin, ja mielisaaliisi pelkää sinua enemmän kuin koskaan.", of = "800e91" }
@@ -851,7 +851,7 @@ description = { text = "Varakas mesenaatti kaupungissa tilaa työtäsi: yksi hie
 description = { text = "Kun löydät avauksen, otat siitä kaiken irti: kriittiset iskusi osuvat varmemmin.", of = "b3ec34" }
 
 [perfect_self]
-description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätesi löytävät ratkaisevan kohdan useammin ja julmemmin, ja ki-voimasi palaa nopeammin.", of = "444b8f" }
+description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätesi löytävät ratkaisevan kohdan useammin ja julmemmin, ja puhtisi palaa nopeammin.", of = "dff033" }
 
 [petrifying_gaze]
 description = { text = "Katseesi pitää vihollista kaksi kertaa niin kauan, ja silmäsi lepäävät sen jälkeen vain tunnin.", of = "933573" }
@@ -908,7 +908,7 @@ description = { text = "Jokainen taso tuo sinulle yhden taitoheiton enemmän.", 
 description = { text = "Loitsut tulevat sinulle helposti: opit ne loitsukirjoista puolessa ajassa, eikä taitosi ylittävä loitsu ole yhtä suuri uhkapeli.", of = "81f3fd" }
 
 [quivering_palm]
-description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen vuotamaan pahasti verta, viiden ki-pisteen hinnalla.", of = "f1407b" }
+description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen vuotamaan pahasti verta, viiden puhtipisteen hinnalla.", of = "4949e3" }
 
 [rage]
 description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja lukemaan, syömään, juomaan, ampumaan tai loitsimaan (heittää voi), ja taistelu pitää tulen yllä; sen jälkeen uupunut, eikä raivoa ennen kuin uupumus on ohi.", of = "ad0dc4" }
@@ -974,7 +974,7 @@ description = { text = "Kannat 25 % enemmän, ja potkaiset ovia sisään kuin ol
 description = { text = "Hautakummun henkäys: voit puhaltaa pitkän mätäpuuskan, joka kuihduttaa sen, mihin koskee, ja haudan kosketus vaivaa sinua vähemmän, mutta haavasi umpeutuvat hitaasti.", of = "afa093" }
 
 [roundhouse]
-description = { text = "Kieppuva potku (kyky) kahdella ki-pisteellä ja yhden potkun ajassa: jokainen vierelläsi oleva vihollinen saa potkun.", of = "e629fe" }
+description = { text = "Kieppuva potku (kyky) kahdella puhtipisteellä ja yhden potkun ajassa: jokainen vierelläsi oleva vihollinen saa potkun.", of = "263473" }
 
 [rouse_the_dead]
 description = { text = "Näkemäsi ruumis nousee sellaisena kuin se oli taistelemaan hetken rinnallasi. Silloin tällöin se nousee kaikkea vastaan, myös sinua (loitsu, maksaa manaa).", of = "300f5e" }
@@ -1118,10 +1118,10 @@ description = { text = "Puhtisi palaa nopeammin.", of = "3c7f0f" }
 description = { text = "Keskittyneisyytesi palaa nopeammin.", of = "f0e807" }
 
 [step_of_the_wind]
-description = { text = "Ilman haarniskaa ja kilpeä liikut hieman nopeammin; ja yhdellä ki-pisteellä (kyky, joka ei vie aikaa) seuraava toimesi on nopea, puolet tavallisesta ajastaan.", of = "f35be0" }
+description = { text = "Ilman haarniskaa ja kilpeä liikut hieman nopeammin; ja yhdellä puhtipisteellä (kyky, joka ei vie aikaa) seuraava toimesi on nopea, puolet tavallisesta ajastaan.", of = "c7c996" }
 
 [still_mind]
-description = { text = "Mielesi on tyyni: tahtosi on suurempi, eikä mikään sinua vaivaava tylsytä järkeäsi tai tahtoasi. Ja kahdella ki-pisteellä (Tyyneys, kyky, joka ei vie aikaa) se, mikä samentaa mielesi tai pitää ruumistasi, päättyy heti.", of = "4988c0" }
+description = { text = "Mielesi on tyyni: tahtosi on suurempi, eikä mikään sinua vaivaava tylsytä järkeäsi tai tahtoasi. Ja kahdella puhtipisteellä (Tyyneys, kyky, joka ei vie aikaa) se, mikä samentaa mielesi tai pitää ruumistasi, päättyy heti.", of = "5b0e05" }
 
 [stipend]
 description = { text = "Sukusi panee sinulle sivuun apurahan jokaisesta saavuttamastasi tasosta: kultaa ja silloin tällöin jotakin hienompaa. Oma palvelijasi säilyttää sitä kaupungissa, kunnes pyydät sen.", of = "42f15a" }
@@ -1157,7 +1157,7 @@ description = { text = "Kahlaaminen ei maksa sinulle enempää kuin askel kuival
 description = { text = "Liian itsepäinen sairastumaan tai heikkenemään: sinusta tulee pysyvästi sitkeämpi, eikä myrkky koskaan vie voimaasi tai näppäryyttäsi.", of = "5f5d15" }
 
 [stunning_strike]
-description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen pökertyneeksi, varomattomaksi ja hitaaksi toimimaan, yhden ki-pisteen hinnalla.", of = "6fc2a4" }
+description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoittuneen vihollisen pökertyneeksi, varomattomaksi ja hitaaksi toimimaan, yhden puhtipisteen hinnalla.", of = "8ac97b" }
 
 [stylist]
 description = { text = "Taistelet valitsemallasi tyylillä kuin olisit harjaantuneempi kuin olet.", of = "1597bf" }

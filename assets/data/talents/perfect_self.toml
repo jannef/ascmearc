@@ -3,9 +3,9 @@ id = "perfect_self"
 name = "Perfect self"
 tree = "class"
 granted = true
-description = "Body and mind made perfect: your bare hands find the telling spot more often and more cruelly, and your ki comes back faster."
+description = "Body and mind made perfect: your bare hands find the telling spot more often and more cruelly, and your stamina comes back faster."
 effects = [
     { kind = "weapon", role = "unarmed", threat = 1, crit = 1 },
-    { kind = "resource_rate", resource = "ki", value = 100 },
+    { kind = "resource_rate", resource = "stamina", value = 100 },
 ]
 systems = ["kicks", "combat", "resources"]

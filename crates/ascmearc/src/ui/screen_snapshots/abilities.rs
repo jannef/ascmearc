@@ -132,7 +132,7 @@ cases! {
         ..BASE
     },
     // An ascetic past level 12 (#848): Stunning strike among the class abilities, asking for
-    // a direction, paid in ki.
+    // a direction, paid in stamina.
     abilities_menu_stunning_strike: Case {
         name: "abilities-menu-stunning-strike",
         character: Some("human,male,ascetic"),

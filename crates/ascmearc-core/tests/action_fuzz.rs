@@ -261,7 +261,7 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         63 => format!("identify:{s}"),
         64 => format!("afflict:{}", one(&vocab.statuses, c)),
         65 => format!("drain:{}", 1 + c % 20),
-        66 => format!("resource:{}", one(&["rage", "ki", "stamina"], c)),
+        66 => format!("resource:{}", one(&["rage", "focus", "stamina"], c)),
         67 => format!("infect:{}", one(&["the_shakes", "filth_fever"], c)),
         68 => format!("freeze:{at},{}", c % 25),
         69 => format!("thaw:{at},{}", c % 25),
