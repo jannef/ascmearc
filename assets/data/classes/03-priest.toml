@@ -31,9 +31,9 @@ random_scrolls = { count = "1d2", below_difficulty = 18 }
 # wounds are spells, paid in mana. The prayer is everyone's (Pray, `pray`, docs/dev/prayer.md):
 # what it mends follows the standing with the god, not the level (data/prayer.toml); Ordained
 # makes an answered prayer cost less piety (docs/design/class-priest-paladin.md §6).
-# Consecrate is shared with the paladin; Defile is its mirror: each is held only while the
-# priest's alignment leans to its side, by the sign of the score (`side` in its talent file;
-# docs/design/faithless-priest-paladin.md), so a priest sees one, or none at exactly 0.
+# Consecrate is shared with the paladin; Defile is its mirror. Both are spells (as Mend is),
+# cast only while the caster's alignment leans to the rite's side, by the sign of the score
+# (docs/design/class-priest-paladin.md §7), so a priest casts one, or none at exactly 0.
 abilities = [
     { level = 1, talent = "mend" },
     { level = 1, talent = "ordained" },

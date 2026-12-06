@@ -6,9 +6,8 @@
 //! fall into Shunned by sin, and a converted priest's rite swapped by side (`docs/design/defile.md`
 //! §3).
 
-use crate::ability::Ability;
 use crate::alignment::Score;
-use crate::content::{ClassActive, ContentFiles, FaithId, OutcomeDef, OutcomeTier};
+use crate::content::{ContentFiles, FaithId, OutcomeDef, OutcomeTier};
 use crate::piety::{Deed, Piety};
 use crate::test_support::{draws, peek, said, said_text};
 use crate::world::*;
@@ -223,39 +222,6 @@ fn at_0_the_altars_church_takes_you_in_and_judges_your_deeds_from_then() {
     rested_strain(&mut w);
     pray(&mut w);
     assert_eq!(piety(&w, "dark"), 10 - 25);
-}
-
-#[test]
-fn a_converted_priest_keeps_the_rite_of_their_alignments_side() {
-    let mut w = at(&darks(), "priest", "mynster", 0);
-    let me = w.player_mut();
-    me.alignment = Some(Score::new(1));
-    me.talents.take("consecrate", None);
-    me.talents.take("defile", None);
-    let had = |w: &World, active| Ability::Class(active).had_by(w.state.player(), &w.content);
-    let listed = |w: &World| -> Vec<String> {
-        (w.perception().own_talents().iter())
-            .map(|t| t.name.clone())
-            .collect()
-    };
-    assert!(had(&w, ClassActive::Consecrate));
-    assert!(!had(&w, ClassActive::Defile));
-    pray(&mut w);
-    assert_eq!(faith_of(&w), Some("dark"));
-    // Still leaning good (the prayer's deed set aside).
-    w.player_mut().alignment = Some(Score::new(1));
-    // Nothing is written: both stay taken, and the faith hands over nothing (#2924): the sign of
-    // the alignment does.
-    let talents = &w.state.player().talents;
-    assert!(talents.has("consecrate") && talents.has("defile"));
-    assert!(had(&w, ClassActive::Consecrate));
-    assert!(!had(&w, ClassActive::Defile));
-    w.player_mut().alignment = Some(Score::new(-1));
-    assert!(had(&w, ClassActive::Defile));
-    assert!(!had(&w, ClassActive::Consecrate));
-    let names = listed(&w);
-    assert!(names.contains(&"Defile".to_string()), "{names:?}");
-    assert!(!names.contains(&"Consecrate".to_string()), "{names:?}");
 }
 
 fn rested_strain(w: &mut World) {

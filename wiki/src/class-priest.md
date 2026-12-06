@@ -44,13 +44,15 @@ who sins against their faith prays in silence (see [Who answers](prayer.md#who-a
 [Prayer](prayer.md) for every use, the names, the price, the strain, and
 [the dark powers' answers](prayer.md#the-dark-powers-answers).
 
-**[Consecrate](abilities.md#ability-consecrate)** or **[Defile](abilities.md#ability-defile)**
-comes at level 9, by the side your [alignment](alignment.md#what-it-changes) leans to, not your
-god's: at a score of 1 or more you hold Consecrate, at −1 or less Defile, and at exactly 0
-neither. The [paladin](class-paladin.md) gets Consecrate at 12. Neither rite needs a god.
-Consecrate is a minute's prayer, for 15 [mana](mana.md#spending-it), that lifts a cursed, draining, or
-haunted room's curse for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile
-lays a curse on the ground instead (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
+The spells **[Consecrate](magic.md#spell-consecrate)** and **[Defile](magic.md#spell-defile)**
+both come at level 9. You can cast only the one of the side your
+[alignment](alignment.md#what-it-changes) leans to, not your god's: Consecrate at a score of 1
+or more, Defile at −1 or less, and neither at exactly 0. Casting the other is refused and costs
+nothing. The [paladin](class-paladin.md) gets Consecrate at 12, and anyone can learn either from
+its scroll or grimoire. Neither rite needs a god. Consecrate is a minute's prayer, for 15
+[mana](mana.md#spending-it), that lifts a cursed, draining, or haunted room's curse for good (see
+[Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile lays a curse on the ground instead
+(see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
 an altar, either rite leaves it an old altar, no god's (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Every use of
 Consecrate is a good deed and every use of Defile an evil one.

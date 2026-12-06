@@ -204,6 +204,14 @@ message = { text = "Taivas tummuu, ja sade tulee.", of = "8641c5" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[consecrate]
+description = { text = "Minuutin rukous hyville: kirottu, imevä tai kummitteleva paikka vapautuu lopullisesti, koko tason, jos kirous lepää koko tason yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "0de502" }
+
+[consecrate.cast]
+message = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [cure_wounds]
 description = { text = "Rukous ja kosketus, jotka sulkevat haavoja: osumapisteitä takaisin sinulle tai toiselle vieressäsi. Sen lausuminen vie aikaa.", of = "873f3e" }
 
@@ -215,6 +223,14 @@ you = { text = "lyöt", of = "d2b8a8" }
 description = { text = "Kiroa lähellä näkemäsi vihollinen: se on jonkin aikaa veltto, ja kaikki, mitä se tekee, vie puolitoista kertaa niin kauan.", of = "65e8c1" }
 
 [curse_of_sloth.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
+[defile]
+description = { text = "Minuutin pimeä rituaali pahoille: alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi. Muualla se kiroaa maan.", of = "fd9ada" }
+
+[defile.cast]
+message = { text = "Toimitat pimeän rituaalin.", of = "e1da6b" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 

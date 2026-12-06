@@ -174,9 +174,9 @@ A creature that dies of a sickness or poison passed on is your kill.
 
 ## The priest's rites
 
-Besides the prayer, the priest's table has two rites of holy and unholy ground:
-[Consecrate](abilities.md#ability-consecrate), for a priest whose
-[alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile), for
+Besides the prayer, the priest's table has two rites of holy and unholy ground: the spells
+[Consecrate](magic.md#spell-consecrate), cast only by a priest whose
+[alignment](alignment.md#what-it-changes) is good, and [Defile](magic.md#spell-defile), only by
 one whose alignment is evil. Neither needs a god (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
 

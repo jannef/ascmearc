@@ -1,11 +1,10 @@
-//! Consecrate (#408): the priest's and the
-//! paladin's class active, `use:consecrate`. Standing inside an unholy special room
+//! Consecrate (#408; a spell since #3120, `data/spells/consecrate.toml`, cast by `rite.rs`),
+//! `use:consecrate`. Standing inside an unholy special room
 //! ([`crate::content::RoomEffectDef::unholy`]: a cursed, a draining, or a haunted room), or anywhere on a
-//! level an unholy effect covers whole, the player spends the ability's mana and prays for its
-//! time ([`World::keep_at`], the rest's loop: anything that would stop a rest stops it, and an
-//! interrupted prayer lifts nothing, its mana and time spent). Done, the room becomes a plain
-//! room for good (it leaves the level's special rooms), or the whole level's effect is gone; the
-//! risings that no longer lie under a curse are dropped, and it is the rite's deed (`rite.rs`).
+//! level an unholy effect covers whole, the caster prays for the spell's casts. Done, the room
+//! becomes a plain room for good (it leaves the level's special rooms), or the whole level's
+//! effect is gone; the risings that no longer lie under a curse are dropped, and it is the
+//! rite's deed (`rite.rs`).
 //!
 //! Its second target is an altar on or beside the player that is not already old, which it makes
 //! old, faithless (`rite.rs`, shared with Defile, its mirror). Where both an unholy place and
@@ -16,7 +15,7 @@ use super::rite::Rite;
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::msg;
-use crate::world::{LevelState, Spent, World};
+use crate::world::{LevelState, World};
 
 /// What a consecration lifts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +31,11 @@ enum Hallow {
 impl World {
     /// What Consecrate would lift where the player stands: the unholy room they stand in, else
     /// the level's unholy effect, else an altar to make old.
+    /// Whether Consecrate has work where the player stands ([`World::hallowable`]).
+    pub(super) fn may_consecrate(&self) -> bool {
+        self.hallowable().is_some()
+    }
+
     fn hallowable(&self) -> Option<Hallow> {
         self.unholy_here()
             .or_else(|| self.rite_altar().map(Hallow::Altar))
@@ -42,14 +46,8 @@ impl World {
         unholy_at(self.state.current(), &self.content, self.player_pos())
     }
 
-    /// `use:consecrate`: the player begins to pray, its mana spent, or is refused with no time
-    /// where there is nothing to consecrate (`rite.rs`).
-    pub(super) fn begin_consecrate(&mut self) -> Spent {
-        let has_work = self.hallowable().is_some();
-        self.begin_rite(Rite::Consecrate, has_work)
-    }
-
-    /// The prayer is done: what is unholy here is lifted for good, else the altar is made old.
+    /// The prayer is done (its refusal came first, `rite.rs`): what is unholy here is lifted for
+    /// good, else the altar is made old.
     pub(super) fn consecrated(&mut self) {
         let Some(hallow) = self.hallowable() else {
             self.say(Rite::Consecrate.nothing());

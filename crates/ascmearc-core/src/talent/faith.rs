@@ -1,5 +1,5 @@
 //! The faith talents (#1495): what a talent does for the holy and the unholy: altars, temples, the
-//! paladin's healing and smite, and the priest's rites. The prayer
+//! paladin's healing and smite. The prayer
 //! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
 //! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
 //! [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the area is a
@@ -53,21 +53,12 @@ pub enum FaithEffect {
         mana: i32,
         status: String,
     },
-    /// The class active Consecrate: `time` (a duration) of prayer, for `mana` mana, lifts an
-    /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
-    Consecrate { mana: i32, time: String },
-    /// The class active Defile, Consecrate's wicked mirror (`world/classes/defile.rs`, the
-    /// design `docs/design/defile.md`): `time` of a dark rite, for `mana` mana, gives an altar
-    /// to the player's wicked faith.
-    Defile { mana: i32, time: String },
 }
 
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 8] = [
-        "consecrate",
-        "defile",
+    pub const KINDS: [&'static str; 6] = [
         "holy_wrath",
         "lay_on_hands",
         "piety_gain",
@@ -95,10 +86,6 @@ pub struct FaithMods {
     pub smite: Option<Smite>,
     /// The active Holy wrath (`world/classes/holy_wrath.rs`), if it has it.
     pub holy_wrath: Option<HolyWrath>,
-    /// The active Consecrate, if it has it.
-    pub consecrate: Option<Rite>,
-    /// The active Defile, if it has it.
-    pub defile: Option<Rite>,
 }
 
 impl FaithMods {
@@ -149,16 +136,6 @@ impl FaithMods {
                     });
                 }
             }
-            FaithEffect::Consecrate { mana, time } => {
-                if let Ok(time) = time.parse() {
-                    self.consecrate = Some(Rite { mana, time });
-                }
-            }
-            FaithEffect::Defile { mana, time } => {
-                if let Ok(time) = time.parse() {
-                    self.defile = Some(Rite { mana, time });
-                }
-            }
         }
     }
 }
@@ -174,14 +151,6 @@ pub struct HolyWrath {
     pub mana: i32,
     /// The status it is on while the player suffers (Holy wrath).
     pub status: crate::content::StatusId,
-}
-
-/// A rite's cost (the actives Consecrate and Defile, `world/classes/rite.rs`): its mana and how
-/// long the rite takes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Rite {
-    pub mana: i32,
-    pub time: crate::time::Duration,
 }
 
 /// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a

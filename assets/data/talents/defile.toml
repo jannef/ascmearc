@@ -3,7 +3,6 @@ id = "defile"
 name = "Defile"
 tree = "class"
 granted = true
-description = "Work a dark rite for a minute (an ability, paid in mana). Beside an altar, it leaves the altar old, no god's. Elsewhere, it curses the ground."
-effects = [{ kind = "defile", mana = 15, time = "1m" }]
-systems = ["mana"]
-side = "evil"
+description = "A minute's dark rite, for the wicked (a spell, paid in mana): beside an altar, it leaves the altar old, no god's. Elsewhere, it curses the ground."
+effects = [{ kind = "spell", spell = "defile" }]
+systems = ["spells", "mana"]

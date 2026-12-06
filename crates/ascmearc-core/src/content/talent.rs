@@ -436,8 +436,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
-            TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             _ => return None,
@@ -540,7 +538,6 @@ impl TalentEffect {
                 .then_some(())
                 .ok_or_else(|| format!("`{kind}`: {field} is at least 1"))
         };
-        let duration = |text: &str| text.parse::<crate::time::Duration>().map(|_| ());
         match self {
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
@@ -590,9 +587,6 @@ impl TalentEffect {
                     _ => Ok(()),
                 }
             }
-            TalentEffect::Faith(
-                FaithEffect::Consecrate { time, .. } | FaithEffect::Defile { time, .. },
-            ) => duration(time),
             // `ally_mod` gives its allies something (talents/README.toml).
             TalentEffect::Ally(AllyEffect::AllyMod {
                 to_hit: 0,
@@ -1977,6 +1971,17 @@ systems = ["hit_points"]
         // Said as the abilities menu names the ability: its talent's name here.
         let words: Vec<String> = needs.iter().map(|n| n.words(&content)).collect();
         assert_eq!(words, ["Fury"]);
+    }
+
+    #[test]
+    fn a_consecrate_talent_effect_is_unknown() {
+        // The rite is a spell now (`data/spells/consecrate.toml`), never a talent's effect.
+        let rite = HEALTHY.replace(
+            r#"{ kind = "healing_percent", value = 25 }"#,
+            r#"{ kind = "consecrate", mana = 15, time = "1m" }"#,
+        );
+        let e = err(load(SETTINGS, &[("healthy", &rite)]));
+        assert!(e.contains("consecrate"), "{e}");
     }
 
     #[test]

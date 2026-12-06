@@ -523,10 +523,14 @@ scroll_of_charnel_burst = { word = "raatoräjähdyksen käärö/1", forms = { ma
 grimoire_of_charnel_burst = { word = "raatoräjähdyksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_cloudburst = { word = "kaatosateen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_cloudburst = { word = "kaatosateen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_consecrate = { word = "pyhityksen käärö/1", forms = { material = "paperinen" } }
+grimoire_of_consecrate = { word = "pyhityksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_cure_wounds = { word = "haavojen parannuksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_cure_wounds = { word = "haavojen parannuksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_curse_of_sloth = { word = "laiskuuden kirouksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_curse_of_sloth = { word = "laiskuuden kirouksen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_defile = { word = "häpäisyn käärö/1", forms = { material = "paperinen" } }
+grimoire_of_defile = { word = "häpäisyn loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_evil_eye = { word = "pahan silmän käärö/1", forms = { material = "paperinen" } }
 grimoire_of_evil_eye = { word = "pahan silmän loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_fear = { word = "pelon käärö/1", forms = { material = "paperinen" } }

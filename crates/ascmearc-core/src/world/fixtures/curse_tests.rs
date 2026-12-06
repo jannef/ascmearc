@@ -3,9 +3,8 @@
 //! level (the nearest level when none has theirs), unless their corpse is gone; Old delver;
 //! a whole cursed level; frozen floors catching up; Consecrate lifting a room or a level.
 
-use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
-use crate::content::{ClassActive, ContentFiles, CreatureId, CreatureSpawn};
+use crate::content::{ContentFiles, CreatureId, CreatureSpawn};
 use crate::dump::{self, Layer};
 use crate::test_support::{builtin, run, said_text as said};
 use crate::world::*;
@@ -27,7 +26,8 @@ const OUTSIDE: Pos = Pos::new(3, 2);
 /// The fixture content: the hall (cursed room, or the whole level cursed with `pervaded`) and a
 /// plain level beside it.
 fn content(pervaded: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+    // No Spellcraft check after a cast: Consecrate always goes off.
+    let mut files = crate::world::magic::caster_tests::files();
     let (room, header) = if pervaded {
         (String::new(), "effect = \"cursed\"\n")
     } else {
@@ -411,38 +411,8 @@ fn consecrate_is_refused_elsewhere_with_no_time_and_no_mana() {
 fn consecrate_short_of_mana_is_refused() {
     let mut w = priest(false);
     w.player_mut().mana = 10;
-    let ability = Ability::Class(ClassActive::Consecrate);
-    assert_eq!(
-        ability.unavailable(w.state.player(), w.content()),
-        Some(Unavailable::NoMana)
-    );
-}
-
-#[test]
-fn an_interrupted_prayer_lifts_nothing() {
-    let mut w = priest(false);
-    run(&mut w, "move:E*10");
-    let mana = w.state.player().mana;
-    // The dead rise twenty seconds into the prayer, in view: it stops.
-    let start = w.state.time;
-    let rat = w.content().creature_id("rat").expect("rat");
-    let corpse = w.content().corpse_of(rat).expect("corpse");
-    w.state
-        .current_mut()
-        .set_pile(INSIDE, vec![crate::object::Stack::corpse(corpse, start)]);
-    w.state.current_mut().risings.push(Rising {
-        at: start + crate::time::Duration::seconds(20),
-        pos: INSIDE,
-        from: rat,
-        into: rat,
-    });
+    let turn = w.state.turn;
     run(&mut w, "use:consecrate");
-    assert!(
-        said(&w, "A giant rat comes into view; you stop your prayer."),
-        "{:?}",
-        w.messages()
-    );
-    assert_eq!(w.state.current().rooms.len(), 1, "still cursed");
-    assert_eq!(w.state.player().mana, mana - 15, "the mana is spent");
-    assert!(w.state.time.since(start) < crate::time::Duration::minutes(1));
+    assert!(said(&w, "You have too little mana."));
+    assert_eq!(w.state.turn, turn);
 }

@@ -78,6 +78,11 @@
 #                 disease
 #     identify    true: a `utility` spell on `self` that identifies one stack the caster carries
 #                 (asked for as it is cast, `use:identify:c`)
+#     rite        `"consecrate"` or `"defile"`: a `utility` spell on `self` that works the
+#                 rite (world/classes/rite.rs): refused, free, for a caster who does not lean to
+#                 its side (good for consecrate, evil for defile; exactly 0 neither), then where
+#                 it has nothing to do; Consecrate lifts unholy ground, else makes an altar old;
+#                 Defile makes an altar old, else curses the ground
 #     summon      a `summon` spell's call, `{ creatures = ["wolf"], count = "1d2", most = 1,
 #                 minutes = 5, spread = 2 }`: each comes from the pool `creatures` (at least one,
 #                 known types, never the player; each as likely), `count` a roll (at least 1

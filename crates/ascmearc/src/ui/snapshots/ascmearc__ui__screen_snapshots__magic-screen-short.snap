@@ -2,13 +2,14 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (dragon).
 ┌─ Magic ──────────────────────────────────────────────────────────────────────┐
 │ Mana 208/208                                                                 │
 │ Spells                                                                       │
 │   Mend                   rank 1  1d4 healed, 3 mana, aimed                   │
 │   Blessing               rank 1  4 mana                                      │
 │   Cure wounds            rank 1  3d6 healed, 3 mana, aimed                   │
+│   Consecrate             rank 1  15 mana                                     │
+│   Defile                 rank 1  15 mana                                     │
 │   Renewal                rank 1  10 mana                                     │
 │   Silence                rank 1  20 mana, aimed                              │
 │   Benison                rank 1  3d6 healed, 22 mana                         │

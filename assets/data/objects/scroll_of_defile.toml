@@ -1,0 +1,20 @@
+# A scroll of defile: read it (`r`), and it casts Defile, a difficulty-18
+# spell, at its own rungs, free of mana; its grimoire teaches the spell for good. Level and
+# frequency by its spell's difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_defile"
+name = "scroll of defile"
+plural = "scrolls of defile"
+glyph = "?"
+fg = "#a0b090"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 150
+stackable = true
+level = 5
+frequency = 25
+
+[object.read]
+kind = "spell"
+spell = "defile"

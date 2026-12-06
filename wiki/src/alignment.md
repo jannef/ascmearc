@@ -66,10 +66,11 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
 - **Corpses.** Eating a [corpse](food.md#corpses) of your own race, or of someone who talks and
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
-- **The rites.** Every use of [Consecrate](abilities.md#ability-consecrate) is good, whether it
+- **The rites.** Every use of [Consecrate](magic.md#spell-consecrate) is good, whether it
   lifts a cursed, draining, or haunted place or leaves an altar old. Every use of
-  [Defile](abilities.md#ability-defile) is evil, whether it curses the ground or leaves an altar
-  old. They are the [priest](class-priest.md)'s and the [paladin](class-paladin.md)'s; see
+  [Defile](magic.md#spell-defile) is evil, whether it curses the ground or leaves an altar
+  old. They are spells the [priest](class-priest.md) and the [paladin](class-paladin.md) learn,
+  and anyone can learn from a scroll; see
   [Special rooms](special-rooms.md) and
   [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar).
 
@@ -95,8 +96,12 @@ prices you see already include it:
 sign of your score counts: 1 or more is good, âˆ’1 or less is evil, and exactly 0 is neither. Your
 faith plays no part. While you lean the other way (or sit at 0), such a power is not yours: it is
 gone from the [abilities menu](abilities.md#the-abilities-menu) and your talents, and a passive
-one does nothing. Lean back and it returns. The paladin's holy powers and Consecrate are good,
-Defile is evil. The table below lists them all.
+one does nothing. Lean back and it returns. The paladin's holy powers are good. The table below
+lists them all.
+
+The rite's two spells work the same way at the moment you cast them: Consecrate only while you
+lean good, Defile only while you lean evil. You keep both spells whatever your score, but casting
+the other side's is refused, at no cost.
 
 **Your god.** Alignment is not [piety](piety.md), what your god thinks of you. Your band never
 moves your god's opinion by itself: only your deeds do (see

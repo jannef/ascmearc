@@ -593,13 +593,6 @@ pub enum ClassActive {
     /// The companion set on a creature the player sees, savage, for stamina (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
-    /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
-    /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
-    /// `world/classes/rite.rs`).
-    Consecrate,
-    /// Consecrate's wicked mirror: a minute's dark rite that gives an altar to the player's
-    /// wicked faith, for mana (the wicked priest's Defile, `world/classes/defile.rs`).
-    Defile,
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
@@ -635,8 +628,6 @@ impl ClassActive {
         ClassActive::StepOfTheWind,
         ClassActive::Stillness,
         ClassActive::Sic,
-        ClassActive::Consecrate,
-        ClassActive::Defile,
         ClassActive::Cackle,
         ClassActive::Knock,
         ClassActive::MerchantsEye,
@@ -660,8 +651,6 @@ impl ClassActive {
             ClassActive::StepOfTheWind => "step_of_the_wind",
             ClassActive::Stillness => "stillness",
             ClassActive::Sic => "sic",
-            ClassActive::Consecrate => "consecrate",
-            ClassActive::Defile => "defile",
             ClassActive::Cackle => "cackle",
             ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
@@ -740,11 +729,7 @@ impl ClassActive {
                 ActionKind::Melee
             }
             ClassActive::Roundhouse => ActionKind::Kick,
-            ClassActive::LayOnHands
-            | ClassActive::Consecrate
-            | ClassActive::Defile
-            | ClassActive::Cackle
-            | ClassActive::Knock => ActionKind::Cast,
+            ClassActive::LayOnHands | ClassActive::Cackle | ClassActive::Knock => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,
