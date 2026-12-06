@@ -600,8 +600,6 @@
 #                                 (`use:ID`, `use:ID:X,Y`): the spell of ../spells/ of that id
 #                                 (one of the twelve the casters have, each given once), cast and
 #                                 paid in mana as its data says
-#   favoured_prey { to_hit, damage }   against the creature type it has killed most (ties: the
-#                                 first to get there), its attacks gain that to-hit and damage
 #   sworn_foe { to_hit, damage }  against creature types carrying the tag it was taken for (a
 #                                 talent with `choice = "tag"`), that to-hit and damage
 #   sworn_foes { to_hit, damage }   against creature types carrying any tag it holds a
@@ -652,8 +650,6 @@
 #   pack_tactics { to_hit }       a creature beside both it and its companion is flanked: its melee
 #                                 blows and the companion's at it are that much likelier to hit
 #                                 (Pack tactics)
-#   shares_favoured_prey          its companion's attacks carry its favoured_prey bonus against its
-#                                 favoured prey (Pack tactics)
 #   shared_sight                  it sees what its companion sees, by the companion's eyes and nose
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other

@@ -248,7 +248,7 @@ apart from a full caster's four to six spells).
 the player would be: `World::earn_kill_at(creature, percent)` at `World::ally_share()` (the
 highest `ally_share` of the player's talents, never below `[xp] ally_percent`, else 100 without
 the file; the rule is the master's talents, never the ally's source) of what the player's own blow pays (the first-kill bonus and the level scaling included; `earn_kill` is
-the test-only 100 % form), `tally_kill` (the quest log and Favoured prey's record), `judge_kill`
+the test-only 100 % form), `tally_kill` (the quest log), `judge_kill`
 (alignment), `gain_resource(master, Build::Kill)`, and a Handle animal mark, all in full.
 **Tending**: the Heal ability treats an ally beside the player (`world/health/heal.rs::allies_beside`,
 `heal::of_allies`, the snapshot's `ally_ailments`; `heal:ID:DIR`; `docs/dev/status-effects.md`). `creature_dies`
