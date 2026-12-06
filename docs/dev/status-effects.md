@@ -44,7 +44,7 @@ sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a b
 `sapient` a talent's `needs_slots` effects lie dormant (docs/dev/profane-gifts.md "The body").
 A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
-form is death; what is melded goes with it. `Underneath` is left out of saves while `None`, and
+form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`). `Underneath` is left out of saves while `None`, and
 its stash while empty.
 
 Status effects and healing (M24, #138; **diseases, #139,

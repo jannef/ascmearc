@@ -201,3 +201,21 @@ fn gift_effect_needing_slots_dormant_in_form() {
     shape(&mut w, "bear_form");
     assert_eq!(resist(&w), before);
 }
+
+#[test]
+fn creature_dying_in_form_drops_what_it_carried() {
+    let mut w = bare();
+    let kobold = kobold_at(&mut w, (1, 0), 10);
+    let dagger = w.content().object_id("dagger").expect("daggers");
+    let at = w.state.actors[&kobold].pos;
+    w.state.actors.get_mut(&kobold).expect("there").inventory = vec![Stack::new(dagger, 1)];
+    let bear = w.content().status_id("bear_form").expect("a bear's form");
+    w.afflict(kobold, bear, 1, None, &mut Vec::new());
+    let player = w.state.player;
+    w.hurt(kobold, 50, Harm::Actor(player), &mut Vec::new());
+    assert!(
+        (w.state.current().objects_at(at).iter()).any(|s| s.object == dagger),
+        "{:?}",
+        w.state.current().objects_at(at)
+    );
+}

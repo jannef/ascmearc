@@ -20,7 +20,7 @@
 //!   the `[temporary] blocks` actions (picking up, dropping, drinking). As the actor takes back
 //!   its own body, it all comes back where it was, anything gained in the form joined to it, and
 //!   for the player what a gift given in the form bars or no longer opens then falls, once
-//!   (`World::shed_unworn`). Death in a form is death.
+//!   (`World::shed_unworn`). Death in a form is death; a creature's melded gear falls with it.
 
 use crate::content::{ActionKind, Content, CreatureId, RaceDef, SAPIENT, Species, StatusId};
 use crate::dice::Dice;
@@ -57,6 +57,21 @@ fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, conten
     actor.equipment = equipment;
     for stack in gained {
         object::add_to_inventory(&mut actor.inventory, stack, content);
+    }
+}
+
+impl Actor {
+    /// Its melded pack and gear back on it as it dies in a form, so that what it carried falls
+    /// with it (`World::creature_dies`); nothing in its own body.
+    pub(in crate::world) fn unmeld_at_death(&mut self, content: &Content) {
+        let Some(under) = self.underneath.as_mut() else {
+            return;
+        };
+        let (inventory, equipment) = (
+            std::mem::take(&mut under.inventory),
+            std::mem::take(&mut under.equipment),
+        );
+        unmeld(self, inventory, equipment, content);
     }
 }
 
