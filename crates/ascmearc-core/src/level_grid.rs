@@ -87,7 +87,7 @@ impl<T> TryFrom<RawLevelGrid<T>> for LevelGrid<T> {
                 }
                 let mut grid = Self::chunked(width, height);
                 for (c, cells) in chunks {
-                    let whole = grid.in_bounds(c.origin()) && cells.len() == CHUNK_CELLS;
+                    let whole = grid.has_chunk(c) && cells.len() == CHUNK_CELLS;
                     if !whole || grid.is_loaded(c) {
                         return Err(format!("chunk {c:?} of a {width}×{height} grid"));
                     }
@@ -187,12 +187,18 @@ impl<T> LevelGrid<T> {
         p.x >= 0 && p.y >= 0 && p.x < self.width && p.y < self.height
     }
 
+    /// Whether chunk `c` is on the grid, counted in chunks (a chunk's `origin` far off it
+    /// overflows).
+    fn has_chunk(&self, c: Chunk) -> bool {
+        (0..self.width / CHUNK).contains(&c.x) && (0..self.height / CHUNK).contains(&c.y)
+    }
+
     /// Loads chunk `c` of a chunked grid with its row-major `cells`, replacing what it held.
     ///
     /// # Panics
     /// If the grid is dense, `c` is off it, or `cells` is not a chunk's worth.
     pub fn load(&mut self, c: Chunk, cells: Vec<T>) {
-        assert!(self.in_bounds(c.origin()), "chunk {c:?} is off the grid");
+        assert!(self.has_chunk(c), "chunk {c:?} is off the grid");
         assert_eq!(cells.len(), CHUNK_CELLS, "a chunk's worth of cells");
         let chunks = self.chunks.as_mut().expect("a dense grid has no chunks");
         chunks.insert(c, cells);
@@ -365,6 +371,9 @@ mod tests {
             vec![0u8; CHUNK_CELLS]
         );
         assert!(serde_json::from_str::<LevelGrid<u8>>(&off).is_err());
+        // Far off: its origin would overflow onto the grid.
+        let far = off.replace(r#""y":1,"x":0"#, r#""y":0,"x":536870912"#);
+        assert!(serde_json::from_str::<LevelGrid<u8>>(&far).is_err());
     }
 
     #[test]

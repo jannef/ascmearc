@@ -37,3 +37,12 @@ fn a_cell_outside_the_loaded_chunk_reads_as_unloaded() {
     assert_eq!(level.residency(here), Residency::Loaded);
     assert_eq!(level.residency(east), Residency::Unmade);
 }
+
+#[test]
+fn a_chunked_world_level_reads_back_as_written() {
+    let mut level = chunked_world(&[SQUARE]);
+    level.memory.set(at(3, 4), builtin().terrain_id("grass"));
+    let json = serde_json::to_string(&level).expect("writes");
+    let back: crate::world::LevelState = serde_json::from_str(&json).expect("reads");
+    assert_eq!(back, level);
+}
