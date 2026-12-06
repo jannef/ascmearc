@@ -390,7 +390,7 @@ impl World {
     /// by `[bloated] slow` ([`World::bloated`]); and then by the `cost` of each of its status
     /// effects (Slowed). An action is priced at the burden, hunger, and statuses its actor has as
     /// it begins.
-    fn burdened(&self, id: ActorId, price: i64) -> i64 {
+    pub(in crate::world) fn burdened(&self, id: ActorId, price: i64) -> i64 {
         let actor = &self.state.actors[&id];
         let talents = actor.talent_mods(&self.content);
         // The burden line (Pack mule) eases the burden's slowdown on top of

@@ -951,7 +951,7 @@ Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
-wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
+wedge:DIR heal[:ID[:DIR]] intimidate:X,Y mark:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
@@ -1065,6 +1065,10 @@ thaw:X,Y,R web:X,Y,R`
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the
   skill or a hostile with a mind there; `data/rules/intimidate.toml`, docs/dev/skills.md).
+- `mark:X,Y` marks the hostile creature on level cell (X, Y), one the player sees (Survival's
+  Mark, from the `from` of `data/rules/mark.toml`: a bonus to hit and damage at it, the allies'
+  too with Handle animal; refused, with no time, below it, at no hostile there, or at one marked
+  already; docs/dev/skills.md "Mark").
 
 ### Skills and places
 

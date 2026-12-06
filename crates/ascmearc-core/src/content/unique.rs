@@ -51,6 +51,11 @@ pub enum Power {
     /// and damage (`{ feller = { larger_than = "small", bonus = 6 } }`, Entbana's, #2134; on a
     /// launcher only): read where the banes are summed (`world/combat/bane.rs`).
     Feller { larger_than: usize, bonus: i32 },
+    /// A creature its arrow hits is marked for its wielder, for nothing, as Survival's Mark
+    /// marks, and its wielder may hold `extra` marks more (`{ mark = { extra = 5 } }`,
+    /// Fēolaga's, #3146; on a launcher only): read where a missile's blow is resolved and where
+    /// the marks are counted (`world/skills/mark.rs`).
+    Mark { extra: u8 },
     /// While its wearer's `slot` (the feet) is empty, their steps are this quiet, they dodge
     /// better, and their toes find the traps beside them (`{ barefoot = "feet", noise = 0, dodge =
     /// 3, feel_traps = true }`, Hushfoot's, #2133): read through [`crate::world::Actor::barefoot`],
@@ -699,6 +704,8 @@ struct PowerSpec {
     burst: Option<BurstSpec>,
     /// A bane of its shots against creatures larger than a size (a launcher's).
     feller: Option<FellerSpec>,
+    /// Its arrows mark what they hit for the wielder (a launcher's).
+    mark: Option<MarkSpec>,
     /// How many times its wielder's level the debt it keeps may reach (a Tally).
     tally: Option<u8>,
     /// What each hit taken from a creature adds to its damage against that creature (a Grudge).
@@ -762,6 +769,13 @@ struct BurstSpec {
 struct FellerSpec {
     larger_than: String,
     bonus: i32,
+}
+
+/// A `mark` power as data: `{ extra = 5 }`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MarkSpec {
+    extra: u8,
 }
 
 /// Parses the uniques table (`table`: its files in order), against `content`'s objects,
@@ -978,7 +992,7 @@ fn off_tier(
 /// armour), `thrust` (1 to 100, on a melee weapon), `tally`, `grudge`, and `oath` (with
 /// `hp_per_point`), each on a weapon, `root` (with a `renew`), `shrive` (perhaps with a
 /// `critical`, on a weapon), `wakes` (with `every` and a `resource`), `roar` (with `status`,
-/// `turns`, and `noise`, on a weapon), `credit`, `burst`, and `feller` (each on a
+/// `turns`, and `noise`, on a weapon), `credit`, `burst`, `feller`, and `mark` (each on a
 /// launcher), `pilfer` (perhaps with `contest`, `disarm`, and `skill`), `approach`,
 /// `fork` (with `percent`, on a weapon), `spread` (on a weapon), `nightside` (with `lit_from`
 /// and `to_hit`), `momentum` (with `die`, on worn armour), `gather`, `parley` (with `difficulty`,
@@ -1016,6 +1030,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         p.credit.is_some(),
         p.burst.is_some(),
         p.feller.is_some(),
+        p.mark.is_some(),
         p.pilfer.is_some(),
         p.approach.is_some(),
         p.fork.is_some(),
@@ -1031,7 +1046,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     ];
     if named.iter().filter(|&&n| n).count() != 1 {
         return Err(
-            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `cast`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
+            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `cast`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `mark`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
                 .into(),
         );
     }
@@ -1510,16 +1525,16 @@ fn wielded_power(
     }))
 }
 
-/// The power of a launcher's own a `power` table names, if it names one (`burst`, `feller`),
-/// checked: on a launcher; a burst's spell a damage spell, its radius 0 to 3 and its damage a
-/// roll; a feller's size one of `data/sizes.toml` and its bonus above 0.
+/// The power of a launcher's own a `power` table names, if it names one (`burst`, `feller`,
+/// `mark`), checked: on a launcher; a burst's spell a damage spell, its radius 0 to 3 and its
+/// damage a roll; a feller's size one of `data/sizes.toml` and its bonus above 0.
 fn launcher_power(
     p: &PowerSpec,
     def: &ObjectDef,
     content: &Content,
 ) -> Result<Option<Power>, String> {
-    let named = ["burst", "feller"];
-    let given = [p.burst.is_some(), p.feller.is_some()];
+    let named = ["burst", "feller", "mark"];
+    let given = [p.burst.is_some(), p.feller.is_some(), p.mark.is_some()];
     let Some(at) = given.iter().position(|&g| g) else {
         return Ok(None);
     };
@@ -1542,6 +1557,9 @@ fn launcher_power(
             damage,
             ice: burst.ice,
         })));
+    }
+    if let Some(mark) = &p.mark {
+        return Ok(Some(Power::Mark { extra: mark.extra }));
     }
     let feller = p.feller.as_ref().expect("the one named");
     let larger_than = (content.size_index(&feller.larger_than))
