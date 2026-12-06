@@ -32,17 +32,8 @@ description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen 
 [another_head]
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
-[arcane_bolt]
-description = { text = "Puhtaan voiman salama kädestäsi kohti paikkaa, johon tähtäät (loitsu, maksaa manaa); se lävistää jokaisen, joka on sen linjalla.", of = "a40aa5" }
-
-[arcane_mastery]
-description = { text = "Manasi palaa kaksi kertaa nopeammin.", of = "524e48" }
-
 [arcane_training]
 description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
-
-[archmage]
-description = { text = "Loitsusi ovat kaksi askelmaa ylempänä tikapuillaan, ja ne maksavat puolet vähemmän manaa.", of = "6c4547" }
 
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
@@ -113,9 +104,6 @@ description = { text = "Pyydä jumalasi suosiota (loitsu, maksaa manaa): hetken 
 [blight]
 description = { text = "Turmeluksen purkaus sinne, minne tähtäät (loitsu, maksaa manaa): se kuihduttaa lihaa ja myrkyttää jokaisen, johon se ulottuu.", of = "7e0375" }
 
-[blink]
-description = { text = "Olet muualla, muutaman ruudun päässä (maksaa manaa), vapaana kaikesta, mikä sinua piteli.", of = "b44676" }
-
 [blood_frenzy]
 description = { text = "Raivotessasi taistelet verihurmassa: iskusi tulevat viidenneksen nopeammin, ja jokainen tappo ruokkii tulta.", of = "1bbcf6" }
 
@@ -178,9 +166,6 @@ description = { text = "Mahasi on pata: raadot eivät koskaan vahingoita sinua, 
 
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
-
-[chain_lightning]
-description = { text = "Salama kohti paikkaa, johon tähtäät (loitsu, maksaa manaa): se iskee ensimmäiseen tiellään olevaan olentoon ja hyppää sitten seuraavaan ja taas seuraavaan.", of = "a1168c" }
 
 [champion]
 description = { text = "Kriittiset iskusi lähitaisteluaseilla iskevät vielä kovempaa.", of = "3e1d35" }
@@ -358,9 +343,6 @@ description = { text = "Haltiajousimiehen silmä: nuolesi löytävät heikot koh
 
 [ember_veined]
 description = { text = "Suonesi hehkuvat: tuli vaivaa sinua vähemmän, ja sinusta hohtaa himmeää punaista valoa, jossa näet, ja jossa sinut nähdään.", of = "b7f85a" }
-
-[empower]
-description = { text = "Loitsusi ovat askelmaa ylempänä tikapuillaan ja maksavat hieman vähemmän.", of = "62ad9c" }
 
 [evasion]
 description = { text = "Heittäydyt tulen ja salaman tieltä: purkaukset ja salamat, niin ansoista kuin kääröistäkin, tekevät sinulle puolet vahingosta.", of = "0739cc" }
@@ -1015,9 +997,6 @@ description = { text = "Osaat pysytellä varjoissa: katseet liukuvat ohitsesi he
 [sharp_eyed]
 description = { text = "Harva asia jää silmältäsi huomaamatta: huomaat näkyvistä pysyttelevät aiemmin.", of = "ba8033" }
 
-[shatter]
-description = { text = "Voiman jysähdys sinne, minne tähtäät (maksaa manaa): se rikkoo seiniä, jäätä, suljettuja ovia ja suljettuja arkkuja.", of = "ed2758" }
-
 [shield_expert]
 description = { text = "Kilpesi torjuu useampia iskuja (kilpi +1 torjuntaasi), ja taistellessasi aseella ja kilvellä lyöt kilvellä useammin.", of = "423c4f" }
 
@@ -1149,9 +1128,6 @@ description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoi
 
 [stylist]
 description = { text = "Taistelet valitsemallasi tyylillä kuin olisit harjaantuneempi kuin olet.", of = "1597bf" }
-
-[sunfire]
-description = { text = "Pala aurinkoa purkautuu sinne, minne tähtäät (loitsu, maksaa manaa): kaikki sen alla palaa, ja pimeys karkotetaan.", of = "107925" }
 
 [supple]
 description = { text = "Väistö +1, ja raskas kuorma haittaa väistelyäsi vähemmän. Puun kaudella, kylvökuusta lehtikuuhun, olet vielä notkeampi.", of = "fbc77d" }

@@ -203,8 +203,8 @@ school, each with what writing it costs you in [mana](mana.md#spending-it) and h
 Choose one, and you write its scroll on the first blank scroll you carry.
 
 - **The price** is three times the spell's mana. That is what casting it would cost you before
-  [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour, School focus, Empower, and
-  Archmage counted, and then the whole is cut by Frugal caster. Fireball's 26 becomes 78, Magic
+  [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour, School focus, and
+  Brimming counted, and then the whole is cut by Frugal caster. Fireball's 26 becomes 78, Magic
   missile's 3 becomes 9, and Identify's 60 becomes 180.
 - **The time** is the time reading the spell's [grimoire](learning-spells.md#learning-a-spell) takes: 100 turns at difficulty 8
   plus 20 for each point above it,

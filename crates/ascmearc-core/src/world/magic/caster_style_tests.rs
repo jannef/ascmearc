@@ -31,6 +31,7 @@ fn ray_wizard() -> World {
         content_with_bolt("shape = \"ray\"\nresolution = \"attack\"\nrange = 8\ndamage = \"3d6\"");
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
+    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     w
 }
 
@@ -39,6 +40,7 @@ fn touch_wizard() -> World {
     let content = content_with_bolt("shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"");
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
+    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     w
 }
 

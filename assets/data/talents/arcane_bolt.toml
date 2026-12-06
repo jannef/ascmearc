@@ -1,8 +1,0 @@
-[[talent]]
-id = "arcane_bolt"
-name = "Arcane bolt"
-tree = "class"
-granted = true
-description = "A bolt of raw force from your hand toward a place you aim at (a spell, paid in mana), through everyone on its line."
-effects = [{ kind = "spell", spell = "arcane_bolt" }]
-systems = ["spells", "mana", "combat"]

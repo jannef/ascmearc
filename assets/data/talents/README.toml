@@ -552,8 +552,7 @@
 #                                 types"): Conductor
 #   spell_mod { ... }             what it does to its spells through the six hooks (the spell
 #                                 scaling design §7.1; docs/dev/spells.md "The hooks"), each
-#                                 field optional, at least one given: rungs (higher on an own
-#                                 cast's damage and heal ladders), scroll_rungs (the spell
+#                                 field optional, at least one given: scroll_rungs (the spell
 #                                 scrolls read), wand_rungs (the wands used), reach_rungs,
 #                                 degree_rungs; sides (every die bigger), dice (more of the
 #                                 roll's first kind), bonus (on the roll); reroll (a die showing
@@ -563,8 +562,9 @@
 #                                 percent more mana, -100 to 100); when = ["fire", ...] (the
 #                                 spell tags it acts on: a school, kind, shape, or damage type;
 #                                 none: every spell). On a talent with `choice = "school"` the
-#                                 choice is its filter and `when` is left out. Empower
-#                                 { rungs = 1 }, Keen mind { sides = 1 }, School focus { cost =
+#                                 choice is its filter and `when` is left out. No talent
+#                                 raises its own casts' rungs (#3112: a `rungs` is refused).
+#                                 Keen mind { sides = 1 }, School focus { cost =
 #                                 -10, cells = 1 }, a rider { rider = { status =
 #                                 "sluggish", severity = 1 }, when = ["fire"] }. Nothing bounds
 #                                 what it adds (decision 16)

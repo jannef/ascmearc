@@ -98,6 +98,13 @@ pub(in crate::world) fn sp(name: &str) -> SpellId {
     BUILTIN.spell_id(name).expect("a spell")
 }
 
+/// The player learns `spell` of its world's content (a wizard's table gives no spell past
+/// level 1, #3112).
+pub(in crate::world) fn learn(w: &mut World, spell: &str) {
+    let id = w.content().spell_id(spell).expect("a spell");
+    w.player_mut().spells.insert(id, 1);
+}
+
 fn own(world: &World, spell: SpellId) -> Option<Option<Unavailable>> {
     (world.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Spell(spell))
@@ -248,10 +255,7 @@ fn every_caster_has_its_table_by_level_sixty() {
             "Ray of frost",
             "Burning hands",
             "Arcane training",
-            "Magic missile",
             "Knock",
-            "Blink",
-            "Shatter",
             "Scribe"
         ]
     );
@@ -493,6 +497,7 @@ fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
 fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     let mut w = world("wizard");
     reach(&mut w, 18);
+    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().talents.forget("frugal_caster");
@@ -518,9 +523,8 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     w.apply(&Action::Cast("fireball".into(), Some(far)));
     assert!(w.state.actors[&target].hp < before);
     assert!(w.state.player().talents.has("frugal_caster"));
-    // Level 11 × 2.4 for a burst of radius 2, less Empower's tenth (23), less Frugal caster's
-    // fifth (18).
-    assert_eq!(w.state.player().mana, 22);
+    // Level 11 × 2.4 for a burst of radius 2 (26), less Frugal caster's fifth (21).
+    assert_eq!(w.state.player().mana, 19);
 }
 
 #[test]
@@ -675,7 +679,7 @@ fn blight_poisons_everyone_it_reaches() {
 }
 
 #[test]
-fn the_rung_talents_and_archmage_mana() {
+fn scroll_adepts_rung_is_the_scrolls_only() {
     let content = BUILTIN.clone();
     let book = content.talents();
     let mods = |ids: &[&str]| {
@@ -698,12 +702,6 @@ fn the_rung_talents_and_archmage_mana() {
         ),
         (1, 0)
     );
-    assert_eq!(every(&["empower"]).rungs, 1);
-    assert_eq!(every(&["scroll_adept", "empower", "archmage"]).rungs, 3);
-    let all = mods(&["scroll_adept", "empower", "archmage"]);
-    // Archmage's half and Empower's tenth off.
-    assert_eq!((all.magic.spell_mana(10), all.magic.spell_mana(1)), (4, 1));
-    assert_eq!(mods(&[]).magic.spell_mana(9), 9);
 }
 
 #[test]

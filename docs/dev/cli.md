@@ -850,7 +850,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   bonus in basis points (the quests' and Shrewd investor's), `invest 98.24 gold, week 74260, bonus 0 bp`; the stat training marks
   with the price in force (the drop's for a negative pile), `stat marks St 120/160, To -30/75`;
   each known spell's rung of its roll's ladder with the score and the outside rungs, `fireball
-  rung 2/4 (In 16; +1 Empower)`; the profane gifts held and each tier's pool, the gifts a draw
+  rung 2/4 (In 16; +1 worn)`; the profane gifts held and each tier's pool, the gifts a draw
   may give now of all the tier holds, `profane 1 held; pool lesser 4/4, greater 0/1, dire 2/2`;
   the study check's points, `study +14 (Decipher script 108)` (the `study` points, then the
   skill's trained value) or `cannot learn: not trained in Decipher script`.

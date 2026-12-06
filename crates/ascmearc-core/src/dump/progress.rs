@@ -210,8 +210,9 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             "{} {score}",
             content.english_word(ladder.stat.abbrev(), "bare")
         )];
-        for (name, rungs) in player.spell_rung_sources(content, def) {
-            why.push(format!("+{rungs} {name}"));
+        let worn = player.worn_spell_mods(content).rungs;
+        if worn > 0 {
+            why.push(format!("+{worn} worn"));
         }
         rows.push(format!(
             "{} rung {rung}/{} ({})",

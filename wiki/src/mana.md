@@ -116,11 +116,10 @@ This cut comes last, after everything else that changes the cost of a spell or a
 spells, [rods](wands-and-rods.md#rods), and summoning.
 
 The half counts every talent and item that makes a spell or a rod cheaper, not only this last
-cut: *[Archmage](class-wizard.md#talent-archmage)*, *[Empower](class-wizard.md#talent-empower)*,
-and *[School focus](talents-mind.md#talent-school-focus)* on a spell,
+cut: *[School focus](talents-mind.md#talent-school-focus)* on a spell,
 *[Channeler](talents-mind.md#talent-channeler)* on a rod. However you stack them, a spell or a rod
-costs at least half its price without them. For example, a spell of 11 mana costs 6 with
-Archmage, Empower, and Frugal caster, not 3.
+costs at least half its price without them. For example, a spell of 10 mana costs 5 with
+School focus, Frugal caster, and two 20 % rings, not 4.
 
 The talent *[Blood magic](talents-mind.md#talent-blood-magic)* gives you an ability (in the
 [abilities menu](abilities.md#the-abilities-menu)) that turns 5 of your hit points into 3 mana at

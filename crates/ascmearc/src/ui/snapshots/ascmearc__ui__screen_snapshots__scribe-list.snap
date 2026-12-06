@@ -9,6 +9,9 @@ expression: shown
 
 
 
+
+
+
                   ┌─ Scribe: which spell? ───────────────────────────────────────┐
                   │                                                              │
                   │   You carry no blank scroll to write on.                     │
@@ -16,11 +19,6 @@ expression: shown
                   │ Evocation                                                    │
                   │ > a - Burning hands             18 mana    about 12 minutes  │
                   │   b - Ray of frost              12 mana    about 12 minutes  │
-                  │   c - Magic missile             12 mana    about 16 minutes  │
-                  │   d - Arcane bolt               33 mana    about 22 minutes  │
-                  │   e - Shatter                   42 mana    about 26 minutes  │
-                  │ Conjuration                                                  │
-                  │   f - Blink                     18 mana    about 22 minutes  │
                   │                                                              │
-                  │ a-f or Enter write   Esc back                                │
+                  │ a-b or Enter write   Esc back                                │
                   └──────────────────────────────────────────────────────────────┘
