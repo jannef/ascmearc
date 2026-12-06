@@ -1587,12 +1587,10 @@ impl Actor {
         let mods = self.mods(content);
         let weapon = self.weapon_item(content).map(|i| &self.inventory[i]);
         let talents = self.talent_mods(content);
-        // Martial arts: bare hands roll a bigger die.
+        // Bare hands roll the die of their Unarmed value (#3011).
         let unarmed = || {
             let mut fists = Attack::unarmed(content.unarmed_damage());
-            if let Some(sides) = talents.offence.unarmed_die {
-                fists.damage = crate::dice::Dice::of(1, u32::from(sides)).into();
-            }
+            fists.damage = crate::dice::Dice::of(1, self.fist_sides(content)).into();
             fists
         };
         let (attack, local, penetration, added) = match (weapon, natural) {
@@ -1831,25 +1829,38 @@ impl Actor {
         Some((shield, self.stanced(content, profile)))
     }
 
+    /// The sides of the one die its bare hands (and its kicks) roll: the Unarmed skill's `die` at
+    /// its value (1d3 without the curve), a talent's `unarmed_die` (Clawed) a floor under it
+    /// (#3011).
+    pub fn fist_sides(&self, content: &Content) -> u32 {
+        let skill = content.weapon_skills().of_role(Role::Unarmed);
+        let curve = match self.benefit(content, skill).die {
+            0 => crate::combat::UNARMED_SIDES,
+            sides => u32::from(sides),
+        };
+        let floor = self.talent_mods(content).offence.unarmed_die;
+        curve.max(floor.map_or(0, u32::from))
+    }
+
     /// What its kicks at a creature do: an unarmed blow whatever it wields
-    /// (bare hands' damage, Strength to hit and to damage), with what its unarmed fighting gives,
-    /// the affixes of everything it wears and wields, and its combat
-    /// stance. Mighty kick rolls its one bigger die instead of bare
-    /// hands'; with Martial arts' die too, the bigger of the two and Mighty kick's bonus
-    /// (`kick_die`'s `bonus`). Crusher adds its penetration. A Firewalk power's fire rides
-    /// it.
+    /// (its bare hands' die, Strength to hit and to damage), with what its unarmed fighting
+    /// gives, the affixes of everything it wears and wields, and its combat stance. A `kick_die`
+    /// (Mighty kick) rolls the bigger of its die and the bare hands', its `bonus` on top when the
+    /// bare hands' die is at least as big (#3011). Crusher adds its penetration. A Firewalk
+    /// power's fire rides it.
     pub fn kick(&self, content: &Content) -> Profile {
         let skill = content.weapon_skills().of_role(Role::Unarmed);
         let mods = self.mods(content);
         let talents = self.talent_mods(content);
         let mut fists = Attack::unarmed(content.unarmed_damage());
-        // Mighty kick's die, or Martial arts', the bigger; with both, Mighty kick's bonus on top.
+        let hands = self.fist_sides(content);
         let offence = &talents.offence;
-        if let Some(sides) = offence.kick_die.max(offence.unarmed_die) {
-            let both = offence.kick_die.is_some() && offence.unarmed_die.is_some();
-            let bonus = if both { offence.kick_bonus } else { 0 };
-            fists.damage = (crate::dice::Dice::of(1, u32::from(sides)).plus(bonus)).into();
-        }
+        let die = match offence.kick_die.map(u32::from) {
+            Some(kick) if kick > hands => crate::dice::Dice::of(1, kick),
+            Some(_) => crate::dice::Dice::of(1, hands).plus(offence.kick_bonus),
+            None => crate::dice::Dice::of(1, hands),
+        };
+        fists.damage = die.into();
         let mut profile = Profile::melee(&fists, &self.stats_with(content, &mods))
             .with(&self.benefit(content, skill));
         mods.sharpen(&mut profile);

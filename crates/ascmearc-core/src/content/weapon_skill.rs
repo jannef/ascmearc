@@ -8,7 +8,8 @@
 //!   a [`Role`] (what uses it), the `curve` of its `auto_at`, and its benefits ([`Benefit`]),
 //!   each a curve over value (#2839): 11 numbers are the points at value 0, 10, ..., 100, or
 //!   `[value, amount]` pairs; straight between points, rounded down, level after the last (the
-//!   regular skills' [`Growth::Curve`]). Value 0 is untrained: no benefits.
+//!   regular skills' [`Growth::Curve`]). Value 0 is untrained: no benefits (the bare-hand `die`
+//!   aside, which reads 1d3 there: what bare hands roll, not a bonus; #3011).
 //! - **Fighting styles** are skills of role [`Role::Style`]: the same values, marks, curve, and
 //!   benefits, and a [`Style`]: the [`Grip`] they are fought in (what the hands hold for a blow,
 //!   or the kind of attack) and the weapon skills they are fought with. Fighting with two
@@ -378,6 +379,9 @@ pub struct Benefit {
     pub max_dex: u8,
     /// An armour skill's: Protection while the body armour worn names it.
     pub protection: i32,
+    /// The skill of bare hands': the sides of the one die bare hands and kicks roll (0: not
+    /// given, bare hands' own 1d3; `Actor::fist_sides`, #3011).
+    pub die: u8,
 }
 
 impl Benefit {
@@ -406,6 +410,7 @@ impl Benefit {
             sneak: self.sneak.saturating_add(other.sneak),
             max_dex: self.max_dex.saturating_add(other.max_dex),
             protection: self.protection + other.protection,
+            die: self.die.max(other.die),
         }
     }
 
@@ -616,6 +621,7 @@ struct SkillSpec {
     sneak: Option<ListSpec>,
     max_dex: Option<ListSpec>,
     protection: Option<ListSpec>,
+    die: Option<ListSpec>,
     #[serde(default)]
     hidden: bool,
     attack_cost: Option<u32>,
@@ -681,7 +687,7 @@ fn small(amount: i32) -> u8 {
 }
 
 /// Every field of [`Benefit`], in the order a skill's benefits are kept.
-const FIELDS: [Field; 22] = [
+const FIELDS: [Field; 23] = [
     Field {
         id: "to_hit",
         small: false,
@@ -814,6 +820,12 @@ const FIELDS: [Field; 22] = [
         given: |s| &s.protection,
         set: |b, a| b.protection = a,
     },
+    Field {
+        id: "die",
+        small: true,
+        given: |s| &s.die,
+        set: |b, a| b.die = small(a),
+    },
 ];
 
 impl SkillSpec {
@@ -864,6 +876,8 @@ impl SkillSpec {
             "cells" => is(Grip::RangedSpell),
             // The attack's weapon skill steps the sneak multiplier, never its style.
             "sneak" => role != Role::Style,
+            // Bare hands' die grows with the skill of bare hands alone (#3011).
+            "die" => role == Role::Unarmed,
             _ => true,
         };
         let mut benefits = Vec::new();
@@ -872,6 +886,13 @@ impl SkillSpec {
                 continue;
             };
             let growth = list.growth(field.id, field.small)?;
+            // Straight between points of 1 side or more reads 1 or more: a die always has sides.
+            if field.id == "die"
+                && let Growth::Curve(points) = &growth
+                && points.iter().any(|&(_, sides)| sides < 1)
+            {
+                return Err("`die`: each point is 1 side or more".into());
+            }
             if !used(field.id) {
                 return Err(match grip {
                     Some(grip) => format!(
@@ -1250,8 +1271,14 @@ mod tests {
             [0, 49, 50, 69, 70, 89, 90, 99, 100, 500].map(|v| gain.divisor(v)),
             [1, 1, 2, 2, 4, 4, 5, 5, 10, 10]
         );
+        // Untrained gives nothing; the bare-hand die is what bare hands roll, not a bonus: it
+        // reads 1d3 at 0 (#3011).
         for (skill, _) in table.ids() {
-            assert_eq!(table.benefit(skill, 0), Benefit::default());
+            let untrained = Benefit {
+                die: 0,
+                ..table.benefit(skill, 0)
+            };
+            assert_eq!(untrained, Benefit::default());
         }
         // Every configuration is one style: the staff its own, any other two-handed weapon a
         // great weapon, every launcher a marksman's.
@@ -1857,5 +1884,24 @@ mod tests {
             let e = parse(&text).unwrap_err();
             assert!(e.contains(why), "{why}: {e}");
         }
+    }
+
+    /// The bare-hand die (#3011) grows on the skill of bare hands alone.
+    #[test]
+    fn a_die_is_for_the_unarmed_skill_only() {
+        let die = "die = [[0, 3], [90, 12]]";
+        let e = parse(&format!("{MARKS}{}", skill("a", "melee", die))).unwrap_err();
+        assert!(
+            e.contains("`die` does nothing for a skill of role `melee`"),
+            "{e}"
+        );
+    }
+
+    /// A die has a side at every value: a point of 0 sides is refused.
+    #[test]
+    fn a_die_of_no_sides_is_refused() {
+        let die = "die = [[0, 0], [90, 12]]";
+        let e = parse(&format!("{MARKS}{}", skill("u", "unarmed", die))).unwrap_err();
+        assert!(e.contains("`die`: each point is 1 side or more"), "{e}");
     }
 }

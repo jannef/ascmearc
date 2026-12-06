@@ -102,7 +102,7 @@ pub(super) fn weapons(content: &Content) -> String {
         out,
         "\nBare hands: {} (plus your Strength, as every blow), critical on {}, ×{}; a blow takes \
          {}, a kick {}.",
-        combat::Attack::unarmed(None).damage,
+        bare_hands(content),
         threat_range(combat::DEFAULT_THREAT),
         combat::DEFAULT_CRIT,
         takes(own(Role::Unarmed, ActionKind::Melee)),
@@ -538,7 +538,7 @@ pub(super) fn to_hit(content: &Content) -> String {
         out,
         "| The weapon ([below](#damage)) | its to-hit and damage dice; bare hands {} | the \
          missile weapon's to-hit and dice (its draw weight included) | the thrown weapon's |",
-        combat::unarmed_dice()
+        bare_hands(content)
     );
     out.push_str(
         "| Strength below what a bow needs | - | \u{2212}1 to hit and \u{2212}1 damage for each \
@@ -770,4 +770,25 @@ pub(super) fn regeneration(_content: &Content) -> String {
         combat::REGEN_PER_TOUGHNESS
     );
     out
+}
+
+/// What bare hands roll: the Unarmed skill's die untrained, and how far it grows with the value
+/// ([`Benefit::die`](ascmearc_core::content::Benefit), #3011); 1d3 without the curve.
+fn bare_hands(content: &Content) -> String {
+    let skills = content.weapon_skills();
+    let die = |value| {
+        let sides = (skills.of_role(Role::Unarmed)).map_or(0, |id| skills.benefit(id, value).die);
+        match sides {
+            0 => combat::unarmed_dice(),
+            sides => ascmearc_core::dice::Dice::of(1, u32::from(sides)),
+        }
+    };
+    let (low, high) = (die(0), die(ascmearc_core::skills::MAX_VALUE));
+    if low == high {
+        return low.to_string();
+    }
+    format!(
+        "{low}, a die that grows with your [Unarmed](weapon-skills.md#what-a-value-gives) value \
+         to {high}"
+    )
 }

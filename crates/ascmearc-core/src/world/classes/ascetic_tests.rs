@@ -214,44 +214,6 @@ fn roundhouse_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-// The unarmed die (#1733).
-
-#[test]
-fn the_bare_hand_die_grows_with_the_level_and_mighty_kick_adds_to_it() {
-    let mut w = ascetic(1);
-    let content = w.content().clone();
-    let fists = |w: &World| w.state.player().melee(&content).damage.to_string();
-    let kick = |w: &World| w.state.player().kick(&content).damage.to_string();
-    assert_eq!((fists(&w), kick(&w)), ("1d6".into(), "1d6".into()));
-    // Mighty kick: the bigger die and its bonus on top, so it adds to Martial arts' kick.
-    w.player_mut().talents.take("mighty_kick", None);
-    assert_eq!((fists(&w), kick(&w)), ("1d6".into(), "1d6+2".into()));
-    for (level, die) in [
-        (11, "1d6"),
-        (12, "1d8"),
-        (25, "1d10"),
-        (40, "1d12"),
-        (60, "1d12"),
-    ] {
-        reach(&mut w, level);
-        w.player_mut().equipment = Default::default();
-        assert_eq!(fists(&w), die, "level {level}");
-        assert_eq!(kick(&w), format!("{die}+2"), "level {level}");
-    }
-}
-
-#[test]
-fn mighty_kick_without_martial_arts_rolls_its_own_die() {
-    let mut w = world("warrior");
-    let content = w.content().clone();
-    w.player_mut().equipment = Default::default();
-    let bare = w.state.player().kick(&content).damage.to_string();
-    w.player_mut().talents.take("mighty_kick", None);
-    let kick = w.state.player().kick(&content).damage.to_string();
-    assert_ne!(bare, kick);
-    assert_eq!(kick, "1d6", "no bonus without a bare-hand die of their own");
-}
-
 // Step of the wind (#847).
 
 const STEP: ClassActive = ClassActive::StepOfTheWind;

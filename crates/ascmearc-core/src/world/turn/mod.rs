@@ -35,6 +35,7 @@ cfg_if! {
         mod tests;
         mod pool_tests;
         mod tier_tests;
+        mod unarmed_die_tests;
         mod time_tests;
         mod voice_tests;
         mod weather_tests;
