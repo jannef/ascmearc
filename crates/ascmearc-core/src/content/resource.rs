@@ -367,6 +367,12 @@ mod tests {
     }
 
     #[test]
+    fn a_focus_resource_is_unknown() {
+        // The ranger's Focus went into stamina (#3131): nothing names it any more.
+        assert_eq!(crate::test_support::builtin().resource_id("focus"), None);
+    }
+
+    #[test]
     fn resources_parse_in_order_with_their_rules() {
         let text = format!(
             "{RAGE}[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\n\
