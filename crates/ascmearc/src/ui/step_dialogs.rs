@@ -5,7 +5,7 @@
 //! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
-use super::text::{step_dialogs as T, ui, ui_msg, ui_with, word};
+use super::text::{label, step_dialogs as T, ui, ui_msg, ui_with, word};
 use crate::ui::{Aim, AimKind, Dialog, ScreenAction, ScreenName};
 use ascmearc_core::ability::Ability;
 use ascmearc_core::content::{LevelKind, Offer, RecipeUse, TerrainId};
@@ -277,7 +277,7 @@ fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     let (terrain, offer) = offered_at(view, dir)?;
     let ability = Ability::offered(offer)?;
     let (label, then) = (
-        ability.name(view.content()).into_owned(),
+        label(view.content().ability_phrase(ability)),
         ScreenAction::UseAbility(ability),
     );
     let id = &view.content().terrain(terrain).id;

@@ -1,6 +1,7 @@
 //! English, the language the message ids are generated from (`docs/dev/localization.md`):
 //! `lang/en/lang.toml`, every `lang/en/messages/<file>.toml`, and the app's UI text, every
-//! `lang/en/ui/<module>.toml` (its ids `ui.<module>.<name>`), with the plural dictionary.
+//! `lang/en/ui/<module>.toml` (its ids `ui.<module>.<name>`), and its own words for what the data
+//! does not name, every `lang/en/lexicon/<kind>.toml`, with the plural dictionary.
 //! Dumps and the tests render the log in it; the app renders the language chosen, English for what
 //! it lacks (`languages.rs`). Without `lang/en/lang.toml` it is English with no templates: literal lines read as
 //! written, a template's message as its `[id]`; a test's own files without it read the shipped
@@ -39,10 +40,11 @@ impl std::ops::DerefMut for English {
 const LANG: &str = "lang/en/lang.toml";
 const MESSAGES: &str = "lang/en/messages";
 const UI: &str = "lang/en/ui";
+const LEXICON: &str = "lang/en/lexicon";
 
 impl Content {
-    /// Reads English's `lang.toml`, its message templates, and its UI text; after the plurals, which its
-    /// morphology takes.
+    /// Reads English's `lang.toml`, its message templates, its UI text, and its own words; after
+    /// the plurals, which its morphology takes.
     pub(super) fn load_english(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         // A test's own files without English read the shipped English, as the game always has.
         #[cfg(test)]
@@ -68,6 +70,11 @@ impl Content {
         // The UI text is the app's (it renders it, `ui/text.rs`, and fits it where it places it).
         for (path, stem, text) in files.in_dir(UI) {
             (self.english.add_templates(&format!("ui.{stem}"), text))
+                .map_err(|e| ContentError::new(path, e.message()))?;
+        }
+        // English's own words, for what the data does not name (the built-in abilities, #3151).
+        for (path, kind, text) in files.in_dir(LEXICON) {
+            (self.english.add_lexicon(kind, text))
                 .map_err(|e| ContentError::new(path, e.message()))?;
         }
         Ok(())

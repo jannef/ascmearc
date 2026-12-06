@@ -992,17 +992,12 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// What the abilities menu says `ability` does: its own line, but Pray's away from an old
-    /// altar that of the band of favour of the player's standing.
-    pub fn ability_description(&self, ability: Ability) -> &'a str {
-        match ability {
-            Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
-                crate::world::prayer_title(self.content, self.player, &self.progress.piety)
-                    .map_or_else(
-                        || ability.description(self.content),
-                        |(_, b)| &b.description,
-                    )
-            }
+    /// What the abilities menu says `ability` does, in the player's language: its own line
+    /// ([`Ability::description`]), but Pray's away from an old altar that of the band of favour
+    /// of the player's standing ([`PerceptionView::pray_description`]).
+    pub fn ability_description(&self, ability: Ability) -> crate::lang::Msg {
+        match (ability, self.pray_description()) {
+            (Ability::Pray, Some(line)) => line,
             _ => ability.description(self.content),
         }
     }

@@ -1,11 +1,23 @@
 # Lines of data: the professions' rows of `data/recipes.toml` (`recipes:profession.<skill>.<field>`).
 # `verb` is the craft dialog's verb, an imperative before what is made ("Keitä parannusjuoma?");
-# `failed` and `fumbled` are said when a brew goes wrong.
+# `failed` and `fumbled` are said when a brew goes wrong; `description` is the abilities menu's line
+# under the profession's row.
 
 [profession.alchemy]
+description = { text = "Ohjeesi juomien keittäjänä.", of = "2d96f2" }
 failed = { text = "Juoma samenee ja laskeutuu sakeaksi. Sitä et aikonut keittää.", of = "c953cb" }
 fumbled = { text = "Juoma kuohuu ja muuttuu väriin, josta yksikään kirja ei kerro.", of = "b542bf" }
 verb = { text = "Keitä", of = "3f5e99" }
 
 [profession.enchanting]
+description = { text = "Työsi lumoajana.", of = "14aab4" }
 verb = { text = "Lumoa", of = "3a3869" }
+
+[profession.jewelcraft]
+description = { text = "Työsi jalokiviseppänä.", of = "42e522" }
+
+[profession.metalcraft]
+description = { text = "Ohjeesi seppänä.", of = "26e970" }
+
+[profession.woodcraft]
+description = { text = "Ohjeesi puuseppänä.", of = "6b7db7" }

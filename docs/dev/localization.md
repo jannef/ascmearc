@@ -1087,10 +1087,19 @@ attack's name (`attack_name:<creature>.<n>`), a breath's and a burst's noun (`br
   by the name the record keeps, a place, how they died as the app rendered it for a grave), a
   save's place another version wrote (`record`), and ids the content has no word for (`id`).
 
-**Still as written, outside the guard**: an ability's description on the abilities menu
-(`PerceptionView::ability_description`: a spell's, a talent's, a weapon ability's, a class
-active's, a prayer's, which the data writes in several files), a lucky day's `title` in a name
-("Brakka, the Iron Scourge"), and the wiki's tables, which are English by design.
+**The abilities menu's words** (#3151): an ability's description (`Ability::description`, a
+`Msg`; `PerceptionView::ability_description` with Pray's band of favour) is the data's
+`description` as a line of data (a spell's, a talent's for a class active and a birth sign's gift,
+a skill's, a song's, a weapon ability's `weapon_ability:<id>.description`, a profession's
+`recipes:profession.<skill>.description`), and for an ability the data does not describe (a skill
+use, an order to allies, a place's offer, Rig a trap, Make do and mend, Field forge) a message of
+`messages/ability_description.toml`, by the ability's id. The names the data does not give those
+abilities are English's own lexicon words, `lang/en/lexicon/ability.toml` (`ability:<id>`, read
+into English's `Language` by `content/english.rs`; `Ability::name` reads them back), which a
+translation's `lexicon/ability.toml` overlays like every `ability:` word.
+
+**Still as written, outside the guard**: a lucky day's `title` in a name ("Brakka, the Iron
+Scourge"), and the wiki's tables, which are English by design.
 
 ## UI text (L6)
 
@@ -1384,6 +1393,7 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `trap:<id>.message` | a trap seen going off (L4o) |
 | `status:<id>.dies`, `trap:<id>.sign`, `damage_type:<id>.verb`, `.you`, `creature:<id>.breath.verb`, `.burst.verb`, `.summon.verb`; `trap:<id>.verb`, `object:<id>.verb`, `creature:<id>.attack.<n>.verb`, `spell:<id>.cast.verb` with their `.you`, `creature:<id>.throw.verb`, `creature:<id>.dies` (#2028) | the data's words beside a name (#1995, "Phrases"; `content/data_word.rs`), said in a role of the line they stand in |
 | `spells:types.<damage type>.words` | a spell type's rule after a spell's roll (`magic.roll_rule`'s `rule`, #2028; `content/data_word.rs`) |
+| `recipes:profession.<skill>.description` | a profession's line in the abilities menu (#3151) |
 | `recipe:<id>.verb`, `recipes:profession.<skill>.verb`, `stock:group.<group>.verb`, `stock:gems.verb` | the craft dialog's verb (`CraftPlan::verb`, #2028; "Reasons core composes") |
 | `prayer:words.<face>.pray`, `.nothing`, `.unheard`, `.stranger`, `.weary`, `.tired`; `prayer:use.<id>.<face>` | the prayer begun, refused, and unheard, a stranger's altar's silence, the god's wrath at a prayer that asked too much, Pray's clause while the god is tired, and each use answered, in the face's words |
 | `faith:<id>.words.<field>` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`); `faith:<id>.use.<use>` | a faith's own words for its prayers, said in place of the face's; `silent` the abilities menu's reason where its god answers nothing |
@@ -1402,7 +1412,7 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `scenario:<id>.arrival` | a scenario's first line after the welcome (#2035) |
 | `ending:<id>.title`, `.ask`, `.coda`, `.record` | an ending row's words: the dialog before leaving, the end screen, and the Graveyard's line for one who left (`EndingDef::line`; `docs/dev/campaign.md` "Endings") |
 | `unique:<id>.phrase`, `.lore`; `spell:<id>.description`; `rod_effect:<id>.name`, `.description`; `slot:<id>.mark` | an item's description's words from the data, and a slot's mark in the inventory (#2035, `data_line::describe_lines`) |
-| `race:<id>.description`, `class:<id>.description`, `faith:<id>.description`, `talent:<id>.description`, `skill:<id>.description`, `scenario:<id>.description`, `terrain:<id>.description`, `chest:<band>.description`, `sign_animal:<id>.description`, `sign_element:<id>.description`, `lucky:<element>.<animal>.<day>.description`, `animated:<body>.moves`, `status:<id>.death` | what the screens and the look line show of the data (#2035, `data_line::shown_lines`; the app's `ui::text::data_line`) |
+| `race:<id>.description`, `class:<id>.description`, `faith:<id>.description`, `talent:<id>.description`, `skill:<id>.description`, `scenario:<id>.description`, `terrain:<id>.description`, `chest:<band>.description`, `sign_animal:<id>.description`, `sign_element:<id>.description`, `song:<id>.description`, `weapon_ability:<id>.description`, `lucky:<element>.<animal>.<day>.description`, `animated:<body>.moves`, `status:<id>.death` | what the screens and the look line show of the data (#2035, `data_line::shown_lines`; the app's `ui::text::data_line`) |
 | `dialogue:<scope>.mutter_verb` | how a creature mutters, its dialogue's `mutter` `verb` (`dialogue_line.rs`; without one, `talk.verb_mutters`) |
 | `quest:<id>.name`, `shop:<id>.title`, `encounter:<campaign>.<entry>.name`, `calendar:months.<n>`, `level:<id>.burial.epitaph`, `level:<id>.legend.<char>.epitaph` | names kept in saves ("Names kept in saves", below) |
 

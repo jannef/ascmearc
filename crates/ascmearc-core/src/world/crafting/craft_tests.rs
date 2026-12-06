@@ -214,7 +214,10 @@ fn the_abilities_menu_lists_a_row_per_profession_and_no_temper_whittle_or_fletch
     for gone in ["Temper", "Whittle", "Fletch", "Metalcraft", "Woodcraft"] {
         assert!(!names.contains(&gone), "{gone} in {names:?}");
     }
-    assert_eq!(metal.description(&content), "Your recipes as a smith.");
+    assert_eq!(
+        crate::messages::english_msg(&content, &metal.description(&content)),
+        "Your recipes as a smith."
+    );
 }
 
 #[test]

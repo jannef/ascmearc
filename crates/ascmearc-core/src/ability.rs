@@ -30,6 +30,7 @@ use crate::content::{SongCost, SongId};
 use crate::geom::{Dir, Pos};
 use crate::item_list::ItemList;
 use crate::lang::{Arg, Msg};
+use crate::msg;
 use crate::skills::{Effect, SkillId};
 use crate::talent::{MagicEffect, StealthEffect, VigourEffect};
 use crate::world::{Actor, LevelState};
@@ -848,7 +849,9 @@ impl Ability {
         }
     }
 
-    /// Its name in the menu (a weapon ability's after its skill's: "Long blades: Deep cut").
+    /// Its name in the menu (a weapon ability's after its skill's: "Long blades: Deep cut"), in
+    /// English: the data's, or for an ability the data does not name English's own word
+    /// (`lang/en/lexicon/ability.toml`, #3151).
     pub fn name(self, content: &Content) -> Cow<'_, str> {
         let name: &str = match self {
             Ability::Weapon(skill, id) => {
@@ -862,176 +865,82 @@ impl Ability {
                 // A gift's breath is named apart from its gift (Frost breath, Frost-breathed).
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
-            Ability::Class(ClassActive::Rig) => "Rig a trap",
-            Ability::Class(ClassActive::MakeDo) => "Make do and mend",
-            Ability::Class(ClassActive::FieldForge) => "Field forge",
+            Ability::Class(ClassActive::Rig | ClassActive::MakeDo | ClassActive::FieldForge) => {
+                return own_word(content, self);
+            }
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.name),
             Ability::Skill(id) => &content.skill(id).name,
-            Ability::ThrowVoice => "Throw your voice",
-            Ability::Disarm => "Disarm a trap",
-            Ability::Listen => "Listen at a door",
-            Ability::PickLock => "Pick lock",
-            Ability::Steal => "Steal",
-            Ability::Wedge => "Wedge a door",
-            Ability::Tame => "Tame",
             Ability::Song(id) => &content.songs().get(id).name,
-            Ability::Intimidate => "Intimidate",
-            Ability::Mark => "Mark",
-            Ability::Forage => "Forage",
-            Ability::Salvage => "Salvage",
-            Ability::Decipher => "Decipher",
-            Ability::Scribe => "Scribe",
-            Ability::Heal => "Heal",
-            Ability::Vigour => "Vigour",
-            Ability::BloodMagic => "Blood magic",
-            Ability::Fade => "Invisibility",
-            Ability::Resume => "Resume your shape",
-            Ability::ShieldBash => "Shield bash",
-            Ability::Pray => "Pray",
-            Ability::Drink => "Drink",
-            Ability::Gather => "Gather",
-            Ability::Heel => "Come to heel",
-            Ability::Hold => "Hold here",
-            Ability::SetOn => "Set on",
-            Ability::Give => "Give",
+            _ => return own_word(content, self),
         };
         name.into()
     }
 
-    /// What it does, in a line.
-    pub fn description(self, content: &Content) -> &str {
-        match self {
-            Ability::Sign(active) => content.sign_active(active).map_or("", |a| &a.description),
-            Ability::Class(ClassActive::Rig) => {
-                "Rig a trap on a cell beside you: a tripwire from arrows, stakes from a billet of \
-                 wood, or a pitfall dug with a pick. A creature your trap kills is your kill."
+    /// What it does, in a line: the data's `description` as a line of data
+    /// (`<kind>:<id>.description`), or for an ability the data does not describe its message
+    /// (`lang/en/messages/ability_description.toml`, #3151).
+    pub fn description(self, content: &Content) -> Msg {
+        use crate::content::data_line::{description, profession_description, said};
+        let talent = |def: Option<&crate::content::TalentDef>| {
+            said(description("talent", def.map_or("", |a| a.id.as_str())))
+        };
+        let id = match self {
+            Ability::Sign(active) => return talent(content.sign_active(active)),
+            Ability::Class(ClassActive::Rig) => msg::ability_description::RIG,
+            Ability::Class(ClassActive::MakeDo) => msg::ability_description::MAKE_DO_AND_MEND,
+            Ability::Class(ClassActive::FieldForge) => msg::ability_description::FIELD_FORGE,
+            Ability::Class(active) => return talent(content.class_active(active)),
+            Ability::Song(id) => return said(description("song", &content.songs().get(id).id)),
+            Ability::Spell(spell) => {
+                let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
+                return said(crate::content::data_line::spell_description(id));
             }
-            Ability::Class(ClassActive::MakeDo) => {
-                "Mend a damaged thing you carry, anywhere, without an anvil, if you are trained in \
-                 the craft that works its material: it takes a while, and if your hands fail you, \
-                 nothing is spoiled but the time."
-            }
-            Ability::Class(ClassActive::FieldForge) => {
-                "Set an ingot on a heap of stones on open ground beside you, and it is an anvil: \
-                 an hour's work, and the anvil stays."
-            }
-            Ability::Class(active) => content.class_active(active).map_or("", |a| &a.description),
-            Ability::Song(id) => &content.songs().get(id).description,
-            Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.description),
-            Ability::Skill(id) => &content.skill(id).description,
+            Ability::Skill(id) => return said(description("skill", &content.skill(id).id)),
             Ability::Profession(id) => {
-                (content.recipes().description(id)).unwrap_or(&content.skill(id).description)
+                let skill = &content.skill(id).id;
+                return said(match content.recipes().description(id) {
+                    Some(_) => profession_description(skill),
+                    None => description("skill", skill),
+                });
             }
-            Ability::ThrowVoice => {
-                "Make a voice sound at a place you see nearby: those who hear it go and look there."
+            Ability::Weapon(_, id) => {
+                return said(description(
+                    "weapon_ability",
+                    &content.weapon_ability(id).id,
+                ));
             }
-            Ability::Disarm => {
-                "Take apart a trap you know of next to you; a clumsy try sets it off."
-            }
-            Ability::Listen => {
-                "Press an ear to a closed door next to you for a turn, and hear what moves \
-                 beyond it."
-            }
-            Ability::PickLock => "Open a locked door next to you without its key.",
-            Ability::Steal => {
-                "Lift a purse or a trinket from someone next to you who is not hostile; caught, \
-                 they turn on you."
-            }
-            Ability::Wedge => {
-                "Drive a wedge under a closed door next to you for a turn: those who would open it \
-                 must kick it in. You open it as usual, pulling the wedge free."
-            }
-            Ability::Tame => {
-                "Spend a while beside a beast next to you that is not your foe, or has not seen \
-                 you, to win it over, with food if you carry some: won, it is your companion for \
-                 good."
-            }
-            Ability::Intimidate => {
-                "Threaten a foe you see nearby: unless it keeps its nerve, it flees from you a \
-                 moment, longer the better you intimidate."
-            }
-            Ability::Mark => {
-                "Single out a foe you see for the hunt: your attacks at it hit surer and harder \
-                 until it dies or you leave, and with skill with animals your allies' do too. \
-                 Marking another when you hold all you can ends your oldest mark."
-            }
-            Ability::Forage => {
-                "Spend a while searching the wild around you for something to eat: berries, \
-                 nuts, mushrooms, roots."
-            }
-            Ability::Salvage => {
-                "Take an item you carry apart for ten minutes, for the metal, wood, bone, gems, \
-                 and such it is made of. Each material is saved by the skill that works it, or \
-                 lost; the item is gone either way. Anyone can, after a fashion."
-            }
-            Ability::Decipher => {
-                "Pore over a scroll you carry, of a kind you have not identified, for ten \
-                 minutes: if you make out the writing, you learn what it is without reading it. \
-                 Failed, the time is gone and you may try again."
-            }
-            Ability::Scribe => {
-                "Write a scroll of a spell you know on a blank scroll you carry. It takes as long \
-                 as reading the spell's grimoire and a few casts' worth of mana; then your skill \
-                 with written magic decides whether the words take. Failed, the mana is gone; \
-                 failed badly, the blank is spoiled too."
-            }
-            Ability::Heal => {
-                "Tend your own hurts or an ally's beside you: bind a bleeding wound, or try to \
-                 ease a poison or a disease (once each)."
-            }
-            Ability::Vigour => {
-                "Catch your breath in the thick of it: some of your hit points come back at \
-                 once, and then you are winded for a while."
-            }
-            Ability::BloodMagic => {
-                "Give some of your hit points, never the last, to have some of your mana back at \
-                 once."
-            }
-            Ability::Fade => {
-                "Fade from sight a while: no eye sees you, but you are heard as ever. Then it \
-                 is some minutes before you can again. It takes no time."
-            }
-            Ability::Resume => {
-                "Leave the shape you took and stand in your own body again, with all you carried \
-                 back on you. It takes a moment."
-            }
-            Ability::ShieldBash => "Strike someone next to you with the shield you hold.",
-            Ability::Weapon(_, id) => &content.weapon_ability(id).description,
-            Ability::Pray => {
-                "Pray to your god. Beside an old altar, kneel at it for a minute instead: \
-                 something may answer, for good or ill."
-            }
-            Ability::Drink => {
-                "Drink from the spring beside you. Its water is mostly good, and now and then \
-                 foul."
-            }
-            Ability::Gather => {
-                "Search the glowing fungus beside you for five minutes for herbs to brew with. \
-                 It takes Herbalism, and more of it finds more; the deeper the fungus grows, \
-                 the rarer the herbs. Each clump gives one gather: then it is picked bare."
-            }
-            Ability::Heel => {
-                "Call your allies to your side: they follow you and fight what threatens you. \
-                 A shout, heard about you; it takes no time."
-            }
-            Ability::Hold => {
-                "Tell your allies to hold where they stand, fighting only what comes beside \
-                 them. A shout; it takes no time."
-            }
-            Ability::SetOn => {
-                "Set your allies on a place you see: they go there and fight what is near it, \
-                 then come back to heel. A shout; it takes no time."
-            }
-            Ability::Give => {
-                "Fasten something for the neck about that of a beast you keep, beside you: its \
-                 magic works on the beast, and what it wore before falls to the floor. Someone \
-                 you escort takes any arms or armour and puts them on."
-            }
-        }
+            Ability::ThrowVoice => msg::ability_description::THROW_VOICE,
+            Ability::Disarm => msg::ability_description::DISARM,
+            Ability::Listen => msg::ability_description::LISTEN,
+            Ability::PickLock => msg::ability_description::PICK_LOCK,
+            Ability::Steal => msg::ability_description::STEAL,
+            Ability::Wedge => msg::ability_description::WEDGE,
+            Ability::Tame => msg::ability_description::TAME,
+            Ability::Intimidate => msg::ability_description::INTIMIDATE,
+            Ability::Mark => msg::ability_description::MARK,
+            Ability::Forage => msg::ability_description::FORAGE,
+            Ability::Salvage => msg::ability_description::SALVAGE,
+            Ability::Decipher => msg::ability_description::DECIPHER,
+            Ability::Scribe => msg::ability_description::SCRIBE,
+            Ability::Heal => msg::ability_description::HEAL,
+            Ability::Vigour => msg::ability_description::VIGOUR,
+            Ability::BloodMagic => msg::ability_description::BLOOD_MAGIC,
+            Ability::Fade => msg::ability_description::FADE,
+            Ability::Resume => msg::ability_description::RESUME_SHAPE,
+            Ability::ShieldBash => msg::ability_description::SHIELD_BASH,
+            Ability::Pray => msg::ability_description::PRAY,
+            Ability::Drink => msg::ability_description::DRINK,
+            Ability::Gather => msg::ability_description::GATHER,
+            Ability::Heel => msg::ability_description::HEEL,
+            Ability::Hold => msg::ability_description::HOLD,
+            Ability::SetOn => msg::ability_description::SET_ON,
+            Ability::Give => msg::ability_description::GIVE,
+        };
+        Msg::new(id)
     }
 
     /// Where it comes from: its group in the menu.
@@ -1669,6 +1578,15 @@ pub struct OwnAbility {
     pub unavailable: Option<Unavailable>,
 }
 
+/// English's own word for `ability`, one the data does not name (`lang/en/lexicon/ability.toml`):
+/// its base, empty where English lacks it (content made without the game's English).
+fn own_word(content: &Content, ability: Ability) -> Cow<'static, str> {
+    use crate::lang::Lexicon as _;
+    let id = format!("ability:{}", content.ability_key(ability));
+    let word = content.english().lexicon().word(&id);
+    word.map_or_else(String::new, |w| w.base).into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1791,6 +1709,22 @@ mod tests {
                 assert_ne!(a.id(&content), b.id(&content), "{a:?} and {b:?}");
                 assert_ne!(a.name(&content), b.name(&content), "{a:?} and {b:?}");
             }
+        }
+    }
+
+    /// Every ability's description is said by a key English has, a message or a line of data
+    /// each language translates (#3151), never English written in code.
+    #[test]
+    fn every_ability_says_its_description_by_a_key() {
+        let content = crate::test_support::builtin();
+        for ability in Ability::every(&content) {
+            let description = ability.description(&content);
+            assert_ne!(description.id, crate::lang::LITERAL, "{ability:?}");
+            let english = crate::messages::english_msg(&content, &description);
+            assert!(
+                !english.is_empty() && !english.starts_with('['),
+                "{ability:?}: {english}"
+            );
         }
     }
 

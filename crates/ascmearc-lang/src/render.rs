@@ -263,7 +263,8 @@ impl Language {
         Ok(())
     }
 
-    /// The language's own words (none for English, whose words are the content's).
+    /// The language's own words (English's are the content's but for the few the data does not
+    /// name: the built-in abilities').
     pub fn lexicon(&self) -> &MapLexicon {
         &self.lexicon
     }
