@@ -90,6 +90,11 @@ something_dies = { text = "Jokin kuolee.", of = "fd9a9e" }
 staggers = { text = "{who:Nom} horjahtaa.", of = "9f3bd4" }
 # `from`: what turned the blow ("kilpi", "torjunta"), the player's.
 staggers_from = { text = "{from:Nom_si} saa {who:acc} horjahtamaan.", of = "c80f17" }
+stance_craving = { text = "himo ei anna sinun", of = "0a89af" }
+stance_not_held = { text = "Käsissäsi ei ole {stance:gen} aseita.", of = "1fe406" }
+stance_one_way = { text = "osaat taistella vain yhdellä tavalla", of = "74e415" }
+stance_only_rage = { text = "vain raivo tuo sen", of = "9dc54f" }
+stance_raging = { text = "raivosi pitää sinut", of = "e280cd" }
 status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 status_from = { text = "{from:Nom_si} jättää {who:acc} {status:tra}.", of = "2e1e72" }
 takes_no_rust = { by = "what.number", one = "{what:Nom} ei ruostu.", other = "{what:Nom} eivät ruostu.", of = "9eeb6e" }

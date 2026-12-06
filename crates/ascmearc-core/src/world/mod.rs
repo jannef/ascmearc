@@ -173,6 +173,7 @@ pub use combat::free_blow::FreeBlows;
 pub use combat::gather::Gathered;
 pub(crate) use combat::item_damage::protected_in;
 pub use combat::plant::Planted;
+pub use combat::stance_menu::{StanceRefusal, StanceRow};
 pub(crate) use crafting::craft::recipe_rows;
 pub use crafting::craft::{RecipeLack, RecipeRow};
 #[cfg(test)]
@@ -1812,7 +1813,9 @@ impl World {
     /// The player takes combat stance `id`. Takes no time, but a wait's
     /// for those set in their ways.
     /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it (`frenzy.rs`).
+    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
+    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
+    /// `stance_menu.rs`).
     fn set_stance(&mut self, id: &str) -> Spent {
         let Some(stance) = self.stance_named(id) else {
             return Spent::Nothing;

@@ -160,6 +160,10 @@ impl Gameplay<'_> {
                 self.actions.write(PlayerAction(Action::SetStance(id)));
                 InputMode::Normal
             }
+            KeyCommand::Stances => {
+                open = Some(ScreenAction::Open(ScreenName::Stances));
+                InputMode::Normal
+            }
             KeyCommand::WeaponSkills => {
                 open = Some(ScreenAction::Open(ScreenName::WeaponSkills));
                 InputMode::Normal

@@ -1,0 +1,29 @@
+# The stance menu (`crates/ascmearc/src/ui/stance_screen.rs`).
+
+[esc_back]
+of = "03caaf"
+text = "Esc takaisin"
+
+[group_martial]
+of = "162315"
+text = "Taistelulajien asennot"
+
+[group_stances]
+of = "bc266e"
+text = "Asennot"
+
+[held]
+of = "5e5958"
+text = "nyt käytössä"
+
+[take_a]
+of = "191374"
+text = "a tai {confirm:bare} ota"
+
+[take_letters]
+of = "845a5f"
+text = "a-{last:bare} tai {confirm:bare} ota"
+
+[title]
+of = "0fab77"
+text = "Mikä asento?"
