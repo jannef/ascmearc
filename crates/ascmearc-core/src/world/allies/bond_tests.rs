@@ -283,7 +283,7 @@ fn a_witch_comes_into_her_familiars_senses_at_25() {
     let content = BUILTIN.clone();
     let spec = "human,female,witch".parse().expect("a character");
     let mut w = World::start_run(content, "showcase", Some(7), Some(&spec), None, true).unwrap();
-    assert!(w.familiar().is_some());
+    w.give_familiar();
     crate::world::magic::caster_tests::reach(&mut w, 24);
     assert!(
         !w.state
@@ -361,6 +361,7 @@ fn a_familiar_in_the_retinue_lends_no_eyes() {
     let spec = "human,female,witch".parse().expect("a character");
     let content = BUILTIN.clone();
     let mut w = World::start_run(content, "world", Some(7), Some(&spec), None, true).unwrap();
+    w.give_familiar();
     let beast = w.familiar().expect("her familiar");
     assert!(w.state.actors[&beast].in_retinue());
     let alone = compute(&mut w);

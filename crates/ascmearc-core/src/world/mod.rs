@@ -154,7 +154,6 @@ pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
 pub(crate) use allies::companion::smelt_within;
 pub use allies::companion::{CompanionData, draw as companion_draw, name_for as companion_name};
-pub use allies::familiar::{draw as familiar_draw, name_for as familiar_name};
 pub use character::alignment::Deed;
 pub use character::creation::{
     chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,
@@ -763,8 +762,6 @@ enum Spent {
     Study(magic::learn::Lesson),
     /// Writing a scroll of a spell (see [`World::scribe`]).
     Scribe(magic::scribe::Writing),
-    /// Calling a familiar for this many turns (see [`World::calling`]).
-    Calling(u32),
     /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
     Rite(classes::rite::Rite, GameTime),
     /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
@@ -1125,10 +1122,8 @@ impl World {
             .filter(TalentEffect::is_handed_down)
             .collect();
         world.hand_down(handed.into_iter());
-        // Animal companion's beast and the witch's familiar (`companion.rs`,
-        // `familiar.rs`), before the story knows them.
+        // Animal companion's beast (`companion.rs`), before the story knows it.
         world.bring_companion();
-        world.bring_familiar();
         // Music's songs bring the pools they are paid in (Inspire's inspiration).
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
@@ -1572,7 +1567,6 @@ impl World {
             }
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
-            Spent::Calling(turns) => self.calling(turns, &mut events),
             Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
             Spent::Sanctuary(until) => self.sanctuary(until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),

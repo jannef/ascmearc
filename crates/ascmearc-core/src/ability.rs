@@ -363,10 +363,6 @@ pub enum Unavailable {
     NoCompanion,
     /// Stillness with nothing to end: none of the statuses it ends is suffered.
     Still,
-    /// Call familiar with a familiar alive, wherever it is.
-    FamiliarLives,
-    /// Call familiar with a hostile in sight.
-    Watched,
     /// Tame with a companion already (a companion is for good, and one at a
     /// time).
     HaveCompanion,
@@ -425,8 +421,6 @@ impl Unavailable {
             Unavailable::NotBeside => msg::ability::NOT_BESIDE.into(),
             Unavailable::NoCompanion => msg::ability::NO_COMPANION.into(),
             Unavailable::Still => msg::ability::STILL.into(),
-            Unavailable::FamiliarLives => msg::ability::FAMILIAR_LIVES.into(),
-            Unavailable::Watched => msg::ability::WATCHED.into(),
             Unavailable::HaveCompanion => msg::ability::HAVE_COMPANION.into(),
             Unavailable::NoTarget(target) => target.reason().into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(_)) => {
@@ -480,8 +474,6 @@ impl Unavailable {
             Unavailable::NotBeside => "not_beside".into(),
             Unavailable::NoCompanion => "no_companion".into(),
             Unavailable::Still => "still".into(),
-            Unavailable::FamiliarLives => "familiar_lives".into(),
-            Unavailable::Watched => "watched".into(),
             Unavailable::HaveCompanion => "have_companion".into(),
             Unavailable::NoTarget(target) => format!("no_target:{}", target.id()).into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(worth)) => {
@@ -1347,13 +1339,6 @@ impl Ability {
                         (active == ClassActive::Rig && content.rigs().is_none())
                             .then_some(Unavailable::NotYet)
                     })
-                    // A status that blocks casting keeps a witch from her calling.
-                    .or_else(|| {
-                        (active == ClassActive::CallFamiliar)
-                            .then(|| actor.effects.blocking(content, ActionKind::Cast))
-                            .flatten()
-                            .map(Unavailable::While)
-                    })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
@@ -1495,7 +1480,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Defile
         | ClassActive::Sanctuary
         | ClassActive::Cackle
-        | ClassActive::CallFamiliar
         | ClassActive::Knock
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge

@@ -800,8 +800,8 @@ world-sized level stays 360 rows of at most 360 cells.
 - `companion`: the player's animal companion as they know it, `Snel, a hound (grade 12) at (12,
   5): unhurt, order follow`, the cell only where they see it, `Snel, a hound (grade 12): with
   you` in the retinue, `no companion` without one (docs/dev/companion.md).
-- `familiar`: the witch's familiar, in the same words; `no familiar` without one, `no familiar;
-  Tibb, a cat, answers a calling` while the one remembered is dead (docs/dev/familiar.md).
+- `familiar`: the player's familiar, in the same words; `no familiar` without one, `no familiar;
+  Tibb, a cat, answers a call of tier 1` while the one remembered is dead (docs/dev/familiar.md).
 
 ### Ground truth (dev-only)
 
@@ -1203,9 +1203,8 @@ All in docs/dev/crafting.md unless named.
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
   sanctuary (the priest's
-  hallowed ground, `docs/dev/special-rooms.md`), call_familiar (the witch's hour's sitting,
-  `docs/dev/familiar.md`).
-- One aimed at a cell: `use:sic:12,5` (Sic 'em: a hostile the player sees,
+  hallowed ground, `docs/dev/special-rooms.md`).
+- One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
   free blows provoked, docs/dev/progression.md.

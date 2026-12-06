@@ -9,7 +9,6 @@
 
 # Pray and the faith-bound gifts (Smite, Lay on hands, ...) without a faith (#2810).
 faithless = "you have no god yet"
-familiar_lives = "your familiar lives"
 fires_by_itself = "fires by itself"
 have_companion = "you already have a companion"
 # What a form's body refuses (`world/health/form.rs`): `body` its creature type ("a bear").
@@ -53,6 +52,5 @@ too_few_herbs = "too few herbs"
 unanswered = "nothing answers you here"
 # `skill`: the skill the actor is not trained in.
 untrained = "you are untrained in {skill:Bare}"
-watched = "something is watching"
 # `status`: the status that keeps the ability from use (its cooldown, or one that blocks it).
 while_status = "you are {status:bare}"

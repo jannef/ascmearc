@@ -638,9 +638,6 @@
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other
 #                                 too; never a hex (Hunter's bond)
-#   familiar                      a familiar from the first turn (Familiar, the witch's level 1): a
-#                                 small beast of its race's list (../familiars.toml), or rarely a
-#                                 rare one, whose touch is her evil eye
 #   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
 #                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
 #                                 crosses

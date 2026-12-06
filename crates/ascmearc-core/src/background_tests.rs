@@ -66,7 +66,6 @@ impl Seen {
             },
             campaign,
             companion: None,
-            familiar: None,
             kept: false,
             deeds: None,
         }
