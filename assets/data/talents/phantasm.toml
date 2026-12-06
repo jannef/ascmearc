@@ -1,0 +1,8 @@
+[[talent]]
+id = "phantasm"
+name = "Phantasm"
+tree = "class"
+granted = true
+description = "A shape only one foe you see nearby can see looms over it (a spell, paid in mana): it runs from you a moment."
+effects = [{ kind = "spell", spell = "phantasm" }]
+systems = ["spells", "mana", "status"]
