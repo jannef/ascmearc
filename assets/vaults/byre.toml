@@ -4,6 +4,8 @@
 name = "The Byre"
 kind = "outdoor"
 lands = ["farmland"]
+# And a steading's outbuilding (mapgen/local/steading.rs).
+steading = "outbuilding"
 map = '''
  WWWWWWW 
  W=,=,=W 

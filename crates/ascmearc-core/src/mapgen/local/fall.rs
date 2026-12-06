@@ -405,7 +405,8 @@ mod tests {
         let (fall, overworld) = fall("ascmearc", 1);
         for (p, t) in overworld.terrain.iter() {
             let def = CONTENT.terrain(*t);
-            if def.stairs.is_some() {
+            // A steading's square is made like a road's (`steading.rs`), so it carries water.
+            if def.stairs.is_some() && def.local.is_none() {
                 assert_eq!(fall.ground[p], Ground::Blocked, "{p} {}", def.id);
                 assert!(!fall.at(p).any());
             }

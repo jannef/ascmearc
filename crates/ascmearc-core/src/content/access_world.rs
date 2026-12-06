@@ -136,10 +136,15 @@ impl Content {
 
     /// What level `id` of campaign `campaign` is called, as its name is said: a hand-made or a
     /// branch level's ([`Self::level_name_arg`]), a local area's its overworld cell's terrain
-    /// (`terrain:<id>`, "Road" as a label); `None` for an unknown id.
+    /// (`terrain:<id>`, "Road" as a label), or a steading's its location's name; `None` for an
+    /// unknown id.
     pub fn said_level_name(&self, campaign: &str, id: &str) -> Option<crate::lang::Arg> {
         (self.level_name_arg(id)).or_else(|| {
             let area = self.local_area(campaign, id)?;
+            let at = area.overworld.stairs.iter().find(|s| s.pos == area.pos);
+            if let Some(name) = at.and_then(|s| s.name.clone()) {
+                return Some(name);
+            }
             let terrain = &self.terrain(area.terrain).id;
             Some(crate::lang::Phrase::id(format!("terrain:{terrain}")).into())
         })

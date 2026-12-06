@@ -56,6 +56,37 @@ pub(super) fn lay(land: &mut Land, rng: &mut Rng, ways: &[Dir], ports: &[Port]) 
     Some(junction)
 }
 
+/// The road's rim cells and the stubs in from them, paved as [`lay`] paves them (the stub
+/// `STUB` cells straight in from every road port, the three cells of every diagonal way's
+/// corner), with no road between: for a road that ends at a place of the square's own (a
+/// steading's yard, `steading.rs`), which joins them its own way. Returns the inner end of each,
+/// where its way on starts. Draws nothing.
+pub(super) fn stubs(land: &mut Land, ways: &[Dir], ports: &[Port]) -> Vec<Pos> {
+    let (w, h) = (land.width(), land.height());
+    let mut ends = Vec::new();
+    for port in ports.iter().filter(|p| p.kind == PortKind::Road) {
+        let cells = port.cells((w, h));
+        let (ix, iy) = port.side.opposite().delta();
+        let inward = |p: Pos, k: i32| Pos::new(p.x + ix * k, p.y + iy * k);
+        for k in 0..=STUB {
+            for &p in &cells {
+                pave(land, inward(p, k), true);
+            }
+        }
+        ends.push(inward(cells[0], STUB));
+    }
+    for way in (ways.iter()).filter(|d| d.delta().0 != 0 && d.delta().1 != 0) {
+        let (dx, dy) = way.delta();
+        for p in corner_cells((w, h), *way) {
+            pave(land, p, true);
+        }
+        let x = if dx < 0 { 1 } else { w - 2 };
+        let y = if dy < 0 { 1 } else { h - 2 };
+        ends.push(Pos::new(x, y));
+    }
+    ends
+}
+
 /// The corner `corner` (NE, SE, SW, or NW) of a `w`×`h` square, and the rim cell beside it on
 /// each of its two sides: where a diagonal road crosses.
 fn corner_cells((w, h): (i32, i32), corner: Dir) -> [Pos; 3] {
@@ -124,7 +155,7 @@ fn wind(land: &mut Land, rng: &mut Rng, from: Pos, to: Pos, rim: bool) {
     }
 }
 
-fn pave(land: &mut Land, p: Pos, rim: bool) {
+pub(super) fn pave(land: &mut Land, p: Pos, rim: bool) {
     if !land.in_bounds(p) || (!rim && land.on_edge(p)) {
         return;
     }

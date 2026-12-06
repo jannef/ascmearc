@@ -110,6 +110,8 @@ impl Vault {
             turns: self.turns,
             danger: self.danger,
             lands: self.lands.clone(),
+            steading: self.steading,
+            ruin: self.ruin,
             down: (self.down).map(|(p, t)| (turn.pos(p, w, h), t)),
         }
     }

@@ -2,6 +2,8 @@
 # The decision: whether to shelter here (the roofed halves keep the rain off).
 name = "The Burnt Steading"
 kind = "outdoor"
+# A steading may stand burnt (mapgen/local/steading.rs); it is a ruin in any land too.
+steading = "house"
 map = '''
  WWWWW,WWW 
  W=h=,=f=W 

@@ -40,6 +40,14 @@ const FENNMYNSTER: Pos = Pos::new(70, 48);
 /// Heretogaburg, the last duke's seat (#2715): on its island in Grægsæ, the south-east corner.
 const CASTLE: Pos = Pos::new(113, 56);
 const FYRDELF: Pos = Pos::new(97, 21);
+/// The four steadings, lone farms on the reserved farm sites (#2706): Hwætestede, Æppelstede,
+/// Berewīc, Ēastede.
+const STEADINGS: [(&str, Pos); 4] = [
+    ("Hwætestede", Pos::new(12, 19)),
+    ("Æppelstede", Pos::new(30, 36)),
+    ("Berewīc", Pos::new(52, 29)),
+    ("Ēastede", Pos::new(46, 44)),
+];
 /// The four lairs of the wanted (the guild design §8), hidden on reserved sites.
 const LAIRS: [(&str, Pos); 4] = [
     ("wyrtholm", Pos::new(88, 46)),
@@ -229,19 +237,20 @@ fn the_locations_are_named_and_six_cells_apart() {
             (s.pos, (terrain, name))
         })
         .collect();
-    assert_eq!(
-        named,
-        BTreeMap::from([
-            (CAVE, ("cave_mouth", "Lytelscræf".to_string())),
-            (BARROW, ("barrow", "Cealdhlāw".to_string())),
-            (DEOPGANG, ("dungeon_entrance", "Dēopgang".to_string())),
-            (GROUNDLESS, ("dungeon_entrance", "Grundlēas".to_string())),
-            (CASTLE, ("dungeon_entrance", "Heretogaburg".to_string())),
-            (TOWN, ("town", "Cēaptūn".to_string())),
-            (YARD, ("graveyard", "Līctūn".to_string())),
-            (VILLAGE, ("town", "Holtwīc".to_string()))
-        ])
-    );
+    let mut expected = BTreeMap::from([
+        (CAVE, ("cave_mouth", "Lytelscræf".to_string())),
+        (BARROW, ("barrow", "Cealdhlāw".to_string())),
+        (DEOPGANG, ("dungeon_entrance", "Dēopgang".to_string())),
+        (GROUNDLESS, ("dungeon_entrance", "Grundlēas".to_string())),
+        (CASTLE, ("dungeon_entrance", "Heretogaburg".to_string())),
+        (TOWN, ("town", "Cēaptūn".to_string())),
+        (YARD, ("graveyard", "Līctūn".to_string())),
+        (VILLAGE, ("town", "Holtwīc".to_string())),
+    ]);
+    for (name, at) in STEADINGS {
+        expected.insert(at, ("steading", name.to_string()));
+    }
+    assert_eq!(named, expected);
     assert_eq!(GROUNDLESS.chebyshev(PASS), 40, "not near the start");
     let (at, fen) = CONTENT
         .hidden_location("ascmearc", "fennmynster")
@@ -277,6 +286,7 @@ fn the_locations_are_named_and_six_cells_apart() {
         assert_eq!(pos, at, "{id}");
         all.push(at);
     }
+    all.extend(STEADINGS.map(|(_, at)| at));
     for (i, a) in all.iter().enumerate() {
         for b in &all[i + 1..] {
             assert!(a.chebyshev(*b) >= 6, "{a} and {b} are too close");

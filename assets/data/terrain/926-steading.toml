@@ -1,0 +1,16 @@
+# A lone farm on the overworld (docs/design/level-generators.md §6.6): a location whose way in is
+# its own square, generated like any other (`mapgen/local/steading.rs`), so it has a `local`
+# ground and the `road` landscape (its land is its neighbours', as a road's is). Its legend gives
+# it no `to`: it leads into `local:x,y` of its cell. Between the other locations so their ids stay
+# in a row.
+[[terrain]]
+id = "steading"
+name = "steading"
+glyph = "⌂"
+fg = "#d8b070"
+bg = "#1c1a0c"
+stairs = "down"
+glow = 0.15
+travel_minutes = 30
+local = "grass"
+landscape = "road"

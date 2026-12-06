@@ -58,6 +58,7 @@ mod open;
 mod ports;
 mod reach;
 mod road;
+mod steading;
 mod terraces;
 mod water;
 mod woods;
@@ -191,7 +192,8 @@ impl Setting {
             if let Some(l) = def.levels {
                 setting.neighbors.push((dir, l));
             }
-            if def.stairs.is_some() {
+            // A location counts as a road (a steading is one by its `landscape`, below).
+            if def.stairs.is_some() && def.landscape != Some(Landscape::Road) {
                 setting.roads.push(dir);
             }
             match def.landscape {
@@ -300,6 +302,9 @@ pub(super) fn make(
         )),
         None => None,
     };
+    // A location with a square of its own is a steading (design §6.6): its farm is planned from
+    // a stream of its own, the same in every attempt.
+    let steading = content.terrain(area.terrain).stairs.is_some();
     for attempt in 0..ATTEMPTS {
         effort.attempts = attempt + 1;
         // The last attempt cannot fail (docs/design/continuous-world.md §8.6): it joins every
@@ -309,7 +314,9 @@ pub(super) fn make(
         let draws = (&mut courses(seed, id), &mut rng);
         let course = (&ports[..], streams);
         let land = (&setting, def, beast);
-        let Some((land, start)) = build(content, kit, land, course, (draws, last)) else {
+        let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
+        let Some((land, start)) = build(content, kit, land, course, (draws, last), plan.as_mut())
+        else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -403,19 +410,25 @@ type Roaming = (CreatureId, (i32, i32));
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
-/// start (the middle, for arrivals not from a side). The `last` attempt always has both
-/// ([`reach::join`]).
+/// start (the middle, for arrivals not from a side; a steading's yard). The `last` attempt always
+/// has both ([`reach::join`]). A steading's square (`farm_plan`, its plan's stream) has its farm
+/// laid after the streams, its road ending in its yard, and no ruins.
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
+    farm_plan: Option<&mut Rng>,
 ) -> Option<(Land<'c>, Pos)> {
     let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
     water::streams(&mut land, courses, ports, streams);
-    let junction = road::lay(&mut land, courses, &setting.roads, ports);
+    let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan));
+    let junction = match &farm {
+        Some(farm) => Some(farm.yard),
+        None => road::lay(&mut land, courses, &setting.roads, ports),
+    };
     let blocks = match features.kind {
         LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
         _ => None,
@@ -430,18 +443,29 @@ fn build<'c>(
     for _ in 0..land.per_cells_chance(rng, features.pond) {
         water::pond(&mut land, rng, (4, 8));
     }
-    for _ in 0..land.per_cells_chance(rng, features.ruins) {
-        ruins(&mut land, rng, setting.landscape);
+    if farm.is_none() {
+        for _ in 0..land.per_cells_chance(rng, features.ruins) {
+            ruins(&mut land, rng, setting.landscape);
+        }
     }
     cover::grow(&mut land, setting, (features.kind, ports), rng);
-    // A road that ends here thins to a trail past its junction (design §7.5).
-    if let Some(junction) = junction
+    if let Some(farm) = &farm {
+        steading::graze(&mut land, farm);
+    }
+    // A road that ends here thins to a trail past its junction (design §7.5); at a steading it
+    // ends in the yard.
+    if farm.is_none()
+        && let Some(junction) = junction
         && let Some(side) = road::dead_end(&setting.roads, ports)
     {
         reach::trail(&mut land, rng, junction, side);
     }
     reach::close_corners(&mut land);
-    let start = match reach::start(&land) {
+    let start = match farm
+        .as_ref()
+        .map(|f| f.yard)
+        .or_else(|| reach::start(&land))
+    {
         Some(start) => start,
         // The last attempt: nothing open off the rim, so the middle is cleared for the start.
         None if last => {
@@ -477,7 +501,8 @@ fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
 /// The outdoor vaults a square of `landscape` stamps as ruins: those naming it in their `lands`
 /// if any does (farmland's barns and byres), else those naming no land.
 fn ruins_of(content: &Content, landscape: Landscape) -> Vec<&crate::content::Vault> {
-    let outdoor = || content.vaults().iter().filter(|v| v.is_outdoor());
+    // A steading's intact farmhouse (`ruin = false`) is no ruin.
+    let outdoor = || content.vaults().iter().filter(|v| v.is_outdoor() && v.ruin);
     let named: Vec<_> = outdoor().filter(|v| v.lands.contains(&landscape)).collect();
     match named.is_empty() {
         true => outdoor().filter(|v| v.lands.is_empty()).collect(),
@@ -511,46 +536,53 @@ fn ruins(land: &mut Land, rng: &mut Rng, landscape: Landscape) {
             if !fits {
                 continue;
             }
-            let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
             for y in at.y - 1..=at.y + vh {
                 for x in at.x - 1..=at.x + vw {
                     land.set_claim(Pos::new(x, y), Claim::Clear);
                 }
             }
-            let template = &vault.template;
-            for (p, t) in template.terrain.iter() {
-                if *t != land.kit.void {
-                    land.set(shift(p), *t);
-                    land.set_claim(shift(p), Claim::Fixed);
-                    // Its features and doors stand on the ground it names, else on its floor.
-                    let named = (template.ground.get(&p).copied()).or(template.floor);
-                    let ground = (&mut land.under, Some(land.ground));
-                    crate::ground::stamp(content, ground, shift(p), *t, named);
-                }
-            }
-            for (p, light) in &template.lights {
-                land.lights.insert(shift(*p), *light);
-            }
-            for (p, flow) in &template.flow {
-                land.flow.insert(shift(*p), *flow);
-            }
-            for (p, pile) in &template.objects {
-                land.objects.insert(shift(*p), pile.clone());
-            }
-            for (p, pool) in &template.loot {
-                land.loot.push((shift(*p), pool.clone()));
-            }
-            for (p, lock) in &template.locks {
-                land.locks.insert(shift(*p), lock.clone());
-            }
-            for spawn in &template.creatures {
-                land.creatures.push(CreatureSpawn {
-                    pos: shift(spawn.pos),
-                    ..spawn.clone()
-                });
-            }
+            stamp(land, &vault, at);
             return;
         }
+    }
+}
+
+/// Stamps outdoor vault `vault` with its top-left at `at`: its cells but its open ground laid for
+/// good, with what lies, shines, and lives there.
+fn stamp(land: &mut Land, vault: &crate::content::Vault, at: Pos) {
+    let content = land.content;
+    let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
+    let template = &vault.template;
+    for (p, t) in template.terrain.iter() {
+        if *t != land.kit.void {
+            land.set(shift(p), *t);
+            land.set_claim(shift(p), Claim::Fixed);
+            // Its features and doors stand on the ground it names, else on its floor.
+            let named = (template.ground.get(&p).copied()).or(template.floor);
+            let ground = (&mut land.under, Some(land.ground));
+            crate::ground::stamp(content, ground, shift(p), *t, named);
+        }
+    }
+    for (p, light) in &template.lights {
+        land.lights.insert(shift(*p), *light);
+    }
+    for (p, flow) in &template.flow {
+        land.flow.insert(shift(*p), *flow);
+    }
+    for (p, pile) in &template.objects {
+        land.objects.insert(shift(*p), pile.clone());
+    }
+    for (p, pool) in &template.loot {
+        land.loot.push((shift(*p), pool.clone()));
+    }
+    for (p, lock) in &template.locks {
+        land.locks.insert(shift(*p), lock.clone());
+    }
+    for spawn in &template.creatures {
+        land.creatures.push(CreatureSpawn {
+            pos: shift(spawn.pos),
+            ..spawn.clone()
+        });
     }
 }
 
@@ -597,6 +629,8 @@ mod fen_tests;
 mod open_tests;
 #[cfg(test)]
 mod square_tests;
+#[cfg(test)]
+mod steading_tests;
 #[cfg(test)]
 mod terraces_tests;
 #[cfg(test)]

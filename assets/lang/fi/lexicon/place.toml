@@ -37,7 +37,11 @@
 "level.ascmearc.legend.1" = { word = "Cealdhlāw", proper = true }
 "level.ascmearc.legend.8" = { word = "Lytelscræf", proper = true }
 "level.ascmearc.legend.9" = { word = "Grundlēas", proper = true }
+"level.ascmearc.legend.A" = { word = "Æppelstede", proper = true }
+"level.ascmearc.legend.B" = { word = "Berewīc", proper = true }
 "level.ascmearc.legend.D" = { word = "Dēopgang", proper = true }
+"level.ascmearc.legend.H" = { word = "Hwætestede", proper = true }
+"level.ascmearc.legend.J" = { word = "Ēastede", proper = true }
 "level.ascmearc.legend.K" = { word = "Heretogaburg", proper = true }
 "level.ascmearc.legend.P" = { word = "Beorggeat", proper = true }
 "level.ascmearc.legend.T" = { word = "Cēaptūn", proper = true }
