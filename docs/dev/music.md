@@ -1356,7 +1356,7 @@ the effects' own law, the Music row still scaling it. Presentation only: no rule
   no rest (`the_organ_is_no_news_and_changes_nothing`: the same run with the cue removed plays
   to the same state hash). Killed, gone off his post (no organ beside him), out of his
   routine (fighting, fleeing, looking for a noise), or unable to act, he plays nothing. Only the
-  player's level's actors are walked (`Actors::on_level`). In Cēaptūn the loudness
+  actors in focus on the player's level are walked (`WorldState::in_focus`). In Cēaptūn the loudness
   carries to every open cell of the inn and a few steps out onto the lane; the wall torches
   either side of the inn's door are transparent terrain, so sound passes them as an open
   cell, and the shut door muffles only when they are walled up

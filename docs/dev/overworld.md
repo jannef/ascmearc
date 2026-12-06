@@ -292,7 +292,7 @@ level's own where that chunk is not made). Danger and spawning read it (#3070, S
 `World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
 (traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
 restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
-record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
+record of each chunk in focus (S4b, below; the player's cell's with no focus), with its walkable-cell count kept on it
 (`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
 rescanned). The rest of "which place is this" reads it too (#3071, S3):
 - **the place the player is in**, `WorldState::here` (the record at the player's cell), decides
@@ -321,7 +321,7 @@ its grass has none) and kept by `LightCache::terrain_changed` as its terrain cha
 a cell takes its sources only from the loaded chunks of the 5 × 5 around that cell's chunk (`RING`:
 focus and its ring once focus exists; any 5 × 5 around a cell holds every source that can light
 it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
-elsewhere are passed over (actors are still listed through `on_level`, until S4b bounds it). A
+elsewhere are passed over, and actors come from the loaded chunks only (`Actors::loaded`, S4b). A
 chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
 dense level is one place: its statics stay in the light cache, gathered from every cell once, and
 its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
@@ -338,8 +338,32 @@ Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `worl
 is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
 level's own set, borrowed). The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
-(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
-readers and whole-map scans are S4b and S4c's.
+(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
+
+**The senses and the spawner over focus** (#3096, the design's S4b). Each reader of the actor
+map in perception, light, hearing, notice, and spawning asks the index by its rule, never every
+actor of the level or the run:
+- **who is loaded** (`WorldState::loaded`, `Actors::loaded`: the actors of the level's loaded
+  chunks) for what is seen or lights: whom the player's look reaches and sees, the disguised
+  mimics, glinting gear (`perception/actors.rs`, `sensed.rs`), the bond's beast and what it notices,
+  Blood scent (`seeing.rs`), who stands on the level below (`below.rs`), and actors' lights and
+  dousers (`light/cache.rs`);
+- **who is in focus** (`WorldState::in_focus`: `Actors::in_focus` with the level's own bound) for
+  what acts, notices, or hears: the hearers of a noise (`noise.rs`; a listener out of focus is
+  frozen and does not hear, then or later, §5.4), the cell a listener guesses
+  (`world/turn/hearing.rs`), a performance heard (`perception/played.rs`), noticing
+  (`world/combat/notice.rs`), and the unseen (`world/creatures/unseen.rs`);
+- **per chunk** for the spawner (`world/creatures/spawn.rs`): on a level with focus each chunk in
+  it made and loaded ticks its own spawner, in row order, counts the hostiles in its own chunk
+  against its own cap (`World::hostiles_in`, through `LevelState::place_area`), and draws its
+  cell in itself, so nine chunks never share one cap; with no focus the one spawner is the player's
+  cell's, as before;
+- **the cell's chunk** for who stands on a cell (`WorldState::actor_at` through `Actors::by_cell`,
+  which perception reads too);
+- **the whole run** only for the player's own allies (`perception/seen.rs`, said in a comment).
+
+On a dense level each query hands back the level's own set, borrowed, so those readers decide as
+before. The remaining `on_level` readers and whole-map scans are S4c's.
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
@@ -348,7 +372,9 @@ record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.r
 dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
 that level current and the player on it; `world/turn/focus_tests.rs`), or on
 `test_support::on_chunked_world` (a level the test made, its anchor the player's chunk,
-perceived there).
+perceived there), or on `chunked_run_of` (`chunked_world_of`'s level;
+`world/turn/senses_focus_tests.rs`). `world::turn::actors::watch` (tests only) records the ids
+the index hands out while a rule runs, for a test that a rule reads only the actors of its bound.
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

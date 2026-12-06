@@ -571,9 +571,9 @@ impl WorldState {
     }
 
     /// Who stands on `p` of level `level`, if anyone: never an ally in the retinue, which stands
-    /// in no one's way (`ally.rs`).
+    /// in no one's way (`ally.rs`). Only `p`'s chunk is looked in on a chunked level.
     fn actor_at(&self, level: &str, p: Pos) -> Option<&Actor> {
-        (self.actors.on_level(level)).find(|a| a.pos == p && !a.in_retinue())
+        (self.actors.by_cell(level, p)).find(|a| a.pos == p && !a.in_retinue())
     }
 
     fn check(&self) -> Result<(), WorldError> {

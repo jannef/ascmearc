@@ -11,7 +11,7 @@
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::light::Area;
-use crate::world::{Actor, ActorId};
+use crate::world::{Actor, ActorId, LevelState};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -81,7 +81,7 @@ impl Actors {
     /// The actors on level `level`, in id order (the order of the whole map, filtered), an
     /// actor in the retinue among them.
     pub fn on_level<'a>(&'a self, level: &str) -> impl Iterator<Item = &'a Actor> + 'a {
-        (self.by_level.get(level).into_iter().flatten()).map(|id| &self.map[id])
+        (self.by_level.get(level).into_iter().flatten()).map(|id| self.hand(id))
     }
 
     /// The ids of the actors on level `level` whose chunk is in `focus` (the level's
@@ -103,9 +103,50 @@ impl Actors {
         }
     }
 
-    /// The actors of `ids` ([`Actors::in_focus`]), in their order.
+    /// The actors on level `level` who may stand on cell `p`, in id order: those of `p`'s chunk
+    /// on a chunked level, every one of a dense level's ([`Actors::on_level`]).
+    pub(crate) fn by_cell<'a>(
+        &'a self,
+        level: &str,
+        p: Pos,
+    ) -> impl Iterator<Item = &'a Actor> + 'a {
+        let ids = match self.by_chunk.get(level) {
+            Some(chunks) => chunks.get(&Chunk::of(p)),
+            None => self.by_level.get(level),
+        };
+        ids.into_iter().flatten().map(|id| self.hand(id))
+    }
+
+    /// The ids of the actors on `level` whose chunk is loaded, in id order: what is seen or
+    /// lights (`docs/design/continuous-world.md` §6.1); all of the level's
+    /// ([`Actors::on_level`]) on a dense level, borrowed as [`Actors::in_focus`]'s.
+    pub(crate) fn loaded(&self, level: &LevelState) -> Cow<'_, BTreeSet<ActorId>> {
+        let id = level.record.id.as_str();
+        if let Some(chunks) = self.by_chunk.get(id) {
+            let ids = level.terrain.loaded().filter_map(|c| chunks.get(&c));
+            return Cow::Owned(ids.flatten().copied().collect());
+        }
+        match self.by_level.get(id) {
+            Some(ids) => Cow::Borrowed(ids),
+            None => Cow::Owned(BTreeSet::new()),
+        }
+    }
+
+    /// The actors of `ids` ([`Actors::in_focus`], [`Actors::loaded`]), in their order.
     pub fn of<'a>(&'a self, ids: &'a BTreeSet<ActorId>) -> impl Iterator<Item = &'a Actor> + 'a {
-        ids.iter().map(|id| &self.map[id])
+        ids.iter().map(|id| self.hand(id))
+    }
+
+    /// Actor `id`, handed to a reader of [`Actors::on_level`] or [`Actors::of`] (a test watches
+    /// whom: [`watch`]).
+    fn hand(&self, id: &ActorId) -> &Actor {
+        #[cfg(test)]
+        WATCHED.with_borrow_mut(|w| {
+            if let Some(w) = w {
+                w.insert(*id);
+            }
+        });
+        &self.map[id]
     }
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
@@ -220,6 +261,22 @@ impl Actors {
             && (self.by_chunk.iter())
                 .all(|(level, chunks)| *chunks == chunk_index(&self.map, level))
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The ids handed out by the index while a test watches ([`watch`]).
+    static WATCHED: std::cell::RefCell<Option<BTreeSet<ActorId>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` and returns it with the ids the index handed to the readers it ran
+/// ([`Actors::on_level`], [`Actors::of`]): a test that a rule reads only the actors of its
+/// bound.
+#[cfg(test)]
+pub(crate) fn watch<T>(f: impl FnOnce() -> T) -> (T, BTreeSet<ActorId>) {
+    WATCHED.set(Some(BTreeSet::new()));
+    let out = f();
+    (out, WATCHED.take().unwrap_or_default())
 }
 
 /// Takes `id` out of chunk `c`'s ids (none left: the chunk's entry goes).

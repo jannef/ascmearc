@@ -36,13 +36,14 @@ pub(super) fn bond_view<'a>(
         return None;
     }
     let level = state.current();
-    let beast = (state.actors.values()).find(|a| {
+    let here = state.actors.loaded(level);
+    let beast = (state.actors.of(&here)).find(|a| {
         a.master() == Some(state.player)
             && ((talents.beast.shared_sight && a.companion().is_some())
                 || (talents.beast.familiar_senses && a.familiar().is_some()))
-            && a.level == level.record.id
             && !a.in_retinue()
     })?;
+    let beast = &state.actors[&beast.id];
     let def = content.creature(beast.creature);
     let radius = sight::sight_radius(state, content, def.sight);
     let stops = level.sight_stops(content, beast.pos, state.time);
@@ -345,7 +346,8 @@ impl Seeing {
         // Through its eyes the player sees the hostiles it has noticed, not more (noticing,
         // `world/combat/notice.rs`).
         let beast = bond.beast;
-        let noticed = (state.actors.on_level(&beast.level))
+        let there = state.loaded(&beast.level);
+        let noticed = (state.actors.of(&there))
             .filter(|a| beast.noticed.contains_key(&a.key) && hostile(state, content, beast, a))
             .filter(|a| !world::invisible_to(content, beast, a))
             .filter(|a| bond.los.contains(a.pos))
@@ -382,8 +384,9 @@ fn scented(v: &Viewing, los: &Los) -> Vec<(ActorId, Pos)> {
                 0
             }
     };
-    (state.actors.values())
-        .filter(|a| a.level == v.level.record.id && a.kind == ActorKind::Creature)
+    let here = state.actors.loaded(v.level);
+    (state.actors.of(&here))
+        .filter(|a| a.kind == ActorKind::Creature)
         .filter(|a| los.grid.get(a.pos) == Some(&true) && !v.is_opaque(a.pos))
         .filter(|a| {
             (talents.senses.scent.iter()).any(|&(status, radius)| {

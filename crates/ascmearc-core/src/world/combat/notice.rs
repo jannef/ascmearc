@@ -198,10 +198,11 @@ pub(in crate::world) fn busy(
     me: &Actor,
     but: Option<&str>,
 ) -> bool {
+    let near = state.in_focus(&me.level);
     (me.noticed.iter()).any(|(key, &seen)| {
         Some(key.as_str()) != but
             && state.turn.saturating_sub(seen) <= rules.busy_turns
-            && (state.actors.on_level(&me.level))
+            && (state.actors.of(&near))
                 .find(|a| a.key == *key)
                 .is_none_or(|a| hostile(state, content, me, a))
     })
@@ -217,7 +218,8 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
         return;
     };
     let turn = state.turn;
-    let here = |key: &str| state.actors.on_level(&me.level).any(|a| a.key == key);
+    let near = state.in_focus(&me.level);
+    let here = |key: &str| state.actors.of(&near).any(|a| a.key == key);
     let gone: Vec<String> = (me.noticed.iter())
         .filter(|&(key, &seen)| turn.saturating_sub(seen) > rules.memory_turns || !here(key))
         .map(|(key, _)| key.clone())
@@ -310,7 +312,8 @@ impl World {
         let (key, level, at) = (them.key.clone(), them.level.clone(), them.pos);
         let turn = self.state.turn;
         let (state, content) = (&self.state, &self.content);
-        let watchers: Vec<ActorId> = (state.actors.on_level(&level))
+        let near = state.in_focus(&level);
+        let watchers: Vec<ActorId> = (state.actors.of(&near))
             .filter(|a| a.kind == ActorKind::Creature && a.id != attacker)
             .filter(|a| a.id == target || !a.noticed.contains_key(&key))
             .filter(|a| a.id == target || hostile(state, content, a, &state.actors[&attacker]))

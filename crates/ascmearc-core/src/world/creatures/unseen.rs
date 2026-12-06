@@ -137,7 +137,8 @@ pub(crate) fn unseen_by_player(
     let player = state.player();
     let seeing = player.effects.sees_unseen(content);
     let turn = state.turn;
-    let mut hidden: Vec<Concealed> = (state.actors.on_level(&player.level))
+    let near = state.in_focus(&player.level);
+    let mut hidden: Vec<Concealed> = (state.actors.of(&near))
         .filter(|a| a.id != player.id && !a.in_retinue())
         .filter(|a| !scented.contains(&a.id))
         .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
@@ -157,7 +158,7 @@ pub(crate) fn unseen_by_player(
         return hidden;
     }
     // The companion's nose finds them (`companion.rs::smelt_within`).
-    let beast = (state.actors.on_level(&player.level))
+    let beast = (state.actors.of(&near))
         .find(|a| a.master() == Some(state.player) && a.companion().is_some() && !a.in_retinue());
     let nose = beast.and_then(|b| content.creature(b.creature).nose);
     if let (Some(beast), Some(nose)) = (beast, nose) {
