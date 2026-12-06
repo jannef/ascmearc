@@ -213,7 +213,32 @@ fn leaving_the_level_ends_every_mark() {
     let mut w = ranger(30, false);
     let foe = kobold_at(&mut w, Pos::new(11, 15));
     mark(&mut w, Pos::new(11, 15));
-    w.marks_left();
+    w.travel("depths:1", None).expect("down");
     assert!(!marked(&w, foe));
     assert!(w.state.marks.is_empty());
+}
+
+#[test]
+fn feolagas_mark_on_an_unseen_creature_is_silent() {
+    let mut w = ranger(0, true);
+    let unseen = (0..40)
+        .flat_map(|y| (0..80).map(move |x| Pos::new(x, y)))
+        .find(|&p| !w.perception.sees_actors_at(p))
+        .expect("a cell out of sight");
+    let foe = kobold_at(&mut w, unseen);
+    assert!(!w.perception.sees_actors_at(unseen));
+    let hit = Blow {
+        strike: Strike::Hit { critical: false },
+        damage: 1,
+        kind: None,
+    };
+    let player = w.state.player;
+    w.mark_struck(
+        (player, foe),
+        AttackKind::Ranged,
+        Some(hit),
+        &mut Vec::new(),
+    );
+    assert!(marked(&w, foe), "marked all the same");
+    assert!(w.news.is_empty(), "{:?}", w.news);
 }
