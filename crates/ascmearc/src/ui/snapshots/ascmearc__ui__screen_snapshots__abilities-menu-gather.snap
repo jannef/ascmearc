@@ -11,15 +11,16 @@ expression: shown
                     │ Faith                                                    │
                     │   b  Pray               you have no god yet              │
                     │ Skills                                                   │
-                    │   c  Disarm a trap      no known trap beside you         │
-                    │   d  Pick lock          no lock beside you               │
-                    │   e  Steal              no one beside you to rob         │
-                    │   f  Rig a trap         a trap beside you                │
-                    │   g  Salvage            on something you carry           │
+                    │   c  Throw your voice   at a place you see               │
+                    │   d  Disarm a trap      no known trap beside you         │
+                    │   e  Pick lock          no lock beside you               │
+                    │   f  Steal              no one beside you to rob         │
+                    │   g  Rig a trap         a trap beside you                │
+                    │   h  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   h  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │ Here                                                     │
-                    │   i  Gather             you are untrained in Herbalism   │
+                    │   j  Gather             you are untrained in Herbalism   │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -27,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-j or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -368,8 +368,8 @@ id on another rarity than unique, and a unique without its id.
   will change it."), and their lists leave it out (`temper.rs::craftable`, `set::settable`,
   `salvage::salvageable`); Enchanting's `refusal` says "It will not take your will." as before;
   a recipe never takes one as an object input (`craft::known_object`). Make do and mend never
-  sees one: a unique is never damaged. Eye for the make says "It would not come apart." of a
-  unique before it is identified too (`item_damage::protected_in`: its rarity shows).
+  sees one: a unique is never damaged. The make lines (docs/dev/crafting.md "Reading an item's make") say "It would
+  not come apart." of a unique before it is identified too (`item_damage::protected_in`: its rarity shows).
 - **Tests**: `world/creatures/unique_tests.rs` (every unique of the rarity, `check`, "(unique)",
   a breaking chest), `corrode_tests.rs::a_hezrous_acid_and_an_acid_spell_never_harm_a_unique` and
   `rust_never_harms_a_unique_worn_or_struck_with`, `item_damage_tests.rs` (every `ItemHarm`, fire too), `ruin_tests.rs` (floor
@@ -475,10 +475,9 @@ id on another rarity than unique, and a unique without its id.
   **Entbana** (a sling, item level 40: Sharp 5, of Precision 4, Hunter's 4, Steady 4 (nothing to
   draw on a sling); Feller past Small, +6), and
   **Fēolaga** (a Marvellous composite bow, item level 28: of Precision 4, Steady 4, Hunter's 4, of
-  the Hunt 4, Keen 2; Quarry of Focus, 1 a bite). A unique is never trimmed to its capacity
+  the Hunt 4, Keen 2; no power since Quarry was cut, #3145). A unique is never trimmed to its capacity
   (`level::hand_made`). Tests: `world/combat/hail_tests.rs`,
-  `world/combat/bane_tests.rs` (`entbana_fells_the_big_and_spares_the_small`),
-  `world/allies/quarry_tests.rs`.
+  `world/combat/bane_tests.rs` (`entbana_fells_the_big_and_spares_the_small`).
 - **Beornhama, Gorthak, and the Dōmgeorn** (#2110, #2136, #2130), in the shared
   `data/uniques/`, of the drop pool (`pool = true`), placed nowhere but the quarry (its arrival
   room's north wall). **Beornhama**, a fur cloak, item level 28: of Warmth 45, of Vitality 20 (a
@@ -709,14 +708,7 @@ id on another rarity than unique, and a unique without its id.
   `spell/burst/<shooter>`. `Power::Feller { larger_than, bonus }` (`{ feller = { larger_than =
   "small", bonus = 6 } }`, a size of `data/sizes.toml`): `world/combat/bane.rs::World::felled`,
   a hook of `World::resolve` beside `baned`, adds the bonus to a shot's to-hit and damage when
-  the target's `size_of` is past it. `Power::Quarry { resource, per_bite }` (`{ quarry = {
-  resource = "focus", per_bite = 1 } }`): `world/allies/quarry.rs`: `quarry_struck`, after
-  `missile_hits`' `resolve`, sets the player's companion on a hostile creature the player's shot
-  hit (`Order::Hunt`, `CompanionData::quarry`, the Savage of the Sic talent's data,
-  `quarry::sic_savage`, if it has none; "goes for the throat" on a new quarry; nothing spent or
-  drawn); `quarry_bitten`, beside `savage_spent` in `resolve`, adds `per_bite` of the resource
-  (to its maximum) for each melee hit of the companion on its quarry while the player wields
-  the launcher.
+  the target's `size_of` is past it.
   `Power::Negate { chance, message }` (`{ negate = 50, message = "..." }`, 1 to 99, worn armour
   only; #2100): `world/combat/negate.rs::World::negated` asks it of a blow rolled against
   Defence once it has hit, in `World::resolve` (after the strike's own changes, Holy wrath's
@@ -730,7 +722,7 @@ id on another rarity than unique, and a unique without its id.
   `Power::Restore { chance, radius }` (`{ restore = 50, radius = 10 }`, #2098): the one check
   `World::restored` (`world/health/restore.rs`) runs where a death is decided, before anything
   of it: `World::hurt` at 0 hit points (before Rise from the ashes, so the stone spends no
-  rising), and the deaths that skip `hurt` (Banishing smite's `unmake`, a disease's Toughness
+  rising), and the deaths that skip `hurt` (a disease's Toughness
   run out, `creature_bursts`, choking in `eat::feed`; the Profane's taking, `profane_takes`, is
   not a death of the body and stays the run's end). Anyone on the dying actor's level wearing
   one whose radius (the fov's round radius, `radius2`; no line of sight) holds it, the dying
@@ -908,8 +900,7 @@ id on another rarity than unique, and a unique without its id.
   `Actor::oath_pays`), and `World::use_class` spends what is held (`oath_short`) and, once the
   ability is done, `pay_in_blood`: `uniques.oath_paid`, then `World::hurt` by the points short ×
   `hp_per_point` as a `Harm::Status` of nothing (no easing, no refusal), a death by it
-  `Cause::Oath` ("Paid an oath in blood"). Only class actives' costs (`ability::class_cost`):
-  Retribution's own spend is not one.
+  `Cause::Oath` ("Paid an oath in blood"). Only class actives' costs (`ability::class_cost`).
   `magic::worn_powers` lists the powers of what an actor has equipped.
   `Power::Pain { resource, gain, critical }` (`{ pain = "stamina", gain = 1, critical = 2 }`, #2115),
   `Power::Ring { cells, stagger, difficulty }` (`{ ring = 20, stagger = 1, difficulty = 15 }`,

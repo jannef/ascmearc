@@ -16,11 +16,10 @@ expression: shown
           │   h  Forage              not usable here                                     │
           │   i  Woodcraft…                                                              │
           │   j  Rig a trap          a trap beside you                                   │
-          │   k  Salvage             on something you carry                              │
+          │   k  Scribe              a scroll of a spell you know                        │
+          │   l  Salvage             on something you carry                              │
           │ Weapon skills                                                                │
-          │   l  Shield bash         you hold no shield                                  │
-          │                                                                              │
-          │                                                                              │
+          │   m  Shield bash         you hold no shield                                  │
           │                                                                              │
           │                                                                              │
           │                                                                              │
@@ -29,5 +28,6 @@ expression: shown
           │ a moment, longer the better you intimidate.                                  │
           │                                                                              │
           │                                                                              │
-          │ a-l or Enter use   > < page   Esc close                                      │
+          │                                                                              │
+          │ a-m or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘

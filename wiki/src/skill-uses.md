@@ -143,7 +143,8 @@ high Bluff fools the middle of the creatures about once in seven.
 One feint in ten trains Bluff, whatever comes of it. The [bard](class-bard.md) and the
 [thief](class-thief.md) get Practised feint at level 12. There is no talking your way out of being
 [caught stealing](#stealing). A lie is for the fight, or for getting past a party on the road
-before it comes to a fight ([Talk your way past](encounters.md#talking-past)).
+before it comes to a fight ([Talk your way past](encounters.md#talking-past)). Bluff also lets you
+[throw your voice](hearing.md#throwing-your-voice) to lure creatures away.
 
 ## Intimidating
 

@@ -1,5 +1,5 @@
-# A blank scroll: paper and nothing on it, until a wizard writes a spell on
-# it (the Scribe ability). Read it (`r`) and nothing happens: there is nothing to read.
+# A blank scroll: paper and nothing on it, until someone who knows a spell writes it
+# on it (the Scribe ability). Read it (`r`) and nothing happens: there is nothing to read.
 [[object]]
 id = "blank_scroll"
 name = "blank scroll"

@@ -161,13 +161,7 @@ fn a_replay_of_a_smite_verifies() {
 /// The paladin's holy actives (`side = "good"`) the player holds as listed abilities.
 fn holy_listed(w: &World) -> Vec<crate::content::ClassActive> {
     use crate::content::ClassActive as C;
-    let holy = [
-        C::Smite,
-        C::BrandingSmite,
-        C::WrathfulSmite,
-        C::BanishingSmite,
-        C::LayOnHands,
-    ];
+    let holy = [C::Smite, C::LayOnHands];
     (w.perception().abilities().into_iter())
         .filter_map(|o| match o.ability {
             crate::ability::Ability::Class(a) if holy.contains(&a) => Some(a),
@@ -239,5 +233,5 @@ fn a_paladin_at_0_holds_no_holy_power() {
         "refused, free"
     );
     lean(&mut w, 1);
-    assert_eq!(holy_listed(&w).len(), 5, "all five at +1");
+    assert_eq!(holy_listed(&w).len(), 2, "both at +1");
 }

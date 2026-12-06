@@ -39,8 +39,8 @@ use std::borrow::Cow;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Ability {
     /// Throw your voice (#235): [`Action::ThrowVoice`] at a cell the player
-    /// sees. The bard's (design §4.8, at level 16): had by whoever holds a talent with the
-    /// `throw_voice` effect.
+    /// sees. Bluff's use (the bard design §2, #3132): had by whoever is trained in a skill with
+    /// the `throw_voice` benefit.
     ThrowVoice,
     /// A birth sign's active gift: [`Action::Gift`], had by whoever's
     /// sign grants its talent; unavailable while its cooldown lasts.
@@ -126,6 +126,12 @@ pub enum Ability {
     /// ([`Unavailable::NoUnknownScroll`], the perception knows) while the pack holds none. It
     /// asks which scroll ([`Aim::Item`]).
     Decipher,
+    /// Write a scroll of a spell one knows on a blank scroll carried (scribing;
+    /// `world/magic/scribe.rs`): [`Action::Scribe`], asked for the spell from the scribe list
+    /// ([`Aim::Spell`]). Listed while the game has blank scrolls and the study rules; had by
+    /// whoever knows a spell a scroll holds, of any class (no talent); unavailable while a status
+    /// blocks casting (Raging), as the writing spends mana.
+    Scribe,
     /// Catch one's breath: [`Action::UseTalent`], the active of the
     /// Vigour talent (a talent with the `vigour` effect). Had by whoever holds it;
     /// unavailable while its cooldown (Winded) lasts.
@@ -303,8 +309,8 @@ pub enum Aim {
     /// A rig, from the list of them with what each takes, then a direction (Rig a trap:
     /// [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
     Rig,
-    /// A spell the player knows, from the list of them with each one's price (the wizard's
-    /// Scribe: [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
+    /// A spell the player knows, from the list of them with each one's price (Scribe:
+    /// [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
     Spell,
     /// A recipe of the profession, from its screen
     /// ([`crate::perception::PerceptionView::recipes`]).
@@ -532,14 +538,15 @@ impl Ability {
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
             .then_some(Ability::Wedge);
+        // Writing scrolls, while there are blank scrolls and the study rules.
+        let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
+            .then_some(Ability::Scribe);
         // Every profession's: salvage, while its rules exist.
         let salvage = content.salvage().is_some().then_some(Ability::Salvage);
         // Birth sign: the active gifts some sign grants, in their order.
         let signs = (SignActive::ALL.iter())
             .filter(|&&a| content.sign_active(a).is_some())
             .map(|&a| Ability::Sign(a));
-        // Class: throwing one's voice.
-        let class = [Ability::ThrowVoice];
         // Talents: the active ones the talent table has.
         let wind = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
@@ -589,14 +596,14 @@ impl Ability {
             .then_some(Ability::Pray);
         // The glowing fungus offers Gather, while herbs.toml exists.
         let gather = content.herbs().map(|_| Ability::Gather);
-        let mut all: Vec<Ability> = (signs.chain(class))
-            .chain(classes)
+        let mut all: Vec<Ability> = (signs.chain(classes))
             .chain(faith)
             .chain(spells)
             .chain(talents)
             .chain(skills)
             .chain(rig)
             .chain(wedge)
+            .chain(scribe)
             .chain(salvage)
             .chain(weapon_skills)
             .chain(here)
@@ -619,7 +626,8 @@ impl Ability {
     /// Intimidate's (the
     /// `intimidate` benefit, with `data/rules/intimidate.toml`) [`Ability::Intimidate`], Survival's
     /// (the `forage` benefit, with `data/forage.toml`) [`Ability::Forage`], Decipher script's (the
-    /// `decipher` benefit, with `data/rules/decipher.toml`) [`Ability::Decipher`]. `None` for a
+    /// `decipher` benefit, with `data/rules/decipher.toml`) [`Ability::Decipher`], Bluff's (the
+    /// `throw_voice` benefit) [`Ability::ThrowVoice`]. `None` for a
     /// skill whose use is to come, or that has none.
     fn use_of(def: &SkillDef, content: &Content) -> Option<Ability> {
         let gives = |effect| def.benefits.iter().any(|b| b.effect == effect);
@@ -640,6 +648,7 @@ impl Ability {
             .or_else(|| {
                 (gives(Effect::Steal) && content.steal().is_some()).then_some(Ability::Steal)
             })
+            .or_else(|| gives(Effect::ThrowVoice).then_some(Ability::ThrowVoice))
             .or_else(|| {
                 (gives(Effect::Decipher) && content.decipher().is_some())
                     .then_some(Ability::Decipher)
@@ -703,7 +712,8 @@ impl Ability {
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
     /// trained in Survival (the forage benefit's); rigging a trap, if they are trained in the
     /// rigs' skill (`data/rigs.toml`: Disable device); Vigour,
-    /// if they hold the talent; throwing one's voice, if a talent gives it (the bard's); a
+    /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
+    /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
     /// shield bash, everyone.
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
@@ -737,6 +747,9 @@ impl Ability {
             }
             Ability::Forage => actor.skills.trains_effect(content, Effect::Forage),
             Ability::Decipher => actor.skills.trains_effect(content, Effect::Decipher),
+            // Knowing a spell a scroll holds: no talent, no skill.
+            Ability::Scribe => (actor.known_spells(content).into_iter())
+                .any(|spell| content.scroll_of(spell).is_some()),
             Ability::Tame => actor.skills.trains_effect(content, Effect::Tame),
             // Trained in Music, at the song's `least` (0: trained at all).
             Ability::Song(id) => {
@@ -756,7 +769,7 @@ impl Ability {
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
             Ability::Resume => actor.shaped_by_itself(),
-            Ability::ThrowVoice => actor.talent_mods(content).stealth.throw_voice,
+            Ability::ThrowVoice => actor.skills.trains_effect(content, Effect::ThrowVoice),
             Ability::Profession(skill) => actor.skills.get(skill).is_some(),
             Ability::ShieldBash | Ability::Salvage => true,
             Ability::Weapon(skill, id) => actor.weapon_abilities(content).contains(&(skill, id)),
@@ -792,6 +805,7 @@ impl Ability {
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
             Ability::Decipher => "decipher",
+            Ability::Scribe => "scribe",
             Ability::Heal => "heal",
             Ability::Vigour => "vigour",
             Ability::BloodMagic => "blood_magic",
@@ -842,6 +856,7 @@ impl Ability {
             Ability::Forage => "Forage",
             Ability::Salvage => "Salvage",
             Ability::Decipher => "Decipher",
+            Ability::Scribe => "Scribe",
             Ability::Heal => "Heal",
             Ability::Vigour => "Vigour",
             Ability::BloodMagic => "Blood magic",
@@ -915,6 +930,12 @@ impl Ability {
                 "Pore over a scroll you carry, of a kind you have not identified, for ten \
                  minutes: if you make out the writing, you learn what it is without reading it. \
                  Failed, the time is gone and you may try again."
+            }
+            Ability::Scribe => {
+                "Write a scroll of a spell you know on a blank scroll you carry. It takes as long \
+                 as reading the spell's grimoire and a few casts' worth of mana; then your skill \
+                 with written magic decides whether the words take. Failed, the mana is gone; \
+                 failed badly, the blank is spoiled too."
             }
             Ability::Heal => {
                 "Tend your own hurts or an ally's beside you: bind a bleeding wound, or try to \
@@ -994,8 +1015,9 @@ impl Ability {
             | Ability::Profession(_)
             | Ability::Salvage
             | Ability::Decipher
+            | Ability::ThrowVoice
+            | Ability::Scribe
             | Ability::Heal => Source::Skill,
-            Ability::ThrowVoice => Source::Class,
             Ability::Vigour | Ability::BloodMagic => Source::Talent,
             Ability::Fade | Ability::Resume => Source::Race,
             Ability::ShieldBash | Ability::Weapon(..) => Source::WeaponSkill,
@@ -1056,7 +1078,6 @@ impl Ability {
             Ability::Class(ClassActive::MakeDo) => Aim::Item(ItemList::MakeDo),
             Ability::Class(active) if active.aims_item() => Aim::Item(ItemList::Identify),
             Ability::Class(active) if active.aims_rig() => Aim::Rig,
-            Ability::Class(active) if active.aims_spell() => Aim::Spell,
             Ability::Weapon(_, id) => match content.weapon_ability(id).active.map(|a| a.aim) {
                 Some(ActiveAim::Direction) => Aim::Direction,
                 Some(ActiveAim::Cell) => Aim::Cell,
@@ -1077,6 +1098,7 @@ impl Ability {
             Ability::Salvage => Aim::Item(ItemList::Salvage),
             Ability::Give => Aim::Item(ItemList::Give),
             Ability::Decipher => Aim::Item(ItemList::Decipher),
+            Ability::Scribe => Aim::Spell,
             Ability::Profession(_) => Aim::Recipes,
             Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate => Aim::Cell,
             Ability::Heal => Aim::Ailment,
@@ -1114,6 +1136,7 @@ impl Ability {
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
+            Ability::Scribe => Some(ActionKind::Scribe),
             Ability::Heal => Some(ActionKind::Heal),
             Ability::Vigour => Some(ActionKind::HoldBack),
             Ability::BloodMagic | Ability::Resume => Some(ActionKind::Wait),
@@ -1228,6 +1251,8 @@ impl Ability {
             (Ability::Forage, _) => Some(Action::Forage),
             // It asks for an item ([`Ability::action_on`]).
             (Ability::Salvage | Ability::Decipher, _) => None,
+            // It asks for a spell (the scribe list).
+            (Ability::Scribe, _) => None,
             (Ability::Heel, _) => Some(Action::Order(Command::Heel)),
             (Ability::Hold, _) => Some(Action::Order(Command::Hold)),
             // It asks for a cell ([`Ability::action_at`]).
@@ -1282,6 +1307,7 @@ impl Ability {
             | Ability::Profession(_)
             | Ability::Salvage
             | Ability::Decipher
+            | Ability::Scribe
             | Ability::Heal
             | Ability::Vigour
             | Ability::BloodMagic
@@ -1331,10 +1357,9 @@ impl Ability {
                         (blocked.map(Unavailable::While))
                             .or((actor.mana < cost).then_some(Unavailable::NoMana))
                     })
-                    // Scribe spends mana, which a status that blocks casting keeps (Raging);
-                    // the same status keeps a witch from her calling.
+                    // A status that blocks casting keeps a witch from her calling.
                     .or_else(|| {
-                        matches!(active, ClassActive::Scribe | ClassActive::CallFamiliar)
+                        (active == ClassActive::CallFamiliar)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
                             .flatten()
                             .map(Unavailable::While)
@@ -1364,6 +1389,10 @@ impl Ability {
             Ability::Heal => (crate::heal::treatable(actor, content).is_empty())
                 .then_some(Unavailable::NothingToTreat),
             Ability::Gather => crate::world::unskilled(actor, content).map(Unavailable::Untrained),
+            // Writing spends mana, which a status that blocks casting keeps (Raging).
+            Ability::Scribe => (actor.effects)
+                .blocking(content, ActionKind::Cast)
+                .map(Unavailable::While),
             Ability::ThrowVoice
             | Ability::Disarm
             | Ability::Listen
@@ -1462,13 +1491,10 @@ pub(crate) fn class_cooldown(
             .flatten()
             .collect(),
         // Volley costs Focus, the ascetic's tricks
-        // stamina, and the smites and Lay on hands Zeal instead
+        // stamina, and Smite and Lay on hands Zeal instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
-        | ClassActive::BrandingSmite
-        | ClassActive::WrathfulSmite
-        | ClassActive::BanishingSmite
         | ClassActive::WarCry
         | ClassActive::Roundhouse
         | ClassActive::StunningStrike
@@ -1481,7 +1507,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Cackle
         | ClassActive::CallFamiliar
         | ClassActive::Knock
-        | ClassActive::Scribe
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge
         | ClassActive::MakeDo
@@ -1560,23 +1585,17 @@ pub fn spell_unavailable(actor: &Actor, content: &Content, spell: SpellId) -> Op
 }
 
 /// What class active `active` costs `actor` in an alternative resource:
-/// its talent's `resource`, with Avatar's share of it for Lay on hands (`percent_of`, at least
-/// 1); `None` when it costs none. The one reading of the cost: `use_class` spends it.
+/// its talent's `resource`; `None` when it costs none. The one reading of the cost: `use_class`
+/// spends it.
 pub(crate) fn class_cost(
     actor: &Actor,
     content: &Content,
     active: ClassActive,
 ) -> Option<ResourceCost> {
-    let mut cost = content.class_active(active)?.resource?;
+    let cost = content.class_active(active)?.resource?;
     // Onrǣs' onset: a charge costs nothing (`world/classes/onset.rs`).
     if active == ClassActive::Charge && actor.onset(content).is_some() {
         return None;
-    }
-    if active == ClassActive::LayOnHands
-        && let Some(percent) = actor.talent_mods(content).faith.avatar
-    {
-        let share = crate::content::percent_of(i64::from(cost.amount), u32::from(percent));
-        cost.amount = u16::try_from(share).unwrap_or(cost.amount).max(1);
     }
     Some(cost)
 }
@@ -1630,8 +1649,6 @@ mod tests {
             Some(&Ability::Sign(SignActive::HornsGrace)),
             "the birth sign's first"
         );
-        let class = every.iter().find(|a| a.source() == Source::Class);
-        assert_eq!(class, Some(&Ability::ThrowVoice), "the class's first");
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
         // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
         // rigging, the rigs' skill's), then the shield bash.
@@ -1643,6 +1660,7 @@ mod tests {
             skills,
             [
                 "alchemy",
+                "throw_voice",
                 "decipher",
                 "disarm",
                 "enchanting",
@@ -1660,6 +1678,7 @@ mod tests {
                 "woodcraft",
                 "rig",
                 "wedge",
+                "scribe",
                 "salvage",
             ]
         );
@@ -1782,12 +1801,17 @@ mod tests {
     }
 
     #[test]
+    fn throw_your_voice_is_listed_as_a_skill_use() {
+        assert_eq!(Ability::ThrowVoice.source(), Source::Skill);
+    }
+
+    #[test]
     fn throwing_a_voice_aims_at_a_cell() {
         let content = crate::test_support::builtin();
         let voice = Ability::ThrowVoice;
         assert_eq!(
             (voice.aim(&content), voice.source()),
-            (Aim::Cell, Source::Class)
+            (Aim::Cell, Source::Skill)
         );
         assert_eq!(voice.cost(), Some(ActionKind::ThrowVoice));
         assert!(voice.reach(&content).is_some());

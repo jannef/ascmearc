@@ -79,7 +79,9 @@ cases! {
         name: "abilities-menu-war-cry",
         character: Some("human,male,berserker"),
         kit: true,
-        actions: "xp:235345 talent:war_cry levelup:auto",
+        actions: "xp:235345 talent:war_cry advance:athletics*72 talent:petrifying_gaze \
+                  talent:undertow talent:clotting talent:deep_lungs talent:fever_proof \
+                  talent:hardy talent:healthy",
         screen: Some("abilities"),
         ..BASE
     },
@@ -108,7 +110,13 @@ cases! {
         name: "abilities-menu-sic",
         character: Some("human,male,ranger"),
         kit: true,
-        actions: "xp:60000000 levelup:auto",
+        actions: "xp:60000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
+                  talent:hardy talent:healthy talent:unbowed talent:brawn talent:mighty_kick \
+                  talent:light_step talent:opportunist talent:early_mastery talent:far_shot \
+                  talent:steady_hand talent:sworn_foe:beast talent:sworn_foe:construct \
+                  talent:sworn_foe:dragon talent:sworn_foe:drow talent:sworn_foe:duergar \
+                  talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
+                  talent:sworn_foe:giant",
         screen: Some("abilities"),
         keys: Some(">"),
         ..BASE
@@ -119,20 +127,22 @@ cases! {
         name: "abilities-menu-merchants-eye",
         character: Some("human,male,merchant"),
         kit: true,
-        actions: "xp:40000 levelup:auto",
+        actions: "xp:40000 advance:appraise*33 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy",
         screen: Some("abilities"),
         ..BASE
     },
-    // The wizard's Scribe asks for a spell (#906): the spells known by school, each with its
+    // Scribe asks for a spell (#906, #3109): the spells known by school, each with its
     // price and its time in words; no blank scroll carried, which the line above says.
     scribe_list: Case {
         name: "scribe-list",
         character: Some("human,female,wizard"),
-        actions: "xp:105209 levelup:auto",
+        actions: "xp:105209 advance:abjuration*68 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist",
         screen: Some("scribe"),
         ..BASE
     },
-    // Without Scribe (a warrior), nothing to write.
+    // Knowing no spell (a warrior), nothing to write.
     scribe_list_none: Case {
         name: "scribe-list-none",
         character: Some("human,male,warrior"),
@@ -156,7 +166,8 @@ cases! {
         name: "abilities-menu-stunning-strike",
         character: Some("human,male,ascetic"),
         kit: true,
-        actions: "xp:53334 levelup:auto",
+        actions: "xp:53334 advance:athletics*36 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:mighty_kick",
         screen: Some("abilities"),
         ..BASE
     },
@@ -166,7 +177,13 @@ cases! {
         name: "abilities-menu-stillness",
         character: Some("human,male,ascetic"),
         kit: true,
-        actions: "xp:2000000 levelup:auto",
+        actions: "xp:2000000 advance:athletics*177 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
+                  talent:inner_calm talent:light_step talent:opportunist talent:wind_stance \
+                  talent:early_mastery talent:far_shot talent:serpent_stance \
+                  talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
+                  talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
+                  talent:sworn_foe:fey talent:sworn_foe:fiend",
         screen: Some("abilities"),
         ..BASE
     },
@@ -176,7 +193,9 @@ cases! {
         name: "abilities-menu-roundhouse",
         character: Some("human,male,ascetic"),
         kit: true,
-        actions: "xp:200000 levelup:auto",
+        actions: "xp:200000 advance:athletics*66 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
+                  talent:inner_calm",
         screen: Some("abilities"),
         keys: Some("Down"),
         ..BASE
@@ -201,7 +220,13 @@ cases! {
         character: Some("human,male,priest"),
         kit: true,
         // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
-        actions: "profess:mynster xp:20000000 levelup:auto",
+        actions: "profess:mynster xp:20000000 advance:abjuration*177 talent:petrifying_gaze \
+                  talent:undertow talent:deep_lungs talent:healthy talent:mighty_kick \
+                  talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow \
+                  talent:sworn_foe:duergar talent:sworn_foe:elemental talent:sworn_foe:fey \
+                  talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
+                  talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold",
         screen: Some("abilities"),
         keys: Some("Down Down Down"),
         ..BASE
@@ -213,7 +238,13 @@ cases! {
         name: "abilities-priest-dark-60",
         character: Some("drow,female,priest"),
         kit: true,
-        actions: "profess:weaver xp:20000000 levelup:auto",
+        actions: "profess:weaver xp:20000000 advance:abjuration*118 talent:deep_lungs \
+                  talent:healthy talent:brawn talent:mighty_kick talent:dodge talent:light_step \
+                  talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow \
+                  talent:sworn_foe:duergar talent:sworn_foe:elemental talent:sworn_foe:fey \
+                  talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
+                  talent:sworn_foe:hag",
         screen: Some("abilities"),
         ..BASE
     },
@@ -317,7 +348,10 @@ cases! {
     abilities_menu_no_herbs: Case {
         name: "abilities-menu-no-herbs",
         character: Some("human,female,druid"),
-        actions: "xp:666667 levelup:auto drop:g",
+        actions: "xp:666667 advance:alchemy*111 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:poison_lore talent:unbowed \
+                  talent:mighty_kick talent:light_step talent:opportunist talent:early_mastery \
+                  talent:far_shot talent:sworn_foe:beast talent:sworn_foe:construct drop:g",
         screen: Some("abilities"),
         ..BASE
     },
@@ -334,14 +368,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a k"),
+        keys: Some("a l"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a i"),
+        keys: Some("a j"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands refused and greyed out short of
@@ -351,8 +385,10 @@ cases! {
         character: Some("human,male,paladin"),
         // Seed 12: a Unicorn-born paladin (#272: Good, and a Birth sign gift in the menu).
         seed: Some(12),
-        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
-        actions: "profess:mynster xp:66667 levelup:auto use:lay_on_hands",
+        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless), and
+        // blessed by it: Smite and Lay on hands are its gifts (#3115).
+        actions: "profess:mynster piety:750 xp:66667 advance:abjuration*42 talent:horn_of_plenty \
+                  talent:undertow talent:deep_lungs talent:healthy talent:brawn use:lay_on_hands",
         screen: Some("abilities"),
         ..BASE
     },
@@ -362,7 +398,8 @@ cases! {
         name: "abilities-menu-thief",
         character: Some("human,female,thief"),
         kit: true,
-        actions: "xp:66667 levelup:auto",
+        actions: "xp:66667 advance:appraise*42 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:mighty_kick",
         screen: Some("abilities"),
         ..BASE
     },
@@ -381,9 +418,12 @@ cases! {
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
         character: Some("gnome,male,wizard"),
-        actions: "xp:508878 levelup:auto afflict:keen",
+        actions: "xp:508878 advance:abjuration*93 talent:dragon_hoard talent:deep_lungs \
+                  talent:hardy talent:unbowed talent:mighty_kick talent:opportunist \
+                  talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct afflict:keen",
         screen: Some("abilities"),
-        keys: Some("Down Down Down"),
+        keys: Some("Down"),
         ..BASE
     },
     // A silenced witch (the spell components design §4, §12): each spell's components dim after
@@ -392,7 +432,8 @@ cases! {
     abilities_menu_silenced: Case {
         name: "abilities-menu-silenced",
         character: Some("human,female,witch"),
-        actions: "xp:66667 levelup:auto afflict:silenced",
+        actions: "xp:66667 advance:alchemy*42 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:poison_lore afflict:silenced",
         screen: Some("abilities"),
         ..BASE
     },
@@ -402,17 +443,23 @@ cases! {
     abilities_menu_hands_full: Case {
         name: "abilities-menu-hands-full",
         character: Some("human,female,priest"),
-        actions: "xp:2000 levelup:auto equip:off_hand:b",
+        actions: "xp:2000 advance:abjuration*9 talent:deep_lungs equip:off_hand:b",
         screen: Some("abilities"),
         ..BASE
     },
-    // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
+    // A bard past level 40 with too little mana (#244): Throw your voice, Bluff's use (#3132),
+    // aimed at a place; the
     // songs are under Skills in Music's place (#2792), on the second page
     // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 levelup:auto drain:206",
+        actions: "xp:1300000 advance:abjuration*150 talent:petrifying_gaze talent:undertow \
+                  talent:healthy talent:mighty_kick talent:light_step talent:opportunist \
+                  talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
+                  talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
+                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag drain:206",
         screen: Some("abilities"),
         ..BASE
     },
@@ -422,7 +469,12 @@ cases! {
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:music*60 levelup:auto drain:206",
+        actions: "xp:1300000 advance:music*60 advance:abjuration*90 talent:petrifying_gaze \
+                  talent:undertow talent:healthy talent:mighty_kick talent:light_step \
+                  talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
+                  talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
+                  talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag drain:206",
         screen: Some("abilities"),
         keys: Some(">"),
         ..BASE
@@ -432,7 +484,7 @@ cases! {
     abilities_menu_witch: Case {
         name: "abilities-menu-witch",
         character: Some("human,female,witch"),
-        actions: "xp:13334 talent:cackle levelup:auto",
+        actions: "xp:13334 talent:cackle advance:alchemy*21 talent:undertow",
         screen: Some("abilities"),
         ..BASE
     },

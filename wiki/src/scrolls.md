@@ -197,33 +197,46 @@ A **blank scroll** is paper with nothing on it. It is never labelled, it is know
 it weighs 50 g and is worth 15 gold. Read it and nothing happens ("There is nothing written on
 it."), and you keep it.
 
-The [wizard](class-wizard.md)'s **[Scribe](abilities.md#ability-scribe)** (from level 12)
-writes on one. Choose it in the abilities menu and a list of the spells you know opens, sorted by
-school, each with what writing it costs you in [mana](mana.md#spending-it) and how long it takes.
-Choose one, and you write its scroll on the first blank scroll you carry.
+Anyone who knows a spell can write a scroll of it on a blank scroll, with
+**[Scribe](abilities.md#ability-scribe)** in the abilities menu. No class or talent is needed:
+a spell you learned from a [grimoire](learning-spells.md#learning-a-spell) counts, and so does
+one your class gave you. Choose Scribe and a list of the spells you know opens, sorted by school,
+each with what writing it costs you in [mana](mana.md#spending-it) and how long it takes. Choose
+one, and you write its scroll on the first blank scroll you carry. Only spells that have a
+scroll can be written (every spell in the game has one).
 
 - **The price** is three times the spell's mana. That is what casting it would cost you before
   [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour, School focus, and
-  Brimming counted, and then the whole is cut by Frugal caster. Fireball's 26 becomes 78, Magic
-  missile's 3 becomes 9, and Identify's 60 becomes 180.
-- **The time** is the time reading the spell's [grimoire](learning-spells.md#learning-a-spell) takes: 100 turns at difficulty 8
-  plus 20 for each point above it,
-  or 10 minutes plus 2 a point at a normal pace. Magic missile takes 16 minutes and Fireball 32.
-  [Quick study](talents-mind.md#talent-quick-study) does not shorten it.
+  Brimming counted, and then Frugal caster cuts the whole. It is spent at the end, whatever
+  comes of the writing.
+- **The time** is the time reading the spell's grimoire takes: 100 turns at difficulty 8 plus 20
+  for each point above it, or 10 minutes plus 2 a point at a normal pace. Magic missile takes 16
+  minutes and Fireball 32. [Quick study](talents-mind.md#talent-quick-study) does not shorten it.
 - **If you are interrupted** (a creature coming into view, anything said, a blow), you stop
-  writing. The time is lost, but you keep the blank and the mana. The mana is spent and the
-  blank used up only when the scroll is done: "You write a scroll of fireball."
+  writing. The time is lost, but you keep the blank and the mana.
+- **At the end, one check** decides whether the words take. It is the same check as learning the
+  spell (see [Learning a spell](learning-spells.md#learning-a-spell)): 2d12 plus your
+  [Intelligence](stats.md#stat-intelligence) modifier, your
+  [Decipher script](skills.md#skill-decipher-script)'s study points, the spell's
+  [school skill](schools.md#school-skills), and Quick study's +2, against the spell's
+  [difficulty](magic.md#spell-difficulty). A spell you could learn for certain, you write for
+  certain.
+- **Made**, the blank is used up and you have the scroll: "You write a scroll of fireball."
+- **Failed**, the mana is spent but you keep the blank: "The words will not take to the page."
+  Failed by 6 or more, the blank is spoiled too: "The ink runs and blots: the blank scroll is
+  spoiled." Nothing worse ever happens: a failed writing brings no mishap, and you may try again
+  at once.
 - **The scroll** is the ordinary scroll of that spell, at its own [rung](#spell-scrolls), as one
-  you found would be, and you know what it is. It reads and sells like any other (a
-  shop buys it at its usual offer). [Scroll adept](class-wizard.md#talent-scroll-adept) adds its rung
-  when you read it. Neither writing nor reading it asks a [check](#making-out-a-scroll): you know the
-  spell, so you read it at once.
+  you found would be, and you know what it is. It reads and sells like any other (a shop buys it
+  at its usual offer). [Scroll adept](class-wizard.md#talent-scroll-adept) adds its rung when you
+  read it. Reading it asks no [check](#making-out-a-scroll): you know the spell, so you read it
+  at once.
 - **Scribe is refused**, with no time or mana spent, for a spell you do not know, with no blank
   scroll ("You have nothing to write on."), while raging, or with too little mana ("You lack the
   mana to write it."). Light and place do not matter.
 
-Each scroll written always trains [Intelligence](stats.md#raising-your-stats), as reading a grimoire does, besides
-what spending the mana trains. There is no roll: a scroll begun and finished is a scroll made.
+Each writing finished, made or failed, may train your Decipher script and always trains your
+Intelligence, as reading a grimoire does, besides what spending the mana trains.
 
 ## Scrolls and water
 

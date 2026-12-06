@@ -7,6 +7,7 @@ name = "deep water"
 glyph = "~"
 fg = "#3a74c8"
 bg = "#061226"
+tint = 0.06
 walkable = false
 swim = true
 move_cost = 200

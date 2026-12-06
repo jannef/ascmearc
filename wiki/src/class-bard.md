@@ -11,7 +11,8 @@ You can do a little of everything, and nothing best. You start with a blade, a l
 You wear little armour, so pick your fights.
 [Travelled hands](#talent-travelled-hands) at level 6 makes you a beginner with every weapon, and
 you sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
-[feint](skill-uses.md#feinting) with every attack, and
+[feint](skill-uses.md#feinting) with every attack and
+[throw your voice](hearing.md#throwing-your-voice) from level 1, and
 [Practised feint](#talent-practised-feint) at level 12 fools foes more often.
 
 ## Levels

@@ -4,7 +4,7 @@
 //! [`World::restored`], runs where a death is decided and before anything of the death procedure:
 //! in [`World::hurt`] at 0 hit points (every blow, missile, spell, trap, status, disease,
 //! starving, drowning, fall, fire, and altar), and in the deaths that do not pass through it
-//! (Banishing smite's unmaking, a disease's Toughness run out, a vortex's burst, the player
+//! (a disease's Toughness run out, a vortex's burst, the player
 //! choking on food). Restored, the creature did not die: no `Died` event, no corpse or loot, no
 //! experience or kill counted, no on-death effect; the player's run goes on.
 

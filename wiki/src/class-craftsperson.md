@@ -32,19 +32,6 @@ Each also comes with the tools of the trade. A craftsperson may spend an ordinar
 third trade too. Their skills grow fast: three [skill rolls](skills.md#improving-a-skill) a level,
 and a roll on a trade throws the die one step up.
 
-### Eye for the make
-
-Eye for the make works whenever you look at an item's
-description. It adds a line on what [salvage](salvage.md) would give of it (for small things,
-of [enough of them](salvage.md#small-things-and-stacks)) if every check went well, a line on how many more improvements
-[the anvil](altars-forges-springs.md#forges) (for metal) or a knife (for wood) could still give
-arms or armour, or that the thing is damaged (and, once you have
-[Make do and mend](#make-do-and-mend), that your own hands could mend it), and a line when its main material is hard or soft
-to [work](crafting.md#which-skill-makes-what). Like [Appraise](skills.md#skill-appraise), it also tells
-you how many [enchantments the item can bear](magic-items.md#capacity). It never tells you the
-odds, or how often a smith has worked the piece before. With
-[Waste not](#waste-not) it counts the three quarters salvage then gives back.
-
 ### Waste not
 
 From level 6 a craftsperson has **Waste not**: nothing is lost in their hands but time.

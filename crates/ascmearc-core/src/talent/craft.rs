@@ -34,10 +34,6 @@ pub enum CraftEffect {
         #[serde(default)]
         tools: Vec<crate::content::KitLineSpec>,
     },
-    /// Item descriptions read an item's make: what salvage would give of it, the improvements
-    /// left in it, how hard its stuff is to work (Eye for the make;
-    /// [`crate::magic::describe::make_lines`]).
-    EyeForMake,
     /// Nothing is wasted in its hands (Waste not): salvage gives back `salvage` % of each made
     /// material's grams, and a failed recipe `failed` % of its stock and object inputs, each
     /// where it is more than everyone's (`data/rules/salvage.toml`'s, `data/recipes.toml`'s
@@ -70,9 +66,8 @@ pub enum CraftEffect {
 impl CraftEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`CraftEffect`]).
-    pub const KINDS: [&'static str; 10] = [
+    pub const KINDS: [&'static str; 9] = [
         "craft_time_percent",
-        "eye_for_make",
         "field_forge",
         "fletcher",
         "grade_ease",
@@ -91,8 +86,6 @@ pub struct CraftMods {
     /// Its trades (the Crafts talents): a level-up roll on one throws the die one step up, as a
     /// class's known-for skill does (`world/character/skill_roll.rs`).
     pub trades: Vec<SkillId>,
-    /// Item descriptions read an item's make (Eye for the make; `PerceptionView::describe_item`).
-    pub eye_for_make: bool,
     /// Salvage's yield in percent, where more than `data/rules/salvage.toml`'s (Waste not; the most
     /// held; `world/crafting/salvage.rs::salvage_percent`).
     pub salvage_percent: u8,
@@ -135,7 +128,6 @@ impl CraftMods {
             // Its skill and tools are handed out as it is taken (`world/crafting/trade.rs`); the skill
             // stays a trade of the holder's.
             CraftEffect::Trade { skill, .. } => self.trades.extend(content.skill_id(&skill)),
-            CraftEffect::EyeForMake => self.eye_for_make = true,
             CraftEffect::WasteNot { salvage, failed } => {
                 self.salvage_percent = self.salvage_percent.max(salvage);
                 self.failed_percent = self.failed_percent.max(failed);

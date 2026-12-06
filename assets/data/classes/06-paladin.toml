@@ -25,22 +25,14 @@ kit = [
     "gold_coin*15",
 ]
 # The level table. The holy powers are held only by the good (their talents' `side`: an
-# alignment of 1 or more), whatever the faith. Smite grants zeal, the
-# pool Smite and Lay on hands are paid from (docs/design/paladin-smites.md).
+# alignment of 1 or more), whatever the faith. Smite, Lay on hands, and Holy wrath are the
+# Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115).
 abilities = [
-    { level = 1, talent = "smite" },
-    { level = 1, talent = "lay_on_hands" },
     { level = 6, talent = "divine_grace" },
     { level = 6, talent = "blessing" },
-    { level = 12, talent = "branding_smite" },
     { level = 12, talent = "consecrate" },
     { level = 14, talent = "brand" },
     { level = 18, talent = "purity_of_body" },
     { level = 20, talent = "unbinding" },
-    { level = 25, talent = "retribution" },
-    { level = 32, talent = "wrathful_smite" },
-    { level = 40, talent = "holy_wrath" },
-    { level = 50, talent = "banishing_smite" },
     { level = 50, talent = "bulwark" },
-    { level = 60, talent = "avatar" },
 ]

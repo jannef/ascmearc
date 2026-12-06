@@ -243,12 +243,6 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
              than {}, and nothing more against the rest",
             content.size(*larger_than).name
         ),
-        Some(Power::Quarry { resource, per_bite }) => format!(
-            "a creature hostile to you that its shot hits becomes your companion's quarry at once, \
-             as Sic 'em makes it, for nothing (the Savage Sic 'em gives, if your companion has \
-             none); every bite your companion lands on its quarry gives you {per_bite} {}",
-            content.resource(*resource).name
-        ),
         Some(Power::Inflict { hit, added }) => {
             let Affliction::Status {
                 status, severity, ..

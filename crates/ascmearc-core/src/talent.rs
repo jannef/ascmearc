@@ -53,7 +53,7 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, SmiteRider};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
@@ -410,9 +410,6 @@ impl TalentMods {
             A::Charge => self.martial.charge.is_some(),
             A::LayOnHands => self.faith.lay_on_hands.is_some(),
             A::Smite => self.faith.smite.is_some(),
-            A::BrandingSmite | A::WrathfulSmite | A::BanishingSmite => {
-                self.faith.smite_mode(active).is_some()
-            }
             A::Roundhouse => self.martial.roundhouse,
             A::StunningStrike => self.martial.stunning_strike.is_some(),
             A::QuiveringPalm => self.martial.quivering_palm.is_some(),
@@ -430,7 +427,6 @@ impl TalentMods {
             A::Defile => self.faith.defile.is_some(),
             A::Sanctuary => self.faith.sanctuary.is_some(),
             A::Knock => self.magic.knock.is_some(),
-            A::Scribe => self.magic.scribe.is_some(),
         }
     }
 
@@ -462,7 +458,7 @@ impl TalentMods {
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
             TalentEffect::Craft(effect) => self.craft.add(content, effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(content, effect),
+            TalentEffect::Faith(effect) => self.faith.add(effect),
             TalentEffect::Martial(effect) => self.martial.add(content, effect),
             TalentEffect::Resource(effect) => self.resource.add(content, effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),
