@@ -452,7 +452,8 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   `abilities` dump (`Fire breath (profane): a cell`), and its JSON read it
   (`docs/dev/profane-gifts.md`).
   `Ability::Class(ClassActive)` (`Source::Class`) are the class actives
-  (`docs/dev/progression.md` "Class actives"): listed while some talent has one, had
+  (`docs/dev/progression.md` "Class actives"; one whose talent is a pick, not `granted`, War
+  cry's, is `Source::Talent` by `Ability::source_for`, #2999): listed while some talent has one, had
   by whoever's `TalentMods` has it, `While(cooldown)`; their action is
   `Action::Use`. No `KeyCommand` of their own (as Vigour's).
   `Ability::Sign(SignActive)` (`Source::Sign`, the menu's Birth sign group between Racial and

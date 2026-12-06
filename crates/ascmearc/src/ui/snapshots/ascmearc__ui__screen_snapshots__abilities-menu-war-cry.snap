@@ -3,17 +3,18 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Your athletics improves. (×72) You learn Petrifying gaze. You learn Undertow. You learn Clotting.
- You learn Deep lungs. You learn Fever-proof. You learn Hardy. You learn Healthy. You --more--
+ You learn Deep lungs. You learn Fever-proof. You learn Hardy. You learn Healthy.
             ┌─ Abilities ─────────────────────────────────────────────────────────────┐
             │                                                                         │
             │ Birth sign                                                              │
             │ > a  Transfixing stare  at a place you see                              │
             │ Class                                                                   │
             │   b  Rage                                                               │
-            │   c  War cry            you have not the rage for it                    │
-            │   d  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
             │ Faith                                                                   │
-            │   e  Pray               you have no god yet                             │
+            │   c  Pray               you have no god yet                             │
+            │ Talents                                                                 │
+            │   d  War cry            you have not the rage for it                    │
+            │   e  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
             │ Skills                                                                  │
             │   f  Heal               nothing to treat                                │
             │   g  Intimidate         at a place you see                              │

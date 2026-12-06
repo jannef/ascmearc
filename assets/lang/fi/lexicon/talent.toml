@@ -85,7 +85,6 @@ curse_of_sloth = "Laiskuuden kirous/39"
 dark_adaptation = "Pimeään tottuminen/38"
 deadly_aim = "Kuolettava/10 tähtäys/39"
 deep_lungs = { word = "Syvä/10 keuhko/1", plural_only = true }
-deep_pockets = { word = "Syvä/10 tasku/1", plural_only = true }
 deep_roots = { word = "Syvä/10 juuri/26", plural_only = true }
 deep_well = "Syvä/10 lähde/48*F"
 defile = { word = "Häpäisy/2", forms = { bare = "Häpäise" } }
@@ -176,6 +175,8 @@ keen_ears = { word = "Tarkka/9*A korva/10", plural_only = true }
 keen_edge = "Terävä/10 terä/10"
 keen_mind = "Terävä/10 mieli/26"
 keen_searcher = "Tarkka/9*A etsijä/12"
+kin_beast = "Eläinten sukulainen/38"
+kin_vermin = "Syöpäläisten sukulainen/38"
 kindled = "Sytytetty/1*C"
 knock = "Avaus|sana/9"
 lamplighter = "Lyhdyn|sytyttäjä/10"

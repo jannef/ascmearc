@@ -1,0 +1,91 @@
+//! The species tables (docs/design/polymorph.md §1): a race's as written, a creature type's
+//! derived at load from its own fields and `data/rules/polymorph.toml` `[derive]`.
+
+use super::{Content, ContentFiles, Species};
+use crate::dice::Dice;
+use crate::stats::{PerStat, Stat};
+use std::sync::LazyLock;
+
+/// The derivation's numbers for these tests: half the distance from the average, a quarter of
+/// the hit points and mana, beasts kin to beasts.
+const RULES: &str = r#"
+[derive]
+stat_percent = 50
+hp_percent = 25
+mana_percent = 25
+kin = { beast = "kin_beast" }
+"#;
+
+/// A shapeling (Strength 22, Toughness 4, the rest average, 42 hit points beyond Toughness) and
+/// a dwarven sapper, of the dwarf race.
+const CREATURES: &str = r##"
+[[creature]]
+id = "shapeling"
+level = 1
+xp = 1
+name = "shapeling"
+glyph = "s"
+fg = "#808080"
+faction = "vermin"
+tags = ["beast"]
+vision = "normal"
+sight = 6
+ears = 0
+weight = 20000
+base_hp = 42
+stats = { strength = 22, toughness = 4 }
+
+[[creature]]
+id = "dwarven_sapper"
+level = 1
+xp = 1
+name = "dwarven sapper"
+glyph = "h"
+fg = "#808080"
+faction = "vermin"
+race = "dwarf"
+vision = "normal"
+sight = 6
+ears = 0
+weight = 60000
+stats = {}
+"##;
+
+static CONTENT: LazyLock<Content> = LazyLock::new(|| {
+    let mut files = ContentFiles::builtin();
+    files.insert("data/rules/polymorph.toml", RULES);
+    files.insert("data/creatures/zz_species_test.toml", CREATURES);
+    Content::load(&files).expect("test content is valid")
+});
+
+/// The species table of creature type `id`.
+fn species_of(id: &str) -> &'static super::RaceDef {
+    let content = &*CONTENT;
+    let id = content.creature_id(id).expect("a test creature");
+    content.species(Species::Type(id)).expect("a table")
+}
+
+#[test]
+fn species_of_a_type_derives_stats_from_average() {
+    // Strength 22 is 12 over the average, Toughness 4 six under: half of each.
+    let mut want = PerStat::splat(Dice::fixed(0));
+    want[Stat::Strength] = Dice::fixed(6);
+    want[Stat::Toughness] = Dice::fixed(-3);
+    assert_eq!(species_of("shapeling").stats, want);
+}
+
+#[test]
+fn species_of_a_type_with_race_is_that_race() {
+    assert_eq!(Some(species_of("dwarven_sapper")), CONTENT.race("dwarf"));
+}
+
+#[test]
+fn species_hp_is_base_hp_percent() {
+    // A quarter of 42 is 10.5: a half rounds up.
+    assert_eq!(species_of("shapeling").hp, 11);
+}
+
+#[test]
+fn species_of_a_beast_holds_its_kin_talent() {
+    assert_eq!(species_of("shapeling").talents, ["kin_beast"]);
+}

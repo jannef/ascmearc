@@ -3,8 +3,8 @@
 //! their nerve against Strength and Intimidate, and the failed flee; never refused but for want
 //! of rage; each cry a mark of Intimidate.
 
-use super::class_active_tests::{reach, suffers, world};
-use crate::ability::{Ability, Unavailable};
+use super::class_active_tests::{suffers, world};
+use crate::ability::{Ability, Source, Unavailable};
 use crate::content::ClassActive;
 use crate::noise::SoundKind;
 use crate::skills::{Effect, Trained, Use};
@@ -97,12 +97,9 @@ fn near(w: &World) -> Pos {
 }
 
 #[test]
-fn war_cry_comes_at_25_and_only_the_rage_refuses_it() {
+fn war_cry_without_rage_is_refused_for_want_of_it() {
     let mut w = world("berserker");
-    reach(&mut w, 24);
-    assert_eq!(own(&w), None, "not before 25");
-    reach(&mut w, 25);
-    assert!(said(&w, "You gain War cry."), "{}", last(&w));
+    w.player_mut().talents.take("war_cry", None);
     let rage_id = w.content().resource_id("rage").expect("rage");
     assert_eq!(own(&w), Some(Some(Unavailable::Short(rage_id))));
     assert_eq!(
@@ -128,8 +125,23 @@ fn war_cry_comes_at_25_and_only_the_rage_refuses_it() {
     assert_eq!(
         rows,
         [ClassActive::Rage, ClassActive::WarCry],
-        "under Class"
+        "both listed"
     );
+}
+
+/// A class active picked as a talent is listed under Talents; one a class's table gives stays
+/// under Class (#2999).
+#[test]
+fn picked_war_cry_is_listed_under_talents() {
+    let mut w = world("berserker");
+    w.player_mut().talents.take("war_cry", None);
+    let source = |active| {
+        (w.perception().abilities().into_iter())
+            .find(|a| a.ability == Ability::Class(active))
+            .map(|a| a.source)
+    };
+    assert_eq!(source(ClassActive::WarCry), Some(Source::Talent));
+    assert_eq!(source(ClassActive::Rage), Some(Source::Class));
 }
 
 #[test]

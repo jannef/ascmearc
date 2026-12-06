@@ -64,23 +64,32 @@ takes you cannot be ended early, any more than one you choose.
 > come to 11 or more (12 − 1): 99 of the 144 rolls, **68.8%**, and she keeps her head. On the
 > other 45, **31.2%**, she flies into a rage. A blow of 10 would have called for no check.
 
-## What the berserker's levels add
+## The rage talents
 
-The berserker's later levels add to it (see [Talents](talents.md)):
+Seven [talents](talents.md) of the Might tree build on the rage. Anyone who has the Rage ability
+may pick them, with an ordinary talent pick, once they reach the level each needs:
 
-- **[Battle-scarred](class-berserker.md#talent-battle-scarred)** (level 6):
-  [Protection](combat.md#protection) +1, and +2 more while raging (3 in all), whatever armour you
-  wear.
-- **[Headlong](class-berserker.md#talent-headlong)** (level 12): while raging, every step costs a fifth less
+- **[Battle trance](talents-body.md#talent-battle-trance)** (level 6): your rage starts at 18
+  instead of 12 (never above its maximum), and wears off at two thirds of its pace: a point about
+  every 9 seconds instead of every 6.
+- **[Wild guard](talents-body.md#talent-wild-guard)** (level 6): the
+  [frenzy](stances.md)'s cost to your Dodge is halved, and while raging you have
+  [Protection](combat.md#protection) +2, whatever armour you wear.
+- **[Headlong](talents-body.md#talent-headlong)** (level 12): while raging, every step costs a fifth less
   [time](time.md), in any armour and under any [burden](burden.md).
-- **[Blood frenzy](class-berserker.md#talent-blood-frenzy)** (level 40): while raging, every melee attack
+- **[War cry](talents-body.md#talent-war-cry)** (level 25): a roar, paid in rage, that frightens the
+  foes who hear and see you (see [abilities](abilities.md#ability-war-cry)).
+- **[Blood frenzy](talents-body.md#talent-blood-frenzy)** (level 40): while raging, every melee attack
   costs a fifth less time, and every kill builds 5 more rage (8 in all).
-- **[Mighty rage](class-berserker.md#talent-mighty-rage)** (level 50): Raging gives Strength +4 and
+- **[Mighty rage](talents-body.md#talent-mighty-rage)** (level 50): Raging gives Strength +4 and
   Toughness +4, rage holds up to 30, and the exhaustion lasts 75 seconds.
-- **[Unstoppable](class-berserker.md#talent-unstoppable)** (level 60): while raging,
+- **[Unstoppable](talents-body.md#talent-unstoppable)** (level 60): while raging,
   [bleeding](status-list.md#status-bleeding) and [poison](status-list.md#status-poisoned) cost
   no hit points. A blow that would take your last [hit point](hit-points.md#hit-points) leaves it to
   you for 10 rage, as often as you have that much. Spending the last of the rage this way ends it.
+
+The berserker's own [Battle-scarred](class-berserker.md#talent-battle-scarred) (level 6) is not
+one of them: it gives Protection +1 at all times, raging or not.
 
 ## No holding back
 
@@ -93,12 +102,6 @@ refused, taking no time. These are [Shield wall](fighting-styles.md#style-abilit
 yours: [Lunge](weapon-skills.md#weapon-ability-lunge),
 [Shield bash](abilities.md#ability-shield-bash), [War cry](abilities.md#ability-war-cry), and the
 rest.
-
-## The talent on it
-
-**[Battle trance](talents-body.md#talent-battle-trance)** (Might; [berserker](class-berserker.md),
-level 6): your rage starts at 18 instead of 12 (never above its maximum), and wears off at two
-thirds of its pace: a point about every 9 seconds instead of every 6.
 
 See also: [Resources](resources.md), [Buffs and hexes](buffs.md), and
 [Stances and stamina](stances.md).

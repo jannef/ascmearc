@@ -9,10 +9,10 @@ expression: shown
                │                                                                   │
                │ Birth sign                                                        │
                │   a  Blaze        you are burnt out                               │
-               │ Class                                                             │
-               │ > b  Charge       1 stamina + 1, 2, 3… a pace, at a place you see │
                │ Faith                                                             │
-               │   c  Pray         you have no god yet                             │
+               │   b  Pray         you have no god yet                             │
+               │ Talents                                                           │
+               │ > c  Charge       1 stamina + 1, 2, 3… a pace, at a place you see │
                │ Skills                                                            │
                │   d  Heal         nothing to treat                                │
                │   e  Intimidate   at a place you see                              │

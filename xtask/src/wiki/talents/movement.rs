@@ -14,7 +14,6 @@ pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
         MovementEffect::IgnoreBurdened => {
             "being Burdened costs you nothing (as a dwarf)".to_string()
         }
-        MovementEffect::WeightlessCoins => "coins you carry weigh nothing".to_string(),
         MovementEffect::TravelPercent { value } => {
             format!("overworld journey time {}", percent(value))
         }

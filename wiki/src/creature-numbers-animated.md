@@ -24,4 +24,8 @@ column means is on [Creatures in numbers](creature-numbers.md), and how each cre
 
 {{#include generated/creature-size.md:animated}}
 
+## As a species
+
+{{#include generated/creature-species.md:animated}}
+
 See also: [Animated objects](animated.md) and [Mimics](mimics.md).

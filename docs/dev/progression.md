@@ -9,7 +9,7 @@ hit points a level gives) is `docs/dev/experience.md`.
 
 | Where | What |
 |---|---|
-| `content/talent.rs` | `TalentBook` from `data/talents/trees/` and `data/talents/systems/` (one `[[tree]]` or `[[system]]` a file, `NNN-<id>.toml`, the number keeping their order) and `data/talents/*.toml` (one `[[talent]]` a file, `ContentFiles::table("talents")` order; `TalentId` an index, saves name talents by id so it is **not** in the content fingerprint). `TalentDef` (tree, `needs`, `effects`, `choice`, `systems`, `granted`), `Needs`/`Need` (the prerequisite kinds and their words: talents, stat scores, skill values, weapon-skill ranks, any skill of a role (`any_weapon_skill`), `chosen`, level, race, class, eyes (never an alignment band: alignment bars nothing, `docs/dev/alignment.md`), and `either`, any one of several, `Need::Either`), `TalentEffect` (the typed effects: one wrapper per area, its deserializer, `check`), `Choice::options`/`name` (`school`: a spell school or a non-physical damage type, #400). The load checks only that the table is well formed ("Loading" below). |
+| `content/talent.rs` | `TalentBook` from `data/talents/trees/` and `data/talents/systems/` (one `[[tree]]` or `[[system]]` a file, `NNN-<id>.toml`, the number keeping their order) and `data/talents/*.toml` (one `[[talent]]` a file, `ContentFiles::table("talents")` order; `TalentId` an index, saves name talents by id so it is **not** in the content fingerprint). `TalentDef` (tree, `needs`, `effects`, `choice`, `systems`, `granted`), `Needs`/`Need` (the prerequisite kinds and their words: talents, stat scores, skill values, weapon-skill ranks, any skill of a role (`any_weapon_skill`), `chosen`, level, race, class, a class ability held from any source (`active = "rage"`, `Need::Active`, met by `TalentMods::has_active`: the berserker's table and a profane gift alike, since a gift cannot be named in `talents`, its talents loading after the needs resolve), eyes (never an alignment band: alignment bars nothing, `docs/dev/alignment.md`), and `either`, any one of several, `Need::Either`), `TalentEffect` (the typed effects: one wrapper per area, its deserializer, `check`), `Choice::options`/`name` (`school`: a spell school or a non-physical damage type, #400). The load checks only that the table is well formed ("Loading" below). |
 | `talent.rs` | The runtime: `Talents` (`Vec<Taken { id, choice }>` on `Actor::talents`, `holds(id, choice)`, `has(id)`, saved and hashed, left out of the JSON while empty), `TalentMods` (every effect summed; `Talents::mods(content, effects)`, the effects under a status counted while the holder suffers it, / `Actor::talent_mods`, the sum kept on `Talents` until they change (`mods_cached`, a `SharedMods`; "The kept sum" below), one shared empty sum for an actor without talents; a field per area, each area in `talent/<area>.rs`, "Areas" below), `Candidate` (what prerequisites read: `Candidate::player`), `unmet`, `may_take` → `Refusal` (in words; `Held`, "You have Hardy already."; `Stripped`, a talent the ratfolk craving took for good, `Candidate::stripped` from `Progress::stripped`, docs/dev/craving.md), `openings`, `offers` (the pick list, tree by tree). |
 | `world/character/talent.rs` | `Due { level, talents }` in `Progress::due` (lowest level first); `World::level_up(from, to)` from `grant_xp` (a pick every `Experience::talent_every` levels, and the per-level hit points of talents held); `refuse_due` (the first line of `player_acts`: everything but `Talent`, `Advance`, `LevelUpAuto` is refused with "You have skill rolls to spend." or "You must choose a talent first."); `take_talent` (the first due with a pick, so a talent may come before the rolls), `level_up_auto` (dev); `settle_due` drops talent picks nothing can be spent on (`offers` empty and no roll left) and rolls when no skill is trained, asked again after each pick. `Due { level, talents, rolls, bonus, free }`: a level with rolls but no pick is due too; `free` are a talent's `free_pick`s (the dwarves' Sworn foe, spent before a bonus pick, docs/dev/oaths.md); `bonus` are level 1's bonus picks, the class's `creation_bonus` (the craftsperson's trades: a talent of its trees spends one before an ordinary pick; "You must choose a talent of ..."), dropped like the others when nothing fits; no later level brings one (#2807: classes have no `bonus_talents`). |
 | `world/character/creation.rs` | Creation picks (#236; below): `creation_count`, `World::open_creation` (a level 1 `Due` from `begin`, for a run with the kit), `take_creation` (from `start_run`: the spec's picks, else `take_random` on the `character/talents/<spec>` stream; recorded in `CharacterSpec::talents`), `World::draft` / `creation_offers` / `random_creation` (character creation's Talents step), `chosen_with_talents` and `parse_talents` (`--talents`). `World::learn` (`world/character/talent.rs`) is `take_talent` without its words. |
@@ -248,7 +248,6 @@ wiki's effect text appends "while raging".
 | `trap_damage_percent` | `World::trap_deals` (before the blood and the hurt; at least 1) |
 | `kick_noise_percent` | `noise::noise` (`Act::Kick`) |
 | `stat` | handed out, not read: `class::hand_out` raises score and potential (`Stats::gift`) at the pick or the grant; a Toughness gift raises `hp` with the maximum (Stubborn's +2, #1406; it gives nothing on Toughness checks) |
-| `weightless_coins` | `burden::load` (coins, item class `coins`, left out of the load) |
 | `quest_gold_percent` | `World::complete` (`quest.rs`) |
 | `favour_percent` | `world::people::shop::favour` (before the cap, `MAX_FAVOUR`) |
 | `gem_worth` | `PerceptionView::appraisal` → `magic::describe::appraised` (the describe screen) |
@@ -506,7 +505,7 @@ before and adding to it (talents sum, `TalentMods::add`), so a rank is a talent 
 
 No other talent eases burden: the Roc's sign has no pick of that kind (its born take the line),
 the dwarf no racial one; the commoner's 1 is Pack mule, the thief's 25 Pack mule and Porter, and
-the merchant's 6 Deep pockets (coins weightless, no kilograms) and Pack mule. There are no
+the merchant's 6 Pack mule. There are no
 `carry_kg` or `step_slowdown_percent` effects. Roc's strength and Lithe (`supple`) stay birth-sign gifts
 (a sign grants only `granted` talents of the `stars` tree, `horoscope::check_talents`, so they cannot
 name the line). A table
@@ -584,15 +583,21 @@ systems are held to the bar. The dump's `talents` layer marks it `(race)`, the T
 `racial_tests.rs` covers each rule, the prerequisites, the picks, and a replay.
 
 The `resources` system (#225, `docs/dev/resources.md`) is in the list: its four talents (R5,
-#253; Zealot, #914) are Battle trance (Might, berserker 6: rage starts 6 higher, decays at 67 %), Inner calm
+#253; Zealot, #914) are Battle trance (Might, needs Rage and level 6: rage starts 6 higher, decays at 67 %), Inner calm
 (Finesse, ascetic 18: ki +2 at most, back at 150 %), Steady hand (Weaponcraft, ranger 12: focus back
 at 150 %), and Zealot (Grit, who holds Smite from level 6: a
 blow taken builds a second zeal); the only class-limited picks (`needs = { class, level }`, Zealot's
 by `needs = { talents = { smite = 1 }, level = 6 }`, the paladin alone holding Smite, #891). `world/character/resource_talent_tests.rs` covers each rule and the
 prerequisites. A talent of a resource the class has not been granted yet holds the change until
-it is (Martial arts grants ki at level 1, so Inner calm, at 18, always finds it). Wild guard (Might, berserker 6; #680) halves
-the frenzy stance's Dodge penalty (`stance_dodge`), the stance a berserker's rage holds them
-in (`world/combat/frenzy.rs`); `world/combat/frenzy_tests.rs` covers it.
+it is (Martial arts grants ki at level 1, so Inner calm, at 18, always finds it). Wild guard (Might, needs Rage and level 6; #680) halves
+the frenzy stance's Dodge penalty (`stance_dodge`), the stance one's own rage holds them
+in (`world/combat/frenzy.rs`; `world/combat/frenzy_tests.rs` covers it), and gives Protection +2
+`while = "raging"` (Battle-scarred's raging part until #2999; Battle-scarred keeps its +1).
+**The rage talents** (the rage design §5, #2999) are Might picks with `needs = { active =
+"rage", level = N }` at the level the berserker's table once gave them: Battle trance and Wild
+guard 6, Headlong 12, War cry 25, Blood frenzy 40, Mighty rage 50, Unstoppable 60. The
+berserker's table keeps Rage at 1 and no rage row besides; `content/talent.rs`'s
+`needs_active_is_met_by_the_class_active` and `needs_active_unmet_without_it` cover the need.
 
 The damage-type talents (#248), Elemental ward (H2) and Crusher (H1), are the `damage_types`
 system's two, so it is not `pending`; `world/character/damage_talent_tests.rs` covers the ward

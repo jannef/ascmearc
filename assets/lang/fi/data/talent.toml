@@ -75,7 +75,7 @@ description = { text = "Tahto, joka kesti kauemmin kuin valtakunta: tahtosi on v
 description = { text = "Taistelu itse pitää hengityksesi yllä: jokainen lähitaistelussa osuva iskusi palauttaa yhden pisteen puhtia, ja vihollisen kaatava isku kaksi.", of = "425802" }
 
 [battle_scarred]
-description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suojaus +1, ja raivotessasi vielä +2.", of = "1e8feb" }
+description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suojaus +1.", of = "a33f1b" }
 
 [battle_trance]
 description = { text = "Raivosi alkaa 6 korkeammalta ja palaa hitaammin loppuun.", of = "ae2bd0" }
@@ -298,9 +298,6 @@ description = { text = "Näet niin kuin kääpiö, olipa kansasi mikä tahansa, 
 
 [deep_lungs]
 description = { text = "Puhtia sinulla on reilusti enemmän.", of = "714068" }
-
-[deep_pockets]
-description = { text = "Kannat omaisuutta helposti: kolikot eivät paina sinulle mitään.", of = "aeda24" }
 
 [deep_roots]
 description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut ruoka koskaan vahingoita sinua.", of = "2bbc67" }
@@ -629,6 +626,12 @@ description = { text = "Yksi taikuuden koulukunta tai yksi alkuaine vastaa järk
 
 [keen_searcher]
 description = { text = "Etsit tarkemmin ja ruudun kauempaa.", of = "7117c1" }
+
+[kin_beast]
+description = { text = "Eläimet pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "aef22f" }
+
+[kin_vermin]
+description = { text = "Syöpäläiset pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "f73cd0" }
 
 [kindled]
 description = { text = "Tuli palaa sinulle mielellään ja puree sinua vähemmän: lyhtysi valaisee ruudun kauemmas.", of = "040cc7" }
@@ -1340,7 +1343,7 @@ description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pi
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }
 
 [wild_guard]
-description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi.", of = "198be7" }
+description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi, ja kestät iskuja paremmin: suojaus +2 raivotessasi.", of = "a1e574" }
 
 [wild_kinship]
 description = { text = "Rinnallasi taisteleva on sinulle sukua: liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "37dd18" }
