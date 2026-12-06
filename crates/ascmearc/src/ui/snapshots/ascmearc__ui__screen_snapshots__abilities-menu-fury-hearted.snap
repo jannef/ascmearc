@@ -11,10 +11,10 @@ expression: shown
             │ > a  Transfixing stare  at a place you see                              │
             │ Profane                                                                 │
             │   b  Rage                                                               │
-            │ Class                                                                   │
-            │   c  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
             │ Faith                                                                   │
-            │   d  Pray               you have no god yet                             │
+            │   c  Pray               you have no god yet                             │
+            │ Talents                                                                 │
+            │   d  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
             │ Skills                                                                  │
             │   e  Heal               nothing to treat                                │
             │   f  Intimidate         at a place you see                              │
