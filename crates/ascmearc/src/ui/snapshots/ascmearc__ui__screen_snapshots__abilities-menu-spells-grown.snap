@@ -19,8 +19,9 @@ expression: shown
                │   h  Jewelcraft…                                                  │
                │   i  Scribe            a scroll of a spell you know               │
                │   j  Salvage           on something you carry                     │
+               │   k  Make do and mend  nothing to mend                            │
                │ Weapon skills                                                     │
-               │   k  Shield bash       you hold no shield                         │
+               │   l  Shield bash       you hold no shield                         │
                │                                                                   │
                │ A thin ray of cold toward a place you aim at: it strikes the      │
                │ first creature in its way, if it hits. Range 6.                   │
@@ -28,5 +29,5 @@ expression: shown
                │                                                                   │
                │                                                                   │
                │                                                                   │
-               │ a-k or Enter use   Esc close                                      │
+               │ a-l or Enter use   Esc close                                      │
                └───────────────────────────────────────────────────────────────────┘

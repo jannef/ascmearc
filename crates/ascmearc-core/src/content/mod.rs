@@ -137,6 +137,7 @@ mod magic_word;
 mod magic_worth;
 mod mark;
 mod material;
+mod mend;
 pub mod mimic;
 #[cfg(test)]
 mod mimic_roster_tests;
@@ -438,6 +439,7 @@ pub use mark::MarkingRules;
 pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,
 };
+pub use mend::MendRules;
 pub use mind_and_eyes::MindEyesRules;
 pub use mining::{Mined, MiningBand, MiningFind, MiningRules, Vein, Veins};
 pub use miscast::{BackfireDice, Miscast, MiscastRules, WHO as MISCAST_WHO};
@@ -790,6 +792,9 @@ pub struct Content {
     /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); without it
     /// nobody salvages.
     salvage: Option<SalvageRules>,
+    /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`); none
+    /// without the file, when nobody does either.
+    mend: Option<MendRules>,
     /// The traps one trained in Disable device rigs (`data/rigs.toml`); none
     /// without the file, when nobody rigs.
     rigs: Option<RigRules>,
@@ -1414,6 +1419,7 @@ impl Content {
         content.smite = content.load_optional(files)?;
         content.fletch = content.load_optional(files)?;
         content.salvage = content.load_optional(files)?;
+        content.mend = content.load_optional(files)?;
         content.rigs = content.load_optional(files)?;
         content.forage = content.load_optional(files)?;
         content.lands = content.load_or_default(files)?;

@@ -50,7 +50,7 @@ mod vigour;
 pub use crate::content::SongCost;
 pub use ally::{AllyEffect, AllyMods, Sic};
 pub use beast::{BeastEffect, BeastMods};
-pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
+pub use craft::{CraftEffect, CraftMods, Fletcher};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
 pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite};
@@ -417,10 +417,8 @@ impl TalentMods {
             A::Stillness => self.martial.stillness.is_some(),
             A::Sic => self.ally.sic.is_some(),
             A::MerchantsEye => self.fortune.merchants_eye,
-            A::FieldForge => self.craft.field_forge.is_some(),
-            A::MakeDo => self.craft.make_do.is_some(),
-            // No talent gives it: it is the rigs' skill's (#3125, `Ability::had_by`).
-            A::Rig => false,
+            // No talent gives them: they are their skills' (#3125, #3126; `Ability::had_by`).
+            A::FieldForge | A::MakeDo | A::Rig => false,
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),
             A::Knock => self.magic.knock.is_some(),

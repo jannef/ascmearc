@@ -23,25 +23,25 @@ const HALL: &str = "\
 #########
 ";
 
-/// The hall's player, a craftsperson trained in Metalcraft and Mining, with Field forge (when
-/// `talent`) and nothing carried; a kobold at (6, 2) with `kobold`.
-fn world(talent: bool, kobold: bool) -> World {
+/// The hall's player, a craftsperson trained in Mining, and in Metalcraft (so with Field forge)
+/// when `metal`, with nothing carried; a kobold at (6, 2) with `kobold`.
+fn world(metal: bool, kobold: bool) -> World {
     let k = if kobold {
         "{ terrain = \"floor\", creature = \"kobold\" }"
     } else {
         "\"floor\""
     };
-    world_on(&HALL.replacen("#.@.....#", "#.@...k.#", 1), k, talent)
+    world_on(&HALL.replacen("#.@.....#", "#.@...k.#", 1), k, metal)
 }
 
 /// The player of [`world`] on `map` (`@` the player, `+` a closed door, `k` as `k` says).
-fn world_on(map: &str, k: &str, talent: bool) -> World {
-    world_asking(map, k, talent, None)
+fn world_on(map: &str, k: &str, metal: bool) -> World {
+    world_asking(map, k, metal, None)
 }
 
 /// [`world_on`], the showcase gardener's quest asking for `asking` in place of apples when given
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
-fn world_asking(map: &str, k: &str, talent: bool, asking: Option<&str>) -> World {
+fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     if let Some(object) = asking {
         let target = format!("target = \"{object}\"");
@@ -62,19 +62,17 @@ fn world_asking(map: &str, k: &str, talent: bool, asking: Option<&str>) -> World
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_hall", None).expect("world");
-    let metal = w.content.skill_id("metalcraft").expect("metalcraft");
+    let metal_id = w.content.skill_id("metalcraft").expect("metalcraft");
     let me = w.player_mut();
     me.hp_base = 1000;
     me.hp = 1000;
     me.inventory.clear();
     me.equipment = Default::default();
-    if me.skills.get(metal).is_none() {
-        me.skills.add(metal, 10);
+    me.skills = Default::default();
+    if metal {
+        me.skills.add(metal_id, 10);
     }
     w.learn_mining();
-    if talent {
-        w.player_mut().talents.take("field_forge", None);
-    }
     w
 }
 
@@ -109,14 +107,8 @@ fn refused(w: &mut World, actions: &str, line: &str) {
 }
 
 #[test]
-fn the_craftsperson_gains_it_at_level_thirty_two() {
+fn it_is_aimed_at_open_ground_beside() {
     let w = world(false, false);
-    let def = w.content.class("craftsperson").expect("craftsperson");
-    let at = (def.abilities.iter()).find(|(_, t)| t == "field_forge");
-    assert_eq!(at.map(|(level, _)| *level), Some(32));
-    let talents = w.content.talents();
-    let id = talents.id("field_forge").expect("the talent");
-    assert!(talents.get(id).granted, "a class ability, never picked");
     assert_eq!(Ability::Class(FORGE).aim(&w.content), Aim::Direction);
     assert_eq!(
         Beside::Use(Ability::Class(FORGE)).target(&w.content),
@@ -131,10 +123,18 @@ fn the_craftsperson_gains_it_at_level_thirty_two() {
 }
 
 #[test]
-fn it_is_refused_with_no_time_without_the_talent_an_ingot_or_open_ground() {
+fn field_forge_needs_metalcraft() {
     let mut w = world(false, false);
     ingots(&mut w, 1);
     refused(&mut w, "use:field_forge:E", "You have no such ability.");
+    let metal = w.content.skill_id("metalcraft").expect("metalcraft");
+    w.player_mut().skills.add(metal, 10);
+    let out = run(&mut w, "use:field_forge:E");
+    assert!(out[0].took_turn, "{}", last(&w));
+}
+
+#[test]
+fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
     let mut w = world(true, false);
     refused(&mut w, "use:field_forge:E", "You have no ingot to set.");
     // A billet of wood is no ingot.

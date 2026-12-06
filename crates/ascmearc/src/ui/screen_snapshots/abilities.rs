@@ -314,6 +314,8 @@ cases! {
         character: Some("human,male,ranger"),
         actions: "wish:bone_amulet",
         screen: Some("abilities"),
+        // Tall enough for Give, the Allies group's last, on the first page.
+        size: (100, 32),
         ..BASE
     },
     give_list: Case {

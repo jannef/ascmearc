@@ -58,7 +58,7 @@ scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak at
 Pick lock and Steal abilities), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
 investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,
-skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
+skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's passives), `sign`
 (the birth signs' actives), `faith` (altars, temples, Smite, rites, prayer),
 `martial` (the warrior's, berserker's, ascetic's, and ranger's actives), `resource`, `song`,
 `ally` (Beast-bond, the share of an ally's kill, the summon bias, Sic 'em: `AllyMods`, the sum an ally reads), `beast`
@@ -503,10 +503,11 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 ## Class tables
 
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
-abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
-Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
-craftsperson's table is its design's (#1415; Time served folded into the trades' dice, #3124;
-Eye for the make given to the professions, #3127). The
+abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60, but the craftsperson's five (30 class-tree
+talents, plus Riposte and Vigour, which their tables hand out; the warrior's gives Vigour at 6,
+#3007); the craftsperson's table is its design's (#1415; Time served folded into the trades'
+dice, #3124; Eye for the make given to the professions, #3127; rigging, Make do and mend, and
+Field forge their skills', #3125, #3126, so 1, 18, 25, and 32 are empty). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally, every passive, Sic 'em and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
