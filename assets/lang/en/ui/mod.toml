@@ -49,6 +49,10 @@ text = "Give it to which side? (Esc to cancel)"
 [hp]
 text = "HP {hp:bare}/{max:bare}"
 
+# The same while a shield holds: `shield`, the temporary hit points it has left.
+[hp_shield]
+text = "HP {hp:bare}/{max:bare} +{shield:bare}"
+
 # A kept beast in the status bar: `name`, its name; `health`, how it looks ("unhurt").
 [kept]
 text = "{name:bare}: {health:bare}"

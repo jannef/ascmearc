@@ -1275,6 +1275,12 @@ impl<'a> PerceptionView<'a> {
         (self.player.hp.clamp(0, max), max)
     }
 
+    /// The player's shield (`world/health/shield.rs`): the temporary hit points it has left, while
+    /// one holds. Never when it ends.
+    pub fn own_shield(&self) -> Option<i32> {
+        self.player.shield_at(self.time).map(|s| s.hp)
+    }
+
     /// The player's mana: what they have left (at most their maximum, never below 0) and their
     /// maximum. Never how fast it comes back.
     pub fn own_mana(&self) -> (i32, i32) {

@@ -347,6 +347,11 @@ pub struct Actor {
     /// (the Friþwebbe's, `world/creatures/parley.rs`); `None` for one that never checked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub truce: Option<crate::world::Truce>,
+    /// Its shield: temporary hit points that damage takes first, until a moment
+    /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
+    /// none, and left out of saves then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shield: Option<crate::world::Shield>,
 }
 
 fn is_ungraded(n: &i8) -> bool {

@@ -1314,6 +1314,14 @@ impl World {
             }
             _ => damage,
         };
+        // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
+        // hit points, but wakes a sleeper.
+        let left = self.shield_takes(id, damage);
+        if left < damage && left <= 0 {
+            self.wake(id);
+            return false;
+        }
+        let damage = left;
         if matches!(harm, Harm::Actor(_)) && self.unstoppable(id, damage, events) {
             return false;
         }

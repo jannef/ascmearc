@@ -828,6 +828,7 @@ pub(in crate::world) fn make_creature(
         planted: None,
         gathered: None,
         truce: None,
+        shield: None,
         spells: Default::default(),
         streak: None,
         satiation: None,

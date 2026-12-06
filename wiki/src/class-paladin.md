@@ -49,8 +49,10 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
 
 **[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends
 all the mana you hold and a spell's time, and heals 2 hit points for each point of mana spent, by
-magic, so bleeding stops. Healing past your maximum is lost. With no mana it is refused, for no
-time ("You have too little mana."), and so it is while you rage. 7 mana heals 14.
+magic, so bleeding stops. Healing past your maximum becomes a
+[shield](hit-points.md#shields) of that many extra hit points for 60 seconds. With no mana it is
+refused, for no time ("You have too little mana."), and so it is while you rage. 7 mana heals 14:
+at 20 of 24 hit points, that is 4 back and a shield of 10.
 
 **[Holy wrath](abilities.md#ability-holy-wrath)** (the Mynster's gift at Exalted) is a row of the
 abilities menu that you turn on and off.

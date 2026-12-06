@@ -980,10 +980,15 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
         .collect()
 }
 
-/// The status bar's hit points (`HP 9/12`).
+/// The status bar's hit points (`HP 9/12`), with a shield's beside them while one holds
+/// (`HP 9/12 +5`).
 fn hp_text(view: &PerceptionView) -> String {
     let (hp, max) = view.own_hp();
-    ui_with(T::HP, &[("hp", number(hp)), ("max", number(max))])
+    let (hp, max) = (("hp", number(hp)), ("max", number(max)));
+    match view.own_shield() {
+        Some(shield) => ui_with(T::HP_SHIELD, &[hp, max, ("shield", number(shield))]),
+        None => ui_with(T::HP, &[hp, max]),
+    }
 }
 
 /// The status bar's mana (`MP 3/5`).

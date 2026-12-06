@@ -40,6 +40,22 @@ Diseases). Creatures heal the same way while you are on their level. In a
 [sanctuary](special-rooms.md#room-sanctuary) (a [special room](special-rooms.md)) wounds heal three times as fast, yours and
 everyone else's.
 
+### Shields
+
+A **shield** is a store of extra hit points that sits on top of your own, for a short time. Harm
+takes the shield first, and only what it cannot take reaches your hit points. A blow it takes
+whole costs you nothing. A shield is not the kind you carry on your arm.
+
+- You hold one shield at a time. A new one replaces yours only if it is larger; two shields never
+  add up.
+- Each shield lasts as long as what gave it says. When its time is up it is gone, whatever is
+  left of it.
+- It soaks every kind of harm: blows, traps, poison, bleeding, starving.
+
+For now only [Lay on hands](abilities.md#ability-lay-on-hands) gives one: the healing past your
+maximum becomes a shield for a minute. The status bar shows it beside your hit points
+(`HP 24/24 +6`), and the character screen has a Shield row while it lasts.
+
 ## Death
 
 A creature at 0 [hit points](#hit-points) dies: "The giant rat dies." Everything it carried, including what it

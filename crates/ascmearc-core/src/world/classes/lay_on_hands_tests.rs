@@ -78,3 +78,24 @@ fn lay_on_hands_trains_as_mana_spent() {
     let marks = w.state.player().skills.get(spellcraft).map(|t| t.marks);
     assert_eq!(marks, Some(1), "a spend of mana marks Spellcraft");
 }
+
+/// A paladin a hit point short of the maximum lays on hands with 3 mana: all but that point of
+/// the healing becomes a shield for Lay on hands' own time.
+#[test]
+fn lay_on_hands_overheal_becomes_a_shield() {
+    let mut w = world("paladin");
+    let content = w.content.clone();
+    let max = w.state.player().max_hp(&content);
+    w.player_mut().hp = max - 1;
+    w.player_mut().mana = 3;
+    let mods = w.state.player().talent_mods(&content);
+    let hands = mods.faith.lay_on_hands.expect("a paladin lays on hands");
+    let now = w.state.time;
+    run(&mut w, "use:lay_on_hands");
+    let shield = w.state.player().shield.expect("a shield");
+    let until = now + crate::time::Duration::seconds(u64::from(hands.shield_seconds));
+    assert_eq!(
+        (shield.hp, shield.until),
+        (3 * i32::from(hands.heal_per_mana) - 1, until)
+    );
+}
