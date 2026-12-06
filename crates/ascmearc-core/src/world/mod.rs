@@ -211,6 +211,7 @@ pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
 pub use health::form::Underneath;
+pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
@@ -1732,6 +1733,7 @@ impl World {
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
+            Action::Resume => return self.resume_shape(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
             Action::UseAt(active, at) => return self.use_class_at(*active, *at, events),
             Action::UseOn(active, item) => return self.use_class_on(*active, *item),

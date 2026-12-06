@@ -78,6 +78,11 @@ school = "transmutation"
 status = "barkskin"
 school = "transmutation"
 
+# Bear shape.
+[[status]]
+status = "bear_shaped"
+school = "transmutation"
+
 # Blessing.
 [[status]]
 status = "blessed"

@@ -21,7 +21,7 @@ pub enum StanceRefusal {
     OneWay,
     /// A stance calmer than the craving's floor.
     Craving,
-    /// A martial stance whose weapons (its row's `weapons`) are not in hand.
+    /// A martial stance whose weapons (its style's `weapons`, `stance_style.rs`) are not in hand.
     NotSoHeld,
 }
 
@@ -79,13 +79,7 @@ impl Actor {
         if let Some(refusal) = self.craving_refusal(content, stance) {
             return Some(refusal);
         }
-        let weapons = &content.stances().get(stance).weapons;
-        let held =
-            (self.melee_skill(content)).map(|skill| &content.weapon_skills().skill(skill).id);
-        match weapons.is_empty() || held.is_some_and(|id| weapons.contains(id)) {
-            true => None,
-            false => Some(StanceRefusal::NotSoHeld),
-        }
+        (!self.fights_in(content, stance)).then_some(StanceRefusal::NotSoHeld)
     }
 }
 

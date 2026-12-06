@@ -14,6 +14,7 @@ asleep = { word = "uni/24", forms = { nom = "unessa", ill = "unessa", tra = "une
 aura = { word = "aurasta uupunut/47", forms = { label = "Aura käytetty" } }
 barbed_hide = { word = "okanahkainen/38", forms = { label = "Okainen nahka" } }
 barkskin = { word = "huojuva/10", forms = { label = "Pajun huojunta" } }
+bear_shaped = { word = "karhun|hahmoinen/38", forms = { label = "Karhun hahmo" } }
 bleeding = { word = "haava/10", forms = { nom = "haavoilla", ill = "verenhukkaan", tra = "haavoille", label = "Verenvuoto" } }
 blessed = "siunattu/1*C"
 blink = { word = "loikasta uupunut/47", forms = { label = "Loikka käytetty" } }

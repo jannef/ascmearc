@@ -506,6 +506,10 @@ cast path shares.
     refuses a status below 100 on anything but a buff, so only the caster is hastened and the
     rest batching stays exact), `barkskin` (Dodge +2). Their effects: `frost_ray` (a ray, #1249) and `spark` (a bolt);
     Flay and Leech use `pale_ray`.
+  - **Bear shape** (`bear_shape`, #3034; docs/design/polymorph.md §4): Transmutation, buff, self,
+    auto, verbal and somatic, difficulty 11, degrees grown as Haste's; its status `bear_shaped` is
+    a form (`form = "bear"`, docs/dev/status-effects.md "Forms"), ended early by *Resume your
+    shape*. The druid's at level 1 (`talents/bear_shape.toml`); its scroll `scroll_of_bear_shape` (and so its grimoire) as Willow's sway's.
   - **The data-only fourteen** (#998; the spell types design §7 entries 5, 7 to 10, 12, 13, 17,
     19, 20, 22, 23, 27, 28; tests `world/magic/spell_data_tests.rs` and the content tables in
     `content/spell_def.rs`): 4 Nightsight (buff, `cat_eyed`, one degree so no ladder; its ranks add three, the status's `max` 4, #1268); 5 Acid

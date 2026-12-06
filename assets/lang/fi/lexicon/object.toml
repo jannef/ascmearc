@@ -481,6 +481,8 @@ scroll_of_balefire = { word = "tuhontulen käärö/1", forms = { material = "pap
 grimoire_of_balefire = { word = "tuhontulen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_barkskin = { word = "pajun huojunnan käärö/1", forms = { material = "paperinen" } }
 grimoire_of_barkskin = { word = "pajun huojunnan loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_bear_shape = { word = "karhun hahmon käärö/1", forms = { material = "paperinen" } }
+grimoire_of_bear_shape = { word = "karhun hahmon loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_beguile = { word = "lumouksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_beguile = { word = "lumouksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_benison = { word = "armon käärö/1", forms = { material = "paperinen" } }

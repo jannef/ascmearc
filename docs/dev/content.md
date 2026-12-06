@@ -179,7 +179,9 @@ whole table in one file is still accepted, so test fixtures that insert it keep 
 `dungeons` are tables too: their single files hold the field reference and the shared entries
 (the shopkeeper's dialogue), the campaigns their own. `data/plurals.toml` (the plural dictionary, `content/plural.rs`) is
 no table: the shared file, then each campaign's `data/plurals.toml`, merged into one, read
-first so creature, object, and gem names without a `plural` take theirs from it. Ids (`CreatureId`, `ObjectId`, `MaterialId`, an affix's
+first so creature, object, and gem names without a `plural` take theirs from it. A campaign's
+`data/world.toml` is no table either: read last, after the levels' checks, it places them in its world
+(`content/world_data.rs`, `docs/dev/overworld.md` "The world's data"). Ids (`CreatureId`, `ObjectId`, `MaterialId`, an affix's
 index) are indices in that order and feed the content fingerprint, so moving entries between
 files changes ids and invalidates saves (the release bump covers it). Each file is parsed on its
 own, so an error names the file the bad entry is in; **a duplicate id across files is a

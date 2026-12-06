@@ -32,6 +32,7 @@ abilities = [
     { level = 1, talent = "beast_friend" },
     { level = 1, talent = "wild_kinship" },
     { level = 1, talent = "spark" },
+    { level = 1, talent = "bear_shape" },
     { level = 3, talent = "barkskin" },
     { level = 6, talent = "call_of_the_wild" },
     { level = 6, talent = "water_walking" },

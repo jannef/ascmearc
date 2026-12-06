@@ -41,6 +41,13 @@ description = { text = "Huojut jonkin aikaa kuin paju tuulessa: iskut osuvat sin
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[bear_shape]
+description = { text = "Otat hetkeksi karhun hahmon: sen voiman, sen nahan, sen kynnet. Kaikki kantamasi sulautuu sinuun ja palaa, kun otat takaisin oman hahmosi.", of = "5de32b" }
+
+[bear_shape.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [beguile]
 description = { text = "Lähellä näkemäsi olento pitää sinua jonkin aikaa ystävänään: se taistelee rinnallasi ja lähtee omille teilleen, kun lumous raukeaa.", of = "2c659b" }
 
