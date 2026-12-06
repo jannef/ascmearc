@@ -47,6 +47,17 @@ fn a_chunked_world_level_reads_back_as_written() {
     assert_eq!(back, level);
 }
 
+#[test]
+fn a_chunks_static_lights_read_back_as_written() {
+    let mut level = chunked_world(&[SQUARE]);
+    let light = builtin().light_id("altar_good").expect("a light");
+    let record = level.chunks.get_mut(&SQUARE).expect("the chunk's record");
+    record.statics.insert(at(3, 4), light);
+    let json = serde_json::to_string(&level).expect("writes");
+    let back: crate::world::LevelState = serde_json::from_str(&json).expect("reads");
+    assert_eq!(back, level);
+}
+
 /// The square east of [`SQUARE`].
 const EAST: Chunk = Chunk::new(15, 27);
 
