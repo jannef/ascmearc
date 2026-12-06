@@ -8,22 +8,40 @@ use super::*;
 use crate::test_support::CONTENT;
 use proptest::prelude::*;
 
-/// A showcase depths floor (1, 2, 6, 7, 8 are `rooms` floors).
-fn depths(seed: u64, depth: u32) -> LevelTemplate {
+/// A showcase depths floor (1, 2, 6, 7, 8 are `rooms` floors), made as [`generate`] makes it,
+/// with its vaults' cells (`Canvas::stamped`).
+fn depths(seed: u64, depth: u32) -> (LevelTemplate, Grid<bool>) {
     let id = format!("depths:{depth}");
-    generate(&CONTENT, ("showcase", seed), &id, Some("vast")).expect("generates")
+    let visit = Visit::default();
+    let shape = Shape::of(&CONTENT, &id, &visit);
+    let made = terrain(&CONTENT, ("showcase", seed), &id, Some("vast"), shape).expect("generates");
+    let stamped = made.stamped().expect("a branch floor").clone();
+    (contents(&CONTENT, made, &visit), stamped)
 }
 
-/// Walkable, a door that opens, or a secret one: what the generator measures a walk over (it
-/// places the stairs and keys before the secret doors are hidden).
+/// Walkable or a door that opens.
+fn open(level: &LevelTemplate, p: Pos) -> bool {
+    (level.terrain.get(p)).is_some_and(|t| {
+        let def = CONTENT.terrain(*t);
+        def.walkable || def.is_closed_door()
+    })
+}
+
+/// Walkable, a door that opens, or a secret one: what the population measures its steps from
+/// the stairs over (`population::near_stairs`).
 fn passable(level: &LevelTemplate) -> impl Fn(Pos) -> bool + '_ {
-    |p| {
-        level.secrets.contains_key(&p)
-            || (level.terrain.get(p)).is_some_and(|t| {
-                let def = CONTENT.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    }
+    |p| level.secrets.contains_key(&p) || open(level, p)
+}
+
+/// What a `rooms` floor measures its key's walks over (`Canvas::is_passable`, in
+/// `rooms::lock_rooms` and `rooms::keep_key_far`): walkable or a door that opens. The secret
+/// doors hidden after that (`hide_secrets`, `treasury::seal`) were doors then and count; a
+/// vault's, on a `stamped` cell, already had its wall's look and does not (#3187).
+fn key_passable<'a>(
+    level: &'a LevelTemplate,
+    stamped: &'a Grid<bool>,
+) -> impl Fn(Pos) -> bool + 'a {
+    |p| open(level, p) || (level.secrets.contains_key(&p) && !stamped[p])
 }
 
 fn walk_from(level: &LevelTemplate, from: Pos) -> Grid<u32> {
@@ -36,8 +54,9 @@ fn stair(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
 }
 
 /// Each locked door of a `depths` floor's rooms with its walk to the key and the floor's longest
-/// walk from the `<`; `None` when no key lies on the floor (and so no door is locked).
-fn key_walks(level: &LevelTemplate) -> Option<Vec<(Pos, u32, u32)>> {
+/// walk from the `<`, both as the generator measured them ([`key_passable`]); `None` when no key
+/// lies on the floor (and so no door is locked).
+fn key_walks((level, stamped): &(LevelTemplate, Grid<bool>)) -> Option<Vec<(Pos, u32, u32)>> {
     let key = CONTENT.object_id("rusty_key").expect("rusty key");
     let doors: Vec<Pos> = (level.locks.iter())
         .filter(|(_, l)| l.id.as_deref() == Some("depths"))
@@ -52,11 +71,17 @@ fn key_walks(level: &LevelTemplate) -> Option<Vec<(Pos, u32, u32)>> {
     };
     let up = stair(level, StairsDir::Up).expect("a <");
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    let most = longest_walk(w, h, up, passable(level));
+    let most = longest_walk(w, h, up, key_passable(level, stamped));
     Some(
         doors
             .into_iter()
-            .map(|door| (door, walk_from(level, door)[at], most))
+            .map(|door| {
+                (
+                    door,
+                    walks(w, h, door, key_passable(level, stamped))[at],
+                    most,
+                )
+            })
             .collect(),
     )
 }
@@ -78,6 +103,41 @@ proptest! {
             }
         }
     }
+}
+
+/// A vault's secret door is wall to the key's walks, as it was to the generator when it placed
+/// the key; a secret door hidden later was a door then, and is walked through (#3187).
+#[test]
+fn the_key_walks_through_only_the_secret_doors_hidden_after_it() {
+    let (mut level, mut stamped) = depths(0, 1);
+    let walls: Vec<Pos> = (level.terrain.iter())
+        .filter(|&(p, _)| !open(&level, p) && !level.secrets.contains_key(&p))
+        .map(|(p, _)| p)
+        .take(2)
+        .collect();
+    let [vaults, hidden] = walls[..] else {
+        panic!("no walls");
+    };
+    let door = CONTENT.terrain_id("door_closed").expect("a door");
+    for at in [vaults, hidden] {
+        level.secrets.insert(
+            at,
+            Secret {
+                door,
+                difficulty: 1,
+            },
+        );
+    }
+    stamped.set(vaults, true);
+    let walk = key_passable(&level, &stamped);
+    assert!(
+        !walk(vaults),
+        "the vault's secret door at {vaults} is walked through"
+    );
+    assert!(
+        walk(hidden),
+        "the hidden secret door at {hidden} is not walked through"
+    );
 }
 
 /// #3180: `depths:6` at this seed left its key 26 steps from the locked door at (44, 16), placed

@@ -109,6 +109,13 @@ impl Terrain {
     pub fn template(&self) -> &LevelTemplate {
         &self.template
     }
+
+    /// A branch floor's vault cells (`Canvas::stamped`), for tests that measure the floor as its
+    /// generator did.
+    #[cfg(test)]
+    pub(super) fn stamped(&self) -> Option<&Grid<bool>> {
+        self.floor.as_ref().map(|kept| &kept.stamped)
+    }
 }
 
 /// The level `terrain` is, its contents drawn for the player `visit` describes: what is committed
