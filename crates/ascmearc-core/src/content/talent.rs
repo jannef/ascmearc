@@ -429,6 +429,7 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
+            TalentEffect::Faith(FaithEffect::HolyWrath { .. }) => A::HolyWrath,
             TalentEffect::Martial(MartialEffect::Roundhouse) => A::Roundhouse,
             TalentEffect::Martial(MartialEffect::StunningStrike { .. }) => A::StunningStrike,
             TalentEffect::Martial(MartialEffect::QuiveringPalm { .. }) => A::QuiveringPalm,
@@ -569,7 +570,8 @@ impl TalentEffect {
             | TalentEffect::Vigour(VigourEffect::NoPenalty { status: id })
             | TalentEffect::Offence(OffenceEffect::CriticalStatus { status: id })
             | TalentEffect::Offence(OffenceEffect::Grip { status: id })
-            | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. }) => status(id),
+            | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. })
+            | TalentEffect::Faith(FaithEffect::HolyWrath { status: id, .. }) => status(id),
             // A song a talent cheapens is checked as the songs load (`content/song.rs`).
             TalentEffect::Song(SongEffect::CheaperSong { by, .. }) => match by {
                 1..=100 => Ok(()),

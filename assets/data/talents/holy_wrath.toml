@@ -3,7 +3,7 @@ id = "holy_wrath"
 name = "Holy wrath"
 tree = "class"
 granted = true
-description = "Every blow of yours that lands on the unholy carries a die of your god's wrath."
-effects = [{ kind = "holy_wrath", dice = "1d6" }]
+description = "Your god's wrath on and off again (an ability): while it burns, every turn takes stamina and mana, every swing strikes all the foes beside you, and every blow that lands on the unholy carries a die of it."
+effects = [{ kind = "holy_wrath", dice = "1d6", stamina = 1, mana = 2, status = "holy_wrath" }]
 systems = ["combat"]
 side = "good"
