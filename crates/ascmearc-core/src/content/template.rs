@@ -128,6 +128,10 @@ pub(super) fn parse<'a>(
             needs: Needs::default(),
             effects: spec.effects.clone(),
             effects_while: Vec::new(),
+            needs_slots: (spec.effects.iter().enumerate())
+                .filter(|(_, e)| e.needs_slots())
+                .map(|(i, _)| i)
+                .collect(),
             systems: Vec::new(),
             granted: true,
             flaw: false,
