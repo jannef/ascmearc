@@ -12,7 +12,7 @@
 //! is identified ([`World::appraise_carried`]).
 
 use crate::character::Character;
-use crate::content::{Content, TalentDef, TalentEffect, TalentId, data_line};
+use crate::content::{ClassDef, Content, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
 use crate::skills::SkillId;
@@ -42,7 +42,7 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     }
 }
 
-/// A `weapon_values` hand-out (Travelled hands): every weapon skill, style, and
+/// A `weapon_values` hand-out (Jack of all trades): every weapon skill, style, and
 /// armour skill `skills` names (none: every weapon skill and style but the hidden styles,
 /// whatever the content holds; no armour skill) held below value `to` rises to it, in file order.
 fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]) {
@@ -83,7 +83,8 @@ pub(crate) fn class_school(
 
 /// Gives `actor` (of `character` of race `race` as its class table reads it, [`table_race`];
 /// none without a character) the talents their class gives up to level `level` that it does not
-/// hold yet, each with what it hands out; returns each talent given, in table order.
+/// hold yet, each with what it hands out; returns each talent given, in table order. A raced row
+/// is never given to one who holds another raced row of its level ([`other_raced`]).
 pub(in crate::world) fn grant(
     content: &Content,
     (character, race): (Option<&Character>, &str),
@@ -97,13 +98,27 @@ pub(in crate::world) fn grant(
     let mut given = Vec::new();
     for id in class.abilities_to(book, level, race) {
         let def = book.get(id);
-        if !actor.talents.holds(&def.id, None) {
+        if !actor.talents.holds(&def.id, None) && !other_raced(class, actor, &def.id) {
             actor.talents.take(&def.id, None);
             hand_out(content, actor, def, level);
             given.push(id);
         }
     }
     given
+}
+
+/// Whether `talent` is a raced row of `class` and `actor` holds another raced row of its level:
+/// one raced row a level, so a race changed by polymorph brings no other race's row on a
+/// level-up or a restore (#3113).
+fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
+    let level = |t: &str| {
+        (class.abilities.iter())
+            .find(|(_, id)| id == t)
+            .map(|(l, _)| *l)
+    };
+    class.races_of(talent).is_some()
+        && (class.raced.iter())
+            .any(|(t, _)| t != talent && level(t) == level(talent) && actor.talents.has(t))
 }
 
 /// The talents the class gives at exactly level `level` that `actor`
