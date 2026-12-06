@@ -104,8 +104,8 @@ pub enum Layer {
     /// (where seen), health in words, and order; `no companion` without one.
     Companion,
     /// The player's familiar, as the companion layer says a companion (`world/allies/familiar.rs`);
-    /// `no familiar` without one, `no familiar; Tibb, a cat, answers a calling` while the one
-    /// she remembers is dead (`Character::familiar`).
+    /// `no familiar` without one, `no familiar; Tibb, a cat, answers a call of tier 1` while
+    /// the one remembered is dead (`Character::familiar`).
     Familiar,
     /// Not a map: the player's quest log, one quest a line, active first (`Rats in the arena
     /// (active, from the old hermit): Kill 3 giant rats in the Arena. 2 / 3 killed.`).

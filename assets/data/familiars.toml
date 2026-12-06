@@ -1,8 +1,8 @@
-# The witch's familiar (docs/design/witch-familiar.md,
-# §16 the owner's round; docs/dev/familiar.md): a small beast of the old craft at her heel, a
-# kept beast of the ally core as the ranger's companion is. This file holds only the familiar's
-# own data; the allies' rules are allies.toml, the kept beasts' growth companions.toml. Without
-# this file no familiar can be made: the witch's Familiar then gives nothing.
+# The familiar (docs/dev/familiar.md): a small beast of the old craft at its caster's heel, called
+# by a familiar spell (spells/call_familiar.toml), a kept beast of the ally core as the ranger's
+# companion is. This file holds only the familiar's own data; the allies' rules are allies.toml,
+# the kept beasts' growth companions.toml. Without this file no familiar can be made: a familiar
+# spell then calls nothing.
 
 # What a familiar is called: the names the English witch trials recorded (Chelmsford 1566, St
 # Osyth 1582, Pendle 1612, Hopkins 1647; #378 may rename), one drawn on the stream
@@ -13,37 +13,23 @@ names = ["Tibb", "Fancie", "Dandy", "Tyffin", "Pigin", "Tittey", "Suckin", "Robb
 # would cast it now, with its master as the giver (`world/allies/familiar.rs::familiar_touch`).
 touch = "evil_eye"
 
-# Call familiar (the witch's, `world/allies/familiar.rs`): the ritual of an hour, this many turns of the
-# `call_familiar` action (actions.toml), for nothing but the hour (the owner, #907 Q5).
-call_turns = 600
-
-# From this level of her class, a calling's draw may also answer with one of these, as one more
-# beast of her race's list (the owner, #907 Q7). The start never draws them. They are plain beasts
-# as the rest are, but may open doors: the imp has hands.
-bargain_kinds = ["imp"]
-bargain_level = 30
-
 # How far a familiar's nose reaches for its master once she has Familiar's senses (#932), when its
 # kind's own `nose` reaches less or it has none: most of the old craft's beasts hunt by eye, and
 # this gives them no scent of their own to hunt by.
 nose = 6
 
-# The starting familiar (the witch's Familiar), drawn as the run begins on the stream
-# `familiar/<race>,<gender>,<class>`: at `rare_per_mille` in a thousand a beast of `rare`, else
-# one of the race's list (the owner, #907 Q2: race lists and a jackpot, as companions.toml). A
-# race's list holds beasts of level at most `most_level`; the rares are free of it. A familiar is
-# called, not tamed: its kind need not be `tameable`, but it is a plain beast all the same (no
-# unique, animated thing, summoner, door-opener, one of the peoples, or one fighting from afar).
-[start]
-rare_per_mille = 50
-# The black dog of the Witch of Edmonton (1621), and a black cat grown large.
-rare = ["black_hound", "panther"]
-most_level = 2
-
-# Every race of races.toml has one to three beasts here: the old craft's cat, toad, raven,
-# hare, and bat, and the small beasts the ranger's lists already give a race where they fit a
-# witch.
-[start.by_race]
+# The familiar spells' tiers, tier 1 first (`effect = { familiar = { tier = N } }` of a spell;
+# `world/magic/familiar_spell.rs`): what a cast of a tier calls when the familiar its caster
+# remembers is of another tier, or none. A familiar is called, not tamed: its kind need not be
+# `tameable`, but it is a plain beast all the same (no unique, animated thing, summoner,
+# door-opener, one of the peoples, or one fighting from afar).
+#
+# Tier 1, Call familiar: the race lists (the owner, #907 Q2). Every race of races.toml has one to
+# three beasts here: the old craft's cat, toad, raven, hare, and bat, and the small beasts the
+# ranger's lists already give a race where they fit a witch. One is drawn from the caster's
+# race's list.
+[[tier]]
+[tier.by_race]
 human = ["cat", "toad", "hare"]
 elf = ["raven", "hare", "cat"]
 half_elf = ["cat", "raven", "hare"]
@@ -60,7 +46,7 @@ ratfolk = ["rat", "polecat", "toad"]
 
 # How each kind arrives, said with its name and kind (a line of data, `familiars:arrives.<kind>`;
 # docs/dev/localization.md "Lines of data"): "Tibb, your cat, winds about your
-# ankles." Every beast a start or a calling may draw has its line.
+# ankles." Every beast a familiar spell may call has its line.
 [arrives]
 cat = "winds about your ankles"
 toad = "squats in your shadow"

@@ -8,8 +8,9 @@ See also: [Familiars](familiars.md), the witch's familiar in full.
 
 You wear no armour, so keep your distance. Lay
 [Evil eye](#talent-evil-eye) on a foe and strike with [Grave breath](#talent-grave-breath), from
-the [abilities menu](abilities.md#the-abilities-menu) (`a`). Your [familiar](familiars.md), with you
-from the first turn, goes for what you have hexed, and its touch lays your evil eye.
+the [abilities menu](abilities.md#the-abilities-menu) (`a`). Cast
+[Call familiar](magic.md#spell-call-familiar) first: your [familiar](familiars.md) goes for what
+you have hexed, and its touch lays your evil eye.
 [Rest](resting.md) to get your [mana](mana.md) back. At level 6, pick
 [Cackle](talents-mind.md#talent-cackle): it makes your hexes last longer for no mana.
 
@@ -19,11 +20,14 @@ from the first turn, goes for what you have hexed, and its touch lays your evil 
 
 ## Abilities
 
-**The witch's familiar** ([Familiar](#talent-familiar), from level 1) is a small beast at
-her heel. Its [touch](familiars.md#the-touch) lays her [evil eye](magic.md#spell-evil-eye), and it
-[goes for what she has hexed](familiars.md#what-it-goes-for). If it is lost, another comes to an
-hour's [calling](familiars.md#call-familiar). From level 30 that may be an
-[imp](creatures.md#creature-imp). All of it is on [Familiars](familiars.md).
+**The witch's familiar** comes to [Call familiar](#talent-call-familiar), a spell she knows from
+level 1. It is a small beast at her heel. Its [touch](familiars.md#the-touch) lays her
+[evil eye](magic.md#spell-evil-eye), and it [goes for what she has hexed](familiars.md#what-it-goes-for).
+If it is lost, the same spell [calls it back](familiars.md#call-familiar). All of it is on
+[Familiars](familiars.md).
+
+**The witch's old craft** ([Old craft](#talent-old-craft), from level 1) makes every familiar spell
+cost her less [mana](mana.md#spending-it).
 
 **The cackle** ([Cackle](abilities.md#ability-cackle)) is a [Spellcraft](talents-mind.md#spellcraft)
 pick from level 6, open to anyone, and a witch's first choice. It keeps her hexes on. It

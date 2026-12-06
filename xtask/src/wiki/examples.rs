@@ -1091,6 +1091,97 @@ fn prayer_a_new_converts_first_prayers() {
     );
 }
 
+/// The percent of talent `id`'s faith effect that `pick` reads.
+fn faith_percent(
+    content: &Content,
+    id: &str,
+    pick: fn(&ascmearc_core::talent::FaithEffect) -> Option<u16>,
+) -> i32 {
+    let book = content.talents();
+    let def = book.get(book.id(id).expect(id));
+    (def.effects.iter())
+        .find_map(|e| match e {
+            ascmearc_core::content::TalentEffect::Faith(effect) => pick(effect),
+            _ => None,
+        })
+        .map(i32::from)
+        .expect("its percent")
+}
+
+#[test]
+fn prayer_an_ordained_priests_first_prayer() {
+    use ascmearc_core::talent::FaithEffect;
+    let content = content();
+    let block = example("prayer.md", "an ordained priest's first prayer");
+    let rules = content.prayer().expect("prayer.toml");
+    let ordained = faith_percent(&content, "ordained", |e| match e {
+        FaithEffect::PrayerPrice { percent } => Some(*percent),
+        _ => None,
+    });
+    let start = 0;
+    let whole = rules.price.at(start);
+    let price = |place: i32| (whole * place * ordained + 9_999) / 10_000;
+    let (away, altar) = (price(100), price(i32::from(rules.place.own)));
+    says(&block, &format!("faith at {start}"));
+    says(
+        &block,
+        &format!(
+            "costs {away}, not {whole}, so she stands at {}",
+            signed(start - away)
+        ),
+    );
+    says(
+        &block,
+        &format!(
+            "would have cost {altar}, leaving her at {}",
+            signed(start - altar)
+        ),
+    );
+}
+
+#[test]
+fn piety_a_paladin_of_the_mynster() {
+    use ascmearc_core::piety::Deed;
+    use ascmearc_core::talent::FaithEffect;
+    let content = content();
+    let block = example("piety.md", "a paladin of the Mynster");
+    let rules = content.piety().expect("piety.toml");
+    let anointed = faith_percent(&content, "anointed", |e| match e {
+        FaithEffect::PietyGain { percent } => Some(*percent),
+        _ => None,
+    });
+    let grown = |gain: i32| gain + gain * anointed / 100;
+    let table = rules.table(content.faiths().id("mynster").expect("the Mynster"));
+    let table = table.expect("a table");
+    let consecrate = table.worth(Deed::Consecrated);
+    let worship = rules.worship.expect("[worship]").piety;
+    let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
+    let offered = sacrifice.piety(100 * 100 * 100, rules.most);
+    let peace = table.worth(Deed::MadePeace);
+    assert_eq!(grown(peace), peace, "the story holds");
+    says(&block, "starts at 0");
+    says(
+        &block,
+        &format!(
+            "worth {consecrate} to the Mynster, brings her {}",
+            grown(consecrate)
+        ),
+    );
+    says(
+        &block,
+        &format!("brings {} a day instead of {worship}", grown(worship)),
+    );
+    says(
+        &block,
+        &format!("which buy {offered} piety, bring her {}", grown(offered)),
+    );
+    says(
+        &block,
+        &format!("A deed worth {peace}, such as making peace"),
+    );
+    says(&block, &format!("still brings {peace}."));
+}
+
 #[test]
 fn fire_a_tree_in_the_rain() {
     use ascmearc_core::weather::Weather;
