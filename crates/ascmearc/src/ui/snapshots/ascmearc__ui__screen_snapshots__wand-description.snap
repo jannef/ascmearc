@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You pick up a willow wand and an oak wand.
+ You pick up an alder wand and a bone wand.
  This is a wand of magic missile (12 charges)! This is a wand of fireball (7 charges)!
 
 

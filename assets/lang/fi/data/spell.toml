@@ -389,6 +389,13 @@ description = { text = "Silmäsi aukeavat pimeälle joksikin aikaa: näet kuin k
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[phantasm]
+description = { text = "Hahmo, jonka vain yksi lähellä näkemäsi vihollinen näkee, kohoaa sen ylle: se pakenee sinua hetken ja taistelee vain ahtaalle ajettuna.", of = "45938d" }
+
+[phantasm.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [pitch_fire]
 description = { text = "Palava piki, joka räjähtää sinne, minne tähtäät: se jättää tulilammikon, joka palaa jonkin aikaa ja polttaa kaikki, jotka seisovat siinä tai kulkevat sen yli.", of = "00104b" }
 

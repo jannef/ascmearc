@@ -52,7 +52,7 @@ names the prayer as at Heard.
 
 At Chosen, a Miracle answers everything that ails you in one prayer. It also fills every
 [resource](resources.md) pool you hold ([rage](rage.md), [stamina](resources.md#resource-stamina),
-[focus](resources.md#resource-focus), and the rest) to its most.
+[inspiration](resources.md#resource-inspiration), and the rest) to its most.
 
 A [curse](#prayer-curse) is lifted as a temple lifts it: every cursed thing you wear or wield
 comes off and falls at your feet, still cursed. What is in your pack is not touched.

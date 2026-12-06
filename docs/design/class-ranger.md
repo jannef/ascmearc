@@ -1,5 +1,8 @@
 # The Ranger: a thinner class, Focus into stamina, and Quarry (#2800)
 
+**Built; this file is history** (#3130, #3131). Current behaviour is in `docs/dev/resources.md`,
+`docs/dev/weapon-abilities.md`, and the wiki's ranger page.
+
 Part of #2791. The final design, merged from round 1 (this file's earlier version) and round 2
 (the PR comment "Round 2 design (fresh context)"). Against `origin/main` 3ce4b3787. Nothing here
 is built.

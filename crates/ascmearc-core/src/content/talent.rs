@@ -543,7 +543,6 @@ impl TalentEffect {
         let duration = |text: &str| text.parse::<crate::time::Duration>().map(|_| ());
         match self {
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
-            | TalentEffect::Martial(MartialEffect::RapidShot { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::Rage { resource: id })
@@ -1133,7 +1132,7 @@ pub struct TalentDef {
     /// A birth sign's flaw: granted, shown with "but" and dimmed, never a prerequisite.
     pub flaw: bool,
     /// What using its class active costs of an alternative resource:
-    /// `resource = { id = "focus", cost = 6 }` (0 asks only that it is held), if anything.
+    /// `resource = { id = "stamina", cost = 6 }` (0 asks only that it is held), if anything.
     pub resource: Option<ResourceCost>,
     /// The side it is held for (`side = "good"`: the paladin's holy powers and Consecrate;
     /// `side = "evil"`: Defile): held only while its holder leans to this side, by the sign of

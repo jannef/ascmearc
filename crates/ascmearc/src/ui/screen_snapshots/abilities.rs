@@ -103,7 +103,7 @@ cases! {
         actions: "xp:60000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
                   talent:hardy talent:healthy talent:unbowed talent:brawn talent:mighty_kick \
                   talent:light_step talent:opportunist talent:early_mastery talent:far_shot \
-                  talent:steady_hand talent:sworn_foe:beast talent:sworn_foe:construct \
+                  talent:treasure_hunter talent:sworn_foe:beast talent:sworn_foe:construct \
                   talent:sworn_foe:dragon talent:sworn_foe:drow talent:sworn_foe:duergar \
                   talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
                   talent:sworn_foe:giant",
