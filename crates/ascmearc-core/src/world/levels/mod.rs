@@ -2,6 +2,7 @@
 //! temperature.md, fire.md, webs.md).
 
 mod blood_dev;
+mod commit;
 pub(in crate::world) mod depart;
 mod edge_exit;
 mod edge_leave;
@@ -31,6 +32,7 @@ cfg_if! {
         mod beside_tests;
         mod blood_dev_tests;
         mod branch_tests;
+        mod commit_tests;
         mod depart_tests;
         mod edge_exit_tests;
         mod edge_leave_tests;

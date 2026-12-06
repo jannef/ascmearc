@@ -10,14 +10,8 @@ const STRAIGHT: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 const CORNERS: [Dir; 4] = [Dir::NE, Dir::SE, Dir::SW, Dir::NW];
 
 fn area(campaign: &str, seed: u64, cell: Pos) -> LevelTemplate {
-    generate(
-        &CONTENT,
-        (campaign, seed),
-        &local_area_id(cell),
-        (&Default::default(), &mut Default::default()),
-        &[],
-    )
-    .unwrap_or_else(|e| panic!("{campaign} {cell} seed {seed}: {e}"))
+    crate::mapgen::generate(&CONTENT, (campaign, seed), &local_area_id(cell), None)
+        .unwrap_or_else(|e| panic!("{campaign} {cell} seed {seed}: {e}"))
 }
 
 /// Whether overworld cell `p` of `campaign` can be walked onto.

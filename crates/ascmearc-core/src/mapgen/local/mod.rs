@@ -230,28 +230,23 @@ impl Setting {
     }
 }
 
-/// Generates the local area `id` (`local:x,y`) for the run with `seed`, its loot rolled with the
-/// finder's talents (Treasure hunter, Hoard sense) and the drop pool's uniques found, as `visit` has
-/// them; the sides `requested` names have its ports instead of the routers' (`gen --edge`).
+/// The terrain of the local area `id` (`local:x,y`) for the run with `seed` ([`super::Terrain`]:
+/// its ruins' loot is laid with its contents, [`super::contents`]); the sides `requested` names
+/// have its ports instead of the routers' (`gen --edge`).
 pub(super) fn generate(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    (visit, effort): (&super::Visit, &mut super::Effort),
+    effort: &mut super::Effort,
     requested: &[Port],
-) -> Result<LevelTemplate, GenError> {
-    make(
-        content,
-        (campaign, seed),
-        id,
-        (visit, effort),
-        (requested, SIZE),
-    )
+) -> Result<super::Terrain, GenError> {
+    make(content, (campaign, seed), id, effort, (requested, SIZE))
 }
 
 /// [`super::generate_measured`] for the local area `id` (`local:x,y`) made `size` cells instead
 /// of [`SIZE`] (`ascmearc-cli sweep --time --area-size`; the continuous world's squares,
-/// docs/design/continuous-world.md §3.1): the same world fields and ports, at that size.
+/// docs/design/continuous-world.md §3.1): the same world fields and ports, at that size, its
+/// contents drawn for a finder with `finder`.
 pub fn generate_sized(
     content: &Content,
     at: (&str, u64),
@@ -264,7 +259,8 @@ pub fn generate_sized(
         ..super::Visit::default()
     };
     let mut effort = super::Effort::default();
-    let made = make(content, at, id, (&visit, &mut effort), (&[], size));
+    let made = make(content, at, id, &mut effort, (&[], size))
+        .map(|terrain| super::contents(content, terrain, &visit));
     (made, effort)
 }
 
@@ -273,9 +269,9 @@ fn make(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
-    (visit, effort): (&super::Visit, &mut super::Effort),
+    effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
-) -> Result<LevelTemplate, GenError> {
+) -> Result<super::Terrain, GenError> {
     effort.size = size;
     let area = content
         .local_area(campaign, id)
@@ -368,11 +364,7 @@ fn make(
         };
         if valid.is_ok() {
             // Ruins may hold loot; the land holds none of its own.
-            let mut loot = super::Loot::new(seed, &template.id, visit);
-            super::place_loot(&mut template, content, &mut loot, &land.loot, (None, visit));
-            crate::gear::arm(&mut template, content, seed);
-            crate::animated::arm(&mut template, content, seed);
-            return Ok(template);
+            return Ok(super::Terrain::local(seed, template, land.loot));
         }
     }
     Err(GenError::Exhausted(ATTEMPTS))

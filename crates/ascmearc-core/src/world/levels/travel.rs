@@ -4,6 +4,7 @@
 //! there, special rooms entered, and terrain changing under the light. `world/mod.rs` has only
 //! the dispatch lines.
 
+use super::commit::Unmade;
 use super::enter::Entry;
 use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
@@ -15,7 +16,7 @@ use crate::content::{
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg, Phrase};
-use crate::magic::loot::Finder;
+use crate::mapgen::Shape;
 use crate::mapgen::local::arrival;
 use crate::msg;
 use crate::object::Stack;
@@ -419,7 +420,9 @@ impl World {
         // staircase, maybe a revealed hidden location's, or a start): a failed travel is a
         // pure refusal, nothing made and nothing drawn.
         let content = self.content.clone();
-        if let Some(template) = self.unmade_template(&content, to, Some(&from))? {
+        if let Some(unmade) = self.unmade(&content, to, Some(&from))? {
+            // Its terrain decides (`commit.rs`): the contents are drawn only once it is committed.
+            let template = unmade.template();
             let revealed = |id: &String| self.state.revealed.contains(id);
             let somewhere = at.is_some()
                 || template.player_start.is_some()
@@ -428,8 +431,7 @@ impl World {
             if !somewhere {
                 return Err(WorldError::NoPlayerStart(to.to_string()));
             }
-            instantiate_level(&mut self.state, &content, &template);
-            self.restock_shops();
+            self.commit(unmade);
         }
         let target = &self.state.levels[to];
         let arrival = at
@@ -505,45 +507,34 @@ impl World {
         from: Option<&str>,
     ) -> Result<&LevelState, WorldError> {
         let content = self.content.clone();
-        if let Some(template) = self.unmade_template(&content, id, from)? {
-            instantiate_level(&mut self.state, &content, &template);
-            self.restock_shops();
+        if let Some(unmade) = self.unmade(&content, id, from)? {
+            self.commit(unmade);
         }
         Ok(&self.state.levels[id])
     }
 
-    /// The template level `id` is made from on the first visit, `from` the level it is entered
-    /// from; `None` once it is made. Changes nothing ([`level_template`] draws from the level's
-    /// own streams only), so a caller may refuse after it.
-    fn unmade_template<'c>(
+    /// Level `id` before it is committed on the first visit, `from` the level it is entered
+    /// from: hand-made, or its generated terrain; `None` once it is made. Changes nothing
+    /// ([`unmade_level`] draws from the level's own streams only), so a caller may refuse after
+    /// it.
+    fn unmade<'c>(
         &self,
         content: &'c Content,
         id: &str,
         from: Option<&str>,
-    ) -> Result<Option<Cow<'c, LevelTemplate>>, WorldError> {
+    ) -> Result<Option<Unmade<'c>>, WorldError> {
         if self.state.levels.contains_key(id) {
             return Ok(None);
         }
         // A Pit's first floor climbs out to its mouth, however it is reached (`pit.rs`).
         let out = self.state.pit_way_out(&self.content, id);
         let from = out.as_deref().or(from);
-        // A Pit's floor reads its own warden's death, never the slain list (`pit.rs`).
-        let pit_slain = self.state.pit_slain(&self.content, id);
-        let talents = self.state.player().talent_mods(&self.content);
-        let visit = crate::mapgen::Visit {
-            finder: Finder::of(&talents),
-            player_level: self.player_level(),
-            uniques: Some(&self.state.progress.uniques),
-            slain: Some(pit_slain.as_ref().unwrap_or(self.state.quests.slain_set())),
-            dropped: Some(&self.state.uniques_dropped),
-        };
-        let template = level_template(
-            content,
-            (&self.state.campaign, self.state.level_seed(content, id)),
-            id,
-            (from, &visit),
-        )?;
-        Ok(Some(template))
+        let shape = self.as_now(id, |visit| Shape::of(content, id, visit));
+        let place = (
+            self.state.campaign.as_str(),
+            self.state.level_seed(content, id),
+        );
+        unmade_level(content, place, id, (from, shape)).map(Some)
     }
 
     /// `p` if no actor stands there, else the nearest walkable unoccupied cell (ring search).
@@ -640,14 +631,33 @@ pub(in crate::world) fn level_template<'a>(
     id: &str,
     (entered_from, visit): (Option<&str>, &crate::mapgen::Visit),
 ) -> Result<Cow<'a, LevelTemplate>, WorldError> {
+    let shape = Shape::of(content, id, visit);
+    Ok(
+        match unmade_level(content, (campaign, seed), id, (entered_from, shape))? {
+            Unmade::Made(template) => Cow::Borrowed(template),
+            Unmade::Terrain(terrain) => {
+                Cow::Owned(crate::mapgen::contents(content, *terrain, visit))
+            }
+        },
+    )
+}
+
+/// Level `id` before it is committed ([`Unmade`]): a hand-made level, or the terrain of one
+/// generated from the run seed with `shape` ([`crate::mapgen::terrain`]).
+pub(in crate::world) fn unmade_level<'a>(
+    content: &'a Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    (entered_from, shape): (Option<&str>, Shape),
+) -> Result<Unmade<'a>, WorldError> {
     if let Some(template) = content.level(id) {
-        return Ok(Cow::Borrowed(template));
+        return Ok(Unmade::Made(template));
     }
     if !content.has_level(campaign, id) {
         return Err(WorldError::UnknownLevel(id.to_string()));
     }
-    crate::mapgen::generate_for(content, (campaign, seed), id, entered_from, visit)
-        .map(Cow::Owned)
+    crate::mapgen::terrain(content, (campaign, seed), id, entered_from, shape)
+        .map(|terrain| Unmade::Terrain(Box::new(terrain)))
         .map_err(|e| WorldError::Generation(id.to_string(), e.to_string()))
 }
 
