@@ -162,7 +162,7 @@ impl World {
         if spurned {
             self.say(self.prayer_line(words, face, "spurned"));
         }
-        self.please_god(faith, |_| gained);
+        self.please_god(faith, |_| gained, None);
         let eased = rules.eased(gained);
         if eased > 0 {
             self.ease_strain(Some(eased));

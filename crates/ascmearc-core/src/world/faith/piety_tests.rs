@@ -428,3 +428,59 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
         "{progress:?}"
     );
 }
+
+/// A paladin of the Mynster after `deed`, and the same paladin without Anointed: their scores,
+/// and Anointed's percent.
+fn anointed_after(deed: Deed) -> (i32, i32, i32) {
+    let mut w = world_of("human,male,paladin");
+    profess(&mut w, "mynster");
+    let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
+    let mut plain = w.clone();
+    plain.player_mut().talents.forget("anointed");
+    w.player_did(deed);
+    plain.player_did(deed);
+    let score = |w: &World| score(w, "mynster").expect("a score");
+    (score(&w), score(&plain), percent)
+}
+
+#[test]
+fn anointed_raises_a_gain_by_its_percent_rounded_down() {
+    let (anointed, plain, percent) = anointed_after(Deed::Consecrated);
+    assert!(plain > 0 && percent > 0, "a gain, and Anointed held");
+    assert_ne!(plain * percent % 100, 0, "a gain whose share rounds");
+    assert_eq!(anointed, plain + plain * percent / 100);
+}
+
+#[test]
+fn anointed_leaves_a_loss_whole() {
+    let (anointed, plain, percent) = anointed_after(Deed::Theft);
+    assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
+    assert_eq!(anointed, plain);
+}
+
+#[test]
+fn a_faith_percent_out_of_its_range_is_refused() {
+    let load = |effect: &str| {
+        let mut files = crate::content::ContentFiles::builtin();
+        files.insert(
+            "data/talents/test_vow.toml",
+            &format!(
+                "[[talent]]\nid = \"test_vow\"\nname = \"Vow\"\ntree = \"class\"\n\
+                 granted = true\ndescription = \"A vow.\"\neffects = [{effect}]\n\
+                 systems = [\"special_rooms\"]\n"
+            ),
+        );
+        Content::load(&files).is_ok()
+    };
+    assert!(
+        load("{ kind = \"prayer_price\", percent = 100 }"),
+        "the file is sound"
+    );
+    assert!(
+        load("{ kind = \"piety_gain\", percent = 1000 }"),
+        "the file is sound"
+    );
+    assert!(!load("{ kind = \"prayer_price\", percent = 0 }"));
+    assert!(!load("{ kind = \"prayer_price\", percent = 101 }"));
+    assert!(!load("{ kind = \"piety_gain\", percent = 1001 }"));
+}

@@ -118,6 +118,14 @@ message = { text = "Liekit leviävät viuhkana käsistäsi!", of = "aaa39d" }
 verb = { text = "polttaa", of = "15a107" }
 you = { text = "poltat", of = "f910c9" }
 
+[call_familiar]
+description = { text = "Kutsu vanhan taidon pieni peto kintereillesi: se pysyy, kunnes se surmataan, sen kosketus on pahan silmäsi kosketus, ja se käy sen kimppuun, minkä olet noitunut.", of = "0f35e4" }
+
+[call_familiar.cast]
+message = { text = "Kutsut hiljaa pimeyteen.", of = "eb4d9f" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [call_lightning]
 description = { text = "Kutsu taivaan tuli alas: taivasalla salama iskee jokaiseen linjalla olevaan kohti paikkaa, johon tähtäät.", of = "3d9674" }
 
@@ -378,6 +386,13 @@ you = { text = "lyöt", of = "d2b8a8" }
 description = { text = "Silmäsi aukeavat pimeälle joksikin aikaa: näet kuin kissa.", of = "c551bc" }
 
 [nightsight.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
+[phantasm]
+description = { text = "Hahmo, jonka vain yksi lähellä näkemäsi vihollinen näkee, kohoaa sen ylle: se pakenee sinua hetken ja taistelee vain ahtaalle ajettuna.", of = "45938d" }
+
+[phantasm.cast]
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 

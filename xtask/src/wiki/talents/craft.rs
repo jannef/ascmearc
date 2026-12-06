@@ -86,10 +86,5 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
              craft works (cloth, glass)",
             time_words(ascmearc_core::time::Duration::seconds(u64::from(seconds)))
         ),
-        CraftEffect::Rigs => "active (a rig from the rig list, then a direction): a trap is \
-            rigged on the cell beside you, from arrows, a billet of wood, or a pit dug with the \
-            digging tool you have ready; what it kills is your kill. See \
-            [Rigging traps](traps.md#rigging-traps)"
-            .to_string(),
     }
 }

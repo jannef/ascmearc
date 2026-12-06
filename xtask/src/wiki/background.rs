@@ -315,18 +315,6 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
     if !beasts.is_empty() {
         parts.push(format!("with {} at your side", or_list(&beasts)));
     }
-    let familiars: Vec<String> = (w.familiar.iter())
-        .map(|&c| {
-            link(
-                Term::Creature,
-                &content.creature(c).id,
-                &content.creature(c).name,
-            )
-        })
-        .collect();
-    if !familiars.is_empty() {
-        parts.push(format!("with {} as your familiar", or_list(&familiars)));
-    }
     parts.extend(deeds_text(content, &w.deeds));
     parts.retain(|p| !p.is_empty());
     dash(parts.join("; "))

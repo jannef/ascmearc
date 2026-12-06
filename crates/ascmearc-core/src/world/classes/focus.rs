@@ -1,13 +1,9 @@
 //! The ranger's Focus (the progression design §4.18, R2): an alternative
 //! resource that Rapid shot (level 12) grants for good, that comes back a point a base turn but
-//! not while resting (`data/resources.toml`), and that two rules spend:
-//!
-//! - **Rapid shot**: a shot the player looses (`fire`) while they hold its `cost` (2) spends it
-//!   and takes `saving` percent (10) less time ([`World::rapid_shot`]); without the focus the
-//!   shot is an ordinary one.
-//! - **Volley** (level 50): its talent's `resource = { id = "focus", cost = 6 }` makes it
-//!   unavailable while short (`ability.rs::short_of`) and is spent as the volley is loosed
-//!   (`world/classes/volley.rs`); its shots are priced as one ordinary shot, never by Rapid shot.
+//! not while resting (`data/resources.toml`), and that Rapid shot spends: a shot the player
+//! looses (`fire`) while they hold its `cost` (2) spends it and takes `saving` percent (10) less
+//! time ([`World::rapid_shot`]); without the focus the shot is an ordinary one. A weapon
+//! ability's shots (Volley among them, `world/combat/weapon_active.rs`) are never Rapid shot's.
 //!
 //! What a talent grants is held from the moment the talent is ([`hold`]): as it is taken or
 //! given (`class::hand_out`), and again when a run is restored (`World::grant_class`).

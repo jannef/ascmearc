@@ -32,7 +32,7 @@ per skill on `Actor::weapon_skills`, saved and hashed; `holds` is value 1 or mor
 held is not listed anywhere, the dumps, the screens, `PerceptionView::talents` for a `hidden` one),
 `add_marks` (a skill not held appears at 1 with them), `roll` (`Trained::grow` by the table's
 `gain`, the regular skills' spend; that skill only, #1188), `raise`, `raise_to` (a floor: `raise` only
-from below, for a talent's `weapon_values` hand-out, Travelled hands), `from_values` (starting values,
+from below, for a talent's `weapon_values` hand-out, Jack of all trades), `from_values` (starting values,
 order-free), `progress` (marks against `auto_at`, the dumps'). The player sees each held one's value
 and meter through `PerceptionView::own_weapon_skills_held` (`OwnWeaponSkill`: the ladder step in
 quarters, read in percent of its `auto_at`, as a regular skill's) on the Skills screen's Weapons and

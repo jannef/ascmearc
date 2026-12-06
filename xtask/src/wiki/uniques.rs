@@ -235,6 +235,11 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             }
             text
         }
+        Some(Power::Mark { extra }) => format!(
+            "a creature hostile to you that its arrow hits is marked for you at once, for nothing, \
+             by the rules of [Mark](skill-uses.md#marking-a-foe) (your oldest mark ends past your count); \
+             you may hold {extra} marks more"
+        ),
         Some(Power::Feller { larger_than, bonus }) => format!(
             "its shots have {bonus:+} to hit and {bonus:+} damage against every creature larger \
              than {}, and nothing more against the rest",

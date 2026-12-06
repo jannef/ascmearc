@@ -265,7 +265,7 @@ on top (`docs/dev/profane-gifts.md` "Templates").
 template they hold, else their race (`World::lineage`, `World::lineage_spec` with the spec as
 chosen, `PerceptionView::own_lineage`). What the data keys by race reads it: a talent's `race`
 need (`Candidate::player`: Diplomat, the elven ways), the familiar and companion lists and their
-draws (`familiar/<spec>`), the story's `when.race` (`Witness::lineage`), Father's sword's weapon
+draws (`companion/<spec>`, the familiar spells' `familiar/draw/player`), the story's `when.race` (`Witness::lineage`), Father's sword's weapon
 and its stream, the faiths open at an altar (`faith/convert.rs::takes_in`), and the name the
 character screen, the saves list, and the graveyard give the race; a replay records the spec as
 chosen (`Replay::new`), and the Talents page and the `talents` dump mark the template `(template)`. A talent's `eyes` need reads a

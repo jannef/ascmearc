@@ -1,13 +1,11 @@
 //! The ranger's Focus (the progression design §4.18, R2, #250): Rapid shot
-//! grants it for good, a shot spends 2 of it for a tenth less time, and Volley costs 6 of it
-//! instead of a cooldown.
+//! grants it for good, and a shot spends 2 of it for a tenth less time.
 
-use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ClassActive, Factor, ResourceId, percent_of};
+use crate::content::{Factor, ResourceId, percent_of};
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, run};
 use crate::world::*;
 
 /// A human ranger in the showcase (seed 7), with their kit, at `level` with every choice spent.
@@ -116,42 +114,7 @@ fn a_shot_spends_two_focus_for_a_tenth_less_time() {
 }
 
 #[test]
-fn a_volley_costs_six_focus_and_its_shots_are_not_rapid() {
-    let mut w = ranger(50);
-    let volley = Ability::Class(ClassActive::Volley);
-    let at = target(&w);
-    // Short: refused, no time, nothing spent.
-    set(&mut w, 5);
-    let short = (w.perception().abilities().into_iter()).find(|a| a.ability == volley);
-    assert_eq!(
-        short.map(|a| a.unavailable),
-        Some(Some(Unavailable::Short(focus(&w))))
-    );
-    let turn = w.state.turn;
-    w.apply(&Action::UseAt(ClassActive::Volley, at));
-    assert_eq!(last(&w), "You have too little focus.");
-    assert_eq!((w.state.turn, held(&w)), (turn, Some(5)));
-    // Out of reach: refused before anything is spent.
-    set(&mut w, 10);
-    w.apply(&Action::UseAt(
-        ClassActive::Volley,
-        Pos::new(at.x + 60, at.y),
-    ));
-    assert_eq!((w.state.turn, held(&w)), (turn, Some(10)));
-    // Loosed: 6 spent, priced as one ordinary shot (Rapid shot does not touch it).
-    let (price, start) = (shot_price(&w), energy(&w));
-    w.apply(&Action::UseAt(ClassActive::Volley, at));
-    assert_eq!(w.state.turn, turn + 1);
-    assert_eq!(energy(&w), after(start, price));
-    assert!(
-        held(&w).is_some_and(|v| (4..6).contains(&v)),
-        "{:?}",
-        held(&w)
-    );
-}
-
-#[test]
-fn shots_and_volleys_on_focus_replay() {
+fn shots_on_focus_replay() {
     let w = ranger(50);
     let at = target(&w);
     let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
@@ -166,7 +129,7 @@ fn shots_and_volleys_on_focus_replay() {
     .expect("world");
     let mut replay = Replay::new(&w);
     let text = format!(
-        "xp:3000000 levelup:auto fire:{x},{y} use:volley:{x},{y} use:volley:{x},{y} wait",
+        "xp:3000000 levelup:auto fire:{x},{y} fire:{x},{y} wait",
         x = at.x,
         y = at.y
     );

@@ -475,7 +475,8 @@ id on another rarity than unique, and a unique without its id.
   **Entbana** (a sling, item level 40: Sharp 5, of Precision 4, Hunter's 4, Steady 4 (nothing to
   draw on a sling); Feller past Small, +6), and
   **Fēolaga** (a Marvellous composite bow, item level 28: of Precision 4, Steady 4, Hunter's 4, of
-  the Hunt 4, Keen 2; no power since Quarry was cut, #3145). A unique is never trimmed to its capacity
+  the Hunt 4, Keen 2; Mark, `{ mark = { extra = 5 } }`: what its arrow hits is marked for
+  nothing, and its wielder holds 5 marks more, docs/dev/skills.md "Mark"). A unique is never trimmed to its capacity
   (`level::hand_made`). Tests: `world/combat/hail_tests.rs`,
   `world/combat/bane_tests.rs` (`entbana_fells_the_big_and_spares_the_small`).
 - **Beornhama, Gorthak, and the Dōmgeorn** (#2110, #2136, #2130), in the shared

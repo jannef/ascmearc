@@ -12,20 +12,17 @@ pub(super) fn text(effect: &BeastEffect) -> String {
                                    that fights for you, always comes along, and grows with \
                                    your level"
             .into(),
-        BeastEffect::Familiar => "a [familiar](familiars.md#familiars) from the first turn: a \
-                                  small beast whose touch is your [evil eye](familiars.md#the-touch), \
-                                  that goes for what you have hexed, always comes along, and \
-                                  grows with your level"
-            .into(),
         BeastEffect::Tame { bonus } => format!("{} on your taming checks", signed(*bonus)),
         BeastEffect::SharedSight => "you see what your [companion](companions.md#hunters-bond) \
                                      sees, by its own eyes, and the foes its nose finds, \
                                      through the dark and closed doors"
             .into(),
-        BeastEffect::FamiliarSenses => "you see what your [familiar](familiars.md#familiars-senses) \
+        BeastEffect::FamiliarSenses => {
+            "you see what your [familiar](familiars.md#familiars-senses) \
                                        sees, by its own eyes, and the foes its nose finds, \
                                        through the dark and closed doors"
-            .into(),
+                .into()
+        }
         BeastEffect::SharedBuffs => "a [buff](companions.md#hunters-bond) that lands on you or \
                                      your companion lands on the other too, at the same \
                                      strength; a hex never does"

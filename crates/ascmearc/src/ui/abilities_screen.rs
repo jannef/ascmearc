@@ -573,10 +573,11 @@ mod tests {
             "  d  Disarm a trap      no known trap beside you",
             "  e  Pick lock          no lock beside you",
             "  f  Steal              no one beside you to rob",
-            "  g  Salvage            on something you carry",
+            "  g  Rig a trap         a trap beside you",
+            "  h  Salvage            on something you carry",
             "Weapon skills",
-            "  h  Shield bash        you hold no shield",
-            "a-h or Enter use   Esc close",
+            "  i  Shield bash        you hold no shield",
+            "a-i or Enter use   Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
@@ -609,7 +610,7 @@ mod tests {
         let b = Bindings::default();
         let world = thief(false);
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
-        assert_eq!(screen.handle(&Press::typed('h'), &b), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::typed('i'), &b), ScreenAction::Stay);
         assert_eq!(screen.selected(), Some(Ability::ShieldBash));
         let text = drawn(&screen, 80, 30).join("\n");
         assert!(text.contains("Shield bash: you hold no shield."), "{text}");
@@ -620,7 +621,7 @@ mod tests {
         // With a shield in hand but no foe beside, it says so (#1327).
         let world = thief(true);
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
-        assert_eq!(screen.handle(&Press::typed('h'), &b), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::typed('i'), &b), ScreenAction::Stay);
         let text = drawn(&screen, 80, 30).join("\n");
         assert!(text.contains("Shield bash: no foe within reach."), "{text}");
         // Someone beside to rob (an ally): Steal can be used; the cursor starts on the first that
@@ -727,7 +728,7 @@ mod tests {
         let last = Some(Ability::ShieldBash);
         let screen = AbilitiesScreen::new(Some(&world.perception()), last);
         let text = drawn(&screen, 80, 13).join("\n");
-        assert!(text.contains("Page 8/8"), "{text}");
+        assert!(text.contains("Page 9/9"), "{text}");
         assert!(text.contains("> a  Shield bash"), "{text}");
     }
 }

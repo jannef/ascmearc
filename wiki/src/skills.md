@@ -30,7 +30,7 @@ Skills come in three sorts:
 Skills used as actions appear in the [abilities menu](abilities.md) once you are trained in them. Their
 names there:
 
-- [Disable device](skills.md#skill-disable-device): **[Disarm a trap](abilities.md#ability-disarm)**
+- [Disable device](skills.md#skill-disable-device): **[Disarm a trap](abilities.md#ability-disarm)** and **[Rig a trap](abilities.md#ability-rig)** (see [Rigging traps](traps.md#rigging-traps))
 - [Open lock](skills.md#skill-open-lock): **[Pick lock](abilities.md#ability-pick-lock)**
 - [Steal](skills.md#skill-steal): **[Steal](abilities.md#ability-steal)**
 - [Heal](skills.md#skill-heal): **[Heal](abilities.md#ability-heal)**
@@ -132,8 +132,10 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
 
 Only skills you are trained in earn marks. [Humans](races.md#race-human) and
 [half-orcs](races.md#race-half-orc) learn quickly: each mark they earn has a 25% chance to count
-as two (see [How races grow](races.md#how-races-grow)). Marks gather until a roll on the skill
-spends them. The
+as two (see [How races grow](races.md#how-races-grow)). A wizard's
+[Arcane training](class-wizard.md#talent-arcane-training) does the same for the
+[school skills](schools.md#school-skills), on top of the race's. Marks gather until a roll on the
+skill spends them. The
 Skills screen's meter shows how practised a skill is (the step its marks have reached on the ladder
 below), never the marks.
 

@@ -31,7 +31,7 @@ Times below are given in base turns. A base turn is 6 seconds.
 Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
-- [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots and volleys.
+- [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots.
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 

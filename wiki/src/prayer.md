@@ -74,10 +74,17 @@ So a character with no good [deeds](piety.md#what-pleases-your-god) to their nam
 prayer in hand, two at an altar of their own faith. After that, only deeds bring their god back:
 time mends nothing.
 
-> **Example: a new convert's first prayers.** A priest takes up the Mynster's faith at 0 piety.
+> **Example: a new convert's first prayers.** A warrior takes up the Mynster's faith at 0 piety.
 > Her first prayer is answered and costs 50, so she stands at −50: Unheard. Her next prayer goes
 > unheard until her deeds have raised her back to 0. Had she prayed at a hallowed altar instead,
 > the first would have cost 25, leaving her at −25.
+
+A [priest](class-priest.md#abilities) is Ordained: each answered prayer costs them 75 % of its
+price, rounded up once, after the altar's half.
+
+> **Example: an ordained priest's first prayer.** A priest takes up the Mynster's faith at 0
+> piety. Her first prayer costs 38, not 50, so she stands at −38. At a hallowed altar it would
+> have cost 19, leaving her at −19.
 
 ## Strain
 
@@ -163,21 +170,15 @@ has a twist (the table above gives each):
 - They feed you to the brim, one short of [Bloated](hunger.md#how-hungry-you-are). The holy powers
   feed you to [Satiated](hunger.md#how-hungry-you-are).
 
-A creature that dies of a sickness or poison passed on is your kill. A twist that reaches a
-creature breaks the [hallowed ground](cursed-and-hallowed.md#hallowed-ground) you stand on, as a blow
-struck from it would.
+A creature that dies of a sickness or poison passed on is your kill.
 
 ## The priest's rites
 
-Besides the prayer, the priest's table has three rites of holy and unholy ground.
-
-- [Consecrate](abilities.md#ability-consecrate), for a priest whose
-  [alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile),
-  for one whose alignment is evil, need no god (see
-  [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
-- [Sanctuary](abilities.md#ability-sanctuary) works for either. Laid by a priest whose
-  alignment is −1 or less, the ground reads "dreaded" instead of "hallowed", and works the same (see
-  [Special rooms](cursed-and-hallowed.md#hallowed-ground)).
+Besides the prayer, the priest's table has two rites of holy and unholy ground:
+[Consecrate](abilities.md#ability-consecrate), for a priest whose
+[alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile), for
+one whose alignment is evil. Neither needs a god (see
+[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
 
 {{#include generated/prayer-rites.md}}
 

@@ -6,8 +6,8 @@ the Faith group's ability answers what ails the player most among the uses they 
 hold is the **band of favour** of their standing with their god (slice T3, the design §2.3),
 the same for everyone: the priest's eight prayer talents of #883 are gone, and the priest gets
 nothing in their place. Who answers is the player's faith's face (`docs/dev/faith.md`); the dark face's
-twists (§6.2) came with #884; Sanctuary (§6.4, #885), the
-priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
+twists (§6.2) came with #884 (Sanctuary, the priest's hallowed ground of #885, is gone:
+#3118). On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
 player's own faith, heresy at the other side's, refused at another faith's (#2808) (`world/faith/heresy.rs`, T4), the gamble at an old
 one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Heresy").
@@ -101,7 +101,8 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    held fills to `World::resource_max`. The `Status`-ended and `Disease`-recovered events the
    fixes raise are dropped: the prayer's line covers them (a status that `follows` still begins).
 7. **The price** (`prayer_price`), of the piety the prayer found: `Price::at(piety)` (`least`, or
-   `percent` of it rounded down, whichever is more), times the place's percent rounded up
+   `percent` of it rounded down, whichever is more), times the place's percent and the player's
+   talents' (`FaithMods::prayer_price`: Ordained, the priest's, 75), rounded up once
    (`Hearer::percent`: 100 away from an altar, `[place] own` at an altar of the player's own faith, but 100 for a faith heard only at its altars, the Big Ones;
    for one who `communing_here()`, no more than `own`), taken by `World::pay_piety`: whole, below
    0 too, stopped only at the play range's end; the band crossed says its note
@@ -158,8 +159,9 @@ prayer with no problem among the uses held, or to a standing below `Heard` whate
 player, is worship: a cast's time; the `worship` line; then, by the score with the faith asked
 (`piety_score`) and the count of worships since the last dawn (`Worshipped::today`: 0 once
 `at.next_at(DAWN) <= now`, 06:00), the first that applies: at `cap` or above, the
-`worship_full` line; `daily` counted today, the `worship_today` line; else `piety` added, never
-past `cap` (`please_god`, so a band crossed says its note), and `Progress::worship` written
+`worship_full` line; `daily` counted today, the `worship_today` line; else `piety` added, grown
+by Anointed's percent and then never past `cap` (`please_god` with the cap, so a band crossed
+says its note; `docs/dev/piety.md`), and `Progress::worship` written
 (`at` now, the day's count plus one). It works from any depth below the cap. No price, no
 strain, no wrath, no draw, no alignment. Every other place is unchanged: the free refusal and
 the silence away from these, heresy at the other side's altar, the refusal at another faith's (#2808), the gamble at an old one.
@@ -262,7 +264,7 @@ leaves, and the wrath's tier; the tiers' edges), `prayer-uses` (the file's order
 problem and each face's fixes in the rules' words (the crude altar's alien face beside the two), `use_text` the one `match` on `PrayerUse`,
 the lines, and the lowest standing that holds it), `prayer-favour` (the bands of favour: each
 standing's piety, what it adds, its answers, its names), and `prayer-rites` (the class that
-hallows a sanctuary: its Consecrate, Defile, and Sanctuary with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
+works both rites: its Consecrate and Defile with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a new
 convert's first prayers" is `xtask/src/wiki/examples.rs::prayer_a_new_converts_first_prayers`. Worship's numbers

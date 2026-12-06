@@ -226,9 +226,10 @@ pub struct Character {
     /// nobody chose.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub story: Vec<crate::background::Told>,
-    /// The witch's familiar as she remembers it: the kind
-    /// and name of the first that came to her, set as it comes (`World::make_familiar`) and
-    /// kept after it dies, so a calling brings that one back. Left out of the JSON while none.
+    /// The familiar they remember: the kind, name, and tier of the last that came to them, set
+    /// as it comes (`World::make_familiar`) and kept after it dies, so a familiar spell of its
+    /// tier brings that one back. While one lives it is this one. Left out of the JSON while
+    /// none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub familiar: Option<RememberedFamiliar>,
     /// The creature type they were changed into for good (`World::change_species`, a rat):
@@ -238,12 +239,14 @@ pub struct Character {
     pub species: Option<CreatureId>,
 }
 
-/// A familiar remembered by its witch ([`Character::familiar`]): its kind and its name.
+/// A familiar remembered by its caster ([`Character::familiar`]): its kind, its name, and the
+/// tier of the familiar spell that called it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RememberedFamiliar {
     pub creature: CreatureId,
     pub name: String,
+    pub tier: u8,
 }
 
 impl Character {
@@ -1344,6 +1347,8 @@ mod tests {
         files.remove("data/herbs.toml");
         // Enchanting names its skill (#1493).
         files.remove("data/rules/enchanting.toml");
+        // Marking names its skills (Survival, Handle animal).
+        files.remove("data/rules/mark.toml");
         // Rigging names its skill (Woodcraft).
         files.remove("data/rigs.toml");
         // Skill affixes go with the skills, and the uniques that have them.

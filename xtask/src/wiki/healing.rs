@@ -293,6 +293,15 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
             ));
         }
     }
+    // Survival's Mark, and a bow that marks (the Using your skills page).
+    if content
+        .mark()
+        .is_some_and(|r| usize::from(r.status.0) == status)
+    {
+        causes.push(
+            "[Mark](skill-uses.md#marking-a-foe) (Survival's use), or Fēolaga's arrow".into(),
+        );
+    }
     let ending = (content.status_defs().iter())
         .filter(|s| s.follows.is_some_and(|f| usize::from(f.0) == status))
         .map(|s| format!("the end of {}", s.name));
@@ -666,6 +675,13 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
         None if brought_by(content, status).is_some() => {
             let r = brought_by(content, status).unwrap_or_default();
             format!("when {} ends (the Resources page)", r.to_lowercase())
+        }
+        None if content
+            .mark()
+            .is_some_and(|r| usize::from(r.status.0) == status) =>
+        {
+            "when the creature dies, a newer mark replaces it, or its marker leaves the level"
+                .to_string()
         }
         None => "only when cured".to_string(),
     };
