@@ -426,7 +426,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Rage { .. }) => A::Rage,
             TalentEffect::Martial(MartialEffect::WarCry { .. }) => A::WarCry,
             TalentEffect::Magic(MagicEffect::Cackle { .. }) => A::Cackle,
-            TalentEffect::Beast(BeastEffect::Familiar) => A::CallFamiliar,
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
@@ -438,22 +437,19 @@ impl TalentEffect {
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
-            TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
-            TalentEffect::Craft(CraftEffect::Rigs) => A::Rig,
             _ => return None,
         })
     }
 
-    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind;
-    /// Call familiar, on Familiar; a profane gift's breath, Frost breath on Frost-breathed).
+    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind; a
+    /// profane gift's breath, Frost breath on Frost-breathed).
     pub fn active_name(&self) -> Option<&str> {
         match self {
             TalentEffect::Martial(MartialEffect::Stillness { name, .. }) => Some(name),
-            TalentEffect::Beast(BeastEffect::Familiar) => Some("Call familiar"),
             TalentEffect::Sign(SignEffect::FireBreath {
                 name: Some(name), ..
             }) => Some(name),
@@ -622,10 +618,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::PietyGain { percent }) if *percent > 1000 => Err(
                 format!("`piety_gain`: `percent` must be 0 to 1000, not {percent}"),
             ),
-            TalentEffect::Faith(FaithEffect::Sanctuary { time, lasts, .. }) => {
-                duration(time)?;
-                duration(lasts)
-            }
             TalentEffect::Growth(GrowthEffect::Skill { skill: name, .. }) => match (name, choice) {
                 (Some(name), _) => skill(name),
                 (None, Some(Choice::Skill)) => Ok(()),
@@ -2091,6 +2083,19 @@ systems = ["hit_points"]
         assert!(e.contains("unknown field `rungs`"), "{e}");
     }
 
+    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    #[test]
+    fn a_sanctuary_effect_is_unknown() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"sanctuary\", mana = 30, \
+                    time = \"1m\", radius = 2, lasts = \"1h\", regen = 300 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("unknown variant `sanctuary`"), "{e}");
+    }
+
     #[test]
     fn bad_prerequisites_and_effects_are_refused() {
         let bad = |body: &str| {
@@ -2112,7 +2117,7 @@ systems = ["hit_points"]
         // The spell hooks (the spell scaling design §7.1) filter by known tags.
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, when = [\"sneezing\"] }]")
-                .contains("no school, kind, shape, or damage type")
+                .contains("no school, kind, shape, damage type, or spell")
         );
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, lift = 10 }]")

@@ -539,7 +539,7 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
   and mend asks), `cut` (the loose gems, as Jewelcraft's Cut asks), `give` (what fits a neck, as
   the Give ability asks).
 - `scribe` (the Scribe ability's spell list), `rig`
-  (Trapwright's rig list), `stances` (the stance menu, `=`), `profession` (the first profession's recipes, Metalcraft's, as its row
+  (Rig a trap's rig list), `stances` (the stance menu, `=`), `profession` (the first profession's recipes, Metalcraft's, as its row
   of the abilities menu opens them), `craft-pick` (the forging wizard of the first recipe with a
   choice, the dagger; its steps are reached from `profession` with `--keys`), and `abilities`
   (the abilities menu).
@@ -800,8 +800,8 @@ world-sized level stays 360 rows of at most 360 cells.
 - `companion`: the player's animal companion as they know it, `Snel, a hound (grade 12) at (12,
   5): unhurt, order follow`, the cell only where they see it, `Snel, a hound (grade 12): with
   you` in the retinue, `no companion` without one (docs/dev/companion.md).
-- `familiar`: the witch's familiar, in the same words; `no familiar` without one, `no familiar;
-  Tibb, a cat, answers a calling` while the one remembered is dead (docs/dev/familiar.md).
+- `familiar`: the player's familiar, in the same words; `no familiar` without one, `no familiar;
+  Tibb, a cat, answers a call of tier 1` while the one remembered is dead (docs/dev/familiar.md).
 
 ### Ground truth (dev-only)
 
@@ -951,7 +951,7 @@ Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
-wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
+wedge:DIR heal[:ID[:DIR]] intimidate:X,Y mark:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
@@ -1065,6 +1065,10 @@ thaw:X,Y,R web:X,Y,R`
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the
   skill or a hostile with a mind there; `data/rules/intimidate.toml`, docs/dev/skills.md).
+- `mark:X,Y` marks the hostile creature on level cell (X, Y), one the player sees (Survival's
+  Mark, from the `from` of `data/rules/mark.toml`: a bonus to hit and damage at it, the allies'
+  too with Handle animal; refused, with no time, below it, at no hostile there, or at one marked
+  already; docs/dev/skills.md "Mark").
 
 ### Skills and places
 
@@ -1181,9 +1185,9 @@ All in docs/dev/crafting.md unless named.
   stock, never more than it weighs, a material too little for a piece as scrap, a gem whole; failed, lost, a gem a cut or a size less and shattered only when failed by `shatters_by`;
   the item gone either way; refused, with no time, for a stack worn or wielded, protected,
   unpaid, with nothing a profession works, or too few of a stackable thing).
-- `rig:tripwire:E` rigs a trap on the cell east of the player (the craftsperson's Trapwright,
-  from level 25: a rig of `data/rigs.toml`, its `seconds` of `craft` turns, then a Dexterity
-  check plus Woodcraft's `craft` points; made, the trap placed, known, and rigged, its kills the
+- `rig:tripwire:E` rigs a trap on the cell east of the player (Rig a trap, `use:rig`:
+  anyone trained in Disable device: a rig of `data/rigs.toml`, its `seconds` of `craft` turns,
+  then a Dexterity check plus Disable device's `disarm` points; made, the trap placed, known, and rigged, its kills the
   player's, the inputs spent (a tripwire up to 3 arrows, stakes a wood billet with a knife
   carried, a pitfall a digging tool ready, kept); failed by `snaps_by`, it springs on them; refused, with
   no time, without the ability, a direction, a cell that may hold it, a wall within 2 for a
@@ -1201,11 +1205,8 @@ All in docs/dev/crafting.md unless named.
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
-  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
-  sanctuary (the priest's
-  hallowed ground, `docs/dev/special-rooms.md`), call_familiar (the witch's hour's sitting,
-  `docs/dev/familiar.md`).
-- One aimed at a cell: `use:sic:12,5` (Sic 'em: a hostile the player sees,
+  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`).
+- One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
   free blows provoked, docs/dev/progression.md.

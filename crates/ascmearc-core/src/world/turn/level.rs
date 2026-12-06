@@ -175,10 +175,6 @@ pub struct LevelState {
     /// `world/fixtures/curse.rs`), in the order they died.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) risings: Vec<Rising>,
-    /// The ground hallowed by Sanctuary (hallowed ground;
-    /// `world/classes/sanctuary.rs`), in the order laid; one past its end is dropped at the end of a turn.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) hallows: Vec<crate::world::Hallow>,
     /// The zones spells laid here (`world/magic/zone.rs`), in the order laid, their cells never shared;
     /// one past its end is dropped at the end of a turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -302,7 +298,6 @@ impl LevelState {
             dug: BTreeMap::new(),
             rooms: template.rooms.clone(),
             risings: Vec::new(),
-            hallows: Vec::new(),
             zones: Vec::new(),
             zone_memory: BTreeMap::new(),
             webs: BTreeMap::new(),
@@ -647,7 +642,6 @@ impl LevelState {
             && (self.shops.iter()).all(|s| s.is_valid_for(content, self.width(), self.height()))
             && (self.hidden.iter()).all(|(p, h)| known(&h.terrain) && self.terrain.in_bounds(*p))
             && (self.risings.iter()).all(|r| r.is_valid_for(content))
-            && (self.hallows.iter()).all(|h| self.terrain.in_bounds(h.at))
             && (self.zones.iter()).all(|z| {
                 z.cells.iter().all(|p| self.terrain.in_bounds(*p))
                     && z.light.is_none_or(|l| usize::from(l.0) < lights)

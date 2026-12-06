@@ -614,7 +614,29 @@ fn spell_mod_text(content: &Content, spec: &SpellModSpec, chosen: bool) -> Strin
     } else if spec.when.is_empty() {
         "your spells".to_string()
     } else {
-        format!("your {} spells", spec.when.join(" or "))
+        // A tag that names a spell is that spell, linked; the rest are kinds of spell.
+        let (named, tags): (Vec<&String>, Vec<&String>) =
+            (spec.when.iter()).partition(|t| content.spell_id(t).is_some());
+        let named: Vec<String> = (named.into_iter())
+            .map(|t| {
+                let def = content.spell(content.spell_id(t).expect("partitioned"));
+                format!(
+                    "[{}](magic.md#spell-{})",
+                    def.name,
+                    def.id.replace('_', "-")
+                )
+            })
+            .collect();
+        let tags: Vec<&str> = tags.iter().map(|t| t.as_str()).collect();
+        match (named.is_empty(), tags.is_empty()) {
+            (true, _) => format!("your {} spells", tags.join(" or ")),
+            (false, true) => format!("your {}", named.join(" or ")),
+            (false, false) => format!(
+                "your {} spells, or {}",
+                tags.join(" or "),
+                named.join(" or ")
+            ),
+        }
     };
     format!("{whose}: {}", parts.join(", "))
 }

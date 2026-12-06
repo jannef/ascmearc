@@ -162,7 +162,7 @@ above.
 | Healing spring | `altars-forges-springs.md#healing-springs` |
 | Trap, hidden trap, known trap | `traps.md#finding-traps` |
 | Disarming | `traps.md#disarming-traps` |
-| Rig, rigging, Trapwright, a rigged trap | `traps.md#rigging-traps` (the talent: `class-craftsperson.md#talent-trapwright`) |
+| Rig, rigging, Rig a trap, a rigged trap | `traps.md#rigging-traps` |
 | Searching, noticing in passing | `searching.md#how-to-search`, `searching.md#noticing-in-passing` |
 | **Objects** | |
 | Object, item class | `objects.md#what-an-object-is`, `objects.md#item-classes` |
@@ -243,7 +243,7 @@ above.
 | Waste not, nothing lost in a craftsperson's hands | `class-craftsperson.md#waste-not` |
 | A talent tree (Vigour, Shadow, Delver, …) | its heading, `talents-exploring.md#delver` |
 | Class abilities | `classes.md#levels`, `abilities.md` |
-| The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
+| The bard, a bard's cap at 30, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
 | The price of a prayer (piety it costs), half at an altar of your own faith, Ordained (the priest's cheaper prayer) | `prayer.md#the-price` |
@@ -262,7 +262,6 @@ above.
 | The living offered on an altar | `altars-forges-springs.md#the-living` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |
-| Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |
 | Modifier | `stats.md#modifiers` |
 | Check, difficulty, contest (no sure ends) | `stats.md#checks-and-contests` |
@@ -403,7 +402,7 @@ above.
 | Companion, animal companion, the nose, a companion's level (grade) | `companions.md#companions`, `companions.md#starting-companions`, `companions.md#how-a-companion-grows` |
 | The collar, Give | `companions.md#the-collar` |
 | Tame, taming | `companions.md#taming` |
-| Familiar, a familiar's touch, what it goes for, calling one | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
+| Familiar, a familiar's touch, what it goes for, Call familiar | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
 | Familiar's senses | `familiars.md#familiars-senses` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
 | The companion's talents (Pack tactics, Hunter's bond, Sic 'em) for anyone with Handle animal | `companions.md#hunting-with-your-companion` |

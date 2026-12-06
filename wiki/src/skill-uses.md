@@ -140,8 +140,8 @@ high Bluff fools the middle of the creatures about once in seven.
 
 {{#include generated/feinting.md}}
 
-One feint in ten trains Bluff, whatever comes of it. The [bard](class-bard.md) and the
-[thief](class-thief.md) get Practised feint at level 12. There is no talking your way out of being
+One feint in ten trains Bluff, whatever comes of it. The [bard](class-bard.md) gets
+Practised feint at level 6, the [thief](class-thief.md) at level 12. There is no talking your way out of being
 [caught stealing](#stealing). A lie is for the fight, or for getting past a party on the road
 before it comes to a fight ([Talk your way past](encounters.md#talking-past)). Bluff also lets you
 [throw your voice](hearing.md#throwing-your-voice) to lure creatures away.
@@ -325,5 +325,28 @@ gives none. A forage trains Herbalism one time in four, whatever it finds.
 What you find is ordinary [food](food.md) (see [Hunger](hunger.md)). Berries and mushrooms spoil within days, hazelnuts
 keep for months, and an angelica root cures [diseases](diseases.md#how-a-disease-goes). Foraging
 never runs out: forage as often as you like, in the same spot too.
+
+## Marking a foe
+
+Once your **[Survival](skills.md#skill-survival)** is high enough (the table below), **[Mark](abilities.md#ability-mark)** is in your
+[abilities menu](abilities.md). Choose it, then a creature you see (with the [aiming](controls-prompts.md#aiming) cursor), and you
+single it out for the hunt. It must be a [creature](creatures.md) hostile to you and not marked already;
+otherwise the mark is refused and takes no time. Marking takes up to a turn: less as your
+Survival grows. Every mark trains Survival.
+
+A marked creature shows as *marked* in [look mode](controls-prompts.md#look-mode). Your attacks at it, blows, shots, and
+throws alike, get a bonus to hit and to damage, larger as your Survival grows. Once your
+**[Handle animal](skills.md#skill-handle-animal)** is high enough, every [ally](allies.md) of yours gets the same bonus against your
+marks: your [companion](companions.md), summoned creatures, tamed beasts, and familiars.
+
+You can hold only a few marks at once. Marking another when you hold all you can ends your
+oldest mark. A mark also ends when its creature dies or when you leave the level.
+
+{{#include generated/marking.md}}
+
+**Fēolaga**, a [unique](magic-items.md#unique-items) bow, marks for you: a hostile creature its arrow
+hits is marked at once, by the same rules, taking no time, even if your Survival is too low to
+mark. While you wield it you can hold more marks (its row in the uniques table says how many).
+Below the table's first Survival, a mark it makes gives the first row's bonus.
 
 See also: [Abilities](abilities.md), [Skills](skills.md), and [Crafting](crafting.md).

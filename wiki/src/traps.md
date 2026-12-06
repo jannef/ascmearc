@@ -164,9 +164,9 @@ remembers a failed try; time, and the risk, are the only price. Disarming earns 
 
 ## Rigging traps
 
-A [craftsperson](class-craftsperson.md) of level 25, and a [kobold](races.md#race-kobold) of any class
-from level 1, can rig traps of their own, with
-[Trapwright](class-craftsperson.md#talent-trapwright). Choose it in the [abilities menu](abilities.md), pick a
+Anyone trained in [Disable device](skills.md#skill-disable-device) can rig traps of their own:
+[thieves](class-thief.md), [kobolds](races.md#race-kobold) of any class, and anyone who learns the
+skill. Choose *Rig a trap* in the [abilities menu](abilities.md), pick a
 trap from the list, then the way: the trap goes on the cell beside you in that direction. The list
 greys out a trap you lack something for, and says what.
 

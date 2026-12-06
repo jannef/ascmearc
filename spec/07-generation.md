@@ -119,5 +119,4 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A spring never runs dry; the foul water is the price.
 - Forge and Temper: every attempt on an item counts for that item's whole life. Failing on an undamaged item damages it; failing on a damaged item destroys it. An anvil never touches affixes.
 - A scriptorium doubles Decipher script's marks.
-- Hallowed ground is a rite's sanctuary, not a room.
 - A room's effect is drawn among the effects it is eligible for. A branch may favour effects with fixed shares or ban them. A new effect turns up in every dungeon that does not ban it.

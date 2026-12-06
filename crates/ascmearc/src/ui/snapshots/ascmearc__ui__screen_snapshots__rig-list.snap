@@ -2,8 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Sworn foe (giant).
- You learn Sworn foe (goblin).
+ Welcome to Showcase. Press ? for controls.
 
 
 
@@ -12,11 +11,12 @@ expression: shown
 
 
 
-            ┌─ Trapwright: which trap? ────────────────────────────────────────────────┐
+
+            ┌─ Rig which trap? ────────────────────────────────────────────────────────┐
             │                                                                          │
             │ Traps                                                                    │
             │ > a - Tripwire    up to 3 arrows               (nothing to rig it with)  │
-            │   b - Stakes      a wood billet and a knife             about 5 minutes  │
+            │   b - Stakes      a wood billet and a knife    (nothing to rig it with)  │
             │   c - Pitfall     a digging tool ready          (no digging tool ready)  │
             │                                                                          │
             │ a-c or Enter rig   Esc back                                              │

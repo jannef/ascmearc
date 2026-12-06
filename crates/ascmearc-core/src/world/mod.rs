@@ -154,7 +154,6 @@ pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
 pub(crate) use allies::companion::smelt_within;
 pub use allies::companion::{CompanionData, draw as companion_draw, name_for as companion_name};
-pub use allies::familiar::{draw as familiar_draw, name_for as familiar_name};
 pub use character::alignment::Deed;
 pub use character::creation::{
     chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,
@@ -167,7 +166,6 @@ pub use character::skill_roll::{
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
 pub(crate) use classes::class::{class_school, table_race};
-pub use classes::sanctuary::Hallow;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -470,6 +468,10 @@ pub struct WorldState {
     /// found level to be made (`world/levels/forgotten.rs`), top first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) lost: Vec<Stack>,
+    /// The creatures the player has marked (Survival's Mark, `world/skills/mark.rs`), the oldest
+    /// first; each carries the mark's status while it lasts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) marks: Vec<ActorId>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -764,12 +766,8 @@ enum Spent {
     Study(magic::learn::Lesson),
     /// Writing a scroll of a spell (see [`World::scribe`]).
     Scribe(magic::scribe::Writing),
-    /// Calling a familiar for this many turns (see [`World::calling`]).
-    Calling(u32),
     /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
     Rite(classes::rite::Rite, GameTime),
-    /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
-    Sanctuary(GameTime),
     /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
@@ -1014,6 +1012,7 @@ impl World {
             known_scrolls,
             graveyard: Graveyard::default(),
             lost: Vec::new(),
+            marks: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),
@@ -1130,10 +1129,8 @@ impl World {
             .filter(TalentEffect::is_handed_down)
             .collect();
         world.hand_down(handed.into_iter());
-        // Animal companion's beast and the witch's familiar (`companion.rs`,
-        // `familiar.rs`), before the story knows them.
+        // Animal companion's beast (`companion.rs`), before the story knows it.
         world.bring_companion();
-        world.bring_familiar();
         // Music's songs bring the pools they are paid in (Inspire's inspiration).
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
@@ -1577,9 +1574,7 @@ impl World {
             }
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
-            Spent::Calling(turns) => self.calling(turns, &mut events),
             Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
-            Spent::Sanctuary(until) => self.sanctuary(until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),
             Spent::Forage(seconds) => self.forage(seconds, &mut events),
@@ -1725,6 +1720,7 @@ impl World {
             Action::Tame(dir) => return self.start_tame(*dir),
             Action::Sing(id) => return self.sing(id, events),
             Action::Intimidate(at) => return self.intimidate(*at, events),
+            Action::Mark(at) => return self.mark(*at, events),
             Action::ThrowVoice(at) => return self.throw_voice(*at, events),
             Action::Order(command) => return self.order(*command, events),
             Action::Eat(meal) => return self.eat(*meal, events),

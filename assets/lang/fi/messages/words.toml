@@ -40,7 +40,6 @@ dir_south_east = { by = "slot.form", ela = "kaakosta", ill = "kaakkoon", ine = "
 dir_south_west = { by = "slot.form", ela = "lounaasta", ill = "lounaaseen", ine = "lounaassa", else = "lounas", of = "5aa4ce" }
 dir_west = { by = "slot.form", ela = "lännestä", ill = "länteen", ine = "lännessä", else = "länsi", of = "e94944" }
 doing_body_armor = { text = "vaihtaa haarniskaa", of = "20088c" }
-doing_call_familiar = { text = "kutsua apuhenkeä", of = "629d33" }
 doing_cast = { text = "loitsia", of = "188d87" }
 doing_chat = { text = "puhua", of = "2ce45b" }
 doing_climb = { text = "kiivetä", of = "6f76c9" }

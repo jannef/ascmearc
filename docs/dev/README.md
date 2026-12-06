@@ -92,7 +92,7 @@ here, in its group.
 - [animated.md](animated.md): animated objects
 - [allies.md](allies.md): allies, their orders, following across levels
 - [companion.md](companion.md): the animal companion and taming
-- [familiar.md](familiar.md): the witch's familiar
+- [familiar.md](familiar.md): the familiar and the familiar spells
 - [npcs.md](npcs.md): unique characters, chat, displacement
 - [quests.md](quests.md): quest data, stages, the quest log
 - [shops.md](shops.md): shops, prices, buying, selling, theft

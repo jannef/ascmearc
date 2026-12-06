@@ -1,15 +1,17 @@
 # Rigs (the craftsperson design §7.6; docs/dev/traps.md): the
-# traps Trapwright (the craftsperson's, and every kobold's) rigs on a cell beside them, from the abilities menu's Class
-# group through the rig list and a direction (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`).
-# The file is optional: without it Trapwright is "not usable yet".
+# traps anyone trained in `skill` (Disable device: thieves, kobolds, anyone who trains it; #3125)
+# rigs on a cell beside them, from the abilities menu's Skill group through the rig list and a
+# direction (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`).
+# The file is optional: without it nobody rigs.
 #
 # The cell is beside the rigger on a level (never the overworld): walkable floor with nobody on
 # it, and no trap, chest, door, stairs, shop floor, water, ice, or glowing fungus. The work takes
 # `seconds` of game time, in turns of the `craft` action; a creature coming into view, a message,
 # or a blow stops it, and work cut short does nothing (the time is spent, the inputs kept). Done,
-# one check: 2d12 + the `stat` modifier + `skill`'s `craft` points (skills/: Woodcraft's)
+# one check: 2d12 + the `stat` modifier + `skill`'s `effect` points (skills/: Disable device's)
 # + the talents' checks of `stat` against the rig's `difficulty`, else the file's (no sure ends: a
-# natural 2 or 24 is read like any other roll). Every check, made or not, may mark `skill`. Made, the trap is placed, known to the rigger, with its charges, and the
+# natural 2 or 24 is read like any other roll). Every check, made or not, may mark `skill` (its
+# `mark` rule for the use `mark`). Made, the trap is placed, known to the rigger, with its charges, and the
 # inputs are spent. Failed, nothing is placed and the inputs are kept. Failed by `snaps_by` or
 # more, it springs on the rigger instead: the trap is placed and the inputs spent, it goes off at them at once, and
 # it stands with a charge less. A hidden trap already on the cell is found at the end, and
@@ -18,8 +20,10 @@
 #   difficulty   what the check must reach, where a rig names none of its own
 #   stat         the stat whose modifier the check adds
 #   snaps_by     how far below `difficulty` the check springs the rig on its rigger (at least 1)
-#   skill        the skill whose `craft` points add to it, and which each check may mark (anyone
-#                with Trapwright rigs; a trained wright rigs better)
+#   skill        the skill one must be trained in to rig at all, whose `effect` points add to the
+#                check, and which each check may mark
+#   effect       the benefit of `skill` whose points the check adds (skills/README.toml)
+#   mark         the use each check may mark `skill` for (skills/README.toml)
 #
 # Each [[rig]]:
 #   id, name     its id (`rig:ID:DIR`) and what the list calls it
@@ -45,7 +49,9 @@
 
 difficulty = 10
 snaps_by = 10
-skill = "woodcraft"
+skill = "disable_device"
+effect = "disarm"
+mark = "disarm"
 stat = "dexterity"
 
 [[rig]]

@@ -597,15 +597,9 @@ pub enum ClassActive {
     /// Consecrate's wicked mirror: a minute's dark rite that gives an altar to the player's
     /// wicked faith, for mana (the wicked priest's Defile, `world/classes/defile.rs`).
     Defile,
-    /// A minute's kneeling rite that hallows the ground about the priest for an hour, for mana:
-    /// no foe sets foot in it and wounds and mind mend there faster (`world/classes/sanctuary.rs`).
-    Sanctuary,
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
-    /// An hour's sitting that brings a new familiar when the witch has none (the witch's Call
-    /// familiar, given by Familiar, `world/allies/familiar.rs`).
-    CallFamiliar,
     /// A word that springs the lock of a door or chest open, for mana (the wizard's Knock).
     Knock,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
@@ -617,8 +611,8 @@ pub enum ClassActive {
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
     /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
     MakeDo,
-    /// A trap rigged on a cell beside the player, from the rig list then a direction (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`, `rig:tripwire:E`).
+    /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
+    /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
     Rig,
 }
 
@@ -638,9 +632,7 @@ impl ClassActive {
         ClassActive::Sic,
         ClassActive::Consecrate,
         ClassActive::Defile,
-        ClassActive::Sanctuary,
         ClassActive::Cackle,
-        ClassActive::CallFamiliar,
         ClassActive::Knock,
         ClassActive::MerchantsEye,
         ClassActive::FieldForge,
@@ -664,14 +656,12 @@ impl ClassActive {
             ClassActive::Sic => "sic",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
-            ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
-            ClassActive::CallFamiliar => "call_familiar",
             ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
-            ClassActive::Rig => "trapwright",
+            ClassActive::Rig => "rig",
         }
     }
 
@@ -718,8 +708,8 @@ impl ClassActive {
         matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
     }
 
-    /// Whether it asks for a rig, then a direction, before it is used (the craftsperson's
-    /// Trapwright: [`crate::action::Action::Rig`], `rig:tripwire:E`).
+    /// Whether it asks for a rig, then a direction, before it is used (rigging a trap:
+    /// [`crate::action::Action::Rig`], `rig:tripwire:E`).
     pub const fn aims_rig(self) -> bool {
         matches!(self, ClassActive::Rig)
     }
@@ -744,7 +734,6 @@ impl ClassActive {
             ClassActive::LayOnHands
             | ClassActive::Consecrate
             | ClassActive::Defile
-            | ClassActive::Sanctuary
             | ClassActive::Cackle
             | ClassActive::Knock => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
@@ -756,8 +745,6 @@ impl ClassActive {
             ClassActive::MakeDo => ActionKind::Craft,
             // A turn of it; a rig takes its `seconds` of them (`world/crafting/rig.rs`).
             ClassActive::Rig => ActionKind::Craft,
-            // A turn of it; the ritual takes `call_turns` of them (`world/allies/familiar.rs`).
-            ClassActive::CallFamiliar => ActionKind::CallFamiliar,
         }
     }
 }

@@ -293,7 +293,6 @@ impl World {
                     let effect = content.room_effect(r.effect);
                     effect.shunned || effect.sealed.is_some()
                 })
-                && level.hallows_at(p, self.state.time).next().is_none()
         };
         // In the place's chunk: the whole of a dense level (`world/turn/focus.rs`).
         let area = level.place_area(at);
