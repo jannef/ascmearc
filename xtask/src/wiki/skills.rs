@@ -97,6 +97,7 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
             | Effect::Steal
             | Effect::Feint
             | Effect::TalkPast
+            | Effect::ThrowVoice
             | Effect::Heal
             | Effect::Tame
             | Effect::Forage
@@ -146,6 +147,7 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Steal => "stealing at all, and better",
         Effect::Feint => "feinting as you attack at all, and your feints fool foes more often",
         Effect::TalkPast => "talking your way past a party you meet on the overworld",
+        Effect::ThrowVoice => "throwing your voice",
         Effect::Heal => "treating your bleeding, poison, and diseases",
         Effect::Tame => "taming beasts at all, and better",
         Effect::Escape => "slipping bonds",
@@ -191,7 +193,9 @@ pub(super) fn skill_benefits(content: &Content) -> String {
     out.push('\n');
     for skill in content.skills() {
         // Knowledge's resist is read above a creature's level, not at the value: its own table.
-        let benefits = skill.benefits.iter().filter(|b| b.effect != Effect::Resist);
+        // Bluff's Throw your voice gives no points, only the ability: nothing to tabulate.
+        let benefits = (skill.benefits.iter())
+            .filter(|b| !matches!(b.effect, Effect::Resist | Effect::ThrowVoice));
         for (i, b) in benefits.enumerate() {
             let name = if i == 0 {
                 link(Term::Skill, &skill.id, &skill.name)
@@ -267,6 +271,7 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Steal => "stealing",
         Effect::Feint => "your feint roll",
         Effect::TalkPast => "talking past's difficulty",
+        Effect::ThrowVoice => "throwing your voice",
         Effect::Heal => "treating",
         Effect::Tame => "taming",
         Effect::Escape => "slipping bonds",
@@ -313,6 +318,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Steal
         | Effect::Feint
         | Effect::TalkPast
+        | Effect::ThrowVoice
         | Effect::Heal
         | Effect::Tame
         | Effect::Disarm

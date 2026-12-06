@@ -10,7 +10,8 @@ You can do a little of everything, and nothing best. You start with a blade, a l
 [Mend](#talent-mend), and one more [talent](talents.md) at character creation than anyone else.
 You wear little armour, so pick your fights.
 You sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
-[feint](skill-uses.md#feinting) with every attack, and
+[feint](skill-uses.md#feinting) with every attack and
+[throw your voice](hearing.md#throwing-your-voice) from level 1, and
 [Practised feint](#talent-practised-feint) at level 6 fools foes more often.
 [Jack of all trades](#talent-jack-of-all-trades) at level 25 makes you a beginner with every
 weapon and almost every skill.

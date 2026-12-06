@@ -144,7 +144,7 @@ every later flask (smoke, fire, frost, acid, the bombers) builds on.
   `flask_of_darkness` (Mirk), `vial_of_nightmares` (Fear), `vial_of_silence` (Silence),
   `flask_of_thunder` (Thunderclap, `noise` thunder 150), `blasting_flask` (Shatter, `noise`
   explosion 100), each drunk a `harm`; `holy_water` (Rebuke: only the undead, by the spell's
-  `only_tags`), drunk a `cure` of `holy_water`, the means in Ill-wished's and Branded's
+  `only_tags`), drunk a `cure` of `holy_water`, the means in Ill-wished's
   `cured_by`. The flasks of thunder and blasting are in general stores' and provisioners'
   `never` lists. Tests: `world/health/flask_content_tests.rs` (each one's throw and drink once).
 - **Content, S3** (#1225): the flask of smoke (Fume: a smoke zone, radius 2, 15 turns;

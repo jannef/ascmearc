@@ -1230,6 +1230,8 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
             "world/levels/talk_past.rs",
             include_str!("../world/levels/talk_past.rs"),
         ),
+        // A gate of no points: `Ability::had_by` asks whether it is trained.
+        S::ThrowVoice => ("ability.rs", include_str!("../ability.rs")),
         S::Heal => (
             "world/health/heal.rs",
             include_str!("../world/health/heal.rs"),
