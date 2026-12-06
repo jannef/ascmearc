@@ -223,6 +223,7 @@ impl World {
             self.state.progress.stripped = stripped;
             self.take_up_skills(def.effects.iter().cloned());
         }
+        self.train_skills(actor, &def.effects);
         self.template_taken(actor, talent);
         true
     }

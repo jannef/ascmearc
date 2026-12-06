@@ -1260,7 +1260,7 @@ fn weapon_skills_a_warriors_long_blades() {
     let roll = skill_roll(
         &content,
         world.character(),
-        &[],
+        (&[], &[]),
         SkillRef::Weapon(id),
         trained,
     );

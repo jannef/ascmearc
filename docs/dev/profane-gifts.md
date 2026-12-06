@@ -213,7 +213,9 @@ half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-el
   for life to any actor, a template among them: refused (`false`) when `World::may_bear` says no
   (a template held already, one held that excludes it, or a tag of `needs` its body lacks); the
   templates it `replaces` are taken first; then it is held, its hand-outs handed out
-  (`class::hand_out`: stats, hit points and mana by level, weapon values) at the actor's level,
+  (`class::hand_out`: stats, hit points and mana by level, weapon values) at the actor's level, a
+  `trains` effect's skill trained at its dice unless already that high (`World::train_skills`,
+  `template.rs`: the half-elf's Spot; the skill then taught, `GrowthMods::trains`, +1 on its rolls),
   and kept in `Actor::boons` (the player's talents put back in order, `stars::grant`, as a restore
   does; a creature's simply held); then `World::template_taken`: its `alignment` pulls once
   (`shift_alignment`, `Deed::TookTemplate`; only an actor with a score moves), and its `line` is

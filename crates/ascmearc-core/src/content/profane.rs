@@ -204,6 +204,7 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Growth(GrowthEffect::FreePick { .. })
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
+                | TalentEffect::Growth(GrowthEffect::Trains { .. })
                 | TalentEffect::Resource(ResourceEffect::GrantsResource { .. })
                 | TalentEffect::Beast(BeastEffect::Companion | BeastEffect::Familiar)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })

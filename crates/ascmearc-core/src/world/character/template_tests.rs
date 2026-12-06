@@ -137,3 +137,32 @@ fn template_refused_while_one_held_excludes_it() {
     assert!(w.bestow(player, "stained", None));
     assert!(!w.bestow(player, "gilded", None));
 }
+
+/// A half-elf is always trained in Spot: the template trains it as it is given (#3036).
+#[test]
+fn a_half_elf_is_always_trained_in_spot() {
+    let spot = CONTENT.skill_id("spot").expect("the skill");
+    for seed in 0..10 {
+        let spec: CharacterSpec = "half_elf,male,warrior".parse().expect("a character");
+        let w = World::start_run(
+            CONTENT.clone(),
+            "showcase",
+            Some(seed),
+            Some(&spec),
+            None,
+            true,
+        )
+        .expect("starts");
+        assert!(w.state.player().skills.get(spot).is_some(), "seed {seed}");
+    }
+}
+
+/// A skill a held template trains rolls +1 on a level-up roll, as a race's skill does (the
+/// half-elf's Spot, which the warrior's class does not train).
+#[test]
+fn a_skill_a_template_trains_rolls_as_a_races() {
+    let w = start("half_elf,male,warrior");
+    let spot = w.content.skill_id("spot").expect("the skill");
+    let roll = w.perception().skill_roll(spot).expect("trained");
+    assert_eq!(roll.bonus, Some(crate::world::RollBonus::Race));
+}

@@ -6,7 +6,9 @@
 
 use super::alignment::Deed;
 use crate::character::CharacterSpec;
-use crate::content::{TalentId, data_line};
+use crate::content::{TalentEffect, TalentId, data_line};
+use crate::rng::Rng;
+use crate::talent::GrowthEffect;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -65,6 +67,36 @@ impl World {
         }
         if actor == self.state.player && template.line.is_some() {
             self.say(data_line::said(data_line::template(&template.id, "line")));
+        }
+    }
+
+    /// Hands out `effects`' `trains` effects to `actor` as a talent is given: each skill trained
+    /// at its dice unless already that high, rolled from the stream
+    /// `talent/trains/<holder>/<skill>` (the holder: the player's character as chosen, a
+    /// creature's actor id), so a half-elf is always trained in Spot.
+    pub(in crate::world) fn train_skills(&mut self, actor: ActorId, effects: &[TalentEffect]) {
+        let content = self.content.clone();
+        let holder = match actor == self.state.player {
+            true => self.lineage_spec().map(|s| s.to_string()),
+            false => None,
+        }
+        .unwrap_or_else(|| format!("actor-{}", actor.0));
+        for effect in effects {
+            let TalentEffect::Growth(GrowthEffect::Trains { skill, dice }) = effect else {
+                continue;
+            };
+            let Some(id) = content.skill_id(skill) else {
+                continue;
+            };
+            let label = format!("talent/trains/{holder}/{skill}");
+            let rolled = dice.roll(&mut Rng::stream(self.state.seed, &label));
+            let Some(me) = self.state.actors.get_mut(&actor) else {
+                return;
+            };
+            let now = me.skills.get(id).map_or(0, |t| i32::from(t.value));
+            if me.skills.get(id).is_none() || rolled > now {
+                me.skills.add(id, (rolled - now).max(0));
+            }
         }
     }
 

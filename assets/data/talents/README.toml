@@ -313,6 +313,10 @@
 #   search { value }              added to every check to find hidden things (searching and in
 #                                 passing)
 #   search_reach { value }        searching reaches that many cells farther
+#   trains { skill, dice }        handed out once, as it is given (a template's): the skill
+#                                 trained at `dice` unless already that high (the stream
+#                                 talent/trains/<holder>/<skill>); then taught: a level-up roll
+#                                 on it adds 1, as on a race's skill
 #   skill { skill, value }        that skill counts that much higher (an untrained one from 0);
 #                                 `skill` left out: the chosen one (choice skill)
 #   distrusted                    no one makes way for it

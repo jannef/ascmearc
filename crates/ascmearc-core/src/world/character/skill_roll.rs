@@ -135,12 +135,13 @@ impl SkillRoll {
 /// The level-up roll on `skill`, trained as `trained`, of a player of `character` whose trades
 /// are `trades` (`CraftMods::trades`): the die the skill's marks set on the ladder (in percent of
 /// its `auto_at`), one step up for a skill the class is known for or a trade (the step is one,
-/// whatever gives it), +1 for any other skill the class trains or a skill the race trains (for a
+/// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
+/// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
 /// weapon skill or style, one either starts in), divided by its `gain` at its value.
 pub fn skill_roll(
     content: &Content,
     character: Option<&Character>,
-    trades: &[SkillId],
+    (trades, taught): (&[SkillId], &[SkillId]),
     skill: SkillRef,
     trained: Trained,
 ) -> SkillRoll {
@@ -154,7 +155,7 @@ pub fn skill_roll(
                 classes,
                 !classes && trades.contains(&id),
                 class.is_some_and(|c| c.trains(id)),
-                race.is_some_and(|r| r.teaches(id)),
+                race.is_some_and(|r| r.teaches(id)) || taught.contains(&id),
                 rules.auto_at,
                 &rules.gain,
             )
@@ -250,15 +251,10 @@ impl World {
     /// path of a level-up roll and an automatic one.
     fn roll_skill(&mut self, id: SkillRef, trained: Trained) {
         let content = self.content.clone();
-        let trades = self
-            .state
-            .player()
-            .talent_mods(&content)
-            .craft
-            .trades
-            .clone();
+        let mods = self.state.player().talent_mods(&content);
+        let (trades, taught) = (mods.craft.trades.clone(), mods.growth.trains.clone());
         let character = self.state.character.as_ref();
-        let roll = skill_roll(&content, character, &trades, id, trained);
+        let roll = skill_roll(&content, character, (&trades, &taught), id, trained);
         let seed = self.state.seed;
         let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));
         let rolled = roll.dice().roll(rng);

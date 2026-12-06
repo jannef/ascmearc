@@ -1317,11 +1317,11 @@ impl<'a> PerceptionView<'a> {
     /// level-up screen shows them); `None` for a skill the player is not trained in.
     pub fn skill_roll(&self, skill: SkillId) -> Option<SkillRoll> {
         let trained = self.player.skills.get(skill)?;
-        let trades = self.player.talent_mods(self.content).craft.trades.clone();
+        let mods = self.player.talent_mods(self.content);
         Some(world::skill_roll(
             self.content,
             self.character,
-            &trades,
+            (&mods.craft.trades, &mods.growth.trains),
             world::SkillRef::Skill(skill),
             trained,
         ))
@@ -1335,7 +1335,7 @@ impl<'a> PerceptionView<'a> {
             world::skill_roll(
                 self.content,
                 self.character,
-                &[],
+                (&[], &[]),
                 world::SkillRef::Weapon(skill),
                 own.get(skill),
             )

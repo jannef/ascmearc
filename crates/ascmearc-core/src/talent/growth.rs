@@ -44,6 +44,14 @@ pub enum GrowthEffect {
         #[serde(default)]
         news: Option<String>,
     },
+    /// Handed out once, as the talent is given (a template's; `World::bestow`): skill `skill`
+    /// trained at `dice` unless it is already that high, rolled from the stream
+    /// `talent/trains/<holder>/<skill>` (`world/character/template.rs`). The skill is then
+    /// taught: a level-up roll on it adds 1, as on a race's skill (`GrowthMods::trains`).
+    Trains {
+        skill: String,
+        dice: crate::dice::Dice,
+    },
     /// A skill counts this much higher wherever its value is read (an untrained one from 0):
     /// `skill`, or left out the chosen one (Skill focus; the talent takes a `skill` choice).
     Skill {
@@ -58,13 +66,14 @@ pub enum GrowthEffect {
 impl GrowthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`GrowthEffect`]).
-    pub const KINDS: [&'static str; 8] = [
+    pub const KINDS: [&'static str; 9] = [
         "extra_pick",
         "free_pick",
         "skill",
         "skill_rolls",
         "take_up_skills",
         "trained_skills",
+        "trains",
         "weapon_values",
         "xp_percent",
     ];
@@ -86,6 +95,8 @@ pub struct GrowthMods {
     pub skills: Vec<(SkillId, i32)>,
     /// How much higher every skill it is trained in counts (Jack of all trades).
     pub trained_skills: i32,
+    /// The skills its `trains` effects teach: a level-up roll on one adds 1, as on a race's.
+    pub trains: Vec<SkillId>,
 }
 
 impl GrowthMods {
@@ -113,6 +124,16 @@ impl GrowthMods {
                 }
             }
             GrowthEffect::TrainedSkills { value } => self.trained_skills += value,
+            // Its value is handed out as it is given (`World::train_skills`); the skill stays
+            // taught.
+            GrowthEffect::Trains { skill, .. } => {
+                if let Some(id) = content
+                    .skill_id(&skill)
+                    .filter(|id| !self.trains.contains(id))
+                {
+                    self.trains.push(id);
+                }
+            }
         }
     }
 
