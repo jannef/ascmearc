@@ -5,6 +5,10 @@
 //! choice: up, the run makes for the way on where the player knows a walk to one, as on a
 //! climbing castle's gate floor (#2815), and to the way out only where they know none.
 //!
+//! The walk is found over the cells in focus only ([`PerceptionView::focus`]): the whole of a
+//! dense level, the 3 × 3 chunks around the player on a chunked one, so its search never holds
+//! more than focus however large the level (`docs/design/continuous-world.md` §6.1).
+//!
 //! A run ([`World::keep_running`], `run.rs`), so it stops for whatever a run stops for; each step
 //! is the first of a cheapest walk found again from the perception after the last one
 //! ([`toward_stairs`], [`cost`]): a creature seen in the way is walked round, and stairs come
@@ -17,7 +21,7 @@
 use super::run::terrain_at;
 use crate::action::Event;
 use crate::content::StairsDir;
-use crate::geom::{Dir, Pos};
+use crate::geom::{Area, Dir, Pos};
 use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::perception::PerceptionView;
@@ -51,27 +55,35 @@ fn cost(view: &PerceptionView, p: Pos, trap: u64) -> Option<u64> {
     Some(step + view.trap(p).map_or(0, |_| trap))
 }
 
-/// The first step of the cheapest walk ([`cost`]) from `at` to the nearest stairs going `way`
-/// the player knows of, the way on before the way out (see the module); `None` when there is
-/// none to walk to (or `at` is on such stairs). The step may be onto a closed door (to open) or
-/// a known trap (not to be taken by a run).
-pub(crate) fn toward_stairs(view: &PerceptionView, at: Pos, way: StairsDir) -> Option<Dir> {
-    toward(view, at, |p| stairs(view, p, way) && !view.way_out(p))
-        .or_else(|| toward(view, at, |p| stairs(view, p, way)))
+/// The first step of the cheapest walk ([`cost`]) within `focus` from `at` to the nearest
+/// stairs going `way` the player knows of there, the way on before the way out (see the module);
+/// `None` when there is none to walk to (or `at` is on such stairs). The step may be onto a
+/// closed door (to open) or a known trap (not to be taken by a run).
+pub(crate) fn toward_stairs(
+    view: &PerceptionView,
+    at: Pos,
+    focus: Area,
+    way: StairsDir,
+) -> Option<Dir> {
+    toward(view, at, focus, |p| {
+        stairs(view, p, way) && !view.way_out(p)
+    })
+    .or_else(|| toward(view, at, focus, |p| stairs(view, p, way)))
 }
 
-/// The first step of the cheapest walk ([`cost`]) from `at` to the nearest cell that is
-/// `goal`; `None` when there is none to walk to (or `at` is one). A search in cost order, ties
-/// in the order the cells were reached, the directions in their order: the same perception
-/// always gives the same step (with every cost one, a breadth-first search).
-fn toward(view: &PerceptionView, at: Pos, goal: impl Fn(Pos) -> bool) -> Option<Dir> {
-    let (width, height) = (view.width(), view.height());
-    let index = |p: Pos| (p.y * width + p.x) as usize;
-    let inside = |p: Pos| p.x >= 0 && p.y >= 0 && p.x < width && p.y < height;
+/// The first step of the cheapest walk ([`cost`]) within `focus` from `at` to the nearest cell
+/// that is `goal`; `None` when there is none to walk to (or `at` is one). A search in cost
+/// order, ties in the order the cells were reached, the directions in their order: the same
+/// perception always gives the same step (with every cost one, a breadth-first search). What it
+/// holds is a focus's worth of cells.
+fn toward(view: &PerceptionView, at: Pos, focus: Area, goal: impl Fn(Pos) -> bool) -> Option<Dir> {
+    let (min, width) = (focus.min, focus.width());
+    let index = |p: Pos| ((p.y - min.y) * width + (p.x - min.x)) as usize;
+    let inside = |p: Pos| focus.contains(p);
     if !inside(at) || goal(at) {
         return None;
     }
-    let cells = (width * height).max(0) as usize;
+    let cells = focus.len();
     // More than any walk without a trap: every cell a closed door.
     let trap = 2 * cells as u64 + 1;
     // Each cell's cheapest cost found, with the first step of that walk.
@@ -137,12 +149,13 @@ fn none_known(way: StairsDir, known: bool) -> MessageId {
 impl World {
     /// The player's run to the nearest stairs going `way` they know of (the way on first):
     /// refused, taking no time, with a plain message when they stand on such stairs and know of
-    /// no better ones to walk to, know of none on the level, know of no walk to any, or the
+    /// no better ones to walk to, know of none in focus, know of no walk to any, or the
     /// walk's next step is onto a known trap.
     pub(in crate::world) fn start_running_to_stairs(&mut self, way: StairsDir) -> Spent {
         let view = self.perception();
         let at = self.player_pos();
-        let toward = toward_stairs(&view, at, way);
+        let focus = view.focus();
+        let toward = toward_stairs(&view, at, focus, way);
         // On the way out with a way on to walk to, the run goes there.
         if toward.is_none()
             && stairs(&view, at, way)
@@ -160,9 +173,7 @@ impl World {
             }
             return Spent::RunToStairs(way);
         }
-        let known = (0..view.height())
-            .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
-            .any(|p| stairs(&view, p, way));
+        let known = (0..focus.len()).any(|i| stairs(&view, focus.pos(i), way));
         self.say(none_known(way, known));
         Spent::Nothing
     }
@@ -174,7 +185,7 @@ impl World {
         let trapped = Cell::new(false);
         let said = self.said;
         self.keep_running(events, None, |view, at, _, _| {
-            let step = toward_stairs(view, at, way)?;
+            let step = toward_stairs(view, at, view.focus(), way)?;
             let onto_trap = view.trap(at.step(step)).is_some();
             trapped.set(onto_trap);
             (!onto_trap).then_some(step)

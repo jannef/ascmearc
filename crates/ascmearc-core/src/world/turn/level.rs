@@ -337,6 +337,16 @@ impl LevelState {
         self.record.kind
     }
 
+    /// The cells in focus with `anchor` the anchor chunk (`docs/design/continuous-world.md`
+    /// §5.1, [`Chunk::focus`]): what the run to the stairs walks over and the dumps print. A
+    /// dense level is all in focus.
+    pub(crate) fn focus(&self, anchor: Chunk) -> crate::geom::Area {
+        match self.terrain.dense() {
+            Some(_) => crate::geom::Area::whole(self.width(), self.height()),
+            None => anchor.focus(self.width(), self.height()),
+        }
+    }
+
     /// The named place at `p` (a legend's `name` and `note`): a generated level's from its
     /// vaults, a hand-made level's from its template.
     pub fn place<'a>(&'a self, content: &'a Content, p: Pos) -> Option<&'a Place> {

@@ -24,7 +24,8 @@ mod cache;
 mod moon;
 mod sun;
 
-pub(crate) use bounce::{Area, Bounce};
+pub(crate) use crate::geom::Area;
+pub(crate) use bounce::Bounce;
 pub use bounce::{BOUNCE, BOUNCE_STEPS};
 #[cfg(test)]
 pub(crate) use cache::Mask;

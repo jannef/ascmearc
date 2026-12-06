@@ -46,3 +46,25 @@ fn a_chunked_world_level_reads_back_as_written() {
     let back: crate::world::LevelState = serde_json::from_str(&json).expect("reads");
     assert_eq!(back, level);
 }
+
+#[test]
+fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order() {
+    use crate::content::{Laid, Leaving};
+    let east = Chunk::new(SQUARE.x + 1, SQUARE.y);
+    let mut level = chunked_world(&[SQUARE, east]);
+    let Some(Laid::Terrain(web)) = builtin().leaving(Leaving::Web) else {
+        panic!("webs are terrain");
+    };
+    // Lower in the west chunk, higher in the east one: chunk order is not row order.
+    let (low, high) = (
+        at(10, 50),
+        Pos::new(east.origin().x + 10, east.origin().y + 20),
+    );
+    for p in [low, high] {
+        level.terrain.set(p, web);
+        level.memory.set(p, Some(web));
+    }
+    let w = crate::test_support::on_chunked_world(level, at(60, 60));
+    let known = w.perception().known_leavings();
+    assert_eq!(known, vec![(high, Leaving::Web), (low, Leaving::Web)]);
+}

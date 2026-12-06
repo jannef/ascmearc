@@ -290,7 +290,17 @@ rules still read the level's own record; reading the record of the chunk at a ce
 the design's S2 and S3. The spawner's walkable-cell count is still counted when asked
 (`spawn.rs::walkable_cells`); it moves onto the record with spawning (S2).
 
+**Focus** (§5.1) is the 3 × 3 chunks around an anchor chunk (`Chunk::focus`, clipped to the
+level; `LevelState::focus`, all of a dense level). Until the anchor is kept (the design's O10a),
+the player's chunk stands for it (`PerceptionView::focus`). What would otherwise scan the whole
+level is bounded by it (S5, #3073): the run to the stairs searches focus only
+(`world/turn/run_stairs.rs`), so it never holds more than focus's cells; the known leavings
+(`PerceptionView::known_leavings`) walk the loaded chunks; and the dumps print focus, a chunked
+level's as a window (docs/dev/cli.md "Dump layers"). On a dense level each covers the whole
+level as before.
+
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`).
+record of its own; `world/turn/record_tests.rs`), and `test_support::on_chunked_world` puts the
+showcase's player on one, perceived there.
 

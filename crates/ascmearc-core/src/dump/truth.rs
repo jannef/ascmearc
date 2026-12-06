@@ -84,7 +84,7 @@ pub(super) fn truth_rows(world: &World) -> Vec<String> {
     let content = world.content();
     let (level, actors) = world.ground_truth();
     let actors: Vec<_> = actors.collect();
-    rows(level.width(), level.height(), |p| {
+    rows(level, world.perception().focus(), |p| {
         match (
             actors.iter().find(|a| a.pos == p),
             level.trap_at(p),
@@ -203,7 +203,7 @@ pub(super) fn grave_rows(world: &World) -> Vec<String> {
         .collect()
 }
 
-/// A line per kind of leaving on the level (ground truth, `content/leaving.rs`) with its cells,
+/// A line per kind of leaving in focus (ground truth, `content/leaving.rs`) with its cells,
 /// `leavings web: (12, 5), (13, 5)`: the statues, webs, and acid-pitted floor by terrain, torn
 /// cloth by the piles that hold it.
 pub(super) fn leaving_rows(world: &World) -> Vec<String> {
@@ -211,18 +211,16 @@ pub(super) fn leaving_rows(world: &World) -> Vec<String> {
     let content = world.content();
     let (level, _) = world.ground_truth();
     let mut by: std::collections::BTreeMap<Leaving, Vec<String>> = Default::default();
-    for y in 0..level.height() {
-        for x in 0..level.width() {
-            let p = Pos::new(x, y);
-            let terrain = level.terrain_at(p).and_then(|t| content.leaving_terrain(t));
-            if let Some(leaving) = terrain {
-                by.entry(leaving).or_default().push(p.to_string());
-            }
-            if (level.objects_at(p).iter()).any(|s| content.is_leaving_object(s.object)) {
-                by.entry(Leaving::TornCloth)
-                    .or_default()
-                    .push(p.to_string());
-            }
+    let focus = world.perception().focus();
+    for p in (0..focus.len()).map(|i| focus.pos(i)) {
+        let terrain = level.terrain_at(p).and_then(|t| content.leaving_terrain(t));
+        if let Some(leaving) = terrain {
+            by.entry(leaving).or_default().push(p.to_string());
+        }
+        if (level.objects_at(p).iter()).any(|s| content.is_leaving_object(s.object)) {
+            by.entry(Leaving::TornCloth)
+                .or_default()
+                .push(p.to_string());
         }
     }
     (by.into_iter())
@@ -238,7 +236,7 @@ pub(super) fn leaving_rows(world: &World) -> Vec<String> {
 pub(super) fn room_rows(world: &World) -> Vec<String> {
     let content = world.content();
     let (level, _) = world.ground_truth();
-    let mut out = rows(level.width(), level.height(), |p| {
+    let mut out = rows(level, world.perception().focus(), |p| {
         let Some(t) = level.terrain_at(p) else {
             return ' ';
         };

@@ -128,6 +128,13 @@ impl World {
         }
     }
 
+    /// The perception made again from the state as it stands, nothing else perceived: for a
+    /// test that put the player somewhere by hand (`test_support::on_chunked_world`).
+    #[cfg(test)]
+    pub(crate) fn look_again(&mut self) {
+        *self.perception = Perception::compute(&self.state, &self.content, &mut self.lights);
+    }
+
     /// A long action's `end`, done after its last turn was perceived (a prayer answered and its
     /// altar spent, a fungus picked bare, an outcome's blast): then perceived, so the snapshot
     /// shows what it changed at once, not a turn later (#2213). Only the end's own events are

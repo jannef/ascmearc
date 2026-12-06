@@ -10,7 +10,7 @@ use crate::blood::{self, Stain};
 use crate::character::Gender;
 use crate::content::{Content, GiftKind, GiftTier, SpecialRoom, WeaponSkillId};
 use crate::equipment;
-use crate::geom::Pos;
+use crate::geom::{Area, Pos};
 use crate::hunger::Hunger;
 use crate::ice::Ice;
 use crate::noise::{PerceivedSound, SoundKind, Volume};
@@ -109,7 +109,7 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
         Layer::Familiar => kept_rows(&world.perception(), Kept::Familiar),
         _ => {
             let view = world.perception();
-            rows(view.width(), view.height(), |p| {
+            rows(view.level, view.focus(), |p| {
                 perceived_glyph(&view, layer, p)
             })
         }
@@ -581,5 +581,25 @@ mod tests {
                 assert_eq!(l.is_ascii_digit(), f == '*');
             }
         }
+    }
+
+    /// On a chunked level a map layer prints focus (`docs/design/continuous-world.md` §6.1): the
+    /// 3 × 3 chunks around the player's, headed by its window, not the world-sized level.
+    #[test]
+    fn a_map_layer_on_a_chunked_level_prints_the_focus_window() {
+        use crate::chunk::{CHUNK, Chunk};
+        let anchor = Chunk::new(14, 27);
+        let chunks: Vec<Chunk> = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| Chunk::new(anchor.x + dx, anchor.y + dy)))
+            .collect();
+        let level = crate::test_support::chunked_world(&chunks);
+        let o = anchor.origin();
+        let w = crate::test_support::on_chunked_world(level, Pos::new(o.x + 60, o.y + 60));
+        let rows = layer_rows(&w, Layer::Memory);
+        let (min, max) = (Chunk::new(13, 26).origin(), Chunk::new(16, 29).origin());
+        let window = format!("window {min} to {}", Pos::new(max.x - 1, max.y - 1));
+        assert_eq!(rows[0], window);
+        assert_eq!(rows.len(), 1 + 3 * CHUNK as usize);
+        assert!(rows.iter().all(|r| r.chars().count() <= 3 * CHUNK as usize));
     }
 }
