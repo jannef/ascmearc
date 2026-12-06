@@ -701,11 +701,6 @@
 #                                 that mana (0 to 100) the lock of the locked door or shut
 #                                 chest there springs open; refused, no time, where nothing
 #                                 locked stands
-#   scribe { mana_times }         the active Scribe (a spell known, `scribe:fireball`): on the
-#                                 first blank scroll carried, a scroll of the spell is written
-#                                 for mana_times (1 to 10) its mana and a study's time
-#                                 (study.toml's turns, no Quick study), the mana spent and the
-#                                 blank used up at the end; stopped early, nothing is spent
 #   merchants_eye                 the active Merchant's eye (on a stack carried,
 #                                 `use:merchants_eye:c`): the stack is identified as the scroll
 #                                 of identify would, for the time of a `read`; refused, no

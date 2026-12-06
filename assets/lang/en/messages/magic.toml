@@ -156,6 +156,8 @@ roll_leech_all = "{roll:bare}, all of it yours"
 roll_leech_half = "{roll:bare}, half of it yours"
 roll_leech_part = "{roll:bare}, part of it yours"
 roll_rule = "{roll:bare}, {rule:bare}"
+# A scribing failed badly (`scribe.rs`): the blank is used up.
+scroll_spoiled = "The ink runs and blots: the blank scroll is spoiled."
 # `who`: one a rod's burst caught that is too strong for it.
 shrugs_it_off = "{who:The} shrug{who:s} it off."
 slip = "You slip on the slick ground!"
@@ -180,6 +182,8 @@ words_add_nothing = "The words add nothing new."
 # `spell`: the spell's name; `rank` the rank now known, `most` the last rank.
 words_settle_deeper = "The words settle deeper: you know {spell:Bare} at rank {rank:bare} of {most:bare}."
 words_twist_away = "The words twist away from you."
+# A scribing failed (`scribe.rs`): the blank is kept.
+words_will_not_take = "The words will not take to the page."
 wounds_close = "Your wounds close."
 # `came`: what came, a message of its own (`turn.comes_into_view`, `turn.comes_close`).
 write_broken_by = "{came:bare}; you stop writing."

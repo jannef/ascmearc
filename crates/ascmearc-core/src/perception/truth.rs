@@ -1071,7 +1071,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The spells the player could write a scroll of (Scribe), in menu
     /// order: those they know that a scroll holds, each with its price and time; empty without
-    /// Scribe. What the scribe list offers.
+    /// the study rules. What the scribe list offers.
     pub fn scribes(&self) -> Vec<OwnScribe> {
         let costs = self.content.action_costs();
         let turn = crate::content::price(

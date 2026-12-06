@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Wished for: 6 glowcaps (dev).
@@ -24,11 +23,11 @@ expression: shown
         │   m  Call of the forest VSM  1 called, 20 mana                                  │
         │ Skills                                                                          │
         │   n  Alchemy…                                                                   │
-        │   o  Decipher                no unknown scroll                                  │
         │                                                                                 │
         │ Call the wild to your side: a wolf comes out of the dark to fight beside you    │
         │ for a few minutes. Uses up herbs, 1 a cast (you carry enough for 8).            │
         │                                                                                 │
         │                                                                                 │
-        │ a-o or Enter use   > < page   Esc close                                         │
+        │                                                                                 │
+        │ a-n or Enter use   > < page   Esc close                                         │
         └─────────────────────────────────────────────────────────────────────────────────┘

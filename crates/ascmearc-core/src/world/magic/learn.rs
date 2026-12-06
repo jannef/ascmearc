@@ -53,7 +53,7 @@ use crate::action::{Event, Positions};
 use crate::check;
 use crate::content::{
     ActionKind, Band, Content, CreatureSpawn, Drain, MAX_SPELL_RANK, Mishap, MishapEffect,
-    ObjectId, SpellId, StudyRules, data_line,
+    ObjectId, School, SpellId, StudyRules, data_line,
 };
 use crate::geom::Dir;
 use crate::lang::{Arg, MessageId, Msg};
@@ -143,15 +143,22 @@ pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Od
     } else {
         None
     };
-    let bonus = (actor.effective_stats(content).modifier(Stat::Intelligence))
-        + actor.skill_effect(content, Effect::Study)
-        + actor.school_bonus(content, def.school)
-        + actor.talent_mods(content).magic.study_bonus;
+    let bonus = study_bonus(actor, content, def.school);
     let difficulty = i32::from(def.difficulty) + rank.map_or(0, |r| study.rank_difficulty(r));
     Some(Odds {
         rank,
         check: (bonus, difficulty),
     })
+}
+
+/// The study check's bonus for `actor` on a spell of `school`, with no rank (module docs): the
+/// Intelligence modifier, the skills' `study` benefit (Decipher script), the school's skill, and
+/// Quick study's bonus. A scribing's check asks the same (`scribe.rs`).
+pub fn study_bonus(actor: &Actor, content: &Content, school: School) -> i32 {
+    (actor.effective_stats(content).modifier(Stat::Intelligence))
+        + actor.skill_effect(content, Effect::Study)
+        + actor.school_bonus(content, school)
+        + actor.talent_mods(content).magic.study_bonus
 }
 
 /// How many turns studying a spell of `difficulty` takes with Quick study's `percent`, at least

@@ -123,7 +123,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // The wizard's Scribe asks for a spell (#906): the spells known by school, each with its
+    // Scribe asks for a spell (#906, #3109): the spells known by school, each with its
     // price and its time in words; no blank scroll carried, which the line above says.
     scribe_list: Case {
         name: "scribe-list",
@@ -132,7 +132,7 @@ cases! {
         screen: Some("scribe"),
         ..BASE
     },
-    // Without Scribe (a warrior), nothing to write.
+    // Knowing no spell (a warrior), nothing to write.
     scribe_list_none: Case {
         name: "scribe-list-none",
         character: Some("human,male,warrior"),
@@ -383,7 +383,7 @@ cases! {
         character: Some("gnome,male,wizard"),
         actions: "xp:508878 levelup:auto afflict:keen",
         screen: Some("abilities"),
-        keys: Some("Down Down Down"),
+        keys: Some("Down"),
         ..BASE
     },
     // A silenced witch (the spell components design §4, §12): each spell's components dim after
