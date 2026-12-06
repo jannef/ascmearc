@@ -1570,6 +1570,45 @@ mod tests {
         }
     }
 
+    /// The loader's refusals of a stance style (#3014) beyond those of a grip's: the martial
+    /// stance itself is `content/stance.rs::check_styles`'s.
+    #[test]
+    fn stance_styles_are_checked() {
+        let style = |id: &str, extra: &str| {
+            format!(
+                "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
+                 \"style\"\nstance = \"wind\"\ncurve = \"melee\"\n{extra}\n"
+            )
+        };
+        let staves = skill("staves", "melee", "");
+        let bows = skill("bows", "launcher", "");
+        for (text, why) in [
+            (
+                format!("{MARKS}{}", style("a", "")),
+                "a stance style names the `weapons` it is fought with",
+            ),
+            (
+                format!("{MARKS}{bows}{}", style("a", "weapons = [\"bows\"]")),
+                "`bows` is no weapon skill of blows",
+            ),
+            (
+                format!(
+                    "{MARKS}{staves}{}{}",
+                    style("a", "weapons = [\"staves\"]"),
+                    style("b", "weapons = [\"staves\"]")
+                ),
+                "styles `a` and `b` are both fought in stance `wind`",
+            ),
+            (
+                format!("{MARKS}{}", skill("a", "melee", "stance = \"wind\"")),
+                "`stance` is for fighting styles",
+            ),
+        ] {
+            let e = parse(&text).unwrap_err();
+            assert!(e.contains(why), "{why}: {e}");
+        }
+    }
+
     #[test]
     fn marks_scale_with_the_opponent_against_the_value() {
         let rules = MarkRules {
