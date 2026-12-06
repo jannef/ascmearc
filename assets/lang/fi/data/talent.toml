@@ -592,7 +592,7 @@ description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näe
 
 
 [invest]
-description = { text = "Kaivosasiamies Wulfrun panee Cēaptūnissa kultasi töihin, eikä kenenkään muun. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "9ea808" }
+description = { text = "Faktori Wulfrun panee Cēaptūnissa kultasi töihin, eikä kenenkään muun. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "9ea808" }
 
 [iron_grip]
 description = { text = "Suuri ase on kevyt käsissäsi: iskusi kaksikätisellä aseella tulevat nopeammin.", of = "8c6833" }
