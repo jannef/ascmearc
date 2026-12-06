@@ -180,3 +180,26 @@ fn polymorph_trap_turns_its_victim_into_another_race() {
     w.spring_trap(here, player, &mut Vec::new());
     assert_ne!(race(&w), "human");
 }
+
+#[test]
+fn polymorph_never_draws_a_lineage() {
+    // A lineage (the half-elf) is a race and a template, no race of its own: whatever the draw,
+    // the drinker becomes a race.
+    for seed in 0..32 {
+        let mut w = world("human,male,warrior");
+        w.state_mut().seed = seed;
+        carry(&mut w, "potion_of_polymorph");
+        run(&mut w, "eat:a");
+        let new = race(&w);
+        let def = w.content().race(&new).expect("a race");
+        assert!(def.lineage.is_none(), "seed {seed}: became {new}");
+    }
+}
+
+#[test]
+fn half_elf_changed_keeps_the_template() {
+    let mut w = world("half_elf,female,bard");
+    w.change_species(Species::Race("dwarf"));
+    let me = w.state.player();
+    assert!(me.talents.has("half_elf") && me.boons.iter().any(|b| b.id == "half_elf"));
+}

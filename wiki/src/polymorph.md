@@ -38,8 +38,10 @@ Every body can take the stairs.
 
 A [potion of polymorph](potions.md#utility-potions) or a
 [polymorph trap](traps.md#trap-polymorph) changes your race for good. The new race is drawn at
-random among the [races](races.md) you are not. Nothing turns you back, though another potion or
-trap may change you again.
+random among the [races](races.md) you are not, never a half-elf (a human with a
+[template](races.md#half-elves-and-templates), not a race of its own). Nothing turns you back,
+though another potion or trap may change you again. A half-elf who changes keeps the
+*Half-elf* template.
 
 - **Your stats** change by the difference between the two races' tables. Your old race's
   adjustment comes off each score, and the new one's goes on, as in a shape. This time it lasts.

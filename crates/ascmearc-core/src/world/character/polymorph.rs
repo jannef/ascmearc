@@ -35,7 +35,9 @@ impl World {
             return;
         };
         let own = (character.species.is_none()).then_some(character.spec.race.as_str());
+        // A lineage (the half-elf) is no race of its own: a race and a template.
         let races: Vec<&str> = (content.races().list.iter())
+            .filter(|r| r.lineage.is_none())
             .map(|r| r.id.as_str())
             .filter(|&id| Some(id) != own)
             .collect();
