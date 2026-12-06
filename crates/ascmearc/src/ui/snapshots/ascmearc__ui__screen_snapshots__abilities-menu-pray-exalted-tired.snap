@@ -14,9 +14,10 @@ expression: shown
                     │ Skills                                                   │
                     │   d  Decipher           no unknown scroll                │
                     │   e  Heal               nothing to treat                 │
-                    │   f  Salvage            on something you carry           │
+                    │   f  Scribe             a scroll of a spell you know     │
+                    │   g  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   g  Shield bash        you hold no shield               │
+                    │   h  Shield bash        you hold no shield               │
                     │                                                          │
                     │ Pray to your god (a cast's time, no mana): it answers    │
                     │ the first two things that ail you of sickness, poison,   │
@@ -28,5 +29,5 @@ expression: shown
                     │ god is near here. Your god has heard much from you of    │
                     │ late.                                                    │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │ a-h or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -107,3 +107,23 @@ fn the_races_name_faiths() {
     let err = Content::load(&files).expect_err("refused").to_string();
     assert!(err.contains("there is no data/faiths/"), "{err}");
 }
+
+#[test]
+fn a_gift_names_a_granted_talent() {
+    let faith = |talent: &str| {
+        format!(
+            "[[faith]]\nid = \"zz\"\nname = \"the Test\"\ndescription = \"\"\nface = \"holy\"\n\
+             gifts = [{{ standing = \"blessed\", talent = \"{talent}\" }}]\n"
+        )
+    };
+    for (talent, expected) in [
+        (
+            "no_such_talent",
+            "gift at `blessed`: no talent `no_such_talent`",
+        ),
+        ("alert", "gift at `blessed`: `alert` is no granted talent"),
+    ] {
+        let err = refused(&[("data/faiths/999-zz.toml", &faith(talent))]);
+        assert!(err.contains(expected), "{talent}: {err}");
+    }
+}

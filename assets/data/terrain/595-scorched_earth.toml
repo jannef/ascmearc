@@ -7,5 +7,6 @@ noun = "mass"
 glyph = "."
 fg = "#6a5e50"
 bg = "#14100c"
+tint = 0.06
 bounce = "#a09080"
 step_noise = 90

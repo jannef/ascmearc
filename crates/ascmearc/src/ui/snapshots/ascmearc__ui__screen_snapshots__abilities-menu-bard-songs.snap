@@ -6,28 +6,28 @@ expression: shown
  You spend┌─ Abilities ─────────────────────────────────────────────────────── Page 2/2 ─┐
           │                                                                              │
           │ Skills                                                                       │
-          │ > a  Intimidate          at a place you see                                  │
-          │   b  Jewelcraft…                                                             │
-          │   c  Metalcraft…                                                             │
-          │   d  Inspire             not enough inspiration                              │
-          │   e  Lullaby             you have too little mana                            │
-          │   f  Pick lock           no lock beside you                                  │
-          │   g  Steal               no one beside you to rob                            │
-          │   h  Forage              not usable here                                     │
-          │   i  Woodcraft…                                                              │
-          │   j  Salvage             on something you carry                              │
+          │ > a  Heal                nothing to treat                                    │
+          │   b  Intimidate          at a place you see                                  │
+          │   c  Jewelcraft…                                                             │
+          │   d  Metalcraft…                                                             │
+          │   e  Inspire             not enough inspiration                              │
+          │   f  Lullaby             you have too little mana                            │
+          │   g  Pick lock           no lock beside you                                  │
+          │   h  Steal               no one beside you to rob                            │
+          │   i  Forage              not usable here                                     │
+          │   j  Woodcraft…                                                              │
+          │   k  Scribe              a scroll of a spell you know                        │
+          │   l  Salvage             on something you carry                              │
           │ Weapon skills                                                                │
-          │   k  Shield bash         you hold no shield                                  │
+          │   m  Shield bash         you hold no shield                                  │
           │                                                                              │
           │                                                                              │
           │                                                                              │
           │                                                                              │
+          │ Tend your own hurts or an ally's beside you: bind a bleeding wound, or try   │
+          │ to ease a poison or a disease (once each).                                   │
           │                                                                              │
           │                                                                              │
           │                                                                              │
-          │ Threaten a foe you see nearby: unless it keeps its nerve, it flees from you  │
-          │ a moment, longer the better you intimidate.                                  │
-          │                                                                              │
-          │                                                                              │
-          │ a-k or Enter use   > < page   Esc close                                      │
+          │ a-m or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘

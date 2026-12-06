@@ -1,10 +1,8 @@
 //! The craftsperson re-enabled (#1419; the craftsperson design §4, §5, §7.1, §7.2): offered at
-//! creation, its two trades as bonus picks first, Eye for the make's lines in an item's
-//! description, and a scenario's own character's named picks.
+//! creation, its two trades as bonus picks first, and a scenario's own character's named picks.
 
 use crate::character::{CharacterSpec, Gender};
 use crate::content::TalentId;
-use crate::object::Stack;
 use crate::world::pick_text;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -91,7 +89,7 @@ fn the_craftsperson_is_offered_and_picks_two_trades_first() {
 fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
     let world = start("dwarf,female,craftsperson", &["wright", "gemcutter"], 2);
     let talents = &world.state().player().talents;
-    for t in ["wright", "gemcutter", "eye_for_the_make"] {
+    for t in ["wright", "gemcutter"] {
         assert!(talents.has(t), "{t}");
     }
     let taken = &world
@@ -120,67 +118,6 @@ fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
     )
     .expect_err("a dwarf smith");
     assert!(e.to_string().contains("dwarf"), "{e}");
-}
-
-#[test]
-fn eye_for_the_make_reads_an_items_make() {
-    let mut world = start("human,male,craftsperson", &["smith", "wright"], 1);
-    let sword = CONTENT.object_id("long_sword").expect("a long sword");
-    let ration = CONTENT.object_id("ration").expect("a ration");
-    world.player_mut().inventory.push(Stack::one(sword));
-    let texts = |world: &World, object| -> Vec<String> {
-        let view = world.perception();
-        let stack = (view.inventory().iter())
-            .find(|s| s.object == object)
-            .expect("carried");
-        (view.describe_item(stack).into_iter())
-            .map(|l| l.english(view.content()))
-            .collect()
-    };
-    let lines = texts(&world, sword);
-    assert!(
-        lines
-            .iter()
-            .any(|l| l.starts_with("Taken apart, it would give")),
-        "{lines:?}"
-    );
-    assert!(
-        lines.contains(&"It will take three more improvements at the anvil.".to_string()),
-        "{lines:?}"
-    );
-    let lines = texts(&world, ration);
-    assert!(
-        lines.contains(&"Nothing in it is worth saving.".to_string()),
-        "{lines:?}"
-    );
-    // Without the talent, none of it.
-    world.player_mut().talents = Default::default();
-    let lines = texts(&world, sword);
-    assert!(
-        !lines.iter().any(|l| l.starts_with("Taken apart")),
-        "{lines:?}"
-    );
-}
-
-/// Eye for the make tells an item's capacity (docs/dev/enchanting.md) without Appraise; with
-/// neither, it is never told.
-#[test]
-fn eye_for_the_make_tells_the_capacity_without_appraise() {
-    let mut world = start("human,male,craftsperson", &["smith", "wright"], 1);
-    let dagger = CONTENT.object_id("dagger").expect("a dagger");
-    world.player_mut().inventory.push(Stack::one(dagger));
-    world.player_mut().skills = Default::default();
-    let told = |world: &World| -> bool {
-        let view = world.perception();
-        let stack = (view.inventory().iter())
-            .find(|s| s.object == dagger)
-            .expect("carried");
-        (view.describe_item(stack).into_iter())
-            .any(|l| l.english(view.content()) == "It can bear two enchantments.")
-    };
-    assert!(told(&world), "Eye for the make, no Appraise");
-    world.player_mut().talents = Default::default();
-    assert!(!told(&world), "neither");
 }
 
 #[test]

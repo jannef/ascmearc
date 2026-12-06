@@ -102,8 +102,7 @@ class given it for free at that level, whatever their Handle animal.
 
 **Pack tactics** makes the two of you hunt as one. A
 creature beside you both is flanked: your melee attacks and your companion's at it get +2
-[to hit](combat.md#hitting), and your companion shares your
-[favoured prey](class-ranger.md) bonus, if you have one. The ranger's Animal companion adds +1 more
+[to hit](combat.md#hitting). The ranger's Animal companion adds +1 more
 from the first turn, so a ranger with Pack tactics gets +3.
 
 ## Hunter's bond

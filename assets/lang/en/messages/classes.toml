@@ -133,4 +133,3 @@ which_way = "Which way?"
 will_holds = "{who:Poss} will holds."
 # `id`: the class active as typed (dev).
 works_on_nothing_carried = "`{id:bare}` works on nothing you carry."
-write_which_spell = "Write which spell? Name one you know: `scribe:fireball`."

@@ -1047,8 +1047,9 @@ thaw:X,Y,R web:X,Y,R`
   is gone and it may be tried again; refused, with no time, for a known scroll or a stack that is
   no scroll; docs/dev/scrolls.md).
 - `scribe:fireball` writes a scroll of a spell the player knows on the first blank scroll they
-  carry (the wizard's Scribe: three times its mana and its grimoire's reading time, spent at the
-  end; refused, no time, without a blank or the mana; docs/dev/scrolls.md).
+  carry (Scribe, anyone's: `[scribe] mana_times` its mana, spent at the end, and its grimoire's
+  reading time, then the study check: failed, the blank is kept, or spoiled by a bad miss;
+  refused, no time, without a blank or the mana; docs/dev/scrolls.md).
 - `give:b` fastens one of inventory stack `b`, something for a neck, on the player's kept beast
   (a companion or a familiar) beside them, and what it wore falls on its cell (the Give ability,
   the Allies group: a wear's time; `give:b:E` names the way to the beast; refused, with no time,
