@@ -186,6 +186,10 @@ pub struct StanceDef {
     /// softens a miscast, a wild one worsens it.
     #[serde(default)]
     pub miscast: i32,
+    /// Protection each turn in place adds while it is held, planted as by a Plant power
+    /// (`world/combat/plant.rs`): standing fast once planted. 0: none.
+    #[serde(default)]
+    pub plant: u8,
 }
 
 impl StanceDef {
@@ -207,6 +211,7 @@ impl StanceDef {
             weapon_mark: 100,
             gatekeeper: 100,
             miscast: 0,
+            plant: 0,
         }
     }
 

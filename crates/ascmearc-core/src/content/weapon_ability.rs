@@ -168,15 +168,18 @@ pub enum FreeBlowKind {
     GreatCleave,
     Opportunist,
     Gatekeeper,
+    /// A second blow of bare hands (`World::flurry`), as the Flurry talent's.
+    Flurry,
 }
 
 impl FreeBlowKind {
-    const ALL: [FreeBlowKind; 5] = [
+    const ALL: [FreeBlowKind; 6] = [
         FreeBlowKind::Riposte,
         FreeBlowKind::Cleave,
         FreeBlowKind::GreatCleave,
         FreeBlowKind::Opportunist,
         FreeBlowKind::Gatekeeper,
+        FreeBlowKind::Flurry,
     ];
 
     pub const fn id(self) -> &'static str {
@@ -186,6 +189,7 @@ impl FreeBlowKind {
             FreeBlowKind::GreatCleave => "great_cleave",
             FreeBlowKind::Opportunist => "opportunist",
             FreeBlowKind::Gatekeeper => "gatekeeper",
+            FreeBlowKind::Flurry => "flurry",
         }
     }
 }
@@ -298,12 +302,17 @@ pub enum WeaponDoes {
     /// (Active) a shot that flies on past the first it hits, to the next on its line: Piercing
     /// shot.
     PierceShot,
-    /// (Active) a blow (a shield bash with `bash`) that drives a foe it hits `cells` back, if
-    /// the cell is free, and leaves it suffering `status` (one degree): Shield rush, Hip throw.
+    /// (Active) a blow (a shield bash with `bash`) that drives a foe it hits back `cells` (1 to
+    /// 10), cell by cell while the next is free; stopped short by a wall or a body, it takes
+    /// `slam` once for every cell left (doubled on a critical), of `kind` (else the blow's),
+    /// resisted but never soaked; moved or slammed, it suffers `status` (one degree): Shield
+    /// rush, Hip throw (`world/combat/weapon_active.rs::knock_back`).
     Knockback {
         cells: u8,
         bash: bool,
         status: Option<StatusId>,
+        slam: Option<Dice>,
+        kind: Option<super::DamageTypeId>,
     },
     /// (Active) `status`, `severity` degrees, on the actor: Shield wall.
     Buff { status: StatusId, severity: u16 },
@@ -436,6 +445,7 @@ struct EffectSpec {
     #[serde(rename = "damage")]
     damage_kind: Option<String>,
     per_turn: Option<u8>,
+    slam: Option<Dice>,
 }
 
 /// Parses the weapon ability files, in path order; weapon skills, statuses, damage types, and
@@ -682,6 +692,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
         ("dice", spec.dice.is_some()),
         ("damage", spec.damage_kind.is_some()),
         ("per_turn", spec.per_turn.is_some()),
+        ("slam", spec.slam.is_some()),
     ];
     let reads: &[&str] = match spec.kind.as_str() {
         "free_blow" => &["trigger"],
@@ -694,7 +705,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
         "reach_blow" => &["reach"],
         "ignore_defence" => &["categories"],
         "sweep" | "double_dice" => &["to_hit"],
-        "knockback" => &["cells", "bash", "status"],
+        "knockback" => &["cells", "bash", "status", "slam", "damage"],
         "buff" => &["status", "severity"],
         other => {
             return Err(format!(
@@ -717,7 +728,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
                 .ok_or_else(|| {
                     format!(
                         "unknown free blow `{name}` (riposte, cleave, great_cleave, \
-                         opportunist, gatekeeper)"
+                         opportunist, gatekeeper, flurry)"
                     )
                 })?;
             WeaponDoes::FreeBlow(kind)
@@ -794,10 +805,9 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
             }
         }
         "knockback" => {
-            // A knockback pushes one cell (`world/combat/weapon_active.rs` never reads `cells`).
             let cells = spec.cells.unwrap_or(1);
-            if cells != 1 {
-                return Err("`cells` is 1".into());
+            if !(1..=10).contains(&cells) {
+                return Err("`cells` is 1 to 10".into());
             }
             let status = match spec.status {
                 None => None,
@@ -805,10 +815,23 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
                     Some((content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?)
                 }
             };
+            if spec.damage_kind.is_some() && spec.slam.is_none() {
+                return Err("a knockback's `damage` is its `slam`'s: it needs a `slam`".into());
+            }
+            let kind = match spec.damage_kind {
+                None => None,
+                Some(name) => Some(
+                    content
+                        .damage_type_id(&name)
+                        .ok_or(format!("unknown damage type `{name}`"))?,
+                ),
+            };
             WeaponDoes::Knockback {
                 cells,
                 bash: spec.bash.unwrap_or(false),
                 status,
+                slam: spec.slam,
+                kind,
             }
         }
         _ => {
@@ -948,6 +971,12 @@ mod tests {
                  trigger = \"spell_blocked\"\n[weapon_ability.effect]\nkind = \"status\"\n\
                  status = \"staggered\"\nper_turn = 1",
                 "a `status` effect has no `per_turn`",
+            ),
+            (
+                "skills = [\"unarmed\"]\nvalue = 40\nkind = \"active\"\naim = \"direction\"\n\
+                 stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
+                 [weapon_ability.effect]\nkind = \"knockback\"\ncells = 11",
+                "`cells` is 1 to 10",
             ),
         ];
         for (body, want) in cases {

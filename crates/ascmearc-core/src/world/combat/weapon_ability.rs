@@ -134,6 +134,7 @@ impl World {
                         FreeBlowKind::GreatCleave => blows.great_cleave = true,
                         FreeBlowKind::Opportunist => blows.opportunist = true,
                         FreeBlowKind::Gatekeeper => blows.gatekeeper = true,
+                        FreeBlowKind::Flurry => blows.flurry = true,
                     }
                 }
                 WeaponDoes::ParryMissiles => switches.parry_missiles = true,

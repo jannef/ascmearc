@@ -117,6 +117,8 @@ shot = "You {verb:bare} {what:a}."
 # A rank risen in a weapon skill: `how`, the skill's phrase (`weapon_skill_phrase:<id>`, "with
 # long blades").
 skill_risen = "You feel more skilled {how:bare}."
+# A foe the player's knockback drove into a wall or a body (`knockback.rs`, the slam).
+slams = "{who:The} crash{who:es} to a halt."
 something_dies = "Something dies."
 # `status`: how the status looks ("dazed"); `from`: what turned the blow ("shield", "parry").
 staggers = "{who:The} staggers."
