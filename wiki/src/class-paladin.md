@@ -73,7 +73,7 @@ abilities menu that you turn on and off.
 **Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), Smite, Holy wrath,
 and [Consecrate](abilities.md#ability-consecrate) are yours only while your alignment score is 1 or
 more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
-exactly 0, or below it, they are gone from the menu, and a Holy wrath left on adds no die.
+exactly 0, or below it, they are gone from the menu, and a Holy wrath left on ends within 6 seconds.
 Lean good again and they come back. Consecrate needs no god (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Your
 zeal builds whichever side you are on.

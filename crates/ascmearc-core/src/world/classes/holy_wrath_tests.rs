@@ -133,3 +133,12 @@ fn a_swing_in_holy_wrath_strikes_every_hostile_beside() {
         "{struck:?}"
     );
 }
+
+#[test]
+fn holy_wrath_ends_when_its_holder_stops_leaning_good() {
+    let mut w = paladin();
+    in_wrath(&mut w);
+    w.player_mut().alignment = Some(crate::alignment::Score::new(-200));
+    one(&mut w, "wait");
+    assert!(!wrathful(&w));
+}

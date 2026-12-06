@@ -42,7 +42,7 @@ impl World {
     pub(in crate::world) fn wrath_around(&self, target: ActorId) -> Option<Vec<(ActorId, bool)>> {
         let me = self.state.player();
         let wrath = me.talent_mods(&self.content).faith.holy_wrath?;
-        if !me.effects.has(wrath.status) {
+        if !me.effects.has(wrath.status) || !held(&self.content, me) {
             return None;
         }
         let around = self.hostiles_beside();
@@ -55,6 +55,13 @@ impl World {
 /// end to be said.
 pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64) -> Option<Effect> {
     let wrath = actor.talent_mods(content).faith.holy_wrath?;
+    // Dormant (its holder no longer leans good), it is gone from the menu, so nothing could end
+    // it: it ends at its next turn.
+    if turns > 0 && !held(content, actor) {
+        let on = actor.effects.get(wrath.status).copied();
+        actor.effects.remove(wrath.status);
+        return on;
+    }
     let stamina = content.everyone_resource();
     for _ in 0..turns {
         let held = (stamina.and_then(|s| actor.resources.get(s))).map_or(0, |p| p.value);
@@ -69,4 +76,9 @@ pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64)
         actor.mana -= wrath.mana;
     }
     None
+}
+
+/// Whether `actor` holds Holy wrath for the side it leans to (`side = "good"`), not dormant.
+fn held(content: &Content, actor: &Actor) -> bool {
+    super::smite::holds_good_passive(content, actor, super::smite::is_holy_wrath)
 }

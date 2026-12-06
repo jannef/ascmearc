@@ -118,14 +118,18 @@ impl World {
     }
 }
 
-fn is_holy_wrath(effect: &TalentEffect) -> bool {
+pub(super) fn is_holy_wrath(effect: &TalentEffect) -> bool {
     matches!(effect, TalentEffect::Faith(FaithEffect::HolyWrath { .. }))
 }
 
 /// Whether `actor` holds a talent with an effect `is` and leans to its side (Holy wrath:
 /// `side = "good"`, [`crate::content::TalentDef::held_for`]): a sided passive does
 /// nothing while its holder leans elsewhere.
-fn holds_good_passive(content: &Content, actor: &Actor, is: fn(&TalentEffect) -> bool) -> bool {
+pub(super) fn holds_good_passive(
+    content: &Content,
+    actor: &Actor,
+    is: fn(&TalentEffect) -> bool,
+) -> bool {
     let book = content.talents();
     (actor.talents.iter())
         .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
