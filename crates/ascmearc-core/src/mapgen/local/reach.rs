@@ -19,6 +19,9 @@ use std::collections::BTreeMap;
 /// Pockets this small are grown over rather than joined to the rest.
 const SMALL_POCKET: usize = 12;
 
+/// How dear a dry way finds a ford through deep water ([`clear`] lays shallow water there).
+const FORD: u32 = 20;
+
 /// How hard it is to clear a way through `p` (`None`: never, e.g. ruins). Walkable cells cost 1.
 fn clearing_cost(land: &Land, p: Pos) -> Option<u32> {
     if land.is_walkable(p) {
@@ -40,11 +43,69 @@ fn clearing_cost(land: &Land, p: Pos) -> Option<u32> {
     })
 }
 
-/// Clears `path` down to the area's ground where it is blocked.
+/// Clears `path` down to the area's ground where it is blocked, and fords deep water with
+/// shallow water (so no dry ground ever borders the deep).
 fn clear(land: &mut Land, path: &[Pos]) {
     for &p in path {
-        if !land.is_walkable(p) {
+        if land.get(p) == Some(land.kit.deep_water) {
+            land.set(p, land.kit.shallow_water);
+        } else if !land.is_walkable(p) {
             land.set(p, land.ground);
+        }
+    }
+}
+
+/// How dear a dry way finds a cell of water to wade ([`dry_way`]), against 1 for dry ground.
+const WADING: u32 = 6;
+/// How dear a dry way finds an obstacle it clears (a tree, a bush).
+const CLEARING: u32 = 4;
+
+/// A way from the rim cells `from` (a way port's) to the middle that may wade but prefers dry
+/// ground (the fen, docs/design/level-generators.md §6.4): the cheapest path where a cell of
+/// water costs [`WADING`] and an obstacle [`CLEARING`], cleared down to the ground, deep water
+/// forded. Where it would wade more than `wade` cells in a row, a cell is left dry (the area's
+/// ground, any deep water beside it made shallow), so a side always has a mostly dry way in.
+/// It never changes the rim.
+pub(super) fn dry_way(land: &mut Land, from: &[Pos], wade: usize) {
+    let (w, h) = (land.width(), land.height());
+    let k = land.kit;
+    let starts: Vec<(Pos, u32)> = from.iter().map(|p| (*p, 0)).collect();
+    let cost = |p: Pos| {
+        if land.on_edge(p) {
+            return from.contains(&p).then_some(1);
+        }
+        let t = land.get(p)?;
+        if t == k.deep_water {
+            Some(FORD)
+        } else if land.is_walkable(p) {
+            Some(if land.is_water(p) { WADING } else { 1 })
+        } else if land.is_laid(p) {
+            None
+        } else {
+            Some(CLEARING)
+        }
+    };
+    let middle = land.center();
+    let Some(path) = cheapest_path(w, h, &starts, cost, |p| p == middle, 1) else {
+        return;
+    };
+    clear(land, &path);
+    let mut run = 0;
+    for p in path {
+        if !land.is_water(p) || land.on_edge(p) {
+            run = 0;
+            continue;
+        }
+        run += 1;
+        if run > wade {
+            land.set(p, land.ground);
+            land.set_claim(p, Claim::Clear);
+            for d in Dir::ALL {
+                if land.get(p.step(d)) == Some(k.deep_water) {
+                    land.set(p.step(d), k.shallow_water);
+                }
+            }
+            run = 0;
         }
     }
 }
