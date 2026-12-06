@@ -21,13 +21,7 @@ kit = [
 abilities = [
     { level = 1, talent = "drilled" },
     { level = 1, talent = "charge" },
-    { level = 6, talent = "shield_line" },
     { level = 6, talent = "vigour" },
     { level = 18, talent = "cleaving_strike" },
-    { level = 25, talent = "armour_drill" },
-    { level = 25, talent = "drillmaster" },
-    { level = 32, talent = "weapon_mastery" },
-    { level = 40, talent = "battle_rhythm" },
     { level = 50, talent = "whirling_charge" },
-    { level = 60, talent = "champion" },
 ]

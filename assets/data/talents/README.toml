@@ -428,9 +428,8 @@
 #   ability_value { value }       its weapon abilities (weapon_abilities/) come that much value
 #                                 sooner: their thresholds read its values that much higher
 #   weapon_stamina { value, abilities }   its weapon actives cost that many points less stamina, at
-#                                 least 1: those `abilities` names (ids in ../weapon_abilities/), or
-#                                 every one when left out (Drillmaster; Armour-breaker's Sunder and
-#                                 Gap shot)
+#                                 least 1: those `abilities` names (ids in ../weapon_abilities/;
+#                                 Armour-breaker's Sunder and Gap shot)
 #   weapon_energy_percent { value }   its weapon actives take that percent more time (negative:
 #                                 less; Practised technique), never below half the action's price
 #   brace { to_hit, status }      its Brace's blow is at that much more to hit, and a foe it

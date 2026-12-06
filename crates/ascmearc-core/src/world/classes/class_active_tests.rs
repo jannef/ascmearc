@@ -141,11 +141,8 @@ fn a_level_brings_its_abilities_and_says_so() {
     reach(&mut w, 5);
     assert_eq!(class_rows(&w), ["Drilled", "Charge"]);
     reach(&mut w, 6);
-    assert!(said(&w).contains(&"You gain Shield line.".to_string()));
-    assert_eq!(
-        class_rows(&w),
-        ["Drilled", "Charge", "Shield line", "Vigour"]
-    );
+    assert!(said(&w).contains(&"You gain Vigour.".to_string()));
+    assert_eq!(class_rows(&w), ["Drilled", "Charge", "Vigour"]);
     // A restored world has them too.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&w));
@@ -218,41 +215,24 @@ fn drilled_adds_half_the_marks_to_a_style() {
     assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
 }
 
+/// Parked (Champion, Battle rhythm, Weapon mastery: kept, granted by no table) and removed
+/// (Drillmaster, Shield line, Armour drill): the warrior's table gives none of them (#3009).
 #[test]
-fn shield_line_gives_the_shield_one() {
-    // The class talent's own effect (the picks levelup:auto makes may add to Defence too).
-    let w = world("warrior");
-    let content = w.content().clone();
-    let book = content.talents();
-    let line = book.get(book.id("shield_line").expect("shield line"));
-    let line = crate::talent::TalentMods::of(&content, line.effects.iter().cloned());
-    let (benefit, _) = line
-        .offence
-        .weapon_benefit("", crate::content::Role::Style, 0);
-    assert_eq!(benefit.shield, 1);
-}
-
-/// Armour drill (the warrior's at 25) raises both armour skills to its `weapon_values`' `to`.
-#[test]
-fn armour_drill_raises_both_armour_skills_to_its_value() {
-    use crate::content::TalentEffect;
-    use crate::talent::GrowthEffect;
+fn a_warrior_reaching_60_holds_none_of_the_parked_or_removed() {
     let mut w = world("warrior");
-    let content = w.content().clone();
-    let book = content.talents();
-    let drill = book.get(book.id("armour_drill").expect("armour drill"));
-    let to = (drill.effects.iter())
-        .find_map(|e| match e {
-            TalentEffect::Growth(GrowthEffect::WeaponValues { to, .. }) => Some(*to),
-            _ => None,
-        })
-        .expect("a hand-out of values");
-    reach(&mut w, 25);
-    let table = content.weapon_skills();
-    for id in ["light_armour", "heavy_armour"] {
-        let skill = table.id(id).expect(id);
-        assert_eq!(w.state.player().weapon_skills.value(skill), to, "{id}");
-    }
+    reach(&mut w, 60);
+    let gone = [
+        "champion",
+        "battle_rhythm",
+        "weapon_mastery",
+        "drillmaster",
+        "shield_line",
+        "armour_drill",
+    ];
+    let held: Vec<_> = (gone.iter())
+        .filter(|id| w.state.player().talents.holds(id, None))
+        .collect();
+    assert!(held.is_empty(), "{held:?}");
 }
 
 /// The player's effective Strength.

@@ -50,9 +50,6 @@ description = { text = "Loitsusi ovat kaksi askelmaa ylempänä tikapuillaan, ja
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
-[armour_drill]
-description = { text = "Vuosia valjaissa: kannat kevyttä ja raskasta panssaria kuin kokenut sotilas.", of = "9264c3" }
-
 [avatar]
 description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin, puolella innosta; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "90a509" }
 
@@ -337,9 +334,6 @@ description = { text = "Rikkaudet löytävät sinut: löytämäsi ja surmaamasi 
 
 [drilled]
 description = { text = "Vuosien harjoitus: opit nopeammin käyttämään jokaista asetta, taistelutyyliä ja panssaria.", of = "a9d476" }
-
-[drillmaster]
-description = { text = "Vuosien harjoitus on tehnyt asetempuistasi hengitykselle halpoja: jokainen vie sinulta vähemmän puhtia.", of = "585bca" }
 
 [drow_fume]
 description = { text = "Tummahaltioiden vanha pimeyden temppu: osaat savuverhon loitsun (maksaa manaa).", of = "3f5fb1" }
@@ -1032,9 +1026,6 @@ description = { text = "Kilpesi torjuu useampia iskuja (kilpi +1 torjuntaasi), j
 
 [shield_hand_signs]
 description = { text = "Kannat kilpeäsi niin hyvin, että sitä pitelevä käsi pystyy yhä loitsun eleisiin, jos olet harjaantunut kilven omaan panssarilajiin.", of = "8ed41a" }
-
-[shield_line]
-description = { text = "Pidät rivin kilven takana: kilpi +1 torjuntaasi, kun taistelet kilvellä ja aseella tai kahdella kilvellä.", of = "cde6b7" }
 
 [shield_wall]
 description = { text = "Kilven takana se, mikä pääsee sen ohi, osuu pehmeämmin: suojaus +1, kun pidät kilpeä.", of = "63d9be" }

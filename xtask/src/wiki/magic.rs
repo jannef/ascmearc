@@ -441,7 +441,6 @@ fn talents_beside(content: &Content, a: &AffixDef) -> &'static [&'static str] {
         (E::ResourceMax, Some("stamina")) => &["deep_lungs"],
         (E::ResourceMax, Some("ki")) => &["inner_calm"],
         (E::ResourceRate, Some("stamina")) => &["steady_breathing"],
-        (E::ActiveStamina, _) => &["drillmaster"],
         (E::MoveSpeed, _) => &["headlong", "step_of_the_wind"],
         (E::Carry, _) => &["pack_mule"],
         (E::Stealth, _) => &["soft_footed"],

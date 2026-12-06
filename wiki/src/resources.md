@@ -62,7 +62,7 @@ identified or not. It can give:
 - a faster **pace**, by so many percent, added to what talents add.
   [Steady breathing](talents-fighting.md#talent-steady-breathing)'s 50 % and an item's 30 % make 180 %;
 - for stamina, every active weapon ability **costing** so many points less. This adds to
-  [Drillmaster](class-warrior.md#talent-drillmaster)'s discount, and a cost never goes below 1;
+  what talents take off, such as [Armour-breaker](talents-body.md#talent-armour-breaker)'s, and a cost never goes below 1;
 - so many more points on a **kill** (*of the Hunt*), never above the maximum. This follows the same
   rule as [mana](mana.md#how-much-mana-you-have) *of Siphoning*: only your own blow, shot, or
   [spell](magic.md#the-spells) counts, with the one you killed within 3 cells of you (see
