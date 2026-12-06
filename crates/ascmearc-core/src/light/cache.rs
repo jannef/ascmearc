@@ -6,11 +6,17 @@
 //! cache gives exactly the same light as a warm one.
 
 use super::{Light, falloff};
+use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, LightId, LightPreset};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::world::{ActorId, LevelState, WorldState};
 use std::collections::BTreeMap;
+
+/// How many chunks out from the anchor light gathers its sources on a world-sized level: the
+/// anchor's 3 × 3 (focus) and the 16 around it (the ring; `docs/design/continuous-world.md`
+/// §5.1, §6.1).
+const RING: i32 = 2;
 
 /// Key tag for lights carried by actors (creature lights).
 const CARRIED: u64 = 1 << 63;
@@ -141,10 +147,15 @@ pub(crate) struct LightCache {
 
 #[derive(Clone, Debug)]
 struct LevelLights {
-    /// Static lights: placed by the level legend, or emitted by terrain.
+    /// A dense level's static lights: placed by the level legend, or emitted by terrain. Empty on
+    /// a world-sized level, whose chunks keep theirs on their records
+    /// ([`crate::world::ChunkRecord::statics`]).
     statics: BTreeMap<Pos, LightId>,
     /// Shadow masks by source key.
     masks: BTreeMap<u64, Mask>,
+    /// A world-sized level's chunks loaded when its sources were last gathered
+    /// ([`LevelLights::track`]); empty on a dense level.
+    loaded: Vec<Chunk>,
 }
 
 impl LightCache {
@@ -163,8 +174,13 @@ impl LightCache {
             .levels
             .entry(level.record.id.clone())
             .or_insert_with(|| LevelLights::new(level, content));
-        let sources: Vec<Source> = lights
-            .sources(state, content)
+        // A dense level is all one place; a world-sized one gathers around the cell asked about,
+        // whose 5 × 5 of chunks holds every source that can light it.
+        let gathered = match level.terrain.dense() {
+            Some(_) => lights.sources(state, content),
+            None => lights.around(state, content, Chunk::of(center)),
+        };
+        let sources: Vec<Source> = gathered
             .into_iter()
             .filter(|s| {
                 let max = reach + content.light(s.preset).radius;
@@ -199,22 +215,32 @@ impl LightCache {
             .levels
             .entry(level.record.id.clone())
             .or_insert_with(|| LevelLights::new(level, content));
-        (lights.sources(state, content).into_iter())
+        let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
+            (Some(_), _) => lights.sources(state, content),
+            (None, Some(actor)) => lights.around(state, content, Chunk::of(actor.pos)),
+            (None, None) => Vec::new(),
+        };
+        (gathered.into_iter())
             .filter(|s| carried_by(s.key, id))
             .map(|s| s.preset)
             .collect()
     }
 
     /// Call after the terrain at `p` on `level` changed: drops masks whose radius covers `p` (its
-    /// opacity may have changed) and re-derives the static light at `p`.
-    pub fn terrain_changed(&mut self, level: &LevelState, content: &Content, p: Pos) {
+    /// opacity may have changed) and re-derives the static light at `p`, on a world-sized level
+    /// onto the record of its chunk.
+    pub fn terrain_changed(&mut self, level: &mut LevelState, content: &Content, p: Pos) {
+        let light = static_light(level, content, p);
+        let dense = level.terrain.dense().is_some();
+        if !dense && let Some(record) = level.chunks.get_mut(&Chunk::of(p)) {
+            set_static(&mut record.statics, p, light);
+        }
         let Some(lights) = self.levels.get_mut(&level.record.id) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);
-        lights.statics.remove(&p);
-        if let Some(id) = static_light(level, content, p) {
-            lights.statics.insert(p, id);
+        if dense {
+            set_static(&mut lights.statics, p, light);
         }
     }
 
@@ -233,36 +259,96 @@ impl LightCache {
 
 impl LevelLights {
     fn new(level: &LevelState, content: &Content) -> Self {
-        let mut statics: BTreeMap<Pos, LightId> = level
-            .terrain
-            .iter()
-            .filter_map(|(p, t)| content.terrain(*t).light.map(|id| (p, id)))
-            .collect();
-        // Placed lights override terrain lights on the same cell.
-        statics.extend(level.lights.iter().map(|(p, id)| (*p, *id)));
+        let mut statics = BTreeMap::new();
+        // A world-sized level's chunks count theirs onto their records.
+        if level.terrain.dense().is_some() {
+            statics = (level.terrain.iter())
+                .filter_map(|(p, t)| content.terrain(*t).light.map(|id| (p, id)))
+                .collect();
+            // Placed lights override terrain lights on the same cell.
+            statics.extend(level.lights.iter().map(|(p, id)| (*p, *id)));
+        }
         Self {
             statics,
             masks: BTreeMap::new(),
+            loaded: Vec::new(),
         }
     }
 
-    /// Every source currently shining on the player's level: static lights by position, then
-    /// fires (burning objects on the floor that have not burned out yet) by position, fire
-    /// zones' cells, spells' flashes by position, then carried lights by actor id. A source in an
-    /// opaque cell (e.g. a light placed on a door that was then closed) gives no light, unless
-    /// it is the cell's terrain's own: a wall torch set in its wall shines out of it.
+    /// Every source currently shining on the player's dense level ([`LevelLights::gather`]).
     fn sources(&self, state: &WorldState, content: &Content) -> Vec<Source> {
+        let statics = self.statics.iter().map(|(&p, &id)| (p, id));
+        self.gather(state, content, statics, |_| true)
+    }
+
+    /// The sources shining on the player's world-sized level from the loaded chunks of the 5 × 5
+    /// around `anchor` (its focus and ring, [`RING`]): only those chunks' records are read, and a
+    /// chunk's masks are dropped once it is unloaded ([`LevelLights::track`]). Out of line, so
+    /// that a dense level's gathering is as before chunks.
+    #[inline(never)]
+    fn around(&mut self, state: &WorldState, content: &Content, anchor: Chunk) -> Vec<Source> {
         let level = state.current();
-        let mut sources: Vec<Source> = self
-            .statics
-            .iter()
-            .map(|(&pos, &preset)| Source {
+        self.track(level);
+        let (xs, ys) = (
+            anchor.x - RING..=anchor.x + RING,
+            anchor.y - RING..=anchor.y + RING,
+        );
+        let gathered =
+            |c: Chunk| xs.contains(&c.x) && ys.contains(&c.y) && level.terrain.is_loaded(c);
+        let rows = ys.clone().flat_map(|y| {
+            let (from, to) = (Chunk::new(*xs.start(), y), Chunk::new(*xs.end(), y));
+            level.chunks.range(from..=to)
+        });
+        let statics = (rows.filter(|(c, _)| level.terrain.is_loaded(**c)))
+            .flat_map(|(_, record)| record.statics.iter().map(|(&p, &id)| (p, id)));
+        self.gather(state, content, statics, |p| gathered(Chunk::of(p)))
+    }
+
+    /// Drops the masks over every chunk of the player's world-sized `level` loaded or unloaded
+    /// since this was last called: a chunk's masks go when it leaves the ring, and one computed
+    /// while a chunk it reaches was unloaded is stale once that chunk loads.
+    fn track(&mut self, level: &LevelState) {
+        if level.terrain.loaded().eq(self.loaded.iter().copied()) {
+            return;
+        }
+        let now: Vec<Chunk> = level.terrain.loaded().collect();
+        let changed: Vec<Chunk> = (now.iter().filter(|c| !self.loaded.contains(c)))
+            .chain(self.loaded.iter().filter(|c| !now.contains(c)))
+            .copied()
+            .collect();
+        self.masks.retain(|_, mask| {
+            let over = |c: &Chunk| {
+                let o = c.origin();
+                mask.overlaps(o, Pos::new(o.x + CHUNK - 1, o.y + CHUNK - 1))
+            };
+            !changed.iter().any(over)
+        });
+        self.loaded = now;
+    }
+
+    /// Every source currently shining on the player's level at a cell `within` allows: the
+    /// `statics` (static lights by position), then fires (burning objects on the floor that have
+    /// not burned out yet) by position, fire zones' cells, spells' flashes by position, then
+    /// carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door that
+    /// was then closed) gives no light, unless it is the cell's terrain's own: a wall torch set in
+    /// its wall shines out of it.
+    fn gather(
+        &self,
+        state: &WorldState,
+        content: &Content,
+        statics: impl Iterator<Item = (Pos, LightId)>,
+        within: impl Fn(Pos) -> bool,
+    ) -> Vec<Source> {
+        let level = state.current();
+        let mut sources: Vec<Source> = statics
+            .map(|(pos, preset)| Source {
                 key: static_key(&level.record.id, pos),
                 pos,
                 preset,
             })
             .collect();
-        let burning = (level.fires.iter()).filter(|(_, fire)| fire.until > state.time);
+        let burning =
+            (level.fires.iter()).filter(|(pos, fire)| fire.until > state.time && within(**pos));
         sources.extend(burning.map(|(&pos, fire)| Source {
             key: fire_key(&level.record.id, pos),
             pos,
@@ -272,15 +358,21 @@ impl LevelLights {
         let zones = (level.zones.iter()).filter(|zone| zone.until > state.time);
         for zone in zones {
             if let Some(preset) = zone.light {
-                sources.extend(zone.cells.iter().map(|&pos| Source {
-                    key: zone_key(&level.record.id, pos),
-                    pos,
-                    preset,
-                }));
+                sources.extend(
+                    zone.cells
+                        .iter()
+                        .filter(|pos| within(**pos))
+                        .map(|&pos| Source {
+                            key: zone_key(&level.record.id, pos),
+                            pos,
+                            preset,
+                        }),
+                );
             }
         }
         // A spell's flash, cell by cell (`world/magic/flash.rs`).
-        sources.extend(level.flashes.iter().map(|(&pos, &preset)| Source {
+        let flashes = level.flashes.iter().filter(|(pos, _)| within(**pos));
+        sources.extend(flashes.map(|(&pos, &preset)| Source {
             key: flash_key(pos),
             pos,
             preset,
@@ -288,7 +380,8 @@ impl LevelLights {
         let own_light = state.carried_light(content);
         // An invisible actor (by a status, its type, or a unique it wears) sheds no light of
         // its own from any source while it lasts (`world/creatures/unseen.rs`).
-        let shining = (state.actors.on_level(&level.record.id)).filter(|a| !a.invisible(content));
+        let shining = (state.actors.on_level(&level.record.id))
+            .filter(|a| within(a.pos) && !a.invisible(content));
         for actor in shining {
             let id = u64::from(actor.id.0);
             if let Some(preset) = content.creature(actor.creature).light {
@@ -377,6 +470,14 @@ impl LevelLights {
 fn static_light(level: &LevelState, content: &Content, p: Pos) -> Option<LightId> {
     let placed = level.lights.get(&p).copied();
     placed.or_else(|| level.terrain.get(p).and_then(|t| content.terrain(*t).light))
+}
+
+/// Sets the static light at `p` in `statics`: `light`, or none.
+fn set_static(statics: &mut BTreeMap<Pos, LightId>, p: Pos, light: Option<LightId>) {
+    match light {
+        Some(id) => statics.insert(p, id),
+        None => statics.remove(&p),
+    };
 }
 
 /// FNV-1a over the level id and position, with the carried-light tag bits cleared.

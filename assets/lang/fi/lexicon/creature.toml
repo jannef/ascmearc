@@ -487,6 +487,7 @@ sea_hag = "meri|syöjätär/32*C"
 servant = "palvelija/12"
 sexton = "suntio/3"
 shadow = "varjo/1"
+sheep = "lammas/41*H"
 shopkeeper = "kauppias/41"
 sigeric = { word = "mestari Sigeric", proper = true }
 sister = "sisar/32"

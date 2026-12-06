@@ -214,6 +214,11 @@ impl<T> LevelGrid<T> {
         self.chunks.as_ref().is_some_and(|m| m.contains_key(&c))
     }
 
+    /// The loaded chunks of a chunked grid, in world-coordinate order; none on a dense one.
+    pub fn loaded(&self) -> impl Iterator<Item = Chunk> + '_ {
+        self.chunks.iter().flat_map(|chunks| chunks.keys().copied())
+    }
+
     /// Whether `other` has this grid's shape: as large, and, chunked, the same chunks loaded.
     pub fn same_shape<U>(&self, other: &LevelGrid<U>) -> bool {
         let chunks = match (&self.chunks, &other.chunks) {

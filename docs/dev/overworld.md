@@ -314,6 +314,19 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
   nothing of it reads a record. A chunk's `ice_until` is set when it is made (with commit,
   later slices); the fixtures start it at the epoch.
 
+**Light's sources** on a world-sized level (#3069, design §6.1; `light/cache.rs`) never walk its
+cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
+(`ChunkRecord::statics`), to be counted by whatever makes the chunk (only the fixture does yet, and
+its grass has none) and kept by `LightCache::terrain_changed` as its terrain changes. The light at
+a cell takes its sources only from the loaded chunks of the 5 × 5 around that cell's chunk (`RING`:
+focus and its ring once focus exists; any 5 × 5 around a cell holds every source that can light
+it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
+elsewhere are passed over (actors are still listed through `on_level`, until S4b bounds it). A
+chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
+dense level is one place: its statics stay in the light cache, gathered from every cell once, and
+its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
+the chunked gathering is out of line.
+
 **Actors by chunk, and focus** (#3072, the design's S4a): the one actor map
 (`world/turn/actors.rs`) indexes a chunked level's actors by chunk as well as by level
 (`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
@@ -329,10 +342,10 @@ readers and whole-map scans are S4b and S4c's.
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`), `chunked_world_of` for chunks under the
-records of the places given (two places with different dangers side by side), and a run on it on
-`test_support::chunked_run` (the showcase's run with that level current and the player on it;
-`world/turn/focus_tests.rs`).
+record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.rs`),
+`chunked_world_of` for chunks under the records of the places given (two places with different
+dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
+that level current and the player on it; `world/turn/focus_tests.rs`).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

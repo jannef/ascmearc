@@ -21,6 +21,8 @@
 
 mod bounce;
 mod cache;
+#[cfg(test)]
+mod chunk_tests;
 mod moon;
 mod sun;
 
