@@ -2,7 +2,7 @@
 //! every faith of each side counts, what each faith counts of its own, the kills, and where a
 //! score starts. The game shows only the standing; the wiki states every number.
 
-use super::util::{Term, link, signed};
+use super::util::{Term, anchored, link, signed};
 use ascmearc_core::content::{Content, DeedTable, FaithId, PietyRules, Standing};
 use ascmearc_core::piety::Deed;
 use std::fmt::Write as _;
@@ -13,6 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("piety-deeds-goodly.md", piety_deeds_goodly),
     ("piety-deeds-wicked.md", piety_deeds_wicked),
     ("piety-deeds-faiths.md", piety_deeds_faiths),
+    ("piety-gifts.md", piety_gifts),
     ("piety-kills.md", piety_kills),
     ("piety-start.md", piety_start),
     ("piety-worship.md", piety_worship),
@@ -220,6 +221,34 @@ pub(super) fn piety_start(content: &Content) -> String {
         "Every god's opinion of you starts at 0, whatever your class, your own god's too when you \
          take up its faith. No deed takes a score above {most} or below \u{2212}{least}.\n"
     )
+}
+
+/// Each faith's gifts, a row a gift: the faith, the standing that gives it, the talent (its
+/// row's anchor: a gift's home, `talents.rs`), and what it does.
+pub(super) fn piety_gifts(content: &Content) -> String {
+    let mut out = String::from("| Faith | Standing | Gift | What it does |\n|---|---|---|---|\n");
+    let mut any = false;
+    for (id, def) in content.faiths().list() {
+        for gift in &def.gifts {
+            let Some(talent) = content.talents().id(&gift.talent) else {
+                continue;
+            };
+            let talent = content.talents().get(talent);
+            let _ = writeln!(
+                out,
+                "| {} | {} | {} | {} |",
+                link(Term::Faith, &def.id, &faith_name(content, id)),
+                standing_name(gift.standing),
+                anchored(Term::Talent, &talent.id, &talent.name),
+                super::talents::effects_text(content, talent),
+            );
+            any = true;
+        }
+    }
+    if !any {
+        return "No god gives gifts.\n".into();
+    }
+    out
 }
 
 /// Worship's numbers: what one adds, the score it stops at, how many count a day.

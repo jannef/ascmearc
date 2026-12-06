@@ -174,11 +174,14 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
 
 #[test]
 fn the_holy_powers_ask_no_faith() {
-    // A faithless paladin leaning good: Smite and Lay on hands are listed, never
+    // A faithless paladin leaning good, holding Smite and Lay on hands: listed, never
     // refused for want of a god, and Lay on hands heals (#2924).
     let mut w = at("\"floor\"", "human", "paladin");
     w.player_mut().alignment = Some(Score::new(1));
     assert_eq!(w.state.player().faith, None);
+    // Held as gifts of the Mynster (#3115) and kept on leaving it: no faith now.
+    let mynster = faith(&w, "mynster");
+    w.give_gifts(mynster, crate::content::Standing::Chosen);
     for active in [ClassActive::Smite, ClassActive::LayOnHands] {
         let why = (w.perception().abilities().into_iter())
             .find(|o| o.ability == Ability::Class(active))

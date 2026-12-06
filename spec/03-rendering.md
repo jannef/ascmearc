@@ -10,6 +10,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A pile shows its top object. Known stairs and locations keep their glyph over a pile. A known trap shows over everything on its cell: danger first.
 - Perception states: a visible cell is drawn fully. A remembered cell is dim and desaturated, terrain and objects as last seen, never creatures, effects, or current light. An unknown cell is blank.
 - Glyph animation (wave, flow, pulse, shimmer, cycle) is declared in data. Each cell has its own phase, so neighbours never move in lockstep.
+- Wide fields of outdoor ground and water vary faintly in colour from cell to cell, by position, so they read as texture, never as noise or stripes. Declared per terrain in data.
 - Water is calm: a faint swell, rare glints that reflect nearby light (dark water never glints), and running water drifting downstream as one surface. Flow is presentation only: no rule reads it.
 - A composite animated thing shows the colours of what it wears in horizontal bands. Never a rainbow, never a cycle through the colours.
 - Marks drawn on creatures (unaware: a cooler colour; ally: a faint underline) tell state without hiding what the creature is. They look the same with effects on or off.

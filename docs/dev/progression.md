@@ -29,10 +29,10 @@ hit points a level gives) is `docs/dev/experience.md`.
 | `world/classes/rage.rs` | The berserker's Rage on the Rage resource (R1, #249): `World::rage` (`grant_resource_with_status`), `World::unstoppable` (from `hurt`). |
 | `world/classes/volley.rs` | `use_class_at` (`Action::UseAt`, a class active aimed at a cell: `use:volley:12,5`) and the ranger's Volley (#244), on 6 Focus (#250). |
 | `world/classes/charge.rs` | Charge (#1466, `use:charge:12,5`; a Weaponcraft pick for Strength and Toughness 13, the warrior's at 1, #3008): the way to a hostile the player sees checked whole before a step (`charge_path`: walkable, no deep water, ice, known trap, or seen creature; at least a cell; no way out of a shop's door owing, `World::owing_exit`, the test `turned_back` makes, #1488), then the steps without `step_away`/`step_up` (no free blows provoked), each priced by `step_price` and entered through `World::enter_cell` (`world/levels/enter.rs`, #1615: what every step does on arriving, shared with `player_moves`), an unknown trap or someone unseen stopping it short, then `player_attacks`, free; 1 stamina (the talent's `resource`) + `per_cell` × 1, 2, 3, ... for the cells (#2108: `charge_price`, `1 + n(n+1)/2` with the shipped `per_cell` 1), checked and spent by the charge itself (`Content::charge_cost` for the menu row, which says "1 stamina + 1, 2, 3… a pace"). Onrǣs' onset (#2123, `world/classes/onset.rs`, `Actor::onset`): free (no `class_cost`, the menu says "no stamina", `PerceptionView::own_charge_free`), its steps' noise the power's percent (`Entry::noise`, `enter.rs`), and a blow whose first strike hits (`player_attacks` returns it) drives the foe back `knockback` cells (`World::drive_back`), Staggered where it cannot be moved. Whirling charge (`whirling_charge`, a pick for a holder of Charge, the warrior's at 50, #1467, #3008; `MartialMods::whirling_charge`): `World::whirl` after each step strikes every hostile beside the new cell but the target, each once a charge (`strike_free` with `Free::Cleave`: no time, no exertion, the mark untouched). Tests: `world/classes/charge_tests.rs`. |
-| `world/magic/scribe.rs` | `start_scribe` (`Action::Scribe`, `scribe:fireball`, its own action: a class active on a spell known) and the wizard's Scribe (#906): `Actor::scribe_base`/`scribe_cost` (`spell_base` × `mana_times`, then `mana_cost`), `scribe_turns` (a study's, no Quick study), `World::scribe` through `keep_at` (`Spent::Scribe(Writing)`), `finish_scribe` (the mana through `spend_mana`, one blank used up, `Content::scroll_of` made and `learn_scroll`, the `scribe` stat use); `docs/dev/scrolls.md` "Writing scrolls". |
+| `world/magic/scribe.rs` | `start_scribe` (`Action::Scribe`, `scribe:fireball`, its own action on a spell known) and scribing, anyone's (#906, #3109; `Ability::Scribe` in the Skills group): `Actor::scribe_base`/`scribe_cost` (`spell_base` × `study.toml`'s `[scribe] mana_times`, then `mana_cost`), `scribe_turns` (a study's, no Quick study), `World::scribe` through `keep_at` (`Spent::Scribe(Writing)`), `finish_scribe` (the mana through `spend_mana`, the check `scribe_odds`, then one blank used up, `Content::scroll_of` made and `learn_scroll`, or the blank kept or spoiled; Decipher's `study` marks and the `scribe` stat use); `docs/dev/scrolls.md` "Writing scrolls". |
 | `world/classes/merchants_eye.rs` | `use_class_on` (`Action::UseOn`, a class active on a stack carried: `use:merchants_eye:c`) and the merchant's Merchant's eye (#816): `World::identify` on the stack for the time of a `read`; no mana, cooldown, check, or limit; refused, no time, for a stack not carried or already known. |
 | `world/classes/focus.rs` | The ranger's Focus (R2, #250): `hold` (what a talent's `grants_resource` grants, from `class::hand_out` and `World::grant_class`), `World::rapid_shot` (from `shoot.rs::fire`). `docs/dev/resources.md`. |
-| `world/people/quest.rs` | `tally_kill` (every kill of the player's, by level and type; `Quests::prey`, `killed`): the design's B6. |
+| `world/people/quest.rs` | `tally_kill` (every kill of the player's, by level and type; `Quests::killed`): the design's B6. |
 
 ## The hooks
 
@@ -52,7 +52,7 @@ effect is a variant and a `KINDS` entry in its area, a field and an arm in its `
 arm, and its one read; what reads across areas stays on `TalentMods` (`has_active`, `of`,
 `scaled`, `raised`) and `TalentEffect` (`active`, `sign_active`, `check`,
 `may_be_conditional`, which match the nested variants). The areas: `offence` (attacks,
-criticals, weapon skills, free blows, kicks, favoured prey), `defence` (Defence, Protection,
+criticals, weapon skills, free blows, kicks, sworn foes), `defence` (Defence, Protection,
 stances, pain, resistances), `vigour` (hit points, healing, stats and checks, statuses,
 diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hooks, hexes,
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
@@ -210,9 +210,7 @@ wiki's effect text appends "while raging".
 | `charge` | `world/classes/charge.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; `ClassActive::cost` is `Step`, so what blocks a step blocks it; the UI aims it on the line to the foe, `ui/target.rs`, and the menu row says its stamina, `Content::charge_cost`) |
 | `volley` | `world/classes/volley.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; the UI aims it as a shot, `ui/target.rs`) |
 | `sic` | `world/allies/sic.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; `Content::sic_range` the aiming mode's reach; `docs/dev/companion.md`) |
-| `scribe` | `world/magic/scribe.rs` (`Action::Scribe`, `World::start_scribe`; `ClassActive::aims_spell`, `Aim::Spell`; the UI opens the scribe list, `ui/scribe_screen.rs`, from `PerceptionView::scribes` and `blank_scrolls`); `Ability::unavailable` (a status blocking `cast` greys it) |
 | `merchants_eye` | `world/classes/merchants_eye.rs` (`Action::UseOn`, `World::use_class_on`; `ClassActive::aims_item`, `Aim::Item`, `Ability::action_on`; the UI opens the identify list, `IdentifyBy::Class`) |
-| `favoured_prey` | `World::resolve` → `World::favoured` (`world/combat/ambush.rs`), against `Quests::prey` |
 | `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
@@ -439,16 +437,8 @@ pick no trade fits. `creation_offers` counts the bonus picks in what is left and
 creation trees' talents alone while one is due (`creation_choices`, also what `take_random`
 draws from, so a random craftsperson gets two random trades its race allows, then its ordinary
 picks); `creation_bonus_left` is the Talents step's title ("Choose a trade"). A third trade is an
-ordinary pick. The class's level 1 ability, granted in `begin` before the picks are taken,
-is **Eye for the make**
-(`eye_for_make`, `CraftMods::eye_for_make`, read once, in `PerceptionView::describe_item`,
-which adds `magic::describe::make_lines`: what salvage would give at `rules/salvage.toml`'s yield
-(`piece::salvage` of one, or of a batch, `piece::salvage_batch`: "Taken apart, enough of them
-would give a copper ingot.", never the number; the materials a profession works), or that the item is protected
-(`world::protected_in`, the rules' `item_protected` over perception's quests, a unique or Proof only once identified, so nothing hidden leaks) or holds nothing
-worth saving; for arms and armour `temperable` or `whittleable`, the improvements left to
-`rules/temper.toml`'s `most` or that it is damaged, never `attempts`; the main material's `work` in
-words. No draw, no state). A scenario's own character may name its picks (`talents` in its
+ordinary pick. The class has no level 1 ability: an item's make is read by anyone trained in its
+main material's profession (docs/dev/crafting.md "Reading an item's make", #3127). A scenario's own character may name its picks (`talents` in its
 `character` table; docs/dev/character-creation.md). Tests: `world/crafting/craftsperson_tests.rs`.
 No talent reads the story's draw, and there is no `background` system (#774, #787).
 
@@ -518,11 +508,10 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
 abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
 Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
-craftsperson's table is its design's (#1415: Eye for the make at 1; Time served folded into the
-trades' dice, #3124). The
+craftsperson's table is its design's (#1415; Time served folded into the trades' dice, #3124;
+Eye for the make given to the professions, #3127). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
-ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
-Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,
+ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or an ordinary pick may already have taken one; the table then gives a talent pick in its place at
@@ -531,7 +520,7 @@ level's `Due` by `level_up`, with the news "You know Vigour already: choose a ta
 place."; not on a restore, where a grown table only gives what is missing).
 `class_tests.rs::a_talent_already_picked_brings_a_pick_in_its_place`. The showcase's and the arena's own
 characters are thieves, the forest's and the world's rangers: their runs start with Sneak attack
-or Favoured prey. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
+or Animal companion. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
 restores, replays, and every hook; `content::class::tests` the table checks.
 
 A table row is `{ level = 25, talent = "x" }` (`ClassDef::abilities` holds `(level, talent)`;

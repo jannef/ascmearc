@@ -265,12 +265,6 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
                 status(&id)
             )
         }
-        OffenceEffect::FavouredPrey { to_hit, damage } => format!(
-            "against the creature type you have killed most (ties: the first to get there), \
-             to hit {} and damage {}",
-            signed(to_hit),
-            signed(damage)
-        ),
         OffenceEffect::SwornFoe { to_hit, damage } => format!(
             "against creatures of the kind chosen (the creature tag; the tags and who carries \
              them: [Sorts of creatures](quests.md#sorts-of-creatures)), to hit {} and damage {}",

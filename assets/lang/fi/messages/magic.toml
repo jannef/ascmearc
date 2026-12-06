@@ -108,6 +108,7 @@ roll_leech_all = { text = "{roll:bare}, kaikki sinulle", of = "0e55f1" }
 roll_leech_half = { text = "{roll:bare}, puolet sinulle", of = "38ae0e" }
 roll_leech_part = { text = "{roll:bare}, osa sinulle", of = "84755a" }
 roll_rule = { text = "{roll:bare}, {rule:bare}", of = "3d50e0" }
+scroll_spoiled = { text = "Muste leviää ja tahraa: tyhjä käärö on pilalla.", of = "bf3386" }
 shrugs_it_off = { by = "who.person", you = "Karistat sen yltäsi.", other = "{who:Nom} karistaa sen yltään.", of = "0dd687" }
 slip = { text = "Liukastut liukkaassa maassa!", of = "73a616" }
 slips = { text = "{who:Nom} liukastuu.", of = "ced626" }
@@ -127,6 +128,7 @@ vanishes = { by = "who.person", you = "Katoat!", other = "{who:Nom} katoaa!", of
 words_add_nothing = { text = "Sanat eivät tuo mitään uutta.", of = "3b222f" }
 words_settle_deeper = { text = "Sanat painuvat syvemmälle: osaat {spell:Acc} asteella {rank:bare}/{most:bare}.", of = "00e49b" }
 words_twist_away = { text = "Sanat kiemurtelevat otteestasi.", of = "a8ffca" }
+words_will_not_take = { text = "Sanat eivät tartu sivulle.", of = "f63671" }
 wounds_close = { text = "Haavasi umpeutuvat.", of = "c2be56" }
 write_broken_by = { text = "{came:bare}; lopetat kirjoittamisen.", of = "b5c1ba" }
 writing_does_not_fade = { text = "Kirjoitus ei haalistu kääröstä.", of = "8caf36" }

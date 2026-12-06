@@ -1,36 +1,46 @@
-//! Writing scrolls (the witch and wizard design §6.1): the wizard's Scribe,
+//! Writing scrolls (the wizard design §2, #3109): scribing, anyone's,
 //! [`Action::Scribe`](crate::Action::Scribe) (`scribe:fireball`), from the abilities menu's
-//! Class group through the scribe list.
+//! Skills group ([`crate::ability::Ability::Scribe`]) through the scribe list.
 //!
-//! The player writes a scroll of a spell they know on the first blank scroll they carry
-//! ([`Content::blank_scroll`]); what they write is the ordinary scroll of that spell
-//! ([`Content::scroll_of`]), at its own `rungs` (the magic is the item's: Scroll adept adds his
-//! rung when it is read, as to any scroll):
+//! Whoever knows a spell (learned, or a class row) writes a scroll of it on the first blank
+//! scroll they carry ([`Content::blank_scroll`]); no talent or skill is asked. What they write is
+//! the ordinary scroll of that spell ([`Content::scroll_of`]), at its own `rungs` (the magic is
+//! the item's: Scroll adept adds his rung when it is read, as to any scroll):
 //!
-//! - **Refusals** (no time, nothing spent): without the ability, a spell they do not know or no
-//!   scroll holds, no blank scroll ("You have nothing to write on."), a status that blocks
-//!   casting (Raging), and too little mana for the price ("You lack the mana to write it.").
-//!   Nothing about light or place: a scroll is read in the dark, and written the same.
+//! - **Refusals** (no time, nothing spent): a spell they do not know or no scroll holds, no blank
+//!   scroll ("You have nothing to write on."), a status that blocks casting (Raging), and too
+//!   little mana for the price ("You lack the mana to write it."). Nothing about light or place:
+//!   a scroll is read in the dark, and written the same.
 //! - **The price** ([`Actor::scribe_base`]): the spell's mana before Frugal caster
-//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus, Brimming)
-//!   times the talent's `mana_times` (3), spent through [`World::spend_mana`] (Frugal caster's
-//!   cut, the Willpower and Concentration marks) **at the end**.
+//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus, Brimming) times the
+//!   study rules' `[scribe] mana_times` (`data/study.toml`), spent through
+//!   [`World::spend_mana`] (Frugal caster's cut, the Willpower and Concentration marks) **at the
+//!   end**.
 //! - **Time** ([`scribe_turns`]): turn after turn of the `scribe` action ([`World::keep_at`], as
 //!   a study), as many as a study of the spell takes (`data/study.toml`), Quick study's cut not
 //!   applied. It stops early as a study does (a creature coming into view, a message said);
 //!   then the time is lost and the blank and the mana kept.
-//! - **The end** ([`World::finish_scribe`]): the mana spent, one blank used up, the scroll put
-//!   in the pack (the equipment's letters followed), its type known
-//!   ([`World::learn_scroll`]), and an Intelligence mark (`scribe`, [`StatUse::Scribe`]).
+//! - **The end** ([`World::finish_scribe`]): the mana spent, then the check ([`scribe_odds`]):
+//!   2d12 and the study's bonus with no rank (Intelligence, Decipher script's `study` benefit,
+//!   the school's skill, Quick study's bonus) against the spell's difficulty and `[scribe]
+//!   offset`. Made: one blank used up, the scroll put in the pack (the equipment's letters
+//!   followed), its type known ([`World::learn_scroll`]). Failed: nothing written and the blank
+//!   kept; failed by `spoil_by` or more, the blank is spoiled too (used up). Never a mishap.
+//!   Whatever comes of it, Decipher script's `study` marks and an Intelligence mark (`scribe`,
+//!   [`StatUse::Scribe`]).
 //!
-//! Determinism: nothing here draws at random (the price is derived, the turns counted, the
-//! scroll made from a known id); the spend's own training chances are the only draws.
+//! Determinism: one draw, the check's (`scribe/check/player`), at the end; the spend's and the
+//! marks' training chances are the training stream's.
 
+use crate::ability::Ability;
 use crate::action::{Event, Positions};
-use crate::content::{ActionKind, ClassActive, Content, ObjectId, SpellData, SpellId, StatUse};
+use crate::check::{self, Checked};
+use crate::content::{ActionKind, Content, ObjectId, SpellData, SpellId, StatUse};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::object::{self, Stack};
+use crate::rng::draw;
+use crate::skills::Use;
 use crate::talent::ManaPrice;
 use crate::world::{Actor, Ended, Spent, World};
 use std::cell::Cell;
@@ -50,11 +60,21 @@ pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
     Some(crate::world::study_turns(rules, spell.difficulty, 0))
 }
 
+/// The check at the end of `actor`'s writing a scroll of `spell` (module docs): the study's bonus
+/// with no rank ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
+/// `offset`; `None` without the study rules.
+pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> Option<(i32, i32)> {
+    let rules = content.study_rules()?;
+    let bonus = crate::world::study_bonus(actor, content, spell.school);
+    Some((bonus, i32::from(spell.difficulty) + rules.scribe.offset))
+}
+
 impl Actor {
     /// What writing a scroll of `spell` asks of it before Frugal caster: the spell's mana
-    /// ([`Actor::spell_base`]) times its Scribe's `mana_times`; `None` without Scribe.
+    /// ([`Actor::spell_base`]) times the study rules' `[scribe] mana_times`; `None` without the
+    /// study rules.
     pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> Option<ManaPrice> {
-        let times = i32::from(self.talent_mods(content).magic.scribe?);
+        let times = i32::from(content.study_rules()?.scribe.mana_times);
         let ManaPrice { full, asked } = self.spell_base(content, spell);
         Some(ManaPrice {
             full: full.saturating_mul(times),
@@ -73,9 +93,6 @@ impl World {
     /// `scribe:SPELL`: the player begins to write a scroll of the spell of id `name` (module
     /// docs), or is refused.
     pub(in crate::world) fn start_scribe(&mut self, name: &str) -> Spent {
-        if !self.may_use_class(ClassActive::Scribe) {
-            return Spent::Nothing;
-        }
         let content = self.content.clone();
         let Some(spell) = content.spell_id(name) else {
             self.say(Msg::new(msg::magic::NO_SPELL_NAMED).role("id", Arg::id(name)));
@@ -84,6 +101,11 @@ impl World {
         let me = self.state.player();
         if !me.knows_spell(&content, spell) {
             self.say(msg::magic::DO_NOT_KNOW_SPELL);
+            return Spent::Nothing;
+        }
+        if let Some(why) = Ability::Scribe.unavailable(me, &content) {
+            let refusal = self.unavailable_msg(why);
+            self.say(refusal);
             return Spent::Nothing;
         }
         let def = content.spell(spell);
@@ -137,8 +159,9 @@ impl World {
         }
     }
 
-    /// The last turn of a writing is done: the mana spent, a blank used up, and the scroll made
-    /// (module docs). A blank gone or the mana short by then leaves nothing written.
+    /// The last turn of a writing is done: the mana spent, the check, and a blank used up and the
+    /// scroll made, or not (module docs). A blank gone or the mana short by then leaves nothing
+    /// written, and asks no check.
     fn finish_scribe(&mut self, writing: Writing) {
         let content = self.content.clone();
         let player = self.state.player;
@@ -148,25 +171,51 @@ impl World {
             self.say(msg::magic::BLANK_SCROLL_GONE);
             return;
         };
-        let base = me.scribe_base(&content, content.spell(writing.spell));
+        let def = content.spell(writing.spell);
+        let base = me.scribe_base(&content, def);
         if !base.is_some_and(|base| self.spend_mana(player, base)) {
             self.say(msg::magic::LACK_MANA_TO_WRITE);
             return;
         }
-        let me = self.player_mut();
-        me.inventory[at].count -= 1;
-        if me.inventory[at].count == 0 {
-            me.inventory.remove(at);
-            me.equipment.after_removal(&Positions::of([at]));
+        let odds = scribe_odds(self.state.player(), &content, def);
+        let checked = odds.map_or(Checked::Made, |(bonus, difficulty)| {
+            check::roll(&mut draw!(self, "scribe/check/player"), bonus, difficulty)
+        });
+        self.mark_uses(Use::Study, None);
+        self.train_stat(StatUse::Scribe);
+        let spoil_by = content
+            .study_rules()
+            .map_or(i32::MAX, |r| r.scribe.spoil_by);
+        match checked {
+            Checked::Made => {}
+            Checked::Failed { by } if by >= spoil_by => {
+                self.use_up_blank(at);
+                self.say(msg::magic::SCROLL_SPOILED);
+                return;
+            }
+            Checked::Failed { .. } => {
+                self.say(msg::magic::WORDS_WILL_NOT_TAKE);
+                return;
+            }
         }
+        self.use_up_blank(at);
         object::add_to_inventory(
             self.state.inventory_mut(),
             Stack::one(writing.scroll),
             &content,
         );
         self.learn_scroll(writing.scroll);
-        self.train_stat(StatUse::Scribe);
         let what = Phrase::id(format!("object:{}", content.object(writing.scroll).id));
         self.say(Msg::new(msg::magic::YOU_WRITE).role("what", what.count(1)));
+    }
+
+    /// One blank scroll of the player's stack `at` used up (the equipment's letters followed).
+    fn use_up_blank(&mut self, at: usize) {
+        let me = self.player_mut();
+        me.inventory[at].count -= 1;
+        if me.inventory[at].count == 0 {
+            me.inventory.remove(at);
+            me.equipment.after_removal(&Positions::of([at]));
+        }
     }
 }

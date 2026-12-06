@@ -384,7 +384,7 @@ pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
-pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Listens};
+pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
 pub use familiar::FamiliarRules;
 pub use feint::FeintRules;
 pub use files::ContentFiles;
@@ -423,7 +423,7 @@ pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
 pub use lands::{Beast, Fen, FieldLevels, LandDef, LandKind, Lands, Open, Terraces, Woods};
 pub use laws::{Law, LawRules};
-pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
+pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
 pub(crate) use level::validate_route;
 pub use level::{
@@ -1237,6 +1237,7 @@ impl Content {
         content.talents = book;
         content.talents.check_free_picks()?;
         content.check_class_tables()?;
+        content.check_gifts()?;
         // Weapon abilities (the combat progression design §4) name weapon skills, statuses,
         // damage types, and the talent table's systems.
         content.weapon_abilities =

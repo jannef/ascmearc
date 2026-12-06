@@ -30,19 +30,6 @@ fn wrath_on(w: &mut World, target: ActorId, n: usize) -> Vec<i32> {
         .collect()
 }
 
-#[test]
-fn the_paladin_gains_holy_wrath_at_40() {
-    let mut w = world("paladin");
-    let holds = |w: &World| {
-        let mods = w.state.player().talent_mods(w.content());
-        mods.faith.holy_wrath.is_some()
-    };
-    reach(&mut w, 39);
-    assert!(!holds(&w));
-    reach(&mut w, 40);
-    assert!(holds(&w));
-}
-
 /// Holy wrath's die (the player's talent's) rolled on the stream its next draw at `target`
 /// would take (`smite/wrath/<target>`).
 fn wrath_die(w: &World, target: ActorId) -> i32 {
@@ -151,7 +138,8 @@ fn a_replay_of_the_wrath_verifies() {
     let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
         .expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "profess:mynster xp:90000000 levelup:auto use:smite:E move:E use:smite:E wait*3";
+    let actions =
+        "profess:mynster piety:2000 xp:90000000 levelup:auto use:smite:E move:E use:smite:E wait*3";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

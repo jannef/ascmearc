@@ -441,7 +441,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
-            TalentEffect::Magic(MagicEffect::Scribe { .. }) => A::Scribe,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,

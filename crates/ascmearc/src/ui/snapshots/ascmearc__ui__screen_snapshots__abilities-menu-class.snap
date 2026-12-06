@@ -12,7 +12,7 @@ expression: shown
                     │   c  Smite         no foe within reach                   │
                     │   d  Consecrate                                          │
                     │ Faith                                                    │
-                    │   e  Bede                                                │
+                    │   e  Prayer                                              │
                     │ Spells                                                   │
                     │   f  Blessing V    4 mana                                │
                     │   g  Brand V       7 mana                                │
@@ -21,7 +21,6 @@ expression: shown
                     │   i  Tame          no beast beside you to tame           │
                     │   j  Heal          nothing to treat                      │
                     │   k  Intimidate    at a place you see                    │
-                    │   l  Forage        not usable here                       │
                     │                                                          │
                     │ The unicorn's grace: your bleeding and poison end, and a │
                     │ disease is shaken off; then it rests a day.              │
@@ -29,5 +28,6 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   > < page   Esc close                  │
+                    │                                                          │
+                    │ a-k or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

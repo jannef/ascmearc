@@ -95,7 +95,7 @@ impl World {
     }
 }
 
-/// [`World::quest_objects`] of `quests` (the item description reads it too: Eye for the make).
+/// [`World::quest_objects`] of `quests` (the item description's make lines read it too).
 pub(crate) fn quest_objects(
     content: &Content,
     quests: &crate::world::Quests,
@@ -114,7 +114,7 @@ pub(crate) fn quest_objects(
 }
 
 /// Whether the player knows `stack` to be protected from item damage while the quests stand as
-/// `quests` (the item description's Eye for the make, which reads perception, not the world):
+/// `quests` (the item description's make lines, which read perception, not the world):
 /// [`protected`] once its magic is identified; before, a quest's object or a unique (its rarity
 /// shows, #1975), so an unknown Proof is not given away.
 pub(crate) fn protected_in(

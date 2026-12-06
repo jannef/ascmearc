@@ -1,12 +1,11 @@
 # Pack tactics (#919; docs/design/ranger-companion.md §11.1): anyone's with a companion and the
 # Handle animal for it (#2793); the ranger is given it at level 18 without asking. A creature
-# beside both the holder and their companion is flanked, and the companion hunts the holder's
-# favoured prey as they do (`world/allies/pack.rs`).
+# beside both the holder and their companion is flanked (`world/allies/pack.rs`).
 [[talent]]
 id = "pack_tactics"
 name = "Pack tactics"
 tree = "wayfarer"
-description = "You and your companion hunt as one: whatever stands beside you both is beset from two sides and struck the surer by each of you, and your companion knows your favoured prey, if you have one, as well as you do."
+description = "You and your companion hunt as one: whatever stands beside you both is beset from two sides and struck the surer by each of you."
 needs = { skills = { handle_animal = 20 }, level = 18 }
-effects = [{ kind = "pack_tactics", to_hit = 2 }, { kind = "shares_favoured_prey" }]
+effects = [{ kind = "pack_tactics", to_hit = 2 }]
 systems = ["combat", "allies"]

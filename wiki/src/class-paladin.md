@@ -9,9 +9,13 @@ See also: [Zeal](zeal.md).
 You fight up close with sword and shield, like a [warrior](class-warrior.md), and you hold
 [zeal](zeal.md): every blow of yours that hits, and every blow that hits you, builds a point.
 Spend it from the [abilities menu](abilities.md#the-abilities-menu) (`a`) on
-[Smite](#talent-smite), a harder blow, hardest against the undead and fiends, or on
-[Lay on hands](#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
+[Smite](piety.md#talent-smite), a harder blow, hardest against the undead and fiends, or on
+[Lay on hands](piety.md#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
 A deed that moves you toward evil empties your zeal (see [Alignment](alignment.md)).
+
+Smite, Lay on hands, and Holy wrath are not the paladin's own. They are the
+[gifts](piety.md#gifts) of the Mynster, given to anyone of its faith, of any class, as its
+opinion of them rises. A paladin of the Mynster earns them as anyone else does.
 
 You start with no [faith](character.md#your-faith), and none of your powers waits for one. You
 may take up any faith open to your people, the Dark too. Your
@@ -27,7 +31,7 @@ the start (see [Which side you are on](#abilities)).
 The paladin fights from one pool, **[zeal](zeal.md)**, for wrath and mercy
 alike. It holds 10, plus your [Presence](stats.md#stat-presence)
 [modifier](stats.md#modifiers), plus a point per 10 [levels](experience.md#levels). It comes with
-Smite at level 1, holding 5.
+Smite, the Mynster's gift at Blessed, holding 5. Until you hold Smite you have no zeal.
 
 You build a point of zeal with every blow, shot, or throw of yours that hits, and with every blow
 that hits you. It also comes back a point a minute, resting too (see
@@ -41,7 +45,7 @@ again, and bars nothing (see [Alignment](alignment.md)).
 demon, devil, or yugoloth. What a creature has done, or which side it is on, plays no part. A
 hostile bear takes your smite as well as a ghoul does; only the ghoul takes the unholy die.
 
-**[Smite](abilities.md#ability-smite)** (level 1) is a row of the
+**[Smite](abilities.md#ability-smite)** (the Mynster's gift at Blessed) is a row of the
 [abilities menu](abilities.md): a melee blow with what you wield at the
 [hostile](creatures.md#factions) in a direction.
 
@@ -50,10 +54,10 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
   [damage](combat.md) per 10 levels (at least 1d6), with one die more against the unholy.
 - **Refused:** with nobody hostile there, for no time and no zeal.
 
-**[Lay on hands](abilities.md#ability-lay-on-hands)** (level 1) spends 6 zeal and a spell's time to
+**[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends 6 zeal and a spell's time to
 heal 2 hit points a level.
 
-**[Holy wrath](#talent-holy-wrath)** (level 40) works by itself and costs nothing. Every
+**[Holy wrath](piety.md#talent-holy-wrath)** (the Mynster's gift at Exalted) works by itself and costs nothing. Every
 blow, shot, or throw of yours that hits the unholy, smites too, rolls 1d6 more of the blow's own
 kind. It is [resisted](damage-types.md#armour-and-resistance) but never soaked by Protection.
 

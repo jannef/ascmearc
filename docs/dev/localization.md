@@ -1896,8 +1896,7 @@ Wiktionary have it; the module refuses class 18, the one-syllable *maa*, for it)
 writes its backward gradation (`Hautaamaton/34*C`, "Hautaamattoman Wēalāfin"); *sormi* is class
 7 (*sormea*, never *sormta*), *elämä* class 10 (*elämiä*); and a participle before a classed
 head is classed too, so it agrees (`sinut ottanut/47 nainen/38`, "sinut ottaneen naisen").
-**Words**: a command of the abilities menu is a verb, so Scribe is "Kirjoita käärö" (the talent
-stays "Kirjuri"); the talent Vigour (once "Second wind", *Hengähdys*) is *Tarmo* (the tree is *Elinvoima*, stamina *Puhti*, so its lines say *tarmo* too); water walking is
+**Words**: a command of the abilities menu is a verb, so Scribe is "Kirjoita käärö"; the talent Vigour (once "Second wind", *Hengähdys*) is *Tarmo* (the tree is *Elinvoima*, stamina *Puhti*, so its lines say *tarmo* too); water walking is
 *vetten päällä kävely* (a *käynti* with a genitive is a visit); holly is *orjanlaurus*, not the
 buckthorn *paatsama*; "light fingers" is plural, "kevyet sormet"; and the last "Verb: object"
 colon, inside `recipe:unbind`'s `nom`, is gone. **Lines of data** (`data/`): calques read back

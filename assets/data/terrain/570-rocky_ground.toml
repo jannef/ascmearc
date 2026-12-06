@@ -5,4 +5,5 @@ stone = true
 glyph = "."
 fg = "#a89e8a"
 bg = "#2b2822"
+tint = 0.06
 step_noise = 110
