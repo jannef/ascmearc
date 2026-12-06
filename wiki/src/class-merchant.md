@@ -8,8 +8,7 @@ See also: [Shops](shops.md) and [People and talk](npcs.md).
 
 You are weak in a fight, but you have gold: 120 coins, two gems, and a scroll of identify to
 start, and better prices in every [shop](shops.md) ([Haggler](#talent-haggler)). Put your gold
-with Factor Wulfrun in Cēaptūn and it grows faster for you than for anyone else ([Shrewd
-investor](#invest)). Spend the rest on the best arms and armour you can buy, and fight carefully.
+with Factor Wulfrun in Cēaptūn and it grows week by week ([Invest](#invest)): only a merchant can. Spend the rest on the best arms and armour you can buy, and fight carefully.
 
 ## Levels
 
@@ -17,6 +16,7 @@ investor](#invest)). Spend the rest on the best arms and armour you can buy, and
 
 ## Abilities
 
-<a id="invest"></a>**Shrewd investor** ([talent](#talent-invest), from level 1): anyone can
-[invest gold with Factor Wulfrun](shops.md#investing) in Cēaptūn, but a merchant's stake does
-0.10 % better every week: about 11 % a year on average instead of about 5 %.
+<a id="invest"></a>**Invest** ([talent](#talent-invest), from level 1): Factor Wulfrun, in
+Cēaptūn, puts a merchant's gold to work, and only a merchant's. The stake grows by about 5 % a
+year on average, and more the more quests you do for Cēaptūn's people. How it works:
+[Investing](shops.md#investing).

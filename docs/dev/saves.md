@@ -57,7 +57,7 @@ not promised across development builds.
 
 An aristocrat's stipend (`world/classes/stipend.rs`, #1405) is `WorldState::stipend` (`Stipend`: the
 gold and the finds put by, each left out while empty, the whole left out while both are), saved
-and hashed; its servant is an actor like any other (its `npc` names its dialogue). The player's
+and hashed; its servant is an actor like any other (its `npc` names its dialogue). The merchant's
 stake with Factor Wulfrun (`world/classes/invest.rs`, #1407, #3041) is `WorldState::fund` (`Fund`: `cents`, hundredths of a coin,
 and `week`, the last week whose return it took; left out until something is first put in), saved
 and hashed; Wulfrun is an actor like any other.

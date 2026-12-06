@@ -107,9 +107,9 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   magic, and the game's sounds with a noise drawn every sample held to themselves at 44.1 and
   96 kHz (`docs/design/audio.md` §8.2).
 - **The everyday classes** (`classes.rs`; #2931 moved them from core's `world/classes` tests):
-  a warrior in Cēaptūn puts 1000 gold with Factor Wulfrun for a year (51 weeks): its mean growth
+  a merchant in Cēaptūn puts 1000 gold with Factor Wulfrun for a year (51 weeks): its mean growth
   and how often the year loses, with no quest done and with every quest done (the largest weekly
-  bonus), and the same for a merchant (Shrewd investor, `_shrewd`); and an aristocrat rising from level 1 to 60 a level at a time: the share
+  bonus); and an aristocrat rising from level 1 to 60 a level at a time: the share
   of level-ups whose stipend puts a find by, plain and with Landed noble (`data/rules/
   invest.toml` and `stipend.toml` give the targets).
 - **Noises** (`noise.rs`; #2931 moved them here from `ascmearc-synth`'s tests, which hold each

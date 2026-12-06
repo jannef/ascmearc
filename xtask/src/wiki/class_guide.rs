@@ -140,7 +140,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Folk,
         role: "Everyday folk",
         difficulty: "Joke",
-        plays: "Weak in a fight; their gold invested in Cēaptūn grows faster.",
+        plays: "Weak in a fight; their gold grows with Factor Wulfrun in Cēaptūn.",
     },
 ];
 
