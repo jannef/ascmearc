@@ -19,13 +19,14 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
 
 /// Overworld cells with every landscape and every neighbor that shapes an area (see the map in
 /// `assets/campaigns/showcase/levels/overworld.toml`).
-const CELLS: [(&str, i32, i32); 12] = [
+const CELLS: [(&str, i32, i32); 13] = [
     ("plains", 42, 19),
     ("grassland", 40, 10),
     ("forest", 25, 20),
     ("forest by the plains", 30, 19),
     ("dense forest", 10, 20),
     ("hills", 20, 40),
+    ("hills under the mountains", 24, 3),
     ("swamp", 60, 44),
     ("road west to east", 40, 23),
     ("road through the Thornwood", 10, 25),

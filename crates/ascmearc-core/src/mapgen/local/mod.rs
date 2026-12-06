@@ -7,8 +7,8 @@
 //!
 //! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
 //!   is grown (`open.rs`: open country, the plains and the grassland; `woods.rs`: forest and
-//!   dense forest, stands by age crossed by trails; `cover.rs`: hills or swamp) and its numbers; a
-//!   road cell takes the land of most of its neighbors;
+//!   dense forest, stands by age crossed by trails; `terraces.rs`: the hills; `cover.rs`: swamp)
+//!   and its numbers; a road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
 //! - a **stream** of shallow water crosses the sides the overworld's drainage sends one across
@@ -54,6 +54,7 @@ mod open;
 mod ports;
 mod reach;
 mod road;
+mod terraces;
 mod water;
 mod woods;
 
@@ -570,6 +571,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
 mod open_tests;
 #[cfg(test)]
 mod square_tests;
+#[cfg(test)]
+mod terraces_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -171,7 +171,7 @@ pub(super) fn grow(
     match kind {
         LandKind::Open(open) => super::open::grow(land, &fields, setting, open),
         LandKind::Woods(woods) => super::woods::grow(land, &fields, &woods, ports, rng),
-        LandKind::Hills => hills(land, &fields, rng),
+        LandKind::Terraces(terraces) => super::terraces::grow(land, &fields, setting, terraces),
         LandKind::Swamp => swamp(land, &fields, rng),
     }
     if kind != LandKind::Swamp {
@@ -212,34 +212,6 @@ fn shores(land: &mut Land) {
     }
     for p in reeds {
         land.set(p, k.reeds);
-    }
-}
-
-/// Rocky slopes with grassy patches, crags with boulders fallen around them (the height field,
-/// [`pools_and_crags`]), a few pines, and now and then a standing stone.
-fn hills(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    patches(land, "grass", (&[(6, 2), (3, 1)], 380), k.grass, &[ground]);
-    patches(
-        land,
-        "tall_grass",
-        (&[(3, 2), (1, 1)], 60),
-        k.tall_grass,
-        &[k.grass],
-    );
-    let woods = Woods {
-        trees: 600,
-        undergrowth: 10,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(5, 10);
-    scatter(land, rng, n, 6, k.boulder);
-    let n = rng.range(3, 7);
-    scatter(land, rng, n, 6, k.bush);
-    if rng.chance(35) {
-        let n = rng.range(1, 2);
-        scatter(land, rng, n, 16, k.standing_stone);
     }
 }
 
