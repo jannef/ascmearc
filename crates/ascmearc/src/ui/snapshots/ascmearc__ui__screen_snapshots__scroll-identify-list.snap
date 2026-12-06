@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  There are several objects here.
@@ -17,9 +16,9 @@ expression: shown
            │ Melee weapons                                                              │
            │ > a - ) a dagger (magic) (+0 hit, 1d4, range 5)                     450 g  │
            │ Scrolls                                                                    │
-           │   b - ? 2 scrolls labelled WOKZUN                                   100 g  │
-           │   c - ? 2 scrolls labelled THUDUPRA                                 100 g  │
-           │   d - ? 2 scrolls labelled HUHU                                     100 g  │
+           │   b - ? 2 scrolls labelled BARWOK                                   100 g  │
+           │   c - ? 2 scrolls labelled ROIX                                     100 g  │
+           │   d - ? 2 scrolls labelled ALFOO                                    100 g  │
            │                                                                            │
            │ a-d or Enter identify   Esc cancel                                         │
            └────────────────────────────────────────────────────────────────────────────┘
