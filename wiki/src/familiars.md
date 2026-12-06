@@ -75,6 +75,12 @@ and each of the first rungs lifts your familiar's level above yours. It keeps th
 level. The exact steps are in the familiar's rules below. A familiar that comes back comes at the
 rung of the call that brought it.
 
+At the top rung your familiar also takes on a little of your soul's side. If your
+[alignment](alignment.md) is good, it comes [celestial](races.md#talent-celestial); if evil,
+[infernal](races.md#talent-infernal); right in the middle, neither. Either way it sees in the dark
+and shrugs off some harm of a few kinds. Only a natural beast takes one: a fiend familiar, or a
+rat, never does.
+
 ## A greater familiar's senses
 
 A greater or fiend familiar shares what it has with you. It works while the familiar stands on the

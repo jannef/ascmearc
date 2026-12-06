@@ -201,6 +201,8 @@ fn without_talents_a_level_asks_for_none() {
     files.remove("data/talents.toml");
     files.remove("data/talents/");
     files.remove("data/background.toml");
+    // The familiar's top-rung templates are talents.
+    files.remove("data/familiars.toml");
     let content = Arc::new(Content::load(&files).expect("content without talents"));
     let mut w = world_with(content);
     reach(&mut w, 3);

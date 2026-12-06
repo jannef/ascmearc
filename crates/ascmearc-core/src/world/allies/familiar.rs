@@ -14,6 +14,9 @@
 //!   degrees she would cast it now, **with her as the giver**, and refreshes every other hex of
 //!   hers on the target at its own degree (a hex that stacks by refreshing): her hexes stick, and
 //!   everything that reads "a hex of hers" (Cackle, the tithe) sees them;
+//! - **the top rung's template** (in [`World::make_familiar`]): called at a rung above the
+//!   graded ones, it is given the template of its caster's lean (`familiars.toml`'s `[template]`,
+//!   [`World::bestow`]), if its body fits it;
 //! - **its tier's powers** ([`powers`]; `familiars.toml`'s `[[tier]]`, each adding to the tiers
 //!   below): a greater familiar's senses are its master's (`perception/seeing.rs`), and its blow
 //!   bites harder at what she has hexed ([`World::familiar_bite`]); a fiend familiar's master is
@@ -25,6 +28,7 @@
 //! effect.
 
 use crate::action::{AttackKind, Event};
+use crate::alignment::Alignment;
 use crate::character::RememberedFamiliar;
 use crate::combat::Blow;
 use crate::content::{Content, CreatureId, FamiliarPowers, LevelKind, Stacking, data_line};
@@ -90,7 +94,9 @@ impl World {
 
     /// Makes a familiar of type `creature` called by a familiar spell of `tier` cast at `rung`
     /// at `at`: at the player's grade lifted by the rung (`FamiliarRules::lift`, kept as its
-    /// `lift`), whole, named, and said: "Tibb, your cat, winds about your ankles." On
+    /// `lift`), given the template of the player's lean at a rung above the graded ones
+    /// (`FamiliarRules::template`, if its body fits), whole, named, and said: "Tibb, your cat,
+    /// winds about your ankles." On
     /// the overworld it is in the retinue. With `returning`, the name of the familiar she
     /// remembers, it is that one come back: "Tibb, your cat, comes back to you out of the
     /// dark." Either way it is the one her character remembers from now on
@@ -117,6 +123,12 @@ impl World {
             quarry: None,
         };
         let id = self.make_ally(creature, at, AllySource::Familiar(data), None);
+        let me = self.state.player();
+        let lean = (me.leans(Alignment::Good), me.leans(Alignment::Evil));
+        if let Some(template) = (content.familiars()).and_then(|r| r.template(rung, lean.0, lean.1))
+        {
+            self.bestow(id, template, None);
+        }
         let back = returning.is_some();
         let name = returning.unwrap_or_else(|| name_for(&content, self.state.seed, id));
         if let Some(actor) = self.state.actors.get_mut(&id) {

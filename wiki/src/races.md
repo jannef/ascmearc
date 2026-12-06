@@ -60,7 +60,8 @@ too: the [potentials table](stats.md#potentials) shows them with it.
 
 A template is part of your body, like a [profane gift](profane-gifts.md). It stays with you
 whatever happens to your body or your race. It can only be given to a body of the sort it fits.
-The table gives each template's numbers exactly:
+Celestial and Infernal are not for characters: a [familiar](familiars.md#a-stronger-call) called
+at the top rung takes one. The table gives each template's numbers exactly:
 
 {{#include generated/templates.md}}
 
