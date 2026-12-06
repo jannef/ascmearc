@@ -222,11 +222,12 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Offence(OffenceEffect::WeaponMarks { .. })
                 | TalentEffect::Growth(GrowthEffect::ExtraPick { .. })
                 | TalentEffect::Growth(GrowthEffect::FreePick { .. })
+                | TalentEffect::Growth(GrowthEffect::SchoolMarks { .. })
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })
                 | TalentEffect::Resource(ResourceEffect::GrantsResource { .. })
-                | TalentEffect::Beast(BeastEffect::Companion | BeastEffect::Familiar)
+                | TalentEffect::Beast(BeastEffect::Companion)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })
                 // No gift makes the player immune (the ratfolk craving is the one way).
                 | TalentEffect::Vigour(VigourEffect::Immune { .. })

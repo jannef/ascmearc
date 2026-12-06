@@ -1,46 +1,34 @@
-//! The witch's familiar (docs/design/witch-familiar.md, §16
-//! the owner's round; `docs/dev/familiar.md`): a small beast of the old craft at her heel. It is
-//! an ally of the core (`ally.rs`) with `source = Familiar(CompanionData)`, `until = None`: a
-//! **kept** beast ([`crate::world::AllySource::kept`]) as the ranger's companion is, so it is named,
-//! grows with its master's level, always comes along, and leaves a corpse by the companion's
-//! rules (`companion.rs`). What is its own:
+//! The familiar (`docs/dev/familiar.md`): a small beast of the old craft at its caster's heel,
+//! called by a familiar spell (`world/magic/familiar_spell.rs`). It is an ally of the core
+//! (`ally.rs`) with `source = Familiar(CompanionData)`, `until = None`: a **kept** beast
+//! ([`crate::world::AllySource::kept`]) as the ranger's companion is, so it is named, grows with
+//! its master's level, always comes along, and leaves a corpse by the companion's rules
+//! (`companion.rs`). What is its own:
 //!
-//! - **how it comes**: Familiar (the witch's level 1, `TalentMods::familiar`) brings one as the
-//!   run begins ([`World::bring_familiar`]): a beast drawn from the character's race's list in
-//!   `data/familiars.toml`, or at `rare_per_mille` from the rares, on the stream
-//!   `familiar/<race>,<gender>,<class>` (two draws); its name on `companion/name/<actor id>`
-//!   (one draw). A run restored makes none; with a familiar already, none;
+//! - **how it comes** ([`World::make_familiar`]): at a free cell beside its master (in the
+//!   retinue on the overworld), named on `companion/name/<actor id>` (one draw) unless it is the
+//!   one remembered come back, and remembered from then on (`Character::familiar`, with its
+//!   tier); one of a lower tier gives way to it ([`World::familiar_departs`]);
 //! - **the touch** ([`World::familiar_touch`], from `fight.rs::resolve`): a hit of its that
 //!   leaves the target alive lays its master's hex (`[familiar] touch`, Evil eye's status) at the
 //!   degrees she would cast it now, **with her as the giver**, and refreshes every other hex of
 //!   hers on the target at its own degree (a hex that stacks by refreshing): her hexes stick, and
 //!   everything that reads "a hex of hers" (Cackle, Malison) sees them;
 //! - **the harrying** ([`World::quarry`], from `ally.rs::ally_plan`): a familiar picks the nearest
-//!   creature under a hex of its master's before any other, under its order's reach;
-//! - **Call familiar** ([`World::start_calling`], `use:call_familiar`): with none alive and no
-//!   hostile in sight, an hour's sitting (`call_turns` turns of the `call_familiar` action through
-//!   [`World::keep_at`]: anything that would stop a rest stops it, the time spent and nothing
-//!   else lost), and a beast at her feet. No mana, no cooldown, no count, no marks. A witch
-//!   who has had one (`Character::familiar`, set as her first comes) gets **that one back**,
-//!   its kind and name, at the grade her level gives now, with no draw; one who never had one
-//!   draws: [`calling_draw`] is the start's draw, on the gameplay stream, with `bargain_kinds`
-//!   (the imp) in her race's list from `bargain_level` of her class on.
+//!   creature under a hex of its master's before any other, under its order's reach.
 //!
-//! Nothing here draws from any stream but the start's, a kept beast's name's, and a calling's. A
-//! run without a familiar calls none of it to any effect.
+//! Nothing here draws but a new familiar's name. A run without a familiar calls none of it to any
+//! effect.
 
 use crate::action::{AttackKind, Event};
-use crate::character::{CharacterSpec, RememberedFamiliar};
-use crate::content::{ActionKind, Content, CreatureId, LevelKind, Stacking, data_line};
+use crate::character::RememberedFamiliar;
+use crate::content::{Content, CreatureId, LevelKind, Stacking, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::rng::Rng;
-use crate::rng::draw;
 use crate::world::combat::fight;
-use crate::world::turn::rest::Ended;
-use crate::world::{Actor, ActorId, AllySource, CompanionData, Spent, World, WorldState};
-use std::cell::Cell;
+use crate::world::{Actor, ActorId, AllySource, CompanionData, World, WorldState};
 
 impl Actor {
     /// Its familiar data, if it is someone's familiar.
@@ -50,38 +38,6 @@ impl Actor {
             _ => None,
         }
     }
-}
-
-/// The familiar a character of `spec` draws in the run of `seed`: at `rare_per_mille` one of the
-/// rares, else one of the race's list (`None` without the data or a list for the race). Two
-/// draws on `familiar/<spec>`, and nothing else.
-pub fn draw(content: &Content, seed: u64, spec: &CharacterSpec) -> Option<CreatureId> {
-    let rules = &content.familiars()?.start;
-    let list = rules.list_of(&spec.race)?;
-    let mut rng = Rng::stream(seed, &format!("familiar/{spec}"));
-    let rare = rng.below(1000) < rules.rare_per_mille;
-    let pool = if rare { rules.rare.as_slice() } else { list };
-    let at = rng.below(u32::try_from(pool.len()).unwrap_or(u32::MAX));
-    pool.get(at as usize).copied()
-}
-
-/// What a calling brings a character of race `race` at `level` of their class: at `rare_per_mille`
-/// one of the rares, else one of the race's list, with `bargain_kinds` among them from
-/// `bargain_level` on (`None` without the data or a list for the race). Two draws on `rng`.
-pub fn calling_draw(content: &Content, rng: &mut Rng, race: &str, level: u8) -> Option<CreatureId> {
-    let rules = content.familiars()?;
-    let list = rules.start.list_of(race)?;
-    let rare = rng.below(1000) < rules.start.rare_per_mille;
-    let mut pool = if rare {
-        rules.start.rare.clone()
-    } else {
-        list.to_vec()
-    };
-    if !rare && level >= rules.bargain_level {
-        pool.extend_from_slice(&rules.bargain_kinds);
-    }
-    let at = rng.below(u32::try_from(pool.len()).unwrap_or(u32::MAX));
-    pool.get(at as usize).copied()
 }
 
 /// The name of the familiar that is actor `id` in the run of `seed`: one draw on
@@ -103,33 +59,9 @@ impl World {
             .find(|id| self.state.actors[id].familiar().is_some())
     }
 
-    /// Familiar's beast as the run begins (the module docs): drawn, made beside the player (into
-    /// the retinue on the overworld), named, and said: "Tibb, your cat, winds about your
-    /// ankles." Nothing without the talent, the data, the ally core, a character, or with a
-    /// familiar already.
-    pub(in crate::world) fn bring_familiar(&mut self) {
-        let content = self.content.clone();
-        if self.familiar().is_some() || content.allies().is_none() {
-            return;
-        }
-        // Keyed by the lineage (a half-elf's list), `character/template.rs`.
-        let Some(spec) = self.lineage_spec() else {
-            return;
-        };
-        if !self.state.player().talent_mods(&content).beast.familiar {
-            return;
-        }
-        let Some(creature) = draw(&content, self.state.seed, &spec) else {
-            return;
-        };
-        if let Some(at) = self.familiar_cell() {
-            self.make_familiar(creature, at, None);
-        }
-    }
-
     /// Where a new familiar comes: a free cell near the player, or their own on the overworld,
     /// where it joins the retinue; `None` with no free cell.
-    fn familiar_cell(&self) -> Option<Pos> {
+    pub(in crate::world) fn familiar_cell(&self) -> Option<Pos> {
         let here = self.player_pos();
         if self.state.current().record.kind == LevelKind::Overworld {
             return Some(here);
@@ -138,12 +70,20 @@ impl World {
         (at != here).then_some(at)
     }
 
-    /// Makes a familiar of type `creature` at `at`, at the player's grade, whole, named, and
-    /// said: "Tibb, your cat, winds about your ankles." On the overworld it is in the retinue.
-    /// With `returning`, the name of the familiar she remembers, it is that one come back:
-    /// "Tibb, your cat, comes back to you out of the dark." Either way it is the one her
-    /// character remembers from now on (`Character::familiar`).
-    fn make_familiar(&mut self, creature: CreatureId, at: Pos, returning: Option<String>) {
+    /// Makes a familiar of type `creature` called by a familiar spell of `tier` at `at`, at the
+    /// player's grade, whole, named, and said: "Tibb, your cat, winds about your ankles." On
+    /// the overworld it is in the retinue. With `returning`, the name of the familiar she
+    /// remembers, it is that one come back: "Tibb, your cat, comes back to you out of the
+    /// dark." Either way it is the one her character remembers from now on
+    /// (`Character::familiar`). The last turn's perception did not know it: it perceives once
+    /// more.
+    pub(in crate::world) fn make_familiar(
+        &mut self,
+        (creature, tier): (CreatureId, u8),
+        at: Pos,
+        returning: Option<String>,
+        events: &mut Vec<Event>,
+    ) {
         let content = self.content.clone();
         let overworld = self.state.current().record.kind == LevelKind::Overworld;
         let own = content.creature(creature).level;
@@ -172,6 +112,7 @@ impl World {
             character.familiar = Some(RememberedFamiliar {
                 creature,
                 name: name.clone(),
+                tier,
             });
         }
         let kind = fight::creature(content.creature(creature));
@@ -185,83 +126,27 @@ impl World {
             (false, None) => Msg::new(msg::allies::FAMILIAR_HEELS),
         };
         self.say(said.role("name", Phrase::literal(&name)).role("kind", kind));
+        self.end_seen(events, |_, _| {});
     }
 
-    /// `use:call_familiar`: the player sits down to call, or is refused with no time (module
-    /// docs). The ability itself and the statuses that block it are `use_class`'s.
-    pub(in crate::world) fn start_calling(&mut self) -> Spent {
-        use crate::ability::Unavailable;
-        let turns = (self.content.familiars())
-            .filter(|_| self.content.allies().is_some())
-            .map(|rules| rules.call_turns);
-        let Some(turns) = turns else {
-            self.say(msg::allies::NOTHING_COMES);
-            return Spent::Nothing;
-        };
-        match self.perception().calling_barred() {
-            Some(Unavailable::FamiliarLives) => self.say(msg::allies::FAMILIAR_LIVES),
-            Some(_) => self.say(msg::allies::NOT_WITH_THAT_WATCHING),
-            None => {
-                self.say(msg::allies::CALLING_BEGINS);
-                return Spent::Calling(turns);
-            }
-        }
-        Spent::Nothing
-    }
-
-    /// Calls turn after turn until the ritual is done or something interrupts (module docs).
-    pub(in crate::world) fn calling(&mut self, turns: u32, events: &mut Vec<Event>) {
-        let left = Cell::new(turns);
-        let ended = self.keep_at(
-            events,
-            |_| left.get() > 0,
-            |w, _| {
-                left.set(left.get() - 1);
-                w.price_of(w.state.player, ActionKind::CallFamiliar)
-            },
-        );
-        match ended {
-            Ended::Died => {}
-            _ if left.get() == 0 => self.finish_calling(events),
-            Ended::Came(came) => {
-                let came = self.came_msg(came);
-                self.say(Msg::new(msg::allies::CALLING_BROKEN_BY).role("came", came));
-            }
-            Ended::Said | Ended::Done => self.say(msg::allies::CALLING_BROKEN),
-        }
-    }
-
-    /// The hour is up: the familiar she remembers back at her feet, or, for one who never had
-    /// one, the draw on the gameplay stream and a new one; nothing with no list for her race or
-    /// no free cell (the hour is spent either way).
-    fn finish_calling(&mut self, events: &mut Vec<Event>) {
-        let content = self.content.clone();
-        let remembered = (self.state.character.as_ref()).and_then(|c| c.familiar.clone());
-        if let Some(RememberedFamiliar { creature, name }) = remembered {
-            let Some(at) = self.familiar_cell() else {
-                self.say(msg::allies::NOTHING_COMES);
-                return;
-            };
-            self.make_familiar(creature, at, Some(name));
-            return self.perceive_familiar(events);
-        }
-        let level = self.player_level();
-        let drawn = self.lineage_spec().and_then(|spec| {
-            let mut rng = draw!(self, "familiar/calling/player");
-            calling_draw(&content, &mut rng, &spec.race, level)
-        });
-        let (Some(creature), Some(at)) = (drawn, self.familiar_cell()) else {
-            self.say(msg::allies::NOTHING_COMES);
+    /// The player's familiar `id` gives way to one of a higher tier: it goes, wherever it is,
+    /// leaving nothing behind (no corpse, no pile), and she is told so: "Tibb, your cat, goes
+    /// back into the dark."
+    pub(in crate::world) fn familiar_departs(&mut self, id: ActorId, events: &mut Vec<Event>) {
+        let Some(actor) = self.state.actors.remove(&id) else {
             return;
         };
-        self.say(msg::allies::SOMETHING_COMES);
-        self.make_familiar(creature, at, None);
-        self.perceive_familiar(events);
-    }
-
-    /// The last turn's perception did not know the familiar just come: it perceives once more.
-    fn perceive_familiar(&mut self, events: &mut Vec<Event>) {
-        self.end_seen(events, |_, _| {});
+        let name = actor.familiar().map(|d| d.name.clone()).unwrap_or_default();
+        let kind = fight::creature(self.content.creature(actor.creature));
+        if actor.level == self.state.current_level && !actor.in_retinue() {
+            events.push(Event::Departed {
+                actor: id,
+                at: actor.pos,
+            });
+            self.fallen.push(actor);
+        }
+        let said = Msg::new(msg::allies::FAMILIAR_DEPARTS);
+        self.say(said.role("name", Phrase::literal(&name)).role("kind", kind));
     }
 
     /// The touch (the module docs): `attacker`'s melee hit landed on `target`, who lives. When
@@ -340,9 +225,22 @@ impl World {
 }
 
 #[cfg(test)]
-#[path = "familiar_tests.rs"]
-mod tests;
+impl World {
+    /// Tests: a familiar comes to the player, the first beast of their race's first-tier list,
+    /// as a cast of Call familiar brings one (`familiar_spell.rs`).
+    pub(in crate::world) fn give_familiar(&mut self) {
+        let race = self.lineage_spec().expect("a character").race;
+        let rules = self.content.familiars().expect("familiars.toml");
+        let list = rules
+            .tier(1)
+            .and_then(|t| t.list_of(&race))
+            .expect("a list");
+        let creature = list[0];
+        let at = self.familiar_cell().expect("room for it");
+        self.make_familiar((creature, 1), at, None, &mut Vec::new());
+    }
+}
 
 #[cfg(test)]
-#[path = "familiar_call_tests.rs"]
-mod call_tests;
+#[path = "familiar_tests.rs"]
+mod tests;

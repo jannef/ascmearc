@@ -879,7 +879,7 @@ pub struct Content {
     /// The animal companion's data (`data/companions.toml`); none without
     /// the file, when no companion can be made.
     companions: Option<CompanionRules>,
-    /// The witch's familiar's data (`data/familiars.toml`); none without the
+    /// The familiar's data (`data/familiars.toml`); none without the
     /// file, when no familiar can be made.
     familiars: Option<FamiliarRules>,
     /// The rules of stat training (`data/stats.toml`).

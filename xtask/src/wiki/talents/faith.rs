@@ -13,6 +13,15 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              damaged stat"
                 .to_string()
         }
+        FaithEffect::PrayerPrice { percent } => {
+            format!("an answered prayer costs {percent} % of its price in piety (rounded up)")
+        }
+        FaithEffect::PietyGain { percent } => format!(
+            "every gain in piety is {percent} % more (rounded down: a gain under {} gains no \
+             more), from deeds, kills, worship, and offerings, never past worship's cap; a \
+             loss stays as it is",
+            100_u32.div_ceil(u32::from(percent).max(1))
+        ),
         FaithEffect::LayOnHands { per_level } => {
             format!("active (the time of a cast): {per_level} hit points per level back at once")
         }

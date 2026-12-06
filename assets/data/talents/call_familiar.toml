@@ -1,0 +1,8 @@
+[[talent]]
+id = "call_familiar"
+name = "Call familiar"
+tree = "class"
+granted = true
+description = "Call a small beast of the old craft to your heel (a spell, paid in mana): its touch is your evil eye, and it goes for what you have hexed."
+effects = [{ kind = "spell", spell = "call_familiar" }]
+systems = ["spells", "mana", "allies"]

@@ -118,9 +118,5 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
              with less, it hits",
             resource_name(content, &resource).to_lowercase()
         ),
-        MartialEffect::Volley { shots } => format!(
-            "active (the time of one shot, one exertion), at a cell: {shots} shots of the readied \
-             missile weapon"
-        ),
     }
 }

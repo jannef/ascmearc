@@ -454,7 +454,7 @@ cases! {
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:abjuration*150 talent:petrifying_gaze talent:undertow \
+        actions: "xp:1300000 advance:appraise*150 talent:petrifying_gaze talent:undertow \
                   talent:healthy talent:mighty_kick talent:light_step talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
@@ -469,7 +469,7 @@ cases! {
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:music*60 advance:abjuration*90 talent:petrifying_gaze \
+        actions: "xp:1300000 advance:music*60 advance:appraise*90 talent:petrifying_gaze \
                   talent:undertow talent:healthy talent:mighty_kick talent:light_step \
                   talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
@@ -546,7 +546,7 @@ fn giving_with_two_kept_beasts_beside() {
         let case = Case {
             name,
             scenario: "nook",
-            actions: "tame:N",
+            actions: "use:call_familiar tame:N",
             screen: Some("give"),
             keys,
             ..BASE

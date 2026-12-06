@@ -26,7 +26,7 @@ cases! {
         name: "character-screen-familiar",
         status_bar: true,
         character: Some("human,female,witch"),
-        run: true,
+        actions: "use:call_familiar",
         screen: Some("character"),
         size: (100, 40),
         ..BASE

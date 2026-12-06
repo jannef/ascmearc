@@ -350,7 +350,8 @@ fn a_witch_with_a_familiar_may_still_tame_a_companion() {
     let mut w = world_with("hound", None, "witch", "\"dried_meat*2\"");
     train(&mut w, Some(200));
     let hound = beast(&w);
-    assert!(w.familiar().is_some(), "the witch begins with a familiar");
+    w.give_familiar();
+    assert!(w.familiar().is_some());
     assert!(w.companion().is_none());
     assert!(tame(&mut w).took_turn);
     assert_eq!(w.companion(), Some(hound), "{:?}", texts(&w));

@@ -28,7 +28,7 @@ The chapters, in order:
 | The trial | what it cost you, and what you kept |
 | Fortune | what was given you |
 | Leaving | why you left |
-| The companion | how the beast at your side came to be yours: told only to one who begins with a [companion](companions.md#companions) or a [familiar](familiars.md#familiars) |
+| The companion | how the beast at your side came to be yours: told only to one who begins with a [companion](companions.md#companions) |
 | The road | how you came to where the run begins: [the Ascmearc](ascmearc.md)'s own chapter |
 | The errand | why you came: the Ascmearc's other chapter, the reason you want [the ducal ring](ascmearc.md#leaving-the-march) |
 
@@ -152,11 +152,9 @@ start the [skill](skills.md) if you were not trained in it, or raise it if you w
 
 ### The companion
 
-Told only to one who begins with an [animal companion](companions.md#companions) or a
-[familiar](familiars.md#familiars). There is one sentence for each beast a companion's start may
-bring, and one for each beast a familiar's start may bring (the witch's own tales, apart from the
-ranger's). A plain one covers a beast with no tale of its own: the rare black hound and panther of a
-witch's start.
+Told only to one who begins with an [animal companion](companions.md#companions). There is one
+sentence for each beast a companion's start may bring. A plain one covers a beast with no tale of
+its own.
 
 {{#include generated/background-companion.md}}
 

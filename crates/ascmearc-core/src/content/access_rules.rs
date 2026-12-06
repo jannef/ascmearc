@@ -245,7 +245,7 @@ impl Content {
         self.companions.as_ref()
     }
 
-    /// The witch's familiar's data (`data/familiars.toml`); `None` without
+    /// The familiar's data (`data/familiars.toml`); `None` without
     /// the file, when no familiar can be made.
     pub fn familiars(&self) -> Option<&FamiliarRules> {
         self.familiars.as_ref()

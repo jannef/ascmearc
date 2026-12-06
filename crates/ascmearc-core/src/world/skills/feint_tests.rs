@@ -289,15 +289,8 @@ fn a_bump_attack_feints_after_its_blows() {
 }
 
 #[test]
-fn practised_feint_is_the_bards_at_twelve() {
+fn practised_feint_raises_the_feint() {
     let content = builtin();
-    let bard = (content.classes().iter())
-        .find(|c| c.id == "bard")
-        .expect("the bard");
-    assert!(
-        (bard.abilities.iter()).any(|(level, talent)| *level == 12 && talent == "practised_feint"),
-        "the bard's level 12"
-    );
     let mut w = liar("thief", Some(1));
     assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
     w.player_mut().talents.take("practised_feint", None);

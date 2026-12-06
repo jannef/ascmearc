@@ -1,6 +1,6 @@
-//! Jack of all trades (the bard's; the bard design §7): the
+//! Jack of all trades (the bard's; the bard design §3): the
 //! `take_up_skills` hand-out. Every skill of the content the player is not trained in, but
-//! those the effect excepts (Sneak attack, the thief's), is taken up at the effect's dice,
+//! those the effect excepts (the bard's, the schools of magic), is taken up at the effect's dice,
 //! rolled from the `levels` stream in skill file order: whatever skills the content holds, never
 //! a list of its own, so a skill added later is taken up too. Trained from then on, the skills
 //! are shown, marked by use, rollable at a level, and trained at all for every rule that asks.

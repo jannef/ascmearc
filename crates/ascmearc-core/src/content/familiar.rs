@@ -1,11 +1,10 @@
-//! The witch's familiar's data (`assets/data/familiars.toml`; "The familiar";
-//! docs/design/witch-familiar.md §9.1 and §16; `docs/dev/familiar.md`): the starting beasts by
-//! race and the rares, the hex its touch lays, the names, and how each kind arrives. The rules
-//! live in `world/allies/familiar.rs`; the kept beasts' growth is `companions.toml`'s, the ally core's
-//! constants `allies.toml`. The file is optional: without it no familiar can be made, and nothing
-//! here is read.
+//! The familiar's data (`assets/data/familiars.toml`; `docs/dev/familiar.md`): the familiar
+//! spells' tiers and the beasts each calls, the hex its touch lays, the names, and how each kind
+//! arrives. The rules live in `world/allies/familiar.rs` and `world/magic/familiar_spell.rs`; the
+//! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`. The file
+//! is optional: without it no familiar can be made, and nothing here is read.
 
-use super::race_beasts::{self, RaceBeasts, StartSpec};
+use super::race_beasts;
 use super::{Content, ContentError, CreatureId, SpellId, SpellPurpose};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -13,8 +12,8 @@ use std::collections::BTreeMap;
 /// The numbers of the familiar.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FamiliarRules {
-    /// The starting beasts by race and the rares (`[start]`).
-    pub start: RaceBeasts,
+    /// The familiar spells' tiers, tier 1 first (`[[tier]]`).
+    pub tiers: Vec<FamiliarTier>,
     /// The hex spell whose status a familiar's blow lays (`kind = "hex"`, with a status).
     pub touch: SpellId,
     /// How far its nose reaches for a master with Familiar's senses, at the least.
@@ -23,12 +22,22 @@ pub struct FamiliarRules {
     pub names: Vec<String>,
     /// How each kind arrives ("winds about your ankles"), by creature.
     pub arrives: Vec<(CreatureId, String)>,
-    /// Call familiar's ritual, in turns of the `call_familiar` action.
-    pub call_turns: u32,
-    /// What a calling may also draw from `bargain_level` of her class on.
-    pub bargain_kinds: Vec<CreatureId>,
-    /// The level of her class that opens `bargain_kinds`.
-    pub bargain_level: u8,
+}
+
+/// What a familiar spell of one tier calls (`[[tier]]`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FamiliarTier {
+    /// The beasts by race, by race id, in the races' order.
+    pub by_race: Vec<(String, Vec<CreatureId>)>,
+}
+
+impl FamiliarTier {
+    /// The beasts a caster of race `race` may call, if the tier has a list for it.
+    pub fn list_of(&self, race: &str) -> Option<&[CreatureId]> {
+        (self.by_race.iter())
+            .find(|(r, _)| r == race)
+            .map(|(_, list)| list.as_slice())
+    }
 }
 
 #[derive(Deserialize)]
@@ -36,20 +45,30 @@ pub struct FamiliarRules {
 struct File {
     names: Vec<String>,
     touch: String,
-    call_turns: u32,
-    bargain_kinds: Vec<String>,
-    bargain_level: u8,
     nose: i32,
-    start: StartSpec,
+    #[serde(default)]
+    tier: Vec<TierSpec>,
     arrives: BTreeMap<String, String>,
 }
 
+/// A `[[tier]]` as written.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TierSpec {
+    by_race: BTreeMap<String, Vec<String>>,
+}
+
 impl FamiliarRules {
-    /// Every beast a start or a calling may draw: [`RaceBeasts::every_start`], then the
-    /// bargain's.
+    /// Tier `tier` (from 1), if the file has it.
+    pub fn tier(&self, tier: u8) -> Option<&FamiliarTier> {
+        self.tiers.get(usize::from(tier).checked_sub(1)?)
+    }
+
+    /// Every beast a familiar spell may call, each once, tier by tier in file order.
     pub fn every_kind(&self) -> Vec<CreatureId> {
-        let mut out = self.start.every_start();
-        for id in &self.bargain_kinds {
+        let mut out: Vec<CreatureId> = Vec::new();
+        let lists = self.tiers.iter().flat_map(|t| t.by_race.iter());
+        for id in lists.flat_map(|(_, list)| list.iter()) {
             if !out.contains(id) {
                 out.push(*id);
             }
@@ -64,17 +83,29 @@ impl FamiliarRules {
             .map(|(_, line)| line.as_str())
     }
 
-    /// Parses `data/familiars.toml` once the creatures, the races, and the spells are known: its
-    /// `[start]` as [`RaceBeasts::parse`] checks it, `touch` a hex spell that lays a status (the
-    /// touch lays it), the names not empty (the draw indexes them), and the `arrives` lines
-    /// naming known creatures.
+    /// Parses `data/familiars.toml` once the creatures, the races, and the spells are known:
+    /// each tier's lists as [`race_beasts::by_race`] checks them, every familiar spell's tier
+    /// one of the file's, `touch` a hex spell that lays a status (the touch lays it), the names
+    /// not empty (the draw indexes them), and the `arrives` lines naming known creatures.
     pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(path, m);
         let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let bargain_kinds = (file.bargain_kinds.iter())
-            .map(|n| race_beasts::beast(path, content, "`bargain_kinds`", n))
-            .collect::<Result<Vec<_>, _>>()?;
-        let start = RaceBeasts::parse(path, file.start, content)?;
+        let mut tiers = Vec::new();
+        for (at, tier) in file.tier.iter().enumerate() {
+            let table = format!("tier.{}.by_race", at + 1);
+            let by_race = race_beasts::by_race(path, &table, &tier.by_race, content)?;
+            tiers.push(FamiliarTier { by_race });
+        }
+        if let Some(spell) = (content.spells().iter()).find(|s| {
+            s.effect
+                .familiar
+                .is_some_and(|t| usize::from(t) > tiers.len())
+        }) {
+            return Err(err(format!(
+                "spell `{}` calls a familiar of a tier the file has not",
+                spell.id
+            )));
+        }
         let touch = (content.spell_id(&file.touch))
             .filter(|&s| {
                 let spell = content.spell(s);
@@ -93,17 +124,13 @@ impl FamiliarRules {
                 .ok_or_else(|| err(format!("`arrives`: unknown creature `{name}`")))?;
             arrives.push((id, line.clone()));
         }
-        let rules = FamiliarRules {
-            start,
+        Ok(FamiliarRules {
+            tiers,
             touch,
             nose: file.nose,
             names,
             arrives,
-            call_turns: file.call_turns,
-            bargain_kinds,
-            bargain_level: file.bargain_level,
-        };
-        Ok(rules)
+        })
     }
 }
 
@@ -128,18 +155,16 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_file_loads_and_every_race_has_a_list() {
+    fn the_shipped_file_loads_and_every_race_has_a_first_tier_list() {
         let content = crate::test_support::builtin();
         let rules = content.familiars().expect("familiars.toml");
+        let first = rules.tier(1).expect("tier 1");
         for race in &content.races().list {
-            let list = rules
-                .start
+            let list = first
                 .list_of(&race.id)
                 .unwrap_or_else(|| panic!("{}", race.id));
             assert!(!list.is_empty(), "{}", race.id);
         }
-        let imp = content.creature_id("imp").unwrap();
-        assert!(rules.every_kind().contains(&imp) && !rules.start.every_start().contains(&imp));
     }
 
     #[test]
@@ -147,10 +172,10 @@ mod tests {
         let err = |r: Result<Content, String>| r.expect_err("refused");
         assert!(
             err(familiars(|t| t.replace(
-                "rare = [\"black_hound\", \"panther\"]",
-                "rare = [\"nothing\"]"
+                "human = [\"cat\", \"toad\", \"hare\"]",
+                "human = [\"nothing\"]"
             )))
-            .contains("`start.rare`: unknown creature"),
+            .contains("`tier.1.by_race.human`: unknown creature"),
         );
         assert!(
             err(familiars(
@@ -169,13 +194,11 @@ mod tests {
             )))
             .contains("no hex spell"),
         );
-        assert!(
-            err(familiars(|t| t.replace(
-                "bargain_kinds = [\"imp\"]",
-                "bargain_kinds = [\"nothing\"]"
-            )))
-            .contains("`bargain_kinds`: unknown creature")
-        );
+        // A familiar spell of a tier the file lacks.
+        let first = FAMILIARS.find("[[tier]]").expect("a tier");
+        let end = FAMILIARS.find("[arrives]").expect("the arrivals");
+        let none = |t: &str| format!("{}{}", &t[..first], &t[end..]);
+        assert!(err(familiars(none)).contains("calls a familiar of a tier"));
         // Without the file, no familiar at all, and nothing else minds.
         let mut files = ContentFiles::builtin();
         files.remove("data/familiars.toml");

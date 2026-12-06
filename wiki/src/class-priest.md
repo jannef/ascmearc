@@ -25,15 +25,18 @@ first, and until then your prayer waits. Any faith open to your people will do. 
 ## Abilities
 
 **The priest's prayer** is the [prayer](abilities.md#ability-pray) everyone with a faith has,
-no deeper. It costs no [mana](mana.md#spending-it), takes the time of a spell, and costs the
-same [price](prayer.md#the-price) as anyone's. Your levels do not change it: your
+no deeper. It costs no [mana](mana.md#spending-it) and takes the time of a spell. Its
+[price](prayer.md#the-price) is lower for you: you are **[Ordained](#talent-ordained)** from
+level 1, so every answered prayer costs 75 % of what it costs anyone else, rounded up. At 0
+piety that is 38 instead of 50, and 19 instead of 25 at an altar of your own faith. The
+[strain](prayer.md#strain) is the same as anyone's. Your levels do not change it: your
 [standing](piety.md#your-standing) does. Heard, it closes your [wounds](prayer.md#prayer-wounds);
 the better your god thinks of you, the more it reaches, up to everything at once (see
 [What it mends](prayer.md#what-it-mends)). A priest starts with no faith, like everyone, and
 no head start in piety: take up a faith at its altar first (see
 [Taking up a faith](altars-forges-springs.md#taking-up-a-faith)).
 
-Prayers too close together bring your god's wrath (the [strain](prayer.md#strain)). A priest
+Prayers too close together bring your god's wrath (the strain). A priest
 of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Your faith](character.md#your-faith)) is
 answered by the dark powers, with a twist: the sicknesses and poisons they cure pass to the
 nearest [creature](creatures.md) you see. A god you have displeased does not hear you: a priest

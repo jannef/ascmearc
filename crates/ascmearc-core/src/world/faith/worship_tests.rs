@@ -26,8 +26,14 @@ const ROOM: &str = "\
 const AWAY: Pos = Pos::new(1, 4);
 
 /// The built-in content with [`ROOM`], its altar written `altar`, and a human female warrior of
-/// faith `faith` at Neutral with `piety` with it, unhurt (nothing to pray for), no strain.
+/// faith `faith` at Neutral with `piety` with it, unhurt and at full mana (nothing to pray for),
+/// no strain.
 fn at(altar: &str, faith: &str, piety: i32) -> World {
+    at_as("warrior", altar, faith, piety)
+}
+
+/// [`at`], the player of class `class`.
+fn at_as(class: &str, altar: &str, faith: &str, piety: i32) -> World {
     let mut files = ContentFiles::builtin();
     files.insert(
         "levels/test_chapel.toml",
@@ -38,8 +44,10 @@ fn at(altar: &str, faith: &str, piety: i32) -> World {
     );
     files.insert(
         "scenarios/test_chapel.toml",
-        "name = \"T\"\nstart_level = \"test_chapel\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"warrior\" }\n",
+        &format!(
+            "name = \"T\"\nstart_level = \"test_chapel\"\n\
+         character = {{ race = \"human\", gender = \"female\", class = \"{class}\" }}\n"
+        ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_chapel", None).expect("world");
@@ -48,8 +56,12 @@ fn at(altar: &str, faith: &str, piety: i32) -> World {
     me.faith = Some(faith);
     me.alignment = Some(Score::new(0));
     me.hp_base = 1000;
-    let max = w.state.player().max_hp(&w.content);
+    let (max, mana) = (
+        w.state.player().max_hp(&w.content),
+        w.state.player().max_mana(&w.content),
+    );
     w.player_mut().hp = max;
+    w.player_mut().mana = mana;
     w.state.progress.prayer = None;
     w.state.progress.piety.insert(faith, Piety::new(piety));
     w
@@ -149,6 +161,19 @@ fn worship_stops_at_the_cap_and_says_so() {
     pray(&mut w);
     assert!(said(&w, "Your god has all it wants of your worship."));
     assert_eq!(piety(&w), 300);
+}
+
+#[test]
+fn anointed_worship_stops_at_the_cap() {
+    let mut w = at_as("paladin", &own("mynster"), "mynster", 0);
+    let worship = rules(&w);
+    let percent = w.state.player().talent_mods(&w.content).faith.piety_gain;
+    assert!(percent > 0, "Anointed held");
+    let faith = w.state.player().faith.expect("a faith");
+    (w.state.progress.piety).insert(faith, Piety::new(worship.cap - worship.piety));
+    pray(&mut w);
+    assert!(said(&w, "You worship."));
+    assert_eq!(piety(&w), worship.cap);
 }
 
 #[test]

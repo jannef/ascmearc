@@ -1,6 +1,6 @@
 # The classes: class actives and their refusals, the ascetic's tricks, Charge, Consecrate, talents given,
 # the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage,
-# Volley, War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
+# War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
 # `song`, `faith` phrases; `reason`, `came` nested messages;
 # `id` typed text; `gold` digits.
@@ -39,9 +39,7 @@ lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
 level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
-loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
-no_missile_weapon_ready = { text = "Sinulla ei ole ampuma-asetta valmiina.", of = "1c1e1e" }
 no_one_under_hex = { text = "Kukaan näkemistäsi ei ole kirouksesi alaisena.", of = "08559f" }
 no_quarrel_there = { text = "Sinulla ei ole siellä riitaa kenenkään kanssa.", of = "9803b9" }
 no_quarrel_with = { text = "Sinulla ei ole riitaa {who:gen} kanssa.", of = "017b57" }
@@ -50,7 +48,6 @@ nobody_beside_to_kick = { text = "Vierelläsi ei ole ketään potkaistavaa.", of
 nobody_there_to_charge = { text = "Siellä ei näy ketään, jota kohti rynnäköidä.", of = "4b63a1" }
 nobody_there_to_strike = { text = "Siellä ei ole ketään lyötävää.", of = "efe8e1" }
 not_carrying_that_much_gold = { text = "Sinulla ei ole niin paljon kultaa.", of = "19cc38" }
-nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi.", of = "822aa1" }
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }

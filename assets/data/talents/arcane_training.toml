@@ -1,11 +1,11 @@
 # Arcane training (the learning design §5.2; #988): the wizard's class ability, ten
 # points deeper in Decipher script, the skill spells are learned by (#1270; a bonus alone never
-# trains it).
+# trains it), and a quarter more training marks in every school's skill (#3114).
 [[talent]]
 id = "arcane_training"
 name = "Arcane training"
 tree = "class"
 granted = true
-description = "Your learning outruns your training: you read spells as one ten points deeper in Decipher script."
-effects = [{ kind = "skill", skill = "decipher_script", value = 10 }]
+description = "Your learning outruns your training: you read spells as one ten points deeper in Decipher script, and you learn every school of magic faster."
+effects = [{ kind = "skill", skill = "decipher_script", value = 10 }, { kind = "school_marks", value = 25 }]
 systems = ["spells"]
