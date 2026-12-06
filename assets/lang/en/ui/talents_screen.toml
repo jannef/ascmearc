@@ -37,6 +37,10 @@ text = "craving"
 [from_oath]
 text = "oath"
 
+# A template (the half-elf's).
+[from_template]
+text = "template"
+
 # A profane gift.
 [from_profane]
 text = "profane"

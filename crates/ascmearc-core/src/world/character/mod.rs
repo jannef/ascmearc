@@ -26,6 +26,7 @@ pub(in crate::world) mod stars;
 pub(in crate::world) mod stat_deeds;
 pub(in crate::world) mod stat_training;
 pub(in crate::world) mod talent;
+mod template;
 mod train;
 mod vigour;
 cfg_if! {
@@ -72,6 +73,7 @@ cfg_if! {
         mod talent_arms_tests;
         mod talent_tests;
         mod talent_wits_tests;
+        mod template_tests;
         mod waste_not_tests;
         mod weapon_roll_tests;
     }

@@ -73,7 +73,7 @@ fn the_price_is_three_casts_of_the_spell() {
     let mut w = world();
     w.player_mut().talents.take("archmage", None);
     let def = w.content.spell(sp("fireball"));
-    let base = w.state.player().spell_base(&w.content, def);
+    let base = w.state.player().spell_base(&w.content, def).asked;
     assert!(base < 26, "{base}");
     assert_eq!(cost(&w, "fireball"), 3 * base);
     // Without Scribe there is no price.

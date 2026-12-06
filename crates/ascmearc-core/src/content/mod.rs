@@ -268,6 +268,7 @@ mod swim;
 mod tag;
 mod talent;
 mod temper;
+mod template;
 mod terrain;
 #[cfg(test)]
 mod tests;
@@ -479,7 +480,7 @@ pub use quest::{
 };
 pub(crate) use quest_roll::roll_known;
 pub use quest_roll::{Candidate, Pick, Roll, Rolled, Variant, one_of};
-pub use race::{HUNGER, LightBlind, RaceDef, Races};
+pub use race::{HUNGER, LightBlind, Lineage, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
@@ -557,6 +558,7 @@ pub use talent::{
     TreeId,
 };
 pub use temper::TemperRules;
+pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
     Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, StairsDir, TerrainDef, TerrainId,
 };
@@ -994,6 +996,9 @@ pub struct Content {
     /// The profane gifts (`data/profane/`, docs/design/profane-gifts.md), talents of the
     /// `profane` tree too; none without the files or the talents.
     profane: ProfaneTable,
+    /// The templates (`data/templates/`, docs/design/polymorph.md §3), talents of the `template`
+    /// tree too; none without the files or the talents.
+    templates: TemplateTable,
     /// Special rooms' effects (`data/room_effects/`).
     room_effects: RoomEffects,
     /// What a place's ability draws (`data/outcomes/`), by id.
@@ -1219,6 +1224,7 @@ impl Content {
         }
         let mut book = std::mem::take(&mut content.talents);
         content.profane = profane::parse(files.table("profane"), &mut book, &content)?;
+        content.templates = template::parse(files.table("templates"), &mut book, &content)?;
         content.talents = book;
         content.talents.check_free_picks()?;
         content.check_class_tables()?;
@@ -1228,6 +1234,8 @@ impl Content {
             weapon_ability::parse(files.table("weapon_abilities"), &content)?;
         // The races' granted talents (Versatile) are talents of the racial tree.
         race::check_talents(&content.races, &content.talents)?;
+        // A lineage's template is a template.
+        race::check_lineages(&content.races, &content.talents, &content.templates)?;
         let path = "data/horoscope.toml";
         if let Some(text) = files.get_optional(path) {
             let mut horoscope = Horoscope::parse(path, text)?;

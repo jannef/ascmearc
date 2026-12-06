@@ -96,6 +96,7 @@ mod swimming;
 mod talents;
 mod temper;
 mod temperature;
+mod templates;
 mod terrain;
 mod traps;
 mod uniques;
@@ -254,6 +255,7 @@ const TOPICS: &[&[(&str, Table)]] = &[
     talents::TABLES,
     temper::TABLES,
     temperature::TABLES,
+    templates::TABLES,
     terrain::TABLES,
     traps::TABLES,
     uniques::TABLES,
@@ -632,7 +634,7 @@ mod tests {
         );
         has(
             "race-growth.md",
-            "| Half-elf | ×1.5 In, Wi, Pr; else ×1 | ×1 | ×1 |",
+            "| Half-elf | ×1.5 In, Wi, Pr; else ×1 | ×1.25 all | ×1.25 |",
         );
         has("race-growth.md", "| Dwarf | ×1 | ×1 | ×1 |");
         has("potentials.md", "| Dwarf | 17 | 13 | 19 |");

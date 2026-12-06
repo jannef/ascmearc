@@ -196,10 +196,11 @@ cast path shares.
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
     `spell_mana_percent` (Archmage −50, Empower −10) plus School focus's cost for a spell of
     its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of
-    `rank_mods`, negative), rounded down, at least 1 (`Actor::spell_base`,
-    what `World::spend_mana` is given), then `Actor::mana_cost` (Frugal caster and the worn
-    `mana_cost`, of Thrift, summed, at most 50 % off) inside
-    `spend_mana`. `ability::spell_unavailable(actor, content, spell)` is
+    `rank_mods`, negative), rounded down, at least 1: what is asked (`Actor::spell_base`, a
+    `talent::ManaPrice` whose `full` is the table's price with the rank's percent alone, what
+    `World::spend_mana` is given), then `Actor::mana_cost` (Frugal caster and the worn
+    `mana_cost`, of Thrift, summed) inside `spend_mana`, where the one cap of every cut holds
+    the result to at least `full` less `talent::MAX_MANA_CUT` (50 %, #3038). `ability::spell_unavailable(actor, content, spell)` is
     `Unavailable::NoMana` against it; `PerceptionView::abilities` and the cast ask it. Mana is
     spent only once the cast is sure to go off.
   - **Settled once** (`Cast::settle`): the hooks summed once (`Actor::spell_mods`), then the

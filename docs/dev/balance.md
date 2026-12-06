@@ -50,7 +50,9 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   off), a level-5 warrior against an orc warrior, and a level-1 ranger shooting at a goblin
   coming from 8 cells: who wins, and the turns a win takes. And a level-1 berserker against an
   orc warrior, never choosing to rage: how often a big hit sets the rage loose before the fight
-  ends (the rage design §4, `data/rules/rage.toml`).
+  ends (the rage design §4, `data/rules/rage.toml`). And a level-5 warrior with nothing worn or wielded
+  against an orc warrior at Unarmed 0, 50, and 90: the turns a win takes (the bare-hand die,
+  #3011).
 - **The invisible chase** (`chase.rs`): `docs/design/stealth.md` §2's chase in the dark room: a
   level-1 thief or warrior beside a goblin or a kobold that hunts them turns invisible, walks
   away 18 turns and stands still 6, past harm: how often the creature strikes at them at least

@@ -311,6 +311,40 @@ fn a_touch_costs_its_level_times_seven_tenths() {
     assert_eq!(40 - w.state.player().mana, 4);
 }
 
+/// `plain` mana with the most talents and items may take off (`talent::MAX_MANA_CUT`), rounded
+/// to the nearest as a cut is.
+fn least(plain: i32) -> i32 {
+    (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100
+}
+
+/// Archmage's half, Empower's tenth, and Frugal caster's fifth stacked (#3038).
+fn take_every_cut(w: &mut World) {
+    for talent in ["archmage", "empower", "frugal_caster"] {
+        w.player_mut().talents.take(talent, None);
+    }
+}
+
+#[test]
+fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
+    let mut w = wizard(Arc::new(super::caster_tests::quiet()));
+    let content = w.content().clone();
+    let bolt = content.class_spell(sp("arcane_bolt")).expect("the bolt");
+    let plain = w.state.player().spell_cost(&content, bolt);
+    take_every_cut(&mut w);
+    assert_eq!(w.state.player().spell_cost(&content, bolt), least(plain));
+}
+
+#[test]
+fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
+    let (mut w, target) = touch_wizard();
+    let content = w.content().clone();
+    let touch = content.class_spell(sp("arcane_bolt")).expect("the touch");
+    let plain = w.state.player().spell_cost(&content, touch);
+    take_every_cut(&mut w);
+    cast_at(&mut w, (1, 0), (target, (1, 0)));
+    assert_eq!(40 - w.state.player().mana, least(plain));
+}
+
 #[test]
 fn armour_makes_spells_dearer() {
     let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");

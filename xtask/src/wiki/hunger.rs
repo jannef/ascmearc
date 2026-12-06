@@ -187,7 +187,7 @@ pub(super) fn hunger_races(content: &Content) -> String {
     let mut out =
         String::from("| Race | Needs | Burns a day | Hungry after |\n|---|:---:|---:|---:|\n");
     let day = DAY / u64::from(def.burn_seconds);
-    for r in &content.races().list {
+    for r in (content.races().list.iter()).filter(|r| r.lineage.is_none()) {
         let _ = writeln!(
             out,
             "| {} | ×{} | {} | {} |",

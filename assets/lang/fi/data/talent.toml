@@ -11,9 +11,6 @@
 # kylvökuu (Seedtide), lehtikuu (Greenleaf), suvikuu (Highsun), hehkukuu (Emberheat),
 # korjuukuu (Harvestide), ruskakuu (Leaffall), usvakuu (Mistmoon).
 
-[adamant_hands]
-description = { text = "Mikään ei ole kovempaa kuin kätesi ja jalkasi: paljain käsin lyömiesi iskujen ja potkujesi vahinko on 1d12.", of = "c575bc" }
-
 [adder_quick]
 description = { text = "Nopeat kädet: olet notkeampi kuin ennen.", of = "bc89d2" }
 
@@ -497,6 +494,9 @@ description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerra
 [haggler]
 description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }
 
+[half_elf]
+description = { text = "Haltiaveri: näet hyvin vähässäkin valossa ja huomaat kätketyn, osaat käyttää jousta, syöt hieman vähemmän ja opit hieman hitaammin kuin ihminen, olet näppärä ja hurmaava, ja manasi kasvaa hieman joka tasolla.", of = "e92959" }
+
 [hags_bargain]
 description = { text = "Kerran elämässäsi kuolema ohittaa sinut hintaa vastaan: jäät sen partaalle, päiväksi riutuneena ja pysyvästi vähemmän kauniina.", of = "a07b8b" }
 
@@ -505,9 +505,6 @@ message = { text = "Jokin vanha ottaa hintansa, etkä kuole.", of = "1ca3d7" }
 
 [hardened]
 description = { text = "Tästä lähtien jokainen taso lisää taas osumapisteitäsi, ja vähän enemmän.", of = "c08b67" }
-
-[hardened_hands]
-description = { text = "Vuosien lyönnit paaluun ja kiveen ovat karaisseet kätesi ja jalkasi: paljain käsin lyömiesi iskujen ja potkujesi vahinko on 1d8.", of = "c6a8bd" }
 
 [hardy]
 description = { text = "Sitkeämpi kuin useimmat: enemmän osumapisteitä, ja yhä enemmän tasojen myötä.", of = "582a0f" }
@@ -602,9 +599,6 @@ description = { text = "Sinulla on vainu hyville hankkeille: kulta, jonka panet 
 
 [iron_grip]
 description = { text = "Suuri ase on kevyt käsissäsi: iskusi kaksikätisellä aseella tulevat nopeammin.", of = "8c6833" }
-
-[iron_hands]
-description = { text = "Kätesi ja jalkasi iskevät kuin rauta: paljain käsin lyömiesi iskujen ja potkujesi vahinko on 1d10.", of = "4c0428" }
 
 [iron_stomach]
 description = { text = "Pidät sisälläsi sen, mitä muut eivät: pilaantunut ruoka ei koskaan saa sinua oksentamaan ja sairastuttaa sinua vähemmän, eikä liika syöminenkään.", of = "a4ada5" }
@@ -711,9 +705,6 @@ description = { text = "Tahtosi on jakautunut: tahtoheittosi onnistuvat huonommi
 
 [marked_by_the_deep]
 description = { text = "Jokin syvällä alhaalla on saanut vainusi: olentoja tulee useammin sinne, missä olet.", of = "23f6f4" }
-
-[martial_arts]
-description = { text = "Harjoitetut kädet ja jalat: paljain käsin lyömäsi iskut ja potkusi osuvat paljon kovemmin.", of = "732e50" }
 
 [master_hunter]
 description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin, ja mielisaaliisi pelkää sinua enemmän kuin koskaan.", of = "800e91" }

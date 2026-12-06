@@ -245,6 +245,35 @@ character (scores and potentials by `Stats::gift`, gold, items the kit's way, sk
 starting alignment), and `Character::story` keeps the ids. The summary says under the kit "Fate
 will have its say when you set out." `World::draft` tells none.
 
+## Lineages: the half-elf
+
+A race row with `lineage = { race, template }` (`content/race.rs`: `RaceDef::lineage`, a
+`Lineage`) is offered at creation as a race but is none of its own (docs/design/polymorph.md
+§3). The loader makes its `RaceDef` its race's with the row's own fields written over it
+(`resolve_lineages`): it may write only `LINEAGE_FIELDS` (name, description, age, potential,
+potential_percent, optional_skills, kit, bare, faith, faiths, each read as the character is made),
+and any other field is refused (its race's), as is a lineage of a lineage; `check_lineages` asks
+that its template is one of `data/templates/`. `CharacterSpec::start` rolls the character from
+that table, keyed by the spec as chosen (`half_elf,female,bard`: the streams and the name list are
+the half-elf's), then rewrites `Character::spec.race` to the lineage's race, and `World::start_run`
+gives the template (`World::be_born_of`, `world/character/template.rs`) before the class's level 1
+hand-downs, the beasts, and the story. So a half-elf is a human holding the `half_elf` template:
+human in play (eyes, hit points, growth, Versatile, the extra skill roll), the template's effects
+on top (`docs/dev/profane-gifts.md` "Templates").
+
+`Races::lineage_of(race, holds)` is the one rule of what a character is of: the lineage whose
+template they hold, else their race (`World::lineage`, `World::lineage_spec` with the spec as
+chosen, `PerceptionView::own_lineage`). What the data keys by race reads it: a talent's `race`
+need (`Candidate::player`: Diplomat, the elven ways), the familiar and companion lists and their
+draws (`familiar/<spec>`), the story's `when.race` (`Witness::lineage`), Father's sword's weapon
+and its stream, the faiths open at an altar (`faith/convert.rs::takes_in`), and the name the
+character screen, the saves list, and the graveyard give the race; a replay records the spec as
+chosen (`Replay::new`), and the Talents page and the `talents` dump mark the template `(template)`. A talent's `eyes` need reads a
+talent's `vision` before the race's (the template's low-light eyes). Tests:
+`world/character/template_tests.rs`, `content/race.rs`'s `a_lineage_is_its_race_with_its_own_creation_fields`,
+`replay.rs`'s `a_replay_of_a_half_elf_records_the_half_elf`, the screen snapshot
+`talents-screen-half-elf`.
+
 ## A change of species
 
 `World::change_species(species)` (`world/character/polymorph.rs`, docs/design/polymorph.md §5;
@@ -262,8 +291,10 @@ table's eyes, keeps the hit points' share (`form::kept_share`), regrants the lay
 (`stars::grant`: the old race's talents go, gifts and boons stay), then sheds what is worn where
 the body has no slot (all of it for a type that is not `sapient`, else `World::shed_unworn`) and
 the heaviest stack while the load is over the limit. `World::polymorph(cause)` draws a race the
-player is not (`polymorph/<cause>/player`: the potion's and the trap's own keys) and changes to
-it. `Character::species_id` is the id a graveyard record keeps (`Fallen::words` and
+player is not, never a lineage (`polymorph/<cause>/player`: the potion's and the trap's own
+keys), and changes to it. A template is a boon, so it survives the change: a half-elf turned
+dwarf is a dwarf holding the `half_elf` template, whose lineage `Races::lineage_of` still names
+`half_elf`. `Character::species_id` is the id a graveyard record keeps (`Fallen::words` and
 `Content::species_phrase` name a creature type's). `Character::species` is left out of saves
 while `None`.
 

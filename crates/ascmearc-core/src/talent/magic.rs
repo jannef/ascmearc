@@ -285,18 +285,24 @@ impl MagicMods {
         per_levels_at(&self.mana_per_levels, level)
     }
 
-    /// What an ability whose cost is `base` mana costs with these talents and `worn_off` percent
+    /// What an ability whose cost is `price` costs with these talents and `worn_off` percent
     /// less from magic items (of Thrift's `mana_cost`): `mana_cost_percent` more (Frugal
-    /// caster's −20: a fifth less) and the items' less, the two summed before the one rounding
-    /// and never more than [`MAX_MANA_CUT`] off; rounded to the nearest, never below 1 for a
-    /// cost above 0.
-    pub fn mana_cost(&self, base: i32, worn_off: i32) -> i32 {
-        let percent = (self.mana_cost_percent - worn_off.max(0)).max(-MAX_MANA_CUT);
-        if base <= 0 || percent == 0 {
-            return base;
+    /// caster's −20: a fifth less) and the items' less, the two summed before the one rounding;
+    /// rounded to the nearest, never below 1 for a cost above 0. The one cap of every cut: never
+    /// more than [`MAX_MANA_CUT`] off what is asked, nor off the full price before the spell's or
+    /// the rod's own talents ([`ManaPrice`]; #3038).
+    pub fn mana_cost(&self, price: impl Into<ManaPrice>, worn_off: i32) -> i32 {
+        let ManaPrice { full, asked } = price.into();
+        if asked <= 0 {
+            return asked;
         }
-        let scaled = (base * (100 + percent) + 50) / 100;
-        scaled.max(1)
+        let percent = (self.mana_cost_percent - worn_off.max(0)).max(-MAX_MANA_CUT);
+        let cost = if percent == 0 {
+            asked
+        } else {
+            ((asked * (100 + percent) + 50) / 100).max(1)
+        };
+        cost.max((full * (100 - MAX_MANA_CUT) + 50) / 100)
     }
 
     /// What a rod whose cost is `base` mana costs with these talents, before
@@ -308,6 +314,25 @@ impl MagicMods {
         }
         let scaled = (base * (100 + self.rod_cost_percent).max(0) + 50) / 100;
         scaled.max(1)
+    }
+}
+
+/// A mana cost on its way to [`MagicMods::mana_cost`]: what is `asked` after a spell's or a
+/// rod's own talents (Archmage, Empower, Brimming, School focus; Channeler), and the `full` price
+/// before them, which the cap of every cut ([`MAX_MANA_CUT`]) is counted from. A cost no talent
+/// has touched yet (an `i32`) is both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManaPrice {
+    pub full: i32,
+    pub asked: i32,
+}
+
+impl From<i32> for ManaPrice {
+    fn from(mana: i32) -> Self {
+        Self {
+            full: mana,
+            asked: mana,
+        }
     }
 }
 

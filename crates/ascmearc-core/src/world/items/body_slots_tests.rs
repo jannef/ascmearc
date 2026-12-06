@@ -117,7 +117,10 @@ fn horned_drops_the_helm_and_refuses_another_with_no_time() {
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Equipment).join("\n");
     assert!(rows.contains("a Head: - (horns)"), "{rows}");
     // Rescinded, the slot is free again (nothing is put back).
-    assert!(w.rescind(w.content.talents().id("horned").expect("horned")));
+    assert!(w.rescind(
+        w.state.player,
+        w.content.talents().id("horned").expect("horned")
+    ));
     run(&mut w, &format!("equip:head:{helm}"));
     assert_eq!(w.state.player().equipment.get(slot(&w, "head")), Some(helm));
 }
@@ -136,7 +139,10 @@ fn many_fingered_opens_a_ring_slot_and_its_ring_falls_when_it_goes() {
     assert!(owned(&w), "the gift opens it");
     run(&mut w, &format!("equip:extra_ring_1:{ring}"));
     assert_eq!(w.state.player().equipment.get(extra), Some(ring));
-    assert!(w.rescind(w.content.talents().id("many_fingered").expect("gift")));
+    assert!(w.rescind(
+        w.state.player,
+        w.content.talents().id("many_fingered").expect("gift")
+    ));
     assert!(said(
         &w,
         "Your silver ring slips from a finger that is no longer there."
@@ -153,7 +159,10 @@ fn an_aristocrat_keeps_the_ring_when_many_fingered_goes() {
     let extra = slot(&w, "extra_ring_1");
     give(&mut w, "many_fingered");
     run(&mut w, &format!("equip:extra_ring_1:{ring}"));
-    assert!(w.rescind(w.content.talents().id("many_fingered").expect("gift")));
+    assert!(w.rescind(
+        w.state.player,
+        w.content.talents().id("many_fingered").expect("gift")
+    ));
     assert_eq!(
         w.state.player().equipment.get(extra),
         Some(ring),
@@ -308,7 +317,10 @@ fn fell_minded_raises_maximum_mana_by_a_quarter() {
     assert!(me.max_mana(&w.content) > pool, "{pool}");
     // Rescinded, mana is kept within the maximum.
     w.player_mut().mana = w.state.player().max_mana(&w.content);
-    assert!(w.rescind(w.content.talents().id("fell_minded").expect("gift")));
+    assert!(w.rescind(
+        w.state.player,
+        w.content.talents().id("fell_minded").expect("gift")
+    ));
     let me = w.state.player();
     assert_eq!(me.max_mana(&w.content), before);
     assert!(me.mana <= before);

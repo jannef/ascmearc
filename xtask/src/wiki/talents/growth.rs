@@ -63,6 +63,16 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             }
             text
         }
+        GrowthEffect::Trains { skill, dice } => {
+            let name = (content.skill_id(&skill)).map_or(skill.clone(), |id| {
+                let name = &content.skill(id).name;
+                format!("[{name}](skills.md#skill-{})", skill.replace('_', "-"))
+            });
+            format!(
+                "trained in {name} at {dice} (rolled once, as it is given), unless already that \
+                 high; a level-up roll on it adds 1, as on a race's skill"
+            )
+        }
         GrowthEffect::Skill { skill: None, value } => {
             format!("the chosen [skill](skills.md) counts {}", signed(value))
         }

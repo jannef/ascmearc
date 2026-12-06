@@ -17,7 +17,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::stats::DRAIN_FLOOR;
 use crate::talent::{Taken, VigourEffect};
-use crate::world::{Spent, World};
+use crate::world::{ActorId, Spent, World};
 
 impl World {
     /// Whether the player has ever taken gift `gift`, held now or lost since (#1805): such a gift
@@ -128,7 +128,7 @@ impl World {
             .collect();
         if !undone.is_empty() {
             for t in undone {
-                self.rescind(t);
+                self.rescind(self.state.player, t);
             }
             if def.instead.is_some() {
                 self.say(data_line::said(data_line::profane(&def.id, "instead")));
@@ -139,7 +139,7 @@ impl World {
             .filter(|&t| holds(self, t))
             .collect();
         for t in replaced {
-            self.rescind(t);
+            self.rescind(self.state.player, t);
         }
         let id = book.get(gift).id.clone();
         self.state.gifts_received.insert(id.clone());
@@ -148,7 +148,7 @@ impl World {
             choice: None,
         });
         self.regrant();
-        self.shift_stats(&book.get(gift).effects, 1);
+        self.shift_stats(self.state.player, &book.get(gift).effects, 1);
         self.say(data_line::said(data_line::profane(&def.id, "line")));
         let name = content.talent_phrase(gift);
         self.say(Msg::new(msg::character::YOU_ARE).role("gift", name));
@@ -159,25 +159,46 @@ impl World {
         true
     }
 
-    /// Takes gift `gift` away from the player (§7.4), saying its `undone` line: out of their
-    /// talents and boons, its `stat` effects given back in the negative (never below
-    /// [`DRAIN_FLOOR`]), hit points and mana kept within their maxima. Whether it was held.
-    pub(in crate::world) fn rescind(&mut self, gift: TalentId) -> bool {
+    /// Takes layer `layer` (a profane gift or a template, docs/design/polymorph.md §3) away from
+    /// `actor` (§7.4), saying its `undone` line to the player: out of its talents and boons, its
+    /// `stat` effects given back in the negative (never below [`DRAIN_FLOOR`]), hit points and
+    /// mana kept within their maxima; what the player wore in a slot no longer theirs falls.
+    /// Whether it was held.
+    pub(in crate::world) fn rescind(&mut self, actor: ActorId, layer: TalentId) -> bool {
         let content = self.content.clone();
-        let Some(def) = content.profane().gift(gift) else {
+        let undone = match (
+            content.profane().gift(layer),
+            content.templates().template(layer),
+        ) {
+            (Some(gift), _) => {
+                (gift.undone.is_some()).then(|| data_line::profane(&gift.id, "undone"))
+            }
+            (None, Some(template)) => {
+                (template.undone.is_some()).then(|| data_line::template(&template.id, "undone"))
+            }
+            (None, None) => return false,
+        };
+        let talent = content.talents().get(layer);
+        let player = actor == self.state.player;
+        let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        let talent = content.talents().get(gift);
-        let me = self.player_mut();
         let before = me.boons.len();
         me.boons.retain(|b| b.id != talent.id);
         if me.boons.len() == before {
             return false;
         }
-        self.regrant();
-        self.shift_stats(&talent.effects, -1);
-        if def.undone.is_some() {
-            self.say(data_line::said(data_line::profane(&def.id, "undone")));
+        if player {
+            self.regrant();
+        } else {
+            me.talents.forget(&talent.id);
+        }
+        self.shift_stats(actor, &talent.effects, -1);
+        if !player {
+            return true;
+        }
+        if let Some(line) = undone {
+            self.say(data_line::said(line));
         }
         // A slot it opened is gone, and what was worn there falls (`body_slots.rs`).
         self.shed_unworn();
@@ -203,18 +224,19 @@ impl World {
         self.state.progress.stripped = stripped;
     }
 
-    /// Hands out `effects`' `stat` effects times `sign`: a rise raises score and potential (a
-    /// Toughness rise brings its hit points), a fall lowers both, never below [`DRAIN_FLOOR`],
-    /// with stat damage, hit points, and mana kept within what is left.
-    fn shift_stats(&mut self, effects: &[TalentEffect], sign: i32) {
+    /// Hands out `effects`' `stat` effects to `actor` times `sign`: a rise raises score and
+    /// potential (a Toughness rise brings its hit points), a fall lowers both, never below
+    /// [`DRAIN_FLOOR`], with stat damage, hit points, and mana kept within what is left.
+    fn shift_stats(&mut self, actor: ActorId, effects: &[TalentEffect], sign: i32) {
         let content = self.content.clone();
-        let id = self.state.player;
         for effect in effects {
             let &TalentEffect::Vigour(VigourEffect::Stat { stat, value }) = effect else {
                 continue;
             };
             let by = value * sign;
-            let me = self.player_mut();
+            let Some(me) = self.state.actors.get_mut(&actor) else {
+                return;
+            };
             if by > 0 {
                 let before = me.max_hp(&content);
                 me.stats.gift(stat, by);
@@ -226,8 +248,10 @@ impl World {
                 me.damage.take(stat, 0, score);
             }
         }
-        self.keep_hp_within_max(id);
-        let me = self.player_mut();
+        self.keep_hp_within_max(actor);
+        let Some(me) = self.state.actors.get_mut(&actor) else {
+            return;
+        };
         let max_mana = me.max_mana(&content);
         me.hp = me.hp.max(1);
         me.mana = me.mana.min(max_mana).max(0);
@@ -256,7 +280,7 @@ impl World {
         let content = self.content.clone();
         let gift = (content.talents().id(id)).filter(|&t| content.profane().gift(t).is_some());
         match gift {
-            Some(t) if self.rescind(t) => Spent::NoTime,
+            Some(t) if self.rescind(self.state.player, t) => Spent::NoTime,
             _ => {
                 self.say(Msg::new(msg::character::HOLD_NO_PROFANE_GIFT).role("id", Arg::id(id)));
                 Spent::Nothing

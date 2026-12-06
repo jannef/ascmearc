@@ -112,13 +112,14 @@ impl World {
         if self.familiar().is_some() || content.allies().is_none() {
             return;
         }
-        let Some(character) = self.state.character.clone() else {
+        // Keyed by the lineage (a half-elf's list), `character/template.rs`.
+        let Some(spec) = self.lineage_spec() else {
             return;
         };
         if !self.state.player().talent_mods(&content).beast.familiar {
             return;
         }
-        let Some(creature) = draw(&content, self.state.seed, &character.spec) else {
+        let Some(creature) = draw(&content, self.state.seed, &spec) else {
             return;
         };
         if let Some(at) = self.familiar_cell() {
@@ -245,10 +246,9 @@ impl World {
             return self.perceive_familiar(events);
         }
         let level = self.player_level();
-        let drawn = self.state.character.clone().and_then(|character| {
-            let race = &character.spec.race;
+        let drawn = self.lineage_spec().and_then(|spec| {
             let mut rng = draw!(self, "familiar/calling/player");
-            calling_draw(&content, &mut rng, race, level)
+            calling_draw(&content, &mut rng, &spec.race, level)
         });
         let (Some(creature), Some(at)) = (drawn, self.familiar_cell()) else {
             self.say(msg::allies::NOTHING_COMES);

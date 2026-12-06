@@ -32,6 +32,7 @@ use crate::mana;
 use crate::msg;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
+use crate::talent::ManaPrice;
 use crate::time::GameTime;
 use crate::world::{Actor, ActorId, Spent, World};
 
@@ -91,7 +92,7 @@ impl World {
     /// stats (it trains Willpower) and their skills (Spellcraft), once a spend, and a `mana`
     /// use of their skills for each point it cost (Concentration: a draw a point). Says
     /// nothing: the spell or ability that spends it does.
-    pub(crate) fn spend_mana(&mut self, id: ActorId, base: i32) -> bool {
+    pub(crate) fn spend_mana(&mut self, id: ActorId, base: impl Into<ManaPrice>) -> bool {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return false;
@@ -208,11 +209,12 @@ impl World {
 impl Actor {
     /// What an ability whose cost is `base` mana costs this actor, its talents' and its magic
     /// items' changes made ([`crate::talent::MagicMods::mana_cost`]: Frugal caster's percent
-    /// and the worn `mana_cost`, of Thrift's, summed before the one rounding, at most
+    /// and the worn `mana_cost`, of Thrift's, summed before the one rounding, and every cut,
+    /// a spell's or a rod's own talents' too ([`ManaPrice`]), at most
     /// [`crate::talent::MAX_MANA_CUT`] off). What a check of whether it has the mana compares
     /// with, and what [`World::spend_mana`] takes: spells, rods, Inspire, a summoner's cost, the
     /// dev drain.
-    pub fn mana_cost(&self, content: &Content, base: i32) -> i32 {
+    pub fn mana_cost(&self, content: &Content, base: impl Into<ManaPrice>) -> i32 {
         let worn = self.mods(content).get(crate::content::Effect::ManaCost);
         self.talent_mods(content).magic.mana_cost(base, worn)
     }

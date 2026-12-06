@@ -4,8 +4,8 @@
 
 ## How to play
 
-You fight with bare hands and kicks, in light clothes. [Martial arts](#talent-martial-arts) makes
-your bare blows roll 1d6, a die that grows with your level (see
+You fight with bare hands and kicks, in light clothes. Your bare blows roll a die that grows with
+your [Unarmed](weapon-skills.md#what-a-value-gives) value, from 1d3 to 1d12 (see
 [Unarmed damage](#unarmed-damage)). Your tricks are paid in [stamina](resources.md#stamina), which
 everyone holds: [Flurry](#talent-flurry) spends a point of it on a second blow with every attack.
 Stamina comes back by itself, a point every 12 seconds. Keep your
@@ -19,14 +19,9 @@ You are hard to pin down but not hard to hurt, so do not let a crowd surround yo
 ## Unarmed damage
 
 A blow with nothing in your hands, and a [kick](doors.md#kicking-a-door-open) at a creature,
-rolls one die. As an ascetic, your level picks the die:
-
-| Level | Die | Average | From |
-|---|---|---|---|
-| 1 | 1d6 | 3.5 | [Martial arts](#talent-martial-arts) |
-| 12 | 1d8 | 4.5 | [Hardened hands](#talent-hardened-hands) |
-| 25 | 1d10 | 5.5 | [Iron hands](#talent-iron-hands) |
-| 40 | 1d12 | 6.5 | [Adamant hands](#talent-adamant-hands) |
+rolls one die. Your [Unarmed](weapon-skills.md#what-a-value-gives) value picks it, for everyone,
+not only ascetics: 1d3 untrained, a side more for every 10 points, and 1d12 from 90. You start
+at 20, so your bare blows roll 1d5. The Unarmed table on that page lists the die at each value.
 
 On top of the die, every blow and kick adds:
 
@@ -37,8 +32,8 @@ On top of the die, every blow and kick adds:
 - your [combat stance](stances.md#stances).
 
 A kicking talent adds to this. [Mighty kick](talents-body.md#talent-mighty-kick) makes a kick
-roll the bigger of its own 1d6 and your die, +2. So at level 12 your kick rolls 1d8+2. Without the
-ascetic's die, Mighty kick's kick rolls 1d6.
+roll the bigger of its own 1d6 and your die, and +2 when your die is 1d6 or bigger. So at Unarmed
+60 your kick rolls 1d9+2. Below Unarmed 30 your die is smaller, and Mighty kick's kick rolls 1d6.
 
 [Flurry](#talent-flurry) gives each attack a second blow, so with stamina to spend you do about twice
 this a turn. [Roundhouse](abilities.md#ability-roundhouse) kicks every foe beside you at once.

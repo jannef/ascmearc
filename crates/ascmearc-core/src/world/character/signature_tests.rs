@@ -192,7 +192,7 @@ fn a_signature_once_had_is_not_given_again() {
     eat(&mut w, "gnaegan");
     assert!(holds(&w, "rat_kings_court"));
     let court = w.content.talents().id("rat_kings_court").expect("the gift");
-    assert!(w.rescind(court));
+    assert!(w.rescind(w.state.player, court));
     let said = |w: &World| {
         (w.messages().iter())
             .filter(|m| m.text == "You are Rat-king's court.")

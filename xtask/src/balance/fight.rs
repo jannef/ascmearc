@@ -12,10 +12,13 @@
 //! - A level-1 berserker against an orc warrior from 6 cells, as the warrior fights it, never
 //!   choosing to rage: how often a big hit sets their rage loose (the rage design §4) before the
 //!   fight ends.
+//! - A level-5 warrior with nothing worn or wielded against an orc warrior from 6 cells, at Unarmed 0,
+//!   50, and 90 (the bare-hand die, #3011): the turns a win takes.
 
 use super::rig::{self, LIT, PIT, START};
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Role};
+use ascmearc_core::weapon_skills::Trained;
 use ascmearc_core::{Action, Dir, Pos, World};
 use std::sync::Arc;
 
@@ -58,7 +61,17 @@ pub(super) fn probes() -> Vec<Probe> {
             sample: Box::new(|c, seed| turns_to_win(archer_vs_goblin(c, seed))),
         },
     ]
+    .into_iter()
+    .chain(BARE_VALUES.iter().map(|&value| Probe {
+        id: format!("fight_bare5_unarmed{value}_vs_orc_turns"),
+        unit: Unit::Turns,
+        sample: Box::new(move |c, seed| turns_to_win(bare_vs_orc(c, seed, value))),
+    }))
+    .collect()
 }
+
+/// The Unarmed values the bare-handed fight is probed at.
+const BARE_VALUES: [u16; 3] = [0, 50, 90];
 
 fn won(ended: Ended) -> Option<f64> {
     ended.map(|(won, _)| if won { 1.0 } else { 0.0 })
@@ -105,6 +118,28 @@ fn warrior_vs_orc(content: &Arc<Content>, seed: u64) -> Ended {
     }
     assert_eq!(w.player_level(), 5, "the warrior reaches level 5");
     rig::act(&mut w, "levelup:auto");
+    duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
+        None
+    })
+}
+
+/// A level-5 human warrior with nothing worn or wielded, Unarmed at `value`, against an orc warrior.
+fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
+    let mut w = rig::start(content, LIT, seed, "human,male,warrior");
+    for _ in 0..200 {
+        if w.player_level() >= 5 {
+            break;
+        }
+        rig::act(&mut w, "xp:50 levelup:auto");
+    }
+    rig::act(&mut w, "levelup:auto");
+    let (c, player) = (content.clone(), w.player_id());
+    let unarmed = (c.weapon_skills().of_role(Role::Unarmed)).expect("a skill of bare hands");
+    let w = rig::edit(w, |actors| {
+        let me = actors.get_mut(&player).expect("the player");
+        me.equipment = Default::default();
+        me.weapon_skills.set(unarmed, Trained { value, marks: 0 });
+    });
     duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
         None
     })

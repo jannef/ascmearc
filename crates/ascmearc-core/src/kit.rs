@@ -581,8 +581,9 @@ mod tests {
             assert!(!fills.is_empty(), "{}", race.id);
             let character = format!("{},female,commoner", race.id);
             for seed in 0..4 {
-                let s = start(&CONTENT, &character, seed);
-                let pack = roll(&CONTENT, &s.character, &[], seed);
+                // The kit as made: a lineage's (the half-elf's) is rolled before its character
+                // becomes its race's.
+                let pack = start(&CONTENT, &character, seed).kit;
                 for line in &fills {
                     let worn = (line.one_of.iter().flatten()).any(|alt| {
                         (pack.items.iter().enumerate())

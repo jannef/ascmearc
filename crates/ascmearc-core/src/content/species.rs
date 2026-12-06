@@ -164,6 +164,7 @@ impl Content {
             rolls: 0,
             talents,
             tags: Vec::new(),
+            lineage: None,
             hunger: super::race::PLAIN,
             experience: super::race::PLAIN,
             weapon_skills: Vec::new(),

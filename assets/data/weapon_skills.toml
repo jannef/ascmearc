@@ -125,6 +125,9 @@ far = 5
 #   protection  armour only: Protection while the body armour worn names it
 #   hinder  armour only: percent off the casting hindrance (spells.toml `[somatic]`) of each
 #           worn piece that names it, which only a spell with a somatic component pays
+#   die     unarmed only: the sides of the one die bare hands and kicks roll, each point 1 or
+#           more (left out: 1d3); a talent's `unarmed_die` (Clawed) is a floor under it, and a
+#           `kick_die` (Mighty kick) rolls the bigger of the two (talents/README.toml)
 # 100 is where later active or triggered abilities will hang.
 
 # Melee
@@ -247,6 +250,8 @@ to_hit = [0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7]
 damage = [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 8]
 threat = [0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]
 speed = [[0, 0], [100, 20]]
+# Bare hands' die grows with the value: 1d3 untrained, 1d12 at 90 (the martial arts design §3).
+die = [[0, 3], [90, 12]]
 
 # Missile and thrown
 [[skill]]

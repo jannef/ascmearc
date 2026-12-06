@@ -327,7 +327,7 @@ fn channeler_cuts_a_rods_cost_before_frugal_caster() {
     w.player_mut().talents.take("channeler", None);
     assert_eq!(w.state.player().rod_cost(&content, &rod), 9);
     w.player_mut().talents.take("frugal_caster", None);
-    assert_eq!(w.state.player().rod_base(&content, &rod), 9);
+    assert_eq!(w.state.player().rod_base(&content, &rod).asked, 9);
     assert_eq!(
         w.state.player().rod_cost(&content, &rod),
         7,
@@ -340,6 +340,41 @@ fn channeler_cuts_a_rods_cost_before_frugal_caster() {
     let mana = w.state.player().mana;
     run(&mut w, "fire:5,3");
     assert_eq!(w.state.player().mana, mana - 7);
+}
+
+#[test]
+fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
+    let mut w = world();
+    let content = w.content().clone();
+    let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
+    let plain = w.state.player().rod_cost(&content, &rod);
+    // Channeler's quarter, Frugal caster's fifth, and a ring of Thrift's fifth (#3038).
+    w.player_mut().talents.take("channeler", None);
+    w.player_mut().talents.take("frugal_caster", None);
+    let magic = crate::magic::Magic {
+        rarity: crate::magic::Rarity::Magic,
+        level: 1,
+        affixes: vec![crate::magic::Affix {
+            id: "of_thrift".into(),
+            tier: 1,
+            value: 20,
+        }],
+        name: None,
+        identified: false,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    let ring = content.object_id("iron_ring").expect("a ring");
+    let me = w.player_mut();
+    me.inventory
+        .push(crate::object::Stack::with_magic(ring, 1, magic));
+    let item = me.inventory.len() - 1;
+    let slot = content.slot_id("left_ring").expect("the slot");
+    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
+    me.equipment.put(&taken, item);
+    let least = (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100;
+    assert_eq!(w.state.player().rod_cost(&content, &rod), least);
 }
 
 #[test]

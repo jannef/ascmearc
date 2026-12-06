@@ -91,7 +91,7 @@ fn gifts_lost_since_count_toward_the_thirteenth() {
     let mut w = world();
     receive_up_to(&mut w, TAKEN_AT - 1);
     for gift in held(&w).into_iter().take(3) {
-        assert!(w.rescind(gift));
+        assert!(w.rescind(w.state.player, gift));
     }
     assert!(w.death().is_none());
     receive_up_to(&mut w, TAKEN_AT);

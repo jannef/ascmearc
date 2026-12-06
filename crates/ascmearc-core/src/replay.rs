@@ -102,7 +102,8 @@ impl Replay {
             game_version: crate::GAME_VERSION.to_string(),
             scenario: world.scenario().to_string(),
             seed: world.seed(),
-            character: world.character().map(|c| c.spec.clone()),
+            // As chosen: a half-elf's, not the human they are by the time the run starts.
+            character: world.lineage_spec(),
             name: world.character().map(|c| c.name.clone()),
             kit: world.started_with_kit(),
             mods: world.content().content_mods().to_vec(),
@@ -326,6 +327,16 @@ mod tests {
         assert_eq!(json["character"]["class"], "thief");
         assert_eq!(json["steps"][0]["action"], "wait");
         assert_eq!(json["steps"][0]["hash"].as_str().map(str::len), Some(16));
+    }
+
+    #[test]
+    fn a_replay_of_a_half_elf_records_the_half_elf() {
+        // A lineage's character is its race by the time the run starts (a human holding the
+        // half-elf template): the replay must name the lineage chosen, or it replays a human.
+        let half_elf: CharacterSpec = "half_elf,female,bard".parse().expect("a character");
+        let world =
+            World::with_character(content(), "showcase", Some(9), Some(&half_elf)).expect("world");
+        assert_eq!(Replay::new(&world).character.as_ref(), Some(&half_elf));
     }
 
     #[test]

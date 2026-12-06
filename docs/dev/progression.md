@@ -162,7 +162,7 @@ wiki's effect text appends "while raging".
 | `clotting` | `World::wounded` |
 | `wound_more` | `World::wounded`: a big hit that wounds at all, that many degrees more |
 | `disease_checks`, `disease_recovery` | `World::expose`, `World::disease_turn` |
-| `kick_die { sides, bonus }` | `Actor::kick`: the bigger of it and `unarmed_die`; with both, `bonus` (summed, `OffenceMods::kick_bonus`) added to the die (Mighty kick's and Hoofed's 2, #1733) |
+| `kick_die { sides, bonus }` | `Actor::kick`: the bigger of it and the bare hands' die (`Actor::fist_sides`: the Unarmed `die` curve, `unarmed_die` a floor); when the bare hands' die is at least as big, `bonus` (summed, `OffenceMods::kick_bonus`) added to the die (Mighty kick's and Hoofed's 2, #1733, #3011) |
 | `door_kick` | `World::kick_door` (added to Strength and athletics) |
 | `kick_back` | `World::player_kicks` (`World::knock_back` after the blow and its free blows, no status, no draw) |
 | `dig_percent` | `World::dig_turn` |
@@ -176,7 +176,7 @@ wiki's effect text appends "while raging".
 | `weapon` `crit`, `at_value` | `OffenceMods::weapon_benefit` (the held value passed in) |
 | `weapon_marks` | `World::practise` (`OffenceMods::marks`, rounded to the nearest by `TalentMods::scaled_nearest`: a blow's 1 to 3 marks; no `role`: every skill, Forge-born) |
 | `blaze` | `world/character/element_gifts.rs` (`Action::Gift`, `Ability::Sign` under `Source::Sign`): the burst, the fires, then its `cooldown` status |
-| `two_handed_crit`, `unarmed_die` | `Actor::melee` (and `kick` for the die, the bigger of it and `kick_die`); the ascetic's die grows by granted talents of its table, the biggest counting: Martial arts 1d6 at 1, Hardened hands 1d8 at 12, Iron hands 1d10 at 25, Adamant hands 1d12 at 40 (#1733) |
+| `two_handed_crit`, `unarmed_die` | `Actor::melee` (and `kick` for the die); `unarmed_die` is a floor under the Unarmed skill's `die` curve (`Actor::fist_sides`, the bigger counting; Clawed's 1d8, #3011) |
 | `unarmed_on_hit` | `Actor::melee`: a bare-handed profile carries them as its `on_hit` (a natural attack's place), applied in `World::after_blow`'s rider loop; never a kick's (Clawed's bleeding) |
 | `stance_dodge` (Wild guard) | `Actor::defence`, the stance's Dodge (`DefenceMods::stance_dodge`) |
 | `step_percent` | `World::step_price` (`MovementMods::step_percent`: body armour, burden, shield) |
@@ -640,4 +640,6 @@ last, never offered: each is `granted`, a bane a `flaw`), defined in `data/profa
 `World::bestow_gift` keeps one in `Actor::boons` like the altar's, so `stars::grant` puts it back
 on restore; `World::rescind` takes it away again. `OwnTalent::profane` (the kind) marks
 "(profane)" / "(profane, bane)" in the dump and "(profane)" / "(profane, flaw)" on the Talents
-page; `OwnTalent::boon` is never set for one.
+page; `OwnTalent::boon` is never set for one. **Templates** (`data/templates/`, the `template`
+tree, `docs/dev/profane-gifts.md` "Templates") are given the same way, to any actor whose body
+fits, by `World::bestow`, and held in `Actor::boons`.

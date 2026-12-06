@@ -250,9 +250,15 @@ fn cells(v: i32) -> String {
     format!("+{v} {}", if v == 1 { "cell" } else { "cells" })
 }
 
-const COLUMNS: [Column; 18] = [
+fn die(v: i32) -> String {
+    format!("1d{v}")
+}
+
+const COLUMNS: [Column; 19] = [
     ("To hit", |b| b.to_hit, plus),
     ("Damage", |b| b.damage, plus),
+    // The skill of bare hands': the die bare hands and kicks roll (#3011).
+    ("Bare-hand die", |b| i32::from(b.die), die),
     ("Critical range", |b| i32::from(b.threat), wider),
     ("Critical damage", |b| i32::from(b.crit), rolls),
     ("Time", |b| i32::from(b.speed), faster),
