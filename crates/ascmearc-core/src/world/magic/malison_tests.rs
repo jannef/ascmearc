@@ -205,6 +205,23 @@ fn any_cause_pays_and_no_draw_is_made() {
 }
 
 #[test]
+fn a_sheeped_death_pays_by_its_own_kind() {
+    // A lesser air elemental (10) under her Sheep: 5, not a sheep's 1.
+    let mut w = witch();
+    let player = w.state.player;
+    let target = foe(&mut w, "lesser_air_elemental", 2);
+    lay(&mut w, target, "sheeped", Some(player));
+    let content = w.content().clone();
+    let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
+    let rules = content.experience();
+    w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
+    w.player_mut().mana = 0;
+    spell(&mut w, target, 500);
+    assert!(!w.state.actors.contains_key(&target), "slain");
+    assert_eq!(w.state.player().mana, 5);
+}
+
+#[test]
 fn no_tithe_without_her_hex_or_the_talent() {
     let mut w = witch();
     let player = w.state.player;

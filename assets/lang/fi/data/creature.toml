@@ -2628,6 +2628,16 @@ first_sight = { text = "Varjo. Se imee sinusta voimat, ja pimeys kätkee sen.", 
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
 
+[sheep]
+depart = { text = "tepastelee pois määkien", of = "801da8" }
+
+[sheep.attack.0]
+verb = { text = "puskee", of = "d6a350" }
+you = { text = "pusket", of = "ff430f" }
+
+[sheep.on_eat]
+message = { text = "Lampaanlihaa, raakana. Se täyttää vatsan.", of = "fbfb28" }
+
 [skeletal_rat.attack.0]
 verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }

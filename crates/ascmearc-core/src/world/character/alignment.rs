@@ -158,10 +158,11 @@ impl World {
             return;
         };
         let nature = actor.nature(&self.content);
+        // Its own kind, under any form: a sheeped person still talks (`health/form.rs`).
+        let creature = actor.true_type();
         let talks = (self.content)
-            .dialogue_of(actor.creature, actor.npc.as_deref())
+            .dialogue_of(creature, actor.npc.as_deref())
             .is_some();
-        let creature = actor.creature;
         let deed = if self.stance(self.state.player, victim) == Stance::Hostile {
             Deed::KilledHostile
         } else if nature == Alignment::Neutral && !talks {

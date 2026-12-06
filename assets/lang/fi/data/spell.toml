@@ -467,6 +467,13 @@ message = { text = "Ilma rusahtaa!", of = "90c5a1" }
 verb = { text = "runtelee", of = "69fc23" }
 you = { text = "runtelet", of = "135124" }
 
+[sheep]
+description = { text = "Noidu lähellä näkemäsi vihollinen: se on jonkin aikaa lammas, varusteet sulautuneina villaan, ja puskee ainoana iskunaan.", of = "e647af" }
+
+[sheep.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [silence]
 description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät: kukaan, johon se ulottuu, ei hetkeen voi lausua loitsua, lukea eikä laulaa.", of = "b59986" }
 

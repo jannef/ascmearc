@@ -1,9 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- You pick up a brass wand and a hazel wand.
+ You pick up a glass wand and a rowan wand.
  This is a wand of magic missile (12 charges)! This is a wand of fireball (7 charges)!
 
 
