@@ -27,7 +27,7 @@ pub(super) fn ground_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
     let mut rows = Vec::new();
     let focus = view.focus();
-    for p in (0..focus.len()).map(|i| focus.pos(i)) {
+    for p in focus.cells() {
         let (terrain, seen) = match view.cell(p) {
             CellView::Visible(t) => (t, ""),
             CellView::Remembered(t) => (t, " (remembered)"),

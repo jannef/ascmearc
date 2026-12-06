@@ -101,11 +101,10 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.viewer
     }
 
-    /// The cells in focus (`LevelState::focus`): the whole of a dense level; on a chunked one the
-    /// 3 × 3 chunks around the viewer's, which stands for the anchor until focus keeps one of its
-    /// own (`docs/design/continuous-world.md` §5.2).
-    pub(crate) fn focus(&self) -> crate::geom::Area {
-        self.level.focus(crate::chunk::Chunk::of(self.viewer()))
+    /// The cells in focus on the viewer's level (`LevelState::focus`, `world/turn/focus.rs`):
+    /// the 3 × 3 chunks around its anchor, the whole level without one.
+    pub(crate) fn focus(&self) -> crate::light::Area {
+        self.level.focus()
     }
 
     pub fn is_visible(&self, p: Pos) -> bool {

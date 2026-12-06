@@ -6,7 +6,7 @@
 //! climbing castle's gate floor (#2815), and to the way out only where they know none.
 //!
 //! The walk is found over the cells in focus only ([`PerceptionView::focus`]): the whole of a
-//! dense level, the 3 × 3 chunks around the player on a chunked one, so its search never holds
+//! dense level, the 3 × 3 chunks around the anchor on a chunked one, so its search never holds
 //! more than focus however large the level (`docs/design/continuous-world.md` §6.1).
 //!
 //! A run ([`World::keep_running`], `run.rs`), so it stops for whatever a run stops for; each step
@@ -21,8 +21,9 @@
 use super::run::terrain_at;
 use crate::action::Event;
 use crate::content::StairsDir;
-use crate::geom::{Area, Dir, Pos};
+use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg, Phrase};
+use crate::light::Area;
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::world::{Spent, World};
@@ -173,7 +174,7 @@ impl World {
             }
             return Spent::RunToStairs(way);
         }
-        let known = (0..focus.len()).any(|i| stairs(&view, focus.pos(i), way));
+        let known = focus.cells().any(|p| stairs(&view, p, way));
         self.say(none_known(way, known));
         Spent::Nothing
     }

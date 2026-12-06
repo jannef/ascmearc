@@ -490,8 +490,9 @@ impl World {
         self.cast_bolt(Caster::Trap(trap), at, &path, bolt, events);
     }
 
-    /// Moves `victim` from the teleport trap on `at` to a free cell of the level that one could
-    /// walk to from where the level is entered ([`World::foot_reach`]; module docs). Every
+    /// Moves `victim` from the teleport trap on `at` to a free cell of the level's margin
+    /// (`world/turn/focus.rs`: the whole of a dense level) that one could walk to from where the
+    /// level is entered ([`World::foot_reach`]; module docs). Every
     /// random landing but the blink's and a fall's comes here: a trap, a potion of blinking, a
     /// spell's or a lesson's mishap, an unstable room's warp, a rod. On a level where teleports
     /// fail (`no_teleport`, `seal.rs`) it is said and nothing moves: `false`.
@@ -513,10 +514,10 @@ impl World {
             .filter(|a| a.level == level.record.id)
             .map(|a| a.pos)
             .collect();
-        // Only where one could walk from the level's way in (`landing.rs`, #2644).
+        // Only where one could walk from the level's way in (`landing.rs`, #2644), within its
+        // margin (`world/turn/focus.rs`).
         let reach = self.foot_reach(from);
-        let free: Vec<Pos> = (level.terrain.iter())
-            .map(|(p, _)| p)
+        let free: Vec<Pos> = (level.margin().cells())
             .filter(|p| reach[*p] && self.lands_on(*p) && !taken.contains(p))
             .collect();
         if free.is_empty() {

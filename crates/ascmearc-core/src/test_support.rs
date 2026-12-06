@@ -608,8 +608,10 @@ pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate:
 }
 
 /// A run on a world-sized `level` (a [`chunked_world`], made ready by the test): the showcase's
-/// player moved onto it at `at`, and their perception made there. Their companions stay behind.
-pub(crate) fn on_chunked_world(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
+/// player moved onto it at `at`, its anchor their chunk (`LevelState::anchor`), and their
+/// perception made there. Their companions stay behind.
+pub(crate) fn on_chunked_world(mut level: crate::world::LevelState, at: crate::geom::Pos) -> World {
+    level.anchor = Some(crate::chunk::Chunk::of(at));
     let mut world = self::world("showcase");
     let id = level.record.id.clone();
     let state = world.state_mut();

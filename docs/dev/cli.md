@@ -702,7 +702,7 @@ and are **dev-only**.
 The map layers (those below, and the maps of `truth`, `rooms`, and `ice`), `ground`, and
 `truth`'s `leavings` lines cover the level in focus (`LevelState::focus`): all of a dense level,
 as every level of a run is today. On a chunked level (docs/dev/overworld.md "Chunks") focus is
-the 3 × 3 chunks around the player's, and each map is that **window**, headed by a `window (X0,
+the 3 × 3 chunks around its anchor (`LevelState::anchor`), and each map is that **window**, headed by a `window (X0,
 Y0) to (X1, Y1)` line (its corners, inclusive) and printed from its left edge, so a dump of the
 world-sized level stays 360 rows of at most 360 cells.
 

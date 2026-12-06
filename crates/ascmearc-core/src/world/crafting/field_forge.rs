@@ -28,7 +28,6 @@ use super::work::{Job, Task};
 use crate::action::Event;
 use crate::content::{Content, LevelKind, TerrainId};
 use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
 use crate::lang::MessageId;
 use crate::msg;
 use crate::object::Stack;
@@ -87,13 +86,20 @@ pub(crate) fn open_ground(
 /// it is (ground truth: the anvil must never wall anyone in, nor the stairs off). If every such
 /// neighbour is still reached, so is everything that was reached through `at`.
 pub(crate) fn cuts_the_way(content: &Content, level: &LevelState, from: Pos, at: Pos) -> bool {
-    let open = |q: Pos| q != at && (level.is_walkable(content, q) || level.is_door(content, q));
+    // Within focus (`world/turn/focus.rs`): the whole of a dense level.
+    let focus = level.focus();
+    let open = |q: Pos| {
+        q != at && focus.contains(q) && (level.is_walkable(content, q) || level.is_door(content, q))
+    };
     let mut ways: Vec<Pos> = (Dir::ALL.iter())
         .map(|&d| at.step(d))
         .filter(|&q| open(q))
         .collect();
-    let mut seen = Grid::new(level.terrain.width(), level.terrain.height(), false);
-    seen.set(from, true);
+    if !focus.contains(from) {
+        return true;
+    }
+    let mut seen = level.marks(focus);
+    seen[from] = true;
     let mut queue = std::collections::VecDeque::from([from]);
     while let Some(p) = queue.pop_front() {
         ways.retain(|&q| q != p);
@@ -102,8 +108,8 @@ pub(crate) fn cuts_the_way(content: &Content, level: &LevelState, from: Pos, at:
         }
         for d in Dir::ALL {
             let q = p.step(d);
-            if seen.get(q) == Some(&false) && open(q) {
-                seen.set(q, true);
+            if open(q) && !seen[q] {
+                seen[q] = true;
                 queue.push_back(q);
             }
         }

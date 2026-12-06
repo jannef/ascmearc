@@ -212,7 +212,7 @@ pub(super) fn leaving_rows(world: &World) -> Vec<String> {
     let (level, _) = world.ground_truth();
     let mut by: std::collections::BTreeMap<Leaving, Vec<String>> = Default::default();
     let focus = world.perception().focus();
-    for p in (0..focus.len()).map(|i| focus.pos(i)) {
+    for p in focus.cells() {
         let terrain = level.terrain_at(p).and_then(|t| content.leaving_terrain(t));
         if let Some(leaving) = terrain {
             by.entry(leaving).or_default().push(p.to_string());

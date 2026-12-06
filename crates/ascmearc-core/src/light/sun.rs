@@ -21,7 +21,7 @@
 //! the same way. Roofed terrain never receives sun, moon, or sky.
 
 use super::Light;
-use crate::geom::Area;
+use super::bounce::Area;
 use crate::geom::Pos;
 use crate::time::{GameTime, MINUTES_PER_DAY};
 use serde::Serialize;

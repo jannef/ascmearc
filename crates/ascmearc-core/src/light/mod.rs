@@ -26,8 +26,7 @@ mod chunk_tests;
 mod moon;
 mod sun;
 
-pub(crate) use crate::geom::Area;
-pub(crate) use bounce::Bounce;
+pub(crate) use bounce::{Area, Bounce};
 pub use bounce::{BOUNCE, BOUNCE_STEPS};
 #[cfg(test)]
 pub(crate) use cache::Mask;
