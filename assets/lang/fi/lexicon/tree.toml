@@ -16,6 +16,7 @@ scholar = "Tietäjä/10"
 shadow = "Varjo/1"
 spellcraft = "Loitsu|taito/1*F"
 stars = { word = "Tähti/7*F", plural_only = true }
+template = "Perimä/10"
 vigour = "Elin|voima/10"
 wayfarer = "Vaeltaja/10"
 weaponcraft = "Ase|taito/1*F"

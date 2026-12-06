@@ -109,6 +109,8 @@ pub struct OwnTalent {
     pub craving: bool,
     /// A band of the dwarves' oath table gave it (docs/dev/oaths.md): "(oath)"; never an altar's.
     pub oath: bool,
+    /// A template (the half-elf's, docs/design/polymorph.md §3): "(template)"; never an altar's.
+    pub template: bool,
 }
 
 /// How fresh food smells to those who can tell (Hound's nose): a word,

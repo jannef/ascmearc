@@ -494,6 +494,9 @@ description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerra
 [haggler]
 description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }
 
+[half_elf]
+description = { text = "Haltiaveri: näet hyvin vähässäkin valossa ja huomaat kätketyn, osaat käyttää jousta, syöt hieman vähemmän ja opit hieman hitaammin kuin ihminen, olet näppärä ja hurmaava, ja manasi kasvaa hieman joka tasolla.", of = "e92959" }
+
 [hags_bargain]
 description = { text = "Kerran elämässäsi kuolema ohittaa sinut hintaa vastaan: jäät sen partaalle, päiväksi riutuneena ja pysyvästi vähemmän kauniina.", of = "a07b8b" }
 

@@ -1,0 +1,31 @@
+# Templates (docs/design/polymorph.md §3; docs/dev/profane-gifts.md "Templates"): layers a body
+# carries whatever its species, as a profane gift is carried, given to any actor that fits. One
+# file per template, named by its id (`half_elf.toml`); a file holds one `[[template]]`. This file
+# holds only the notes below.
+#
+# Each template is loaded as a talent of the `template` tree
+# (../talents/trees/175-template.toml), granted (never picked), so its id is unique against every
+# talent and a save names it as any talent. Every template defines:
+#   id, name      its id and its name, as the game shows it
+#   description   what it does, in the game's words (the Talents page): never a hidden number
+#   needs         the tags a body must carry, every one, to take it: its creature type's tags
+#                 (creatures/README.toml) and, for a character, its race's `tags` (races.toml);
+#                 `[]` fits any body. Checked as it is given, never after: a body changed later
+#                 keeps it
+#   effects       talent effects (../talents/README.toml), any of them: a template is never taken
+#                 back as a gift is, so the hand-outs a gift may not carry (`weapon_values`,
+#                 `max_mana_per_levels`, `xp_percent`, ...) are allowed; `stat` is handed out as
+#                 it is given
+# and may define:
+#   alignment     its one-time pull on the holder's alignment as it is given (good if positive,
+#                 as a deed's; default 0)
+#   line          said as it takes, to the player (default none: given in silence, as at birth)
+#   undone        said when another template's `replaces` takes it (required then)
+#   excludes      templates that cannot be held with it; written once, on either template (the
+#                 loader makes it symmetric)
+#   replaces      templates it takes away as it is given
+# `line` and `undone` are lines of data, said by their keys (`template:<id>.line`, ...;
+# docs/dev/localization.md "Lines of data").
+#
+# A race's `lineage` (races.toml) names a template: a character made of the lineage is its race
+# given the template (the half-elf: a human given `half_elf`).

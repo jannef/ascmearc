@@ -19,7 +19,7 @@ player is trained in nothing) into each level's `Due::rolls`; `refuse_due` refus
 else ("You have skill rolls to spend."); `advance:SKILL` (`World::advance_skill`) throws
 `Ladder::die(step(marks) + known_for)` from `levels_rng` (made on the first draw; a Crafts trade,
 `CraftMods::trades`, is a step up too, never a second: docs/dev/progression.md "Crafts"), adds +1 for a
-class's other or a race's skill (`ClassDef::is_known_for`/`trains`, `RaceDef::skills`), and `Skills::roll` adds it (`Trained::grow`: divided by `RollRules::gain`, a `skills::Gain`
+class's other or a race's skill or one a held talent teaches (`ClassDef::is_known_for`/`trains`, `RaceDef::skills`, a `trains` effect's `GrowthMods::trains`: the half-elf template's Spot), and `Skills::roll` adds it (`Trained::grow`: divided by `RollRules::gain`, a `skills::Gain`
 of `[value, divisor]` points, `[[100, 2]]`: halved from 100) and spends
 `RollRules::spent` of the marks. The dice and the count are each computed in one public
 function the rule and the level-up screen share (#543): `world::skill_roll` (a `SkillRoll`: the

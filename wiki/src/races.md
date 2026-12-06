@@ -20,6 +20,8 @@ things:
 
 The first table is what each race adds to your starting stats. The second gives its eyes, its
 starting ages, its hit points, and its weapon skills. A short description of each race follows.
+Half-elves are not in the tables: they are humans with a template (see
+[Half-elves and templates](#half-elves-and-templates)).
 
 {{#include generated/races.md}}
 
@@ -42,6 +44,23 @@ Races need different amounts of [food](food.md). [Elves](races.md#race-elf),
 need the least, [halflings](races.md#race-halfling) (second breakfast) the most. See
 [Hunger](hunger.md).
 
+## Half-elves and templates
+
+A [half-elf](races.md#race-half-elf) is a [human](races.md#race-human) with elven blood. You pick
+Half-elf like any race, but in play you are human: you get everything a human gets, such as
+Versatile, the extra skill roll, and human growth. On top of that you carry the *Half-elf*
+**template**. It gives you the elves' eyes, Spot, a first rank with bows, a little less hunger, a
+slightly slower pace of experience, a little more mana each level, and some Dexterity and
+Presence. Your age, your potentials, your faiths, your starting kit, and your chance of starting
+with Bluff are the half-elf's own. The template's Dexterity and Presence raise your potentials
+too: the [potentials table](stats.md#potentials) shows them with it.
+
+A template is part of your body, like a [profane gift](profane-gifts.md). It stays with you
+whatever happens to your body or your race. It can only be given to a body of the sort it fits.
+The table gives each template's numbers exactly:
+
+{{#include generated/templates.md}}
+
 ## How races grow
 
 Some races grow further than others.
@@ -54,7 +73,7 @@ Some races grow further than others.
   Toughness potentials are two and a half times as much: 40 (the most there is), 38, and 40. Their
   marks count twice one time in four, like a human's.
 - **[Half-elves](races.md#race-half-elf)** grow far in mind. Their Intelligence, Willpower, and
-  Presence potentials are half as much again.
+  Presence potentials are half as much again. Their marks count like a human's.
 
 Every other race grows as the plain rules say. A potential is multiplied after your race's
 adjustment is added, and rounded to the nearest whole number (a half rounds up). No potential goes
@@ -144,6 +163,7 @@ Each race's gifts and flaws beyond its stats, exactly:
 
 Each race except the humans has [talents](talents-origins.md#racial-talents) that only it may pick, in the
 Racial tree. Humans get Versatile instead: one more talent at creation and at level 30.
+Half-elves are human, so they get Versatile as well as their own talents.
 Dwarves also get Old grudges, a free Sworn foe now and then (below).
 Halflings are also given Second breakfast: Bloated never slows them, they hold twice as much food,
 and a full belly slowly trains their stats (see [Hunger](hunger.md#a-halflings-second-breakfast)).

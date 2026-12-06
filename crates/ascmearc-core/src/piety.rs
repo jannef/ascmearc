@@ -87,6 +87,9 @@ pub enum Deed {
     CravingThreshold,
     /// Took a profane gift the ratfolk craving drew.
     CravingGift,
+    /// Was given a template (docs/design/polymorph.md §3): its own `alignment` is the pull.
+    #[serde(rename = "take_template")]
+    TookTemplate,
     /// Finished food that is not a corpse.
     AteMeal,
     /// Completed a quest that moves the score toward good.
@@ -145,6 +148,7 @@ impl Deed {
         Deed::EatProfane,
         Deed::CravingThreshold,
         Deed::CravingGift,
+        Deed::TookTemplate,
         Deed::AteMeal,
         Deed::QuestGood,
         Deed::QuestEvil,
@@ -179,6 +183,7 @@ impl Deed {
             Deed::EatProfane => "eat_profane",
             Deed::CravingThreshold => "craving_threshold",
             Deed::CravingGift => "craving_gift",
+            Deed::TookTemplate => "take_template",
             Deed::AteMeal => "ate_meal",
             Deed::QuestGood => "quest_good",
             Deed::QuestEvil => "quest_evil",

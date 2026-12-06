@@ -310,6 +310,15 @@ impl<'a> PerceptionView<'a> {
             .collect()
     }
 
+    /// The player's lineage, by race id, when the run has a character: their race, or the
+    /// lineage whose template they hold (a half-elf, docs/design/polymorph.md §3). What the
+    /// character screen names them.
+    pub fn own_lineage(&self) -> Option<&'a str> {
+        let spec = &self.character?.spec;
+        let talents = &self.player.talents;
+        Some((self.content.races()).lineage_of(&spec.race, |t| talents.has(t)))
+    }
+
     /// The player's race, when the run has a character.
     pub(super) fn own_race(&self) -> Option<&'a RaceDef> {
         self.character.and_then(|c| c.spec.race(self.content).ok())

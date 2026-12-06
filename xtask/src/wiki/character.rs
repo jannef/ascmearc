@@ -1,15 +1,18 @@
 //! Character creation: stats, genders, races, classes, and the
 //! horoscope, with adjustments as written in data.
 
+use super::talents::talent_link;
 use super::util::word;
-use super::util::{Term, anchored, damage_link, signed, table_text};
+use super::util::{Term, anchored, damage_link, link, signed, table_text};
 use super::util::{stat_abbrev, stat_name};
 use super::weapon_skills;
 use ascmearc_core::character::Gender;
 use ascmearc_core::content::Content;
+use ascmearc_core::content::TalentEffect;
 use ascmearc_core::dice::Dice;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::stats::{self, AVERAGE, PerStat, SCORES, Stat};
+use ascmearc_core::talent::VigourEffect;
 use ascmearc_core::{burden, combat};
 use std::fmt::Write as _;
 
@@ -170,18 +173,20 @@ pub(super) fn stat_uses(content: &Content) -> String {
 /// Each race's potentials: the races file's base potential plus
 /// the race's adjustment, rolled once at the start of a run, multiplied by the race's
 /// `potential_percent` (`RaceDef::potential_of`, the game's own rule); a potential is never below
-/// its starting score.
+/// its starting score. A lineage's (the half-elf's) adds its template's `stat` hand-outs, which
+/// raise the potential as it is given (`Stats::gift`).
 pub(super) fn potentials(content: &Content) -> String {
     let (names, align) = stat_columns();
     let races = content.races();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
     let base = races.base_potential;
     for r in &races.list {
+        let gifts = lineage_gifts(content, r);
         let cells: String = (r.potential.iter())
             .map(|(stat, v)| {
                 let (min, max) = (
-                    r.potential_of(stat, base, v.min()),
-                    r.potential_of(stat, base, v.max()),
+                    stats::adjusted(r.potential_of(stat, base, v.min()), gifts[stat]),
+                    stats::adjusted(r.potential_of(stat, base, v.max()), gifts[stat]),
                 );
                 if min == max {
                     format!(" {min} |")
@@ -193,6 +198,19 @@ pub(super) fn potentials(content: &Content) -> String {
         let _ = writeln!(out, "| {} |{cells}", r.name);
     }
     out
+}
+
+/// What a lineage's template hands out to each stat as it is given (its `stat` effects): none
+/// for a race.
+fn lineage_gifts(content: &Content, race: &ascmearc_core::content::RaceDef) -> PerStat<i32> {
+    let mut gifts = PerStat::splat(0);
+    let template = (race.lineage.as_ref()).and_then(|l| content.talents().id(&l.template));
+    for effect in template.map_or(&[][..], |t| &content.talents().get(t).effects[..]) {
+        if let TalentEffect::Vigour(VigourEffect::Stat { stat, value }) = effect {
+            gifts[*stat] += value;
+        }
+    }
+    gifts
 }
 
 /// How each race grows (`RaceDef::potential_percent`, `marks_percent`, `skill_marks_percent`):
@@ -297,7 +315,9 @@ pub(super) fn races(content: &Content) -> String {
     // Two tables, the stats and the rest, so neither is too wide to read (#1586).
     let (names, align) = stat_columns();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
-    for r in &content.races().list {
+    // A lineage (the half-elf) is its race with a template: a line of its own below.
+    let bodies = || (content.races().list.iter()).filter(|r| r.lineage.is_none());
+    for r in bodies() {
         let _ = writeln!(
             out,
             "| {} |{}",
@@ -309,7 +329,7 @@ pub(super) fn races(content: &Content) -> String {
         "\n| Race | Vision | Starting age | Hit points | Weapon skills |\n\
          |---|---|---|:---:|---|\n",
     );
-    for r in &content.races().list {
+    for r in bodies() {
         let vision = content
             .vision(&r.vision)
             .map_or(r.vision.as_str(), |v| &v.name);
@@ -325,7 +345,28 @@ pub(super) fn races(content: &Content) -> String {
     }
     out.push('\n');
     for r in &content.races().list {
-        let _ = writeln!(out, "- **{}**: {}", r.name, r.description);
+        let Some(lineage) = &r.lineage else {
+            let _ = writeln!(out, "- **{}**: {}", r.name, r.description);
+            continue;
+        };
+        // A lineage's row: what it is, and its starting age (its own).
+        let race = content
+            .race(&lineage.race)
+            .map_or(lineage.race.as_str(), |r| &r.name);
+        let template = (content.talents().id(&lineage.template))
+            .map(|t| content.talents().get(t))
+            .map_or(lineage.template.clone(), |t| {
+                talent_link(content, &t.id, &t.name)
+            });
+        let _ = writeln!(
+            out,
+            "- **{}**: {} A {} given the {template} template, {}–{} years old at the start.",
+            anchored(Term::Race, &r.id, &r.name),
+            r.description,
+            link(Term::Race, &lineage.race, &race.to_lowercase()),
+            r.age.start(),
+            r.age.end(),
+        );
     }
     out
 }

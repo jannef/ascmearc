@@ -123,7 +123,9 @@ pub(super) fn search_races(content: &Content) -> String {
         (skills.iter())
             .any(|(id, _)| (content.skill(*id).benefits.iter()).any(|b| b.effect == effect))
     };
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = (content.races().list.iter())
+        .filter(|r| r.lineage.is_none())
+        .collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     for r in races {
         let spot = trains(&r.skills, Effect::Spot);

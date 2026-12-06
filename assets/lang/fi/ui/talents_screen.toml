@@ -36,6 +36,10 @@ text = "himo"
 of = "9dac94"
 text = "vala"
 
+[from_template]
+of = "f3b815"
+text = "perimä"
+
 [from_profane]
 of = "3f468c"
 text = "epäpyhä"

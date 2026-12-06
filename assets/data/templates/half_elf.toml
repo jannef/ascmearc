@@ -1,0 +1,20 @@
+# The half-elf (races.toml's `half_elf` lineage): a human given this template, the elven side of
+# the blood. What the half-elf race once held as a race's fields, as effects: the elves' eyes,
+# Spot trained as the race trained it (and taught: a roll on it adds 1), a bow's first rank, hunger 90 % and experience 105 % of a human's (as gains, −10 and −5),
+# a little more mana each level, and the dice of its scores at their rounded average (Dexterity
+# +1, Presence 1d2: +2).
+[[template]]
+id = "half_elf"
+name = "Half-elf"
+description = "Elven blood: you see well by little light and spot what is hidden, you know a bow, you eat a little less and learn a little slower than a human, you are quick-handed and charming, and your mana grows a little each level."
+needs = ["sapient"]
+effects = [
+    { kind = "vision", profile = "low_light" },
+    { kind = "trains", skill = "spot", dice = "1d4+2" },
+    { kind = "weapon_values", to = 10, skills = ["bows"] },
+    { kind = "hunger_percent", value = -10 },
+    { kind = "xp_percent", value = -5 },
+    { kind = "max_mana_per_levels", per_levels = 1, at_least = 1 },
+    { kind = "stat", stat = "dexterity", value = 1 },
+    { kind = "stat", stat = "presence", value = 2 },
+]

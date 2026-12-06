@@ -125,6 +125,11 @@ pub fn profane(gift: &str, field: &str) -> String {
     format!("profane:{gift}.{field}")
 }
 
+/// Template `template`'s `field` (`line`, `undone`).
+pub fn template(template: &str, field: &str) -> String {
+    format!("template:{template}.{field}")
+}
+
 /// The `slower` (`slower` true) or `faster` line of band `band` (from 0) of talent `talent`'s
 /// `temperature_speed` effect (cold blood).
 pub fn warmth(talent: &str, band: usize, slower: bool) -> String {
@@ -740,8 +745,8 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
     Ok(())
 }
 
-/// The character's lines: alignment, the craving, the laws, the oaths, profane gifts, and cold
-/// blood.
+/// The character's lines: alignment, the craving, the laws, the oaths, profane gifts, templates,
+/// and cold blood.
 fn character_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     if let Some(rules) = content.alignment() {
         for def in rules.bands() {
@@ -792,6 +797,14 @@ fn character_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         for (field, text) in fields {
             if let Some(text) = text {
                 add(profane(&gift.id, field), text);
+            }
+        }
+    }
+    for template in content.templates().iter() {
+        let fields = [("line", &template.line), ("undone", &template.undone)];
+        for (field, text) in fields {
+            if let Some(text) = text {
+                add(self::template(&template.id, field), text);
             }
         }
     }

@@ -58,7 +58,12 @@ impl Summary {
         let view = world.perception();
         let content = world.content();
         let (name, race, class) = match world.character() {
-            Some(c) => (c.name.clone(), c.spec.race.clone(), c.spec.class.clone()),
+            // The lineage: a half-elf is listed as one, not as the human they are.
+            Some(c) => (
+                c.name.clone(),
+                (world.lineage()).map_or_else(|| c.spec.race.clone(), str::to_string),
+                c.spec.class.clone(),
+            ),
             None => (NAMELESS.to_string(), String::new(), String::new()),
         };
         Self {

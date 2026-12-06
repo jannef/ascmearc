@@ -19,19 +19,21 @@ use crate::content::{ActionKind, Altar, Content, Face, FaithId};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::piety::Piety;
-use crate::world::{Spent, World};
+use crate::world::{Actor, Spent, World};
 
-/// The church that would take a player who is `character` in at `altar`: the one it is named
-/// for, if their race may hold it ([`Content::faiths_open`]); `None` at an unnamed
-/// altar or without a character.
+/// The church that would take a player who is `character` (the actor `player`) in at `altar`:
+/// the one it is named for, if their lineage may hold it ([`Content::faiths_open`]: a half-elf's
+/// faiths are the half-elf row's, `world/character/template.rs`); `None` at an unnamed altar or
+/// without a character.
 pub(crate) fn takes_in(
     content: &Content,
-    character: Option<&Character>,
+    (character, player): (Option<&Character>, &Actor),
     altar: &Altar,
 ) -> Option<FaithId> {
     let church = altar.faith?;
     let spec = &character?.spec;
-    let race = content.race(&spec.race)?;
+    let lineage = (content.races()).lineage_of(&spec.race, |t| player.talents.has(t));
+    let race = content.race(lineage)?;
     (content.faiths_open(race))
         .contains(&church)
         .then_some(church)
@@ -40,7 +42,8 @@ pub(crate) fn takes_in(
 impl World {
     /// The faithless player prays at living `altar` (module docs).
     pub(super) fn take_up(&mut self, altar: Altar) -> Spent {
-        let Some(church) = takes_in(&self.content, self.state.character.as_ref(), &altar) else {
+        let who = (self.state.character.as_ref(), self.state.player());
+        let Some(church) = takes_in(&self.content, who, &altar) else {
             self.say(msg::fixtures::ALTAR_CLOSED);
             return Spent::Nothing;
         };

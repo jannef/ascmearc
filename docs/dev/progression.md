@@ -640,4 +640,6 @@ last, never offered: each is `granted`, a bane a `flaw`), defined in `data/profa
 `World::bestow_gift` keeps one in `Actor::boons` like the altar's, so `stars::grant` puts it back
 on restore; `World::rescind` takes it away again. `OwnTalent::profane` (the kind) marks
 "(profane)" / "(profane, bane)" in the dump and "(profane)" / "(profane, flaw)" on the Talents
-page; `OwnTalent::boon` is never set for one.
+page; `OwnTalent::boon` is never set for one. **Templates** (`data/templates/`, the `template`
+tree, `docs/dev/profane-gifts.md` "Templates") are given the same way, to any actor whose body
+fits, by `World::bestow`, and held in `Actor::boons`.

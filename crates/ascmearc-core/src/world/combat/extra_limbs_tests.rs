@@ -379,7 +379,7 @@ fn losing_the_gift_drops_what_the_limb_held() {
         (w.state.current().objects_at(here).iter()).any(|s| s.object == object)
     };
     for (gift, held) in [("extra_arm", "knife"), ("prehensile_tail", "dagger")] {
-        assert!(w.rescind(w.content.talents().id(gift).expect(gift)));
+        assert!(w.rescind(w.state.player, w.content.talents().id(gift).expect(gift)));
         assert!(
             said(
                 &w,
