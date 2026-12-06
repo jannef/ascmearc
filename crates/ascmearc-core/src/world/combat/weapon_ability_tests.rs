@@ -581,8 +581,8 @@ fn crushing_blow_stunning_bash_stunning_fist_and_trip_land_their_statuses() {
         blow: None,
     };
     let mut w = world("#####\n#@p.#\n#####\n");
-    values(&mut w, player, &[("brawler", 40)]);
-    let f = fired(&w, "unarmed", "brawler");
+    values(&mut w, player, &[("serpent_style", 40)]);
+    let f = fired(&w, "unarmed", "serpent_style");
     w.weapon_trigger(player, Trigger::Critical, f, &mut Vec::new());
     assert_eq!(severity(&w, post, "staggered"), 1);
     let mut w = world("#####\n#@p.#\n#####\n");

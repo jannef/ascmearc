@@ -34,22 +34,72 @@ const MOUNTAINS: Mountains = Mountains {
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
 
-/// How a land's local areas are grown: today one cover function per land (`cover.rs`).
+/// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
+/// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
+/// `woods.rs`, `fen.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
-    /// Dry grass with greener hollows, tall grass, a copse or a lone tree, bushes, boulders.
-    Plains,
-    /// Green meadows of tall grass and flowers, copses, lone trees.
-    Grassland,
-    /// Woods of leafy trees and stands of pines, with grassy clearings.
-    Forest,
-    /// Thick woods, mostly pines, crossed by game trails.
-    DenseForest,
+    /// Open country (plains, grassland; design §6.2): everything placed by the lie of the land.
+    Open(Open),
+    /// Stands by age, crossed by trails worn between the places animals go (forest and dense
+    /// forest; design §6.1, `mapgen/local/woods.rs`).
+    Woods(Woods),
     /// Rocky slopes, crags with fallen boulders, a few pines, a standing stone.
     Hills,
-    /// Marsh with pools fringed with reeds, hummocks, willows, dead trees.
-    Swamp,
+    /// A fen (swamp; design §6.4): pools, deep in the middle, joined by channels, with reeds on
+    /// the shores and trees on the hummocks.
+    Fen(Fen),
+}
+
+/// A fen's numbers (`mapgen/local/fen.rs`): bands of the wetness field measured from the land's
+/// water level (`levels.wetness`), in the field's points (0 to 1000), and shares per thousand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fen {
+    /// Deep water where the wetness rises this far above the water level (and still water lies
+    /// all around).
+    pub deep: i32,
+    /// The shore: marsh this far below the water level, with reeds.
+    pub shore: i32,
+    /// Reeds per thousand cells of the shore.
+    pub reeds: u32,
+    /// The hummocks: grass from this far below the water level on (channels never cross them).
+    pub hummock: i32,
+    /// Trees per thousand hummock cells where the canopy rises above its level.
+    pub trees: u32,
+    /// Dead trees per thousand hummock cells.
+    pub dead_trees: u32,
+}
+
+/// Open country's numbers (`mapgen/local/open.rs`): levels of its own world fields, 0 to 1000
+/// (shaped as the others, so the shares in `lands.toml`'s comment hold), and how often a crest
+/// has a boulder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Open {
+    /// Still water in the lowest hollows, where the lie of the land is below it.
+    pub water: i32,
+    /// The hollows, below it: green grass, flowers, copses.
+    pub hollow: i32,
+    /// The crests, above it: dry grass, a boulder, a lone tree on the highest point in sight.
+    /// Between the hollows and the crests lie the slopes, with tall grass.
+    pub crest: i32,
+    /// Flowers in the hollows where the blooms field rises above it.
+    pub flowers: i32,
+    /// Boulders per thousand crest cells.
+    pub boulders: i32,
+}
+
+/// The numbers of the `woods` kind (docs/design/level-generators.md §6.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Woods {
+    /// The most clearings whose middles the trails lead to (per 80 × 40 cells), largest first.
+    pub clearings: u32,
+    /// The most trails added beyond the spanning tree, each between two places far apart along
+    /// the trails and near through the wood.
+    pub loops: u32,
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
@@ -146,6 +196,15 @@ impl Lands {
 
 impl Default for Lands {
     fn default() -> Self {
+        let open = |water, hollow, crest, flowers, boulders| {
+            LandKind::Open(Open {
+                water,
+                hollow,
+                crest,
+                flowers,
+                boulders,
+            })
+        };
         let land = |kind,
                     [canopy, age, height, wetness]: [i32; 4],
                     (pond, springs, ruins),
@@ -177,16 +236,16 @@ impl Default for Lands {
         };
         let lands = [
             land(
-                LandKind::Plains,
-                [810, 675, 880, 1000],
+                open(140, 380, 560, 780, 6),
+                [760, 675, 880, 1000],
                 (25, 8, 15),
                 (200, 260),
                 (0, 1),
                 (4, 6),
             ),
             land(
-                LandKind::Grassland,
-                [720, 715, 920, 1000],
+                open(190, 440, 660, 700, 3),
+                [680, 715, 920, 1000],
                 (45, 12, 15),
                 (220, 280),
                 (1, 2),
@@ -195,7 +254,10 @@ impl Default for Lands {
             LandDef {
                 beast: beast("boar"),
                 ..land(
-                    LandKind::Forest,
+                    LandKind::Woods(Woods {
+                        clearings: 6,
+                        loops: 2,
+                    }),
                     [405, 590, 900, 1000],
                     (25, 15, 15),
                     (260, 330),
@@ -206,7 +268,10 @@ impl Default for Lands {
             LandDef {
                 beast: beast("lynx"),
                 ..land(
-                    LandKind::DenseForest,
+                    LandKind::Woods(Woods {
+                        clearings: 2,
+                        loops: 1,
+                    }),
                     [320, 445, 900, 1000],
                     (15, 15, 10),
                     (300, 370),
@@ -226,7 +291,14 @@ impl Default for Lands {
                 )
             },
             land(
-                LandKind::Swamp,
+                LandKind::Fen(Fen {
+                    deep: 140,
+                    shore: 60,
+                    reeds: 450,
+                    hummock: 250,
+                    trees: 600,
+                    dead_trees: 40,
+                }),
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
@@ -244,7 +316,7 @@ impl Default for Lands {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LandSpec {
-    generator: GeneratorSpec,
+    generator: LandKind,
     levels: FieldLevels,
     pond: u32,
     springs: u32,
@@ -254,12 +326,6 @@ struct LandSpec {
     #[serde(default)]
     beast: Option<BeastSpec>,
     glade: (i32, i32),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GeneratorSpec {
-    kind: LandKind,
 }
 
 #[derive(Deserialize)]
@@ -342,6 +408,35 @@ impl Lands {
                     )));
                 }
             }
+            if let LandKind::Open(o) = spec.generator {
+                if !(0 <= o.water && o.water <= o.hollow && o.hollow <= o.crest && o.crest <= 1000)
+                {
+                    return Err(err(format!(
+                        "`{id}.generator`: the levels must rise from `water` to `hollow` to \
+                         `crest`, from 0 to 1000"
+                    )));
+                }
+                if !(0..=1000).contains(&o.flowers) {
+                    let n = o.flowers;
+                    return Err(err(format!(
+                        "`{id}.generator.flowers`: {n} is not a level from 0 to 1000"
+                    )));
+                }
+                permille("generator.boulders", o.boulders.max(0) as u32)?;
+            }
+            if let LandKind::Fen(f) = spec.generator {
+                if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
+                    || !(0..=1000).contains(&f.deep)
+                {
+                    return Err(err(format!(
+                        "`{id}.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to \
+                         `hummock`, at most 1000"
+                    )));
+                }
+                permille("generator.reeds", f.reeds)?;
+                permille("generator.trees", f.trees)?;
+                permille("generator.dead_trees", f.dead_trees)?;
+            }
             let beast = match spec.beast {
                 Some(b) => {
                     if content.creature_id(&b.creature).is_none() {
@@ -358,7 +453,7 @@ impl Lands {
                 None => None,
             };
             let def = LandDef {
-                kind: spec.generator.kind,
+                kind: spec.generator,
                 levels: spec.levels,
                 pond: percent("pond", spec.pond)?,
                 springs: permille("springs", spec.springs)?,
@@ -412,7 +507,11 @@ mod tests {
         let content = crate::test_support::builtin();
         assert_eq!(content.lands(), &Lands::default());
         let forest = content.lands().get(Landscape::Forest).expect("forest");
-        assert_eq!(forest.kind, LandKind::Forest);
+        assert!(
+            matches!(forest.kind, LandKind::Woods(_)),
+            "{:?}",
+            forest.kind
+        );
         for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
             assert!(content.lands().get(landscape).is_none());
         }
@@ -425,7 +524,7 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"plains\" }\npond = 0\n\
+        let road = "[road]\ngenerator = { kind = \"hills\" }\npond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
@@ -490,8 +589,24 @@ mod tests {
                 "`plains.glade`",
             ),
             (
-                text.replacen("canopy = 810", "canopy = 1810", 1),
-                "`plains.levels.canopy`: 1810 is not a level",
+                text.replacen("canopy = 760", "canopy = 1760", 1),
+                "`plains.levels.canopy`: 1760 is not a level",
+            ),
+            (
+                text.replacen("hollow = 380", "hollow = 980", 1),
+                "`plains.generator`: the levels must rise from `water` to `hollow` to `crest`",
+            ),
+            (
+                text.replacen("boulders = 6", "boulders = 1006", 1),
+                "`plains.generator.boulders`: 1006 is over 1000 per thousand",
+            ),
+            (
+                text.replacen("shore = 60", "shore = 600", 1),
+                "`swamp.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to `hummock`",
+            ),
+            (
+                text.replacen("dead_trees = 40", "dead_trees = 1040", 1),
+                "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
             ),
         ] {
             let mut files = ContentFiles::builtin();

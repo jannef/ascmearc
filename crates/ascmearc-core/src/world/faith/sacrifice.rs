@@ -176,7 +176,7 @@ impl World {
     fn altar_victim(&self, at: Pos) -> Option<ActorId> {
         let player = self.state.player;
         let level = &self.state.current_level;
-        let actor = (self.state.actors.on_level(level))
+        let actor = (self.state.actors.at_cell(level, at))
             .find(|a| a.pos == at && !a.in_retinue() && a.id != player)?;
         let ally = actor.ally.as_ref();
         let summoned = actor.summoner.is_some()

@@ -72,9 +72,9 @@ impl World {
             .damage
             .roll(&mut draw!(self, "element_gifts/blaze/player"));
         let reached: BTreeSet<Pos> = cells.iter().copied().collect();
-        let on = self.state.current_level.clone();
-        let caught: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == on && reached.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let caught: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && reached.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         for id in caught {

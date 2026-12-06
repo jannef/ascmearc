@@ -90,6 +90,7 @@ impl World {
         let Some(status) = self.grip_of(holder) else {
             return;
         };
+        // The whole map: whoever it holds, by its id (§6.1).
         for actor in self.state.actors.values_mut() {
             let held = actor
                 .effects

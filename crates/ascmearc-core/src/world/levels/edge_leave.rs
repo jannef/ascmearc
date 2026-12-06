@@ -16,10 +16,10 @@ impl World {
         let reach = self.content.encounters().edge_reach;
         let player = self.state.player;
         let here = self.player_pos();
-        let level = &self.state.current_level;
+        let near = self.state.in_focus(&self.state.current_level);
         let held = reach > 0
-            && (self.state.actors.values())
-                .filter(|a| a.id != player && &a.level == level)
+            && (self.state.actors.of(&near))
+                .filter(|a| a.id != player)
                 .filter(|a| a.pos.chebyshev(here) <= reach)
                 .any(|a| self.stance(player, a.id) == Stance::Hostile);
         if held {

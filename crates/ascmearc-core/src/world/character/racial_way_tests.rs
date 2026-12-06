@@ -125,7 +125,7 @@ fn the_duel_way_gains_in_the_duelist_style_and_costs_every_other_style() {
     // One weapon, the other hand empty: a duelist's, whatever the weapon.
     assert_eq!(change(way, hold(&["long_sword"]), blow), (3, 1));
     assert_eq!(change(way, hold(&["mace"]), blow), (3, 1));
-    // With a shield (Sword and Board), two-handed (Great Weapon), bare hands (Brawler).
+    // With a shield (Sword and Board), two-handed (Great Weapon), bare hands (no style).
     assert_eq!(
         change(way, hold(&["long_sword", "buckler"]), blow),
         (-3, -1)

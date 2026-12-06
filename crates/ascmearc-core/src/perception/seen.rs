@@ -103,8 +103,9 @@ pub struct AllyView {
 /// The player's allies ([`AllyView`]), in actor id order.
 pub(super) fn allies_of(state: &WorldState, content: &Content) -> Vec<AllyView> {
     let player = state.player;
-    // The whole run's: the player's allies are theirs wherever they are (§6.1).
-    (state.actors.values())
+    // Every ally of the run's (the allied index, `Actors::allied`): the player's allies are
+    // theirs wherever they are (§6.1).
+    (state.actors.allied())
         .filter(|a| a.master() == Some(player))
         .filter_map(|a| {
             let ally = a.ally.as_ref()?;

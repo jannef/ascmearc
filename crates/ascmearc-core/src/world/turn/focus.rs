@@ -117,9 +117,10 @@ impl LevelState {
 }
 
 impl WorldState {
-    /// The ids of the actors on level `level` whose chunk is in its focus
-    /// ([`LevelState::focus_bound`], [`crate::world::turn::actors::Actors::in_focus`]): who acts,
-    /// notices, or hears (`docs/design/continuous-world.md` §6.1). Every actor of a dense level.
+    /// The ids on level `level` whose chunk is in its focus ([`LevelState::focus_bound`]), in id
+    /// order: every one of the level's on a dense level, borrowed (`actors.rs`'s
+    /// `Actors::in_focus`). What acts, is struck, or is near someone reads this (§6.1); read the
+    /// actors with `Actors::of`.
     pub(crate) fn in_focus(&self, level: &str) -> Cow<'_, BTreeSet<ActorId>> {
         let focus = self.levels.get(level).and_then(LevelState::focus_bound);
         self.actors.in_focus(level, focus)

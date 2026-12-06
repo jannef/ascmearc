@@ -8,8 +8,11 @@ You fight with bare hands and kicks, in light clothes. Your bare blows roll a di
 your [Unarmed](weapon-skills.md#what-a-value-gives) value, from 1d3 to 1d12 (see
 [Unarmed damage](#unarmed-damage)). Your tricks are paid in [stamina](resources.md#stamina), which
 everyone holds: [Flurry](#talent-flurry) spends a point of it on a second blow with every attack.
-Stamina comes back by itself, a point every 12 seconds. Keep your
-hands empty, and wear no body armour or shield: much of what your levels bring works only so.
+Stamina comes back by itself, a point every 12 seconds. You start as a
+[Staff Fighter](fighting-styles.md#style-staff-fighter) with a quarterstaff, and with leather
+gloves. Your Unarmed value of 20 lets you learn a
+[martial stance](stances.md#martial-stances) and its style as a talent. Keep your hands empty, and wear no body armour or shield: much of what
+your levels bring works only so.
 You are hard to pin down but not hard to hurt, so do not let a crowd surround you.
 
 ## Levels
@@ -27,8 +30,8 @@ On top of the die, every blow and kick adds:
 
 - your [Strength](stats.md#stat-strength) [modifier](stats.md#modifiers);
 - the damage of your [Unarmed](weapon-skills.md#what-a-value-gives) value, from +0 at 10 to +8 at 100, and of
-  the [Brawler](fighting-styles.md#what-a-value-gives) style if you fight in it (+1 at 10 to +10 at 100;
-  kicks are fought in no style);
+  your [martial style](fighting-styles.md#martial-styles) if you fight in one (the Stone style:
+  +1 at 10 to +10 at 100; kicks are fought in no style);
 - your [combat stance](stances.md#stances).
 
 A kicking talent adds to this. [Mighty kick](talents-body.md#talent-mighty-kick) makes a kick

@@ -351,8 +351,9 @@ impl World {
             matches!(caster, Caster::Actor(id) if id == a.id)
                 && (reach.own || a.talent_mods(&self.content).magic.spares_self)
         };
-        let caught: Vec<(ActorId, Pos)> = (self.state.actors.values())
-            .filter(|a| a.level == level && reached.contains(&a.pos) && !spared(a))
+        let near = self.state.in_focus(&level);
+        let caught: Vec<(ActorId, Pos)> = (self.state.actors.of(&near))
+            .filter(|a| reached.contains(&a.pos) && !spared(a))
             .filter(|a| self.is_of_tags(a, only) && reach.spare != Some(a.creature))
             .map(|a| (a.id, a.pos))
             .collect();
@@ -474,9 +475,9 @@ impl World {
         }
         let mut rng = draw!(self, "spell/cone/{}", self.caster_key(caster));
         let roll = roll.roll(&mut rng, reroll);
-        let level = self.state.current_level.clone();
-        let caught: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && cells.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let caught: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| cells.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         for id in caught {

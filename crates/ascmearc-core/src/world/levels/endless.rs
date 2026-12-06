@@ -118,8 +118,8 @@ impl World {
         // What a quest still needs comes off it first (`forgotten.rs`).
         self.save_from_floor(id);
         let player = self.state.player;
-        let on_it: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == id && !a.in_retinue())
+        let on_it: Vec<ActorId> = (self.state.actors.on_level(id))
+            .filter(|a| !a.in_retinue())
             .map(|a| a.id)
             .collect();
         let allies: Vec<ActorId> = (on_it.iter().copied())

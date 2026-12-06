@@ -306,27 +306,27 @@ fn walking_into_an_anvil_as_text() {
     }
 }
 
-/// A fixture's martial stance, `wind`, with a style fought with `weapons` (a TOML list) if any,
+/// A fixture's martial stance, `zephyr`, with a style fought with `weapons` (a TOML list) if any,
 /// and the talent that teaches it (no shipped content has one yet).
-fn with_wind(weapons: Option<&str>) -> Arc<Content> {
+fn with_zephyr(weapons: Option<&str>) -> Arc<Content> {
     let mut files = ascmearc_assets::files();
     files.edit_table("stances", |text| {
-        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n")
+        format!("{text}\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\nto_hit = 3\n")
     });
     if let Some(weapons) = weapons {
         files.edit_table("weapon_skills", |text| {
             format!(
-                "{text}\n[[skill]]\nid = \"wind_style\"\nname = \"Wind style\"\n\
-                 phrase = \"at the wind style\"\nrole = \"style\"\nstance = \"wind\"\n\
+                "{text}\n[[skill]]\nid = \"zephyr_style\"\nname = \"Zephyr style\"\n\
+                 phrase = \"at the zephyr style\"\nrole = \"style\"\nstance = \"zephyr\"\n\
                  weapons = {weapons}\ncurve = \"melee\"\n"
             )
         });
     }
     files.insert(
-        "data/talents/wind_stance.toml",
-        "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
-         description = \"You know the wind stance.\"\n\
-         effects = [{ kind = \"stance\", stance = \"wind\" }]\nsystems = [\"stances\"]\n",
+        "data/talents/zephyr_stance.toml",
+        "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
+         description = \"You know the zephyr stance.\"\n\
+         effects = [{ kind = \"stance\", stance = \"zephyr\" }]\nsystems = [\"stances\"]\n",
     );
     Arc::new(Content::load(&files).expect("content"))
 }
@@ -338,12 +338,12 @@ fn the_status_bar_in_a_martial_stance() {
     let case = Case {
         name: "status-bar-martial-stance",
         character: Some("human,male,warrior"),
-        talents: Some("wind_stance,keen_ears,lean"),
-        actions: "stance:wind",
+        talents: Some("zephyr_stance,keen_ears,lean"),
+        actions: "stance:zephyr",
         status_bar: true,
         ..BASE
     };
-    check_with(&case, with_wind(None));
+    check_with(&case, with_zephyr(None));
 }
 
 /// #3013: the stance menu (`=`): the chosen four, the one held marked, and the martial stance
@@ -353,12 +353,12 @@ fn the_stance_menu_greys_a_stance_with_its_reason() {
     let case = Case {
         name: "stance-menu",
         character: Some("human,male,warrior"),
-        talents: Some("wind_stance,keen_ears,lean"),
+        talents: Some("zephyr_stance,keen_ears,lean"),
         run: true,
         screen: Some("stances"),
         ..BASE
     };
-    check_with(&case, with_wind(Some("[\"unarmed\"]")));
+    check_with(&case, with_zephyr(Some("[\"unarmed\"]")));
 }
 
 /// #1019: a step into deep water asks, always, in the one dialog. Stay back is selected first.

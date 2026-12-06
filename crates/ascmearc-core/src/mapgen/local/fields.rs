@@ -55,9 +55,21 @@ impl Fields {
         self.canopy[p] - self.levels[p].canopy
     }
 
+    /// The canopy level `p` reads the field against: the land's own, or drawn towards a
+    /// neighbour's near a side.
+    pub fn canopy_level(&self, p: Pos) -> i32 {
+        self.levels[p].canopy
+    }
+
     /// Whether the stand at `p` is young (pines) rather than old (leafy trees).
     pub fn young(&self, p: Pos) -> bool {
-        self.age[p] > self.levels[p].age
+        self.youth(p) > 0
+    }
+
+    /// How far above its land's age level the age field lies at `p`: positive in a young stand,
+    /// the further below 0 the older.
+    pub fn youth(&self, p: Pos) -> i32 {
+        self.age[p] - self.levels[p].age
     }
 
     /// How far above its land's rock level the ground rises at `p` (positive: rock).

@@ -210,7 +210,8 @@ impl World {
         if stance.flee_cost == 100 && stance.flee_noise == 100 {
             return false;
         }
-        (self.state.actors.on_level(&me.level)).any(|other| self.leaves(me, other, to))
+        let near = self.state.in_focus(&me.level);
+        (self.state.actors.of(&near)).any(|other| self.leaves(me, other, to))
     }
 
     /// The energy price of attack `kind` (a blow, a bash, a kick, a shot, a throw, a spell) for

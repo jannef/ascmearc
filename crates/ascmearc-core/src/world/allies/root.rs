@@ -17,17 +17,16 @@ impl World {
     pub(in crate::world) fn root_summons(&mut self) {
         let now = self.state.time;
         let content = &self.content;
-        let actors = &self.state.actors;
-        let level = &self.state.current_level;
-        let rooted: Vec<(ActorId, GameTime)> = (actors.values())
-            .filter(|a| a.level == *level && !a.in_retinue())
+        let near = self.state.in_focus(&self.state.current_level);
+        let rooted: Vec<(ActorId, GameTime)> = (self.state.actors.of(&near))
+            .filter(|a| !a.in_retinue())
             .filter_map(|a| {
                 let ally = a.ally.as_ref()?;
                 ally.until.filter(|&u| u <= now)?;
                 if !matches!(ally.source, AllySource::Summoned { .. }) {
                     return None;
                 }
-                let master = actors.get(&ally.master)?;
+                let master = self.state.actors.get(&ally.master)?;
                 if master.level != a.level || master.in_retinue() {
                     return None;
                 }

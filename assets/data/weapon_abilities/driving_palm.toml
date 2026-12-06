@@ -1,0 +1,15 @@
+[[weapon_ability]]
+id = "driving_palm"
+name = "Driving palm"
+description = "A palm strike with your whole weight behind it: if it lands, the foe is driven back several paces and staggered."
+skills = ["stone_style"]
+value = 70
+kind = "active"
+aim = "direction"
+stamina = 4
+energy = { action = "melee", percent = 125 }
+systems = ["weapon_abilities", "styles", "stamina", "status"]
+[weapon_ability.effect]
+kind = "knockback"
+cells = 3
+status = "staggered"

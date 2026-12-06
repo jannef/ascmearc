@@ -1,5 +1,7 @@
 # Martial arts: an Unarmed die curve, stance styles, universal stamina
 
+**Built; this file is history.** Current behaviour is in spec §10 "Stances" and §12 "Fighting styles", and `docs/dev/combat.md`, `docs/dev/weapon-skills.md`, and `docs/dev/weapon-abilities.md`. Some ability ids differ from the names below: Wind's are `wind_step`, `wind_flurry`, and `wind_roundhouse`, apart from the ascetic's talents of those names.
+
 Design (2026-12-05) for #3001, **approved** by the owner on #3002, against `origin/main`
 141a51e32. It supersedes #2977. Nothing here is built; §7 lists the slices.
 

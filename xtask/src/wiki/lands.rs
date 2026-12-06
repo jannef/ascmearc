@@ -1,12 +1,17 @@
 //! The lands of the overworld's local areas (`data/lands.toml`): per land, how often a spring
-//! rises in its squares, and the chances of a pond and of ruins.
+//! rises in its squares, and the chances of a pond and of ruins; open country's bands (the
+//! plains and the grassland, `generator = { kind = "open", ... }`); and what grows in a swamp.
 
 use super::util::{Term, anchored, per_mille, percent_of};
-use ascmearc_core::content::{Content, Landscape};
+use ascmearc_core::content::{Content, LandKind, Landscape};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] = &[("overworld-lands.md", lands)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("overworld-lands.md", lands),
+    ("overworld-open.md", open_country),
+    ("overworld-swamp.md", swamp),
+];
 
 /// The lands, in the order the overworld's terrain lists them, by their terrain's id and name.
 const LANDS: [(Landscape, &str, &str); 6] = [
@@ -49,6 +54,44 @@ pub(super) fn lands(content: &Content) -> String {
         mountains.rise,
         per_mille(mountains.springs),
     );
+    out
+}
+
+/// A row per land grown as open country: the heights (0 to 1000) below which its hollows hold
+/// still water and green grass, above which its crests begin, and how often a crest cell has a
+/// boulder.
+pub(super) fn open_country(content: &Content) -> String {
+    let mut out = String::from(
+        "| Land | Still water below | Hollows below | Crests above | A boulder on a crest |\n\
+         |---|---:|---:|---:|---:|\n",
+    );
+    for (landscape, _, name) in LANDS {
+        let Some(LandKind::Open(open)) = content.lands().get(landscape).map(|l| l.kind) else {
+            continue;
+        };
+        let boulders = per_mille(open.boulders.max(0) as u32);
+        let _ = writeln!(
+            out,
+            "| {name} | {} | {} | {} | {boulders} |",
+            open.water, open.hollow, open.crest,
+        );
+    }
+    out
+}
+
+/// How often reeds, trees, and dead trees grow in a swamp (a fen, `mapgen/local/fen.rs`).
+pub(super) fn swamp(content: &Content) -> String {
+    let mut out = String::from("| What grows | Where | How often |\n|---|---|---:|\n");
+    let Some(LandKind::Fen(fen)) = content.lands().get(Landscape::Swamp).map(|l| l.kind) else {
+        return out;
+    };
+    for (what, place, n) in [
+        ("Reeds", "On the marsh just above the water", fen.reeds),
+        ("A tree", "On a hummock where the woods reach", fen.trees),
+        ("A dead tree", "On a hummock", fen.dead_trees),
+    ] {
+        let _ = writeln!(out, "| {what} | {place} | {} |", per_mille(n));
+    }
     out
 }
 

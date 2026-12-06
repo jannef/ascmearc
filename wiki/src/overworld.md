@@ -114,6 +114,17 @@ cell:
   that side, and the edge of the map has no way out at all. A side whose diagonal neighbour can be
   walked keeps a gap at that end, so you can always leave towards a cell you can step to. Every
   area has at least one way out.
+- **Forests grow by age.** Old wood has big [trees](terrain.md#terrain-tree) four or five steps
+  apart on bare floor, with bluebells. Younger wood has trees three steps apart and a
+  [bush](terrain.md#terrain-bush) on about one cell in five. The youngest wood is a thicket:
+  bushes on seven cells in ten, slow to push through, and a pine every six steps or so. Where the
+  trees open up there is a clearing, grassy in the middle.
+- **Trails run through the woods.** They link the places animals go: the clearing in the middle,
+  each gap at the edge, the bank of each pond and stream, and the largest clearings (up to 6 in a
+  forest area, 2 in a dense forest). Each trail is one cell wide, takes the easy way round
+  thickets, and meets the others; where two places are close through the trees but far apart
+  along the trails, a forest has up to 2 more trails between them and a dense forest 1. A dense
+  forest also has more woods and more thicket than a forest.
 - A wood may hide a [boar](creatures.md#creature-boar), a deep wood a
   [lynx](creatures.md#creature-lynx), and the hills a [badger](creatures.md#creature-badger). These
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a
@@ -132,6 +143,30 @@ cell:
   overworld. At night only the [moon](sun.md#moonlight) lights it. Under a bright moon and a clear
   sky you can dimly make out the open ground; otherwise it is dark, so bring your
   [lantern](lantern.md).
+
+## Plains and grassland
+
+The plains and the grassland are open country. You can see a long way, and what stands there
+stands where the ground puts it. The land rises and falls in long, low waves, and these waves run
+on from one area into the next.
+
+- The **lowest hollows** hold [still water](terrain.md#terrain-water), never in the two outermost
+  rows or columns of an area.
+- The **hollows** are green [grass](terrain.md#terrain-grass), with beds of
+  [wildflowers](terrain.md#terrain-flowers) ringed by [buttercups](terrain.md#terrain-buttercups).
+  Copses of [trees](terrain.md#terrain-tree) grow only in a hollow, unless a forest lies next
+  door: then its edge carries on into the open.
+- The **slopes** have patches of [tall grass](terrain.md#terrain-tall-grass).
+- The **crests** are [dry grass](terrain.md#terrain-dry-grass), with a
+  [boulder](terrain.md#terrain-boulder) now and then. A lone tree stands on a top: a crest higher
+  than everything in an oval 16 columns and 8 rows out from it, unless a road, a ruin, or the
+  clearing in the middle is there, or the top lies in the two outermost rows or columns of an
+  area. So no two lone trees stand that close to each other.
+
+The grassland is wetter, with more still water and more flowers. The plains have more
+crest. The heights below are on a scale from 0, the lowest ground, to 1000, the highest:
+
+{{#include generated/overworld-open.md}}
 
 ## Streams and springs
 
@@ -171,6 +206,27 @@ The height of each land's cells, and the chance of a spring in one cell of each 
 pond or ruins in one of its areas (a pond of its own, besides any a stream ends in):
 
 {{#include generated/overworld-lands.md}}
+
+## Swamps
+
+A swamp is pools and the ground between them. Where the land lies lowest there is
+[shallow water](terrain.md#terrain-shallow-water), and in the middle of the bigger pools
+[deep water](terrain.md#deep-water). Deep water never comes right up to dry ground: there is
+always shallow water to wade around it, and it never lies on the edge of an area.
+
+- Around the pools is [marsh](terrain.md#terrain-marsh) with [reeds](terrain.md#terrain-reeds).
+  Higher up are grassy hummocks, with [trees](terrain.md#terrain-tree) where the woods reach and
+  [dead trees](terrain.md#terrain-dead-tree) here and there.
+- Pools in the same low ground are joined by narrow channels of shallow water, which wind along
+  the lowest ground between them. A hummock is never cut by a channel.
+- **There is always a mostly dry way across.** From every way into a swamp area, a path leads to
+  the middle that keeps to dry ground where it can and never wades more than 3 cells of water in
+  a row. It winds with the land, so it is seldom the shortest way.
+- Pools, reeds, and hummocks run on from one area into the next, like the woods of other lands.
+
+How often things grow on a swamp's ground:
+
+{{#include generated/overworld-swamp.md}}
 
 ## Leaving an area
 

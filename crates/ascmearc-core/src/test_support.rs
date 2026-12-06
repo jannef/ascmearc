@@ -573,6 +573,16 @@ pub(crate) fn chunked_world(loaded: &[crate::chunk::Chunk]) -> crate::world::Lev
 /// different places on one level (a branch floor's id has its danger and its spawner, counted
 /// over the chunk's cells when it is made, as a level's is).
 pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate::world::LevelState {
+    chunked_world_made(places, crate::time::GameTime::EPOCH)
+}
+
+/// [`chunked_world_of`] made at `made`: its records' ice and spawners start then, as a level's
+/// made at that moment do (`world/turn/level.rs`). A run's turns there need its own moment, or
+/// they first catch up on every ice tick and spawn attempt since the epoch.
+pub(crate) fn chunked_world_made(
+    places: &[(crate::chunk::Chunk, &str)],
+    made: crate::time::GameTime,
+) -> crate::world::LevelState {
     use crate::chunk::{CHUNK, CHUNK_CELLS};
     use crate::world::Spawner;
     let content = builtin();
@@ -591,11 +601,10 @@ pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate:
         no_teleport: false,
         pervading: None,
         temperature: None,
-        ice_until: crate::time::GameTime::EPOCH,
+        ice_until: crate::ice::tick_floor(made),
         spawner: (content.spawning(id)).map(|(_, _, spawning)| {
             let walkable = Spawner::count(&content, cells.iter());
-            let now = crate::time::GameTime::EPOCH;
-            Spawner::new(0, id, now, spawning.every, walkable)
+            Spawner::new(0, id, made, spawning.every, walkable)
         }),
         stairs: Vec::new(),
         frozen_at: None,
@@ -646,4 +655,33 @@ fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
     state.actors.set_pos(me, at);
     state.current_level = id;
     world
+}
+
+/// Fills [`chunked_run`]'s level with `n` copies of creature `template` (one already on it) in
+/// stored chunks: the chunks from (4, 4) on, which no test loads, a hundred in a row, a hundred
+/// rows to a chunk (§13 S4c). Returns their ids, for the actor map's probe (`actors.rs`).
+pub(crate) fn stored_crowd(
+    world: &mut World,
+    template: crate::world::ActorId,
+    n: u32,
+) -> std::collections::BTreeSet<crate::world::ActorId> {
+    use crate::chunk::CHUNK;
+    let state = world.state_mut();
+    let level = state.levels.get("world:0").expect("the fixture's level");
+    let chunks = level.width() / CHUNK - 4;
+    let model = state.actors[&template].clone();
+    let mut ids = std::collections::BTreeSet::new();
+    for i in 0..n as i32 {
+        let (c, at) = (i / 10_000, i % 10_000);
+        let origin = crate::chunk::Chunk::new(4 + c % chunks, 4 + c / chunks).origin();
+        let id = crate::world::ActorId(state.next_actor_id);
+        state.next_actor_id += 1;
+        let mut actor = model.clone();
+        actor.id = id;
+        actor.key = format!("crowd/{i}");
+        actor.pos = crate::geom::Pos::new(origin.x + at % 100, origin.y + at / 100);
+        state.actors.insert(id, actor);
+        ids.insert(id);
+    }
+    ids
 }

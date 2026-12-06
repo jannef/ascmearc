@@ -264,9 +264,10 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
                     |k| format!("of {}", content.damage_type(k).name.to_lowercase()),
                 );
                 format!(
-                    "; stopped short by a wall or another, it takes {dice} for every cell it did \
-                     not travel (doubled on a critical), {kind}: resistances count, Protection \
-                     does not"
+                    "; stopped short by something solid or another (a wall, a closed door, \
+                     furniture; deep water, lava, or open air only stop it, unhurt), it takes \
+                     {dice} for every cell it did not travel (doubled on a critical), {kind}: \
+                     resistances count, Protection does not"
                 )
             });
             let then = status.map_or_else(String::new, |s| {

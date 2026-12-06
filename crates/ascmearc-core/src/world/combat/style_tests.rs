@@ -240,6 +240,8 @@ const LEGEND: &str = r##"
 "##;
 
 const WEAPON_SKILLS: &str = include_str!("../../../../../assets/data/weapon_skills.toml");
+/// The stances the martial styles above are fought in.
+const STANCES: &str = include_str!("../../../../../assets/data/stances.toml");
 
 /// The test content with a fully lit level on `map` and `tables` after it (`[[pile]]`s); the
 /// scenario gives the player a thousand hit points.
@@ -256,6 +258,7 @@ fn content_with(map: &str, tables: &str) -> Arc<Content> {
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
         ("data/weapon_skills.toml", WEAPON_SKILLS),
+        ("data/stances.toml", STANCES),
         (
             "data/materials.toml",
             "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
@@ -345,7 +348,8 @@ fn object(w: &World, name: &str) -> ObjectId {
 #[test]
 fn each_style_has_its_configuration() {
     let cases: [(&[&str], Option<&str>); 9] = [
-        (&[], Some("brawler")),
+        // Bare hands are no grip's style: only a martial stance's (stance_style_tests.rs).
+        (&[], None),
         (&["sword"], Some("duelist")),
         (&["dagger"], Some("duelist")),
         (&["sword", "dagger"], Some("twin_blades")),
@@ -393,7 +397,7 @@ fn each_style_has_its_configuration() {
     let in_use: Vec<String> = (w.perception().own_styles_in_use().into_iter())
         .map(|s| w.content().weapon_skills().skill(s).id.clone())
         .collect();
-    assert_eq!(in_use, ["skirmisher", "brawler"]);
+    assert_eq!(in_use, ["skirmisher"]);
 }
 
 #[test]
@@ -428,17 +432,20 @@ fn styles_train_only_in_their_configuration() {
         .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
         .collect();
     assert!(styles.is_empty(), "{styles:?}");
-    // Bare fists train the brawler; shots the marksman.
+    // Bare fists outside a martial stance train no style; shots the marksman.
     let mut w = yard();
     for _ in 0..3 {
         w.apply(&Action::Move(Dir::E));
     }
-    assert!(training(&w, "brawler") != Trained::default());
+    assert!(training(&w, "unarmed") != Trained::default());
+    let styles: Vec<_> = (w.state.player().weapon_skills.trained())
+        .filter(|(s, _)| w.content().weapon_skills().skill(*s).is_style())
+        .collect();
+    assert!(styles.is_empty(), "{styles:?}");
     let mut w = yard();
     arm(&mut w, &["crossbow", "bolt"]);
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
     assert!(training(&w, "marksman") != Trained::default());
-    assert_eq!(training(&w, "brawler"), Trained::default());
     // A style's automatic roll is said after the blow, like a weapon's.
     let mut w = yard();
     arm(&mut w, &["staff"]);
@@ -524,15 +531,6 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     set(&mut w, "staff_fighter", 100);
     assert_eq!(player(&w).melee(&content).to_hit, plain.to_hit + 5);
     assert_eq!(w.defence_of(w.player_id()).bonus(Category::Parry), 7);
-    // Brawler 10: +5 to hit, +10 damage with bare hands.
-    let mut w = yard();
-    let plain = player(&w).melee(&content);
-    set(&mut w, "brawler", 100);
-    let fists = player(&w).melee(&content);
-    assert_eq!(
-        (fists.to_hit, fists.bonus),
-        (plain.to_hit + 5, plain.bonus + 10)
-    );
     // Marksman 10: +6 to hit, shots quicker by its speed at 100, reloading 40 % quicker.
     let speed_at_100 = |style: &str| {
         let table = content.weapon_skills();

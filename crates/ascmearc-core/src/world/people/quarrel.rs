@@ -202,6 +202,7 @@ impl World {
         if feuds.is_empty() {
             return;
         }
+        // The whole map: the quarrel's sides by name, wherever they are (§6.1).
         for actor in self.state.actors.values_mut() {
             let Some(&(feud, hostile)) = actor.npc.as_ref().and_then(|n| feuds.get(n)) else {
                 continue;
@@ -230,7 +231,8 @@ impl World {
                 if !matches!(record.sides.get(&side.npc), None | Some(Side::Turned)) {
                     continue;
                 }
-                let here = (self.state.actors.on_level(&level))
+                let near = self.state.in_focus(&level);
+                let here = (self.state.actors.of(&near))
                     .find(|a| a.npc.as_deref() == Some(side.npc.as_str()))
                     .map(|a| a.id);
                 let Some(id) = here else {

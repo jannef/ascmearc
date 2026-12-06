@@ -566,29 +566,29 @@ fn the_floor_is_a_reason_the_stance_menu_gives() {
     assert_eq!(at(300, CombatStance::Neutral), Some(StanceRefusal::OneWay));
 }
 
-/// The craving's files with a martial stance (`wind`) and the talent that teaches it.
-fn with_wind() -> ContentFiles {
+/// The craving's files with a martial stance (`zephyr`) and the talent that teaches it.
+fn with_zephyr() -> ContentFiles {
     let mut files = files();
     files.edit_table("stances", |text| {
-        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n")
+        format!("{text}\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\n")
     });
     files.insert(
-        "data/talents/wind_stance.toml",
-        "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
-         description = \"You know the wind stance.\"\n\
-         effects = [{ kind = \"stance\", stance = \"wind\" }]\nsystems = [\"stances\"]\n",
+        "data/talents/zephyr_stance.toml",
+        "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
+         description = \"You know the zephyr stance.\"\n\
+         effects = [{ kind = \"stance\", stance = \"zephyr\" }]\nsystems = [\"stances\"]\n",
     );
     files
 }
 
 #[test]
 fn the_floor_ranks_a_martial_stance_as_neutral() {
-    let mut w = crossed(world_of(&with_wind(), "ratfolk,female,thief"), 200);
-    w.player_mut().talents.take("wind_stance", None);
-    let wind = w.content().stances().find("wind").expect("wind");
-    let refusal = w.state.player().stance_refusal(w.content(), wind);
+    let mut w = crossed(world_of(&with_zephyr(), "ratfolk,female,thief"), 200);
+    w.player_mut().talents.take("zephyr_stance", None);
+    let zephyr = w.content().stances().find("zephyr").expect("zephyr");
+    let refusal = w.state.player().stance_refusal(w.content(), zephyr);
     assert_eq!(refusal, None, "a Neutral floor allows it");
-    w.player_mut().stance = wind;
+    w.player_mut().stance = zephyr;
     cross(&mut w, 300);
     assert_eq!(w.state.player().stance, CombatStance::Aggressive);
 }

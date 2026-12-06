@@ -26,7 +26,7 @@
 //! its centre.
 
 use crate::action::{Event, SpellShape};
-use crate::chunk::Chunk;
+use crate::chunk::{CHUNK, Chunk};
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
 use crate::content::{ActionKind, Content, Here, TerrainId};
@@ -34,6 +34,7 @@ use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
 use crate::lang::Msg;
+use crate::light::Area;
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
@@ -194,8 +195,8 @@ impl LevelState {
                 }
             }
         }
-        // Open water that froze: every cell of it in focus (`world/turn/focus.rs`), at that
-        // warmth, without ice when this began.
+        // Open water that froze: every cell of the place in focus (`world/turn/focus.rs`), at
+        // that warmth, without ice when this began.
         let froze: BTreeSet<(TerrainId, i32)> = (groups.iter())
             .filter(|&(&(_, from, _), &um)| from == 0 && um > 0)
             .map(|(&(water, _, w), _)| (water, w))
@@ -203,11 +204,22 @@ impl LevelState {
         let open: Vec<(Pos, TerrainId, i32)> = if froze.is_empty() {
             Vec::new()
         } else {
-            (self.terrain_in_focus())
+            // The place's own cells in focus: a dense level's every cell, or the one chunk's.
+            let cells: Box<dyn Iterator<Item = (Pos, &TerrainId)>> = match place {
+                None => Box::new(self.terrain_in_focus()),
+                Some(c) => {
+                    let (o, focus) = (c.origin(), self.focus());
+                    let far = Pos::new(o.x + CHUNK - 1, o.y + CHUNK - 1);
+                    let chunk = Area { min: o, max: far }.cells();
+                    Box::new(
+                        (chunk.filter(move |p| focus.contains(*p)))
+                            .filter_map(|p| self.terrain.get(p).map(|t| (p, t))),
+                    )
+                }
+            };
+            cells
                 .filter(|(p, t)| {
-                    froze.iter().any(|(water, _)| water == *t)
-                        && !self.ice.contains_key(p)
-                        && within(*p)
+                    froze.iter().any(|(water, _)| water == *t) && !self.ice.contains_key(p)
                 })
                 .map(|(p, t)| (p, *t, self.warmth_at(content, p).tenths()))
                 .filter(|(_, t, w)| froze.contains(&(*t, *w)))
@@ -554,8 +566,7 @@ impl World {
             }
             // Only ice that looks like ice bears anyone: on a skin, one stands in the water.
             let bore = content.terrain(level.terrain[p]).ice.is_some();
-            let standing =
-                (self.state.actors.values()).find(|a| a.level == level.record.id && a.pos == p);
+            let standing = (self.state.actors.at_cell(&level.record.id, p)).find(|a| a.pos == p);
             // Water walking: the ice under its bearer holds through the burst.
             if bore && standing.is_some_and(|a| a.ice_holds(&content)) {
                 continue;

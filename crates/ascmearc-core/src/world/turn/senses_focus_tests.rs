@@ -8,9 +8,10 @@ use crate::content::CreatureSpawn;
 use crate::geom::Pos;
 use crate::noise::{self, Noise, SoundKind};
 use crate::perception::Perception;
-use crate::test_support::{chunked_run, chunked_run_of};
-use crate::world::turn::actors::watch;
+use crate::test_support::{chunked_run, chunked_run_of, stored_crowd};
+use crate::world::turn::actors::probe;
 use crate::world::{ActorId, ChunkRecord, World};
+use std::collections::BTreeSet;
 
 /// A rat at `p` on the current level.
 fn rat_at(w: &mut World, p: Pos) -> ActorId {
@@ -100,54 +101,60 @@ fn each_chunk_in_focus_makes_its_own_spawners_attempt() {
     }
 }
 
-/// The fixture with the player in chunk (1, 0) and a rat beside them, and `n` rats in a chunk
-/// made and stored (not loaded) far off; returns the stored rats.
-fn crowd_in_a_stored_chunk(n: u32) -> (World, Vec<ActorId>) {
+/// The fixture with the player in chunk (1, 0) and a rat beside them, and 10,000 rats in
+/// stored chunks ([`stored_crowd`]); returns the rat beside the player and the crowd.
+fn crowd_in_stored_chunks() -> (World, ActorId, BTreeSet<ActorId>) {
     let here = Chunk::new(1, 0);
     let mut w = chunked_run(&[Chunk::new(0, 0), here], cell(here, 60, 60));
     w.state.current_mut().anchor = Some(here);
     let near = rat_at(&mut w, cell(here, 62, 60));
-    let stored = Chunk::new(8, 8);
-    let record = w.state.current().record.clone();
-    w.state.current_mut().chunks.insert(stored, record);
-    let rat = w.state.actors[&near].clone();
-    let mut crowd = Vec::new();
-    for i in 0..n {
-        let id = ActorId(w.state.next_actor_id);
-        w.state.next_actor_id += 1;
-        let mut one = rat.clone();
-        let (dx, dy) = (
-            i32::try_from(i % 100).unwrap_or(0),
-            i32::try_from(i / 100).unwrap_or(0),
-        );
-        (one.id, one.pos, one.key) = (id, cell(stored, dx, dy), format!("crowd/{i}"));
-        w.state.actors.insert(id, one);
-        crowd.push(id);
-    }
-    (w, crowd)
+    let crowd = stored_crowd(&mut w, near, 10_000);
+    (w, near, crowd)
+}
+
+/// Perceives, makes a noise beside the player, attacks the rat, and counts its place's
+/// hostiles: the senses' readers over the actor map.
+fn sense(w: &mut World, rat: ActorId) {
+    let player = w.state.player;
+    let mut lights = std::mem::take(&mut w.lights);
+    let _ = Perception::compute(&w.state, &w.content, &mut lights);
+    w.lights = lights;
+    let made = Noise {
+        kind: SoundKind::Fighting,
+        at: w.state.player().pos,
+        loudness: 100,
+        maker: Some(player),
+    };
+    let _ = noise::hearers(&w.state, &w.content, made);
+    w.attack_noticed(player, rat);
+    let _ = w.hostiles_here();
+}
+
+#[test]
+fn the_senses_read_the_actors_of_the_loaded_chunks() {
+    let (mut w, rat, _) = crowd_in_stored_chunks();
+    probe::watch(BTreeSet::from([rat]));
+    sense(&mut w, rat);
+    assert_eq!(probe::touched(), 1);
 }
 
 #[test]
 fn the_senses_read_no_actor_of_a_stored_chunk() {
-    let (mut w, crowd) = crowd_in_a_stored_chunk(10_000);
-    let near = w.state.player().pos;
-    let near_rat = (w.state.actors.values()).find(|a| a.pos == Pos::new(near.x + 2, near.y));
-    let rat = near_rat.map(|a| a.id).expect("the rat beside the player");
-    let player = w.state.player;
-    let ((), handed) = watch(|| {
-        let mut lights = std::mem::take(&mut w.lights);
-        let _ = Perception::compute(&w.state, &w.content, &mut lights);
-        w.lights = lights;
-        let made = Noise {
-            kind: SoundKind::Fighting,
-            at: near,
-            loudness: 100,
-            maker: Some(player),
-        };
-        let _ = noise::hearers(&w.state, &w.content, made);
-        w.attack_noticed(player, rat);
-        let _ = w.hostiles_here();
-    });
-    assert!(handed.contains(&rat), "the readers ran");
-    assert!(!crowd.iter().any(|id| handed.contains(id)));
+    let (mut w, rat, crowd) = crowd_in_stored_chunks();
+    probe::watch(crowd);
+    sense(&mut w, rat);
+    assert_eq!(probe::touched(), 0);
+}
+
+#[test]
+fn an_unnoticed_hostile_in_a_loaded_chunk_out_of_focus_stays_unseen() {
+    let loaded = [0, 1, 2].map(|x| Chunk::new(x, 0));
+    let mut w = chunked_run(&loaded, cell(Chunk::new(1, 0), CHUNK - 3, 60));
+    // Focus is chunks 0 and 1 of the row: the rat stands in chunk 2, loaded, in sight.
+    w.state.current_mut().anchor = Some(Chunk::new(0, 0));
+    let rat = rat_at(&mut w, cell(Chunk::new(2, 0), 2, 60));
+    let mut lights = std::mem::take(&mut w.lights);
+    *w.perception = Perception::compute(&w.state, &w.content, &mut lights);
+    w.lights = lights;
+    assert!(w.perception().actors().iter().all(|a| a.id != rat));
 }

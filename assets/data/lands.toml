@@ -6,15 +6,41 @@
 # have no local area of their own (they lie along the sides of their neighbors').
 #
 # Fields:
-#   generator   { kind = ID }: how the land grows (`mapgen/local/cover.rs`, one way per land:
-#               plains, grassland, forest, dense_forest, hills, swamp). A campaign that wants
-#               its plains grown another way changes this line
+#   generator   { kind = ID, ... }: how the land grows, and the kind's numbers. `open`
+#               (`mapgen/local/open.rs`): open country, plains and grassland, everything placed by
+#               the lie of the land, a world field of long low waves, with its own numbers (below);
+#               `woods` (`mapgen/local/woods.rs`, forest and dense forest: stands by age, crossed by
+#               trails worn between the places animals go) with
+#                 clearings  the most clearings whose middles the trails lead to (per 80 × 40
+#                            cells), the largest first
+#                 loops      the most trails beyond those joining everything once, each between
+#                            two places far apart along the trails and near through the wood
+#               `fen` (`mapgen/local/fen.rs`, the swamp: pools where the wetness field rises above
+#               the land's water level, `levels.wetness`, joined by channels) with its own numbers
+#               (below); hills: one way (`mapgen/local/cover.rs`). A campaign that wants its
+#               plains grown another way changes this line
+#   open country's numbers, levels of its own fields from 0 to 1000 as `levels` are:
+#     water     still water in the lowest hollows, where the lie of the land is below it
+#     hollow    the hollows below it: green grass, flowers, the copses (woods grow there only)
+#     crest     the crests above it: dry grass, boulders, and a lone tree on the highest point
+#               in sight; between hollow and crest the slopes, with patches of tall grass
+#     flowers   flowers in the hollows where the blooms field rises above it
+#     boulders  boulders per thousand crest cells
+#   a fen's numbers, in the wetness field's points from the water level, and shares:
+#     deep        deep water where the wetness rises this far above the water level and still
+#                 water lies all around (never on the rim, never beside dry ground)
+#     shore       marsh this far below the water level: the shore, with reeds
+#     reeds       reeds per thousand shore cells
+#     hummock     grass from this far below the water level on, at least `shore`: the hummocks,
+#                 which the channels between pools never cross
+#     trees       trees per thousand hummock cells where the canopy rises above its level
+#     dead_trees  dead trees per thousand hummock cells
 #   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
 #               1000. A world field is noise over the whole world (one unbroken field, so a tree
 #               line or a crag line runs from one square into the next); where it rises above the
-#               level, the class it stands for: woods (canopy), young pine stands rather than
-#               leafy trees (age), rock, crags (height), standing water, pools (wetness); 1000
-#               is never. Near a side a level blends halfway towards the neighboring cell's land.
+#               level, the class it stands for: woods (canopy), young stands rather than old
+#               (age: pines; in the woods a thicket, and old trees well below it), rock, crags
+#               (height), standing water, pools (wetness); 1000 is never. Near a side a level blends halfway towards the neighboring cell's land.
 #               Every field is shaped alike, so about this share of the world lies above a
 #               level: 320: 84%, 405: 70%, 445: 62%, 505: 50%, 590: 30%, 605: 26%, 675: 15%,
 #               720: 11%, 740: 9%, 770: 6%, 810: 3%, 880: under 1%
@@ -46,8 +72,8 @@
 #   rise        how much higher each cell further into the range stands, 1 or more
 
 [plains]
-generator = { kind = "plains" }
-levels = { canopy = 810, age = 675, height = 880, wetness = 1000 }
+generator = { kind = "open", water = 140, hollow = 380, crest = 560, flowers = 780, boulders = 6 }
+levels = { canopy = 760, age = 675, height = 880, wetness = 1000 }
 pond = 25
 springs = 8
 elevation = [200, 260]
@@ -56,8 +82,8 @@ deer = [0, 1]
 glade = [4, 6]
 
 [grassland]
-generator = { kind = "grassland" }
-levels = { canopy = 720, age = 715, height = 920, wetness = 1000 }
+generator = { kind = "open", water = 190, hollow = 440, crest = 660, flowers = 700, boulders = 3 }
+levels = { canopy = 680, age = 715, height = 920, wetness = 1000 }
 pond = 45
 springs = 12
 elevation = [220, 280]
@@ -66,7 +92,7 @@ deer = [1, 2]
 glade = [4, 6]
 
 [forest]
-generator = { kind = "forest" }
+generator = { kind = "woods", clearings = 6, loops = 2 }
 levels = { canopy = 405, age = 590, height = 900, wetness = 1000 }
 pond = 25
 springs = 15
@@ -77,7 +103,7 @@ beast = { creature = "boar", count = [0, 1] }
 glade = [7, 10]
 
 [dense_forest]
-generator = { kind = "dense_forest" }
+generator = { kind = "woods", clearings = 2, loops = 1 }
 levels = { canopy = 320, age = 445, height = 900, wetness = 1000 }
 pond = 15
 springs = 15
@@ -99,7 +125,7 @@ beast = { creature = "badger", count = [0, 1] }
 glade = [4, 6]
 
 [swamp]
-generator = { kind = "swamp" }
+generator = { kind = "fen", deep = 140, shore = 60, reeds = 450, hummock = 250, trees = 600, dead_trees = 40 }
 levels = { canopy = 740, age = 1000, height = 1000, wetness = 605 }
 pond = 0
 springs = 0

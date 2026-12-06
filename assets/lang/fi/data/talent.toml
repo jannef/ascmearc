@@ -949,6 +949,9 @@ description = { text = "Aseellasi sivuun kääntämäsi isku avaa lyöjänsä si
 [rise_from_ashes]
 description = { text = "Kerran elämässäsi se, minkä pitäisi tappaa sinut, ei tapa: nouset tuhkastasi liekkien leimahduksessa, heikkona päivän ajan. Nääntyminen ja tukehtuminen tappavat silti.", of = "03c1e3" }
 
+[river_stance]
+description = { text = "Osaat virta-asennon, joka väistyy ja kääntyy: torjut iskuja paljain käsinkin, hieman tähtäyksesi kustannuksella. Sitä taistellaan paljain käsin tai sauvalla, ja siinä opit virtataistelun.", of = "3a382b" }
+
 [rocs_strength]
 description = { text = "Kannat 25 % enemmän, ja potkaiset ovia sisään kuin olisit paljon vahvempi.", of = "864fcf" }
 
@@ -999,6 +1002,9 @@ description = { text = "Näet sen, mikä on kätketty: huomaat kätketyt asiat o
 
 [sense_the_quick]
 description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): niiden sydämenlyönnit, suunnilleen paikannettuina.", of = "e018a3" }
+
+[serpent_stance]
+description = { text = "Osaat käärmeasennon, kiertyneen ja tarkan: iskusi osuvat useammin mutta hieman kevyemmin. Sitä taistellaan paljain käsin, ja siinä opit käärmetaistelun.", of = "fb8914" }
 
 [set_in_ways]
 description = { text = "Taisteluasennon vaihtaminen vie sinulta hetken.", of = "96cf2b" }
@@ -1116,6 +1122,9 @@ description = { text = "Kivi puhuu sinulle: löydät siihen kätketyn helpommin,
 
 [stone_sinewed]
 description = { text = "Jänteet kuin köyttä ja luut kuin kiveä: olet paljon vahvempi ja kannat enemmän.", of = "39cd1c" }
+
+[stone_stance]
+description = { text = "Osaat kiviasennon, juurtuneen kuin järkäle: lyöt kovempaa ja pysyt paikallasi, kovettuen mitä kauemmin pidät pintasi, mutta sinuun on helpompi osua. Sitä taistellaan paljain käsin, ja siinä opit kivitaistelun, joka ajaa viholliset taaksepäin.", of = "b970dc" }
 
 [stonewise]
 description = { text = "Huomaat ohimennen, mitä kiveen on kätketty, ja kaivat nopeammin.", of = "ffcccb" }
@@ -1332,6 +1341,9 @@ description = { text = "Rinnallasi taisteleva on sinulle sukua: liittolaisesi te
 
 [wildfire]
 description = { text = "Roihusi palaa kuumemmin ja ulottuu kauemmas.", of = "7d2287" }
+
+[wind_stance]
+description = { text = "Osaat tuuliasennon, nopean ja vaikeasti tavoitettavan: väistät iskuja mutta lyöt hieman kevyemmin. Sitä taistellaan paljain käsin tai sauvalla, ja siinä opit tuulitaistelun.", of = "996adc" }
 
 [wing_shouldered]
 description = { text = "Nahkeat tyngät hartioissasi: mikään viitta ei mahdu, ja olet hauraampi, mutta olet nopeampi, taistelussa ja tiellä.", of = "61cfa0" }
