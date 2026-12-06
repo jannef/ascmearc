@@ -34,6 +34,15 @@ pub(crate) struct Kit {
     pub road: TerrainId,
     /// Where a road crosses water.
     pub bridge: TerrainId,
+    /// Farmland's fields: ploughed, stubbled, and cropped strips.
+    pub plough: TerrainId,
+    pub stubble: TerrainId,
+    pub crop: TerrainId,
+    /// The lines between the fields: fences and walls (and hedges, bushes).
+    pub fence: TerrainId,
+    pub drystone_wall: TerrainId,
+    /// A field's gate, closed: a door.
+    pub gate: TerrainId,
     pub deer: CreatureId,
 }
 
@@ -72,6 +81,12 @@ impl Kit {
             shallow_water: terrain("shallow_water")?,
             road: terrain("dirt_road")?,
             bridge: terrain("bridge")?,
+            plough: terrain("plough")?,
+            stubble: terrain("stubble")?,
+            crop: terrain("crop")?,
+            fence: terrain("fence")?,
+            drystone_wall: terrain("drystone_wall")?,
+            gate: terrain("gate_closed")?,
             deer: creature("deer")?,
         };
         let def = |t: TerrainId| content.terrain(t);
@@ -89,6 +104,9 @@ impl Kit {
             kit.shallow_water,
             kit.road,
             kit.bridge,
+            kit.plough,
+            kit.stubble,
+            kit.crop,
         ];
         let solid = [
             kit.tree,
@@ -97,15 +115,21 @@ impl Kit {
             kit.boulder,
             kit.crag,
             kit.standing_stone,
+            kit.fence,
+            kit.drystone_wall,
         ];
         let checks = [
             (
                 walkable.iter().all(|t| def(*t).walkable),
-                "ground, plants, water, roads, and bridges must be walkable",
+                "ground, plants, fields, water, roads, and bridges must be walkable",
             ),
             (
                 solid.iter().all(|t| !def(*t).walkable),
-                "trees, boulders, crags, and standing stones must not be walkable",
+                "trees, boulders, crags, standing stones, fences, and walls must not be walkable",
+            ),
+            (
+                def(kit.gate).is_closed_door(),
+                "`gate_closed` must be a closed door",
             ),
             (
                 def(kit.running_water).flows() && !def(kit.water).flows(),

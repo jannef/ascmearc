@@ -56,6 +56,7 @@ fn port_cell_ok(t: TerrainId, kind: PortKind, floor: Option<TerrainId>) -> bool 
     let id = |name: &str| CONTENT.terrain_id(name).expect("terrain");
     match kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
+        PortKind::Lane => t == id("dirt_road"),
         PortKind::Way => Some(t) == floor,
         PortKind::Stream => {
             [id("shallow_water"), id("water"), id("running_water")].contains(&laid(t))

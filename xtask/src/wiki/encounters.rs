@@ -24,8 +24,9 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 ];
 
 /// The landscapes a step rolls on, in the order the pages list them: safest first.
-const LANDSCAPES: [Landscape; 7] = [
+const LANDSCAPES: [Landscape; 8] = [
     Landscape::Road,
+    Landscape::Farmland,
     Landscape::Plains,
     Landscape::Grassland,
     Landscape::Forest,

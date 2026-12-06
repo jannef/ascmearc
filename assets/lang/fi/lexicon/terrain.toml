@@ -72,6 +72,7 @@ burnt_tree = { word = "hiiltynyt/47 puu/18", forms = { loc = "ine" } }
 buttercups = { word = "leinikki/5*A", many = true }
 candles = "kynttilän|jalka/9*D"
 crag = "kallio|paljastuma/10"
+crop = { word = "ohra/10", forms = { loc = "ine" } }
 crystal = "valo|kristalli/5"
 crystal_portal = "kristalli|portti/5*C"
 deep_water = { word = "syvä/10 vesi/27", forms = { loc = "ine" } }
@@ -82,6 +83,7 @@ drystone_wall = "kivi|aita/9*F"
 dungeon_entrance = "luolaston sisään|käynti/5*J"
 empty_niche = { word = "tyhjä/10 syvennys/39", forms = { loc = "ine" } }
 empty_plinth = "tyhjä/10 jalusta/13"
+farmland = "pelto|maa/18"
 ford = "kahlaamo/2"
 forest = { word = "metsä/10", forms = { loc = "ine" } }
 forest_floor = "metsän|pohja/10"
@@ -110,6 +112,7 @@ petrified = "patsas/41"
 picked_fungus = "poimittu/1*C sieni/26"
 pine = { word = "mänty/1*J", forms = { loc = "ine" } }
 plains = "tasanko/1*G"
+plough = "kynnös/39"
 reeds = { word = "kaislikko/4*A", forms = { loc = "ine" } }
 river = { word = "joki/7*D", forms = { loc = "ine" } }
 road = "tie/19"
@@ -123,6 +126,7 @@ shrine_stone = "pyhä|kivi/7"
 spent_altar = "ehtynyt/47 alttari/6"
 spring = "lähde/48*F"
 statue = "kulunut/47 patsas/41"
+stubble = "sänki/7*G"
 swamp = "suo/19"
 thick_ice = "paksu/1 jää/18"
 thin_ice = "ohut/43 jää/18"

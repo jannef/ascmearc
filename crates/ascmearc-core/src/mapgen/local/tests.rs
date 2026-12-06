@@ -72,6 +72,12 @@ fn debug_map(level: &LevelTemplate) -> String {
         ("flagstones", '-'),
         ("rubble", '\''),
         ("altar", '_'),
+        ("plough", 'p'),
+        ("stubble", 's'),
+        ("crop", 'c'),
+        ("fence", 'F'),
+        ("drystone_wall", 'W'),
+        ("gate_closed", 'G'),
     ];
     let mut out = String::new();
     for y in 0..level.terrain.height() {
@@ -105,7 +111,7 @@ fn debug_map(level: &LevelTemplate) -> String {
 /// Header (name, exit, flow speeds) plus the map, for snapshots: the terrain, the start, and the
 /// water's flow, never the creatures or lights put on it (#1526: those churn with the rosters;
 /// creatures are checked instead, on walkable ground, one to a cell).
-fn describe(level: &LevelTemplate) -> String {
+pub(super) fn describe(level: &LevelTemplate) -> String {
     let mut stood = BTreeSet::new();
     for c in &level.creatures {
         let def = CONTENT.terrain(level.terrain[c.pos]);
@@ -580,6 +586,7 @@ fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     let t = level.terrain[p];
     match port.kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
+        PortKind::Lane => t == id("dirt_road"),
         PortKind::Way => Some(t) == level.floor,
         PortKind::Stream => {
             [id("shallow_water"), id("water"), id("running_water")].contains(&laid(t))

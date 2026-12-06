@@ -39,6 +39,9 @@ description = { text = "Laudat ja palkit mustuvat ja halkeilevat liekeissä.", o
 [candles]
 description = { text = "Loppuun palavia kynttilöitä rautaisessa jalassa.", of = "b76946" }
 
+[crop]
+description = { text = "Vyötärön korkuista ohraa, joka kahisee tuulen käydessä sen yli.", of = "f4e603" }
+
 [crystal_portal]
 description = { text = "Kalliossa riippuu hyrisevä kristallikehä; kivi sen sisällä ei ole aivan tässä.", of = "45a49b" }
 
@@ -72,6 +75,9 @@ description = { text = "Matala muuri hakatusta kivestä, noin vyötärön korkui
 [picked_fungus]
 description = { text = "Paljaita sienenvarsia, joista hehkuvat lakit on poimittu. Täältä ei ole enää mitään kerättävää.", of = "3f0fb2" }
 
+[plough]
+description = { text = "Pitkiin vakoihin käännettyä multaa, raskasta jalan alla.", of = "759104" }
+
 [portative_organ]
 description = { text = "Pienet urut, tinapillit tammiarkun päällä, palkeet takana ja rivi kuluneita koskettimia edessä.", of = "016fd3" }
 
@@ -98,6 +104,9 @@ description = { text = "Kiveä, vanhaa ja sileäksi kulunutta sieltä, mihin kä
 
 [stool]
 description = { text = "Kolmijalkainen jakkara, sileäksi kulunut.", of = "9cf01b" }
+
+[stubble]
+description = { text = "Kämmenen korkuista sänkeä, pelto korjattu paljaaksi.", of = "0ed4c6" }
 
 [table]
 description = { text = "Yksinkertainen pöytä hangatuista laudoista, täynnä veitsenjälkiä ja kuppien renkaita.", of = "fc592e" }
