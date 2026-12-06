@@ -28,7 +28,7 @@ pub enum ResourceEffect {
     /// trance).
     ResourceRate { resource: String, value: i32 },
     /// It holds alternative resource `resource` from the moment it has the
-    /// talent, for good (Smite's Zeal).
+    /// talent, for good.
     GrantsResource { resource: String },
 }
 
@@ -58,8 +58,7 @@ pub struct ResourceMods {
     /// How much faster a resource changes over time, in percent: `(resource, percent)` (Inner
     /// calm's).
     pub resource_rate: Vec<(ResourceId, i32)>,
-    /// The alternative resources its talents grant it, in the order first named (Smite's
-    /// Zeal).
+    /// The alternative resources its talents grant it, in the order first named.
     pub grants: Vec<ResourceId>,
 }
 

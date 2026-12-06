@@ -910,7 +910,7 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let content = view.content();
     // Display order; the number is the drop priority (higher drops first when space runs out;
     // of equal ones the later first). Hit points matter most after the level, and mana right
-    // after them, then each alternative resource the player holds (`Rage 7`, `Zeal 7/10`), giving
+    // after them, then each alternative resource the player holds (`Rage 7`, `Sta 7/10`), giving
     // way before mana: they outlast the time, and so do the conditions on the character
     // ([`conditions`]). The character level (`Lv 3`) comes after them and goes before them, but
     // after the time. The pool everyone holds (stamina) shows only below full, so it takes no

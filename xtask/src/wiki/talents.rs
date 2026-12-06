@@ -666,7 +666,7 @@ fn sign_cooldown(content: &Content, active: SignActive, degrees: u16) -> String 
     )
 }
 
-/// An alternative resource's name ("Zeal"), or its id when content has none by it.
+/// An alternative resource's name ("Rage"), or its id when content has none by it.
 fn resource_name(content: &Content, id: &str) -> String {
     (content.resource_id(id)).map_or_else(|| id.to_string(), |r| content.resource(r).name.clone())
 }

@@ -11,7 +11,7 @@ Below the map, the **status bar** shows, from left to right:
 - Your [hit points](hit-points.md#hit-points), as `HP 18/24`: what you have left, then your most
   (see [Combat](combat.md)).
 - Your [mana](mana.md#how-much-mana-you-have), as `MP 5/12`, the same way (see [Mana](mana.md)).
-- Each [resource](resources.md) you hold, as `Rage 7` or `Zeal 7/10` (see
+- Each [resource](resources.md) you hold, as `Rage 7` or `Sta 7/10` (see
   [Resources](resources.md)).
 - What ails you, if anything, the most urgent first: `Bleeding`, `Poisoned`, `Diseased` (see
   [Status effects](status-effects.md) and [Diseases](diseases.md)).

@@ -212,7 +212,7 @@ statuses; `everyone`, held from creation).
   (`ability.rs::weapon_unavailable`, with their discounted stamina).
 - **Presentation**: `PerceptionView::own_resources() -> Vec<OwnResource>` (value clamped to the
   maximum) is all the UI gets: `ui::status_segments` (after MP, priority 1, so they give way
-  before it; `show_max` picks `Zeal 7/10` or `Rage 7`), the character screen's rows under the
+  before it; `show_max` picks `Sta 7/10` or `Rage 7`), the character screen's rows under the
   stance. Dumps: the header's `rage 11/20`, JSON `resources: [{id, current, max}]`, the dev
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named

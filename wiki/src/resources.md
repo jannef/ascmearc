@@ -2,8 +2,8 @@
 
 Everyone has [hit points](hit-points.md#hit-points) and [mana](mana.md). Some characters also hold
 **resources** of their own: pools of points that a class or a talent gives them, such as a
-[berserker](class-berserker.md)'s [rage](rage.md) or a [paladin](class-paladin.md)'s
-[zeal](#resource-zeal). You may hold several at once, and each has its own rules:
+[berserker](class-berserker.md)'s [rage](rage.md) or a singer's
+[inspiration](#resource-inspiration). You may hold several at once, and each has its own rules:
 
 - Some **come back** by themselves over time, up to their maximum.
 - Some **wear off** over time, down to nothing.
@@ -14,13 +14,13 @@ Everyone has [hit points](hit-points.md#hit-points) and [mana](mana.md). Some ch
 - Some **end** when they run out: the resource is gone, and its bar with it, until something gives
   it to you again. Others stay with you, empty, and fill up again.
 
-While you hold a resource, the status bar shows it after your mana, as `Rage 7` or `Zeal 7/10`
+While you hold a resource, the status bar shows it after your mana, as `Rage 7` or `Sta 7/10`
 (what you have, and for some your maximum). [Stamina](stances.md#stamina), which everyone holds,
 shows there only while it is below full. The [character screen](character.md) (`@`) gives each a
 row of its own.
 
-A resource that wears off while you [rest](resting.md) may run out before you wake. One that does
-not come back while resting waits for you to get up. Creatures never hold any resources.
+A resource that wears off while you [rest](resting.md) may run out before you wake. Creatures
+never hold any resources.
 
 Nothing converts between resources and mana: each is spent only by what asks for it.
 
