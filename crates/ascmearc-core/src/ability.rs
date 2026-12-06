@@ -1480,7 +1480,7 @@ pub(crate) fn class_cooldown(
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
             .collect(),
-        // Volley costs Focus, the ascetic's tricks
+        // The ascetic's tricks cost
         // stamina, and Smite and Lay on hands Zeal instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
@@ -1502,8 +1502,7 @@ pub(crate) fn class_cooldown(
         | ClassActive::MakeDo
         | ClassActive::Rig
         | ClassActive::Sic
-        | ClassActive::Charge
-        | ClassActive::Volley => Vec::new(),
+        | ClassActive::Charge => Vec::new(),
     };
     cooldowns.into_iter().find(|&s| actor.effects.has(s))
 }

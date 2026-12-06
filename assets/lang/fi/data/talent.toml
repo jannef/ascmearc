@@ -1236,9 +1236,6 @@ description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa
 [virtuoso]
 description = { text = "Laulusi kohoavat korkeammalle ja kestävät pidempään, eivätkä maksa sinulle mitään.", of = "fc3a54" }
 
-[volley]
-description = { text = "Ammu nuolisade paikkaan, johon tähtäät (kyky): kolme laukausta yhden ajassa, suurella osalla keskittyneisyyttäsi.", of = "fd77a9" }
-
 [wand_mastery]
 description = { text = "Saat taikasauvasta enemmän kuin sen tekijä siihen pani: käyttämäsi taikasauvat loitsivat askelmaa ylempänä.", of = "5e126a" }
 
