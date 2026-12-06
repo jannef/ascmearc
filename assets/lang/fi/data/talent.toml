@@ -803,6 +803,9 @@ description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätes
 [petrifying_gaze]
 description = { text = "Katseesi pitää vihollista kaksi kertaa niin kauan, ja silmäsi lepäävät sen jälkeen vain tunnin.", of = "933573" }
 
+[phantasm]
+description = { text = "Hahmo, jonka vain yksi lähellä näkemäsi vihollinen näkee, kohoaa sen ylle (loitsu, maksaa manaa): se pakenee sinua hetken.", of = "3b3378" }
+
 [pious]
 description = { text = "Noudatat vanhoja menoja: temppelin parannukset ja korjaukset maksavat sinulle puolet ja jättävät sinut vahvemmaksi.", of = "3851d8" }
 

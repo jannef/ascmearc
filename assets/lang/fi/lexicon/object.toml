@@ -571,6 +571,8 @@ scroll_of_mirk = { word = "pimeyden käärö/1", forms = { material = "paperinen
 grimoire_of_mirk = { word = "pimeyden loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_nightsight = { word = "yönäön käärö/1", forms = { material = "paperinen" } }
 grimoire_of_nightsight = { word = "yönäön loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_phantasm = { word = "harhanäyn käärö/1", forms = { material = "paperinen" } }
+grimoire_of_phantasm = { word = "harhanäyn loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_pitch_fire = { word = "pikitulen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_pitch_fire = { word = "pikitulen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_ray_of_frost = { word = "pakkassäteen käärö/1", forms = { material = "paperinen" } }

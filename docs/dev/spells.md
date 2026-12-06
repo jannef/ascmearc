@@ -545,6 +545,13 @@ cast path shares.
     player or a creature alike; faction and side stay its own. The green hag casts it (her list's
     third, before Blight); the player learns it from its scroll's grimoire (`scroll_of_sheep`, at
     the README's numbers). No class row. Balance is left for later (the owner).
+  - **Phantasm** (#3134; the bard design §4.2; test
+    `world/magic/spell_rule_tests.rs` `phantasm_sends_a_minded_foe_running`): 10, illusion, ray
+    hex, `auto`, somatic only (cast while Silenced), range 6, Fear's `frightened` at one degree
+    with a fear `difficulty` of 13. The first hex ray with a fright: `World::cast_hex`'s
+    single-target arm already lays it by the fear rule (`World::spell_fear`), so it needed no
+    code. Its scroll `scroll_of_phantasm` (and so its grimoire) at Flare's numbers; its talent
+    `talents/phantasm.toml` for the storyteller bards' raced row (the bard design's slice 4).
   - **Identify** (#592; tests `world/magic/identify_spell_tests.rs`): divination, `utility`, `self`,
     `[spell.effect] identify = true` (`SpellEffect::identify`, `SpellData::aims_item`; only a
     `utility` spell on `self` may have it, and a `utility` spell needs it). It asks for a stack,
