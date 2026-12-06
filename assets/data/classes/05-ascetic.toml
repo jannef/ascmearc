@@ -19,19 +19,14 @@ kit = [
     "copper_coin*7",
 ]
 # The level table. Flurry and Quivering palm are paid in stamina (the ki tricks design; Ki
-# removed, #3010); Martial arts' bare-hand die grows with
-# Hardened hands (1d8), Iron hands (1d10), and Adamant hands (1d12).
+# removed, #3010); the bare-hand die grows with the Unarmed value (weapon_skills.toml, #3011).
 abilities = [
-    { level = 1, talent = "martial_arts" },
     { level = 1, talent = "flurry" },
     { level = 6, talent = "step_of_the_wind" },
-    { level = 12, talent = "hardened_hands" },
     { level = 12, talent = "stunning_strike" },
     { level = 18, talent = "roundhouse" },
-    { level = 25, talent = "iron_hands" },
     { level = 25, talent = "still_mind" },
     { level = 32, talent = "purity_of_body" },
-    { level = 40, talent = "adamant_hands" },
     { level = 40, talent = "diamond_soul" },
     { level = 50, talent = "quivering_palm" },
     { level = 60, talent = "perfect_self" },

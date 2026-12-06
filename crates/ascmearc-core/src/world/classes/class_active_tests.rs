@@ -851,30 +851,6 @@ fn bare_ascetic(level: u8) -> World {
 }
 
 #[test]
-fn martial_arts_gives_the_bare_hands_its_die() {
-    let w = bare_ascetic(1);
-    assert_eq!(
-        w.state.player().melee(w.content()).damage.to_string(),
-        die_of(w.content(), "martial_arts")
-    );
-}
-
-#[test]
-fn martial_arts_gives_kicks_its_die_too() {
-    let w = bare_ascetic(1);
-    assert_eq!(
-        w.state.player().kick(w.content()).damage.to_string(),
-        die_of(w.content(), "martial_arts")
-    );
-}
-
-/// The bare-hand die a talent's own `unarmed_die` gives, as the damage reads ("1d6").
-fn die_of(content: &Content, talent: &str) -> String {
-    let sides = own_mods(content, talent).offence.unarmed_die;
-    format!("1d{}", sides.expect("a bare-hand die"))
-}
-
-#[test]
 fn flurrys_second_blow_is_two_worse_to_hit() {
     let mut w = bare_ascetic(18);
     let content = w.content().clone();
@@ -941,16 +917,6 @@ fn quivering_palm_leaves_a_wounded_foe_bleeding_three_degrees() {
 #[test]
 fn quivering_palm_that_misses_leaves_no_bleeding() {
     assert_eq!(palmed(Rolled::Miss), None);
-}
-
-#[test]
-fn perfect_self_keeps_the_grown_bare_hand_die() {
-    // The die grew with the level (Adamant hands at 40); Perfect self keeps it.
-    let w = bare_ascetic(60);
-    assert_eq!(
-        w.state.player().melee(w.content()).damage.to_string(),
-        die_of(w.content(), "adamant_hands")
-    );
 }
 
 /// A berserker in the showcase who rages, waits, rises a level, and waits again, and its replay.
