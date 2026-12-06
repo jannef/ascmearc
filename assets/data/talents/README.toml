@@ -241,8 +241,6 @@
 #                                 character/trade/<character>/<skill>); the skill stays a trade
 #                                 of the holder's: a level-up roll on it throws the die one step
 #                                 up, as a class's known-for skill does
-#   eye_for_make                  item descriptions read the item's make: what salvage would
-#                                 give, the improvements left, how hard its stuff is to work
 #   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
 #                                 a failed recipe `failed` % of its stock and object inputs, each
 #                                 where more than everyone's (the most held)

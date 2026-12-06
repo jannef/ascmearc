@@ -106,6 +106,8 @@ mod below;
 mod lighting;
 #[cfg(test)]
 pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
+#[cfg(test)]
+mod make_tests;
 mod own;
 mod played;
 mod seeing;

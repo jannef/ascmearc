@@ -439,16 +439,8 @@ pick no trade fits. `creation_offers` counts the bonus picks in what is left and
 creation trees' talents alone while one is due (`creation_choices`, also what `take_random`
 draws from, so a random craftsperson gets two random trades its race allows, then its ordinary
 picks); `creation_bonus_left` is the Talents step's title ("Choose a trade"). A third trade is an
-ordinary pick. The class's level 1 ability, granted in `begin` before the picks are taken,
-is **Eye for the make**
-(`eye_for_make`, `CraftMods::eye_for_make`, read once, in `PerceptionView::describe_item`,
-which adds `magic::describe::make_lines`: what salvage would give at `rules/salvage.toml`'s yield
-(`piece::salvage` of one, or of a batch, `piece::salvage_batch`: "Taken apart, enough of them
-would give a copper ingot.", never the number; the materials a profession works), or that the item is protected
-(`world::protected_in`, the rules' `item_protected` over perception's quests, a unique or Proof only once identified, so nothing hidden leaks) or holds nothing
-worth saving; for arms and armour `temperable` or `whittleable`, the improvements left to
-`rules/temper.toml`'s `most` or that it is damaged, never `attempts`; the main material's `work` in
-words. No draw, no state). A scenario's own character may name its picks (`talents` in its
+ordinary pick. The class has no level 1 ability: an item's make is read by anyone trained in its
+main material's profession (docs/dev/crafting.md "Reading an item's make", #3127). A scenario's own character may name its picks (`talents` in its
 `character` table; docs/dev/character-creation.md). Tests: `world/crafting/craftsperson_tests.rs`.
 No talent reads the story's draw, and there is no `background` system (#774, #787).
 
@@ -518,8 +510,8 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
 abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
 Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
-craftsperson's table is its design's (#1415: Eye for the make at 1; Time served folded into the
-trades' dice, #3124). The
+craftsperson's table is its design's (#1415; Time served folded into the trades' dice, #3124;
+Eye for the make given to the professions, #3127). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,

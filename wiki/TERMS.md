@@ -235,7 +235,7 @@ above.
 | Racial talents | `talents-origins.md#racial-talents` |
 | Trade, Crafts, the tools of the trade (Smith, Wright, Gemcutter, Brewster, Pitman, Wortcunner, Spellwright) | `talents-origins.md#crafts-a-craftspersons-trades` (a trade: its row) |
 | The craftsperson's two trades at creation | `class-craftsperson.md#trades` |
-| Eye for the make, reading an item's make | `class-craftsperson.md#eye-for-the-make` |
+| Reading an item's make | `crafting.md#reading-an-items-make` |
 | Make do and mend, mending in the field | `class-craftsperson.md#make-do-and-mend` |
 | Maker's mark, a marked piece | `class-craftsperson.md#makers-mark` |
 | Master's hand, grades and cuts sooner | `class-craftsperson.md#masters-hand` |
