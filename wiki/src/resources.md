@@ -35,7 +35,7 @@ Each class's own pool has a page of its own, beside its class:
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 
 Stamina is no one class's: every character holds it. The [ascetic](class-ascetic.md)'s tricks
-and the [paladin](class-paladin.md)'s smites are paid in it too.
+and [Smite](piety.md#talent-smite) are paid in it too.
 
 ## Stamina
 

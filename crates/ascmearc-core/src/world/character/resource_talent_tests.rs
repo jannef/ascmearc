@@ -124,6 +124,7 @@ fn steady_hand_brings_focus_back_faster_but_not_while_resting() {
     );
 }
 
+#[test]
 fn the_resource_talents_need_their_class_and_level() {
     let pick = |spec: &str, level: u8, talent: &str| {
         let spec: CharacterSpec = spec.parse().expect("a character");
