@@ -219,7 +219,8 @@ impl World {
         };
         let (here, level) = (me.pos, me.level.clone());
         let cells = noise::guess_cells(self.state.current(), &self.content, at, volume);
-        let standing: Vec<(ActorId, Pos)> = (self.state.actors.on_level(&level))
+        let near = self.state.in_focus(&level);
+        let standing: Vec<(ActorId, Pos)> = (self.state.actors.of(&near))
             .filter(|a| a.id != id && cells.contains(&a.pos))
             .map(|a| (a.id, a.pos))
             .collect();

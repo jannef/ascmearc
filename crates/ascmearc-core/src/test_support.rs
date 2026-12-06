@@ -624,6 +624,14 @@ pub(crate) fn chunked_run(loaded: &[crate::chunk::Chunk], at: crate::geom::Pos) 
     put_on(chunked_world(loaded), at)
 }
 
+/// [`chunked_run`] on [`chunked_world_of`]'s level: each chunk made under the place given.
+pub(crate) fn chunked_run_of(
+    places: &[(crate::chunk::Chunk, &str)],
+    at: crate::geom::Pos,
+) -> World {
+    put_on(chunked_world_of(places), at)
+}
+
 /// A run on a world-sized `level` (a [`chunked_world`], made ready by the test): as
 /// [`chunked_run`], its anchor the player's chunk (`LevelState::anchor`), and their perception
 /// made there. Their companions stay behind.

@@ -9,8 +9,11 @@
 //! counted by. At the end of every turn
 //! ([`World::spawn_tick`], from `run_turn`) the attempts whose time has come on the **current**
 //! level are made, several if a rest passed hours; levels the player is not on stay frozen (the
-//! next attempt is put off to `every` after the player's arrival, `travel.rs`). An attempt is
-//! skipped while the level holds as many creatures hostile to the player as its cap (by the
+//! next attempt is put off to `every` after the player's arrival, `travel.rs`). On a world level
+//! with focus each chunk in it with a spawner makes its own attempts, counts its own hostiles,
+//! and draws its cells in itself, chunk by chunk in row order; chunks out of focus are frozen
+//! (`docs/design/continuous-world.md` §6.1); a dense level is one place. An attempt is
+//! skipped while its place holds as many creatures hostile to the player as its cap (by the
 //! record's count, never a scan of the terrain); else, with
 //! its chance, it draws a type of the level's population by the danger, now and then a stray
 //! of the generic creature list or one from deeper ([`crate::content::danger::draw`]: a unique
@@ -22,6 +25,7 @@
 //!
 //! Danger is hidden in the game; dev dumps and the wiki state it.
 
+use crate::chunk::Chunk;
 use crate::content::danger::{self, Spawning};
 use crate::content::{Content, CreatureSpawn, Stance};
 use crate::geom::Pos;
@@ -101,10 +105,24 @@ impl World {
         &self.state.current().record_at(p).id
     }
 
-    /// Where the current level's spawner is read: the player's cell, whose record holds it (until
-    /// focus, each chunk in it with its own: `docs/design/continuous-world.md` §6.1).
+    /// The current level's spawner the dumps and the dev action read: the player's cell's.
     fn spawn_place(&self) -> Pos {
         self.player_pos()
+    }
+
+    /// A cell of each place of the current level whose spawner ticks (the module docs): on a
+    /// level with focus, each chunk made and loaded in it, in row order; else the player's cell.
+    fn spawn_places(&self) -> Vec<Pos> {
+        let level = self.state.current();
+        let Some(focus) = level.focus_bound() else {
+            return vec![self.spawn_place()];
+        };
+        let (lo, hi) = (Chunk::of(focus.min), Chunk::of(focus.max));
+        (lo.y..=hi.y)
+            .flat_map(|y| (lo.x..=hi.x).map(move |x| Chunk::new(x, y)))
+            .filter(|c| level.chunks.contains_key(c) && level.terrain.is_loaded(*c))
+            .map(Chunk::origin)
+            .collect()
     }
 
     /// Dev: the danger of the current level, its creatures hostile to the player against its
@@ -119,12 +137,19 @@ impl World {
         Some((danger, self.hostiles_here(), cap, spawner.at))
     }
 
-    /// The creatures on the current level hostile to the player that its cap counts (a vault's
-    /// monster pool stands outside it, [`Spawner::outside`]).
+    /// The creatures of the player's place hostile to them that its cap counts ([`World::hostiles_in`]).
     pub(in crate::world) fn hostiles_here(&self) -> u32 {
-        let (player, level) = (self.state.player, &self.state.current_level);
-        let here = (self.state.actors.on_level(level)).filter(|a| a.id != player);
-        let spawner = (self.state.current().record_at(self.spawn_place()).spawner).as_ref();
+        self.hostiles_in(self.spawn_place())
+    }
+
+    /// The creatures hostile to the player in the place of cell `at` of the current level (its
+    /// chunk on a world level, the level on a dense one) that its cap counts: each chunk counts
+    /// its own (§6.1), and a vault's monster pool stands outside it ([`Spawner::outside`]).
+    fn hostiles_in(&self, at: Pos) -> u32 {
+        let (player, level) = (self.state.player, self.state.current());
+        let ids = (self.state.actors).in_focus(&level.record.id, Some(level.place_area(at)));
+        let here = (self.state.actors.of(&ids)).filter(|a| a.id != player);
+        let spawner = (level.record_at(at).spawner).as_ref();
         let outside = |id: ActorId| spawner.is_some_and(|s| s.outside.contains(&id));
         let n = here
             .filter(|a| !outside(a.id) && a.risen.is_none())
@@ -133,17 +158,23 @@ impl World {
         u32::try_from(n).unwrap_or(u32::MAX)
     }
 
-    /// The end of a turn: every attempt due on the current level is made. Off the beaten track puts each
-    /// next attempt off longer.
+    /// The end of a turn: every attempt due on the current level is made, place by place
+    /// ([`World::spawn_places`]). Off the beaten track puts each next attempt off longer.
     pub(in crate::world) fn spawn_tick(&mut self) {
-        let Some((_, _, spawning)) = self.content.spawning(self.place_at(self.spawn_place()))
-        else {
+        for at in self.spawn_places() {
+            self.spawn_tick_at(at);
+        }
+    }
+
+    /// Every attempt due of the spawner of the place of cell `at`.
+    fn spawn_tick_at(&mut self, at: Pos) {
+        let Some((_, _, spawning)) = self.content.spawning(self.place_at(at)) else {
             return;
         };
         let every = self.spawn_every(spawning);
         while self.state.death.is_none() {
-            let (now, place) = (self.state.time, self.spawn_place());
-            let record = self.state.current_mut().record_at_mut(place);
+            let now = self.state.time;
+            let record = self.state.current_mut().record_at_mut(at);
             let Some(spawner) = record.spawner.as_mut() else {
                 return;
             };
@@ -151,7 +182,7 @@ impl World {
                 return;
             }
             spawner.at += every;
-            self.attempt(false);
+            self.attempt_at(at, false);
         }
     }
 
@@ -185,11 +216,15 @@ impl World {
         }
     }
 
-    /// One attempt on the current level; `forced` (the dev action) skips the cap and the chance.
-    /// Returns the creature that came, if one did.
+    /// One attempt of the player's place ([`World::attempt_at`]).
     pub(in crate::world) fn attempt(&mut self, forced: bool) -> Option<ActorId> {
+        self.attempt_at(self.spawn_place(), forced)
+    }
+
+    /// One attempt of the place of cell `at` of the current level; `forced` (the dev action)
+    /// skips the cap and the chance. Returns the creature that came, if one did.
+    fn attempt_at(&mut self, at: Pos, forced: bool) -> Option<ActorId> {
         let id = self.state.current_level.clone();
-        let at = self.spawn_place();
         let place = self.place_at(at).to_owned();
         let (_, _, spawning) = self.content.spawning(&place)?;
         let spawning = spawning.clone();
@@ -199,11 +234,11 @@ impl World {
         }
         let record = self.state.current().record_at(at);
         let walkable = record.spawner.as_ref()?.walkable;
-        if !forced && self.hostiles_here() >= spawning.cap_for(walkable) {
+        if !forced && self.hostiles_in(at) >= spawning.cap_for(walkable) {
             return None;
         }
         let mut spawner = self.state.current_mut().record_at_mut(at).spawner.take()?;
-        let came = self.draw_spawn(&mut spawner.rng, (&place, &spawning), danger, forced);
+        let came = self.draw_spawn(&mut spawner.rng, (at, &place, &spawning), danger, forced);
         self.state.current_mut().record_at_mut(at).spawner = Some(spawner);
         let (creature, pos, route) = came?;
         let spawn = CreatureSpawn {
@@ -224,12 +259,12 @@ impl World {
         Some(actor)
     }
 
-    /// The draws of one attempt from the stream of place `place`: the chance (unless `forced`),
-    /// the type, the cell, and the route.
+    /// The draws of one attempt from the stream of place `place` (of cell `at`): the chance
+    /// (unless `forced`), the type, the cell (in the place), and the route.
     fn draw_spawn(
         &mut self,
         rng: &mut Rng,
-        (place, spawning): (&str, &Spawning),
+        (at, place, spawning): (Pos, &str, &Spawning),
         danger: u8,
         forced: bool,
     ) -> Option<(crate::content::CreatureId, Pos, Vec<crate::geom::Dir>)> {
@@ -260,8 +295,8 @@ impl World {
                 })
                 && level.hallows_at(p, self.state.time).next().is_none()
         };
-        // In the anchor's chunk: the whole of a dense level (`world/turn/focus.rs`).
-        let area = level.anchor_area();
+        // In the place's chunk: the whole of a dense level (`world/turn/focus.rs`).
+        let area = level.place_area(at);
         let (lo, hi) = (area.min, area.max);
         let away = content.tuning().spawn.away;
         let mut cell = None;
