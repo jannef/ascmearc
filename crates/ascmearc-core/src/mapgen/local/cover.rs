@@ -1,7 +1,7 @@
 //! What grows and lies on the land of a local area, by landscape: ground cover in patches (green
 //! hollows, tall grass, meadows of flowers), copses, undergrowth, lone trees, crags and boulders,
-//! standing stones, and the pools and reeds of a swamp. Forest and dense forest grow by their own
-//! kind, `woods.rs`, on the same pools and crags and shores.
+//! standing stones. Forest and dense forest grow by their own kind, `woods.rs`, on the same
+//! pools and crags and shores; the swamp by its own, `fen.rs`, on the same crags.
 //!
 //! The land's shape is read from the world fields (`fields.rs`): woods where the canopy rises
 //! above the land's level, pines where the stand is young, crags where the ground rises above its
@@ -108,9 +108,9 @@ pub(super) fn plant_woods_where(land: &mut Land, fields: &Fields, woods: &Woods,
 }
 
 /// Standing water where the wet lies above the land's level, laid for good, with reeds by
-/// chance just short of it; crags where the ground rises above its rock level, with boulders
-/// fallen just short of them. Every land has both levels; in most they are seldom reached.
-fn pools_and_crags(land: &mut Land, fields: &Fields) {
+/// chance just short of it (a fen lays its own, `fen.rs`). Every land has the level; in most it
+/// is seldom reached.
+fn pools(land: &mut Land, fields: &Fields) {
     let k = land.kit;
     let world = land.world;
     for p in land.cells() {
@@ -126,6 +126,13 @@ fn pools_and_crags(land: &mut Land, fields: &Fields) {
             land.set_by_field(p, k.reeds);
         }
     }
+}
+
+/// Crags where the ground rises above its rock level, with boulders fallen just short of them.
+/// Every land has the level; in most it is seldom reached.
+fn crags(land: &mut Land, fields: &Fields) {
+    let k = land.kit;
+    let world = land.world;
     for p in land.cells() {
         let rock = fields.rock(p);
         if rock > 0 && field_open(land, p) {
@@ -158,8 +165,8 @@ pub(super) fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: T
     }
 }
 
-/// Grows the land the way of its generator `kind` (woods' trails ending at the way `ports`), and
-/// reeds along the shores of still water.
+/// Grows the land the way of its generator `kind` (woods' trails and a fen's dry ways ending at
+/// the way `ports`), and reeds along the shores of still water.
 pub(super) fn grow(
     land: &mut Land,
     setting: &Setting,
@@ -167,14 +174,18 @@ pub(super) fn grow(
     rng: &mut Rng,
 ) {
     let fields = Fields::new(land, setting);
-    pools_and_crags(land, &fields);
+    let fen = matches!(kind, LandKind::Fen(_));
+    if !fen {
+        pools(land, &fields);
+    }
+    crags(land, &fields);
     match kind {
         LandKind::Open(open) => super::open::grow(land, &fields, setting, open),
         LandKind::Woods(woods) => super::woods::grow(land, &fields, &woods, ports, rng),
         LandKind::Hills => hills(land, &fields, rng),
-        LandKind::Swamp => swamp(land, &fields, rng),
+        LandKind::Fen(levels) => super::fen::grow(land, &fields, &levels, ports),
     }
-    if kind != LandKind::Swamp {
+    if !fen {
         shores(land);
     }
 }
@@ -216,7 +227,7 @@ fn shores(land: &mut Land) {
 }
 
 /// Rocky slopes with grassy patches, crags with boulders fallen around them (the height field,
-/// [`pools_and_crags`]), a few pines, and now and then a standing stone.
+/// [`crags`]), a few pines, and now and then a standing stone.
 fn hills(land: &mut Land, fields: &Fields, rng: &mut Rng) {
     let k = land.kit;
     let ground = land.ground;
@@ -241,22 +252,4 @@ fn hills(land: &mut Land, fields: &Fields, rng: &mut Rng) {
         let n = rng.range(1, 2);
         scatter(land, rng, n, 16, k.standing_stone);
     }
-}
-
-/// Marsh with pools of still water fringed with reeds (the wetness field, [`pools_and_crags`]),
-/// grassy hummocks, willows, dead trees.
-fn swamp(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    patches(land, "reeds", (&[(3, 2), (1, 1)], 50), k.reeds, &[ground]);
-    patches(land, "grass", (&[(4, 2), (2, 1)], 120), k.grass, &[ground]);
-    let woods = Woods {
-        trees: 520,
-        undergrowth: 12,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(5, 12);
-    scatter(land, rng, n, 5, k.dead_tree);
-    let n = rng.range(2, 5);
-    scatter(land, rng, n, 6, k.bush);
 }

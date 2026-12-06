@@ -36,7 +36,7 @@ const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape:
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
 /// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
-/// `woods.rs`).
+/// `woods.rs`, `fen.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
@@ -47,8 +47,29 @@ pub enum LandKind {
     Woods(Woods),
     /// Rocky slopes, crags with fallen boulders, a few pines, a standing stone.
     Hills,
-    /// Marsh with pools fringed with reeds, hummocks, willows, dead trees.
-    Swamp,
+    /// A fen (swamp; design §6.4): pools, deep in the middle, joined by channels, with reeds on
+    /// the shores and trees on the hummocks.
+    Fen(Fen),
+}
+
+/// A fen's numbers (`mapgen/local/fen.rs`): bands of the wetness field measured from the land's
+/// water level (`levels.wetness`), in the field's points (0 to 1000), and shares per thousand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fen {
+    /// Deep water where the wetness rises this far above the water level (and still water lies
+    /// all around).
+    pub deep: i32,
+    /// The shore: marsh this far below the water level, with reeds.
+    pub shore: i32,
+    /// Reeds per thousand cells of the shore.
+    pub reeds: u32,
+    /// The hummocks: grass from this far below the water level on (channels never cross them).
+    pub hummock: i32,
+    /// Trees per thousand hummock cells where the canopy rises above its level.
+    pub trees: u32,
+    /// Dead trees per thousand hummock cells.
+    pub dead_trees: u32,
 }
 
 /// Open country's numbers (`mapgen/local/open.rs`): levels of its own world fields, 0 to 1000
@@ -270,7 +291,14 @@ impl Default for Lands {
                 )
             },
             land(
-                LandKind::Swamp,
+                LandKind::Fen(Fen {
+                    deep: 140,
+                    shore: 60,
+                    reeds: 450,
+                    hummock: 250,
+                    trees: 600,
+                    dead_trees: 40,
+                }),
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
@@ -395,6 +423,19 @@ impl Lands {
                     )));
                 }
                 permille("generator.boulders", o.boulders.max(0) as u32)?;
+            }
+            if let LandKind::Fen(f) = spec.generator {
+                if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
+                    || !(0..=1000).contains(&f.deep)
+                {
+                    return Err(err(format!(
+                        "`{id}.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to \
+                         `hummock`, at most 1000"
+                    )));
+                }
+                permille("generator.reeds", f.reeds)?;
+                permille("generator.trees", f.trees)?;
+                permille("generator.dead_trees", f.dead_trees)?;
             }
             let beast = match spec.beast {
                 Some(b) => {
@@ -558,6 +599,14 @@ mod tests {
             (
                 text.replacen("boulders = 6", "boulders = 1006", 1),
                 "`plains.generator.boulders`: 1006 is over 1000 per thousand",
+            ),
+            (
+                text.replacen("shore = 60", "shore = 600", 1),
+                "`swamp.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to `hummock`",
+            ),
+            (
+                text.replacen("dead_trees = 40", "dead_trees = 1040", 1),
+                "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
             ),
         ] {
             let mut files = ContentFiles::builtin();
