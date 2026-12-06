@@ -69,6 +69,7 @@ struct ClassSpec {
     random_scrolls: Option<RandomScrollsSpec>,
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
+    school_dice: Option<Dice>,
     #[serde(default)]
     races_not: Vec<String>,
     #[serde(default)]
@@ -105,12 +106,14 @@ pub struct OnlySpec {
     pub genders: Vec<Gender>,
 }
 
-/// `{ level = 6, talent = "pack_mule" }`: at that level the class gives that talent.
+/// `{ level = 6, talent = "pack_mule" }`: at that level the class gives that talent; with
+/// `races = ["elf", "drow"]`, only to those races (a raced row, #3113).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AbilitySpec {
     level: u8,
     talent: String,
+    races: Option<Vec<String>>,
 }
 
 /// `{ count = 2, trees = ["crafts"] }`: that many bonus talent picks at creation, from those
@@ -125,11 +128,17 @@ pub struct CreationBonus {
 }
 
 /// The `abilities` rows of a class, by level, lowest first (stable: a level's
-/// rows keep their order), as `abilities_to` reads them.
-fn table_rows(rows: Vec<AbilitySpec>) -> Vec<(u8, String)> {
-    let mut abilities: Vec<(u8, String)> = rows.into_iter().map(|a| (a.level, a.talent)).collect();
-    abilities.sort_by_key(|(level, _)| *level);
-    abilities
+/// rows keep their order), as `abilities_to` reads them; and its raced rows' races, by talent,
+/// in table order.
+type Raced = Vec<(String, Vec<String>)>;
+fn table_rows(rows: Vec<AbilitySpec>) -> (Vec<(u8, String)>, Raced) {
+    let mut rows = rows;
+    rows.sort_by_key(|a| a.level);
+    let raced = (rows.iter())
+        .filter_map(|a| Some((a.talent.clone(), a.races.clone()?)))
+        .collect();
+    let abilities = rows.into_iter().map(|a| (a.level, a.talent)).collect();
+    (abilities, raced)
 }
 
 /// Checks a level table (`abilities`) against `book` once the talents are loaded (nothing to
@@ -205,8 +214,14 @@ pub struct ClassDef {
     /// filled in by the loader once objects and spells are known.
     pub random_scrolls: Option<RandomScrolls>,
     /// Its class abilities: at each level, the talent it gives, by
-    /// id, ascending by level.
+    /// id, ascending by level (the raced rows among them, for their races only).
     pub abilities: Vec<(u8, String)>,
+    /// Its raced rows (`races` on a row, #3113): each talent given only to those races, by
+    /// race id, in table order.
+    pub raced: Vec<(String, Vec<String>)>,
+    /// The dice by which a raced row that gives a spell trains the spell's school, added to
+    /// [`ClassDef::skills`]'s (`school_dice`; none: no school).
+    pub school_dice: Option<Dice>,
     /// The races that may not take it, by id (no goblin paladin).
     pub races_not: Vec<String>,
     /// The races that may take it only with some genders (a drow priest is a woman).
@@ -318,7 +333,15 @@ impl ClassDef {
         let weapon_skill_choice = choice(&spec.weapon_skill_choice, Ranked::Weapons)?;
         let styles = ranks(&spec.styles, Ranked::Styles)?;
         let style_choice = choice(&spec.style_choice, Ranked::Styles)?;
-        let abilities = table_rows(spec.abilities);
+        if let Some(row) =
+            (spec.abilities.iter()).find(|a| a.races.as_ref().is_some_and(Vec::is_empty))
+        {
+            return Err(err(format!(
+                "class `{id}`: abilities: the row of `{}` names no race",
+                row.talent
+            )));
+        }
+        let (abilities, raced) = table_rows(spec.abilities);
         if let Some(b) = &spec.creation_bonus {
             if !(1..=8).contains(&b.count) {
                 return Err(err(format!(
@@ -360,6 +383,8 @@ impl ClassDef {
             random_scrolls_spec: spec.random_scrolls,
             random_scrolls: None,
             abilities,
+            raced,
+            school_dice: spec.school_dice,
             races_not: spec.races_not,
             only: spec.only,
             hidden: spec.hidden,
@@ -367,19 +392,68 @@ impl ClassDef {
         })
     }
 
-    /// Checks the races its `races_not` and `only` name against `is_race` (once the races are
-    /// read).
-    pub(super) fn check_races(&self, is_race: impl Fn(&str) -> bool) -> Result<(), ContentError> {
-        let named = (self.races_not.iter()).chain(self.only.iter().map(|o| &o.race));
+    /// Checks the races its `races_not`, `only`, and raced rows name against `races` (once the
+    /// races are read); and, when it has raced rows, that each race it allows (all but
+    /// `races_not`) is named by exactly one of them (#3113).
+    pub(super) fn check_races(&self, races: &[RaceDef]) -> Result<(), ContentError> {
+        let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
+        let named = (self.races_not.iter())
+            .chain(self.only.iter().map(|o| &o.race))
+            .chain(self.raced.iter().flat_map(|(_, r)| r));
         for race in named {
-            if !is_race(race) {
-                return Err(ContentError::new(
-                    &self.file,
-                    format!("class `{}`: unknown race `{race}`", self.id),
-                ));
+            if !races.iter().any(|r| &r.id == race) {
+                return Err(err(format!("unknown race `{race}`")));
+            }
+        }
+        if self.raced.is_empty() {
+            return Ok(());
+        }
+        for race in races.iter().filter(|r| !self.races_not.contains(&r.id)) {
+            let rows = (self.raced.iter())
+                .filter(|(_, r)| r.contains(&race.id))
+                .count();
+            if rows != 1 {
+                return Err(err(format!(
+                    "abilities: race `{}` is named by {rows} raced rows: name each race the \
+                     class allows in exactly one",
+                    race.id
+                )));
             }
         }
         Ok(())
+    }
+
+    /// Whether its level table gives talent `talent` to a character of race `race`: a raced row
+    /// only to its races, every other row to all.
+    pub fn gives(&self, talent: &str, race: &str) -> bool {
+        (self.raced.iter())
+            .find(|(t, _)| t == talent)
+            .is_none_or(|(_, races)| races.iter().any(|r| r == race))
+    }
+
+    /// The races a raced row of talent `talent` is given to; `None` for a row every race gets.
+    pub fn races_of(&self, talent: &str) -> Option<&[String]> {
+        (self.raced.iter())
+            .find(|(t, _)| t == talent)
+            .map(|(_, races)| races.as_slice())
+    }
+
+    /// The school skill a character of race `race` starts trained in by its raced row's spell,
+    /// with [`ClassDef::school_dice`]: the school of the spell the row's talent gives. `None`
+    /// without `school_dice`, a raced row for the race, or a spell (#3113).
+    pub fn school(&self, content: &super::Content, race: &str) -> Option<(SkillId, Dice)> {
+        use super::TalentEffect;
+        use crate::talent::MagicEffect;
+        let dice = self.school_dice?;
+        let (talent, _) = (self.raced.iter()).find(|(_, r)| r.iter().any(|r| r == race))?;
+        let book = content.talents();
+        let def = book.get(book.id(talent)?);
+        let spell = def.effects.iter().find_map(|e| match e {
+            TalentEffect::Magic(MagicEffect::Spell { spell }) => Some(spell),
+            _ => None,
+        })?;
+        let school = content.spell(content.spell_id(spell)?).school;
+        Some((content.skill_id(school.id())?, dice))
     }
 
     /// Why a character of `race` and `gender` may not take it, in words (`a goblin cannot be a
@@ -438,14 +512,16 @@ impl ClassDef {
             || self.style_choice.iter().any(|set| given(set))
     }
 
-    /// The talents its level table gives up to `level`, in table order; none from a book
-    /// without a class tree (content whose talents have no class abilities, a fixture's).
-    pub fn abilities_to(&self, book: &TalentBook, level: u8) -> Vec<TalentId> {
+    /// The talents its level table gives a character of race `race` up to `level`, in table
+    /// order (a raced row only to its races); none from a book without a class tree (content
+    /// whose talents have no class abilities, a fixture's).
+    pub fn abilities_to(&self, book: &TalentBook, level: u8, race: &str) -> Vec<TalentId> {
         if !book.has_class_tree() {
             return Vec::new();
         }
         (self.abilities.iter())
             .take_while(|(l, _)| *l <= level)
+            .filter(|(_, id)| self.gives(id, race))
             .filter_map(|(_, id)| book.id(id))
             .collect()
     }
@@ -912,7 +988,7 @@ mod tests {
         let aristocrat = content.class("aristocrat").expect("aristocrat");
         let book = content.talents();
         let at = |level| -> Vec<&str> {
-            (aristocrat.abilities_to(book, level).into_iter())
+            (aristocrat.abilities_to(book, level, "human").into_iter())
                 .map(|t| book.get(t).id.as_str())
                 .collect()
         };
@@ -936,10 +1012,37 @@ mod tests {
         // A row comes only once its level is reached.
         let book = content.talents();
         let wealth = |level| {
-            (aristocrat.abilities_to(book, level).into_iter())
+            (aristocrat.abilities_to(book, level, "human").into_iter())
                 .any(|t| book.get(t).id == "family_wealth")
         };
         assert!(!wealth(8) && wealth(9));
+    }
+
+    /// A class with raced rows names each race it allows in exactly one of them (#3113): a race
+    /// left out, or named twice, is refused.
+    #[test]
+    fn a_class_with_raced_rows_must_name_every_race() {
+        let wizard = |edit: &dyn Fn(&str) -> String| {
+            let mut files = super::super::ContentFiles::builtin();
+            files.edit_table("classes", |text| match text.contains("id = \"wizard\"") {
+                true => edit(text),
+                false => text.to_string(),
+            });
+            super::super::Content::load(&files)
+        };
+        wizard(&|t| t.to_string()).expect("the built-in wizard names every race once");
+        let goblin = "{ level = 1, talent = \"evil_eye\", races = [\"goblin\"] },";
+        let left_out = wizard(&|t| t.replacen(goblin, "", 1));
+        let twice =
+            wizard(&|t| t.replacen("races = [\"goblin\"]", "races = [\"goblin\", \"elf\"]", 1));
+        for (result, race) in [(left_out, "goblin"), (twice, "elf")] {
+            let e = result.expect_err("refused");
+            assert!(
+                e.message.contains(&format!("race `{race}` is named by")),
+                "{}",
+                e.message
+            );
+        }
     }
 
     #[test]

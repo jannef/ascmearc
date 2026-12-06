@@ -1,25 +1,21 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
+
+
+
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Skills                                                                                          │
-│   Abjuration          7  ────                                                                   │
-│   Concentration      19  ────                                                                   │
-│   Decipher script    19  ────                                                                   │
-│   Divination          8  ────                                                                   │
-│   Enchantment         6  ────                                                                   │
-│   Evocation          24  ────                                                                   │
+│   Concentration      14  ────                                                                   │
+│   Decipher script    28  ────                                                                   │
+│   Evocation          38  ────                                                                   │
 │   Heal                4  ────                                                                   │
-│   Illusion           10  ────                                                                   │
-│ > Knowledge          20  ────                                                                   │
+│ > Knowledge          15  ────                                                                   │
 │   Mining              2  ────                                                                   │
-│   Necromancy         11  ────                                                                   │
-│   Spellcraft         19  ────                                                                   │
-│   Transmutation       9  ────                                                                   │
+│   Spellcraft         14  ────                                                                   │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │   Staves             10  ────                                                                   │

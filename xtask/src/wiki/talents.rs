@@ -410,6 +410,11 @@ fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
             talent_link(content, &def.id, &def.name)
         };
         seen.push(id);
+        // A raced row (#3113) names the races it is given to.
+        let ability = match super::character::race_names(content, class.races_of(id)) {
+            races if races.is_empty() => ability,
+            races => format!("{ability} ({races})"),
+        };
         let _ = writeln!(out, "| {level} | {ability} | {effects} |");
     }
     out.push('\n');

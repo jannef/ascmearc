@@ -174,14 +174,14 @@ fn the_last_rank_is_refused_with_no_time() {
 
 #[test]
 fn a_class_spell_is_deepened_like_any_other_and_kept_in_the_map() {
-    // The wizard's Ray of frost comes of her class: known at rank 1 with nothing in the map.
+    // The human wizard's Magic missile comes of her class: known at rank 1 with nothing in the map.
     let mut w = kitted("wizard");
     set_decipher(&mut w, 200);
-    let ray = sp("ray_of_frost");
+    let ray = sp("magic_missile");
     assert!(w.state.player().knows_spell(&w.content, ray));
     assert!(!w.state.player().spells.contains_key(&ray));
     assert_eq!(w.state.player().spell_rank(&w.content, ray), Some(1));
-    let item = given(&mut w, "grimoire_of_ray_of_frost");
+    let item = given(&mut w, "grimoire_of_magic_missile");
     let studies = w.perception().studies();
     let study = studies.iter().find(|s| s.item == item).expect("listed");
     assert_eq!(study.rank, Some(2));
