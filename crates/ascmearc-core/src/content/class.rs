@@ -535,8 +535,8 @@ pub enum ClassActive {
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
     /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
     MakeDo,
-    /// A trap rigged on a cell beside the player, from the rig list then a direction (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`, `rig:tripwire:E`).
+    /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
+    /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
     Rig,
 }
 
@@ -585,7 +585,7 @@ impl ClassActive {
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
-            ClassActive::Rig => "trapwright",
+            ClassActive::Rig => "rig",
         }
     }
 
@@ -632,8 +632,8 @@ impl ClassActive {
         matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
     }
 
-    /// Whether it asks for a rig, then a direction, before it is used (the craftsperson's
-    /// Trapwright: [`crate::action::Action::Rig`], `rig:tripwire:E`).
+    /// Whether it asks for a rig, then a direction, before it is used (rigging a trap:
+    /// [`crate::action::Action::Rig`], `rig:tripwire:E`).
     pub const fn aims_rig(self) -> bool {
         matches!(self, ClassActive::Rig)
     }

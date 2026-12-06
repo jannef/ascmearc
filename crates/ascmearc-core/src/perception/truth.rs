@@ -898,7 +898,7 @@ impl<'a> PerceptionView<'a> {
             Ability::Class(crate::content::ClassActive::Sic) if !companion_here => {
                 Some(crate::ability::Unavailable::NoCompanion)
             }
-            // Trapwright rigs on a level, never the overworld (`world/crafting/rig.rs`).
+            // Rigging is on a level, never the overworld (`world/crafting/rig.rs`).
             Ability::Class(crate::content::ClassActive::Rig) => {
                 (ability.unavailable(self.player, self.content)).or_else(|| {
                     (self.level.kind() == crate::content::LevelKind::Overworld)

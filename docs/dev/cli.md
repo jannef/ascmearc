@@ -539,7 +539,7 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
   and mend asks), `cut` (the loose gems, as Jewelcraft's Cut asks), `give` (what fits a neck, as
   the Give ability asks).
 - `scribe` (the Scribe ability's spell list), `rig`
-  (Trapwright's rig list), `stances` (the stance menu, `=`), `profession` (the first profession's recipes, Metalcraft's, as its row
+  (Rig a trap's rig list), `stances` (the stance menu, `=`), `profession` (the first profession's recipes, Metalcraft's, as its row
   of the abilities menu opens them), `craft-pick` (the forging wizard of the first recipe with a
   choice, the dagger; its steps are reached from `profession` with `--keys`), and `abilities`
   (the abilities menu).
@@ -1185,9 +1185,9 @@ All in docs/dev/crafting.md unless named.
   stock, never more than it weighs, a material too little for a piece as scrap, a gem whole; failed, lost, a gem a cut or a size less and shattered only when failed by `shatters_by`;
   the item gone either way; refused, with no time, for a stack worn or wielded, protected,
   unpaid, with nothing a profession works, or too few of a stackable thing).
-- `rig:tripwire:E` rigs a trap on the cell east of the player (the craftsperson's Trapwright,
-  from level 25: a rig of `data/rigs.toml`, its `seconds` of `craft` turns, then a Dexterity
-  check plus Woodcraft's `craft` points; made, the trap placed, known, and rigged, its kills the
+- `rig:tripwire:E` rigs a trap on the cell east of the player (Rig a trap, `use:rig`:
+  anyone trained in Disable device: a rig of `data/rigs.toml`, its `seconds` of `craft` turns,
+  then a Dexterity check plus Disable device's `disarm` points; made, the trap placed, known, and rigged, its kills the
   player's, the inputs spent (a tripwire up to 3 arrows, stakes a wood billet with a knife
   carried, a pitfall a digging tool ready, kept); failed by `snaps_by`, it springs on them; refused, with
   no time, without the ability, a direction, a cell that may hold it, a wall within 2 for a

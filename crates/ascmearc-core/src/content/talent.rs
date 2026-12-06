@@ -441,7 +441,6 @@ impl TalentEffect {
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
-            TalentEffect::Craft(CraftEffect::Rigs) => A::Rig,
             _ => return None,
         })
     }

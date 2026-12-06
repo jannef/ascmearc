@@ -1176,8 +1176,6 @@ description = { text = "Basiliskin tuijotus: lähellä oleva vihollinen, joka n�
 [trap_sense]
 description = { text = "Löydät kätketyt ansat ja salaovet helpommin, ja ansa, joka saa sinut, satuttaa sinua vain puolet.", of = "3d6e5a" }
 
-[trapwright]
-description = { text = "Viritat ansoja (kyky): nuolista laukaisulangan, puupölkystä seipäät tai hakulla kaivetun putouskuopan vieressäsi olevaan ruutuun. Ansasi tappama olento on sinun tappamasi.", of = "c726fb" }
 
 [treasure_hunter]
 description = { text = "Löytämäsi saalis ja se, mitä olennot pudottavat, on useammin lumottua, ja useammin harvinaistakin.", of = "569f2e" }

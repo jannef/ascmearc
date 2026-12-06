@@ -311,8 +311,8 @@ pub enum Aim {
     /// ([`crate::perception::PerceptionView::item_choices`]): the Identify spell on the identify
     /// list, Decipher on the scrolls of a type not yet known ([`Ability::action_on`]).
     Item(ItemList),
-    /// A rig, from the list of them with what each takes, then a direction (the craftsperson's
-    /// Trapwright: [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
+    /// A rig, from the list of them with what each takes, then a direction (Rig a trap:
+    /// [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
     Rig,
     /// A spell the player knows, from the list of them with each one's price (Scribe:
     /// [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
@@ -529,6 +529,8 @@ impl Ability {
                     .collect(),
             }
         });
+        // Rigging traps: the use of the rigs' skill (Disable device, #3125), while rigs.toml exists.
+        let rig = content.rigs().map(|_| Ability::Class(ClassActive::Rig));
         // Woodcraft's second use: wedging a door, while some skill gives it.
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
@@ -598,6 +600,7 @@ impl Ability {
             .chain(spells)
             .chain(talents)
             .chain(skills)
+            .chain(rig)
             .chain(wedge)
             .chain(mark)
             .chain(scribe)
@@ -707,7 +710,8 @@ impl Ability {
     /// stealing, if they are trained in a skill with the `steal` benefit or a talent lets them
     /// (the `steal` effect; it is listed only when stealing is in the game); treating
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
-    /// trained in Survival (the forage benefit's); Vigour,
+    /// trained in Survival (the forage benefit's); rigging a trap, if they are trained in the
+    /// rigs' skill (`data/rigs.toml`: Disable device); Vigour,
     /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
     /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
@@ -715,6 +719,10 @@ impl Ability {
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
+            // Rigging is the rigs' skill's: anyone trained in it rigs (#3125).
+            Ability::Class(ClassActive::Rig) => {
+                (content.rigs()).is_some_and(|r| actor.skills.get(r.skill).is_some())
+            }
             // A power held for a side is had only while the user leans to it (Smite, Defile).
             Ability::Class(active) => {
                 actor.talent_mods(content).has_active(active)
@@ -834,6 +842,7 @@ impl Ability {
                 // A gift's breath is named apart from its gift (Frost breath, Frost-breathed).
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
+            Ability::Class(ClassActive::Rig) => "Rig a trap",
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
@@ -875,6 +884,10 @@ impl Ability {
     pub fn description(self, content: &Content) -> &str {
         match self {
             Ability::Sign(active) => content.sign_active(active).map_or("", |a| &a.description),
+            Ability::Class(ClassActive::Rig) => {
+                "Rig a trap on a cell beside you: a tripwire from arrows, stakes from a billet of \
+                 wood, or a pitfall dug with a pick. A creature your trap kills is your kill."
+            }
             Ability::Class(active) => content.class_active(active).map_or("", |a| &a.description),
             Ability::Song(id) => &content.songs().get(id).description,
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.description),
@@ -996,6 +1009,8 @@ impl Ability {
             Ability::Sign(_) => Source::Sign,
             // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
             Ability::Class(ClassActive::Sic) => Source::Ally,
+            // Rigging is Disable device's (#3125).
+            Ability::Class(ClassActive::Rig) => Source::Skill,
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -1353,11 +1368,6 @@ impl Ability {
                         (blocked.map(Unavailable::While))
                             .or((actor.mana < cost).then_some(Unavailable::NoMana))
                     })
-                    // Trapwright asks for the rigs (`data/rigs.toml`).
-                    .or_else(|| {
-                        (active == ClassActive::Rig && content.rigs().is_none())
-                            .then_some(Unavailable::NotYet)
-                    })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
@@ -1642,8 +1652,8 @@ mod tests {
             "the birth sign's first"
         );
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
-        // disarming and picking locks; Survival, a passive skill, as its use, foraging), then the
-        // shield bash.
+        // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
+        // rigging, the rigs' skill's), then the shield bash.
         let skills: Vec<&str> = (every.iter())
             .filter(|a| a.source() == Source::Skill)
             .map(|a| a.id(&content))
@@ -1668,6 +1678,7 @@ mod tests {
                 "steal",
                 "forage",
                 "woodcraft",
+                "rig",
                 "wedge",
                 "mark",
                 "scribe",

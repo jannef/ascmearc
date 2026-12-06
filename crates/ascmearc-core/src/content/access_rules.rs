@@ -74,8 +74,8 @@ impl Content {
         self.seals.as_ref()
     }
 
-    /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); `None` without the file,
-    /// when Trapwright is not usable yet.
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`); `None` without the file,
+    /// when nobody rigs.
     pub fn rigs(&self) -> Option<&RigRules> {
         self.rigs.as_ref()
     }
