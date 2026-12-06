@@ -35,8 +35,8 @@ fn holds(w: &World, actor: ActorId, id: &str) -> bool {
     me.talents.has(id) && me.boons.iter().any(|b| b.id == id)
 }
 
-/// The built-in content with two more templates: `stained` (a pull toward evil) and `gilded`
-/// (excluding `stained`).
+/// The built-in content with three more templates: `stained` (a pull toward evil), `gilded`
+/// (excluding `stained`), and `dark_eyed` (darkvision eyes).
 static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.insert(
@@ -48,6 +48,11 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
         "data/templates/gilded.toml",
         "[[template]]\nid = \"gilded\"\nname = \"Gilded\"\ndescription = \"Bright.\"\n\
          needs = []\nexcludes = [\"stained\"]\n",
+    );
+    files.insert(
+        "data/templates/dark_eyed.toml",
+        "[[template]]\nid = \"dark_eyed\"\nname = \"Dark-eyed\"\ndescription = \"Sees.\"\n\
+         needs = []\neffects = [{ kind = \"vision\", profile = \"darkvision\" }]\n",
     );
     Arc::new(Content::load(&files).expect("content"))
 });
@@ -165,4 +170,24 @@ fn a_skill_a_template_trains_rolls_as_a_races() {
     let spot = w.content.skill_id("spot").expect("the skill");
     let roll = w.perception().skill_roll(spot).expect("trained");
     assert_eq!(roll.bonus, Some(crate::world::RollBonus::Race));
+}
+
+/// A creature sees with the eyes a template it holds gives it, as a character does (#3106: a
+/// familiar's celestial darkvision).
+#[test]
+fn a_creature_sees_with_its_templates_eyes() {
+    let mut w = start_with(FIXTURE.clone(), "human,male,warrior");
+    // A hare sees by little light, never in the dark.
+    let hare = summon(&mut w, "hare");
+    let kind = w.content.creature(w.state.actors[&hare].creature);
+    let base = w.content.vision_profiles()[kind.vision].clone();
+    assert_eq!(base.darkvision, 0);
+    assert!(w.bestow(hare, "dark_eyed", None));
+    let dark = w
+        .content
+        .vision("darkvision")
+        .expect("the profile")
+        .darkvision;
+    let eyes = w.state.actors[&hare].eyes(&w.content, &base).darkvision;
+    assert_eq!(eyes, dark);
 }

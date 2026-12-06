@@ -1833,6 +1833,8 @@ mod tests {
         files.remove("data/templates/");
         // Background stories name talents of the built-in set.
         files.remove("data/background.toml");
+        // And the familiar's top-rung templates.
+        files.remove("data/familiars.toml");
         files.insert("data/talents.toml", settings);
         for (name, text) in talents {
             files.insert(&format!("data/talents/{name}.toml"), text);

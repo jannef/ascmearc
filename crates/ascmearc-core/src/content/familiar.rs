@@ -22,6 +22,9 @@ pub struct FamiliarRules {
     /// the first `graded_rungs` rungs ([`FamiliarRules::lift`]).
     pub rung_grade: u8,
     pub graded_rungs: u8,
+    /// The template a familiar called at a rung above the graded ones takes, by its caster's
+    /// lean (`[template]`; [`FamiliarRules::template`]).
+    pub templates: FamiliarTemplates,
     /// What a familiar may be called.
     pub names: Vec<String>,
     /// How each kind arrives ("winds about your ankles"), by creature.
@@ -53,6 +56,15 @@ pub struct FamiliarPowers {
     pub tithe: Option<u8>,
 }
 
+/// The templates of the top rung (`[template]`), by template id: `good`'s for a caster who leans
+/// good, `evil`'s for one who leans evil.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FamiliarTemplates {
+    pub good: Option<String>,
+    pub evil: Option<String>,
+}
+
 impl FamiliarTier {
     /// The beasts a caster of race `race` may call, if the tier has a list for it: its race's,
     /// or the tier's one list.
@@ -74,6 +86,8 @@ struct File {
     nose: i32,
     rung_grade: u8,
     graded_rungs: u8,
+    #[serde(default)]
+    template: FamiliarTemplates,
     #[serde(default)]
     tier: Vec<TierSpec>,
     arrives: BTreeMap<String, String>,
@@ -121,6 +135,20 @@ impl FamiliarRules {
     pub fn lift(&self, rung: usize) -> u8 {
         let rungs = u8::try_from(rung).unwrap_or(u8::MAX).min(self.graded_rungs);
         rungs.saturating_mul(self.rung_grade)
+    }
+
+    /// The template a familiar called at its spell's rung `rung` takes, for a caster who leans
+    /// `good` (a score of 1 or more) or `evil` (−1 or less): none below the rung above the
+    /// graded ones, and none for a caster who leans both ways or neither.
+    pub fn template(&self, rung: usize, good: bool, evil: bool) -> Option<&str> {
+        if rung <= usize::from(self.graded_rungs) {
+            return None;
+        }
+        match (good, evil) {
+            (true, false) => self.templates.good.as_deref(),
+            (false, true) => self.templates.evil.as_deref(),
+            _ => None,
+        }
     }
 
     /// Every beast a familiar spell may call, each once, tier by tier in file order.
@@ -201,6 +229,15 @@ impl FamiliarRules {
                     file.touch
                 ))
             })?;
+        for id in [&file.template.good, &file.template.evil]
+            .into_iter()
+            .flatten()
+        {
+            let template = (content.talents().id(id)).and_then(|t| content.templates().template(t));
+            if template.is_none() {
+                return Err(err(format!("`template`: `{id}` is no template")));
+            }
+        }
         let names = race_beasts::names(path, file.names)?;
         let mut arrives = Vec::new();
         for (name, line) in &file.arrives {
@@ -214,6 +251,7 @@ impl FamiliarRules {
             nose: file.nose,
             rung_grade: file.rung_grade,
             graded_rungs: file.graded_rungs,
+            templates: file.template,
             names,
             arrives,
         })

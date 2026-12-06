@@ -233,6 +233,10 @@ half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-el
   does; a creature's simply held); then `World::template_taken`: its `alignment` pulls once
   (`shift_alignment`, `Deed::TookTemplate`; only an actor with a score moves), and its `line` is
   said to the player. `needs` is asked only then: a body changed later keeps it.
+- **On a creature**: its effects work as a character's do where the rules read a creature's
+  talents (`Actor::talent_mods`): resistances (`Actor::resistances`), and a `vision` profile,
+  which `Actor::eyes` lays over its type's where better. The familiar's top rung gives one
+  (`celestial`, `infernal`; `docs/dev/familiar.md` "The rung").
 - **Taking one away**: `World::rescind(actor, layer)` (`profane.rs`) takes a gift or a template
   from any actor: out of its boons and talents, its `stat` effects given back, the `undone` line
   and the fall of what no longer fits the player's.

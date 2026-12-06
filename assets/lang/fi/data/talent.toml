@@ -159,6 +159,9 @@ description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, v
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
 
+[celestial]
+description = { text = "Taivaan koskettama: se näkee pimeässä, ja happo, kylmä ja salama vahingoittavat sitä vähemmän.", of = "abae1e" }
+
 [champion]
 description = { text = "Kriittiset iskusi lähitaisteluaseilla iskevät vielä kovempaa.", of = "3e1d35" }
 
@@ -542,6 +545,9 @@ description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja l
 
 [improved_sneak_attack]
 description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "4e7425" }
+
+[infernal]
+description = { text = "Helvetin koskettama: se näkee pimeässä, ja kylmä ja tuli vahingoittavat sitä vähemmän.", of = "d0aa1e" }
 
 [inner_calm]
 description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nopeammin.", of = "04524c" }

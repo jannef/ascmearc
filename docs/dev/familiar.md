@@ -77,6 +77,16 @@ cast (`Actor::spell_rung` with `Cast::cast_by`: a scroll's at its own rungs) and
 level gives, so it stays that far above as she levels. A returning familiar comes at the new
 cast's rung.
 
+**The top rung** (#3106): at a rung above `graded_rungs`, `make_familiar` gives the familiar the
+template of its caster's lean (`FamiliarRules::template`, `familiars.toml`'s `[template]`: `good =
+"celestial"`, `evil = "infernal"`, each checked at load to be a template): `good` for a player
+who `leans` good and not evil (a score of 1 or more), `evil` for −1 or less, none at exactly 0 or
+without a score (no alignment rules: `leans` is true both ways). `World::bestow` gives it, so its
+`needs = ["beast"]` holds: tier 3's fiends (imp, quasit) and the `vermin` rat take none. Its
+darkvision is read by `Actor::eyes` (the familiar's own sight and a greater familiar's shared
+view), its resistances by `Actor::resistances`. No draw, no line; a returning familiar takes
+the template of the new cast's rung and its master's lean now.
+
 **Call familiar** (`spells/call_familiar.toml`, tier 1) is the witch's from level 1 (her table's
 `call_familiar` talent, `kind = "spell"`); its scroll and grimoire teach it to anyone. **Call
 greater familiar** (`call_greater_familiar.toml`, tier 2: `black_hound`, `panther`) and **Call

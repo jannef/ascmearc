@@ -1,0 +1,13 @@
+# Infernal (docs/design/class-witch.md §2): the top rung's template on an evil caster's familiar
+# (familiars.toml `[template]`), after 3.5's fiendish creatures: eyes for the dark, and a hide
+# that turns some cold and fire. A beast's only.
+[[template]]
+id = "infernal"
+name = "Infernal"
+description = "Touched by hell: it sees in the dark, and cold and fire harm it less."
+needs = ["beast"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "resist", damage = "cold", value = 25 },
+    { kind = "resist", damage = "fire", value = 25 },
+]

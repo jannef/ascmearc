@@ -1,0 +1,14 @@
+# Celestial (docs/design/class-witch.md §2): the top rung's template on a good caster's familiar
+# (familiars.toml `[template]`), after 3.5's celestial creatures: eyes for the dark, and a hide
+# that turns some acid, cold and lightning. A beast's only.
+[[template]]
+id = "celestial"
+name = "Celestial"
+description = "Touched by heaven: it sees in the dark, and acid, cold and lightning harm it less."
+needs = ["beast"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "resist", damage = "acid", value = 25 },
+    { kind = "resist", damage = "cold", value = 25 },
+    { kind = "resist", damage = "electricity", value = 25 },
+]
