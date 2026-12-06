@@ -215,24 +215,22 @@ fn drilled_adds_half_the_marks_to_a_style() {
     assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
 }
 
-/// Parked (Champion, Battle rhythm, Weapon mastery: kept, granted by no table) and removed
-/// (Drillmaster, Shield line, Armour drill): the warrior's table gives none of them (#3009).
+/// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table
+/// does not name, so a parked one (granted, on no table: Champion, Battle rhythm, Weapon
+/// mastery) never comes (#3009).
 #[test]
-fn a_warrior_reaching_60_holds_none_of_the_parked_or_removed() {
+fn a_warrior_at_60_holds_no_class_talent_off_its_table() {
     let mut w = world("warrior");
     reach(&mut w, 60);
-    let gone = [
-        "champion",
-        "battle_rhythm",
-        "weapon_mastery",
-        "drillmaster",
-        "shield_line",
-        "armour_drill",
-    ];
-    let held: Vec<_> = (gone.iter())
-        .filter(|id| w.state.player().talents.holds(id, None))
+    let content = w.content().clone();
+    let book = content.talents();
+    let table = &content.class("warrior").expect("warrior").abilities;
+    let off: Vec<&str> = (w.state.player().talents.iter())
+        .filter(|t| (book.id(&t.id)).is_some_and(|id| book.tree(book.get(id).tree).class))
+        .filter(|t| !table.iter().any(|(_, a)| *a == t.id))
+        .map(|t| t.id.as_str())
         .collect();
-    assert!(held.is_empty(), "{held:?}");
+    assert!(off.is_empty(), "{off:?}");
 }
 
 /// The player's effective Strength.
