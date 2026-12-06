@@ -18,7 +18,12 @@ pick up (`,`/`;` on several stacks), drop (`d`: the inventory in its drop mode),
 identify, what to read it on, `ScreenName::Identify`, which takes the read list's place), the
 Decipher ability's list (`ScreenName::Decipher`, `ObjectList::Decipher`: the scrolls carried of a type
 not yet identified, `world::undeciphered`; choosing one sends `Action::Decipher`), the
-abilities menu (`a`), the
+abilities menu (`a`), the stance menu (`=`, `KeyCommand::Stances`, `ui/stance_screen.rs`,
+`ScreenName::Stances`, #3013: `PerceptionView::stances`, the chosen four, the frenzy while it
+holds, then the martial stances known under their own header; the held one marked, one that
+cannot be taken greyed with `StanceRefusal::reason` beside it, from `Actor::stance_refusal`, the
+check `stance:` refuses by too; a letter or Enter takes it as `Action::SetStance`, the held one
+closes it; its keys are fixed; snapshot `stance-menu`), the
 dialogue screen (opened by
 `screens::show_identified` opens the description screen (`DescribeScreen`) for the stack
 a cast of Identify (a cast or the scroll of identify) just told something of, from `Event::Identified { item }`
@@ -405,7 +410,7 @@ screen at its Weapons section, `ScreenName::WeaponSkills`), `v` (`KeyCommand::Me
 grimoires carried, a grimoire in `PerceptionView::studies` marked with the chance in words
 (`learning: a struggle`, or `rank 3 of 10: a struggle` for a spell known that it would deepen, #1264) and
 asking in the one dialog before its `Action::Read`; there is no Study command of its own, #1260), `p`
-(`KeyCommand::Pay`), `a` (`KeyCommand::Abilities`: the `Abilities` screen), `X`
+(`KeyCommand::Pay`), `=` (`KeyCommand::Stances`: the `Stances` screen), `a` (`KeyCommand::Abilities`: the `Abilities` screen), `X`
 (`KeyCommand::RepeatAbility`), bash (`KeyCommand::Bash`, unbound), disarm
 (`KeyCommand::Disarm`, unbound), picking a lock (`KeyCommand::PickLock`, unbound), steal
 (`KeyCommand::Steal`, unbound), and throwing one's voice

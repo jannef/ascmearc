@@ -1,0 +1,25 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+
+
+
+
+
+                    ┌─ Which stance? ──────────────────────────────────────────┐
+                    │                                                          │
+                    │ Stances                                                  │
+                    │   a  Coward                                              │
+                    │   b  Defensive                                           │
+                    │ > c  Neutral               held now                      │
+                    │   d  Aggressive                                          │
+                    │ Martial stances                                          │
+                    │   e  Wind stance           your hands are not so held    │
+                    │                                                          │
+                    │ a-e or Enter take   Esc back                             │
+                    └──────────────────────────────────────────────────────────┘

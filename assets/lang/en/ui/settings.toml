@@ -182,6 +182,9 @@ text = "Search for a while"
 [command_skills]
 text = "Skills"
 
+[command_stances]
+text = "Choose a stance from all you know"
+
 [command_steal]
 text = "Steal"
 

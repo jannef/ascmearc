@@ -61,6 +61,7 @@ use super::scribe_screen::ScribeScreen;
 use super::settings_screen::SettingsScreen;
 use super::sign_screen::SignScreen;
 use super::skills_screen::SkillsScreen;
+use super::stance_screen::StanceScreen;
 use super::story_screen::StoryScreen;
 use super::talents_screen::TalentsScreen;
 use super::target::AimKind;
@@ -197,6 +198,9 @@ pub enum ScreenName {
     /// Choose a trap to rig (the craftsperson's Trapwright, from the abilities menu): each rig
     /// with what it takes, greyed with what is lacking; a direction is asked next.
     Rig,
+    /// The stance menu (`=` in play, #3013): every stance the player knows, one that cannot be
+    /// taken now greyed with why.
+    Stances,
     /// A profession's recipes (its row in the abilities menu, "Metalcraft…"): grouped by what
     /// they make, each with what it takes, greyed with its reason when it cannot be made now.
     #[value(skip)]
@@ -402,6 +406,7 @@ enum Screen {
     /// Choosing the spell of a scroll to write.
     Scribe(ScribeScreen),
     Rig(RigScreen),
+    Stances(StanceScreen),
     /// A profession's recipes.
     Profession(ProfessionScreen),
     /// The forging wizard: a generic recipe's choices.
@@ -511,6 +516,7 @@ impl Screen {
             ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(run, beneath.ability)),
             ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(run)),
             ScreenName::Rig => Screen::Rig(RigScreen::new(run)),
+            ScreenName::Stances => Screen::Stances(StanceScreen::new(run)),
             ScreenName::Profession(skill) => {
                 Screen::Profession(ProfessionScreen::new(run, Some(skill)))
             }
@@ -589,6 +595,7 @@ dispatch!(
     Abilities,
     Scribe,
     Rig,
+    Stances,
     Profession,
     CraftPick,
     Dialogue,

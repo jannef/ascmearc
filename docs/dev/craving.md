@@ -65,12 +65,15 @@ actor is at hand):
 
 - **The floor** (`World::stance_floor`; Defensive from 50, Neutral from 200, Aggressive from 300).
   `World::set_stance` refuses a stance below it after the frenzy's refusals
-  (`frenzy.rs::stance_refused` → `World::craving_refuses`), taking no time: "The craving will not
+  (`frenzy.rs::stance_refused` → `Actor::stance_refusal` → `Actor::craving_refusal`, the check
+  the stance menu greys its rows by, `stance_menu.rs`), taking no time: "The craving will not
   let you cower." (Coward), "The craving will not let you hold back." (another calmer stance),
   and at the Aggressive floor every change at all, "You know only one way to fight now." As a row
   raises the floor above the stance held, the stance is put at the floor and said after the row's
   message: "You cannot bring yourself to cower." / "… hold back." / "Your hands know only one way
-  now." A frenzy is above every floor and stays.
+  now." A frenzy is above every floor and stays. A martial stance ranks as Neutral (as `+` and
+  `-` step from it, `CombatStance::stepped`): allowed under a Defensive or Neutral floor, and put
+  at Aggressive when the floor rises there (#3013).
 - **The shift** (from 50): `Actor::fought_as(content)` is the stance the fight rules read, the
   held one's `more_aggressive()` (Frenzy and Aggressive stay). Every read of a stance's numbers
   goes through it: `Actor::stanced` (to-hit and damage, Stalwart's softening), `Actor::defence`
