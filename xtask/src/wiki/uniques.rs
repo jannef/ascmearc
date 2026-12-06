@@ -540,11 +540,17 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             gain,
             critical,
         }) => {
-            let pool = &content.resource(*resource).name;
+            let def = content.resource(*resource);
+            let pool = &def.name;
+            // Everyone holds an `everyone` pool (stamina), so nobody is without it.
+            let without = if def.everyone {
+                String::new()
+            } else {
+                format!("; one without {pool} gains nothing")
+            };
             format!(
                 "every hit on its wearer that does damage (a blow, a shot, a throw) gives them \
-                 {gain} {pool}, a critical hit {critical}, up to their most; one without {pool} \
-                 gains nothing"
+                 {gain} {pool}, a critical hit {critical}, up to their most{without}"
             )
         }
         Some(Power::Ring {
