@@ -21,8 +21,34 @@ branch on GitHub so the code can be found again.
   back-to-back pairs taken while the machine is quiet, and reserve the host while measuring.
 - **Code-review findings of per-frame copies and compares** have so far not shown up in process
   CPU (#2585, #2597): profile a real frame before building one.
+- **Generation rows swing about 5 points between builds** from codegen alone (#3028): the
+  release profile's 4 codegen units and thin LTO move inlining with unrelated edits. On #3028 one
+  `travel.rs` line written two ways read caves generation +5 to +6 % and +1 to +3 % against main,
+  with generation's own code unchanged. Read a generation row under 5 % as noise unless two
+  builds agree.
 
 ## Rejected
+
+### Chunks inside the level grid (#3028, PR #3066), 2026-12-06
+
+- **Tried:** four ways to hold a chunked world-sized level next to every dense one, for the
+  continuous world's storage (`docs/design/continuous-world.md` §3.3). Moving the chunk record
+  alone, with main's `Grid`, was within ±2 % on every row; all the cost below was the grid.
+  1. Chunks inside `Grid` (a `Store` enum of dense cells or chunks), one test per read, a
+     chained `iter`: world turn +12 to +15 %, local area generation +10 %, caves and mines +5 to
+     +8 %.
+  2. The same with a plain `iter`: world turn +4 to +5 %, generation still +4 to +8 %. Any extra
+     branch in `Grid::get` cost generation about 5 %; an unused extra field cost nothing.
+  3. An enum of a dense `Grid` and a chunk grid, on the level only (generation keeps `Grid`):
+     generation at par, turns +7 to +10 %.
+  4. The enum with the chunk reads made cold (a cold fallback): world turn still +9 %.
+- **Measured** on Linux, release, a quiet machine, main and the branch alternately: 5 runs of
+  `cargo xtask bench-turns hub vast world forest delf long`, 2 of `ascmearc-cli sweep --time
+  --seeds 3 --areas 300`.
+- **Rejected because** each failed the design's 5 % gate (§8.6). Merged instead: `Grid`
+  unchanged, and a `LevelGrid` struct holding a dense `Grid` read first and a boxed chunk map
+  reached only on a miss, through a `#[cold]`, out-of-line call (a chunked level's dense grid is
+  0 × 0): worst row world turn +3.2 %, generation within the build-to-build noise above.
 
 ### Particles: emitters and mask kept by their producers (#2585, PR #2619), 2026-12-03
 

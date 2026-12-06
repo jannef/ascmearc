@@ -1432,7 +1432,7 @@ impl World {
             self.state.death = Some(Death {
                 turn: self.state.turn,
                 time: when,
-                place: self.state.current().name.clone(),
+                place: self.state.current().record.name.clone(),
                 by,
                 of,
                 cause: None,
@@ -1700,7 +1700,7 @@ impl World {
             return Spent::Nothing;
         };
         let to = self.player_pos().step(dir);
-        let level = &self.state.current().id;
+        let level = &self.state.current().record.id;
         let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
         else {
             self.say(msg::combat::NOTHING_TO_BASH);

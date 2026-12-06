@@ -57,7 +57,12 @@ fn human() -> World {
 /// The level's air at `c` °C.
 fn set_air(w: &mut World, c: i32) {
     let id = w.state.current_level.clone();
-    w.state.levels.get_mut(&id).expect("the level").temperature = Some(Temperature::degrees(c));
+    w.state
+        .levels
+        .get_mut(&id)
+        .expect("the level")
+        .record
+        .temperature = Some(Temperature::degrees(c));
 }
 
 fn step(w: &World) -> i64 {

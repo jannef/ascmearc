@@ -89,7 +89,7 @@ impl World {
             self.swap_places(other, to, from, seen, events);
         }
         // A journey on the overworld trains survival.
-        if self.state.current().kind == LevelKind::Overworld && self.trains(Use::Travel) {
+        if self.state.current().record.kind == LevelKind::Overworld && self.trains(Use::Travel) {
             self.train(Use::Travel);
         }
         // Entering a shop the keeper greets the player; leaving it owing is theft.
@@ -132,12 +132,12 @@ impl World {
             // A location goes by its name, even while it leads nowhere yet.
             let named =
                 (stairs.name.clone()).or_else(|| Some(self.place_name(stairs.to.as_ref()?)));
-            parts.push(match (level.kind, stairs.dir, named) {
+            parts.push(match (level.record.kind, stairs.dir, named) {
                 (LevelKind::Overworld, StairsDir::Down, Some(name)) => {
                     Msg::new(msg::levels::WAY_INTO_HERE).role("place", name)
                 }
                 (_, StairsDir::Down, _) => msg::levels::STAIRCASE_DOWN_HERE.into(),
-                (_, StairsDir::Up, _) => self.up_here(&level.id, stairs),
+                (_, StairsDir::Up, _) => self.up_here(&level.record.id, stairs),
             });
         }
         parts.extend(self.arrival_features());

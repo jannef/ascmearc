@@ -33,7 +33,9 @@ Nothing carries a save across versions: no format number, no id maps, no lenient
 that cannot be serialized writes nothing, so `SaveStore::write` and the web page-hide save keep
 the save already there and say why (`encode`/`encode_state` are their panicking `#[cfg(test)]`
 forms). A `Grid` reads back only if its cells fill its width and height (`#[serde(try_from =
-"RawGrid")]`), and `Level::ids_valid_for` wants the memory the terrain's size (#1585), so a
+"RawGrid")]`), a level's `LevelGrid` the same, or, chunked, only if each chunk it holds is a whole
+chunk on it (`level_grid.rs`; a dense one is written as a `Grid` is), and
+`LevelState::ids_valid_for` wants the memory the terrain's shape (#1585), so a
 short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
 naming something the content does not have (a talent, a story line, an affix value outside its
 tier, ...) is refused by `World::from_state`'s checks, never dropped or mapped.

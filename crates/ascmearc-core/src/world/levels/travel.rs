@@ -68,7 +68,7 @@ impl World {
         let level = self.state.current_mut();
         // The ground under a feature or a door stays through every change (`crate::ground`).
         if let Some(&old) = level.terrain.get(p) {
-            let ground = (&mut level.ground, level.floor);
+            let ground = (&mut level.ground, level.record.floor);
             crate::ground::keep(&self.content, ground, p, (old, terrain));
         }
         level.terrain.set(p, terrain);
@@ -139,7 +139,7 @@ impl World {
         // A hostile incorporeal creature the player sees inside solid terrain there
         // (`incorporeal.rs`): they strike at it. Unseen, the terrain is in the way as ever.
         if !def.walkable
-            && let Some(other) = self.state.actor_at(&level.id, to)
+            && let Some(other) = self.state.actor_at(&level.record.id, to)
             && self.perception.sees_actors_at(to)
             && self.stance(self.state.player, other.id) == Stance::Hostile
         {
@@ -173,7 +173,7 @@ impl World {
         }
         let level = self.state.current();
         let mut swap = None;
-        if let Some(other) = self.state.actor_at(&level.id, to) {
+        if let Some(other) = self.state.actor_at(&level.record.id, to) {
             let target = other.id;
             let seen = self.perception.sees_actors_at(to);
             let player = self.state.player;
@@ -231,7 +231,7 @@ impl World {
         let step = self.step_price(player, self.content.terrain(onto), fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
-        let overworld = self.state.current().kind == LevelKind::Overworld;
+        let overworld = self.state.current().record.kind == LevelKind::Overworld;
         self.step_keeps_edge_exit(dir, overworld);
         self.state.overworld_step = overworld.then_some(dir);
         if to == from {
@@ -278,7 +278,7 @@ impl World {
             return name;
         }
         match self.state.levels.get(id) {
-            Some(level) => level.name.clone(),
+            Some(level) => level.record.name.clone(),
             None => Phrase::literal(id).into(),
         }
     }
@@ -326,7 +326,7 @@ impl World {
         let content = self.content.clone();
         let arrival = match self.visit(&id, Some(&from)) {
             Ok(level) => (super::edge_exit::arrival_across(&content, level, exit, step))
-                .or_else(|| side.and_then(|s| arrival(&level.terrain, &content, s))),
+                .or_else(|| side.and_then(|s| arrival(level.terrain.dense()?, &content, s))),
             Err(err) => {
                 self.say(Msg::new(msg::levels::CANNOT_GO).role("error", Arg::text(err.to_string())) /* lang: error */);
                 return false;
@@ -353,7 +353,7 @@ impl World {
             .stairs_at(here)
             .filter(|s| s.dir == dir)
             .cloned();
-        let kind = self.state.current().kind;
+        let kind = self.state.current().record.kind;
         let Some(link) = link else {
             if kind == LevelKind::Overworld && dir == StairsDir::Down {
                 return self.enter_local_area(events);
@@ -390,8 +390,8 @@ impl World {
         });
         let level = self.state.current();
         // A revealed location goes by its own name.
-        let place = (link.name).unwrap_or_else(|| self.level_name(&level.id));
-        let id = match (kind, level.kind, dir) {
+        let place = (link.name).unwrap_or_else(|| self.level_name(&level.record.id));
+        let id = match (kind, level.record.kind, dir) {
             (LevelKind::Overworld, _, _) => msg::levels::ENTER_PLACE,
             (_, LevelKind::Overworld, _) => msg::levels::CLIMB_OUT_TO,
             (_, _, StairsDir::Down) => msg::levels::DESCEND_TO,
@@ -437,13 +437,14 @@ impl World {
         let arrival = at
             .or_else(|| {
                 target
+                    .record
                     .stairs
                     .iter()
                     .find(|s| s.to.as_deref() == Some(from.as_str()))
                     .map(|s| s.pos)
             })
             .or(target.start)
-            .or_else(|| target.stairs.first().map(|s| s.pos))
+            .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
         let arrival = self.free_cell_near(to, arrival);
         let player = self.state.player;
@@ -596,7 +597,9 @@ impl World {
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.pos = pos;
             a.heard.clear();
-            if let Some(s) = (self.state.levels.get_mut(&from)).and_then(|l| l.spawner.as_mut()) {
+            if let Some(s) =
+                (self.state.levels.get_mut(&from)).and_then(|l| l.record.spawner.as_mut())
+            {
                 s.outside.remove(&id);
             }
         }
@@ -704,7 +707,7 @@ pub(in crate::world) fn instantiate_level(
     }
     // A level with a danger rule keeps what comes to it.
     if let Some((_, _, spawning)) = content.spawning(id) {
-        level.spawner = Some(Spawner::new(seed, id, state.time, spawning.every));
+        level.record.spawner = Some(Spawner::new(seed, id, state.time, spawning.every));
     }
     state.levels.insert(id.to_string(), level);
     state.endless.made(content, id);
@@ -717,7 +720,8 @@ pub(in crate::world) fn instantiate_level(
     for spawn in &template.creatures {
         let made = make_creature(state, content, id, spawn);
         if template.outside_cap.contains(&spawn.pos)
-            && let Some(spawner) = (state.levels.get_mut(id)).and_then(|l| l.spawner.as_mut())
+            && let Some(spawner) =
+                (state.levels.get_mut(id)).and_then(|l| l.record.spawner.as_mut())
         {
             spawner.outside.insert(made);
         }

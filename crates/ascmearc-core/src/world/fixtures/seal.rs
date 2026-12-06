@@ -47,14 +47,14 @@ impl World {
         let terrain = *level.terrain.get(to)?;
         // A hostile incorporeal creature the player sees in it is struck instead, as in any
         // solid terrain (`travel.rs`).
-        if let Some(other) = self.state.actor_at(&level.id, to)
+        if let Some(other) = self.state.actor_at(&level.record.id, to)
             && self.perception.sees_actors_at(to)
             && self.stance(self.state.player, other.id) == Stance::Hostile
         {
             return None;
         }
         if terrain == gate {
-            let seal = level.seals.gates.get(&to).cloned();
+            let seal = level.record.seals.gates.get(&to).cloned();
             if seal.as_ref().is_some_and(|g| g.from_inside(to, from)) {
                 let player = self.state.player;
                 let price = self.price_of(player, ActionKind::OpenDoor);
@@ -73,7 +73,7 @@ impl World {
         if terrain != stone {
             return None;
         }
-        let Some(seal) = (level.seals.stones.get(&to)).filter(|s| !s.struck) else {
+        let Some(seal) = (level.record.seals.stones.get(&to)).filter(|s| !s.struck) else {
             self.say(msg::fixtures::SEAL_STONE_SPENT);
             return Some(Spent::Nothing);
         };
@@ -81,11 +81,11 @@ impl World {
         let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::OpenDoor);
-        let opens: Vec<Pos> = (level.seals.gates.iter())
+        let opens: Vec<Pos> = (level.record.seals.gates.iter())
             .filter(|(p, g)| g.mark == id && level.terrain[**p] == gate)
             .map(|(p, _)| *p)
             .collect();
-        if let Some(s) = self.state.current_mut().seals.stones.get_mut(&to) {
+        if let Some(s) = self.state.current_mut().record.seals.stones.get_mut(&to) {
             s.struck = true;
         }
         // Nothing opens here: a mark of the run's gates stand elsewhere, heard from afar.
@@ -115,7 +115,7 @@ impl World {
         };
         let (gate, gate_open) = (rules.gate, rules.gate_open);
         let level = self.state.current();
-        let opens: Vec<Pos> = (level.seals.gates.iter())
+        let opens: Vec<Pos> = (level.record.seals.gates.iter())
             .filter(|(p, g)| {
                 level.terrain[**p] == gate && self.state.seals_struck.contains(&g.mark)
             })
@@ -129,7 +129,7 @@ impl World {
     /// Whether teleports fail on the current level (`no_teleport`): if so, a teleport of
     /// `victim` fails, said for the player or for a creature the player sees there.
     pub(in crate::world) fn teleport_barred(&mut self, victim: ActorId) -> bool {
-        if !self.state.current().no_teleport {
+        if !self.state.current().record.no_teleport {
             return false;
         }
         let Some(actor) = self.state.actors.get(&victim) else {
@@ -154,6 +154,7 @@ fn mark(id: &str) -> Phrase {
 pub(in crate::world) fn arrive_line(state: &WorldState) -> Option<Msg> {
     state
         .current()
+        .record
         .no_teleport
         .then(|| msg::fixtures::NO_TELEPORT_HERE.into())
 }

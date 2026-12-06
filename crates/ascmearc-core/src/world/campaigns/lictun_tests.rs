@@ -110,7 +110,8 @@ fn graves(w: &World, level: &str) -> BTreeMap<Pos, String> {
 fn open(w: &World, level: &str) -> bool {
     let at = burial(level).stairs.as_ref().expect("a way down").pos;
     let state = &w.state.levels[level];
-    state.stairs.iter().any(|s| s.pos == at) && CONTENT.terrain(state.terrain[at]).stairs.is_some()
+    state.record.stairs.iter().any(|s| s.pos == at)
+        && CONTENT.terrain(state.terrain[at]).stairs.is_some()
 }
 
 /// Takes level `from`'s open way down.
@@ -152,7 +153,10 @@ fn arriving_in_the_yard_says_what_it_is() {
 #[test]
 fn the_yard_has_no_way_down_while_it_has_room() {
     let w = yard(Vec::new());
-    assert!(w.state.current().stairs.is_empty(), "no way down yet");
+    assert!(
+        w.state.current().record.stairs.is_empty(),
+        "no way down yet"
+    );
 }
 
 #[test]

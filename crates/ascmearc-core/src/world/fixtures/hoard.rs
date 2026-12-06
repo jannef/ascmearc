@@ -175,7 +175,7 @@ impl World {
         let walkable = |p: Pos| room.contains(p) && level.is_walkable(content, p);
         let cells: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| walkable(p))
-            .filter(|&p| self.state.actor_at(&level.id, p).is_none())
+            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none())
             .filter(|&p| !level.is_door(content, p) && level.stairs_at(p).is_none())
             .collect();
         let edge = (cells.iter().copied())

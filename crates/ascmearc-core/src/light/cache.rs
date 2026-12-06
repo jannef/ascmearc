@@ -161,7 +161,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.id.clone())
+            .entry(level.record.id.clone())
             .or_insert_with(|| LevelLights::new(level, content));
         let sources: Vec<Source> = lights
             .sources(state, content)
@@ -197,7 +197,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.id.clone())
+            .entry(level.record.id.clone())
             .or_insert_with(|| LevelLights::new(level, content));
         (lights.sources(state, content).into_iter())
             .filter(|s| carried_by(s.key, id))
@@ -208,7 +208,7 @@ impl LightCache {
     /// Call after the terrain at `p` on `level` changed: drops masks whose radius covers `p` (its
     /// opacity may have changed) and re-derives the static light at `p`.
     pub fn terrain_changed(&mut self, level: &LevelState, content: &Content, p: Pos) {
-        let Some(lights) = self.levels.get_mut(&level.id) else {
+        let Some(lights) = self.levels.get_mut(&level.record.id) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);
@@ -257,14 +257,14 @@ impl LevelLights {
             .statics
             .iter()
             .map(|(&pos, &preset)| Source {
-                key: static_key(&level.id, pos),
+                key: static_key(&level.record.id, pos),
                 pos,
                 preset,
             })
             .collect();
         let burning = (level.fires.iter()).filter(|(_, fire)| fire.until > state.time);
         sources.extend(burning.map(|(&pos, fire)| Source {
-            key: fire_key(&level.id, pos),
+            key: fire_key(&level.record.id, pos),
             pos,
             preset: fire.light,
         }));
@@ -273,7 +273,7 @@ impl LevelLights {
         for zone in zones {
             if let Some(preset) = zone.light {
                 sources.extend(zone.cells.iter().map(|&pos| Source {
-                    key: zone_key(&level.id, pos),
+                    key: zone_key(&level.record.id, pos),
                     pos,
                     preset,
                 }));
@@ -288,7 +288,7 @@ impl LevelLights {
         let own_light = state.carried_light(content);
         // An invisible actor (by a status, its type, or a unique it wears) sheds no light of
         // its own from any source while it lasts (`world/creatures/unseen.rs`).
-        let shining = (state.actors.on_level(&level.id)).filter(|a| !a.invisible(content));
+        let shining = (state.actors.on_level(&level.record.id)).filter(|a| !a.invisible(content));
         for actor in shining {
             let id = u64::from(actor.id.0);
             if let Some(preset) = content.creature(actor.creature).light {
@@ -349,7 +349,7 @@ impl LevelLights {
         }
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
         // douses (Deep Night's, #2097).
-        let dousers: Vec<(Pos, i32)> = (state.actors.on_level(&level.id))
+        let dousers: Vec<(Pos, i32)> = (state.actors.on_level(&level.record.id))
             .filter(|a| !a.equipment.is_empty())
             .filter_map(|a| {
                 let most = a.worn_uniques(content).map(|u| u.douse).max()?;
@@ -360,7 +360,7 @@ impl LevelLights {
         // Nor does one on an opaque cell (a ghost's in a wall, a lamp on a shut door), unless it
         // is the cell's terrain's own: a wall torch set in its wall shines out of it.
         let set_in_wall = |s: &Source| {
-            s.key == static_key(&level.id, s.pos)
+            s.key == static_key(&level.record.id, s.pos)
                 && (level.terrain.get(s.pos)).and_then(|t| content.terrain(*t).light)
                     == Some(s.preset)
         };

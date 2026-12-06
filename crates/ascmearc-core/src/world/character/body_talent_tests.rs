@@ -41,7 +41,7 @@ fn suffers(world: &World, who: ActorId, id: &str) -> bool {
 
 /// A creature on the player's level.
 fn creature(world: &World) -> ActorId {
-    let level = world.state.current().id.clone();
+    let level = world.state.current().record.id.clone();
     (world.state.actors.values())
         .find(|a| a.id != world.state.player && a.level == level)
         .map(|a| a.id)
@@ -352,7 +352,7 @@ fn beside_a_trap(w: &mut World, id: &str) -> Dir {
         .find(|d| {
             let to = here.step(*d);
             level.is_walkable(&content, to)
-                && w.state.actor_at(&level.id, to).is_none()
+                && w.state.actor_at(&level.record.id, to).is_none()
                 && !level.traps.contains_key(&to)
         })
         .expect("room to step");

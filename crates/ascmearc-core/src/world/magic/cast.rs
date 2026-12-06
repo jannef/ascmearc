@@ -475,7 +475,7 @@ impl World {
                     self.say(msg::magic::TOUCH_NEXT_TO_YOU);
                     return false;
                 }
-                let level = self.state.current().id.clone();
+                let level = self.state.current().record.id.clone();
                 match self.state.actor_at(&level, at).map(|a| a.id) {
                     Some(id) => id,
                     None => {
@@ -765,7 +765,7 @@ impl World {
         if !self.within_reach(at, range, crate::msg::combat::AIM_HEX) {
             return None;
         }
-        let level = self.state.current().id.clone();
+        let level = self.state.current().record.id.clone();
         let target = (self.state.actor_at(&level, at)).map(|a| a.id);
         let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
             self.say(msg::magic::NO_ONE_TO_HEX);
@@ -784,7 +784,7 @@ impl World {
     pub(super) fn under_open_sky(&self) -> bool {
         let level = self.state.current();
         let here = self.player_pos();
-        level.kind.is_sky_exposed()
+        level.record.kind.is_sky_exposed()
             && (level.terrain.get(here)).is_some_and(|t| !self.content.terrain(*t).roofed)
     }
 
@@ -805,7 +805,7 @@ impl World {
                 self.say(msg::magic::TOUCH_NEXT_TO_YOU);
                 return false;
             }
-            let level = self.state.current().id.clone();
+            let level = self.state.current().record.id.clone();
             if self.state.actor_at(&level, at).is_none() {
                 self.say(msg::magic::NO_ONE_TO_TOUCH);
                 return false;

@@ -22,7 +22,7 @@ fn jump(world: &mut World, id: &str) {
 
 /// The player, set on the staircase `dir` whole and hale, takes it.
 fn take(world: &mut World, dir: StairsDir) {
-    let at = (world.state.current().stairs.iter())
+    let at = (world.state.current().record.stairs.iter())
         .find(|s| s.dir == dir)
         .expect("stairs")
         .pos;

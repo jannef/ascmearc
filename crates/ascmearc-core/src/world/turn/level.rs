@@ -3,25 +3,26 @@
 //! level's special rooms and whether the player has been inside each;
 //! its shops.
 
+use super::record::ChunkRecord;
 use crate::blood::{Spatter, Stain};
 use crate::chest::Chest;
+use crate::chunk::Chunk;
 use crate::color::Rgb;
 use crate::content::{
     Altar, CharColors, Content, EdgeExit, Flow, Here, HiddenLocation, LevelKind, LevelTemplate,
-    LightId, Place, RoomEffectId, Seals, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId,
-    Trap, TrapId,
+    LightId, Place, RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap,
+    TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
-use crate::grid::Grid;
 use crate::ice::Ice;
 use crate::lang::{Arg, Phrase};
+use crate::level_grid::LevelGrid;
 use crate::light::Light;
 use crate::object::Stack;
 use crate::scorch::{self, Burn};
 use crate::temperature::{self, Temperature};
 use crate::time::GameTime;
-use crate::world::creatures::spawn::Spawner;
 use crate::world::fixtures::curse::Rising;
 use crate::world::people::shop::Shop;
 use serde::{Deserialize, Serialize};
@@ -43,28 +44,23 @@ pub struct Fire {
 /// generated levels have no template in [`Content`] once they are instantiated.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LevelState {
-    pub(crate) id: String,
-    /// Its name as the game says it, a line of data by its key or a phrase
-    /// ([`Content::said_level_name`]): the status bar, a save's summary, where the player died.
-    pub(crate) name: Arg,
-    /// Light everywhere on the level.
-    pub(crate) ambient: Light,
-    pub(crate) kind: LevelKind,
-    pub(crate) terrain: Grid<TerrainId>,
+    /// What it knows of itself as a whole (`world/turn/record.rs`): its id, name, kind, light,
+    /// floor, seals, stairs, ...; a world's, while its chunks have their own.
+    pub(crate) record: ChunkRecord,
+    /// A world's chunks made so far, each with its record (`world/turn/record.rs`); none on a
+    /// dense level.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_chunk")]
+    pub(crate) chunks: BTreeMap<Chunk, ChunkRecord>,
+    pub(crate) terrain: LevelGrid<TerrainId>,
     /// The ground under features and doors, by position, where it is not the level's `floor`
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground: BTreeMap<Pos, TerrainId>,
-    /// The level's floor, the ground of every other feature and door on it; `None`: each
-    /// feature's own default (`TerrainDef::ground`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) floor: Option<TerrainId>,
     /// Terrain as last seen by the player; `None` where never seen.
-    pub(crate) memory: Grid<Option<TerrainId>>,
+    pub(crate) memory: LevelGrid<Option<TerrainId>>,
     /// The ground under each feature as last seen by the player, by position.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
-    pub(crate) stairs: Vec<StairsLink>,
     /// Where the player arrives when no staircase leads back to where they came from.
     pub(crate) start: Option<Pos>,
     /// Where walking off the edge leads (local areas: back to their overworld cell).
@@ -150,14 +146,6 @@ pub struct LevelState {
     /// the wall is broken.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) hollows: BTreeSet<Pos>,
-    /// Its seal gates and seal-stones, by cell (`world/fixtures/seal.rs`): each gate's mark and
-    /// inner side, each stone's mark and whether it was struck. Ground truth; the player sees a
-    /// gate's and a stone's sign ([`crate::perception`]).
-    #[serde(default, skip_serializing_if = "Seals::is_empty")]
-    pub(crate) seals: Seals,
-    /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) no_teleport: bool,
     /// Blood on cells, by position. Presentation-only: no rule reads it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) blood: BTreeMap<Pos, Stain>,
@@ -179,10 +167,6 @@ pub struct LevelState {
     /// player has been inside it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) rooms: Vec<SpecialRoom>,
-    /// The effect that covers the whole level, if one does (a level
-    /// file's `effect`, or a generated level's rare draw).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) pervading: Option<RoomEffectId>,
     /// The dead due to rise from their corpses (a cursed room;
     /// `world/fixtures/curse.rs`), in the order they died.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -220,24 +204,14 @@ pub struct LevelState {
     /// Known traps as the player last saw them, by position: a trap seen gone is forgotten.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) trap_memory: BTreeMap<Pos, TrapId>,
-    /// The temperature here, underground: fixed. `None` under the open sky, where it follows
-    /// the month, the time of day, and the weather ([`crate::temperature`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) temperature: Option<Temperature>,
     /// Ice on water, by position ([`crate::ice`]): its thickness and the water
     /// beneath. A cell shows the ice terrain its thickness reaches, else the water.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ice: BTreeMap<Pos, Ice>,
-    /// When the ice was last brought up to date: a tick of the clock ([`crate::ice::TICK`]).
-    pub(crate) ice_until: GameTime,
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) shops: Vec<Shop>,
-    /// What comes to the level over time (`world/creatures/spawn.rs`): only on a
-    /// level with a danger rule, so every other level's state is as it was.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) spawner: Option<Spawner>,
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -259,8 +233,8 @@ impl LevelState {
         content: &Content,
         (campaign, now): (&str, GameTime),
     ) -> Self {
-        let terrain = template.terrain.clone();
-        let memory = Grid::new(terrain.width(), terrain.height(), None);
+        let terrain = LevelGrid::from(template.terrain.clone());
+        let memory = terrain.like(None);
         let ice = (template.ice.iter())
             .map(|(&p, &um)| {
                 let water = terrain[p];
@@ -268,17 +242,30 @@ impl LevelState {
             })
             .collect();
         let mut level = Self {
-            id: template.id.clone(),
-            name: (content.said_level_name(campaign, &template.id))
-                .unwrap_or_else(|| Phrase::literal(&template.name).into()),
-            ambient: template.ambient,
-            kind: template.kind,
+            record: ChunkRecord {
+                id: template.id.clone(),
+                name: (content.said_level_name(campaign, &template.id))
+                    .unwrap_or_else(|| Phrase::literal(&template.name).into()),
+                ambient: template.ambient,
+                kind: template.kind,
+                floor: template.floor,
+                stairs: template.stairs.clone(),
+                seals: template.seals.clone(),
+                no_teleport: template.no_teleport,
+                pervading: template.pervading,
+                temperature: (!template.kind.is_sky_exposed()).then(|| {
+                    (template.temperature)
+                        .unwrap_or(Temperature::degrees(temperature::UNDERGROUND.into()))
+                }),
+                ice_until: crate::ice::tick_floor(now),
+                spawner: None,
+                frozen_at: None,
+            },
+            chunks: BTreeMap::new(),
             terrain,
             ground: template.ground.clone(),
-            floor: template.floor,
             memory,
             ground_memory: BTreeMap::new(),
-            stairs: template.stairs.clone(),
             start: template.player_start,
             exit: template.exit.clone(),
             lights: template.lights.clone(),
@@ -302,15 +289,12 @@ impl LevelState {
                 None => template.places.clone(),
             },
             hollows: BTreeSet::new(),
-            seals: template.seals.clone(),
-            no_teleport: template.no_teleport,
             blood: BTreeMap::new(),
             blood_memory: BTreeMap::new(),
             scorch: BTreeMap::new(),
             scorch_memory: BTreeMap::new(),
             dug: BTreeMap::new(),
             rooms: template.rooms.clone(),
-            pervading: template.pervading,
             risings: Vec::new(),
             hallows: Vec::new(),
             zones: Vec::new(),
@@ -322,13 +306,7 @@ impl LevelState {
             shops: Vec::new(),
             traps: template.traps.clone(),
             trap_memory: BTreeMap::new(),
-            temperature: (!template.kind.is_sky_exposed()).then(|| {
-                (template.temperature)
-                    .unwrap_or(Temperature::degrees(temperature::UNDERGROUND.into()))
-            }),
             ice,
-            ice_until: crate::ice::tick_floor(now),
-            spawner: None,
             below: template.below.clone(),
             storey: template.storey,
         };
@@ -340,11 +318,11 @@ impl LevelState {
     }
 
     pub fn id(&self) -> &str {
-        &self.id
+        &self.record.id
     }
 
     pub fn name(&self) -> &Arg {
-        &self.name
+        &self.record.name
     }
 
     pub fn width(&self) -> i32 {
@@ -356,13 +334,13 @@ impl LevelState {
     }
 
     pub fn kind(&self) -> LevelKind {
-        self.kind
+        self.record.kind
     }
 
     /// The named place at `p` (a legend's `name` and `note`): a generated level's from its
     /// vaults, a hand-made level's from its template.
     pub fn place<'a>(&'a self, content: &'a Content, p: Pos) -> Option<&'a Place> {
-        (self.places.get(&p)).or_else(|| content.level(&self.id)?.places.get(&p))
+        (self.places.get(&p)).or_else(|| content.level(&self.record.id)?.places.get(&p))
     }
 
     /// The energy price of stepping onto `terrain` here for an actor whose step costs `step`
@@ -372,7 +350,7 @@ impl LevelState {
     /// it is the step's cost over the terrain's `travel_minutes` (content validation guarantees
     /// walkable overworld terrain has them). The actor's speed then decides how long it takes.
     pub fn step_price(&self, terrain: &TerrainDef, step: u32) -> i64 {
-        terrain.step_price(step, self.kind)
+        terrain.step_price(step, self.record.kind)
     }
 
     /// The terrain at `p` as it is now (ground truth, `None` out of bounds). Only reachable
@@ -386,7 +364,12 @@ impl LevelState {
     /// floor; `None` where nothing says, and out of bounds.
     pub(crate) fn ground_at(&self, content: &Content, p: Pos) -> Option<TerrainId> {
         let terrain = *self.terrain.get(p)?;
-        crate::ground::under(content, terrain, self.ground.get(&p).copied(), self.floor)
+        crate::ground::under(
+            content,
+            terrain,
+            self.ground.get(&p).copied(),
+            self.record.floor,
+        )
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a
@@ -552,7 +535,7 @@ impl LevelState {
     /// The effect that covers the whole level, if one does (ground truth; the player is told of
     /// it on arrival).
     pub fn pervading(&self) -> Option<RoomEffectId> {
-        self.pervading
+        self.record.pervading
     }
 
     /// What the special rooms do at `p`: the effect of the room there,
@@ -560,7 +543,7 @@ impl LevelState {
     /// noise, regeneration, creatures that shun a sanctuary). [`crate::World::effects_at`] asks
     /// it of any level.
     pub(crate) fn effects_at<'c>(&self, content: &'c Content, p: Pos) -> Here<'c> {
-        let level = self.pervading.map(|id| content.room_effect(id));
+        let level = self.record.pervading.map(|id| content.room_effect(id));
         if self.rooms.is_empty() {
             return Here { room: None, level };
         }
@@ -616,7 +599,7 @@ impl LevelState {
     }
 
     pub(crate) fn stairs_at(&self, p: Pos) -> Option<&StairsLink> {
-        self.stairs.iter().find(|s| s.pos == p)
+        self.record.stairs.iter().find(|s| s.pos == p)
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,
@@ -628,7 +611,10 @@ impl LevelState {
             usize::from(r.effect.0) < effects
                 && r.is_valid_within(self.width(), self.height())
                 && self.rooms[..i].iter().all(|o| !o.overlaps(r))
-        }) && self.pervading.is_none_or(|e| usize::from(e.0) < effects);
+        }) && self
+            .record
+            .pervading
+            .is_none_or(|e| usize::from(e.0) < effects);
         let terrain = content.terrain_defs().len();
         let lights = content.light_presets().len();
         let traps = content.trap_defs().len();
@@ -639,10 +625,13 @@ impl LevelState {
         let mut trap_kinds =
             (self.traps.values().map(|t| t.kind)).chain(self.trap_memory.values().copied());
         let water = |t: &TerrainId| known(t) && content.terrain(*t).freeze.is_some();
-        let sized = (self.memory.width(), self.memory.height()) == (self.width(), self.height());
-        sized
-            && self.terrain.cells().iter().all(known)
-            && self.memory.cells().iter().flatten().all(known)
+        self.memory.same_shape(&self.terrain)
+            && self.terrain.iter().all(|(_, t)| known(t))
+            && self
+                .memory
+                .iter()
+                .filter_map(|(_, t)| t.as_ref())
+                .all(known)
             && self.lights.values().all(|l| usize::from(l.0) < lights)
             && self.fires.values().all(|f| usize::from(f.light.0) < lights)
             && piles.flatten().all(|s| s.is_valid_for(content))
@@ -666,6 +655,27 @@ impl LevelState {
             && (self.chests.keys()).all(|p| self.terrain.in_bounds(*p))
             && (self.statues.iter())
                 .all(|(p, s)| self.terrain.in_bounds(*p) && s.is_valid_for(content))
+    }
+}
+
+/// Serde adapter: a world's chunk records as a list of `[{y, x}, record]` pairs in chunk order
+/// (JSON object keys must be strings).
+mod by_chunk {
+    use super::*;
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(
+        map: &BTreeMap<Chunk, ChunkRecord>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        s.collect_seq(map.iter())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<BTreeMap<Chunk, ChunkRecord>, D::Error> {
+        let pairs: Vec<(Chunk, ChunkRecord)> = Vec::deserialize(d)?;
+        Ok(pairs.into_iter().collect())
     }
 }
 

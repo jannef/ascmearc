@@ -36,7 +36,7 @@ impl World {
             return;
         };
         state.terrain.set(at, hidden.terrain);
-        state.stairs.push(StairsLink {
+        state.record.stairs.push(StairsLink {
             pos: at,
             dir: StairsDir::Down,
             to: hidden.to,

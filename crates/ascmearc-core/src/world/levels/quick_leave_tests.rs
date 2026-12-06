@@ -105,13 +105,13 @@ fn stairs_under_the_player_are_taken_as_ever_and_other_levels_need_them() {
     // A dungeon level: `<` off the stairs is no way up.
     let mut w = World::new(content(), "showcase", None).expect("the showcase");
     let level = w.state.current_level.clone();
-    assert_eq!(w.state.current().kind, LevelKind::Dungeon);
+    assert_eq!(w.state.current().record.kind, LevelKind::Dungeon);
     assert_eq!(act(&mut w, "ascend"), [false]);
     assert_eq!(last(&w), "You see no way up here.");
     assert_eq!(w.state.current_level, level);
     // The showcase's courtyard is outdoors but no overworld cell leads into it: stairs only.
     let mut w = World::new(content(), "courtyard", None).expect("the courtyard");
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     assert!(w.state.current().exit.is_none());
     assert_eq!(act(&mut w, "ascend"), [false]);
     assert_eq!(last(&w), "You see no way up here.");

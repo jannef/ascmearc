@@ -74,7 +74,7 @@ impl World {
             .map(|(dx, dy)| Pos::new(me.pos.x + dx, me.pos.y + dy))
             .filter(|&p| p != me.pos && los.contains(p))
             .filter(|&p| level.is_walkable(&self.content, p))
-            .filter(|&p| self.state.actor_at(&level.id, p).is_none() && !shuns(p))
+            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none() && !shuns(p))
             .collect();
         cells.sort_by_key(|p| (p.chebyshev(me.pos), p.dist2(me.pos), p.y, p.x));
         cells

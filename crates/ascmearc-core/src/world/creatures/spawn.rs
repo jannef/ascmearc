@@ -74,10 +74,12 @@ impl World {
     /// danger rule.
     pub fn spawn_status(&self) -> Option<(u32, u32, u32, GameTime)> {
         let level = self.state.current();
-        let (_, _, spawning) = self.content.spawning(&level.id)?;
-        let at = level.spawner.as_ref()?.at;
+        let (_, _, spawning) = self.content.spawning(&level.record.id)?;
+        let at = level.record.spawner.as_ref()?.at;
         let cap = spawning.cap_for(self.walkable_cells());
-        let danger = self.content.floor_danger(&level.id, self.player_level());
+        let danger = self
+            .content
+            .floor_danger(&level.record.id, self.player_level());
         Some((danger, self.hostiles_here(), cap, at))
     }
 
@@ -96,7 +98,7 @@ impl World {
     pub(in crate::world) fn hostiles_here(&self) -> u32 {
         let (player, level) = (self.state.player, &self.state.current_level);
         let here = (self.state.actors.on_level(level)).filter(|a| a.id != player);
-        let spawner = self.state.current().spawner.as_ref();
+        let spawner = self.state.current().record.spawner.as_ref();
         let outside = |id: ActorId| spawner.is_some_and(|s| s.outside.contains(&id));
         let n = here
             .filter(|a| !outside(a.id) && a.risen.is_none())
@@ -115,7 +117,7 @@ impl World {
         let every = self.spawn_every(spawning);
         while self.state.death.is_none() {
             let now = self.state.time;
-            let Some(spawner) = self.state.current_mut().spawner.as_mut() else {
+            let Some(spawner) = self.state.current_mut().record.spawner.as_mut() else {
                 return;
             };
             if spawner.at > now {
@@ -146,7 +148,9 @@ impl World {
             return;
         };
         let at = self.state.time + self.spawn_every(spawning);
-        if let Some(spawner) = (self.state.levels.get_mut(id)).and_then(|l| l.spawner.as_mut()) {
+        if let Some(spawner) =
+            (self.state.levels.get_mut(id)).and_then(|l| l.record.spawner.as_mut())
+        {
             spawner.at = at;
         }
     }
@@ -164,9 +168,9 @@ impl World {
         if !forced && self.hostiles_here() >= spawning.cap_for(self.walkable_cells()) {
             return None;
         }
-        let mut spawner = self.state.current_mut().spawner.take()?;
+        let mut spawner = self.state.current_mut().record.spawner.take()?;
         let came = self.draw_spawn(&mut spawner.rng, &spawning, danger, forced);
-        self.state.current_mut().spawner = Some(spawner);
+        self.state.current_mut().record.spawner = Some(spawner);
         let (creature, pos, route) = came?;
         let spawn = CreatureSpawn {
             creature,
@@ -212,7 +216,7 @@ impl World {
         let (content, player) = (&self.content, self.state.player().pos);
         let free = |p: Pos| {
             level.is_walkable(content, p)
-                && self.state.actor_at(&level.id, p).is_none()
+                && self.state.actor_at(&level.record.id, p).is_none()
                 && level.stairs_at(p).is_none()
                 && !level.is_door(content, p)
                 && !level.shops.iter().any(|s| s.contains(p))

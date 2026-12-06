@@ -77,7 +77,7 @@ fn look(world: &mut World) {
 
 /// The first creature on the player's level.
 fn creature(world: &World) -> ActorId {
-    let level = world.state.current().id.clone();
+    let level = world.state.current().record.id.clone();
     (world.state.actors.values())
         .find(|a| a.id != world.state.player && a.level == level)
         .map(|a| a.id)
@@ -260,7 +260,7 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     let mut lit = world("den");
     give(&mut lit, "ambusher");
     let rat = creature(&lit);
-    lit.state.current_mut().ambient = Light::new(255, 255, 255, 0);
+    lit.state.current_mut().record.ambient = Light::new(255, 255, 255, 0);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(&mut lit);
     assert!(!lit.unaware(rat, player));
@@ -339,7 +339,7 @@ fn a_beast_friend_is_left_be_by_animals_until_they_attack_one() {
 #[test]
 fn a_beast_friend_sees_animals_as_neutral() {
     let mut w = world("den");
-    w.state.current_mut().ambient = Light::new(255, 255, 255, 0);
+    w.state.current_mut().record.ambient = Light::new(255, 255, 255, 0);
     look(&mut w);
     let hostile = |w: &World| {
         let view = w.perception();

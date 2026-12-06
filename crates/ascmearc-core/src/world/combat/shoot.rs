@@ -211,7 +211,7 @@ impl World {
 
     /// Whether missiles fly here: not on the overworld, a map of the land.
     pub(in crate::world) fn can_loose_here(&mut self) -> bool {
-        let here = self.state.current().kind != LevelKind::Overworld;
+        let here = self.state.current().record.kind != LevelKind::Overworld;
         if !here {
             self.say(msg::combat::CANNOT_LOOSE_HERE);
         }
@@ -441,7 +441,7 @@ impl World {
             if level.is_opaque(&content, cell) {
                 // An incorporeal creature inside the wall (`incorporeal.rs`) is attacked there:
                 // a hit is lost in the stone with it, a miss falls before the wall.
-                let inside = (self.state.actor_at(&level.id, cell))
+                let inside = (self.state.actor_at(&level.record.id, cell))
                     .filter(|a| a.id != shooter)
                     .map(|a| a.id);
                 if let Some(target) = inside {
@@ -455,7 +455,7 @@ impl World {
                 break;
             }
             path.push(cell);
-            let target = (self.state.actor_at(&level.id, cell))
+            let target = (self.state.actor_at(&level.record.id, cell))
                 .filter(|a| a.id != shooter)
                 .map(|a| a.id);
             match target {

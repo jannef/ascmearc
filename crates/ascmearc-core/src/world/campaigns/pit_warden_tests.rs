@@ -95,7 +95,7 @@ fn jump(w: &mut World, id: &str) {
 
 /// The player, set on the current level's `<` whole and hale, climbs it.
 fn climb(w: &mut World) {
-    let at = (w.state.current().stairs.iter())
+    let at = (w.state.current().record.stairs.iter())
         .find(|s| s.dir == StairsDir::Up)
         .expect("stairs")
         .pos;
@@ -124,7 +124,7 @@ fn warden_here(w: &World) -> Option<ActorId> {
 
 /// The Pits' mouths in the hub, by their integers.
 fn mouths(w: &World) -> Vec<u32> {
-    (w.state.levels["hub"].stairs.iter())
+    (w.state.levels["hub"].record.stairs.iter())
         .filter_map(|l| {
             crate::world::levels::pit::pit_of(&CONTENT, l.to.as_deref()?).map(|(s, _)| s)
         })
@@ -148,7 +148,7 @@ fn two_pits() -> TwoPits {
     portal(&mut w);
     let pits: Vec<u32> = w.state.pits.keys().copied().collect();
     let (a, b) = (pits[0], pits[1]);
-    let mouth = (w.state.levels["hub"].stairs.iter())
+    let mouth = (w.state.levels["hub"].record.stairs.iter())
         .find(|l| l.to.as_deref() == Some(&format!("hellegeat@{a}:1")))
         .expect("the mouth")
         .pos;

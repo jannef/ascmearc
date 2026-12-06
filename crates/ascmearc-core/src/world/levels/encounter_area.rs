@@ -95,7 +95,8 @@ impl World {
         };
         let (w, h) = (level.width(), level.height());
         let middle = Pos::new(w / 2, h / 2);
-        let a = crate::mapgen::local::arrival(&level.terrain, &content, pending.side)
+        let a = (level.terrain.dense())
+            .and_then(|terrain| crate::mapgen::local::arrival(terrain, &content, pending.side))
             .or(level.start)
             .unwrap_or(middle);
         let reach = reachable(level, &content, a);

@@ -483,7 +483,7 @@ fn race_factors_scale_the_thresholds() {
 
 /// Puts the player on the current level's first stairs going `dir`, then takes them.
 fn take_stairs(world: &mut World, dir: StairsDir) {
-    let at = (world.state.current().stairs.iter())
+    let at = (world.state.current().record.stairs.iter())
         .find(|s| s.dir == dir)
         .map(|s| s.pos)
         .expect("stairs");
@@ -532,7 +532,7 @@ fn the_overworld_and_its_local_areas_give_nothing() {
     assert_eq!(w.player_xp(), 0);
     // Beside the Hall: the Hub below it is a hand-made level without a danger, worth nothing.
     let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
-    let hall = (w.state.current().stairs.iter())
+    let hall = (w.state.current().record.stairs.iter())
         .find(|s| s.to.as_deref() == Some("hub"))
         .map(|s| s.pos)
         .expect("the Hall");
@@ -542,7 +542,7 @@ fn the_overworld_and_its_local_areas_give_nothing() {
     assert_eq!(w.player_xp(), 0);
     assert!(!said(&w).iter().any(|m| m.contains("finding your way")));
     // Back out to the overworld: nothing either.
-    let out = (w.state.current().stairs.iter())
+    let out = (w.state.current().record.stairs.iter())
         .find(|s| s.to.as_deref() == Some("overworld"))
         .map(|s| s.pos)
         .expect("the way out");

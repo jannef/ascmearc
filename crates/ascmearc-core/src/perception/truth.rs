@@ -54,17 +54,17 @@ enum AltarPrayer {
 
 impl<'a> PerceptionView<'a> {
     pub fn level_id(&self) -> &'a str {
-        &self.level.id
+        &self.level.record.id
     }
 
     /// The level's name as the game says it (a line of data by its key, a phrase): the status
     /// bar shows it as a label (`lang::LABEL_FORM`).
     pub fn level_name(&self) -> &'a crate::lang::Arg {
-        &self.level.name
+        &self.level.record.name
     }
 
     pub fn level_kind(&self) -> LevelKind {
-        self.level.kind
+        self.level.record.kind
     }
 
     /// The named region the player is in: on a level with regions (the overworld), the one
@@ -92,7 +92,7 @@ impl<'a> PerceptionView<'a> {
     pub fn region(&self) -> Option<&'a str> {
         let (level, at) = match &self.level.exit {
             Some(exit) => (exit.to.as_str(), exit.pos),
-            None => (self.level.id.as_str(), self.snapshot.viewer),
+            None => (self.level.record.id.as_str(), self.snapshot.viewer),
         };
         self.content.level(level)?.region_at(at)
     }
@@ -100,7 +100,7 @@ impl<'a> PerceptionView<'a> {
     /// The effect covering the whole level, which the player was told
     /// of on arrival.
     pub fn pervading(&self) -> Option<&'a RoomEffectDef> {
-        (self.level.pervading).map(|id| self.content.room_effect(id))
+        (self.level.record.pervading).map(|id| self.content.room_effect(id))
     }
 
     /// The special room at `p`, if the player knows it: they have been
@@ -166,7 +166,7 @@ impl<'a> PerceptionView<'a> {
         (self.level.stairs_at(p)).is_some_and(|link| {
             link.dir == StairsDir::Up
                 && (link.to.as_deref())
-                    .is_some_and(|to| self.content.is_way_out(&self.level.id, to))
+                    .is_some_and(|to| self.content.is_way_out(&self.level.record.id, to))
         })
     }
 
@@ -186,7 +186,7 @@ impl<'a> PerceptionView<'a> {
         if self.level.kind() != LevelKind::Overworld {
             return Vec::new();
         }
-        let mut known: Vec<(Pos, Arg)> = (self.level.stairs.iter())
+        let mut known: Vec<(Pos, Arg)> = (self.level.record.stairs.iter())
             .filter_map(|s| Some((s.pos, self.leads_to(s.pos)?)))
             .collect();
         known.sort_by_key(|(p, _)| (p.y, p.x));
@@ -439,7 +439,7 @@ impl<'a> PerceptionView<'a> {
         let level = match (self.level.chests.get(&p), self.snapshot.disguise_at(p)) {
             (Some(chest), _) => chest.level,
             (None, Some(d)) => d.level,
-            (None, None) => self.content.item_level(&self.level.id),
+            (None, None) => self.content.item_level(&self.level.record.id),
         };
         let band = self.content.chests().band_index(level)?;
         let wise = || {
@@ -494,7 +494,7 @@ impl<'a> PerceptionView<'a> {
         if !rules.holds(terrain) {
             return None;
         }
-        rules.mark(self.level.seals.mark_at(p)?)
+        rules.mark(self.level.record.seals.mark_at(p)?)
     }
 
     /// What look mode says of the seal at `p` ([`Self::seal_mark`]): "It bears the sign of the
@@ -1673,7 +1673,7 @@ impl<'a> PerceptionView<'a> {
         }
         let light = self.snapshot.light[p];
         let vision = self.vision();
-        let overworld = self.level.kind == LevelKind::Overworld;
+        let overworld = self.level.record.kind == LevelKind::Overworld;
         Some(PerceivedLight {
             rgb: light.rgb,
             uv: light.uv,

@@ -47,7 +47,7 @@ impl World {
             self.say(msg::magic::NOTHING_ANSWERS);
             return false;
         };
-        if self.state.current().kind == LevelKind::Overworld {
+        if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
             return false;
         }

@@ -394,7 +394,7 @@ fn consecrate_lifts_a_whole_cursed_level() {
         &w,
         "A stillness settles over the whole level: it is consecrated."
     ));
-    assert_eq!(w.state.current().pervading, None);
+    assert_eq!(w.state.current().record.pervading, None);
 }
 
 #[test]

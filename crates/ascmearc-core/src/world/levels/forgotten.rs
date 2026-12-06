@@ -183,7 +183,7 @@ impl World {
         }
         let here = self.state.current_level.clone();
         let arrival = self.state.player().pos;
-        let overworld = self.state.current().kind == LevelKind::Overworld;
+        let overworld = self.state.current().record.kind == LevelKind::Overworld;
         for &escort in &escorts {
             // Only an ally walks in the retinue; an escort not yet joined stands beside them.
             let retinue = overworld && self.state.actors[&escort].ally.is_some();

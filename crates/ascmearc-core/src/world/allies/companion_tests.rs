@@ -630,7 +630,7 @@ fn a_summon_far_off_is_left_behind() {
 
 /// The Hall's cell on the overworld.
 fn the_hall(w: &World) -> Pos {
-    (w.state.current().stairs.iter())
+    (w.state.current().record.stairs.iter())
         .find(|s| s.to.as_deref() == Some("hub"))
         .expect("the Hall")
         .pos

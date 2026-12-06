@@ -173,7 +173,7 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
     let mut w = hall();
     let p = cell(15, 1);
     let flagstones = w.content().terrain_id("flagstones");
-    w.state.current_mut().floor = flagstones;
+    w.state.current_mut().record.floor = flagstones;
     lay(&mut w, p, "flagstones");
     assert_eq!(burn_out(&mut w, p, "web"), "flagstones");
     for (id, left) in [
@@ -182,7 +182,7 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
         ("door_closed", "floor"),
     ] {
         let mut w = hall();
-        w.state.current_mut().floor = None;
+        w.state.current_mut().record.floor = None;
         lay(&mut w, p, "wall");
         assert_eq!(burn_out(&mut w, p, id), left, "{id}'s own default");
     }
@@ -503,7 +503,7 @@ fn wildfire_cost() {
     let mut state = w.state.clone();
     {
         let level = state.current_mut();
-        level.kind = LevelKind::Outdoor;
+        level.record.kind = LevelKind::Outdoor;
         let mut terrain = crate::grid::Grid::new(width, height, grass);
         for x in 0..width {
             terrain.set(Pos::new(x, 0), wall);
@@ -513,8 +513,8 @@ fn wildfire_cost() {
             terrain.set(Pos::new(0, y), wall);
             terrain.set(Pos::new(width - 1, y), wall);
         }
-        level.terrain = terrain;
-        level.memory = crate::grid::Grid::new(width, height, None);
+        level.terrain = terrain.into();
+        level.memory = crate::grid::Grid::new(width, height, None).into();
     }
     let player = state.player;
     let mid = Pos::new(width / 2, height / 2);

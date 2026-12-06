@@ -131,7 +131,7 @@ impl World {
     /// where it joins the retinue; `None` with no free cell.
     fn familiar_cell(&self) -> Option<Pos> {
         let here = self.player_pos();
-        if self.state.current().kind == LevelKind::Overworld {
+        if self.state.current().record.kind == LevelKind::Overworld {
             return Some(here);
         }
         let at = self.free_cell_near(&self.state.current_level, here);
@@ -145,7 +145,7 @@ impl World {
     /// character remembers from now on (`Character::familiar`).
     fn make_familiar(&mut self, creature: CreatureId, at: Pos, returning: Option<String>) {
         let content = self.content.clone();
-        let overworld = self.state.current().kind == LevelKind::Overworld;
+        let overworld = self.state.current().record.kind == LevelKind::Overworld;
         let own = content.creature(creature).level;
         let master = self.player_level();
         let grade = (content.companions()).map_or(master.max(own), |r| r.growth.grade(master, own));

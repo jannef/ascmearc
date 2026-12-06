@@ -79,7 +79,7 @@ impl World {
     /// unique's silence (`hush.rs`), and it is not on the overworld.
     fn casts_now(&self, id: ActorId) -> bool {
         let me = &self.state.actors[&id];
-        self.state.current().kind != LevelKind::Overworld
+        self.state.current().record.kind != LevelKind::Overworld
             && (me.effects.blocking(&self.content, ActionKind::Cast)).is_none()
             && !self.hushed(id)
     }

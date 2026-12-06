@@ -53,7 +53,7 @@ impl WorldState {
         for (room, count) in halls {
             let actors: &Vec<(ActorId, Pos)> = actors.get_or_insert_with(|| {
                 (self.actors.values())
-                    .filter(|a| a.level == level.id)
+                    .filter(|a| a.level == level.record.id)
                     .map(|a| (a.id, a.pos))
                     .collect()
             });
@@ -71,8 +71,8 @@ impl WorldState {
                     if free.is_empty() {
                         break;
                     }
-                    let mut key = Vec::with_capacity(level.id.len() + 13);
-                    key.extend_from_slice(level.id.as_bytes());
+                    let mut key = Vec::with_capacity(level.record.id.len() + 13);
+                    key.extend_from_slice(level.record.id.as_bytes());
                     key.extend_from_slice(&self.turn.to_le_bytes());
                     key.extend_from_slice(&of.0.to_le_bytes());
                     key.push(index);

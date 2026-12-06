@@ -69,7 +69,7 @@ fn the_thirteenth_gift_ends_the_character() {
     let death = w.death().expect("taken");
     assert_eq!(death.cause, Some(Cause::Profane));
     assert_eq!((death.by, death.of), (None, None));
-    assert_eq!(death.place, w.state.current().name);
+    assert_eq!(death.place, w.state.current().record.name);
     assert!(said(
         &w,
         "The flesh that was given is called back to the one that gave it."

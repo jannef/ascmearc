@@ -556,3 +556,36 @@ pub(crate) fn missing_from_cli_doc<'a>(names: impl IntoIterator<Item = &'a str>)
         })
         .collect()
 }
+
+/// The world-sized chunked level the continuous world's tests build on
+/// (`docs/design/continuous-world.md` §13, S1a): `world:0`, a chunk for each square of the
+/// campaign's overworld map, with only the chunks `loaded` made, each all grass under its own
+/// record (`local:x,y`, an outdoor square).
+pub(crate) fn chunked_world(loaded: &[crate::chunk::Chunk]) -> crate::world::LevelState {
+    use crate::chunk::{CHUNK, CHUNK_CELLS};
+    let content = builtin();
+    let map = content.level("ascmearc").expect("the campaign's overworld");
+    let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
+    let record = |id: String| crate::world::ChunkRecord {
+        name: crate::lang::Phrase::literal(&id).into(),
+        id,
+        kind: crate::content::LevelKind::Outdoor,
+        ambient: crate::light::Light::DARK,
+        floor: None,
+        seals: crate::content::Seals::default(),
+        no_teleport: false,
+        pervading: None,
+        temperature: None,
+        ice_until: crate::time::GameTime::EPOCH,
+        spawner: None,
+        stairs: Vec::new(),
+        frozen_at: None,
+    };
+    let mut level = crate::world::LevelState::world(record("world:0".to_owned()), width, height);
+    let grass = content.terrain_id("grass").expect("grass");
+    for &c in loaded {
+        let id = format!("local:{},{}", c.x, c.y);
+        level.load_chunk(c, record(id), vec![grass; CHUNK_CELLS]);
+    }
+    level
+}

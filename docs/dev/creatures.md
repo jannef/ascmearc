@@ -397,7 +397,7 @@ Danger levels and spawning (#326): the data is `content/danger.rs`
 (`DangerRule`, `Spawning`, `level_weight`, `weight` and `draw`, the field parsing shared by
 `data/dungeons.toml` and level files), reached through `Content::spawning(level id)` (a hand-made level's own, else
 its branch's at the depth; `None`: danger 0). The rules are `world/creatures/spawn.rs`: `World::danger`
-(computed, never stored), `LevelState::spawner` (the next attempt's time and the stream
+(computed, never stored), `ChunkRecord::spawner` (the next attempt's time and the stream
 `spawn/<level id>`, `Rng::spawn`; made with a level that has a danger rule, else absent so other
 levels hash as before), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
 current level), `arrive_spawner` (one line in `travel`: frozen floors), `attempt` (the cap by `World::stance`, the chance, the draw, the

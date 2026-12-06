@@ -533,7 +533,7 @@ fn call_lightning_wants_the_open_sky() {
     w.apply(&Action::Cast("call_lightning".into(), Some(at)));
     assert_eq!(last(&w), "You need the open sky above you for that.");
     assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
-    w.state.current_mut().kind = LevelKind::Outdoor;
+    w.state.current_mut().record.kind = LevelKind::Outdoor;
     let floor = w.content().terrain_id("floor").expect("floor");
     w.state.current_mut().terrain.set(here, floor);
     w.apply(&Action::Cast("call_lightning".into(), Some(at)));
