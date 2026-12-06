@@ -408,7 +408,7 @@ impl World {
     ) {
         let content = self.content.clone();
         let level = content
-            .item_level(&self.state.current_level)
+            .item_level(self.place_at(feature))
             .saturating_add(bonus);
         let talents = self.state.player().talent_mods(&content);
         let finder = loot::Finder::of(&talents);
@@ -541,11 +541,12 @@ impl World {
     /// without a danger, or where no cell is free.
     fn summon_hostiles(&mut self, summon: OutcomeSummon, feature: Pos) {
         let id = self.state.current_level.clone();
-        let Some((_, _, spawning)) = self.content.spawning(&id) else {
+        let place = self.place_at(feature).to_owned();
+        let Some((_, _, spawning)) = self.content.spawning(&place) else {
             return;
         };
         let spawning = spawning.clone();
-        let base = self.danger(&id);
+        let base = self.danger(&place);
         if base == 0 {
             return;
         }
@@ -568,7 +569,7 @@ impl World {
             .into_iter())
         .filter(|&(c, ..)| hostile(&self.content, c))
         .collect();
-        let odds = (self.content.draw_odds_at(&id)).unwrap_or(spawning.odds);
+        let odds = (self.content.draw_odds_at(&place)).unwrap_or(spawning.odds);
         let mut rng = draw!(self, "outcome/summon/{},{}", feature.x, feature.y);
         let count = summon.count.roll(&mut rng).max(1);
         for _ in 0..count {

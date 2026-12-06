@@ -51,7 +51,7 @@ impl World {
         let Some(rules) = content.mining() else {
             return;
         };
-        let here = self.state.current_level.clone();
+        let here = self.place_at(at).to_owned();
         let Some((branch, depth)) = content.branch_level(&here) else {
             return;
         };

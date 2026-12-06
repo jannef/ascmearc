@@ -194,6 +194,7 @@ pub use crafting::seal::MOST_SEALS;
 pub use crafting::set::{SetBand, set_band, settable};
 pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
+pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{

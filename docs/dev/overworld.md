@@ -285,14 +285,21 @@ What a level knows of itself as a whole is its **chunk record** (`world/turn/rec
 `ChunkRecord`, `LevelState::record`): its id, name, kind, ambient light, floor, seals,
 `no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, and `frozen_at`. A
 dense level has its one record; a world-sized level has its own and one per chunk made
-(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`). The
-rules still read the level's own record; reading the record of the chunk at a cell comes with
-the design's S2 and S3. The spawner's walkable-cell count is still counted when asked
-(`spawn.rs::walkable_cells`); it moves onto the record with spawning (S2).
+(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`).
+**Which place a cell is** is `LevelState::record_at(p)`: a dense level's one record (a test of
+an empty map, one field read), on a chunked level the record of `Chunk::of(p)`, out of line (the
+level's own where that chunk is not made). Danger and spawning read it (#3070, S2):
+`World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
+(traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
+restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
+record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
+(`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
+rescanned). The other rules still read the level's own record (S3).
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`).
+record of its own; `world/turn/record_tests.rs`), and `chunked_world_of` for chunks under the
+records of the places given (two places with different dangers side by side).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map
