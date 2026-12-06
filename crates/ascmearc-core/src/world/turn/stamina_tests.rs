@@ -1,6 +1,6 @@
 //! The stamina pool (the combat progression design §4.5, #560): every
 //! character holds it from creation (`everyone`, #3017), creatures never; its maximum grows
-//! with Toughness and the level (`max_from`, read in `Actor::resource_max`), it comes back a
+//! with Toughness, never the level (#3078; `max_from`, read in `Actor::resource_max`), it comes back a
 //! point every two base turns, resting too, and Deep lungs, Steady breathing, and Second breath
 //! change it through the existing resource hooks.
 
@@ -8,7 +8,7 @@ use crate::character::CharacterSpec;
 use crate::content::ResourceId;
 use crate::stats::{PerStat, Stat, Stats, modifier};
 use crate::test_support::run;
-use crate::world::classes::class_active_tests::{reach, world};
+use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
 fn stamina(w: &World) -> ResourceId {
@@ -64,28 +64,49 @@ fn a_berserker_holds_rage_and_stamina_at_once() {
     assert!(held(&w).is_some(), "and still holding stamina");
 }
 
+/// The maximum at character `level` (the actor as it stands, the level given).
+fn max_at(w: &World, level: u8) -> u16 {
+    (w.state.player()).resource_max(w.content(), stamina(w), level)
+}
+
 #[test]
-fn the_maximum_grows_with_toughness_and_the_level_and_never_falls_below_five() {
+fn the_maximum_does_not_grow_with_the_level() {
+    // #3078: "stamina does not rise per level, only per stats".
     let mut w = world("warrior");
     scores(&mut w, 14);
-    assert_eq!(max(&w), 10 + u16::try_from(modifier(14)).unwrap());
-    assert_eq!(max(&w), 12, "Toughness 14 at level 1");
+    assert_eq!(
+        max_at(&w, 30),
+        max_at(&w, 1),
+        "Toughness 14 at levels 1 and 30"
+    );
+}
+
+#[test]
+fn raising_toughness_raises_the_maximum() {
+    let mut w = world("warrior");
+    scores(&mut w, 14);
+    let before = max(&w);
     scores(&mut w, 18);
-    assert_eq!(max(&w), 14, "Toughness 18 at level 1");
-    scores(&mut w, 1);
-    assert!(modifier(1) <= -5);
-    assert_eq!(max(&w), 5, "at least 5");
+    let more = modifier(18) - modifier(14);
+    assert_eq!(i32::from(max(&w)), i32::from(before) + more);
+}
+
+#[test]
+fn toughness_damage_lowers_the_maximum() {
+    // As it lowers hit points.
+    let mut w = world("warrior");
     scores(&mut w, 14);
-    reach(&mut w, 20);
-    scores(&mut w, 14);
-    // `levelup:auto` takes Deep lungs on the way since its picks are no longer bound to the
-    // warrior's bonus trees (#2807); its own test is `deep_lungs_raises_the_maximum`.
-    w.player_mut().talents.forget("deep_lungs");
-    assert_eq!(max(&w), 14, "a point per 10 levels");
-    // Toughness damage lowers it, as it lowers hit points.
     let full = max(&w);
     w.player_mut().damage.take(Stat::Toughness, 6, 10);
     assert!(max(&w) < full);
+}
+
+#[test]
+fn the_maximum_never_falls_below_its_least() {
+    let mut w = world("warrior");
+    scores(&mut w, 1);
+    let least = (w.content().resource(stamina(&w)).max_from).map(|from| from.least);
+    assert_eq!(Some(max(&w)), least);
 }
 
 #[test]

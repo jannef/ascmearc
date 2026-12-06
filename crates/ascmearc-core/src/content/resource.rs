@@ -135,7 +135,7 @@ struct ResourceSpec {
 #[serde(deny_unknown_fields)]
 struct MaxFromSpec {
     stat: String,
-    per_levels: u8,
+    per_levels: Option<u8>,
     #[serde(default)]
     least: u16,
 }
@@ -151,15 +151,16 @@ fn yes() -> bool {
     true
 }
 
-/// What else a resource's maximum grows with (`max_from = { stat = "toughness", per_levels =
-/// 10, least = 5 }`): the holder's modifier in `stat` and a point per `per_levels` character
-/// levels, added to its `max`, the sum at least `least` (before what talents add). Read in one
-/// place, `Actor::resource_max`.
+/// What else a resource's maximum grows with (`max_from = { stat = "presence", per_levels =
+/// 10, least = 6 }`): the holder's modifier in `stat` and, with `per_levels`, a point per that
+/// many character levels, added to its `max`, the sum at least `least` (before what talents
+/// add). Read in one place, `Actor::resource_max`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MaxFrom {
     pub stat: Stat,
-    /// A point more per this many character levels (1 or more).
-    pub per_levels: u8,
+    /// A point more per this many character levels (1 or more), if the level adds any (stamina:
+    /// none, #3078; zeal: 10).
+    pub per_levels: Option<u8>,
     /// The least the maximum may come to by the stat and the level.
     pub least: u16,
 }
@@ -168,7 +169,8 @@ impl MaxFrom {
     /// The maximum `max` comes to for a holder with modifier `modifier` in the stat at character
     /// `level`: at least [`MaxFrom::least`], at most [`MAX_RESOURCE`].
     pub fn max(self, max: u16, modifier: i32, level: u8) -> u16 {
-        let more = modifier + i32::from(level / self.per_levels);
+        let by_level = self.per_levels.map_or(0, |per| level / per);
+        let more = modifier + i32::from(by_level);
         let sum = (i32::from(max) + more).max(i32::from(self.least));
         u16::try_from(sum.clamp(0, i32::from(MAX_RESOURCE))).unwrap_or(MAX_RESOURCE)
     }
@@ -215,13 +217,6 @@ pub struct ResourceDef {
 }
 
 impl ResourceDef {
-    /// The most it may hold by data at the highest level for a holder of average stats, before
-    /// talents and affixes: `max`, with what `max_from` adds at [`super::MAX_LEVEL`] (stamina: 10
-    /// and a point per 10 levels). What a talent's cost is checked against at load.
-    pub fn most(&self) -> u16 {
-        (self.max_from).map_or(self.max, |from| from.max(self.max, 0, super::MAX_LEVEL))
-    }
-
     /// How much event `on` builds it up (0: it does not).
     pub fn built_by(&self, on: Build) -> u16 {
         (self.builds.iter())
@@ -287,7 +282,7 @@ pub(super) fn parse(
                         m.stat
                     )));
                 };
-                if m.per_levels == 0 {
+                if m.per_levels == Some(0) {
                     return Err(err("`max_from`'s `per_levels` must be 1 or more"));
                 }
                 Some(MaxFrom {
@@ -410,7 +405,7 @@ mod tests {
         let from = list[0].max_from.expect("max_from");
         assert_eq!(
             (from.stat, from.per_levels, from.least),
-            (Stat::Toughness, 10, 5)
+            (Stat::Toughness, Some(10), 5)
         );
         assert!(list[0].starts_full);
         assert_eq!(from.max(10, 2, 1), 12, "Toughness 14 at level 1");
@@ -423,7 +418,15 @@ mod tests {
         };
         assert!(bad("max_from = { stat = \"luck\", per_levels = 10 }").contains("unknown stat"));
         assert!(bad("max_from = { stat = \"toughness\", per_levels = 0 }").contains("per_levels"));
-        assert!(bad("max_from = { stat = \"toughness\" }").contains("per_levels"));
+    }
+
+    #[test]
+    fn a_maximum_without_per_levels_grows_with_the_stat_alone() {
+        let text = "[[resource]]\nid = \"x\"\nname = \"X\"\nshort = \"X\"\nmax = 10\n\
+                    max_from = { stat = \"toughness\", least = 5 }\n";
+        let list = parse("r.toml", text, none).expect("parses");
+        let from = list[0].max_from.expect("max_from");
+        assert_eq!(from.max(10, 2, 60), from.max(10, 2, 1));
     }
 
     #[test]

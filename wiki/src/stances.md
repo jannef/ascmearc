@@ -86,10 +86,10 @@ A free blow is a blow like any other. It can miss, wound, and kill, and it train
 `Sta 7/12` on the status bar. Every character has it, full, from the start, whatever their
 class. Its maximum is
 
-> 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers) + 1 per 10 levels, at least 5
+> 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers), at least 5
 
-with [talents](talents.md) adding on top ([Deep lungs](talents-body.md#talent-deep-lungs): +4). Toughness 14 (modifier +2) at level 1 gives 12.
-Toughness 18 (+4) at level 60 gives 20. [Damage to your Toughness](stats.md#drained-stats) lowers it, as it lowers your
+with [talents](talents.md) adding on top ([Deep lungs](talents-body.md#talent-deep-lungs): +4). Toughness 14 (modifier +2) gives 12,
+and Toughness 18 (+4) gives 14, at any level: your level does not raise it. [Damage to your Toughness](stats.md#drained-stats) lowers it, as it lowers your
 [hit points](hit-points.md#hit-points).
 
 Stamina comes back a point every 12 seconds (2 base [turns](time.md#what-takes-time)), while [resting](resting.md#how-resting-works) too, and half again as fast
