@@ -294,3 +294,20 @@ Tests of the continuous world build on `test_support::chunked_world` (a chunk fo
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
 record of its own; `world/turn/record_tests.rs`).
 
+**The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
+frame is the level's size, so a world-sized level costs it no more than a small one. The map
+grid is the viewport and one margin cell (`crates/ascmearc/src/ui/mod.rs`, `draw_map_layer`);
+the visual light, the particles' cell mask, the flames, and the fire's burn cover that grid and
+their margins (`crates/ascmearc/src/render/lighting.rs`, `crates/ascmearc/src/ui/particle_mask.rs`,
+`crates/ascmearc/src/ui/flames.rs`, `crates/ascmearc/src/ui/fire_burn.rs`). Each reads the cells
+under it through `PerceptionView::cell`, where a cell of a chunk not loaded is unknown, as an
+unexplored one is. The level's width and height are read in three places only:
+- the camera's clamp (`camera_origin` in `crates/ascmearc/src/ui/mod.rs`): on a chunked level
+  these are the world's edges, so the camera keeps the player in the middle as on any large
+  level. A step across a chunk line is a step, which the camera eases; only a level change or a
+  jump of more than one cell snaps it (`crates/ascmearc/src/ui/motion.rs`);
+- the look and aim cursors, kept on the level (`crates/ascmearc/src/ui/target.rs`,
+  `crates/ascmearc/src/input/prompts.rs`);
+- the creature shadows' edge test (`crates/ascmearc/src/render/shadows.rs`), within a light's
+  radius.
+
