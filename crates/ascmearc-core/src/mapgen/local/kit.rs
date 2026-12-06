@@ -9,6 +9,8 @@ pub(crate) struct Kit {
     /// The open ground of outdoor vaults (it takes the area's own ground).
     pub void: TerrainId,
     pub grass: TerrainId,
+    /// Open country's crests.
+    pub dry_grass: TerrainId,
     pub tall_grass: TerrainId,
     pub flowers: TerrainId,
     pub buttercups: TerrainId,
@@ -51,6 +53,7 @@ impl Kit {
         let kit = Kit {
             void: terrain("void")?,
             grass: terrain("grass")?,
+            dry_grass: terrain("dry_grass")?,
             tall_grass: terrain("tall_grass")?,
             flowers: terrain("flowers")?,
             buttercups: terrain("buttercups")?,
@@ -74,6 +77,7 @@ impl Kit {
         let def = |t: TerrainId| content.terrain(t);
         let walkable = [
             kit.grass,
+            kit.dry_grass,
             kit.tall_grass,
             kit.flowers,
             kit.buttercups,

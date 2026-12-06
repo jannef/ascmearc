@@ -119,6 +119,16 @@ fn describe(level: &LevelTemplate) -> String {
 }
 
 #[test]
+fn plains_snapshot() {
+    insta::assert_snapshot!("plains_seed_1", describe(&area(1, 42, 19)));
+}
+
+#[test]
+fn grassland_snapshot() {
+    insta::assert_snapshot!("grassland_seed_1", describe(&area(1, 40, 10)));
+}
+
+#[test]
 fn forest_snapshot() {
     insta::assert_snapshot!("forest_seed_1", describe(&area(1, 25, 20)));
 }
@@ -519,7 +529,11 @@ fn a_retry_never_changes_the_rim() {
                         assert_eq!(first[p], other[p], "{what}, seed {seed}, attempt {k}: {p}");
                     }
                 }
-                assert_ne!(first, other, "{what}: another attempt, another inside");
+                // Open country is grown from the world alone (`open.rs`): an attempt changes
+                // only its glade, ponds, and ruins, which may leave the same land.
+                if !matches!(def.kind, LandKind::Open(_)) {
+                    assert_ne!(first, other, "{what}: another attempt, another inside");
+                }
                 compared += 1;
             }
         }
@@ -629,6 +643,24 @@ proptest! {
     fn ports_meet_across_edges(seed: u64, x in 0..120i32, y in 0..60i32) {
         for side in [Dir::E, Dir::S] {
             ports_meet(seed, Pos::new(x, y), side)?;
+        }
+    }
+}
+
+/// The edge test for open country: ports meet across the edges between plains squares, between
+/// grassland squares, and between the two.
+#[test]
+fn ports_meet_between_plains_and_grassland() {
+    // (42, 19) plains, (43, 19) plains; (40, 10) grassland, (40, 11) grassland; (37, 19)
+    // grassland, (38, 19) plains.
+    let edges = [
+        (Pos::new(42, 19), Dir::E),
+        (Pos::new(40, 10), Dir::S),
+        (Pos::new(37, 19), Dir::E),
+    ];
+    for seed in 1..=3 {
+        for (cell, side) in edges {
+            ports_meet(seed, cell, side).expect("the ports meet");
         }
     }
 }

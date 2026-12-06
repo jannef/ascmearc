@@ -19,6 +19,7 @@ use super::noise::Quantiles;
 use super::reach;
 use crate::content::{LandKind, TerrainId};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::rng::Rng;
 
 /// Open ground an obstacle may take: free, walkable, and not water.
@@ -54,11 +55,11 @@ fn patches(
 const JITTER: i32 = 140;
 
 /// How the woods of a landscape grow.
-struct Woods {
+pub(super) struct Woods {
     /// Permille of the cells deep in the woods that hold a tree.
-    trees: i32,
+    pub trees: i32,
     /// Percent of the open cells in the woods that are bushes.
-    undergrowth: i32,
+    pub undergrowth: i32,
 }
 
 /// Grass in the clearings: wherever the woods are at least `margin` away.
@@ -74,6 +75,12 @@ fn clearings(land: &mut Land, fields: &Fields, margin: i32) {
 /// the edge of the woods, pines where the stand is young, with undergrowth between them and the
 /// odd bush just outside.
 fn plant_woods(land: &mut Land, fields: &Fields, woods: &Woods) {
+    let everywhere = Grid::new(land.width(), land.height(), true);
+    plant_woods_where(land, fields, woods, &everywhere);
+}
+
+/// [`plant_woods`] on the cells `may` allows only.
+pub(super) fn plant_woods_where(land: &mut Land, fields: &Fields, woods: &Woods, may: &Grid<bool>) {
     let (w, h) = (land.width(), land.height());
     let world = land.world;
     // Small clumps with ragged edges: fine noise plus a little jitter per cell.
@@ -83,7 +90,7 @@ fn plant_woods(land: &mut Land, fields: &Fields, woods: &Woods) {
     }
     let tree_cut = Quantiles::of(&clumps).cut(woods.trees);
     for p in land.cells() {
-        if !field_open(land, p) {
+        if !may[p] || !field_open(land, p) {
             continue;
         }
         let d = fields.depth(p);
@@ -164,8 +171,7 @@ pub(super) fn grow(land: &mut Land, setting: &Setting, kind: LandKind, rng: &mut
     let fields = Fields::new(land, setting);
     pools_and_crags(land, &fields);
     match kind {
-        LandKind::Plains => plains(land, &fields, rng),
-        LandKind::Grassland => grassland(land, &fields, rng),
+        LandKind::Open(open) => super::open::grow(land, &fields, setting, open),
         LandKind::Forest => forest(land, &fields, rng),
         LandKind::DenseForest => dense_forest(land, &fields, rng),
         LandKind::Hills => hills(land, &fields, rng),
@@ -210,73 +216,6 @@ fn shores(land: &mut Land) {
     for p in reeds {
         land.set(p, k.reeds);
     }
-}
-
-/// Dry grass with greener hollows, tall grass, a copse or a lone tree, bushes, a few boulders.
-fn plains(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    patches(land, "grass", (&[(6, 2), (3, 1)], 280), k.grass, &[ground]);
-    let tall = (&[(3, 2), (1, 1)][..], 110);
-    patches(land, "tall_grass", tall, k.tall_grass, &[ground, k.grass]);
-    patches(
-        land,
-        "buttercups",
-        (&[(2, 1)], 25),
-        k.buttercups,
-        &[k.grass],
-    );
-    let woods = Woods {
-        trees: 650,
-        undergrowth: 15,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(1, 4);
-    scatter(land, rng, n, 10, k.tree);
-    let n = rng.range(6, 14);
-    scatter(land, rng, n, 4, k.bush);
-    let n = rng.range(1, 5);
-    scatter(land, rng, n, 8, k.boulder);
-}
-
-/// Green meadows: tall grass, wildflowers and buttercups, copses with bushes at their edges, lone
-/// trees.
-fn grassland(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    patches(
-        land,
-        "tall_grass",
-        (&[(5, 2), (2, 1)], 220),
-        k.tall_grass,
-        &[ground],
-    );
-    let fine = &[(3, 2), (1, 1)][..];
-    patches(
-        land,
-        "flowers",
-        (fine, 45),
-        k.flowers,
-        &[ground, k.tall_grass],
-    );
-    patches(
-        land,
-        "buttercups",
-        (fine, 35),
-        k.buttercups,
-        &[ground, k.tall_grass],
-    );
-    let woods = Woods {
-        trees: 700,
-        undergrowth: 20,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(3, 7);
-    scatter(land, rng, n, 8, k.tree);
-    let n = rng.range(4, 10);
-    scatter(land, rng, n, 5, k.bush);
-    let n = rng.range(0, 2);
-    scatter(land, rng, n, 10, k.boulder);
 }
 
 /// Woods of leafy trees and stands of pines, with undergrowth and bluebells; grassy clearings.
