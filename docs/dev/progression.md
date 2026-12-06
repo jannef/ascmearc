@@ -32,7 +32,7 @@ hit points a level gives) is `docs/dev/experience.md`.
 | `world/magic/scribe.rs` | `start_scribe` (`Action::Scribe`, `scribe:fireball`, its own action on a spell known) and scribing, anyone's (#906, #3109; `Ability::Scribe` in the Skills group): `Actor::scribe_base`/`scribe_cost` (`spell_base` × `study.toml`'s `[scribe] mana_times`, then `mana_cost`), `scribe_turns` (a study's, no Quick study), `World::scribe` through `keep_at` (`Spent::Scribe(Writing)`), `finish_scribe` (the mana through `spend_mana`, the check `scribe_odds`, then one blank used up, `Content::scroll_of` made and `learn_scroll`, or the blank kept or spoiled; Decipher's `study` marks and the `scribe` stat use); `docs/dev/scrolls.md` "Writing scrolls". |
 | `world/classes/merchants_eye.rs` | `use_class_on` (`Action::UseOn`, a class active on a stack carried: `use:merchants_eye:c`) and the merchant's Merchant's eye (#816): `World::identify` on the stack for the time of a `read`; no mana, cooldown, check, or limit; refused, no time, for a stack not carried or already known. |
 | `world/classes/focus.rs` | The ranger's Focus (R2, #250): `hold` (what a talent's `grants_resource` grants, from `class::hand_out` and `World::grant_class`), `World::rapid_shot` (from `shoot.rs::fire`). `docs/dev/resources.md`. |
-| `world/people/quest.rs` | `tally_kill` (every kill of the player's, by level and type; `Quests::prey`, `killed`): the design's B6. |
+| `world/people/quest.rs` | `tally_kill` (every kill of the player's, by level and type; `Quests::killed`): the design's B6. |
 
 ## The hooks
 
@@ -52,7 +52,7 @@ effect is a variant and a `KINDS` entry in its area, a field and an arm in its `
 arm, and its one read; what reads across areas stays on `TalentMods` (`has_active`, `of`,
 `scaled`, `raised`) and `TalentEffect` (`active`, `sign_active`, `check`,
 `may_be_conditional`, which match the nested variants). The areas: `offence` (attacks,
-criticals, weapon skills, free blows, kicks, favoured prey), `defence` (Defence, Protection,
+criticals, weapon skills, free blows, kicks, sworn foes), `defence` (Defence, Protection,
 stances, pain, resistances), `vigour` (hit points, healing, stats and checks, statuses,
 diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hooks, hexes,
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
@@ -213,7 +213,6 @@ wiki's effect text appends "while raging".
 | `volley` | `world/classes/volley.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; the UI aims it as a shot, `ui/target.rs`) |
 | `sic` | `world/allies/sic.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; `Content::sic_range` the aiming mode's reach; `docs/dev/companion.md`) |
 | `merchants_eye` | `world/classes/merchants_eye.rs` (`Action::UseOn`, `World::use_class_on`; `ClassActive::aims_item`, `Aim::Item`, `Ability::action_on`; the UI opens the identify list, `IdentifyBy::Class`) |
-| `favoured_prey` | `World::resolve` → `World::favoured` (`world/combat/ambush.rs`), against `Quests::prey` |
 | `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
@@ -522,8 +521,7 @@ Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); th
 craftsperson's table is its design's (#1415: Eye for the make at 1; Time served folded into the
 trades' dice, #3124). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
-ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
-Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,
+ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally, every passive, Volley and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,
 Lore; and the bard's Fast healer and the druid's Beast-friend, #790), so a creation pick
 or an ordinary pick may already have taken one; the table then gives a talent pick in its place at
@@ -532,7 +530,7 @@ level's `Due` by `level_up`, with the news "You know Vigour already: choose a ta
 place."; not on a restore, where a grown table only gives what is missing).
 `class_tests.rs::a_talent_already_picked_brings_a_pick_in_its_place`. The showcase's and the arena's own
 characters are thieves, the forest's and the world's rangers: their runs start with Sneak attack
-or Favoured prey. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
+or Animal companion. `world/classes/class_tests.rs` covers the grants, the same picks for every class to level 60 (#2807),
 restores, replays, and every hook; `content::class::tests` the table checks.
 
 A table row is `{ level = 25, talent = "x" }` (`ClassDef::abilities` holds `(level, talent)`;

@@ -378,9 +378,6 @@ description = { text = "Lepo korjaa sinut nopeasti: lepo parantaa sinua puolitoi
 [fathers_sword]
 description = { text = "Sukusi ase, sitä lajia, jota kansasi suosii, periytyi sinulle: mestarityö, lumottu, ja tiedät, mitä se tekee.", of = "4d688e" }
 
-[favoured_prey]
-description = { text = "Tunnet saaliisi tavat: sitä olentolajia vastaan, jota olet tappanut eniten, hyökkäyksesi ovat varmempia ja tappavampia.", of = "c8ea47" }
-
 [fear]
 description = { text = "Kauhu purkautuu sinne, minne tähtäät (loitsu, maksaa manaa): jokainen, johon se ulottuu, pakenee sinua hetken.", of = "8ae8fe" }
 
@@ -684,7 +681,7 @@ description = { text = "Tahtosi on jakautunut: tahtoheittosi onnistuvat huonommi
 description = { text = "Jokin syvällä alhaalla on saanut vainusi: olentoja tulee useammin sinne, missä olet.", of = "23f6f4" }
 
 [master_hunter]
-description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin, ja mielisaaliisi pelkää sinua enemmän kuin koskaan.", of = "800e91" }
+description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin.", of = "ef828d" }
 
 [master_of_none]
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
@@ -801,7 +798,7 @@ description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet
 description = { text = "Kannat kymmenesosan enemmän, ja kuorma hidastaa sinua ja haittaa väistelyäsi vähemmän.", of = "351941" }
 
 [pack_tactics]
-description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin; toverisi tuntee mielisaaliisi, jos sinulla sellainen on, yhtä hyvin kuin sinä.", of = "122638" }
+description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin.", of = "bfbd42" }
 
 [palsied]
 description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = "ea854d" }

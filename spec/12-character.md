@@ -192,7 +192,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - The thief has no pool and no finisher: its fight is to be unseen again (stun the foe, vanish and come back, or lie in wait with Lurk), each blow from hiding a sneak attack; Skulk, from the first level, adds to its Hide and Quiet. Trained wind is off the thief's table.
 - Songs are the Music skill's uses, as taming is Handle animal's: anyone trained in Music sings, from the abilities menu, each song whose Music it asks for they have; a class only enhances them (the bard starts with Music high, its Rousing song makes Inspire cheaper, Virtuoso makes every song free). Each is paid in one thing, heard by everyone in earshot; hostile hearers resist. The pool a song is paid in (Inspiration) comes with the song.
 - Reprieves (Rise from the ashes, Doom of their kind, and their kin) save from death once in a life each. Starving and choking still kill.
-- Every kill of the player's is tallied by creature type; the most-killed type is the ranger's favoured prey.
+- Every kill of the player's is tallied by creature type (kill quests read it).
 
 ## Weapon skills
 
