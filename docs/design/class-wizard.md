@@ -1,23 +1,24 @@
 # The Wizard enhances shared systems (#2801)
 
 Part of #2791. Merges round 1 (talent gates) and round 2 (a fresh design) into one; the
-evaluation is on the PR. Written against `origin/main` 33418b3af. Nothing here is built.
+evaluation is on the PR. Written against `origin/main` 33418b3af; amended after the owner's
+approval (§4, §5) against `origin/main` c77bb1746. Nothing here is built.
 
 **Summary.** The wizard's one real system is **scribing**: writing a scroll of a spell you know.
 It becomes a common craft, open to anyone who knows a spell, with one check: the study check
 that learning a spell already uses. Decipher script then governs all written magic: reading,
 learning and writing. The other two class-only things become ordinary spells with grimoires and
-scrolls: **Knock** (Transmutation) and **Mage armour** (Conjuration, a buff, as in D&D 3.5). Arcane mastery is
-parked. What is left of the wizard is a scholar's starting package and three enhancers: the
-best reader and writer of scrolls (Scroll adept, Arcane training) with the strongest spells
-(Empower, Archmage).
+scrolls: **Knock** (Transmutation) and **Mage armour** (Conjuration, a buff, as in D&D 3.5).
+What is left of the wizard is a scholar's start: **one spell, chosen by race**, its school and
+Evocation, Scroll adept, and Arcane training (Decipher, and quicker growth in every school).
+**The wizard gains no class abilities after level 1.** Every later spell comes from grimoires,
+as it does for anyone.
 
 | | |
 |---|---|
-| **Added** | 1 check (scribing; the study check's terms, no new curve), 1 spell effect (`unlock`) with a lock aim, 1 status `combat` field (`deflection`) |
-| **Removed** | `ClassActive::Knock` and `::Scribe` (`content/class.rs:543,546`); talent effects `knock`, `scribe`, `deflection_unarmoured` and their reads (`fixtures/knock.rs:17`, `magic/scribe.rs:74`, `turn/actor.rs:837-842`); the Scribe talent; Arcane mastery's row |
+| **Added** | 1 check (scribing; the study check's terms, no new curve), 1 spell effect (`unlock`) with a lock aim, 1 status `combat` field (`deflection`), 1 optional `races` field on a class's level-table row (§4.1), 1 talent effect `school_marks`, the school-skill twin of Drilled's `weapon_marks` (§4.2) |
+| **Removed** | `ClassActive::Knock` and `::Scribe` (`content/class.rs:543,546`); talent effects `knock`, `scribe`, `deflection_unarmoured` and their reads (`fixtures/knock.rs:17`, `magic/scribe.rs:74`, `turn/actor.rs:837-842`); the talents Scribe, Knock, Mage armour, Empower, Archmage, Arcane mastery; `spell_mod`'s `rungs` field (no user left); every wizard row after level 1 |
 | **Not needed** | round 1's menu arm (`ability.rs:944-945`): no wizard class active is left |
-| **Separate** | the mana-cut cap (Archmage's −50 % outside the cap) is filed apart; Archmage is unchanged here |
 
 ## 1. What is exclusive today
 
@@ -60,8 +61,8 @@ items, read by anyone by the shared Decipher rule (`spec/11-magic.md:134`).
 
 | Spell | School, kind, shape | Data | Code |
 |---|---|---|---|
-| **Knock** | Transmutation, `utility`, `touch`, verbal; difficulty ~12 | `spells/knock.toml`, `objects/scroll_of_knock.toml` (a grimoire by `grimoires.toml`), `talents/knock.toml` → `kind = "spell"` | `[spell.effect] unlock = true` beside `identify`/`blink`/`weather` (`content/spell_def.rs:692-728`); aimed at an adjacent lock as Charnel burst aims at a corpse (`spell_def.rs:935`, `ui/target.rs:272-276`); the cast runs `knock.rs`'s body (lock gone, mimic found out, no trap) |
-| **Mage armour** | Conjuration (as in D&D 3.5), `buff`, `self`, verbal + somatic; difficulty ~10 | `spells/mage_armour.toml`, a `status/` file with `combat = { deflection = 2 }`, ranks for time, a scroll, talent → `kind = "spell"` | status `combat` gains `deflection` (today `to_hit, damage, dodge, parry, shield`, `status/README.toml:28-31`), summed at `actor.rs:856-857` |
+| **Knock** | Transmutation, `utility`, `touch`, verbal; difficulty ~12 | `spells/knock.toml`, `objects/scroll_of_knock.toml` (a grimoire by `grimoires.toml`); `talents/knock.toml` deleted (no class grants it now; learning needs no talent, `learn.rs:99-119`) | `[spell.effect] unlock = true` beside `identify`/`blink`/`weather` (`content/spell_def.rs:692-728`); aimed at an adjacent lock as Charnel burst aims at a corpse (`spell_def.rs:935`, `ui/target.rs:272-276`); the cast runs `knock.rs`'s body (lock gone, mimic found out, no trap) |
+| **Mage armour** | Conjuration (as in D&D 3.5), `buff`, `self`, verbal + somatic; difficulty ~10 | `spells/mage_armour.toml`, a `status/` file with `combat = { deflection = 2 }`, ranks for time, a scroll; `talents/mage_armour.toml` deleted | status `combat` gains `deflection` (today `to_hit, damage, dodge, parry, shield`, `status/README.toml:28-31`), summed at `actor.rs:856-857` |
 
 Mage armour drops its "no body armour" clause: armour already taxes every gestured spell
 (`docs/design/spell-components.md:40,42`), and Deflection differs from the Dodge buffs (Willow's
@@ -72,41 +73,122 @@ grimoire.
 
 ## 4. The thinner wizard
 
+The owner, approving: *"just make wizard start with 1 spell, which depends on the race. Wizard
+starts with spell skill matching that spell and evocation skill. sucks to suck if they started
+with an evocation spell (not really, evocation spells are best level one probs)"*; *"give Arcane
+training something like +25% marks on all magic skills"*; *"remove archmage, arcane mastery,
+emppower in addition to what agent said to remove. essentially they gain nothing after level 1."*
+
 | Level | Row | Change |
 |---|---|---|
-| 1 | Scroll adept, Arcane training | **enhancers, kept**: faster, stronger scroll reading; +10 Decipher, so better learning *and* scribing |
-| 1 | Ray of frost, Burning hands, **Mage armour** | spells; Mage armour moves from 25 to 1 (a frail body needs it early; a cast ward is weaker than the passive) |
-| 3–36 | Magic missile, **Knock** (4), Blink, Shatter, Arcane bolt, Chain lightning, Sunfire | spells |
+| 1 | Scroll adept | **kept**: faster, stronger scroll reading |
+| 1 | Arcane training | **kept, grown**: +10 Decipher as now, and +25 % marks in every school skill (§4.2) |
+| 1 | **one spell by race** (§4.1) | replaces Ray of frost and Burning hands |
+| 3–36 | Magic missile, Knock, Blink, Shatter, Arcane bolt, Chain lightning, Sunfire | **removed**: the spells stay in the world (scrolls, grimoires, creatures); the wizard learns them as anyone does |
 | 12 | Scribe | **removed**: scribing is everyone's (§2) |
-| 32, 60 | Empower, Archmage | **enhancers, kept** unchanged |
-| 50 | Arcane mastery | **parked**: no row; the talent stays in data, unpickable, for a later source (as the warrior's Champion) (Q3) |
+| 25 | Mage armour | **removed** as a row: a spell for everyone (§3) |
+| 32, 50, 60 | Empower, Arcane mastery, Archmage | **removed**: the talents are deleted |
 
-The starting package (`09-wizard.toml:5-28`: skills, staff, robe, scrolls) is unchanged.
+**The wizard gains no class abilities after level 1.** From level 2 on a wizard grows as anyone
+does: skill rolls, talent picks, and spells learned from grimoires. The wizard's edge is its
+start: Decipher script at 2d6+10 and Arcane training make it the best learner, scribe and reader
+of written magic.
+
+The starting skills change in one way: the wizard starts with **two schools only**, the school
+of its starting spell and Evocation, both at the class's Spellcraft dice (2d6+10). The other
+schools' `2d4+4` go. A wizard whose starting spell is Evocation starts with **one school**,
+Evocation; as the owner says, Evocation spells are the best at level 1 anyway. Decipher script,
+Spellcraft, Concentration and Knowledge, the staff, robe and scrolls (`09-wizard.toml:5-28`)
+are unchanged. `spec/11-magic.md:58` ("a step lower for the rest") gains the wizard's exception.
+
+### 4.1 The starting spell by race
+
+**Integrator-approved defaults** (the owner set none). Each is a level-1 spell (difficulty 8 to
+12) with a spell talent today; schools are the eight of D&D 3.5. Divination, Illusion and
+Abjuration have no spell of difficulty 12 or below, so no race starts in them.
+
+| Race | Spell (difficulty) | School | Why |
+|---|---|---|---|
+| Human | Magic missile (11) | Evocation | the plain scholar's first spell |
+| Half-elf | Ray of frost (9) | Evocation | adaptable, the common cantrip |
+| Dwarf | Burning hands (9) | Evocation | forge fire |
+| Gnome | Spark (9) | Evocation | tinkerers' lightning (gnomes already know Glamour) |
+| Duergar | Ray of frost (9) | Evocation | the cold of the deepest dark |
+| Elf | Blessing (11) | Enchantment | elven grace and song |
+| Goblin | Evil eye (8) | Enchantment | a sneak's hex |
+| Halfling | Mend (9) | Conjuration | homely, unflappable |
+| Drow | Grave breath (9) | Necromancy | the deep dark (drow already know Fume) |
+| Half-orc | Hex of weakness (11) | Necromancy | the orc shaman's curse |
+| Ratfolk | Cause wounds (12) | Necromancy | the festering touch of the sewers |
+| Kobold | Curse of sloth (11) | Transmutation | the trap-maker's slowing |
+| Lizardfolk | Willow's sway (11) | Transmutation | the swamp's swaying willow |
+
+**Mechanism.** A level-table row gains an optional `races` list: `{ level = 1, talent =
+"ray_of_frost", races = ["half_elf", "duergar"] }` is given only to those races. A talent is still
+named once. A row with `races` that gives a spell also trains that spell's school at the class's
+Spellcraft dice, unless `skills` names the school already (Evocation does). A load check: in a
+class with raced rows, each race the class allows (`races_not`, `only`) is named by exactly one
+raced row.
+
+### 4.2 Arcane training's marks
+
+Drilled (`talents/drilled.toml`, #3006) is `{ kind = "weapon_marks", value = 50 }`, summed and
+rounded in `TalentMods::marks` (`talent/offence.rs:543`). That kind counts only weapon skills and
+styles (`mark_weapon`), and the schools are skills, marked in `World::mark_skill`
+(`world/character/skill_roll.rs:286`), which already scales by the race's
+`skill_marks_percent` through `counted_marks`. So the school marks take the same shape on the
+skill side: one effect kind `school_marks { value }`, its percent added to the race's in
+`mark_skill` when the skill is a school (a skill with the `school` benefit,
+`skills/README.toml:97-100`). Arcane training gains `{ kind = "school_marks", value = 25 }`
+beside its +10 Decipher. No new curve or rounding.
 
 ## 5. Slices (each test-first; saves pinned, no shims)
+
+| # | Slice | Depends on |
+|---|---|---|
+| 1 | Scribing for all | none |
+| 2 | Knock, a spell | none |
+| 3 | Mage armour, a spell | none |
+| 4 | Nothing after level 1: rows, Empower, Archmage, Arcane mastery | none |
+| 5 | The starting spell by race | 4 (both edit the table) |
+| 6 | Arcane training's school marks | none |
 
 1. **Scribing for all.** Red: a character with no Scribe talent who knows Blink and carries a
    blank scroll is refused (`start_scribe`); a rigged failed check keeps the blank. Add the
    check and `study.toml`'s `scribe` table, `Ability::Scribe`; remove the talent, its row,
    `ClassActive::Scribe`. Docs: `spec/11-magic.md:135`, `docs/dev/scrolls.md`, `docs/dev/cli.md`
    (`scribe:`), `docs/dev/screens.md`; wiki `scrolls.md`, `class-wizard.md`; en + fi lines.
-2. **Knock spell.** Red: `use:knock:DIR` gone, a learned Knock cast at a locked door unlocks it
-   with no class. Add the spell, scroll, `unlock`, the lock aim; remove the active and `knock`
-   effect. Docs: `docs/dev/spells.md`, `docs/dev/chests.md:95`; wiki `chests.md`, the spell
-   table (generated); en + fi.
-3. **Mage armour, Arcane mastery.** Red: a status with `combat.deflection` raises Deflection.
-   Add the spell, status and scroll; remove `deflection_unarmoured`; move the row to 1, drop
-   Arcane mastery's row. Wiki `equipment.md`, `magic-items.md:608` (anchor), class tables
-   (generated); en + fi.
+2. **Knock, a spell.** Red: a learned Knock cast at a locked door unlocks it, with no class.
+   Add the spell, scroll, `unlock`, the lock aim; remove the active, the `knock` effect, the
+   talent and its row. Docs: `docs/dev/spells.md`, `docs/dev/chests.md:95`; wiki `chests.md`, the
+   spell table (generated); en + fi.
+3. **Mage armour, a spell.** Red: a status with `combat.deflection` raises Deflection. Add the
+   spell, status and scroll; remove `deflection_unarmoured`, the talent and its row. Wiki
+   `equipment.md`, `magic-items.md:608` (anchor), the tables (generated); en + fi.
+4. **Nothing after level 1.** Red: `spell_mod` with `rungs` fails to load (today it loads).
+   Delete Empower, Archmage, Arcane mastery and the rows at 3–60 that slices 1–3 leave; retire
+   `spell_mod.rungs` and its reads, the wiki generator's arm (`xtask/src/wiki/magic.rs:435`);
+   delete spell talents no source grants any more. Tests that read the removed talents go or
+   move to Scroll adept. Wiki `class-wizard.md`, talent tables; the removed talents' en + fi lines go.
+5. **The starting spell by race.** Red: a wizard starts knowing the spell of the raced row that
+   names its race and no other row's; a wizard whose spell is not Evocation starts with that
+   school and Evocation and no other school; a class with raced rows that leaves a race out fails
+   to load. Add `races` (§4.1), the table, drop the other schools. Docs: `classes/README.toml`,
+   `spec/11-magic.md:58`; wiki `class-wizard.md` (the race table, generated if the class tables
+   are); en + fi for any new line.
+6. **Arcane training's school marks.** Red: with Arcane training a school skill earns more
+   marks than without; a non-school skill earns the same. Add `school_marks` (§4.2) to the
+   effect kinds and `talents/README.toml`; Arcane training's file and description, en + fi. Wiki
+   `class-wizard.md`, the talent table.
 
 Snapshots to read: `abilities-menu-knock`, `-blood-magic`, `-spells-grown`
-(`crates/ascmearc/src/ui/snapshots/`): Knock moves to Spells, Scribe to Skills.
+(`crates/ascmearc/src/ui/snapshots/`): Knock moves to Spells, Scribe to Skills; any wizard
+scenario or test whose start moves with slice 5.
 
-## 6. Owner questions
+## 6. Owner questions (answered)
 
-1. **Does scribing get a check?** *Recommend yes, the study check* (§2). Without it, a commoner
-   who learned one spell writes exactly as well as the wizard, and Decipher has no part in it.
-2. **Mage armour: a spell at level 1, or removed?** *Recommend a spell*: one status field, and a
-   Deflection ward is not Willow's sway. Removed would leave the frail wizard nothing early.
-3. **Park Arcane mastery?** *Recommend park*: mana regen is shared (Clear mind, Tidal, rest,
-   items), and a level-50 grant of +100 % is a class-only number, not an enhancer of a pick.
+1. **Does scribing get a check?** Yes, the study check (§2).
+2. **Mage armour: a spell, or removed?** A Conjuration spell, for anyone (§3); no longer a
+   wizard row.
+3. **Arcane mastery?** Removed, with Empower and Archmage (the owner): the wizard gains nothing
+   after level 1 (§4).
