@@ -6,6 +6,7 @@ faithless = { text = "sinulla ei ole vielä jumalaa", of = "e61e57" }
 familiar_lives = { text = "apurieläimesi elää yhä", of = "f835df" }
 fires_by_itself = { text = "laukeaa itsestään", of = "40aaf5" }
 have_companion = { text = "sinulla on jo seuralainen", of = "52a637" }
+in_body = { text = "olet {body:nom}", of = "034856" }
 lacking = { text = "{words:bare}", of = "b5a20e" }
 no_allies = { text = "täällä ei ole liittolaisia", of = "80f37c" }
 no_companion = { text = "seuralaisesi ei ole täällä", of = "280600" }

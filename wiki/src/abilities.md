@@ -136,7 +136,9 @@ you never choose them, they work by themselves as you fight. They have their own
   greyed out with "not beside you" while the companion is away. Set on asks for the place the way
   aiming a shot does, and Tab skips your own allies. On the map, an ally of yours has a short, faint
   green line under it, and looking at one says it is yours ("Your wolf (unhurt)").
-- No [race](races.md) gives an ability yet.
+- **Resume your shape**, under Racial: while you are in a shape you took yourself, such as
+  [Bear shape](polymorph.md#bear-shape), it gives you your own body back, with all you carried.
+  It takes the time of a turn's wait. A shape someone else forced on you leaves no such way out.
 
 ## Songs
 

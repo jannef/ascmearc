@@ -63,6 +63,15 @@ fn failed(text: text::UiText, error: impl std::fmt::Display) -> Msg {
     Msg::from(text).role("error", Arg::text(error.to_string()))
 }
 
+/// Why a save could not be read: a refused generator in the player's words, else the save's own.
+fn reason(error: &save::SaveError) -> Arg {
+    match error {
+        save::SaveError::GeneratorMismatch => Msg::from(text::save::OTHER_GENERATOR).into(),
+        // lang: error the save's own words
+        other => Arg::text(other.to_string()),
+    }
+}
+
 /// The save of character `id`.
 fn save_file(id: &str) -> String {
     format!("{SAVES_DIR}/{id}.sav")
@@ -178,6 +187,7 @@ impl SaveStore {
                 Resume::Failed(failed(text::save::COULD_NOT_RESUME, err))
             }
             Err(err) => {
+                let err = reason(&err);
                 let kept = match self.writable() {
                     Some(backend) => match backend.rename(&save_file(id), &bad_file(id)) {
                         Ok(()) => {
@@ -190,8 +200,10 @@ impl SaveStore {
                     None => None,
                 };
                 Resume::Failed(match kept {
-                    Some(file) => failed(text::save::COULD_NOT_RESUME_KEPT, err).role("file", file),
-                    None => failed(text::save::COULD_NOT_RESUME_LEFT, err),
+                    Some(file) => Msg::from(text::save::COULD_NOT_RESUME_KEPT)
+                        .role("error", err)
+                        .role("file", file),
+                    None => Msg::from(text::save::COULD_NOT_RESUME_LEFT).role("error", err),
                 })
             }
         }
@@ -573,6 +585,31 @@ mod tests {
         assert_eq!(ids(&s), ["brakka-1"]);
         // Its id stays taken, so a new Tamsin never overwrites what was kept.
         assert_eq!(s.new_id("Tamsin"), "tamsin-2");
+    }
+
+    /// A save of another world generator is refused in the player's words.
+    #[test]
+    fn a_save_of_another_generator_says_so() {
+        use std::io::{Read, Write};
+        let s = store("generator");
+        s.save_run("tamsin-1", &world()).expect("save");
+        let file = dir(&s).join("saves/tamsin-1.sav");
+        let mut json = Vec::new();
+        let bytes = std::fs::read(&file).expect("read");
+        flate2::read::GzDecoder::new(&bytes[..])
+            .read_to_end(&mut json)
+            .expect("gunzip");
+        let mut envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
+        envelope["mapgen_version"] = (ascmearc_core::mapgen::MAPGEN_VERSION + 1).into();
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(envelope.to_string().as_bytes()).expect("gzip");
+        std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
+        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+            panic!("expected failure");
+        };
+        // The reason is the language's text, never the error's English.
+        let reason = Arg::from(Msg::from(text::save::OTHER_GENERATOR));
+        assert!(msg.args.values().any(|a| *a == reason), "{msg:?}");
     }
 
     #[test]

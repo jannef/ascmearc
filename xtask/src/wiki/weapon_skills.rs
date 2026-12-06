@@ -440,15 +440,31 @@ pub fn styles(content: &Content) -> String {
     let mut out = String::from(
         "| Style | Fought with | Weapons | Marks | Time off at 0 / 50 / 100 |\n|---|---|---|---|:---:|\n",
     );
-    for (id, s, style) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
+    for (id, s, style) in table.styles().filter(|(_, _, s)| !s.casts()) {
         let names = |ids: &[WeaponSkillId]| -> Vec<String> {
             ids.iter().map(|&w| table.skill(w).name.clone()).collect()
         };
+        // A stance style (#3014) is fought in its martial stance with the weapons it names.
+        let Some(grip) = style.grip else {
+            let stance = (style.stance.as_deref())
+                .and_then(|id| content.stances().find(id))
+                .map(|s| content.stance_def(s).name.to_lowercase());
+            let _ = writeln!(
+                out,
+                "| {} | In the {} | {} | {} | {} |",
+                anchored(Term::Style, &s.id, &s.name),
+                stance.unwrap_or_default(),
+                names(&style.weapons).join(", "),
+                s.curve,
+                speed_steps(table, id)
+            );
+            continue;
+        };
         let others: Vec<String> = (table.styles())
-            .filter(|(_, _, o)| o.grip == style.grip && !o.weapons.is_empty())
+            .filter(|(_, _, o)| o.grip == Some(grip) && !o.weapons.is_empty())
             .flat_map(|(_, _, o)| names(&o.weapons))
             .collect();
-        let weapons = match (style.grip, style.weapons.is_empty(), others.is_empty()) {
+        let weapons = match (grip, style.weapons.is_empty(), others.is_empty()) {
             (Grip::Unarmed, ..) => "fists".to_string(),
             (Grip::TwoShields, ..) => "shields".to_string(),
             (_, false, _) => names(&style.weapons).join(", "),
@@ -459,7 +475,7 @@ pub fn styles(content: &Content) -> String {
             out,
             "| {} | {} | {weapons} | {} | {} |",
             anchored(Term::Style, &s.id, &s.name),
-            capital(grip_text(style.grip)),
+            capital(grip_text(grip)),
             s.curve,
             speed_steps(table, id)
         );
@@ -487,7 +503,7 @@ pub fn style_benefits(content: &Content) -> String {
     // What one attack with two weapons takes (#2834 §9), by the two-weapon style's `pair`.
     let pairs = table
         .styles()
-        .filter(|(_, _, s)| s.grip == Grip::TwoWeapons);
+        .filter(|(_, _, s)| s.grip == Some(Grip::TwoWeapons));
     for (_, def, style) in pairs.filter(|(_, _, s)| s.pair.is_some()) {
         let _ = writeln!(
             out,
@@ -500,7 +516,7 @@ pub fn style_benefits(content: &Content) -> String {
             style.pair_percent(100),
         );
     }
-    for (id, s, _) in table.styles().filter(|(_, _, s)| !s.grip.casts()) {
+    for (id, s, _) in table.styles().filter(|(_, _, s)| !s.casts()) {
         let _ = writeln!(out, "**{}**\n", s.name);
         out.push_str(&rank_table(table, id));
         out.push('\n');
@@ -510,7 +526,7 @@ pub fn style_benefits(content: &Content) -> String {
 
 /// Whether style `id` is a caster style (where a spell is cast from: the schools page's).
 pub(super) fn is_caster_style(table: &WeaponSkillTable, id: WeaponSkillId) -> bool {
-    (table.styles()).any(|(s, _, style)| s == id && style.grip.casts())
+    (table.styles()).any(|(s, _, style)| s == id && style.casts())
 }
 
 /// Starting values as data gives them: `Long blades 10, Daggers 1d11+9`; `-` for none.

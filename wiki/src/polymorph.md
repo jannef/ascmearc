@@ -3,6 +3,26 @@
 Some [status effects](status-effects.md) change your body into a creature's for as long as they
 last. You are still you: only your body changes.
 
+## Bear shape
+
+[Bear shape](magic.md#spell-bear-shape) is a [druid](class-druid.md)'s spell from level 1. It
+turns you into a [bear](creature-numbers.md#as-a-species) for a minute per
+[degree](status-effects.md#how-they-work): one degree, two at [Presence](stats.md#stat-presence)
+14, three at 18, and one more at each of [ranks](learning-spells.md#spell-ranks) 2, 5, and 8 in the
+spell, up to six. While it lasts you are
+[bear-shaped](status-list.md#status-bear-shaped).
+
+It ends in one of three ways:
+
+- **It wears off.** It eases by a degree each minute, and you take your own shape back when the
+  last one goes.
+- **You leave it.** *Resume your shape* is in the [abilities menu](abilities.md#the-abilities-menu)
+  under Racial while you are in a shape you took yourself. It takes the time of a turn's wait. A
+  shape someone else forced on you has no such way out: you wait it out.
+- **You die.** Death in a shape is death.
+
+A bear cannot cast, so you cannot cast Bear shape again as a bear.
+
 ## What changes in another body
 
 You look like the creature and move at its pace. Your size, your eyes, your hide, and what you

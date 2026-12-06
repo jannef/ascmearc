@@ -43,6 +43,16 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // A druid in Bear shape (#3034): Resume your shape under Racial; the spells greyed, a bear
+    // being unable to cast.
+    abilities_menu_bear_shaped: Case {
+        name: "abilities-menu-bear-shaped",
+        character: Some("human,male,druid"),
+        kit: true,
+        actions: "use:bear_shape",
+        screen: Some("abilities"),
+        ..BASE
+    },
     // A warrior at level 1 (#1466): Charge among the class abilities, its stamina by the pace,
     // asking for a cell.
     abilities_menu_charge: Case {
@@ -299,7 +309,7 @@ cases! {
         actions: "xp:666667 levelup:auto wish:glowcap:6 use:call_of_the_wild",
         screen: Some("abilities"),
         // On Call of the wild: what it uses up, and the casts the pack holds it for.
-        keys: Some("Down Down Down Down Down Down"),
+        keys: Some("Down Down Down Down Down Down Down"),
         ..BASE
     },
     // The same druid with no herbs, its kit's glowcaps (`g`) dropped (the spell components design

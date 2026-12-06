@@ -162,7 +162,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         })
     };
     let caster_styles: Vec<Value> = (table.styles())
-        .filter(|(id, _, style)| style.grip.casts() && view.own_weapon_skills().holds(*id))
+        .filter(|(id, _, style)| style.casts() && view.own_weapon_skills().holds(*id))
         .map(|(id, ..)| ranked(id))
         .collect();
     let traps: Vec<Value> = (view.known_traps().into_iter())
@@ -379,8 +379,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
     if include_state {
         out["state"] = serde_json::to_value(world.state()).expect("state serializes");
         // The current level's danger: ground truth, never stored.
-        let level = &world.state().current_level;
-        out["danger"] = json!(world.content().floor_danger(level, world.player_level()));
+        let place = world.place_at(world.player_pos());
+        out["danger"] = json!(world.content().floor_danger(place, world.player_level()));
         // The encounter tables matching the player's overworld cell (ground truth).
         out["encounter_tables"] = json!(world.encounter_tables_here());
         // The prayer: its strain, whether the god is tired, face, standing, and uses (ground truth).

@@ -3,7 +3,7 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
-use crate::test_support::{builtin, chunked_world};
+use crate::test_support::{builtin, chunked_world, chunked_world_of, world};
 use crate::world::Residency;
 
 /// The square of the overworld map the fixture loads, deep inside the world.
@@ -45,4 +45,26 @@ fn a_chunked_world_level_reads_back_as_written() {
     let json = serde_json::to_string(&level).expect("writes");
     let back: crate::world::LevelState = serde_json::from_str(&json).expect("reads");
     assert_eq!(back, level);
+}
+
+/// The square east of [`SQUARE`].
+const EAST: Chunk = Chunk::new(15, 27);
+
+#[test]
+fn each_cell_reads_the_danger_of_its_own_chunk() {
+    let (first, third) = ("lytelscraef:1", "lytelscraef:3");
+    let mut w = world("ascmearc");
+    let here = w.state.current_level.clone();
+    let level = chunked_world_of(&[(SQUARE, first), (EAST, third)]);
+    w.state.levels.insert(here, level);
+    assert_ne!(w.danger(first), w.danger(third), "two dangers");
+    assert_eq!(w.danger_at(at(CHUNK - 1, 7)), w.danger(first));
+    assert_eq!(w.danger_at(at(CHUNK, 7)), w.danger(third));
+}
+
+#[test]
+fn a_cell_of_a_chunk_not_made_reads_the_levels_own_record() {
+    let level = chunked_world(&[SQUARE]);
+    assert_eq!(level.record_at(at(3, 4)).id, "local:14,27");
+    assert_eq!(level.record_at(at(CHUNK, 4)).id, "world:0");
 }

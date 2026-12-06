@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+ Your b┌─ Abilities ────────────────────────────────────────────────────────────────────────┐
+       │                                                                                    │
+       │ Racial                                                                             │
+       │ > a  Resume your shape                                                             │
+       │ Birth sign                                                                         │
+       │   b  Transfixing stare  at a place you see                                         │
+       │ Faith                                                                              │
+       │   c  Pray               you have no god yet                                        │
+       │ Spells                                                                             │
+       │   d  Spark VS           2d4 electricity, may arc, conducts, 4 mana: you are a bear │
+       │   e  Bear shape VS      4 mana: you are a bear                                     │
+       │ Skills                                                                             │
+       │   f  Decipher           no unknown scroll                                          │
+       │   g  Tame               you are a bear                                             │
+       │   h  Heal               nothing to treat                                           │
+       │   i  Forage             not usable here                                            │
+       │   j  Woodcraft…                                                                    │
+       │   k  Salvage            you are a bear                                             │
+       │ Weapon skills                                                                      │
+       │   l  Shield bash        you hold no shield                                         │
+       │                                                                                    │
+       │ Leave the shape you took and stand in your own body again, with all you carried    │
+       │ back on you. It takes a moment.                                                    │
+       │                                                                                    │
+       │                                                                                    │
+       │ a-l or Enter use   Esc close                                                       │
+       └────────────────────────────────────────────────────────────────────────────────────┘

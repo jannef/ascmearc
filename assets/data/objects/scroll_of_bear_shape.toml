@@ -1,0 +1,20 @@
+# A scroll of bear shape: read it (`r`), and it casts Bear shape, a difficulty-11 spell, at its own
+# rungs, free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
+# difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_bear_shape"
+name = "scroll of bear shape"
+plural = "scrolls of bear shape"
+glyph = "?"
+fg = "#c0e0a0"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 80
+stackable = true
+level = 2
+frequency = 45
+
+[object.read]
+kind = "spell"
+spell = "bear_shape"

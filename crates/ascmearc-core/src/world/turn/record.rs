@@ -1,20 +1,23 @@
 //! The chunk record (`docs/design/continuous-world.md` §3.2): what a level knows of itself as a
 //! whole, kept per chunk in a world-sized level. A dense level (every level today) has one
 //! record, its own ([`LevelState::record`]); a chunked one has its own too, and one for each chunk
-//! made ([`LevelState::chunks`]). The rules read the level's own record; reading the record of
-//! the chunk at a cell is S2's and S3's (§13).
+//! made ([`LevelState::chunks`]). A rule that asks which place a cell is reads the record at it
+//! ([`LevelState::record_at`]): danger and spawning (S2); the ambient light, the sky and the
+//! weather, the temperature and the ice, arrival lines, and reach and kill quests (S3, §13;
+//! `docs/dev/overworld.md` "Chunks").
 //!
 //! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded), or **loaded**
 //! (its cells in the level's grids) ([`LevelState::residency`]).
 
 use super::level::LevelState;
 use crate::chunk::Chunk;
-use crate::content::{LevelKind, RoomEffectId, Seals, StairsLink, TerrainId};
+use crate::content::{Content, LevelKind, RoomEffectId, Seals, StairsLink, TerrainId};
+use crate::geom::Pos;
 use crate::lang::Arg;
 use crate::light::Light;
 use crate::temperature::Temperature;
 use crate::time::GameTime;
-use crate::world::creatures::spawn::Spawner;
+use crate::world::Spawner;
 use serde::{Deserialize, Serialize};
 
 /// What is per level today and per chunk in a world (§3.2).
@@ -52,7 +55,8 @@ pub struct ChunkRecord {
     pub(crate) temperature: Option<Temperature>,
     /// When its ice was last brought up to date: a tick of the clock ([`crate::ice::TICK`]).
     pub(crate) ice_until: GameTime,
-    /// What comes to it over time (`world/creatures/spawn.rs`): only where a danger rule is.
+    /// What comes to it over time (`world/creatures/spawn.rs`), with its walkable cells counted:
+    /// only where a danger rule is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) spawner: Option<Spawner>,
     pub(crate) stairs: Vec<StairsLink>,
@@ -74,6 +78,69 @@ pub enum Residency {
 }
 
 impl LevelState {
+    /// The record of the place `p` is in: a dense level's own; on a chunked level, the record of
+    /// the chunk at `p` (`Chunk::of`), or the level's own where that chunk is not made. A dense
+    /// level reads one field: the chunked work is out of line.
+    #[inline]
+    pub fn record_at(&self, p: Pos) -> &ChunkRecord {
+        if self.chunks.is_empty() {
+            &self.record
+        } else {
+            self.chunk_record_at(p)
+        }
+    }
+
+    /// [`LevelState::record_at`], to change.
+    #[inline]
+    pub(crate) fn record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
+        if self.chunks.is_empty() {
+            &mut self.record
+        } else {
+            self.chunk_record_at_mut(p)
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn chunk_record_at(&self, p: Pos) -> &ChunkRecord {
+        self.chunks.get(&Chunk::of(p)).unwrap_or(&self.record)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn chunk_record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
+        match self.chunks.get_mut(&Chunk::of(p)) {
+            Some(record) => record,
+            None => &mut self.record,
+        }
+    }
+
+    /// Puts `terrain` at `p`, keeping the walkable-cell count of the record there
+    /// ([`Spawner::walkable`]) as it was counted; `false` (and nothing done) where `p` is off the
+    /// level or its chunk is not loaded. Every change of terrain after a level is made comes here
+    /// or through [`crate::world::World::set_terrain`], which does.
+    pub(crate) fn put_terrain(&mut self, content: &Content, p: Pos, terrain: TerrainId) -> bool {
+        let Some(&was) = self.terrain.get(p) else {
+            return false;
+        };
+        self.terrain.set(p, terrain);
+        let walkable = content.terrain(terrain).walkable;
+        if content.terrain(was).walkable != walkable {
+            self.recount(p, walkable);
+        }
+        true
+    }
+
+    /// A cell at `p` became walkable or stopped being: its record's count follows.
+    fn recount(&mut self, p: Pos, walkable: bool) {
+        if let Some(spawner) = self.record_at_mut(p).spawner.as_mut() {
+            spawner.walkable = match walkable {
+                true => spawner.walkable.saturating_add(1),
+                false => spawner.walkable.saturating_sub(1),
+            };
+        }
+    }
+
     /// Where chunk `c` of this level is: a dense level is not cut into chunks, so each of its
     /// chunks is unmade.
     pub fn residency(&self, c: Chunk) -> Residency {

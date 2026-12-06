@@ -1,0 +1,99 @@
+//! The golden chunk hashes (docs/design/continuous-world.md §3.3, §13 G2): the terrain the
+//! generators make for a square and for a floor, each for three seeds, hashed against committed
+//! values. A stored chunk is kept as its differences from regenerated terrain, so a change to a
+//! generator's output would corrupt it silently: when one of these fails, bump
+//! [`MAPGEN_VERSION`] and put the new hashes here (docs/dev/mapgen.md "The generator's
+//! version").
+//!
+//! The rock chunk's hash comes with O14, which makes the rock chunk.
+
+use super::*;
+use crate::content::local_area_id;
+use crate::test_support::CONTENT;
+use crate::world::{fnv1a, fnv1a_fold};
+
+/// The seeds each chunk is made for.
+const SEEDS: [u64; 3] = [1, 2, 3];
+
+/// The continuous world's square, 120 × 120.
+const SQUARE: (i32, i32) = (120, 120);
+
+/// FNV-1a over the terrain's size, its cells' terrain ids by name (row by row), and the ground
+/// under its features and doors: what a stored chunk keeps its differences from.
+fn hash(template: &LevelTemplate) -> u64 {
+    let name = |t: TerrainId| CONTENT.terrain(t).id.as_bytes();
+    let terrain = &template.terrain;
+    let mut h = fnv1a(
+        &[
+            terrain.width().to_le_bytes(),
+            terrain.height().to_le_bytes(),
+        ]
+        .concat(),
+    );
+    for y in 0..terrain.height() {
+        for x in 0..terrain.width() {
+            h = fnv1a_fold(fnv1a_fold(h, name(terrain[Pos::new(x, y)])), b";");
+        }
+    }
+    for (p, t) in &template.ground {
+        h = fnv1a_fold(h, &[p.x.to_le_bytes(), p.y.to_le_bytes()].concat());
+        h = fnv1a_fold(fnv1a_fold(h, name(*t)), b";");
+    }
+    h
+}
+
+/// The hashes of `made` for each of [`SEEDS`] against `golden`, failing with what to do.
+fn check(what: &str, golden: [u64; 3], made: impl Fn(u64) -> Result<Terrain, GenError>) {
+    let hashes = SEEDS.map(|seed| hash(made(seed).expect("made").template()));
+    assert_eq!(
+        hashes, golden,
+        "{what}: the generator's output changed. Bump `mapgen::MAPGEN_VERSION` and put the new \
+         hashes in `golden_tests.rs` (docs/dev/mapgen.md \"The generator's version\")"
+    );
+}
+
+/// A forest square of the Ascmearc at 120 × 120, its terrain alone (`local::make`, as
+/// `local::generate_sized` makes it before its contents).
+#[test]
+fn a_square_s_terrain_is_unchanged() {
+    let id = local_area_id(Pos::new(50, 22));
+    assert!(
+        CONTENT.local_area("ascmearc", &id).is_some(),
+        "{id} is a square"
+    );
+    check(
+        "the square",
+        [
+            3494558979801713817,
+            10187304765472713205,
+            14774438917711147607,
+        ],
+        |seed| {
+            let effort = &mut Effort::default();
+            local::make(&CONTENT, ("ascmearc", seed), &id, effort, (&[], SQUARE))
+        },
+    );
+}
+
+/// Lytelscræf's bottom floor, generated whole as today with the kobolds' hand-made cache
+/// stamped into it ([`terrain`] with [`Shape::default`]).
+#[test]
+fn a_floor_s_terrain_is_unchanged() {
+    check(
+        "the floor",
+        [
+            10977288811965223960,
+            8071523463138083265,
+            5686421148007802508,
+        ],
+        |seed| {
+            terrain(
+                &CONTENT,
+                ("ascmearc", seed),
+                "lytelscraef:3",
+                None,
+                Shape::default(),
+            )
+        },
+    );
+}

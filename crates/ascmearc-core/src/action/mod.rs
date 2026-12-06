@@ -18,6 +18,9 @@ mod text;
 
 pub use text::{MOST_COORDINATE, MOST_REPEATS, format_actions, parse_actions};
 
+/// [`Action::Resume`]'s id, its replay text's (`use:resume_shape`) and the abilities menu's.
+pub const RESUME_SHAPE: &str = "resume_shape";
+
 /// Something the player asks to do. Actions are the unit of replays.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -311,6 +314,10 @@ pub enum Action {
     /// without the talent, when it would cost the last hit point, or while mana is full. Either
     /// takes the time of `wait`.
     UseTalent(TalentActive),
+    /// Resume your own shape (*Resume your shape*, the abilities menu's; `use:resume_shape`):
+    /// the form the player took themselves (Bear shape) ends at once, in a `wait`'s time.
+    /// Refused (no time) in their own body, and in a form another gave them (a hex).
+    Resume,
     /// Use a class active (the abilities menu's Class group): rage,
     /// veteran's wind, lay on hands, and, aimed in a direction, smite
     /// and quivering palm (`use:rage`, `use:smite:E`). Takes the time of its cost's action;

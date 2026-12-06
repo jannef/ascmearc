@@ -194,6 +194,7 @@ pub use crafting::seal::MOST_SEALS;
 pub use crafting::set::{SetBand, set_band, settable};
 pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
+pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{
@@ -210,6 +211,7 @@ pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
 pub use health::form::Underneath;
+pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
@@ -493,12 +495,14 @@ impl WorldState {
         crate::magic::drop_pool::note(content, stacks, &mut self.uniques_dropped);
     }
 
-    /// The sky over the current level now, under the weather of the moment (the dev override
-    /// while it lasts): the sun, the moons, and their light through the clouds; `None` on a level
-    /// not under the open sky. The player's perception and creature sight both see this sky.
+    /// The sky over the place the player is in now ([`WorldState::here`]), under the weather of
+    /// the moment (the dev override while it lasts): the sun, the moons, and their light through
+    /// the clouds; `None` in a place not under the open sky. The player's perception and creature
+    /// sight both see this sky.
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
-        self.current().record.kind.is_sky_exposed().then(|| {
-            let over = self.weather_over(content, &self.current_level);
+        let here = self.here();
+        here.kind.is_sky_exposed().then(|| {
+            let over = self.weather_over(content, &here.id);
             let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
             Sky::at(self.time, content.moons(), now)
         })
@@ -516,6 +520,14 @@ impl WorldState {
 
     pub(crate) fn current(&self) -> &LevelState {
         &self.levels[&self.current_level]
+    }
+
+    /// The record of the place the player is in (`docs/design/continuous-world.md` §3.2): on a
+    /// dense level the level's own, on a chunked one the record of the player's chunk. It
+    /// decides the ambient light and the sky of everything the player sees, and of creature
+    /// sight with them.
+    pub(crate) fn here(&self) -> &ChunkRecord {
+        self.current().record_at(self.player().pos)
     }
 
     /// The racial table of `actor`'s body: the player's race when the run has a character, or
@@ -1746,6 +1758,7 @@ impl World {
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
+            Action::Resume => return self.resume_shape(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
             Action::UseAt(active, at) => return self.use_class_at(*active, *at, events),
             Action::UseOn(active, item) => return self.use_class_on(*active, *item),
