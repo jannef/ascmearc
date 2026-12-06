@@ -41,6 +41,14 @@ pub(super) fn ladder_words(ladder: &ascmearc_core::content::SpellLadder) -> Stri
     ladder.words(builtin())
 }
 
+/// Only where `ladder`'s rungs start, as the wiki prints them: `Presence 14, 18, 22` (a ladder
+/// whose values say nothing, a familiar spell's).
+pub(super) fn ladder_scores(ladder: &ascmearc_core::content::SpellLadder) -> String {
+    let scores: Vec<String> = ladder.rungs.iter().map(|(at, _)| at.to_string()).collect();
+    let stat = builtin().english_word(ladder.stat.name(), "Bare");
+    format!("{stat} {}", scores.join(", "))
+}
+
 pub(super) fn glyph(c: char) -> String {
     if c == ' ' {
         "(blank)".into()

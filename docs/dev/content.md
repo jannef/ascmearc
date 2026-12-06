@@ -248,7 +248,7 @@ embedded copy:
   or the feature using it is loaded (`staggered` while a room effect collapses, the other
   statuses while there is a prayer, the creature while there are creatures, the effect while
   there are effects, `bones` while a room is a teeming den, the Pit's terrain while a branch
-  has a `portal`, the anvil while a talent gives Field forge, the neck while companions
+  has a `portal`, the anvil while `data/rules/mend.toml` gives Field forge, the neck while companions
   or familiars are), else `None`: rules code reads `content.ids().staggered`, never the string.
   A new id the engine names goes into that list.
 - **`data/gear_condition.toml`'s keys** (#1556): each `[kinds]` key is some material's `group`,

@@ -31,6 +31,7 @@ fn snel() -> CompanionData {
     CompanionData {
         name: "Snel".into(),
         grade: 1,
+        lift: 0,
         scent: None,
         quarry: None,
     }

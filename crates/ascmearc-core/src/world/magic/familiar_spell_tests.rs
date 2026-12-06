@@ -1,8 +1,9 @@
 //! The familiar spells (`familiar_spell.rs`): a cast brings a familiar, one of its tier alive
-//! refuses it, a higher tier's sends a lower one away, the one remembered comes back, and Old
-//! craft's cut. A human witch in the
-//! showcase (`caster_tests::world_with`, no miscasts).
+//! refuses it, a higher tier's sends a lower one away, the one remembered comes back, Old
+//! craft's cut, and the spell's rung lifting the familiar's grade. A human witch in the showcase
+//! (`caster_tests::world_with`, no miscasts).
 
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{last, run};
 use crate::world::magic::caster_tests::{learn, quiet, world_with};
 use crate::world::*;
@@ -95,4 +96,37 @@ fn old_craft_cuts_only_familiar_spells() {
     };
     assert!(cost(&with, "call_familiar") < cost(&without, "call_familiar"));
     assert_eq!(cost(&with, "evil_eye"), cost(&without, "evil_eye"));
+}
+
+/// A witch whose Presence is `presence`, every other score 14.
+fn witch_of_presence(presence: u8) -> World {
+    let mut w = witch();
+    let mut stats = PerStat::splat(14);
+    stats[Stat::Presence] = presence;
+    w.player_mut().stats = Stats::new(stats, PerStat::splat(40));
+    w
+}
+
+/// The grade of the familiar Call familiar brings a witch of `presence`, after `then` ran.
+fn grade_called(presence: u8, then: &str) -> u8 {
+    let mut w = witch_of_presence(presence);
+    run(&mut w, "use:call_familiar");
+    run(&mut w, then);
+    let id = w.familiar().expect("a familiar");
+    w.state.actors[&id].familiar().expect("data").grade
+}
+
+#[test]
+fn a_higher_rung_familiar_has_a_higher_grade() {
+    let (low, high) = (grade_called(10, "wait"), grade_called(30, "wait"));
+    assert!(low < high, "Presence 30 reaches a higher rung than 10");
+}
+
+#[test]
+fn a_familiars_lift_outlasts_its_masters_levels() {
+    let (low, high) = (grade_called(10, "xp:200000"), grade_called(30, "xp:200000"));
+    assert!(
+        low < high,
+        "grown by its master's level, it keeps its rung's lift"
+    );
 }

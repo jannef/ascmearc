@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Lēof, your hound, pads at your heel.
- A dire warg comes t┌─ Abilities ──────────────────────────────────────────────┐
+ A dire warg comes t┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -15,13 +15,13 @@ expression: shown
                     │   e  Forage             not usable here                  │
                     │   f  Woodcraft…                                          │
                     │   g  Salvage            on something you carry           │
+                    │   h  Make do and mend   nothing to mend                  │
                     │ Weapon skills                                            │
-                    │   h  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   i  Come to heel       no allies here                   │
-                    │   j  Hold here          no allies here                   │
-                    │   k  Set on             no allies here                   │
-                    │   l  Give               not beside you                   │
+                    │   j  Come to heel       no allies here                   │
+                    │   k  Hold here          no allies here                   │
+                    │   l  Set on             no allies here                   │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   Esc close                             │
+                    │ a-l or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

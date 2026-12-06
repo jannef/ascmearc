@@ -28,7 +28,8 @@ remembered one's. A familiar's kill pays as any ally's (`[xp] ally_percent`, or 
 
 `assets/data/familiars.toml` → `content/familiar.rs::FamiliarRules` (`Content::familiars()`,
 `None` without the file: no familiar can be made, and fixtures without it hash as before):
-`names`, `touch` (a `kind = "hex"` spell with a status), `nose`, `[[tier]]` (`FamiliarRules::tier`,
+`names`, `touch` (a `kind = "hex"` spell with a status), `nose`, `rung_grade` and
+`graded_rungs` ("The rung" below), `[[tier]]` (`FamiliarRules::tier`,
 from 1: tier 1's `by_race`, one to three beasts a race, read by `content/race_beasts.rs::by_race`
 as the companion's `[start]` lists are; tiers 2 and 3 a single `list` for every caster,
 `FamiliarTier::list_of` answering it for any race; one or the other, never both; and what the tier
@@ -64,6 +65,17 @@ cast path (`docs/dev/spells.md`): `cast.rs::perform` hands it to `World::cast_fa
   `free_cell_near`; `None` when that has only the player's own cell, or with no list for the
   race: "Nothing comes.", the mana spent;
 - the last turn's perception did not know the new actor, so `make_familiar` perceives once more.
+
+**The rung** (#3105): a familiar spell's `[spell.grows] count` ladder (each of the three, `call_familiar`'s and the higher tiers' alike,
+`presence 14 1, 18 1, 22 1`: the count stays one beast) is only its rung. The load check lets a
+familiar spell have it (`spell_def.rs`'s `Bases::count`) but no rank `roll` row, and
+`SpellData::roll` stays `None`, so nothing shows a roll. `cast_familiar` reads the rung at the
+cast (`Actor::spell_rung` with `Cast::cast_by`: a scroll's at its own rungs) and hands it to
+`make_familiar`, which lifts the grade by `FamiliarRules::lift(rung)` (`familiars.toml`
+`rung_grade` per rung, up to `graded_rungs`) and keeps the lift on the familiar
+(`CompanionData::lift`, 0 for a companion): `grow_companion` adds it to the grade the master's
+level gives, so it stays that far above as she levels. A returning familiar comes at the new
+cast's rung.
 
 **Call familiar** (`spells/call_familiar.toml`, tier 1) is the witch's from level 1 (her table's
 `call_familiar` talent, `kind = "spell"`); its scroll and grimoire teach it to anyone. **Call

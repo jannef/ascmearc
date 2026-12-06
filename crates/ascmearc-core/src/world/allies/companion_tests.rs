@@ -251,6 +251,7 @@ fn adopt(w: &mut World, kind: &str, name: &str) -> ActorId {
         quarry: None,
         name: name.into(),
         grade: 1,
+        lift: 0,
         scent: None,
     });
     id

@@ -19,3 +19,8 @@ effect = { familiar = { tier = 2 } }
 [spell.cast]
 message = "You call low and long into the dark."
 noise = { sound = "chanting", loudness = 10 }
+
+# The rung (docs/dev/familiar.md "The rung"): the count stays one beast; each rung lifts the
+# familiar's grade (familiars.toml `rung_grade`).
+[spell.grows]
+count = "presence 14 1, 18 1, 22 1"

@@ -142,6 +142,14 @@ pub(super) fn rules(content: &Content) -> String {
             ),
         ),
         (
+            "Its level by the call",
+            format!(
+                "{} levels above yours for each rung of the spell that called it, up to rung \
+                 {}; it keeps the lead as you level",
+                r.rung_grade, r.graded_rungs
+            ),
+        ),
+        (
             "Names",
             format!("one of {}: {}", r.names.len(), r.names.join(", ")),
         ),

@@ -1,6 +1,6 @@
 //! Field forge (the craftsperson design §7.7):
-//! the craftsperson's level-32 active, [`ClassActive::FieldForge`], aimed in a direction
-//! (`use:field_forge:E`).
+//! Metalcraft's active (#3126: anyone trained in `data/rules/mend.toml`'s `skill` has it),
+//! [`ClassActive::FieldForge`], aimed in a direction (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
 //!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
@@ -11,7 +11,7 @@
 //!   a level, never the overworld; and no cell whose blocking would cut the level's ways apart
 //!   ([`cuts_the_way`]: a 1-wide corridor, a doorway, the one way to the stairs), since the anvil
 //!   stands in the way for good (#2671). Refused with the reason, taking no time.
-//! - **The work**: the talent's `seconds` (an hour) in turns of the `craft` action
+//! - **The work**: `mend.toml`'s `[field_forge]` `seconds` (an hour) in turns of the `craft` action
 //!   ([`World::work`], the rest's machinery; the last turn cut short to end on time); a
 //!   creature coming into view, a message, or a blow stops it, and nothing is made (the time is
 //!   spent, the ingot kept).
@@ -160,11 +160,10 @@ impl World {
     }
 
     /// The player begins to set an ingot on a heap of stones the way `dir`; refused, taking no
-    /// time, without the talent, on the overworld, without an ingot, with a quest's object as the
+    /// time, without the ability, on the overworld, without an ingot, with a quest's object as the
     /// ingot, or where the ground will not take it (module docs).
     pub(in crate::world) fn start_field_forge(&mut self, dir: Dir) -> Spent {
-        let content = self.content.clone();
-        let Some(seconds) = self.state.player().talent_mods(&content).craft.field_forge else {
+        let Some(seconds) = self.content.mend().map(|m| m.forge_seconds) else {
             return Spent::Nothing;
         };
         if self.state.current().kind() == LevelKind::Overworld {

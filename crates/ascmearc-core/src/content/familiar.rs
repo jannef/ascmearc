@@ -18,6 +18,10 @@ pub struct FamiliarRules {
     pub touch: SpellId,
     /// How far its nose reaches for a master who shares its senses, at the least.
     pub nose: i32,
+    /// The grades each rung of its spell lifts a familiar above its master's (`rung_grade`), for
+    /// the first `graded_rungs` rungs ([`FamiliarRules::lift`]).
+    pub rung_grade: u8,
+    pub graded_rungs: u8,
     /// What a familiar may be called.
     pub names: Vec<String>,
     /// How each kind arrives ("winds about your ankles"), by creature.
@@ -68,6 +72,8 @@ struct File {
     names: Vec<String>,
     touch: String,
     nose: i32,
+    rung_grade: u8,
+    graded_rungs: u8,
     #[serde(default)]
     tier: Vec<TierSpec>,
     arrives: BTreeMap<String, String>,
@@ -108,6 +114,13 @@ impl FamiliarRules {
             }
         }
         out
+    }
+
+    /// The grades a familiar called at its spell's rung `rung` stands above the grade its
+    /// master's level gives: `rung_grade` for each rung up to `graded_rungs`.
+    pub fn lift(&self, rung: usize) -> u8 {
+        let rungs = u8::try_from(rung).unwrap_or(u8::MAX).min(self.graded_rungs);
+        rungs.saturating_mul(self.rung_grade)
     }
 
     /// Every beast a familiar spell may call, each once, tier by tier in file order.
@@ -199,6 +212,8 @@ impl FamiliarRules {
             tiers,
             touch,
             nose: file.nose,
+            rung_grade: file.rung_grade,
+            graded_rungs: file.graded_rungs,
             names,
             arrives,
         })
@@ -236,6 +251,15 @@ mod tests {
                 .unwrap_or_else(|| panic!("{}", race.id));
             assert!(!list.is_empty(), "{}", race.id);
         }
+    }
+
+    #[test]
+    fn the_lift_stops_at_the_last_graded_rung() {
+        let content = crate::test_support::builtin();
+        let rules = content.familiars().expect("familiars.toml");
+        let last = usize::from(rules.graded_rungs);
+        assert!(rules.lift(1) > rules.lift(0));
+        assert_eq!(rules.lift(last + 1), rules.lift(last));
     }
 
     #[test]

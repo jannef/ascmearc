@@ -46,6 +46,15 @@ pub(super) fn abilities(content: &Content) -> String {
             Ability::Class(ClassActive::Rig) => content.rigs().map_or(String::new(), |r| {
                 format!("everyone trained in {}", content.skill(r.skill).name)
             }),
+            // Mending is the professions', the field forge Metalcraft's (#3126), not a class's.
+            Ability::Class(ClassActive::MakeDo) => {
+                "everyone trained in a craft, on what that craft works".into()
+            }
+            Ability::Class(ClassActive::FieldForge) => {
+                content.mend().map_or(String::new(), |m| {
+                    format!("everyone trained in {}", content.skill(m.forge_skill).name)
+                })
+            }
             Ability::Class(active) => class_holders(content, active),
             Ability::Spell(spell) => {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
@@ -211,6 +220,14 @@ pub(super) fn abilities(content: &Content) -> String {
                 let minutes = content.salvage().map_or(0, |r| r.seconds / 60);
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
+            Some(_) if a == Ability::Class(ClassActive::MakeDo) => {
+                let minutes = content.mend().map_or(0, |r| r.seconds / 60);
+                (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
+            }
+            Some(_) if a == Ability::Class(ClassActive::FieldForge) => {
+                let minutes = content.mend().map_or(0, |r| r.forge_seconds / 60);
+                (aim(a.aim(content)), format!("{minutes} minutes"))
+            }
             Some(_) if a == Ability::Forage => {
                 let minutes = content.forage().map_or(0, |r| r.seconds / 60);
                 (aim(a.aim(content)), format!("{minutes} minutes (a forage)"))
@@ -273,6 +290,9 @@ fn read_more(content: &Content, a: Ability) -> String {
             "altars-forges-springs.md#the-makeshift-anvil",
         ),
         Ability::Class(ClassActive::Rig) => page("Rigging traps", "traps.md#rigging-traps"),
+        Ability::Class(ClassActive::MakeDo) => {
+            page("Mending in the field", "crafting.md#mending-in-the-field")
+        }
         Ability::Class(active) => class_of(content, active),
         Ability::Spell(spell) => content.spell_of(spell).map_or_else(
             || page("Magic", "magic.md"),

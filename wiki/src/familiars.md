@@ -68,6 +68,13 @@ dark." Casting a different tier calls a new beast.
 With nowhere near you for it to stand, nothing comes, and the mana is spent. On the overworld it
 joins you at once and steps out at the next place.
 
+### A stronger call
+
+The higher your [Presence](stats.md#what-they-do), the higher the [rung](spellcasting.md#how-a-spell-grows) you cast a familiar spell at,
+and each of the first rungs lifts your familiar's level above yours. It keeps that lead as you
+level. The exact steps are in the familiar's rules below. A familiar that comes back comes at the
+rung of the call that brought it.
+
 ## A greater familiar's senses
 
 A greater or fiend familiar shares what it has with you. It works while the familiar stands on the
