@@ -30,7 +30,6 @@ abilities = [
     { level = 1, talent = "fletcher" },
     { level = 1, talent = "animal_companion" },
     { level = 1, talent = "wild_kinship" },
-    { level = 1, talent = "favoured_prey" },
     { level = 2, talent = "stalkers_eye" },
     { level = 6, talent = "tracker" },
     { level = 6, talent = "barkskin" },

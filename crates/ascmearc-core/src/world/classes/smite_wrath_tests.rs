@@ -48,21 +48,17 @@ fn wrath_on(w: &mut World, target: ActorId, n: usize) -> Vec<i32> {
 }
 
 #[test]
-fn the_paladin_gains_holy_wrath_at_40_and_banishing_at_50() {
+fn the_paladin_gains_banishing_at_50() {
+    // Holy wrath left the table for the Mynster's gifts (#3115): only Banishing smite is by level.
     let mut w = world("paladin");
-    let holds = |w: &World| {
+    let banish = |w: &World| {
         let mods = w.state.player().talent_mods(w.content());
-        let banish = mods.has_active(ClassActive::BanishingSmite);
-        (mods.faith.holy_wrath.is_some(), banish)
+        mods.has_active(ClassActive::BanishingSmite)
     };
-    reach(&mut w, 39);
-    assert_eq!(holds(&w), (false, false));
-    reach(&mut w, 40);
-    assert_eq!(holds(&w), (true, false));
     reach(&mut w, 49);
-    assert_eq!(holds(&w), (true, false));
+    assert!(!banish(&w));
     reach(&mut w, 50);
-    assert_eq!(holds(&w), (true, true));
+    assert!(banish(&w));
     let rows: Vec<_> = (w.perception().abilities().into_iter())
         .map(|a| a.ability)
         .collect();

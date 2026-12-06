@@ -38,6 +38,10 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
   one note (`World::notes`, said after the deed's own lines): the faith's own word for the band
   reached (`faith:<id>.piety.<standing>`), else the band's `rise` or `fall`
   (`piety:band.<id>.rise`). A move within a band says nothing.
+- **The gifts** (`world/faith/gifts.rs`, `docs/dev/faith.md` "Gifts"): a move that rises into
+  another band of the player's own faith, and the dev action `piety:N`, give the faith's gifts of
+  the band reached and the bands below that the player does not hold, each a note after the band's
+  own line. A fall takes nothing back.
 - **The dawn** moves no score: there is no waning, no mending, and no scorn (removed by the
   owner, 2026-11-29). `greet_dawn`, the last thing `daily_stat_check` does (06:00), is only the
   `dawn_sky` deed on a level under the open sky (`LevelKind::is_sky_exposed`). Alignment never
@@ -156,5 +160,5 @@ dawn moving no score, the band notes once (the new bands' too), prayer heard by
 the standing, the craving untouched through dawns, falls, and climbs, saves, the word and Pray's
 clause the player sees and the dumps),
 `world/faith/pray_tests.rs` (`a_god_that_does_not_hear_the_player_is_silent`),
-`world/faith/worship_tests.rs` (worship), `world/faith/heresy_tests.rs` (the hit down to 0, conversion and the new god's table). The wiki's tables
+`world/faith/worship_tests.rs` (worship), `world/faith/gifts_tests.rs` (the gifts: given on a rise and by `piety:N`, kept on a fall; `content/faith_tests.rs` refuses a gift that names no granted talent), `world/faith/heresy_tests.rs` (the hit down to 0, conversion and the new god's table). The wiki's tables
 are `xtask/src/wiki/piety.rs`.

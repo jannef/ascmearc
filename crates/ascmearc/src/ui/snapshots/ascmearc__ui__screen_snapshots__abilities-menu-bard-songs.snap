@@ -6,28 +6,28 @@ expression: shown
  You spend┌─ Abilities ─────────────────────────────────────────────────────── Page 2/2 ─┐
           │                                                                              │
           │ Skills                                                                       │
-          │ > a  Jewelcraft…                                                             │
-          │   b  Metalcraft…                                                             │
-          │   c  Inspire             not enough inspiration                              │
-          │   d  Lullaby             you have too little mana                            │
-          │   e  Pick lock           no lock beside you                                  │
-          │   f  Steal               no one beside you to rob                            │
-          │   g  Forage              not usable here                                     │
-          │   h  Woodcraft…                                                              │
-          │   i  Salvage             on something you carry                              │
+          │ > a  Intimidate          at a place you see                                  │
+          │   b  Jewelcraft…                                                             │
+          │   c  Metalcraft…                                                             │
+          │   d  Inspire             not enough inspiration                              │
+          │   e  Lullaby             you have too little mana                            │
+          │   f  Pick lock           no lock beside you                                  │
+          │   g  Steal               no one beside you to rob                            │
+          │   h  Forage              not usable here                                     │
+          │   i  Woodcraft…                                                              │
+          │   j  Scribe              a scroll of a spell you know                        │
+          │   k  Salvage             on something you carry                              │
           │ Weapon skills                                                                │
-          │   j  Shield bash         you hold no shield                                  │
+          │   l  Shield bash         you hold no shield                                  │
           │                                                                              │
           │                                                                              │
           │                                                                              │
           │                                                                              │
           │                                                                              │
+          │ Threaten a foe you see nearby: unless it keeps its nerve, it flees from you  │
+          │ a moment, longer the better you intimidate.                                  │
           │                                                                              │
           │                                                                              │
           │                                                                              │
-          │ Your work as a jeweller.                                                     │
-          │                                                                              │
-          │                                                                              │
-          │                                                                              │
-          │ a-j or Enter use   > < page   Esc close                                      │
+          │ a-l or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘

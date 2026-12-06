@@ -14,9 +14,13 @@
 //! is heresy (`world/faith/heresy.rs`), and any other faith's living altar refuses the prayer.
 //! An altar named for it glows with its `glow` and is described by its `altar_description`.
 //!
+//! A faith's **gifts** (`gifts`) are talents its god gives the player who reaches a band of piety
+//! with it (`world/faith/gifts.rs`): each names a standing and a talent that is `granted`
+//! ([`Content::check_gifts`], once the talents are loaded).
+//!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
-use super::{Content, ContentError, Face, LightId, PrayerUse, Races, load_table};
+use super::{Content, ContentError, Face, LightId, PrayerUse, Races, Standing, load_table};
 use crate::alignment::Alignment;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -227,6 +231,17 @@ pub(super) struct FaithSpec {
     uses: BTreeMap<PrayerUse, String>,
     #[serde(default)]
     piety: Option<super::FaithPiety>,
+    #[serde(default)]
+    gifts: Vec<Gift>,
+}
+
+/// A gift of a faith's god (`gifts`): the talent it gives the player who reaches `standing`
+/// with it, a `granted` talent by id.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Gift {
+    pub standing: Standing,
+    pub talent: String,
 }
 
 #[derive(Deserialize)]
@@ -269,6 +284,8 @@ pub struct FaithDef {
     /// Its own piety (`[faith.piety]`): deeds and kills over its side's base, its waning, its
     /// words for the standings (`content/piety.rs`).
     pub piety: Option<super::FaithPiety>,
+    /// Its god's gifts, in file order (`world/faith/gifts.rs`).
+    pub gifts: Vec<Gift>,
 }
 
 impl FaithDef {
@@ -367,6 +384,7 @@ impl Faiths {
                 words: spec.words,
                 uses: spec.uses,
                 piety: spec.piety,
+                gifts: spec.gifts,
             });
         }
         Ok(Self { defs, ids })
@@ -432,6 +450,31 @@ impl Content {
     /// Resolves the races' faiths, once both are loaded.
     pub(super) fn resolve_faiths(&mut self) -> Result<(), ContentError> {
         resolve_races(&mut self.races, &self.faiths)
+    }
+
+    /// Checks the faiths' gifts once the talents are loaded: each names a `granted` talent. A
+    /// talent table without the class tree (a fixture's) is not checked, as the class tables
+    /// are not (`content/class.rs`).
+    pub(super) fn check_gifts(&self) -> Result<(), ContentError> {
+        let book = &self.talents;
+        if !book.has_class_tree() {
+            return Ok(());
+        }
+        for (_, faith) in self.faiths.list() {
+            for gift in &faith.gifts {
+                let err = |m: String| {
+                    let at = gift.standing.id();
+                    ContentError::new(DIR, format!("faith `{}`: gift at `{at}`: {m}", faith.id))
+                };
+                let Some(id) = book.id(&gift.talent) else {
+                    return Err(err(format!("no talent `{}`", gift.talent)));
+                };
+                if !book.get(id).granted {
+                    return Err(err(format!("`{}` is no granted talent", gift.talent)));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The faiths (empty without `data/faiths/`).

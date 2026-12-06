@@ -5,27 +5,26 @@ Part of #2791. The final design, merged from round 1 (this file's earlier versio
 is built.
 
 **Approved by the owner, 2026-12-06** (#2983): *"do as recommended with ranger"*. Approved as it
-stands, except Quarry, which is **deferred to its own clean-slate design, #3128**. The answers
+stands, except Quarry, which was **cut, #3145** (the owner, on #3136: "just cut it from the
+game"). The answers
 are in §6.
 
 ## Summary
 
 - **Common system: Quarry**, a hunter's mark (D&D 2024's Favored Enemy became Hunter's Mark).
   Anyone trained in Survival marks one creature they see; blows at it are surer and deadlier, and
-  they sense it nearby through stone. It replaces the kill-count Favoured prey, a passive the player
-  never chooses. **Deferred to its own clean-slate design, #3128**, as rage, martial arts and
-  polymorph were: it adds run state, an ability, a perception sense and a skill benefit, and
-  collides with Fēolaga's existing Quarry power. Until then, Favoured prey stays as it is today.
-  Only round 2's sketch is here (§2), and it binds nothing.
+  they sense it nearby through stone. **Cut, #3145**: with it went the kill-count Favoured prey,
+  Master hunter's prey bonus, Pack tactics' share of it, and Fēolaga's Quarry power. Only round
+  2's sketch is here (§2), and it binds nothing.
 - **Focus is deleted, into stamina**, following martial arts ("Ki is removed, and stamina is a
   pool every character holds"). Rapid shot, Steady hand, the of Steadiness suffix and the crystals'
   focus family go. **Volley becomes a Marksman weapon ability** (value 80, 6 stamina) for anyone.
 - **Archery stances: no.** Marksman is already the archery style with its own ladder.
 - **What is left of the ranger**: its skills and kit, Fletcher, Animal companion, Stalker's eye,
-  and Favoured prey and Master hunter, unchanged until #3128 decides what they become.
+  and Master hunter (its bow and crossbow threat; its prey half cut, #3145).
 - **Machinery**: here, 1 weapon-ability effect arm (`volley`). **Removed**: the Focus pool,
   Rapid shot, Steady hand, `ClassActive::Volley`, `of_steadiness`, the crystals' focus entries.
-  Quarry is counted in #3128.
+  Quarry: cut, #3145.
 
 ## 1. Round 1 vs round 2
 
@@ -39,10 +38,10 @@ are in §6.
 | Got right | Witch familiar overlap; Stalker's eye quote; slice and test detail | the system; Marksman already speeds shots | both |
 | Got wrong | Volley "new weapon-active machinery": payment and `aim = "cell"` exist (`weapon_abilities/gap_shot.toml:8-9`) | the name `quarry` is taken (§2); Focus→stamina needs #3017 first; Quarry sized as a slice, not a design | fixed here |
 
-## 2. Quarry: deferred to its own clean-slate design, #3128
+## 2. Quarry: cut, #3145
 
-Not part of this design and in none of its slices. Round 2's sketch is kept below as a record of
-what was proposed; #3128 starts from a clean slate and need not follow it.
+Not part of this design and in none of its slices: the owner cut it (#3145). Round 2's sketch is
+kept below only as a record of what was proposed.
 
 | Part | Sketch (round 2's, to be redesigned from a clean slate) |
 |---|---|
@@ -52,15 +51,6 @@ what was proposed; #3128 starts from a clean slate and need not follow it.
 | Bonus | to-hit and damage at the quarry, read where Favoured prey is read now (`world/combat/ambush.rs:265-272`) |
 | Tracking | the quarry is sensed within a Survival-grown radius, as Hunter's bond's nose senses (`perception/seeing.rs:336-340`) |
 | Allies | Pack tactics' `shares_favoured_prey` (`talents/pack_tactics.toml:11`) becomes `shares_quarry` |
-
-**Open for #3128, not here:**
-- **The name is taken.** Fēolaga's power is already `Power::Quarry`: what its arrows hit becomes
-  the companion's quarry (`world/allies/quarry.rs:1-15`, `CompanionData::quarry`). The design either
-  folds it in (your shot marks your quarry) or picks another word.
-- Whether Sworn foe (`talents/sworn_foe.toml`, any chosen tag) stays beside Quarry.
-- Removing `quests.prey()` (`world/people/quest.rs:175`; read at `ambush.rs:269`, `pack.rs:79`).
-
-Until #3128 lands, Favoured prey, Master hunter and Pack tactics stay exactly as they are today.
 
 ## 3. Focus into stamina (this design's slices)
 
@@ -87,12 +77,12 @@ its skill, like Gap shot.
 | Level | Talent | After |
 |---|---|---|
 | 1 | Fletcher, Animal companion, Wild kinship | unchanged |
-| 1 | Favoured prey | unchanged; what it becomes is #3128's |
+| 1 | Favoured prey | **cut**, #3145 |
 | 2 | Stalker's eye | unchanged (ruling below) |
 | 6-40 | Tracker, Barkskin, Nightsight, Water walking, Pack tactics, Hunter's bond, Sic 'em, Evasion | unchanged (shared kinds, spells, Wayfarer picks: #2793) |
 | 12 | Rapid shot | **removed** |
 | 50 | Volley | **removed**: Marksman 80 for anyone |
-| 60 | Master hunter | unchanged; what its `favoured_prey` line becomes is #3128's |
+| 60 | Master hunter | its `favoured_prey` line cut (#3145); the bow and crossbow threat stays |
 
 Skills and kit unchanged (`classes/07-ranger.toml:6`).
 
@@ -105,13 +95,12 @@ rangers free at a low empty level (not pickable)"*. `sees_unaware` is not ranger
 
 ## 5. Slices (test-first), after #3017
 
-Quarry is in none of them (#3128). Two slices, so that each PR stays small:
+Quarry is in none of them (cut, #3145). Two slices, so that each PR stays small:
 
 1. **Volley a Marksman weapon ability.** Red: `use:volley:X,Y` by a commoner with Marksman 80 and
    the stamina looses the volley's shots (today refused: no Volley). Then the talent, its row in
    the ranger's table and `ClassActive::Volley` go.
-2. **Focus removed.** After 1. Red: a resource `focus` is unknown to the loader; Fēolaga's bite
-   restores stamina. Then delete Rapid shot, Steady hand, the suffix (Onrǣs to `tireless=4`), the
+2. **Focus removed.** After 1. Red: a resource `focus` is unknown to the loader. Then delete Rapid shot, Steady hand, the suffix (Onrǣs to `tireless=4`), the
    crystals' entries and Focus; `focus_tests.rs` goes with its code.
 
 May move: `abilities-menu-sic` (`crates/ascmearc/src/ui/screen_snapshots/abilities.rs`), runs
@@ -126,9 +115,8 @@ lang (`data/talent`, `lexicon`). Saves are pinned per version: no shim.
 The owner, 2026-12-06: *"do as recommended with ranger"*. Each recommendation is taken; none
 conflicts with an owner ruling on the PR (the one quoted, #776's "not pickable", is kept in §4).
 
-1. **Quarry as its own clean-slate design issue?** **Yes: #3128.** Quarry stays as it is today
-   until it lands; round 2's questions on it (tracking, who marks) are that design's, not settled
-   here.
+1. **Quarry as its own clean-slate design issue?** It was split out to #3128, then **cut,
+   #3145**.
 2. **Volley at Marksman 80 or 100?** **80**: 100 is the ladder's top, kept free.
 3. **Rapid shot deleted, not moved?** **Deleted**: Marksman's speed curve already does it for
    anyone. A ranger loses 10 % off shots at level 12.

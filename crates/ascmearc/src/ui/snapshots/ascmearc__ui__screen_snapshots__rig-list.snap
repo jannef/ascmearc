@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
- lungs. You learn Hardy. You learn Healthy. You learn Unbowed. You learn Mighty kick. You --more--
+ You learn Sworn foe (giant).
+ You learn Sworn foe (goblin).
 
 
 

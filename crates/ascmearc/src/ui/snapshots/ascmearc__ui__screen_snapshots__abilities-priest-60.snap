@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- Your abjuration improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
- lungs. You le┌─ Abilities ────────────────────────────────────────────── Page 1/2 ─┐rly --more--
+ You learn Sworn foe (hobgoblin).
+ You learn Swo┌─ Abilities ────────────────────────────────────────────── Page 1/2 ─┐
               │                                                                     │
               │ Birth sign                                                          │
               │   a  Transfixing stare  at a place you see                          │
@@ -23,12 +22,12 @@ expression: shown
               │   k  Rebuke VS          8d6 fire, burns one in four, 34 mana, aimed │
               │ Skills                                                              │
               │   l  Decipher           no unknown scroll                           │
-              │   m  Heal               nothing to treat                            │
               │                                                                     │
               │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
               │ answer costs some of your god's regard, and a god asked too often   │
               │ answers with its wrath as well.                                     │
               │                                                                     │
               │                                                                     │
-              │ a-m or Enter use   > < page   Esc close                             │
+              │                                                                     │
+              │ a-l or Enter use   > < page   Esc close                             │
               └─────────────────────────────────────────────────────────────────────┘

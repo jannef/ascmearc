@@ -156,9 +156,6 @@ pub enum OffenceEffect {
     Penetration { damage: String, value: i32 },
     /// Its blows that hit a creature suffering `status` do `value` more damage (Poison lore).
     StatusDamage { status: String, value: i32 },
-    /// Against the creature type it has killed most (ties: the first to get there), its attacks
-    /// are this much likelier to hit and do this much more damage (Favoured prey).
-    FavouredPrey { to_hit: i32, damage: i32 },
     /// Against creature types that carry the tag it was taken for (a `choice = "tag"`), its
     /// attacks are this much likelier to hit and do this much more damage (Sworn foe).
     SwornFoe { to_hit: i32, damage: i32 },
@@ -213,7 +210,7 @@ impl WayAttacks {
 impl OffenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`OffenceEffect`]).
-    pub const KINDS: [&'static str; 33] = [
+    pub const KINDS: [&'static str; 32] = [
         "ability_value",
         "attack_price_percent",
         "best_skill_threat",
@@ -221,7 +218,6 @@ impl OffenceEffect {
         "critical_confirm",
         "critical_penetration",
         "critical_status",
-        "favoured_prey",
         "ferocity",
         "free_blow",
         "grip",
@@ -324,8 +320,6 @@ pub struct OffenceMods {
     pub unarmed_on_hit: Vec<OnHit>,
     /// Damage more against a creature suffering a status: `(status, value)`.
     pub status_damage: Vec<(StatusId, i32)>,
-    /// To hit and damage against its favoured prey (Favoured prey, Master hunter).
-    pub favoured_prey: (i32, i32),
     /// To hit and damage against the creature types carrying each tag, by tag (Sworn foe).
     pub sworn_foe: Vec<(String, i32, i32)>,
     /// To hit and damage against a creature type carrying any tag of `sworn_foe`'s, once.
@@ -481,10 +475,6 @@ impl OffenceMods {
                         chance,
                     });
                 }
-            }
-            OffenceEffect::FavouredPrey { to_hit, damage } => {
-                self.favoured_prey.0 += to_hit;
-                self.favoured_prey.1 += damage;
             }
             OffenceEffect::SwornFoe { to_hit, damage } => {
                 let tag = choice.unwrap_or_default().to_string();
