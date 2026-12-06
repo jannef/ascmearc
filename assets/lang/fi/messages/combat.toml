@@ -86,7 +86,7 @@ shield_wrath = { text = "Vastaat iskuun pyhällä vihalla!", of = "9a6276" }
 # `verb` ("ampua", "heittää") is not said: the missile flies, said alone.
 shot = { text = "{what:Counted_nom} lentää.", of = "0c868a" }
 skill_risen = { text = "Tunnet olevasi taitavampi {how:bare}.", of = "be8e74" }
-slams = { text = "{who:Nom} rysähtää pysähdyksiin.", of = "0b680b" }
+slams = { text = "{who:Nom} pysähtyy rysähtäen.", of = "0b680b" }
 something_dies = { text = "Jokin kuolee.", of = "fd9a9e" }
 staggers = { text = "{who:Nom} horjahtaa.", of = "9f3bd4" }
 # `from`: what turned the blow ("kilpi", "torjunta"), the player's.
