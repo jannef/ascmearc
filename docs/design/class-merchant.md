@@ -1,115 +1,142 @@
 # The Merchant enhances shared systems (#2806)
 
-**Approved by the owner, 2026-12-06.**
+Part of #2791. Round 3, written against `origin/main` 3d6184bb7. Paths are under `assets/data/`
+and `crates/ascmearc-core/src/` unless given in full.
 
-**Amended by the owner, 2026-12-06 (#3101): "investing -> revert to merchant only".** Investing
-is the merchant's own again: Factor Wulfrun keeps the desk (one partner, in Cēaptūn), but she
-deals only with a holder of the merchant's **Invest** (id `invest`, effect `invest`), as before
-#3051, and Shrewd investor's +10 basis points are gone with the shared system they enhanced.
-Where this file says "anyone" or "Shrewd investor" below, read "a merchant" and "Invest".
-
-Part of #2791. The final design, merged from round 1 (a Delver pick for Invest) and round 2
-(investing for everyone). Written against `origin/main` 3ce4b3787. Nothing here is built. Paths are
-under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceaptun.toml` is
-`assets/campaigns/ascmearc/data/towns/ceaptun.toml`.
+**What came before.** Rounds 1 and 2 were approved by the owner on 2026-12-06 and are built:
+investing opened to everyone at Factor Wulfrun (#3051), and Deep pockets was removed (#3042). The
+owner then put investing back to the merchant's own (#3101, built by #3138): *"investing -> revert
+to merchant only"*. That ruling is settled, and this round does not reopen it. Rounds 1 and 2
+kept Merchant's eye as the merchant's own, on #816. That leaves it as the one Merchant mechanic no
+one else can reach, so this round asks how it becomes common.
 
 ## Summary
 
-- **The common system: investing in Cēaptūn, open to everyone** (reverted to the merchant's own,
-  #3101). Today only a merchant can put
-  gold to work, through a business partner placed only in a merchant's run. Instead **Factor
-  Wulfrun**, who already "keeps the ledgers" and sells appraisals, takes anyone's stake. The fund,
-  its weekly random return, the quest bonus, the stake lost if she dies, and Cēaptūn's better
-  restocking all stay as built. Only the gate and the desk change. Every player gains a gold sink
-  with a reason, a place to leave coin, and better shops the more they put in.
-- **It needs no design issue of its own.** Unlike rage or martial arts, the system is already
-  built and generic (`invest.rs`, `restock.rs`); this design opens it. It is specified in full below.
-- **The merchant enhances it with one talent:** Invest becomes **Shrewd investor** (same id):
-  +10 basis points on every week's return. With the base at 10 (`rules/invest.toml`, `week`),
-  that is about 5 % a year for anyone, about 11 % for a merchant.
-- **Haggler and Merchant's eye stay**, unchanged: they already enhance shared systems (shop favour,
-  identification), and both are owner rulings.
-- **Deep pockets is removed** (decision 2). Pack mule stays.
-- **Machinery: negative.** Gone: the invest `[[town.servant]]`, `business_partner.toml`,
-  `partners.toml` en and fi (127 + 122 lines), the talent check in `invests()`, the
-  `weightless_coins` effect. Added: Wulfrun's `[dialogue.partner]` words (en, fi) and a value on
-  the talent's effect.
+- **The common system: Merchant's eye becomes Appraise's use.** Anyone with Appraise at 50 or
+  more (a number in data) can look over a thing they carry and learn what it is. It works as the
+  merchant's ability does today: the time of a reading, no mana, no limit. This is the pattern of
+  the craftsperson's Rig and the bard's Throw your voice: a class's action goes to its skill.
+- **The merchant enhances it** by having the look from level 1, whatever their Appraise. The
+  talent `merchants_eye` stays and still gives it. Only its row moves from level 12 to level 1.
+  It is the Pick lock pattern: the skill **or** a talent (`ability.rs:761-764`).
+- **Every player gains** an identification that grows from their own skill. A thief, a bard or a
+  craftsperson who trains Appraise reaches it without a scroll, a spell, or Wulfrun's fee of 100
+  gold an article.
+- **Machinery:** 1 `had_by` arm, 1 entry in `Ability::source`, and a `[merchants_eye]` section in
+  `rules/tuning.toml` (`skill`, `from`). **Removed:** nothing.
+- **Unchanged:** Haggler, Invest (#3101), Pack mule, the kit, the skills, and the commoner.
 
 ## What the merchant has today (verified)
 
-| Row (level) | Where | Verdict |
-|---|---|---|
-| Haggler (1) | `talents/haggler.toml:5-8`; favour is everyone's (Negotiation's bargain, `world/people/shop.rs:254-258`; Diplomat) | **stays**, an enhancer; owner #787 |
-| Invest (1) | `talents/invest.toml`; gate `invests()` `world/classes/invest.rs:126-134`; town found by the talent `:138-149` | **becomes Shrewd investor**; investing opens to all |
-| Deep pockets (6) | `talents/deep_pockets.toml`; `burden.rs:244-251` | **removed** (decision 2) |
-| Pack mule (6) | a Grit pick already (`talents/pack_mule.toml`) | stays |
-| Merchant's eye (12) | `world/classes/merchants_eye.rs`; Appraise, the scroll, the spell and Wulfrun's paid appraisal (`dialogue/ceaptun.toml:252-268`) identify for everyone | **stays**, an enhancer; owner #816 |
+Class table: `classes/15-merchant.toml:12-17`.
 
-Already generic: the partner's death keys on any dialogue with `[dialogue.partner]` words
-(`invest.rs:345-353`), and Cēaptūn's restock reads `state.fund` whoever holds it
-(`ceaptun.toml:25` `invest = { share = 100 }`, `world/people/restock.rs:50-54`). The class table is
-`classes/15-merchant.toml:12-18`; nothing in code reads the class (round 1, `git grep '"merchant"'`).
+| Row (level) | Where | Shared? | Verdict |
+|---|---|---|---|
+| Haggler (1) | `talents/haggler.toml` (`favour_percent` 15) | yes: favour is everyone's, from Presence, Negotiation's `bargain` and the talents (`world/people/shop.rs:257-258`); Diplomat has the same effect (`talents/diplomat.toml`) | stays, an enhancer (#787) |
+| Invest (1) | `talents/invest.toml`; the gate is `invests()`, `world/classes/invest.rs:126` | no, by the owner's ruling | stays the merchant's (#3101, settled) |
+| Pack mule (6) | `talents/pack_mule.toml`, a Grit pick | yes | stays |
+| Merchant's eye (12) | `talents/merchants_eye.toml`; `world/classes/merchants_eye.rs` | **no**: `Ability::Class` is had only through the talent (`ability.rs:748-751`) | **becomes Appraise's use** (§1) |
 
-## The shared system: investing with Factor Wulfrun
+Identification is already shared: Appraise tells a carried thing now and then each hour
+(`skills/appraise.toml`, the `identify` benefit, 2 % to 20 %), and there is a scroll
+(`objects/scroll_of_identify.toml`), a spell (`spells/identify.toml`), a prayer's use (`prayer.toml:189`)
+and Wulfrun's paid appraisal (`campaigns/ascmearc/data/dialogue/ceaptun.toml:292-304`). Only the
+look on demand is the merchant's.
+
+Merchant's eye is not a spell-like. It draws no mana and is a careful look by a trained eye, so it
+belongs to a skill, as Throw your voice does, and does not become a spell.
+
+## 1. Merchant's eye, Appraise's use
 
 | Rule | Now | After |
 |---|---|---|
-| Who | holders of `invest` (`invests()`) | ~~anyone~~ holders of `invest` again (#3101, the owner: "investing -> revert to merchant only") |
-| With whom | a partner of the merchant's race, `[[town.servant]] talent = "invest"` (`ceaptun.toml:53-64`) | Wulfrun: her dialogue gets `[dialogue.partner]` words (posh register, en and fi) |
-| Which town | the first servant whose talent invests (`invest.rs:138`) | the town of the dialogue with partner words (`content/town.rs:228`, `town_of`) |
-| Quest bonus | `bonus.quest` per Cēaptūn quest; `fire_deep = 6` on the servant entry (`ceaptun.toml:64`) | unchanged; `fire_deep = 6` moves to Wulfrun's partner entry |
-| Fees, dice, steps | `rules/invest.toml` (fees 2 %, `week = { base = 10, dice = "4d201-404" }`) | unchanged |
-| Death | the partner's death zeroes the stake | Wulfrun's does; no code change. A town outrage is the player's own doing (softlock guidance) |
-| Restock | the merchant's stake raises Cēaptūn's stock | anyone's does |
+| Who | holders of the talent: the merchant from 12 | anyone whose Appraise is at `from` or more (`skill_value_of`, `world/turn/actor.rs:619`, which counts what lifts it, such as the `of_appraisal` affix), **or** a holder of the talent: the merchant from 1 |
+| What, cost | identifies one carried stack as the scroll does, for the time of a `read` (`content/class.rs:730`); no check, no mana, no cooldown | unchanged |
+| Where it is listed | the abilities menu's Class group | the Skill group, as Rig, Make do and Field forge are (`ability.rs:954-956`); still Class for the talent's holder (`Ability::source_for`, `ability.rs:990`) |
+| Data | none | `rules/tuning.toml`: `[merchants_eye] skill = "appraise"`, `from = 50` (1 to 200) |
 
-**Not taken.** Round 1's Delver pick at Negotiation 20: it keeps the class-only partner and adds
-a placing line in `World::learn`, a data-flag shuffle of the kind the owner rejected on #2973.
-Coins stay 10 g each; the fund is not a bank (it can shrink, and withdrawing costs 2 %).
+The code is one arm in `Ability::had_by` (`ability.rs:731`), beside Rig's, and Mark's bar
+(`ability.rs:790`, `rules/mark.toml` `skill`, `from`) is its model:
 
-## What is left of the merchant
+```rust
+// Merchant's eye is Appraise's from `from`, and the talent's holder's (#2806).
+Ability::Class(ClassActive::MerchantsEye) => {
+    let t = &content.tuning().merchants_eye;
+    actor.talent_mods(content).has_active(ClassActive::MerchantsEye)
+        || actor.skill_value_of(content, t.skill) >= t.from
+}
+```
+
+`may_use_class` already goes through `had_by` (`world/classes/class_ability.rs:142-156`), so the
+use path, the refusals and the training (`StatUse::Identified`) do not change. The name stays
+Merchant's eye (Q4).
+
+**Why a bar, and not "trained at all"** as for Rig and Throw your voice: five classes start
+trained in Appraise (bard, thief, craftsperson and merchant always; wizard and aristocrat by
+chance; `classes/*.toml`). With no bar, every bard and thief would identify everything for free
+from level 1, and the scroll, the spell and Wulfrun's service would be worth little. Mark's bar is
+30 Survival. Identifying is worth more, so the bar is higher.
+
+## 2. What is left of the merchant
 
 | Level | Now | After |
 |---|---|---|
 | 1 | Haggler | Haggler |
-| 1 | Invest | Invest, unchanged (#3101; Shrewd investor, built by #3051, reverted) |
-| 6 | Deep pockets | — |
+| 1 | Invest | Invest |
+| 1 | — | Merchant's eye (moved from 12) |
 | 6 | Pack mule | Pack mule |
-| 12 | Merchant's eye | Merchant's eye |
+| 12 | Merchant's eye | — |
 
-Kit and skills unchanged (Appraise and Negotiation `2d6+10`, `classes/15-merchant.toml:6`): the
-starting package is to start rich and trained in the two economic skills.
+The kit and the skills stay as they are (Appraise and Negotiation `2d6+10`, both `known_for`,
+`classes/15-merchant.toml:6-7`). The merchant starts with what others reach by training: a
+merchant at level 1 knows goods as a thief does at Appraise 50. The kit's scroll of identify
+stays. It is a ware to sell as much as a tool.
 
 ## Owner rulings relied on (verbatim)
 
-- #787, quoting the owner (2026-11-01): "purge most of shop favour class abilities, leave one for
-  merchant (and that's all)". Haggler stays; no haggling system is added.
-- #816 (2026-11-02): "get rid of identification talents. give item identification as an ability to
-  merchant class". Merchant's eye stays.
-- #1407 (2026-11-13): "re-enable the merchant class, with a business partner in Cēaptūn and the
-  Invest ability". Moving the partner to Wulfrun changes this: decision 3.
+- #816 (2026-11-02): "get rid of identification talents. give item identification as an ability
+  to merchant class". The merchant keeps it as a class ability, from level 1 now. Anyone else
+  reaches it only through a skill, never a talent, so no identification talent comes back.
+  Opening it to others still changes this ruling: Q1.
+- #787 (2026-11-01): "purge most of shop favour class abilities, leave one for merchant (and that's
+  all)". Haggler stays.
+- #3101 (2026-12-06): "investing -> revert to merchant only". Settled. Invest is untouched.
+- The commoner is not touched.
 
-## Slices (test first)
+## Slice (test first; one PR)
 
-1. **Investing for everyone** (core, data, en and fi, wiki).
-   - Red: `invest_tests`: a character with no talents is offered the invest step by Wulfrun (red:
-     no topics). `week_return` with an `invest_return` holder equals base + 10 + bonus + the same
-     week's roll (the formula; red: no such effect).
-   - Code: drop the talent check in `invests()`; `partner_town()` via `town_of`; `FortuneEffect::Invest`
-     takes a value, added to `week_return`'s `bonus` (`invest.rs:114`).
-   - Data: Wulfrun's partner words and bonus; delete the invest servant entry, `business_partner.toml`,
-     `partners.toml` (en, fi); `talents/invest.toml` renamed and reworded (en, fi).
-   - Tests that change: `a_merchant_has_invest_and_a_partner_of_their_race_and_no_one_else`
-     (`invest_tests.rs:80-102`) is replaced; balance probes `invest_year_*` re-measured.
-   - Docs: `spec/12-character.md:173` (Invest → Shrewd investor; investing in `shops`), `docs/dev/npcs.md`,
-     `docs/dev/progression.md`, `talents/README.toml`. Wiki: "Investing" moves from
-     `class-merchant.md` to `shops.md`; the class page keeps one line. Saves pinned, no shim.
-2. **Remove Deep pockets** (data, `burden.rs:244-251` and the effect kind, wiki, lang). A removal:
-   the existing burden tests stay green.
+1. **Merchant's eye is Appraise's from 50** (core, data, en and fi, docs, wiki).
+   - Red, in `world/classes/merchants_eye_tests.rs`:
+     `anyone_with_appraise_at_from_looks_things_over`: a character with no talents and Appraise
+     at `from` identifies a ring for the time of a reading (red today: "You have no such
+     ability."). Its pair, `below_from_without_the_talent_it_is_refused`, guards the bar.
+     `the_merchant_gains_it_at_level_twelve` becomes `..._at_level_one`.
+   - Code: the `had_by` arm, MerchantsEye in `Ability::source`'s Skill arm, the `[merchants_eye]`
+     tuning (`content/tuning.rs`, checked as `throw_voice.range` is, `:264`).
+   - Data: `rules/tuning.toml`, `classes/15-merchant.toml` (row 12 → 1),
+     `talents/merchants_eye.toml`'s description, and the ability's description. Each is in en and
+     in fi (`assets/lang/fi/data/talent.toml`).
+   - Snapshots: `abilities_menu_merchants_eye` (`crates/ascmearc/src/ui/screen_snapshots/abilities.rs`)
+     needs no `xp:40000` any more, and the `abilities` dump row reads `(skill)` for a non-merchant.
+   - Docs: `spec/12-character.md:136` (Appraise's line), `docs/dev/progression.md:32,206`,
+     `docs/dev/magic-items.md:88`, `talents/README.toml:656`. Wiki: `class-merchant.md`,
+     `skills.md` (Appraise), `magic-items.md:195`, `scrolls.md:71`, `wands-and-rods.md:43`,
+     with `xtask/src/wiki/talents/fortune.rs:125` reading `from`.
+   - Saves are pinned to the version, with no shim.
 
-## Decisions (the owner, 2026-12-06)
+## Open questions for the owner
 
-1. **The merchant's enhancer is a better return**: +10 basis points on every week's return, not
-   waived fees.
-2. **Deep pockets is removed.**
-3. **The partner of the player's race (#1407) becomes Wulfrun for everyone**: one desk, one place;
-   the merchant keeps no partner of their own.
+1. **Should Merchant's eye become Appraise's use?** The 2026-12-06 approval kept it the
+   merchant's own, on #816. **Recommended: yes.** It is the one Merchant mechanic left that no
+   one else can reach, and the craftsperson's and the bard's actions went to their skills the
+   same way. The alternative is to keep it the merchant's own, as approved, and close #2806 with
+   no change.
+2. **The bar: Appraise 50** (`from`, in data). **Recommended: 50.** The other choice is "trained
+   at all", as for Rig and Throw your voice. That makes identifying free for every bard and thief
+   from level 1.
+3. **The merchant's row: level 1** (from 12). **Recommended: level 1.** Merchants start at
+   Appraise 12 to 22 and are known for it, so at 12 they would often have reached 50 already, and
+   the row would give nothing.
+4. **The name stays "Merchant's eye"** for everyone (no id or lang churn, and a thief may have a
+   merchant's eye). **Recommended: keep it.** The other choice is to rename the use (for example
+   "Look over") and keep "Merchant's eye" as the talent's name.
