@@ -1143,9 +1143,6 @@ description = { text = "Satut helposti: kova isku saa sinut vuotamaan pahemmin v
 [thrifty_drinker]
 description = { text = "Siemailet sen, minkä muut hörppäävät: silloin tällöin juomasi juoma jättää pulloon vielä toisen kulauksen.", of = "fe0dcb" }
 
-[throw_voice]
-description = { text = "Saa ääni kuulumaan lähellä näkemästäsi paikasta (kyky): sen kuulevat menevät katsomaan sinne.", of = "d7f821" }
-
 [thrower]
 description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hieman nopeammin.", of = "7409f5" }
 

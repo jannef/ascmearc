@@ -315,7 +315,6 @@ tentacles = { word = "Lonkero/2", plural_only = true }
 thick_skin = "Paksu/1 nahka/9*D"
 thin_skinned = "Ohut|ihoinen/38"
 thrifty_drinker = "Siemailija/12"
-throw_voice = "Äänen|heitto/1*C"
 thrower = "Heittäjä/10"
 thunderclap = "Jyrähdys/39"
 tidal = "Vuoro|vesi/27"

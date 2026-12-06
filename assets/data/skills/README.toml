@@ -32,6 +32,7 @@
 #                 "feint" (a roll of the feint rider on a weapon attack, made or not),
 #                 "talk_past" (a try at talking past a party met on the overworld, whatever
 #                 comes of it),
+#                 "throw_voice" (a voice thrown, whatever comes of it),
 #                 "rough_step" (a step onto ground that slows and is not water: bush, reeds,
 #                 rubble, ice), "staggered" (an action taken Staggered),
 #                 "song" (a song sung, whatever it does), "wade" (a step wading through water
@@ -87,6 +88,8 @@
 #                 rider's roll, at most 20; trained, a skill with it lets you feint as you attack
 #                 at all: rules/feint.toml), "talk_past" (points added to the difficulty of the
 #                 Willpower check a party's leader makes when you talk past them, at most 20),
+#                 "throw_voice" (no points, a gate: trained, a skill with it gives the Throw
+#                 your voice ability),
 #                 "intimidate" (points added to
 #                 the difficulty of the Willpower check your war cry asks of those who hear and
 #                 see you, at most 20), "song_degrees" (degrees added to what your songs give,
