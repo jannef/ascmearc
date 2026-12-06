@@ -1,0 +1,28 @@
+# The beasts (docs/dev/creatures/beasts.md): the sheep, the body of the hostile spell Sheep (the
+# status `sheeped`, docs/design/polymorph.md §6). Met only as that form: no population names it,
+# it is never tamed, and it strays nowhere. Wildlife: it fights no one unless it is someone's.
+[[creature]]
+id = "sheep"
+level = 1
+xp = 5
+name = "sheep"
+plural = "sheep"
+glyph = "q"
+fg = "#e6e0cf"
+speed = 1000
+faction = "wildlife"
+tags = ["beast", "breathing"]
+alignment = "neutral"
+sight = 10
+footsteps = 30
+ears = 2
+weight = 60000
+stats = { strength = 8, dexterity = 9, toughness = 8, intelligence = 2, willpower = 6, presence = 6 }
+base_hp = 4
+depart = "trots off, bleating"
+on_eat = { message = "Mutton, and raw. It fills you up.", satiation = 800 }
+[creature.attack]
+damage = "1d2"
+damage_type = "bludgeoning"
+name = "butt"
+verb = "butts"

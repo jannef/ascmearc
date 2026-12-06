@@ -456,6 +456,27 @@ fn killing_a_peaceful_neutral_person_is_evil() {
 }
 
 #[test]
+fn killing_a_peaceful_person_in_a_beasts_form_is_no_hunt() {
+    // In a beast's form (Sheep's, here a deer's), the warlock is still a person who talks:
+    // killing them is no beast's hunt.
+    let mut files = files_with("#####\n#V@.#\n#####\n");
+    files.insert(
+        "data/status/790-deer_shaped.toml",
+        "[[status]]\nid = \"deer_shaped\"\nname = \"Deer-shaped\"\nmax = 1\neases = 60\n\
+         form = \"deer\"\n",
+    );
+    let content = Content::load(&files).expect("test content is valid");
+    let mut w = World::new(Arc::new(content), "yard", None).expect("world");
+    let warlock = ActorId(1);
+    w.state.actors.get_mut(&warlock).unwrap().alignment_override = Some(Alignment::Neutral);
+    let shaped = w.content().status_id("deer_shaped").expect("the form");
+    w.afflict(warlock, shaped, 1, None, &mut Vec::new());
+    assert!(w.state.actors[&warlock].underneath.is_some(), "in the form");
+    kick_to_death(&mut w, Dir::W);
+    assert_eq!(score(&w), -100);
+}
+
+#[test]
 fn a_beast_may_be_hunted() {
     // A deer: neutral, no words.
     assert_eq!(after_killing("#####\n#d@.#\n#####\n"), 0);

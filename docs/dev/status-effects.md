@@ -45,14 +45,21 @@ sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a b
 `sapient` a talent's `needs_slots` effects lie dormant (docs/dev/profane-gifts.md "The body").
 A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
-form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`). `Underneath` is left out of saves while `None`, and
+form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`), and its kill
+is its true type's (`World::dies` credits, tallies, and checks `unique` and a Pit's warden by
+`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, Malison's
+tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
+in a form acts by its body's type: a sheeped caster has the sheep's empty `spells` and casts
+nothing (`world/health/sheep_tests.rs`). `Underneath` is left out of saves while `None`, and
 its stash while empty. **Bear shape** (#3034, `world/health/bear_shape_tests.rs`): the druid's
 level-1 spell (`talents/bear_shape.toml`, `spells/bear_shape.toml`: Transmutation, buff, self,
 degrees grown as Haste's) gives `bear_shaped` (`form = "bear"`, `eases` 60, `max` 6). A form the
 actor took itself (`Actor::shaped_by_itself`: the form status's `by` is the actor, as a buff cast
 on oneself gives) ends at will: `Ability::Resume` (the Racial group, `use:resume_shape`,
 `Action::Resume`, priced as a `wait`) removes the status and runs `World::ended`, which reshapes;
-a form another gave (a hex's `by` is its caster; `afflict:` gives none) is not had.
+a form another gave (a hex's `by` is its caster; `afflict:` gives none) is not had. **Sheep**
+(#3037): `sheeped` (Sheep's hex, `form = "sheep"`; docs/dev/spells.md) is such a form, on the
+player or a creature.
 
 Status effects and healing (M24, #138; **diseases, #139,
 build on this**): statuses are data, `data/status/` (`content/status.rs`: `StatusDef` with

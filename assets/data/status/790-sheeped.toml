@@ -1,0 +1,13 @@
+# Sheep's hex (spells/sheep.toml; docs/design/polymorph.md §6): a sheep's body for a while. The
+# form melds everything carried and gives the sheep's table in place of its sufferer's own
+# (`world/health/form.rs`); its faction and side stay its own.
+[[status]]
+id = "sheeped"
+name = "Sheep-shaped"
+seen = "sheep-shaped"
+max = 6
+stacking = "refresh"
+eases = 60
+form = "sheep"
+start = "Your body twists and shrinks: you are a sheep!"
+end = "You are yourself again."

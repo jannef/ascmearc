@@ -1,9 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- You pick up a pewter rod and an obsidian rod.
+ You pick up an obsidian rod and a tin rod.
  This is a rod of digging! This is a rod of sleep!
 
 

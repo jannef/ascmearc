@@ -1,0 +1,31 @@
+# Sheep (docs/design/polymorph.md §6): the hostile polymorph. Its target takes a sheep's body
+# for a while (the status `sheeped`): melded gear, a butt for a blow, no spells. Balance later.
+[[spell]]
+id = "sheep"
+name = "Sheep"
+description = "Hex a foe you see nearby: a sheep for a while, its gear melded into the fleece, a butt its only blow."
+difficulty = 16
+school = "transmutation"
+kind = "hex"
+shape = "ray"
+resolution = "auto"
+components = ["verbal", "somatic"]
+range = 6
+effect = { status = "sheeped" }
+
+[spell.grows]
+range = "willpower 14 7, 18 8"
+degrees = "presence 14 2, 18 3"
+
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`), as Curse of
+# sloth's.
+[spell.ranks]
+2 = { cells = 1 }
+3 = { degrees = 1 }
+4 = { mana_off = 10 }
+5 = { time_off = 15 }
+6 = { degrees = 1 }
+7 = { cells = 1 }
+8 = { time_off = 15 }
+9 = { degrees = 1 }
+10 = { mana_off = 40 }
