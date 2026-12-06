@@ -162,7 +162,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         })
     };
     let caster_styles: Vec<Value> = (table.styles())
-        .filter(|(id, _, style)| style.grip.casts() && view.own_weapon_skills().holds(*id))
+        .filter(|(id, _, style)| style.casts() && view.own_weapon_skills().holds(*id))
         .map(|(id, ..)| ranked(id))
         .collect();
     let traps: Vec<Value> = (view.known_traps().into_iter())

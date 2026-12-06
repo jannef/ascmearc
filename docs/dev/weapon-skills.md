@@ -133,6 +133,21 @@ attack `with` the off-hand weapon or the shield (`Actor::attack_skill` tells the
 `content/weapon_skill.rs` (`styles_are_checked`), `world/combat/style_tests.rs`; wiki tables
 `styles.md`, `style-benefits.md` and the classes' column.
 
+**Stance styles** (#3014, `docs/design/martial-arts.md` N3): a style with `stance = "<id>"` in
+place of a `grip` (`Style { grip: None, stance }`) is fought in that martial stance with the
+weapon skills its `weapons` lists (blows' only, `Role::Unarmed` and `Role::Melee`, at least one;
+the loader refuses both or neither of `grip` and `stance`, a stance no martial row has
+(`content/stance.rs::check_styles`), and two styles of one stance). Its `weapons` are the one
+home of the stance's weapons. `WeaponSkillTable::stance_style(id)` finds it; in
+`world/combat/stance_style.rs`, `Actor::stance_style(with)` gives it for a blow of a listed skill
+made in the held stance, and `Actor::style` asks it first, ahead of the grip's style (a staff in
+the stance is not Staff Fighter's), so the blow trains it and its abilities hold
+(`holds_for`, `ability_switches`); `Actor::fights_in(stance)` (the blows in hand of a listed
+skill, or no style for the stance) gates taking the stance (`Actor::stance_refusal`,
+`StanceRefusal::NotSoHeld`) and makes `Actor::fought_as` read the stance as Neutral with other
+weapons. Parry is a benefit a stance style may give. Tests:
+`world/combat/stance_style_tests.rs`, on a fixture stance, style, and ability.
+
 Two shields (#611; `world/combat/two_shields.rs`, its module docs the summary): `Grip::TwoShields`
 (`Actor::grip`: two held objects with `bash`), the `two_shields` style (`hidden = true`, no class
 gives it), and `[two_shields]` (`TwoShields`: `to_hit`, `slow`) eased by `Benefit::ease_bash`/`ease_slow`

@@ -1014,8 +1014,8 @@ thaw:X,Y,R web:X,Y,R`
   hooded, unlit again; `u` in the game, which asks for a direction to dig instead without one).
 - `vision:PROFILE` switches the vision profile (`vision:darkvision`).
 - `stance:NAME` takes a combat stance, no time; `frenzy` is refused: only rage gives it; so is
-  a martial stance no talent of the player's names, one whose row's `weapons` the blows in
-  hand are not of, and an id no row has (`stance_menu.rs`, the stance menu's check).
+  a martial stance no talent of the player's names, one whose style's `weapons` the blows in
+  hand are not of (`stance_style.rs`), and an id no row has (`stance_menu.rs`, the stance menu's check).
 
 ### Items
 
