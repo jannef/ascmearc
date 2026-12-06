@@ -283,7 +283,7 @@ impl World {
             let key = data_line::on_eat(&self.content.creature(creature).id);
             self.say(crate::lang::data_line(Arg::said(key)));
         }
-        // Herb lore, Cauldron: a corpse's own harm never touches
+        // Herb lore, Nourished: a corpse's own harm never touches
         // them (no draw for it).
         let harmless = self
             .state
@@ -324,8 +324,8 @@ impl World {
 
     /// A fresh corpse's gifts to the stats, per stat in display order: its `train` marks into
     /// the pile (sure: no draw), said when they are many, then a gameplay draw with its `widen`
-    /// chance to raise the potential by 1 (never past the scores' range). Gourmand and Cauldron
-    /// (`corpse_stats_percent`) scale both, the chance never above certain.
+    /// chance to raise the potential by 1 (never past the scores' range). Gourmand and Devourer's
+    /// belly (`corpse_stats_percent`) scale both, the chance never above certain.
     fn corpse_gifts(&mut self, on_eat: &crate::content::OnEat) {
         let more = self
             .state
@@ -442,8 +442,8 @@ impl World {
         self.feed(nutrition, what, keep_down);
     }
 
-    /// What the player's talents heal of a meal of `food` besides (Herb lore's angelica root,
-    /// Cauldron's fresh corpses): each match rolls its dice, never past the maximum. A rotten meal
+    /// What the player's talents heal of a meal of `food` besides (Herb lore's angelica root):
+    /// each match rolls its dice, never past the maximum. A rotten meal
     /// heals nothing; no draw without a match.
     fn meal_heals(&mut self, food: &Stack, rotten: bool) {
         let mods = self.state.player().talent_mods(&self.content);

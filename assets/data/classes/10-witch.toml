@@ -28,27 +28,21 @@ random_scrolls = { count = "1d3", below_difficulty = 18 }
 # The level table.
 # The hexes and Blight are spells paid in mana (the placeholders until the spell system).
 abilities = [
-    { level = 1, talent = "herb_lore" },
     { level = 1, talent = "evil_eye" },
     { level = 1, talent = "grave_breath" },
     { level = 1, talent = "familiar" },
     { level = 3, talent = "hex_of_weakness" },
-    { level = 6, talent = "cackle" },
     { level = 8, talent = "flay" },
-    { level = 12, talent = "poison_lore" },
     { level = 12, talent = "cause_wounds" },
     { level = 14, talent = "grave_feast" },
     { level = 16, talent = "soulglass" },
     { level = 18, talent = "malison" },
     { level = 18, talent = "charnel_burst" },
     { level = 24, talent = "leech" },
-    { level = 25, talent = "second_sight" },
     { level = 25, talent = "familiars_senses" },
     { level = 28, talent = "rouse_the_dead" },
     { level = 32, talent = "curse_of_sloth" },
     { level = 36, talent = "fear" },
     { level = 40, talent = "blight" },
     { level = 44, talent = "beguile" },
-    { level = 50, talent = "cauldron" },
-    { level = 60, talent = "hags_bargain" },
 ]

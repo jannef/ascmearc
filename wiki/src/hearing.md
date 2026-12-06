@@ -39,8 +39,8 @@ around you hear too.
   [lullaby](abilities.md#ability-lullaby)) is sung aloud, a voice louder than muttering, heard where
   the bard stands. Creatures that hear it and cannot see the singer come to look.
   [Stealth](skill-benefits.md) does not quiet it.
-- **A cackle.** A [witch](class-witch.md)'s [cackle](abilities.md#ability-cackle) is a voice
-  louder than muttering (60), heard where she stands. Those who hear it come to look. Stealth does
+- **A cackle.** A [cackle](abilities.md#ability-cackle), a [witch](class-witch.md)'s favourite, is
+  a voice louder than muttering (60), heard where the cackler stands. Those who hear it come to look. Stealth does
   not quiet it either.
 
 How loud a step is also depends on what you step onto. Wading through [water](terrain.md#water)

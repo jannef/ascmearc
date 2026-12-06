@@ -523,7 +523,6 @@ impl TalentEffect {
                     | TalentEffect::Fortune(FortuneEffect::StartingGems { .. })
                     | TalentEffect::Fortune(FortuneEffect::Heirloom { .. })
                     | TalentEffect::Craft(CraftEffect::Trade { .. })
-                    | TalentEffect::Craft(CraftEffect::TradeBonus { .. })
                     | TalentEffect::Movement(MovementEffect::TerrainAs { .. })
                     | TalentEffect::Senses(SensesEffect::Scent { .. })
                     | TalentEffect::Senses(SensesEffect::NightSight { .. })
@@ -2103,6 +2102,19 @@ systems = ["hit_points"]
         assert!(e.contains("missing field `abilities`"), "{e}");
     }
 
+    /// No talent raises its own casts' rungs any more (#3112: Empower and Archmage are gone): a
+    /// `spell_mod` with `rungs` is refused at load.
+    #[test]
+    fn spell_mod_refuses_rungs() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"spell_mod\", rungs = 1 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("unknown field `rungs`"), "{e}");
+    }
+
     #[test]
     fn bad_prerequisites_and_effects_are_refused() {
         let bad = |body: &str| {
@@ -2123,11 +2135,11 @@ systems = ["hit_points"]
         );
         // The spell hooks (the spell scaling design §7.1) filter by known tags.
         assert!(
-            bad("effects = [{ kind = \"spell_mod\", rungs = 1, when = [\"sneezing\"] }]")
+            bad("effects = [{ kind = \"spell_mod\", sides = 1, when = [\"sneezing\"] }]")
                 .contains("no school, kind, shape, or damage type")
         );
         assert!(
-            bad("effects = [{ kind = \"spell_mod\", rungs = 1, lift = 10 }]")
+            bad("effects = [{ kind = \"spell_mod\", sides = 1, lift = 10 }]")
                 .contains("unknown field")
         );
         assert!(

@@ -23,8 +23,8 @@ maker; the thrower's own action spends what they hear, so an unseen break of the
 `world/magic/spell_rule.rs::heartbeats`, docs/dev/spells.md "Small rules"), `SONG_NOISE` (80) for `Act::Sing` (a song, `world/skills/song.rs`, #870: a
 voice where the singer stands, untouched by stealth; the Lullaby, #873, asks
 `World::heard_by(Act::Sing)` before the noise is made, as War cry does, and checks the hostile
-hearers), the talent's `noise` (60) for `Act::Cackle` (the witch's Cackle, `world/classes/witch.rs`,
-#904: a voice where she stands, untouched by stealth); `make_noise` passes the actor's
+hearers), the talent's `noise` (60) for `Act::Cackle` (Cackle, `world/classes/witch.rs`,
+#904: a voice where the cackler stands, untouched by stealth); `make_noise` passes the actor's
 `Load::penalty`):
 a new noisy action gets an `Act` variant there, and its call site in the feature's module (the makers are `world/turn/hearing.rs`) is one
 `self.make_noise(actor, Act::…)` where the action happens. `World::make_noise_at` delivers it at once (`World::spread_noise`, `world/turn/hearing.rs`) to

@@ -403,6 +403,7 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
     let content = Arc::new(Content::load(&files).expect("the spell loads"));
     let mut base = world_with(content, "wizard");
     reach(&mut base, 18);
+    crate::world::magic::caster_tests::learn(&mut base, "arcane_bolt");
     let target = kobold(&mut base, 3, 10_000);
     // The bolt at the sleeping kobold `dx` cells off, rigged to hit with a 21 (no threat): its
     // 3d6 are rolled twice six cells off, once seven off (beyond the reach), and twice again

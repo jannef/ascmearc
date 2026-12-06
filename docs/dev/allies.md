@@ -166,7 +166,7 @@ step after `Content::load_summons`; known, never `player`), `count` a
 `Roll` (at least one comes), `most`, `minutes`,
 `spread` (default 2). Ladders: `[spell.grows] count` (a roll ladder, a summon's
 alone; `Grows::roll()` is damage, heal, or count, so `SpellData::roll()`,
-the rung, Empower, and the dice hooks act on the count as on any roll) and `degrees` on its
+the rung, the worn `spell_rungs`, and the dice hooks act on the count as on any roll) and `degrees` on its
 minutes (`SpellData::base_degrees()`: a status's severity, else a summon's minutes; Lingering's
 `degrees` lengthen it). The menu and the `spells` dump say the count as `2 called` (JSON
 `damage_type` `"called"`).
