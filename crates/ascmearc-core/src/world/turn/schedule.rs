@@ -544,8 +544,6 @@ impl World {
         self.rise_tick();
         // What haunts a rest (a haunted room).
         self.haunt_tick(began);
-        // Hallowed ground that fades meanwhile (`sanctuary.rs`).
-        self.hallows_fade(began);
         // The living the player feels about them (`spell_rule.rs`).
         self.heartbeats();
         // Zones past their end are dropped (`zone.rs`).

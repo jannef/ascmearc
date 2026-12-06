@@ -262,7 +262,6 @@ above.
 | The living offered on an altar | `altars-forges-springs.md#the-living` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |
-| Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |
 | Modifier | `stats.md#modifiers` |
 | Check, difficulty, contest (no sure ends) | `stats.md#checks-and-contests` |

@@ -136,7 +136,6 @@ rot_breath = "Mätä|henkäys/39"
 roundhouse = "Kieppu|potku/1"
 rouse_the_dead = "Kuolleiden herätys/39"
 salvage = "Talteen|otto/1*C"
-sanctuary = "Pyhäkkö/4*A"
 scorching_ray = "Kärventävä/10 säde/48*F"
 scribe = { word = "Käärön kirjoitus/39", forms = { bare = "Kirjoita käärö" } }
 see_invisible = "Näkymättömän näkeminen/38"

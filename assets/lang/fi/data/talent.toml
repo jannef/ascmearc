@@ -941,9 +941,6 @@ description = { text = "Innoitus maksaa sinulle pisteen vähemmän innoitusta.",
 [salt_of_the_earth]
 description = { text = "Paranet kuin maalaisväki, josta olet lähtöisin: haavasi paranevat nopeammin, ja levätessä vielä nopeammin.", of = "b0ba7e" }
 
-[sanctuary]
-description = { text = "Polvistu minuutiksi pyhittämään maa ympärilläsi (maksaa manaa): tunnin ajan yksikään vihollinen ei astu kahta askelta lähemmäs, ja haavat ja mieli korjaantuvat nopeasti. Sieltä iskeminen rikkoo sen.", of = "f4808e" }
-
 [scaled]
 description = { text = "Pienet harmaat suomut: iskut osuvat pehmeämmin, eivätkä terät helposti pure.", of = "630356" }
 

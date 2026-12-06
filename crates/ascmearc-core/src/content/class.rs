@@ -521,9 +521,6 @@ pub enum ClassActive {
     /// Consecrate's wicked mirror: a minute's dark rite that gives an altar to the player's
     /// wicked faith, for mana (the wicked priest's Defile, `world/classes/defile.rs`).
     Defile,
-    /// A minute's kneeling rite that hallows the ground about the priest for an hour, for mana:
-    /// no foe sets foot in it and wounds and mind mend there faster (`world/classes/sanctuary.rs`).
-    Sanctuary,
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
@@ -559,7 +556,6 @@ impl ClassActive {
         ClassActive::Sic,
         ClassActive::Consecrate,
         ClassActive::Defile,
-        ClassActive::Sanctuary,
         ClassActive::Cackle,
         ClassActive::Knock,
         ClassActive::MerchantsEye,
@@ -584,7 +580,6 @@ impl ClassActive {
             ClassActive::Sic => "sic",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
-            ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
             ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
@@ -663,7 +658,6 @@ impl ClassActive {
             ClassActive::LayOnHands
             | ClassActive::Consecrate
             | ClassActive::Defile
-            | ClassActive::Sanctuary
             | ClassActive::Cackle
             | ClassActive::Knock => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).

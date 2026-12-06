@@ -9,19 +9,19 @@ expression: shown
               │   a  Transfixing stare  at a place you see                          │
               │ Class                                                               │
               │   b  Defile                                                         │
-              │   c  Sanctuary                                                      │
               │ Faith                                                               │
-              │ > d  Bede                                                           │
+              │ > c  Bede                                                           │
               │ Spells                                                              │
-              │   e  Mend VS            1d4 healed, 3 mana, aimed                   │
-              │   f  Blessing V         4 mana                                      │
-              │   g  Cure wounds VS     3d6 healed, 3 mana, aimed                   │
-              │   h  Renewal VS         10 mana                                     │
-              │   i  Silence S          20 mana, aimed                              │
-              │   j  Benison V          3d6 healed, 22 mana                         │
-              │   k  Rebuke VS          8d6 fire, burns one in four, 34 mana, aimed │
+              │   d  Mend VS            1d4 healed, 3 mana, aimed                   │
+              │   e  Blessing V         4 mana                                      │
+              │   f  Cure wounds VS     3d6 healed, 3 mana, aimed                   │
+              │   g  Renewal VS         10 mana                                     │
+              │   h  Silence S          20 mana, aimed                              │
+              │   i  Benison V          3d6 healed, 22 mana                         │
+              │   j  Rebuke VS          8d6 fire, burns one in four, 34 mana, aimed │
               │ Skills                                                              │
-              │   l  Decipher           no unknown scroll                           │
+              │   k  Decipher           no unknown scroll                           │
+              │   l  Heal               nothing to treat                            │
               │                                                                     │
               │ Pray to your god (a cast's time, no mana): your wounds close. Each  │
               │ answer costs some of your god's regard, and a god asked too often   │

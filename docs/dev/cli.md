@@ -1205,9 +1205,7 @@ All in docs/dev/crafting.md unless named.
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
-  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
-  sanctuary (the priest's
-  hallowed ground, `docs/dev/special-rooms.md`).
+  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`).
 - One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
