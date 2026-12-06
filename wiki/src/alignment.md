@@ -107,10 +107,6 @@ the other side's is refused, at no cost.
 moves your god's opinion by itself: only your deeds do (see
 [What pleases your god](piety.md#what-pleases-your-god)).
 
-**Zeal.** Any deed that moves you toward evil empties a [paladin](class-paladin.md)'s
-[zeal](resources.md#resource-zeal) at once ("Your zeal deserts you."). It bars nothing: the pool
-fills again.
-
 {{#include generated/alignment-gifts.md}}
 
 You cannot see whether [creatures](creatures.md) are good, neutral, or evil; you learn it from how

@@ -585,9 +585,10 @@ Its power works while it is worn or wielded, identified or not:
   any level. A [critical hit](combat.md#criticals) multiplies it with the rest. Ten hits from a
   troll is +20 against that troll. Its description counts the grudges: "It bears three grudges
   against the troll."
-- **Oath** (the Oath): while you wield it, a class ability paid in [zeal](zeal.md) (a smite, Lay
-  on hands) can be used with too little. You spend what you have, and each point short costs
-  you 5 hit points once the ability is done: a smite costing 3 with no zeal takes 15. You are
+- **Oath** (the Oath): while you wield it, a class ability paid in
+  [stamina](stances.md#stamina) (a smite, an [ascetic](class-ascetic.md)'s trick) can be used with
+  too little. You spend what you have, and each point short costs you 5 hit points once the
+  ability is done: a smite costing 3 with no stamina takes 15. You are
   told "You pay the rest of your oath in blood." Nothing protects you: the price can kill you.
 
 Some uniques are made of clothing, such as footwraps or a waistcoat. Ordinary clothing is never
@@ -600,7 +601,7 @@ that many cells of you gives no light, the lamps, the fires, and the lights othe
 own too. Nothing is used up: the lights shine again once you are gone or take it off.
 Hǣrsceorp counts as no body armour at all, so [Step of the wind](class-ascetic.md#talent-step-of-the-wind)
 works in it.
-The Oath's melee hits also build a second point of zeal, 2 a hit in place of 1.
+The Oath's melee hits also give back a point of stamina each.
 
 One has no power at all, only rules of its own: Swīge keeps a silence about its wearer. Nobody
 within two cells of you, you and your allies too, can cast a [spell](magic.md) or read a

@@ -230,7 +230,7 @@ pub enum Power {
     Grudge { per_hit: u8 },
     /// While it is wielded, an ability paid in `resource` may be used with too little of it:
     /// each point short costs its wielder `hp_per_point` hit points once the ability is done,
-    /// and that may kill them (`{ oath = "zeal", hp_per_point = 5 }`, the Oath, #2117). Read
+    /// and that may kill them (`{ oath = "stamina", hp_per_point = 5 }`, the Oath, #2117). Read
     /// where a class ability's cost is checked and paid (`world/classes/oath_paid.rs`).
     Oath {
         resource: ResourceId,
@@ -441,7 +441,7 @@ pub struct UniqueDef {
     /// kept (`world/faith/pray.rs`).
     pub strain_decay: u16,
     /// What its wielder's events build besides, while it is wielded: `(resource, on, amount)`
-    /// (`resource_build = { resource = "zeal", on = "melee_hit", amount = 1 }`, the Oath's,
+    /// (`resource_build = { resource = "stamina", on = "melee_hit", amount = 1 }`, the Oath's,
     /// #2117), as a talent's `resource_build` (read in `World::gain_resource`).
     pub resource_build: Option<(ResourceId, Build, u16)>,
     /// The power in words, for the item description ("Its every cut poisons.").
@@ -576,7 +576,7 @@ struct UniqueSpec {
     lore: Option<String>,
 }
 
-/// A unique's `resource_build`: `{ resource = "zeal", on = "melee_hit", amount = 1 }`.
+/// A unique's `resource_build`: `{ resource = "stamina", on = "melee_hit", amount = 1 }`.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BuildSpec {

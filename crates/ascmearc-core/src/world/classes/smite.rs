@@ -1,12 +1,12 @@
 //! Smiting (docs/design/paladin-smites.md §5): the paladin's
-//! blow of holy wrath, paid in zeal.
+//! blow of holy wrath, paid in stamina.
 //!
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as
 //! the attack, with the smite's dice more (`Smite::dice_at`: a die per ten levels, at least one,
 //! and its `unholy` dice more against a creature type `Content::unholy` names), and the smiter's
 //! modifier in the talent's `aim` stat (Presence) added to hit. `use_class` has already refused
-//! it with nobody hostile there, asked the bands (`World::answered`), and spent its zeal. Nothing
-//! here draws at random but the blow itself.
+//! it with nobody hostile there, asked the bands (`World::answered`), and spent its stamina.
+//! Nothing here draws at random but the blow itself.
 //!
 //! Holy wrath ([`World::holy_wrathed`]) is a passive on every blow in `resolve`: one draw on a
 //! hit by its holder on an unholy target.
@@ -51,7 +51,7 @@ impl World {
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit an unholy
     /// target, while Holy wrath is on and its holder leans good (its talent's `side`, [`Actor::leans`]): of the
-    /// blow's kind, resisted but never soaked, as an `extra_damage`'s, and no zeal.
+    /// blow's kind, resisted but never soaked, as an `extra_damage`'s.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
         attacker: ActorId,

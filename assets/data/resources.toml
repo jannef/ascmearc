@@ -90,20 +90,3 @@ max_from = { stat = "toughness", least = 5 }
 regenerates = 12
 lacking = "you are short of breath"
 everyone = true
-
-# The paladin's zeal (the Smite talent grants it at level 1; docs/design/paladin-smites.md §4):
-# the fervour that mounts in a fight. A blow of the holder's that hits and a blow that hits them
-# each build a point; it comes back a point every ten base turns besides, resting too, and sits
-# at 0 when spent. Smite and Lay on hands spend it (talents/), and a deed toward evil empties it
-# (rules/smite.toml). Its maximum is 10, plus the Presence modifier, plus a point per 10 levels, at
-# least 6; it is granted at 5.
-[[resource]]
-id = "zeal"
-name = "Zeal"
-short = "Zeal"
-max = 10
-max_from = { stat = "presence", per_levels = 10, least = 6 }
-start = 5
-regenerates = 60
-builds = [{ on = "hit", amount = 1 }, { on = "struck", amount = 1 }]
-lacking = "your zeal is not enough"

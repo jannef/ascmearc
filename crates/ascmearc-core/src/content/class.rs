@@ -568,7 +568,7 @@ pub enum ClassActive {
     WarCry,
     /// Hit points back by the level, then a cooldown (the paladin's Lay on hands).
     LayOnHands,
-    /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
+    /// A blow of holy wrath in a direction with dice more damage, for stamina (`world/classes/smite.rs`).
     Smite,
     /// Holy wrath on, for a turn's stamina and mana every turn it lasts, or off again, taking no
     /// time (the Mynster's gift, `world/classes/holy_wrath.rs`).

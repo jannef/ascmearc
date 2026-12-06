@@ -1389,6 +1389,12 @@ impl Ability {
                             .flatten();
                         let mana = knock.map_or(0, |k| k.mana);
                         let cost = actor.mana_cost(content, mana);
+                        // Lay on hands spends all the mana held: none is too little.
+                        let cost = if active == ClassActive::LayOnHands {
+                            cost.max(1)
+                        } else {
+                            cost
+                        };
                         let blocked = (cost > 0)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
                             .flatten();
@@ -1522,8 +1528,8 @@ pub(crate) fn class_cooldown(
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
             .collect(),
-        // The ascetic's tricks cost
-        // stamina, and Smite and Lay on hands Zeal instead
+        // The ascetic's tricks and Smite cost
+        // stamina, and Lay on hands all the mana held instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite

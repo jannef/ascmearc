@@ -53,8 +53,6 @@ clean_warmth = { text = "Puhdas lämpö virtaa veressäsi.", of = "b3d35c" }
 craving_takes = { text = "Himo vie sinulta {talent:acc}.", of = "6141c6" }
 # `who`: the creature that struck the player.
 cut_by_barbs = { text = "{who:Nom} viiltyy piikkeihisi.", of = "62514d" }
-# `name`: the pool the deed emptied.
-deserts_you = { text = "{name:Nom_si} hylkää sinut.", of = "afea0a" }
 does_not_meet_gaze = { text = "{who:Nom} ei kohtaa katsettasi.", of = "a9ffad" }
 # Drops in a stat (said at a stat check).
 drop_dexterity = { text = "Tunnet itsesi kömpelömmäksi.", of = "439c12" }

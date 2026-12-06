@@ -77,13 +77,6 @@ not held. Taken, a sided talent stays taken, so leaning back hands it back. No o
 reads the score: the alignment talents once proposed (Righteous fury, Hardened heart, The middle
 way) were never built and sit on the deferred list, #196. Mana reads nothing of alignment.
 
-**A sin empties zeal** (#910, the paladin design §4.3): `World::shift_alignment`, after the score
-moves, calls `sin_empties_zeal` when the player's score went down (a deed toward evil that
-moved it: a diminished one that moved 0 empties nothing). It sets the pool `data/rules/smite.toml`'s
-`sin_empties` names (zeal) to 0, if held and above 0, and notes "Your zeal deserts you." with
-the deed's own lines. One `if`; without the file nothing happens. The only reading of the score
-in the smiting rules (`smite_tests.rs::a_sin_empties_zeal`).
-
 **The two laws** (#1764; the First Law forbids calling up a fiend, the Second eating the flesh of a thinking creature; `world/character/laws.rs`, `data/rules/laws.toml`, `content/laws.rs`,
 `LawRules`, `Content::laws()`; optional: without the file nothing is counted). Not deeds: they
 move no score. `World::ate_flesh` (called beside `ate_corpse` in `world/health/eat.rs::finish`, a
@@ -106,7 +99,7 @@ ate N sapient, summoned N fiend`. No screen shows them yet; nothing else reads t
 evil starting Good under the worst animal (#317: the class's 550 is set for it), each deed, diminishing in play, notes
 after the deed that do not count as said, cold greetings, quest gating (`requires_alignment`
 only: a scorning giver still offers a good quest) and shifts, a good keeper's
-prices, eating kin (the profane meal's deed, full and diminished, and the zeal it empties: `eat_tests.rs`), a paladin of a race not evil starting good under any star, save and
+prices, eating kin (the profane meal's deed, full and diminished: `eat_tests.rs`), a paladin of a race not evil starting good under any star, save and
 replay), `class_active_tests.rs`, `smite_tests.rs` and `smite_wrath_tests.rs` (the holy powers
 held by the sign alone: listed and used at +1 without a faith, not listed and refused free at 0
 and −1; Holy wrath only for the good). The wiki's tables are

@@ -26,8 +26,9 @@ kit = [
 ]
 # The level table. The holy powers are held only by the good (their talents' `side`: an
 # alignment of 1 or more), whatever the faith. Smite, Lay on hands, and Holy wrath are the
-# Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115). Consecrate is a
-# spell, cast only while good (spells/consecrate.toml).
+# Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115). Smite is paid in
+# stamina, Lay on hands with all the mana held (docs/design/class-priest-paladin.md §4).
+# Consecrate is a spell, cast only while good (spells/consecrate.toml).
 # Anointed makes every piety gain more (docs/design/class-priest-paladin.md §6).
 abilities = [
     { level = 1, talent = "anointed" },

@@ -1,6 +1,6 @@
 //! The class actives in the world: what a class's level table gives
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
-//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
+//! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands (for all the mana held), Smite (for stamina, `world/classes/smite.rs`),
 //! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for stamina, `world/classes/ascetic.rs`; the last takes no time), the thief's
 //! Lurk (`world/classes/thief.rs`; the warrior's Charge and the ranger's Sic 'em, aimed at a
 //! creature, are [`Action::UseAt`]: `world/classes/charge.rs`, `world/allies/sic.rs`). The
@@ -179,8 +179,10 @@ impl World {
         }
     }
 
-    /// Lay on hands: hit points back by the level, by magic ([`World::heal_by_magic`]: bleeding
-    /// stops). Its zeal was spent by `use_class`. Takes the time of a `cast`.
+    /// Lay on hands: it spends all the mana the player holds (`may_use_class` refused it at
+    /// none) and heals `heal_per_mana` hit points a point spent, by magic
+    /// ([`World::heal_by_magic`]: bleeding stops). What would heal past the maximum is lost (the
+    /// shield, #3121, is to keep it). Takes the time of a `cast`.
     fn lay_on_hands(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
@@ -188,7 +190,12 @@ impl World {
         let Some(hands) = mods.faith.lay_on_hands else {
             return Spent::Nothing;
         };
-        let back = i32::from(hands.per_level) * i32::from(self.player_level());
+        // All of it, past Frugal caster's cut: a spend of mana as any other ([`World::pay_mana`]).
+        let spent = self.state.player().mana;
+        if !self.pay_mana(player, spent) {
+            return Spent::Nothing;
+        }
+        let back = i32::from(hands.heal_per_mana).saturating_mul(spent);
         self.heal_by_magic(player, back, events);
         self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
         Spent::Turn(self.price_of(player, ActionKind::Cast))

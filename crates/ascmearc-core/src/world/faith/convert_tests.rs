@@ -189,8 +189,7 @@ fn the_holy_powers_ask_no_faith() {
         assert!(why.is_some(), "{active:?} listed");
         assert_ne!(why, Some(Some(Unavailable::Faithless)), "{active:?}");
     }
-    let zeal = w.content().resource_id("zeal").expect("zeal");
-    w.player_mut().resources.set(zeal, 6);
+    w.player_mut().mana = 1;
     w.player_mut().hp = 1;
     crate::test_support::run(&mut w, "use:lay_on_hands");
     assert!(said(&w, "Warmth flows from your hands."));

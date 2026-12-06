@@ -159,7 +159,7 @@ fn yes() -> bool {
 pub struct MaxFrom {
     pub stat: Stat,
     /// A point more per this many character levels (1 or more), if the level adds any (stamina:
-    /// none, #3078; zeal: 10).
+    /// none, #3078).
     pub per_levels: Option<u8>,
     /// The least the maximum may come to by the stat and the level.
     pub least: u16,

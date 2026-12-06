@@ -22,9 +22,11 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              loss stays as it is",
             100_u32.div_ceil(u32::from(percent).max(1))
         ),
-        FaithEffect::LayOnHands { per_level } => {
-            format!("active (the time of a cast): {per_level} hit points per level back at once")
-        }
+        FaithEffect::LayOnHands { heal_per_mana, .. } => format!(
+            "active (the time of a cast): spends all the mana you hold and gives back \
+             {heal_per_mana} hit points for each point spent, by magic (bleeding stops); \
+             refused, taking no time, with no mana; healing past your maximum is lost"
+        ),
         FaithEffect::Smite {
             per_levels,
             sides,

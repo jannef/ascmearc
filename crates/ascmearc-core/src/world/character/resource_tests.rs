@@ -461,6 +461,19 @@ fn a_cost_must_name_a_resource() {
 }
 
 #[test]
+fn a_zeal_resource_is_unknown() {
+    let mut files = ContentFiles::builtin();
+    let rage = include_str!("../../../../../assets/data/talents/rage.toml");
+    let bad = rage.replace(
+        "systems = [",
+        "resource = { id = \"zeal\", cost = 3 }\nsystems = [",
+    );
+    files.insert("data/talents/rage.toml", &bad);
+    let err = Content::load(&files).expect_err("zeal is gone").to_string();
+    assert!(err.contains("a resource `zeal` that is not in"), "{err}");
+}
+
+#[test]
 fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
     let mut w = world("hall");
     run(&mut w, "resource:rage resource:poise wait");

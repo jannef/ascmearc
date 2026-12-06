@@ -47,10 +47,6 @@ fn held(w: &World, name: &str) -> Option<u16> {
     (w.state.player().resources.get(id(name))).map(|p| p.value)
 }
 
-fn set(w: &mut World, name: &str, value: u16) {
-    w.player_mut().resources.set(id(name), value);
-}
-
 /// The player takes talent `id`, without a level to pick it at.
 fn give(w: &mut World, talent: &str) {
     assert!(CONTENT.talents().id(talent).is_some(), "{talent}");
@@ -98,29 +94,6 @@ fn inner_calm_brings_stamina_back_faster() {
     let player = w.state.player;
     let rate = |w: &World| w.resource_rate(player, id("stamina"));
     assert!(rate(&w) > rate(&twin), "{} > {}", rate(&w), rate(&twin));
-}
-
-/// The giant rat's bite at a paladin with no zeal, rigged to land, from the fight's own path: the
-/// zeal it built.
-fn bitten() -> Option<u16> {
-    let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
-    let mut w = World::with_character(CONTENT.clone(), "den", Some(0), Some(&spec)).expect("world");
-    set(&mut w, "zeal", 0);
-    let player = w.state.player;
-    let rat = *(w.state.actors.keys())
-        .find(|&&id| id != player)
-        .expect("the rat");
-    crate::test_support::rig_blow(&mut w, (rat, player), crate::test_support::Rolled::Hit);
-    let profile = w.state.actors[&rat].melee(w.content());
-    let kind = crate::action::AttackKind::Melee;
-    let blow = w.attack_with(rat, player, kind, Some(profile), &mut Vec::new());
-    assert!(blow.expect("a bite").strike.is_hit());
-    held(&w, "zeal")
-}
-
-#[test]
-fn a_bite_in_a_fight_builds_one_zeal() {
-    assert_eq!(bitten(), Some(1));
 }
 
 #[test]

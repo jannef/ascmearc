@@ -14,6 +14,3 @@ short = { text = "Raivo", of = "defbd2" }
 lacking = { text = "olet hengästynyt", of = "29133e" }
 short = { text = "Puhti", of = "d654ae" }
 
-[resource.zeal]
-lacking = { text = "intosi ei riitä", of = "105563" }
-short = { text = "Into", of = "c1091b" }
