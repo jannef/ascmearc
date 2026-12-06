@@ -19,7 +19,6 @@ bleeding = { word = "haava/10", forms = { nom = "haavoilla", ill = "verenhukkaan
 blessed = "siunattu/1*C"
 blink = { word = "loikasta uupunut/47", forms = { label = "Loikka käytetty" } }
 bound = "sidottu/1*C"
-branded = "leimattu/1*C"
 branded_blade = { word = "tuli|teräinen/38", forms = { label = "Tuliterä" } }
 breath = { word = "henkäyksestä uupunut/47", forms = { label = "Henkäys käytetty" } }
 burning = { word = "liekki/5*A", forms = { nom = "liekeissä", ill = "palovammoihin", tra = "liekkeihin", label = "Liekeissä" } }

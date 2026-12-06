@@ -4,6 +4,7 @@
 pub(in crate::world) mod altar;
 pub(in crate::world) mod convert;
 pub(in crate::world) mod dark_face;
+mod gifts;
 mod heresy;
 pub(in crate::world) mod piety;
 pub(in crate::world) mod pray;
@@ -18,6 +19,7 @@ cfg_if! {
         mod convert_tests;
         mod dark_face_tests;
         mod favour_tests;
+        mod gifts_tests;
         mod heresy_tests;
         mod piety_tests;
         mod pray_tests;

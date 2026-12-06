@@ -87,6 +87,8 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
     } else if book.tree(def.tree).class {
         match home_class(content, &def.id) {
             Some(class) => super::character::class_page(&class.id),
+            // A god's gift, in the gifts' table on the piety page.
+            None if is_gift(content, &def.id) => "piety.md".into(),
             None => "classes.md".into(),
         }
     } else {
@@ -460,16 +462,30 @@ fn name(def: &TalentDef) -> String {
     }
 }
 
-/// A class-tree talent that no class's table names (#3009: Champion, Battle rhythm, Weapon
-/// mastery): kept in data, granted to nobody, picked by nobody.
+/// A class-tree talent that no class's table names and no god gives (#3009: Champion, Battle
+/// rhythm, Weapon mastery): kept in data, granted to nobody, picked by nobody.
 fn parked(content: &Content, def: &TalentDef) -> bool {
-    def.granted && content.talents().tree(def.tree).class && home_class(content, &def.id).is_none()
+    def.granted
+        && content.talents().tree(def.tree).class
+        && home_class(content, &def.id).is_none()
+        && !is_gift(content, &def.id)
+}
+
+/// Whether a faith's god gives talent `id` (`gifts`, the piety page's table).
+fn is_gift(content: &Content, id: &str) -> bool {
+    (content.faiths().list()).any(|(_, f)| f.gifts.iter().any(|g| g.talent == id))
 }
 
 /// The prerequisites; "—" for none; a granted talent is never picked.
 pub(super) fn needs_text(content: &Content, def: &TalentDef) -> String {
     if parked(content, def) {
         return "given by nothing yet, never picked".into();
+    }
+    if def.granted
+        && content.talents().tree(def.tree).class
+        && home_class(content, &def.id).is_none()
+    {
+        return "given by a god, never picked".into();
     }
     if def.granted && content.talents().tree(def.tree).class {
         return "given by a class's table, never picked".into();

@@ -5,6 +5,7 @@ name = "buttercups"
 glyph = "*"
 fg = "#f2d653"
 bg = "#22401a"
+tint = 0.08
 bounce = "#e8dca0"
 step_noise = 70
 

@@ -38,12 +38,6 @@ description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirj
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
-[avatar]
-description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin, puolella innosta; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "90a509" }
-
-[banishing_smite]
-description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mistä ne tulivat (kyky, maksaa intoa): kutsuttu olento puretaan saman tien, ja epäpyhät saavat vihasi kahdesti.", of = "e0e9ba" }
-
 [barbed_hide]
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
 
@@ -121,9 +115,6 @@ description = { text = "Piikkejä ja juuria siellä, missä jokin kasvaa (maksaa
 
 [brand]
 description = { text = "Kädessäsi oleva ase palaa hetken (loitsu, maksaa manaa): iskusi tekevät lisäksi tulivahinkoa, ja terä valaisee hieman tietäsi.", of = "a6c02f" }
-
-[branding_smite]
-description = { text = "Rankaisu, joka jättää pyhän valon tarttumaan viholliseen (kyky, maksaa intoa): se hohtaa kaikkien nähtäväksi, eikä pimeys enää kätke sitä sinulta.", of = "005ae0" }
 
 [brawn]
 description = { text = "Lähi-iskusi lyövät kovempaa: vahinkoa 1 enemmän.", of = "c1e7b3" }
@@ -354,9 +345,6 @@ description = { text = "Luo pahan silmän katse lähellä näkemääsi vihollise
 [extra_arm]
 description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, mitä heikompi käsi pitää, kevyttä asetta, joka lyö muiden rinnalla, tai kilpeä, joka suojaa ja tönäisee. Ihmiset eivät jaksa katsoa sinua pitkään.", of = "bf7704" }
 
-[eye_for_the_make]
-description = { text = "Luet esineen tekotavan yhdellä silmäyksellä: mihin se hajoaisi, kuinka paljon enemmän työtä se vaatisi ja kuinka vaikeaa sen ainesta on työstää.", of = "c8092c" }
-
 [eyes_of_the_heights]
 description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.", of = "502ede" }
 
@@ -377,9 +365,6 @@ description = { text = "Lepo korjaa sinut nopeasti: lepo parantaa sinua puolitoi
 
 [fathers_sword]
 description = { text = "Sukusi ase, sitä lajia, jota kansasi suosii, periytyi sinulle: mestarityö, lumottu, ja tiedät, mitä se tekee.", of = "4d688e" }
-
-[favoured_prey]
-description = { text = "Tunnet saaliisi tavat: sitä olentolajia vastaan, jota olet tappanut eniten, hyökkäyksesi ovat varmempia ja tappavampia.", of = "c8ea47" }
 
 [fear]
 description = { text = "Kauhu purkautuu sinne, minne tähtäät (loitsu, maksaa manaa): jokainen, johon se ulottuu, pakenee sinua hetken.", of = "8ae8fe" }
@@ -684,7 +669,7 @@ description = { text = "Tahtosi on jakautunut: tahtoheittosi onnistuvat huonommi
 description = { text = "Jokin syvällä alhaalla on saanut vainusi: olentoja tulee useammin sinne, missä olet.", of = "23f6f4" }
 
 [master_hunter]
-description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin, ja mielisaaliisi pelkää sinua enemmän kuin koskaan.", of = "800e91" }
+description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan useammin.", of = "ef828d" }
 
 [master_of_none]
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
@@ -801,7 +786,7 @@ description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet
 description = { text = "Kannat kymmenesosan enemmän, ja kuorma hidastaa sinua ja haittaa väistelyäsi vähemmän.", of = "351941" }
 
 [pack_tactics]
-description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin; toverisi tuntee mielisaaliisi, jos sinulla sellainen on, yhtä hyvin kuin sinä.", of = "122638" }
+description = { text = "Sinä ja toverisi metsästätte yhtenä: kaikki, mikä seisoo teidän molempien vierellä, joutuu ahdistetuksi kahdelta puolelta, ja kumpikin teistä lyö sitä varmemmin.", of = "bfbd42" }
 
 [palsied]
 description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = "ea854d" }
@@ -911,9 +896,6 @@ description = { text = "Puhdistusmenot (loitsu, maksaa manaa): jokainen kantamas
 [renewal]
 description = { text = "Lihasi kasvaa hetken nopeasti umpeen (loitsu, maksaa manaa): haavat sulkeutuvat neljä kertaa nopeammin.", of = "264bc1" }
 
-[retribution]
-description = { text = "Vierelläsi oleva vihollinen, joka osuu sinuun, saa heti rankaisusi, niin kauan kuin intoasi riittää.", of = "b22687" }
-
 [riddlers_mind]
 description = { text = "Saat 10 % enemmän kokemusta.", of = "ef5b86" }
 
@@ -961,9 +943,6 @@ description = { text = "Olet tehnyt yhdestä taikuuden koulukunnasta tai yhdest�
 
 [scourge]
 description = { text = "Vihollisen kaatava isku jatkaa matkaansa: kun lähi-iskusi tappaa, lyöt heti toista vierelläsi olevaa vihollista. Ne, jotka lyövät sinua, saavat haavan vastineeksi.", of = "617dae" }
-
-[scribe]
-description = { text = "Kun sinulla on tyhjä käärö, aikaa ja kolmen loitsun verran manaa, kirjoitat käärön osaamastasi loitsusta (kyky). Mana kuluu ja tyhjä käärö käytetään vasta, kun käärö on valmis.", of = "5384d4" }
 
 [scroll_adept]
 description = { text = "Kääröt ovat taitosi: luet ne puolessa ajassa, ja lukemasi loitsukääröt loitsitaan askelmaa ylempänä.", of = "5e191d" }
@@ -1329,9 +1308,6 @@ description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "a
 [wortcunner]
 description = { text = "Sinulle opetettiin yrttien tietoa: aloitat yrttitietoon koulutettuna, mukanasi raunioyrttiä ja rautayrttiä, ja yrttitaitosi kasvaa niin kuin yrttitietäjän.", of = "eec5ff" }
 
-[wrathful_smite]
-description = { text = "Rankaisu, joka murtaa vihollisen rohkeuden (kyky, maksaa intoa): ellei sen tahto kestä, se pakenee sinua hetken.", of = "ef78af" }
-
 [wright]
 description = { text = "Olit puusepän oppipoikana: aloitat puutyöhön koulutettuna, mukanasi neljä puupölkkyä ja pätkä jännettä, ja puutyötaitosi kasvaa niin kuin puusepän.", of = "a1df3f" }
 
@@ -1341,5 +1317,3 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 [wyrms_hunger]
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
-[zealot]
-description = { text = "Jokainen sinuun osuva isku lietsoo intoasi entisestään.", of = "c99f51" }

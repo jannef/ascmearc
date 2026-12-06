@@ -5,6 +5,7 @@ name = "marsh"
 glyph = '"'
 fg = "#628e6a"
 bg = "#17271b"
+tint = 0.1
 # Wading through reeds and mud: slow and squelching.
 move_cost = 150
 step_noise = 150

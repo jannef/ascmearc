@@ -294,30 +294,6 @@ pub enum FreeBlowTrigger {
     Gatekeeper,
 }
 
-/// What a mode of smiting does besides the blow ([`FaithEffect::SmiteMode`]): each is its own
-/// class active.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SmiteRiderKind {
-    /// The foe hit suffers a status (Branded: it sheds light; Branding smite).
-    Brand,
-    /// The foe hit checks its nerve or flees (Frightened; Wrathful smite).
-    Fear,
-    /// The summoned foe hit is unmade, the unholy takes the dice twice (Banishing smite).
-    Banish,
-}
-
-impl SmiteRiderKind {
-    /// The class active of this mode.
-    pub const fn active(self) -> super::ClassActive {
-        match self {
-            SmiteRiderKind::Brand => super::ClassActive::BrandingSmite,
-            SmiteRiderKind::Fear => super::ClassActive::WrathfulSmite,
-            SmiteRiderKind::Banish => super::ClassActive::BanishingSmite,
-        }
-    }
-}
-
 /// Whom a song is sung on ([`super::SongDef::on`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -454,7 +430,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
-            TalentEffect::Faith(FaithEffect::SmiteMode { mode, .. }) => mode.active(),
             TalentEffect::Martial(MartialEffect::Roundhouse) => A::Roundhouse,
             TalentEffect::Martial(MartialEffect::StunningStrike { .. }) => A::StunningStrike,
             TalentEffect::Martial(MartialEffect::QuiveringPalm { .. }) => A::QuiveringPalm,
@@ -466,7 +441,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
-            TalentEffect::Magic(MagicEffect::Scribe { .. }) => A::Scribe,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
@@ -577,7 +551,6 @@ impl TalentEffect {
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::RapidShot { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
-            | TalentEffect::Faith(FaithEffect::Retribution { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::Rage { resource: id })
             | TalentEffect::Resource(ResourceEffect::ResourceBuild { resource: id, .. })
@@ -701,12 +674,6 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::FreeBlow {
                 one_in: Some(n), ..
             }) => nonzero("free_blow", "one_in", *n),
-            TalentEffect::Faith(FaithEffect::SmiteMode {
-                mode, status: id, ..
-            }) => match mode {
-                SmiteRiderKind::Banish => Ok(()),
-                _ => status(id),
-            },
             TalentEffect::Martial(MartialEffect::Stillness { statuses, .. })
             | TalentEffect::Martial(MartialEffect::Unstoppable { statuses, .. }) => {
                 statuses.iter().try_for_each(|id| status(id))
@@ -2287,6 +2254,33 @@ systems = ["hit_points"]
                 .any(|o| o == "appraise")
         );
         assert_eq!(Choice::Element.name(&content, "slashing"), None);
+    }
+
+    /// The load error of a talent whose one effect is `effect`.
+    fn with_effect(effect: &str) -> String {
+        let text = format!(
+            "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+             systems = [\"hit_points\"]\neffects = [{effect}]\n"
+        );
+        err(load(SETTINGS, &[("x", &text)]))
+    }
+
+    #[test]
+    fn a_smite_mode_effect_is_unknown() {
+        let e = with_effect("{ kind = \"smite_mode\", mode = \"banish\" }");
+        assert!(e.contains("unknown variant `smite_mode`"), "{e}");
+    }
+
+    #[test]
+    fn a_retribution_effect_is_unknown() {
+        let e = with_effect("{ kind = \"retribution\", resource = \"rage\", cost = 4 }");
+        assert!(e.contains("unknown variant `retribution`"), "{e}");
+    }
+
+    #[test]
+    fn an_avatar_effect_is_unknown() {
+        let e = with_effect("{ kind = \"avatar\", hands_cost_percent = 50 }");
+        assert!(e.contains("unknown variant `avatar`"), "{e}");
     }
 
     #[test]

@@ -6,6 +6,7 @@ name = "running water"
 glyph = "~"
 fg = "#62a2e6"
 bg = "#0b1e36"
+tint = 0.05
 # Wading, as in still water (the current does not push yet).
 move_cost = 200
 step_noise = 200

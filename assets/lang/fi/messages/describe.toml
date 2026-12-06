@@ -1,7 +1,7 @@
 # An item's description (`magic/describe.rs`): the describe screen's lines and the wiki's, a line
 # each: what it is and its gems, its base stats, its numbers, an affix's effect (`does_*`), a
 # grimoire's, a wand's, a rod's, and a potion's lines, what it can bear, its maker's mark, and
-# what the Eye for the make reads of it (`make_*`).
+# what one trained in its profession reads of its make (`make_*`).
 #
 # Roles: `what` is the item (a phrase, or a message of it); `n` and `v` numbers (an affix's value
 # `v`, after a sign the template writes); `dice`, `critical`, `weight`, `made`, `hit`, a crystal's

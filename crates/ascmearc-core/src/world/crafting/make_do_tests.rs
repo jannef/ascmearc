@@ -218,9 +218,11 @@ fn a_mend_failed_destroys_nothing_and_may_be_tried_again() {
 }
 
 #[test]
-fn eye_for_the_make_names_your_own_hands_with_it() {
+fn the_make_lines_name_your_own_hands_with_it() {
     let mut w = world(-100);
-    w.player_mut().talents.take("eye_for_the_make", None);
+    // The long sword's steel is Metalcraft's: its make lines show (`perception/make_tests.rs`).
+    let metalcraft = w.content().skill_id("metalcraft").expect("metalcraft");
+    w.player_mut().skills.add(metalcraft, 10);
     damage(&mut w, 0, 0);
     let lines = |w: &World| -> Vec<String> {
         let view = w.perception();
@@ -231,7 +233,6 @@ fn eye_for_the_make_names_your_own_hands_with_it() {
     let with = "It is damaged: work at the anvil would make it good, or your own hands.";
     assert!(lines(&w).contains(&with.to_string()), "{:?}", lines(&w));
     w.player_mut().talents = Default::default();
-    w.player_mut().talents.take("eye_for_the_make", None);
     let without = "It is damaged: work at the anvil would make it good.";
     assert!(lines(&w).contains(&without.to_string()), "{:?}", lines(&w));
 }

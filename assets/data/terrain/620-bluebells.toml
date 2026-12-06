@@ -5,6 +5,7 @@ name = "bluebells"
 glyph = "*"
 fg = "#9a9cf4"
 bg = "#1a2a16"
+tint = 0.08
 step_noise = 70
 
 [terrain.burn]

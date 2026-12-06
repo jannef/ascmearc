@@ -272,7 +272,6 @@ fn a_family_is_learnt_of_and_counted_as_one_kind() {
     assert_eq!(status("blades").as_deref(), Some("2 / 5 killed."));
     assert_eq!(status("things").as_deref(), Some("2 / 50 killed."));
     assert_eq!(w.state.quests.killed("animated_blade"), 2);
-    assert_eq!(w.state.quests.prey(), Some("animated_blade"));
     // The tag's objective names the family once.
     let objective = (quests.iter().find(|q| q.id == "things")).map(|q| q.objective.clone());
     let objective = objective.expect("logged");

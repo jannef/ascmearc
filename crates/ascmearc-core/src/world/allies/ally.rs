@@ -34,7 +34,7 @@
 //!
 //! **Experience** ([`World::ally_share`], `fight.rs::dies`): an ally's kill pays its master's
 //! experience, the first-kill bonus too, at the highest `ally_share` of their talents (Beast-bond,
-//! and the ranger's and the druid's Wild kinship: 100), never below `[xp] ally_percent` (50); the quest tally, Favoured prey, the named
+//! and the ranger's and the druid's Wild kinship: 100), never below `[xp] ally_percent` (50); the quest tally, the named
 //! monsters slain, the alignment, and the resources a kill builds are credited in full. The
 //! ally gets nothing.
 //!

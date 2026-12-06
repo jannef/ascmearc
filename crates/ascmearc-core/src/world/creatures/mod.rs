@@ -50,7 +50,6 @@ cfg_if! {
         mod incorporeal_tests;
         mod mimic_tests;
         mod parley_tests;
-        mod retribution_tests;
         mod rooted_tests;
         mod spawn_tests;
         mod spin_tests;

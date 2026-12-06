@@ -9,6 +9,7 @@ name = "grass"
 glyph = "."
 fg = "#86ba5c"
 bg = "#22401a"
+tint = 0.1
 bounce = "#b4dc8c"
 # Soft underfoot.
 step_noise = 70

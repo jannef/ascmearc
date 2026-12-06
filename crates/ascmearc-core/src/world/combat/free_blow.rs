@@ -7,9 +7,6 @@
 //! - a **cleave**: when an attack's blows kill its target, a blow at another hostile beside the
 //!   striker, the next clockwise from where the target fell; one per attack, or with great
 //!   cleave another after each cleave that kills;
-//! - **Retribution** (the paladin's, `smite.rs::retribution`): when a hostile's melee attack on
-//!   the player landed a blow, the player's smite back at the attacker once the attack is over,
-//!   for its zeal; an attack it answers is not also riposted;
 //! - a **riposte**: when a blow of a melee attack missed by its target's Parry, a blow back at
 //!   the attacker once the attack is over;
 //! - an **opportunist's blow**: a hostile stepping away from beside the striker is struck as it
@@ -91,9 +88,8 @@ pub(in crate::world) enum Cue {
     /// was rolled): the second blow.
     First(Option<Blow>),
     /// The striker's melee attack on the target is over, `parried` if one of its blows missed by
-    /// the target's Parry, `hit` if one hit: a cleave if it killed the target, else the target's
-    /// Retribution (on a hit), else its riposte.
-    Attacked { parried: bool, hit: bool },
+    /// the target's Parry: a cleave if it killed the target, else its riposte.
+    Attacked { parried: bool },
     /// The striker's cleave at the target is over: another, with great cleave, if it killed.
     Cleaved,
     /// The target is about to step away from beside the striker, out of its reach.
@@ -112,8 +108,6 @@ pub(in crate::world) enum Free {
     Cleave,
     /// Back at a blow the striker's Parry made miss.
     Riposte,
-    /// The player's smite back at a hostile's blow that landed (Retribution).
-    Retribution,
     /// At a hostile stepping away.
     Opportunist,
     /// At a hostile stepping up beside (Gatekeeper).
@@ -128,10 +122,7 @@ impl Free {
 
     /// Whether it is struck in another's turn (in answer to what they did).
     fn out_of_turn(self) -> bool {
-        matches!(
-            self,
-            Free::Riposte | Free::Retribution | Free::Opportunist | Free::Gatekeeper
-        )
+        matches!(self, Free::Riposte | Free::Opportunist | Free::Gatekeeper)
     }
 }
 
@@ -196,20 +187,7 @@ impl World {
         parried: bool,
         events: &mut Vec<Event>,
     ) {
-        // The player's attacks are on creatures, whose blows Retribution never answers: no hit.
-        self.after_melee(attacker, target, (parried, false), events);
-    }
-
-    /// As [`World::after_attack`], with whether a blow of it missed by the target's Parry and
-    /// whether one hit: a hit is answered by the player's Retribution (`smite.rs`).
-    pub(super) fn after_melee(
-        &mut self,
-        attacker: ActorId,
-        target: ActorId,
-        (parried, hit): (bool, bool),
-        events: &mut Vec<Event>,
-    ) {
-        let cue = Cue::Attacked { parried, hit };
+        let cue = Cue::Attacked { parried };
         let mut next = self.second_blow(attacker, target, cue, events);
         while let Some(blow) = next {
             let (by, at, kind) = (blow.by, blow.at, blow.kind);
@@ -508,9 +486,6 @@ impl World {
         }
         let earlier = std::mem::take(&mut self.news);
         self.held = Some(Vec::new());
-        if blow.kind == Free::Retribution {
-            self.say(crate::msg::combat::SHIELD_WRATH);
-        }
         let struck = self.player_blow(at, seen, Some(blow), events);
         let held = self.held.take().unwrap_or_default();
         self.news = earlier;

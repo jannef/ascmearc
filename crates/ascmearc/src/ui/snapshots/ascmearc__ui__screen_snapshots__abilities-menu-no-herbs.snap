@@ -23,11 +23,11 @@ expression: shown
         │   m  Call of the forest VSM  1 called, 20 mana: too few herbs                   │
         │ Skills                                                                          │
         │   n  Alchemy…                                                                   │
-        │   o  Decipher                no unknown scroll                                  │
         │                                                                                 │
         │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment;     │
         │ your eyes then rest two hours.                                                  │
         │                                                                                 │
         │                                                                                 │
-        │ a-o or Enter use   > < page   Esc close                                         │
+        │                                                                                 │
+        │ a-n or Enter use   > < page   Esc close                                         │
         └─────────────────────────────────────────────────────────────────────────────────┘

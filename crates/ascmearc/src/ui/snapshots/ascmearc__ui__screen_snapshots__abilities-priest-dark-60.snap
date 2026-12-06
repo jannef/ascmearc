@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- Your abjuration improves. (×118) You learn Deep lungs. You learn Healthy. You learn Brawn. You
- learn Mighty ki┌─ Abilities ─────────────────────────────────────────── Page 1/2 ─┐u --more--
+ You learn Sworn foe (goblin).
+ You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 1/2 ─┐
                 │                                                                  │
                 │ Class                                                            │
                 │ > a  Defile                                                      │
@@ -23,12 +22,12 @@ expression: shown
                 │ Skills                                                           │
                 │   l  Decipher        no unknown scroll                           │
                 │   m  Heal            nothing to treat                            │
-                │   n  Salvage         on something you carry                      │
                 │                                                                  │
                 │ Work a dark rite for a minute (an ability, paid in mana). Beside │
                 │ an altar, it leaves the altar old, no god's. Elsewhere, it       │
                 │ curses the ground.                                               │
                 │                                                                  │
                 │                                                                  │
-                │ a-n or Enter use   > < page   Esc close                          │
+                │                                                                  │
+                │ a-m or Enter use   > < page   Esc close                          │
                 └──────────────────────────────────────────────────────────────────┘
