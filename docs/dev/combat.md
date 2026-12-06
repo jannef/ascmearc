@@ -172,7 +172,7 @@ of one) there and a `Free` kind, never a second mechanism. Cues: `First(blow)` (
 Sword and Board's bash, `off_hand_or_bash`, unchanged), `Attacked { parried, dodged, hit }` (the end of a
 melee attack: `World::cleave` if the target is gone, else, when a blow of it `hit` the player,
 their Retribution (`World::retribution`, `world/classes/smite.rs`, the paladin's at 25, #912: their smite
-back for its zeal, `Free::Retribution`, held as a riposte is and said "You answer the blow with
+back for its stamina, `Free::Retribution`, held as a riposte is and said "You answer the blow with
 holy wrath!"; an attack it answers is not also riposted: one free blow an attack), else
 `World::riposte`; `hit` is raised only by `World::attack`, a creature's or the player's melee
 attack, never by `after_attack`), `Cleaved` (great

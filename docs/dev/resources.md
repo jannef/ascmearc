@@ -34,8 +34,7 @@ talents (R5) (below).
 - **Data**: `content/resource.rs` parses `data/resources.toml` into `ResourceDef`s (`id`,
   `name`, `short`, `max`, `start`, `starts_full` (no `start` in data: granted at its maximum by
   data, `max_from` included, talents not), `max_from: Option<MaxFrom>` (`{ stat, per_levels,
-  least }`, checked: a known stat, `per_levels` optional (none: the level adds nothing; zeal has
-  10), at least 1 when given (a divisor);
+  least }`, checked: a known stat, `per_levels` optional (none: the level adds nothing), at least 1 when given (a divisor);
   `MaxFrom::max` is the sum), `show_max`, `over_time: Option<OverTime>` (`Regenerates {
   every }` or `Decays { every }`, seconds a point, at least 1; never both), `resting`, `ends_at_zero`, `ended`,
   `builds: Vec<(Build, u16)>`, `status: Option<StatusId>`, the status it brings: parsed after the
@@ -61,7 +60,7 @@ statuses; `everyone`, held from creation).
     beside `Hit` for a melee blow and `MeleeKill` at the kill point of a melee blow (Battle
     rhythm's stamina, #1467, parked since #3009; a bleed's later kill is no `MeleeKill`), `Struck` for
     the target on every strike that `is_hit()`, `Soaked` and `Resisted` too (#842: the rage
-    builds on hits taken before mitigation; zeal builds on it too, #910), before the
+    builds on hits taken before mitigation), before the
     damage, so a killing blow counts). A sneak attack builds nothing of its own. A new event is a
     `Build` variant and one call where it happens.
   - `World::spend_resource(id, resource, amount, events) -> bool`: refused when not held or
@@ -90,7 +89,7 @@ statuses; `everyone`, held from creation).
   resource)` (the pace in percent: 0 while resting for `resting = false`, else 100 plus the
   talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's and Steady hand's
   +50). A talent's `resource_build { resource, on, amount }` is a build only
-  its holder has (Blood frenzy's 5 rage a kill; Zealot's second zeal on `struck`).
+  its holder has (Blood frenzy's 5 rage a kill; Zealot's stamina on `struck`).
 - **Affixes** (B1, #630; docs/design/affixes-systems.md §5): the same two hooks read what the
   actor wears for the pool an affix names (`Mods::resource(effect, id)`, `Actor::mods`, so an
   unidentified piece counts): `resource_max` adds to `Actor::resource_max` (Tireless for stamina,
@@ -180,27 +179,6 @@ statuses; `everyone`, held from creation).
   begins, at its start), so no talent grants it. `World::sing` spends it (`spend_resource`);
   `Ability::unavailable` greys it out `Unavailable::Short` while short. Tests:
   `world/classes/class_pool_tests.rs`, `world/skills/song_tests.rs`, `world/skills/music_tests.rs`.
-- **Zeal** (P1, #910; `docs/design/paladin-smites.md` §4): the last entry of `resources.toml`.
-  The paladin's Smite (level 1) grants it (`grants_resource`) at `start = 5`; `max = 10`,
-  `max_from = { stat = "presence", per_levels = 10, least = 6 }`, `regenerates = 60` (resting
-  too), `builds` `hit` 1 and `struck` 1 (no code: the events `resolve` already raises), `lacking
-  = "your zeal is not enough"`. Smite costs `resource = { id = "zeal", cost = 3 }`, Branding
-  smite 3, Wrathful smite 4 (#911), Banishing smite 6 (#913), and Lay on hands `cost = 6` on their talents; both lost their cooldowns (Spent is deleted; Drained stays,
-  Fire breath's). The cost is read in one place, `ability.rs::class_cost` (the talent's
-  `resource`, with Avatar's `hands_cost_percent` of it for Lay on hands, `percent_of`, at least
-  1), by `Ability::unavailable` and by `use_class`; a holy power not held (its `side`,
-  `docs/dev/alignment.md`) is refused before anything is spent.
-  A unique sword's Oath power (#2117) lets its wielder use these with too little zeal, the rest
-  paid in hit points, and its `resource_build` adds a second zeal a melee hit
-  (docs/dev/magic-items.md "Unique items").
-  Retribution (P3, #912, the paladin's at 25) spends 4 a blow it answers:
-  `FaithEffect::Retribution { resource, cost }` (`FaithMods::retribution`), read in one place,
-  `World::retribution` (`world/classes/smite.rs`), after its other checks (the attack hit, the attacker
-  beside, the bands), so a blow it does not answer spends nothing; the blow taken has already
-  built its point (`Struck` fires in `resolve`, before the attack's end), so 3 held answers. A deed
-  toward evil empties it (`World::shift_alignment`, `docs/dev/alignment.md`). The priest no
-  longer has Smite (#891), so the paladin alone holds it. Tests: `world/classes/smite_tests.rs`,
-  `world/classes/smite_mode_tests.rs`, `world/classes/smite_wrath_tests.rs`, `world/classes/class_active_tests.rs`.
 - **Stamina** (SP1, #560; the combat progression design §4.5): the entry of
   `resources.toml` (file order is save order), `short = "Sta"`, `max = 10`, `max_from = { stat =
   "toughness", least = 5 }` (no `per_levels`: the level never raises it, #3078), `regenerates = 12`, resting too, starting full,
@@ -209,7 +187,17 @@ statuses; `everyone`, held from creation).
   their refusals), and so does Charge (`world/classes/charge.rs`: its talent's `resource`, 1, plus
   `per_cell` times 1, 2, 3, ... for the cells moved (#2108, `charge_price`), checked and spent by
   the charge itself, since the price is the distance's; nothing with Onrǣs worn, #2123, so
-  `ability::class_cost` has none for it then); its `lacking` words ("you are short of breath") are how `Unavailable::Short` reads
+  `ability::class_cost` has none for it then). The smites cost it on their talents (`resource = {
+  id = "stamina", cost = 3 }` for Smite, #3116; Branding smite 3, Wrathful smite 4, Banishing
+  smite 6), read in one place, `ability.rs::class_cost`, by `Ability::unavailable` and by
+  `use_class`; a holy power not held (its `side`, `docs/dev/alignment.md`) is refused before
+  anything is spent. Retribution (#912) spends `cost` of it a blow it answers (`FaithEffect::
+  Retribution { resource, cost }`, read in `World::retribution`, after its other checks), and
+  Zealot's `resource_build` adds a point on `struck`. A unique sword's Oath power (#2117) lets its
+  wielder use a class ability paid in it with too little, the rest paid in hit points, and its
+  `resource_build` adds a point a melee hit (docs/dev/magic-items.md "Unique items"). Zeal, the
+  paladin's pool these were paid in, is gone (#3116, `docs/design/class-priest-paladin.md` §1);
+  its `lacking` words ("you are short of breath") are how `Unavailable::Short` reads
   for it. Its talents (`[[system]] id =
   "stamina"`): Charge, Deep lungs (`resource_max` +4), Steady breathing (`resource_rate`
   +50, a weapon skill at 5). Tests:
@@ -227,7 +215,7 @@ statuses; `everyone`, held from creation).
 - **Talents**: system `resources` in `data/talents/systems/`, named
   since R5 (#253) by Battle trance, Inner calm, Steady hand, and Zealot (#914; the
   only class-limited picks, Zealot by its prerequisite), and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable,
-  Rapid shot, Volley, Smite, Lay on hands, and Avatar. Tests:
+  Rapid shot, Volley, and Smite. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.
 - **Tests**: `content/resource.rs` (parsing, refusals, a resource's status, a followed status
@@ -236,6 +224,6 @@ statuses; `everyone`, held from creation).
   otherwise, no mana while raging), `world/health/buff_tests.rs` (Raging's scores and end), `world/character/resource_tests.rs` (granting,
   decay to the end and the bar going, time cut differently and resting, regeneration, spending,
   several at once, builds from events and from a real fight, a class active's cost, content
-  checks of costs, dumps, saves, the hash, a replay), `world/classes/smite_tests.rs` (zeal: its grant,
-  builds, pace, costs, the sin, a save without it, a replay), `ui/mod.rs` (the status bar), and the
+  checks of costs, dumps, saves, the hash, a replay), `world/classes/smite_tests.rs` (Smite's
+  stamina, a replay), `ui/mod.rs` (the status bar), and the
   `resources` screen snapshot (the character screen and the status bar).

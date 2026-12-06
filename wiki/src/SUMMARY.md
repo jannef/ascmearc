@@ -25,7 +25,6 @@
     - [Berserker](class-berserker.md)
       - [Rage](rage.md)
     - [Paladin](class-paladin.md)
-      - [Zeal](zeal.md)
     - [Ranger](class-ranger.md)
       - [Focus](focus.md)
     - [Warrior](class-warrior.md)

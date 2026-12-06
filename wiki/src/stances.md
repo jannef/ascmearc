@@ -87,8 +87,8 @@ values of weapon skills and fighting styles teach them (see
   with [Great cleave](talents-body.md#talent-great-cleave), again after every cleave that kills.
 - **[Retribution](class-paladin.md#talent-retribution)**: the [paladin](class-paladin.md)'s, from level 25. When a hostile creature beside you lands a
   blow of its melee attack on you, you answer with your [smite](abilities.md#ability-smite) once the attack is over. It uses
-  the smite's dice, your [Presence](stats.md#stat-presence) to hit, and the extra die on the unholy, and costs 4 [zeal](resources.md#resource-zeal).
-  With less zeal, or while your alignment is 0 or below (see [Alignment](alignment.md#what-it-changes)), nothing happens. An
+  the smite's dice, your [Presence](stats.md#stat-presence) to hit, and the extra die on the unholy, and costs 4 [stamina](#stamina).
+  With less stamina, or while your alignment is 0 or below (see [Alignment](alignment.md#what-it-changes)), nothing happens. An
   attack it answers is not also riposted.
 - **[Riposte](talents-body.md#talent-riposte)**: when your Parry turns a blow aside, you strike back once the attack is over. That
   is once per attack, however many of its blows you parried. Shots and throws are never riposted.

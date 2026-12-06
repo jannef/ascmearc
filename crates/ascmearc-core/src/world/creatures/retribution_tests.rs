@@ -1,6 +1,6 @@
 //! Retribution (`world/classes/smite.rs::retribution`; the
 //! paladin design P3, #912): a hostile's blow that lands is answered by the paladin's smite for
-//! four zeal, never as well as a riposte, only for the good (its `side`), and deterministically.
+//! four stamina, never as well as a riposte, only for the good (its `side`), and deterministically.
 
 use crate::action::AttackKind;
 use crate::content::ResourceId;
@@ -11,7 +11,7 @@ use crate::world::combat::free_blow::{Cue, Free};
 use crate::world::*;
 
 fn zeal(w: &World) -> ResourceId {
-    w.content().resource_id("zeal").expect("zeal")
+    w.content().resource_id("stamina").expect("stamina")
 }
 
 fn held(w: &World) -> u16 {
@@ -79,9 +79,9 @@ fn struck(
 }
 
 #[test]
-fn a_hit_that_builds_the_fourth_point_is_answered() {
+fn a_hit_on_four_stamina_is_answered() {
     let (mut w, kobold) = paladin_and_kobold();
-    let (hit, back) = struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    let (hit, back) = struck(&mut w, kobold, 4, Rolled::Hit, Rolled::Miss);
     assert!(hit, "rigged to hit");
     assert!(back);
 }
@@ -89,7 +89,7 @@ fn a_hit_that_builds_the_fourth_point_is_answered() {
 #[test]
 fn the_answer_is_said() {
     let (mut w, kobold) = paladin_and_kobold();
-    struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    struck(&mut w, kobold, 4, Rolled::Hit, Rolled::Miss);
     assert!(
         spoken(&w, &w.news).iter().any(|n| n == ANSWER),
         "{:?}",
@@ -98,25 +98,24 @@ fn the_answer_is_said() {
 }
 
 #[test]
-fn the_answer_spends_four_zeal() {
+fn the_answer_spends_four_stamina() {
     let (mut w, kobold) = paladin_and_kobold();
-    // A smite that misses builds nothing back.
-    struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
+    struck(&mut w, kobold, 4, Rolled::Hit, Rolled::Miss);
     assert_eq!(held(&w), 0);
 }
 
 #[test]
-fn a_hit_that_leaves_three_zeal_is_not_answered() {
+fn a_hit_on_three_stamina_is_not_answered() {
     let (mut w, kobold) = paladin_and_kobold();
-    let (hit, back) = struck(&mut w, kobold, 2, Rolled::Hit, Rolled::Miss);
+    let (hit, back) = struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
     assert!(hit, "rigged to hit");
     assert!(!back);
 }
 
 #[test]
-fn a_hit_too_short_to_answer_keeps_the_point_it_built() {
+fn a_hit_too_short_to_answer_spends_nothing() {
     let (mut w, kobold) = paladin_and_kobold();
-    struck(&mut w, kobold, 2, Rolled::Hit, Rolled::Miss);
+    struck(&mut w, kobold, 3, Rolled::Hit, Rolled::Miss);
     assert_eq!(held(&w), 3);
 }
 
@@ -129,7 +128,7 @@ fn a_miss_is_never_answered() {
 }
 
 #[test]
-fn a_miss_builds_no_zeal() {
+fn a_miss_spends_no_stamina() {
     let (mut w, kobold) = paladin_and_kobold();
     struck(&mut w, kobold, 3, Rolled::Miss, Rolled::Miss);
     assert_eq!(held(&w), 3);
@@ -196,7 +195,7 @@ fn creatures_and_those_without_it_never_retribute() {
         hit: true,
     };
     let mut events = Vec::new();
-    // The kobold struck by the player: creatures hold no zeal and no Retribution.
+    // The kobold struck by the player: creatures hold no Retribution.
     assert!(w.second_blow(player, kobold, hit, &mut events).is_none());
     // Stunned, the paladin strikes nothing out of their turn, as a riposte.
     let stunned = w.content().status_id("stunned").expect("stunned");

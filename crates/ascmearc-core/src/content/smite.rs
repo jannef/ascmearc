@@ -1,10 +1,10 @@
 //! Smiting (`assets/data/rules/smite.toml`): what holy wrath
-//! falls hardest on, and what a sin does to the smiter's zeal.
+//! falls hardest on.
 //!
-//! The rule itself lives in `world/classes/smite.rs` (the blow) and `world/character/alignment.rs` (the sin). The
-//! file is optional: without it nothing is unholy and no sin empties a pool (fixtures).
+//! The rule itself lives in `world/classes/smite.rs` (the blow). The
+//! file is optional: without it nothing is unholy (fixtures).
 
-use super::{Content, ContentError, CreatureId, ResourceId};
+use super::{Content, ContentError, CreatureId};
 use serde::Deserialize;
 
 /// The rules of smiting that live in data.
@@ -13,8 +13,6 @@ pub struct SmiteRules {
     /// The tags of the unholy: a creature type carrying any of them takes the smite's `unholy`
     /// dice ([`Content::unholy`]).
     pub unholy: Vec<String>,
-    /// The pool a deed toward evil empties (Zeal), if any.
-    pub sin_empties: Option<ResourceId>,
 }
 
 #[derive(Deserialize)]
@@ -27,30 +25,19 @@ struct SmiteFile {
 #[serde(deny_unknown_fields)]
 struct SmiteTable {
     unholy: Vec<String>,
-    #[serde(default)]
-    sin_empties: Option<String>,
 }
 
 impl SmiteRules {
-    /// Parses `data/rules/smite.toml`: each tag of the tag form, and the pool a sin empties a known
-    /// resource.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
+    /// Parses `data/rules/smite.toml`: each tag of the tag form.
+    pub(super) fn parse(file: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SmiteFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let table = parsed.smite;
         for tag in &table.unholy {
             super::tag::check(tag).map_err(|m| err(format!("`unholy`: {m}")))?;
         }
-        let sin_empties = match &table.sin_empties {
-            Some(id) => Some(
-                (content.resource_id(id))
-                    .ok_or_else(|| err(format!("`sin_empties`: unknown resource `{id}`")))?,
-            ),
-            None => None,
-        };
         Ok(Self {
             unholy: table.unholy,
-            sin_empties,
         })
     }
 }
@@ -96,9 +83,8 @@ mod tests {
 
     #[test]
     fn bad_rules_are_refused() {
-        let err =
-            with("[smite]\nunholy = [\"undead\"]\nsin_empties = \"piety\"\n").expect_err("refused");
-        assert!(err.contains("unknown resource"), "{err}");
+        let err = with("[smite]\nunholy = [\"un holy\"]\n").expect_err("refused");
+        assert!(err.contains("unholy"), "{err}");
         assert!(with("[smite]\nunholy = []\n").is_ok(), "nothing unholy");
     }
 

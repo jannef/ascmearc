@@ -9,7 +9,7 @@
 //!   cleave another after each cleave that kills;
 //! - **Retribution** (the paladin's, `smite.rs::retribution`): when a hostile's melee attack on
 //!   the player landed a blow, the player's smite back at the attacker once the attack is over,
-//!   for its zeal; an attack it answers is not also riposted;
+//!   for its stamina; an attack it answers is not also riposted;
 //! - a **riposte**: when a blow of a melee attack missed by its target's Parry, a blow back at
 //!   the attacker once the attack is over;
 //! - an **opportunist's blow**: a hostile stepping away from beside the striker is struck as it

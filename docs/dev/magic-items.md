@@ -624,14 +624,14 @@ id on another rarity than unique, and a unique without its id.
   (`pool = true`) in the shared `data/uniques/`, each Masterwork, placed nowhere but the quarry.
   Wergild, a great axe of item level 36: Sharp 6, Heavy 2d8, of the Bear 4, Nimble −1 (a
   penalty), and a Tally power of 3. The Oath, a long sword of item level 34: Sharp 4, Keen 2,
-  Heavy 2d8, of the Lion 4, of Vitality 20, of undead-bane 2, an Oath power (zeal, 5 hit points
-  a point), and a `resource_build` of 1 zeal on `melee_hit` (its melee hits build 2). The
+  Heavy 2d8, of the Lion 4, of Vitality 20, of undead-bane 2, an Oath power (stamina, 5 hit points
+  a point), and a `resource_build` of 1 stamina on `melee_hit`. The
   Wrecend, a steel battle axe of item level 40: Sharp 6, Heavy 2d8, of Precision 4, of the Ox 6,
   of Fury 20 (off its bases: a Rage maximum, no weapon rolls it), and a Grudge power of 2. Tests:
   `world/combat/tally_tests.rs` (the debt only while raging, its cap by level, paid once by a
   hit and kept by a miss, forgiven at the rage's end, its words; grudges carried in the pack,
   per creature, their damage and words, ended by a death; saves), `world/classes/oath_paid_tests.rs`
-  (unavailable without it, the blood after the ability, a death by it, the second zeal).
+  (unavailable without it, the blood after the ability, a death by it, the stamina a hit builds).
 - **What only a unique sets** (#2091, #2152) is refused to any other item by `Magic::check` and
   never rolled (`content/unique_values_tests.rs::what_only_a_unique_sets_never_rolls`: every
   random affix, loot's, a vault's, a shop's, enchanting's and its recast's, comes of
@@ -902,7 +902,7 @@ id on another rarity than unique, and a unique without its id.
   adds after the power line the debt as a word while raging (`uniques.owed_a_little`, a third of
   the cap or less; `owed_much`, two thirds; `owed_a_fortune`) and each grudge with its count, the
   most first (`uniques.grudges`).
-  `Power::Oath { resource, hp_per_point }` (`{ oath = "zeal", hp_per_point = 5 }`, a weapon;
+  `Power::Oath { resource, hp_per_point }` (`{ oath = "stamina", hp_per_point = 5 }`, a weapon;
   #2117), `world/classes/oath_paid.rs`: while it is wielded, `Ability::unavailable` never finds
   a class active short of that resource while its pool is held (`class_short`,
   `Actor::oath_pays`), and `World::use_class` spends what is held (`oath_short`) and, once the

@@ -1,5 +1,5 @@
 //! A unique weapon's Oath power (the Oath, #2117; docs/dev/magic-items.md "Unique items"): while
-//! it is wielded, a class ability paid in its resource (zeal: the smites, Lay on hands) may be
+//! it is wielded, a class ability paid in its resource (stamina: the smites, the ascetic's tricks) may be
 //! used with too little of it. What is held is spent, and each point short costs the wielder the
 //! power's `hp_per_point` hit points, taken once the ability is done ("You pay the rest of your
 //! oath in blood."). Nothing protects them: it may kill them (`Cause::Oath`). Read where a class

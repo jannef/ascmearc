@@ -19,7 +19,7 @@ const A_HIT: crate::combat::Blow = crate::combat::Blow {
 };
 
 fn zeal(w: &World) -> ResourceId {
-    w.content().resource_id("zeal").expect("zeal")
+    w.content().resource_id("stamina").expect("stamina")
 }
 
 fn held(w: &World) -> Option<u16> {
@@ -297,7 +297,7 @@ fn the_modes_spend_their_zeal_only_when_used() {
     // Short of zeal: refused, free.
     set(&mut w, 3);
     run(&mut w, "use:wrathful_smite:E");
-    assert_eq!(last(&w), "Your zeal is not enough.");
+    assert_eq!(last(&w), "You are short of breath.");
     assert_eq!((w.state.turn, held(&w)), (turn, Some(3)));
     // Exactly 0: not held, refused free.
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));

@@ -18,16 +18,21 @@ pub enum FaithEffect {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious; `world/people/service.rs`).
     Pilgrim,
-    /// The class active Lay on hands: `per_level` hit points per character level back at once
-    /// (what it costs is the talent's `resource`: Zeal).
-    LayOnHands { per_level: u8 },
-    /// Lay on hands heals fully and cures every status that may be cured and every disease, for
-    /// `hands_cost_percent` of its cost; and Holy wrath's die lands on every foe (Avatar).
+    /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
+    /// points a point spent. `shield_seconds` is how long its overheal's shield is to last (read
+    /// by the shield, #3121).
+    LayOnHands {
+        heal_per_mana: u8,
+        shield_seconds: u16,
+    },
+    /// Lay on hands heals fully and cures every status that may be cured and every disease
+    /// (`hands_cost_percent` is not read since Lay on hands spends mana); and Holy wrath's die
+    /// lands on every foe (Avatar).
     Avatar { hands_cost_percent: u8 },
     /// The class active Smite: a melee blow in a direction with one die of `sides` more damage
     /// per `per_levels` character levels (at least one), `unholy` dice more against an unholy
     /// foe (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit (what it
-    /// costs is the talent's `resource`: Zeal; `world/classes/smite.rs`).
+    /// costs is the talent's `resource`: Stamina; `world/classes/smite.rs`).
     Smite {
         per_levels: u8,
         sides: u8,
@@ -38,7 +43,7 @@ pub enum FaithEffect {
     },
     /// A mode of smiting (the paladin's; `world/classes/smite.rs`, docs/design/paladin-smites.md §6):
     /// the class active of its `mode` (Branding smite, Wrathful smite), the Smite talent's blow
-    /// with a rider on a hit that did damage (what it costs is the talent's `resource`: Zeal).
+    /// with a rider on a hit that did damage (what it costs is the talent's `resource`: Stamina).
     /// `brand`: the foe suffers `severity` degrees of `status`. `fear`: the foe makes a `check`
     /// of that stat against `difficulty` plus the smiter's Smite `aim` modifier, and failing
     /// suffers `status` (one that flees) at `turns` degrees, caused by the smiter. `banish`
@@ -61,7 +66,7 @@ pub enum FaithEffect {
     HolyWrath { dice: Dice },
     /// A hostile's melee attack beside it that lands a blow on it is answered by its smite at
     /// once, free, spending `cost` of `resource`; with less, nothing (Retribution, the
-    /// paladin's at 25, on zeal; `world/classes/smite.rs`).
+    /// paladin's at 25, on stamina; `world/classes/smite.rs`).
     Retribution { resource: String, cost: u16 },
     /// The class active Consecrate: `time` (a duration) of prayer, for `mana` mana, lifts an
     /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
@@ -108,8 +113,8 @@ pub struct FaithMods {
     pub services: bool,
     /// The active Lay on hands, if it has it.
     pub lay_on_hands: Option<LayOnHands>,
-    /// Lay on hands heals fully and cures, for this percent of its cost (Avatar); `None`
-    /// without Avatar.
+    /// Lay on hands heals fully and cures (Avatar; the percent is not read); `None` without
+    /// Avatar.
     pub avatar: Option<u8>,
     /// The active Smite, if it has it.
     pub smite: Option<Smite>,
@@ -118,7 +123,7 @@ pub struct FaithMods {
     pub smite_modes: Vec<SmiteRider>,
     /// Holy wrath's dice (`world/classes/smite.rs`), if it has it.
     pub holy_wrath: Option<Dice>,
-    /// What each smite Retribution answers a blow with costs (the paladin's, on zeal); `None`
+    /// What each smite Retribution answers a blow with costs (the paladin's, on stamina); `None`
     /// without it.
     pub retribution: Option<ResourceCost>,
     /// The active Consecrate, if it has it.
@@ -134,8 +139,14 @@ impl FaithMods {
     pub(crate) fn add(&mut self, content: &Content, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
-            FaithEffect::LayOnHands { per_level } => {
-                self.lay_on_hands = Some(LayOnHands { per_level });
+            FaithEffect::LayOnHands {
+                heal_per_mana,
+                shield_seconds,
+            } => {
+                self.lay_on_hands = Some(LayOnHands {
+                    heal_per_mana,
+                    shield_seconds,
+                });
             }
             FaithEffect::Avatar { hands_cost_percent } => {
                 self.avatar = Some(hands_cost_percent);
@@ -244,15 +255,16 @@ pub struct Sanctuary {
     pub regen: u16,
 }
 
-/// The active Lay on hands: hit points a character level; paid for
-/// by its talent's `resource` (Zeal).
+/// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a
+/// point; its overheal is to be a shield for `shield_seconds` (#3121).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayOnHands {
-    pub per_level: u8,
+    pub heal_per_mana: u8,
+    pub shield_seconds: u16,
 }
 
 /// The active Smite (`world/classes/smite.rs`): paid for by its talent's
-/// `resource` (Zeal).
+/// `resource` (Stamina).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Smite {
     pub per_levels: u8,

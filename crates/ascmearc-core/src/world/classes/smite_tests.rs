@@ -1,40 +1,21 @@
-//! Smite and zeal (`world/classes/smite.rs`; "Smite", "Resources"; the
-//! paladin design P1, #910): the pool, the blow's dice and aim, its cost, the sin that empties
-//! it, and a save without it.
+//! Smite (`world/classes/smite.rs`; "Smite"; the paladin design P1, #910, and the faith design
+//! §4, #3116): the blow's dice and aim, and its cost in stamina.
 
-use super::class_active_tests::{at_normal_speed, beside, reach, world};
-use crate::content::{Build, ResourceId};
+use super::class_active_tests::{
+    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, world,
+};
+
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::spoken;
 use crate::test_support::{builtin, last, run};
-use crate::world::character::alignment::Deed;
 use crate::world::*;
 
-fn zeal(w: &World) -> ResourceId {
-    w.content().resource_id("zeal").expect("zeal")
-}
-
 fn held(w: &World) -> Option<u16> {
-    w.state.player().resources.get(zeal(w)).map(|p| p.value)
+    held_stamina(w)
 }
 
 fn set(w: &mut World, value: u16) {
-    let id = zeal(w);
-    w.player_mut().resources.set(id, value);
-}
-
-#[test]
-fn a_new_paladin_smites_and_holds_zeal_at_five() {
-    let w = world("paladin");
-    assert_eq!(held(&w), Some(5), "granted at its start");
-    assert!(w.state.player().talents.has("smite"), "Smite at level 1");
-    // Every score 14 (+2): 10 + 2, at level 1.
-    let max = w.resource_max(w.state.player, zeal(&w));
-    assert_eq!(max, 12);
-    // Nobody else holds it: the priest's table has no Smite.
-    let priest = world("priest");
-    assert_eq!(held(&priest), None);
+    set_stamina(w, value);
 }
 
 #[test]
@@ -61,79 +42,32 @@ fn the_smite_aims_with_presence_and_falls_harder_on_the_unholy() {
 }
 
 #[test]
-fn a_smite_costs_three_zeal_and_nothing_when_refused() {
+fn a_smite_spends_stamina() {
     let mut w = world("paladin");
     at_normal_speed(&mut w);
-    set(&mut w, 5);
-    let turn = w.state.turn;
-    run(&mut w, "use:smite:E");
-    assert_eq!(last(&w), "There is nobody there to strike.");
-    assert_eq!((w.state.turn, held(&w)), (turn, Some(5)), "refused, free");
     beside(&mut w, "kobold", 500);
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost);
     run(&mut w, "use:smite:E");
-    assert_eq!(w.state.turn, turn + 1, "a melee attack's time");
-    // Three spent; the blow may have hit (one back) and the kobold may have hit back (one).
-    let after = held(&w).expect("held");
-    assert!((2..=4).contains(&after), "{after}");
-    set(&mut w, 2);
+    assert_eq!(held_stamina(&w), Some(0));
+}
+
+#[test]
+fn a_smite_short_of_stamina_is_refused_free() {
+    let mut w = world("paladin");
+    beside(&mut w, "kobold", 500);
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost - 1);
     let turn = w.state.turn;
     run(&mut w, "use:smite:E");
-    assert_eq!(last(&w), "Your zeal is not enough.");
-    assert_eq!(w.state.turn, turn, "no time");
-}
-
-#[test]
-fn zeal_builds_by_blows_given_and_taken_and_comes_back_with_time() {
-    let mut w = world("paladin");
-    at_normal_speed(&mut w);
-    let player = w.state.player;
-    set(&mut w, 0);
-    w.gain_resource(player, Build::Hit);
-    assert_eq!(held(&w), Some(1), "a blow that hits");
-    w.gain_resource(player, Build::Struck);
-    assert_eq!(held(&w), Some(2), "a blow taken");
-    w.gain_resource(player, Build::Kill);
-    assert_eq!(held(&w), Some(2), "kills build nothing");
-    // A point a minute (ten base turns), resting too.
-    set(&mut w, 0);
-    run(&mut w, "wait*10");
-    assert_eq!(held(&w), Some(1));
-    run(&mut w, "rest:5m");
-    assert_eq!(held(&w), Some(6), "resting too");
-}
-
-#[test]
-fn a_sin_empties_zeal() {
-    let mut w = world("paladin");
-    let player = w.state.player;
-    set(&mut w, 7);
-    w.shift_alignment(player, 20, Deed::PaidDebt);
-    assert_eq!(held(&w), Some(7), "a good deed leaves it");
-    w.shift_alignment(player, -20, Deed::Theft);
-    assert_eq!(held(&w), Some(0));
-    assert!(
-        spoken(&w, &w.notes)
-            .iter()
-            .any(|n| n == "Your zeal deserts you.")
-    );
-    // It bars nothing: the pool fills again.
-    assert!(w.state.player().resources.has(zeal(&w)));
-}
-
-#[test]
-fn a_saved_paladin_without_the_pool_holds_it_on_load() {
-    let mut w = world("paladin");
-    reach(&mut w, 12);
-    let id = zeal(&w);
-    w.player_mut().resources.remove(id);
-    let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
-    assert_eq!(held(&restored), Some(5));
+    assert_eq!(last(&w), "You are short of breath.");
+    assert_eq!((w.state.turn, held(&w)), (turn, Some(cost - 1)));
 }
 
 #[test]
 fn a_replay_of_a_smite_verifies() {
     // A paladin of the showcase from the start, as a replay records it: a smite at nobody
-    // (refused, free), waits that bring zeal back, and Lay on hands for six of it.
+    // (refused, free), waits, and Lay on hands for the mana held.
     let content = builtin();
     let spec: crate::character::CharacterSpec = "human,male,paladin".parse().expect("spec");
     let mut w = World::start_run(
@@ -151,7 +85,6 @@ fn a_replay_of_a_smite_verifies() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(held(&w) < Some(2), "5, one back with time, six spent");
     Replay::from_json(&replay.to_json())
         .expect("json")
         .run(content)
@@ -206,7 +139,7 @@ fn a_faithless_paladin_at_plus_1_smites() {
         run(&mut w, "use:smite:E");
         assert_eq!(w.state.turn, turn + 1, "a melee attack's time");
         // Three spent; a hit gives one back and a blow taken one.
-        assert!(held(&w) <= Some(4), "zeal spent: {:?}", held(&w));
+        assert!(held(&w) <= Some(4), "stamina spent: {:?}", held(&w));
     }
     assert!(w.state.actors[&kobold].hp < 5000, "it hits");
 }

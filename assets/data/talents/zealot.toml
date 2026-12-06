@@ -2,7 +2,7 @@
 id = "zealot"
 name = "Zealot"
 tree = "grit"
-description = "Every blow that lands on you stokes your zeal the more."
+description = "Every blow that lands on you gives you back a breath of stamina."
 needs = { talents = ["smite"], level = 6 }
-effects = [{ kind = "resource_build", resource = "zeal", on = "struck", amount = 1 }]
+effects = [{ kind = "resource_build", resource = "stamina", on = "struck", amount = 1 }]
 systems = ["resources"]

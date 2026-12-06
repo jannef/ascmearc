@@ -1310,6 +1310,12 @@ impl Ability {
                             .flatten();
                         let mana = mana + knock.map_or(0, |k| k.mana);
                         let cost = actor.mana_cost(content, mana);
+                        // Lay on hands spends all the mana held: none is too little.
+                        let cost = if active == ClassActive::LayOnHands {
+                            cost.max(1)
+                        } else {
+                            cost
+                        };
                         let blocked = (cost > 0)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
                             .flatten();
@@ -1451,8 +1457,8 @@ pub(crate) fn class_cooldown(
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
             .collect(),
-        // Volley costs Focus, the ascetic's tricks
-        // stamina, and the smites and Lay on hands Zeal instead
+        // Volley costs Focus, the ascetic's tricks and the smites
+        // stamina, and Lay on hands all the mana held instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
@@ -1550,23 +1556,17 @@ pub fn spell_unavailable(actor: &Actor, content: &Content, spell: SpellId) -> Op
 }
 
 /// What class active `active` costs `actor` in an alternative resource:
-/// its talent's `resource`, with Avatar's share of it for Lay on hands (`percent_of`, at least
-/// 1); `None` when it costs none. The one reading of the cost: `use_class` spends it.
+/// its talent's `resource`; `None` when it costs none. The one reading of the cost: `use_class`
+/// spends it.
 pub(crate) fn class_cost(
     actor: &Actor,
     content: &Content,
     active: ClassActive,
 ) -> Option<ResourceCost> {
-    let mut cost = content.class_active(active)?.resource?;
+    let cost = content.class_active(active)?.resource?;
     // Onrǣs' onset: a charge costs nothing (`world/classes/onset.rs`).
     if active == ClassActive::Charge && actor.onset(content).is_some() {
         return None;
-    }
-    if active == ClassActive::LayOnHands
-        && let Some(percent) = actor.talent_mods(content).faith.avatar
-    {
-        let share = crate::content::percent_of(i64::from(cost.amount), u32::from(percent));
-        cost.amount = u16::try_from(share).unwrap_or(cost.amount).max(1);
     }
     Some(cost)
 }

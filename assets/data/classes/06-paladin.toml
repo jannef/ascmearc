@@ -25,8 +25,8 @@ kit = [
     "gold_coin*15",
 ]
 # The level table. The holy powers are held only by the good (their talents' `side`: an
-# alignment of 1 or more), whatever the faith. Smite grants zeal, the
-# pool Smite and Lay on hands are paid from (docs/design/paladin-smites.md).
+# alignment of 1 or more), whatever the faith. Smite is paid in stamina, Lay on hands with all
+# the mana held (docs/design/class-priest-paladin.md §4).
 abilities = [
     { level = 1, talent = "smite" },
     { level = 1, talent = "lay_on_hands" },

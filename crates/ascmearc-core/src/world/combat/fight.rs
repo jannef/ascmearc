@@ -711,7 +711,7 @@ impl World {
     /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
     ///
     /// Only the second blow may draw while deciding, and only the flurry (its stamina) and
-    /// Retribution (its zeal, and an exertion) spend; the other free blows do neither.
+    /// Retribution (its stamina, and an exertion) spend; the other free blows do neither.
     pub(in crate::world) fn second_blow(
         &mut self,
         striker: ActorId,

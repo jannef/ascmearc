@@ -1,14 +1,14 @@
-//! The Oath (#2117, `oath_paid.rs`): a paladin who wields it may use an ability paid in zeal with
-//! too little, 5 hit points a point short, which may kill them; and its melee hits build a second
-//! point of zeal.
+//! The Oath (#2117, `oath_paid.rs`): a paladin who wields it may use an ability paid in stamina
+//! with too little, its hit points a point short, which may kill them; and its melee hits build a
+//! point of stamina.
 
-use super::class_active_tests::world;
+use super::class_active_tests::{active_cost, beside, held_stamina, set_stamina, world};
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::content::{ClassActive, CreatureSpawn};
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{epitaph, run, said};
+use crate::test_support::{epitaph, said};
 use crate::world::*;
 
 /// A paladin with hit points to spare, carrying nothing, `oath` in hand if so (else a plain long
@@ -34,77 +34,74 @@ fn paladin(oath: bool) -> World {
     w
 }
 
-fn zeal(w: &World) -> u16 {
-    let zeal = w.content().resource_id("zeal").expect("zeal");
-    (w.state.player().resources.get(zeal)).map_or(0, |p| p.value)
-}
-
-fn set_zeal(w: &mut World, value: u16) {
-    let zeal = w.content().resource_id("zeal").expect("zeal");
-    w.player_mut().resources.set(zeal, value);
-}
-
 fn unavailable(w: &World, active: ClassActive) -> Option<Unavailable> {
     Ability::Class(active).unavailable(w.state.player(), w.content())
 }
 
+/// The hit points the wielded Oath takes a point short.
+fn hp_per_point(w: &World) -> i32 {
+    let content = w.content();
+    let oath = content.unique("oath").expect("the Oath");
+    match oath.power.as_ref().expect("its power") {
+        crate::content::Power::Oath { hp_per_point, .. } => i32::from(*hp_per_point),
+        _ => panic!("an Oath"),
+    }
+}
+
+/// [`paladin`] beside a kobold of many hit points, holding `short` stamina less than a smite
+/// costs, smiting it east: the ability alone, no turn of the kobold's.
+fn smiting_short(short: u16, hp: Option<i32>) -> World {
+    let mut w = paladin(true);
+    beside(&mut w, "kobold", 10_000);
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost - short);
+    if let Some(hp) = hp {
+        w.player_mut().hp = hp;
+    }
+    w.use_class(ClassActive::Smite, Some(Dir::E), &mut Vec::new());
+    w
+}
+
 #[test]
-fn without_the_oath_too_little_zeal_is_too_little() {
+fn without_the_oath_too_little_stamina_is_too_little() {
     let mut w = paladin(false);
-    set_zeal(&mut w, 2);
-    let zeal_id = w.content().resource_id("zeal").expect("zeal");
-    assert_eq!(
-        unavailable(&w, ClassActive::LayOnHands),
-        Some(Unavailable::Short(zeal_id))
-    );
+    set_stamina(&mut w, 2);
+    let stamina = w.content().resource_id("stamina").expect("stamina");
     assert_eq!(
         unavailable(&w, ClassActive::Smite),
-        Some(Unavailable::Short(zeal_id))
+        Some(Unavailable::Short(stamina))
     );
 }
 
 #[test]
 fn the_oath_pays_what_is_short_in_blood_once_the_ability_is_done() {
-    let mut w = paladin(true);
-    assert_eq!(unavailable(&w, ClassActive::Smite), None);
-    // Lay on hands costs 6: 4 held, 2 short, 10 hit points; it heals 2 first.
-    set_zeal(&mut w, 4);
-    let hp = w.state.player().hp;
-    run(&mut w, "use:lay_on_hands");
+    let before = paladin(true).state.player().hp;
+    let w = smiting_short(2, None);
     let lines = said(&w);
-    let warmth = lines
-        .iter()
-        .position(|l| l == "Warmth flows from your hands.");
+    let smite = lines.iter().position(|l| l == "You smite!");
     let blood = (lines.iter()).position(|l| l == "You pay the rest of your oath in blood.");
-    assert!(warmth.is_some() && blood > warmth, "{lines:?}");
-    assert_eq!(zeal(&w), 0);
-    assert_eq!(w.state.player().hp, hp + 2 - 10);
-    // At none, all 6 short: 30.
-    let hp = w.state.player().hp;
-    run(&mut w, "use:lay_on_hands");
-    assert_eq!(zeal(&w), 0);
-    assert_eq!(w.state.player().hp, hp + 2 - 30);
-    // Enough held: no blood.
-    set_zeal(&mut w, 6);
-    let hp = w.state.player().hp;
-    run(&mut w, "use:lay_on_hands");
-    assert_eq!(w.state.player().hp, hp + 2);
+    assert!(smite.is_some() && blood > smite, "{lines:?}");
+    assert_eq!(w.state.player().hp, before - 2 * hp_per_point(&w));
+}
+
+#[test]
+fn the_oath_takes_no_blood_when_enough_is_held() {
+    let before = paladin(true).state.player().hp;
+    let w = smiting_short(0, None);
+    assert_eq!(w.state.player().hp, before);
 }
 
 #[test]
 fn nothing_protects_the_wielder_paying_may_kill() {
-    let mut w = paladin(true);
-    set_zeal(&mut w, 0);
-    w.player_mut().hp = 20;
-    run(&mut w, "use:lay_on_hands");
+    let w = smiting_short(3, Some(1));
     let death = w.death().expect("the oath took the last of them");
     assert_eq!(death.cause, Some(Cause::Oath));
     assert_eq!(epitaph(w.content(), Cause::Oath), "Paid an oath in blood");
 }
 
 #[test]
-fn its_melee_hits_build_a_second_point_of_zeal() {
-    for (oath, built) in [(false, 1), (true, 2)] {
+fn its_melee_hits_build_a_point_of_stamina() {
+    for (oath, built) in [(false, 0), (true, 1)] {
         let mut w = paladin(oath);
         let at = w.player_pos();
         let spawn = CreatureSpawn {
@@ -124,7 +121,7 @@ fn its_melee_hits_build_a_second_point_of_zeal() {
         let foe =
             crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
         w.state.actors.get_mut(&foe).expect("made").hp = 10_000;
-        set_zeal(&mut w, 0);
+        set_stamina(&mut w, 0);
         let player = w.state.player;
         let mut profile = w.state.player().melee(w.content());
         profile.to_hit += 200;
@@ -136,6 +133,6 @@ fn its_melee_hits_build_a_second_point_of_zeal() {
             &mut Vec::new(),
         );
         assert!(blow.is_some_and(|b| b.strike.is_hit()));
-        assert_eq!(zeal(&w), built, "the Oath: {oath}");
+        assert_eq!(held_stamina(&w), Some(built), "the Oath: {oath}");
     }
 }

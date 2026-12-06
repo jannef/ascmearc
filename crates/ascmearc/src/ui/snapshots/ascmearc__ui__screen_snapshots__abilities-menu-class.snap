@@ -3,20 +3,20 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Brawn.
- Your zeal is not en┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Warmth flows from y┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Horn's grace                                        │
                     │ Class                                                    │
-                    │   b  Lay on hands    your zeal is not enough             │
+                    │   b  Lay on hands    you have too little mana            │
                     │   c  Smite           no foe within reach                 │
                     │   d  Branding smite  no foe within reach                 │
-                    │   e  Consecrate                                          │
+                    │   e  Consecrate      you have too little mana            │
                     │ Faith                                                    │
                     │   f  Bede                                                │
                     │ Spells                                                   │
-                    │   g  Blessing V      4 mana                              │
-                    │   h  Brand V         7 mana                              │
+                    │   g  Blessing V      4 mana: you have 0                  │
+                    │   h  Brand V         7 mana: you have 0                  │
                     │ Skills                                                   │
                     │   i  Decipher        no unknown scroll                   │
                     │   j  Tame            no beast beside you to tame         │

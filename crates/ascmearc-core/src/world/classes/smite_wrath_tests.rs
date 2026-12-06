@@ -19,7 +19,7 @@ const HIT: Blow = Blow {
 };
 
 fn zeal(w: &World) -> ResourceId {
-    w.content().resource_id("zeal").expect("zeal")
+    w.content().resource_id("stamina").expect("stamina")
 }
 
 fn held(w: &World) -> Option<u16> {
@@ -373,7 +373,7 @@ fn a_banishing_smite_spends_nothing_when_refused() {
     foe(&mut w, "kobold", 100_000);
     set(&mut w, 5);
     run(&mut w, "use:banishing_smite:E");
-    assert_eq!(last(&w), "Your zeal is not enough.");
+    assert_eq!(last(&w), "You are short of breath.");
     assert_eq!((w.state.turn, held(&w)), (turn, Some(5)));
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));
     set(&mut w, 6);

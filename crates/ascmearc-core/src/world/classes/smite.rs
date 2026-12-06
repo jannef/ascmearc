@@ -1,18 +1,18 @@
 //! Smiting (docs/design/paladin-smites.md §5): the paladin's
-//! blow of holy wrath, paid in zeal.
+//! blow of holy wrath, paid in stamina.
 //!
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as
 //! the attack, with the smite's dice more (`Smite::dice_at`: a die per ten levels, at least one,
 //! and its `unholy` dice more against a creature type `Content::unholy` names), and the smiter's
 //! modifier in the talent's `aim` stat (Presence) added to hit. `use_class` has already refused
-//! it with nobody hostile there, asked the bands (`World::answered`), and spent its zeal. Every
+//! it with nobody hostile there, asked the bands (`World::answered`), and spent its stamina. Every
 //! mode of smiting resolves here ([`SmiteMode`]): the blow, then the mode's rider on a hit that
 //! did damage (§6): Branding smite's foe is Branded (it sheds light a while); Wrathful smite's
 //! takes it by the fear rule (`World::frighten`, `fear.rs`: the fearless pay no heed) against
 //! the mode's difficulty plus the smiter's `aim` modifier and, failing, is Frightened for the
 //! mode's `turns` degrees, caused by the smiter; Banishing smite's, if it was summoned (`Actor::summoner`), is
 //! unmade whatever its hit points, a kill of the player's as any other, and one that is unholy
-//! and not summoned took the smite's dice twice (no draw beyond the blow's). A rider's zeal is
+//! and not summoned took the smite's dice twice (no draw beyond the blow's). A rider's stamina is
 //! spent whatever it finds to do. Nothing else here draws at random but the blow itself.
 //!
 //! Holy wrath ([`World::holy_wrathed`]) is no mode but a passive on every blow in `resolve`: one
@@ -210,7 +210,7 @@ impl World {
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit and its holder's
     /// wrath falls there (the unholy; with Avatar, any target), while its holder leans good (its
     /// talent's `side`, [`Actor::leans`]): of the blow's kind, resisted but never soaked, as an
-    /// `extra_damage`'s, and no zeal.
+    /// `extra_damage`'s, and no stamina.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
         attacker: ActorId,

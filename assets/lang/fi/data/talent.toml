@@ -6,7 +6,7 @@
 # lowercase inside a sentence as `messages/describe.toml` writes them (suojaus +1, väistö,
 # kimmotus, torjunta, a skill's or a stat's word); another talent is named by its
 # `lexicon/talent.toml` name, capitalized ("Halkaisu-kyvyn"). "(a spell, paid in mana)" is
-# "(loitsu, maksaa manaa)", "(an ability, paid in zeal)" "(kyky, maksaa intoa)", a cantrip
+# "(loitsu, maksaa manaa)", "(an ability, paid in stamina)" "(kyky, maksaa puhtia)", a cantrip
 # "pikkuloitsu", a smite "rankaisu". Months: hämäräkuu (Darkening), sulakuu (Thawmonth),
 # kylvökuu (Seedtide), lehtikuu (Greenleaf), suvikuu (Highsun), hehkukuu (Emberheat),
 # korjuukuu (Harvestide), ruskakuu (Leaffall), usvakuu (Mistmoon).
@@ -48,10 +48,10 @@ description = { text = "Loitsusi ovat kaksi askelmaa ylempänä tikapuillaan, ja
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
 [avatar]
-description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin, puolella innosta; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "90a509" }
+description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "479aee" }
 
 [banishing_smite]
-description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mistä ne tulivat (kyky, maksaa intoa): kutsuttu olento puretaan saman tien, ja epäpyhät saavat vihasi kahdesti.", of = "e0e9ba" }
+description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mistä ne tulivat (kyky, maksaa puhtia): kutsuttu olento puretaan saman tien, ja epäpyhät saavat vihasi kahdesti.", of = "db8fbd" }
 
 [barbed_hide]
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
@@ -135,7 +135,7 @@ description = { text = "Piikkejä ja juuria siellä, missä jokin kasvaa (maksaa
 description = { text = "Kädessäsi oleva ase palaa hetken (loitsu, maksaa manaa): iskusi tekevät lisäksi tulivahinkoa, ja terä valaisee hieman tietäsi.", of = "a6c02f" }
 
 [branding_smite]
-description = { text = "Rankaisu, joka jättää pyhän valon tarttumaan viholliseen (kyky, maksaa intoa): se hohtaa kaikkien nähtäväksi, eikä pimeys enää kätke sitä sinulta.", of = "005ae0" }
+description = { text = "Rankaisu, joka jättää pyhän valon tarttumaan viholliseen (kyky, maksaa puhtia): se hohtaa kaikkien nähtäväksi, eikä pimeys enää kätke sitä sinulta.", of = "1157ca" }
 
 [brawn]
 description = { text = "Lähi-iskusi lyövät kovempaa: vahinkoa 1 enemmän.", of = "c1e7b3" }
@@ -643,7 +643,7 @@ description = { text = "Suvullasi on maata, ja vuokrat juoksevat: apuraha, jonka
 description = { text = "Ruumiisi pitää kiinni siitä, mitä juoma sille antaa: sinua vahvistavat tai silmiäsi terävöittävät juomat kestävät puolitoista kertaa niin kauan.", of = "e33d24" }
 
 [lay_on_hands]
-description = { text = "Kosketuksesi parantaa (kyky, maksaa intoa): osumapisteitä takaisin sen mukaan, kuinka kokenut olet.", of = "9bc596" }
+description = { text = "Kosketuksesi parantaa (kyky): se kuluttaa kaiken manasi ja antaa jokaisesta pisteestä kaksi osumapistettä takaisin.", of = "224b95" }
 
 [lead_footed]
 description = { text = "Raskaat jalat: askeleesi kuuluvat kovempaa.", of = "a8e74c" }
@@ -932,7 +932,7 @@ description = { text = "Puhdistusmenot (loitsu, maksaa manaa): jokainen kantamas
 description = { text = "Lihasi kasvaa hetken nopeasti umpeen (loitsu, maksaa manaa): haavat sulkeutuvat neljä kertaa nopeammin.", of = "264bc1" }
 
 [retribution]
-description = { text = "Vierelläsi oleva vihollinen, joka osuu sinuun, saa heti rankaisusi, niin kauan kuin intoasi riittää.", of = "b22687" }
+description = { text = "Vierelläsi oleva vihollinen, joka osuu sinuun, saa heti rankaisusi, niin kauan kuin puhtiasi riittää.", of = "03f3c5" }
 
 [riddlers_mind]
 description = { text = "Saat 10 % enemmän kokemusta.", of = "ef5b86" }
@@ -1061,7 +1061,7 @@ description = { text = "Hidas veri: haavasi umpeutuvat hitaasti, ja olet hitaamp
 description = { text = "Isojen on vaikea osua: väistö +1 itseäsi suurempia olentoja vastaan.", of = "5a9fc9" }
 
 [smite]
-description = { text = "Pyhän vihan isku yhteen suuntaan (kyky, maksaa intoa): sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän kasvat, ja vielä kovempi epäpyhiä vastaan. Intosi kasvaa, kun annat ja otat iskuja.", of = "5193c3" }
+description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän kasvat, ja vielä kovempi epäpyhiä vastaan.", of = "e3f63b" }
 
 [smith]
 description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }
@@ -1361,7 +1361,7 @@ description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "a
 description = { text = "Sinulle opetettiin yrttien tietoa: aloitat yrttitietoon koulutettuna, mukanasi raunioyrttiä ja rautayrttiä, ja yrttitaitosi kasvaa niin kuin yrttitietäjän.", of = "eec5ff" }
 
 [wrathful_smite]
-description = { text = "Rankaisu, joka murtaa vihollisen rohkeuden (kyky, maksaa intoa): ellei sen tahto kestä, se pakenee sinua hetken.", of = "ef78af" }
+description = { text = "Rankaisu, joka murtaa vihollisen rohkeuden (kyky, maksaa puhtia): ellei sen tahto kestä, se pakenee sinua hetken.", of = "08ff39" }
 
 [wright]
 description = { text = "Olit puusepän oppipoikana: aloitat puutyöhön koulutettuna, mukanasi neljä puupölkkyä ja pätkä jännettä, ja puutyötaitosi kasvaa niin kuin puusepän.", of = "a1df3f" }
@@ -1373,4 +1373,4 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
 [zealot]
-description = { text = "Jokainen sinuun osuva isku lietsoo intoasi entisestään.", of = "c99f51" }
+description = { text = "Jokainen sinuun osuva isku antaa sinulle takaisin hieman puhtia.", of = "a41c1c" }

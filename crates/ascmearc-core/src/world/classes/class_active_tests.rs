@@ -680,21 +680,17 @@ fn unstoppable_spending_the_last_rage_ends_it_and_exhaustion_follows() {
 fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     let mut w = world("paladin");
     let content = w.content().clone();
-    let zeal = content.resource_id("zeal").expect("zeal");
-    let set_zeal = |w: &mut World, value: u16| w.player_mut().resources.set(zeal, value);
-    let zeal_of = |w: &World| w.state.player().resources.get(zeal).map(|p| p.value);
     w.player_mut().hp = 1;
-    set_zeal(&mut w, 6);
+    w.player_mut().mana = 1;
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
-    assert_eq!(w.state.player().hp, 3, "2 a level at level 1");
-    assert_eq!(zeal_of(&w), Some(0), "six zeal spent");
+    assert_eq!(w.state.player().mana, 0, "the mana spent");
     assert_eq!(
         own(&w, ClassActive::LayOnHands),
-        Some(Some(Unavailable::Short(zeal)))
+        Some(Some(Unavailable::NoMana))
     );
     // Exactly 0: not held (`side = "good"` in its data), so not listed and refused free.
-    set_zeal(&mut w, 6);
+    w.player_mut().mana = 1;
     w.player_mut().alignment = Some(crate::alignment::Score::new(0));
     assert_eq!(own(&w, ClassActive::LayOnHands), None, "not listed");
     w.player_mut().hp = 1;
@@ -703,12 +699,12 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     assert_eq!(last(&w), "You have no such ability.");
     assert_eq!(w.state.turn, turn, "no time");
     assert_eq!(w.state.player().hp, 1, "nothing healed");
-    assert_eq!(zeal_of(&w), Some(6), "no zeal spent");
+    assert_eq!(w.state.player().mana, 1, "no mana spent");
     // One point toward good is enough.
     w.player_mut().alignment = Some(crate::alignment::Score::new(1));
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
-    // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for three zeal.
+    // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for stamina.
     let smite = w
         .state
         .player()
@@ -719,25 +715,22 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     assert_eq!(smite.dice_at(12, false).to_string(), "1d6");
     assert_eq!(smite.dice_at(35, false).to_string(), "3d6");
     let kobold = beside(&mut w, "kobold", 500);
-    set_zeal(&mut w, 3);
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost);
     let turn = w.state.turn;
     run(&mut w, "use:smite:E");
     assert!(said(&w).contains(&"You smite!".to_string()));
     assert_eq!(w.state.turn, turn + 1);
     assert!(w.state.actors.contains_key(&kobold));
-    assert!(zeal_of(&w) < Some(3), "three zeal spent");
-    set_zeal(&mut w, 2);
-    run(&mut w, "use:smite:E");
-    assert_eq!(last(&w), "Your zeal is not enough.");
-    // Callous: the smite is not held: refused free, no blow, no zeal spent.
-    set_zeal(&mut w, 3);
+    // Callous: the smite is not held: refused free, no blow, no stamina spent.
+    set_stamina(&mut w, cost);
     w.player_mut().alignment = Some(crate::alignment::Score::new(-200));
     let (turn, hp) = (w.state.turn, w.state.actors[&kobold].hp);
     run(&mut w, "use:smite:E");
     assert_eq!(last(&w), "You have no such ability.");
     assert_eq!(w.state.turn, turn);
     assert_eq!(w.state.actors[&kobold].hp, hp, "no blow");
-    assert_eq!(zeal_of(&w), Some(3), "no zeal spent");
+    assert_eq!(held_stamina(&w), Some(cost), "no stamina spent");
 }
 
 /// A paladin at `level` exposed to filth fever, the check against it rigged to fail by one
@@ -772,11 +765,13 @@ fn without_purity_of_body_the_failed_check_gives_it() {
     assert!(exposed(18, false).0);
 }
 
-/// A level-60 paladin (Avatar) at 1 hit point, poisoned and bleeding, laying on hands.
+/// A level-60 paladin (Avatar) at 1 hit point with a point of mana, poisoned and bleeding,
+/// laying on hands.
 fn laid_on_hands() -> World {
     let mut w = world("paladin");
     reach(&mut w, 60);
     w.player_mut().hp = 1;
+    w.player_mut().mana = 1;
     run(&mut w, "afflict:poisoned afflict:bleeding use:lay_on_hands");
     w
 }
@@ -794,28 +789,6 @@ fn avatar_lays_on_hands_curing_what_ticks() {
     let player = w.state.player;
     assert!(!suffers(&w, player, "poisoned"));
     assert!(!suffers(&w, player, "bleeding"));
-}
-
-#[test]
-fn avatar_lays_on_hands_for_half_the_zeal() {
-    let mut w = world("paladin");
-    let content = w.content().clone();
-    let zeal = content.resource_id("zeal").expect("zeal");
-    reach(&mut w, 60);
-    w.player_mut().resources.set(zeal, 3);
-    assert_eq!(own(&w, ClassActive::LayOnHands), Some(None), "3 is enough");
-    w.player_mut().hp = 1;
-    run(&mut w, "use:lay_on_hands");
-    let max = w.state.player().max_hp(&content);
-    assert_eq!(w.state.player().hp, max);
-    assert_eq!(
-        w.state.player().resources.get(zeal).map(|p| p.value),
-        Some(0)
-    );
-    assert_eq!(
-        own(&w, ClassActive::LayOnHands),
-        Some(Some(Unavailable::Short(zeal)))
-    );
 }
 
 /// An ascetic with nothing in hand (their kit's gloves or staff put away), at `level`.

@@ -492,13 +492,13 @@ pub enum ClassActive {
     WarCry,
     /// Hit points back by the level, then a cooldown (the paladin's Lay on hands).
     LayOnHands,
-    /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
+    /// A blow of holy wrath in a direction with dice more damage, for stamina (`world/classes/smite.rs`).
     Smite,
-    /// A smite whose foe sheds holy light a while, for zeal (the paladin's Branding smite).
+    /// A smite whose foe sheds holy light a while, for stamina (the paladin's Branding smite).
     BrandingSmite,
-    /// A smite whose foe flees unless its will holds, for zeal (the paladin's Wrathful smite).
+    /// A smite whose foe flees unless its will holds, for stamina (the paladin's Wrathful smite).
     WrathfulSmite,
-    /// A smite that unmakes the summoned and falls twice on the unholy, for zeal (the paladin's
+    /// A smite that unmakes the summoned and falls twice on the unholy, for stamina (the paladin's
     /// Banishing smite).
     BanishingSmite,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's

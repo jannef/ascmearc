@@ -56,7 +56,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Fighter,
         role: "Fighter, holy",
         difficulty: "Easy",
-        plays: "Sword and shield; smites foes, the undead and fiends hardest, and heals with zeal.",
+        plays: "Sword and shield; smites foes, the undead and fiends hardest, and heals with mana.",
     },
     Guide {
         id: "ranger",

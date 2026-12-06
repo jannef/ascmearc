@@ -17,14 +17,15 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              damaged stat"
                 .to_string()
         }
-        FaithEffect::LayOnHands { per_level } => {
-            format!("active (the time of a cast): {per_level} hit points per level back at once")
-        }
-        FaithEffect::Avatar { hands_cost_percent } => format!(
-            "Lay on hands heals every hit point and cures every status that ticks (bleeding, \
-             poison) and every disease, for {hands_cost_percent} % of its cost (at least 1); \
-             and Holy wrath's die lands on every creature you hit, not only the unholy"
+        FaithEffect::LayOnHands { heal_per_mana, .. } => format!(
+            "active (the time of a cast): spends all the mana you hold and gives back \
+             {heal_per_mana} hit points for each point spent, by magic (bleeding stops); \
+             refused, taking no time, with no mana; healing past your maximum is lost"
         ),
+        FaithEffect::Avatar { .. } => "Lay on hands heals every hit point and cures every status \
+             that ticks (bleeding, poison) and every disease; and Holy wrath's die lands on \
+             every creature you hit, not only the unholy"
+            .to_string(),
         FaithEffect::Smite {
             per_levels,
             sides,
@@ -78,7 +79,7 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
         FaithEffect::HolyWrath { dice } => format!(
             "every melee blow, shot, or throw of yours that hits an unholy creature (the undead \
              and the fiends) rolls {dice} more, of the blow's kind of damage, resisted but never \
-             soaked, for no zeal"
+             soaked, at no cost"
         ),
         FaithEffect::Retribution { resource, cost } => format!(
             "a hostile beside you whose melee attack lands a blow on you takes your plain smite \

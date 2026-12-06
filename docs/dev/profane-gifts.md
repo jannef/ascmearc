@@ -186,7 +186,7 @@ gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 
   `eat.rs::eat_fresh` after the usual corpse steps and before it feeds: the signature
   (`bestow_gift`), then `profane.rolls` draws, each given before the next is drawn, then
   `player_did(Deed::EatProfane)` (`eat_profane`, −300 in `data/alignment.toml`; the band's note
-  and a paladin's emptied zeal through `shift_alignment`).
+  through `shift_alignment`).
 - `World::draw_gift(rolls)` (§7.2), on its keyed stream `profane/gift/player`: the tier by `rolls.tiers` (one weighted draw),
   then one of the tier's drawn gifts the player `may_take_gift` by `weight` (another); an empty
   tier gives way up, then down (lesser → greater → dire; dire → greater → lesser); all empty is
@@ -257,7 +257,7 @@ half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-el
 
 `content/profane.rs` (the tree, the symmetric excludes, the loader's refusals) and
 `world/health/eat_tests.rs` (Gnægan's meal in §4's order, an interrupted meal, the fallbacks, the empty
-table, the deed in full and diminished, a paladin's zeal, the loader's profane-corpse and
+table, the deed in full and diminished, the loader's profane-corpse and
 signature refusals), `world/character/signature_tests.rs` (each of the nine corpses: its gift, its stats, its resistance totals;
 Līgetdrȳ's Decipher script; the two wyrms summed and capped; one breath, the larger; the
 `Fire breath (profane)` row; a signature once had and lost not given by a second corpse), `world/levels/layer_boss_tests.rs` (every keeper's profane corpse, the
