@@ -588,12 +588,13 @@ fn scribe(words: &Words) -> Result<Action, String> {
     })
 }
 
-/// `stance:NAME`.
+/// `stance:ID`: a stance's id, fixed (`coward`) or martial (the world resolves it).
 fn stance(words: &Words) -> Result<Action, String> {
-    (words.arg)
-        .ok_or_else(|| "`stance` needs a stance, e.g. `stance:coward`".to_string())?
-        .parse()
-        .map(Action::SetStance)
+    let usage = || "`stance` needs a stance's id, e.g. `stance:coward`".to_string();
+    let id = (words.arg.map(str::to_ascii_lowercase))
+        .filter(|s| plain_id(s))
+        .ok_or_else(usage)?;
+    Ok(Action::SetStance(id))
 }
 
 /// `search`, `search:N`.
@@ -1174,8 +1175,8 @@ mod tests {
             Action::Intimidate(Pos::new(12, 5)),
             Action::Goto(Pos::new(12, 5)),
             Action::Blood(Pos::new(12, 5)),
-            Action::SetStance(CombatStance::Aggressive),
-            Action::SetStance(CombatStance::Coward),
+            Action::SetStance("aggressive".into()),
+            Action::SetStance("wind".into()),
             Action::SetVision("low_light".into()),
             Action::SetVision("Mixed_Case".into()),
             Action::Rest(Rest::For(Duration::hours(1))),
@@ -2033,9 +2034,7 @@ mod tests {
                     })
                     .boxed(),
                 id().prop_map(|spell| Action::Scribe { spell }).boxed(),
-                select(CombatStance::ALL.to_vec())
-                    .prop_map(Action::SetStance)
-                    .boxed(),
+                id().prop_map(Action::SetStance).boxed(),
                 (1..=MAX_SEARCH).prop_map(Action::Search).boxed(),
                 ("[a-z0-9_]{1,10}", proptest::option::of(dir()))
                     .prop_map(|(what, ally)| Action::Heal {

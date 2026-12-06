@@ -36,14 +36,14 @@ fn rage_forces_the_frenzy_stance_from_every_other() {
 fn rage_holds_the_stance_and_nothing_else_gives_it() {
     let mut w = world("berserker");
     // Never chosen: refused, no time, with a line.
-    let out = w.apply(&Action::SetStance(Frenzy));
+    let out = w.apply(&Action::SetStance(Frenzy.to_string()));
     assert!(!out.took_turn && out.elapsed.is_zero());
     assert_eq!(last(&w), "Only rage brings the frenzy.");
     assert_eq!(stance(&w), Neutral);
     run(&mut w, "use:rage");
     let told = w.messages().len();
     for to in CombatStance::ALL {
-        let out = w.apply(&Action::SetStance(to));
+        let out = w.apply(&Action::SetStance(to.to_string()));
         assert!(!out.took_turn && out.elapsed.is_zero(), "{to}");
         assert!(last(&w).starts_with("Your rage holds you in the frenzy."));
         assert_eq!(stance(&w), Frenzy);

@@ -1087,7 +1087,7 @@ fn a_creature_out_of_arrows_fights_in_melee() {
 }
 
 fn take(world: &mut World, stance: CombatStance) {
-    world.apply(&Action::SetStance(stance));
+    world.apply(&Action::SetStance(stance.to_string()));
 }
 
 #[test]
@@ -1268,8 +1268,10 @@ fn taking_a_stance_takes_no_time_and_says_so() {
 }
 
 #[test]
-fn an_unknown_stance_is_no_action() {
-    assert!("stance:brave".parse::<Action>().is_err());
+fn a_stance_that_is_no_id_is_no_action() {
+    // A plain id may be a martial stance's: the world refuses one no row has
+    // (`martial_stance_tests.rs`).
+    assert!("stance:bra-ve".parse::<Action>().is_err());
 }
 
 /// A run that takes two stances and waits after each, with its replay.

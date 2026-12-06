@@ -306,6 +306,32 @@ fn walking_into_an_anvil_as_text() {
     }
 }
 
+/// #3012: a martial stance (a fixture's, taught by a creation pick) by its name in the status
+/// bar, with the line said as it is taken.
+#[test]
+fn the_status_bar_in_a_martial_stance() {
+    let mut files = ascmearc_assets::files();
+    files.edit_table("stances", |text| {
+        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n")
+    });
+    files.insert(
+        "data/talents/wind_stance.toml",
+        "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
+         description = \"You know the wind stance.\"\n\
+         effects = [{ kind = \"stance\", stance = \"wind\" }]\nsystems = [\"stances\"]\n",
+    );
+    let content = Arc::new(Content::load(&files).expect("content"));
+    let case = Case {
+        name: "status-bar-martial-stance",
+        character: Some("human,male,warrior"),
+        talents: Some("wind_stance,keen_ears,lean"),
+        actions: "stance:wind",
+        status_bar: true,
+        ..BASE
+    };
+    check_with(&case, content);
+}
+
 /// #1019: a step into deep water asks, always, in the one dialog. Stay back is selected first.
 #[test]
 fn diving_into_deep_water_as_text() {

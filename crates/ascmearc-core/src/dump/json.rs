@@ -301,7 +301,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             .map(|(k, w)| (content.damage_type(k).id.clone(), json!(content.english_word(w.word(), "bare"))))
             .collect::<serde_json::Map<String, Value>>(),
         "hunger": view.own_hunger(),
-        "stance": view.own_stance().id(),
+        "stance": content.stances().id(view.own_stance()),
         "dazzled": view.dazzled(),
         "averted": view.averted(),
         // The player's allies, wherever they are.

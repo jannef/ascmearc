@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 impl Content {
     /// A stable hash (64-bit FNV-1a) of the ordered terrain, creature, level, light, dungeon,
     /// object, slot, skill, room effect, weapon skill, status, disease, trap, damage type,
-    /// resource, and shop ids, and the mods laid over the files with what they hold (#1731), as a run of campaign `campaign` sees them: the levels
+    /// resource, stance, and shop ids, and the mods laid over the files with what they hold (#1731), as a run of campaign `campaign` sees them: the levels
     /// and dungeon branches of other campaigns left out, and so are the creature types of other
     /// campaigns numbered after every one the run may meet, with their corpses (the objects
     /// after every other). A save of a campaign then loads in a build that holds more campaigns
@@ -15,8 +15,8 @@ impl Content {
     ///
     /// `TerrainId`, `CreatureId`, `LightId`, `ObjectId`, `SlotId`, `SkillId`, `RoomEffectId`,
     /// `WeaponSkillId`, `WeaponAbilityId` (never saved, but the menu's and the tests'),
-    /// `StatusId`, `DiseaseId`, `TrapId`, `DamageTypeId`, `ResourceId`,
-    /// `SpellId`, and `ShopId` are
+    /// `StatusId`, `DiseaseId`, `TrapId`, `DamageTypeId`, `ResourceId`, a martial
+    /// `CombatStance`, `SpellId`, and `ShopId` are
     /// indices, so a save
     /// is only meaningful for content with the same ids in the same order; saves record this
     /// fingerprint to detect a mismatch.
@@ -73,6 +73,7 @@ impl Content {
             self.traps.iter().map(|t| t.id.as_str()).collect(),
             self.damage_types.iter().map(|t| t.id.as_str()).collect(),
             self.resources.iter().map(|r| r.id.as_str()).collect(),
+            (self.stances.all().iter()).map(|s| s.id.as_str()).collect(),
             self.spells.iter().map(|s| s.id.as_str()).collect(),
             (self.shops.iter().flat_map(|s| s.defs()))
                 .map(|d| d.id.as_str())

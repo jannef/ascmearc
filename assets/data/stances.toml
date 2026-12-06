@@ -3,9 +3,12 @@
 # only the stance's name is. Creatures stay neutral. A stance left out is plain.
 # The frenzy is never chosen: one's own rage (the Rage ability) puts them in it and holds them there, and
 # when the rage ends they are aggressive (docs/dev/creatures.md "Stances").
+# A row of any other id is a martial stance: taken by its id once a talent's `stance` effect
+# names it, stepped from by + and - as from neutral (docs/dev/combat.md).
 #
 # Fields (all but id and name optional):
-#   id           aggressive, neutral, defensive, coward, or frenzy
+#   id           aggressive, neutral, defensive, coward, or frenzy; else a martial stance's own
+#                (lower case letters, digits, and _)
 #   name         shown in the status bar and the wiki
 #   to_hit       added to the to-hit of the player's attacks
 #   damage       added to every roll of their damage (a blow still does at least 1)

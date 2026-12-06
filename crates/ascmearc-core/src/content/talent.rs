@@ -724,6 +724,12 @@ impl TalentEffect {
             | TalentEffect::Offence(OffenceEffect::Penetration { damage: kind, .. }) => {
                 damage_type(kind)
             }
+            TalentEffect::Defence(DefenceEffect::Stance { stance }) => {
+                match content.stances().find(stance) {
+                    Some(super::CombatStance::Martial(_)) => Ok(()),
+                    _ => Err(format!("names no martial stance `{stance}`")),
+                }
+            }
             TalentEffect::Defence(DefenceEffect::Resist { damage: None, .. }) => match choice {
                 Some(Choice::Element) => Ok(()),
                 _ => Err(

@@ -16,7 +16,7 @@
 
 use super::menu::{Nav, Panel, Press};
 use super::screens::{ScreenAction, ScreenName};
-use super::text::{character_screen as T, label, ui, ui_msg, ui_with, word};
+use super::text::{character_screen as T, label, label_in, ui, ui_msg, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
@@ -286,7 +286,7 @@ impl CharacterScreen {
             mana: view.own_mana(),
             defence: view.own_defence(),
             protection: view.own_protection(),
-            stance: label(content.stance_phrase(view.own_stance())),
+            stance: label_in(content, content.stance_phrase(view.own_stance())),
             resources: (view.own_resources().iter())
                 .map(|r| {
                     let name = label(content.resource_phrase(r.resource));
@@ -855,7 +855,7 @@ mod tests {
             row(expected);
         }
         assert!(row("Stance").contains("Neutral"));
-        world.apply(&Action::SetStance(CombatStance::Aggressive));
+        world.apply(&Action::SetStance(CombatStance::Aggressive.to_string()));
         // Rows taller: one for the standing, and two for the faith's description.
         let text = drawn(&world, 80, 34);
         assert!(

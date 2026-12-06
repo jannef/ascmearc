@@ -470,6 +470,8 @@
 #                                 that hits causes severity degrees of status (an id in
 #                                 ../status/) by chance percent (1 to 100), as a natural attack's
 #                                 on_hit
+#   stance { stance }             martial stance `stance` (a row of data/stances.toml beyond
+#                                 the fixed five) is known: it may be taken (stance:ID)
 #   stance_costs                  changing its combat stance takes a wait's time (free otherwise)
 #   stance_dodge { stance, percent }   that stance's Dodge penalty that percent smaller
 #   step_percent { value, unarmoured, unburdened, no_shield }   steps cost that percent more

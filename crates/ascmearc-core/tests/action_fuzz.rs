@@ -235,7 +235,14 @@ fn text(vocab: &Vocab, (v, a, b, c): (usize, u32, u32, u32)) -> String {
         50 => format!(
             "stance:{}",
             one(
-                &["aggressive", "neutral", "defensive", "coward", "frenzy"],
+                &[
+                    "aggressive",
+                    "neutral",
+                    "defensive",
+                    "coward",
+                    "frenzy",
+                    "sideways"
+                ],
                 c
             )
         ),

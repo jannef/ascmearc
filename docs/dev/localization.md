@@ -707,7 +707,7 @@ action** is `World::came_msg`, a message of its own (`turn.comes_into_view`, "A 
 view"; `turn.comes_close`), said in a line's `came` role ("Nested messages"), Learn's and Scribe's too (#1997). A status's start and end, a disease's onset, symptoms, and recovery, a resource's
 `ended`, and a trap's `message` are lines of data by their keys ("Lines of data"). A line that
 differs by a value core picks from a few is an entry per value: a combat stance taken
-(`CombatStance::taken`), the way to stairs not known (`run_stairs.rs::none_known`), the weather
+(`CombatStance::taken`; a martial stance's one templated line, `world.take_stance_martial`), the way to stairs not known (`run_stairs.rs::none_known`), the weather
 turning. The one who falls, vanishes, or dies of a status is its creature (`fight::creature`), the
 player `World::you()`; an item that falls below `Lore::title_phrase` said `{what:The}`; the
 stairs one stands on a `terrain:` phrase. How long a rest went on is

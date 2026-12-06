@@ -943,7 +943,8 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let level = number(view.own_experience().level);
     let rest = [
         Some(Segment::new(1, ui_with(T::LEVEL, &[("level", level)]))),
-        (!stance.is_neutral()).then(|| Segment::new(1, label(content.stance_phrase(stance)))),
+        (!stance.is_neutral())
+            .then(|| Segment::new(1, label_in(content, content.stance_phrase(stance)))),
     ];
     let tail = [
         view.region().map(|r| Segment::new(4, r)),
@@ -1465,7 +1466,7 @@ mod tests {
                 .collect()
         };
         assert!(!texts(&world).iter().any(|t| t.contains("Neutral")));
-        world.apply(&Action::SetStance(CombatStance::Defensive));
+        world.apply(&Action::SetStance(CombatStance::Defensive.to_string()));
         let segments = status_segments(&world.perception(), Clock::H24, true);
         let at = |t: &str| segments.iter().position(|s| s.text == t);
         assert_eq!(
@@ -1473,7 +1474,7 @@ mod tests {
             at("Lv 1").map(|i| i + 1),
             "right after the level"
         );
-        world.apply(&Action::SetStance(CombatStance::Neutral));
+        world.apply(&Action::SetStance(CombatStance::Neutral.to_string()));
         assert!(!texts(&world).iter().any(|t| t == "Neutral"));
     }
 

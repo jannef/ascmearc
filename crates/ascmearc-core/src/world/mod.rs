@@ -1758,7 +1758,7 @@ impl World {
             Action::Talent { id, choice } => return self.take_talent(id, choice.as_deref()),
             Action::Advance(skill) => return self.advance_skill(skill),
             Action::SetVision(id) => return self.set_vision(id),
-            Action::SetStance(stance) => return self.set_stance(*stance),
+            Action::SetStance(id) => return self.set_stance(id),
             Action::SetWeather(weather) => return self.set_weather_dev(*weather),
             Action::SkipTime(duration) => return self.skip_time_dev(*duration),
             Action::Spawn => return self.spawn_dev(),
@@ -1809,16 +1809,20 @@ impl World {
         self.took(done, kind)
     }
 
-    /// The player takes combat stance `stance`. Takes no time, but a wait's
+    /// The player takes combat stance `id`. Takes no time, but a wait's
     /// for those set in their ways.
-    /// The frenzy stance is refused, and so is any while rage holds the player in it
-    /// (`frenzy.rs`).
-    fn set_stance(&mut self, stance: CombatStance) -> Spent {
+    /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
+    /// frenzy stance is refused, and so is any while rage holds the player in it (`frenzy.rs`).
+    fn set_stance(&mut self, id: &str) -> Spent {
+        let Some(stance) = self.stance_named(id) else {
+            return Spent::Nothing;
+        };
         if let Some(refused) = self.stance_refused(stance) {
             return refused;
         }
         self.player_mut().stance = stance;
-        self.say(stance.taken());
+        let content = self.content.clone();
+        self.say(stance.taken(&content));
         if self
             .state
             .player()

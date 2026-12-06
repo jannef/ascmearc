@@ -3,19 +3,21 @@
 //! coward's trades speed for flight. Every number is data, tuned by playtesting, and none is
 //! shown to the player: only the stance's name is.
 //!
-//! The file has at most one entry for each [`CombatStance`]; a stance it leaves out (and every
-//! stance without the file) is plain (no effect at all). The frenzy is never chosen: only one's own rage (the Rage ability) puts them in it,
-//! and its end puts them in the aggressive stance (`world/combat/frenzy.rs`).
+//! The file has at most one entry for each of the five fixed stances; a fixed stance it leaves
+//! out (and every one without the file) is plain (no effect at all). The frenzy is never chosen:
+//! only one's own rage (the Rage ability) puts them in it, and its end puts them in the aggressive
+//! stance (`world/combat/frenzy.rs`). Every other row is a **martial stance**
+//! ([`CombatStance::Martial`], #3012), its id and name the row's: a talent's `stance` effect makes
+//! it known (`world/combat/martial_stance.rs`).
 
 use super::ContentError;
 use crate::combat::{Category, Profile};
 use serde::{Deserialize, Serialize};
 use std::fmt;
-use std::str::FromStr;
 
-/// A combat stance. The player chooses one of [`CombatStance::CHOSEN`] (`+` and `-`); one raging
-/// with their own Rage is [`CombatStance::Frenzy`], which nothing else gives; creatures stay
-/// [`CombatStance::Neutral`].
+/// A combat stance. The player chooses one of [`CombatStance::CHOSEN`] (`+` and `-`) or a
+/// martial stance they know; one raging with their own Rage is [`CombatStance::Frenzy`], which
+/// nothing else gives; creatures stay [`CombatStance::Neutral`].
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
 )]
@@ -28,6 +30,9 @@ pub enum CombatStance {
     Coward,
     /// One's own rage's, and only that (`world/combat/frenzy.rs`).
     Frenzy,
+    /// A martial stance: the `n`th row of `data/stances.toml` beyond the five fixed ids, in file
+    /// order. Its id and name are the content's ([`Stances::id`]).
+    Martial(u16),
 }
 
 impl CombatStance {
@@ -49,47 +54,66 @@ impl CombatStance {
         CombatStance::Aggressive,
     ];
 
-    /// Its id: `aggressive`.
-    pub const fn id(self) -> &'static str {
+    /// The id of a fixed stance (`aggressive`); a martial stance's is its row's ([`Stances::id`]).
+    const fn fixed_id(self) -> Option<&'static str> {
         match self {
-            CombatStance::Aggressive => "aggressive",
-            CombatStance::Neutral => "neutral",
-            CombatStance::Defensive => "defensive",
-            CombatStance::Coward => "coward",
-            CombatStance::Frenzy => "frenzy",
+            CombatStance::Aggressive => Some("aggressive"),
+            CombatStance::Neutral => Some("neutral"),
+            CombatStance::Defensive => Some("defensive"),
+            CombatStance::Coward => Some("coward"),
+            CombatStance::Frenzy => Some("frenzy"),
+            CombatStance::Martial(_) => None,
         }
     }
 
+    /// Its place in [`Stances`]: the fixed ones in [`CombatStance::ALL`] order, then the martial.
     fn index(self) -> usize {
-        Self::ALL.iter().position(|&s| s == self).unwrap_or(2)
+        match self {
+            CombatStance::Martial(n) => Self::ALL.len() + usize::from(n),
+            fixed => Self::ALL.iter().position(|&s| s == fixed).unwrap_or(2),
+        }
     }
 
     /// One step more aggressive among the chosen stances (Coward, Defensive, Neutral,
-    /// Aggressive); Aggressive stays, and so does Frenzy (rage holds it there).
+    /// Aggressive), from a martial stance as from Neutral; Aggressive stays, and so does Frenzy
+    /// (rage holds it there).
     pub fn more_aggressive(self) -> Self {
-        match Self::CHOSEN.iter().position(|&s| s == self) {
+        match Self::CHOSEN.iter().position(|&s| s == self.stepped()) {
             Some(i) => Self::CHOSEN[(i + 1).min(Self::CHOSEN.len() - 1)],
             None => self,
         }
     }
 
-    /// One step more defensive; Coward stays, and so does Frenzy.
+    /// One step more defensive, from a martial stance as from Neutral; Coward stays, and so does
+    /// Frenzy.
     pub fn more_defensive(self) -> Self {
-        match Self::CHOSEN.iter().position(|&s| s == self) {
+        match Self::CHOSEN.iter().position(|&s| s == self.stepped()) {
             Some(i) => Self::CHOSEN[i.saturating_sub(1)],
             None => self,
         }
     }
 
-    /// The line said as the player takes it: "You take an aggressive stance."
-    pub fn taken(self) -> crate::lang::MessageId {
+    /// The chosen stance `+` and `-` step from: Neutral for a martial stance.
+    fn stepped(self) -> Self {
+        match self {
+            CombatStance::Martial(_) => CombatStance::Neutral,
+            other => other,
+        }
+    }
+
+    /// The line said as the player takes it: "You take an aggressive stance.", and for a
+    /// martial stance "You take the wind stance."
+    pub fn taken(self, content: &super::Content) -> crate::lang::Msg {
+        use crate::lang::Msg;
         use crate::msg;
         match self {
-            CombatStance::Aggressive => msg::world::TAKE_STANCE_AGGRESSIVE,
-            CombatStance::Neutral => msg::world::TAKE_STANCE_NEUTRAL,
-            CombatStance::Defensive => msg::world::TAKE_STANCE_DEFENSIVE,
-            CombatStance::Coward => msg::world::TAKE_STANCE_COWARD,
-            CombatStance::Frenzy => msg::world::TAKE_STANCE_FRENZY,
+            CombatStance::Aggressive => msg::world::TAKE_STANCE_AGGRESSIVE.into(),
+            CombatStance::Neutral => msg::world::TAKE_STANCE_NEUTRAL.into(),
+            CombatStance::Defensive => msg::world::TAKE_STANCE_DEFENSIVE.into(),
+            CombatStance::Coward => msg::world::TAKE_STANCE_COWARD.into(),
+            CombatStance::Frenzy => msg::world::TAKE_STANCE_FRENZY.into(),
+            CombatStance::Martial(_) => Msg::new(msg::world::TAKE_STANCE_MARTIAL)
+                .role("stance", content.stance_phrase(self)),
         }
     }
 
@@ -98,22 +122,15 @@ impl CombatStance {
     }
 }
 
+/// A fixed stance by its id; a martial stance, which has none without the content, as
+/// `martial#<n>` (developer text: the content's is [`Stances::id`]).
 impl fmt::Display for CombatStance {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.id())
-    }
-}
-
-impl FromStr for CombatStance {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let s = s.to_ascii_lowercase();
-        Self::ALL.into_iter().find(|c| c.id() == s).ok_or_else(|| {
-            "`stance` needs aggressive, neutral, defensive, or coward (frenzy comes only of \
-             rage), e.g. `stance:coward`"
-                .into()
-        })
+        match (self.fixed_id(), self) {
+            (Some(id), _) => f.write_str(id),
+            (None, CombatStance::Martial(n)) => write!(f, "martial#{n}"),
+            (None, _) => Ok(()),
+        }
     }
 }
 
@@ -131,7 +148,8 @@ struct StanceFile {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StanceDef {
-    pub id: CombatStance,
+    /// One of the five fixed ids, or a martial stance's own.
+    pub id: String,
     /// Its name, as the status bar and the wiki show it ("Aggressive").
     pub name: String,
     /// Added to the to-hit of the stanced actor's attacks.
@@ -171,8 +189,9 @@ pub struct StanceDef {
 
 impl StanceDef {
     /// A stance with no effect.
-    pub fn plain(id: CombatStance) -> Self {
-        let mut name = id.id().to_string();
+    pub fn plain(stance: CombatStance) -> Self {
+        let id = stance.to_string();
+        let mut name = id.clone();
         name[..1].make_ascii_uppercase();
         Self {
             id,
@@ -219,40 +238,71 @@ pub fn percent_of(value: i64, percent: u32) -> i64 {
     (value * i64::from(percent) / 100).max(1)
 }
 
-/// The stances, indexed by [`CombatStance`].
+/// The stances, indexed by [`CombatStance`]: the five fixed ones in [`CombatStance::ALL`]
+/// order, then the martial stances in file order.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Stances([StanceDef; CombatStance::ALL.len()]);
+pub struct Stances(Vec<StanceDef>);
 
 impl Default for Stances {
     fn default() -> Self {
-        Self(CombatStance::ALL.map(StanceDef::plain))
+        Self(CombatStance::ALL.map(StanceDef::plain).to_vec())
     }
 }
 
 impl Stances {
-    /// The definition of `stance`.
+    /// The definition of `stance` (Neutral's for a martial stance the content has not: a save
+    /// of other content, which its fingerprint refuses).
     pub fn get(&self, stance: CombatStance) -> &StanceDef {
-        &self.0[stance.index()]
+        let neutral = CombatStance::Neutral.index();
+        (self.0.get(stance.index())).unwrap_or(&self.0[neutral])
     }
 
-    /// Every stance, in [`CombatStance::ALL`] order.
+    /// The id of `stance`: `aggressive`, or a martial stance's row's.
+    pub fn id(&self, stance: CombatStance) -> &str {
+        &self.get(stance).id
+    }
+
+    /// The stance with id `id`, fixed or martial.
+    pub fn find(&self, id: &str) -> Option<CombatStance> {
+        let at = self.0.iter().position(|s| s.id == id)?;
+        Some(match CombatStance::ALL.get(at) {
+            Some(&fixed) => fixed,
+            None => CombatStance::Martial(u16::try_from(at - CombatStance::ALL.len()).ok()?),
+        })
+    }
+
+    /// Every stance, in [`CombatStance::ALL`] order, then the martial ones.
     pub fn all(&self) -> &[StanceDef] {
         &self.0
     }
 
-    /// Parses `data/stances.toml`: at most one entry for each stance; one left out is plain.
+    /// Parses `data/stances.toml`: at most one entry for each id; a fixed one left out is plain,
+    /// and a row of any other id is a martial stance.
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: StanceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mut stances = Self::default();
-        let mut seen = Vec::new();
+        let mut seen: Vec<String> = Vec::new();
         for def in parsed.stance {
-            let id = def.id;
+            let id = def.id.clone();
             if seen.contains(&id) {
                 return Err(err(format!("duplicate stance `{id}`")));
             }
-            seen.push(id);
-            stances.0[id.index()] = def;
+            let plain = !id.is_empty()
+                && (id.chars()).all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+            if !plain {
+                return Err(err(format!(
+                    "stance id `{id}` is not lower case letters, digits, and `_`"
+                )));
+            }
+            seen.push(id.clone());
+            match CombatStance::ALL
+                .iter()
+                .find(|s| s.fixed_id() == Some(id.as_str()))
+            {
+                Some(fixed) => stances.0[fixed.index()] = def,
+                None => stances.0.push(def),
+            }
         }
         Ok(stances)
     }
@@ -296,8 +346,8 @@ mod tests {
                 "unknown field `speed`",
             ),
             (
-                all().replace("\"coward\"", "\"sneak\""),
-                "unknown variant `sneak`",
+                all().replace("\"coward\"", "\"Sneak\""),
+                "stance id `Sneak` is not lower case",
             ),
         ] {
             let e = Stances::parse("stances.toml", &text).unwrap_err();
@@ -323,12 +373,26 @@ mod tests {
         assert_eq!(down, [Aggressive, Neutral, Defensive, Coward, Coward]);
         assert_eq!(Frenzy.more_aggressive(), Frenzy, "rage holds it");
         assert_eq!(Frenzy.more_defensive(), Frenzy);
+        let stances = Stances::parse("stances.toml", &all()).expect("valid");
         assert_eq!(
-            "frenzy".parse(),
-            Ok(Frenzy),
-            "parsed, for the world to refuse"
+            stances.find("frenzy"),
+            Some(Frenzy),
+            "found, for the world to refuse"
         );
-        assert_eq!("Coward".parse(), Ok(CombatStance::Coward));
-        assert!("brave".parse::<CombatStance>().is_err());
+        assert_eq!(stances.find("coward"), Some(Coward));
+        assert_eq!(stances.find("brave"), None);
+    }
+
+    #[test]
+    fn a_row_of_no_fixed_id_is_a_martial_stance() {
+        let text = format!(
+            "{}[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n",
+            all()
+        );
+        let stances = Stances::parse("stances.toml", &text).expect("valid");
+        let wind = stances.find("wind").expect("wind");
+        assert_eq!(wind, CombatStance::Martial(0));
+        assert_eq!(stances.id(wind), "wind");
+        assert_eq!(stances.get(wind).name, "Wind stance");
     }
 }

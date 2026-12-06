@@ -156,7 +156,8 @@ impl Gameplay<'_> {
                 } else {
                     now.more_defensive()
                 };
-                self.actions.write(PlayerAction(Action::SetStance(next)));
+                let id = game.world.content().stances().id(next).to_string();
+                self.actions.write(PlayerAction(Action::SetStance(id)));
                 InputMode::Normal
             }
             KeyCommand::WeaponSkills => {

@@ -192,27 +192,27 @@ fn the_floor_refuses_a_calmer_stance_and_settles_the_one_held() {
     assert_eq!(told(&w, "You cannot bring yourself to cower."), 1);
     // Refused, said, and no time taken.
     let now = w.time();
-    let out = w.apply(&Action::SetStance(CombatStance::Coward));
+    let out = w.apply(&Action::SetStance(CombatStance::Coward.to_string()));
     assert!(!out.took_turn && w.time() == now);
     assert_eq!(told(&w, "The craving will not let you cower."), 1);
     assert_eq!(w.state.player().stance, CombatStance::Defensive);
-    w.apply(&Action::SetStance(CombatStance::Neutral));
-    w.apply(&Action::SetStance(CombatStance::Defensive));
+    w.apply(&Action::SetStance(CombatStance::Neutral.to_string()));
+    w.apply(&Action::SetStance(CombatStance::Defensive.to_string()));
     assert_eq!(w.state.player().stance, CombatStance::Defensive, "allowed");
     cross(&mut w, 100);
     cross(&mut w, 200);
     assert_eq!(w.state.player().stance, CombatStance::Neutral);
     assert_eq!(told(&w, "You cannot bring yourself to hold back."), 1);
-    w.apply(&Action::SetStance(CombatStance::Defensive));
+    w.apply(&Action::SetStance(CombatStance::Defensive.to_string()));
     assert_eq!(told(&w, "The craving will not let you hold back."), 1);
-    w.apply(&Action::SetStance(CombatStance::Coward));
+    w.apply(&Action::SetStance(CombatStance::Coward.to_string()));
     assert_eq!(told(&w, "The craving will not let you cower."), 2);
     cross(&mut w, 300);
     assert_eq!(w.state.player().stance, CombatStance::Aggressive);
     assert_eq!(told(&w, "Your hands know only one way now."), 1);
     // `+` and `-` only say so.
     for stance in [CombatStance::Neutral, CombatStance::Aggressive] {
-        w.apply(&Action::SetStance(stance));
+        w.apply(&Action::SetStance(stance.to_string()));
         assert_eq!(w.state.player().stance, CombatStance::Aggressive);
     }
     assert_eq!(told(&w, "You know only one way to fight now."), 2);
@@ -223,7 +223,7 @@ fn the_floor_refuses_a_calmer_stance_and_settles_the_one_held() {
     assert_eq!(told(&calm, "You cannot bring yourself to cower."), 0);
     // A human chooses freely.
     let mut h = human();
-    h.apply(&Action::SetStance(CombatStance::Coward));
+    h.apply(&Action::SetStance(CombatStance::Coward.to_string()));
     assert_eq!(h.state.player().stance, CombatStance::Coward);
 }
 

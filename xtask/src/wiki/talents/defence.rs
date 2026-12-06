@@ -12,7 +12,13 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
         DefenceEffect::Dodge { value } => format!("Dodge {}", signed(value)),
         DefenceEffect::Natural { value } => format!("natural armour {}", signed(value)),
         DefenceEffect::StanceDodge { stance, percent } => {
-            format!("{} stance's Dodge penalty {percent} % smaller", stance.id())
+            let id = content.stances().id(stance);
+            format!("{id} stance's Dodge penalty {percent} % smaller")
+        }
+        DefenceEffect::Stance { stance } => {
+            let name = (content.stances().find(&stance))
+                .map_or(stance, |s| content.stance_def(s).name.clone());
+            format!("you can take the martial stance {name}")
         }
         DefenceEffect::StanceCosts => {
             "changing your combat stance takes the time of a wait (it is free otherwise)".into()
@@ -34,10 +40,8 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
             text
         }
         DefenceEffect::StanceToHit { stance, percent } => {
-            format!(
-                "{} stance's to-hit penalty {percent} % smaller",
-                stance.id()
-            )
+            let id = content.stances().id(stance);
+            format!("{id} stance's to-hit penalty {percent} % smaller")
         }
         DefenceEffect::Pain { value } => {
             format!(

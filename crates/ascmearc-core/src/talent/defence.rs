@@ -33,6 +33,9 @@ pub enum DefenceEffect {
     /// The Dodge penalty of combat stance `stance`, this percent smaller (100: none; Iron
     /// stance).
     StanceDodge { stance: CombatStance, percent: i32 },
+    /// Martial stance `stance` (a row of `data/stances.toml` beyond the fixed ones) is known: it
+    /// may take it (`world/combat/martial_stance.rs`).
+    Stance { stance: String },
     /// Changing its combat stance costs an action, as a wait does (Set in your ways), not
     /// nothing.
     StanceCosts,
@@ -65,7 +68,7 @@ pub enum DefenceEffect {
 impl DefenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DefenceEffect`]).
-    pub const KINDS: [&'static str; 15] = [
+    pub const KINDS: [&'static str; 16] = [
         "barbs",
         "deflection",
         "deflection_unarmoured",
@@ -78,6 +81,7 @@ impl DefenceEffect {
         "slip_percent",
         "small_target",
         "spell_damage_percent",
+        "stance",
         "stance_costs",
         "stance_dodge",
         "stance_to_hit",
@@ -114,6 +118,8 @@ pub struct DefenceMods {
     pub spell_damage_percent: i32,
     /// Percent less of a stance's Dodge penalty, by stance.
     pub stance_dodge: Vec<(CombatStance, i32)>,
+    /// The martial stances it knows, by id, in the order learnt.
+    pub stances: Vec<String>,
     /// Changing its combat stance costs an action.
     pub stance_costs: bool,
     /// Deflection while it wears no body armour.
@@ -156,6 +162,11 @@ impl DefenceMods {
             DefenceEffect::SmallTarget { value } => self.small_target += value,
             DefenceEffect::SpellDamagePercent { value } => self.spell_damage_percent += value,
             DefenceEffect::DeflectionUnarmoured { value } => self.deflection_unarmoured += value,
+            DefenceEffect::Stance { stance } => {
+                if !self.stances.contains(&stance) {
+                    self.stances.push(stance);
+                }
+            }
             DefenceEffect::StanceCosts => self.stance_costs = true,
             DefenceEffect::StanceDodge { stance, percent } => {
                 match self.stance_dodge.iter_mut().find(|(s, _)| *s == stance) {
