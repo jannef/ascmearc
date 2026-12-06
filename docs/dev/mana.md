@@ -10,7 +10,7 @@ cost or raise it, #242). Spells (`world/magic/cast.rs`, docs/dev/spells.md), rod
 pays all the mana held past the talents' cuts, through `World::pay_mana` (the same refusals and
 training; `world/classes/class_ability.rs`, #3116: refused at none, by Raging too, healing its
 `heal_per_mana` a point), and so does Smite's half of the mana held (`world/classes/smite.rs`,
-#3122: none while Raging, never refused for it). **Every new system says in its
+#3122: none while Raging or when the share buys no die, never refused for it). **Every new system says in its
 issue how it interacts with mana**, and hooks in at the one place below.
 
 - **Pure rules**: `ascmearc-core/src/mana.rs`: `max_mana(stats, base)` (base plus the mental

@@ -102,6 +102,41 @@ fn a_smite_with_no_mana_still_lands() {
 }
 
 #[test]
+fn a_smite_with_too_little_mana_for_a_die_spends_none() {
+    let mut w = world("paladin");
+    at_normal_speed(&mut w);
+    beside(&mut w, "kobold", 500);
+    let smite = smite_of(&w);
+    let (percent, per_mana) = (i32::from(smite.mana_percent), i32::from(smite.per_mana));
+    // The most mana whose share buys no die, with a share above none.
+    let held = (1..1000)
+        .take_while(|held| held * percent / 100 < per_mana)
+        .last()
+        .filter(|held| held * percent / 100 > 0)
+        .expect("a share too small for a die");
+    hold_mana(&mut w, held);
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost);
+    run(&mut w, "use:smite:E");
+    assert_eq!(w.state.player().mana, held);
+}
+
+#[test]
+fn a_raging_smite_spends_no_mana() {
+    let mut w = world("paladin");
+    at_normal_speed(&mut w);
+    beside(&mut w, "kobold", 500);
+    hold_mana(&mut w, 40);
+    run(&mut w, "resource:rage");
+    let cost = active_cost(&w, "smite").amount;
+    set_stamina(&mut w, cost);
+    let turn = w.state.turn;
+    run(&mut w, "use:smite:E");
+    assert!(w.state.turn > turn, "the blow is struck");
+    assert_eq!(w.state.player().mana, 40);
+}
+
+#[test]
 fn a_smite_spends_stamina() {
     let mut w = world("paladin");
     at_normal_speed(&mut w);

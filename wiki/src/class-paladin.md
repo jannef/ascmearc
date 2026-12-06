@@ -46,8 +46,8 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
 - **Effect:** your [Presence](stats.md#stat-presence) modifier is added to hit, and 1d4 more
   [damage](combat.md) for every 4 mana spent, with one die more against the unholy. 17 mana
   spends 8 and adds 2d4; against a ghoul, 3d4.
-- **Too little mana:** with under 8 mana you spend less than 4, and the smite adds no die for
-  it. It still strikes, and still takes the unholy die. While you
+- **Too little mana:** with under 8 mana, half of it would be less than 4, so the smite spends
+  none and adds no die for it. It still strikes, and still takes the unholy die. While you
   [rage](rage.md) you can spend no mana, so a smite spends none.
 - **Refused:** with nobody hostile there, or short of stamina ("You are short of breath."), for
   no time and no cost. Mana never refuses it.

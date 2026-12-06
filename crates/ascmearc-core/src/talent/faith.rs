@@ -181,9 +181,15 @@ pub struct Smite {
 }
 
 impl Smite {
-    /// The mana a smite spends with `held` mana: `mana_percent` % of it, rounded down.
+    /// The mana a smite spends with `held` mana: `mana_percent` % of it, rounded down, or none
+    /// when that is too little for a die (#3122: "too little mana: none spent").
     pub fn mana_of(self, held: i32) -> i32 {
-        held.max(0).saturating_mul(i32::from(self.mana_percent)) / 100
+        let share = held.max(0).saturating_mul(i32::from(self.mana_percent)) / 100;
+        if share < i32::from(self.per_mana.max(1)) {
+            0
+        } else {
+            share
+        }
     }
 
     /// The extra dice for `spent` mana: one die per `per_mana` mana (rounded down), and `unholy`

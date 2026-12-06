@@ -133,8 +133,8 @@ it is refused and spends no time.
 
 [Smite](piety.md#talent-smite) spends half the mana you hold, rounded down, also with none of
 the cuts, and strikes harder for each 4 points spent (the
-[paladin's page](class-paladin.md#abilities) has the numbers). With little or no mana it still
-strikes, only without those dice.
+[paladin's page](class-paladin.md#abilities) has the numbers). When half your mana is less
+than 4, it spends none and still strikes, only without those dice.
 
 ## Mana on a kill
 

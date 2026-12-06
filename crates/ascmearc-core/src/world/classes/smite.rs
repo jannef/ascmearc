@@ -3,7 +3,7 @@
 //!
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as
 //! the attack. It spends its `mana_percent` % of the mana held ([`World::smite_mana`]; none while
-//! a status blocks spending mana), and its dice grow with that mana (`Smite::dice`: a die per
+//! a status blocks spending mana or when that buys no die), and its dice grow with that mana (`Smite::dice`: a die per
 //! `per_mana` spent, and its `unholy` dice more against a creature type `Content::unholy` names);
 //! with no die at all it is the plain blow. The smiter's modifier in the talent's `aim` stat
 //! (Presence) is added to hit. `use_class` has already refused it with nobody hostile there and
@@ -103,8 +103,8 @@ impl World {
     }
 
     /// The mana a smite by the player spends now: its `mana_percent` % of the mana held, rounded
-    /// down, or none while a status blocks spending mana (Raging; [`World::pay_mana`]) or
-    /// without the Smite talent. A smite with none still lands, with no dice for mana.
+    /// down, or none when that buys no die (`Smite::mana_of`), while a status blocks spending
+    /// mana (Raging; [`World::pay_mana`]), or without the Smite talent. A smite with none still lands, with no dice for mana.
     pub(in crate::world) fn smite_mana(&self) -> i32 {
         let content = &self.content;
         let me = self.state.player();

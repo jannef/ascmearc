@@ -46,9 +46,9 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
             };
             format!(
                 "active (the time of a melee attack), in a direction: spends {mana_percent} % \
-                 of the mana you hold (rounded down; none while you rage), and the blow does \
-                 1d{sides} more damage per {per_mana} mana spent (none with less){unholy}{aim}; \
-                 with too little mana it still lands"
+                 of the mana you hold (rounded down; none while you rage, or when that is under \
+                 {per_mana}), and the blow does 1d{sides} more damage per {per_mana} mana \
+                 spent{unholy}{aim}; with too little mana it still lands"
             )
         }
         FaithEffect::HolyWrath {
