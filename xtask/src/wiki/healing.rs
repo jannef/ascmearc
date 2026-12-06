@@ -5,14 +5,13 @@ use super::util::{Term, anchored, capital, link, percent_of, signed, stat_link, 
 use super::util::{stat_name, time_words, word};
 use ascmearc_core::check;
 use ascmearc_core::content::{
-    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, SmiteRiderKind, StatusDef, StatusId,
-    TalentEffect,
+    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect,
 };
 use ascmearc_core::dice::Dice;
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::stats;
 use ascmearc_core::status::MAGICAL_HEALING;
-use ascmearc_core::talent::{FaithEffect, MartialEffect, SignEffect};
+use ascmearc_core::talent::{MartialEffect, SignEffect};
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
@@ -280,29 +279,6 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
             })
             .map(|t| format!("a wounding hit of {} (a class ability)", t.name)),
     );
-    // The modes of smiting (the paladin's): a wounding smite, with a check failed for fear.
-    for (_, t) in content.talents().iter() {
-        for e in &t.effects {
-            if let ascmearc_core::content::TalentEffect::Faith(FaithEffect::SmiteMode {
-                status: s,
-                mode,
-                ..
-            }) = e
-                && content
-                    .status_id(s)
-                    .is_some_and(|s| usize::from(s.0) == status)
-            {
-                causes.push(match mode {
-                    SmiteRiderKind::Fear => format!(
-                        "a wounding hit of {} (a class ability) and failing the check: 2d12 + \
-                         the Willpower modifier against its difficulty plus the smiter's aim",
-                        t.name
-                    ),
-                    _ => format!("a wounding hit of {} (a class ability)", t.name),
-                });
-            }
-        }
-    }
     // The songs sung over their hearers (the Lullaby): a check failed.
     for (_, song) in content.songs().iter() {
         if let (ascmearc_core::content::SongOn::Hearers, Some((stat, difficulty))) =
@@ -316,6 +292,15 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
                 stat_name(stat)
             ));
         }
+    }
+    // Survival's Mark, and a bow that marks (the Using your skills page).
+    if content
+        .mark()
+        .is_some_and(|r| usize::from(r.status.0) == status)
+    {
+        causes.push(
+            "[Mark](skill-uses.md#marking-a-foe) (Survival's use), or Fēolaga's arrow".into(),
+        );
     }
     let ending = (content.status_defs().iter())
         .filter(|s| s.follows.is_some_and(|f| usize::from(f.0) == status))
@@ -689,6 +674,13 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
         None if brought_by(content, status).is_some() => {
             let r = brought_by(content, status).unwrap_or_default();
             format!("when {} ends (the Resources page)", r.to_lowercase())
+        }
+        None if content
+            .mark()
+            .is_some_and(|r| usize::from(r.status.0) == status) =>
+        {
+            "when the creature dies, a newer mark replaces it, or its marker leaves the level"
+                .to_string()
         }
         None => "only when cured".to_string(),
     };

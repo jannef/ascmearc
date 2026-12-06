@@ -98,22 +98,22 @@ impl World {
     /// The blows of actor `attacker`'s grown limbs at `target`, after its melee attack's first
     /// and second (module docs): each weapon's, then each shield's bash after a `first_hit`, by
     /// chance; in display order, each struck before the next is decided, none once `target` is
-    /// gone. Whether one was parried, and whether one hit.
+    /// gone. Whether one was parried.
     pub(in crate::world) fn extra_limbs(
         &mut self,
         attacker: ActorId,
         target: ActorId,
         first_hit: bool,
         events: &mut Vec<Event>,
-    ) -> (bool, bool) {
+    ) -> bool {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&attacker) else {
-            return (false, false);
+            return false;
         };
         let held: Vec<(SlotId, usize)> = (me.extra_held(&content).into_iter())
             .map(|(slot, item, _)| (slot, item))
             .collect();
-        let (mut parried, mut hit) = (false, false);
+        let mut parried = false;
         for (slot, item) in held {
             if !(self.state.actors.contains_key(&target)
                 && self.state.actors.contains_key(&attacker))
@@ -134,9 +134,8 @@ impl World {
                 events,
             );
             parried |= free_blow::parried(struck);
-            hit |= struck.is_some_and(|b| b.strike.is_hit());
         }
-        (parried, hit)
+        parried
     }
 
     /// The blow the thing at inventory position `item` in grown slot `slot` strikes: a weapon's

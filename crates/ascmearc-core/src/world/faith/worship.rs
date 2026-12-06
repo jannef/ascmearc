@@ -72,16 +72,15 @@ impl World {
         } else if today >= rules.daily {
             self.say(self.prayer_line(words, face, "worship_today"));
         } else {
-            self.worship_counts(&rules, faith, score, today);
+            self.worship_counts(&rules, faith, today);
         }
         (spent, Prayed::Worshipped)
     }
 
-    /// A worship that counts: `piety` added to the score with `faith`, never past the cap, and
-    /// the day's count written.
-    fn worship_counts(&mut self, rules: &WorshipRules, faith: FaithId, score: i32, today: u8) {
-        let gain = rules.piety.min(rules.cap - score);
-        self.please_god(faith, |_| gain);
+    /// A worship that counts: `piety` added to the score with `faith` (grown by Anointed's
+    /// percent, `World::please_god`), never past the cap, and the day's count written.
+    fn worship_counts(&mut self, rules: &WorshipRules, faith: FaithId, today: u8) {
+        self.please_god(faith, |_| rules.piety, Some(rules.cap));
         self.state.progress.worship = Some(Worshipped {
             at: self.state.time,
             count: today.saturating_add(1),

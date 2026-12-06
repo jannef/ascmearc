@@ -200,7 +200,6 @@ impl LevelState {
             dug: Default::default(),
             rooms: Default::default(),
             risings: Default::default(),
-            hallows: Default::default(),
             zones: Default::default(),
             zone_memory: Default::default(),
             webs: Default::default(),

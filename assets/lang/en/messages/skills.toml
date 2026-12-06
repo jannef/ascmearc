@@ -1,5 +1,5 @@
 # Skills (`world/skills/`): appraising, disarming traps, feinting, foraging, gathering herbs,
-# intimidating, listening at doors, picking locks, searching, sidestepping traps, stealing, and
+# intimidating, listening at doors, marking foes, picking locks, searching, sidestepping traps, stealing, and
 # wedging doors. Ids alphabetical (`docs/dev/localization.md` "Literal lines").
 #
 # Roles: `who` is the creature a line is about, as the player calls it; `what` an item, counted (a
@@ -11,6 +11,8 @@
 # shows ("a tripwire"), English words from the data, text until that data's text is converted.
 
 all_of_a_piece = "It is all of a piece."
+# `who`: the creature marked.
+already_marked = "{who:The} is marked already."
 # `trap`: the trap avoided.
 avoid_trap = "You deftly avoid {trap:the}."
 # `who`: the creature that caught the thief.
@@ -43,6 +45,11 @@ intimidate_untrained = "You do not know how to intimidate."
 intimidate_yourself = "You cannot intimidate yourself."
 listen = "You press your ear to the door and listen."
 listen_untrained = "You do not know how to listen so."
+# `who`: the creature marked.
+mark = "You mark {who:the} for the hunt."
+mark_untrained = "You do not know how to mark a foe for the hunt."
+# `who`: the creature an arrow marked.
+marked_by_arrow = "Your arrow marks {who:the} for the hunt."
 no_door_to_listen_at = "There is no closed door there to listen at."
 no_door_to_wedge = "There is no closed door there to wedge."
 # `who`: the creature threatened.
@@ -54,6 +61,7 @@ no_heed = "{who:The} pays you no heed."
 no_known_trap = "You know of no trap there."
 no_lock = "There is no lock there."
 no_one_to_intimidate = "You see no one there to intimidate."
+no_one_to_mark = "You see no one there to mark."
 no_one_to_steal_from = "You see no one there to steal from."
 no_pockets = "It has no pockets."
 nothing_to_eat = "You find nothing worth eating."

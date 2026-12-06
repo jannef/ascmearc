@@ -19,7 +19,7 @@ difficulty = 12
 [plunge]
 difficulty = 11
 
-# Throwing one's voice (the bard's): to a cell they see within `range`. 1 to 40.
+# Throwing one's voice (Bluff's use): to a cell they see within `range`. 1 to 40.
 [throw_voice]
 range = 6
 

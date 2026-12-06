@@ -53,12 +53,12 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, SmiteRider};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
 pub use magic::{BloodMagic, Cackle, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
-pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, Volley, WarCry};
+pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
 pub use resource::{ResourceEffect, ResourceMods};
@@ -203,8 +203,7 @@ impl Talents {
     /// a race's, the birth sign's; a class's abilities are left alone) with `ids`, first and in
     /// that order (a sign's gifts are computed, never
     /// chosen; a race's likewise). Picked talents keep their order after them; ids the content
-    /// lacks are skipped. A granted talent of a class tree that `ids` names (the kobolds'
-    /// Trapwright) is given too, unless it is held already (a craftsperson's own, so never twice).
+    /// lacks, or that it does not mark so, are skipped.
     pub(crate) fn regrant(&mut self, content: &Content, ids: &[&str]) {
         self.1 = ModsCache::default();
         let book = content.talents();
@@ -215,21 +214,10 @@ impl Talents {
             })
         };
         self.0.retain(|t| !is_granted(&t.id));
-        let class_granted =
-            |id: &str| (book.id(id)).is_some_and(|t| book.get(t).granted) && !is_granted(id);
-        let mut given: Vec<Taken> = Vec::new();
-        for id in ids {
-            let fresh = is_granted(id)
-                || (class_granted(id)
-                    && !self.holds(id, None)
-                    && !given.iter().any(|t| t.id == *id));
-            if fresh {
-                given.push(Taken {
-                    id: id.to_string(),
-                    choice: None,
-                });
-            }
-        }
+        let given = (ids.iter().filter(|id| is_granted(id))).map(|id| Taken {
+            id: id.to_string(),
+            choice: None,
+        });
         self.0.splice(0..0, given);
     }
 
@@ -422,24 +410,19 @@ impl TalentMods {
             A::Charge => self.martial.charge.is_some(),
             A::LayOnHands => self.faith.lay_on_hands.is_some(),
             A::Smite => self.faith.smite.is_some(),
-            A::BrandingSmite | A::WrathfulSmite | A::BanishingSmite => {
-                self.faith.smite_mode(active).is_some()
-            }
             A::Roundhouse => self.martial.roundhouse,
             A::StunningStrike => self.martial.stunning_strike.is_some(),
             A::QuiveringPalm => self.martial.quivering_palm.is_some(),
             A::StepOfTheWind => self.martial.wind_step.is_some(),
             A::Stillness => self.martial.stillness.is_some(),
-            A::Volley => self.martial.volley.is_some(),
             A::Sic => self.ally.sic.is_some(),
             A::MerchantsEye => self.fortune.merchants_eye,
             A::FieldForge => self.craft.field_forge.is_some(),
             A::MakeDo => self.craft.make_do.is_some(),
-            A::Rig => self.craft.rigs,
-            A::CallFamiliar => self.beast.familiar,
+            // No talent gives it: it is the rigs' skill's (#3125, `Ability::had_by`).
+            A::Rig => false,
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),
-            A::Sanctuary => self.faith.sanctuary.is_some(),
         }
     }
 
@@ -471,7 +454,7 @@ impl TalentMods {
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
             TalentEffect::Craft(effect) => self.craft.add(content, effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(content, effect),
+            TalentEffect::Faith(effect) => self.faith.add(effect),
             TalentEffect::Martial(effect) => self.martial.add(content, effect),
             TalentEffect::Resource(effect) => self.resource.add(content, effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),

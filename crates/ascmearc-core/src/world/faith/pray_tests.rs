@@ -18,12 +18,14 @@ use crate::world::*;
 
 /// A human priest of `level` (every score 14), Neutral, at full hit points and mana, Not
 /// hungry, with no strain, and devout (a piety of 5000, Chosen: every prayer of a test is
-/// answered, and answers everything; a test that wants less sets the piety).
+/// answered, and answers everything; a test that wants less sets the piety). Without Ordained:
+/// the price is everyone's (Ordained's own test takes it back).
 pub(super) fn priest(level: u8) -> World {
     let mut w = world_with(BUILTIN.clone(), "priest");
     if level > 1 {
         reach(&mut w, level);
     }
+    w.player_mut().talents.forget("ordained");
     let content = w.content().clone();
     let me = w.player_mut();
     me.alignment = Some(Score::new(0));
@@ -616,4 +618,28 @@ fn the_progress_dump_shows_the_prayer_strain() {
         progress.iter().any(|r| r.starts_with("prayer strain ")),
         "{progress:?}"
     );
+}
+
+#[test]
+fn ordained_takes_its_percent_off_the_price() {
+    let mut w = priest(1);
+    w.player_mut().talents.take("ordained", None);
+    let percent =
+        (w.state.player().talent_mods(w.content()).faith.prayer_price).expect("Ordained held");
+    let mut plain = w.clone();
+    plain.player_mut().talents.forget("ordained");
+    let price = |w: &mut World| {
+        hurt(w);
+        let before = piety(w);
+        run(w, "pray");
+        assert!(full_hp(w), "answered");
+        before - piety(w)
+    };
+    let (ordained, plain) = (price(&mut w), price(&mut plain));
+    assert_ne!(
+        plain * i32::from(percent) % 100,
+        0,
+        "a price whose share rounds"
+    );
+    assert_eq!(ordained, (plain * i32::from(percent) + 99) / 100);
 }

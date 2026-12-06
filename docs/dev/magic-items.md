@@ -475,7 +475,8 @@ id on another rarity than unique, and a unique without its id.
   **Entbana** (a sling, item level 40: Sharp 5, of Precision 4, Hunter's 4, Steady 4 (nothing to
   draw on a sling); Feller past Small, +6), and
   **Fēolaga** (a Marvellous composite bow, item level 28: of Precision 4, Steady 4, Hunter's 4, of
-  the Hunt 4, Keen 2; no power since Quarry was cut, #3145). A unique is never trimmed to its capacity
+  the Hunt 4, Keen 2; Mark, `{ mark = { extra = 5 } }`: what its arrow hits is marked for
+  nothing, and its wielder holds 5 marks more, docs/dev/skills.md "Mark"). A unique is never trimmed to its capacity
   (`level::hand_made`). Tests: `world/combat/hail_tests.rs`,
   `world/combat/bane_tests.rs` (`entbana_fells_the_big_and_spares_the_small`).
 - **Beornhama, Gorthak, and the Dōmgeorn** (#2110, #2136, #2130), in the shared
@@ -722,7 +723,7 @@ id on another rarity than unique, and a unique without its id.
   `Power::Restore { chance, radius }` (`{ restore = 50, radius = 10 }`, #2098): the one check
   `World::restored` (`world/health/restore.rs`) runs where a death is decided, before anything
   of it: `World::hurt` at 0 hit points (before Rise from the ashes, so the stone spends no
-  rising), and the deaths that skip `hurt` (Banishing smite's `unmake`, a disease's Toughness
+  rising), and the deaths that skip `hurt` (a disease's Toughness
   run out, `creature_bursts`, choking in `eat::feed`; the Profane's taking, `profane_takes`, is
   not a death of the body and stays the run's end). Anyone on the dying actor's level wearing
   one whose radius (the fov's round radius, `radius2`; no line of sight) holds it, the dying
@@ -900,8 +901,7 @@ id on another rarity than unique, and a unique without its id.
   `Actor::oath_pays`), and `World::use_class` spends what is held (`oath_short`) and, once the
   ability is done, `pay_in_blood`: `uniques.oath_paid`, then `World::hurt` by the points short ×
   `hp_per_point` as a `Harm::Status` of nothing (no easing, no refusal), a death by it
-  `Cause::Oath` ("Paid an oath in blood"). Only class actives' costs (`ability::class_cost`):
-  Retribution's own spend is not one.
+  `Cause::Oath` ("Paid an oath in blood"). Only class actives' costs (`ability::class_cost`).
   `magic::worn_powers` lists the powers of what an actor has equipped.
   `Power::Pain { resource, gain, critical }` (`{ pain = "stamina", gain = 1, critical = 2 }`, #2115),
   `Power::Ring { cells, stagger, difficulty }` (`{ ring = 20, stagger = 1, difficulty = 15 }`,

@@ -104,25 +104,6 @@ pub(super) fn truth_rows(world: &World) -> Vec<String> {
     })
 }
 
-/// Dev: the hallowed ground on the current level (Sanctuary; `world/classes/sanctuary.rs`), one a line
-/// in the order laid: `hallow at (12, 5) r2 until 09:15:00` (`, dark` for dreaded ground).
-pub(super) fn hallow_rows(world: &World) -> Vec<String> {
-    (world.hallows().iter())
-        .map(|h| {
-            let until = h.until();
-            format!(
-                "hallow at {} r{} until {:02}:{:02}:{:02}{}",
-                h.at(),
-                h.radius(),
-                until.hour(),
-                until.minute(),
-                until.second(),
-                if h.dark() { ", dark" } else { "" }
-            )
-        })
-        .collect()
-}
-
 /// Dev: the chests on the current level (ground truth), one a line by
 /// position: `chest 7 (hutch) at (12, 5): shut, locked, trapped (arrow), holds 3 stacks`.
 pub(super) fn chest_rows(world: &World) -> Vec<String> {

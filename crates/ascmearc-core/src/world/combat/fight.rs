@@ -677,24 +677,19 @@ impl World {
         };
         if kind == AttackKind::Melee {
             let mut parried = free_blow::parried(blow);
-            let mut hit = blow.is_some_and(|b| b.strike.is_hit());
             if let Some(second) = self.second_blow(attacker, target, Cue::First(blow), events) {
                 let with = second.with;
                 let struck = self.strike_free(second, events);
                 parried |= free_blow::parried(struck);
-                hit |= struck.is_some_and(|b| b.strike.is_hit());
                 self.both_hands(attacker, target, (blow, struck), with, events);
             }
             // What its grown hands hold (`extra_limbs.rs`).
             let first_hit = blow.is_some_and(|b| b.strike.is_hit());
-            let extra = self.extra_limbs(attacker, target, first_hit, events);
-            (parried, hit) = (parried | extra.0, hit | extra.1);
+            parried |= self.extra_limbs(attacker, target, first_hit, events);
             // Its natural attacks after the first: a dragon's claws and bite (`natural.rs`).
-            let more = self.more_natural_blows(attacker, target, events);
-            (parried, hit) = (parried | more.0, hit | more.1);
+            parried |= self.more_natural_blows(attacker, target, events);
             self.close_sequence();
-            // A blow that hit the player is answered by their Retribution (`smite.rs`).
-            self.after_melee(attacker, target, (parried, hit), events);
+            self.after_attack(attacker, target, parried, events);
             // Its feint, once the blows are done (`world/skills/feint.rs`).
             self.feint_rider(attacker, target, events);
         }
@@ -704,14 +699,13 @@ impl World {
     /// A blow more, by actor `striker` at `target`, on `cue`, if any: who strikes whom, and with
     /// what. The one place every blow beyond an attack's first is decided (`free_blow.rs`):
     /// - [`Cue::First`]: the second blow of `striker`'s melee attack on `target` (below);
-    /// - [`Cue::Attacked`]: its end: a cleave if it killed `target`, else `target`'s
-    ///   Retribution (on a hit), else its riposte;
+    /// - [`Cue::Attacked`]: its end: a cleave if it killed `target`, else `target`'s riposte;
     /// - [`Cue::Cleaved`]: another cleave, with great cleave, after one that killed `target`;
     /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
     /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
     ///
-    /// Only the second blow may draw while deciding, and only the flurry (its stamina) and
-    /// Retribution (its zeal, and an exertion) spend; the other free blows do neither.
+    /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
+    /// the other free blows do neither.
     pub(in crate::world) fn second_blow(
         &mut self,
         striker: ActorId,
@@ -729,7 +723,7 @@ impl World {
                     profile,
                 })
                 .or_else(|| self.flurry(striker, target, events)),
-            Cue::Attacked { parried, hit } => {
+            Cue::Attacked { parried } => {
                 // A parry fires the target's weapon abilities (Staggering block) as the attack
                 // ends, before the free blows it may bring.
                 let stand =
@@ -743,9 +737,8 @@ impl World {
                     };
                     self.weapon_trigger(target, crate::content::Trigger::Parried, fired, events);
                 }
-                // One free blow an attack: Retribution's smite, else the riposte.
+                // One free blow an attack: a cleave, else the riposte.
                 (self.cleave(striker, target, false))
-                    .or_else(|| self.retribution(striker, target, hit, events))
                     .or_else(|| self.riposte(striker, target, parried))
             }
             Cue::Cleaved => self.cleave(striker, target, true),
@@ -910,7 +903,10 @@ impl World {
     ) -> Option<Blow> {
         let skills = self.skills_of(attacker, kind, Some(with));
         let made = (kind, Some(with), skills);
-        self.resolve(attacker, target, made, Some(profile), false, events)
+        let blow = self.resolve(attacker, target, made, Some(profile), false, events);
+        // A unique launcher's Mark: what its arrow hit is marked (`mark.rs`).
+        self.mark_struck((attacker, target), kind, blow, events);
+        blow
     }
 
     /// The weapon skill and fighting style actor `id`'s attack of `kind` made `with` a missile,
@@ -969,6 +965,8 @@ impl World {
         let debt = profile.as_ref().and_then(|p| p.keeps) == Some(crate::content::Keeps::Debt);
         // Sworn foe and a sneak attack.
         let profile = profile.map(|p| self.favoured(attacker, target, p));
+        // Survival's Mark: a marked foe (`mark.rs`).
+        let profile = profile.map(|p| self.marked_blow(attacker, target, p));
         // An ally's master's gifts to it (Beast-bond).
         let profile = profile.map(|p| self.ally_blow(attacker, p));
         // Pack tactics: a flanked creature (`pack.rs`).
@@ -1025,10 +1023,6 @@ impl World {
         }
         // A blow of the player's side breaks a Parley's truce (`parley.rs`).
         self.break_truce(attacker, target);
-        // The player strikes from hallowed ground: the peace is broken (`sanctuary.rs`).
-        if attacker == self.state.player {
-            self.break_hallow();
-        }
         // A blow at a disguised mimic finds it out (`mimic.rs`), after the sneak attack is
         // decided: it was unaware.
         if self.disguised(target) {
@@ -1587,7 +1581,7 @@ impl World {
         }
         // What the player's grown hands hold (`extra_limbs.rs`).
         let first_hit = first.is_some_and(|b| b.strike.is_hit());
-        parried |= self.extra_limbs(player, target, first_hit, events).0;
+        parried |= self.extra_limbs(player, target, first_hit, events);
         self.close_sequence();
         self.after_attack(player, target, parried, events);
         // The feint, once the blows are done (`world/skills/feint.rs`).

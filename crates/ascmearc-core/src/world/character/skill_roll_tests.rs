@@ -473,3 +473,30 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
         );
     }
 }
+
+/// The marks skill `id` holds after one mark given to an elf wizard (a plain race), trained in
+/// it from none, every chance of the training stream's first draw won; `talented`: holding
+/// Arcane training, else without it (#3114).
+fn wizard_one_mark(id: &str, talented: bool) -> u32 {
+    let mut w = world("elf,male,wizard");
+    if !talented {
+        w.player_mut().talents.forget("arcane_training");
+    }
+    set(&mut w, id, 20, 0);
+    w.state.training = crate::test_support::rigged_stream("training", |r| r.chance(1));
+    assert!(w.mark_skill(skill(&w, id), 1));
+    trained(&w, id).expect("trained").marks
+}
+
+#[test]
+fn school_marks_add_marks_to_a_school_skill() {
+    assert!(wizard_one_mark("evocation", true) > wizard_one_mark("evocation", false));
+}
+
+#[test]
+fn school_marks_leave_other_skills_alone() {
+    assert_eq!(
+        wizard_one_mark("stealth", true),
+        wizard_one_mark("stealth", false)
+    );
+}

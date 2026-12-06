@@ -26,9 +26,8 @@ talents (R5) (below).
   resource, cost, saving }` (`MartialMods::rapid_shot`) is read in one place,
   `World::rapid_shot`, which `shoot.rs::fire` calls on the shot's price: with `cost` held it
   spends it and takes `saving` percent off the whole price (`percent_of`, at least 1), else the
-  price stands. Volley (`world/classes/volley.rs`) costs `resource = { id = "focus", cost = 6 }` on its
-  talent, spent after its own checks (so a refused volley spends nothing), and has no cooldown
-  (`MartialEffect::Volley { shots }` only); its price is `shot_price`, never Rapid shot's.
+  price stands. Volley is no longer Focus's: it is Marksman's weapon ability, on stamina
+  (#3130, `docs/dev/weapon-abilities.md`), priced by `shot_price`, never Rapid shot's.
   Creatures never shoot through `fire`, so never use either. Tests: `world/classes/focus_tests.rs`.
 
 - **Data**: `content/resource.rs` parses `data/resources.toml` into `ResourceDef`s (`id`,
@@ -90,7 +89,7 @@ statuses; `everyone`, held from creation).
   resource)` (the pace in percent: 0 while resting for `resting = false`, else 100 plus the
   talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's and Steady hand's
   +50). A talent's `resource_build { resource, on, amount }` is a build only
-  its holder has (Blood frenzy's 5 rage a kill; Zealot's second zeal on `struck`).
+  its holder has (Blood frenzy's 5 rage a kill).
 - **Affixes** (B1, #630; docs/design/affixes-systems.md §5): the same two hooks read what the
   actor wears for the pool an affix names (`Mods::resource(effect, id)`, `Actor::mods`, so an
   unidentified piece counts): `resource_max` adds to `Actor::resource_max` (Tireless for stamina,
@@ -184,23 +183,17 @@ statuses; `everyone`, held from creation).
   The paladin's Smite (level 1) grants it (`grants_resource`) at `start = 5`; `max = 10`,
   `max_from = { stat = "presence", per_levels = 10, least = 6 }`, `regenerates = 60` (resting
   too), `builds` `hit` 1 and `struck` 1 (no code: the events `resolve` already raises), `lacking
-  = "your zeal is not enough"`. Smite costs `resource = { id = "zeal", cost = 3 }`, Branding
-  smite 3, Wrathful smite 4 (#911), Banishing smite 6 (#913), and Lay on hands `cost = 6` on their talents; both lost their cooldowns (Spent is deleted; Drained stays,
+  = "your zeal is not enough"`. Smite costs `resource = { id = "zeal", cost = 3 }`, and Lay
+  on hands `cost = 6` on their talents; both lost their cooldowns (Spent is deleted; Drained stays,
   Fire breath's). The cost is read in one place, `ability.rs::class_cost` (the talent's
-  `resource`, with Avatar's `hands_cost_percent` of it for Lay on hands, `percent_of`, at least
-  1), by `Ability::unavailable` and by `use_class`; a holy power not held (its `side`,
+  `resource`), by `Ability::unavailable` and by `use_class`; a holy power not held (its `side`,
   `docs/dev/alignment.md`) is refused before anything is spent.
   A unique sword's Oath power (#2117) lets its wielder use these with too little zeal, the rest
   paid in hit points, and its `resource_build` adds a second zeal a melee hit
   (docs/dev/magic-items.md "Unique items").
-  Retribution (P3, #912, the paladin's at 25) spends 4 a blow it answers:
-  `FaithEffect::Retribution { resource, cost }` (`FaithMods::retribution`), read in one place,
-  `World::retribution` (`world/classes/smite.rs`), after its other checks (the attack hit, the attacker
-  beside, the bands), so a blow it does not answer spends nothing; the blow taken has already
-  built its point (`Struck` fires in `resolve`, before the attack's end), so 3 held answers. A deed
-  toward evil empties it (`World::shift_alignment`, `docs/dev/alignment.md`). The priest no
+  A deed toward evil empties it (`World::shift_alignment`, `docs/dev/alignment.md`). The priest no
   longer has Smite (#891), so the paladin alone holds it. Tests: `world/classes/smite_tests.rs`,
-  `world/classes/smite_mode_tests.rs`, `world/classes/smite_wrath_tests.rs`, `world/classes/class_active_tests.rs`.
+  `world/classes/smite_wrath_tests.rs`, `world/classes/class_active_tests.rs`.
 - **Stamina** (SP1, #560; the combat progression design §4.5): the entry of
   `resources.toml` (file order is save order), `short = "Sta"`, `max = 10`, `max_from = { stat =
   "toughness", least = 5 }` (no `per_levels`: the level never raises it, #3078), `regenerates = 12`, resting too, starting full,
@@ -225,9 +218,9 @@ statuses; `everyone`, held from creation).
   stance. Dumps: the header's `rage 11/20`, JSON `resources: [{id, current, max}]`, the dev
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named
-  since R5 (#253) by Battle trance, Inner calm, Steady hand, and Zealot (#914; the
-  only class-limited picks, Zealot by its prerequisite), and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable,
-  Rapid shot, Volley, Smite, Lay on hands, and Avatar. Tests:
+  since R5 (#253) by Battle trance, Inner calm, and Steady hand (the only class-limited picks),
+  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable, Rapid shot,
+  Smite, and Lay on hands. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.
 - **Tests**: `content/resource.rs` (parsing, refusals, a resource's status, a followed status

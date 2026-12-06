@@ -7,9 +7,6 @@
 already_at_side = { text = "{who:Nom} kulkee jo jonkun toisen rinnalla.", of = "8285e9" }
 beast_leaves = { text = "{who:Nom} lähtee luotasi; lopetat sen kesyttämisen.", of = "819386" }
 bond_shared = { text = "{who:Nom} on myös {seen:nom}.", of = "f19ec9" }
-calling_begins = { text = "Istuudut pimeään ja kutsut hiljaisella äänellä.", of = "9b9cd9" }
-calling_broken = { text = "Keskeytät kutsumisen.", of = "f5cea9" }
-calling_broken_by = { text = "{came:bare}; keskeytät kutsumisen.", of = "58119f" }
 cannot_be_tamed = { text = "{who:Nom} ei ole kesytettävissä.", of = "93753e" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b79167" }
 charm_ends = { text = "{who:Nom} {ends:bare}.", of = "1b077c" }
@@ -22,8 +19,9 @@ crouch_speak = { text = "Kyykistyt {who:gen} viereen ja puhut sille hiljaa.", of
 fades_away = { text = "{who:Nom} haalistuu olemattomiin.", of = "eb776a" }
 familiar_arrives = { text = "{name:Nom}, {kind:nom_si}, {line:bare}.", of = "7606d7" }
 familiar_back = { text = "{name:Nom}, {kind:nom_si}, palaa luoksesi pimeydestä.", of = "660911" }
+familiar_departs = { text = "{name:Nom}, {kind:nom_si}, katoaa takaisin pimeyteen.", of = "901e75" }
 familiar_heels = { text = "{name:Nom}, {kind:nom_si}, pysyttelee kintereilläsi.", of = "7197b3" }
-familiar_lives = { text = "Apurieläimesi elää yhä.", of = "837c0f" }
+familiar_lives = { text = "Apurieläimesi elää yhä, eikä muu vastaa kutsuun.", of = "e7d331" }
 fasten_collar = { text = "Kiinnität {what:acc} {who:gen} kaulaan.", of = "69e1db" }
 # The player's throat takes the suffix ("kurkkuusi"), another's the genitive.
 goes_for_throat = { by = "target.person", you = "{who:Nom} käy kurkkuusi.", other = "{who:Nom} käy {target:gen} kurkkuun.", of = "8dde65" }
@@ -46,7 +44,6 @@ no_room_beside_you = { text = "Vierelläsi ei ole niille tilaa.", of = "4985c5" 
 no_such_creature = { text = "Olentoa `{creature:bare}` ei ole.", of = "eea0db" }
 no_use_for_that = { text = "{who:Ade} ei ole sille käyttöä.", of = "1229d0" }
 not_beside_you = { text = "{who:Nom} ei ole vierelläsi.", of = "87a31a" }
-not_with_that_watching = { text = "Ei, kun tuo katselee.", of = "b888d8" }
 nothing_answers = { text = "Mikään ei vastaa kutsuusi.", of = "8c9f72" }
 nothing_comes = { text = "Mitään ei tule.", of = "ec35ac" }
 nothing_to_set_on = { text = "Siellä ei ole mitään, minkä kimppuun {who:nom} voisi käydä.", of = "6bda79" }

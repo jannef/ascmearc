@@ -56,7 +56,7 @@ can see. What each one looks for:
 | [Steal](abilities.md#ability-steal) | a creature that is not hostile |
 | [Tame](abilities.md#ability-tame) | a beast that can be tamed and is no ally |
 | [Gather](abilities.md#ability-gather) | the glowing fungus |
-| [Shield bash](abilities.md#ability-shield-bash), the smites and other class blows, weapon blows aimed in a direction | a hostile creature (a lunge reaches one two paces off) |
+| [Shield bash](abilities.md#ability-shield-bash), [Smite](abilities.md#ability-smite) and other class blows, weapon blows aimed in a direction | a hostile creature (a lunge reaches one two paces off) |
 
 [Kicking](doors.md#kicking-a-door-open) always asks: you may kick any way you like.
 

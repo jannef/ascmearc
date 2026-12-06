@@ -302,6 +302,8 @@ pub enum WeaponDoes {
     /// (Active) a shot that flies on past the first it hits, to the next on its line: Piercing
     /// shot.
     PierceShot,
+    /// (Active) `shots` shots at the cell, one after another, for the time of one: Volley.
+    Volley { shots: u8 },
     /// (Active) a blow (a shield bash with `bash`) that drives a foe it hits back `cells` (1 to
     /// 10), cell by cell while the next is free; stopped short by a wall or a body, it takes
     /// `slam` once for every cell left (doubled on a critical), of `kind` (else the blow's),
@@ -337,6 +339,7 @@ impl WeaponDoes {
             WeaponDoes::IgnoreProtection => "ignore_protection",
             WeaponDoes::Sweep { .. } => "sweep",
             WeaponDoes::PierceShot => "pierce_shot",
+            WeaponDoes::Volley { .. } => "volley",
             WeaponDoes::Knockback { .. } => "knockback",
             WeaponDoes::Buff { .. } => "buff",
             WeaponDoes::DoubleDice { .. } => "double_dice",
@@ -353,6 +356,7 @@ impl WeaponDoes {
                 | WeaponDoes::IgnoreProtection
                 | WeaponDoes::Sweep { .. }
                 | WeaponDoes::PierceShot
+                | WeaponDoes::Volley { .. }
                 | WeaponDoes::Knockback { .. }
                 | WeaponDoes::Buff { .. }
                 | WeaponDoes::DoubleDice { .. }
@@ -446,6 +450,7 @@ struct EffectSpec {
     damage_kind: Option<String>,
     per_turn: Option<u8>,
     slam: Option<Dice>,
+    shots: Option<u8>,
 }
 
 /// Parses the weapon ability files, in path order; weapon skills, statuses, damage types, and
@@ -641,7 +646,9 @@ fn active(
             &[ActionKind::Melee, ActionKind::Shoot],
         ),
         WeaponDoes::Sweep { .. } => (&[ActiveAim::Nothing], &[ActionKind::Melee]),
-        WeaponDoes::PierceShot => (&[ActiveAim::Cell], &[ActionKind::Shoot]),
+        WeaponDoes::PierceShot | WeaponDoes::Volley { .. } => {
+            (&[ActiveAim::Cell], &[ActionKind::Shoot])
+        }
         // A buff is for one's own sake: holding back (Raging refuses it).
         WeaponDoes::Buff { .. } => (&[ActiveAim::Nothing], &[ActionKind::HoldBack]),
         _ => (&[], &[]),
@@ -693,6 +700,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
         ("damage", spec.damage_kind.is_some()),
         ("per_turn", spec.per_turn.is_some()),
         ("slam", spec.slam.is_some()),
+        ("shots", spec.shots.is_some()),
     ];
     let reads: &[&str] = match spec.kind.as_str() {
         "free_blow" => &["trigger"],
@@ -706,12 +714,13 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
         "ignore_defence" => &["categories"],
         "sweep" | "double_dice" => &["to_hit"],
         "knockback" => &["cells", "bash", "status", "slam", "damage"],
+        "volley" => &["shots"],
         "buff" => &["status", "severity"],
         other => {
             return Err(format!(
                 "unknown effect kind `{other}` (free_blow, status, extra_damage, free_shot, \
                  parry_missiles, reflect_spell, reach_blow, sure_critical, ignore_defence, \
-                 ignore_protection, sweep, pierce_shot, knockback, buff, double_dice)"
+                 ignore_protection, sweep, pierce_shot, volley, knockback, buff, double_dice)"
             ));
         }
     };
@@ -780,6 +789,13 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
         "sure_critical" => WeaponDoes::SureCritical,
         "ignore_protection" => WeaponDoes::IgnoreProtection,
         "pierce_shot" => WeaponDoes::PierceShot,
+        "volley" => {
+            let shots = spec.shots.ok_or("a `volley` effect needs `shots`")?;
+            if shots < 2 {
+                return Err("a volley's `shots` is 2 or more".into());
+            }
+            WeaponDoes::Volley { shots }
+        }
         "reach_blow" => {
             let reach = spec.reach.ok_or("a `reach_blow` effect needs a `reach`")?;
             WeaponDoes::ReachBlow { reach }

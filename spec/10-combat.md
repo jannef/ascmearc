@@ -46,7 +46,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Free blows
 
-- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, a flurry's second blow of bare hands, and Retribution.
+- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, and a flurry's second blow of bare hands.
 - A free blow is a real blow (it trains and kills) but costs no time. Deciding one draws nothing.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.
@@ -89,7 +89,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - The player may try to sidestep a known trap they step onto deliberately: a check of their dodge, plus what the Dodging skill adds to it (#2829), against the trap's difficulty (#2582). A hidden trap gives no such chance. Dodging also takes a little off a fall into a pit or through a collapsing floor, never below 1.
 - A trap on a door or a chest goes off when it is opened or kicked, never when someone walks past. Pits never sit on doors or chests.
 - Disarming needs Disable device (or Tinkerer). Failing badly sets the trap off. There is no limit on trying again and no memory of failed tries.
-- Rigging (the craftsperson): a rigged trap is known to the player, and its kills are the player's.
+- Rigging needs Disable device (#3125; anyone trained in it rigs: thieves, kobolds). A rigged trap is known to the player, and its kills are the player's.
 - Trap messages give no numbers.
 
 ## Doors

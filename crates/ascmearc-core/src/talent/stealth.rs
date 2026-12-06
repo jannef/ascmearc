@@ -41,8 +41,6 @@ pub enum StealthEffect {
     PickLock,
     /// It can steal (the Steal ability) without the Steal skill.
     Steal,
-    /// It can throw its voice (the Throw your voice ability; the bard's).
-    ThrowVoice,
     /// This much added to its feint rider's roll (Practised feint; `world/skills/feint.rs`).
     Feint { value: i32 },
     /// Its attacks on a creature that has not seen it threaten a critical this many points
@@ -62,7 +60,7 @@ pub enum StealthEffect {
 impl StealthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`StealthEffect`]).
-    pub const KINDS: [&'static str; 16] = [
+    pub const KINDS: [&'static str; 15] = [
         "ambush_threat",
         "attack_noise_percent",
         "fade",
@@ -78,7 +76,6 @@ impl StealthEffect {
         "sneak_reach",
         "sneak_step",
         "steal",
-        "throw_voice",
     ];
 }
 
@@ -108,8 +105,6 @@ pub struct StealthMods {
     pub pick_lock: bool,
     /// It has the Steal ability without the Steal skill.
     pub steal: bool,
-    /// It has the Throw your voice ability.
-    pub throw_voice: bool,
     /// Added to its feint rider's roll (Practised feint).
     pub feint: i32,
     /// Points lower its attacks on a creature that has not seen it threaten (Master thief).
@@ -137,7 +132,6 @@ impl StealthMods {
             StealthEffect::AttackNoisePercent { value } => self.attack_noise_percent += value,
             StealthEffect::PickLock => self.pick_lock = true,
             StealthEffect::Steal => self.steal = true,
-            StealthEffect::ThrowVoice => self.throw_voice = true,
             StealthEffect::Feint { value } => self.feint += value,
             StealthEffect::AmbushThreat { value } => self.ambush_threat += value,
             StealthEffect::Lurk { hide } => self.lurk = Some(self.lurk.unwrap_or(0) + hide),

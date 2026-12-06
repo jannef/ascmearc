@@ -25,21 +25,19 @@ random_scrolls = { count = "1d4", below_difficulty = 18 }
 # the Vigour talent, given (#790: a table names the pickable, never a clone). The songs are Music's
 # uses (rules/songs.toml, #2792), had by anyone trained in it: the bard, its Music high, sings
 # Inspire from level 1, and the table only enhances the songs: Rousing song at 18 makes Inspire a
-# point cheaper, Virtuoso at 60 every song free and a degree greater. Travelled hands takes
-# Blessing's place (Blessing stays the priest's and the paladin's). Jack of all trades takes every skill up at 25, and Master
-# of none raises every skill 5 at 50 (#872).
-# Practised feint (+4 to the feint rider, rules/feint.toml) beside Fast healer at 12, as the
-# thief's (the thief design §4.2).
+# point cheaper, Virtuoso at 60 every song free and a degree greater. Practised feint (+4 to the
+# feint rider, rules/feint.toml, as the thief's) at 6. Jack of all trades at 25 takes every skill
+# up but the schools, and every weapon and style to 10 (Travelled hands folded in, the bard
+# design §3); Master of none raises every skill 5 at 50 (#872). Throw your voice is Bluff's use
+# (#3132), the bard's from level 1 as anyone's trained in Bluff.
 abilities = [
     { level = 1, talent = "mend" },
-    { level = 6, talent = "travelled_hands" },
+    { level = 6, talent = "practised_feint" },
     { level = 12, talent = "fast_healer" },
-    { level = 12, talent = "practised_feint" },
     { level = 16, talent = "mesmerise" },
     { level = 18, talent = "rousing_song" },
     { level = 25, talent = "thunderclap" },
     { level = 25, talent = "jack_of_all_trades" },
-    { level = 32, talent = "throw_voice" },
     { level = 32, talent = "bind" },
     { level = 40, talent = "sense_the_quick" },
     { level = 50, talent = "master_of_none" },

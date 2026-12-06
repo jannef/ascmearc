@@ -13,7 +13,6 @@ expression: shown
 
 
 
-
       ┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
       │ Mana 93/93                                                                                      │
@@ -21,6 +20,7 @@ expression: shown
       │ Spells                                                                                          │
       │   Evil eye                rank 1  4 mana, aimed                                                 │
       │   Grave breath            rank 1  2d6 necrotic, bites the wounded, 6 mana, aimed                │
+      │   Call familiar           rank 1  6 mana                                                        │
       │   Hex of weakness         rank 1  4 mana, aimed                                                 │
       │   Cause wounds            rank 1  4d6 necrotic, bites the wounded, 3 mana, aimed                │
       │   Grave feast             rank 1  2d6 healed, 4 mana, aimed                                     │

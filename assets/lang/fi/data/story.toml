@@ -139,15 +139,6 @@ the_wolf = { text = "Sudenpentu, viimeinen pesueesta, jonka metsästäjät veiv�
 the_black_hound = { text = "Suuri musta koira tuli eräänä yönä sumusta ja istui ovellesi, ja vanhat tekivät ristinmerkin; se on yhä siellä.", of = "0cfe1e" }
 the_great_boar = { text = "Villisika, joka tappoi kaksi ajokoiraa ja metsästäjän, antoi sinun kävellä luokseen, kukaan ei tiedä miksi, eikä ole sen jälkeen päästänyt ketään muuta lähelleen.", of = "c60cf4" }
 the_panther = { text = "Miehen mittainen musta kissa tuli kukkuloilta kovana talvena ja valitsi sinun liesisi kaikkien muiden sijaan; se liikkuu äänettä.", of = "016464" }
-familiar_cat = { text = "Kissa tuli ovellesi eräänä talvena eikä suostunut lähtemään; se istui katsomassa työtäsi, ja te opitte ymmärtämään toisianne.", of = "adcff1" }
-familiar_toad = { text = "Rupikonna asui {home:gen} portaan alla, ja ruokit sitä muruilla ja sitten paremmalla, ja se alkoi seurata sinua.", of = "22ceaf" }
-familiar_raven = { text = "Korppi, jonka siipi oli murtunut, parani ikkunalaudallasi eikä enää koskaan lentänyt kauas; se tuntee äänesi pimeästä.", of = "eab620" }
-familiar_hare = { text = "Jänis istui polullasi eräänä hämäränä eikä paennut, eikä seuraavana, eikä sitä seuraavana, kunnes se tuli sisään.", of = "0a6453" }
-familiar_bat = { text = "Lepakko riippui vuoteesi yllä orsilla ja laskeutui käteesi, kun kuiskasit.", of = "8eac5c" }
-familiar_rat = { text = "Rotta tuli {home:gen} olkikatosta, kun olit sairaana, ja istui tyynylläsi, kunnes parannuit; sinulla ei ole ollut sydäntä hankkiutua siitä eroon.", of = "e84492" }
-familiar_polecat = { text = "Hilleri hiipi ikkunastasi sisään kovana yönä eikä aamulla lähtenyt; se on vartioinut vuodettasi ja salaisuuksiasi siitä asti.", of = "10303a" }
-familiar_large_spider = { text = "Hämähäkki kutoi {home:gen} nurkassa, kunnes sen verkko riippui kasteesta kuin helminauha, ja eräänä yönä se antoi sinun silittää itseään, ja tiesit sen omaksesi.", of = "de2ff2" }
-familiar_cave_lizard = { text = "Luolalisko makasi liesikivelläsi koko talven, eikä se lähtenyt, kun suojasää tuli, etkä sinä pyytänyt sitä lähtemään.", of = "d087fd" }
 
 [data.leaving]
 plain_leaving = { text = "Lähdit, niin kuin nuoret lähtevät, koska jääminen oli ainoa asia, jota et kestänyt.", of = "38c7d0" }

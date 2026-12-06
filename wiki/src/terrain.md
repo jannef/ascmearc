@@ -81,6 +81,12 @@ quickly as they walk, and make no more noise than on a stone floor
 than a pool. Wading through it is slower than walking but quicker than wading a pool, and it
 splashes just as loudly.
 
+Shallow water comes in three shades. Beside dry ground it is pale. Further from the shore it is
+[knee-deep water](#terrain-knee-deep-water), a little darker, and beside deep water it is
+[thigh-deep water](#terrain-thigh-deep-water), darker again. Only the look differs: all three are
+waded alike, as slowly and as loudly, and [freeze](#ice) alike. A flooded room is pale along its walls
+and a shade darker in the middle.
+
 ### Deep water
 
 [Deep water](#terrain-deep-water) is too deep to wade: you swim it, and you can drown in it.

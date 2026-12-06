@@ -245,6 +245,10 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
              attacks as a missed shot would (once)"
                 .into()
         }
+        WeaponDoes::Volley { shots } => format!(
+            "{shots} shots at the cell, one after another, for the time and stamina of one use; \
+             it stops early when you run out of ammunition"
+        ),
         WeaponDoes::Knockback {
             cells,
             bash,

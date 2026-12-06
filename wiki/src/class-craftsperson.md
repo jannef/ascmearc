@@ -76,14 +76,6 @@ It never destroys anything. You cannot mend something you wear or wield (take it
 material no craft works, like cloth or glass. If you are trained in the craft, the check may earn
 it a [training mark](skills.md#improving-a-skill).
 
-### Trapwright
-
-Trapwright (from level 25) rigs a trap on the cell beside you: a
-tripwire from arrows, stakes from a billet of wood, or a pitfall dug with your pick. A creature
-your trap kills is your kill. See [Rigging traps](traps.md#rigging-traps). A
-[kobold](races.md#race-kobold) of any class knows it from level 1, so a kobold craftsperson does not
-take it a second time.
-
 ### Field forge
 
 Field forge (from level 32) makes an anvil wherever you are: a

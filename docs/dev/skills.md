@@ -93,7 +93,11 @@ sure ends, #2578) with Bluff's `feint` points + `TalentMods::stealth.feint` (Pra
 talent kind `feint`) against `data/rules/feint.toml`'s `difficulty` (23) + the target's Willpower
 `check_modifier`. Made: `afflict(target, status)` (Staggered) and "falls for it" if the player sees
 the target; failed: nothing said. The player's roll marks `Use::Feint` (10 %, the training stream),
-made or not. Bluff is a `rules` skill now: no row in the abilities menu. Its other benefit,
+made or not. Bluff is an `action` skill: its use is **Throw your voice** (the bard design §2,
+#3132), `Ability::ThrowVoice`, had by whoever is trained in a skill with the `throw_voice` benefit
+(`Effect::ThrowVoice`, a gate of no points; `Ability::use_of` puts it in Bluff's place under
+Skills); the action is `World::throw_voice` (`world/turn/voice.rs`, `docs/dev/hearing.md`), and
+each voice thrown marks `Use::ThrowVoice` (10 %, as the feint). Its third benefit,
 `talk_past` (`Effect::TalkPast`, the old curve), is read by talking past
 (`world/levels/talk_past.rs`, with `FeintRules::talk_past_difficulty`, 10) and the Parley
 (`world/creatures/parley.rs`). No caught-out check: `World::steal` and the shops read nothing of
@@ -247,7 +251,27 @@ A passive skill with a use of its own is listed as that use too (`Ability::every
 directory is `Ability::Profession` instead, before any use (Metalcraft, Woodcraft:
 `docs/dev/crafting.md`); Woodcraft also gives `Ability::Wedge` to those trained
 (`Ability::every` adds it right after the skills while some skill gives `Effect::Wedge`; see
-`docs/dev/doors.md` "Wedging").
+`docs/dev/doors.md` "Wedging"), and Survival gives `Ability::Mark` (below) while
+`data/rules/mark.toml` exists.
+
+**Mark** (#3146, `world/skills/mark.rs`, `world/skills/mark_tests.rs`): Survival's second use,
+`Action::Mark(Pos)` (replay text `mark:X,Y`), dispatched by one arm in `World::player_acts` to
+`World::mark`. Its numbers are `data/rules/mark.toml` (`content/mark.rs`, `MarkingRules`: the
+`skill` and its `from`, the `status` (`marked`, `seen`, no `eases`), and three ladders of `[value,
+amount]` rungs from `from`, `bonus`, `cost` (energy), and `count`, read at the player's
+`Actor::skill_value_of` of the skill; `allies`, the skill and value from which allies share). Had
+(`Ability::had_by`) at `from` or more; listed after Wedge; aimed at a cell (no reach: any creature
+seen). A mark refused (below `from`, nobody seen, not hostile, marked already) takes no time; one
+made costs `World::burdened(price(cost))`, marks `mark` (Survival, 100 %), gives the status by
+`World::afflict`, and joins `WorldState::marks` (oldest first; `World::hold_mark` drops the dead,
+the departed, and the unmarked, then ends the oldest past `World::marks_held`: the `count` rung
+plus a wielded launcher's `Power::Mark { extra }`). `World::marked_blow`, one line in
+`fight.rs::resolve` after Sworn foe, adds the `bonus` rung (the first below `from`) to hit and
+damage at a creature with the status, for the player, and for any ally of theirs
+(`World::master_of`) while their `allies` skill stands at its value. Fēolaga's `Power::Mark`:
+`World::mark_struck`, after `missile_hits`'s resolve, marks a hostile creature the player's shot
+hits, for nothing. `World::marks_left`, from `World::travel`, ends every mark as the player
+leaves a level. Nothing is drawn.
 
 **Fletching** (#1021) is no action of its own (#1336): arrows and bolts
 are Woodcraft's recipes (`recipes/woodcraft/arrows.toml`, `bolts.toml`, `count = "fletch"`), made

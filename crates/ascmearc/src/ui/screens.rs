@@ -195,7 +195,7 @@ pub enum ScreenName {
     /// Choose a spell to write a scroll of (the wizard's Scribe, from the abilities menu): the
     /// spells known, grouped by school, each with its price and time.
     Scribe,
-    /// Choose a trap to rig (the craftsperson's Trapwright, from the abilities menu): each rig
+    /// Choose a trap to rig (Rig a trap, from the abilities menu): each rig
     /// with what it takes, greyed with what is lacking; a direction is asked next.
     Rig,
     /// The stance menu (`=` in play, #3013): every stance the player knows, one that cannot be
@@ -2625,11 +2625,11 @@ mod tests {
     #[test]
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
         let mode = |app: &App| *app.mode();
-        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `d` (Pick
-        // lock, after their birth sign's stare, Bede, Disarm, and Listen) picks it at once, with
-        // no prompt (#1327).
+        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `f` (Pick
+        // lock, after their birth sign's stare, Bede, Throw your voice, Disarm, and Listen) picks
+        // it at once, with no prompt (#1327).
         let mut app = thief_after("move:N*3");
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::PickLock(Dir::N)]);
@@ -2738,20 +2738,20 @@ mod tests {
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
         let mode = |app: &App| *app.mode();
-        // The showcase's thief can steal; an ally beside is someone to rob: `a` `e` (Steal)
+        // The showcase's thief can steal; an ally beside is someone to rob: `a` `f` (Steal)
         // steals from it at once.
         let mut app = thief_after("ally:panther");
         let [one] = ways_to_creatures(&app)[..] else {
             panic!("one ally beside");
         };
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::Steal(one)]);
         // Two beside: it asks for a direction in the message line, and a direction steals.
         let mut app = thief_after("ally:panther:2");
         assert_eq!(ways_to_creatures(&app).len(), 2);
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyE, "e")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
         assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
@@ -2793,22 +2793,22 @@ mod tests {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // Without a shield: the menu opens on `a`; the shield bash (`g`) is greyed out, so its
+        // Without a shield: the menu opens on `a`; the shield bash (`i`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyG, "g")]);
+        frame(&mut app, &[(KeyCode::KeyI, "i")]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
         // The quick repeat with nothing used yet opens the menu.
         frame(&mut app, &[REPEAT]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        // Two allies beside: `a` `e` closes the menu and asks for a direction; a direction
+        // Two allies beside: `a` `f` closes the menu and asks for a direction; a direction
         // steals.
         let mut app = thief_after("ally:panther:2");
-        frame(&mut app, &[ABILITIES, (KeyCode::KeyE, "e")]);
+        frame(&mut app, &[ABILITIES, (KeyCode::KeyF, "f")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Ability(Ability::Steal));
         frame(&mut app, &[EAST]);
@@ -2829,13 +2829,13 @@ mod tests {
         );
     }
 
-    /// A run of a bard of level 16, who throws their voice (#244), with a key bound for it (`B`:
-    /// unbound by default).
+    /// A run of a bard, who throws their voice (Bluff's use, #3132), with a key bound for it
+    /// (`B`: unbound by default).
     fn bard() -> App {
         let content = content();
         let spec: ascmearc_core::character::CharacterSpec =
             "human,female,bard".parse().expect("a bard");
-        let mut world = ascmearc_core::World::start_run(
+        let world = ascmearc_core::World::start_run(
             content.clone(),
             "showcase",
             None,
@@ -2844,12 +2844,6 @@ mod tests {
             false,
         )
         .expect("run");
-        let factor = ascmearc_core::content::Factor::of(&content, Some(&spec));
-        let need = content.experience().threshold_for(32, factor);
-        let walk = format!("xp:{need} levelup:auto");
-        for action in ascmearc_core::action::parse_actions(&walk).expect("actions") {
-            world.apply(&action);
-        }
         let mut app = app_with(content, Some(Game::from_world(world, "bard-1".into())));
         let bindings = app.client.bindings_mut();
         let command = crate::input::KeyCommand::ThrowVoice;

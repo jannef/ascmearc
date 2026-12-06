@@ -135,6 +135,7 @@ mod loader_check_tests;
 mod loot_source;
 mod magic_word;
 mod magic_worth;
+mod mark;
 mod material;
 pub mod mimic;
 #[cfg(test)]
@@ -433,6 +434,7 @@ pub use level::{
 pub use light::{Dips, Drift, HueDrift, LightId, LightPreset, Stability};
 pub use loot_source::{Explode, LootSources};
 pub use magic_worth::{AffixWorth, MagicWorth, RarityWorth};
+pub use mark::MarkingRules;
 pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,
 };
@@ -556,9 +558,8 @@ pub use sway::{Reel, SwayMotion, ViewSway, Waver};
 pub use swim::SwimRules;
 pub use tag::{TAG_TARGET, spoken};
 pub use talent::{
-    AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SmiteRiderKind, SongOn,
-    SystemDef, SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef,
-    TreeId,
+    AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SongOn, SystemDef,
+    SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef, TreeId,
 };
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
@@ -789,8 +790,8 @@ pub struct Content {
     /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); without it
     /// nobody salvages.
     salvage: Option<SalvageRules>,
-    /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); none
-    /// without the file, when Trapwright is not usable yet.
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`); none
+    /// without the file, when nobody rigs.
     rigs: Option<RigRules>,
     /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
     /// has a seal.
@@ -842,6 +843,9 @@ pub struct Content {
     /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate);
     /// none without the file, when nobody intimidates.
     intimidate: Option<IntimidateRules>,
+    /// The numbers of marking (`data/rules/mark.toml`: Survival's Mark); none without the
+    /// file, when nobody marks.
+    mark: Option<MarkingRules>,
     /// The songs, Music's uses (`data/rules/songs.toml`); none without the file.
     songs: Songs,
     /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`);
@@ -880,7 +884,7 @@ pub struct Content {
     /// The animal companion's data (`data/companions.toml`); none without
     /// the file, when no companion can be made.
     companions: Option<CompanionRules>,
-    /// The witch's familiar's data (`data/familiars.toml`); none without the
+    /// The familiar's data (`data/familiars.toml`); none without the
     /// file, when no familiar can be made.
     familiars: Option<FamiliarRules>,
     /// The rules of stat training (`data/stats.toml`).
@@ -1426,6 +1430,7 @@ impl Content {
         content.magic_worth = content.load_optional(files)?;
         content.restock = content.load_optional(files)?;
         content.intimidate = content.load_optional(files)?;
+        content.mark = content.load_optional(files)?;
         content.songs = content.load_or_default(files)?;
         content.laws = content.load_optional(files)?;
         content.craving = content.load_optional(files)?;

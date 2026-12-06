@@ -473,10 +473,10 @@ asking in the one dialog before its `Action::Read`; there is no Study command of
   or solid, the reach from `Ability::reach` (a caster's spell's from its data, every other's
   `Ability::range`), the action from `Ability::action_at`; a caster's strike, `Ability::Spell`,
   is aimed as a spell scroll is: its arm in `ui/target.rs` (`AimKind::Ability(Ability::Spell(_))`)
-  gives it the scroll's line of fire, and `ui/step_dialogs.rs::burst_dialog` asks "Cast it anyway?" when its burst may catch the player); an item (a
+  gives it the scroll's line of fire, and `ui/step_dialogs.rs::burst_dialog` asks "Cast it anyway?" when its burst may catch the player; a weapon ability priced as a shot, `ActionKind::Shoot` (Gap shot, Piercing shot, Volley), is aimed as a plain shot is: the readied missile weapon's range and line of fire, `ui/target.rs::is_shot`); an item (a
   `PagedList` of the pack) joins them with the first ability that needs one, as a variant and an
-  arm in `Gameplay::use_ability`. Throwing one's voice (`Ability::ThrowVoice`, Class) is had
-  by those a talent gives it. A lantern is no ability: `u` (`KeyCommand::UseTool`) turns a
+  arm in `Gameplay::use_ability`. Throwing one's voice (`Ability::ThrowVoice`, Skills) is
+  Bluff's use, had by those trained in it (#3132). A lantern is no ability: `u` (`KeyCommand::UseTool`) turns a
   light ready in the Tool slot (`PerceptionView::ready_light`) at once, `Action::UseTool`, and
   digs otherwise (#643), by the rule for something beside the player (above).
 - **Menu**: `ui/abilities_screen.rs` (`AbilitiesScreen`, `ScreenName::Abilities`, `--screen

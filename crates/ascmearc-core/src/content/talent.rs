@@ -294,30 +294,6 @@ pub enum FreeBlowTrigger {
     Gatekeeper,
 }
 
-/// What a mode of smiting does besides the blow ([`FaithEffect::SmiteMode`]): each is its own
-/// class active.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SmiteRiderKind {
-    /// The foe hit suffers a status (Branded: it sheds light; Branding smite).
-    Brand,
-    /// The foe hit checks its nerve or flees (Frightened; Wrathful smite).
-    Fear,
-    /// The summoned foe hit is unmade, the unholy takes the dice twice (Banishing smite).
-    Banish,
-}
-
-impl SmiteRiderKind {
-    /// The class active of this mode.
-    pub const fn active(self) -> super::ClassActive {
-        match self {
-            SmiteRiderKind::Brand => super::ClassActive::BrandingSmite,
-            SmiteRiderKind::Fear => super::ClassActive::WrathfulSmite,
-            SmiteRiderKind::Banish => super::ClassActive::BanishingSmite,
-        }
-    }
-}
-
 /// Whom a song is sung on ([`super::SongDef::on`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -450,35 +426,29 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Rage { .. }) => A::Rage,
             TalentEffect::Martial(MartialEffect::WarCry { .. }) => A::WarCry,
             TalentEffect::Magic(MagicEffect::Cackle { .. }) => A::Cackle,
-            TalentEffect::Beast(BeastEffect::Familiar) => A::CallFamiliar,
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
-            TalentEffect::Faith(FaithEffect::SmiteMode { mode, .. }) => mode.active(),
             TalentEffect::Martial(MartialEffect::Roundhouse) => A::Roundhouse,
             TalentEffect::Martial(MartialEffect::StunningStrike { .. }) => A::StunningStrike,
             TalentEffect::Martial(MartialEffect::QuiveringPalm { .. }) => A::QuiveringPalm,
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
-            TalentEffect::Martial(MartialEffect::Volley { .. }) => A::Volley,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
-            TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
-            TalentEffect::Craft(CraftEffect::Rigs) => A::Rig,
             _ => return None,
         })
     }
 
-    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind;
-    /// Call familiar, on Familiar; a profane gift's breath, Frost breath on Frost-breathed).
+    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind; a
+    /// profane gift's breath, Frost breath on Frost-breathed).
     pub fn active_name(&self) -> Option<&str> {
         match self {
             TalentEffect::Martial(MartialEffect::Stillness { name, .. }) => Some(name),
-            TalentEffect::Beast(BeastEffect::Familiar) => Some("Call familiar"),
             TalentEffect::Sign(SignEffect::FireBreath {
                 name: Some(name), ..
             }) => Some(name),
@@ -575,7 +545,6 @@ impl TalentEffect {
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::RapidShot { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
-            | TalentEffect::Faith(FaithEffect::Retribution { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::Rage { resource: id })
             | TalentEffect::Resource(ResourceEffect::ResourceBuild { resource: id, .. })
@@ -638,10 +607,16 @@ impl TalentEffect {
             TalentEffect::Craft(CraftEffect::CraftTimePercent { value: 0 }) => {
                 Err("`craft_time_percent`: `value` is 0".into())
             }
-            TalentEffect::Faith(FaithEffect::Sanctuary { time, lasts, .. }) => {
-                duration(time)?;
-                duration(lasts)
+            TalentEffect::Faith(FaithEffect::PrayerPrice { percent })
+                if !(1..=100).contains(percent) =>
+            {
+                Err(format!(
+                    "`prayer_price`: `percent` must be 1 to 100, not {percent}"
+                ))
             }
+            TalentEffect::Faith(FaithEffect::PietyGain { percent }) if *percent > 1000 => Err(
+                format!("`piety_gain`: `percent` must be 0 to 1000, not {percent}"),
+            ),
             TalentEffect::Growth(GrowthEffect::Skill { skill: name, .. }) => match (name, choice) {
                 (Some(name), _) => skill(name),
                 (None, Some(Choice::Skill)) => Ok(()),
@@ -699,12 +674,6 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::FreeBlow {
                 one_in: Some(n), ..
             }) => nonzero("free_blow", "one_in", *n),
-            TalentEffect::Faith(FaithEffect::SmiteMode {
-                mode, status: id, ..
-            }) => match mode {
-                SmiteRiderKind::Banish => Ok(()),
-                _ => status(id),
-            },
             TalentEffect::Martial(MartialEffect::Stillness { statuses, .. })
             | TalentEffect::Martial(MartialEffect::Unstoppable { statuses, .. }) => {
                 statuses.iter().try_for_each(|id| status(id))
@@ -2113,6 +2082,19 @@ systems = ["hit_points"]
         assert!(e.contains("unknown field `rungs`"), "{e}");
     }
 
+    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    #[test]
+    fn a_sanctuary_effect_is_unknown() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"sanctuary\", mana = 30, \
+                    time = \"1m\", radius = 2, lasts = \"1h\", regen = 300 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("unknown variant `sanctuary`"), "{e}");
+    }
+
     #[test]
     fn bad_prerequisites_and_effects_are_refused() {
         let bad = |body: &str| {
@@ -2134,7 +2116,7 @@ systems = ["hit_points"]
         // The spell hooks (the spell scaling design §7.1) filter by known tags.
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, when = [\"sneezing\"] }]")
-                .contains("no school, kind, shape, or damage type")
+                .contains("no school, kind, shape, damage type, or spell")
         );
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, lift = 10 }]")
@@ -2285,6 +2267,33 @@ systems = ["hit_points"]
                 .any(|o| o == "appraise")
         );
         assert_eq!(Choice::Element.name(&content, "slashing"), None);
+    }
+
+    /// The load error of a talent whose one effect is `effect`.
+    fn with_effect(effect: &str) -> String {
+        let text = format!(
+            "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+             systems = [\"hit_points\"]\neffects = [{effect}]\n"
+        );
+        err(load(SETTINGS, &[("x", &text)]))
+    }
+
+    #[test]
+    fn a_smite_mode_effect_is_unknown() {
+        let e = with_effect("{ kind = \"smite_mode\", mode = \"banish\" }");
+        assert!(e.contains("unknown variant `smite_mode`"), "{e}");
+    }
+
+    #[test]
+    fn a_retribution_effect_is_unknown() {
+        let e = with_effect("{ kind = \"retribution\", resource = \"rage\", cost = 4 }");
+        assert!(e.contains("unknown variant `retribution`"), "{e}");
+    }
+
+    #[test]
+    fn an_avatar_effect_is_unknown() {
+        let e = with_effect("{ kind = \"avatar\", hands_cost_percent = 50 }");
+        assert!(e.contains("unknown variant `avatar`"), "{e}");
     }
 
     #[test]
@@ -2445,7 +2454,7 @@ systems = ["hit_points"]
         assert!(every.windows(2).all(|w| w[0] != w[1]), "every kind once");
         assert!(kinds.len() > 200, "{} kinds read", kinds.len());
         // An entry's head runs to the first double space: `kind { fields }`, or several kinds
-        // that share their words, `pick_lock, steal, throw_voice`.
+        // that share their words, `pick_lock, steal`.
         let named = |kind: &str| {
             (readme.lines())
                 .filter_map(|l| l.strip_prefix("#   "))

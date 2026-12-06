@@ -501,6 +501,8 @@ scroll_of_brand = { word = "tuliterän käärö/1", forms = { material = "paperi
 grimoire_of_brand = { word = "tuliterän loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_burning_hands = { word = "palavien käsien käärö/1", forms = { material = "paperinen" } }
 grimoire_of_burning_hands = { word = "palavien käsien loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_call_familiar = { word = "apurieläimen kutsun käärö/1", forms = { material = "paperinen" } }
+grimoire_of_call_familiar = { word = "apurieläimen kutsun loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_call_lightning = { word = "taivaan tulen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_call_lightning = { word = "taivaan tulen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_call_of_the_forest = { word = "metsän kutsun käärö/1", forms = { material = "paperinen" } }

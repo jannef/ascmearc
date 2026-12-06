@@ -42,6 +42,10 @@ pub(super) fn abilities(content: &Content) -> String {
                 ),
                 None => sign_holders(content, active),
             },
+            // Rigging is the rigs' skill's (#3125), not a class's.
+            Ability::Class(ClassActive::Rig) => content.rigs().map_or(String::new(), |r| {
+                format!("everyone trained in {}", content.skill(r.skill).name)
+            }),
             Ability::Class(active) => class_holders(content, active),
             Ability::Spell(spell) => {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
@@ -65,6 +69,13 @@ pub(super) fn abilities(content: &Content) -> String {
             Ability::PickLock => "everyone trained in Open lock".into(),
             Ability::Steal => "everyone trained in Steal".into(),
             Ability::Wedge => "everyone trained in Woodcraft".into(),
+            Ability::Mark => content.mark().map_or(String::new(), |r| {
+                format!(
+                    "everyone with {} {} or more, at any level",
+                    content.skill(r.skill).name,
+                    r.from
+                )
+            }),
             Ability::Tame => {
                 "everyone trained in Handle animal, at any level (not while they have a companion; \
                  see [Taming](companions.md#taming))"
@@ -75,6 +86,7 @@ pub(super) fn abilities(content: &Content) -> String {
                 least => format!("everyone with Music {least} or more, at any level"),
             },
             Ability::Intimidate => "everyone trained in Intimidate".into(),
+            Ability::ThrowVoice => "everyone trained in Bluff".into(),
             Ability::Decipher => {
                 "everyone trained in Decipher script (usable with a scroll of a kind they have not \
                  identified in the pack; see [Scrolls](scrolls.md))"
@@ -106,9 +118,6 @@ pub(super) fn abilities(content: &Content) -> String {
                     .into()
             }
             Ability::ShieldBash => "everyone (usable with a shield in hand)".into(),
-            Ability::ThrowVoice => {
-                table_holders(content, |e| matches!(e, TalentEffect::Stealth(StealthEffect::ThrowVoice)))
-            }
             Ability::Pray => {
                 "everyone with a faith whose god answers (the Frogs Beyond never do, the Big Ones \
                  only at an altar); everyone, faith or none, on or beside an altar of an altar \
@@ -160,20 +169,6 @@ pub(super) fn abilities(content: &Content) -> String {
                     .unwrap_or_default();
                 (aim(a.aim(content)), format!("{time} (a rite)"))
             }
-            // A long action too: the rite's kneeling.
-            Some(_) if a == Ability::Class(ClassActive::Sanctuary) => {
-                let book = content.talents();
-                let time = (book.id("sanctuary").into_iter())
-                    .flat_map(|t| book.get(t).effects.iter())
-                    .find_map(|e| match e {
-                        TalentEffect::Faith(FaithEffect::Sanctuary { time, .. }) => {
-                            Some(time.clone())
-                        }
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                (aim(a.aim(content)), format!("{time} (a rite)"))
-            }
             // A place's: its outcome table's time.
             Some(_) if place_seconds(content, a).is_some() => {
                 let seconds = place_seconds(content, a).unwrap_or_default();
@@ -195,19 +190,19 @@ pub(super) fn abilities(content: &Content) -> String {
                 );
                 (aim(a.aim(content)), time)
             }
-            // A long action too: the calling's turns.
-            Some(_) if a == Ability::Class(ClassActive::CallFamiliar) => {
-                let turns = content.familiars().map_or(0, |r| r.call_turns);
-                let turn = at_normal_pace(price(
-                    content.action_costs().cost(ActionKind::CallFamiliar),
-                    BASE_TURN,
-                ));
-                (
-                    aim(a.aim(content)),
-                    format!("{turns} turns, each {turn} (a ritual)"),
-                )
-            }
             // A long action too: the forage's time.
+            // Survival's Mark: its own time, by Survival.
+            Some(_) if a == Ability::Mark => {
+                let time = content.mark().map_or(String::new(), |r| {
+                    let fastest = r.cost.last().map_or(0, |c| u32::try_from(c.1).unwrap_or(0));
+                    format!(
+                        "{} at first, down to {} (the Marking table)",
+                        at_normal_pace(price(r.cost_at(r.from), BASE_TURN)),
+                        at_normal_pace(price(fastest, BASE_TURN))
+                    )
+                });
+                (aim(a.aim(content)), time)
+            }
             Some(_) if a == Ability::Decipher => {
                 let minutes = content.decipher().map_or(0, |r| r.seconds / 60);
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
@@ -273,7 +268,6 @@ fn read_more(content: &Content, a: Ability) -> String {
             },
         ),
         Ability::Song(_) => page("Songs", "#songs"),
-        Ability::Class(ClassActive::CallFamiliar) => page("Familiars", "familiars.md"),
         Ability::Class(ClassActive::FieldForge) => page(
             "The makeshift anvil",
             "altars-forges-springs.md#the-makeshift-anvil",
@@ -292,6 +286,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Wedge => page("Wedging a door", "doors.md#wedging-a-door"),
         Ability::Tame => page("Taming", "companions.md#taming"),
         Ability::Intimidate => page("Intimidating", "skill-uses.md#intimidating"),
+        Ability::Mark => page("Marking a foe", "skill-uses.md#marking-a-foe"),
         Ability::Decipher => page("Making out a scroll", "scrolls.md#making-out-a-scroll"),
         Ability::Scribe => page("Writing scrolls", "scrolls.md#writing-scrolls"),
         Ability::Heal => page("Treating yourself", "skill-uses.md#treating-yourself"),

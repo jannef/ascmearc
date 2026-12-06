@@ -165,7 +165,9 @@ to-hit; False lead's categories on `Technique::ignores`, which `fight.rs::resolv
 (`hostiles_beside` sorted clockwise from the direction given or north; odd targets take the off
 hand's `off_hand_blow` when there is one), `active_shot` (`player_looses`; Piercing shot sets
 `Technique::pierce`, which `shoot.rs::fly` takes through `World::pierces`: the first hit
-`continue`s instead of stopping), `active_buff` (`afflict` on the player). `knock_back`
+`continue`s instead of stopping; Volley, `WeaponDoes::Volley { shots }`, #3130, says "You loose a
+volley!" and looses `shots` shots, priced and paid once, each after the first with the ammunition and
+`ranged()` profile read again, stopping when either runs out or the player dies), `active_buff` (`afflict` on the player). `knock_back`
 (`world/combat/knockback.rs`, #3015, its rules in the module docs): only on a hit with the target
 alive; up to `cells` steps of `World::drive_step` (the cell along the blow walkable with no
 trap, no ice, and nobody: a teleport's check; one rooted or standing fast is `Stopped::Held`),

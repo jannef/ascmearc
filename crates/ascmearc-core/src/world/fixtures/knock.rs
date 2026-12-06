@@ -36,6 +36,7 @@ impl World {
         if let Some(mimic) = self.mimic_at(at).filter(|&m| !self.perception.shows(m)) {
             if self.pay_cast(cast) {
                 self.say_cast_message(cast.def);
+                self.sound_at(cast.def.look.noise, here);
                 let knocked = crate::world::creatures::mimic::Reveal::Knocked;
                 self.reveal_mimic(mimic, knocked, events);
                 self.spell_landed(cast, self.state.player, true);

@@ -27,6 +27,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("stealing.md", stealing),
     ("feinting.md", feinting),
     ("intimidating.md", intimidating),
+    ("marking.md", marking),
     ("heal-targets.md", heal_targets),
 ];
 
@@ -97,6 +98,7 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
             | Effect::Steal
             | Effect::Feint
             | Effect::TalkPast
+            | Effect::ThrowVoice
             | Effect::Heal
             | Effect::Tame
             | Effect::Forage
@@ -146,6 +148,7 @@ fn effect_name(effect: Effect) -> &'static str {
         Effect::Steal => "stealing at all, and better",
         Effect::Feint => "feinting as you attack at all, and your feints fool foes more often",
         Effect::TalkPast => "talking your way past a party you meet on the overworld",
+        Effect::ThrowVoice => "throwing your voice",
         Effect::Heal => "treating your bleeding, poison, and diseases",
         Effect::Tame => "taming beasts at all, and better",
         Effect::Escape => "slipping bonds",
@@ -191,7 +194,9 @@ pub(super) fn skill_benefits(content: &Content) -> String {
     out.push('\n');
     for skill in content.skills() {
         // Knowledge's resist is read above a creature's level, not at the value: its own table.
-        let benefits = skill.benefits.iter().filter(|b| b.effect != Effect::Resist);
+        // Bluff's Throw your voice gives no points, only the ability: nothing to tabulate.
+        let benefits = (skill.benefits.iter())
+            .filter(|b| !matches!(b.effect, Effect::Resist | Effect::ThrowVoice));
         for (i, b) in benefits.enumerate() {
             let name = if i == 0 {
                 link(Term::Skill, &skill.id, &skill.name)
@@ -267,6 +272,7 @@ fn benefit_words(effect: Effect) -> &'static str {
         Effect::Steal => "stealing",
         Effect::Feint => "your feint roll",
         Effect::TalkPast => "talking past's difficulty",
+        Effect::ThrowVoice => "throwing your voice",
         Effect::Heal => "treating",
         Effect::Tame => "taming",
         Effect::Escape => "slipping bonds",
@@ -313,6 +319,7 @@ fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
         | Effect::Steal
         | Effect::Feint
         | Effect::TalkPast
+        | Effect::ThrowVoice
         | Effect::Heal
         | Effect::Tame
         | Effect::Disarm
@@ -549,6 +556,40 @@ pub(super) fn intimidating(content: &Content) -> String {
             .map_or("—".to_string(), |v| format!("{v}+"));
         let plural = if degrees == 1 { "" } else { "s" };
         let _ = writeln!(out, "| {value} | +{points} | {degrees} degree{plural} |");
+    }
+    out
+}
+
+/// What Survival's Mark gives and takes (`data/rules/mark.toml`): each value of the skill where
+/// a ladder rises, with the bonus, the time, and the marks held there, and the Handle animal the
+/// allies' share needs.
+pub(super) fn marking(content: &Content) -> String {
+    let Some(rules) = content.mark() else {
+        return "Nobody marks anyone.\n".into();
+    };
+    let skill = &content.skill(rules.skill).name;
+    let (allies, from) = rules.allies;
+    let mut out = format!(
+        "Your allies share the bonus from {} {from}.\n\n\
+         | {skill} | To hit and damage | Time to mark | Marks held |\n|---:|---:|---:|---:|\n",
+        content.skill(allies).name
+    );
+    let mut values: Vec<u16> = (rules.bonus.iter().chain(&rules.cost).chain(&rules.count))
+        .map(|r| r.0)
+        .collect();
+    values.sort_unstable();
+    values.dedup();
+    for value in values {
+        let time = match rules.cost_at(value) {
+            1000 => "1 turn".to_string(),
+            cost => format!("{} turns", f64::from(cost) / 1000.0),
+        };
+        let _ = writeln!(
+            out,
+            "| {value}+ | +{} | {time} | {} |",
+            rules.bonus_at(value),
+            rules.count_at(value)
+        );
     }
     out
 }

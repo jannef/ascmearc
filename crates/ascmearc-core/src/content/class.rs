@@ -494,13 +494,6 @@ pub enum ClassActive {
     LayOnHands,
     /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
     Smite,
-    /// A smite whose foe sheds holy light a while, for zeal (the paladin's Branding smite).
-    BrandingSmite,
-    /// A smite whose foe flees unless its will holds, for zeal (the paladin's Wrathful smite).
-    WrathfulSmite,
-    /// A smite that unmakes the summoned and falls twice on the unholy, for zeal (the paladin's
-    /// Banishing smite).
-    BanishingSmite,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
@@ -518,9 +511,7 @@ pub enum ClassActive {
     /// A rush to a hostile the player sees, ending beside it with a blow, provoking no free
     /// blows on the way, for stamina by the distance (the warrior's Charge, `world/classes/charge.rs`).
     Charge,
-    /// Shots at a cell, several for the price of one, then a cooldown (the ranger's Volley).
-    Volley,
-    /// The companion set on a creature the player sees, savage, for focus (the ranger's Sic 'em,
+    /// The companion set on a creature the player sees, savage, for stamina (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
@@ -530,15 +521,9 @@ pub enum ClassActive {
     /// Consecrate's wicked mirror: a minute's dark rite that gives an altar to the player's
     /// wicked faith, for mana (the wicked priest's Defile, `world/classes/defile.rs`).
     Defile,
-    /// A minute's kneeling rite that hallows the ground about the priest for an hour, for mana:
-    /// no foe sets foot in it and wounds and mind mend there faster (`world/classes/sanctuary.rs`).
-    Sanctuary,
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
-    /// An hour's sitting that brings a new familiar when the witch has none (the witch's Call
-    /// familiar, given by Familiar, `world/allies/familiar.rs`).
-    CallFamiliar,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
     /// identify would (the merchant's Merchant's eye).
     MerchantsEye,
@@ -548,8 +533,8 @@ pub enum ClassActive {
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
     /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
     MakeDo,
-    /// A trap rigged on a cell beside the player, from the rig list then a direction (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`, `rig:tripwire:E`).
+    /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
+    /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
     Rig,
 }
 
@@ -561,21 +546,15 @@ impl ClassActive {
         ClassActive::Charge,
         ClassActive::LayOnHands,
         ClassActive::Smite,
-        ClassActive::BrandingSmite,
-        ClassActive::WrathfulSmite,
-        ClassActive::BanishingSmite,
         ClassActive::Roundhouse,
         ClassActive::StunningStrike,
         ClassActive::QuiveringPalm,
         ClassActive::StepOfTheWind,
         ClassActive::Stillness,
-        ClassActive::Volley,
         ClassActive::Sic,
         ClassActive::Consecrate,
         ClassActive::Defile,
-        ClassActive::Sanctuary,
         ClassActive::Cackle,
-        ClassActive::CallFamiliar,
         ClassActive::MerchantsEye,
         ClassActive::FieldForge,
         ClassActive::MakeDo,
@@ -590,25 +569,19 @@ impl ClassActive {
             ClassActive::Charge => "charge",
             ClassActive::LayOnHands => "lay_on_hands",
             ClassActive::Smite => "smite",
-            ClassActive::BrandingSmite => "branding_smite",
-            ClassActive::WrathfulSmite => "wrathful_smite",
-            ClassActive::BanishingSmite => "banishing_smite",
             ClassActive::Roundhouse => "roundhouse",
             ClassActive::StunningStrike => "stunning_strike",
             ClassActive::QuiveringPalm => "quivering_palm",
             ClassActive::StepOfTheWind => "step_of_the_wind",
             ClassActive::Stillness => "stillness",
-            ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
-            ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
-            ClassActive::CallFamiliar => "call_familiar",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
-            ClassActive::Rig => "trapwright",
+            ClassActive::Rig => "rig",
         }
     }
 
@@ -622,9 +595,6 @@ impl ClassActive {
         matches!(
             self,
             ClassActive::Smite
-                | ClassActive::BrandingSmite
-                | ClassActive::WrathfulSmite
-                | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
                 | ClassActive::FieldForge
@@ -646,13 +616,9 @@ impl ClassActive {
         self.aimed() && !matches!(self, ClassActive::FieldForge)
     }
 
-    /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
-    /// `use:charge:12,5`).
+    /// Whether it asks for a cell before it is used (`use:sic:12,5`, `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {
-        matches!(
-            self,
-            ClassActive::Volley | ClassActive::Sic | ClassActive::Charge
-        )
+        matches!(self, ClassActive::Sic | ClassActive::Charge)
     }
 
     /// Whether it asks for a stack the player carries before it is used
@@ -661,8 +627,8 @@ impl ClassActive {
         matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
     }
 
-    /// Whether it asks for a rig, then a direction, before it is used (the craftsperson's
-    /// Trapwright: [`crate::action::Action::Rig`], `rig:tripwire:E`).
+    /// Whether it asks for a rig, then a direction, before it is used (rigging a trap:
+    /// [`crate::action::Action::Rig`], `rig:tripwire:E`).
     pub const fn aims_rig(self) -> bool {
         matches!(self, ClassActive::Rig)
     }
@@ -680,19 +646,14 @@ impl ClassActive {
             // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
             // Both take no time (`takes_no_time`).
             ClassActive::StepOfTheWind | ClassActive::Stillness => ActionKind::HoldBack,
-            ClassActive::Smite
-            | ClassActive::BrandingSmite
-            | ClassActive::WrathfulSmite
-            | ClassActive::BanishingSmite
-            | ClassActive::StunningStrike
-            | ClassActive::QuiveringPalm => ActionKind::Melee,
+            ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm => {
+                ActionKind::Melee
+            }
             ClassActive::Roundhouse => ActionKind::Kick,
             ClassActive::LayOnHands
             | ClassActive::Consecrate
             | ClassActive::Defile
-            | ClassActive::Sanctuary
             | ClassActive::Cackle => ActionKind::Cast,
-            ClassActive::Volley => ActionKind::Shoot,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,
@@ -702,8 +663,6 @@ impl ClassActive {
             ClassActive::MakeDo => ActionKind::Craft,
             // A turn of it; a rig takes its `seconds` of them (`world/crafting/rig.rs`).
             ClassActive::Rig => ActionKind::Craft,
-            // A turn of it; the ritual takes `call_turns` of them (`world/allies/familiar.rs`).
-            ClassActive::CallFamiliar => ActionKind::CallFamiliar,
         }
     }
 }

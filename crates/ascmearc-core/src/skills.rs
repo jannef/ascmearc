@@ -253,6 +253,9 @@ pub enum Effect {
     /// player talks past it (Bluff; `world/levels/talk_past.rs`), and of a Parley's
     /// (`world/creatures/parley.rs`); a skill with it, trained, offers talking past at all.
     TalkPast,
+    /// No points: a skill with it, trained, lets the actor throw their voice (Bluff;
+    /// `world/turn/voice.rs`, the Throw your voice ability).
+    ThrowVoice,
     /// Points added to stealing from someone (`world/skills/steal.rs`); a skill
     /// with it, trained, lets the actor steal at all (the abilities menu's Steal).
     Steal,
@@ -364,6 +367,7 @@ impl Effect {
             Effect::Steal => MAX_STEAL_BONUS,
             Effect::Feint => MAX_FEINT_BONUS,
             Effect::TalkPast => MAX_TALK_PAST_BONUS,
+            Effect::ThrowVoice => 0,
             Effect::Heal => MAX_HEAL_BONUS,
             Effect::Intimidate => MAX_INTIMIDATE_BONUS,
             Effect::Tame => MAX_TAME_BONUS,
@@ -438,6 +442,8 @@ pub enum Use {
     /// whatever comes of it. Named `talk_past` in the data.
     #[serde(rename = "talk_past")]
     Bluffed,
+    /// A voice thrown (Bluff), whatever comes of it.
+    ThrowVoice,
     /// A sneak attack that hit.
     SneakAttack,
     /// A try at treating oneself (Heal), whatever comes of it.
@@ -447,6 +453,8 @@ pub enum Use {
     Handle,
     /// A war cry roared (War cry) or a foe threatened (Intimidate), whatever comes of it.
     Intimidate,
+    /// A foe marked with Survival's Mark (`world/skills/mark.rs`), not one a bow marked.
+    Mark,
     /// A song sung (the bard's songs), whatever it does.
     Song,
     /// A check against bonds (`world/health/hold.rs`), whatever came of it.
@@ -534,12 +542,14 @@ impl Use {
             Use::Steal => "trying to steal from someone",
             Use::Feint => "a feint as you attack, made or not",
             Use::Bluffed => "trying to talk your way past a party met on the way",
+            Use::ThrowVoice => "throwing your voice",
             Use::SneakAttack => "a sneak attack that hits",
             Use::Heal => "trying to treat bleeding, poison, or a disease",
             Use::Handle => {
                 "giving your allies an order, a kill of theirs, or a try at taming a beast"
             }
             Use::Intimidate => "roaring a war cry, or threatening a foe",
+            Use::Mark => "marking a foe",
             Use::Song => "singing a song",
             Use::Escape => "struggling against bonds, whatever comes of it",
             Use::Climb => "climbing out of a pit",
@@ -718,10 +728,12 @@ impl Use {
             Use::Steal => "steal",
             Use::Feint => "feint",
             Use::Bluffed => "talk_past",
+            Use::ThrowVoice => "throw_voice",
             Use::SneakAttack => "sneak_attack",
             Use::Heal => "heal",
             Use::Handle => "handle",
             Use::Intimidate => "intimidate",
+            Use::Mark => "mark",
             Use::Song => "song",
             Use::Escape => "escape",
             Use::Climb => "climb",
@@ -788,6 +800,7 @@ impl Effect {
             Effect::Steal => "steal",
             Effect::Feint => "feint",
             Effect::TalkPast => "talk_past",
+            Effect::ThrowVoice => "throw_voice",
             Effect::Heal => "heal",
             Effect::Intimidate => "intimidate",
             Effect::Tame => "tame",
