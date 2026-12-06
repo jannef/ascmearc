@@ -438,8 +438,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
-            TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
-            TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
             _ => return None,
         })
     }
@@ -597,9 +595,6 @@ impl TalentEffect {
                 to_hit: 0,
                 protection: 0,
             }) => Err("`ally_mod`: `to_hit` or `protection` is not 0".into()),
-            TalentEffect::Craft(CraftEffect::FieldForge { seconds: 0 }) => {
-                Err("`field_forge`: `seconds` is 0".into())
-            }
             TalentEffect::Craft(CraftEffect::MakersMark { worth_percent: 0 }) => {
                 Err("`makers_mark`: `worth_percent` is 0".into())
             }

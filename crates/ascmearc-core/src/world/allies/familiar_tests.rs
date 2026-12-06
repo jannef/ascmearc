@@ -372,6 +372,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
         .source = AllySource::Companion(CompanionData {
         name: "Snel".into(),
         grade: 1,
+        lift: 0,
         scent: None,
         quarry: None,
     });

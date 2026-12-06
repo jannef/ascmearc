@@ -347,15 +347,11 @@ fn a_race_grants_only_a_known_talent() {
 fn a_race_grants_no_class_talent() {
     let mut files = ContentFiles::builtin();
     let races = include_str!("../../../../../assets/data/races.toml");
-    let wrong = races.replacen(
-        "talents = [\"versatile\"]",
-        "talents = [\"field_forge\"]",
-        1,
-    );
+    let wrong = races.replacen("talents = [\"versatile\"]", "talents = [\"patron\"]", 1);
     assert_ne!(wrong.as_str(), races);
     files.insert("data/races.toml", &wrong);
     let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("grants class talent `field_forge`"), "{err}");
+    assert!(err.contains("grants class talent `patron`"), "{err}");
 }
 
 #[test]

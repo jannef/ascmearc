@@ -1203,15 +1203,16 @@ All in docs/dev/crafting.md unless named.
   wait's time; refused (no time) in their own body or a form another gave them (#3034).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
-  docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
+  docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), field_forge (`use:field_forge:E`, Metalcraft's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`).
 - One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
   free blows provoked, docs/dev/progression.md.
-- `use:make_do_and_mend:c` one on inventory stack `c` (the craftsperson's Make do and mend: a
+- `use:make_do_and_mend:c` one on inventory stack `c` (Make do and mend, the professions': a
   damaged thing mended anywhere, ten minutes, then a check that destroys nothing; refused, no
-  time, for one worn or wielded or of a material no profession works; docs/dev/crafting.md "Make
+  time, for one worn or wielded, of a material no profession works, or of one whose profession
+  the player is not trained in; docs/dev/crafting.md "Make
   do and mend").
 - A birth sign's active the same way, `use:horns_grace`, `use:blaze`, `use:hounds_bay`, or aimed
   at a cell, `use:transfixing_stare:12,5`, `use:fire_breath:12,5`; a profane gift's breath likewise,

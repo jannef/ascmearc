@@ -1,21 +1,20 @@
-//! Make do and mend (#1422; the craftsperson design §7.5): the craftsperson's class active at
-//! level 18 mends a damaged thing carried, anywhere, in ten minutes, by a check that never
-//! destroys anything.
+//! Make do and mend (#1422; the craftsperson design §7.5; #3126): one trained in the
+//! profession of a damaged thing's material mends it, carried, anywhere, in ten minutes, by a
+//! check that never destroys anything.
 
 use crate::ability::{Ability, Aim, Unavailable};
 use crate::action::{parse_actions, position_text};
 use crate::content::{ActionKind, ClassActive, ContentFiles, ItemHarm};
 use crate::item_list::ItemList;
 use crate::magic::Worked;
-use crate::talent::CraftEffect;
-use crate::test_support::{builtin, last, run};
+use crate::test_support::{last, run};
 use crate::world::*;
 
 const MEND: ClassActive = ClassActive::MakeDo;
 
-/// A lit hall, the player with a long sword (a) and a wool cloak (b), with Make do and mend at
-/// `difficulty` (the talent's own file replaced, so a check is sure either way but for the
-/// natural roll's ends).
+/// A lit hall, the player with a long sword (a) and a wool cloak (b), trained in Metalcraft (so
+/// with Make do and mend), mending at `difficulty` (the rules file replaced, so a check is sure
+/// either way but for the natural roll's ends).
 fn world(difficulty: i32) -> World {
     let mut files = ContentFiles::builtin();
     files.insert(
@@ -29,18 +28,24 @@ fn world(difficulty: i32) -> World {
          carry = [\"long_sword\", \"wool_cloak\"]\n",
     );
     files.insert(
-        "data/talents/make_do_and_mend.toml",
+        "data/rules/mend.toml",
         &format!(
-            "[[talent]]\nid = \"make_do_and_mend\"\nname = \"Make do and mend\"\n\
-             tree = \"class\"\ngranted = true\ndescription = \"Mends.\"\n\
-             effects = [{{ kind = \"make_do\", seconds = 600, difficulty = {difficulty} }}]\n\
-             systems = [\"skills\"]\n"
+            "[mend]\nseconds = 600\ndifficulty = {difficulty}\n\
+             [field_forge]\nseconds = 3600\nskill = \"metalcraft\"\n"
         ),
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "hall", Some(3)).expect("world");
-    w.player_mut().talents.take("make_do_and_mend", None);
+    trained_in(&mut w, "metalcraft");
     w
+}
+
+/// The player trained in `skill` alone.
+fn trained_in(w: &mut World, skill: &str) {
+    let id = w.content.skill_id(skill).expect(skill);
+    let me = w.player_mut();
+    me.skills = Default::default();
+    me.skills.add(id, 10);
 }
 
 /// The stack at `at` damaged, after `attempts` attempts at the anvil.
@@ -65,28 +70,6 @@ fn row(w: &World) -> Option<Option<Unavailable>> {
 }
 
 #[test]
-fn the_craftsperson_gains_it_at_level_eighteen() {
-    let content = builtin();
-    let def = content.class("craftsperson").expect("craftsperson");
-    let at = (def.abilities.iter()).find(|(_, t)| t == "make_do_and_mend");
-    assert_eq!(at.map(|(level, _)| *level), Some(18));
-    let talents = content.talents();
-    let id = talents.id("make_do_and_mend").expect("the talent");
-    assert!(talents.get(id).granted, "a class ability, never picked");
-    let effects = &talents.get(id).effects;
-    assert!(
-        matches!(
-            effects[0],
-            crate::content::TalentEffect::Craft(CraftEffect::MakeDo {
-                seconds: 600,
-                difficulty: 10
-            })
-        ),
-        "{effects:?}"
-    );
-}
-
-#[test]
 fn its_action_text_round_trips() {
     let action = Action::UseOn(MEND, 2);
     assert_eq!(action.to_string(), "use:make_do_and_mend:c");
@@ -100,7 +83,8 @@ fn its_action_text_round_trips() {
 #[test]
 fn without_it_a_mend_is_refused_with_no_time() {
     let mut w = world(-100);
-    w.player_mut().talents = Default::default();
+    // Trained in no profession.
+    w.player_mut().skills = Default::default();
     damage(&mut w, 0, 0);
     let before = w.state.time;
     let out = run(&mut w, "use:make_do_and_mend:a");
@@ -127,7 +111,7 @@ fn the_row_is_greyed_with_nothing_to_mend() {
     let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
     let rows = crate::dump::layer_rows(&w, layer);
     assert!(
-        rows.contains(&"Make do and mend (class): an item you carry".to_string()),
+        rows.contains(&"Make do and mend (skill): an item you carry".to_string()),
         "{rows:?}"
     );
     // Wielded, it is not one to mend, nor to take apart.
@@ -135,6 +119,20 @@ fn the_row_is_greyed_with_nothing_to_mend() {
     assert_eq!(row(&w), Some(Some(Unavailable::NothingToMend)));
     assert!(w.perception().item_choices(ItemList::MakeDo).is_empty());
     assert!(w.perception().item_choices(ItemList::Salvage).is_empty());
+}
+
+#[test]
+fn mending_needs_the_materials_profession() {
+    let mut w = world(-100);
+    // Woodcraft gives the ability, but a steel sword is Metalcraft's to mend.
+    trained_in(&mut w, "woodcraft");
+    damage(&mut w, 0, 0);
+    let before = w.state.time;
+    let out = run(&mut w, "use:make_do_and_mend:a");
+    assert!(!out[0].took_turn);
+    assert_eq!(w.state.time, before);
+    assert_eq!(last(&w), "You are not trained in Metalcraft.");
+    assert!(worked(&w, 0).damaged);
 }
 
 #[test]
@@ -219,10 +217,9 @@ fn a_mend_failed_destroys_nothing_and_may_be_tried_again() {
 
 #[test]
 fn the_make_lines_name_your_own_hands_with_it() {
+    // Trained in Metalcraft: the long sword's steel is theirs, so its make lines show
+    // (`perception/make_tests.rs`), and so does their own hands' mending.
     let mut w = world(-100);
-    // The long sword's steel is Metalcraft's: its make lines show (`perception/make_tests.rs`).
-    let metalcraft = w.content().skill_id("metalcraft").expect("metalcraft");
-    w.player_mut().skills.add(metalcraft, 10);
     damage(&mut w, 0, 0);
     let lines = |w: &World| -> Vec<String> {
         let view = w.perception();
@@ -232,9 +229,6 @@ fn the_make_lines_name_your_own_hands_with_it() {
     };
     let with = "It is damaged: work at the anvil would make it good, or your own hands.";
     assert!(lines(&w).contains(&with.to_string()), "{:?}", lines(&w));
-    w.player_mut().talents = Default::default();
-    let without = "It is damaged: work at the anvil would make it good.";
-    assert!(lines(&w).contains(&without.to_string()), "{:?}", lines(&w));
 }
 
 #[test]

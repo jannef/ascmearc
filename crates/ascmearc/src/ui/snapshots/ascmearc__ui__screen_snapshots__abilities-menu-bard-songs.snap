@@ -18,10 +18,10 @@ expression: shown
           │   j  Rig a trap          a trap beside you                                   │
           │   k  Scribe              a scroll of a spell you know                        │
           │   l  Salvage             on something you carry                              │
+          │   m  Make do and mend    nothing to mend                                     │
+          │   n  Field forge         in a direction                                      │
           │ Weapon skills                                                                │
-          │   m  Shield bash         you hold no shield                                  │
-          │                                                                              │
-          │                                                                              │
+          │   o  Shield bash         you hold no shield                                  │
           │                                                                              │
           │                                                                              │
           │ Threaten a foe you see nearby: unless it keeps its nerve, it flees from you  │
@@ -29,5 +29,5 @@ expression: shown
           │                                                                              │
           │                                                                              │
           │                                                                              │
-          │ a-m or Enter use   > < page   Esc close                                      │
+          │ a-o or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘
