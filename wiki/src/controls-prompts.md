@@ -50,7 +50,7 @@ can see. What each one looks for:
 | [Chat](npcs.md#chatting) | any creature |
 | Use tool, with a [digging](digging.md) tool ready | a wall you can dig through |
 | [Disarm a trap](abilities.md#ability-disarm) | a trap you know of |
-| [Pick lock](abilities.md#ability-pick-lock), [Knock](abilities.md#ability-knock) | a closed door or a shut chest (unless you can see the chest is not locked) |
+| [Pick lock](abilities.md#ability-pick-lock) | a closed door or a shut chest (unless you can see the chest is not locked) |
 | [Listen at a door](abilities.md#ability-listen) | a closed door |
 | [Wedge a door](abilities.md#ability-wedge) | a closed door not wedged already |
 | [Steal](abilities.md#ability-steal) | a creature that is not hostile |

@@ -596,8 +596,6 @@ pub enum ClassActive {
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
-    /// A word that springs the lock of a door or chest open, for mana (the wizard's Knock).
-    Knock,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
     /// identify would (the merchant's Merchant's eye).
     MerchantsEye,
@@ -629,7 +627,6 @@ impl ClassActive {
         ClassActive::Stillness,
         ClassActive::Sic,
         ClassActive::Cackle,
-        ClassActive::Knock,
         ClassActive::MerchantsEye,
         ClassActive::FieldForge,
         ClassActive::MakeDo,
@@ -652,7 +649,6 @@ impl ClassActive {
             ClassActive::Stillness => "stillness",
             ClassActive::Sic => "sic",
             ClassActive::Cackle => "cackle",
-            ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
@@ -672,7 +668,6 @@ impl ClassActive {
             ClassActive::Smite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
-                | ClassActive::Knock
                 | ClassActive::FieldForge
         )
     }
@@ -687,9 +682,9 @@ impl ClassActive {
     }
 
     /// Whether it is a blow aimed at someone in its direction (refused with nobody hostile
-    /// there); Knock is aimed at a lock instead, Field forge at open ground.
+    /// there); Field forge is aimed at open ground instead.
     pub const fn strikes(self) -> bool {
-        self.aimed() && !matches!(self, ClassActive::Knock | ClassActive::FieldForge)
+        self.aimed() && !matches!(self, ClassActive::FieldForge)
     }
 
     /// Whether it asks for a cell before it is used (`use:sic:12,5`, `use:charge:12,5`).
@@ -729,7 +724,7 @@ impl ClassActive {
                 ActionKind::Melee
             }
             ClassActive::Roundhouse => ActionKind::Kick,
-            ClassActive::LayOnHands | ClassActive::Cackle | ClassActive::Knock => ActionKind::Cast,
+            ClassActive::LayOnHands | ClassActive::Cackle => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,

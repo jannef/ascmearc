@@ -35,7 +35,7 @@ what they held (`statue_gone`).
 | `content/dungeon.rs` | `ChestOdds` (`chests = { chance, count }` per branch; default 20 %, one) on `DungeonDef::chests` |
 | `mapgen/chest.rs` | `fill` (C3): the chance and count, the cells (`cells`: plain floor with eight walkable non-door neighbours, `AWAY` 6 from the stairs, no vault, shop, kept special room, object, light, trap, lock, or patrol; two chests never touch), and per chest `lay`: lock, trap (of the branch's that fit a fixture), contents, the mimic draw, the shut terrain and the `Chest`. Run in `generate_for` after `room_loot::fill`, before `gear::arm` |
 | `mapgen/connect.rs` | `validate` accepts a lock on a shut chest and asks no key for it |
-| `world/fixtures/knock.rs` | Knock (`ClassActive::Knock`, `MagicEffect::Knock { mana }`, `MagicMods::knock`): springs the lock in a direction; refused, no time or mana, where nothing locked stands. `ClassActive::strikes` keeps the "nobody hostile there" refusal to the aimed blows |
+| `world/fixtures/knock.rs` | Knock, a Transmutation spell anyone learns (#3110; `[spell.effect] unlock`, `World::cast_knock`, docs/dev/spells.md): springs the lock of the cell beside the caster it is cast at; refused, no time or mana, where nothing locked stands |
 | `world/levels/travel.rs` | `instantiate_level` makes the food chests hold now (`rot::made_at`), as a level's piles |
 | `perception/truth.rs` | `PerceptionView::chest_at(p)` (cells seen or remembered; `locked` only with Chest-wise on a shut chest in sight), `known_chests()` |
 | `dump/truth.rs`, `dump/json.rs` | `truth`'s chest lines (`chest_rows`: `trapped (arrow)`), JSON `chests`; `view` and `memory` keep a chest's glyph over its known trap |
@@ -82,7 +82,7 @@ what they held (`statue_gone`).
 - A vault's chests draw only from `vault_chests/<level id>`, and only for those with nothing in
   them. A vault chest is a cell that is not walkable, so stamping one moves the population's
   cells as any wall would (the lairs' bottom-floor snapshots changed with C7).
-- No new action, key, or `KeyCommand`: `open`, `move`, `pick`, `kick`, and `use:knock:DIR`.
+- No new action, key, or `KeyCommand`: `open`, `move`, `pick`, `kick`, and the Knock spell's `use:knock:X,Y`.
 
 ## Talents
 
@@ -92,7 +92,7 @@ lock and in `chest_wise_look` for the trap; `sees_mimics` 2 and `slick`, docs/de
 Lockbreaker (Delver, Strength 12; its `systems` gained `chests`: `door_kick` is read by
 `kick_chest`, `kick_noise_percent` by the kick's noise, `smash_destroy_percent = -50` in
 `break_chest` on a smash only), Trap sense (its `trap_damage_percent` reaches a chest's trap
-through `trap_deals`, no hook of its own), and the wizard's Knock (level 4, 5 mana). #775
+through `trap_deals`, no hook of its own). Knock, the wizard's until #3110, is a spell (docs/dev/spells.md). #775
 merged Deft breaker into Lockbreaker and Mimic-wise and Slick into Chest-wise, rather than a
 new Chest delver: Chest-wise alone was information only, and knowing a mimic and slipping its glue are knowing a chest's tricks; Deft breaker's
 softer kick is Lockbreaker's kick.
@@ -100,7 +100,7 @@ softer kick is Lockbreaker's kick.
 ## Tests
 
 `content/chest.rs` (the shipped bands parse and rise, `band_of`, refusals), `world/fixtures/chest_tests.rs`
-(legends, a bump and `open`, keys, Pick lock, Knock and its refusals, the wizard's table, kicks
+(legends, a bump and `open`, keys, Pick lock, kicks
 that hold and that smash, coins and gems spared, a stack destroyed on a draw under the
 `destroyed` percent and kept at it, Lockbreaker's cut of it, a blast sparing nothing and not
 reaching a kist, what no harm reaches surviving, digging refused, the snapshot, Chest-wise, a
@@ -108,9 +108,9 @@ save and replays, the dumps), `world/fixtures/chest_trap_tests.rs` (C2: legends,
 on a bump, a fireball blowing a coffer apart and a frost trap a kist, a kick that holds springing
 nothing and one that breaks springing the trap, a fireball kicked, Pick lock, Disarm made and
 failed badly, searching with the chest's sign and the `view` glyph, Chest-wise, Trap sense's half,
-a blast from afar springing nothing, the `truth` line, replays), `ascmearc/src/ui/look.rs`
-(`a_chest_goes_by_its_band`, with a known trap), the
-`abilities-menu-knock` screen snapshot, `render/atlas.rs` (the font has `⊟ ⊔ ⊠`), and `mapgen/chest_tests.rs` (C3: one floor in five,
+a blast from afar springing nothing, the `truth` line, replays), `world/fixtures/knock_tests.rs`
+(the Knock spell: a door and a chest lock sprung, refusals, the reach), `ascmearc/src/ui/look.rs`
+(`a_chest_goes_by_its_band`, with a known trap), `render/atlas.rs` (the font has `⊟ ⊔ ⊠`), and `mapgen/chest_tests.rs` (C3: one floor in five,
 cells clear, the level the same without chests, locks and traps by the band, a branch without
 traps drawing the same, banded chests at depth 8, the loot's means and magic share; C7: the
 Ascmearc's four vaults' chests on their floors, of the floor's level, locked and trapped as

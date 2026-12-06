@@ -1,10 +1,10 @@
 //! Chests (docs/design/chests-and-treasure.md §3, §9; `world/fixtures/chest.rs`): a
 //! coffer opens on a bump and on `open`; a locked one refuses without a key and opens with a
-//! skeleton key, Pick lock, or Knock then Open; Knock is refused with no time where nothing is
-//! locked; kicks smash it (half the stacks, never coins or gems; Lockbreaker's quarter; a kick
-//! that holds changes nothing); a blast blows a coffer apart, coins and gems too, and not a
-//! kist; what a shut chest holds is not in the snapshot; Chest-wise sees locks; legends place
-//! chests with their objects and levels; chests survive a save and replay exactly; the dumps.
+//! skeleton key or Pick lock (Knock: `knock_tests.rs`); kicks smash it (half the stacks, never
+//! coins or gems; Lockbreaker's quarter; a kick that holds changes nothing); a blast blows a
+//! coffer apart, coins and gems too, and not a kist; what a shut chest holds is not in the
+//! snapshot; Chest-wise sees locks; legends place chests with their objects and levels; chests
+//! survive a save and replay exactly; the dumps.
 
 use crate::action::parse_actions;
 use crate::chest::{Breaking, ChestLook, ChestState};
@@ -235,61 +235,6 @@ fn pick_lock_opens_a_chest() {
     assert!(said(&w, "You pick the lock and open the hutch."));
     assert_eq!(terrain(&w, EASY), "chest_open");
     assert!(!w.state.current().locks.contains_key(&EASY));
-}
-
-/// A wizard who has Knock, with mana to spare.
-fn wizard() -> World {
-    let mut w = world("hall");
-    let me = w.player_mut();
-    me.talents.take("knock", None);
-    me.mana_base = 40;
-    me.mana = 40;
-    w
-}
-
-#[test]
-fn knock_springs_a_lock_and_opens_nothing() {
-    let mut w = wizard();
-    below(&mut w, 3);
-    let mana = w.state.player().mana;
-    run(&mut w, "use:knock:N");
-    assert_eq!(last_message(&w), "The lock springs open with a click.");
-    assert_eq!(w.state.player().mana, mana - 5);
-    assert_eq!(terrain(&w, LOCKED), "chest", "still shut");
-    assert!(!w.state.current().locks.contains_key(&LOCKED));
-    run(&mut w, "open:N");
-    assert!(said(&w, "You open the coffer."));
-    assert_eq!(lying(&w, LOCKED, "bread"), 1);
-}
-
-#[test]
-fn knock_is_refused_where_nothing_is_locked() {
-    let mut w = wizard();
-    let (turn, mana) = (w.state.turn, w.state.player().mana);
-    // At the open coffer's cell: unlocked.
-    run(&mut w, "use:knock:N");
-    assert_eq!(last_message(&w), "There is no lock there to spring.");
-    // At open floor.
-    run(&mut w, "use:knock:E");
-    assert_eq!(last_message(&w), "There is no lock there to spring.");
-    assert_eq!(w.state.turn, turn, "no time");
-    assert_eq!(w.state.player().mana, mana, "no mana");
-    // Without the ability it is no ability at all.
-    let mut plain = world("hall");
-    run(&mut plain, "use:knock:N");
-    assert_eq!(last_message(&plain), "You have no such ability.");
-}
-
-#[test]
-fn the_wizard_learns_knock_at_level_four() {
-    let content = content();
-    let wizard = (content.classes().iter())
-        .find(|c| c.id == "wizard")
-        .expect("wizard");
-    assert!(
-        (wizard.abilities.iter()).any(|(level, talent)| *level == 4 && talent == "knock"),
-        "Knock at level 4"
-    );
 }
 
 #[test]

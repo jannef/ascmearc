@@ -70,9 +70,6 @@ pub enum MagicEffect {
     /// Its spells cost this percent more mana (negative: less; Brimming's is more), at least
     /// 1.
     SpellManaPercent { value: i32 },
-    /// The class active Knock: for `mana` mana, the lock of the locked door or chest in a
-    /// direction springs open (`world/fixtures/knock.rs`).
-    Knock { mana: i32 },
     /// A held weapon of weapon skill `skill` (left out: the chosen one) counts as a free hand
     /// (Spell in hand; `world/magic/free_hand.rs`).
     SpellHandWeapon { skill: Option<String> },
@@ -93,10 +90,9 @@ pub fn frees_a_hand(content: &Content, skill: crate::content::WeaponSkillId) -> 
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).
-    pub const KINDS: [&'static str; 20] = [
+    pub const KINDS: [&'static str; 19] = [
         "blood_magic",
         "cackle",
-        "knock",
         "mana_cost_percent",
         "mana_regen_percent",
         "mana_resting_percent",
@@ -161,8 +157,6 @@ pub struct MagicMods {
     pub spells: Vec<crate::content::SpellId>,
     /// Percent more mana its spells cost (negative: less).
     pub spell_mana_percent: i32,
-    /// The active Knock, if it has it.
-    pub knock: Option<Knock>,
     /// The weapon skills whose weapons its hands hold free to cast (Spell in hand).
     pub spell_hand_weapons: Vec<crate::content::WeaponSkillId>,
     /// The value in a held shield's armour skill from which the shield leaves its hand free to
@@ -210,7 +204,6 @@ impl MagicMods {
             MagicEffect::Cackle { degrees, noise } => {
                 self.cackle = Some(Cackle { degrees, noise });
             }
-            MagicEffect::Knock { mana } => self.knock = Some(Knock { mana }),
             MagicEffect::SpellHandWeapon { skill } => {
                 let id = skill.as_deref().or(choice);
                 if let Some(id) = id.and_then(|id| content.weapon_skills().id(id))
@@ -327,12 +320,6 @@ impl From<i32> for ManaPrice {
 pub struct Cackle {
     pub degrees: u16,
     pub noise: u16,
-}
-
-/// The active Knock: its mana.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Knock {
-    pub mana: i32,
 }
 
 /// The active Blood magic: `hp` hit points given for `mana` mana.

@@ -113,13 +113,11 @@ impl World {
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
-            (ClassActive::Knock, Some(dir)) => self.knock(dir),
             (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
             (
                 ClassActive::Smite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
-                | ClassActive::Knock
                 | ClassActive::FieldForge,
                 None,
             ) => Spent::Nothing,

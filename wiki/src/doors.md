@@ -155,7 +155,7 @@ never [locked](#locked-doors). Once found, it is a closed door like any other, a
 
 A **seal gate** is a grille of iron bars across a way. You see through it, but nothing gets it
 open from the front: it has no lock to [pick](#picking-locks) or spring with
-[Knock](abilities.md#ability-knock), it does not [break](#kicking-a-door-open) when kicked, and no
+[Knock](magic.md#spell-knock), it does not [break](#kicking-a-door-open) when kicked, and no
 [digging](digging.md#digging) or [blast](digging.md#explosions) harms it. Walk into it and you are
 told the sign it bears ("It bears the sign of the hand."). Look at it to read the sign from afar.
 

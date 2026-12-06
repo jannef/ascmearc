@@ -23,8 +23,7 @@ creature takes any notice of it. It is found out when:
   [picking its lock](doors.md#picking-locks) all count. It lurches ("The coffer lurches: it is a
   young mimic!") and strikes you at once with a free blow that may [hold](status-list.md#status-held)
   you fast. Your action is not done and takes no time, so the next move is yours.
-- **You cast [Knock](abilities.md#ability-knock) on it.** It lurches, but no blow comes. The
-  [mana](mana.md#how-much-mana-you-have) is spent.
+- **You cast [Knock](magic.md#spell-knock) on it.** It lurches, but no blow comes.
 - **Anything strikes it**: a blow, an arrow or a thrown dagger (which stop at it), a
   [fireball](magic.md#spell-fireball), or a [trap's](traps.md#finding-traps) burst ("The coffer
   shudders: it is a young mimic!").

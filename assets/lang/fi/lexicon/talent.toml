@@ -163,7 +163,6 @@ keen_searcher = "Tarkka/9*A etsijä/12"
 kin_beast = "Eläinten sukulainen/38"
 kin_vermin = "Syöpäläisten sukulainen/38"
 kindled = "Sytytetty/1*C"
-knock = "Avaus|sana/9"
 lamplighter = "Lyhdyn|sytyttäjä/10"
 landed_noble = "Maa|ylimys/39"
 lasting_draughts = { word = "Kestävä/10 juoma/10", plural_only = true }

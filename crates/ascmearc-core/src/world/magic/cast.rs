@@ -312,6 +312,7 @@ impl World {
                 };
                 self.cast_identify(cast, on, events)
             }
+            SpellPurpose::Utility if cast.def.effect.unlock => self.cast_knock(cast, at, events),
             SpellPurpose::Utility if cast.def.effect.blink.is_some() => {
                 self.cast_blink(cast, events)
             }

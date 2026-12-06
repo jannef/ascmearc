@@ -1292,23 +1292,12 @@ impl Ability {
                     .or_else(|| still(actor, content, active))
                     .or_else(|| wrath_short(actor, content, active))
                     .or_else(|| {
-                        // Knock costs its mana.
-                        let knock = (active == ClassActive::Knock)
-                            .then(|| actor.talent_mods(content).magic.knock)
-                            .flatten();
-                        let mana = knock.map_or(0, |k| k.mana);
-                        let cost = actor.mana_cost(content, mana);
                         // Lay on hands spends all the mana held: none is too little.
-                        let cost = if active == ClassActive::LayOnHands {
-                            cost.max(1)
-                        } else {
-                            cost
-                        };
-                        let blocked = (cost > 0)
-                            .then(|| actor.effects.blocking(content, ActionKind::Cast))
-                            .flatten();
-                        (blocked.map(Unavailable::While))
-                            .or((actor.mana < cost).then_some(Unavailable::NoMana))
+                        (active == ClassActive::LayOnHands).then(|| {
+                            (actor.effects.blocking(content, ActionKind::Cast))
+                                .map(Unavailable::While)
+                                .or((actor.mana < 1).then_some(Unavailable::NoMana))
+                        })?
                     })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
@@ -1450,7 +1439,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
         | ClassActive::Cackle
-        | ClassActive::Knock
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge
         | ClassActive::MakeDo

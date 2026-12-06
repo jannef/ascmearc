@@ -9,6 +9,10 @@ text = "Tie on tukossa."
 of = "07aadb"
 text = "Siellä ei ole ruumista."
 
+[no_lock]
+of = "8dbbba"
+text = "Siellä ei ole lukkoa."
+
 [out_of_range]
 of = "d8ccc8"
 text = "Kantaman ulkopuolella."

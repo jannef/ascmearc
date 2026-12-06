@@ -53,7 +53,7 @@ arm, and its one read; what reads across areas stays on `TalentMods` (`has_activ
 criticals, weapon skills, free blows, kicks, sworn foes), `defence` (Defence, Protection,
 stances, pain, resistances), `vigour` (hit points, healing, stats and checks, statuses,
 diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hooks, hexes,
-scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
+scrolls, potions, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
 Pick lock and Steal abilities), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
 investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,

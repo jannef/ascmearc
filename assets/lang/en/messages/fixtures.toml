@@ -107,7 +107,6 @@ stop_drinking = "You stop drinking."
 teleport_fails = "Something in the air here holds you where you are."
 # `who`: a creature the player sees whose teleport failed.
 teleport_fails_who = "{who:The} flickers, and stays put."
-too_little_mana = "You have too little mana."
 # A grave's `death` for one of the dead whose death the graveyard does not tell (`graves.rs`).
 untold_death = "taken before their time"
 # `who`: the creature an unstable floor took away.

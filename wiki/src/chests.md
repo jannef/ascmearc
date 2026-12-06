@@ -89,12 +89,12 @@ Without a key:
 
 - **[Pick lock](abilities.md#ability-pick-lock)** works on a chest's lock exactly as on a door's
   (see [Doors](doors.md#picking-locks)): `You pick the lock and open the coffer.`
-- **[Knock](abilities.md#ability-knock)** is the [wizard](class-wizard.md)'s word of unbinding,
-  from level 4, for 5 [mana](mana.md#how-much-mana-you-have) and the time of a spell (see [Classes](classes.md)).
-  Choose it in the [abilities menu](abilities.md#the-abilities-menu) (`a`) and a direction, and the
-  lock there, of a chest or a door, springs open: `The lock springs open with a click.` Nothing
-  opens by itself; open it afterwards as an unlocked one. Where nothing locked stands, Knock is
-  refused and costs nothing: `There is no lock there to spring.`
+- **[Knock](magic.md#spell-knock)** is a spell of unbinding that anyone can learn from its
+  grimoire, or read from a scroll of knock (see [Learning spells](learning-spells.md)). Cast it
+  from the [abilities menu](abilities.md#the-abilities-menu) (`a`) at the lock beside you, and the
+  lock of that chest or door springs open: `The lock springs open with a click.` Nothing opens by
+  itself; open it afterwards as an unlocked one. Where nothing locked stands, Knock is refused and
+  costs nothing: `There is no lock there to spring.`
 - **Kick it open** (below).
 
 ## Kicking a chest open
@@ -144,7 +144,7 @@ have: an [arrow](traps.md#trap-arrow), [spears](traps.md#trap-spear), a
 goes off at you:
 
 - when you **open** the chest, with a key, without one, or after picking its lock.
-  [Knock](abilities.md#ability-knock) only springs the lock; the trap waits for the lid;
+  [Knock](magic.md#spell-knock) only springs the lock; the trap waits for the lid;
 - when your **kick breaks it** open, as the kick lands. A kick that holds sets nothing off;
 - when you **fail badly to [disarm](traps.md#disarming-traps)** it.
 

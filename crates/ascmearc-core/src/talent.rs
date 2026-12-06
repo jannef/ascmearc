@@ -57,7 +57,7 @@ pub use faith::{FaithEffect, FaithMods, LayOnHands, Smite};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
-pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
+pub use magic::{BloodMagic, Cackle, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
 pub use martial::{MartialEffect, MartialMods, PalmBlow, Unstoppable, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
@@ -420,7 +420,6 @@ impl TalentMods {
             A::MerchantsEye => self.fortune.merchants_eye,
             // No talent gives them: they are their skills' (#3125, #3126; `Ability::had_by`).
             A::FieldForge | A::MakeDo | A::Rig => false,
-            A::Knock => self.magic.knock.is_some(),
         }
     }
 

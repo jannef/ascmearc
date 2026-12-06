@@ -565,6 +565,8 @@ scroll_of_hex_of_weakness = { word = "heikkouden kirouksen käärö/1", forms = 
 grimoire_of_hex_of_weakness = { word = "heikkouden kirouksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_identify = "tunnistuksen käärö/1"
 grimoire_of_identify = { word = "tunnistuksen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_knock = { word = "avaussanan käärö/1", forms = { material = "paperinen" } }
+grimoire_of_knock = { word = "avaussanan loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_leech = { word = "juotikkaan käärö/1", forms = { material = "paperinen" } }
 grimoire_of_leech = { word = "juotikkaan loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_light = "valon käärö/1"

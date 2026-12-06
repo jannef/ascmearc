@@ -436,7 +436,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             _ => return None,
         })
