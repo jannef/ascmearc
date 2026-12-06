@@ -571,6 +571,7 @@ pub(crate) fn chunked_world(loaded: &[crate::chunk::Chunk]) -> crate::world::Lev
         id,
         kind: crate::content::LevelKind::Outdoor,
         ambient: crate::light::Light::DARK,
+        statics: Default::default(),
         floor: None,
         seals: crate::content::Seals::default(),
         no_teleport: false,

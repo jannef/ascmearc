@@ -37,7 +37,7 @@ impl World {
         for level in levels {
             if let Some(at) = reveal_on(&mut self.state, &self.content, &level, id) {
                 // On any level: the cache keeps every level visited (#1518).
-                let level = &self.state.levels[&level];
+                let level = self.state.levels.get_mut(&level).expect("revealed on it");
                 self.lights.terrain_changed(level, &self.content, at);
             }
         }
