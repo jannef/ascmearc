@@ -96,7 +96,7 @@ impl World {
         level.hollows.remove(&p);
         // A statue that is no more spills what it held (`statue.rs`).
         self.statue_gone(p);
-        let level = self.state.current();
+        let level = self.state.current_mut();
         self.lights.terrain_changed(level, &self.content, p);
     }
 
