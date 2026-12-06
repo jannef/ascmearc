@@ -6,7 +6,7 @@
 
 [[table]]
 id = "vale"
-when = { regions = ["Cēapdenu", "Burnadenu", "Ēastmearc", "Holegnwudu", "Lindwudu", "Rēcbeorgas", "Grægsæ"], landscapes = ["plains", "grassland", "hills", "swamp"] }
+when = { regions = ["Cēapdenu", "Burnadenu", "Ēastmearc", "Holegnwudu", "Lindwudu", "Rēcbeorgas", "Grægsæ"], landscapes = ["plains", "grassland", "hills", "swamp", "farmland"] }
 
 [[table.entry]]
 id = "vale_deer"

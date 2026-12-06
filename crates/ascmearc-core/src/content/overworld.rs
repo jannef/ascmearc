@@ -52,6 +52,8 @@ pub enum Landscape {
     Hills,
     /// Marsh, pools, and reeds.
     Swamp,
+    /// Fields in blocks behind hedges, fences, and walls, with lanes between them.
+    Farmland,
     /// A road: it runs through the local area towards the neighboring roads and locations; the
     /// land around it is like the neighbors'.
     Road,
@@ -76,6 +78,7 @@ impl Landscape {
             Landscape::DenseForest => "dense_forest",
             Landscape::Hills => "hills",
             Landscape::Swamp => "swamp",
+            Landscape::Farmland => "farmland",
             Landscape::Road => "road",
             Landscape::River => "river",
             Landscape::Lake => "lake",
