@@ -18,7 +18,9 @@ which lands as that object; `damage`, `to_hit`), `strike` (`noun`, `damage`, `to
 (`radius`, `damage`, `spell`, `noun`; an optional `blast`, the walls whose hardness is below it
 break, `u16`, the data file documents 0 to 10000; and `heat = true` or `frost = MM`, never both,
 `frost` at most `ice::MAX_MM` 1000), `bolt` (`length`, `damage`, `spell`, `noun`), `pit`
-(`damage`), `alarm` (its `noise` alone), `teleport` (nothing). `noun` and `verb` (default: the
+(`damage`), `alarm` (its `noise` alone), `teleport` (nothing), `polymorph` (nothing; it turns
+the player who sets it off into another race for good, `World::polymorph`, docs/dev/character-creation.md
+"A change of species"; a creature is untouched). `noun` and `verb` (default: the
 damage type's verb) make the messages; `spell` names an effect of the kind's shape in
 `data/effects.toml`; `damage` is dice that never roll below 0 and comes with one `damage_type`;
 `to_hit` is never shown. No bound is checked on `radius` or `length` (the shipped traps use

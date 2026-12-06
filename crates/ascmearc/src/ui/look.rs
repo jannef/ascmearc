@@ -351,7 +351,7 @@ fn fixture(view: &PerceptionView<'_>, p: Pos, t: TerrainId, blood: bool) -> (Phr
                     T::FALLEN,
                     [
                         ("name", Phrase::literal(&fallen.name).into()),
-                        ("race", content.race_phrase(&fallen.race).into()),
+                        ("race", content.species_phrase(&fallen.race).into()),
                     ],
                 ),
                 Some(fallen) => Phrase::literal(&fallen.name).into(),

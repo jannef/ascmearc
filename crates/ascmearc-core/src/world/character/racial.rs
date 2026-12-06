@@ -21,7 +21,7 @@ use crate::world::{ActorId, Spent, World, fade_refused};
 
 /// The talents `character`'s race grants, in data order (none for a run without a character).
 pub(super) fn grants<'c>(content: &'c Content, character: Option<&Character>) -> Vec<&'c str> {
-    (character.and_then(|c| content.race(&c.spec.race))).map_or(Vec::new(), |r| {
+    (character.and_then(|c| c.table(content))).map_or(Vec::new(), |r| {
         r.talents.iter().map(String::as_str).collect()
     })
 }

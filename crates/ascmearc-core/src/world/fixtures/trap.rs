@@ -233,6 +233,11 @@ impl World {
             TrapEffect::Teleport => {
                 self.teleport(victim, at, events);
             }
+            TrapEffect::Polymorph => {
+                if victim == self.state.player {
+                    self.polymorph("trap");
+                }
+            }
         }
         0
     }

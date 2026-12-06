@@ -32,7 +32,7 @@ impl World {
     /// `data/races.toml`), 100 without a character.
     pub(in crate::world) fn hunger_percent(&self) -> u16 {
         let race = (self.state.character.as_ref())
-            .and_then(|c| c.spec.race(&self.content).ok())
+            .and_then(|c| c.table(&self.content))
             .map_or(100, |r| r.hunger);
         // Then their talents (Lean) and what they wear (of Sustenance: hunger comes slower): a
         // signed percent of that pace, at least 1. Sustenance does nothing for one the ratfolk

@@ -1,8 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You pick up a gleaming orange potion, a mottled violet potion, and an opaline pink potion.
+ You pick up a gleaming orange potion, a mottled violet potion, and a powdery pink potion.
  This is a potion of might! This is a potion of owl's eyes! This is a sleeping draught!
 
 

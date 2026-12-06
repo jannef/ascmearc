@@ -126,6 +126,9 @@ rise_willpower = "You feel more resolute."
 # `skill`: the skill, lower case.
 skill_improves = "Your {skill:bare} improves."
 skill_rolls_to_spend = "You have skill rolls to spend."
+# `species`: what the player has become for good, a race or a creature type ("a goblin", "a
+# giant rat"; `world/character/polymorph.rs`).
+species_changed = "Your flesh twists and remakes itself: you are {species:a} now."
 # `status`: the status that still lasts ("winded").
 still_status = "You are still {status:bare}."
 # What the player is told as the Profane takes them (`profane_taken.rs`), in turn.

@@ -5,7 +5,7 @@
 //! ```toml
 //! [object.drink]
 //! kind = "heal"              # heal, cure, mana, elixir, harm, boost, vision, haste, resistance,
-//!                            # nourish, restore, blink, status, gamble
+//!                            # nourish, restore, blink, polymorph, status, gamble
 //! dice = "2d8"               # heal: hit points back; mana: mana back; harm: degrees of sickness
 //! cures = ["antidote"]       # heal, cure: means named in the statuses' and diseases' `cured_by`
 //!                            # (a heal cures `magical_healing`'s besides: bleeding)
@@ -29,7 +29,7 @@
 //! and `status`; a boost `status` (one that raises a stat, `penalty`) and `severity`; a vision
 //! `status` (one with `vision`); a haste `severity` (of Hasted, the Haste spell's status); a
 //! resistance `status` (one with `resist`); a status `status` and `severity`, of any status (which
-//! status suits which kind is the author's: each lends it the same way); a nourish `satiation`; a gamble `outcomes`; a restore and a blink nothing. The colour's hue is its
+//! status suits which kind is the author's: each lends it the same way); a nourish `satiation`; a gamble `outcomes`; a restore, a blink, and a polymorph nothing. The colour's hue is its
 //! family's (the design's rule, kept in data as the object's `fg`): potions that share a colour
 //! name share their `fg`.
 //!
@@ -108,6 +108,9 @@ pub enum Draught {
     Restore,
     /// The drinker is elsewhere on the level at once, as a teleport trap moves its victim.
     Blink,
+    /// The drinker becomes another race for good, drawn at random, as a polymorph trap's victim
+    /// does (`world/character/polymorph.rs`).
+    Polymorph,
     /// Any status that ends, lent for a while: `severity` degrees of `status` (Willow's sway; the
     /// potions wave 2 design §4.1).
     Status { status: StatusId, severity: u16 },
@@ -133,6 +136,7 @@ impl Draught {
             Draught::Nourish { .. } => "nourish",
             Draught::Restore => "restore",
             Draught::Blink => "blink",
+            Draught::Polymorph => "polymorph",
             Draught::Status { .. } => "status",
             Draught::Gamble { .. } => "gamble",
         }
@@ -382,6 +386,10 @@ impl DrinkSpec {
                 only(&fixed)?;
                 Draught::Blink
             }
+            "polymorph" => {
+                only(&fixed)?;
+                Draught::Polymorph
+            }
             "gamble" => {
                 only(&fixed)?;
                 let outcomes = (self.outcomes.clone())
@@ -399,7 +407,7 @@ impl DrinkSpec {
             other => {
                 return Err(format!(
                     "`drink`: unknown kind `{other}` (heal, cure, mana, elixir, harm, boost, \
-                     vision, haste, resistance, status, nourish, restore, blink, gamble)"
+                     vision, haste, resistance, status, nourish, restore, blink, polymorph, gamble)"
                 ));
             }
         };
