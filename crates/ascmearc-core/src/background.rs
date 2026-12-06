@@ -6,13 +6,15 @@
 //!
 //! 1. the tier: one draw of `below(1000)` against `[tiers]`;
 //! 2. the pool: the chapter's lines of that tier whose `when` holds (against the witness and the
-//!    tags earlier lines set), falling to the tier below, down to common, when none does; if an
-//!    `only` line of the chapter fits, the fitting `only` lines alone (common, whatever the tier);
+//!    tags earlier lines set) and whose stat points, on the scores earlier lines left, take no
+//!    score below what a talent held needs (the creation picks are taken first, #3054), falling to
+//!    the tier below, down to common, when none does; if an `only` line of the chapter fits, the
+//!    fitting `only` lines alone (common, whatever the tier);
 //! 3. the line: one draw by weight;
 //! 4. its effects' dice, in order, from the same stream (gold, skills, an item's alternatives and
 //!    a magic item's loot draws).
 //!
-//! Nothing is counted across chapters, capped, dropped, or drawn again. The ids are saved ([`Told`], `Character::story`); the text is
+//! Nothing else is counted across chapters, capped, dropped, or drawn again. The ids are saved ([`Told`], `Character::story`); the text is
 //! told again from the content ([`retell`]), so an edited sentence reaches a saved character
 //! and a line removed from the content is skipped.
 //!
@@ -34,8 +36,8 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use crate::skills::SkillId;
 use crate::skills::Skills;
-use crate::stats::Stat;
-use crate::talent::Talents;
+use crate::stats::{Stat, Stats};
+use crate::talent::{self, Candidate, Talents};
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -73,6 +75,9 @@ pub struct Witness<'a> {
     pub talents: &'a Talents,
     /// Weapon skills and styles with a rank: what an item line's `prefer_trained` prefers.
     pub trained: &'a [WeaponSkillId],
+    /// What the held talents' prerequisites read, the scores as the story begins: a line never
+    /// takes a score below what one of them needs ([`breaks_a_talent`]).
+    pub candidate: Candidate<'a>,
     /// The run's campaign (`""` outside every campaign).
     pub campaign: &'a str,
     /// The type of the companion at their side as the run begins, if any (made before the story is
@@ -230,6 +235,8 @@ fn draw<'c>(
     };
     // The talents and flaws earlier lines gave: a line never gives one again.
     let mut given: Vec<(String, Option<String>)> = Vec::new();
+    // The scores as the lines told so far left them.
+    let mut scores = *witness.candidate.stats;
     for chapter in chapters {
         // A chapter that is not this witness's is skipped before its stream is drawn: its own
         // stream, so no other chapter moves (the companion's chapter, `docs/dev/companion.md`).
@@ -244,6 +251,7 @@ fn draw<'c>(
                     witness.talents.holds(id, choice)
                         || given.iter().any(|(i, c)| i == id && c.as_deref() == choice)
                 })
+                && !breaks_a_talent(content, witness, &scores, l)
         };
         let mut pool: Vec<&StoryLine> = (chapter.lines.iter())
             .filter(|l| l.only)
@@ -267,6 +275,7 @@ fn draw<'c>(
                 .effects
                 .extend(roll(content, &mut rng, effect, witness));
         }
+        scores = scored(scores, line);
         tags.extend(line.tags.iter().cloned());
         given.extend(gifts_of(line).map(|(id, c)| (id.to_string(), c.map(str::to_string))));
         story.told.push(Told {
@@ -275,6 +284,40 @@ fn draw<'c>(
         });
     }
     story
+}
+
+/// `scores` with `line`'s stat points given.
+fn scored(mut scores: Stats, line: &StoryLine) -> Stats {
+    for effect in &line.effects {
+        if let StoryEffect::Stat(stat, by) = effect {
+            scores.gift(*stat, *by);
+        }
+    }
+    scores
+}
+
+/// Whether `line`'s stat points, given on `scores` (the story's so far), would leave a talent the
+/// witness holds short of a score it needed as the story began (#3054): the creation picks are
+/// taken before the story, which never breaks one.
+fn breaks_a_talent(content: &Content, witness: &Witness, scores: &Stats, line: &StoryLine) -> bool {
+    let after = scored(*scores, line);
+    if after == *scores {
+        return false;
+    }
+    let before = witness.candidate;
+    let now = Candidate {
+        stats: &after,
+        ..before
+    };
+    let book = content.talents();
+    (witness.talents.iter()).any(|t| {
+        let Some(id) = book.id(&t.id) else {
+            return false;
+        };
+        let (def, choice) = (book.get(id), t.choice.as_deref());
+        let short = talent::unmet(content, &before, def, choice);
+        (talent::unmet(content, &now, def, choice).iter()).any(|n| !short.contains(n))
+    })
 }
 
 /// One effect with its dice rolled from `rng`.

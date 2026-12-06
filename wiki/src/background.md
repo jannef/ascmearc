@@ -50,7 +50,9 @@ else skips it, and their story is no shorter for it.
 A sentence may give or take:
 
 - **Stat points.** One or two points of a [stat](stats.md) a sentence; the score and its
-  [potential](stats.md#potentials) move together. A score never falls below 1.
+  [potential](stats.md#potentials) move together. A score never falls below 1, nor below what
+  one of your [talents](talents.md#choices-and-prerequisites) needs: a sentence that would take it
+  lower is not told to you.
 - **Gold.** A purse; when gold is taken, never below none.
 - **An item**, as the [starting kit](starting-kit.md) gives one, worn or wielded if a slot is free.
   A [magic item](magic-items.md) from a story is already
@@ -59,7 +61,7 @@ A sentence may give or take:
 - **A skill**: a start in a [skill](skills.md), or more of one you have.
 - **Marks** in a [weapon skill](weapon-skills.md#raising-a-weapon-skill), never a rise of its value.
 - **A nudge** to your starting [alignment](alignment.md).
-- **A [talent](talents.md#choices-and-prerequisites)**, for life, whatever it would ask of you (the
+- **A talent**, for life, whatever it would ask of you (the
   flux sentence gives [Hardy](talents-body.md#talent-hardy)). It is never one you hold already: a
   sentence that would give one is not told to you. If your class's table names that talent later,
   it gives you a [talent pick](talents.md) in its place at that level. The Talents page marks it
