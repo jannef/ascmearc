@@ -7,8 +7,9 @@
 //!
 //! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
 //!   is grown (`open.rs`: open country, the plains and the grassland; `woods.rs`: forest and
-//!   dense forest, stands by age crossed by trails; `terraces.rs`: the hills; `cover.rs`: swamp)
-//!   and its numbers; a road cell takes the land of most of its neighbors;
+//!   dense forest, stands by age crossed by trails; `terraces.rs`: the hills; `fen.rs`: the
+//!   swamp, pools joined by channels) and its numbers; a road cell takes the land of most of its
+//!   neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
 //! - a **stream** of shallow water crosses the sides the overworld's drainage sends one across
@@ -46,6 +47,7 @@
 
 mod cover;
 mod fall;
+mod fen;
 mod fields;
 mod kit;
 mod land;
@@ -454,7 +456,7 @@ fn build<'c>(
 /// Keeps a glade clear around the middle; in the woods it is grassy, in a swamp a dry hummock.
 fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
-    let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Swamp);
+    let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Fen(_));
     for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
         land.claim_at_least(p, Claim::Clear);
         if grassy && land.may_cover(p) && land.get(p) == Some(land.ground) {
@@ -567,6 +569,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod fen_tests;
 #[cfg(test)]
 mod open_tests;
 #[cfg(test)]

@@ -196,3 +196,26 @@ fn the_last_attempts_join_crosses_what_is_laid() {
     assert!(reached[road]);
     assert!(land.cells().all(|p| !land.is_walkable(p) || reached[p]));
 }
+
+/// The last attempt's join fords laid deep water with shallow water, never dry ground, so no dry
+/// cell is left beside the deep.
+#[test]
+fn the_last_attempts_join_fords_deep_water_with_shallow() {
+    let (mut land, road) = walled_off();
+    let start = land.center();
+    assert!(reach::join(&mut land, start, true).is_some());
+    let kit = land.kit;
+    let ford: Vec<Pos> = (Dir::ALL.iter())
+        .map(|d| road.step(*d))
+        .filter(|p| land.get(*p) != Some(kit.deep_water))
+        .collect();
+    assert!(!ford.is_empty(), "the join crosses the deep water");
+    for p in ford {
+        let name = &CONTENT.terrain(land.get(p).expect("on the land")).id;
+        assert_eq!(
+            land.get(p),
+            Some(kit.shallow_water),
+            "{name} at {p} in the deep"
+        );
+    }
+}

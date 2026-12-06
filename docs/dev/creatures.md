@@ -533,7 +533,8 @@ map filtered, so a scan moved to it decides the same. The scans a creature makes
 use it (`actor_at`, sight's hostiles, routes and clear shots, strides, the scheduler, free
 blows on stepping, holds, hearers, the light cache, the rest's disturbers); the rarer ones read
 it through focus too (#3097; `docs/dev/overworld.md` "Actors by chunk, and focus"), and only an
-id or identity link reads the whole map (`Actors::values`). The index is derived: the saved map is unchanged, and the index is built
+id or identity link reads the whole map (`Actors::values`); what is seen or lights reads the
+loaded chunks' (`WorldState::loaded`, #3096). The index is derived: the saved map is unchanged, and the index is built
 on load. `bench-turns` measures it with `l-1` (the deepest floor of a 40-floor cave branch,
 fresh) and `long` (the same floor after visiting the other 39, about 3,000 actors in the run).
 

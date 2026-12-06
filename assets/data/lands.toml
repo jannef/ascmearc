@@ -16,8 +16,10 @@
 #                 loops      the most trails beyond those joining everything once, each between
 #                            two places far apart along the trails and near through the wood
 #               `terraces` (`mapgen/local/terraces.rs`, the hills: the lie of the land cut into
-#               four shelves with a crag wherever two meet) with its own numbers (below); swamp:
-#               one way (`mapgen/local/cover.rs`). A campaign that wants its
+#               four shelves with a crag wherever two meet) with its own numbers (below); `fen`
+#               (`mapgen/local/fen.rs`, the swamp: pools where the wetness field rises above the
+#               land's water level, `levels.wetness`, joined by channels) with its own numbers
+#               (below). A campaign that wants its
 #               plains grown another way changes this line
 #   open country's numbers, levels of its own fields from 0 to 1000 as `levels` are:
 #     water     still water in the lowest hollows, where the lie of the land is below it
@@ -32,6 +34,15 @@
 #     scree     boulders per thousand cells of the scree at the foot of a crag
 #     pines     pines per thousand cells of a shelf's back, just beyond the scree
 #     stones    standing stones per thousand cells of the top shelf
+#   a fen's numbers, in the wetness field's points from the water level, and shares:
+#     deep        deep water where the wetness rises this far above the water level and still
+#                 water lies all around (never on the rim, never beside dry ground)
+#     shore       marsh this far below the water level: the shore, with reeds
+#     reeds       reeds per thousand shore cells
+#     hummock     grass from this far below the water level on, at least `shore`: the hummocks,
+#                 which the channels between pools never cross
+#     trees       trees per thousand hummock cells where the canopy rises above its level
+#     dead_trees  dead trees per thousand hummock cells
 #   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
 #               1000. A world field is noise over the whole world (one unbroken field, so a tree
 #               line or a crag line runs from one square into the next); where it rises above the
@@ -122,7 +133,7 @@ beast = { creature = "badger", count = [0, 1] }
 glade = [4, 6]
 
 [swamp]
-generator = { kind = "swamp" }
+generator = { kind = "fen", deep = 140, shore = 60, reeds = 450, hummock = 250, trees = 600, dead_trees = 40 }
 levels = { canopy = 740, age = 1000, height = 1000, wetness = 605 }
 pond = 0
 springs = 0

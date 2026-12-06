@@ -148,8 +148,8 @@ on their cell ("Too much to carry, set down at your feet: …"; `World::receive`
 partner's withdrawals share). Tests: `world/classes/stipend_tests.rs`; the share of level-ups
 that bring a find is the balance probes `stipend_find*` (`docs/dev/balance.md`).
 
-**Investing with Factor Wulfrun** (#1407; open to everyone, #3041; the merchant's Shrewd
-investor): `world/classes/invest.rs`, `content/invest.rs` (`data/rules/invest.toml`: `fees`,
+**Investing with Factor Wulfrun** (#1407; Wulfrun since #3041; the merchant's Invest,
+the merchant's own again, #3101): `world/classes/invest.rs`, `content/invest.rs` (`data/rules/invest.toml`: `fees`,
 `week` (`base` and `dice` in basis points), `bonus.quest` per quest of the partner's town,
 `steps`; shared, so it names no campaign's quest). A dialogue's `[dialogue.partner]`
 (`PartnerWords`: `worth` and `idle`, said after the opening line; `invested` and `withdrawn`,
@@ -159,18 +159,18 @@ ceaptun.toml`, `bonus = { fire_deep = 6 }`). Her town is the one whose `people` 
 (`Content::town_of`). `World::partner_chat` (one line in `chat`, after the servant's) says the
 opening line chat would (`World::opening`: greeting, cold greeting, or one-liner) and the
 stake's worth; `World::invest_topics` (one line in `topics`, last) lists `invest_<step>` /
-`invest_all` and `withdraw_<step>` / `withdraw_all` by what the player carries and holds, for
-anyone; `World::ask_invest` (one line in `ask`, after the offer) parses any `invest_<n>` or
+`invest_all` and `withdraw_<step>` / `withdraw_all` by what the player carries and holds, only
+for a holder of `FortuneMods::invest` (`World::invests`, which gates the chat's stake line and the
+deals too; anyone else chats with Wulfrun as with anyone); `World::ask_invest` (one line in `ask`, after the offer) parses any `invest_<n>` or
 `withdraw_<n>` and deals, a chat's time, or refuses with no time. `World::tick_fund` (one line
 in `World::apply`, after the action's time and before the encounter tick) gives every week begun
 since `Fund::week` its return (`invest::week_return`: the stream `invest/<week>`;
 `invest::grown` on the hundredths), so the result is the same however the time passed. The
 week's bonus is `World::invest_bonus`, derived from the quest records (distinct quests completed
-whose giver is of the partner's town, plus the partner's `bonus`), plus the player's
-`FortuneMods::invest_return` (Shrewd investor, `invest_return { value }`). `World::partner_dies`
+whose giver is of the partner's town, plus the partner's `bonus`). `World::partner_dies`
 (one line in `fight.rs::dies`) zeroes the stake. The `progress` dump's row: `invest 98.24 gold,
-week 74260, bonus 0 bp` (the whole week's bonus). Tests: `world/classes/invest_tests.rs` (anyone
-offered the deals, Shrewd investor's return, the fees and topics, refusals, a long skip against
+week 74260, bonus 0 bp`. Tests: `world/classes/invest_tests.rs` (a
+merchant offered the deals and no one else, the fees and topics, refusals, a long skip against
 week-by-week and a rest across a week's turn, the quests' bonus, the death, a save and a
 replay), `content/invest.rs`; the yearly return is the balance probes `invest_year_*`
 (`docs/dev/balance.md`).

@@ -380,8 +380,9 @@ impl LevelLights {
         let own_light = state.carried_light(content);
         // An invisible actor (by a status, its type, or a unique it wears) sheds no light of
         // its own from any source while it lasts (`world/creatures/unseen.rs`).
-        let shining = (state.actors.on_level(&level.record.id))
-            .filter(|a| within(a.pos) && !a.invisible(content));
+        // The actors of the loaded chunks: none of a stored one lights anything.
+        let here = state.actors.loaded(level);
+        let shining = (state.actors.of(&here)).filter(|a| within(a.pos) && !a.invisible(content));
         for actor in shining {
             let id = u64::from(actor.id.0);
             if let Some(preset) = content.creature(actor.creature).light {
@@ -442,7 +443,7 @@ impl LevelLights {
         }
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
         // douses (Deep Night's, #2097).
-        let dousers: Vec<(Pos, i32)> = (state.actors.on_level(&level.record.id))
+        let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
             .filter(|a| !a.equipment.is_empty())
             .filter_map(|a| {
                 let most = a.worn_uniques(content).map(|u| u.douse).max()?;

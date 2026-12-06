@@ -13,7 +13,7 @@
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::light::Area;
-use crate::world::{Actor, ActorId, Ally};
+use crate::world::{Actor, ActorId, Ally, LevelState};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -134,7 +134,22 @@ impl Actors {
         ids.into_iter().flatten().map(|id| self.read(id))
     }
 
-    /// The actors of `ids` ([`Actors::in_focus`]), in their order.
+    /// The ids of the actors on `level` whose chunk is loaded, in id order: what is seen or
+    /// lights (`docs/design/continuous-world.md` §6.1); all of the level's
+    /// ([`Actors::on_level`]) on a dense level, borrowed as [`Actors::in_focus`]'s.
+    pub(crate) fn loaded(&self, level: &LevelState) -> Cow<'_, BTreeSet<ActorId>> {
+        let id = level.record.id.as_str();
+        if let Some(chunks) = self.by_chunk.get(id) {
+            let ids = level.terrain.loaded().filter_map(|c| chunks.get(&c));
+            return Cow::Owned(ids.flatten().copied().collect());
+        }
+        match self.by_level.get(id) {
+            Some(ids) => Cow::Borrowed(ids),
+            None => Cow::Owned(BTreeSet::new()),
+        }
+    }
+
+    /// The actors of `ids` ([`Actors::in_focus`], [`Actors::loaded`]), in their order.
     pub fn of<'a>(&'a self, ids: &'a BTreeSet<ActorId>) -> impl Iterator<Item = &'a Actor> + 'a {
         ids.iter().map(|id| self.read(id))
     }

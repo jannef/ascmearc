@@ -43,10 +43,13 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
             signed(chance),
             percent(magic)
         ),
-        FortuneEffect::InvestReturn { value } => match content.invest() {
-            Some(_) => format!(
-                "the gold you have [invested](shops.md#investing) does {value} basis points \
-                 (hundredths of a percent) better every week"
+        FortuneEffect::Invest => match content.invest() {
+            Some(rules) => format!(
+                "Factor Wulfrun [invests](shops.md#investing) the gold you put with her, as she \
+                 does for no one else ({} % kept going in, {} % coming out): every week it \
+                 changes by {} plus {} basis points (hundredths of a percent), {} more per quest \
+                 of her town's people done and more for some quests",
+                rules.fee_in, rules.fee_out, rules.base, rules.dice, rules.per_quest
             ),
             None => "nothing: investing is not in this game".to_string(),
         },

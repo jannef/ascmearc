@@ -230,6 +230,27 @@ pond or ruins in one of its areas (a pond of its own, besides any a stream ends 
 
 {{#include generated/overworld-lands.md}}
 
+## Swamps
+
+A swamp is pools and the ground between them. Where the land lies lowest there is
+[shallow water](terrain.md#terrain-shallow-water), and in the middle of the bigger pools
+[deep water](terrain.md#deep-water). Deep water never comes right up to dry ground: there is
+always shallow water to wade around it, and it never lies on the edge of an area.
+
+- Around the pools is [marsh](terrain.md#terrain-marsh) with [reeds](terrain.md#terrain-reeds).
+  Higher up are grassy hummocks, with [trees](terrain.md#terrain-tree) where the woods reach and
+  [dead trees](terrain.md#terrain-dead-tree) here and there.
+- Pools in the same low ground are joined by narrow channels of shallow water, which wind along
+  the lowest ground between them. A hummock is never cut by a channel.
+- **There is always a mostly dry way across.** From every way into a swamp area, a path leads to
+  the middle that keeps to dry ground where it can and never wades more than 3 cells of water in
+  a row. It winds with the land, so it is seldom the shortest way.
+- Pools, reeds, and hummocks run on from one area into the next, like the woods of other lands.
+
+How often things grow on a swamp's ground:
+
+{{#include generated/overworld-swamp.md}}
+
 ## Leaving an area
 
 Every outdoor place you reach from the overworld is left the same way: a

@@ -19,9 +19,9 @@ pub enum FortuneEffect {
     /// (percentage points), and its magic and rare rarities `magic` percent more likely (Landed
     /// noble).
     StipendMore { gold: i32, chance: i32, magic: i32 },
-    /// Every week's return on its stake is this many basis points more (Shrewd investor:
-    /// `data/rules/invest.toml`, `world/classes/invest.rs`).
-    InvestReturn { value: i32 },
+    /// Factor Wulfrun, the business partner, invests the gold it puts with her (Invest, the
+    /// merchant's: `data/rules/invest.toml`, `world/classes/invest.rs`).
+    Invest,
     /// A patron in town commissions graded work from its trades and advances the stock (Patron:
     /// `data/rules/patron.toml`, `world/crafting/patron.rs`).
     Patron,
@@ -95,7 +95,7 @@ impl FortuneEffect {
         "gem_worth",
         "heirloom",
         "identify_carried",
-        "invest_return",
+        "invest",
         "loot_magic_percent",
         "loot_quantity_percent",
         "loot_unique_percent",
@@ -121,9 +121,8 @@ pub struct FortuneMods {
     pub stipend_chance: i32,
     /// Percent more likely magic and rare finds are in the stipend's loot roll (Landed noble).
     pub stipend_magic_percent: i32,
-    /// Basis points more on every week's return on its stake (Shrewd investor,
-    /// `world/classes/invest.rs`).
-    pub invest_return: i32,
+    /// The business partner invests for it (Invest, `world/classes/invest.rs`).
+    pub invest: bool,
     /// A patron in town commissions work from it (Patron, `world/crafting/patron.rs`).
     pub patron: bool,
     /// Percent more often loot it finds rolls magic and rare.
@@ -166,7 +165,7 @@ impl FortuneMods {
                 self.stipend_chance += chance;
                 self.stipend_magic_percent += magic;
             }
-            FortuneEffect::InvestReturn { value } => self.invest_return += value,
+            FortuneEffect::Invest => self.invest = true,
             FortuneEffect::Patron => self.patron = true,
             // Handed out as the talent is taken (`World::take_talent`), never read after.
             FortuneEffect::StartingGold { .. }

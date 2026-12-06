@@ -164,7 +164,7 @@ Some towns' shops get better goods as their trade picks up:
   ([Fire in the deep](quests.md#who-gives-quests)).
 - In Cēaptūn and in [Gimmwīc](ascmearc.md#gimmwīc), once Factor Wulfrun's letter has reached the
   deep gnomes (A letter for the deep).
-- In Cēaptūn, the more gold you have [invested](#investing) with Factor Wulfrun. Once the letter
+- In Cēaptūn, the more gold a merchant has [invested](#investing) with Factor Wulfrun. Once the letter
   has reached the deep gnomes, half of that counts in Gimmwīc too.
 
 The game never shows these numbers. Listen to the townsfolk instead: they grumble about hard
@@ -174,7 +174,8 @@ times, and talk of better times once trade picks up, and sometimes say why.
 
 ## Investing
 
-Factor Wulfrun, in her office in Cēaptūn, puts anyone's gold to work. It works like a fund.
+Factor Wulfrun, in her office in Cēaptūn, puts a [merchant](class-merchant.md#invest)'s gold to
+work. She deals with no one else. It works like a fund.
 [Talk](npcs.md#chatting) to her and she tells you what your stake is worth, to the coin. Then
 pick a topic:
 
@@ -195,9 +196,6 @@ completed for one of Cēaptūn's people adds 0.01 % to every week's return (each
 Completing Wulfrun's Fire in the deep, which slays the fire drake and lets the town dig in its
 mines again, adds 0.06 % more. With all of Cēaptūn's fourteen quests done the stake grows by
 about 16 % a year, and only about one year in thirty loses.
-
-A [merchant](class-merchant.md#invest) adds 0.10 % more to every week: about 11 % a year with no
-quests done, and about 23 % with all of them.
 
 If Wulfrun dies, your stake dies with her.
 

@@ -465,6 +465,7 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
     let shallow = [
         deep,
         id("water"),
+        id("shallow_water"),
         id("reeds"),
         id("bridge"),
         id("dirt_road"),
@@ -491,8 +492,9 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
                 .collect();
             assert!(ringed, "seed {seed}: {p:?} {around:?}");
         }
-        // Ponds, rivers, and streams stay wadeable.
-        for (x, y) in [(42, 19), (57, 12), (60, 44)] {
+        // Ponds, rivers, and streams stay wadeable (a fen's pools have deep water of their own,
+        // `fen_tests.rs`).
+        for (x, y) in [(42, 19), (57, 12)] {
             let other = area(seed, x, y);
             assert!(
                 !other.terrain.cells().contains(&deep),
@@ -644,6 +646,23 @@ proptest! {
     fn ports_meet_across_edges(seed: u64, x in 0..120i32, y in 0..60i32) {
         for side in [Dir::E, Dir::S] {
             ports_meet(seed, Pos::new(x, y), side)?;
+        }
+    }
+}
+
+/// The edge test for the fen: ports meet across the edges between swamp squares, east and
+/// south, and between a swamp and its neighbours of other lands.
+#[test]
+fn ports_meet_between_swamps() {
+    // (60, 44) swamp, (61, 44) swamp, (60, 45) swamp; (42, 45) grassland beside (43, 45) swamp.
+    let edges = [
+        (Pos::new(60, 44), Dir::E),
+        (Pos::new(60, 44), Dir::S),
+        (Pos::new(42, 45), Dir::E),
+    ];
+    for seed in 1..=3 {
+        for (cell, side) in edges {
+            ports_meet(seed, cell, side).expect("the ports meet");
         }
     }
 }

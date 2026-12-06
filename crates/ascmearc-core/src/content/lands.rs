@@ -36,7 +36,7 @@ const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape:
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
 /// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
-/// `woods.rs`, `terraces.rs`).
+/// `woods.rs`, `terraces.rs`, `fen.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
@@ -47,8 +47,29 @@ pub enum LandKind {
     Woods(Woods),
     /// Terraces (hills; design §6.3): the lie of the land cut into shelves, crags between them.
     Terraces(Terraces),
-    /// Marsh with pools fringed with reeds, hummocks, willows, dead trees.
-    Swamp,
+    /// A fen (swamp; design §6.4): pools, deep in the middle, joined by channels, with reeds on
+    /// the shores and trees on the hummocks.
+    Fen(Fen),
+}
+
+/// A fen's numbers (`mapgen/local/fen.rs`): bands of the wetness field measured from the land's
+/// water level (`levels.wetness`), in the field's points (0 to 1000), and shares per thousand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fen {
+    /// Deep water where the wetness rises this far above the water level (and still water lies
+    /// all around).
+    pub deep: i32,
+    /// The shore: marsh this far below the water level, with reeds.
+    pub shore: i32,
+    /// Reeds per thousand cells of the shore.
+    pub reeds: u32,
+    /// The hummocks: grass from this far below the water level on (channels never cross them).
+    pub hummock: i32,
+    /// Trees per thousand hummock cells where the canopy rises above its level.
+    pub trees: u32,
+    /// Dead trees per thousand hummock cells.
+    pub dead_trees: u32,
 }
 
 /// Open country's numbers (`mapgen/local/open.rs`): levels of its own world fields, 0 to 1000
@@ -294,7 +315,14 @@ impl Default for Lands {
                 )
             },
             land(
-                LandKind::Swamp,
+                LandKind::Fen(Fen {
+                    deep: 140,
+                    shore: 60,
+                    reeds: 450,
+                    hummock: 250,
+                    trees: 600,
+                    dead_trees: 40,
+                }),
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
@@ -431,6 +459,19 @@ impl Lands {
                     permille(&format!("generator.{key}"), n.max(0) as u32)?;
                 }
             }
+            if let LandKind::Fen(f) = spec.generator {
+                if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
+                    || !(0..=1000).contains(&f.deep)
+                {
+                    return Err(err(format!(
+                        "`{id}.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to \
+                         `hummock`, at most 1000"
+                    )));
+                }
+                permille("generator.reeds", f.reeds)?;
+                permille("generator.trees", f.trees)?;
+                permille("generator.dead_trees", f.dead_trees)?;
+            }
             let beast = match spec.beast {
                 Some(b) => {
                     if content.creature_id(&b.creature).is_none() {
@@ -518,7 +559,8 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"swamp\" }\npond = 0\n\
+        let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0 }\n\
+                    pond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
@@ -601,6 +643,14 @@ mod tests {
             (
                 text.replacen("scree = 150", "scree = 1150", 1),
                 "`hills.generator.scree`: 1150 is over 1000 per thousand",
+            ),
+            (
+                text.replacen("shore = 60", "shore = 600", 1),
+                "`swamp.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to `hummock`",
+            ),
+            (
+                text.replacen("dead_trees = 40", "dead_trees = 1040", 1),
+                "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
             ),
         ] {
             let mut files = ContentFiles::builtin();

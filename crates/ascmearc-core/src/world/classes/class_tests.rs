@@ -78,7 +78,7 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
     let class: Vec<&str> = (rows.iter().map(String::as_str))
         .filter(|r| r.contains("(class)"))
         .collect();
-    assert_eq!(class, ["Haggler (class)", "Shrewd investor (class)"]);
+    assert_eq!(class, ["Haggler (class)", "Invest (class)"]);
     // Level 6 brings Pack mule, as news of the level.
     reach(&mut w, 6);
     assert!(holds(&w, "pack_mule"));

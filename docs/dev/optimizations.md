@@ -31,6 +31,9 @@ branch on GitHub so the code can be found again.
   sessions; the same code without the two attributes was within ±1.5 %. A generation row over 5 %
   on a change that generation does not run is worth one rebuild with a small change of form
   before anything else.
+  On #3089 a new generic method on `LevelGrid` (`chunk_iter`, called only by the ice
+  update) read generation +4 to +10 % in two builds of two forms; reading the same cells through
+  `LevelGrid::get` instead, no new method, was within ±3 %.
 
 ## Rejected
 

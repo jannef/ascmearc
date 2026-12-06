@@ -83,7 +83,8 @@ pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {
     // Who stands on the level below, by cell: the first by id where two share one (nobody
     // does), never the retinue (with the player, not on the map) nor the invisible.
     let mut standing: BTreeMap<Pos, &Actor> = BTreeMap::new();
-    for a in state.actors.on_level(id) {
+    let standing_there = state.actors.loaded(under);
+    for a in state.actors.of(&standing_there) {
         if !a.in_retinue() && !a.invisible(content) {
             standing.entry(a.pos).or_insert(a);
         }

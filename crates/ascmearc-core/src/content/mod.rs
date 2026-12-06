@@ -421,7 +421,7 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
-pub use lands::{Beast, FieldLevels, LandDef, LandKind, Lands, Open, Terraces, Woods};
+pub use lands::{Beast, Fen, FieldLevels, LandDef, LandKind, Lands, Open, Terraces, Woods};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
