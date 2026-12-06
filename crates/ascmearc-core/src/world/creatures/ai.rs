@@ -336,7 +336,6 @@ impl World {
             content,
             lights,
             missed_looks,
-            focus,
             ..
         } = self;
         notice::forget(state, content, id);
@@ -345,8 +344,9 @@ impl World {
         let radius = sight::sight_radius(state, content, def.sight);
         let reach2 = radius2(radius);
         let from = me.pos;
-        // Only those in focus are anyone to it (`World::focus`).
-        let near = state.actors.in_focus(&me.level, focus.as_ref());
+        // Only those in focus are anyone to it (`LevelState::focus_bound`).
+        let focus = state.levels.get(&me.level).and_then(|l| l.focus_bound());
+        let near = state.actors.in_focus(&me.level, focus);
         let mut hostiles: Vec<(i32, ActorId, Pos)> = (state.actors.of(&near))
             .filter(|a| a.id != id && a.pos.dist2(me.pos) <= reach2)
             // A disguised mimic is a chest to every eye (`mimic.rs`).
@@ -529,7 +529,7 @@ impl World {
         target: ActorId,
     ) -> bool {
         let level = self.state.current();
-        let near = (self.state.actors).in_focus(&level.record.id, self.focus.as_ref());
+        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
         let occupied = |p: Pos| {
             (self.state.actors.of(&near)).any(|a| a.pos == p && a.id != shooter && a.id != target)
         };
@@ -554,7 +554,7 @@ impl World {
         let phases = self.content.incorporeal(me.creature).is_some();
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
-        let near = (self.state.actors).in_focus(&level.record.id, self.focus.as_ref());
+        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
         let mut others: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != id && !unseen_by(&self.state, &self.content, me, a))
             .map(|a| a.pos)

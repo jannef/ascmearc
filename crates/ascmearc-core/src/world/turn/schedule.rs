@@ -413,7 +413,7 @@ impl World {
     }
 
     /// Who acts in the turn under way, in the order ties go: the player, then the creatures of
-    /// the current level whose chunk is in focus (`World::focus`; on a dense level, every one
+    /// the current level whose chunk is in focus (`LevelState::focus_bound`; on a dense level, every one
     /// of them) by ascending id (§6.1, §6.4). The retinue travels with the player and takes no
     /// turn (`ally.rs`).
     pub(super) fn turn_order(&self) -> Vec<Scheduled> {
@@ -423,7 +423,8 @@ impl World {
             speed: a.speed(&self.content),
             energy: a.energy,
         };
-        let ids = (self.state.actors).in_focus(&self.state.current_level, self.focus.as_ref());
+        let focus = self.state.current().focus_bound();
+        let ids = (self.state.actors).in_focus(&self.state.current_level, focus);
         let creatures = (self.state.actors.of(&ids)).filter(|a| a.id != player && !a.in_retinue());
         std::iter::once(self.state.player())
             .chain(creatures)

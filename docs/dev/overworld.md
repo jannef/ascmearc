@@ -332,10 +332,11 @@ the chunked gathering is out of line.
 (`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
 moves an actor and, on a chunked level, moves it to its new chunk in the index in the same call,
 so an actor stepping across a chunk line is in the new chunk at once. On a run of dense levels the
-chunk index is empty and a move pays one test of that, and a dense level is never keyed by chunk. **Focus** is the 3 × 3 chunks around an anchor (`chunk::Focus`, held as
-`World::focus`, not saved); until O10a derives it from the anchor only tests set it, and with none
-(every dense level) the whole level is in focus. `Actors::in_focus` gives the ids in focus in id
-order (a dense level's own set, borrowed). The schedule (`World::turn_order` in
+chunk index is empty and a move pays one test of that, and a dense level is never keyed by chunk.
+Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `world/turn/focus.rs`);
+`LevelState::focus_bound` is it on a level with an anchor and `None` on a dense one, all of which
+is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
+level's own set, borrowed). The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
 (`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
 readers and whole-map scans are S4b and S4c's.

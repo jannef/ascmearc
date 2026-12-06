@@ -41,28 +41,6 @@ impl Chunk {
     }
 }
 
-/// The chunks in focus on a chunked level: those whose actors act and are acted on (§5, §6.1;
-/// `World::focus`). The anchor's 3 × 3 ([`Focus::around`]); O10a derives the anchor from where
-/// the player stands, and until then a test gives it. A dense level has none: all of it is in
-/// focus.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Focus {
-    anchor: Chunk,
-}
-
-impl Focus {
-    /// The 3 × 3 chunks centred on `anchor`.
-    pub const fn around(anchor: Chunk) -> Self {
-        Self { anchor }
-    }
-
-    /// Its chunks, in order (row, then column).
-    pub fn chunks(&self) -> impl Iterator<Item = Chunk> + use<> {
-        let Chunk { x, y } = self.anchor;
-        (y - 1..=y + 1).flat_map(move |y| (x - 1..=x + 1).map(move |x| Chunk::new(x, y)))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
