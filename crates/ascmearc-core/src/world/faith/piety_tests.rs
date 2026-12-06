@@ -424,3 +424,32 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
         "{progress:?}"
     );
 }
+
+/// A paladin of the Mynster after `deed`, and the same paladin without Anointed: their scores,
+/// and Anointed's percent.
+fn anointed_after(deed: Deed) -> (i32, i32, i32) {
+    let mut w = world_of("human,male,paladin");
+    profess(&mut w, "mynster");
+    let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
+    let mut plain = w.clone();
+    plain.player_mut().talents.forget("anointed");
+    w.player_did(deed);
+    plain.player_did(deed);
+    let score = |w: &World| score(w, "mynster").expect("a score");
+    (score(&w), score(&plain), percent)
+}
+
+#[test]
+fn anointed_raises_a_gain_by_its_percent_rounded_down() {
+    let (anointed, plain, percent) = anointed_after(Deed::Consecrated);
+    assert!(plain > 0 && percent > 0, "a gain, and Anointed held");
+    assert_ne!(plain * percent % 100, 0, "a gain whose share rounds");
+    assert_eq!(anointed, plain + plain * percent / 100);
+}
+
+#[test]
+fn anointed_leaves_a_loss_whole() {
+    let (anointed, plain, percent) = anointed_after(Deed::Theft);
+    assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
+    assert_eq!(anointed, plain);
+}

@@ -27,7 +27,9 @@ kit = [
 # The level table. The holy powers are held only by the good (their talents' `side`: an
 # alignment of 1 or more), whatever the faith. Smite grants zeal, the
 # pool Smite and Lay on hands are paid from (docs/design/paladin-smites.md).
+# Anointed makes every piety gain more (docs/design/class-priest-paladin.md §6).
 abilities = [
+    { level = 1, talent = "anointed" },
     { level = 1, talent = "smite" },
     { level = 1, talent = "lay_on_hands" },
     { level = 6, talent = "divine_grace" },

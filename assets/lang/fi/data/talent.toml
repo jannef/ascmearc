@@ -29,6 +29,9 @@ description = { text = "Iskusi ja laukauksesi olentoon, joka ei ole nähnyt sinu
 [animal_companion]
 description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen koommin poistunut viereltäsi: se taistelee puolestasi, kulkee kanssasi minne menetkin ja kasvaa niin kuin sinäkin. Toisen pedon kesyttäminen käy sinulta hieman helpommin, ja teidän molempien vierellä seisovaa vihollista kumpikin teistä lyö hieman varmemmin.", of = "9210c0" }
 
+[anointed]
+description = { text = "Sinut on voideltu jumalasi asialle: mitä teet sen nimissä, voittaa sen suosion nopeammin.", of = "4f6151" }
+
 [another_head]
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
@@ -793,6 +796,9 @@ description = { text = "Vihollinen, joka kääntyy sinusta, maksaa siitä: se, j
 
 [orcish_hide]
 description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
+
+[ordained]
+description = { text = "Sinut on vihitty jumalasi palvelukseen: kuultu rukous maksaa sinulle vähemmän jumalasi suosiota.", of = "c33084" }
 
 [owl_eyed]
 description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet yöllä kauemmas, mutta päivällä et yhtä kauas.", of = "884a4b" }

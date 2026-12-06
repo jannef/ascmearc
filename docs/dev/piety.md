@@ -16,7 +16,7 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
 | `content/faith.rs` | `FaithDef::piety` (`FaithPiety`: a faith file's `[faith.piety]`, its `deeds`, `kills`, and `words`, `PietyWords`) and `FaithDef::side` (the faith file's `side`, `docs/dev/faith.md`): whose base table it reads |
 | `world/faith/piety.rs` | The rules: `World::please(deed)`, `please_kill(creature, deed)`, `piety_score(faith)`, `greet_dawn()` (the `dawn_sky` deed only), `piety_rows()` (dev); the free `standing_of` (the band of a score, what `World::standing` and `PerceptionView::own_standing` both read) and `pray_clause` |
 | `world/faith/standing.rs` | `World::standing(faith)`: `standing_of` over `Progress::piety`. Prayer answers at `heard` or better (`Standing::answers`, `docs/dev/prayer.md` "Who answers") and pays its price through `World::pay_piety` |
-| `world/faith/worship.rs` | Worship (`docs/dev/prayer.md` "Worship"): `[worship]`'s `piety` added through `please_god`, never past `cap`, `daily` times between dawns |
+| `world/faith/worship.rs` | Worship (`docs/dev/prayer.md` "Worship"): `[worship]`'s `piety` added through `please_god` with `cap` as its cap, `daily` times between dawns |
 | `world/faith/sacrifice.rs` | Sacrifice (`docs/dev/prayer.md` "Sacrifice"): the wanted things on the altar consumed, their worth's piety added through `please_god` |
 | `world/character/experience.rs` | `Progress::piety: BTreeMap<FaithId, Piety>`, saved and hashed, left out while empty; `Progress::worship`, the day's worship |
 
@@ -30,6 +30,11 @@ explanation is `wiki/src/piety.md`. Heresy is T4.
   its side's base, else 0); a worth other than 0 moves the score by `PietyRules::moved`: whole, but never carried past
   `least` or `most` (a score already beyond them, which nothing writes yet, moves only back toward it). Only the
   player's own faith notices a deed in this slice.
+- **Every move goes through `please_god(faith, worth, cap)`**: a gain (above 0) grows by the
+  player's talents' percent (`FaithMods::piety_gain`: Anointed, the paladin's, 25), rounded down,
+  so a gain under 4 grows by nothing; then, for worship only, it stops at the `cap` (worship's).
+  A loss (the prayer's price, a bad deed, heresy) stays whole. Deeds, kills, worship, and
+  offerings all grow; Ordained's cheaper prayer is `docs/dev/prayer.md`'s.
 - **Kills** (`please_kill`, from `judge_kill`, only the player's kills): the kind's deed
   (`kill_hostile`, `kill_beast`, `kill_peaceful`), plus each tag of the victim's type the table
   lists, plus, for a hostile kill, each status in `kills.while` the player is under (the Howl's

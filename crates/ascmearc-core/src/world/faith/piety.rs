@@ -110,21 +110,24 @@ impl World {
     /// with `faith`, whole, below 0 too, stopped only at the end of the play range. Nothing for
     /// a faith that notices nothing.
     pub(super) fn pay_piety(&mut self, faith: FaithId, price: i32) {
-        self.please_god(faith, |_| -price);
+        self.please_god(faith, |_| -price, None);
     }
 
     /// Adds what `worth` says the player's faith's table makes of a deed to its score.
     fn please_by(&mut self, worth: impl FnOnce(&crate::content::FaithTable) -> i32) {
         if let Some(faith) = self.state.player().faith {
-            self.please_god(faith, worth);
+            self.please_god(faith, worth, None);
         }
     }
 
-    /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it.
+    /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it: a
+    /// gain grown by the player's talents' percent (Anointed's `piety_gain`), rounded down, then
+    /// never taking the score past `cap` (worship's); a loss whole.
     pub(super) fn please_god(
         &mut self,
         faith: FaithId,
         worth: impl FnOnce(&crate::content::FaithTable) -> i32,
+        cap: Option<i32>,
     ) {
         let content = self.content.clone();
         let Some(rules) = content.piety() else {
@@ -133,7 +136,14 @@ impl World {
         let Some(table) = rules.table(faith) else {
             return;
         };
-        let amount = worth(table);
+        let mut amount = worth(table);
+        if amount > 0 {
+            let more = self.state.player().talent_mods(&content).faith.piety_gain;
+            amount = amount.saturating_add(amount.saturating_mul(i32::from(more)) / 100);
+            if let Some(cap) = cap {
+                amount = amount.min(cap.saturating_sub(self.piety_of(faith).value()));
+            }
+        }
         if amount != 0 {
             let to = rules.moved(self.piety_of(faith), amount);
             self.set_piety(rules, faith, to);
