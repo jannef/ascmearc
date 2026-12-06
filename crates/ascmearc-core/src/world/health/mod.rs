@@ -17,6 +17,7 @@ pub(in crate::world) mod eat;
 mod elixir;
 pub(in crate::world) mod fear;
 mod flask;
+pub(in crate::world) mod form;
 pub(crate) mod freshness;
 pub(in crate::world) mod heal;
 mod heal_harm;
@@ -44,6 +45,7 @@ cfg_if! {
         mod flask_content_tests;
         mod flask_fire_tests;
         mod flask_tests;
+        mod form_tests;
         mod freshness_tests;
         mod heal_harm_tests;
         mod heal_tests;

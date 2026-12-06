@@ -28,14 +28,19 @@ impl WorldState {
 
 impl WorldState {
     /// The player's own vision profile, an index into `Content::vision_profiles`: a `vision`
-    /// talent's (Deep-eyed) in place of [`WorldState::vision`], the race's; the dev override
-    /// wins over both.
+    /// talent's (Deep-eyed) in place of a form's eyes (`world/health/form.rs`), in place of
+    /// [`WorldState::vision`], the race's; the dev override wins over all.
     pub(crate) fn base_vision(&self, content: &Content) -> usize {
         let player = self.player();
         let talent = (!self.vision_dev && !player.talents.is_empty())
             .then(|| player.talent_mods(content).senses.vision)
             .flatten();
-        talent.unwrap_or_else(|| content.vision_index(&self.vision).unwrap_or(0))
+        // A form's eyes in place of their own (`world/health/form.rs`).
+        let body = (player.underneath.is_some())
+            .then(|| content.species(crate::content::Species::Type(player.creature)))
+            .flatten()
+            .and_then(|t| content.vision_index(&t.vision));
+        (talent.or(body)).unwrap_or_else(|| content.vision_index(&self.vision).unwrap_or(0))
     }
 }
 

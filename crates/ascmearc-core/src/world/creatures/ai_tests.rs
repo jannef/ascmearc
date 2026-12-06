@@ -678,6 +678,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             key: "rat".into(),
             kind: ActorKind::Creature,
             creature,
+            underneath: None,
             level: "search".into(),
             pos: Pos::new(4, 1),
             patrol: Some(Patrol {

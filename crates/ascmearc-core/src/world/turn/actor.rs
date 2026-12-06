@@ -129,7 +129,13 @@ pub struct Actor {
     /// never moved by how many actors were made before it.
     pub key: String,
     pub kind: ActorKind,
+    /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
+    /// faction and side read [`Actor::true_type`].
     pub creature: CreatureId,
+    /// Its own self under a form (`world/health/form.rs`): its true type, the form status, and
+    /// what the form adds to its scores. `None` in its own body, and left out of saves then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub underneath: Option<crate::world::Underneath>,
     pub level: String,
     pub pos: Pos,
     pub patrol: Option<Patrol>,
@@ -365,18 +371,26 @@ pub(crate) fn undrained(drained: &PerStat<u8>) -> bool {
 }
 
 impl Actor {
-    /// The faction it fights for: the one its level placed it in, else its creature type's.
+    /// Its own creature type, under any form ([`Actor::underneath`]).
+    pub fn true_type(&self) -> CreatureId {
+        self.underneath
+            .as_ref()
+            .map_or(self.creature, |u| u.creature)
+    }
+
+    /// The faction it fights for: the one its level placed it in, else its true type's (a form
+    /// never changes it).
     pub fn faction(&self, content: &Content) -> Option<FactionId> {
         self.faction_override
-            .or(content.creature(self.creature).faction)
+            .or(content.creature(self.true_type()).faction)
     }
 
     /// Which side of good and evil it is on: an actor with a score by its
-    /// band's side, else the one its level placed it on, else its creature type's.
+    /// band's side, else the one its level placed it on, else its true type's.
     pub fn nature(&self, content: &Content) -> Alignment {
         match (self.alignment, content.alignment()) {
             (Some(score), Some(rules)) => rules.band(score).side(),
-            _ => (self.alignment_override).unwrap_or(content.creature(self.creature).alignment),
+            _ => (self.alignment_override).unwrap_or(content.creature(self.true_type()).alignment),
         }
     }
 
@@ -529,6 +543,11 @@ impl Actor {
     fn stats_with(&self, content: &Content, mods: &Mods) -> Stats {
         // A companion's grade raises its Strength, Dexterity, and Toughness (`companion.rs`).
         let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
+        // A form's table in place of its own (`world/health/form.rs`).
+        let raised = match &self.underneath {
+            Some(u) => raised.raised(|stat| u.shift[stat]),
+            None => raised,
+        };
         match self.penalty(content) {
             Some(by) => raised.adjusted_by(&by),
             None => raised,

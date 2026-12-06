@@ -186,7 +186,7 @@ impl World {
         let def = self.content.creature(creature);
         let race = (self.state.character.as_ref()).map(|c| c.spec.race.as_str());
         let kin = def.race.is_some() && def.race.as_deref() == race;
-        let player = self.state.player().creature;
+        let player = self.state.player().true_type();
         let peaceful = self.content.stance(player, creature) != Stance::Hostile;
         let talks = self.content.dialogue_of(creature, None).is_some();
         if kin || (peaceful && talks) {

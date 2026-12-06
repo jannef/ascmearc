@@ -29,6 +29,9 @@ pub enum Species<'a> {
 #[serde(deny_unknown_fields)]
 struct PolymorphFile {
     derive: SpeciesRules,
+    /// The beast's body (`content/form.rs`).
+    #[serde(default)]
+    beast: super::form::BeastSpec,
 }
 
 /// How a creature type's table is derived (`[derive]`; the wiki prints these).
@@ -81,6 +84,7 @@ impl Content {
         };
         let err = |m: String| ContentError::new(PATH, m);
         let file: PolymorphFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        self.load_beast(&file.beast)?;
         let mut rules = file.derive;
         // Content without the `racial` tree (a fixture's talents) has no kin to give, as it
         // grants no race's talents (`race::check_talents`).

@@ -38,6 +38,9 @@ impl World {
     /// ("You cannot read while raging."), taking no time; `None` lets it go ahead.
     pub(in crate::world) fn refuse_blocked(&mut self, action: &Action) -> Option<Spent> {
         let kind = self.kind_of(action)?;
+        if let Some(refused) = self.refuse_in_body(kind) {
+            return Some(refused);
+        }
         let status = (self.state.player().effects).blocking(&self.content, kind)?;
         self.say(
             Msg::new(msg::health::CANNOT_WHILE)
@@ -202,6 +205,12 @@ impl World {
             if let Some(next) = self.content.status(e.status).follows {
                 self.afflict(id, next, 1, e.by, events);
             }
+        }
+        if ended
+            .iter()
+            .any(|e| self.content.status(e.status).form.is_some())
+        {
+            self.reshape(id, None);
         }
         self.end_resources_of(id, ended, events);
         // The rage's end forgives a Tally's debt (`tally.rs`).

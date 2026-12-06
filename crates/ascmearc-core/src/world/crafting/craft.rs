@@ -587,7 +587,7 @@ impl World {
             return Spent::Nothing;
         };
         let def = content.recipe(id);
-        if !of_race(def, self.state.race_of(&content, self.state.player())) {
+        if !of_race(def, self.state.species_of(&content, self.state.player())) {
             self.say(msg::crafting::NO_SUCH_RECIPE);
             return Spent::Nothing;
         }

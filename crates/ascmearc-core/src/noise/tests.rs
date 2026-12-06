@@ -121,6 +121,7 @@ fn actor(content: &Content, creature: &str) -> Actor {
         key: "test".into(),
         kind: ActorKind::Creature,
         creature: content.creature_id(creature).expect("creature"),
+        underneath: None,
         level: "t".into(),
         pos: Pos::new(1, 1),
         patrol: None,
