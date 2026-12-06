@@ -82,6 +82,7 @@ no_longer_satiated = { text = "Et ole enää kylläinen.", of = "e5cac2" }
 no_longer_starving = { text = "Et ole enää nääntymässä nälkään.", of = "e00d67" }
 no_more_for = { text = "Et voi enää lievittää {disease:par}.", of = "d20ac0" }
 no_need_to_eat = { text = "Et tunne tarvetta syödä.", of = "774913" }
+no_shape_to_resume = { text = "Et ole ottanut hahmoa, josta voisit luopua.", of = "3af1d7" }
 no_status = { text = "Tilaa `{id:bare}` ei ole.", of = "27524e" }
 no_such_thing_here = { text = "Täällä ei ole sellaista.", of = "ceb489" }
 nothing_left_to_eat = { text = "Syötävää ei ole enää jäljellä.", of = "742cd0" }

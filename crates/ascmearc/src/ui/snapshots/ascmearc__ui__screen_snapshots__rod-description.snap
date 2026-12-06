@@ -1,8 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
- You pick up a gilded rod and a pewter rod.
+ You pick up a pewter rod and an obsidian rod.
  This is a rod of digging! This is a rod of sleep!
 
 

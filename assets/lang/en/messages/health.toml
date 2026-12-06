@@ -110,6 +110,8 @@ no_longer_starving = "You are no longer starving."
 # `disease`: as above.
 no_more_for = "You can do no more for {disease:the}."
 no_need_to_eat = "You feel no need to eat."
+# Resume your shape with no form the player took themselves (`world/health/form.rs`).
+no_shape_to_resume = "You have taken no shape you could leave."
 # A dev action's: `id` as typed.
 no_status = "There is no status `{id:bare}`."
 no_such_thing_here = "There is no such thing here."

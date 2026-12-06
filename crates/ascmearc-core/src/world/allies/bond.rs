@@ -7,7 +7,8 @@
 //!
 //! A buff is a status a buff spell lays (`SpellPurpose::Buff`) or a potion
 //! lends (`Draught::lends`). A hex never crosses, nor anything else (a harm, a cooldown, Winded,
-//! Raging, a mimic's disguise). The shared one does not cross back (no echo). Nothing is drawn.
+//! Raging, a mimic's disguise), and no form (Bear shape: the body stays one's own). The shared
+//! one does not cross back (no echo). Nothing is drawn.
 //!
 //! The shared sight is the other half of the bond, in `Perception::compute` (the second
 //! viewpoint); the witch's familiar will read that one alone.
@@ -64,8 +65,12 @@ impl World {
     }
 }
 
-/// Whether `status` is a buff (the module docs): a buff spell's or one a potion lends.
+/// Whether `status` is a buff (the module docs): a buff spell's or one a potion lends, never a
+/// form.
 pub(crate) fn is_buff(content: &Content, status: StatusId) -> bool {
+    if content.status(status).form.is_some() {
+        return false;
+    }
     let spell = (content.spells().iter())
         .any(|s| s.kind == SpellPurpose::Buff && s.effect.status.is_some_and(|(t, _)| t == status));
     spell

@@ -123,7 +123,8 @@ you across the overworld.
   lands on the other too, at the same strength, and each of you wears it off alone. This is any
   [status](status-effects.md) that a buff [spell](magic.md) lays or a [potion](potions.md) lends,
   whatever laid it ("Snel is swaying too."). It reaches your companion on the overworld too. A
-  hex, a harm, or a cooldown never crosses.
+  hex, a harm, or a cooldown never crosses, and neither does a shape such as
+  [Bear shape](polymorph.md#bear-shape): your companion keeps its own body.
 
 **[Sic 'em](abilities.md#ability-sic)** sets your companion on a
 [hostile](creatures.md) creature you see within 10 cells. It costs 5

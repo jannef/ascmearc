@@ -1187,6 +1187,8 @@ All in docs/dev/crafting.md unless named.
   `use:blood_magic` the Blood magic talent (hit points for mana, never the last), a talent's own
   active; `use:fade` the duergar's racial Invisibility (Invisible, then Invisibility spent; no
   time).
+- `use:resume_shape` ends a form the player took themselves (Bear shape, `use:bear_shape`) in a
+  wait's time; refused (no time) in their own body or a form another gave them (#3034).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the witch's: her hexes in sight a degree longer), knock
