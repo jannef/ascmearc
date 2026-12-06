@@ -81,12 +81,12 @@ proptest! {
 }
 
 /// #3180: `depths:6` at this seed left its key 26 steps from the locked door at (44, 16), placed
-/// for a longest walk of 78 that the armoury made after it lengthened to 79.
+/// for a longest walk of 78 that the armoury made after it lengthened to 79. The floor now locks
+/// nothing.
 #[test]
 fn a_special_room_leaves_no_key_near_its_door() {
-    for (door, d, most) in key_walks(&depths(7794897545351835990, 6)).unwrap_or_default() {
-        assert!(d * 3 >= most, "key {d} steps from {door} of {most}");
-    }
+    let walks = key_walks(&depths(7794897545351835990, 6));
+    assert!(walks.is_none(), "the floor still locks: {walks:?}");
 }
 
 /// The levels of a few branches of every generator kind, with their campaign.
