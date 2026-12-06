@@ -20,13 +20,13 @@ description = { text = "Avoin kätesi kääntää syrjään sen, mikä lentää 
 description = { text = "Kämmenisku koko painollasi: jos se osuu, vihollinen työntyy monta askelta taaksepäin ja horjahtaa.", of = "da85ef" }
 
 [false_lead]
-description = { text = "Valehyökkäys ja sitten oikea isku: vihollisen terä ja kilpi eivät ole siellä, missä niiden pitäisi.", of = "f67bfb" }
+description = { text = "Valehyökkäys ja sitten oikea isku: vihollisen terä ja kilpi eivät ole siellä, missä niiden pitäisi olla.", of = "f67bfb" }
 
 [fang]
 description = { text = "Parhaat iskusi paljain käsin puraisevat syvälle ja jättävät vihollisen heikentyneeksi.", of = "e1fc63" }
 
 [gap_shot]
-description = { text = "Ota aikaa ja löydä rako levyjen välistä: haarniska ei pehmennä laukausta.", of = "b1dc2a" }
+description = { text = "Ota aikasi ja etsi rako levyjen välistä: haarniska ei pehmennä laukausta.", of = "b1dc2a" }
 
 [great_cleave]
 description = { text = "Halkaiseva pyyhkäisysi jatkuu vihollisesta toiseen niin kauan kuin sen iskut tappavat.", of = "230644" }
@@ -71,13 +71,13 @@ description = { text = "Kun molemmat teräsi puraisevat samassa hyökkäyksessä
 description = { text = "Torjumastasi iskusta saat vastaiskun, kun hyökkäys on ohi.", of = "d4d8b0" }
 
 [shield_rush]
-description = { text = "Rynni kilpesi viholliseen: jos se osuu, vihollinen lentää askeleen taaksepäin ja horjahtaa.", of = "77370b" }
+description = { text = "Rynnistä kilpi edellä viholliseen: jos isku osuu, vihollinen lentää askeleen taaksepäin ja horjahtaa.", of = "77370b" }
 
 [shield_wall]
 description = { text = "Aseta kilpesi ja seiso sen takana hetken: sinuun on vaikeampi iskeä, ja isket takaisin hitaammin.", of = "b632df" }
 
 [shove]
-description = { text = "Aseta jalkasi tukevasti ja tönäise vihollista paljain käsin: jos se osuu, vihollinen työntyy askeleen taaksepäin.", of = "eeed25" }
+description = { text = "Aseta jalkasi tukevasti ja tönäise vihollista paljain käsin: jos tönäisy osuu, vihollinen työntyy askeleen taaksepäin.", of = "eeed25" }
 
 [spell_guard]
 description = { text = "Osuva loitsusi jättää ympärillesi suojan, kun taistelet haarniskassa, kunnes toimit taas: sinuun on vaikeampi osua.", of = "ee02ec" }
@@ -122,4 +122,4 @@ description = { text = "Taistellessasi paljain käsin tuulen asennossa isket kah
 description = { text = "Pyörähdä yhdellä jalalla kuin pyörretuuli: jokainen ympärilläsi oleva vihollinen saa vuorollaan iskun.", of = "df4fe2" }
 
 [wind_step]
-description = { text = "Kokoa itsesi kuin tuulenpuuska: seuraava tekosi on nopea, puolet sen ajasta.", of = "18131c" }
+description = { text = "Kokoa itsesi kuin tuulenpuuska: seuraava tekosi käy nopeasti, puolessa tavallisesta ajasta.", of = "18131c" }

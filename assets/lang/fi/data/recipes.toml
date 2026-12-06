@@ -14,7 +14,7 @@ description = { text = "Työsi lumoajana.", of = "14aab4" }
 verb = { text = "Lumoa", of = "3a3869" }
 
 [profession.jewelcraft]
-description = { text = "Työsi jalokiviseppänä.", of = "42e522" }
+description = { text = "Työsi kultaseppänä.", of = "42e522" }
 
 [profession.metalcraft]
 description = { text = "Ohjeesi seppänä.", of = "26e970" }
