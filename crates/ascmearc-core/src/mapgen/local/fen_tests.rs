@@ -72,8 +72,9 @@ fn area(seed: u64, (x, y): (i32, i32)) -> LevelTemplate {
 
 /// Water a player wades through (or, deep, swims).
 fn wet(t: TerrainId) -> bool {
-    ["water", "shallow_water", "running_water", "deep_water"]
-        .iter()
+    ["water", "running_water", "deep_water"]
+        .into_iter()
+        .chain(crate::mapgen::shallows::DEPTHS)
         .any(|w| t == id(w))
 }
 
