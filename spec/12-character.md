@@ -159,6 +159,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Fletching: arrows and bolts are Woodcraft recipes. The owner: "Do not require small blade in hand, just in inventory is fine." The count made scales with the margin.
 - Temper (Metalcraft) and Whittle (Woodcraft) improve an existing weapon or armour up to three times, harder each try.
 - Salvage breaks an item into its materials, anywhere, for anyone: one check per material, half the weight back. Its magic may leave crystals. The item is destroyed either way.
+- One trained in the profession of an item's main material reads its make in the item's description, in words: what salvage would give, the improvements left, how hard its stuff is to work.
 - Jewelcraft cuts gems (the margin sets the cut) and sets them into an item's ornament.
 - Enchanting works crystals into items: Kindle, Quicken, Recast, Imbue, Ennoble, Unbind, and seals that shut a family out of the roll. A crystal may also be consumed for mana.
 - Alchemy brews potions from herbs and elemental essences. The maker always knows what they made; a failure makes a murky draught.

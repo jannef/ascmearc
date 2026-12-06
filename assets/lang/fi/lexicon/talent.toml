@@ -99,7 +99,6 @@ elven_accuracy = "Haltian tarkkuus/40"
 evasion = "Väistely/2"
 evergreen = "Iki|vihreä/15"
 evil_eye = "Paha/9 silmä/10"
-eye_for_the_make = "Ammatti|silmä/10"
 eyes_of_the_heights = { word = "Huippujen silmä/10", plural_only = true }
 familiar = "Apuri|eläin/33"
 familiars_senses = { word = "Apurin aisti/5", plural_only = true }

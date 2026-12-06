@@ -368,8 +368,8 @@ id on another rarity than unique, and a unique without its id.
   will change it."), and their lists leave it out (`temper.rs::craftable`, `set::settable`,
   `salvage::salvageable`); Enchanting's `refusal` says "It will not take your will." as before;
   a recipe never takes one as an object input (`craft::known_object`). Make do and mend never
-  sees one: a unique is never damaged. Eye for the make says "It would not come apart." of a
-  unique before it is identified too (`item_damage::protected_in`: its rarity shows).
+  sees one: a unique is never damaged. The make lines (docs/dev/crafting.md "Reading an item's make") say "It would
+  not come apart." of a unique before it is identified too (`item_damage::protected_in`: its rarity shows).
 - **Tests**: `world/creatures/unique_tests.rs` (every unique of the rarity, `check`, "(unique)",
   a breaking chest), `corrode_tests.rs::a_hezrous_acid_and_an_acid_spell_never_harm_a_unique` and
   `rust_never_harms_a_unique_worn_or_struck_with`, `item_damage_tests.rs` (every `ItemHarm`, fire too), `ruin_tests.rs` (floor

@@ -354,9 +354,6 @@ description = { text = "Luo pahan silmän katse lähellä näkemääsi vihollise
 [extra_arm]
 description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, mitä heikompi käsi pitää, kevyttä asetta, joka lyö muiden rinnalla, tai kilpeä, joka suojaa ja tönäisee. Ihmiset eivät jaksa katsoa sinua pitkään.", of = "bf7704" }
 
-[eye_for_the_make]
-description = { text = "Luet esineen tekotavan yhdellä silmäyksellä: mihin se hajoaisi, kuinka paljon enemmän työtä se vaatisi ja kuinka vaikeaa sen ainesta on työstää.", of = "c8092c" }
-
 [eyes_of_the_heights]
 description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.", of = "502ede" }
 
