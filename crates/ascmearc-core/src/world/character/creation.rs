@@ -74,7 +74,7 @@ fn race_growth(content: &Content, spec: &CharacterSpec) -> talent::GrowthMods {
     for id in content.race(&spec.race).map_or(&[][..], |r| &r.talents[..]) {
         granted.take(id, None);
     }
-    granted.mods(content, &Default::default()).growth
+    granted.mods(content, &Default::default(), true).growth
 }
 
 /// `--talents`: the character a run of `scenario` starts as when its creation picks are named,

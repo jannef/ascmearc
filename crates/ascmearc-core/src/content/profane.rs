@@ -176,7 +176,7 @@ struct GiftSpec {
     undone: Option<String>,
     instead: Option<String>,
     #[serde(default)]
-    effects: Vec<TalentEffect>,
+    effects: Vec<GiftEffectSpec>,
     #[serde(default)]
     excludes: Vec<String>,
     #[serde(default)]
@@ -186,6 +186,25 @@ struct GiftSpec {
     #[serde(default)]
     not_for: Vec<String>,
     only: Option<String>,
+}
+
+/// One gift effect as written: a talent effect and what of the body it needs, if anything
+/// (`needs = "slots"`, the default for the slot effects: dormant in a body without slots, a
+/// beast's; `TalentDef::needs_slots`).
+#[derive(Deserialize)]
+struct GiftEffectSpec {
+    #[serde(default)]
+    needs: Option<BodyNeed>,
+    #[serde(flatten)]
+    effect: TalentEffect,
+}
+
+/// What of the body a gift's effect needs to do anything.
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum BodyNeed {
+    /// Equipment slots: a body whose type is `sapient` (`content::SAPIENT`).
+    Slots,
 }
 
 /// The tree the gifts are talents of.
@@ -254,7 +273,12 @@ pub(super) fn parse<'a>(
             }
             (None, _) => {}
         }
-        for effect in &spec.effects {
+        let effects: Vec<TalentEffect> = spec.effects.iter().map(|e| e.effect.clone()).collect();
+        let needs_slots = (spec.effects.iter().enumerate())
+            .filter(|(_, e)| e.needs == Some(BodyNeed::Slots) || e.effect.needs_slots())
+            .map(|(i, _)| i)
+            .collect();
+        for effect in &effects {
             effect.check(content, None).map_err(err)?;
             if forbidden(effect) {
                 return Err(err(format!("a gift may not carry {effect:?}")));
@@ -272,8 +296,9 @@ pub(super) fn parse<'a>(
             choice: None,
             description: spec.description.clone(),
             needs: Needs::default(),
-            effects: spec.effects.clone(),
+            effects,
             effects_while: Vec::new(),
+            needs_slots,
             systems: Vec::new(),
             granted: true,
             flaw: spec.kind == GiftKind::Bane,

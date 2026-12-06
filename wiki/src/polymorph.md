@@ -22,6 +22,34 @@ your hit points, you are at a third of the new maximum, both ways.
 - **Your own scores.** Levelling up in another body adds hit points by your own Toughness and
   your own race, not the creature's.
 
+## What you carry
+
+When you take a shape, everything you carry melds into it: what you wear, what you wield, and
+your whole pack. Melded things do nothing while the shape lasts. Your armour does not guard you,
+your sword does not strike, and your rings give you nothing. You fight with the creature's own
+attacks.
+
+With nothing in your pack, a shape cannot {{#include generated/creature-species-rules.md:temporary}}.
+You can still eat what lies on the floor.
+
+When the shape ends, everything comes back where it was: worn, wielded, and in your pack. If you
+gained something in the shape, it joins your pack.
+
+If you die in a shape, you die.
+
+## Gifts in a shape
+
+Your [profane gifts](profane-gifts.md) stay with you in any shape, and so do their costs to your
+stats. A gift that bites still bites: a [Venom-toothed](profane-gifts.md#talent-venom-toothed)
+bear's attacks may [poison](status-list.md#status-poisoned).
+
+A beast's body has no hands and nothing to wear, so a gift that changes your gear slots does
+nothing in it. A third arm or a tail has nothing to hold, and horns or hooves bar nothing. They
+work again as soon as you take your own body back.
+
+A gift you receive in a shape takes hold of your gear when the shape ends. If it bars your head,
+your helm falls to the floor then.
+
 ## One shape at a time
 
 If a second shape takes you while you have one, the newer one wins. When it ends, you take the

@@ -13,12 +13,21 @@
 //!   ([`Underneath::shift`]); the stored ones, and what a level adds, stay its own.
 //! - **Hit points** keep their share of the maximum as the body changes, both ways.
 //! - **A beast's body** (a type without [`SAPIENT`]) cannot take the `[beast] blocks` actions
-//!   ([`World::refuse_in_body`]); every body takes the stairs.
+//!   ([`World::refuse_in_body`]), and its talents' effects that need equipment slots lie dormant
+//!   (`TalentDef::needs_slots`: Three-armed's third hand); every body takes the stairs.
+//! - **Melded** (docs/design/polymorph.md §4): everything carried, worn, wielded, and the pack,
+//!   goes into [`Underneath`] as a form begins and gives nothing while it lasts; no form takes
+//!   the `[temporary] blocks` actions (picking up, dropping, drinking). As the actor takes back
+//!   its own body, it all comes back where it was, anything gained in the form joined to it, and
+//!   for the player what a gift given in the form bars or no longer opens then falls, once
+//!   (`World::shed_unworn`). Death in a form is death.
 
 use crate::content::{ActionKind, Content, CreatureId, RaceDef, SAPIENT, Species, StatusId};
 use crate::dice::Dice;
+use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
+use crate::object::{self, Stack};
 use crate::stats::{PerStat, Stat};
 use crate::world::{Actor, ActorId, ActorKind, Spent, World, WorldState};
 use serde::{Deserialize, Serialize};
@@ -33,6 +42,22 @@ pub struct Underneath {
     /// What the form's table adds to each effective score beyond its own table: the form's
     /// adjustment less its own species'.
     pub shift: PerStat<i32>,
+    /// What it carries, melded into the form: its pack as it was, lettered as it was.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inventory: Vec<Stack>,
+    /// What of `inventory` it wears and wields, by slot, melded with it.
+    #[serde(default, skip_serializing_if = "Equipment::is_empty")]
+    pub equipment: Equipment,
+}
+
+/// `actor`'s melded pack and gear back on it: as they were, and what it gained in the form
+/// joined to them after.
+fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, content: &Content) {
+    let gained = std::mem::replace(&mut actor.inventory, inventory);
+    actor.equipment = equipment;
+    for stack in gained {
+        object::add_to_inventory(&mut actor.inventory, stack, content);
+    }
 }
 
 /// A table's adjustment to `stat`: dice at their average, rounded half up.
@@ -112,23 +137,55 @@ impl World {
                 creature: own,
                 status,
                 shift,
+                inventory: Vec::new(),
+                equipment: Equipment::default(),
             }
         });
         let before = actor.max_hp(&content);
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
+        // What is melded: kept from the form before, else everything carried now.
+        let (inventory, equipment) = match actor.underneath.take() {
+            Some(old) => (old.inventory, old.equipment),
+            None => (
+                std::mem::take(&mut actor.inventory),
+                std::mem::take(&mut actor.equipment),
+            ),
+        };
+        let back = underneath.is_none();
+        match underneath {
+            Some(u) => {
+                actor.underneath = Some(Underneath {
+                    inventory,
+                    equipment,
+                    ..u
+                });
+            }
+            None => unmeld(actor, inventory, equipment, &content),
+        }
         actor.creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
-        actor.underneath = underneath;
+        actor.talents.resum();
         let after = actor.max_hp(&content);
         actor.hp = kept_share(actor.hp, before, after);
+        let max_mana = actor.max_mana(&content);
+        actor.mana = actor.mana.min(max_mana);
+        // A gift given in the form settles on the way back (`body_slots.rs`).
+        if back && id == self.state.player {
+            self.shed_unworn();
+        }
     }
 
     /// Refuses the player's action of `kind` when their body is a beast's and `[beast] blocks`
-    /// it ("You cannot read as a bear."), taking no time; `None` lets it go ahead.
+    /// it ("You cannot read as a bear."), or they are in a form and `[temporary] blocks` it
+    /// ("You cannot pick things up as a kobold."), taking no time; `None` lets it go ahead.
     pub(in crate::world) fn refuse_in_body(&mut self, kind: ActionKind) -> Option<Spent> {
-        let body = self.state.player().creature;
-        if self.content.has_tag(body, SAPIENT) || !self.content.beast_blocks().contains(&kind) {
+        let me = self.state.player();
+        let body = me.creature;
+        let beast =
+            !self.content.has_tag(body, SAPIENT) && self.content.beast_blocks().contains(&kind);
+        let melded = me.underneath.is_some() && self.content.temporary_blocks().contains(&kind);
+        if !beast && !melded {
             return None;
         }
         let body = Phrase::id(format!("creature:{}", self.content.creature(body).id));

@@ -389,6 +389,12 @@ impl<'de> Deserialize<'de> for TalentEffect {
 }
 
 impl TalentEffect {
+    /// Whether it needs a body with equipment slots by default (`TalentDef::needs_slots`): the
+    /// slot effects, which bar and open slots.
+    pub fn needs_slots(&self) -> bool {
+        matches!(self, TalentEffect::Slots(_))
+    }
+
     /// Every `kind` of the data, of every area, in alphabetical order.
     pub fn kinds() -> &'static [&'static str] {
         static KINDS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
@@ -1142,6 +1148,10 @@ pub struct TalentDef {
     /// What it adds only while the holder suffers a status (`while = "raging"`:
     /// Battle-scarred's rage half), apart from the plain effects: only the one sum reads them.
     pub effects_while: Vec<(StatusId, TalentEffect)>,
+    /// The places in `effects` of those that need a body with equipment slots (a gift's `needs =
+    /// "slots"`, the default for the slot effects): dormant in a body without (a beast's,
+    /// `world/health/form.rs`), never let go of.
+    pub needs_slots: Vec<usize>,
     /// The systems it touches (the coverage list).
     pub systems: Vec<SystemId>,
     /// Given, never picked (a race's, a birth sign's): off every pick list.
@@ -1820,6 +1830,10 @@ pub(super) fn parse<'a>(
             choice: spec.choice,
             description: spec.description,
             needs,
+            needs_slots: (effects.iter().enumerate())
+                .filter(|(_, e)| e.needs_slots())
+                .map(|(i, _)| i)
+                .collect(),
             effects,
             effects_while,
             systems,

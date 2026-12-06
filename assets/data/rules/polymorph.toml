@@ -21,6 +21,11 @@
 #   blocks        the actions (ids in actions.toml) a beast's body cannot take: a body whose type
 #                 is not `sapient` (a status's `form`, `world/health/form.rs`). Never `stairs`:
 #                 every body takes the stairs
+#
+# [temporary]
+#   blocks        the actions no temporary form can take, whatever its body: everything its
+#                 bearer carries is melded into the form, so there is no pack to put things in
+#                 or take them from (`world/health/form.rs`). Never `stairs`
 
 [derive]
 stat_percent = 100
@@ -35,3 +40,6 @@ blocks = [
     "temper", "whittle", "salvage", "gather", "disarm", "heal", "song", "steal", "tame",
     "throw_voice", "call_familiar",
 ]
+
+[temporary]
+blocks = ["pick_up", "drop", "drink"]

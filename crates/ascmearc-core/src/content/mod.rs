@@ -933,6 +933,9 @@ pub struct Content {
     /// The actions a beast's body cannot take (`[beast]` of `data/rules/polymorph.toml`,
     /// `content/form.rs`): none without the file.
     beast_blocks: Vec<action::ActionKind>,
+    /// The actions no temporary form can take (`[temporary]`, `content/form.rs`): none without
+    /// the file.
+    temporary_blocks: Vec<action::ActionKind>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,

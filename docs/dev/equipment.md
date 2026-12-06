@@ -25,7 +25,10 @@ row and the choice's words in place of its list, and the `equipment` dump's `a H
 `World::shed_unworn`, after a gift is given or taken away (`world/character/profane.rs`), takes off what is
 worn in a slot barred or no longer the player's and drops it on their cell ("Your iron helm no
 longer fits, and falls to the floor.", "Your silver ring slips from a finger that is no longer
-there."). The loader (`content::talent::check_slots`, after the objects) refuses a bar on a grip
+there."), and once as the player takes their own body back from a form, so a gift given while
+their gear was melded settles then (`world/health/form.rs`). In a body that is not `sapient` (a
+beast's form) the slot effects lie dormant (`TalentDef::needs_slots`): its talents open and bar
+nothing. The loader (`content::talent::check_slots`, after the objects) refuses a bar on a grip
 (a `hand` slot or a `ready` one: main and off hand, missile weapon, missiles, tool) and an
 opening of a slot no class gates and that is not `grown`.
 **Grown slots** (#1808): a slot with `grown = true` is nobody's until a talent opens it

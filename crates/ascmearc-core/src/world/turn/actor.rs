@@ -472,13 +472,16 @@ impl Actor {
     /// What its talents do to it ([`Talents::mods`]), the one aggregation
     /// the rules read, beside [`Actor::mods`]. Without talents (most creatures), nothing; with
     /// them, the sum its talents keep until they change ([`Talents::mods_cached`]): the rules
-    /// read it many times a turn, so it is summed once, not on every read.
+    /// read it many times a turn, so it is summed once, not on every read. In a body without
+    /// equipment slots (a type not `sapient`: a beast's form), the effects that need them lie
+    /// dormant.
     pub fn talent_mods(&self, content: &Content) -> SharedMods {
         static NONE: LazyLock<SharedMods> = LazyLock::new(SharedMods::default);
         if self.talents.is_empty() {
             NONE.clone()
         } else {
-            self.talents.mods_cached(content, &self.effects)
+            let slotted = content.has_tag(self.creature, crate::content::SAPIENT);
+            self.talents.mods_cached(content, &self.effects, slotted)
         }
     }
 
@@ -1618,11 +1621,15 @@ impl Actor {
         profile.penetration = penetration;
         // A natural attack's own `on_hit` (a giant rat's poison), first of what a hit causes:
         // each of several natural attacks its own (`natural.rs`); bare hands carry the
-        // talents' (`unarmed_on_hit`: Clawed's bleeding).
+        // talents' (`unarmed_on_hit`: Clawed's bleeding), and so do a form's natural attacks
+        // (a Venom-toothed bear's bite, `world/health/form.rs`).
         if weapon.is_none()
             && let Some(natural) = natural
         {
             profile.on_hit = natural.on_hit.clone();
+            profile
+                .on_hit
+                .extend(talents.offence.unarmed_on_hit.iter().cloned());
         } else if fists {
             profile.on_hit = talents.offence.unarmed_on_hit.clone();
         }

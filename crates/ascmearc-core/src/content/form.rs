@@ -1,7 +1,8 @@
 //! Forms (docs/design/polymorph.md §1, §7; `world/health/form.rs`): a status's `form` names the
-//! creature type whose body its bearer takes while it lasts, and `data/rules/polymorph.toml`
-//! `[beast]` the actions a beast's body cannot take. Every body takes the stairs: `stairs` is
-//! refused in a form's `blocks` and in the beast's.
+//! creature type whose body its bearer takes while it lasts, `data/rules/polymorph.toml`
+//! `[beast]` the actions a beast's body cannot take, and `[temporary]` those no temporary form
+//! can (its gear melded, it has no pack). Every body takes the stairs: `stairs` is refused in a
+//! form's `blocks`, the beast's, and the temporary form's.
 
 use super::action::ActionKind;
 use super::{Content, ContentError};
@@ -10,10 +11,10 @@ use serde::Deserialize;
 /// The tag a body's type carries to be a person's, not a beast's (`[beast]`).
 pub const SAPIENT: &str = "sapient";
 
-/// `[beast]` of `data/rules/polymorph.toml` as written.
+/// `[beast]` or `[temporary]` of `data/rules/polymorph.toml` as written.
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct BeastSpec {
+pub(super) struct BlocksSpec {
     #[serde(default)]
     blocks: Vec<String>,
 }
@@ -27,14 +28,20 @@ impl Content {
         &self.beast_blocks
     }
 
-    /// Resolves `[beast]`'s action ids, refusing `stairs`.
-    pub(super) fn load_beast(&mut self, spec: &BeastSpec) -> Result<(), ContentError> {
-        let err = |m: String| ContentError::new(PATH, format!("`beast`: {m}"));
-        let blocks = super::status::blocks(&spec.blocks).map_err(err)?;
-        if blocks.contains(&ActionKind::Stairs) {
-            return Err(err(never_stairs()));
-        }
-        self.beast_blocks = blocks;
+    /// The actions no temporary form can take (`[temporary] blocks`): its bearer's gear is
+    /// melded and it has no pack. None without `data/rules/polymorph.toml`.
+    pub fn temporary_blocks(&self) -> &[ActionKind] {
+        &self.temporary_blocks
+    }
+
+    /// Resolves `[beast]`'s and `[temporary]`'s action ids, refusing `stairs`.
+    pub(super) fn load_blocks(
+        &mut self,
+        beast: &BlocksSpec,
+        temporary: &BlocksSpec,
+    ) -> Result<(), ContentError> {
+        self.beast_blocks = blocks("beast", beast)?;
+        self.temporary_blocks = blocks("temporary", temporary)?;
         Ok(())
     }
 
@@ -60,6 +67,16 @@ impl Content {
         }
         Ok(())
     }
+}
+
+/// Table `table`'s action ids, resolved; never `stairs`.
+fn blocks(table: &str, spec: &BlocksSpec) -> Result<Vec<ActionKind>, ContentError> {
+    let err = |m: String| ContentError::new(PATH, format!("`{table}`: {m}"));
+    let blocks = super::status::blocks(&spec.blocks).map_err(err)?;
+    if blocks.contains(&ActionKind::Stairs) {
+        return Err(err(never_stairs()));
+    }
+    Ok(blocks)
 }
 
 fn never_stairs() -> String {

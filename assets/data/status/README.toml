@@ -131,6 +131,8 @@
 #              species table in place of the sufferer's own for its scores; its faction and
 #              side stay its own. The form begun last wins; hit points keep their share. A body
 #              whose type is not `sapient` cannot take rules/polymorph.toml's `[beast] blocks`.
+#              Everything its sufferer carries melds into it and gives nothing; no form takes
+#              `[temporary] blocks`; all of it comes back as the form ends.
 #              Never with `stairs` in `blocks`: every body takes the stairs
 #   rider_check  how a creature's rider of it (an `on_hit` entry of its blows, gaze, breath, or
 #              throw) is resisted when the rider names no `check` and `difficulty` of its own
