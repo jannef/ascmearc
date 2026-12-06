@@ -620,6 +620,11 @@ impl TalentEffect {
             TalentEffect::Faith(
                 FaithEffect::Consecrate { time, .. } | FaithEffect::Defile { time, .. },
             ) => duration(time),
+            // `ally_mod` gives its allies something (talents/README.toml).
+            TalentEffect::Ally(AllyEffect::AllyMod {
+                to_hit: 0,
+                protection: 0,
+            }) => Err("`ally_mod`: `to_hit` or `protection` is not 0".into()),
             TalentEffect::Craft(CraftEffect::FieldForge { seconds: 0 }) => {
                 Err("`field_forge`: `seconds` is 0".into())
             }
@@ -2046,6 +2051,18 @@ systems = ["hit_points"]
                 "{ kind = \"rage\", resource = \"rage\", while = \"raging\" }"
             ))
             .contains("only for an effect the talents' sum reads")
+        );
+    }
+
+    /// `ally_mod` that gives its allies nothing is refused (#3020).
+    #[test]
+    fn an_ally_mod_of_nothing_is_refused() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"ally_mod\" }]\n";
+        let e = err(load(SETTINGS, &[("x", text)]));
+        assert!(
+            e.contains("`ally_mod`: `to_hit` or `protection` is not 0"),
+            "{e}"
         );
     }
 
