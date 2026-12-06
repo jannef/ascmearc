@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  There are several objects here. (×2)
- You pick up an iron wand and a glass wand.
+ You pick up a willow wand and an oak wand.
 
 
 
@@ -12,9 +12,9 @@ expression: shown
 
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
-                  │ - Iron wand                                                  │
+                  │ - Willow wand                                                │
                   │                                                              │
-                  │ Iron wand · wood · 200 g                                     │
+                  │ Willow wand · wood · 200 g                                   │
                   │                                                              │
                   │ Readied: missile weapon                                      │
                   │                                                              │
