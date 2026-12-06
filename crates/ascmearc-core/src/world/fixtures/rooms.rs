@@ -54,7 +54,7 @@ impl World {
     pub(in crate::world) fn dwelling_here(&self) -> bool {
         let level = self.state.current();
         let gives = |e| self.content.room_effect(e).status.is_some();
-        level.pervading.is_some_and(gives)
+        level.record.pervading.is_some_and(gives)
             || level.rooms.iter().any(|r| gives(r.effect))
             || level.has_shrine(&self.content)
     }
@@ -112,6 +112,6 @@ impl World {
 /// The line said as the player arrives on the current level when an effect covers it whole: its
 /// `pervade` line.
 pub(in crate::world) fn pervade_line(state: &WorldState, content: &Content) -> Option<Msg> {
-    let effect = content.room_effect(state.current().pervading?);
+    let effect = content.room_effect(state.current().record.pervading?);
     (effect.pervade.as_ref()).map(|_| data_line::said(data_line::room_effect(effect, "pervade")))
 }

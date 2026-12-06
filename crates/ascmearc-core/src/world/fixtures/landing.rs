@@ -29,10 +29,10 @@ use crate::world::{LevelState, World};
 
 /// Where `level` is entered: its first `<`, else its arrival point, else its first staircase.
 pub(super) fn arrival(level: &LevelState) -> Option<Pos> {
-    let up = level.stairs.iter().find(|s| s.dir == StairsDir::Up);
+    let up = level.record.stairs.iter().find(|s| s.dir == StairsDir::Up);
     up.map(|s| s.pos)
         .or(level.start)
-        .or_else(|| level.stairs.first().map(|s| s.pos))
+        .or_else(|| level.record.stairs.first().map(|s| s.pos))
 }
 
 /// The cells of `level` reached from `from` (always included) in 8-way steps through the cells

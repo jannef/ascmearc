@@ -34,7 +34,8 @@ talents (R5) (below).
 - **Data**: `content/resource.rs` parses `data/resources.toml` into `ResourceDef`s (`id`,
   `name`, `short`, `max`, `start`, `starts_full` (no `start` in data: granted at its maximum by
   data, `max_from` included, talents not), `max_from: Option<MaxFrom>` (`{ stat, per_levels,
-  least }`, checked: a known stat, `per_levels` at least 1 (a divisor);
+  least }`, checked: a known stat, `per_levels` optional (none: the level adds nothing; zeal has
+  10), at least 1 when given (a divisor);
   `MaxFrom::max` is the sum), `show_max`, `over_time: Option<OverTime>` (`Regenerates {
   every }` or `Decays { every }`, seconds a point, at least 1; never both), `resting`, `ends_at_zero`, `ended`,
   `builds: Vec<(Build, u16)>`, `status: Option<StatusId>`, the status it brings: parsed after the
@@ -44,10 +45,8 @@ statuses; `everyone`, held from creation).
   group, after the damage types). `Build` is the closed list of events (`kill`, `hit`,
   `melee_hit`, `melee_kill`, `critical`, `struck`; `Build::ALL` in wiki order). Loaded before the talents,
   whose class actives may cost one (`TalentDef::resource: Option<ResourceCost>`, data `resource =
-  { id, cost }`, checked: a known id, a talent with a class active, a cost no more than
-  `ResourceDef::most`, the data's `max` with what `max_from` adds at the highest level for
-  average stats (stamina: 16); the effects'
-  `flurry_cost`, `catch_missiles`, and `rapid_shot` costs are checked against it too).
+  { id, cost }`, checked: a known id; no cost is checked against a pool's maximum, the loader
+  checks only well-formedness, #1205).
 - **State**: `Actor::resources: Pools` (`resource.rs`): `Pool { resource, value, progress }` in
   resource order (`Pools::set` keeps it sorted), saved and hashed, skipped in the JSON while
   empty. Creatures never get any; nothing stops one but nothing grants one.
@@ -204,7 +203,7 @@ statuses; `everyone`, held from creation).
   `world/classes/smite_mode_tests.rs`, `world/classes/smite_wrath_tests.rs`, `world/classes/class_active_tests.rs`.
 - **Stamina** (SP1, #560; the combat progression design §4.5): the entry of
   `resources.toml` (file order is save order), `short = "Sta"`, `max = 10`, `max_from = { stat =
-  "toughness", per_levels = 10, least = 5 }`, `regenerates = 12`, resting too, starting full,
+  "toughness", least = 5 }` (no `per_levels`: the level never raises it, #3078), `regenerates = 12`, resting too, starting full,
   `everyone = true`: every character holds it from creation ("Held by everyone" above). The weapon
   actives spend it (#564, `world/combat/weapon_active.rs::pay_active`, through `spend_resource`, after
   their refusals), and so does Charge (`world/classes/charge.rs`: its talent's `resource`, 1, plus

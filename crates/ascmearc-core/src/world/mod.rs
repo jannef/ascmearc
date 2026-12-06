@@ -173,6 +173,7 @@ pub use combat::free_blow::FreeBlows;
 pub use combat::gather::Gathered;
 pub(crate) use combat::item_damage::protected_in;
 pub use combat::plant::Planted;
+pub use combat::stance_menu::{StanceRefusal, StanceRow};
 pub(crate) use crafting::craft::recipe_rows;
 pub use crafting::craft::{RecipeLack, RecipeRow};
 #[cfg(test)]
@@ -193,6 +194,7 @@ pub use crafting::seal::MOST_SEALS;
 pub use crafting::set::{SetBand, set_band, settable};
 pub use crafting::temper::{temperable, whittleable, workable, workable_wood};
 pub use creatures::parley::Truce;
+pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{
@@ -247,6 +249,7 @@ pub use turn::actor::{Actor, ActorId, ActorKind, AttackSkills, Mind, PLAYER_KEY,
 pub use turn::actors::Actors;
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
+pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 
 use crate::action::{Action, Event, Outcome, Rest};
@@ -495,7 +498,7 @@ impl WorldState {
     /// while it lasts): the sun, the moons, and their light through the clouds; `None` on a level
     /// not under the open sky. The player's perception and creature sight both see this sky.
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
-        self.current().kind.is_sky_exposed().then(|| {
+        self.current().record.kind.is_sky_exposed().then(|| {
             let over = self.weather_over(content, &self.current_level);
             let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
             Sky::at(self.time, content.moons(), now)
@@ -1190,7 +1193,7 @@ impl World {
         if let Some(level) = state.levels.values().find(|l| !l.ids_valid_for(&content)) {
             return Err(WorldError::InconsistentState(format!(
                 "level `{}` uses terrain, lights, or objects this content does not have",
-                level.id
+                level.record.id
             )));
         }
         let creatures = content.creature_defs().len();
@@ -1458,7 +1461,7 @@ impl World {
             .state
             .actors
             .values()
-            .filter(move |a| a.level == level.id);
+            .filter(move |a| a.level == level.record.id);
         (level, actors)
     }
 
@@ -1812,7 +1815,9 @@ impl World {
     /// The player takes combat stance `id`. Takes no time, but a wait's
     /// for those set in their ways.
     /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it (`frenzy.rs`).
+    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
+    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
+    /// `stance_menu.rs`).
     fn set_stance(&mut self, id: &str) -> Spent {
         let Some(stance) = self.stance_named(id) else {
             return Spent::Nothing;

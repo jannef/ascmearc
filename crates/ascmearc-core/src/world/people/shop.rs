@@ -724,7 +724,7 @@ impl World {
             p != from
                 && shop.contains(p)
                 && (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
-                && self.state.actor_at(&level.id, p).is_none()
+                && self.state.actor_at(&level.record.id, p).is_none()
         };
         let back = Pos::new(2 * from.x - to.x, 2 * from.y - to.y);
         let floor = (shop.min.y..=shop.max.y)

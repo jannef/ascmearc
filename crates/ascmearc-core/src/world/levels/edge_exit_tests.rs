@@ -105,7 +105,11 @@ fn any_other_action_drops_the_edge_exit() {
     assert_eq!(w.state.edge_exit, None);
     act(&mut w, Action::Move(Dir::E));
     act(&mut w, Action::Descend);
-    let usual = crate::mapgen::local::arrival(&w.state.current().terrain, &w.content, Dir::W);
+    let usual = crate::mapgen::local::arrival(
+        w.state.current().terrain.dense().expect("dense"),
+        &w.content,
+        Dir::W,
+    );
     assert_eq!(Some(w.player_pos()), usual, "the usual arrival");
     // A step another way.
     let mut w = world();

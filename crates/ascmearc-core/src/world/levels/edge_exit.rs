@@ -59,7 +59,7 @@ pub(super) fn arrival_across(
         return None;
     }
     arrival_opposite(
-        &level.terrain,
+        level.terrain.dense()?,
         content,
         (side.opposite(), offset),
         level.start,

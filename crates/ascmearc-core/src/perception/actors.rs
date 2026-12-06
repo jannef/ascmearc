@@ -50,7 +50,7 @@ pub(super) fn seen(
     // Whom the player's look reaches (`world/combat/notice.rs`): those on the cells their own
     // eyes see that their eyes do not miss, noticed or not.
     let player = state.player();
-    let reached: Vec<ActorId> = (state.actors.on_level(&level.id))
+    let reached: Vec<ActorId> = (state.actors.on_level(&level.record.id))
         .filter(|a| a.id != player.id && !a.in_retinue() && !hidden(a))
         .filter(|a| seeing.by_eye.get(a.pos) == Some(&true))
         .filter(|a| world::eyes_miss(content, player, a, &dim).is_none())
@@ -59,7 +59,7 @@ pub(super) fn seen(
     let seen: Vec<&Actor> = state
         .actors
         .values()
-        .filter(|a| a.level == level.id && sight.get(a.pos) == Some(&Sight::Seen))
+        .filter(|a| a.level == level.record.id && sight.get(a.pos) == Some(&Sight::Seen))
         // The retinue is with the player, not on the map (`world/allies/ally.rs`).
         .filter(|a| !a.in_retinue())
         .filter(|a| !hidden(a) && !unseen(a))
@@ -139,7 +139,7 @@ fn disguises(v: &Viewing, sight: &Window<Sight>) -> Vec<Disguise> {
     let reach = v.talents.delving.sees_mimics;
     let shut = content.chest_terrain(crate::chest::ChestState::Shut);
     (v.state.actors.values())
-        .filter(|a| a.level == v.level.id && a.effects.hides(content))
+        .filter(|a| a.level == v.level.record.id && a.effects.hides(content))
         .filter(|a| !(sight.get(a.pos) == Some(&Sight::Seen) && a.pos.chebyshev(viewer) <= reach))
         .filter_map(|a| {
             Some(Disguise {

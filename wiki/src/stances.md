@@ -9,7 +9,12 @@ for a more defensive one. The order is coward, defensive, neutral, aggressive, a
 either end. Changing stance takes no time, and you keep it until you change it, even across a save:
 "You take an aggressive stance." You start neutral.
 
-A ratfolk deep in [the craving](food.md#the-ratfolks-craving) loses the calmer stances and
+Press `=` for the stance menu. It lists every stance you know, marks the one you hold, and greys
+out each one you cannot take now, with the reason beside it: your [rage](rage.md) holds you,
+[the craving](food.md#the-ratfolks-craving) will not let you, or your hands do not hold the weapons that stance is fought with. Pick a stance
+by its letter.
+
+A ratfolk deep in the craving loses the calmer stances and
 fights harder than the stance they hold.
 
 The [status bar](the-screen.md#the-screen) names your stance when it is not neutral, and the [character screen](character.md) always
@@ -24,7 +29,7 @@ does. The game never shows what a stance adds. You feel it in the fight.
   miscasts are milder too: 5 off the total.
 - **Coward**: you hit much less often and less hard, and your attacks take longer. But you dodge
   best, and stepping away from a hostile creature next to you is quicker and quieter.
-- **Frenzy**: the [berserker's](class-berserker.md) alone, and only while they rage. Flying into a [rage](rage.md) puts you in it
+- **Frenzy**: the [berserker's](class-berserker.md) alone, and only while they rage. Flying into a rage puts you in it
   at once, whatever your stance was. `+` and `-` cannot take you out of it ("Your rage holds you
   in the frenzy."). No other class, talent, item, or creature ever has it. You hit more often and
   harder than an aggressive fighter, at a greater cost to your guard, and stepping away from a foe
@@ -81,10 +86,10 @@ A free blow is a blow like any other. It can miss, wound, and kill, and it train
 `Sta 7/12` on the status bar. Every character has it, full, from the start, whatever their
 class. Its maximum is
 
-> 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers) + 1 per 10 levels, at least 5
+> 10 + your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers), at least 5
 
-with [talents](talents.md) adding on top ([Deep lungs](talents-body.md#talent-deep-lungs): +4). Toughness 14 (modifier +2) at level 1 gives 12.
-Toughness 18 (+4) at level 60 gives 20. [Damage to your Toughness](stats.md#drained-stats) lowers it, as it lowers your
+with [talents](talents.md) adding on top ([Deep lungs](talents-body.md#talent-deep-lungs): +4). Toughness 14 (modifier +2) gives 12,
+and Toughness 18 (+4) gives 14, at any level: your level does not raise it. [Damage to your Toughness](stats.md#drained-stats) lowers it, as it lowers your
 [hit points](hit-points.md#hit-points).
 
 Stamina comes back a point every 12 seconds (2 base [turns](time.md#what-takes-time)), while [resting](resting.md#how-resting-works) too, and half again as fast

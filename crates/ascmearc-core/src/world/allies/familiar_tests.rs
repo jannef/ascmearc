@@ -360,7 +360,7 @@ fn the_familiars_scratch_hexes_what_it_fights() {
         .map(|d| at.step(d))
         .find(|&p| {
             let level = w.state.current();
-            level.is_walkable(w.content(), p) && w.state.actor_at(&level.id, p).is_none()
+            level.is_walkable(w.content(), p) && w.state.actor_at(&level.record.id, p).is_none()
         })
         .expect("room beside the kobold");
     w.state.actors.get_mut(&familiar).expect("there").pos = beside;

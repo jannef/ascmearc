@@ -356,7 +356,7 @@ impl Perception {
             sky: state.sky(content),
             // On the overworld, daylight (and moonlight, and rain) sets how far one sees; light
             // does not matter.
-            overworld: level.kind == LevelKind::Overworld,
+            overworld: level.record.kind == LevelKind::Overworld,
         };
         let los = seeing::line_of_sight(&v);
         let mut lighting = lighting::light(&v, &los, lights);

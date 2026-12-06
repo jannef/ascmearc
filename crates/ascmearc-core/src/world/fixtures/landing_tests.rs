@@ -172,7 +172,7 @@ fn the_blink_spell_beside_the_breach_never_lands_walled_in() {
 fn an_unstable_level_never_warps_anyone_walled_in() {
     let mut w = world();
     let unstable = w.content().room_effects().id("unstable").expect("unstable");
-    w.state.current_mut().pervading = Some(unstable);
+    w.state.current_mut().record.pervading = Some(unstable);
     let chance = u32::from(
         w.state
             .current()

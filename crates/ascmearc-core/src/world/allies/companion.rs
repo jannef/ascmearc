@@ -183,7 +183,7 @@ impl World {
             return;
         };
         let level = self.state.current_level.clone();
-        let overworld = self.state.current().kind == LevelKind::Overworld;
+        let overworld = self.state.current().record.kind == LevelKind::Overworld;
         let at = match overworld {
             true => self.player_pos(),
             false => self.free_cell_near(&level, self.player_pos()),

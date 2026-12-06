@@ -84,7 +84,7 @@ impl World {
         self.state.ending = Some(Ending {
             turn: self.state.turn,
             time: self.state.time,
-            place: self.state.current().name.clone(),
+            place: self.state.current().record.name.clone(),
             id,
             told,
         });

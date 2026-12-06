@@ -348,7 +348,7 @@ impl World {
     /// has ready to throw. Nothing without (no draw), on the overworld, or in a shop (the player).
     fn free_shot(&mut self, by: ActorId, fired: Fired, events: &mut Vec<Event>) {
         let content = self.content.clone();
-        if self.state.current().kind == LevelKind::Overworld {
+        if self.state.current().record.kind == LevelKind::Overworld {
             return;
         }
         let (Some(me), Some(at)) = (

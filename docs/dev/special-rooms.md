@@ -586,7 +586,7 @@ has one (`move:N*5 drink`). Tests: `world/fixtures/spring_tests.rs`.
 ## State and the one question
 
 `LevelState::rooms` (`SpecialRoom`: effect, box, a blob's cells, `entered`, `glimpsed`) and
-`LevelState::pervading: Option<RoomEffectId>` (from the template: a level file's top-level
+`ChunkRecord::pervading: Option<RoomEffectId>` (from the template: a level file's top-level
 `effect`, never on the overworld; or the generator's draw), saved and hashed, each left out while
 empty, so other levels hash as before. The rules ask one question, `LevelState::effects_at` (public:
 `World::effects_at`), which returns a `Here { room, level }`; every reader folds it the same way

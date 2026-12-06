@@ -155,10 +155,13 @@ impl World {
         let Some(me) = self.state.actors.get(&caster) else {
             return false;
         };
-        if me.level != level.id || level.kind == LevelKind::Overworld || call.pool.is_empty() {
+        if me.level != level.record.id
+            || level.record.kind == LevelKind::Overworld
+            || call.pool.is_empty()
+        {
             return false;
         }
-        let level = level.id.clone();
+        let level = level.record.id.clone();
         let bias = me.talent_mods(&content).ally.summon_bias.clone();
         let faction = content.miscast_rules().and_then(|r| r.backfire_faction);
         let cells = self.summon_cells(caster, call.spread);

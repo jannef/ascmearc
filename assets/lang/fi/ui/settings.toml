@@ -233,6 +233,10 @@ text = "Etsi pidempään"
 of = "ecba07"
 text = "Taidot"
 
+[command_stances]
+of = "a7e073"
+text = "Valitse asento kaikista osaamistasi"
+
 [command_steal]
 of = "698826"
 text = "Varasta"

@@ -105,7 +105,7 @@ impl World {
                 .chain([center])
                 .collect()
         };
-        let level = self.state.current().id.clone();
+        let level = self.state.current().record.id.clone();
         let struck = (self.state.actor_at(&level, center)).is_some_and(|a| a.id != by);
         events.push(Event::Missile {
             object,

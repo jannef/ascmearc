@@ -65,7 +65,7 @@ impl World {
             return false;
         };
         let def = content.terrain(t);
-        level.kind != LevelKind::Overworld
+        level.record.kind != LevelKind::Overworld
             && t != rules.web
             && !level.is_burning(p)
             && def.walkable

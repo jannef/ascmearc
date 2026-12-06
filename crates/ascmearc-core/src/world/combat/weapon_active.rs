@@ -320,7 +320,7 @@ impl World {
         for pace in 1..=reach {
             cell = cell.step(dir);
             let level = self.state.current();
-            if (self.state.actor_at(&level.id, cell)).is_some() {
+            if (self.state.actor_at(&level.record.id, cell)).is_some() {
                 return if pace == 1 {
                     self.hostile_toward(dir).map(|(t, seen)| (t, seen, true))
                 } else {
@@ -340,7 +340,7 @@ impl World {
     /// The hostile at `cell` and whether the player sees it; `None` (said) when the one there
     /// is no foe.
     fn hostile_at(&mut self, cell: Pos) -> Option<(ActorId, bool)> {
-        let level = &self.state.current().id;
+        let level = &self.state.current().record.id;
         let (target, creature) = (self.state.actor_at(level, cell)).map(|a| (a.id, a.creature))?;
         let seen = self.perception.sees_actors_at(cell);
         if self.stance(self.state.player, target) != crate::content::Stance::Hostile {
@@ -411,7 +411,7 @@ impl World {
         let free = level.is_walkable(&self.content, to)
             && !level.traps.contains_key(&to)
             && level.ice_at(to).is_none()
-            && self.state.actor_at(&level.id, to).is_none();
+            && self.state.actor_at(&level.record.id, to).is_none();
         if !free {
             return None;
         }

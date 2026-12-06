@@ -66,14 +66,15 @@ impl LevelState {
 
     /// When the ice was last brought up to date (dev dumps).
     pub fn ice_until(&self) -> GameTime {
-        self.ice_until
+        self.record.ice_until
     }
 
     /// Shows the ice at `p` as thick as it is: the ice terrain its thickness reaches, else the
     /// water beneath. (Ice and water are transparent and give no light, so light masks keep.)
     pub(crate) fn show_ice(&mut self, content: &Content, p: Pos) {
         if let Some(ice) = self.ice.get(&p) {
-            self.terrain[p] = content.ice_look(ice.um).unwrap_or(ice.water);
+            let look = content.ice_look(ice.um).unwrap_or(ice.water);
+            self.put_terrain(content, p, look);
         }
     }
 
@@ -81,7 +82,7 @@ impl LevelState {
     pub(crate) fn set_ice(&mut self, content: &Content, p: Pos, water: TerrainId, um: u32) {
         if um == 0 {
             self.ice.remove(&p);
-            self.terrain[p] = water;
+            self.put_terrain(content, p, water);
         } else {
             self.ice.insert(p, Ice { water, um });
             self.show_ice(content, p);
@@ -111,7 +112,7 @@ impl LevelState {
     /// Every warmth the special rooms give somewhere on the level, in tenths of a degree: the
     /// level's own (outside every room) and each room's.
     fn warmths(&self, content: &Content) -> BTreeSet<i32> {
-        let level = self.pervading.map(|id| content.room_effect(id));
+        let level = self.record.pervading.map(|id| content.room_effect(id));
         let outside = Here { room: None, level }.warmth().tenths();
         let rooms = self.rooms.iter().map(|r| {
             let room = Some(content.room_effect(r.effect));
@@ -136,11 +137,11 @@ impl LevelState {
         to: GameTime,
         air: impl Fn(GameTime) -> Temperature,
     ) {
-        let ticks = ice::ticks(self.ice_until.seconds(), to.seconds());
+        let ticks = ice::ticks(self.record.ice_until.seconds(), to.seconds());
         if ticks.is_empty() {
             return;
         }
-        self.ice_until = ice::tick_floor(to);
+        self.record.ice_until = ice::tick_floor(to);
         let freeze = |water: TerrainId| content.terrain(water).freeze;
         // Groups by (water, thickness, warmth in tenths): open water of every kind that freezes
         // at every warmth there is, and each thickness there is on each water at its warmth.
@@ -161,7 +162,7 @@ impl LevelState {
         }
         let warmed = |t: Temperature, w: i32| Temperature::from_tenths(t.tenths() + w);
         // Underground the air keeps one temperature: nothing to do if no ice would change in it.
-        if let Some(t) = self.temperature {
+        if let Some(t) = self.record.temperature {
             let still = |(&(water, um, w), _): (&(TerrainId, u32, i32), &u32)| {
                 freeze(water).is_none_or(|f| ice::tick(um, warmed(t, w), &f) == um)
             };
@@ -227,8 +228,8 @@ impl WorldState {
         content: &Content,
         time: GameTime,
     ) -> Temperature {
-        level.temperature.unwrap_or_else(|| {
-            let over = self.weather_over(content, &level.id);
+        level.record.temperature.unwrap_or_else(|| {
+            let over = self.weather_over(content, &level.record.id);
             temperature::outdoors(self.seed, time, content.climate(), over.as_ref())
         })
     }
@@ -250,11 +251,11 @@ impl WorldState {
         let Some(level) = self.levels.get_mut(id) else {
             return;
         };
-        if level.temperature.is_some() && !level.has_warmth(content) {
+        if level.record.temperature.is_some() && !level.has_warmth(content) {
             return;
         }
         let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
-        level.ice_until = ice::tick_floor(GameTime::from_seconds(since));
+        level.record.ice_until = ice::tick_floor(GameTime::from_seconds(since));
         advance(level, content, now, seed, over.as_ref());
     }
 }
@@ -268,7 +269,7 @@ fn advance(
     seed: u64,
     over: Option<&crate::weather::Override>,
 ) {
-    let fixed = level.temperature;
+    let fixed = level.record.temperature;
     level.advance_ice(content, to, |t| {
         fixed.unwrap_or_else(|| temperature::outdoors(seed, t, content.climate(), over))
     });
@@ -509,7 +510,8 @@ impl World {
             }
             // Only ice that looks like ice bears anyone: on a skin, one stands in the water.
             let bore = content.terrain(level.terrain[p]).ice.is_some();
-            let standing = (self.state.actors.values()).find(|a| a.level == level.id && a.pos == p);
+            let standing =
+                (self.state.actors.values()).find(|a| a.level == level.record.id && a.pos == p);
             // Water walking: the ice under its bearer holds through the burst.
             if bore && standing.is_some_and(|a| a.ice_holds(&content)) {
                 continue;

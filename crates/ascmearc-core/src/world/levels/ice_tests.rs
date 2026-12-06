@@ -236,7 +236,10 @@ fn ice_looks_like_its_thickness_and_open_water_like_water() {
 /// The ice and the terrain it shows on the player's level.
 fn ice_map(w: &World) -> (BTreeMap<Pos, crate::ice::Ice>, Vec<TerrainId>) {
     let level = w.state.current();
-    (level.ice.clone(), level.terrain.cells().to_vec())
+    (
+        level.ice.clone(),
+        level.terrain.iter().map(|(_, t)| *t).collect(),
+    )
 }
 
 #[test]

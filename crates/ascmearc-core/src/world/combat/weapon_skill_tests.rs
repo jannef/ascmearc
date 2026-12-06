@@ -311,7 +311,7 @@ fn players_strike(w: &World, outcome: &Outcome) -> Option<Strike> {
 
 /// The dummy east of the player.
 fn dummy(w: &World) -> ActorId {
-    let level = &w.state.current().id;
+    let level = &w.state.current().record.id;
     w.state
         .actor_at(level, Pos::new(3, 2))
         .expect("the dummy")

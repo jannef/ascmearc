@@ -222,3 +222,15 @@ stance is known through a talent's `stance` effect (`Actor::knows_stance`); its 
 template `world.take_stance_martial` (`CombatStance::taken`); `+`/`-` step from it as from Neutral
 (`CombatStance::more_aggressive`), and rage's end leaves Aggressive as from any stance
 (`frenzy.rs::settle`). Tests: `world/combat/martial_stance_tests.rs`, on a fixture stance.
+
+Whether a stance may be taken now is one pure check, `Actor::stance_refusal`
+(`world/combat/stance_menu.rs`, #3013), in this order: the player's own rage holds them
+(`Raging`), the frenzy is only rage's (`NeedsRage`), the craving's floor (`OneWay` at an
+Aggressive floor, `Craving` below one; a martial stance ranks as Neutral,
+`world/character/craving.rs::calmer`), and a martial stance whose row's `weapons` (weapon skill
+ids, checked at load; empty for any) do not hold the blows in hand (`Actor::melee_skill`;
+`NotSoHeld`). `frenzy.rs::stance_refused` says its `StanceRefusal::said` line;
+`PerceptionView::stances` gives the stance menu its rows, each with the refusal, whose
+`StanceRefusal::reason` the menu shows (`docs/dev/screens.md`). A held martial stance is not
+dropped when the weapons change. Tests: `world/combat/stance_menu_tests.rs`, the craving's in
+`craving_rows_tests.rs`.

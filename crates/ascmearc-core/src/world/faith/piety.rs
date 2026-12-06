@@ -171,7 +171,7 @@ impl World {
 
     /// The dawn (module docs): under the open sky it is the `dawn_sky` deed; nothing else.
     pub(in crate::world) fn greet_dawn(&mut self) {
-        if self.state.current().kind.is_sky_exposed() {
+        if self.state.current().record.kind.is_sky_exposed() {
             self.please(Deed::DawnSky);
         }
     }

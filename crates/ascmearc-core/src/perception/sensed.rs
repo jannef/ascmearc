@@ -86,7 +86,7 @@ pub(super) fn sensed(v: &Viewing, seeing: &Seeing, disguises: &[Disguise]) -> Ve
         mark(d.pos, Some(d.terrain), false);
     }
     let worn = (state.actors.values())
-        .filter(|a| a.level == level.id && a.id != state.player && !a.in_retinue())
+        .filter(|a| a.level == level.record.id && a.id != state.player && !a.in_retinue())
         .filter(|a| a.kind != ActorKind::Player && hidden(a.pos))
         .filter(|a| !disguises.iter().any(|d| d.pos == a.pos))
         .filter(|a| {

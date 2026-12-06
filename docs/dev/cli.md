@@ -539,7 +539,7 @@ Over a run (e.g. after a `--replay` that walks onto a pile):
   and mend asks), `cut` (the loose gems, as Jewelcraft's Cut asks), `give` (what fits a neck, as
   the Give ability asks).
 - `scribe` (the Scribe ability's spell list), `rig`
-  (Trapwright's rig list), `profession` (the first profession's recipes, Metalcraft's, as its row
+  (Trapwright's rig list), `stances` (the stance menu, `=`), `profession` (the first profession's recipes, Metalcraft's, as its row
   of the abilities menu opens them), `craft-pick` (the forging wizard of the first recipe with a
   choice, the dagger; its steps are reached from `profession` with `--keys`), and `abilities`
   (the abilities menu).
@@ -1014,7 +1014,8 @@ thaw:X,Y,R web:X,Y,R`
   hooded, unlit again; `u` in the game, which asks for a direction to dig instead without one).
 - `vision:PROFILE` switches the vision profile (`vision:darkvision`).
 - `stance:NAME` takes a combat stance, no time; `frenzy` is refused: only rage gives it; so is
-  a martial stance no talent of the player's names, and an id no row has.
+  a martial stance no talent of the player's names, one whose row's `weapons` the blows in
+  hand are not of, and an id no row has (`stance_menu.rs`, the stance menu's check).
 
 ### Items
 

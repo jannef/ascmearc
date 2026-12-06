@@ -55,7 +55,7 @@ fn free_beside(w: &World, dir: Dir) -> Pos {
                 .terrain
                 .get(p)
                 .is_some_and(|t| w.content().terrain(*t).walkable)
-                && w.state.actor_at(&level.id, p).is_none()
+                && w.state.actor_at(&level.record.id, p).is_none()
         })
         .expect("a free cell beside the player")
 }
@@ -292,7 +292,7 @@ fn the_deep_ones_hit_holds_until_a_miss_another_target_or_a_step() {
                 .terrain
                 .get(p)
                 .is_some_and(|t| w.content().terrain(*t).walkable)
-                && w.state.actor_at(&level.id, p).is_none()
+                && w.state.actor_at(&level.record.id, p).is_none()
         })
         .expect("somewhere to step");
     w.player_moves(dir, &mut events);

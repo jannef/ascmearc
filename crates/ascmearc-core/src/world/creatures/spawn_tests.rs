@@ -193,12 +193,12 @@ fn a_player_scaled_level_follows_the_character() {
 #[test]
 fn only_levels_with_a_danger_keep_a_spawner() {
     let w = haunt(1);
-    assert!(w.state.current().spawner.is_some());
+    assert!(w.state.current().record.spawner.is_some());
     // The showcase's hand-made levels have none, so their states are as they were.
     let content = builtin();
     let mut d = World::new(content, "arena", Some(3)).expect("world");
     run(&mut d, "rest:24h spawn");
-    assert!(d.state.levels.values().all(|l| l.spawner.is_none()));
+    assert!(d.state.levels.values().all(|l| l.record.spawner.is_none()));
     assert!(said(&d).last().is_some_and(|m| m.contains("no danger")));
 }
 
@@ -279,7 +279,13 @@ fn an_incorporeal_creature_is_never_placed_inside_a_wall() {
 
 /// When the current level's next attempt is due.
 fn due(w: &World) -> GameTime {
-    w.state.current().spawner.as_ref().expect("a spawner").at
+    w.state
+        .current()
+        .record
+        .spawner
+        .as_ref()
+        .expect("a spawner")
+        .at
 }
 
 #[test]
@@ -305,6 +311,57 @@ fn each_attempt_due_brings_one() {
     w.state.time = due(&w) + Duration::minutes(20);
     w.spawn_tick();
     assert_eq!(others(&w).len(), 3);
+}
+
+/// The haunt with its cap counted by its walkable cells, one in a thousand: one for its floor.
+fn counted_haunt() -> World {
+    let by_cells = "population_count = { per_1000 = 1, least = 0, most = 9 }";
+    let content = content_with(&HAUNT.replace("population_count = 6", by_cells));
+    World::new(content, "haunt", Some(9)).expect("world")
+}
+
+/// The haunt's spawner, to change.
+fn spawner(w: &mut World) -> &mut crate::world::creatures::spawn::Spawner {
+    (w.state.current_mut().record.spawner.as_mut()).expect("a spawner")
+}
+
+#[test]
+fn an_attempt_is_held_at_the_cap_its_records_count_gives() {
+    let mut w = counted_haunt();
+    let (_, _, spawning) = w.content.spawning("haunt").expect("a danger");
+    let cells = crate::world::creatures::spawn::Spawner::count(
+        &w.content,
+        w.state.current().terrain.iter().map(|(_, t)| t),
+    );
+    assert!(
+        w.hostiles_here() < spawning.cap_for(cells),
+        "the floor's cells let one come"
+    );
+    spawner(&mut w).walkable = 0;
+    assert_eq!(w.attempt(false), None);
+}
+
+#[test]
+fn a_levels_spawner_is_made_with_its_walkable_cells_counted() {
+    let w = counted_haunt();
+    let level = w.state.current();
+    let walkable = (level.terrain.iter())
+        .filter(|(_, t)| w.content.terrain(**t).walkable)
+        .count();
+    let spawner = level.record.spawner.as_ref().expect("a spawner");
+    assert_eq!(spawner.walkable as usize, walkable);
+}
+
+#[test]
+fn a_cell_that_stops_being_walkable_leaves_the_count() {
+    let mut w = counted_haunt();
+    let (wall, floor) = (w.content.terrain_id("wall"), w.content.terrain_id("floor"));
+    let p = Pos::new(10, 10);
+    let was = spawner(&mut w).walkable;
+    w.set_terrain(p, wall.expect("wall"));
+    assert_eq!(spawner(&mut w).walkable, was - 1, "dug back in");
+    w.set_terrain(p, floor.expect("floor"));
+    assert_eq!(spawner(&mut w).walkable, was, "dug out");
 }
 
 #[test]
@@ -342,6 +399,7 @@ fn floors_the_player_left_stay_frozen() {
     let barrow = w
         .state
         .current()
+        .record
         .spawner
         .clone()
         .expect("the barrow has a spawner");
@@ -364,6 +422,7 @@ fn floors_the_player_left_stay_frozen() {
     let haunt = w
         .state
         .current()
+        .record
         .spawner
         .clone()
         .expect("the haunt's spawner");
@@ -435,7 +494,7 @@ fn crowded_run() -> World {
 
 /// The creatures of the floor the cap counts go, and only those; returns those it does not.
 fn thin_to_the_vault(w: &mut World) -> BTreeSet<ActorId> {
-    let outside = (w.state.current().spawner.as_ref())
+    let outside = (w.state.current().record.spawner.as_ref())
         .map(|s| s.outside.clone())
         .expect("a spawner");
     for id in others(w) {

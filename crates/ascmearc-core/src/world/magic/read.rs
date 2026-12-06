@@ -140,7 +140,7 @@ impl World {
                 break;
             }
             center = cell;
-            if cell == at || self.state.actor_at(&level.id, cell).is_some() {
+            if cell == at || self.state.actor_at(&level.record.id, cell).is_some() {
                 break;
             }
         }

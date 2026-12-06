@@ -14,9 +14,10 @@
 #   max           the most it holds
 #   start         what it holds when granted (default: full, its maximum with what max_from
 #                 adds, not talents)
-#   max_from      what else the maximum grows with: { stat = "toughness", per_levels = 10,
-#                 least = 5 } adds the holder's modifier in that stat and a point per that many
-#                 character levels to `max`, the sum at least `least` (then talents add theirs)
+#   max_from      what else the maximum grows with: { stat = "presence", per_levels = 10,
+#                 least = 6 } adds the holder's modifier in that stat and, with `per_levels`
+#                 (optional), a point per that many character levels to `max`, the sum at least
+#                 `least` (then talents add theirs)
 #   show_max      the status bar shows the maximum too, `Focus 7/10` (default true), or the
 #                 value alone, `Rage 7`
 #   regenerates   one point back every this many seconds of game time, up to max (6 s is a
@@ -86,15 +87,15 @@ builds = [{ on = "kill", amount = 1 }]
 # the ascetic's tricks (Ki removed, #3010).
 # Every character holds it, full, from creation (#3017).
 # It comes back a point every two base turns, resting too, and sits at 0 when spent; it is
-# granted full. Its maximum is 10, plus the Toughness modifier, plus a point per 10 levels, at
-# least 5; talents add on top (Deep lungs, Inner calm), and so do the affixes Tireless and of
-# Stillness. Inner calm and Perfect self bring it back faster.
+# granted full. Its maximum is 10, plus the Toughness modifier, at least 5: the level never
+# raises it, only the stats do (#3078); talents add on top (Deep lungs, Inner calm), and so do
+# the affixes Tireless and of Stillness. Inner calm and Perfect self bring it back faster.
 [[resource]]
 id = "stamina"
 name = "Stamina"
 short = "Sta"
 max = 10
-max_from = { stat = "toughness", per_levels = 10, least = 5 }
+max_from = { stat = "toughness", least = 5 }
 regenerates = 12
 lacking = "you are short of breath"
 everyone = true

@@ -94,11 +94,12 @@ impl World {
     /// The guardians of `room` come (module docs). Returns them, in the order they came.
     fn guard(&mut self, room: &SpecialRoom, hoard: Treasure) -> Vec<ActorId> {
         let id = self.state.current_level.clone();
-        let Some((_, _, spawning)) = self.content.spawning(&id) else {
+        let place = self.place_at(room.min).to_owned();
+        let Some((_, _, spawning)) = self.content.spawning(&place) else {
             return Vec::new();
         };
         let spawning = spawning.clone();
-        let danger = self.danger(&id).saturating_add(hoard.danger);
+        let danger = self.danger(&place).saturating_add(hoard.danger);
         if danger == 0 {
             return Vec::new();
         }
@@ -113,7 +114,7 @@ impl World {
         let once = &self.state.progress.uniques;
         let own = fit(content.candidates(&spawning.population, once));
         let generic = fit(content.candidates(&spawning.generic, once));
-        let odds = (content.draw_odds_at(&id)).unwrap_or(spawning.odds);
+        let odds = (content.draw_odds_at(&place)).unwrap_or(spawning.odds);
         let (cells, edge) = self.guard_cells(room);
         let mut unseen: Vec<Pos> = (edge.iter().copied())
             .filter(|&p| !self.perception.sees_actors_at(p))
@@ -175,7 +176,7 @@ impl World {
         let walkable = |p: Pos| room.contains(p) && level.is_walkable(content, p);
         let cells: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| walkable(p))
-            .filter(|&p| self.state.actor_at(&level.id, p).is_none())
+            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none())
             .filter(|&p| !level.is_door(content, p) && level.stairs_at(p).is_none())
             .collect();
         let edge = (cells.iter().copied())

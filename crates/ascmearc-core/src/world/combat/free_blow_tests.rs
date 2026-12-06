@@ -217,7 +217,7 @@ fn switch(w: &mut World, id: ActorId, set: impl FnOnce(&mut FreeBlows)) {
 
 /// Who stands at (`x`, `y`).
 fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = &w.state.current().id;
+    let level = &w.state.current().record.id;
     w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
 }
 

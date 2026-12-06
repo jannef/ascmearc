@@ -131,7 +131,7 @@ fn a_forced_outcome_on_a_peaceful_party_draws_no_check() {
     assert_eq!(ids, ["hail", "pass"]);
     act(&mut w, "encounter:pass");
     assert!(w.state.encounter.is_none());
-    assert_eq!(w.state.current().kind, LevelKind::Overworld);
+    assert_eq!(w.state.current().record.kind, LevelKind::Overworld);
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn pass_by_generates_no_level_and_makes_no_actor() {
 fn area_of(w: &World) -> (String, Pos) {
     let level = w.state.current();
     (
-        level.id.clone(),
+        level.record.id.clone(),
         Pos::new(level.width() / 2, level.height() / 2),
     )
 }
@@ -248,7 +248,7 @@ fn an_ambushed_player_is_struck_before_noticing_them_with_no_check() {
         "{}",
         last(&w)
     );
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     let owed = w.content().meetings().expect("meetings").owed_turns;
     assert_eq!(
         w.turn(),
@@ -300,7 +300,7 @@ fn the_dev_meet_is_refused_off_the_overworld_and_for_an_unknown_entry() {
     act(&mut w, "meet:nobody");
     assert!(last(&w).contains("no encounter `nobody`"));
     act(&mut w, "descend");
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     act(&mut w, "meet:kobolds");
     assert!(last(&w).contains("no local area"), "{}", last(&w));
 }
@@ -379,7 +379,7 @@ fn resting_without_tables_a_share_or_the_overworld_draws_nothing() {
     // In the cell's area (no roll there) a rest rolls nothing.
     let mut w = camp(25, 1);
     act(&mut w, "descend rest:8h");
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     assert!(w.state.encounters.is_none());
 }
 
@@ -590,7 +590,7 @@ fn evading_made_loses_them() {
     let mut w = evading(crate::combat::HIGHEST);
     act(&mut w, "encounter:evade");
     assert!(w.state.encounter.is_none());
-    assert_eq!(w.state.current().kind, LevelKind::Overworld);
+    assert_eq!(w.state.current().record.kind, LevelKind::Overworld);
     assert!(said(&w, "You lose them in"), "{}", last(&w));
     assert!(party(&w).is_empty(), "nothing is made");
 }
@@ -600,7 +600,7 @@ fn evading_failed_opens_the_fight_close() {
     let mut w = evading(crate::combat::FUMBLE);
     act(&mut w, "encounter:evade");
     assert!(w.state.encounter.is_none());
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     assert!(said(&w, "They run you down."), "{}", last(&w));
     let members = party(&w);
     assert!(!members.is_empty());
@@ -692,7 +692,7 @@ fn a_sleeper_woken_too_late_is_set_upon() {
         "{}",
         last(&w)
     );
-    assert_eq!(w.state.current().kind, LevelKind::Outdoor);
+    assert_eq!(w.state.current().record.kind, LevelKind::Outdoor);
     assert!(!party(&w).is_empty());
 }
 
@@ -741,7 +741,7 @@ fn talking_past_made_lets_the_player_go() {
     let mut w = bluffing(crate::combat::FUMBLE);
     act(&mut w, "encounter:bluff");
     assert!(w.state.encounter.is_none());
-    assert_eq!(w.state.current().kind, LevelKind::Overworld);
+    assert_eq!(w.state.current().record.kind, LevelKind::Overworld);
     assert!(said(&w, "You talk your way past."), "{}", last(&w));
     assert!(party(&w).is_empty(), "they let the player go");
 }

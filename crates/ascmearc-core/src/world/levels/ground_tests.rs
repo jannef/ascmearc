@@ -65,7 +65,7 @@ fn a_terrain_change_keeps_the_ground() {
     for terrain in ["door_open", "door_closed", "burning_doorway"] {
         becomes(&mut w, DOOR, terrain);
         let level = w.state.current();
-        let named = (level.ground.get(&DOOR)).or(level.floor.as_ref());
+        let named = (level.ground.get(&DOOR)).or(level.record.floor.as_ref());
         assert_eq!(named, Some(&id(&w, "plank_floor")), "{terrain}");
     }
     for terrain in ["spent_altar", "altar"] {

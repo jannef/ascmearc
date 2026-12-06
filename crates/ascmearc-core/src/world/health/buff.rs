@@ -173,7 +173,7 @@ impl World {
         if self.content.terrain(terrain).is_closed_door() {
             return ActionKind::OpenDoor;
         }
-        match self.state.actor_at(&level.id, to) {
+        match self.state.actor_at(&level.record.id, to) {
             Some(other) if self.stance(self.state.player, other.id) == Stance::Hostile => {
                 ActionKind::Melee
             }

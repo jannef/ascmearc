@@ -14,7 +14,7 @@ own and is drawn, glyph and `fg`, over the background of the plain ground its ce
 A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 
 - **Where it is kept.** `LevelState::ground` (and `LevelTemplate::ground`) holds a ground
-  terrain by position, sparsely; `LevelState::floor` is the level's floor, the ground of every
+  terrain by position, sparsely; `ChunkRecord::floor` is the level's floor, the ground of every
   feature and door with no entry (a level file's `ground`, a generated dungeon level's palette
   floor, a local area's own ground); with neither, a feature stands on its terrain's own
   default (`TerrainDef::ground`, what the data names: `floor` for the dungeon's fittings).

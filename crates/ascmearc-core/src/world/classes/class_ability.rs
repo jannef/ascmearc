@@ -229,7 +229,7 @@ impl World {
     pub(in crate::world) fn hostiles_beside(&self) -> Vec<(ActorId, bool)> {
         let player = self.state.player;
         let here = self.player_pos();
-        let level = &self.state.current().id;
+        let level = &self.state.current().record.id;
         (Dir::ALL.iter())
             .filter_map(|&d| self.state.actor_at(level, here.step(d)))
             .filter(|a| self.stance(player, a.id) == Stance::Hostile)
@@ -241,7 +241,7 @@ impl World {
     /// or nobody hostile, stands there.
     pub(in crate::world) fn hostile_toward(&mut self, dir: Dir) -> Option<(ActorId, bool)> {
         let to = self.player_pos().step(dir);
-        let level = &self.state.current().id;
+        let level = &self.state.current().record.id;
         let Some((target, creature)) = (self.state.actor_at(level, to)).map(|a| (a.id, a.creature))
         else {
             self.say(msg::classes::NOBODY_THERE_TO_STRIKE);

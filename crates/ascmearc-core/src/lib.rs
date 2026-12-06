@@ -21,6 +21,7 @@ pub mod burden;
 pub mod character;
 pub mod check;
 pub mod chest;
+pub mod chunk;
 pub mod color;
 pub mod combat;
 pub mod content;
@@ -48,6 +49,7 @@ pub mod kit;
 /// message model, the renderer, and the `en` helpers, which `text`, `content::the`, ...
 /// re-export) and the game's layer over it.
 pub mod lang;
+pub mod level_grid;
 pub mod light;
 pub mod magic;
 pub mod mana;

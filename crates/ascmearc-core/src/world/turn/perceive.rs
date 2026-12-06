@@ -20,7 +20,7 @@ impl World {
     /// The weather now, which the player would see: on a level under the open sky.
     pub(super) fn weather_now(&self) -> Option<Weather> {
         let state = &self.state;
-        state.current().kind.is_sky_exposed().then(|| {
+        state.current().record.kind.is_sky_exposed().then(|| {
             let over = state.weather_over(&self.content, &state.current_level);
             weather::weather_at(
                 state.seed,

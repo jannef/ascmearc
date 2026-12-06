@@ -327,7 +327,7 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
 fn a_dawn_below_freezing_trains_toughness_at_that_check() {
     for (degrees, want) in [(-5, 1), (5, 0)] {
         let mut w = yard();
-        w.state.current_mut().temperature = Some(Temperature::degrees(degrees));
+        w.state.current_mut().record.temperature = Some(Temperature::degrees(degrees));
         let (player, now) = (w.state.player, w.time());
         w.state.next_stat_check = Some(now);
         let got = earned(&mut w, |w| w.daily_stat_check(player, now));

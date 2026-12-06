@@ -124,7 +124,7 @@ impl World {
     /// the overworld. Whether it did.
     fn set_alight(&mut self, p: Pos, at: GameTime) -> bool {
         let level = self.state.current();
-        if level.kind == LevelKind::Overworld {
+        if level.record.kind == LevelKind::Overworld {
             return false;
         }
         let Some(from) = level.terrain_at(p) else {
@@ -177,7 +177,7 @@ impl World {
         let roofed = |t: Option<crate::content::TerrainId>| {
             t.is_some_and(|t| self.content.terrain(t).roofed)
         };
-        !level.kind.is_sky_exposed()
+        !level.record.kind.is_sky_exposed()
             || roofed(level.terrain_at(p))
             || roofed(level.ground_at(&self.content, p))
     }

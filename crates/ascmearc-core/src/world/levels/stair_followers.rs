@@ -83,7 +83,7 @@ impl World {
     /// level, as far as there is room (module docs), and the player is told of those they saw:
     /// "The kobold follows you down the stairs." `way` is the way the stairs went.
     pub(super) fn followers_arrive(&mut self, followers: &[ActorId], from: &str, way: StairsDir) {
-        if self.state.current().kind == LevelKind::Overworld {
+        if self.state.current().record.kind == LevelKind::Overworld {
             return;
         }
         let to = self.state.current_level.clone();
@@ -121,7 +121,7 @@ impl World {
     fn follower_cell(&self, arrival: crate::geom::Pos) -> Option<crate::geom::Pos> {
         let level = self.state.current();
         let now = self.state.time;
-        self.free_cell_within(&level.id, arrival, 1, |p| {
+        self.free_cell_within(&level.record.id, arrival, 1, |p| {
             let shunned = (level.room_at(p))
                 .is_some_and(|room| self.content.room_effect(room.effect).shunned);
             !shunned && !level.shuts_out(None, p, now)

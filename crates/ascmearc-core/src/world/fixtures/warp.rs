@@ -21,8 +21,8 @@ impl World {
     pub(in crate::world) fn warp_step(&mut self, at: Pos, who: ActorId, events: &mut Vec<Event>) {
         let level = self.state.current();
         let chance = level.effects_at(&self.content, at).warp();
-        let standing =
-            (self.state.actors.get(&who)).is_some_and(|a| a.pos == at && a.level == level.id);
+        let standing = (self.state.actors.get(&who))
+            .is_some_and(|a| a.pos == at && a.level == level.record.id);
         if chance == 0
             || !standing
             || !draw!(self, "warp/{}", self.state.actors.key(who)).chance(u32::from(chance))

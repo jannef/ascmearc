@@ -95,7 +95,7 @@ spec/07-generation.md "Seals") are `world/fixtures/seal.rs`, dispatched by one l
 `data/seals.toml` (`content/seal.rs`, `SealRules`, `Content::seals`; the loader requires
 `seal_gate`, `seal_gate_open`, and `seal_stone`, the gates solid and transparent, the open one
 walkable, none a door or breaking). A level keeps them as `Seals` (`LevelTemplate::seals`,
-`LevelState::seals`, by cell: a gate's mark and `inner` side, a stone's mark and `struck`; saved,
+`ChunkRecord::seals`, by cell: a gate's mark and `inner` side, a stone's mark and `struck`; saved,
 left out when empty; hashed through the state). A gate is no door, so `open_door`, `kick`
 (`doors.kick_hurts`), `pick_lock`, Knock, `blast_doors`, and digging refuse it as any wall;
 walking into it from the front says its sign and costs nothing; from a cell across its line on

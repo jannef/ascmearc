@@ -95,7 +95,7 @@ impl LineOfSight {
 /// How far a viewer whose eyes reach `sight` cells sees on the current level right now: on the
 /// overworld no farther than daylight (and moonlight, and rain) allows.
 pub(crate) fn sight_radius(state: &WorldState, content: &Content, sight: i32) -> i32 {
-    match (state.current().kind, state.sky(content)) {
+    match (state.current().record.kind, state.sky(content)) {
         (LevelKind::Overworld, Some(sky)) => {
             sight.min(daylight::sight_under(state.time, &sky, content.climate()))
         }
@@ -146,7 +146,7 @@ pub(crate) fn sees_by(
     if !los.contains(p) || level.smoke_hides(los.origin, p, state.time) {
         return None;
     }
-    if level.kind == LevelKind::Overworld {
+    if level.record.kind == LevelKind::Overworld {
         return Some(By::Light);
     }
     // Darkvision first: within it the light does not matter (and need not be computed).
@@ -242,10 +242,12 @@ pub(crate) fn light_but(
         .collect();
     let glow = sky.as_ref().map_or(Light::DARK, |s| eye.perceive(s.glow()));
     let night = match &sky {
-        Some(sky) if level.kind == LevelKind::Overworld => daylight::overworld_night(sky.sun.sky),
+        Some(sky) if level.record.kind == LevelKind::Overworld => {
+            daylight::overworld_night(sky.sun.sky)
+        }
         _ => Light::DARK,
     };
-    let ambient = eye.perceive(level.ambient.saturating_add(night));
+    let ambient = eye.perceive(level.record.ambient.saturating_add(night));
 
     let bounce = if bounce {
         let tint = |q: Pos| {

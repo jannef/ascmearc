@@ -40,7 +40,7 @@ pub(super) fn bond_view<'a>(
         a.master() == Some(state.player)
             && ((talents.beast.shared_sight && a.companion().is_some())
                 || (talents.beast.familiar_senses && a.familiar().is_some()))
-            && a.level == level.id
+            && a.level == level.record.id
             && !a.in_retinue()
     })?;
     let def = content.creature(beast.creature);
@@ -383,7 +383,7 @@ fn scented(v: &Viewing, los: &Los) -> Vec<(ActorId, Pos)> {
             }
     };
     (state.actors.values())
-        .filter(|a| a.level == v.level.id && a.kind == ActorKind::Creature)
+        .filter(|a| a.level == v.level.record.id && a.kind == ActorKind::Creature)
         .filter(|a| los.grid.get(a.pos) == Some(&true) && !v.is_opaque(a.pos))
         .filter(|a| {
             (talents.senses.scent.iter()).any(|&(status, radius)| {

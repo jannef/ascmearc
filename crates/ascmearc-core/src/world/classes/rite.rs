@@ -173,7 +173,7 @@ impl PerceptionView<'_> {
             _ => return false,
         };
         let (content, level, here) = (self.content, self.level, self.player.pos);
-        if content.town_at(&level.id).is_none() {
+        if content.town_at(&level.record.id).is_none() {
             return false;
         }
         if rite == Rite::Consecrate && super::consecrate::lifts_ground(level, content, here) {

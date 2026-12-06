@@ -265,3 +265,56 @@ local area (`travel.rs::player_moves` records it, `World::apply` rolls it after 
 party may be met; a fight opens in the cell's local area as `>` would open it, the player placed
 by how the encounter went. A rest and a forage on the overworld roll too, each turn (#807,
 `World::watch_roll`).
+
+## Chunks: the continuous world's storage
+
+The storage the continuous world is built on (#3028, design `docs/design/continuous-world.md`
+§3.2, §3.3), not yet used by any level of a run. `crate::chunk`: a **chunk** is a 120 × 120
+square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
+column, the world-coordinate order every iteration across chunks keeps. A level's terrain and
+memory are a `LevelGrid` (`level_grid.rs`): **dense** (every level today, written to a save as a
+`Grid` is) or **chunked** (`LevelGrid::chunked`: a `BTreeMap` of loaded chunks, `load`,
+`unload`, `is_loaded`); a cell of a chunk not loaded reads as `None`, as one off the grid does,
+and `iter` walks the loaded chunks in order, each row-major. `crate::grid::Grid` stays dense, as
+before chunks: map generation, perception, and light use it alone. A `LevelGrid` reads its dense
+`Grid` first and reaches the chunks only when that misses, out of line; one type holding both,
+with a test before each read, made generation 5 to 15 % and an overworld turn up to 15 % slower
+(#3028's measurements).
+
+What a level knows of itself as a whole is its **chunk record** (`world/turn/record.rs`,
+`ChunkRecord`, `LevelState::record`): its id, name, kind, ambient light, floor, seals,
+`no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, and `frozen_at`. A
+dense level has its one record; a world-sized level has its own and one per chunk made
+(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`).
+**Which place a cell is** is `LevelState::record_at(p)`: a dense level's one record (a test of
+an empty map, one field read), on a chunked level the record of `Chunk::of(p)`, out of line (the
+level's own where that chunk is not made). Danger and spawning read it (#3070, S2):
+`World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
+(traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
+restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
+record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
+(`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
+rescanned). The other rules still read the level's own record (S3).
+
+Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
+of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
+record of its own; `world/turn/record_tests.rs`), and `chunked_world_of` for chunks under the
+records of the places given (two places with different dangers side by side).
+
+**The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
+frame is the level's size, so a world-sized level costs it no more than a small one. The map
+grid is the viewport and one margin cell (`crates/ascmearc/src/ui/mod.rs`, `draw_map_layer`);
+the visual light, the particles' cell mask, the flames, and the fire's burn cover that grid and
+their margins (`crates/ascmearc/src/render/lighting.rs`, `crates/ascmearc/src/ui/particle_mask.rs`,
+`crates/ascmearc/src/ui/flames.rs`, `crates/ascmearc/src/ui/fire_burn.rs`). Each reads the cells
+under it through `PerceptionView::cell`, where a cell of a chunk not loaded is unknown, as an
+unexplored one is. The level's width and height are read in three places only:
+- the camera's clamp (`camera_origin` in `crates/ascmearc/src/ui/mod.rs`): on a chunked level
+  these are the world's edges, so the camera keeps the player in the middle as on any large
+  level. A step across a chunk line is a step, which the camera eases; only a level change or a
+  jump of more than one cell snaps it (`crates/ascmearc/src/ui/motion.rs`);
+- the look and aim cursors, kept on the level (`crates/ascmearc/src/ui/target.rs`,
+  `crates/ascmearc/src/input/prompts.rs`);
+- the creature shadows' edge test (`crates/ascmearc/src/render/shadows.rs`), within a light's
+  radius.
+

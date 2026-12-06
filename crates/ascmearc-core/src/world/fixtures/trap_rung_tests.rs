@@ -122,7 +122,7 @@ fn each_trap_deals_its_rung_by_danger_band() {
 fn a_sprung_trap_reads_the_levels_danger() {
     for (danger, want) in [(0, "1d4"), (2, "1d4"), (3, "2d4"), (10, "3d6"), (30, "8d6")] {
         let mut w = World::new(content_at(danger), "test_rungs", None).expect("world");
-        assert_eq!(w.danger(&w.state.current().id), danger);
+        assert_eq!(w.danger(&w.state.current().record.id), danger);
         let want = roll(want);
         let lost = losses(&mut w, "fireball", 12);
         for l in &lost {

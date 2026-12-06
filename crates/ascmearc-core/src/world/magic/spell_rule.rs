@@ -98,7 +98,7 @@ impl World {
         let opaque = |p: Pos| p != here && level.is_opaque(&content, p);
         let cells = burst_cells(here, cast.reach.radius.unwrap_or(1), opaque);
         let within: Vec<&Actor> = (self.state.actors.values())
-            .filter(|a| a.level == level.id && cells.contains(&a.pos) && !a.in_retinue())
+            .filter(|a| a.level == level.record.id && cells.contains(&a.pos) && !a.in_retinue())
             .collect();
         let undead: Vec<ActorId> = (within.iter())
             .filter(|a| a.id != player && self.is_undead(a))
@@ -162,7 +162,7 @@ impl World {
                 cast: None,
             });
         }
-        let level = self.state.current().id.clone();
+        let level = self.state.current().record.id.clone();
         let caught: Vec<ActorId> = (path.iter())
             .filter_map(|p| self.state.actor_at(&level, *p).map(|a| a.id))
             .collect();
@@ -254,7 +254,7 @@ impl World {
     fn blink_cells(&self, here: Pos, reach: i32) -> Vec<Pos> {
         let level = self.state.current();
         let taken: BTreeSet<Pos> = (self.state.actors.values())
-            .filter(|a| a.level == level.id)
+            .filter(|a| a.level == level.record.id)
             .map(|a| a.pos)
             .collect();
         // Never walled in (`fixtures/landing.rs`, #2644).
@@ -305,13 +305,13 @@ impl World {
     /// Rain falls on the current level: what burns under the open sky goes out.
     fn rain_begins(&mut self, events: &mut Vec<Event>) {
         let (content, level) = (self.content.clone(), self.state.current());
-        if !level.kind.is_sky_exposed() {
+        if !level.record.kind.is_sky_exposed() {
             return;
         }
         let open = |p: Pos| (level.terrain.get(p)).is_some_and(|t| !content.terrain(*t).roofed);
         let fires: Vec<Pos> = level.fires.keys().copied().filter(|&p| open(p)).collect();
         let wet: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level.id && !a.in_retinue() && open(a.pos))
+            .filter(|a| a.level == level.record.id && !a.in_retinue() && open(a.pos))
             .map(|a| a.id)
             .collect();
         for p in fires {

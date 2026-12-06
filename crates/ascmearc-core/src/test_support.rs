@@ -556,3 +556,52 @@ pub(crate) fn missing_from_cli_doc<'a>(names: impl IntoIterator<Item = &'a str>)
         })
         .collect()
 }
+
+/// The world-sized chunked level the continuous world's tests build on
+/// (`docs/design/continuous-world.md` §13, S1a): `world:0`, a chunk for each square of the
+/// campaign's overworld map, with only the chunks `loaded` made, each all grass under its own
+/// record (`local:x,y`, an outdoor square).
+pub(crate) fn chunked_world(loaded: &[crate::chunk::Chunk]) -> crate::world::LevelState {
+    let ids: Vec<(crate::chunk::Chunk, String)> = (loaded.iter())
+        .map(|&c| (c, format!("local:{},{}", c.x, c.y)))
+        .collect();
+    let places: Vec<_> = ids.iter().map(|(c, id)| (*c, id.as_str())).collect();
+    chunked_world_of(&places)
+}
+
+/// [`chunked_world`] with each chunk made under the record of the place given: two chunks of
+/// different places on one level (a branch floor's id has its danger and its spawner, counted
+/// over the chunk's cells when it is made, as a level's is).
+pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate::world::LevelState {
+    use crate::chunk::{CHUNK, CHUNK_CELLS};
+    use crate::world::Spawner;
+    let content = builtin();
+    let map = content.level("ascmearc").expect("the campaign's overworld");
+    let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
+    let grass = content.terrain_id("grass").expect("grass");
+    let cells = vec![grass; CHUNK_CELLS];
+    let record = |id: &str| crate::world::ChunkRecord {
+        name: crate::lang::Phrase::literal(id).into(),
+        id: id.to_owned(),
+        kind: crate::content::LevelKind::Outdoor,
+        ambient: crate::light::Light::DARK,
+        floor: None,
+        seals: crate::content::Seals::default(),
+        no_teleport: false,
+        pervading: None,
+        temperature: None,
+        ice_until: crate::time::GameTime::EPOCH,
+        spawner: (content.spawning(id)).map(|(_, _, spawning)| {
+            let walkable = Spawner::count(&content, cells.iter());
+            let now = crate::time::GameTime::EPOCH;
+            Spawner::new(0, id, now, spawning.every, walkable)
+        }),
+        stairs: Vec::new(),
+        frozen_at: None,
+    };
+    let mut level = crate::world::LevelState::world(record("world:0"), width, height);
+    for &(c, id) in places {
+        level.load_chunk(c, record(id), cells.clone());
+    }
+    level
+}

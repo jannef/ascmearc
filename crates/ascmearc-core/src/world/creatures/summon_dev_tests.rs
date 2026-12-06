@@ -48,7 +48,9 @@ fn summoned_creatures_stand_on_the_cell_named_and_round_it() {
                 Pos::new(player.x, player.y + d),
             ]
         })
-        .find(|&p| level.is_walkable(w.content(), p) && w.state().actor_at(&level.id, p).is_none())
+        .find(|&p| {
+            level.is_walkable(w.content(), p) && w.state().actor_at(&level.record.id, p).is_none()
+        })
         .expect("a free cell near the player");
     let before = kobolds(&w);
     run(&mut w, &format!("summon:kobold@{},{}:3", at.x, at.y));

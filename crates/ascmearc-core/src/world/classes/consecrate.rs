@@ -67,7 +67,7 @@ impl World {
                 msg::classes::ROOM_CONSECRATED
             }
             _ => {
-                level.pervading = None;
+                level.record.pervading = None;
                 msg::classes::LEVEL_CONSECRATED
             }
         };
@@ -89,6 +89,7 @@ fn unholy_at(level: &LevelState, content: &Content, here: Pos) -> Option<Hallow>
         return Some(Hallow::Room(i));
     }
     level
+        .record
         .pervading
         .filter(|&id| unholy(id))
         .map(|_| Hallow::Level)

@@ -86,7 +86,7 @@ fn everyone_inside_has_two_images_on_free_floor_of_the_hall() {
     for i in &images {
         assert!(in_hall(i.pos), "{i:?}");
         assert!(level.is_walkable(&w.content, i.pos));
-        assert!(w.state.actor_at(&level.id, i.pos).is_none());
+        assert!(w.state.actor_at(&level.record.id, i.pos).is_none());
     }
     // The player sees the kobold three times over, alike in all but where they stand.
     let view = w.perception();

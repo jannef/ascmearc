@@ -132,7 +132,7 @@ fn hidden_locations_stay_hidden_and_visible_ones_show() {
     for (pos, hidden) in &template.hidden {
         assert!(level.hidden.contains_key(pos), "{} hidden", hidden.id);
         assert!(
-            level.stairs.iter().all(|s| s.pos != *pos),
+            level.record.stairs.iter().all(|s| s.pos != *pos),
             "{} leads nowhere",
             hidden.id
         );

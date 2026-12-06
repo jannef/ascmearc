@@ -53,11 +53,13 @@ pub(super) fn resources(content: &Content) -> String {
         let most = def.max_from.map_or_else(
             || def.max.to_string(),
             |from| {
+                let levels = from
+                    .per_levels
+                    .map_or_else(String::new, |per| format!(" + 1 per {per} levels"));
                 format!(
-                    "{} + the {} modifier + 1 per {} levels (at least {})",
+                    "{} + the {} modifier{levels} (at least {})",
                     def.max,
                     stat_name(from.stat),
-                    from.per_levels,
                     from.least
                 )
             },

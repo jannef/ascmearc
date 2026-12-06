@@ -188,7 +188,13 @@ fn the_words_cycle_and_those_past_the_last_plinth_are_not_shown() {
     assert!(!shown("Coward19 ") && !shown("Coward24 "));
     // A full mausoleum opens no way down: only the dead do that.
     let at = burial().stairs.as_ref().expect("a way down").pos;
-    assert!(w.state.levels["lictun"].stairs.iter().all(|s| s.pos != at));
+    assert!(
+        w.state.levels["lictun"]
+            .record
+            .stairs
+            .iter()
+            .all(|s| s.pos != at)
+    );
 }
 
 #[test]

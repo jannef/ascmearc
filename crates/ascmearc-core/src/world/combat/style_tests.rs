@@ -719,7 +719,7 @@ fn bump(value: u16, rolled: Rolled, bashes: bool) -> (World, Vec<Option<ObjectId
     let player = w.player_id();
     let dummy = w
         .state
-        .actor_at(&w.state.current().id, Pos::new(3, 2))
+        .actor_at(&w.state.current().record.id, Pos::new(3, 2))
         .expect("dummy")
         .id;
     let blow = crate::test_support::blow_label(&w, player, dummy);
