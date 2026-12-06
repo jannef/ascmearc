@@ -2054,6 +2054,18 @@ systems = ["hit_points"]
         );
     }
 
+    /// `ally_mod` that gives its allies nothing is refused (#3020).
+    #[test]
+    fn an_ally_mod_of_nothing_is_refused() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"ally_mod\" }]\n";
+        let e = err(load(SETTINGS, &[("x", text)]));
+        assert!(
+            e.contains("`ally_mod`: `to_hit` or `protection` is not 0"),
+            "{e}"
+        );
+    }
+
     /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
     /// Drillmaster (#3009).
     #[test]
@@ -2065,18 +2077,6 @@ systems = ["hit_points"]
             &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
         ));
         assert!(e.contains("missing field `abilities`"), "{e}");
-    }
-
-    /// `ally_mod` that gives its allies nothing is refused (#3020).
-    #[test]
-    fn an_ally_mod_of_nothing_is_refused() {
-        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
-                    systems = [\"hit_points\"]\neffects = [{ kind = \"ally_mod\" }]\n";
-        let e = err(load(SETTINGS, &[("x", text)]));
-        assert!(
-            e.contains("`ally_mod`: `to_hit` or `protection` is not 0"),
-            "{e}"
-        );
     }
 
     #[test]
