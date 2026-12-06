@@ -125,6 +125,11 @@ school = "illusion"
 status = "renewing"
 school = "conjuration"
 
+# Mage armour.
+[[status]]
+status = "mage_armoured"
+school = "conjuration"
+
 # Hexes.
 
 # Evil eye.

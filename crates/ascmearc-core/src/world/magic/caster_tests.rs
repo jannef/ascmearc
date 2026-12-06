@@ -41,15 +41,13 @@ pub(in crate::world) fn world_with(content: Arc<Content>, class: &str) -> World 
         .expect("a character");
     // Creation picks that no test here reads (a human's three: Versatile adds one).
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let w = World::start_run(
-        content.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
+    world_of(content, &spec)
+}
+
+/// [`world`] as the character `spec`, with `content`.
+pub(in crate::world) fn world_of(content: Arc<Content>, spec: &CharacterSpec) -> World {
+    let w = World::start_run(content.clone(), "showcase", Some(7), Some(spec), None, true)
+        .expect("world");
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
@@ -216,10 +214,8 @@ fn every_caster_has_its_table_by_level_sixty() {
                 "Cause wounds",
                 "Grave feast",
                 "Soulglass",
-                "Malison",
                 "Charnel burst",
                 "Leech",
-                "Familiar's senses",
                 "Rouse the dead",
                 "Curse of sloth",
                 "Fear",
@@ -234,35 +230,27 @@ fn every_caster_has_its_table_by_level_sixty() {
         reach(&mut w, 60);
         assert_eq!(class_rows(&w), rows, "{class} at 60");
     }
+    // A human wizard: Magic missile, the human's spell (#3113).
     let mut w = world("wizard");
-    let first = [
-        "Scroll adept",
-        "Ray of frost",
-        "Burning hands",
-        "Arcane training",
-    ];
+    let first = ["Scroll adept", "Arcane training", "Magic missile"];
     assert_eq!(class_rows(&w), first);
     reach(&mut w, 12);
     assert_eq!(
         class_rows(&w),
-        [
-            "Scroll adept",
-            "Ray of frost",
-            "Burning hands",
-            "Arcane training",
-            "Knock",
-        ]
+        ["Scroll adept", "Arcane training", "Magic missile", "Knock"]
     );
 }
 
-/// The wizard's and the witch's first harm (#979): known at level 1, 6 mana (the cost table's
-/// cone price at the mana floor, #1264), and everyone in the fan is hurt by the one roll, with no
-/// hit roll to miss; whoever stands aside is not.
+/// The first harms of the dwarf wizard (#3113; given here to a human, whose mana a dwarf's would
+/// not match) and the witch (#979): 6 mana (the cost table's cone price at the mana floor,
+/// #1264), and everyone in the fan is hurt by the one roll, with no hit roll to miss; whoever
+/// stands aside is not.
 #[test]
 fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
         for seed in 0..12 {
             let mut w = world(class);
+            w.player_mut().talents.take(spell, None);
             w.state.seed = seed;
             let id = w.content().spell_id(spell).expect("the spell");
             assert!(w.state.player().knows_spell(w.content(), id), "{class}");
@@ -721,20 +709,6 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
         own(&w, sp("remove_disease")),
         Some(Some(Unavailable::NoMana))
     );
-}
-
-#[test]
-fn mage_armour_deflects_only_without_body_armour() {
-    let mut w = world("wizard");
-    let content = w.content().clone();
-    let deflection = |w: &World| {
-        let me = w.state.player();
-        let d = me.defence(&content, crate::burden::Burden::Unburdened, None);
-        d.bonus(crate::combat::Category::Deflection)
-    };
-    let before = deflection(&w);
-    reach(&mut w, 25);
-    assert_eq!(deflection(&w), before + 2, "a wizard wears no body armour");
 }
 
 #[test]

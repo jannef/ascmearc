@@ -387,7 +387,7 @@ pub use experience::{
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
-pub use familiar::FamiliarRules;
+pub use familiar::{FamiliarPowers, FamiliarRules};
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;
@@ -423,7 +423,10 @@ pub use invest::InvestRules;
 pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
-pub use lands::{Beast, Fen, FieldLevels, LandDef, LandKind, Lands, Open, Terraces, Woods};
+pub use lands::{
+    Beast, Fen, FieldBlocks, FieldBounds, FieldLevels, FieldUses, LandDef, LandKind, Lands, Open,
+    Terraces, Woods,
+};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
@@ -1184,7 +1187,7 @@ impl Content {
             let table = files.table("classes");
             content.classes = ClassDef::parse(table, skill_id, &content.weapon_skills)?;
             for class in &content.classes {
-                class.check_races(|id| content.race(id).is_some())?;
+                class.check_races(&content.races().list)?;
             }
         }
         // The races' faiths, and the classes' narrowing of them.
@@ -1508,6 +1511,12 @@ impl Content {
                     "`dungeons`: only a vault names where it stamps",
                 ));
             }
+            if !vault::parse_lands(path, text)?.is_empty() {
+                return Err(ContentError::new(
+                    path,
+                    "`lands`: only a vault keeps to lands",
+                ));
+            }
             if vault::parse_turns(path, text)?.is_some() {
                 return Err(ContentError::new(path, "`turns`: only a vault turns"));
             }
@@ -1600,6 +1609,7 @@ impl Content {
             vault.campaign = campaign::of_path(path).map(str::to_string);
             vault.dungeons = vault::parse_dungeons(path, text)?;
             vault.turns = vault::parse_turns(path, text)?.unwrap_or(true);
+            vault.lands = vault::parse_lands(path, text)?;
             vault.danger = danger;
             content.vaults.push(vault);
         }

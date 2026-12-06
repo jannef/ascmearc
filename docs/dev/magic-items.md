@@ -922,7 +922,7 @@ id on another rarity than unique, and a unique without its id.
   `World::resists` (Toughness against `difficulty`; `drain/resist/<key>`'s two draws) gets
   `stagger` degrees of Staggered (a critical's twice; Staggered's `max = 1` keeps it one slowed
   action). **`counts_as_unarmoured`** (a body piece only): `Actor::wears_body_armour` says no
-  for it (Mage armour, Fleet, Step of the wind).
+  for it (Step of the wind).
   `Power::Sense { radius, identify }` (`{ sense = "items", radius = 12, identify = 200 }`, the
   Fyrwit's, #2135): `perception/sensed.rs` (its module docs) derives `Perception::sensed` each
   turn from ground truth, the one place: every cell within the radius (`radius2`, no line of

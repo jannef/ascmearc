@@ -154,6 +154,7 @@ pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
 pub(crate) use allies::companion::smelt_within;
 pub use allies::companion::{CompanionData, draw as companion_draw, name_for as companion_name};
+pub(crate) use allies::familiar::powers as familiar_powers;
 pub use character::alignment::Deed;
 pub use character::creation::{
     chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,
@@ -165,6 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
+pub(crate) use classes::class::{class_school, table_race};
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -1079,7 +1081,11 @@ impl World {
             &mut player.talents,
         );
         // The class abilities of level 1.
-        let given = classes::class::grant(&content, state.character.as_ref(), &mut player, 1);
+        // A lineage's template is given after this (below), so the race chosen is the one its
+        // raced rows read (a half-elf's, #3113).
+        let race = chosen.map_or("", |s| s.race.as_str());
+        let given =
+            classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
         crate::rot::made_at(&mut player.inventory, &content, def.start);
@@ -1450,6 +1456,15 @@ impl World {
             labels: &self.labels,
             known: &self.state.known_scrolls,
         }
+    }
+
+    /// Replaces the run's labels ([`crate::scroll_label`]) with `labels`, until the world is
+    /// loaded again (labels are never saved): the screen snapshots' way to pin what unknown
+    /// types are called, so a type added elsewhere renames nothing they show (#3177,
+    /// `crates/ascmearc/src/ui/screen_snapshots/labels.rs`). Never an action of the rules.
+    #[doc(hidden)]
+    pub fn pin_labels(&mut self, labels: BTreeMap<ObjectId, String>) {
+        self.labels = Labels::pinned(labels);
     }
 
     /// The weight of actor `id`, on any level: its creature's base weight plus everything it

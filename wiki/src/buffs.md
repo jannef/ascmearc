@@ -64,8 +64,9 @@ A **hex** is a status that a [hex spell](spellcasting.md#shapes) lays: [Hexed](s
   degree, up to its maximum, and starts its degree's time again.
 - Her [familiar](familiars.md#the-touch)'s touch lays her Hexed on what it hits, and starts her
   other hexes on it afresh.
-- Her [malison](class-witch.md#talent-malison) makes a creature take 3 more damage from her for each of
-  her hexes on it, and a creature that dies under one of her hexes pays her mana.
+- A greater familiar's [bite](familiars.md#the-bite) does more damage to a creature under her
+  hexes, and while a fiend familiar lives, a creature that dies under one of her hexes pays her
+  mana ([the tithe](familiars.md#the-tithe)).
 
 ## Cooldowns
 

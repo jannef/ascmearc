@@ -6,6 +6,7 @@
 use super::*;
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
+use crate::combat::Blow;
 use crate::content::{Content, ContentFiles, Stance};
 use crate::perception::Perception;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
@@ -242,6 +243,21 @@ fn the_touch_lays_her_evil_eye_with_her_as_the_giver_and_keeps_her_hexes_going()
     w.familiar_touch(familiar, player, AttackKind::Melee, &mut events);
     assert!(!w.state.actors[&other].effects.has(hexed));
     assert!(!w.state.player().effects.has(hexed));
+}
+
+#[test]
+fn a_greater_familiars_blow_bites_a_hexed_foe() {
+    let mut w = hall(3);
+    let player = w.state.player;
+    let familiar = w.familiar().unwrap();
+    let kobold = kobolds(&w)[0];
+    let weakened = status(&w, "weakened");
+    w.afflict(kobold, weakened, 1, Some(player), &mut Vec::new());
+    let blow = Blow::plain(5, None);
+    let lesser = w.familiar_bite(familiar, kobold, blow).damage;
+    assert_eq!(lesser, 5, "a lesser familiar's blow is its own");
+    w.set_familiar_tier(2);
+    assert!(w.familiar_bite(familiar, kobold, blow).damage > 5);
 }
 
 #[test]

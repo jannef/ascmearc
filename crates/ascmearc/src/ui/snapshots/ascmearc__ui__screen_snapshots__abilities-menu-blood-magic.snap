@@ -3,30 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You spend 20 mana (dev).
- You give your ┌─ Abilities ───────────────────────────────────────────── Page 1/2 ─┐
-               │                                                                    │
-               │ Birth sign                                                         │
-               │ > a  Transfixing stare  at a place you see                         │
-               │ Class                                                              │
-               │   b  Knock              no lock beside you                         │
-               │ Faith                                                              │
-               │   c  Pray               you have no god yet                        │
-               │ Spells                                                             │
-               │   d  Burning hands VS   2d6 fire, burns one in four, 6 mana, aimed │
-               │   e  Ray of frost VS    2d6 cold, numbs, 4 mana, aimed             │
-               │ Talents                                                            │
-               │   f  Blood magic                                                   │
-               │ Skills                                                             │
-               │   g  Alchemy…                                                      │
-               │   h  Decipher           no unknown scroll                          │
-               │   i  Scribe             a scroll of a spell you know               │
-               │   j  Salvage            on something you carry                     │
-               │                                                                    │
-               │ The basilisk's stare: a foe nearby that sees you slows to a crawl  │
-               │ a moment; your eyes then rest two hours.                           │
-               │                                                                    │
-               │                                                                    │
-               │                                                                    │
-               │                                                                    │
-               │ a-j or Enter use   > < page   Esc close                            │
-               └────────────────────────────────────────────────────────────────────┘
+ You give your blood┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+                    │                                                          │
+                    │ Birth sign                                               │
+                    │ > a  Transfixing stare  at a place you see               │
+                    │ Class                                                    │
+                    │   b  Knock              no lock beside you               │
+                    │ Faith                                                    │
+                    │   c  Pray               you have no god yet              │
+                    │ Spells                                                   │
+                    │   d  Blessing V         4 mana                           │
+                    │ Talents                                                  │
+                    │   e  Blood magic                                         │
+                    │ Skills                                                   │
+                    │   f  Alchemy…                                            │
+                    │   g  Decipher           no unknown scroll                │
+                    │   h  Scribe             a scroll of a spell you know     │
+                    │   i  Salvage            on something you carry           │
+                    │                                                          │
+                    │ The basilisk's stare: a foe nearby that sees you slows   │
+                    │ to a crawl a moment; your eyes then rest two hours.      │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ a-i or Enter use   > < page   Esc close                  │
+                    └──────────────────────────────────────────────────────────┘

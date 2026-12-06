@@ -1,7 +1,7 @@
 # The lands of the overworld's local areas (#2686; `content/lands.rs`, docs/dev/overworld.md):
 # how the local area behind an overworld cell is grown, by the cell's landscape (terrain/'s
 # `landscape`). One table per land, each required: plains, grassland, forest, dense_forest,
-# hills, swamp. A road, a river, or a lake gets none, and the loader refuses one: a road cell is
+# hills, swamp, farmland. A road, a river, or a lake gets none, and the loader refuses one: a road cell is
 # made as the land of most of its neighbors with the road through it, and river and lake cells
 # have no local area of their own (they lie along the sides of their neighbors').
 #
@@ -19,7 +19,9 @@
 #               four shelves with a crag wherever two meet) with its own numbers (below); `fen`
 #               (`mapgen/local/fen.rs`, the swamp: pools where the wetness field rises above the
 #               land's water level, `levels.wetness`, joined by channels) with its own numbers
-#               (below). A campaign that wants its
+#               (below); `fields` (`mapgen/local/farm.rs`, farmland: a grid of field blocks over
+#               the whole world, behind fences, walls, and hedges, with lanes between them) with
+#               its own numbers (below). A campaign that wants its
 #               plains grown another way changes this line
 #   open country's numbers, levels of its own fields from 0 to 1000 as `levels` are:
 #     water     still water in the lowest hollows, where the lie of the land is below it
@@ -43,6 +45,19 @@
 #                 which the channels between pools never cross
 #     trees       trees per thousand hummock cells where the canopy rises above its level
 #     dead_trees  dead trees per thousand hummock cells
+#   the fields' numbers:
+#     block     [columns, rows]: how far apart the lines between the blocks lie; each line is
+#               shifted by up to a third of that, by a hash of its number, the same in every
+#               square, so a block across two squares is one block. At least [8, 5]
+#     uses      { plough, stubble, crop, pasture, fallow, orchard }: each a weight, a block's use
+#               one of them by a hash of the block (pasture is grass; fallow tall grass and
+#               flowers; an orchard trees in rows). A ploughed, stubbled, or cropped block is cut
+#               into strips of 3 rows, each strip one of those three by the same weights
+#     bounds    { fence, wall, hedge }: each a weight, what stands on a block's lines (a drystone
+#               wall; a hedge of bushes). The rim on a side towards another land is a hedge.
+#               Every part of a block a square holds has a gate (`gate_closed`) opening on a lane
+#               or on a block that has its way out; lanes run from the lane ports (between
+#               farmland cells, and to a road or a town) to the middle
 #   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
 #               1000. A world field is noise over the whole world (one unbroken field, so a tree
 #               line or a crag line runs from one square into the next); where it rises above the
@@ -61,7 +76,9 @@
 #               lowest neighbor (`mapgen/local/fall.rs`). Where in the range a cell stands
 #               rises with its way over the land to the water, steeper or gentler by world
 #               noise (the `elevation` field at the middle of its square)
-#   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`)
+#   ruins       percent chance of ruins (an outdoor vault: vaults/ with `outdoor`; a land some
+#               vault names in its `lands` stamps only those, the rest only the vaults naming
+#               no land)
 #   deer        [least, most] deer grazing, one draw
 #   beast       optional { creature = ID, count = [least, most] }: the land's wild beast
 #               (creatures/), grazing as the deer do, after them
@@ -141,6 +158,18 @@ elevation = [100, 140]
 ruins = 10
 deer = [0, 0]
 glade = [4, 6]
+
+
+[farmland]
+generator = { kind = "fields", block = [18, 9], uses = { plough = 3, stubble = 2, crop = 3, pasture = 3, fallow = 1, orchard = 1 }, bounds = { fence = 3, wall = 2, hedge = 3 } }
+levels = { canopy = 880, age = 600, height = 1000, wetness = 1000 }
+pond = 10
+springs = 8
+elevation = [210, 270]
+# Barns and byres: farmland stamps only the outdoor vaults that name it (`lands`).
+ruins = 35
+deer = [0, 0]
+glade = [2, 3]
 
 [mountains]
 springs = 40

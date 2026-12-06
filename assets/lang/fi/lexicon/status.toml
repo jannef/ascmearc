@@ -55,6 +55,7 @@ keen = "nokkela/12"
 latched = "kiinni tarttunut/47"
 light_footed = "kevyt|jalkainen/38"
 lit = "hehkuva/10"
+mage_armoured = { word = "väreilevä/10", forms = { label = "Taikapanssari" } }
 marked = "merkitty/1*C"
 moth_eyed = "koi|silmäinen/38"
 nimble = "ketterä/10"

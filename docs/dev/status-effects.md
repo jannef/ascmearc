@@ -47,8 +47,8 @@ A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
 form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`), and its kill
 is its true type's (`World::dies` credits, tallies, and checks `unique` and a Pit's warden by
-`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, Malison's
-tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
+`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, a fiend
+familiar's tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
 in a form acts by its body's type: a sheeped caster has the sheep's empty `spells` and casts
 nothing (`world/health/sheep_tests.rs`). `Underneath` is left out of saves while `None`, and
 its stash while empty. **Bear shape** (#3034, `world/health/bear_shape_tests.rs`): the druid's
@@ -118,12 +118,12 @@ carries `seen`, whatever its source** (owner, 2026-11-01): a
 status that lends something (a positive `penalty`, a `combat` bonus, a `cost` under 100, a
 `vision`, a `resist`, or a `light`) shows on creatures: `hasted` "quickened", `barkskin`
 "swaying", the potions' boosts, visions, and resistances by their names, `spell_ward`
-"warded", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
+"warded", `mage_armoured` "shimmering", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
 the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
 status a school, whose colour its bearer's glyph glows in (docs/dev/rendering.md "Spell glow"):
 `lit`, `fire_cloaked` (evocation), `hasted`, `barkskin`, `branded_blade`, `water_borne`
-(transmutation), `blessed` (enchantment), `renewing` (conjuration); `ill_wished`, `drowsy`
+(transmutation), `blessed` (enchantment), `renewing`, `mage_armoured` (conjuration); `ill_wished`, `drowsy`
 (enchantment), `weakened` (necromancy), `sluggish` (transmutation), `silenced` (illusion);
 `webbed` has none (webs are strands, docs/dev/webs.md). A row's school is its spell's.
 A glowing status must have `seen` (a load-time check: the glow shows only what look mode may
@@ -144,7 +144,8 @@ action `afflict:ID` (`Action::Afflict`) gives the player a degree, for tests and
 
 Buffs, hexes, and cooldowns (#227, design
 `docs/design/progression.md` §4.1 B1) are statuses too, with four more optional fields
-(`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry }`, the stances' numbers),
+(`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry, shield, deflection }`, the stances' numbers;
+`deflection` is summed into the one Deflection bonus with worn magic's and talents', `Effects::deflection`: Mage armour's `mage_armoured`),
 `cost` (percent of every price, above 0, a price of 0 being no time at all: below 100 only a spell's buff on
 its caster may be (and the potion of quickness's Hasted on the player, and Sic 'em's Savage on a companion), `spell_def` refusing a hex's or a damage spell's, so creatures that disturb a rest are never
 hastened and `World::out_of_view_for` stays exact), `auto_critical` (hits are criticals with no confirmation, a degree each: Savage, `world/allies/sic.rs`), `blocks` (`Vec<ActionKind>`, ids from `data/actions.toml`), `denies` (`Vec<Component>`, the spell components it refuses, `content/spell_component.rs`: Silenced and Engulfed `verbal`, Webbed `somatic`; `Effects::denying`, asked by `Ability::unavailable` for a spell and by `World::affords` for a creature's; the spell components design §4),
@@ -289,9 +290,9 @@ A familiar's touch gives hexes too, with its master as the giver (`docs/dev/fami
 `weakened`, `sluggish`, `drowsy`, `webbed`) is the one definition, "of hers" adds `Effect::by`
 the player. Cackle (#904, a Spellcraft pick since #3103, `world/classes/witch.rs`) reads it: each such hex on a creature
 the player sees is `afflict`ed again at its severity plus a degree (`refresh`: higher, clamped,
-`wear` 0). Malison (#905) reads it twice: its bite is `status_damage` rows naming the five
-(any giver's hex; `malison.toml` lists them, a test checks it against `hex_statuses()`), and its
-tithe (`world/magic/malison.rs`, from `dies`) checks a dying creature for a hex of the player's.
+`wear` 0). The familiar's tiers read it twice (`docs/dev/familiar.md`): a greater familiar's
+bite (`familiar_bite`) and a fiend familiar's tithe (`world/magic/malison.rs`, from `dies`) each
+look for a hex of the player's on the creature.
 Built-in example: `raging` (penalty St +2, To +2, In −2; `blocks = ["read", "study", "decipher", "eat", "drink",
 "shoot", "cast", "hold_back"]`, `docs/design/rage.md` §3.1 and §3.2; `follows =
 "exhausted"`; no `eases`: the Rage resource brings it and ends it, `docs/dev/resources.md`) and

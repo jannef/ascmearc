@@ -145,10 +145,10 @@ You get nothing for a creature that dies of [poison](status-list.md#status-poiso
 your summoned creature kills, nor for a kill farther off. Two such items add up, identified or not.
 A creature wearing one refills its own mana the same way when it kills.
 
-A [witch](class-witch.md)'s [Malison](class-witch.md#talent-malison) (from level 18) pays her mana
-for every death under one of her [hexes](status-list.md#status-ill-wished), however it died,
-whoever killed it, and at any distance. She gets half the creature's level (rounded down, at least
-1), never above her maximum. This adds to what an item of Siphoning gives.
+While a [fiend familiar](familiars.md#the-tithe) lives, its master is paid mana for every death
+under one of her [hexes](status-list.md#status-ill-wished), however it died, whoever killed it,
+and at any distance: a share of the creature's level, never above her maximum. This adds to what
+an item of Siphoning gives.
 
 ## When the most falls
 

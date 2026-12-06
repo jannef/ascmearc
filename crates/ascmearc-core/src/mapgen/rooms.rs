@@ -152,11 +152,13 @@ pub(super) fn build(
     seal(canvas, rng, &mut rooms, (needs, p))?;
     light_rooms(canvas, rng, &rooms, up_room, p.lit_chance);
     patrols(canvas, rng, &rooms, up_room, needs);
-    if let Some(key) = needs.key {
-        lock_rooms(canvas, rng, &rooms, up_room, (key, p.max_locked));
-    }
+    let locked =
+        (needs.key).and_then(|key| lock_rooms(canvas, rng, &rooms, up_room, (key, p.max_locked)));
     special_rooms(canvas, rng, &rooms, up_room);
     shops(canvas, rng, &rooms, up_room);
+    if let Some(locked) = locked {
+        keep_key_far(canvas, locked);
+    }
     Some(())
 }
 
@@ -273,14 +275,14 @@ fn join_entrances(canvas: &mut Canvas, rooms: &[Room]) -> Option<()> {
 /// in a room that is not locked, so the player can always reach it, and at least a third of the
 /// floor's longest walk from every locked door (none locked if no spot is that far). A
 /// doorway or an open door becomes a closed door to be locked. Whatever lies or walks in a
-/// locked room stays there.
+/// locked room stays there. The key's spot and the locked doors, if any.
 fn lock_rooms(
     canvas: &mut Canvas,
     rng: &mut Rng,
     rooms: &[Room],
     up_room: usize,
     (key, max_locked): (ObjectId, usize),
-) {
+) -> Option<Locked> {
     let lock = match canvas.content.object(key).key {
         Some(Key::Lock(ref id)) => Lock::new(Some(id)),
         _ => Lock::new(None),
@@ -299,9 +301,7 @@ fn lock_rooms(
     rng.shuffle(&mut dead_ends);
     let count = rng.range(0, max_locked as i32) as usize;
     let locked: Vec<usize> = dead_ends.into_iter().take(count).collect();
-    let Some(up) = canvas.up.filter(|_| !locked.is_empty()) else {
-        return;
-    };
+    let up = canvas.up.filter(|_| !locked.is_empty())?;
     let (w, h) = (canvas.width(), canvas.height());
     let passable = |p: Pos| canvas.is_passable(p);
     let walks: Vec<Grid<u32>> = (locked.iter())
@@ -318,14 +318,46 @@ fn lock_rooms(
         }
     }
     let least = longest_walk(w, h, up, passable).div_ceil(3);
-    let Some(&at) = rng.pick(&band(&apart, least, u32::MAX)) else {
-        return;
-    };
+    let &at = rng.pick(&band(&apart, least, u32::MAX))?;
     canvas.objects.insert(at, vec![Stack::one(key)]);
-    for i in locked {
-        let (door, _) = rooms[i].doors[0];
+    let doors: Vec<Pos> = locked.iter().map(|&i| rooms[i].doors[0].0).collect();
+    for &door in &doors {
         canvas.set(door, canvas.pal.door_closed);
         canvas.locks.insert(door, lock.clone());
+    }
+    Some(Locked { key, at, doors })
+}
+
+/// What [`lock_rooms`] locked: the key, where it lies, and the doors it opens.
+struct Locked {
+    key: ObjectId,
+    at: Pos,
+    doors: Vec<Pos>,
+}
+
+/// Takes the key and its locks away again (the doors stay closed) when the special rooms and
+/// shops, made after [`lock_rooms`], left the key nearer a locked door than a third of the
+/// floor's longest walk: their fittings can lengthen that walk (#3180: an armoury's made it 79
+/// steps against the 78 the key was placed for). The floor then locks nothing, as when no spot
+/// was that far.
+fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
+    let Some(up) = canvas.up else {
+        return;
+    };
+    let (w, h) = (canvas.width(), canvas.height());
+    let passable = |p: Pos| canvas.is_passable(p);
+    let least = longest_walk(w, h, up, passable).div_ceil(3);
+    if (doors.iter()).all(|&door| walks(w, h, door, passable)[at] >= least) {
+        return;
+    }
+    if let Some(pile) = canvas.objects.get_mut(&at) {
+        pile.retain(|s| s.object != key);
+        if pile.is_empty() {
+            canvas.objects.remove(&at);
+        }
+    }
+    for door in doors {
+        canvas.locks.remove(&door);
     }
 }
 

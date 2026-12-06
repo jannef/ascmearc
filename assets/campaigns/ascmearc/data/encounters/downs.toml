@@ -4,7 +4,7 @@
 
 [[table]]
 id = "downs"
-when = { regions = ["Hlāwdūn"], landscapes = ["grassland", "hills", "plains", "forest"] }
+when = { regions = ["Hlāwdūn"], landscapes = ["grassland", "hills", "plains", "forest", "farmland"] }
 
 [[table.entry]]
 id = "downs_kobolds"
@@ -27,7 +27,7 @@ group = [{ creature = "barrow_spider", count = "1d3" }]
 
 [[table]]
 id = "downs_night"
-when = { regions = ["Hlāwdūn"], landscapes = ["grassland", "hills", "plains", "forest"], phase = ["night", "twilight"] }
+when = { regions = ["Hlāwdūn"], landscapes = ["grassland", "hills", "plains", "forest", "farmland"], phase = ["night", "twilight"] }
 replaces = ["downs"]
 
 [[table.entry]]

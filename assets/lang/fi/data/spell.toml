@@ -126,6 +126,22 @@ message = { text = "Kutsut hiljaa pimeyteen.", of = "eb4d9f" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[call_fiend_familiar]
+description = { text = "Tee vanha kauppa ja kutsu pieni piru kintereillesi: se tekee kaiken, minkä suuri apurieläin tekee, ja niin kauan kuin se elää, mikä noitumanasi kuolee, maksaa sinulle manalla.", of = "563641" }
+
+[call_fiend_familiar.cast]
+message = { text = "Lausut vanhan kaupan pimeyteen.", of = "115bab" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
+[call_greater_familiar]
+description = { text = "Kutsu vanhan taidon metsästäjä kintereillesi: se pysyy, kunnes se surmataan, sen kosketus on pahan silmäsi kosketus, näet sen silmin ja haistat sen sieraimin, ja sen isku raatelee sitä, minkä olet noitunut.", of = "7686a3" }
+
+[call_greater_familiar.cast]
+message = { text = "Kutsut matalasti ja pitkään pimeyteen.", of = "953d95" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [call_lightning]
 description = { text = "Kutsu taivaan tuli alas: taivasalla salama iskee jokaiseen linjalla olevaan kohti paikkaa, johon tähtäät.", of = "3d9674" }
 
@@ -346,6 +362,13 @@ description = { text = "Salama sinusta kohti paikkaa, johon tähtäät, ja sen o
 message = { text = "Salama loikkaa käsistäsi!", of = "7169b4" }
 verb = { text = "kärventää", of = "6fdbe3" }
 you = { text = "kärvennät", of = "b4af6a" }
+
+[mage_armour]
+description = { text = "Väreilevä voiman suojus sulkeutuu ympärillesi joksikin aikaa: iskut kimpoavat siitä useammin.", of = "d6f142" }
+
+[mage_armour.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
 
 [magic_missile]
 description = { text = "Voiman tikka, joka kiertää jokaisen tiellään olevan ja iskee olentoon, johon tähtäät, eikä koskaan osu ohi.", of = "11db98" }

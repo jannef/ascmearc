@@ -581,6 +581,6 @@ fn a_warrior_still_holds_charge_at_level_1() {
     set_scores(&mut w, &short);
     let content = w.content().clone();
     let character = w.state.character.clone();
-    super::class::grant(&content, character.as_ref(), w.player_mut(), 1);
+    super::class::grant(&content, (character.as_ref(), "human"), w.player_mut(), 1);
     assert!(w.state.player().talents.holds("charge", None));
 }

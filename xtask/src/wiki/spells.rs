@@ -421,7 +421,7 @@ pub(super) fn class_spells(content: &Content) -> String {
     let mut out =
         String::from("| Class | Guaranteed spells (difficulty, from level) |\n|---|---|\n");
     for class in classes {
-        let mut given: Vec<(u8, &str, u8)> = Vec::new();
+        let mut given: Vec<(u8, &str, u8, String)> = Vec::new();
         for (level, talent) in &class.abilities {
             let Some(id) = book.id(talent) else {
                 continue;
@@ -431,7 +431,8 @@ pub(super) fn class_spells(content: &Content) -> String {
                     continue;
                 };
                 if let Some(s) = content.spell_id(spell).map(|s| content.spell(s)) {
-                    given.push((*level, s.name.as_str(), s.difficulty));
+                    let races = super::character::race_names(content, class.races_of(talent));
+                    given.push((*level, s.name.as_str(), s.difficulty, races));
                 }
             }
         }
@@ -439,7 +440,10 @@ pub(super) fn class_spells(content: &Content) -> String {
             "none".to_string()
         } else {
             (given.iter())
-                .map(|(from, name, d)| format!("{name} (difficulty {d}, from {from})"))
+                .map(|(from, name, d, races)| match races.is_empty() {
+                    true => format!("{name} (difficulty {d}, from {from})"),
+                    false => format!("{name} (difficulty {d}, from {from}; {races})"),
+                })
                 .collect::<Vec<_>>()
                 .join(", ")
         };

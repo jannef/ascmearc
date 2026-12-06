@@ -533,6 +533,7 @@ impl CharacterSpec {
         let mut skills = starting_skills(race, class, &mut rng);
         optional_skills((race, class), &mut skills, seed, self);
         skill_choice(class, &mut skills, seed, self);
+        raced_school(content, class, &mut skills, seed, self);
         let (weapon_skills, trained) = self.weapon_skills(content, seed);
         let mut character = Character {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
@@ -667,6 +668,24 @@ fn skill_choice(class: &ClassDef, skills: &mut Skills, seed: u64, spec: &Charact
     skills.add(skill, choice.dice.roll(&mut rng));
 }
 
+/// The school a character of `spec` in a run with `seed` starts trained in by its class's raced
+/// row (the wizard's spell by race, #3113; [`ClassDef::school`]), its `school_dice` added to
+/// `skills` (summed with what the class's `skills` gave it), from the stream
+/// `character/school/<spec>`, so no other roll moves; nothing drawn without one.
+fn raced_school(
+    content: &Content,
+    class: &ClassDef,
+    skills: &mut Skills,
+    seed: u64,
+    spec: &CharacterSpec,
+) {
+    let Some((skill, dice)) = class.school(content, &spec.race) else {
+        return;
+    };
+    let mut rng = Rng::stream(seed, &format!("character/school/{spec}"));
+    skills.add(skill, dice.roll(&mut rng));
+}
+
 /// Starting stats from the adjustments: scores 10 plus `by`, potentials `base_potential` plus
 /// `potential` multiplied by the race's `potential_percent` ([`RaceDef::potential_of`]), all
 /// within 1 to 40 and no potential below its score.
@@ -770,6 +789,10 @@ mod tests {
                  stats = {{ strength = 4, dexterity = -2 }}\npotential = {{ strength = 3 }}\n"
             ),
         );
+        // The wizard's raced rows name every race (#3113): the giant starts as a human does.
+        files.edit_table("classes", |text| {
+            text.replace("races = [\"human\"]", "races = [\"human\", \"giant\"]")
+        });
         files.insert(
             "data/classes/99-brute.toml",
             "[[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"\"\n\
@@ -1463,7 +1486,9 @@ mod tests {
     }
 
     /// Every combination of the content with no optional skills and no skill choice, with and
-    /// without skills at all, from one seed: (the race, the class, with, without).
+    /// without skills at all, from one seed: (the race, the class, with, without). The class's
+    /// `skills` hold the school its raced row trains for the race beside its own (#3113), so
+    /// they are all the class grants that race.
     fn guaranteed() -> Vec<(RaceDef, ClassDef, Start, Start)> {
         let content = without(
             &["classes", "races"],
@@ -1477,11 +1502,80 @@ mod tests {
                     let spec = CharacterSpec::new(&race.id, gender, &class.id);
                     let with = spec.start(&content, 1, start_date()).expect("starts");
                     let without = spec.start(&plain, 1, start_date()).expect("starts");
-                    all.push((race.clone(), class.clone(), with, without));
+                    let mut class = class.clone();
+                    class.skills.extend(class.school(&content, &race.id));
+                    all.push((race.clone(), class, with, without));
                 }
             }
         }
         all
+    }
+
+    /// The school skills `start` is trained in, by id.
+    fn schools(content: &Content, start: &Start) -> BTreeSet<String> {
+        (start.skills.iter())
+            .map(|(id, _)| content.skill(id))
+            .filter(|s| (s.benefits.iter()).any(|b| b.effect == crate::skills::Effect::School))
+            .map(|s| s.id.clone())
+            .collect()
+    }
+
+    /// A wizard whose race's spell is not Evocation starts trained in that spell's school and
+    /// Evocation, and no other school (the wizard design §4, #3113).
+    #[test]
+    fn a_wizards_starting_school_is_trained_beside_evocation() {
+        let content = content();
+        let wizard = content.class("wizard").expect("wizard");
+        let evocation = content.skill_id("evocation").expect("evocation");
+        let mut checked = 0;
+        for race in &content.races().list {
+            let (school, _) = wizard.school(&content, &race.id).expect("a school");
+            if school == evocation {
+                continue;
+            }
+            let start = start(&content, &format!("{},female,wizard", race.id), 7);
+            let wanted: BTreeSet<String> = [school, evocation]
+                .into_iter()
+                .map(|s| content.skill(s).id.clone())
+                .collect();
+            assert_eq!(schools(&content, &start), wanted, "{}", race.id);
+            checked += 1;
+        }
+        assert!(checked > 0, "some race's spell is of another school");
+    }
+
+    /// A raced row's school is trained by the class's `school_dice`, added to what its `skills`
+    /// give that school: a wizard whose spell is Evocation rolls Evocation twice, summed (the
+    /// owner on #3113). On fixed dice, so every value is exact; the human's extra class skill
+    /// may land anywhere, so humans are left out.
+    #[test]
+    fn a_raced_school_adds_the_school_dice_to_the_class_skill() {
+        let mut files = ContentFiles::builtin();
+        files.edit_table("classes", |text| {
+            (text.replace("evocation = \"2d6+10\"", "evocation = 20"))
+                .replace("school_dice = \"2d6+10\"", "school_dice = 15")
+        });
+        let content = Content::load(&files).expect("valid content");
+        let wizard = content.class("wizard").expect("wizard");
+        let evocation = content.skill_id("evocation").expect("evocation");
+        let mut doubled = 0;
+        for race in content
+            .races()
+            .list
+            .iter()
+            .filter(|r| r.class_skill.is_zero())
+        {
+            let (school, dice) = wizard.school(&content, &race.id).expect("a school");
+            let start = start(&content, &format!("{},male,wizard", race.id), 3);
+            let class: i32 = (wizard.skills.iter())
+                .filter(|&&(s, _)| s == school)
+                .map(|&(_, d)| d.min())
+                .sum();
+            let value = start.skills.value(school).map(i32::from);
+            assert_eq!(value, Some(class + dice.min()), "{}", race.id);
+            doubled += usize::from(school == evocation);
+        }
+        assert!(doubled > 0, "some race's spell is Evocation");
     }
 
     /// Skills are rolled after everything else: the scores, the potentials, the character, the

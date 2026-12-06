@@ -511,6 +511,11 @@ cast path shares.
     auto, verbal and somatic, difficulty 11, degrees grown as Haste's; its status `bear_shaped` is
     a form (`form = "bear"`, docs/dev/status-effects.md "Forms"), ended early by *Resume your
     shape*. The druid's at level 1 (`talents/bear_shape.toml`); its scroll `scroll_of_bear_shape` (and so its grimoire) as Willow's sway's.
+  - **Mage armour** (`mage_armour`, #3111; docs/design/class-wizard.md §3): Conjuration, buff,
+    self, auto, verbal and somatic, difficulty 10, degrees grown and ranks as Willow's sway's; its
+    status `mage_armoured` gives Deflection (`combat.deflection`, docs/dev/status-effects.md), a
+    minute a degree, with no clause against body armour (armour already taxes a gestured spell).
+    No class grants it: anyone learns it from `scroll_of_mage_armour` or its grimoire.
   - **The data-only fourteen** (#998; the spell types design §7 entries 5, 7 to 10, 12, 13, 17,
     19, 20, 22, 23, 27, 28; tests `world/magic/spell_data_tests.rs` and the content tables in
     `content/spell_def.rs`): 4 Nightsight (buff, `cat_eyed`, one degree so no ladder; its ranks add three, the status's `max` 4, #1268); 5 Acid
@@ -533,8 +538,7 @@ cast path shares.
     is below 100, else the fastest). Each new buff's and hex's status has a glow row
     (`data/spell_glow.toml`: `cat_eyed`, `glamoured`, `renewing`, `pinned`, `frightened`,
     `silenced`, `transfixed`), so its bearer's glyph glows whatever laid it (a Trip's Pinned,
-    Intimidate's Frightened too), and Malison's `status_damage` rows name the
-    five new hex statuses. `spell_list_tests`' class check: a full caster three to twelve spells
+    Intimidate's Frightened too). `spell_list_tests`' class check: a full caster three to twelve spells
     (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: Mend, Mesmerise,
     Thunderclap, Bind, Sense the quick), of any level or kind: spells are not class-specific
     (the spell types design's Decisions), so Thunderclap, a damage spell, is the bard's.
@@ -901,7 +905,9 @@ cast path shares.
   (each hook ships with a user, but the rider: "Spell types" below took Numbing cold's): Sure
   hand (level 12, `spell_mod { reroll = 1 }`), Brimming (level 25, `spell_mod { dice = 1 }` and `spell_mana_percent` +10; systems `spells`
   and `mana`). The wizard's class talents: Scroll adept (at 1, reading −50 % and `spell_mod {
-  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), and nothing after level 1 (the wizard design §4,
+  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), one spell by race (at 1, the raced rows of
+  `classes/09-wizard.toml`, #3113; `ClassDef::raced`, and `ClassDef::school` with its
+  `school_dice` for the spell's school, beside Evocation), and nothing after level 1 (the wizard design §4,
   #3112: Empower, Arcane mastery, and Archmage are gone, and Blink, Shatter, Arcane bolt, Chain
   lightning, and Sunfire are spells it learns as anyone does); its bonus talents from Scholar and
   Spellcraft. Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler

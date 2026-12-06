@@ -354,9 +354,6 @@ description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, 
 [eyes_of_the_heights]
 description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.", of = "502ede" }
 
-[familiars_senses]
-description = { text = "Katsot apurieläimesi silmin ja haistat sen sieraimin, mikä väijyy pimeässä tai oven takana.", of = "d03c99" }
-
 [family_wealth]
 description = { text = "Synnyit rahaan: lähdet matkaan paljon suuremmalla kultamäärällä kuin useimmat, ja lisäksi muutama jalokivi.", of = "b2c32c" }
 
@@ -641,17 +638,11 @@ description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yri
 [lurk]
 description = { text = "Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä.", of = "3114fc" }
 
-[mage_armour]
-description = { text = "Voiman suojus ympärilläsi, kun et käytä haarniskaa: kimmotus +2 torjuntaasi.", of = "03514c" }
-
 [magic_missile]
 description = { text = "Voiman tikka, joka kiemurtelee jokaisen tiellään olevan ohi ja iskee olentoon, johon tähtäät (loitsu, maksaa manaa), eikä koskaan osu ohi.", of = "26537b" }
 
 [makers_mark]
 description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat ja korut ovat puolitoista kertaa arvokkaampia, mesenaattisi maksaa niistä enemmän, ja niihin mahtuu yksi lumous lisää.", of = "eb6a3d" }
-
-[malison]
-description = { text = "Noitumasi olento kärsii enemmän iskuistasi ja loitsuistasi, ja kun se kuolee noituutesi alla, noituus palaa sinulle manana.", of = "f2d2b5" }
 
 [many_eyed]
 description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, eikä juuri mikään jää sinulta huomaamatta, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "a3e0dd" }
