@@ -18,6 +18,11 @@ text = "Could not resume: {error:bare}. The old save was left in place."
 [game_saved]
 text = "Game saved."
 
+# A save made by another version of the world generator, said as the `error` of `could_not_resume_kept`
+# or `could_not_resume_left`.
+[other_generator]
+text = "this save was made with a different world generator and cannot be loaded"
+
 [snapshot_loaded]
 text = "Snapshot loaded."
 
