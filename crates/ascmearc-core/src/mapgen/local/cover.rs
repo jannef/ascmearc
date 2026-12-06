@@ -161,6 +161,7 @@ pub(super) fn grow(
         LandKind::Woods(woods) => super::woods::grow(land, &fields, &woods, ports, rng),
         LandKind::Terraces(terraces) => super::terraces::grow(land, &fields, setting, terraces),
         LandKind::Fen(levels) => super::fen::grow(land, &fields, &levels, ports),
+        LandKind::Fields(farm) => super::farm::grow(land, setting, farm),
     }
     if !fen {
         shores(land);

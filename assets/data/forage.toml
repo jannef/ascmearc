@@ -115,3 +115,13 @@ herbs = [
     { object = "henbane", weight = 1 },
     { object = "bog_myrtle", weight = 2 },
 ]
+
+[[ground]]
+landscape = "farmland"
+chance = 30
+count = "1d3"
+finds = [
+    { object = "turnip", weight = 3 },
+    { object = "apple", weight = 2 },
+    { object = "berries", weight = 1 },
+]

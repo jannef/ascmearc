@@ -1,0 +1,19 @@
+[[terrain]]
+id = "crop"
+plants = true
+name = "barley"
+description = "Barley standing waist high, whispering as the wind goes over it."
+glyph = '"'
+fg = "#d2bc5a"
+bg = "#2a2812"
+tint = 0.1
+bounce = "#e4d890"
+# Wading through standing barley: slow and rustling.
+move_cost = 130
+step_noise = 120
+
+[terrain.burn]
+burns = 18
+catch = { clear = 6, overcast = 8, rain = 40, heavy_rain = 150 }
+leaves = "scorched_earth"
+burning = "burning_grass"
