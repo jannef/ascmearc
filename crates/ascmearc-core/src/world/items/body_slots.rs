@@ -32,7 +32,7 @@ pub(crate) fn has_slot(
 impl World {
     /// The player's slot `id`: none for an id no slot has, or a slot that is not theirs
     /// ([`has_slot`]: another class's own, unless a talent opens it).
-    pub(super) fn own_slot(&self, id: &str) -> Option<SlotId> {
+    pub(in crate::world) fn own_slot(&self, id: &str) -> Option<SlotId> {
         let slot = self.content.slot_id(id)?;
         let class = self.state.character.as_ref().map(|c| c.spec.class.as_str());
         let mods = self.state.player().talent_mods(&self.content);

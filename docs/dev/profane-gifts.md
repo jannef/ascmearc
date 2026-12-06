@@ -113,7 +113,12 @@ hook (`docs/dev/progression.md`'s table has them all): `bars_slot` and `opens_sl
 `slots` area, `talent/slots.rs`; read in `world/items/body_slots.rs`, `docs/dev/equipment.md`
 "Barred and opened slots"), `unarmed_on_hit` (`offence`: bare hands' `on_hit`, `Actor::melee`),
 `vision` (`senses`: `WorldState::base_vision`), `kin_to` (`beast`: Beast-friend's rule by tag,
-`world/allies/beast_friend.rs::calms`), and `max_mana_percent` (`magic`: `Actor::mana_scaled`). The
+`world/allies/beast_friend.rs::calms`), and `max_mana_percent` (`magic`: `Actor::mana_scaled`).
+A gift's effect may say `needs = "slots"` (`content/profane.rs` `GiftEffectSpec`; the default for
+`bars_slot` and `opens_slot`, `TalentEffect::needs_slots`): its place goes in
+`TalentDef::needs_slots`, and the talents' sum leaves it out in a body without slots, one whose
+type is not `sapient` (a beast's form, docs/dev/status-effects.md "Forms"); the gift stays held.
+`unarmed_on_hit` rides a form's natural attacks too. The
 gifts: lesser `soft_footed`, `barrow_eyed`, `horned`, `hoofed`, `mere_eyed`; greater `clawed`,
 `many_fingered`, `dim_eyed`; dire `deep_eyed`, `fell_minded`; and Rat-king's court's
 `kin_to { tag = "vermin" }`. Their relations are written on the later of each pair (`hoofed`

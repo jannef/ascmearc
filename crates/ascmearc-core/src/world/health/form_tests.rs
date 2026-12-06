@@ -12,7 +12,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 /// Two forms of the tests' own: a bear's body and a kobold's.
-static FORMS: LazyLock<Arc<Content>> = LazyLock::new(|| {
+pub(super) static FORMS: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/status/990-bear_form.toml",
@@ -36,13 +36,13 @@ fn status(w: &World, id: &str) -> StatusId {
 }
 
 /// The player takes on form `id`.
-fn shape(w: &mut World, id: &str) {
+pub(super) fn shape(w: &mut World, id: &str) {
     let (player, s) = (w.state.player, status(w, id));
     w.afflict(player, s, 1, None, &mut Vec::new());
 }
 
 /// Form `id` leaves the player, as when it wears off.
-fn unshape(w: &mut World, id: &str) {
+pub(super) fn unshape(w: &mut World, id: &str) {
     let (player, s) = (w.state.player, status(w, id));
     let effect = *w.state.player().effects.get(s).expect("shaped");
     w.player_mut().effects.remove(s);

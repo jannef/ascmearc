@@ -51,6 +51,7 @@ cfg_if! {
         mod heal_tests;
         mod hold_tests;
         mod hunger_tests;
+        mod meld_tests;
         mod pipe_tests;
         mod rider_check_tests;
         mod magic_heal_tests;

@@ -1501,9 +1501,11 @@ impl World {
     /// `by_player`: the player killed it. Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
     fn creature_dies(&mut self, id: ActorId, by_player: bool, stoned: bool) -> Vec<Msg> {
-        let Some(actor) = self.state.actors.remove(&id) else {
+        let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
+        // Dead in a form, what was melded into it falls too (`world/health/form.rs`).
+        actor.unmeld_at_death(&self.content);
         // A named monster's death meets every quest after it, whoever caused it (design §8.4).
         let def = self.content.creature(actor.creature);
         if def.unique {
@@ -1536,7 +1538,6 @@ impl World {
             dropped.extend(self.drops_of(&actor));
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
-        let mut actor = actor;
         actor.pos = self.landing(&actor.level, actor.pos);
         // Stoned, it is a statue holding what it carried, and leaves no corpse (`statue.rs`).
         if stoned {

@@ -139,6 +139,9 @@ impl SharedMods {
 struct Kept {
     /// The content summed with, by address: another content sums afresh.
     content: usize,
+    /// Whether the body summed for has equipment slots: another body sums afresh
+    /// (`TalentDef::needs_slots`).
+    slotted: bool,
     /// Every talent's effects but those under a status.
     mods: Arc<TalentMods>,
     /// The statuses the held talents' `while` effects count under.
@@ -232,24 +235,35 @@ impl Talents {
 
     /// What every talent held does, summed ([`TalentMods`]), with the effects that count only
     /// under a status (`while`) counted while its holder suffers it (`effects`, its statuses):
-    /// the one place the condition is read, so no rule knows it exists. Talents the content no
-    /// longer has do nothing.
-    pub fn mods(&self, content: &Content, effects: &Effects) -> TalentMods {
-        self.sum(content, Some(effects))
+    /// the one place the condition is read, so no rule knows it exists. In a body without
+    /// equipment slots (`slotted` false: a beast's), the effects that need them lie dormant
+    /// (`TalentDef::needs_slots`). Talents the content no longer has do nothing.
+    pub fn mods(&self, content: &Content, effects: &Effects, slotted: bool) -> TalentMods {
+        self.sum(content, Some(effects), slotted)
     }
 
-    /// [`Talents::mods`], kept until the talents change: the same sum, shared. While a status
-    /// that one of their `while` effects counts under is held, summed afresh (rarely: a raging
-    /// berserker's), so the effects add up in the very order [`Talents::mods`] adds them.
-    pub fn mods_cached(&self, content: &Content, effects: &Effects) -> SharedMods {
+    /// Drops the kept sum, as the body it was summed for changes (`World::reshape`).
+    pub(crate) fn resum(&mut self) {
+        self.1 = ModsCache::default();
+    }
+
+    /// [`Talents::mods`], kept until the talents or the body change: the same sum, shared.
+    /// While a status that one of their `while` effects counts under is held, summed afresh
+    /// (rarely: a raging berserker's), so the effects add up in the very order
+    /// [`Talents::mods`] adds them.
+    pub fn mods_cached(&self, content: &Content, effects: &Effects, slotted: bool) -> SharedMods {
         let address = std::ptr::from_ref(content) as usize;
         let kept = self.1.0.get_or_init(|| Kept {
             content: address,
-            mods: Arc::new(self.sum(content, None)),
+            slotted,
+            mods: Arc::new(self.sum(content, None, slotted)),
             whiles: self.whiles(content),
         });
-        if kept.content != address || kept.whiles.iter().any(|s| effects.has(*s)) {
-            return SharedMods(Arc::new(self.mods(content, effects)));
+        if kept.content != address
+            || kept.slotted != slotted
+            || kept.whiles.iter().any(|s| effects.has(*s))
+        {
+            return SharedMods(Arc::new(self.mods(content, effects, slotted)));
         }
         SharedMods(kept.mods.clone())
     }
@@ -267,8 +281,8 @@ impl Talents {
     }
 
     /// What every talent held does, summed, with the `while` effects whose status `effects`
-    /// holds (none without `effects`).
-    fn sum(&self, content: &Content, effects: Option<&Effects>) -> TalentMods {
+    /// holds (none without `effects`), and those that need slots only when `slotted`.
+    fn sum(&self, content: &Content, effects: Option<&Effects>, slotted: bool) -> TalentMods {
         let mut mods = TalentMods::default();
         if self.0.is_empty() {
             return mods;
@@ -281,7 +295,10 @@ impl Talents {
             };
             let def = book.get(id);
             let gift = stars.is_some_and(|t| t == def.tree);
-            for effect in &def.effects {
+            for (i, effect) in def.effects.iter().enumerate() {
+                if !slotted && def.needs_slots.contains(&i) {
+                    continue;
+                }
                 if gift {
                     mods.gift_reach.note(content, effect);
                 }
@@ -600,7 +617,7 @@ impl<'a> Candidate<'a> {
             Need::Class(id) => self.class == Some(id.as_str()),
             // Held from any source: a class's table or a gift (both are talents held).
             Need::Active(active) => (self.talents)
-                .mods_cached(content, &Effects::default())
+                .mods_cached(content, &Effects::default(), true)
                 .has_active(*active),
             Need::Animal(id) => self.sign.is_some_and(|s| s.is_animal(id)),
             Need::Element(id) => self.sign.is_some_and(|s| s.is_element(id)),
@@ -771,7 +788,10 @@ mod tests {
         let mut rage = Effects::default();
         rage.add(raging, content.status(raging), 1, None);
         let same = |t: &Talents, effects: &Effects| {
-            assert_eq!(*t.mods_cached(&content, effects), t.mods(&content, effects));
+            assert_eq!(
+                *t.mods_cached(&content, effects, true),
+                t.mods(&content, effects, true)
+            );
         };
         let mut talents = Talents::default();
         same(&talents, &calm);
@@ -781,8 +801,8 @@ mod tests {
         same(&talents, &calm);
         same(&talents, &rage);
         assert_ne!(
-            talents.mods(&content, &calm),
-            talents.mods(&content, &rage),
+            talents.mods(&content, &calm, true),
+            talents.mods(&content, &rage, true),
             "the rage counts"
         );
         same(&talents, &calm);
@@ -791,7 +811,24 @@ mod tests {
         talents.forget("wild_guard");
         same(&talents, &calm);
         talents.forget("hardy");
-        assert_eq!(*talents.mods_cached(&content, &calm), TalentMods::default());
+        assert_eq!(
+            *talents.mods_cached(&content, &calm, true),
+            TalentMods::default()
+        );
+    }
+
+    /// A sum kept for a body with slots is not handed to one without.
+    #[test]
+    fn the_kept_sum_follows_the_body() {
+        let content = crate::test_support::builtin();
+        let calm = Effects::default();
+        let mut talents = Talents::default();
+        talents.take("extra_arm", None);
+        let _ = talents.mods_cached(&content, &calm, true);
+        assert_eq!(
+            *talents.mods_cached(&content, &calm, false),
+            talents.mods(&content, &calm, false)
+        );
     }
 
     #[test]

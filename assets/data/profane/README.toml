@@ -13,7 +13,10 @@
 #   line          said as it takes, before "You are <name>."
 #   effects       talent effects (../talents/README.toml), never one handed out once that could
 #                 not be taken back cleanly (`max_hp_per_levels`, `weapon_values`, `extra_pick`,
-#                 `starting_gold`, `companion`, ...): `stat` is the one hand-out allowed
+#                 `starting_gold`, `companion`, ...): `stat` is the one hand-out allowed. An
+#                 effect may say `needs = "slots"`: it lies dormant in a body without equipment
+#                 slots (a beast's form, ../rules/polymorph.toml); `bars_slot` and `opens_slot`
+#                 need them without saying so
 # and may define:
 #   undone        said when another gift's `replaces` or `undoes` takes it (required then)
 #   instead       said in place of its own line when its `undoes` takes a gift held (required

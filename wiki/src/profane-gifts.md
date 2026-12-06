@@ -176,6 +176,9 @@ Some gifts change more than your numbers:
   an off hand holds, a light weapon or a shield; the tail holds a light weapon and nothing else.
   How they fight beside your two hands: [More than two hands](fighting-styles.md#more-than-two-hands).
   If the gift is ever taken away, what the limb held falls to the floor.
+- **In another shape.** Every gift stays with you in a [shape](polymorph.md#gifts-in-a-shape).
+  In a beast's body, the gifts that bar or open a slot do nothing until you take your own body
+  back.
 - **Claws.** [Clawed](#talent-clawed) bare hands hit harder and can make a foe
   [bleed](status-effects.md#bleeding). With a weapon in your hand the claws do nothing.
 - **Eyes.** [Deep-eyed](#talent-deep-eyed) gives you the eyes of the

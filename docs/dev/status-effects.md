@@ -32,8 +32,21 @@ actor's own. Hit points keep their share of the maximum both ways. Readers of th
 carry, resistances, hide, light-blindness), and `WorldState::base_vision` with its eyes, below a
 talent's; hunger's rotten food, the pipe, and race recipes read `species_of`. A body whose type is
 not `sapient` (`content::SAPIENT`; the player's own type is) cannot take `[beast] blocks` of
-`data/rules/polymorph.toml`: `World::refuse_in_body`, asked first in `refuse_blocked`.
-`Underneath` is left out of saves while `None`.
+`data/rules/polymorph.toml`, and no form the `[temporary] blocks` (`pick_up`, `drop`, `drink`):
+`World::refuse_in_body`, asked first in `refuse_blocked`. **Melding** (#3033,
+`world/health/meld_tests.rs`): as a form begins from the own body, `reshape` moves
+`Actor::inventory` and `Actor::equipment` whole into `Underneath` (a form after a form keeps the
+stash), so no reader sees them and they give nothing; as the own body comes back they return as
+they were, letters and slots unchanged, and a stack gained in the form is joined after them
+(`object::add_to_inventory`); then, for the player, `World::shed_unfitting` once for the own body (a gift given in
+the form settles: docs/dev/equipment.md "Barred and opened slots"; a change of species to a
+beast's type in the form drops all that is worn). `reshape` drops the kept talent
+sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a body that is not
+`sapient` a talent's `needs_slots` effects lie dormant (docs/dev/profane-gifts.md "The body").
+A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`
+(`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
+form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`). `Underneath` is left out of saves while `None`, and
+its stash while empty.
 
 Status effects and healing (M24, #138; **diseases, #139,
 build on this**): statuses are data, `data/status/` (`content/status.rs`: `StatusDef` with
