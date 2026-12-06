@@ -36,10 +36,6 @@ pub(super) fn text(effect: &BeastEffect) -> String {
              spells)",
             signed(*to_hit)
         ),
-        BeastEffect::SharesFavouredPrey => "your companion's attacks at your favoured prey \
-                                            carry your Favoured prey bonus, to hit and damage \
-                                            (Master hunter's too)"
-            .into(),
         BeastEffect::BeastFriend => "creatures of animal factions are neutral to you until you \
                                      attack one of that type"
             .into(),

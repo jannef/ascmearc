@@ -123,10 +123,6 @@ impl World {
                 self.say(msg::classes::RIG_WHAT_WHERE);
                 Spent::Nothing
             }
-            (ClassActive::Scribe, _) => {
-                self.say(msg::classes::WRITE_WHICH_SPELL);
-                Spent::Nothing
-            }
         };
         self.pay_in_blood(blood, events);
         done

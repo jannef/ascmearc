@@ -174,10 +174,14 @@ fn a_bite_in_a_fight_builds_anyone_else_none() {
 
 #[test]
 fn the_resource_talents_need_their_class_and_level() {
-    let pick = |spec: &str, level: u8, talent: &str| {
+    // `smite`: the player holds Smite, the Mynster's gift (#3115), as Zealot needs.
+    let pick_holding = |spec: &str, level: u8, talent: &str, smite: bool| {
         let spec: CharacterSpec = spec.parse().expect("a character");
         let mut w =
             World::with_character(CONTENT.clone(), "den", Some(1), Some(&spec)).expect("world");
+        if smite {
+            w.player_mut().talents.take("smite", None);
+        }
         let step = (w.content().experience().threshold(level) / 200).max(1);
         while w.player_level() < level {
             w.grant_xp(step);
@@ -193,6 +197,7 @@ fn the_resource_talents_need_their_class_and_level() {
         run(&mut w, &format!("talent:{talent}"));
         w.state.player().talents.holds(talent, None)
     };
+    let pick = |spec: &str, level: u8, talent: &str| pick_holding(spec, level, talent, false);
     assert!(pick("human,male,berserker", 6, "battle_trance"));
     assert!(
         !pick("human,male,berserker", 5, "battle_trance"),
@@ -206,7 +211,10 @@ fn the_resource_talents_need_their_class_and_level() {
     assert!(!pick("human,male,thief", 12, "steady_hand"));
     assert!(pick("human,male,ascetic", 18, "inner_calm"));
     assert!(!pick("human,male,ranger", 18, "inner_calm"));
-    assert!(pick("human,male,paladin", 6, "zealot"));
-    assert!(!pick("human,male,paladin", 5, "zealot"), "too early");
+    assert!(pick_holding("human,male,paladin", 6, "zealot", true));
+    assert!(
+        !pick_holding("human,male,paladin", 5, "zealot", true),
+        "too early"
+    );
     assert!(!pick("human,male,warrior", 6, "zealot"), "holds no Smite");
 }

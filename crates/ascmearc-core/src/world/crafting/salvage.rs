@@ -81,7 +81,8 @@ pub fn salvageable(content: &Content, stack: &Stack) -> bool {
 
 /// The percent of a made material's grams salvage gives `actor` back: `data/rules/salvage.toml`'s
 /// `yield`, or the holder's Waste not where that is more (`CraftMods::salvage_percent`; the
-/// craftsperson design §7.3). The one read, for the work and for Eye for the make's line.
+/// craftsperson design §7.3). The one read, for the work and for the make lines
+/// (`PerceptionView::describe_item`).
 pub fn salvage_percent(content: &Content, actor: &crate::world::Actor) -> u8 {
     let percent = content.salvage().map_or(0, |s| s.percent);
     percent.max(actor.talent_mods(content).craft.salvage_percent)

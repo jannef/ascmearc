@@ -11,8 +11,8 @@
 //! draw), and with Master thief threatens a critical sooner; a hit builds the attacker's
 //! resources and marks the player's Dexterity (training stream).
 //!
-//! The ranger's Favoured prey is here too: against the creature type the player has killed most
-//! ([`crate::world::Quests::prey`]), its attacks hit likelier and do more damage.
+//! Sworn foe is here too: against a creature whose type carries a sworn tag, the player's attacks
+//! hit likelier and do more damage.
 
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
@@ -231,10 +231,10 @@ impl World {
         self.weapon_trigger(attacker, Trigger::SneakAttack, fired, events);
     }
 
-    /// `profile` of an attack by `attacker` at `target`, with Favoured prey's to-hit and damage
-    /// when the player makes it at a creature of the type they have killed most, and Sworn
-    /// foe's at one whose type carries the tag it was taken for (each tag sworn adds), and the
-    /// oath table's `sworn_foes` once at a creature any of those tags answers for.
+    /// `profile` of an attack by `attacker` at `target`, with Sworn foe's to-hit and damage when
+    /// the player makes it at a creature whose type carries the tag it was taken for (each tag
+    /// sworn adds), and the oath table's `sworn_foes` once at a creature any of those tags
+    /// answers for.
     pub(in crate::world) fn favoured(
         &self,
         attacker: ActorId,
@@ -261,15 +261,6 @@ impl World {
         if sworn {
             profile.to_hit += mods.offence.sworn_foes.0;
             profile.bonus += mods.offence.sworn_foes.1;
-        }
-        let (to_hit, damage) = mods.offence.favoured_prey;
-        if (to_hit, damage) == (0, 0) {
-            return profile;
-        }
-        let prey = self.state.quests.prey();
-        if creature.is_some_and(|c| prey == Some(self.content.family_key(c))) {
-            profile.to_hit += to_hit;
-            profile.bonus += damage;
         }
         profile
     }

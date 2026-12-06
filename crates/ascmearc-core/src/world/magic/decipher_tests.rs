@@ -1,6 +1,6 @@
 //! Making out a scroll (#1024): who reads at once and who makes the check,
-//! what a failure costs and keeps, the marks, and what the rule leaves alone: identify's list,
-//! Scribe, and the study odds.
+//! what a failure costs and keeps, the marks, and what the rule leaves alone: identify's list
+//! and the study odds.
 
 use super::caster_tests::sp;
 use crate::action::{ReadTarget, parse_actions};
@@ -334,36 +334,6 @@ fn a_failed_scroll_of_identify_identifies_nothing_and_is_kept() {
 #[test]
 fn a_made_scroll_of_identify_identifies_and_is_used_up() {
     assert_eq!(identify_frost(true), (0, false));
-}
-
-#[test]
-fn scribe_asks_no_check_and_what_it_writes_reads_by_the_rule() {
-    let scribe = |reader, seed| {
-        let mut w = world("\"blank_scroll\"", reader, seed);
-        let me = w.player_mut();
-        me.talents.take("scribe", None);
-        me.spells.insert(sp("fireball"), 1);
-        me.mana = me.mana_base;
-        let rng = draws(&w);
-        run(&mut w, "scribe:fireball");
-        assert_eq!(rng, draws(&w), "writing rolls nothing");
-        assert_eq!(carried(&w, "scroll_of_fireball"), 1, "written");
-        assert_eq!(marks(&w, "decipher_script"), 0);
-        w
-    };
-    // The writer knows their own spell: it reads at once, whatever their Decipher script.
-    for seed in 0..40 {
-        let reader = Some(10);
-        let mut w = scribe(reader, seed);
-        run(&mut w, "read:a:6,1");
-        assert!(!said(&w, SWIMS));
-        assert_eq!(carried(&w, "scroll_of_fireball"), 0);
-        let marks = marks(&w, "decipher_script");
-        assert!(
-            (1..=2).contains(&marks),
-            "a known spell still marks, and the read: {marks}"
-        );
-    }
 }
 
 /// A reader at 10 (or untrained) who knows haste, their check rigged to fail were it drawn.

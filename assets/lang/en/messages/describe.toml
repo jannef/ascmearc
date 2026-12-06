@@ -1,7 +1,7 @@
 # An item's description (`magic/describe.rs`): the describe screen's lines and the wiki's, a line
 # each: what it is and its gems, its base stats, its numbers, an affix's effect (`does_*`, also
 # the enchanting choice's and the wiki's), a grimoire's, a wand's, a rod's, and a potion's lines,
-# what it can bear, its maker's mark, and what the Eye for the make reads of it (`make_*`). Ids
+# what it can bear, its maker's mark, and what one trained in its profession reads of its make (`make_*`). Ids
 # alphabetical (`docs/dev/localization.md` "Literal lines"), the plain ones first, then the
 # tables. A unique item's power and lore are the data's, said as literal lines.
 #

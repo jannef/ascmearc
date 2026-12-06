@@ -4,7 +4,6 @@ expression: shown
 ---
  You open the door.
  An altar stands here.
-
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Birth sign                                               │
@@ -16,9 +15,10 @@ expression: shown
                     │ Skills                                                   │
                     │   d  Decipher           no unknown scroll                │
                     │   e  Heal               nothing to treat                 │
-                    │   f  Salvage            on something you carry           │
+                    │   f  Scribe             a scroll of a spell you know     │
+                    │   g  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   g  Shield bash        you hold no shield               │
+                    │   h  Shield bash        you hold no shield               │
                     │                                                          │
                     │ This is not your god's altar. To pray here is to forsake │
                     │ your god.                                                │
@@ -26,5 +26,6 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │                                                          │
+                    │ a-h or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -95,4 +95,3 @@ warmth_flows_from_hands = { text = "Lämpö virtaa käsistäsi.", of = "80bff0" 
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
 will_holds = { text = "{who:Gen} tahto kestää.", of = "f4cbb2" }
 works_on_nothing_carried = { text = "`{id:bare}` ei toimi millään kantamallasi.", of = "f3e5c4" }
-write_which_spell = { text = "Minkä loitsun kirjoitat? Nimeä jokin osaamasi: `scribe:fireball`.", of = "3e1724" }

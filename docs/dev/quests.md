@@ -26,8 +26,7 @@ offered only when `World::offers` it: the player's band meets its `requires_alig
 giver who scorns them still offers it, #692); `complete` makes the quest's
 `alignment` shift, `docs/dev/alignment.md`); `Quests` in
 `WorldState` (records by quest id: stage, completed, counted, reached, roll; the kill tally by
-level and creature id, for every type (#244: the ranger's Favoured prey reads it too), `prey`,
-the type killed most, the first to get there of those tied, and `slain`, the unique types that
+level and creature id, for every type, and `slain`, the unique types that
 died), each left out of the JSON while empty so runs without quests hash as before. Hooks:
 `fight.rs::creature_dies` (every creature death, at any hand) adds a dying unique type to
 `Quests::slain`, and a kill goal on a unique type (a named monster; `count` 1, checked at load)
@@ -108,7 +107,7 @@ fixtures in Cēaptūn (Godgifu gives a creature pick, a tag pick, and two varian
 Fennmynster and Fyrdelf) and the arena (a kobold made the demilich, a shared unique).
 **Bounties' talent** (the `bounties` tag folded into `talk` and `combat`, #773; Quarry sense was
 cut in #774): Sworn foe (weaponcraft, `choice = "tag"`, a new `talent::Choice::Tag` over the kinds of creature, `Content::foe_kinds`;
-`sworn_foe { to_hit, damage }`, read in `World::favoured` beside Favoured prey; the oath table's
+`sworn_foe { to_hit, damage }`, read in `World::favoured`; the oath table's
 `sworn_foes`, docs/dev/oaths.md). Tests:
 `world/people/quest_roll_tests.rs`.
 **Creature tags** (#421, #441): a creature file's `tags = ["goblin", "archer"]` (plain

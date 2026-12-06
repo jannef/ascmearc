@@ -112,12 +112,6 @@ pub enum Power {
         lit_from: u16,
         to_hit: i32,
     },
-    /// A creature its shot strikes becomes its wielder's companion's quarry, set on at once as
-    /// by Sic 'em, for nothing, and each bite the companion lands on its quarry gives the wielder
-    /// `per_bite` of `resource` (`{ quarry = { resource = "focus", per_bite = 1 } }`, Fēolaga's,
-    /// #2118; on a launcher only): read where a missile's blow and a blow's hit are resolved
-    /// (`world/allies/quarry.rs`).
-    Quarry { resource: ResourceId, per_bite: u16 },
     /// The onset (Onrǣs', #2123; `{ onset = true, knockback = 1, noise = 200 }`, on worn
     /// armour): its wearer's Charge costs nothing and goes as far as they see, a charge's blow
     /// that hits drives the one struck back `knockback` cells (Staggered when it cannot be
@@ -705,8 +699,6 @@ struct PowerSpec {
     burst: Option<BurstSpec>,
     /// A bane of its shots against creatures larger than a size (a launcher's).
     feller: Option<FellerSpec>,
-    /// Its shots set the wielder's companion on what they strike (a launcher's).
-    quarry: Option<QuarrySpec>,
     /// How many times its wielder's level the debt it keeps may reach (a Tally).
     tally: Option<u8>,
     /// What each hit taken from a creature adds to its damage against that creature (a Grudge).
@@ -770,14 +762,6 @@ struct BurstSpec {
 struct FellerSpec {
     larger_than: String,
     bonus: i32,
-}
-
-/// A `quarry` power as data: `{ resource = "focus", per_bite = 1 }`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct QuarrySpec {
-    resource: String,
-    per_bite: u16,
 }
 
 /// Parses the uniques table (`table`: its files in order), against `content`'s objects,
@@ -994,7 +978,7 @@ fn off_tier(
 /// armour), `thrust` (1 to 100, on a melee weapon), `tally`, `grudge`, and `oath` (with
 /// `hp_per_point`), each on a weapon, `root` (with a `renew`), `shrive` (perhaps with a
 /// `critical`, on a weapon), `wakes` (with `every` and a `resource`), `roar` (with `status`,
-/// `turns`, and `noise`, on a weapon), `credit`, `burst`, `feller`, and `quarry` (each on a
+/// `turns`, and `noise`, on a weapon), `credit`, `burst`, and `feller` (each on a
 /// launcher), `pilfer` (perhaps with `contest`, `disarm`, and `skill`), `approach`,
 /// `fork` (with `percent`, on a weapon), `spread` (on a weapon), `nightside` (with `lit_from`
 /// and `to_hit`), `momentum` (with `die`, on worn armour), `gather`, `parley` (with `difficulty`,
@@ -1032,7 +1016,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         p.credit.is_some(),
         p.burst.is_some(),
         p.feller.is_some(),
-        p.quarry.is_some(),
         p.pilfer.is_some(),
         p.approach.is_some(),
         p.fork.is_some(),
@@ -1048,7 +1031,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     ];
     if named.iter().filter(|&&n| n).count() != 1 {
         return Err(
-            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `cast`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `quarry`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
+            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `cast`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
                 .into(),
         );
     }
@@ -1527,17 +1510,16 @@ fn wielded_power(
     }))
 }
 
-/// The power of a launcher's own a `power` table names, if it names one (`burst`, `feller`,
-/// `quarry`), checked: on a launcher; a burst's spell a damage spell, its radius 0 to 3 and its
-/// damage a roll; a feller's size one of `data/sizes.toml` and its bonus above 0; a quarry's
-/// resource one of `data/resources.toml` and its `per_bite` above 0.
+/// The power of a launcher's own a `power` table names, if it names one (`burst`, `feller`),
+/// checked: on a launcher; a burst's spell a damage spell, its radius 0 to 3 and its damage a
+/// roll; a feller's size one of `data/sizes.toml` and its bonus above 0.
 fn launcher_power(
     p: &PowerSpec,
     def: &ObjectDef,
     content: &Content,
 ) -> Result<Option<Power>, String> {
-    let named = ["burst", "feller", "quarry"];
-    let given = [p.burst.is_some(), p.feller.is_some(), p.quarry.is_some()];
+    let named = ["burst", "feller"];
+    let given = [p.burst.is_some(), p.feller.is_some()];
     let Some(at) = given.iter().position(|&g| g) else {
         return Ok(None);
     };
@@ -1561,26 +1543,15 @@ fn launcher_power(
             ice: burst.ice,
         })));
     }
-    if let Some(feller) = &p.feller {
-        let larger_than = (content.size_index(&feller.larger_than))
-            .ok_or_else(|| format!("power: unknown size `{}`", feller.larger_than))?;
-        if feller.bonus <= 0 {
-            return Err("power: a `feller`'s `bonus` is above 0".into());
-        }
-        return Ok(Some(Power::Feller {
-            larger_than,
-            bonus: feller.bonus,
-        }));
+    let feller = p.feller.as_ref().expect("the one named");
+    let larger_than = (content.size_index(&feller.larger_than))
+        .ok_or_else(|| format!("power: unknown size `{}`", feller.larger_than))?;
+    if feller.bonus <= 0 {
+        return Err("power: a `feller`'s `bonus` is above 0".into());
     }
-    let quarry = p.quarry.as_ref().expect("the one named");
-    let resource = (content.resource_id(&quarry.resource))
-        .ok_or_else(|| format!("power: unknown resource `{}`", quarry.resource))?;
-    if quarry.per_bite == 0 {
-        return Err("power: a `quarry`'s `per_bite` is above 0".into());
-    }
-    Ok(Some(Power::Quarry {
-        resource,
-        per_bite: quarry.per_bite,
+    Ok(Some(Power::Feller {
+        larger_than,
+        bonus: feller.bonus,
     }))
 }
 
