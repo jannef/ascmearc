@@ -21,7 +21,7 @@
 //! - **Healing** ([`Effects::regen`]): the slowest `regen` of its statuses.
 //! - **Fighting** ([`Effects::sharpen`], [`Effects::defence`]): while it lasts, a status adds its
 //!   `combat` to-hit and damage to every attack and its Dodge and Parry to Defence, as a combat
-//!   stance does.
+//!   stance does; its Deflection ([`Effects::deflection`]) joins worn magic's.
 //! - **Blows** ([`Effects::blows`], `World::retaliate`): a status may add a rider to its
 //!   sufferer's melee blows, or strike back whoever lands one on it.
 //! - **Slowness** ([`Effects::slow`]): each status multiplies the price of every action by its
@@ -304,6 +304,14 @@ impl Effects {
             .map(|e| content.status(e.status).combat)
             .flat_map(|c| [(Category::Dodge, c.dodge), (Category::Parry, c.parry)])
             .filter(|&(_, bonus)| bonus != 0)
+    }
+
+    /// What its statuses add to its Deflection (Mage armour), added up: summed with its worn
+    /// magic's and talents' Deflection into one bonus (`Actor::defence`).
+    pub fn deflection(&self, content: &Content) -> i32 {
+        (self.0.iter())
+            .map(|e| content.status(e.status).combat.deflection)
+            .sum()
     }
 
     /// What its statuses add on top of a held shield's Defence (Walled).

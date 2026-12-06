@@ -521,8 +521,14 @@
 #                                 `unholy` dice more on a creature rules/smite.toml calls unholy, and
 #                                 the `aim` stat's modifier added to hit (its cost is the
 #                                 talent's `resource`: zeal)
-#   holy_wrath { dice }           every blow, shot, or throw that hits an unholy target rolls the
-#                                 dice more, of its kind, resisted but never soaked
+#   holy_wrath { dice, stamina, mana, status }   the active Holy wrath (`use:holy_wrath`), a
+#                                 toggle: on, the `status` (a wait's time; refused, free, without a
+#                                 turn's price), off again for no time. Each tick of the status (a
+#                                 base turn) takes `stamina` and `mana`, and it ends when either
+#                                 cannot be paid. While on, a melee attack strikes every hostile
+#                                 beside (Whirl's loop), and every blow, shot, or throw that hits
+#                                 an unholy target rolls the dice more, of its kind, resisted but
+#                                 never soaked
 #   roundhouse                    the active Roundhouse (`use:roundhouse`, one kick's time; what
 #                                 it costs is the talent's `resource`: two stamina): a kick at every
 #                                 hostile beside it, clockwise from the north
@@ -573,7 +579,6 @@
 #   The Spellcraft tree's (the magic design §10, docs/dev/spells.md):
 #   study { bonus, percent }      studying a spell: bonus points on the check, that percent more
 #                                 time (negative: less); each default 0, not all 0
-#   deflection_unarmoured { value }   Deflection, only while nothing is worn in a body armour slot
 #   corpse_harmless               a fresh corpse's own harm (on_eat sickness, vomiting) never
 #   meal_heals { object, dice }   eating that object (no object: a fresh corpse) heals dice too
 #   craves                        from the pick on it craves as the ratfolk do, counted from

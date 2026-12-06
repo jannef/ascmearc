@@ -437,11 +437,35 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let mut around = self.hostiles_beside();
+        let around = self.hostiles_beside();
         if around.is_empty() {
             self.say(msg::combat::NOBODY_BESIDE_YOU);
             return Spent::Nothing;
         }
+        let me = self.state.player();
+        let melee = me.attack_skills(&content, AttackKind::Melee, None);
+        let with = me.weapon_item(&content);
+        let base = self.attack_price(player, ActionKind::Melee, with, melee);
+        self.pay_active(id, events);
+        self.strike_around(around, from, to_hit, events);
+        self.exert(ActionKind::Melee);
+        Spent::Turn(self.active_price(id, base))
+    }
+
+    /// A blow at each of `around` (hostiles beside the player, as [`World::hostiles_beside`]
+    /// lists them), clockwise from `from`, each at `to_hit` more, with each the free blows the
+    /// end of an attack brings; with a weapon in each hand the blades take turns. Whirl's and
+    /// Staff sweep's loop ([`World::sweep`]), and a melee attack's while Holy wrath is on
+    /// (`world/classes/holy_wrath.rs`). Prices and spends nothing.
+    pub(in crate::world) fn strike_around(
+        &mut self,
+        mut around: Vec<(ActorId, bool)>,
+        from: Dir,
+        to_hit: i32,
+        events: &mut Vec<Event>,
+    ) {
+        let content = self.content.clone();
+        let player = self.state.player;
         // Clockwise from `from`: the list is clockwise from the north.
         let here = self.player_pos();
         let turn = |pos: Pos| {
@@ -451,11 +475,7 @@ impl World {
             (i + Dir::ALL.len() - start) % Dir::ALL.len()
         };
         around.sort_by_key(|&(t, _)| self.state.actors.get(&t).map_or(0, |a| turn(a.pos)));
-        let me = self.state.player();
-        let melee = me.attack_skills(&content, AttackKind::Melee, None);
-        let with = me.weapon_item(&content);
-        let base = self.attack_price(player, ActionKind::Melee, with, melee);
-        self.pay_active(id, events);
+        let melee = (self.state.player()).attack_skills(&content, AttackKind::Melee, None);
         for (i, (target, seen)) in around.into_iter().enumerate() {
             if self.state.death.is_some() {
                 break;
@@ -479,8 +499,6 @@ impl World {
             };
             self.after_attack(player, target, super::free_blow::parried(blow), events);
         }
-        self.exert(ActionKind::Melee);
-        Spent::Turn(self.active_price(id, base))
     }
 
     /// A weapon active's shot at `at` with the missile weapon and ammunition the player has

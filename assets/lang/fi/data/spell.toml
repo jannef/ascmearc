@@ -354,6 +354,13 @@ message = { text = "Salama loikkaa käsistäsi!", of = "7169b4" }
 verb = { text = "kärventää", of = "6fdbe3" }
 you = { text = "kärvennät", of = "b4af6a" }
 
+[mage_armour]
+description = { text = "Väreilevä voiman suojus sulkeutuu ympärillesi joksikin aikaa: iskut kimpoavat siitä useammin.", of = "d6f142" }
+
+[mage_armour.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [magic_missile]
 description = { text = "Voiman tikka, joka kiertää jokaisen tiellään olevan ja iskee olentoon, johon tähtäät, eikä koskaan osu ohi.", of = "11db98" }
 

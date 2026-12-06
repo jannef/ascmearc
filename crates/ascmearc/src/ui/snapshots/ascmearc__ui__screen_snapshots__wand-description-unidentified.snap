@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  There are several objects here. (×2)
- You pick up an alder wand and a bone wand.
+ You pick up a birch wand and a copper wand.
 
 
 
@@ -12,9 +12,9 @@ expression: shown
 
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
-                  │ - Alder wand                                                 │
+                  │ - Birch wand                                                 │
                   │                                                              │
-                  │ Alder wand · wood · 200 g                                    │
+                  │ Birch wand · wood · 200 g                                    │
                   │                                                              │
                   │ Readied: missile weapon                                      │
                   │                                                              │

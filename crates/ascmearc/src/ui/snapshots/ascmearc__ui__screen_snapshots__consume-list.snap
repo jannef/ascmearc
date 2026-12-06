@@ -16,9 +16,9 @@ expression: shown
            │ Food                                                                       │
            │ > a - % 2 loaves of bread                                           800 g  │
            │ Potions                                                                    │
-           │   b - ! 2 pearly red potions (lying here)                           500 g  │
-           │   c - ! a slimy blue potion (lying here)                            250 g  │
-           │   d - ! a streaked gold potion (lying here)                         250 g  │
+           │   b - ! 2 milky red potions (lying here)                            500 g  │
+           │   c - ! a steaming blue potion (lying here)                         250 g  │
+           │   d - ! a mucky gold potion (lying here)                            250 g  │
            │                                                                            │
            │ a-d or Enter consume   Esc cancel                                          │
            └────────────────────────────────────────────────────────────────────────────┘

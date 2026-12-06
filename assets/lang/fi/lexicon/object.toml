@@ -567,6 +567,8 @@ scroll_of_lightning = "salaman käärö/1"
 grimoire_of_lightning = { word = "salaman loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_magic_missile = { word = "taikanuolen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_magic_missile = { word = "taikanuolen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_mage_armour = { word = "taikapanssarin käärö/1", forms = { material = "paperinen" } }
+grimoire_of_mage_armour = { word = "taikapanssarin loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_mend = { word = "lievityksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_mend = { word = "lievityksen loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_mesmerise = { word = "lumokatseen käärö/1", forms = { material = "paperinen" } }

@@ -598,8 +598,8 @@ Some give more besides their power, as the table says: an immunity or a weakness
 [bashes](abilities.md#ability-shield-bash), going [unseen](creature-tricks.md#when-you-are-invisible), or a darkness about you: while you wear it, every light within
 that many cells of you gives no light, the lamps, the fires, and the lights others carry, your
 own too. Nothing is used up: the lights shine again once you are gone or take it off.
-Hǣrsceorp counts as no body armour at all, so [Mage armour](class-wizard.md#talent-mage-armour)
-and [Step of the wind](class-ascetic.md#talent-step-of-the-wind) work in it.
+Hǣrsceorp counts as no body armour at all, so [Step of the wind](class-ascetic.md#talent-step-of-the-wind)
+works in it.
 The Oath's melee hits also build a second point of zeal, 2 a hit in place of 1.
 
 One has no power at all, only rules of its own: Swīge keeps a silence about its wearer. Nobody
