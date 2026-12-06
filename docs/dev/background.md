@@ -141,12 +141,16 @@ at their side (`World::companion()`, made in `begin` before the story). `backgro
 2. the pool: if a line with `only` fits, the fitting `only` lines (they are common, so they
    force the chapter whatever the tier: Family wealth's `old_money`, Father's sword's
    `fathers_blade_told`); else the lines of the tier drawn that fit, falling a tier at a time to
-   common (whose plain line always fits);
+   common (whose plain line always fits). A line "fits" also only if its stat points, on the
+   scores the lines before it left, keep every need of a talent held that held as the story
+   began (`breaks_a_talent`, `talent::unmet` on `Witness::candidate`, #3054): the creation picks
+   are taken before the story, since it reads them, so the story must not break one;
 3. the line: `rng.below(total weight)`;
 4. its effects' dice in order: gold and skill dice, an item's alternative (`KitItem::pick`) and a
    magic item's loot draws (`loot::make` of the kit row at `kit::ITEM_LEVEL`, identified).
 
-The tags it sets are known to the chapters after it. Nothing is counted across chapters, capped,
+The tags it sets are known to the chapters after it, and its stat points to their pools. Nothing
+else is counted across chapters, capped,
 dropped, or drawn again. The `only` rule is a
 little stronger than the issue's wording ("an `only` line fitting narrows the pool"): it applies
 whatever tier was drawn, so the heritage talents always force their lines.

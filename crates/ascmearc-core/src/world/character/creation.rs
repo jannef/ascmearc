@@ -11,8 +11,10 @@
 //! kit) takes none, so walks recorded before creation picks keep their hashes.
 //!
 //! Character creation's Talents step reads a **drafted** run ([`World::draft`]): the run as it
-//! would start, its picks still due, so prerequisites see exactly the character the run gets
-//! (scores, skills, the class's level 1 abilities, the sign's gifts).
+//! would start, its picks still due, so prerequisites see the character the run gets before its
+//! background story (scores, skills, the class's level 1 abilities, the sign's gifts). The story
+//! is told after the picks, since it reads them, and never takes a score below what one needs
+//! (`background::tell`, #3054).
 
 use super::talent::Due;
 use crate::character::CharacterSpec;

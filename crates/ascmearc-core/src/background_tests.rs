@@ -49,6 +49,20 @@ impl Seen {
             skills: &self.start.skills,
             talents: &self.talents,
             trained: &self.trained,
+            candidate: Candidate {
+                talents: &self.talents,
+                stats: &self.start.stats,
+                skills: &self.start.skills,
+                weapon_skills: &self.start.weapon_skills,
+                level: 1,
+                race: Some(&c.spec.race),
+                class: Some(&c.spec.class),
+                eyes: Some(&self.start.vision),
+                sign: c.sign.as_ref(),
+                lucky: c.lucky(content).is_some(),
+                stripped: &NONE_STRIPPED,
+                eaten: 0,
+            },
             campaign,
             companion: None,
             familiar: None,
@@ -57,6 +71,9 @@ impl Seen {
         }
     }
 }
+
+/// No talent stripped.
+static NONE_STRIPPED: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
 
 fn ids(story: &Story) -> Vec<String> {
     story.told.iter().map(Told::id).collect()
@@ -199,6 +216,46 @@ fn the_heritage_talents_force_their_lines() {
                 .any(|l| l == "parents/old_money" || l == "fortune/fathers_blade_told")
         );
     }
+}
+
+#[test]
+fn a_story_never_takes_a_score_a_held_talent_needs() {
+    // #3054: one holding a talent that needs exactly the score they have is never told a line
+    // taking a point of it (the creation picks are taken before the story); one without it is.
+    let (talent, stat, score) = (CONTENT.talents().iter())
+        .find_map(|(_, t)| {
+            (t.needs.stats.iter())
+                .find(|&(_, s)| s > 0)
+                .map(|(stat, s)| (t.id.as_str(), stat, s))
+        })
+        .expect("a talent that needs a score");
+    let chapter = format!(
+        r#"
+[chapter]
+id = "one"
+name = "One"
+paragraph = 1
+defaults = {{ guardian = "your aunt", home = "home", trade = "trade" }}
+
+[[line]]
+id = "fever"
+tier = "common"
+weight = 1
+text = "A fever took something."
+effects = [{{ stat = {{ {} = -1 }} }}]
+"#,
+        stat.id()
+    );
+    let content = with_chapters(&[("01-one.toml", &chapter)], str::to_string);
+    let at_the_need = |talents: &[&str]| {
+        let mut seen = Seen::new(&content, "human,male,warrior", 1, talents);
+        let by = i32::from(score) - i32::from(seen.start.stats.score(stat));
+        seen.start.stats.gift(stat, by);
+        seen
+    };
+    let told = |s: &Seen| ids(&tell(&content, 1, &s.witness(&content, "")));
+    assert_eq!(told(&at_the_need(&[])), ["one/fever"], "the control");
+    assert!(told(&at_the_need(&[talent])).is_empty(), "{talent}");
 }
 
 #[test]
