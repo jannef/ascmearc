@@ -222,10 +222,6 @@ Spell damage is rolled dice, as written in the spell's row. What makes it grow i
 your talents and items. Your [talents](talents.md) and [magic items](magic-items.md) each add in
 their own way, listed in their own row:
 
-- **A rung.** *[Empower](class-wizard.md#talent-empower)* (a [wizard](class-wizard.md)'s, at level 32)
-  takes your spells a rung up their damage and healing ladders, and
-  *[Archmage](class-wizard.md#talent-archmage)* (at 60) two. Spells already on the last rung stay
-  there.
 - **Bigger dice.** *[Keen mind](talents-mind.md#talent-keen-mind)*, taken for a school of magic or an
   element, makes those spells roll dice a size bigger for you: a d6 becomes a d7, a d8 a d9.
 - **A die more.** *[Brimming](talents-mind.md#talent-brimming)* rolls a die more on your damage and

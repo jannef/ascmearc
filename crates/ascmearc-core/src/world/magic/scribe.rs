@@ -12,7 +12,7 @@
 //!   casting (Raging), and too little mana for the price ("You lack the mana to write it.").
 //!   Nothing about light or place: a scroll is read in the dark, and written the same.
 //! - **The price** ([`Actor::scribe_base`]): the spell's mana before Frugal caster
-//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus, Empower, Archmage)
+//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus, Brimming)
 //!   times the talent's `mana_times` (3), spent through [`World::spend_mana`] (Frugal caster's
 //!   cut, the Willpower and Concentration marks) **at the end**.
 //! - **Time** ([`scribe_turns`]): turn after turn of the `scribe` action ([`World::keep_at`], as

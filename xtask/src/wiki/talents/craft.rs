@@ -29,12 +29,6 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
                 skill.replace('_', "-")
             )
         }
-        CraftEffect::TradeBonus { value } => {
-            format!(
-                "each trade you take at creation is trained {} more",
-                signed(value)
-            )
-        }
         CraftEffect::EyeForMake => format!(
             "an item's description reads its make: what [salvage](salvage.md) would \
              give of it if every check went well ({}% of each material's weight, a gem whole; \

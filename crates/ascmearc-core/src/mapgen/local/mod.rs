@@ -7,8 +7,8 @@
 //!
 //! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
 //!   is grown (`open.rs`: open country, the plains and the grassland; `woods.rs`: forest and
-//!   dense forest, stands by age crossed by trails; `fen.rs`: the swamp, pools joined by
-//!   channels; `cover.rs`: hills) and its numbers; a road cell takes the land of most of its
+//!   dense forest, stands by age crossed by trails; `terraces.rs`: the hills; `fen.rs`: the
+//!   swamp, pools joined by channels) and its numbers; a road cell takes the land of most of its
 //!   neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
@@ -56,6 +56,7 @@ mod open;
 mod ports;
 mod reach;
 mod road;
+mod terraces;
 mod water;
 mod woods;
 
@@ -575,6 +576,8 @@ mod fen_tests;
 mod open_tests;
 #[cfg(test)]
 mod square_tests;
+#[cfg(test)]
+mod terraces_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

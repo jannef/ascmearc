@@ -31,7 +31,7 @@ use crate::geom::Pos;
 use crate::grid::Grid;
 
 /// The lie of the land's octaves: long, low waves (lattice steps in rows, weights).
-const LIE: &[(i32, i32)] = &[(12, 3), (5, 1)];
+pub(super) const LIE: &[(i32, i32)] = &[(12, 3), (5, 1)];
 /// The flower beds' and the tall grass's octaves: patches a few cells across.
 const PATCHES: &[(i32, i32)] = &[(3, 2), (1, 1)];
 /// Tall grass on a slope where the `sward` field rises above this (about half the slopes).

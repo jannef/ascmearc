@@ -198,7 +198,7 @@ wiki's effect text appends "while raging".
 | `catch_missiles` (Diamond soul's catch, the ascetic's at 40, #851) | `World::caught_missile` (`world/classes/ascetic.rs`), from `resolve` (`caught_shot`, a shot or throw) and `trap_strikes` (`caught_trap_shot`, a trap's missile): a hit on one with no weapon and no shield in hand spends its cost (stamina) by itself and is a miss; `World::caught` ends the flight on that cell (`fly`, `trap_shot`), where the missile falls (`MartialMods::catch_missiles`) |
 | `wind_step` (Step of the wind, the ascetic's at 6, #847) | `World::wind_step` (`world/classes/ascetic.rs`), from `use_class`: a degree of its status (Light-footed), `Spent::NoTime`, the stamina its talent's `resource`; `World::may_wind_step` refuses it before the spend while that status lasts |
 | `spell` (`{ kind = "spell", spell = "ID" }`, checked against `data/spells/`) | `MagicMods::spells` → `Ability::Spell`'s `had_by`; `world/magic/cast.rs` |
-| `spell_mod` (`SpellModSpec`: `rungs`, `scroll_rungs`, `wand_rungs`, `reach_rungs`, `degree_rungs`, `sides`, `dice`, `bonus`, `reroll`, `rider`, `cells`, `radius_cells`, `degrees`, `cost`, `when`; a talent chosen for a school or an element keys on the choice) | `MagicMods::spell` → `Actor::spell_mods` (`world/magic/spell_mods.rs`), read by `world/magic/spell_rung.rs` and the cast path (the spell scaling design §7.1: Empower, Archmage, Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; `rider` has no shipped user since the spell types took Numbing cold's, `docs/dev/spells.md`); `cost` in `Actor::spell_base` |
+| `spell_mod` (`SpellModSpec`: `scroll_rungs`, `wand_rungs`, `reach_rungs`, `degree_rungs`, `sides`, `dice`, `bonus`, `reroll`, `rider`, `cells`, `radius_cells`, `degrees`, `cost`, `when`; a talent chosen for a school or an element keys on the choice) | `MagicMods::spell` → `Actor::spell_mods` (`world/magic/spell_mods.rs`), read by `world/magic/spell_rung.rs` and the cast path (the spell scaling design §7.1: Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; `rider` has no shipped user since the spell types took Numbing cold's, `docs/dev/spells.md`); `cost` in `Actor::spell_base` |
 | `spell_type` (`arc_chance`, `when`: damage types; Conductor) | `MagicMods::arc_chance`, read in `world/magic/spell_arc.rs::spell_type_spreads` (`docs/dev/spells.md` "Spell types") |
 | `spell_mana_percent` | `Actor::spell_cost` (the cast and `Unavailable::NoMana`) |
 | `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus) |
@@ -420,8 +420,8 @@ creation pick alone (`Need::Class`, `Need::Creation`), never a level's or a bonu
 (`Races::teaching`, file order): "not to be a dwarf or a duergar"; a `race_lacks` on a skill no
 race teaches everyone is dropped at load (`resolve_needs`), so it never shows empty. The effect
 is `trade { skill, dice, tools }` (`CraftEffect::Trade`, `is_handed_down`): `World::hand_down`
-calls `World::learn_trade` (`world/crafting/trade.rs`), which rolls `dice` plus `CraftMods::trade_bonus`
-(`trade_bonus { value }`, summed; Time served's, the craftsperson's at level 1) from the stream
+calls `World::learn_trade` (`world/crafting/trade.rs`), which rolls `dice` (the seven trades'
+`3d6+6`: a served apprenticeship is in the dice, #3124) from the stream
 `character/trade/<spec>/<skill>` into `Skills::add`, then makes each tool line (`KitLineSpec`,
 `Content::kit_lines`; checked once objects load, `talent::check_trades`) from the same stream,
 as a kit line is made, and puts it in the pack via `World::story_item` (readied or worn in a free
@@ -441,8 +441,8 @@ pick no trade fits. `creation_offers` counts the bonus picks in what is left and
 creation trees' talents alone while one is due (`creation_choices`, also what `take_random`
 draws from, so a random craftsperson gets two random trades its race allows, then its ordinary
 picks); `creation_bonus_left` is the Talents step's title ("Choose a trade"). A third trade is an
-ordinary pick. The class's level 1 abilities, granted in `begin` before the picks are taken,
-are **Time served** (`trade_bonus { value = 6 }`: each trade `3d6+6`) and **Eye for the make**
+ordinary pick. The class's level 1 ability, granted in `begin` before the picks are taken,
+is **Eye for the make**
 (`eye_for_make`, `CraftMods::eye_for_make`, read once, in `PerceptionView::describe_item`,
 which adds `magic::describe::make_lines`: what salvage would give at `rules/salvage.toml`'s yield
 (`piece::salvage` of one, or of a batch, `piece::salvage_batch`: "Taken apart, enough of them
@@ -520,7 +520,8 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
 abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
 Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
-craftsperson's table is its design's (#1415: Time served and Eye for the make at 1). The
+craftsperson's table is its design's (#1415: Eye for the make at 1; Time served folded into the
+trades' dice, #3124). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally and
 Favoured prey, every passive, Volley and Inspire, the abilities the thief's skills give,

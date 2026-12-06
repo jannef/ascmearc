@@ -37,10 +37,11 @@ fn only(w: &mut World, target: ActorId) {
     w.state.actors.retain(|&id, _| id == player || id == target);
 }
 
-/// A level-18 wizard (Arcane bolt) with `content`.
+/// A level-18 wizard knowing Arcane bolt, with `content`.
 fn wizard(content: Arc<Content>) -> World {
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
+    w.player_mut().spells.insert(sp("arcane_bolt"), 1);
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().talents.forget("frugal_caster");
@@ -175,37 +176,6 @@ fn auto_and_area_spells_harm_by_their_dice_as_drawn() {
 }
 
 #[test]
-fn empower_climbs_a_rung() {
-    // The shipped Arcane bolt: a line of 4d6, then 6d6 at Intelligence 13; Empower's rung
-    // reaches 6d6 at Intelligence 10.
-    let mut w = empowered();
-    scores(&mut w, &[]);
-    assert_eq!(own_roll(&w), "6d6", "Empower");
-}
-
-/// A level-32 wizard (Empower) with the shipped Arcane bolt and plain scores.
-fn empowered() -> World {
-    let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");
-    reach(&mut w, 32);
-    scores(&mut w, &[]);
-    w
-}
-
-#[test]
-fn nothing_holds_an_empowered_roll() {
-    // 6d6 passes the base 4d6's 24: its draw (a line's, one for all it strikes) rigged to, the
-    // kobold loses all of it.
-    let mut w = empowered();
-    let target = kobold(&mut w, 2, 10_000);
-    let label = "spell/bolt/player";
-    let six = "6d6".parse::<crate::dice::Roll>().expect("a roll");
-    crate::test_support::rig(&mut w, label, |rng| six.roll(rng, 0) > 24);
-    let rolled = six.roll(&mut crate::test_support::peek(&w, label), 0);
-    let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
-    assert_eq!(hurt, rolled);
-}
-
-#[test]
 fn evasion_halves_an_area_but_not_a_bolt() {
     for (body, halved) in [
         ("shape = \"line\"\nresolution = \"area\"\nlength = 6", true),
@@ -317,18 +287,43 @@ fn least(plain: i32) -> i32 {
     (plain * (100 - crate::talent::MAX_MANA_CUT) + 50) / 100
 }
 
-/// Archmage's half, Empower's tenth, and Frugal caster's fifth stacked (#3038).
+/// School focus's tenth on the bolt's school, Frugal caster's fifth, and a ring of Thrift's
+/// two fifths stacked (#3038): more than half together.
 fn take_every_cut(w: &mut World) {
-    for talent in ["archmage", "empower", "frugal_caster"] {
-        w.player_mut().talents.take(talent, None);
-    }
+    w.player_mut()
+        .talents
+        .take("school_focus", Some("evocation"));
+    w.player_mut().talents.take("frugal_caster", None);
+    let content = w.content().clone();
+    let magic = crate::magic::Magic {
+        rarity: crate::magic::Rarity::Magic,
+        level: 1,
+        affixes: vec![crate::magic::Affix {
+            id: "of_thrift".into(),
+            tier: 1,
+            value: 40,
+        }],
+        name: None,
+        identified: false,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    let ring = content.object_id("iron_ring").expect("a ring");
+    let me = w.player_mut();
+    me.inventory
+        .push(crate::object::Stack::with_magic(ring, 1, magic));
+    let item = me.inventory.len() - 1;
+    let slot = content.slot_id("left_ring").expect("the slot");
+    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
+    me.equipment.put(&taken, item);
 }
 
 #[test]
 fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
     let mut w = wizard(Arc::new(super::caster_tests::quiet()));
     let content = w.content().clone();
-    let bolt = content.class_spell(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
     let plain = w.state.player().spell_cost(&content, bolt);
     take_every_cut(&mut w);
     assert_eq!(w.state.player().spell_cost(&content, bolt), least(plain));
@@ -338,7 +333,7 @@ fn a_stack_of_mana_cuts_never_takes_a_spell_below_half() {
 fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
     let (mut w, target) = touch_wizard();
     let content = w.content().clone();
-    let touch = content.class_spell(sp("arcane_bolt")).expect("the touch");
+    let touch = content.spell_of(sp("arcane_bolt")).expect("the touch");
     let plain = w.state.player().spell_cost(&content, touch);
     take_every_cut(&mut w);
     cast_at(&mut w, (1, 0), (target, (1, 0)));
@@ -349,11 +344,12 @@ fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
 fn armour_makes_spells_dearer() {
     let mut w = world_with(Arc::new(super::caster_tests::quiet()), "wizard");
     reach(&mut w, 18);
+    super::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().talents.forget("frugal_caster");
     let content = w.content().clone();
-    let bolt = content.class_spell(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
     let plate = content.object_id("plate_armour").expect("plate");
     let me = w.player_mut();
