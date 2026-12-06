@@ -71,7 +71,7 @@ impl World {
             let ground = (&mut level.ground, level.record.floor);
             crate::ground::keep(&self.content, ground, p, (old, terrain));
         }
-        level.terrain.set(p, terrain);
+        level.put_terrain(&self.content, p, terrain);
         if !closed_door {
             level.locks.remove(&p);
         }
@@ -458,12 +458,15 @@ impl World {
         self.open_struck_gates();
         self.state.edge_exit = None;
         self.let_go(player, None);
-        self.reach(to);
+        // The place the player arrives in: the level's, or on a chunked one the arrival's
+        // chunk's (`place.rs`).
+        let place = self.place_at(arrival).to_owned();
+        self.reach(&place);
         if new {
-            self.discover_level(to);
+            self.discover_level(&place);
         }
         // Floors the player was not on stay frozen: what comes, comes from now on.
-        self.arrive_spawner(to);
+        self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
         // An escort brought home completes its quest (`escort.rs`).
@@ -474,9 +477,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        if let Some(key) = crate::content::data_line::arrival(&self.content, to) {
-            self.say(crate::lang::data_line(Arg::said(key)));
-        }
+        self.arrival_line(&place);
         if let Some(line) = crate::world::fixtures::rooms::pervade_line(&self.state, &self.content)
         {
             self.say(line);
@@ -707,7 +708,9 @@ pub(in crate::world) fn instantiate_level(
     }
     // A level with a danger rule keeps what comes to it.
     if let Some((_, _, spawning)) = content.spawning(id) {
-        level.record.spawner = Some(Spawner::new(seed, id, state.time, spawning.every));
+        let walkable = Spawner::count(content, level.terrain.iter().map(|(_, t)| t));
+        let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
+        level.record.spawner = Some(spawner);
     }
     state.levels.insert(id.to_string(), level);
     state.endless.made(content, id);
@@ -751,7 +754,9 @@ pub(in crate::world) fn make_creature(
     if def.unique {
         state.progress.uniques.insert(def.id.clone());
     }
-    let (carry, equipment) = placed_gear(content, state.seed, id, &key, spawn);
+    // Its gear is of the place it comes to (`LevelState::record_at`).
+    let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
+    let (carry, equipment) = placed_gear(content, state.seed, place, &key, spawn);
     // An animated thing is made of its body or its pieces.
     let mut rng = crate::animated::stream(state.seed, &key);
     let (carry, equipment) =
@@ -852,9 +857,10 @@ pub(in crate::world) fn make_creature(
     actor_id
 }
 
-/// What creature `spawn`, placed on level `level` as the actor keyed `key`, carries and of that
-/// wears and wields: its fixed kit (or the gear its generated level rolled), or else its type's
-/// gear, rolled now from `gear/<actor key>` at the level's item level.
+/// What creature `spawn`, placed in place `level` (a level's or a chunk's record) as the actor
+/// keyed `key`, carries and of that wears and wields: its fixed kit (or the gear its generated
+/// level rolled), or else its type's gear, rolled now from `gear/<actor key>` at the place's item
+/// level.
 fn placed_gear(
     content: &Content,
     seed: u64,

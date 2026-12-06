@@ -367,7 +367,7 @@ fn a_picked_lock_opens_the_trapped_chest() {
 /// Rigs the seed so that the next check at disarming the trap at `at` comes out as `want` says.
 fn rig(w: &mut World, at: Pos, want: impl Fn(Checked) -> bool) {
     let kind = w.state.current().traps[&at].kind;
-    let difficulty = w.difficulty_of(Hidden::Trap(kind));
+    let difficulty = w.difficulty_of(Hidden::Trap(kind), at);
     let modifier = w.disarm_modifier();
     crate::test_support::rig(w, "disarm/player", |rng| {
         want(check::roll(rng, modifier, difficulty))

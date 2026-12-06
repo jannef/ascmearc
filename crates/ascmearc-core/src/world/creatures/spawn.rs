@@ -2,13 +2,16 @@
 //! danger that can always be computed ([`World::danger`]), and on a level whose data gives one
 //! creatures of about that danger keep coming while the player is there.
 //!
-//! Each such level keeps a [`Spawner`] in its state: when the next attempt is due and its own
-//! random stream (`spawn/<level id>`, apart from `gameplay` and every generation stream, so a
-//! fight rolls the same with or without a spawn between two blows). At the end of every turn
+//! Each such level keeps a [`Spawner`] on its record (on a world, each chunk's record,
+//! [`crate::world::LevelState::record_at`]): when the next attempt is due, its own random stream
+//! (`spawn/<level id>`, apart from `gameplay` and every generation stream, so a fight rolls the
+//! same with or without a spawn between two blows), and its walkable cells, which its cap is
+//! counted by. At the end of every turn
 //! ([`World::spawn_tick`], from `run_turn`) the attempts whose time has come on the **current**
 //! level are made, several if a rest passed hours; levels the player is not on stay frozen (the
 //! next attempt is put off to `every` after the player's arrival, `travel.rs`). An attempt is
-//! skipped while the level holds as many creatures hostile to the player as its cap; else, with
+//! skipped while the level holds as many creatures hostile to the player as its cap (by the
+//! record's count, never a scan of the terrain); else, with
 //! its chance, it draws a type of the level's population by the danger, now and then a stray
 //! of the generic creature list or one from deeper ([`crate::content::danger::draw`]: a unique
 //! type once a run), a cell out of the player's view
@@ -20,7 +23,7 @@
 //! Danger is hidden in the game; dev dumps and the wiki state it.
 
 use crate::content::danger::{self, Spawning};
-use crate::content::{CreatureSpawn, Stance};
+use crate::content::{Content, CreatureSpawn, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -34,9 +37,9 @@ use std::collections::BTreeSet;
 /// How many cells an attempt tries before it gives up.
 const TRIES: u32 = 32;
 
-/// What comes to a level over time: when the next attempt is due and the level's own stream.
-/// Kept in the level's state (saved, hashed) only on a level with a danger rule, so every other
-/// level's state is as it was.
+/// What comes to a level over time: when the next attempt is due, the level's own stream, and its
+/// walkable cells. Kept on the level's record, or a chunk's (saved, hashed), only where a danger
+/// rule is, so every other level's state is as it was.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Spawner {
     /// When the next attempt is due.
@@ -47,16 +50,32 @@ pub struct Spawner {
     /// spike that leaves what comes to the rest of the floor as it was.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) outside: BTreeSet<ActorId>,
+    /// The walkable cells of its place, what its cap is counted by
+    /// ([`crate::content::danger::Spawning::cap_for`]): counted when the place is made and kept
+    /// as its terrain changes ([`crate::world::LevelState::put_terrain`]), never scanned at an
+    /// attempt (`docs/design/continuous-world.md` §8.2).
+    pub(crate) walkable: u32,
 }
 
 impl Spawner {
-    /// The spawner of level `id` made at `now`: its first attempt `every` from now.
-    pub(crate) fn new(seed: u64, id: &str, now: GameTime, every: Duration) -> Self {
+    /// The spawner of level `id` made at `now`: its first attempt `every` from now; its place
+    /// has `walkable` walkable cells ([`Spawner::count`]).
+    pub(crate) fn new(seed: u64, id: &str, now: GameTime, every: Duration, walkable: u32) -> Self {
         Self {
             at: now + every,
             rng: Rng::spawn(seed, id),
             outside: BTreeSet::new(),
+            walkable,
         }
+    }
+
+    /// The walkable cells among `cells`: a place's count, made once when it is made.
+    pub(crate) fn count<'a>(
+        content: &Content,
+        cells: impl Iterator<Item = &'a crate::content::TerrainId>,
+    ) -> u32 {
+        let n = cells.filter(|t| content.terrain(**t).walkable).count();
+        u32::try_from(n).unwrap_or(u32::MAX)
     }
 }
 
@@ -69,28 +88,35 @@ impl World {
             .map_or(0, |(rule, depth, _)| rule.at(depth, self.player_level()))
     }
 
+    /// The danger at cell `p` of the current level: the danger of the place it is in
+    /// ([`World::place_at`]).
+    pub fn danger_at(&self, p: Pos) -> u8 {
+        self.danger(self.place_at(p))
+    }
+
+    /// The id of the place cell `p` of the current level is in, the id of its record
+    /// ([`crate::world::LevelState::record_at`]): a dense level's own, on a world the chunk's.
+    /// Every rule that reads a danger asks it by this.
+    pub fn place_at(&self, p: Pos) -> &str {
+        &self.state.current().record_at(p).id
+    }
+
+    /// Where the current level's spawner is read: the player's cell, whose record holds it (until
+    /// focus, each chunk in it with its own: `docs/design/continuous-world.md` §6.1).
+    fn spawn_place(&self) -> Pos {
+        self.player_pos()
+    }
+
     /// Dev: the danger of the current level, its creatures hostile to the player against its
     /// cap, and when the next attempt is due, for the dumps' headers; `None` on a level with no
     /// danger rule.
     pub fn spawn_status(&self) -> Option<(u32, u32, u32, GameTime)> {
-        let level = self.state.current();
-        let (_, _, spawning) = self.content.spawning(&level.record.id)?;
-        let at = level.record.spawner.as_ref()?.at;
-        let cap = spawning.cap_for(self.walkable_cells());
-        let danger = self
-            .content
-            .floor_danger(&level.record.id, self.player_level());
-        Some((danger, self.hostiles_here(), cap, at))
-    }
-
-    /// The walkable cells of the current level (what its population is counted by).
-    fn walkable_cells(&self) -> u32 {
-        let level = self.state.current();
-        let content = &self.content;
-        let n = (level.terrain.iter())
-            .filter(|(_, t)| content.terrain(**t).walkable)
-            .count();
-        u32::try_from(n).unwrap_or(u32::MAX)
+        let record = self.state.current().record_at(self.spawn_place());
+        let (_, _, spawning) = self.content.spawning(&record.id)?;
+        let spawner = record.spawner.as_ref()?;
+        let cap = spawning.cap_for(spawner.walkable);
+        let danger = (self.content).floor_danger(&record.id, self.player_level());
+        Some((danger, self.hostiles_here(), cap, spawner.at))
     }
 
     /// The creatures on the current level hostile to the player that its cap counts (a vault's
@@ -98,7 +124,7 @@ impl World {
     pub(in crate::world) fn hostiles_here(&self) -> u32 {
         let (player, level) = (self.state.player, &self.state.current_level);
         let here = (self.state.actors.on_level(level)).filter(|a| a.id != player);
-        let spawner = self.state.current().record.spawner.as_ref();
+        let spawner = (self.state.current().record_at(self.spawn_place()).spawner).as_ref();
         let outside = |id: ActorId| spawner.is_some_and(|s| s.outside.contains(&id));
         let n = here
             .filter(|a| !outside(a.id) && a.risen.is_none())
@@ -110,14 +136,15 @@ impl World {
     /// The end of a turn: every attempt due on the current level is made. Off the beaten track puts each
     /// next attempt off longer.
     pub(in crate::world) fn spawn_tick(&mut self) {
-        let id = self.state.current_level.clone();
-        let Some((_, _, spawning)) = self.content.spawning(&id) else {
+        let Some((_, _, spawning)) = self.content.spawning(self.place_at(self.spawn_place()))
+        else {
             return;
         };
         let every = self.spawn_every(spawning);
         while self.state.death.is_none() {
-            let now = self.state.time;
-            let Some(spawner) = self.state.current_mut().record.spawner.as_mut() else {
+            let (now, place) = (self.state.time, self.spawn_place());
+            let record = self.state.current_mut().record_at_mut(place);
+            let Some(spawner) = record.spawner.as_mut() else {
                 return;
             };
             if spawner.at > now {
@@ -141,16 +168,19 @@ impl World {
         Duration::seconds(every.max(1))
     }
 
-    /// When the player arrives on level `id`: its next attempt is `every` from now, as if no
-    /// time had passed there (floors the player is not on stay frozen).
-    pub(in crate::world) fn arrive_spawner(&mut self, id: &str) {
-        let Some((_, _, spawning)) = self.content.spawning(id) else {
+    /// When the player arrives on level `id` at cell `to`: the next attempt of the place there is
+    /// `every` from now, as if no time had passed there (floors the player is not on stay
+    /// frozen).
+    pub(in crate::world) fn arrive_spawner(&mut self, id: &str, to: Pos) {
+        let Some(level) = self.state.levels.get(id) else {
+            return;
+        };
+        let Some((_, _, spawning)) = self.content.spawning(&level.record_at(to).id) else {
             return;
         };
         let at = self.state.time + self.spawn_every(spawning);
-        if let Some(spawner) =
-            (self.state.levels.get_mut(id)).and_then(|l| l.record.spawner.as_mut())
-        {
+        let level = self.state.levels.get_mut(id);
+        if let Some(spawner) = level.and_then(|l| l.record_at_mut(to).spawner.as_mut()) {
             spawner.at = at;
         }
     }
@@ -159,18 +189,22 @@ impl World {
     /// Returns the creature that came, if one did.
     pub(in crate::world) fn attempt(&mut self, forced: bool) -> Option<ActorId> {
         let id = self.state.current_level.clone();
-        let (_, _, spawning) = self.content.spawning(&id)?;
+        let at = self.spawn_place();
+        let place = self.place_at(at).to_owned();
+        let (_, _, spawning) = self.content.spawning(&place)?;
         let spawning = spawning.clone();
-        let danger = self.danger(&id);
+        let danger = self.danger(&place);
         if danger == 0 {
             return None;
         }
-        if !forced && self.hostiles_here() >= spawning.cap_for(self.walkable_cells()) {
+        let record = self.state.current().record_at(at);
+        let walkable = record.spawner.as_ref()?.walkable;
+        if !forced && self.hostiles_here() >= spawning.cap_for(walkable) {
             return None;
         }
-        let mut spawner = self.state.current_mut().record.spawner.take()?;
-        let came = self.draw_spawn(&mut spawner.rng, &spawning, danger, forced);
-        self.state.current_mut().record.spawner = Some(spawner);
+        let mut spawner = self.state.current_mut().record_at_mut(at).spawner.take()?;
+        let came = self.draw_spawn(&mut spawner.rng, (&place, &spawning), danger, forced);
+        self.state.current_mut().record_at_mut(at).spawner = Some(spawner);
         let (creature, pos, route) = came?;
         let spawn = CreatureSpawn {
             creature,
@@ -190,12 +224,12 @@ impl World {
         Some(actor)
     }
 
-    /// The draws of one attempt from the level's stream: the chance (unless `forced`), the type,
-    /// the cell, and the route.
+    /// The draws of one attempt from the stream of place `place`: the chance (unless `forced`),
+    /// the type, the cell, and the route.
     fn draw_spawn(
         &mut self,
         rng: &mut Rng,
-        spawning: &Spawning,
+        (place, spawning): (&str, &Spawning),
         danger: u8,
         forced: bool,
     ) -> Option<(crate::content::CreatureId, Pos, Vec<crate::geom::Dir>)> {
@@ -203,8 +237,7 @@ impl World {
             return None;
         }
         let once = &self.state.progress.uniques;
-        let level_id = &self.state.current_level;
-        let odds = (self.content.draw_odds_at(level_id)).unwrap_or(spawning.odds);
+        let odds = (self.content.draw_odds_at(place)).unwrap_or(spawning.odds);
         // Neutral animals weigh `odds.neutral` % (#1195).
         let own = self
             .content
@@ -247,7 +280,7 @@ impl World {
     /// The dev action `spawn` ([`crate::action::Action::Spawn`]): one attempt on the current
     /// level now, whatever its cap and chance. Takes no time.
     pub(in crate::world) fn spawn_dev(&mut self) -> crate::world::Spent {
-        if self.danger(&self.state.current_level.clone()) == 0 {
+        if self.danger_at(self.spawn_place()) == 0 {
             self.say(msg::creatures::NO_DANGER_DEV);
             return crate::world::Spent::Nothing;
         }

@@ -33,6 +33,7 @@ mod status;
 mod wakes;
 cfg_if! {
     if #[cfg(test)] {
+        mod bear_shape_tests;
         mod buff_field_tests;
         mod buff_tests;
         mod burden_tests;

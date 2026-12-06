@@ -59,6 +59,7 @@ bar, and the info pages.
 | [Shoot or throw](ranged.md#shooting-and-throwing) what is in your [Missile weapon slot](ranged.md#getting-ready) | `t`, then [aim](controls-prompts.md#aiming) |
 | Throw something from your pack | `T`, choose it, then aim |
 | More aggressive combat [stance](stances.md#stances), more defensive (no time passes) | `+`, `-` |
+| The stance menu: every stance you know | `=` |
 | [Abilities](abilities.md#the-abilities-menu): everything you can do because of who you are, in one menu | `a` (see [Abilities](abilities.md)) |
 | Use the ability you used last again | `X` |
 | [Bash](abilities.md#ability-shield-bash) with your shield (an ability: also in the abilities menu) | no key until you bind one, then a direction |

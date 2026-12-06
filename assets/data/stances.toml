@@ -4,7 +4,9 @@
 # The frenzy is never chosen: one's own rage (the Rage ability) puts them in it and holds them there, and
 # when the rage ends they are aggressive (docs/dev/creatures.md "Stances").
 # A row of any other id is a martial stance: taken by its id once a talent's `stance` effect
-# names it, stepped from by + and - as from neutral (docs/dev/combat.md).
+# names it, stepped from by + and - as from neutral (docs/dev/combat.md). The weapons it is fought
+# with are its style's (weapon_skills.toml `stance`): only with them in hand is it taken, and
+# with anything else it trades as neutral.
 #
 # Fields (all but id and name optional):
 #   id           aggressive, neutral, defensive, coward, or frenzy; else a martial stance's own

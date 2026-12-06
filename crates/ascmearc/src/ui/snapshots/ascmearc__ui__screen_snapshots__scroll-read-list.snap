@@ -1,6 +1,7 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
  There are several objects here.
  You pick up 10 objects.
@@ -15,10 +16,10 @@ expression: "render(case, content.clone())"
            ┌─ Read ─────────────────────────────────────────────────────────────────────┐
            │                                                                            │
            │ Scrolls                                                                    │
-           │ > a - ? 2 scrolls labelled FOOGARFOO                                100 g  │
-           │   b - ? 2 scrolls labelled PRABARHU                                 100 g  │
-           │   c - ? 2 scrolls labelled BEKYO                                    100 g  │
-           │   d - ? 3 scrolls labelled YOKA                                     150 g  │
+           │ > a - ? 2 scrolls labelled WOKAN                                    100 g  │
+           │   b - ? 2 scrolls labelled ANZUNDU                                  100 g  │
+           │   c - ? 2 scrolls labelled ANGARMAR                                 100 g  │
+           │   d - ? 3 scrolls labelled ABAN                                     150 g  │
            │                                                                            │
            │ a-d or Enter read   Esc cancel                                             │
            └────────────────────────────────────────────────────────────────────────────┘

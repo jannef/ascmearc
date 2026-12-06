@@ -81,7 +81,9 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
     }
 }
 
-/// Sets cell `p` of `level` to `terrain` as burial does, keeping what it was.
+/// Sets cell `p` of `level` to `terrain` as burial does, keeping what it was. The spawner's
+/// walkable count stays the unburied level's (`LevelState::put_terrain` is not used), as the
+/// state hash sees it ([`LevelState::unburied`]): the graveyard of other runs moves no hash.
 fn change(level: &mut LevelState, p: crate::geom::Pos, terrain: crate::content::TerrainId) {
     let was = level.terrain[p];
     level.buried.entry(p).or_insert(was);

@@ -37,6 +37,10 @@ pub enum SaveError {
     OtherMods { found: String, active: String },
     #[error("this save was made with different game content and cannot be loaded")]
     ContentMismatch,
+    /// Made by another version of the level generators ([`crate::mapgen::MAPGEN_VERSION`]):
+    /// what it keeps of its levels may rest on terrain this build would make differently.
+    #[error("this save was made with a different world generator and cannot be loaded")]
+    GeneratorMismatch,
     #[error("the save file is damaged: {0}")]
     Corrupt(String),
     /// The state could not be turned into bytes (#1580): nothing is written, so the save
@@ -59,6 +63,7 @@ struct EnvelopeOut<'a> {
     magic: &'static str,
     game_version: &'a str,
     content_fingerprint: u64,
+    mapgen_version: u32,
     /// The content mods the run was played with, in order (#1731); left out without any. Text
     /// mods are never listed (#1892): a save loads with or without them.
     #[serde(skip_serializing_if = "<[ModStamp]>::is_empty")]
@@ -74,6 +79,8 @@ struct EnvelopeIn {
     game_version: String,
     #[serde(default)]
     content_fingerprint: u64,
+    #[serde(default)]
+    mapgen_version: u32,
     #[serde(default)]
     mods: Vec<ModStamp>,
     state: serde_json::Value,
@@ -100,6 +107,7 @@ pub fn try_encode_state(
         magic: MAGIC,
         game_version: crate::GAME_VERSION,
         content_fingerprint,
+        mapgen_version: crate::mapgen::MAPGEN_VERSION,
         mods,
         state,
     })
@@ -172,6 +180,9 @@ pub fn decode(bytes: &[u8], content: Arc<Content>) -> Result<World, SaveError> {
         != content.fingerprint_for(&campaign_of(&envelope.state, &content))
     {
         return Err(SaveError::ContentMismatch);
+    }
+    if envelope.mapgen_version != crate::mapgen::MAPGEN_VERSION {
+        return Err(SaveError::GeneratorMismatch);
     }
     let state: WorldState =
         serde_json::from_value(envelope.state).map_err(|e| SaveError::Corrupt(e.to_string()))?;
@@ -278,6 +289,22 @@ mod tests {
         );
         let text = unnamed.map(|e| e.to_string()).unwrap_or_default();
         assert!(text.contains("an older version"), "{text}");
+    }
+
+    /// A save made by another version of the generators is refused before its state is read
+    /// (docs/design/continuous-world.md §3.3, §13 G2).
+    #[test]
+    fn rejects_another_generator() {
+        let mut json = Vec::new();
+        GzDecoder::new(&encode(&world())[..])
+            .read_to_end(&mut json)
+            .expect("gunzip");
+        let mut envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
+        envelope["mapgen_version"] = (crate::mapgen::MAPGEN_VERSION + 1).into();
+        assert_eq!(
+            decode(&gz(&envelope.to_string()), content()).err(),
+            Some(SaveError::GeneratorMismatch)
+        );
     }
 
     #[test]
@@ -416,8 +443,9 @@ mod tests {
             Err(SaveError::Corrupt(_))
         ));
         let bad_state = format!(
-            r#"{{"magic":"WARLOCK-SAVE","game_version":"{GAME_VERSION}","content_fingerprint":{},"state":{{"seed":"x"}}}}"#,
-            content().fingerprint_for("")
+            r#"{{"magic":"WARLOCK-SAVE","game_version":"{GAME_VERSION}","content_fingerprint":{},"mapgen_version":{},"state":{{"seed":"x"}}}}"#,
+            content().fingerprint_for(""),
+            crate::mapgen::MAPGEN_VERSION
         );
         assert!(matches!(
             decode(&gz(&bad_state), content()),
@@ -445,6 +473,7 @@ mod tests {
             "magic": MAGIC,
             "game_version": GAME_VERSION,
             "content_fingerprint": w.fingerprint(),
+            "mapgen_version": crate::mapgen::MAPGEN_VERSION,
             "state": state,
         });
         gz(&envelope.to_string())

@@ -1461,7 +1461,8 @@ impl World {
                 self.earn_kill_at(creature, percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
                 let home = self.actor_or_fallen(id).and_then(|a| a.home.clone());
-                let level = home.unwrap_or_else(|| self.state.current_level.clone());
+                // Else in the place of the cell it died on (`LevelState::record_at`).
+                let level = home.unwrap_or_else(|| self.place_at(at).to_owned());
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).

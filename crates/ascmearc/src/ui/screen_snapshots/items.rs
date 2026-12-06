@@ -81,6 +81,16 @@ cases! {
         screen: Some("equipment"),
         ..BASE
     },
+    // A druid in Bear shape (#3034): their kit melded into the form, so nothing is worn or
+    // wielded, and a bear's body has no slots for any of it.
+    equipment_bear_shaped: Case {
+        name: "equipment-bear-shaped",
+        character: Some("human,male,druid"),
+        kit: true,
+        actions: "use:bear_shape",
+        screen: Some("equipment"),
+        ..BASE
+    },
     kit_inventory: Case {
         name: "kit-inventory",
         scenario: "world",

@@ -68,7 +68,7 @@ fn last(world: &World) -> String {
 /// Rigs the seed so that the next check at disarming the trap at `at` comes out as `want` says.
 fn rig(world: &mut World, at: Pos, want: impl Fn(Checked) -> bool) {
     let kind = world.state.current().traps[&at].kind;
-    let difficulty = world.difficulty_of(Hidden::Trap(kind));
+    let difficulty = world.difficulty_of(Hidden::Trap(kind), at);
     let modifier = world.disarm_modifier();
     crate::test_support::rig(world, "disarm/player", |rng| {
         want(check::roll(rng, modifier, difficulty))
@@ -222,7 +222,7 @@ fn the_try_is_dexterity_and_disable_device_against_the_traps_difficulty() {
     // The difficulty is the trap's own, the one finding it takes.
     let arrow = content.trap_id("arrow").expect("arrow");
     assert_eq!(
-        w.difficulty_of(Hidden::Trap(arrow)),
+        w.difficulty_of(Hidden::Trap(arrow), w.player_pos()),
         i32::from(content.trap(arrow).difficulty)
     );
     // One check: one draw.

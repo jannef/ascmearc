@@ -1,0 +1,29 @@
+# The stance menu (`crates/ascmearc/src/ui/stance_screen.rs`). Ids alphabetical.
+#
+# The keys named in the hint lines are fixed (`a`, `Enter`, `Esc`): translate the words around
+# them. The screen fits each text to its panel (docs/dev/localization.md "UI text").
+
+[esc_back]
+text = "Esc back"
+
+# The group header over the martial stances (those a talent teaches).
+[group_martial]
+text = "Martial stances"
+
+# The group header over the stances everyone has.
+[group_stances]
+text = "Stances"
+
+# Beside the stance the player holds now.
+[held]
+text = "held now"
+
+# The footer's take: `a` alone, or the page's letters `a-{last}`.
+[take_a]
+text = "a or {confirm:bare} take"
+
+[take_letters]
+text = "a-{last:bare} or {confirm:bare} take"
+
+[title]
+text = "Which stance?"

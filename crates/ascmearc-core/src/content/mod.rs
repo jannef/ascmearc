@@ -305,6 +305,9 @@ mod weapon_skill_speed_tests;
 mod weapon_tier_tests;
 mod weather;
 mod webs;
+mod world_data;
+#[cfg(test)]
+mod world_data_tests;
 
 pub use action::{
     ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, Shields, WeaponTier, WeaponTiers, price,
@@ -594,6 +597,7 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
 pub use webs::WebRules;
+pub use world_data::{SurfaceChunk, WorldDef};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -897,6 +901,8 @@ pub struct Content {
     levels: BTreeMap<String, LevelTemplate>,
     /// The campaign of each hand-made level: `None` for one outside every campaign.
     level_campaigns: BTreeMap<String, Option<String>>,
+    /// Each campaign's world (its `data/world.toml`, `world_data.rs`), in campaign order.
+    worlds: Vec<WorldDef>,
     /// The burial chains (`burial.rs`), each its levels from the churchyard
     /// down, by the chain's id.
     burial_chains: BTreeMap<String, Vec<String>>,
@@ -1145,6 +1151,7 @@ impl Content {
             content.potion_labels = Some(ScrollLabelDef::parse(path, text)?);
         }
         content.stances = content.load_or_default(files)?;
+        stance::check_styles(&content.stances, &content.weapon_skills)?;
         // Faiths before the races, which name them.
         content.load_faiths(files)?;
         let path = "data/races.toml";
@@ -1630,6 +1637,8 @@ impl Content {
         content.validate()?;
         content.check_topic_routes()?;
         content.check_campaigns()?;
+        // After the levels' own checks: it places checked levels.
+        content.load_worlds(files)?;
         files.check_all_read()?;
         Ok(content)
     }

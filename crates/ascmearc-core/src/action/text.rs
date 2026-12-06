@@ -129,6 +129,7 @@ impl fmt::Display for Action {
                 }
             }
             Action::UseTalent(active) => write!(f, "use:{}", active.id()),
+            Action::Resume => write!(f, "use:{}", super::RESUME_SHAPE),
             Action::Use(active, None) => write!(f, "use:{}", active.id()),
             Action::Use(active, Some(d)) => write!(f, "use:{}:{d}", active.id()),
             Action::Cast(spell, None) => write!(f, "use:{spell}"),
@@ -709,6 +710,13 @@ fn use_ability(words: &Words) -> Result<Action, String> {
     if let Some(active) = TalentActive::from_id(id) {
         return match aim {
             None => Ok(Action::UseTalent(active)),
+            Some(_) => Err(format!("`use:{id}` takes no argument")),
+        };
+    }
+    // Resuming one's shape asks for nothing, `use:resume_shape`.
+    if id == super::RESUME_SHAPE {
+        return match aim {
+            None => Ok(Action::Resume),
             Some(_) => Err(format!("`use:{id}` takes no argument")),
         };
     }
@@ -1385,6 +1393,7 @@ mod tests {
             Action::Drink,
             Action::UseTalent(TalentActive::Vigour),
             Action::UseTalent(TalentActive::BloodMagic),
+            Action::Resume,
             Action::Use(ClassActive::Rage, None),
             Action::Use(ClassActive::Smite, Some(Dir::SW)),
             Action::UseAt(ClassActive::Volley, Pos::new(12, 5)),
@@ -1880,6 +1889,7 @@ mod tests {
                 TalentActive::from_id(id).is_none()
                     && SignActive::from_id(id).is_none()
                     && ClassActive::from_id(id).is_none()
+                    && id != crate::action::RESUME_SHAPE
             })
         }
 
@@ -1921,6 +1931,7 @@ mod tests {
                 Action::Pray,
                 Action::Drink,
                 Action::Forage,
+                Action::Resume,
                 Action::Spawn,
                 Action::LevelUpAuto,
                 Action::Order(Command::Heel),

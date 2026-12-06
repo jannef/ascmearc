@@ -91,6 +91,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub use contents::{Shape, Terrain, contents};
 
+/// The generators' version: bumped by any change to what a generator makes from a seed and a
+/// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a
+/// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
+/// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
+/// hashes (`golden_tests.rs`) fail until it is bumped.
+pub const MAPGEN_VERSION: u32 = 1;
+
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
 
@@ -1304,6 +1311,8 @@ mod deep_tests;
 mod fennmynster_tests;
 #[cfg(test)]
 mod fyrdelf_tests;
+#[cfg(test)]
+mod golden_tests;
 #[cfg(test)]
 mod growth_tests;
 #[cfg(test)]
