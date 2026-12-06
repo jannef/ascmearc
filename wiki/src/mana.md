@@ -118,8 +118,8 @@ spells, [rods](wands-and-rods.md#rods), and summoning.
 The half counts every talent and item that makes a spell or a rod cheaper, not only this last
 cut: *[School focus](talents-mind.md#talent-school-focus)* on a spell,
 *[Channeler](talents-mind.md#talent-channeler)* on a rod. However you stack them, a spell or a rod
-costs at least half its price without them. For example, a spell of 10 mana costs 5 with
-School focus, Frugal caster, and two 20 % rings, not 4.
+costs at least half its price without them. For example, a spell of 20 mana costs 10 with
+School focus, Frugal caster, and two 20 % rings, not 9.
 
 The talent *[Blood magic](talents-mind.md#talent-blood-magic)* gives you an ability (in the
 [abilities menu](abilities.md#the-abilities-menu)) that turns 5 of your hit points into 3 mana at
