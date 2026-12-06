@@ -7,8 +7,8 @@ to follow you in, or the floor under your feet.
 
 This page lists every kind. Some have pages of their own: [Teeming dens](teeming-dens.md), full of
 sleeping creatures; [Altars, forges, and springs](altars-forges-springs.md), the rooms that
-hold something to use; and [Cursed, haunted, and hallowed rooms](cursed-and-hallowed.md), where
-the dead rise or are kept out.
+hold something to use; and [Cursed and haunted rooms](cursed-and-hallowed.md), where
+the dead rise or come for you.
 
 ## Finding one
 

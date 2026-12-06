@@ -1028,10 +1028,6 @@ impl World {
         }
         // A blow of the player's side breaks a Parley's truce (`parley.rs`).
         self.break_truce(attacker, target);
-        // The player strikes from hallowed ground: the peace is broken (`sanctuary.rs`).
-        if attacker == self.state.player {
-            self.break_hallow();
-        }
         // A blow at a disguised mimic finds it out (`mimic.rs`), after the sneak attack is
         // decided: it was unaware.
         if self.disguised(target) {

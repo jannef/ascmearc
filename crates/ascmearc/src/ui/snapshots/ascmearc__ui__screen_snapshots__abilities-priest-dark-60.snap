@@ -8,27 +8,26 @@ expression: shown
                 │                                                                  │
                 │ Class                                                            │
                 │ > a  Defile                                                      │
-                │   b  Sanctuary                                                   │
                 │ Faith                                                            │
-                │   c  Mutter                                                      │
+                │   b  Mutter                                                      │
                 │ Spells                                                           │
-                │   d  Mend VS         1d3 healed, 3 mana, aimed                   │
-                │   e  Blessing V      4 mana                                      │
-                │   f  Cure wounds VS  2d6 healed, 3 mana, aimed                   │
-                │   g  Fume VS         10 mana, aimed                              │
-                │   h  Renewal VS      10 mana                                     │
-                │   i  Silence S       20 mana, aimed                              │
-                │   j  Benison V       2d6 healed, 22 mana                         │
-                │   k  Rebuke VS       6d6 fire, burns one in four, 34 mana, aimed │
+                │   c  Mend VS         1d3 healed, 3 mana, aimed                   │
+                │   d  Blessing V      4 mana                                      │
+                │   e  Cure wounds VS  2d6 healed, 3 mana, aimed                   │
+                │   f  Fume VS         10 mana, aimed                              │
+                │   g  Renewal VS      10 mana                                     │
+                │   h  Silence S       20 mana, aimed                              │
+                │   i  Benison V       2d6 healed, 22 mana                         │
+                │   j  Rebuke VS       6d6 fire, burns one in four, 34 mana, aimed │
                 │ Skills                                                           │
-                │   l  Decipher        no unknown scroll                           │
-                │   m  Heal            nothing to treat                            │
-                │   n  Salvage         on something you carry                      │
+                │   k  Decipher        no unknown scroll                           │
+                │   l  Heal            nothing to treat                            │
+                │   m  Salvage         on something you carry                      │
                 │                                                                  │
                 │ Work a dark rite for a minute (an ability, paid in mana). Beside │
                 │ an altar, it leaves the altar old, no god's. Elsewhere, it       │
                 │ curses the ground.                                               │
                 │                                                                  │
                 │                                                                  │
-                │ a-n or Enter use   > < page   Esc close                          │
+                │ a-m or Enter use   > < page   Esc close                          │
                 └──────────────────────────────────────────────────────────────────┘

@@ -6,8 +6,8 @@ the Faith group's ability answers what ails the player most among the uses they 
 hold is the **band of favour** of their standing with their god (slice T3, the design §2.3),
 the same for everyone: the priest's eight prayer talents of #883 are gone, and the priest gets
 nothing in their place. Who answers is the player's faith's face (`docs/dev/faith.md`); the dark face's
-twists (§6.2) came with #884; Sanctuary (§6.4, #885), the
-priest's 50, is hallowed ground: `docs/dev/special-rooms.md` "Hallowed ground". On or beside an
+twists (§6.2) came with #884 (Sanctuary, the priest's hallowed ground of #885, is gone:
+#3118). On or beside an
 altar the same ability prays at the altar instead: the prayer below at an altar of the
 player's own faith, heresy at the other side's, refused at another faith's (#2808) (`world/faith/heresy.rs`, T4), the gamble at an old
 one (`world/faith/altar.rs`, `docs/dev/faith.md` "Praying at an altar" and "Heresy").
@@ -262,7 +262,7 @@ leaves, and the wrath's tier; the tiers' edges), `prayer-uses` (the file's order
 problem and each face's fixes in the rules' words (the crude altar's alien face beside the two), `use_text` the one `match` on `PrayerUse`,
 the lines, and the lowest standing that holds it), `prayer-favour` (the bands of favour: each
 standing's piety, what it adds, its answers, its names), and `prayer-rites` (the class that
-hallows a sanctuary: its Consecrate, Defile, and Sanctuary with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
+works both rites: its Consecrate and Defile with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a new
 convert's first prayers" is `xtask/src/wiki/examples.rs::prayer_a_new_converts_first_prayers`. Worship's numbers

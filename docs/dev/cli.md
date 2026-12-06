@@ -1201,8 +1201,7 @@ All in docs/dev/crafting.md unless named.
   docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
-  sanctuary (the priest's
-  hallowed ground, `docs/dev/special-rooms.md`), call_familiar (the witch's hour's sitting,
+  call_familiar (the witch's hour's sitting,
   `docs/dev/familiar.md`).
 - One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a

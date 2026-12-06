@@ -464,7 +464,6 @@ impl TalentEffect {
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
             TalentEffect::Faith(FaithEffect::Consecrate { .. }) => A::Consecrate,
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
-            TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Magic(MagicEffect::Scribe { .. }) => A::Scribe,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
@@ -639,10 +638,6 @@ impl TalentEffect {
             }
             TalentEffect::Craft(CraftEffect::CraftTimePercent { value: 0 }) => {
                 Err("`craft_time_percent`: `value` is 0".into())
-            }
-            TalentEffect::Faith(FaithEffect::Sanctuary { time, lasts, .. }) => {
-                duration(time)?;
-                duration(lasts)
             }
             TalentEffect::Growth(GrowthEffect::Skill { skill: name, .. }) => match (name, choice) {
                 (Some(name), _) => skill(name),
@@ -2113,6 +2108,19 @@ systems = ["hit_points"]
             &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
         ));
         assert!(e.contains("unknown field `rungs`"), "{e}");
+    }
+
+    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    #[test]
+    fn a_sanctuary_effect_is_unknown() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"sanctuary\", mana = 30, \
+                    time = \"1m\", radius = 2, lasts = \"1h\", regen = 300 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("unknown variant `sanctuary`"), "{e}");
     }
 
     #[test]

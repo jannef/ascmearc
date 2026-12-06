@@ -166,7 +166,6 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub use classes::sanctuary::Hallow;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -767,8 +766,6 @@ enum Spent {
     Calling(u32),
     /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
     Rite(classes::rite::Rite, GameTime),
-    /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
-    Sanctuary(GameTime),
     /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
@@ -1574,7 +1571,6 @@ impl World {
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
             Spent::Calling(turns) => self.calling(turns, &mut events),
             Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
-            Spent::Sanctuary(until) => self.sanctuary(until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),
             Spent::Forage(seconds) => self.forage(seconds, &mut events),

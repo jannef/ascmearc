@@ -1299,11 +1299,6 @@ impl Ability {
                             _ => None,
                         };
                         let mana = rite.map_or(0, |c| c.mana);
-                        // Sanctuary costs its mana.
-                        let sanctuary = (active == ClassActive::Sanctuary)
-                            .then(|| actor.talent_mods(content).faith.sanctuary)
-                            .flatten();
-                        let mana = mana + sanctuary.map_or(0, |s| s.mana);
                         // Knock costs its mana.
                         let knock = (active == ClassActive::Knock)
                             .then(|| actor.talent_mods(content).magic.knock)
@@ -1467,7 +1462,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Stillness
         | ClassActive::Consecrate
         | ClassActive::Defile
-        | ClassActive::Sanctuary
         | ClassActive::Cackle
         | ClassActive::CallFamiliar
         | ClassActive::Knock

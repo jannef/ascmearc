@@ -78,7 +78,6 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
             statue_rows(world),
             grave_rows(world),
             leaving_rows(world),
-            hallow_rows(world),
             zone_rows(world),
             pit_rows(world),
         ]

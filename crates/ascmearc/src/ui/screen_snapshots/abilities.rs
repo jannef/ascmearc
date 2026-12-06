@@ -193,8 +193,8 @@ cases! {
         ..BASE
     },
     // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group after the class's rite and
-    // Sanctuary (#2179). Their birth star starts them at -75, so the rite is Defile though they
+    // (#2204: the standing does), chosen, in the Faith group after the class's rite (#2179).
+    // Their birth star starts them at -75, so the rite is Defile though they
     // are of the Mynster: the sign of the alignment, not the faith, holds it (#2924).
     abilities_priest_60: Case {
         name: "abilities-priest-60",
@@ -203,7 +203,7 @@ cases! {
         // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
         actions: "profess:mynster xp:20000000 levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down Down Down"),
+        keys: Some("Down Down"),
         ..BASE
     },
     // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in

@@ -101,22 +101,5 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              becomes your god's (see the rite). Anywhere else it is refused, with no time spent. \
              Held by a priest of a dark god only, and answered only while your god hears you"
         ),
-        FaithEffect::Sanctuary {
-            mana,
-            time,
-            radius,
-            lasts,
-            regen,
-        } => format!(
-            "active ({time} of kneeling, for {mana} mana; interrupted as a rest is, it lays \
-             nothing): the ground within {radius} cells of where the player knelt is hallowed \
-             for {lasts}. No creature hostile to them steps onto it from outside (one already \
-             on it may move about and leave; nothing spawns there; missiles and spells cross \
-             it), and whoever stands on it heals and regains mana at {regen} % of the pace, or \
-             a special room's, the larger. A blow, shot, throw, or harmful spell of the \
-             player's from on it breaks it; being struck does not. The same for either face of \
-             the prayer (dreaded ground for the dark: the words alone). Refused, with no time \
-             spent, on the overworld, in water, in a shop, or on hallowed ground"
-        ),
     }
 }

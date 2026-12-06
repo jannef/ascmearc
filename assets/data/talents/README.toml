@@ -680,14 +680,6 @@
 #                                 curses the ground ([rite] ground, reach of prayer.toml):
 #                                 a room about the player, inside unholy ground the whole
 #                                 level; refused, no time, where it can do neither
-#   sanctuary { mana, time, radius, lasts, regen }   the active Sanctuary (`use:sanctuary`;
-#                                 world/classes/sanctuary.rs): kneels `time` (10s to 1h) for that mana
-#                                 (1 to 500), then the ground within `radius` (1 to 5) is
-#                                 hallowed for `lasts` (10m to 12h): no hostile steps onto it
-#                                 from outside, and those on it heal and regain mana at `regen`
-#                                 percent (100 to 1000); the player striking from it breaks it;
-#                                 refused, no time, on the overworld, in water, in a shop, or
-#                                 on hallowed ground
 #   war_cry { status, severity, difficulty }   the active War cry (`use:war_cry`): a roar as loud as
 #                                 a howl; every hostile that hears it, sees the player, and has
 #                                 a mind rolls Willpower against `difficulty` plus the player's
