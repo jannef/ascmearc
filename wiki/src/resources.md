@@ -47,8 +47,8 @@ and open-hand arts. Every character holds it, full, from the start.
 [Creatures](creatures.md) never do.
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
-plus a point per 10 [levels](experience.md#levels), and never less than 5 (Toughness 14 holds 12 at
-level 1). It comes back a point every 2 base turns (12 seconds), resting too, and sits at 0 when
+and never less than 5: Toughness 14 holds 12. Your [level](experience.md#levels) does not raise it;
+a higher Toughness does. It comes back a point every 2 base turns (12 seconds), resting too, and sits at 0 when
 spent.
 
 A [berserker](class-berserker.md) holds rage and stamina at once.

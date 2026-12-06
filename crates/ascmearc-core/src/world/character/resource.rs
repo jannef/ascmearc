@@ -53,7 +53,7 @@ impl Actor {
 
     /// The most of `resource` it may hold at character `level` before its talents: the `max` in
     /// data, with what its `max_from` adds (stamina: the Toughness modifier, of the scores as
-    /// the rules read them, and a point per 10 levels, at least 5).
+    /// the rules read them, at least 5; zeal a point per 10 levels besides).
     fn data_resource_max(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
         let def = content.resource(resource);
         def.max_from.map_or(def.max, |from| {
