@@ -6,7 +6,7 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{CreatureSpawn, LevelKind};
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::light::Light;
 use crate::perception::Perception;
 use crate::temperature::Temperature;
@@ -86,6 +86,24 @@ fn each_cell_reads_the_temperature_of_its_own_chunk() {
     record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
     assert_eq!(w.temperature_at(west_edge()), Temperature::degrees(-10));
     assert_eq!(w.temperature_at(east_edge()), Temperature::degrees(20));
+}
+
+#[test]
+fn open_water_freezes_in_the_cold_place_alone() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    record(&mut w, WEST).temperature = Some(Temperature::degrees(-20));
+    record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
+    let water = w.content.terrain_id("water").expect("water");
+    let (cold, warm) = (west_edge().step(Dir::W), east_edge().step(Dir::E));
+    for p in [cold, warm] {
+        w.state.current_mut().terrain[p] = water;
+    }
+    run(&mut w, "skip:1h");
+    let level = w.state.current();
+    assert_eq!(
+        (level.ice_at(cold).is_some(), level.ice_at(warm).is_some()),
+        (true, false)
+    );
 }
 
 #[test]

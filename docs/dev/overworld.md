@@ -332,9 +332,9 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
 - **the place at a cell** decides its temperature (`WorldState::temperature_at`, through
   `temperature_of` a record's), whether it is out of the weather and the weather over it for
   fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
-  under its own record's temperature and `ice_until` (`LevelState::advance_ice`, out of line
-  for a chunked level, `ice.rs::update_chunk_ice`); a kill counts for kill quests in the place
-  of the cell it died on (`fight.rs`);
+  under its own record's temperature and `ice_until`, over that chunk's cells in focus alone
+  (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`);
+  a kill counts for kill quests in the place of the cell it died on (`fight.rs`);
 - **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
   says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
   does the same (`World::cross_place`, `world/levels/place.rs`, one test of an empty map per
