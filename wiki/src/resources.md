@@ -42,7 +42,7 @@ Stamina is no one class's: every character holds it.
 
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
-[Charge](class-warrior.md#talent-charge). Every character holds it, full, from the start.
+[Charge](talents-fighting.md#talent-charge). Every character holds it, full, from the start.
 [Creatures](creatures.md) never do.
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
