@@ -1243,9 +1243,9 @@ mod tests {
                      light_blind = {{ glare = 200, sight = 5, to_hit = -1 }}\n"
                 )
             });
-            // The wizard's raced rows name every race (#3113).
+            // The raced rows (the wizard's, #3113; the bard's, #3135) name every race.
             files.edit_table("classes", |text| {
-                text.replace("races = [\"human\"]", "races = [\"human\", \"blind\"]")
+                text.replace("races = [\"human\"", "races = [\"human\", \"blind\"")
             });
             files.insert(
                 "levels/glare.toml",

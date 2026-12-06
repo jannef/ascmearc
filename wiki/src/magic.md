@@ -30,7 +30,9 @@ Each casting class gives only a few spells, at the levels in its [class table](c
   [cone](spellcasting.md#shapes) that needs no hit roll: [Burning hands](#spell-burning-hands) and
   [Grave breath](#spell-grave-breath). These are good against a few weak foes, but a few casts
   empty the pool.
-- A bard, a paladin, or a ranger gets a few boons and hexes.
+- A [bard](class-bard.md#levels) starts with one spell, which its race decides, and gets no
+  more from its class.
+- A paladin or a ranger gets a few boons and hexes.
 - The other classes get none.
 
 A class's spells are only where it starts. Any spell can be learned from a grimoire, and some come

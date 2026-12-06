@@ -87,14 +87,15 @@ const ROOM: &str = "\
 
 fn files() -> ContentFiles {
     let mut files = ContentFiles::builtin();
-    // The wizard's raced rows name every race (#3113): the test races start as humans do.
+    // The raced rows (the wizard's, #3113; the bard's, #3135) name every race: the test races
+    // start as humans do.
     let ids: Vec<String> = (RACES.lines())
         .filter_map(|l| l.strip_prefix("id = "))
         .map(|id| format!(", {id}"))
         .collect();
     files.edit_table("classes", |text| {
-        let human = format!("races = [\"human\"{}]", ids.concat());
-        text.replace("races = [\"human\"]", &human)
+        let human = format!("races = [\"human\"{}", ids.concat());
+        text.replace("races = [\"human\"", &human)
     });
     files.edit_table("races", |text| format!("{text}{RACES}"));
     files.insert(

@@ -6,8 +6,9 @@ See also: [Inspiration](inspiration.md) and [Songs](abilities.md#songs).
 
 ## How to play
 
-You can do a little of everything, and nothing best. You start with a blade, a lute, the spell
-[Mend](#talent-mend), and one more [talent](talents.md) at character creation than anyone else.
+You can do a little of everything, and nothing best. You start with a blade, a lute, one spell
+that your [race](races.md) decides (see [Levels](#levels)), and one more [talent](talents.md) at
+character creation than anyone else. You heal no one with it: a bard's magic tricks and charms.
 You wear little armour, so pick your fights.
 You sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
 [feint](skill-uses.md#feinting) with every attack and
@@ -19,6 +20,19 @@ weapon and almost every skill.
 ## Levels
 
 {{#include generated/class-levels.md:bard}}
+
+Each race starts with the spell named for it in the table, and the bards fall into three kinds:
+
+| Kind | First spell | School | Races |
+|---|---|---|---|
+| Storytellers | [Phantasm](#talent-phantasm) | Illusion | human, gnome, halfling, kobold, lizardfolk |
+| Charmers | [Mesmerise](#talent-mesmerise) | Enchantment | elf, half-elf, drow |
+| Charmers | [Evil eye](#talent-evil-eye) | Enchantment | goblin, ratfolk |
+| Warrior poets | [Blessing](#talent-blessing) | Enchantment | dwarf, duergar, half-orc |
+
+You start trained in one [school skill](schools.md#school-skills), your first spell's, at 2d4+4,
+and in no other school. Other spells you learn from [grimoires](learning-spells.md) and the
+[spell scrolls](scrolls.md#spell-scrolls) you start with, as anyone does.
 
 ## Abilities
 
@@ -41,7 +55,7 @@ Music lengthens them, and the odds of shaking the lullaby off.
 
 **[Jack of all trades](#talent-jack-of-all-trades)** (level 25) trains every
 [skill](skills.md) the bard lacks at 1d4+1, except the [school skills](schools.md#school-skills): a bard
-keeps to the schools it started with. From then on they are skills like any other: used, marked,
+keeps to the one school it started with. From then on they are skills like any other: used, marked,
 and raised at a level. It also raises, once, every [weapon skill](weapon-skills.md) and
 [fighting style](fighting-styles.md) the bard has below 10 to 10. It never raises a hidden style.
 The bard is a point surer with whatever comes to hand.

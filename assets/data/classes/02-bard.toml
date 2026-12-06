@@ -3,7 +3,7 @@ id = "bard"
 name = "Bard"
 description = "A wandering singer and teller of tales who gets by on charm, quick fingers, and a quicker tongue."
 stats = { dexterity = 1, intelligence = "1d2", presence = "1d3+1" }
-skills = { bluff = "2d6+10", music = "2d6+10", appraise = "2d4+4", negotiation = "2d4+4", decipher_script = "2d4+4", knowledge = "2d4+4", spellcraft = "2d4+4", dodging = "2d4+4", enchantment = "2d4+4", divination = "2d4", illusion = "2d4", conjuration = "2d4" }
+skills = { bluff = "2d6+10", music = "2d6+10", appraise = "2d4+4", negotiation = "2d4+4", decipher_script = "2d4+4", knowledge = "2d4+4", spellcraft = "2d4+4", dodging = "2d4+4" }
 known_for = ["bluff", "music"]
 optional_skills = { listen = { chance = 30, dice = "2d4" }, spot = { chance = 30, dice = "2d4" }, steal = { chance = 15, dice = "2d4" } }
 creation_talents = 1
@@ -21,25 +21,29 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below difficulty 18 (#1104).
 random_scrolls = { count = "1d4", below_difficulty = 18 }
-# The level table (the bard design's cadence, 1, 6, 12, 18, 25, 32, 40, 50, 60). Fast healer is
-# the Vigour talent, given (#790: a table names the pickable, never a clone). The songs are Music's
-# uses (rules/songs.toml, #2792), had by anyone trained in it: the bard, its Music high, sings
-# Inspire from level 1, and the table only enhances the songs: Rousing song at 18 makes Inspire a
-# point cheaper, Virtuoso at 60 every song free and a degree greater. Practised feint (+4 to the
-# feint rider, rules/feint.toml, as the thief's) at 6. Jack of all trades at 25 takes every skill
-# up but the schools, and every weapon and style to 10 (Travelled hands folded in, the bard
-# design §3); Master of none raises every skill 5 at 50 (#872). Throw your voice is Bluff's use
-# (#3132), the bard's from level 1 as anyone's trained in Bluff.
+# The level table (the bard design §5: 1, 6, 12, 18, 25, 50, 60). The first spell is the race's
+# (the raced rows, §4.1, #3135: storytellers Phantasm, charmers Mesmerise or Evil eye, warrior
+# poets Blessing), and it trains that spell's school alone by `school_dice`, the bard's Spellcraft
+# dice: no other school, no Evocation, no Mend (the owner: "3.5 bard, not 5e healer bard"). Its
+# further spells come from grimoires and scrolls. Fast healer is the Vigour talent, given (#790: a
+# table names the pickable, never a clone). The songs are Music's uses (rules/songs.toml, #2792),
+# had by anyone trained in it: the bard, its Music high, sings Inspire from level 1, and the table
+# only enhances the songs: Rousing song at 18 makes Inspire a point cheaper, Virtuoso at 60 every
+# song free and a degree greater. Practised feint (+4 to the feint rider, rules/feint.toml, as the
+# thief's) at 6. Jack of all trades at 25 takes every skill up but the schools, and every weapon
+# and style to 10 (Travelled hands folded in, the bard design §3); Master of none raises every
+# skill 5 at 50 (#872). Throw your voice is Bluff's use (#3132), the bard's from level 1 as
+# anyone's trained in Bluff.
+school_dice = "2d4+4"
 abilities = [
-    { level = 1, talent = "mend" },
+    { level = 1, talent = "phantasm", races = ["human", "gnome", "halfling", "kobold", "lizardfolk"] },
+    { level = 1, talent = "mesmerise", races = ["elf", "half_elf", "drow"] },
+    { level = 1, talent = "evil_eye", races = ["goblin", "ratfolk"] },
+    { level = 1, talent = "blessing", races = ["dwarf", "duergar", "half_orc"] },
     { level = 6, talent = "practised_feint" },
     { level = 12, talent = "fast_healer" },
-    { level = 16, talent = "mesmerise" },
     { level = 18, talent = "rousing_song" },
-    { level = 25, talent = "thunderclap" },
     { level = 25, talent = "jack_of_all_trades" },
-    { level = 32, talent = "bind" },
-    { level = 40, talent = "sense_the_quick" },
     { level = 50, talent = "master_of_none" },
     { level = 60, talent = "virtuoso" },
 ]
