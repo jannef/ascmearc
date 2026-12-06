@@ -12,23 +12,12 @@ use serde::Deserialize;
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum AllyEffect {
     /// What the holder's allies get (Beast-bond): to-hit on their attacks
-    /// and Protection, read through their master (`world/allies/ally.rs`); and what the holder's summon
-    /// spells do (`world/magic/summon_spell.rs`): `count` more come every call, a call lasts
-    /// `duration_percent` longer, `lasting` calls stay until slain, `most` more of each call's
-    /// are kept at once.
+    /// and Protection, read through their master (`world/allies/ally.rs`).
     AllyMod {
         #[serde(default)]
         to_hit: i32,
         #[serde(default)]
         protection: i32,
-        #[serde(default)]
-        count: i32,
-        #[serde(default)]
-        duration_percent: i32,
-        #[serde(default)]
-        lasting: bool,
-        #[serde(default)]
-        most: i32,
     },
     /// What an ally's kill pays the holder, in percent of their own kill (Beast-bond, Wild
     /// kinship; #2793): the highest held, never below `[xp] ally_percent` (`World::ally_share`).
@@ -60,14 +49,6 @@ pub struct AllyMods {
     pub to_hit: i32,
     /// Added to every ally's Protection.
     pub protection: i32,
-    /// More creatures every summon spell's call brings (added to its count roll).
-    pub count: i32,
-    /// Percent longer every call lasts (on its minutes, rounded down, at least 1).
-    pub duration_percent: i32,
-    /// Calls never lapse: they stay until slain.
-    pub lasting: bool,
-    /// More of each summon spell's calls kept at once (on its `most`).
-    pub most: i32,
     /// What an ally's kill pays, in percent of the holder's own kill, if a talent says (the
     /// highest held).
     pub share: Option<u8>,
@@ -82,20 +63,9 @@ impl AllyMods {
     /// Adds what `effect` does.
     pub(crate) fn add(&mut self, content: &Content, effect: AllyEffect) {
         match effect {
-            AllyEffect::AllyMod {
-                to_hit,
-                protection,
-                count,
-                duration_percent,
-                lasting,
-                most,
-            } => {
+            AllyEffect::AllyMod { to_hit, protection } => {
                 self.to_hit += to_hit;
                 self.protection += protection;
-                self.count += count;
-                self.duration_percent += duration_percent;
-                self.lasting |= lasting;
-                self.most += most;
             }
             AllyEffect::AllyShare { percent } => {
                 self.share = Some(self.share.map_or(percent, |p| p.max(percent)));
@@ -125,4 +95,16 @@ pub struct Sic {
     pub status: StatusId,
     pub blows: u16,
     pub range: i32,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `ally_mod` has no summon fields: one in the data is refused at load (#3020).
+    #[test]
+    fn ally_mod_refuses_a_summon_field() {
+        let loaded = toml::from_str::<AllyEffect>("kind = \"ally_mod\"\nmost = 1");
+        assert!(loaded.is_err(), "loaded: {loaded:?}");
+    }
 }

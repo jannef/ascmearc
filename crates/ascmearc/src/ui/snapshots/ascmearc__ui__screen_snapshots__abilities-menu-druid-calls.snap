@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Wished for: 6 glowcaps (dev).
- The glo┌─ Abilities ────────────────────────────────────────────────────────── Page 1/2 ─┐.
+ The glo┌─ Abilities ────────────────────────────────────────────────────────── Page 1/2 ─┐
         │                                                                                 │
         │ Birth sign                                                                      │
         │   a  Transfixing stare       at a place you see                                 │
@@ -14,12 +14,12 @@ expression: shown
         │   d  Willow's sway VS        4 mana                                             │
         │   e  Water walking VS        5 mana                                             │
         │   f  Bramble VS              19 mana, aimed                                     │
-        │ > g  Call of the wild VSM    2 called, 5 mana                                   │
+        │ > g  Call of the wild VSM    1 called, 5 mana                                   │
         │   h  Rime VS                 6d6 cold, numbs, 14 mana, aimed                    │
         │   i  Call lightning VS       6d6 electricity, may arc, conducts, 20 mana, aimed │
         │   j  Gale VS                 20 mana, aimed                                     │
         │   k  Cloudburst VSM          20 mana                                            │
-        │   l  Call of the forest VSM  2 called, 20 mana                                  │
+        │   l  Call of the forest VSM  1 called, 20 mana                                  │
         │ Skills                                                                          │
         │   m  Alchemy…                                                                   │
         │   n  Decipher                no unknown scroll                                  │

@@ -83,13 +83,9 @@
 #                                 points
 #   threat { value }              every attack threatens a critical that many points lower
 #   reroll_fumble                 a natural 2 on an attack roll is rolled again, once
-#   ally_mod { to_hit, protection, count, duration_percent, lasting, most }   what its allies
-#                                 get (allies.toml): that to-hit on their
-#                                 attacks and that Protection, read through their master; and its
-#                                 summon spells: `count` (0 to 6) more come every call, a call
-#                                 lasts `duration_percent` (0 to 500) longer, `lasting = true`
-#                                 calls stay until slain, `most` (0 to 6) more of each spell's
-#                                 kept at once; any may be left out, not all
+#   ally_mod { to_hit, protection }   what its allies get (allies.toml): that to-hit on their
+#                                 attacks and that Protection, read through their master; either
+#                                 may be left out, not both
 #   ally_share { percent }        what an ally's kill pays the holder, in percent of their own kill
 #                                 (the highest held; never below allies.toml's
 #                                 `[xp] ally_percent`)

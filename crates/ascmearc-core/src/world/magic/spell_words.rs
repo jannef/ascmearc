@@ -37,11 +37,7 @@ impl Actor {
         spell: &SpellData,
         by: CastBy,
     ) -> Option<SpellRoll> {
-        let mut roll = self.spell_roll(content, spell, by)?;
-        // A call brings `ally_mod`'s `count` more (Pack leader), as `cast_summon` adds it.
-        if spell.kind == crate::content::SpellPurpose::Summon {
-            roll = roll.plus(self.talent_mods(content).ally.count);
-        }
+        let roll = self.spell_roll(content, spell, by)?;
         Some(roll_words(content, spell, roll))
     }
 }
