@@ -1308,6 +1308,10 @@ impl Actor {
         let skill_of = |object: ObjectId| content.object(object).skill;
         match kind {
             AttackKind::Melee => {
+                // A blow in a martial stance with its style's weapons (`stance_style.rs`).
+                if let Some(style) = self.stance_style(content, with) {
+                    return Some(style);
+                }
                 let grip = self.grip(content);
                 // What a grown hand holds may fight in a style of its own (`extra_limbs.rs`).
                 if let Some(with) = with

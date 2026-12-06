@@ -40,12 +40,12 @@ pub fn caster_style_benefits(content: &Content) -> String {
          distances).\n\n",
         table.spell_attacks().far
     );
-    for (id, s, style) in table.styles().filter(|(_, _, s)| s.grip.casts()) {
+    for (id, s, style) in table.styles().filter(|(_, _, s)| s.casts()) {
         let _ = writeln!(
             out,
             "**{}**: {}; marks on the {} curve.\n",
             anchored(Term::CasterStyle, &s.id, &s.name),
-            grip_text(style.grip),
+            style.grip.map_or("", grip_text),
             s.curve
         );
         out.push_str(&rank_table(table, id));

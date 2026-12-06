@@ -12,9 +12,9 @@
 //!   aside, which reads 1d3 there: what bare hands roll, not a bonus; #3011).
 //! - **Fighting styles** are skills of role [`Role::Style`]: the same values, marks, curve, and
 //!   benefits, and a [`Style`]: the [`Grip`] they are fought in (what the hands hold for a blow,
-//!   or the kind of attack) and the weapon skills they are fought with. Fighting with two
-//!   weapons has its penalties here too ([`TwoWeapons`]), and so has fighting with two shields
-//!   ([`TwoShields`]).
+//!   or the kind of attack), or the martial stance (a **stance style**, #3014), and the weapon
+//!   skills they are fought with. Fighting with two weapons has its penalties here too
+//!   ([`TwoWeapons`]), and so has fighting with two shields ([`TwoShields`]).
 //! - **Marks** ([`MarkRules`]): every attempt earns some, a success more, scaled by how the
 //!   opponent's level compares with the value (`level_value` of it a level). They gather as the
 //!   regular skills' do (#2840): a skill rolls by itself when they reach its **`auto_at`**, a
@@ -236,11 +236,21 @@ impl Grip {
     }
 }
 
-/// A fighting style's configuration: the grip it is fought in, and the weapon skills it is
-/// fought with. Empty `weapons`: any weapon of its grip that no other style of the grip names.
+/// The roles of the weapon skills a stance style may be fought with: those of blows.
+const STANCE_WEAPON_ROLES: &[Role] = &[Role::Unarmed, Role::Melee];
+
+/// A fighting style's configuration: the grip it is fought in, or the martial stance, and the
+/// weapon skills it is fought with. Empty `weapons`: any weapon of its grip that no other style
+/// of the grip names (a stance style names at least one).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Style {
-    pub grip: Grip,
+    /// The grip it is fought in; `None` for a stance style.
+    pub grip: Option<Grip>,
+    /// A stance style's martial stance, by id (#3014): it counts for an attack of one of its
+    /// `weapons` made in that stance, ahead of any grip's style, and the stance's trade counts
+    /// only with them (`world/combat/stance_style.rs`). The one home of a martial stance's
+    /// weapons.
+    pub stance: Option<String>,
     pub weapons: Vec<WeaponSkillId>,
     /// A style of grip [`Grip::TwoWeapons`] only: the percent of both hands' prices together that
     /// one attack with a weapon in each hand costs, by value (#2834 §9); none: 100.
@@ -248,6 +258,11 @@ pub struct Style {
 }
 
 impl Style {
+    /// Whether it is a caster style: of a grip a spell is cast from ([`Grip::casts`]).
+    pub fn casts(&self) -> bool {
+        self.grip.is_some_and(Grip::casts)
+    }
+
     /// The percent of both hands' prices that an attack in it costs at `value` ([`Style::pair`]).
     pub fn pair_percent(&self, value: u16) -> u32 {
         (self.pair.as_ref()).map_or(100, |g| u32::try_from(g.at(value)).unwrap_or(100))
@@ -596,6 +611,7 @@ struct SkillSpec {
     phrase: String,
     role: String,
     grip: Option<Grip>,
+    stance: Option<String>,
     weapons: Option<Vec<String>>,
     pair: Option<ListSpec>,
     curve: String,
@@ -864,7 +880,10 @@ impl SkillSpec {
             "max_dex" | "protection" | "hinder" => armour,
             _ if armour => false,
             "speed" => !casts,
-            "parry" => role == Role::Melee || grip.is_some_and(Grip::wields),
+            // A stance style may be fought with a staff.
+            "parry" => {
+                role == Role::Melee || grip.is_some_and(Grip::wields) || self.stance.is_some()
+            }
             "shield" | "bash" => is(Grip::WeaponAndShield) || is(Grip::TwoShields),
             "reload" => role == Role::Launcher || is(Grip::Launcher),
             "ease_main" | "ease_off" => is(Grip::TwoWeapons),
@@ -968,26 +987,39 @@ impl WeaponSkillTable {
                 )));
             }
             let pair = spec.pair(skill_err)?;
-            let style = match (role, spec.grip) {
-                (Role::Style, Some(grip)) => Some(Style {
+            let style = match (role, spec.grip, &spec.stance) {
+                (Role::Style, Some(_), Some(_)) => {
+                    return Err(skill_err(
+                        "a style is fought in a `grip` or a `stance`: one of them".into(),
+                    ));
+                }
+                (Role::Style, None, None) => {
+                    return Err(skill_err(
+                        "a fighting style needs its `grip` (or a `stance`)".into(),
+                    ));
+                }
+                (Role::Style, grip, stance) => Some(Style {
                     grip,
+                    stance: stance.clone(),
                     weapons: Vec::new(),
                     pair,
                 }),
-                (Role::Style, None) => {
-                    return Err(skill_err("a fighting style needs its `grip`".into()));
-                }
-                (_, Some(_)) => {
+                (_, Some(_), _) => {
                     return Err(skill_err(
                         "`grip` is for fighting styles (`role = \"style\"`)".into(),
                     ));
                 }
-                (_, None) if spec.weapons.is_some() => {
+                (_, None, Some(_)) => {
+                    return Err(skill_err(
+                        "`stance` is for fighting styles (`role = \"style\"`)".into(),
+                    ));
+                }
+                (_, None, None) if spec.weapons.is_some() => {
                     return Err(skill_err(
                         "`weapons` is for fighting styles (`role = \"style\"`)".into(),
                     ));
                 }
-                (_, None) => None,
+                (_, None, None) => None,
             };
             let curve = (auto_at.get(&spec.curve).cloned())
                 .ok_or_else(|| skill_err(format!("unknown curve `{}`", spec.curve)))?;
@@ -1037,32 +1069,65 @@ impl WeaponSkillTable {
     }
 
     /// Resolves each style's `weapons` (by name, one list per skill in file order): weapon
-    /// skills of the roles its grip fights with, each once. Within a grip, at most one style
-    /// names none (it takes the rest), and no weapon skill is named by two.
+    /// skills of the roles its grip fights with (a stance style's: blows', at least one), each
+    /// once. Within a grip, at most one style names none (it takes the rest), and no weapon skill
+    /// is named by two; a martial stance has at most one style.
     fn resolve_styles(&mut self, weapons: &[Vec<String>]) -> Result<(), String> {
         for (i, names) in weapons.iter().enumerate() {
-            let Some(grip) = self.skills[i].style.as_ref().map(|s| s.grip) else {
+            let Some(fought) = self.skills[i].style.as_ref() else {
                 continue;
             };
+            let (grip, stance) = (fought.grip, fought.stance.clone());
+            let roles = grip.map_or(STANCE_WEAPON_ROLES, Grip::weapon_roles);
             let style = self.skills[i].id.clone();
             let mut ids = Vec::new();
             for name in names {
                 let id = (self.id(name)).ok_or_else(|| {
                     format!("style `{style}`: `weapons`: unknown weapon skill `{name}`")
                 })?;
-                if !grip.weapon_roles().contains(&self.skill(id).role) {
-                    return Err(format!(
-                        "style `{style}`: `weapons`: `{name}` is no weapon skill a style of \
-                         grip `{}` is fought with",
-                        grip.id()
-                    ));
+                if !roles.contains(&self.skill(id).role) {
+                    return Err(match grip {
+                        Some(grip) => format!(
+                            "style `{style}`: `weapons`: `{name}` is no weapon skill a style of \
+                             grip `{}` is fought with",
+                            grip.id()
+                        ),
+                        None => format!(
+                            "style `{style}`: `weapons`: `{name}` is no weapon skill of blows"
+                        ),
+                    });
                 }
                 if !ids.contains(&id) {
                     ids.push(id);
                 }
             }
+            if let Some(stance) = stance {
+                if ids.is_empty() {
+                    return Err(format!(
+                        "style `{style}`: a stance style names the `weapons` it is fought with"
+                    ));
+                }
+                let twice = (self.skills[..i].iter()).find(|o| {
+                    o.style
+                        .as_ref()
+                        .is_some_and(|s| s.stance.as_ref() == Some(&stance))
+                });
+                if let Some(other) = twice {
+                    return Err(format!(
+                        "styles `{}` and `{style}` are both fought in stance `{stance}`: one \
+                         stance, one style",
+                        other.id
+                    ));
+                }
+            }
+            let Some(grip) = grip else {
+                if let Some(s) = self.skills[i].style.as_mut() {
+                    s.weapons = ids;
+                }
+                continue;
+            };
             for other in &self.skills[..i] {
-                let Some(theirs) = other.style.as_ref().filter(|s| s.grip == grip) else {
+                let Some(theirs) = other.style.as_ref().filter(|s| s.grip == Some(grip)) else {
                     continue;
                 };
                 let clash = if ids.is_empty() {
@@ -1125,13 +1190,20 @@ impl WeaponSkillTable {
     /// the launcher's, what is thrown): the style of the grip that names every one of them,
     /// else the one that names none.
     pub fn style_for(&self, grip: Grip, weapons: &[WeaponSkillId]) -> Option<WeaponSkillId> {
-        let of_grip = || self.styles().filter(move |(_, _, s)| s.grip == grip);
+        let of_grip = || self.styles().filter(move |(_, _, s)| s.grip == Some(grip));
         let named = of_grip().find(|(_, _, s)| {
             !weapons.is_empty()
                 && !s.weapons.is_empty()
                 && weapons.iter().all(|w| s.weapons.contains(w))
         });
         (named.or_else(|| of_grip().find(|(_, _, s)| s.weapons.is_empty()))).map(|(id, ..)| id)
+    }
+
+    /// The stance style of the martial stance of id `stance`, if one names it (#3014).
+    pub fn stance_style(&self, stance: &str) -> Option<(WeaponSkillId, &Style)> {
+        (self.styles())
+            .find(|(_, _, s)| s.stance.as_deref() == Some(stance))
+            .map(|(id, _, s)| (id, s))
     }
 
     /// The penalties for fighting with two weapons.
@@ -1491,6 +1563,45 @@ mod tests {
                     style("a", "two_shields", &format!("ease_shield = {eleven}"))
                 ),
                 "`ease_shield` does nothing for a style of grip `two_shields`",
+            ),
+        ] {
+            let e = parse(&text).unwrap_err();
+            assert!(e.contains(why), "{why}: {e}");
+        }
+    }
+
+    /// The loader's refusals of a stance style (#3014) beyond those of a grip's: the martial
+    /// stance itself is `content/stance.rs::check_styles`'s.
+    #[test]
+    fn stance_styles_are_checked() {
+        let style = |id: &str, extra: &str| {
+            format!(
+                "[[skill]]\nid = \"{id}\"\nname = \"{id}\"\nphrase = \"at {id}\"\nrole = \
+                 \"style\"\nstance = \"wind\"\ncurve = \"melee\"\n{extra}\n"
+            )
+        };
+        let staves = skill("staves", "melee", "");
+        let bows = skill("bows", "launcher", "");
+        for (text, why) in [
+            (
+                format!("{MARKS}{}", style("a", "")),
+                "a stance style names the `weapons` it is fought with",
+            ),
+            (
+                format!("{MARKS}{bows}{}", style("a", "weapons = [\"bows\"]")),
+                "`bows` is no weapon skill of blows",
+            ),
+            (
+                format!(
+                    "{MARKS}{staves}{}{}",
+                    style("a", "weapons = [\"staves\"]"),
+                    style("b", "weapons = [\"staves\"]")
+                ),
+                "styles `a` and `b` are both fought in stance `wind`",
+            ),
+            (
+                format!("{MARKS}{}", skill("a", "melee", "stance = \"wind\"")),
+                "`stance` is for fighting styles",
             ),
         ] {
             let e = parse(&text).unwrap_err();

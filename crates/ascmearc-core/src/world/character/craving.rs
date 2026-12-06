@@ -36,18 +36,21 @@ use crate::talent::{Taken, TalentMods};
 use crate::world::{Actor, StanceRefusal, World};
 
 impl Actor {
-    /// The stance the fight rules read for it: the one it holds, one step more aggressive once a
-    /// row of the craving that shifts it is crossed (Defensive fights as Neutral; Aggressive and
+    /// The stance the fight rules read for it: the one it holds (Neutral for a martial stance
+    /// whose weapons are not in hand, `Actor::fights_in`), one step more aggressive once a row
+    /// of the craving that shifts it is crossed (Defensive fights as Neutral; Aggressive and
     /// Frenzy stay). Creatures hold no craving talents: theirs is the one held.
     pub fn fought_as(&self, content: &Content) -> CombatStance {
+        let held = match self.fights_in(content, self.stance) {
+            true => self.stance,
+            false => CombatStance::Neutral,
+        };
         if self.talents.is_empty() {
-            return self.stance;
+            return held;
         }
         match content.craving() {
-            Some(rules) if rules.stance_shift(content, &self.talents) => {
-                self.stance.more_aggressive()
-            }
-            _ => self.stance,
+            Some(rules) if rules.stance_shift(content, &self.talents) => held.more_aggressive(),
+            _ => held,
         }
     }
 

@@ -1151,6 +1151,7 @@ impl Content {
             content.potion_labels = Some(ScrollLabelDef::parse(path, text)?);
         }
         content.stances = content.load_or_default(files)?;
+        stance::check_styles(&content.stances, &content.weapon_skills)?;
         // Faiths before the races, which name them.
         content.load_faiths(files)?;
         let path = "data/races.toml";

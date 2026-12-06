@@ -364,16 +364,21 @@ hinder = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 #                                 it is aimed: before the two above
 #                                 A spell on oneself out of such armour is cast in no style.
 #                                 Every spell paid in mana trains the style it was cast in.
+#   stance   in place of `grip`, a stance style (#3014): the martial stance (stances.toml) it is
+#            fought in. A blow of one of its `weapons` made in that stance is its, ahead of any
+#            grip's style; the stance may be taken only with them in hand, and with anything else
+#            it trades as neutral. A stance has at most one style
 #   weapons  the weapon skills it is fought with (a launcher's for `launcher`, what is thrown for
-#            `thrown`; none for the spell grips); left out: every weapon of its grip that no
-#            other style of the grip names.
+#            `thrown`; none for the spell grips; for a stance, those of blows, at least one:
+#            `unarmed`, `staves`); left out: every weapon of its grip that no other style of the
+#            grip names.
 #            One configuration is one style: at most one style of a grip leaves it out, and none
 #            names a weapon skill another of its grip names
 #   pair     two_weapons only: what one attack with a weapon in each hand (both blows) costs, in
 #            percent of the two hands' costs together, each less its own pool of "faster"
 #            (actions.toml `[attack_speed]`), as [value, percent] pairs; left out: 100 (#2834 §9)
-# and may give, beyond the benefits above (parry only for the grips that wield a weapon, shield
-# only for weapon_and_shield and two_shields, reload only for launcher):
+# and may give, beyond the benefits above (parry only for the grips that wield a weapon and the
+# stance styles, shield only for weapon_and_shield and two_shields, reload only for launcher):
 #   ease_main  two_weapons: points off the main hand's penalty
 #   ease_off   two_weapons: points off the off hand's penalty
 #   bash       weapon_and_shield: the chance in percent of a free shield bash after a blow that
