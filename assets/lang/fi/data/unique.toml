@@ -101,7 +101,7 @@ message = { text = "Pysyt jaloillasi.", of = "dada06" }
 
 [haersceorp]
 lore = { text = "Se kutittaa. Siinä koko ajatus.", of = "d5e89e" }
-phrase = { text = "Jokaisen sen kantajaan osuvan iskun kipu kertyy ki-voimaksi.", of = "c086da" }
+phrase = { text = "Jokaisen sen kantajaan osuvan iskun kipu kertyy puhdiksi.", of = "c25e39" }
 
 [hagolscur]
 lore = { text = "Nummien paimenet puhuvat yhä siitä kesästä, jona rakeita satoi vaakasuoraan.", of = "af2881" }

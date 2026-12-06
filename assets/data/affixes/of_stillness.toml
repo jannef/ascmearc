@@ -2,8 +2,8 @@
 id = "of_stillness"
 name = "of Stillness"
 effect = "resource_max"
-resource = "ki"
-category = "ki"
+resource = "stamina"
+category = "stamina"
 bases = ["body", "ring", "amulet"]
 weight = 40
 tiers = [

@@ -1,7 +1,7 @@
 //! The class actives in the world: what a class's level table gives
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
 //! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
-//! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for ki, `world/classes/ascetic.rs`; the last takes no time), the thief's
+//! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for stamina, `world/classes/ascetic.rs`; the last takes no time), the thief's
 //! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
 //! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
 //! abilities themselves are talents of the class tree, given as levels come (`world/classes/class.rs`)
@@ -209,7 +209,7 @@ impl World {
     }
 
     /// Quivering palm: a blow of the player's bare hand at the hostile in `dir`; a hit that
-    /// does damage leaves it bleeding (the palm's degrees; `ascetic.rs::palm_blow`). Its ki was
+    /// does damage leaves it bleeding (the palm's degrees; `ascetic.rs::palm_blow`). Its stamina was
     /// spent by `use_class`, which refused (no time) with a weapon in hand or no hostile there.
     fn quivering_palm(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let Some(palm) = self

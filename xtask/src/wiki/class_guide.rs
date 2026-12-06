@@ -42,7 +42,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Fighter,
         role: "Fighter, bare hands",
         difficulty: "Normal",
-        plays: "Fights unarmed and unarmoured, quick on their feet, spending ki on extra blows and stuns.",
+        plays: "Fights unarmed and unarmoured, quick on their feet, spending stamina on extra blows and stuns.",
     },
     Guide {
         id: "berserker",

@@ -32,17 +32,18 @@ Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
 - [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots and volleys.
-- [Ki](ki.md): the [ascetic](class-ascetic.md)'s, for flurries and the open-hand arts.
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 
-Stamina is no one class's: every character holds it.
+Stamina is no one class's: every character holds it. The [ascetic](class-ascetic.md)'s tricks
+are paid in it too.
 
 ## Stamina
 
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
-[Charge](talents-fighting.md#talent-charge). Every character holds it, full, from the start.
+[Charge](talents-fighting.md#talent-charge), and the [ascetic's](class-ascetic.md#abilities) flurries
+and open-hand arts. Every character holds it, full, from the start.
 [Creatures](creatures.md) never do.
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
@@ -79,7 +80,6 @@ which pool:
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
 - **Focus:** a [ranger](class-ranger.md) from level 12.
-- **Ki:** an [ascetic](class-ascetic.md) from level 1.
 - **Inspiration:** anyone trained in [Music](skills.md#skill-music), a [bard](class-bard.md) from level 1.
 
 A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
@@ -91,7 +91,7 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 Four [talents](talents.md) change a resource. Only one who has the resource may take them, as a
 pick from its trees. Each is on its resource's page:
-[Battle trance](rage.md#the-rage-talents), [Inner calm](ki.md#the-talent-on-it),
+[Battle trance](rage.md#the-rage-talents), [Inner calm](class-ascetic.md#abilities) (on stamina),
 [Steady hand](focus.md#the-talent-on-it), and [Zealot](zeal.md#the-talent-on-it).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

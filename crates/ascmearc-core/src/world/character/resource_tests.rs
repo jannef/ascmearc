@@ -155,8 +155,8 @@ fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
 fn it_makes_no_difference_how_time_is_cut_up() {
     let by = |actions: &str| {
         let mut w = world("hall");
-        run(&mut w, "resource:rage resource:ki resource:focus");
-        set(&mut w, "ki", 1);
+        run(&mut w, "resource:rage resource:stamina resource:focus");
+        set(&mut w, "stamina", 1);
         set(&mut w, "focus", 2);
         run(&mut w, actions);
         let state = w.state.player().resources.clone();
@@ -176,10 +176,13 @@ fn it_makes_no_difference_how_time_is_cut_up() {
         Some(2),
         "rage decays while resting too"
     );
-    // Ki: a point every 18 s, resting too, from 1: 60 s give 3, and the progress toward the
-    // next is the same.
-    assert_eq!(get(&waits.0, &w, "ki"), Some(4));
-    assert_eq!(waits.0.get(id(&w, "ki")), rests.0.get(id(&w, "ki")));
+    // Stamina: a point every 12 s, resting too, from 1: 60 s give 5, and the progress toward
+    // the next is the same.
+    assert_eq!(get(&waits.0, &w, "stamina"), Some(6));
+    assert_eq!(
+        waits.0.get(id(&w, "stamina")),
+        rests.0.get(id(&w, "stamina"))
+    );
     // Focus comes back a point a base turn, but not while resting.
     assert_eq!(
         get(&waits.0, &w, "focus"),

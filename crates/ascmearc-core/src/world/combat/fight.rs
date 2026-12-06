@@ -710,7 +710,7 @@ impl World {
     /// - [`Cue::Leaves`]: `target` steps away from beside `striker`: the opportunist's blow;
     /// - [`Cue::Approaches`]: `target` stepped up beside `striker`: the gatekeeper's blow.
     ///
-    /// Only the second blow may draw while deciding, and only the flurry (its ki) and
+    /// Only the second blow may draw while deciding, and only the flurry (its stamina) and
     /// Retribution (its zeal, and an exertion) spend; the other free blows do neither.
     pub(in crate::world) fn second_blow(
         &mut self,
@@ -1091,7 +1091,7 @@ impl World {
             self.quarry_bitten((attacker, target), kind);
         }
         self.glimpse(attacker, target, blow.is_some_and(|b| b.strike.is_hit()));
-        // Diamond soul's catch (`ascetic.rs`): a missile's hit undone for a point of ki.
+        // Diamond soul's catch (`ascetic.rs`): a missile's hit undone for a point of stamina.
         let blow = self.caught_shot(target, (missile, with), blow, events);
         // Fǣgerfōt's gathered Dodge: a miss adds, a hit empties (`gather.rs`).
         self.gather_on(target, kind, blow);

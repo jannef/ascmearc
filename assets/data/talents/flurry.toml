@@ -3,9 +3,9 @@ id = "flurry"
 name = "Flurry"
 tree = "class"
 granted = true
-description = "Fighting with nothing in your hands, you strike twice, the second blow a little wilder, for a point of ki."
+description = "Fighting with nothing in your hands, you strike twice, the second blow a little wilder, for a point of stamina."
 effects = [
     { kind = "free_blow", trigger = "flurry" },
-    { kind = "flurry_cost", resource = "ki", cost = 1 },
+    { kind = "flurry_cost", resource = "stamina", cost = 1 },
 ]
 systems = ["free_blows", "kicks", "resources"]

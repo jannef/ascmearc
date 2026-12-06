@@ -3,7 +3,7 @@ id = "still_mind"
 name = "Still mind"
 tree = "class"
 granted = true
-description = "Your mind is still: your Willpower is greater, and nothing that ails you dulls your wits or your will. And for two ki (Stillness, an ability taking no time) what clouds your mind or holds your body ends at once."
+description = "Your mind is still: your Willpower is greater, and nothing that ails you dulls your wits or your will. And for two stamina (Stillness, an ability taking no time) what clouds your mind or holds your body ends at once."
 effects = [
     { kind = "stat", stat = "willpower", value = 4 },
     { kind = "no_penalty_to", stat = "intelligence" },
@@ -23,5 +23,5 @@ effects = [
         "stiffening",
     ] },
 ]
-resource = { id = "ki", cost = 2 }
+resource = { id = "stamina", cost = 2 }
 systems = ["status", "diseases", "resources"]

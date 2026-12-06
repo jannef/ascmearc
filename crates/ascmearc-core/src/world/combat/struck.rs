@@ -2,7 +2,7 @@
 //! "Unique items"), asked once in `World::resolve` for an attack rolled against Defence that hit
 //! (a blow, a shot, a throw), after a Negate power has had its say and before the damage is
 //! taken:
-//! - **Pain** (Hǣrsceorp, #2115): a hit that does damage pays into the wearer's pool (ki), more
+//! - **Pain** (Hǣrsceorp, #2115): a hit that does damage pays into the wearer's pool (stamina), more
 //!   for a critical, up to its maximum; nothing to one without the pool.
 //! - **Scars** (Scarhide, #2137): a critical scars it: +1 Armour, +1 maximum hit point, or +1
 //!   Toughness, one draw from `unique/scar/<wearer>`, kept on the item without end

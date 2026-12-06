@@ -501,18 +501,18 @@ pub enum ClassActive {
     /// A smite that unmakes the summoned and falls twice on the unholy, for zeal (the paladin's
     /// Banishing smite).
     BanishingSmite,
-    /// A kick at every hostile beside the player for the time of one, for ki (the ascetic's
+    /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
-    /// An unarmed blow in a direction that leaves a wounded foe Stunned, for ki (the
+    /// An unarmed blow in a direction that leaves a wounded foe Stunned, for stamina (the
     /// ascetic's Stunning strike).
     StunningStrike,
-    /// An unarmed blow in a direction that leaves a wound bleeding, for ki.
+    /// An unarmed blow in a direction that leaves a wound bleeding, for stamina.
     QuiveringPalm,
-    /// Light on the feet for ki, taking no time: the next action at half its price (the
+    /// Light on the feet for stamina, taking no time: the next action at half its price (the
     /// ascetic's Step of the wind, `world/classes/ascetic.rs`).
     StepOfTheWind,
-    /// What clouds the mind or holds the body ended at once, for ki, taking no time (the
+    /// What clouds the mind or holds the body ended at once, for stamina, taking no time (the
     /// ascetic's Stillness, on Still mind, `world/classes/ascetic.rs`).
     Stillness,
     /// A rush to a hostile the player sees, ending beside it with a blow, provoking no free

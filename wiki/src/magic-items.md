@@ -493,8 +493,8 @@ Its power works while it is worn or wielded, identified or not:
   you is found as you pass, with no roll (not one on a door or a chest), and no trap springs when
   you step on it. Put on boots and it is just a waistcoat.
 - **Pain**: every blow, shot, or thrown thing that hits you and does damage gives you
-  [ki](ki.md): 1 point, or 2 for a critical hit, up to your most. With no
-  ki of your own, it gives nothing. A hit your armour soaks to nothing gives none.
+  [stamina](resources.md#resource-stamina): 1 point, or 2 for a critical hit, up to your most. A
+  hit your armour soaks to nothing gives none.
 - **Ring**: every blow, shot, or thrown thing that hits you rings your helm, even one your
   armour soaks whole. The clang [carries](hearing.md#how-loud) up to 20 cells, a critical hit's twice
   as far (30 at most), and whatever hears it may come to look. Everyone standing
@@ -527,7 +527,7 @@ Its power works while it is worn or wielded, identified or not:
   bare-handed blow, a punch or a kick with nothing in your hands, spends it, hit or miss: a hit
   does 1d6 more damage for each point. At 3 points the one you hit is knocked a cell back once
   the attack is over, and a [Flurry](class-ascetic.md#talent-flurry)'s second blow in that
-  attack costs no ki. A blow with a weapon gets nothing. The status bar shows "One step", "Two
+  attack costs no stamina. A blow with a weapon gets nothing. The status bar shows "One step", "Two
   steps", or "Full tilt".
 - **Gather**: boots that get harder to hit the more you are missed. Every blow, shot, or thrown
   thing that misses you gives +1 Dodge, with no limit. The first one that hits, even one your

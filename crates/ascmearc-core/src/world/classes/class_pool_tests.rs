@@ -1,19 +1,19 @@
-//! The ascetic's Ki and the bard's Inspiration (the progression design §4.18,
-//! R4, #252; the ki tricks design, #846): Martial arts grants Ki at level 1, its maximum grows
-//! with Willpower and the level, Flurry's second blows spend a point each from level 1, Quivering
-//! palm costs five instead of a cooldown, Perfect self brings it back twice as fast, Inspire
-//! grants Inspiration and spends three of it (the songs themselves are `song_tests.rs`'s), and
-//! Virtuoso's song costs nothing.
+//! What the classes' pools pay for: the ascetic's tricks on stamina (the ki tricks design, #846;
+//! Ki removed, #3010): Flurry's second blows spend from level 1, Quivering palm a price instead of
+//! a cooldown, Perfect self brings stamina back faster; and the bard's Inspiration (the
+//! progression design §4.18, R4, #252): Inspire grants Inspiration and spends three of it (the
+//! songs themselves are `song_tests.rs`'s), and Virtuoso's song costs nothing.
 
-use super::class_active_tests::{at_normal_speed, beside, reach, suffers, world};
+use super::class_active_tests::{
+    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+};
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{Build, ClassActive, ResourceId};
+use crate::content::{Build, ClassActive, ResourceCost, ResourceId};
 use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::stats::{PerStat, Stats, modifier};
 use crate::test_support::{builtin, last, run};
 use crate::world::*;
 
@@ -56,123 +56,85 @@ fn ascetic(level: u8) -> World {
     w
 }
 
-/// The most ki the player may hold now.
-fn ki_max(w: &World) -> u16 {
-    let level = w.player_level();
-    (w.state.player()).resource_max(w.content(), resource(w, "ki"), level)
-}
-
-/// Every score of the player at `score` (Willpower among them).
-fn scores(w: &mut World, score: u8) {
-    w.player_mut().stats = Stats::new(PerStat::splat(score), PerStat::splat(40));
-}
-
 #[test]
-fn martial_arts_grants_ki_full_at_level_one_and_no_other_class_holds_it() {
-    let w = fresh("ascetic");
-    assert_eq!(w.player_level(), 1);
-    assert_eq!(held(&w, "ki"), Some(ki_max(&w)), "Martial arts: Ki, full");
-    for class in ["berserker", "thief", "warrior", "wizard"] {
-        assert_eq!(held(&fresh(class), "ki"), None, "{class}");
-    }
-}
-
-#[test]
-fn the_maximum_grows_with_willpower_and_the_level_and_never_falls_below_three() {
-    let mut w = ascetic(1);
-    // 4, the Willpower modifier, a point per 6 levels: the design's three samples.
-    scores(&mut w, 12);
-    assert_eq!(ki_max(&w), 4 + u16::try_from(modifier(12)).unwrap());
-    assert_eq!(ki_max(&w), 5, "Willpower 12 at level 1");
-    scores(&mut w, 1);
-    assert!(modifier(1) <= -2);
-    assert_eq!(ki_max(&w), 3, "at least 3");
-    reach(&mut w, 25);
-    // The picks may have taken Inner calm: this is the pool's own maximum.
-    w.player_mut().talents.forget("inner_calm");
-    scores(&mut w, 14);
-    assert_eq!(ki_max(&w), 10, "Willpower 14 at level 25");
-    reach(&mut w, 60);
-    w.player_mut().talents.forget("inner_calm");
-    scores(&mut w, 16);
-    assert_eq!(ki_max(&w), 17, "Willpower 16 at level 60");
-}
-
-#[test]
-fn perfect_self_brings_ki_back_twice_as_fast() {
-    let mut w = ascetic(59);
+fn perfect_self_brings_stamina_back_faster() {
+    let mut w = ascetic(60);
     w.player_mut().talents.forget("inner_calm");
     let player = w.state.player;
-    let ki = resource(&w, "ki");
-    assert_eq!(w.resource_rate(player, ki), 100);
-    reach(&mut w, 60);
-    w.player_mut().talents.forget("inner_calm");
-    assert_eq!(w.resource_rate(player, ki), 200, "Perfect self");
-    set(&mut w, "ki", 0);
-    run(&mut w, "wait*3");
-    assert_eq!(
-        held(&w, "ki"),
-        Some(2),
-        "a point every base turn and a half"
-    );
+    let stamina = stamina(&w);
+    let with = w.resource_rate(player, stamina);
+    w.player_mut().talents.forget("perfect_self");
+    assert!(with > w.resource_rate(player, stamina), "{with}");
+}
+
+/// What each second blow of a flurry costs, by Flurry's data, and in which pool.
+fn flurry_cost(w: &World) -> ResourceCost {
+    let mods = w.state.player().talent_mods(w.content());
+    mods.martial.flurry_cost.expect("Flurry's cost")
 }
 
 #[test]
-fn a_level_one_ascetic_flurries_and_each_second_blow_spends_a_point() {
+fn a_flurrys_second_blow_spends_its_stamina() {
     let mut w = ascetic(1);
-    set(&mut w, "ki", 5);
+    let cost = flurry_cost(&w);
+    assert_eq!(cost.resource, stamina(&w), "paid in stamina");
+    set_stamina(&mut w, 5);
     let kobold = beside(&mut w, "kobold", 500);
     let player = w.state.player;
     assert!(w.flurry(player, kobold, &mut Vec::new()).is_some());
-    assert_eq!(held(&w, "ki"), Some(4), "a point a second blow");
-    // No ki, no flurry.
-    set(&mut w, "ki", 0);
-    assert!(w.flurry(player, kobold, &mut Vec::new()).is_none());
-    assert_eq!(held(&w, "ki"), Some(0));
-    // It comes back a point every three base turns, and stays at 0 meanwhile.
-    run(&mut w, "wait*3");
-    assert_eq!(held(&w, "ki"), Some(1));
+    assert_eq!(held_stamina(&w), Some(5 - cost.amount));
 }
 
 #[test]
-fn an_attack_with_ki_strikes_twice_and_without_once() {
+fn short_of_stamina_there_is_no_flurry() {
     let mut w = ascetic(1);
-    set(&mut w, "ki", 5);
+    let short = flurry_cost(&w).amount - 1;
+    set_stamina(&mut w, short);
     let kobold = beside(&mut w, "kobold", 500);
-    run(&mut w, "move:E");
-    assert_eq!(
-        held(&w, "ki"),
-        Some(4),
-        "the flurry's second blow spent one"
-    );
-    set(&mut w, "ki", 0);
-    let before = w.state.turn;
-    run(&mut w, "move:E");
-    assert!(w.state.turn > before);
-    assert!(w.state.actors.contains_key(&kobold));
-    // The point that came back during the attack's time is all it holds: nothing was spent.
-    assert!(
-        held(&w, "ki").is_some_and(|v| v <= 1),
-        "{:?}",
-        held(&w, "ki")
-    );
+    let player = w.state.player;
+    assert!(w.flurry(player, kobold, &mut Vec::new()).is_none());
+    assert_eq!(held_stamina(&w), Some(short));
 }
 
 #[test]
-fn quivering_palm_costs_five_ki_and_no_cooldown() {
+fn an_attack_with_stamina_flurries_for_its_price() {
+    let mut w = ascetic(1);
+    set_stamina(&mut w, 5);
+    beside(&mut w, "kobold", 500);
+    run(&mut w, "move:E");
+    let cost = flurry_cost(&w).amount;
+    assert_eq!(held_stamina(&w), Some(5 - cost));
+}
+
+/// A level-50 ascetic with a kobold east, holding `stamina`.
+fn palm(stamina: u16) -> World {
     let mut w = ascetic(50);
+    beside(&mut w, "kobold", 500);
+    set_stamina(&mut w, stamina);
+    w.perceive(&mut Vec::new());
+    w
+}
+
+#[test]
+fn quivering_palm_is_refused_short_of_stamina() {
+    let cost = active_cost(&ascetic(1), "quivering_palm");
+    let mut w = palm(cost.amount - 1);
+    assert_eq!(cost.resource, stamina(&w), "paid in stamina");
     let palm = Ability::Class(ClassActive::QuiveringPalm);
-    let kobold = beside(&mut w, "kobold", 500);
-    let ki = resource(&w, "ki");
-    // Short: refused, no time, nothing spent.
-    set(&mut w, "ki", 4);
-    assert_eq!(own(&w, palm), Some(Some(Unavailable::Short(ki))));
+    assert_eq!(own(&w, palm), Some(Some(Unavailable::Short(stamina(&w)))));
     let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");
-    assert_eq!(last(&w), "Your ki is spent.");
-    assert_eq!((w.state.turn, held(&w, "ki")), (turn, Some(4)));
-    // A weapon in hand: refused before the ki is spent.
-    set(&mut w, "ki", 5);
+    assert_eq!(last(&w), "You are short of breath.");
+    assert_eq!(
+        (w.state.turn, held_stamina(&w)),
+        (turn, Some(cost.amount - 1))
+    );
+}
+
+#[test]
+fn quivering_palm_with_a_weapon_in_hand_is_refused_before_the_spend() {
+    let cost = active_cost(&ascetic(1), "quivering_palm").amount;
+    let mut w = palm(cost);
     let content = w.content().clone();
     let dagger = content.object_id("dagger").expect("a dagger");
     let me = w.player_mut();
@@ -180,17 +142,22 @@ fn quivering_palm_costs_five_ki_and_no_cooldown() {
     let item = me.inventory.len() - 1;
     let slot = free_slot(&content, &me.equipment, dagger).expect("a free slot");
     me.equipment.put(&slots_taken(&content, dagger, slot), item);
+    let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");
     assert_eq!(last(&w), "Your hands are not free.");
-    assert_eq!((w.state.turn, held(&w, "ki")), (turn, Some(5)));
-    // Bare-handed: the blow, for all five, and no Spent after it.
-    w.player_mut().equipment = Default::default();
-    w.perceive(&mut Vec::new());
+    assert_eq!((w.state.turn, held_stamina(&w)), (turn, Some(cost)));
+}
+
+#[test]
+fn quivering_palm_spends_its_stamina() {
+    let cost = active_cost(&ascetic(1), "quivering_palm").amount;
+    let mut w = palm(cost);
+    let palm = Ability::Class(ClassActive::QuiveringPalm);
     assert_eq!(own(&w, palm), Some(None));
+    let turn = w.state.turn;
     run(&mut w, "use:quivering_palm:E");
     assert!(w.state.turn > turn);
-    assert_eq!(held(&w, "ki"), Some(0));
-    assert!(w.state.actors.contains_key(&kobold));
+    assert_eq!(held_stamina(&w), Some(0));
 }
 
 #[test]
@@ -249,8 +216,8 @@ fn replays(class: &str, text: &str) -> bool {
 }
 
 #[test]
-fn ki_replays() {
-    // A kobold east of the ascetic to strike, and five ki spent on it.
+fn quivering_palm_replays() {
+    // A kobold east of the ascetic to strike, and the palm's stamina spent on it.
     let east = fresh("ascetic").player_pos().step(Dir::E);
     let text = format!(
         "xp:3000000 levelup:auto summon:kobold@{},{} use:quivering_palm:E wait",

@@ -1,22 +1,22 @@
-//! The ascetic's ki tricks (`docs/design/ki-tricks.md` §6): class
+//! The ascetic's tricks (`docs/design/ki-tricks.md` §6; Ki removed, #3010): class
 //! actives of the ascetic's table, used from the abilities menu as [`Action::Use`] and paid in
-//! ki by `class_ability.rs::use_class`, which also refuses them (no time, nothing spent) before
+//! stamina by `class_ability.rs::use_class`, which also refuses them (no time, nothing spent) before
 //! the spend. Each trick is its own section below.
 //!
-//! - **Roundhouse** (`use:roundhouse`, level 18, for two ki and one kick's price): a kick
+//! - **Roundhouse** (`use:roundhouse`, level 18, for two stamina and one kick's price): a kick
 //!   ([`World::player_kicks`], the kick's profile, `Actor::kick`) at every hostile beside the
 //!   player, one each, clockwise from the north ([`World::hostiles_beside`]'s order, so the
 //!   same every time). Neutral and peaceful creatures beside them are left alone. Any grip will
-//!   do: a kick is a kick whatever the hands hold. Refused, no time and no ki, with nobody
+//!   do: a kick is a kick whatever the hands hold. Refused, no time and no stamina, with nobody
 //!   hostile beside them.
-//! - **Step of the wind** (`use:step_of_the_wind`, level 6, for a point of ki): a degree of its
+//! - **Step of the wind** (`use:step_of_the_wind`, level 6, for a point of stamina): a degree of its
 //!   status (Light-footed) on the player, **taking no time**: the next action they take, whatever
-//!   it is, costs half its price and ends it. Refused, no time and no ki, while they are
-//!   Light-footed already (one degree is the most it holds), and by `may_use_class` with no ki.
+//!   it is, costs half its price and ends it. Refused, no time and no stamina, while they are
+//!   Light-footed already (one degree is the most it holds), and by `may_use_class` with no stamina.
 //!   The talent's passive half (Fleet's quicker steps, unarmoured and shieldless) is a
 //!   `step_percent` read in `schedule.rs`.
 //! - **Stunning strike** and the palm blow it shares with Quivering palm (below).
-//! - **Diamond soul's catch** (level 40, a point of ki spent by itself; no action): a missile
+//! - **Diamond soul's catch** (level 40, a point of stamina spent by itself; no action): a missile
 //!   that would hit the bare-handed ascetic misses and falls at their feet
 //!   ([`World::caught_missile`], from `resolve` and `trap_strikes`).
 //!
@@ -35,7 +35,7 @@ use crate::world::{ActorId, AttackSkills, Spent, World};
 // --- Roundhouse (#1733) -------------------------------------------------------------------------
 
 impl World {
-    /// Roundhouse's refusal before its ki is spent (no time; said): nobody hostile stands beside
+    /// Roundhouse's refusal before its stamina is spent (no time; said): nobody hostile stands beside
     /// the player.
     pub(super) fn may_roundhouse(&mut self) -> bool {
         if self.hostiles_beside().is_empty() {
@@ -46,7 +46,7 @@ impl World {
     }
 
     /// Roundhouse: a kick at every hostile beside the player, clockwise from the north, each
-    /// with what the end of an attack brings (`player_kicks`), for the price of one kick; its ki
+    /// with what the end of an attack brings (`player_kicks`), for the price of one kick; its stamina
     /// was spent by `use_class`. One felled or moved off before its turn is skipped; the kicks
     /// stop if the player falls.
     pub(super) fn roundhouse(&mut self, events: &mut Vec<Event>) -> Spent {
@@ -73,7 +73,7 @@ impl World {
 // --- Step of the wind (#847) --------------------------------------------------------------------
 
 impl World {
-    /// Step of the wind's refusal before its ki is spent (no time; said): the player is
+    /// Step of the wind's refusal before its stamina is spent (no time; said): the player is
     /// Light-footed already.
     pub(super) fn may_wind_step(&mut self) -> bool {
         let content = self.content.clone();
@@ -88,7 +88,7 @@ impl World {
         true
     }
 
-    /// Step of the wind: a degree of its status on the player, taking no time; its ki was spent
+    /// Step of the wind: a degree of its status on the player, taking no time; its stamina was spent
     /// by `use_class`. The status is no fresh one of an action under way (as one given during a
     /// priced action is, `status.rs`): this took no time, so the player's next action eases it.
     pub(super) fn wind_step(&mut self, events: &mut Vec<Event>) -> Spent {
@@ -113,7 +113,7 @@ impl World {
 impl World {
     /// Diamond soul's catch: a missile (a shot or a throw, `resolve`; a trap's, `trap_strikes`)
     /// that hit actor `target` is caught, if it has the catch (`catch_missiles`), holds no
-    /// weapon and no shield, and holds its cost (a point of Ki), which is spent by itself. The
+    /// weapon and no shield, and holds its cost (a point of stamina), which is spent by itself. The
     /// hit is then a miss, the missile's flight ends on the target's cell, where it falls
     /// (`caught`), and the player is told after the attack's own words: "You pluck the arrow
     /// from the air." (`noun`, what flew). Returns whether it was caught. No draw.
@@ -195,7 +195,7 @@ impl World {
 impl World {
     /// Stunning strike (`use:stunning_strike:E`): a blow of the player's bare hand at the
     /// hostile in `dir`; a hit that does damage leaves it Stunned (flat-footed, its next action
-    /// slowed; `world/combat/surprise.rs`), "You stun the kobold." Its ki was spent by `use_class`,
+    /// slowed; `world/combat/surprise.rs`), "You stun the kobold." Its stamina was spent by `use_class`,
     /// which refused (no time) with a weapon in hand or no hostile there.
     pub(super) fn stunning_strike(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let Some(strike) = self
@@ -261,7 +261,7 @@ impl World {
     /// Stillness (`use:stillness`, Still mind's active at level 25): every status of its list
     /// the player suffers ends at once, as if cured ([`World::ended`]: each says its `end`
     /// words), **taking no time**, so the player acts this turn, held fast or stunned no longer.
-    /// Its two ki were spent by `use_class`; nothing to end refused it before that
+    /// Its stamina was spent by `use_class`; nothing to end refused it before that
     /// ([`crate::ability::Unavailable::Still`]: "Your mind is already still."). Draws nothing.
     pub(super) fn stillness(&mut self, events: &mut Vec<Event>) -> Spent {
         let player = self.state.player;

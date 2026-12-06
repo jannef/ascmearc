@@ -9,7 +9,7 @@
 //!   blow (a melee blow, a kick too, with nothing wielded and no shield struck with) spends it
 //!   all, hit or miss ([`World::momentum_blow`], `World::resolve`): a hit adds a `die`-sided die
 //!   a point (one draw a die, `unique/momentum/<wearer>/<target>`). Spent at `max` (full tilt),
-//!   the attack's flurry blow costs no ki (`free_blow.rs::flurry`), and once the attack's free
+//!   the attack's flurry blow costs no stamina (`free_blow.rs::flurry`), and once the attack's free
 //!   blows are done (`free_blow.rs::after_melee`) the one struck, if the blow hit, is driven a
 //!   cell back as Breaker's kick drives it ([`World::tilt_knock`]: `drive_back`). Any attack the
 //!   wearer makes (a charge's after its steps) ends their stepping, so it builds nothing.
@@ -174,7 +174,7 @@ impl World {
     }
 
     /// Whether `striker` spent full momentum on a blow of the attack under way: its flurry's
-    /// blow costs no ki.
+    /// blow costs no stamina.
     pub(in crate::world) fn full_tilt(&self, striker: ActorId) -> bool {
         self.footwork.tilt.is_some_and(|t| t.by == striker)
     }

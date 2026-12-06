@@ -39,22 +39,22 @@ pub enum MartialEffect {
     WhirlingCharge,
     /// The class active Quivering palm: an unarmed blow in a direction; a hit that wounds
     /// leaves the target `severity` degrees of `status` (what it costs is the talent's
-    /// `resource`: Ki).
+    /// `resource`: stamina).
     QuiveringPalm { status: String, severity: u16 },
     /// The class active Roundhouse (the ascetic's, #1733): a kick at every hostile beside the
     /// player, clockwise from the north, for the time of one kick (what it costs is the
-    /// talent's `resource`: Ki; `world/classes/ascetic.rs`).
+    /// talent's `resource`: stamina; `world/classes/ascetic.rs`).
     Roundhouse,
     /// The class active Stunning strike (the ascetic's, #848): an unarmed blow in a direction;
     /// a hit that wounds leaves the target `severity` degrees of `status` (Stunned; what it
-    /// costs is the talent's `resource`: Ki). Quivering palm's blow with another status.
+    /// costs is the talent's `resource`: stamina). Quivering palm's blow with another status.
     StunningStrike { status: String, severity: u16 },
     /// The class active Step of the wind: a degree of `status` (Light-footed) on the player,
-    /// taking no time (what it costs is the talent's `resource`: Ki; `world/classes/ascetic.rs`).
+    /// taking no time (what it costs is the talent's `resource`: stamina; `world/classes/ascetic.rs`).
     WindStep { status: String },
     /// The class active Stillness (the ascetic's, on Still mind, #850): every status of
     /// `statuses` the player suffers ends at once, taking no time (what it costs is the talent's
-    /// `resource`: Ki; `world/classes/ascetic.rs`). `name` is the abilities menu's, as the talent that
+    /// `resource`: stamina; `world/classes/ascetic.rs`). `name` is the abilities menu's, as the talent that
     /// carries it has a passive name of its own.
     Stillness { name: String, statuses: Vec<String> },
     /// A shot it looses while it holds `cost` of `resource` spends them and takes `saving`
@@ -65,11 +65,11 @@ pub enum MartialEffect {
         saving: u8,
     },
     /// Each second blow of its flurry spends `cost` of `resource`; holding less, it strikes
-    /// none (Flurry, on Ki).
+    /// none (Flurry, on stamina).
     FlurryCost { resource: String, cost: u16 },
     /// A missile (a shot, a throw, a trap's) that would hit it while its hands hold no weapon
     /// and no shield spends `cost` of `resource` by itself and misses; holding less, it hits
-    /// (Diamond soul's catch, on Ki; `world/classes/ascetic.rs`).
+    /// (Diamond soul's catch, on stamina; `world/classes/ascetic.rs`).
     CatchMissiles { resource: String, cost: u16 },
     /// The class active Volley: `shots` shots at a cell for the price of one (what it costs is
     /// the talent's `resource`, if anything).
@@ -127,9 +127,9 @@ pub struct MartialMods {
     pub stillness: Option<Vec<StatusId>>,
     /// Rapid shot's quicker shots on a resource, if it has it.
     pub rapid_shot: Option<RapidShot>,
-    /// What each second blow of its flurry costs, if anything (Flurry, on Ki).
+    /// What each second blow of its flurry costs, if anything (Flurry, on stamina).
     pub flurry_cost: Option<ResourceCost>,
-    /// What a missile caught costs, if it catches them (Diamond soul, on Ki; `world/classes/ascetic.rs`).
+    /// What a missile caught costs, if it catches them (Diamond soul, on stamina; `world/classes/ascetic.rs`).
     pub catch_missiles: Option<ResourceCost>,
     /// The active Volley, if it has it.
     pub volley: Option<Volley>,
