@@ -192,7 +192,7 @@ impl World {
         let def = content.trap(kind);
         self.sound_at(def.noise, at);
         // Its damage is its rung's at the level's danger (`TrapGrows`): the base without one.
-        let danger = self.danger(&self.state.current().record.id);
+        let danger = self.danger_at(at);
         match &def.effect_at(danger) {
             TrapEffect::Shot { object, attack } => {
                 self.trap_shot(kind, at, victim, *object, Profile::bare(attack), events);

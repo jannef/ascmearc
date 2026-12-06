@@ -1,7 +1,7 @@
 //! The stance menu's rows (#3013, `stance_menu.rs`): every stance the player knows, each with
 //! why it may not be taken now, if it may not (one test a reason), and the same check refusing
-//! `stance:`. Built on a fixture martial stance fought with bare hands (no shipped content has
-//! one yet). The craving's floor is `craving_rows_tests.rs`'s.
+//! `stance:`. Built on a fixture martial stance whose style is fought with bare hands (no shipped
+//! content has one yet). The craving's floor is `craving_rows_tests.rs`'s.
 
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
@@ -10,9 +10,11 @@ use crate::test_support::{last, run};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
-/// A martial stance fought with bare hands, and the talent that teaches it.
-const STANCE: &str = "\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\ndodge = 2\n\
-                      weapons = [\"unarmed\"]\n";
+/// A martial stance, its style fought with bare hands, and the talent that teaches the stance.
+const STANCE: &str = "\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\ndodge = 2\n";
+const STYLE: &str = "\n[[skill]]\nid = \"wind_style\"\nname = \"Wind style\"\n\
+                     phrase = \"at the wind style\"\nrole = \"style\"\nstance = \"wind\"\n\
+                     weapons = [\"unarmed\"]\ncurve = \"melee\"\n";
 const TALENT: &str = "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
                       description = \"You know the wind stance.\"\n\
                       effects = [{ kind = \"stance\", stance = \"wind\" }]\n\
@@ -21,6 +23,7 @@ const TALENT: &str = "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\n
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.edit_table("stances", |text| format!("{text}{STANCE}"));
+    files.edit_table("weapon_skills", |text| format!("{text}{STYLE}"));
     files.insert("data/talents/wind_stance.toml", TALENT);
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
@@ -127,17 +130,4 @@ fn taking_a_martial_stance_with_a_weapon_not_its_own_is_refused_by_the_same_chec
     assert!(!out.took_turn && out.elapsed.is_zero());
     assert_eq!(last(&w), "You do not hold the weapons for the wind stance.");
     assert_eq!(w.perception().own_stance(), Neutral);
-}
-
-#[test]
-fn the_loader_refuses_a_stance_fought_with_no_weapon_skill() {
-    let mut files = ContentFiles::builtin();
-    let bad = STANCE.replace("\"unarmed\"", "\"fists\"");
-    files.edit_table("stances", |text| format!("{text}{bad}"));
-    let e = Content::load(&files).expect_err("refused");
-    assert!(
-        e.message.contains("no weapon skill `fists`"),
-        "{}",
-        e.message
-    );
 }

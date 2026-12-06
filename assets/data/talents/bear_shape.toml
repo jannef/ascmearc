@@ -1,0 +1,11 @@
+[[talent]]
+id = "bear_shape"
+name = "Bear shape"
+tree = "class"
+granted = true
+description = "You take the shape of a bear a while (a spell, paid in mana): a bear's strength and hide, a bear's claws, and nothing you carry, which melds into you until you are yourself again."
+effects = [{ kind = "spell", spell = "bear_shape" }]
+systems = ["spells", "mana", "combat"]
+# Bear shape (#3034, docs/design/polymorph.md §4): the druid's level-1 form, a bear's derived
+# table (`Content::species`) standing in for the race's. Balance later: a weaker first form if
+# it proves too strong.

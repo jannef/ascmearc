@@ -42,7 +42,7 @@ impl World {
             return;
         }
         let id = self.state.current_level.clone();
-        let danger = self.danger(&id);
+        let danger = self.danger_at(player);
         if danger == 0 {
             return;
         }

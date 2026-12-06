@@ -125,7 +125,7 @@ staggers_from = "{who:The} staggers from your {from:bare}."
 # stance menu shows beside the greyed-out row, lower case. A martial stance's weapons not in hand
 # say the abilities menu's `ability.not_so_held`.
 stance_craving = "the craving will not let you"
-# `stance`: a martial stance taken with weapons not its own in hand (its row's `weapons`).
+# `stance`: a martial stance taken with weapons not its own in hand (its style's `weapons`).
 stance_not_held = "You do not hold the weapons for {stance:the}."
 stance_one_way = "you know only one way to fight"
 stance_only_rage = "only rage brings it"

@@ -22,6 +22,7 @@
 //!   for the player what its own body has no slot for then falls, once (`World::shed_unfitting`:
 //!   a gift given in the form, or a change of species to a beast's type). Death in a form is death; a creature's melded gear falls with it.
 
+use crate::action::Event;
 use crate::content::{ActionKind, Content, CreatureId, RaceDef, SAPIENT, Species, StatusId};
 use crate::dice::Dice;
 use crate::equipment::Equipment;
@@ -61,6 +62,14 @@ fn unmeld(actor: &mut Actor, inventory: Vec<Stack>, equipment: Equipment, conten
 }
 
 impl Actor {
+    /// Whether a form it took itself shapes it (Bear shape, cast on oneself): one it may leave
+    /// at will ([`crate::ability::Ability::Resume`]); never one another gave it (a hex).
+    pub fn shaped_by_itself(&self) -> bool {
+        (self.underneath.as_ref())
+            .and_then(|u| self.effects.get(u.status))
+            .is_some_and(|e| e.by == Some(self.id))
+    }
+
     /// Its melded pack and gear back on it as it dies in a form, so that what it carried falls
     /// with it (`World::creature_dies`); nothing in its own body.
     pub(in crate::world) fn unmeld_at_death(&mut self, content: &Content) {
@@ -93,6 +102,14 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
     let share = (2 * i64::from(hp) * i64::from(after) + i64::from(before))
         .div_euclid(2 * i64::from(before));
     i32::try_from(share).unwrap_or(after).clamp(1, after.max(1))
+}
+
+/// Whether `actor`'s body refuses an action of `kind`: a beast's body the `[beast] blocks`, any
+/// form the `[temporary] blocks` (`World::refuse_in_body`; the abilities menu greys what it
+/// refuses, [`crate::ability::Unavailable::InBody`]).
+pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
+    let beast = !content.has_tag(actor.creature, SAPIENT) && content.beast_blocks().contains(&kind);
+    beast || (actor.underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 
 impl WorldState {
@@ -192,16 +209,29 @@ impl World {
         }
     }
 
+    /// Resume your shape ([`crate::action::Action::Resume`]): the form the player took
+    /// themselves ends as if it wore off, in a `wait`'s time; refused, taking no time, in their own
+    /// body or a form another gave them.
+    pub(in crate::world) fn resume_shape(&mut self, events: &mut Vec<Event>) -> Spent {
+        let player = self.state.player;
+        let me = self.state.player();
+        let shaping = (me.underneath.as_ref()).and_then(|u| me.effects.get(u.status).copied());
+        let Some(effect) = shaping.filter(|_| me.shaped_by_itself()) else {
+            self.say(msg::health::NO_SHAPE_TO_RESUME);
+            return Spent::Nothing;
+        };
+        self.player_mut().effects.remove(effect.status);
+        self.ended(player, &[effect], events);
+        Spent::Turn(self.price_of(player, ActionKind::Wait))
+    }
+
     /// Refuses the player's action of `kind` when their body is a beast's and `[beast] blocks`
     /// it ("You cannot read as a bear."), or they are in a form and `[temporary] blocks` it
     /// ("You cannot pick things up as a kobold."), taking no time; `None` lets it go ahead.
     pub(in crate::world) fn refuse_in_body(&mut self, kind: ActionKind) -> Option<Spent> {
         let me = self.state.player();
         let body = me.creature;
-        let beast =
-            !self.content.has_tag(body, SAPIENT) && self.content.beast_blocks().contains(&kind);
-        let melded = me.underneath.is_some() && self.content.temporary_blocks().contains(&kind);
-        if !beast && !melded {
+        if !body_refuses(&self.content, me, kind) {
             return None;
         }
         let body = Phrase::id(format!("creature:{}", self.content.creature(body).id));

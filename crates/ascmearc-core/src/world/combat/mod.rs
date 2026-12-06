@@ -37,6 +37,7 @@ mod shot_zone;
 mod shrive;
 mod spread;
 pub(in crate::world) mod stance_menu;
+mod stance_style;
 mod struck;
 pub(crate) mod surprise;
 pub(crate) mod tally;
@@ -89,6 +90,7 @@ cfg_if! {
         mod sneak_steps_tests;
         mod spread_tests;
         mod stance_menu_tests;
+        mod stance_style_tests;
         mod struck_tests;
         mod stunning_strike_tests;
         mod style_tests;

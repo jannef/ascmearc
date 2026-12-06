@@ -73,7 +73,8 @@ impl LevelState {
     /// water beneath. (Ice and water are transparent and give no light, so light masks keep.)
     pub(crate) fn show_ice(&mut self, content: &Content, p: Pos) {
         if let Some(ice) = self.ice.get(&p) {
-            self.terrain[p] = content.ice_look(ice.um).unwrap_or(ice.water);
+            let look = content.ice_look(ice.um).unwrap_or(ice.water);
+            self.put_terrain(content, p, look);
         }
     }
 
@@ -81,7 +82,7 @@ impl LevelState {
     pub(crate) fn set_ice(&mut self, content: &Content, p: Pos, water: TerrainId, um: u32) {
         if um == 0 {
             self.ice.remove(&p);
-            self.terrain[p] = water;
+            self.put_terrain(content, p, water);
         } else {
             self.ice.insert(p, Ice { water, um });
             self.show_ice(content, p);

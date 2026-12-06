@@ -313,6 +313,57 @@ fn each_attempt_due_brings_one() {
     assert_eq!(others(&w).len(), 3);
 }
 
+/// The haunt with its cap counted by its walkable cells, one in a thousand: one for its floor.
+fn counted_haunt() -> World {
+    let by_cells = "population_count = { per_1000 = 1, least = 0, most = 9 }";
+    let content = content_with(&HAUNT.replace("population_count = 6", by_cells));
+    World::new(content, "haunt", Some(9)).expect("world")
+}
+
+/// The haunt's spawner, to change.
+fn spawner(w: &mut World) -> &mut crate::world::creatures::spawn::Spawner {
+    (w.state.current_mut().record.spawner.as_mut()).expect("a spawner")
+}
+
+#[test]
+fn an_attempt_is_held_at_the_cap_its_records_count_gives() {
+    let mut w = counted_haunt();
+    let (_, _, spawning) = w.content.spawning("haunt").expect("a danger");
+    let cells = crate::world::creatures::spawn::Spawner::count(
+        &w.content,
+        w.state.current().terrain.iter().map(|(_, t)| t),
+    );
+    assert!(
+        w.hostiles_here() < spawning.cap_for(cells),
+        "the floor's cells let one come"
+    );
+    spawner(&mut w).walkable = 0;
+    assert_eq!(w.attempt(false), None);
+}
+
+#[test]
+fn a_levels_spawner_is_made_with_its_walkable_cells_counted() {
+    let w = counted_haunt();
+    let level = w.state.current();
+    let walkable = (level.terrain.iter())
+        .filter(|(_, t)| w.content.terrain(**t).walkable)
+        .count();
+    let spawner = level.record.spawner.as_ref().expect("a spawner");
+    assert_eq!(spawner.walkable as usize, walkable);
+}
+
+#[test]
+fn a_cell_that_stops_being_walkable_leaves_the_count() {
+    let mut w = counted_haunt();
+    let (wall, floor) = (w.content.terrain_id("wall"), w.content.terrain_id("floor"));
+    let p = Pos::new(10, 10);
+    let was = spawner(&mut w).walkable;
+    w.set_terrain(p, wall.expect("wall"));
+    assert_eq!(spawner(&mut w).walkable, was - 1, "dug back in");
+    w.set_terrain(p, floor.expect("floor"));
+    assert_eq!(spawner(&mut w).walkable, was, "dug out");
+}
+
 #[test]
 fn a_turns_end_makes_the_attempt_due() {
     let mut w = haunt(9);

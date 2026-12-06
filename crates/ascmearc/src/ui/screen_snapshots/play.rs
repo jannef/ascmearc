@@ -306,13 +306,22 @@ fn walking_into_an_anvil_as_text() {
     }
 }
 
-/// A fixture's martial stance, `wind` (its row's last line `weapons`, if any), and the talent
-/// that teaches it (no shipped content has one yet).
-fn with_wind(weapons: &str) -> Arc<Content> {
+/// A fixture's martial stance, `wind`, with a style fought with `weapons` (a TOML list) if any,
+/// and the talent that teaches it (no shipped content has one yet).
+fn with_wind(weapons: Option<&str>) -> Arc<Content> {
     let mut files = ascmearc_assets::files();
     files.edit_table("stances", |text| {
-        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n{weapons}")
+        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n")
     });
+    if let Some(weapons) = weapons {
+        files.edit_table("weapon_skills", |text| {
+            format!(
+                "{text}\n[[skill]]\nid = \"wind_style\"\nname = \"Wind style\"\n\
+                 phrase = \"at the wind style\"\nrole = \"style\"\nstance = \"wind\"\n\
+                 weapons = {weapons}\ncurve = \"melee\"\n"
+            )
+        });
+    }
     files.insert(
         "data/talents/wind_stance.toml",
         "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
@@ -334,7 +343,7 @@ fn the_status_bar_in_a_martial_stance() {
         status_bar: true,
         ..BASE
     };
-    check_with(&case, with_wind(""));
+    check_with(&case, with_wind(None));
 }
 
 /// #3013: the stance menu (`=`): the chosen four, the one held marked, and the martial stance
@@ -349,7 +358,7 @@ fn the_stance_menu_greys_a_stance_with_its_reason() {
         screen: Some("stances"),
         ..BASE
     };
-    check_with(&case, with_wind("weapons = [\"unarmed\"]\n"));
+    check_with(&case, with_wind(Some("[\"unarmed\"]")));
 }
 
 /// #1019: a step into deep water asks, always, in the one dialog. Stay back is selected first.

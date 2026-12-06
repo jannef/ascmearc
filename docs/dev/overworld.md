@@ -285,14 +285,21 @@ What a level knows of itself as a whole is its **chunk record** (`world/turn/rec
 `ChunkRecord`, `LevelState::record`): its id, name, kind, ambient light, floor, seals,
 `no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, and `frozen_at`. A
 dense level has its one record; a world-sized level has its own and one per chunk made
-(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`). The
-rules still read the level's own record; reading the record of the chunk at a cell comes with
-the design's S2 and S3. The spawner's walkable-cell count is still counted when asked
-(`spawn.rs::walkable_cells`); it moves onto the record with spawning (S2).
+(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`).
+**Which place a cell is** is `LevelState::record_at(p)`: a dense level's one record (a test of
+an empty map, one field read), on a chunked level the record of `Chunk::of(p)`, out of line (the
+level's own where that chunk is not made). Danger and spawning read it (#3070, S2):
+`World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
+(traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
+restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
+record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
+(`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
+rescanned). The other rules still read the level's own record (S3).
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`).
+record of its own; `world/turn/record_tests.rs`), and `chunked_world_of` for chunks under the
+records of the places given (two places with different dangers side by side).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map
@@ -332,3 +339,23 @@ already bounded right: only the world's edge is unbreakable (`LevelState::on_edg
 line between chunks. A flood's marks are a `grid::Window` over its bound
 (`LevelState::marks`), so it allocates its bound alone.
 
+## The world's data
+
+A campaign's world as one place (design `docs/design/continuous-world.md` §4) is its
+`data/world.toml` (`content/world_data.rs`, `Content::world_of(campaign)`, a `WorldDef`; the
+Ascmearc's alone has one). Nothing in a run reads it yet: the surface goes live with the walk.
+The surface is `world:0`, and every square of the campaign's overworld map is its chunk
+(x, y, 0); `WorldDef::surface(chunk)` says what one holds (`SurfaceChunk`), `None` off the map:
+
+- **a hand-made level** (`Level`), placed by the file's `[[surface]]` rows (`level`, `chunk =
+  [x, y]`), to be stamped centred in it: Cēaptūn, Holtwīc, Līctūn, and the three towers'
+  clearings. The towers' floors, Heretogaburg, Meyn Bew, the Pits, and Grundlēas stay outside
+  the world, and the dungeons' floors are the underground's;
+- **a location's square** (`Location`): a cell of the map with stairs down or a hidden location,
+  named by the level it leads to, read from the map, not the file;
+- **the map's own square** (`Square`): its land (`local:x,y`), water, or rock.
+
+The load checks (`world_data_tests.rs`): a placed level is a hand-made level of the campaign's
+own that fits one chunk (at most 120 × 120), on the map, one level to a chunk and one chunk to a
+level, and in the square of the map's location that leads into it. A campaign with the file
+needs an overworld. Later slices add the world's other facts to the same file.

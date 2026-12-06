@@ -186,11 +186,6 @@ pub struct StanceDef {
     /// softens a miscast, a wild one worsens it.
     #[serde(default)]
     pub miscast: i32,
-    /// The weapon skills a martial stance is fought with (`unarmed`, `staves`): it may be taken
-    /// only while the blows in hand are of one of them (`world/combat/stance_menu.rs`). Empty:
-    /// any (every fixed stance).
-    #[serde(default)]
-    pub weapons: Vec<String>,
 }
 
 impl StanceDef {
@@ -212,7 +207,6 @@ impl StanceDef {
             weapon_mark: 100,
             gatekeeper: 100,
             miscast: 0,
-            weapons: Vec::new(),
         }
     }
 
@@ -318,22 +312,29 @@ impl Stances {
 impl super::RulesFile for Stances {
     const PATH: &'static str = "data/stances.toml";
 
-    /// Also refuses a stance whose `weapons` names no weapon skill.
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        let stances = Self::parse(path, text)?;
-        for def in stances.all() {
-            if let Some(bad) =
-                (def.weapons.iter()).find(|w| content.weapon_skills().id(w).is_none())
-            {
-                let id = &def.id;
-                return Err(ContentError::new(
-                    path,
-                    format!("stance `{id}`: no weapon skill `{bad}`"),
-                ));
-            }
-        }
-        Ok(stances)
+    fn parse(path: &str, text: &str, _: &super::Content) -> Result<Self, ContentError> {
+        Self::parse(path, text)
     }
+}
+
+/// Refuses a stance style (`data/weapon_skills.toml`, #3014) whose `stance` names no martial
+/// stance of `stances`: the stance a style is fought in is one a talent teaches.
+pub(super) fn check_styles(
+    stances: &Stances,
+    skills: &super::WeaponSkillTable,
+) -> Result<(), ContentError> {
+    for (_, def, style) in skills.styles() {
+        let Some(stance) = &style.stance else {
+            continue;
+        };
+        if !matches!(stances.find(stance), Some(CombatStance::Martial(_))) {
+            return Err(ContentError::new(
+                "data/weapon_skills.toml",
+                format!("style `{}`: no martial stance `{stance}`", def.id),
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

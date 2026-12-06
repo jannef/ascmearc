@@ -1,0 +1,30 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+ Your body thickens and furs over: you are a bear.
+
+
+┌─ Equipment ─────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ > a  Head             —                                                                         │
+│   b  Neck             —                                                                         │
+│   c  Body             —                                                                         │
+│   d  Cloak            —                                                                         │
+│   e  Main hand        —                                                                         │
+│   f  Off hand         —                                                                         │
+│   g  Hands            —                                                                         │
+│   h  Left ring        —                                                                         │
+│   i  Right ring       —                                                                         │
+│   j  Feet             —                                                                         │
+│   k  Missile weapon   —                                                                         │
+│   l  Missiles         —                                                                         │
+│   m  Tool             —                                                                         │
+│                                                                                                 │
+│ Defence (Dv) 11   ·   Protection (Pv) 0                                                         │
+│ Carrying 0 g   ·   Your weight 300 kg (you 300 kg)                                              │
+│                                                                                                 │
+│ a-m choose a slot   A-M look   Esc close                                                        │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
