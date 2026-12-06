@@ -151,6 +151,11 @@ pub enum Action {
     /// time of `intimidate`; refused (no time) untrained, at no one seen, out of reach, at one not
     /// hostile, or at one with no vitals.
     Intimidate(Pos),
+    /// Mark the creature on a cell the player sees (Survival's Mark; `world/skills/mark.rs`,
+    /// `data/rules/mark.toml`): a hostile one is marked, and the player's attacks at it (their
+    /// allies', with enough Handle animal) hit surer and harder. Takes the energy of the rules'
+    /// `cost`; refused (no time) below the rules' `from`, at no one seen, or at one not hostile.
+    Mark(Pos),
     /// Throw the player's voice to a cell they see within the `[throw_voice]` range of
     /// `data/rules/tuning.toml`: a voice sounds there, and creatures that hear
     /// it and do not see its cell go and look. Takes the time of `throw_voice`; refused (no time)
@@ -289,7 +294,7 @@ pub enum Action {
         item: usize,
     },
     /// Rig a trap of rig `rig` (an id in `data/rigs.toml`) on the cell `dir` of the player (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`):
+    /// Rig a trap, Disable device's, `world/crafting/rig.rs`):
     /// `rig:tripwire:E`. Turn after turn of the `craft` action for the rig's time, then a
     /// Dexterity check: made, the trap is placed, known, and the inputs spent. Refused (no time)
     /// without the ability, a direction (`rig:tripwire`), a cell that may hold it, or what it

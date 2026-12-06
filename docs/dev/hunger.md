@@ -133,7 +133,7 @@ still wins over all of it in `feed`. Tests: `world/health/second_breakfast_tests
 
 **Stopping the player** (#972; no rule but one changed, no save state). Every long action is
 `World::keep_at`, which stops on any `say`, and `hunger_news` says a worsening: rest, eat, dig,
-search, forage, study, scribe, pray, drink, temper, tame, and the sanctuary
+search, forage, study, scribe, pray, drink, temper, and tame
 all stop on it (`hunger_tests.rs`). Chat and ask are a single turn's time, with nothing to stop.
 The one rule: `World::starving_stops_rest`, called from the status loop as starving costs a hit
 point, says "You are wasting away from hunger." while `World::resting`, so a rest (up to 24 hours,

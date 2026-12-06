@@ -1,12 +1,12 @@
 //! Rigs (`assets/data/rigs.toml`: "Rigging traps"; the craftsperson design
-//! §7.6): the traps the craftsperson's Trapwright rigs on a cell beside them, what each takes,
-//! how long it takes, and how often the trap it places goes off.
+//! §7.6): the traps one trained in the file's skill (Disable device) rigs on a cell beside them,
+//! what each takes, how long it takes, and how often the trap it places goes off.
 //!
-//! The rule itself lives in `world/crafting/rig.rs`. The file is optional: without it Trapwright is "not
-//! usable yet" (`Unavailable::NotYet`).
+//! The rule itself lives in `world/crafting/rig.rs`. The file is optional: without it nobody
+//! rigs.
 
 use super::{Content, ContentError, TrapId};
-use crate::skills::SkillId;
+use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -23,9 +23,13 @@ pub struct RigRules {
     pub stat: Stat,
     /// How far the check fails for the rig to spring on its rigger (at least 1).
     pub snaps_by: i32,
-    /// The skill whose `craft` points add to the check (Woodcraft): a trained wright rigs
-    /// better, but anyone with the talent rigs.
+    /// The skill one must be trained in to rig at all (Disable device, #3125), whose
+    /// [`RigRules::effect`] points add to the check.
     pub skill: SkillId,
+    /// The benefit of [`RigRules::skill`] whose points the check adds (`disarm`).
+    pub effect: Effect,
+    /// The use each check, made or not, may mark [`RigRules::skill`] for (`disarm`).
+    pub mark: Use,
     /// The rigs, in file order.
     pub rigs: Vec<RigDef>,
 }
@@ -95,6 +99,8 @@ struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
     skill: String,
+    effect: Effect,
+    mark: Use,
     stat: String,
     rig: Vec<RigSpec>,
 }
@@ -157,6 +163,8 @@ impl RigRules {
             stat,
             snaps_by: parsed.snaps_by,
             skill,
+            effect: parsed.effect,
+            mark: parsed.mark,
             rigs,
         })
     }
@@ -247,7 +255,7 @@ mod tests {
         let refused = |rig: &str, words: &str| {
             let mut files = ContentFiles::builtin();
             let text = format!(
-                "difficulty = 10\nsnaps_by = 10\nskill = \"woodcraft\"\nstat = \"dexterity\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
+                "difficulty = 10\nsnaps_by = 10\nskill = \"disable_device\"\neffect = \"disarm\"\nmark = \"disarm\"\nstat = \"dexterity\"\n[[rig]]\nid = \"odd\"\nname = \"Odd\"\nmade = \"m\"\n\
                  snaps = \"s\"\n{rig}"
             );
             files.insert("data/rigs.toml", &text);

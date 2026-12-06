@@ -1347,6 +1347,8 @@ mod tests {
         files.remove("data/herbs.toml");
         // Enchanting names its skill (#1493).
         files.remove("data/rules/enchanting.toml");
+        // Marking names its skills (Survival, Handle animal).
+        files.remove("data/rules/mark.toml");
         // Rigging names its skill (Woodcraft).
         files.remove("data/rigs.toml");
         // Skill affixes go with the skills, and the uniques that have them.

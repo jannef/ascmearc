@@ -113,16 +113,6 @@ impl<'a> PerceptionView<'a> {
         room.entered.then(|| self.content.room_effect(room.effect))
     }
 
-    /// Whether `p` is hallowed ground (Sanctuary, `world/classes/sanctuary.rs`), and whether the dark
-    /// powers laid it (`Some(true)`: dreaded ground): the player laid it, so they know it where
-    /// they see or remember the cell.
-    pub fn hallow(&self, p: Pos) -> Option<bool> {
-        if matches!(self.cell(p), CellView::Unknown) {
-            return None;
-        }
-        self.level.hallows_at(p, self.time).next().map(|h| h.dark)
-    }
-
     /// The zone on `p` as the player knows it (`world/magic/zone.rs`): what lies there where they see
     /// the cell, what they last saw there where they remember it, and nothing on a hidden cell.
     pub fn zone_at(&self, p: Pos) -> Option<ZoneKind> {
@@ -908,7 +898,7 @@ impl<'a> PerceptionView<'a> {
             Ability::Class(crate::content::ClassActive::Sic) if !companion_here => {
                 Some(crate::ability::Unavailable::NoCompanion)
             }
-            // Trapwright rigs on a level, never the overworld (`world/crafting/rig.rs`).
+            // Rigging is on a level, never the overworld (`world/crafting/rig.rs`).
             Ability::Class(crate::content::ClassActive::Rig) => {
                 (ability.unavailable(self.player, self.content)).or_else(|| {
                     (self.level.kind() == crate::content::LevelKind::Overworld)

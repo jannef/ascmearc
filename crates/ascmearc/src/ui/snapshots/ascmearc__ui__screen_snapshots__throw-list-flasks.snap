@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You pick up a sparkling orange potion, a steaming violet potion, and an oily pink potion.
+ You pick up a pearly orange potion, a milky violet potion, and an oily pink potion.
  This is a potion of might! This is a potion of owl's eyes! This is a sleeping draught!
 
 

@@ -179,7 +179,6 @@ fn every_caster_has_its_table_by_level_sixty() {
                 "Silence",
                 "Rebuke",
                 "Benison",
-                "Sanctuary",
             ],
         ),
         (

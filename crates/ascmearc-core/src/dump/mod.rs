@@ -78,7 +78,6 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
             statue_rows(world),
             grave_rows(world),
             leaving_rows(world),
-            hallow_rows(world),
             zone_rows(world),
             pit_rows(world),
         ]
@@ -458,7 +457,7 @@ mod tests {
     /// cell; Disable device's, disarming a
     /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
     /// with nothing beside the player to use them on, #1327; Listen's left out away from a
-    /// closed door), the shield bash, which needs a shield in hand; first their birth sign's
+    /// closed door; Disable device's rigging, #3125), the shield bash, which needs a shield in hand; first their birth sign's
     /// stare (a Basilisk).
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {
@@ -472,6 +471,7 @@ mod tests {
                 "Disarm a trap (skill): no known trap beside you",
                 "Pick lock (skill): no lock beside you",
                 "Steal (skill): no one beside you to rob",
+                "Rig a trap (skill): a rig and a direction",
                 "Salvage (skill): an item you carry",
                 "Shield bash (weapon skill): you hold no shield",
             ]
@@ -483,12 +483,12 @@ mod tests {
     fn the_json_dump_gives_each_abilitys_id_source_aim_and_why_not() {
         let value = json(&showcase(), &[], false);
         assert_eq!(
-            value["abilities"][6],
+            value["abilities"][7],
             json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
                    "unavailable": null})
         );
         assert_eq!(
-            value["abilities"][7],
+            value["abilities"][8],
             json!({"id": "shield_bash", "source": "weapon_skill", "aim": "a direction",
                    "unavailable": "no_shield"})
         );
@@ -539,9 +539,9 @@ mod tests {
         let letter = char::from(b'a' + at as u8);
         run(&mut world, &format!("equip:off_hand:{letter}"));
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[7], "Shield bash (weapon skill): no foe within reach");
+        assert_eq!(rows[8], "Shield bash (weapon skill): no foe within reach");
         assert_eq!(
-            json(&world, &[], false)["abilities"][7]["unavailable"],
+            json(&world, &[], false)["abilities"][8]["unavailable"],
             "no_target:foe"
         );
     }

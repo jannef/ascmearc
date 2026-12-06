@@ -61,22 +61,18 @@ pub enum CraftEffect {
     /// with no anvil, in `seconds`, by a check against `difficulty` plus its main material's
     /// `work` that destroys nothing (`world/crafting/make_do.rs`; the craftsperson design §7.5).
     MakeDo { seconds: u32, difficulty: i32 },
-    /// The class active Trapwright: a trap rigged on a cell beside the player from what the rig
-    /// list (`data/rigs.toml`) asks (`world/crafting/rig.rs`).
-    Rigs,
 }
 
 impl CraftEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`CraftEffect`]).
-    pub const KINDS: [&'static str; 10] = [
+    pub const KINDS: [&'static str; 9] = [
         "craft_time_percent",
         "field_forge",
         "fletcher",
         "grade_ease",
         "make_do",
         "makers_mark",
-        "rigs",
         "temper_safe",
         "trade",
         "waste_not",
@@ -112,8 +108,6 @@ pub struct CraftMods {
     pub field_forge: Option<u32>,
     /// The active Make do and mend, if it has it (`world/crafting/make_do.rs`).
     pub make_do: Option<MakeDo>,
-    /// The active Trapwright: traps rigged on a cell beside it (`world/crafting/rig.rs`).
-    pub rigs: bool,
 }
 
 impl CraftMods {
@@ -155,7 +149,6 @@ impl CraftMods {
                     difficulty,
                 })
             }
-            CraftEffect::Rigs => self.rigs = true,
         }
     }
 }

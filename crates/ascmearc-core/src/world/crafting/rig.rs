@@ -1,11 +1,11 @@
-//! Rigging traps (the craftsperson design §7.6): the
-//! craftsperson's Trapwright, [`Action::Rig`](crate::Action::Rig) (`rig:tripwire:E`), from the
-//! abilities menu's Class group through the rig list and a direction. The rigs are
+//! Rigging traps (the craftsperson design §7.6): the use of the rigs' skill (Disable device,
+//! #3125: anyone trained in it rigs), [`Action::Rig`](crate::Action::Rig) (`rig:tripwire:E`), from
+//! the abilities menu's Skill group through the rig list and a direction. The rigs are
 //! `data/rigs.toml` ([`crate::content::RigRules`]); the traps they place are rows of
 //! `data/traps.toml`.
 //!
-//! - **Refusals** (no time, nothing spent): without the ability, or while it is unavailable
-//!   (no `rigs.toml`: "not usable yet"), a rig that is none, no direction ("Which way?"), on
+//! - **Refusals** (no time, nothing spent): without the ability (untrained in the rigs' skill,
+//!   or no `rigs.toml`), or while it is unavailable, a rig that is none, no direction ("Which way?"), on
 //!   the overworld or afloat, a cell that cannot hold a trap as the player knows it
 //!   ([`World::rig_refusal`]: not walkable floor, someone seen there, a known trap, a chest, a
 //!   door, stairs, a shop's floor, water, ice, the glowing fungus), a tripwire with no wall near
@@ -19,10 +19,10 @@
 //! - **The end** ([`World::rigged`]): the cell and the inputs asked again (someone unseen in the
 //!   way, a hidden trap there, found now, or the inputs gone: nothing rigged); then one check, two
 //!   gameplay draws: the natural roll + the rigs' `stat` modifier (Dexterity) + the rigs' skill's
-//!   `craft` points (Woodcraft) + the talents' checks of the stat ([`World::craft_check`]),
-//!   against the rig's own `difficulty`, else the file's ([`RigRules::difficulty`],
-//!   [`crate::check::margin`]: no sure ends). Whatever comes of it, the skill may earn a mark
-//!   ([`Use::Craft`]). Made: the trap is placed, known, `rigged`, with the
+//!   points of the rigs' `effect` (Disable device's `disarm`) + the talents' checks of the stat
+//!   ([`World::rig_modifier`]), against the rig's own `difficulty`, else the file's
+//!   ([`RigRules::difficulty`], [`crate::check::margin`]: no sure ends). Whatever comes of it,
+//!   the skill may earn a mark (the rigs' `mark`, Disable device's `disarm` rule). Made: the trap is placed, known, `rigged`, with the
 //!   rig's charges (a tripwire's: the arrows spent), and the inputs spent. Failed: nothing, the
 //!   inputs kept ("The rig will not hold."). Failed by `snaps_by` or more ([`crate::check::fumbled`]): placed and spent as made, then sprung
 //!   at once at the rigger ([`World::spring_trap`]; a pit's climb is paid as another turn), so
@@ -37,6 +37,7 @@
 //! [`RigRules::difficulty`]: crate::content::RigRules::difficulty
 
 use super::work::{Job, Task};
+use crate::ability::Ability;
 use crate::action::Event;
 use crate::combat;
 use crate::content::data_line;
@@ -46,7 +47,6 @@ use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::rng::draw;
-use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
 use crate::world::{Actor, Spent, World};
@@ -261,14 +261,14 @@ impl PerceptionView<'_> {
         (self.level.traps.get(&p)).is_some_and(|t| t.known && t.rigged)
     }
 
-    /// The rigs the player could rig (the craftsperson's Trapwright), in file order, each with
+    /// The rigs the player could rig (trained in the rigs' skill), in file order, each with
     /// what it takes, how long it takes, and what they lack for it: what the rig list shows.
     /// Empty without the ability or `rigs.toml`.
     pub fn rigs(&self) -> Vec<RigRow> {
         let Some(rules) = self.content.rigs() else {
             return Vec::new();
         };
-        if !self.player.talent_mods(self.content).craft.rigs {
+        if !Ability::Class(ClassActive::Rig).had_by(self.player, self.content) {
             return Vec::new();
         }
         (rules.iter())
@@ -378,6 +378,19 @@ impl World {
         self.craft_work(Task::Rig(Rigging { rig, at }), def.seconds)
     }
 
+    /// What the player adds to a rig's check (module docs): the rigs' `stat` modifier, the
+    /// rigs' skill's points of the rigs' `effect`, and what bound creatures add to that skill's
+    /// crafts (`lure.rs`); 0 without `rigs.toml`.
+    pub(in crate::world) fn rig_modifier(&self) -> i32 {
+        let Some(rules) = self.content.rigs() else {
+            return 0;
+        };
+        let me = self.state.player();
+        me.check_modifier(&self.content, rules.stat)
+            + me.skill_effect_of(&self.content, rules.skill, rules.effect)
+            + self.binding_boon(rules.skill)
+    }
+
     /// The work of `work` is done: the cell and the inputs again, the check, and what comes of
     /// it (module docs).
     fn rigged(&mut self, work: Rigging, events: &mut Vec<Event>) {
@@ -407,15 +420,15 @@ impl World {
             self.say(msg::crafting::NOTHING_LEFT_TO_RIG_WITH);
             return;
         };
-        let modifier = self.craft_check(rules.stat, rules.skill);
+        let modifier = self.rig_modifier();
         let natural = combat::roll_natural(&mut draw!(self, "rig/player"));
         let margin = crate::check::margin(natural, modifier, rules.difficulty(def));
         // Sprung on the rigger, not held, or set.
         let band = crate::check::band(margin, &crate::check::worst(rules.snaps_by));
         let snaps = band == 0;
         // Every attempt that comes to its check may mark the skill, made or not.
-        if self.trains(Use::Craft) {
-            self.train_skill(Use::Craft, rules.skill);
+        if self.trains(rules.mark) {
+            self.train_skill(rules.mark, rules.skill);
         }
         if band == 1 {
             self.say(msg::crafting::RIG_WILL_NOT_HOLD);

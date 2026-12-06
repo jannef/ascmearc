@@ -411,9 +411,8 @@ fn room_after(view: &PerceptionView<'_>, p: Pos) -> Arg {
 }
 
 /// Where the walkable ground of `p` lies, as it reads after the ground's name: the special room
-/// the player has been in ("in an echoing hall"), ground hallowed by Sanctuary ("on hallowed
-/// ground", the dark powers' "on dreaded ground"), and a zone lying on it ("under a foul
-/// reek"), a list; none for none of them.
+/// the player has been in ("in an echoing hall") and a zone lying on it ("under a foul reek"), a
+/// list; none for neither.
 fn room(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
     let walkable = match view.cell(p) {
         CellView::Visible(t) | CellView::Remembered(t) => view.content().terrain(t).walkable,
@@ -423,15 +422,8 @@ fn room(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
         let room = Phrase::id(format!("room:{}", r.id));
         clause(T::IN_ROOM, [("room", room.into())])
     });
-    let hallow = (view.hallow(p).filter(|_| walkable)).map(|dark| match dark {
-        true => clause(T::DREADED, []),
-        false => clause(T::HALLOWED, []),
-    });
     let zone = view.zone_at(p).map(zone_words);
-    joined(
-        T::LISTED,
-        [room, hallow, zone].into_iter().flatten().collect(),
-    )
+    joined(T::LISTED, [room, zone].into_iter().flatten().collect())
 }
 
 /// A cell that holds nothing but a known trap `trap`: the trap first ("A pit, on stone floor."),
@@ -1015,35 +1007,6 @@ mod tests {
             })
             .collect();
         insta::assert_debug_snapshot!(words);
-    }
-
-    #[test]
-    fn hallowed_ground_says_so() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec: ascmearc_core::character::CharacterSpec =
-            "human,female,priest".parse().expect("a character");
-        let mut w = World::start_run(
-            content.clone(),
-            "showcase",
-            Some(7),
-            Some(&spec),
-            None,
-            true,
-        )
-        .expect("world");
-        let factor = ascmearc_core::content::Factor::of(&content, Some(&spec));
-        let need = content.experience().threshold_for(50, factor);
-        // Everyone starts faithless (#2810), and Sanctuary waits for a faith.
-        let actions = format!("profess:mynster xp:{need} levelup:auto use:sanctuary");
-        for action in ascmearc_core::action::parse_actions(&actions).expect("actions") {
-            w.apply(&action);
-        }
-        let me = w.player_pos();
-        assert_eq!(w.hallows().len(), 1, "hallowed");
-        assert_eq!(
-            describe(&w.perception(), me, true),
-            "You, on stone floor on hallowed ground."
-        );
     }
 
     #[test]

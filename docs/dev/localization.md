@@ -716,7 +716,7 @@ the dev actions' weather and vision names. A sound heard is `noise.toml`'s (#199
 core composes"), a room entered its effect's line of data (`fixtures/shrine.rs::enter_line`),
 and the draught of an unseen shadow `creatures.cold_draught`.
 
-Its second half (L4d: `merchants_eye`, `orison`, `rage`, `sanctuary`, `smite`,
+Its second half (L4d: `merchants_eye`, `orison`, `rage`, `smite`,
 `song`, `stipend`, `thief`, `war_cry`, `witch`) says the prayer's
 words as lines of data (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`). Stacks handed over or set
 down are a list of their phrases (`stipend.rs::listed_arg`, `{what:a}`). A song is `song:<id>`. Text roles until their words are converted

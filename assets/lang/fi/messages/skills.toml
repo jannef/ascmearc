@@ -1,10 +1,11 @@
 # Skills: appraising, disarming traps, feinting, foraging, gathering herbs, intimidating,
-# listening at doors, picking locks, searching, sidestepping traps, stealing, wedging doors. Roles
+# listening at doors, marking foes, picking locks, searching, sidestepping traps, stealing, wedging doors. Roles
 # as in the English file: `who` a creature; `what` an item or a list, counted; `before` and
 # `after` an item as known and as it turned out; `trap`, `chest` phrases; `came` and `time`
 # nested messages; `sign` text from the data.
 
 all_of_a_piece = { text = "Se on kauttaaltaan yhtä kappaletta.", of = "26114e" }
+already_marked = { text = "{who:Nom} on jo merkitty.", of = "d4be70" }
 avoid_trap = { text = "Väistät taitavasti {trap:acc}.", of = "0608cd" }
 caught_stealing = { text = "{who:Nom} yllättää sinut varkaista ja käy kimppuusi!", of = "63dc03" }
 chest_not_locked = { text = "{chest:Nom} ei ole lukossa.", of = "1b6c55" }
@@ -27,6 +28,9 @@ intimidate_untrained = { text = "Et osaa pelotella.", of = "683cf4" }
 intimidate_yourself = { text = "Et voi pelotella itseäsi.", of = "157601" }
 listen = { text = "Painat korvasi ovea vasten ja kuuntelet.", of = "b9f0a7" }
 listen_untrained = { text = "Et osaa kuunnella sillä tavoin.", of = "4010b2" }
+mark = { text = "Merkitset {who:acc} saaliiksesi.", of = "f0dce0" }
+mark_untrained = { text = "Et osaa merkitä saalista.", of = "68fb5c" }
+marked_by_arrow = { text = "Nuolesi merkitsee {who:acc} saaliiksesi.", of = "62e453" }
 no_door_to_listen_at = { text = "Siellä ei ole suljettua ovea, jonka takaa kuunnella.", of = "a3c0f8" }
 no_door_to_wedge = { text = "Siellä ei ole suljettua ovea kiilattavaksi.", of = "55974a" }
 no_foe = { text = "{who:Nom} ei ole vihollisesi.", of = "ed626c" }
@@ -35,6 +39,7 @@ no_heed = { text = "{who:Nom} ei välitä sinusta.", of = "736f57" }
 no_known_trap = { text = "Et tiedä siellä olevan ansaa.", of = "e67a0e" }
 no_lock = { text = "Siinä ei ole lukkoa.", of = "7ad431" }
 no_one_to_intimidate = { text = "Et näe siellä ketään peloteltavaa.", of = "074431" }
+no_one_to_mark = { text = "Et näe siellä ketään merkittävää.", of = "b81558" }
 no_one_to_steal_from = { text = "Et näe siellä ketään, jolta varastaa.", of = "9beaaa" }
 no_pockets = { text = "Sillä ei ole taskuja.", of = "08e672" }
 nothing_to_eat = { text = "Et löydä mitään syömisen arvoista.", of = "33fd23" }

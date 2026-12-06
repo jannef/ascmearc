@@ -1,5 +1,5 @@
 # The classes: class actives and their refusals, the ascetic's tricks, Charge, Consecrate, talents given,
-# the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage,
+# the business partner's stake, the prayer, smites, songs, the stipend, Rage,
 # War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
 # `song`, `faith` phrases; `reason`, `came` nested messages;
@@ -15,25 +15,18 @@ beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
 cackle = { text = "Räkätät.", of = "bfce68" }
 cannot_charge_on_overworld = { text = "Et voi rynnäköidä maailmankartalla.", of = "ff3e23" }
 cannot_charge_while_swimming = { text = "Et voi rynnäköidä uidessasi.", of = "2270f8" }
-cannot_hallow_open_land = { text = "Avointa maata ei voi pyhittää: etsi paikka, jossa polvistua.", of = "ae4680" }
-cannot_kneel_in_water = { text = "Et voi polvistua veteen.", of = "e7a42a" }
 cannot_reason = { text = "Et voi: {reason:bare}.", of = "a58460" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b79167" }
 charge = { text = "Rynnäköit!", of = "f95524" }
 does_not_flinch = { text = "{who:Nom} ei hätkähdäkään.", of = "ed6dd9" }
-dread_settles = { text = "Kammo laskeutuu maahan ympärilläsi.", of = "cc0d6d" }
 eyes_grow_heavy = { text = "{who:Gen} silmäluomet alkavat painaa.", of = "552fb3" }
 gain_talent = { text = "Saat {talent:acc}.", of = "a9e72d" }
-ground_already_hallowed = { text = "Tämä maa on jo pyhitetty.", of = "25b48d" }
 ground_defiled = { text = "Maa hapantuu käsiesi alla.", of = "f19039" }
-ground_hallowed = { text = "Maa ympärilläsi on pyhitetty.", of = "ffb783" }
-hallowing_fades = { text = "Pyhitys haihtuu.", of = "bf4e88" }
 hand_over_gold = { text = "Annat {gold:bare} kultaa.", of = "383a02" }
 hands_not_free = { text = "Kätesi eivät ole vapaat.", of = "c6343e" }
 hexes_hold = { text = "Kirouksesi pitävät.", of = "ae6a8b" }
 in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
 keeper_steps_into_way = { text = "{keeper:Nom} astuu tiellesi: et ole maksanut.", of = "d8fc0a" }
-kneel_and_pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
 kneel_to_consecrate = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
 lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
@@ -51,21 +44,17 @@ not_carrying_that_much_gold = { text = "Sinulla ei ole niin paljon kultaa.", of 
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
-peace_broken = { text = "Rauha on rikottu.", of = "239e85" }
 pluck_from_air = { text = "Nappaat {missile:acc} ilmasta.", of = "4e04d6" }
 quails_and_flees = { text = "{who:Nom} kavahtaa ja pakenee luotasi.", of = "8ea511" }
 rage_mastered = { text = "Veresi kuohahtaa, mutta hillitset sen.", of = "3c1b11" }
 receive = { text = "Sinulle ojennetaan {what:counted_nom}.", of = "2a907a" }
 refuse_to_fall = { text = "Kieltäydyt kaatumasta!", of = "79d46e" }
 rig_what_where = { text = "Mitä viritetään ja minne? Nimeä viritys ja suunta: `rig:tripwire:E`.", of = "c41603" }
-rise_from_knees = { text = "Nouset polviltasi.", of = "3b8ca8" }
-rise_from_knees_came = { text = "{came:bare}; nouset polviltasi.", of = "18b1fe" }
 roar_your_fury = { text = "Karjaiset raivosi ilmoille!", of = "73fca5" }
 room_consecrated = { text = "Hiljaisuus laskeutuu huoneeseen: se on pyhitetty.", of = "66ce32" }
 run_into_something = { text = "Törmäät johonkin!", of = "5b4d89" }
 set_down_too_much = { text = "Kannat liikaa: jalkojesi juureen jää {what:counted_nom}.", of = "7d3858" }
 shakes_off_song = { text = "{who:Nom} karistaa laulun yltään.", of = "e89879" }
-shop_not_sanctuary = { text = "Tämä on kauppa, ei pyhäkkö.", of = "56456f" }
 short_of_breath_for_charge = { text = "Henkesi ei riitä niin pitkään rynnäkköön.", of = "220557" }
 sing_a = { text = "Laulat {song:acc}.", of = "fa91c6" }
 smite = { text = "Isket pyhällä vihalla!", of = "709f32" }

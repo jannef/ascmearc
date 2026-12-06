@@ -12,8 +12,7 @@
 //! - **The brim**: the hunger use feeds to one short of Bloated (in `pray.rs`).
 //!
 //! Every twist is caused by the player (`by`), so a creature that dies of it is a kill of
-//! theirs. Nothing here is a blow, but a twist that reaches a creature breaks the hallow the
-//! player stands in (design §6.4: `World::break_hallow`).
+//! theirs.
 
 use crate::action::Event;
 use crate::content::DiseaseId;
@@ -94,10 +93,8 @@ impl World {
         }
     }
 
-    /// A twist landed on a creature: hallowed ground is broken, and it is the `twist_passed`
-    /// deed (`world/faith/piety.rs`).
+    /// A twist landed on a creature: it is the `twist_passed` deed (`world/faith/piety.rs`).
     fn twist_landed(&mut self) {
-        self.break_hallow();
         self.player_did(crate::world::Deed::TwistPassed);
     }
 }

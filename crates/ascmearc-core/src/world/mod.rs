@@ -166,7 +166,6 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub use classes::sanctuary::Hallow;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -469,6 +468,10 @@ pub struct WorldState {
     /// found level to be made (`world/levels/forgotten.rs`), top first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) lost: Vec<Stack>,
+    /// The creatures the player has marked (Survival's Mark, `world/skills/mark.rs`), the oldest
+    /// first; each carries the mark's status while it lasts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) marks: Vec<ActorId>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -765,8 +768,6 @@ enum Spent {
     Scribe(magic::scribe::Writing),
     /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
     Rite(classes::rite::Rite, GameTime),
-    /// Kneeling to hallow the ground until this moment (see [`World::sanctuary`]).
-    Sanctuary(GameTime),
     /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
@@ -1011,6 +1012,7 @@ impl World {
             known_scrolls,
             graveyard: Graveyard::default(),
             lost: Vec::new(),
+            marks: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),
@@ -1569,7 +1571,6 @@ impl World {
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
             Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
-            Spent::Sanctuary(until) => self.sanctuary(until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),
             Spent::Forage(seconds) => self.forage(seconds, &mut events),
@@ -1715,6 +1716,7 @@ impl World {
             Action::Tame(dir) => return self.start_tame(*dir),
             Action::Sing(id) => return self.sing(id, events),
             Action::Intimidate(at) => return self.intimidate(*at, events),
+            Action::Mark(at) => return self.mark(*at, events),
             Action::ThrowVoice(at) => return self.throw_voice(*at, events),
             Action::Order(command) => return self.order(*command, events),
             Action::Eat(meal) => return self.eat(*meal, events),

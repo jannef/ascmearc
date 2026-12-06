@@ -10,6 +10,7 @@ mod intimidate;
 mod knowledge;
 mod listen;
 mod lockpick;
+pub(in crate::world) mod mark;
 pub(in crate::world) mod search;
 mod sidestep;
 mod song;
@@ -27,6 +28,7 @@ cfg_if! {
         pub(in crate::world) mod intimidate_tests;
         mod knowledge_tests;
         mod lockpick_tests;
+        mod mark_tests;
         mod lullaby_tests;
         mod music_tests;
         mod search_tests;
