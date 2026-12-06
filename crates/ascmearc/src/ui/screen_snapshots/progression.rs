@@ -173,7 +173,9 @@ cases! {
         name: "abilities-menu-fire-breath",
         seed: Some(2),
         character: Some("human,male,warrior"),
-        actions: "xp:200000 talent:fire_breath levelup:auto use:fire_breath:11,15",
+        actions: "xp:200000 talent:fire_breath advance:athletics*66 talent:hardy talent:healthy \
+                  talent:unbowed talent:brawn talent:mighty_kick talent:breaker \
+                  use:fire_breath:11,15",
         screen: Some("abilities"),
         ..BASE
     },
