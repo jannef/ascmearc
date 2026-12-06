@@ -62,6 +62,21 @@ marked cell, which then stays empty (`mapgen/vault_monsters_tests.rs`), but neve
 `route` the vault's map writes for the pool, walked from any marked cell (`mapgen::patrolled`, the
 cells `hide_traps` keeps off: the draws come after the traps and walk a written route as written,
 #2070).
+
+**The generator's version** (`mapgen::MAPGEN_VERSION`, #3075; docs/design/continuous-world.md
+§3.3): a stored chunk of the continuous world is kept as its differences from the terrain
+regenerated for it, so terrain that came out differently would corrupt it without a word. A save
+records the version, and a build with another refuses it (`SaveError::GeneratorMismatch`,
+`docs/dev/saves.md`). Bump it with **any change to what a generator makes** from a seed and a
+place: its code, a table it reads, or data that tunes it (a land's terrain shares, a vault's map);
+a change to contents alone (creatures, loot, traps, drawn at commit) leaves it. The check is
+`mapgen/golden_tests.rs`: the terrain (`mapgen::terrain`, `Shape::default()`) of a forest square
+of the Ascmearc at 120 × 120 (`local::make`, as `local::generate_sized` makes it) and of
+Lytelscræf's bottom floor, its hand-made cache stamped, each for seeds 1 to 3, hashed (FNV-1a
+over the size, every cell's terrain id by name, and the `ground` entries) against committed
+values. When one fails, bump the version and put the new hashes in the test. The rock chunk's
+hash joins them with O14, which makes the rock chunk.
+
 A hand-made level with no danger draws nothing (every branch floor has one, #2067). On a
 branch with a danger the initial population follows (`mapgen/population.rs`, stream
 `population/<level id>`; `docs/dev/creatures.md`: its own folk, now and then a stray from every

@@ -265,7 +265,7 @@ pub fn generate_sized(
 }
 
 /// [`generate`] at `size`.
-fn make(
+pub(super) fn make(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
