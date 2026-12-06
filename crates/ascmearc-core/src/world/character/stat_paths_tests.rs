@@ -472,6 +472,21 @@ fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
 }
 
 #[test]
+fn the_first_chat_with_the_business_partner_trains_presence_twice() {
+    let mut w = World::new(SURE.clone(), "ceaptun", Some(7)).expect("world");
+    plain_marks(&mut w);
+    let player = w.state.player;
+    let wulfrun = (w.state.actors.values())
+        .find(|a| a.npc.as_deref() == Some("wulfrun"))
+        .map(|a| a.id)
+        .expect("Factor Wulfrun");
+    let at = w.state.actors[&player].pos.step(Dir::E);
+    w.state.actors.get_mut(&wulfrun).expect("wulfrun").pos = at;
+    let first = earned(&mut w, |w| run(w, "chat:E"));
+    assert_eq!(first[Stat::Presence], 2, "{:#?}", w.messages());
+}
+
+#[test]
 fn inspiring_song_trains_presence() {
     let mut w = yard();
     crate::world::combat::vitals_tests::train(&mut w, "music", 10);

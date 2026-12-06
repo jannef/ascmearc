@@ -8,6 +8,7 @@
 //! - **Chatting** ([`World::partner_chat`], one line in `talk.rs::chat`): the opening line chat
 //!   would say (a greeting, a cold one, or a one-liner: `talk.rs::opening`), then what the stake
 //!   is worth in whole gold (`worth`), or that there is none (`idle`); it takes `chat`'s time and
+//!   trains as `chat` does (a first chat as a greeting too), and
 //!   opens the dialogue screen on the partner's topics.
 //! - **The topics** ([`World::invest_topics`], one line in `talk.rs::topics`): `invest_<n>` for
 //!   each of `data/rules/invest.toml`'s `steps` the player carries the gold for, and `invest_all`;
@@ -232,9 +233,13 @@ impl World {
             0 => self.said(id, &words.idle),
             gold => self.said(id, &words.worth).with("gold", i64::from(gold)),
         };
+        let met = self.state.actors[&id].talk.met;
         let line = self.opening(id, dialogue);
         self.answer(id, vec![line, worth], None, events);
         self.train_stat(StatUse::Chat);
+        if !met {
+            self.train_stat(StatUse::Greeted);
+        }
         Some(Spent::Turn(
             self.price_of(self.state.player, ActionKind::Chat),
         ))
