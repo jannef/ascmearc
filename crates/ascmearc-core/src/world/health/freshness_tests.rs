@@ -68,7 +68,7 @@ fn bread_made(w: &World, ago: u64) -> Stack {
 }
 
 /// What the warrior trained in Appraise at 40 is told of bread made `ago` seconds back, its
-/// freshness draw (the stream `freshness/<object>/<made>/<hour>` of the run seed) rigged to fall
+/// freshness draw (the stream `freshness/<object id>/<made>/<hour>` of the run seed) rigged to fall
 /// just under the chance (`under`) or on it.
 fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
     let mut w = world(false);
@@ -90,7 +90,7 @@ fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
     assert!(chance > 0, "the premise: a chance to tell");
     let label = format!(
         "freshness/{}/{}/{}",
-        food.object.0,
+        content.object(food.object).id,
         food.died.expect("made").seconds(),
         now.seconds() / crate::time::HOUR
     );
@@ -185,4 +185,39 @@ fn eating_food_whose_freshness_was_told_trains_appraise() {
     assert_eq!(marks(&w), before, "nothing told, nothing learnt");
     w.train_judged(&judged, now);
     assert!(marks(&w) > before);
+}
+
+/// An object type that loads before bread shifts bread's load-order index, never what a trained
+/// eye is told of it (#3185): the draw is named by the food's id.
+#[test]
+fn a_new_object_type_does_not_re_decide_what_is_told() {
+    let mut w = world(false);
+    let appraise = skill(&w, "appraise");
+    w.player_mut().skills.add(appraise, 40);
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/objects/aaa_nail.toml",
+        "[[object]]\nid = \"aaa_nail\"\nname = \"nail\"\nglyph = \"(\"\nfg = \"#ffffff\"\n\
+         class = \"tools\"\nmaterials = [\"iron\"]\nweight = 5\nvalue = 1\n",
+    );
+    let more = Content::load(&files).expect("test content is valid");
+    let before = w.content().clone();
+    assert_ne!(
+        before.object_id("bread"),
+        more.object_id("bread"),
+        "the premise: bread loads at another index"
+    );
+    let now = w.time();
+    let me = w.state.player();
+    let tell = |content: &Content| -> Vec<Option<rot::Stage>> {
+        let bread = content.object_id("bread").expect("bread");
+        (0..40u64)
+            .map(|i| {
+                let mut food = Stack::new(bread, 1);
+                food.died = Some(GameTime::from_seconds(now.seconds() - 3600 * (i + 1)));
+                super::freshness::judged(content, me, w.state.seed, &food, now)
+            })
+            .collect()
+    };
+    assert_eq!(tell(&before), tell(&more));
 }

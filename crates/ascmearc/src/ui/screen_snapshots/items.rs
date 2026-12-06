@@ -172,7 +172,7 @@ cases! {
     // A thief is trained in Appraise (#1031): the eat list says how fresh the food looks.
     eat_screen_judged: Case {
         name: "eat-screen-judged",
-        seed: Some(6),
+        seed: Some(8),
         character: Some("human,male,thief"),
         run: true,
         screen: Some("eat"),
