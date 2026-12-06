@@ -46,8 +46,9 @@ sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a b
 A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
 form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`), and its kill
-is its true type's (`World::died` credits, tallies, and checks `unique` and a Pit's warden by
-`Actor::true_type`; its death throes and corpse are its body's). A creature in a form acts by
+is its true type's (`World::dies` credits, tallies, and checks `unique` and a Pit's warden by
+`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, Malison's
+tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature in a form acts by
 its body's type: a sheeped caster has the sheep's empty `spells` and casts nothing
 (`world/health/sheep_tests.rs`). The first form status in data is `sheeped` (Sheep's hex,
 `form = "sheep"`; docs/dev/spells.md). `Underneath` is left out of saves while `None`, and

@@ -95,3 +95,13 @@ fn sheeped_unique_killed_is_slain() {
     w.hurt(lich, 50, Harm::Actor(player), &mut Vec::new());
     assert!(w.state.quests.slain().any(|s| s == "demilich"));
 }
+
+#[test]
+fn sheeped_unique_drops_its_own_loot() {
+    let mut w = world("showcase");
+    let lich = summoned(&mut w, "demilich");
+    let own = w.loot_of(&w.state.actors[&lich]);
+    sheep(&mut w, lich);
+    assert!(!own.is_empty(), "a demilich always drops");
+    assert_eq!(w.loot_of(&w.state.actors[&lich]), own);
+}

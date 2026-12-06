@@ -109,7 +109,7 @@ impl World {
             return Vec::new();
         }
         let level = drop_level(&self.content, actor);
-        let wearer = self.content.creature(actor.creature).level;
+        let wearer = self.content.creature(actor.true_type()).level;
         let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.faction(&self.content));
         // Treasure hunter, Hoard sense: the player's, whoever made the kill.
         let talents = self.state.player().talent_mods(&self.content);
@@ -141,16 +141,16 @@ impl World {
 }
 
 /// The item level of what `actor`, a creature, drops (docs/design/affixes-systems.md §3): its
-/// creature type's level, at least the item level of the level it dies on, at most
+/// true creature type's level (under any form), at least the item level of the level it dies on, at most
 /// [`MAX_ITEM_LEVEL`]. Floor loot keeps the level's own item level.
 pub(crate) fn drop_level(content: &Content, actor: &Actor) -> u8 {
     let floor = content.item_level(&actor.level);
-    let creature = content.creature(actor.creature).level;
+    let creature = content.creature(actor.true_type()).level;
     floor.max(creature).clamp(1, MAX_ITEM_LEVEL)
 }
 
-/// The chance in percent that `actor`'s creature type drops loot, if it has one above 0.
+/// The chance in percent that `actor`'s true creature type (under any form) drops loot, if it has one above 0.
 fn content_loot(world: &World, actor: &Actor) -> Option<u8> {
-    let chance = world.content.creature(actor.creature).loot;
+    let chance = world.content.creature(actor.true_type()).loot;
     (chance > 0).then_some(chance)
 }

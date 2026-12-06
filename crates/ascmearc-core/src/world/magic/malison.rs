@@ -36,7 +36,7 @@ impl World {
         if !hexed {
             return;
         }
-        let level = u32::from(self.content.creature(dead.creature).level);
+        let level = u32::from(self.content.creature(dead.true_type()).level);
         let paid = (level / u32::from(per_levels.max(1))).max(1);
         let max = me.max_mana(&self.content);
         let before = me.mana;
