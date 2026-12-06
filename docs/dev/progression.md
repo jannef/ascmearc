@@ -148,6 +148,7 @@ wiki's effect text appends "while raging".
 | `launcher_range`, `throw_range` | `Actor::launcher_range`, `Actor::throw_range` |
 | `max_dex`, `deflection` | `Actor::defence` (each worn armour's cap; on top of magic items' Deflection) |
 | `protection` | `Actor::protection` through `talent_protection` (`DefenceMods::protection_with`: the piece worn with the most Protection counts as body armour; a shield in a hand slot) |
+| `stance` | `Actor::knows_stance` (`world/combat/martial_stance.rs`, `DefenceMods::stances`): the martial stance it names may be taken; the loader asks that it names a martial stance |
 | `stance_to_hit` | `Actor::stanced` (`DefenceMods::stance_to_hit`: a penalty only, rounded toward 0) |
 | `slip_percent` | `World::slipped` (`world/character/gifts.rs`), on the player's step price in `travel.rs`: some hostile beside, none beside the cell stepped to; whatever the stance |
 | `pain` | `World::hurt` for `Harm::Actor` and `Harm::Trap`, damage over 1 |

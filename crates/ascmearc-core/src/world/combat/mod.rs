@@ -22,6 +22,7 @@ pub(in crate::world) mod hurl;
 pub(in crate::world) mod item_damage;
 mod knock_away;
 mod lurk;
+mod martial_stance;
 mod natural;
 mod negate;
 pub(in crate::world) mod nightside;
@@ -68,6 +69,7 @@ cfg_if! {
         mod item_damage_tests;
         mod knock_away_tests;
         mod lurk_tests;
+        mod martial_stance_tests;
         mod negate_tests;
         mod nightside_tests;
         mod notice_tests;

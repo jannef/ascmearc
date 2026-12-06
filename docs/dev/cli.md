@@ -884,7 +884,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   band's id, or null without alignment rules), `faith` (the faith's id, or null for none), `standing` (the player's standing with it: `heard`, or null without a god that keeps an opinion),
   `guilds` (`id`, `name`, `rank`; left out before
   joining one), `hunger` (`bloated` … `starving`, or null when nobody hungers), `stance` (the
-  combat stance's id), `dazzled`.
+  combat stance's id, a martial stance's its row's), `dazzled`.
 - `parting`: a quarrel's parting pending: `who` (the wizard), `text`, `choices` (the ids), or null.
 - `ending`: how the run ended by an ending, `{id, outcome, turn, time, place, told}` (`told`: the
   epilogue's ids, `crossing/empty_handed`), or null (`death`
@@ -966,7 +966,8 @@ thaw:X,Y,R web:X,Y,R`
   positions are where stacks are stored, never the letters a screen's page shows.
 - `SLOT` = a slot id in `assets/data/slots.toml`, e.g. `equip:body:b` (put inventory stack `b`
   on), `remove:body` (take off what is there).
-- `NAME` (a stance) = aggressive, neutral, defensive, or coward (`assets/data/stances.toml`).
+- `NAME` (a stance) = aggressive, neutral, defensive, coward, or a martial stance's id: any
+  other row of `assets/data/stances.toml` (taken only when a talent's `stance` effect names it).
 - `PROFILE` = an id in `assets/data/vision.toml`.
 - `GOAL` = `dawn`, `dusk`, or a duration up to `24h`.
 - Durations are a whole number with `s`, `m`, or `h`: `30s`, `10m`, `2h`.
@@ -1012,7 +1013,8 @@ thaw:X,Y,R web:X,Y,R`
   on a Bloated belly: docs/dev/hunger.md "Pipes"), else turns a light (a lantern: unlit, lit,
   hooded, unlit again; `u` in the game, which asks for a direction to dig instead without one).
 - `vision:PROFILE` switches the vision profile (`vision:darkvision`).
-- `stance:NAME` takes a combat stance, no time; `frenzy` is refused: only rage gives it.
+- `stance:NAME` takes a combat stance, no time; `frenzy` is refused: only rage gives it; so is
+  a martial stance no talent of the player's names, and an id no row has.
 
 ### Items
 

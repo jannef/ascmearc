@@ -209,3 +209,16 @@ but cleave after cleave; noise only for the opportunist's and the gatekeeper's. 
 (cleave order and count, great cleave, kicks, ripostes and their message order, no answer to a
 riposte, opportunists both ways, in the dark, no draws while triggers do not fire, saves).
 
+
+Combat stances (`content/stance.rs`, data `data/stances.toml`; rules in spec/10-combat.md
+"Stances"): `CombatStance` is the five fixed stances and `Martial(n)`, the `n`th row of any other
+id in file order (#3012). `Stances` holds the fixed rows in `CombatStance::ALL` order, then the
+martial ones; `Stances::find(id)` and `Stances::id(stance)` resolve a stance by its content id
+(`stance:<id>`, the lexicon's `stance:<id>`, the JSON dump; a save keeps the index, and the
+content fingerprint holds every stance id). `Action::SetStance` carries the id as typed;
+`World::set_stance` resolves it (`world/combat/martial_stance.rs::stance_named`: no such id, or a
+martial stance not known, is refused with its line), then `frenzy.rs::stance_refused`. A martial
+stance is known through a talent's `stance` effect (`Actor::knows_stance`); its line is the one
+template `world.take_stance_martial` (`CombatStance::taken`); `+`/`-` step from it as from Neutral
+(`CombatStance::more_aggressive`), and rage's end leaves Aggressive as from any stance
+(`frenzy.rs::settle`). Tests: `world/combat/martial_stance_tests.rs`, on a fixture stance.

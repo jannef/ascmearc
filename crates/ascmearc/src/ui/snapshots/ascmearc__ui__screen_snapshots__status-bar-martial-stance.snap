@@ -1,0 +1,34 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+ You take the wind stance.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ The Hub  HP 16/16  MP 6/6  Lv 1  Wind stance  08:00                                     ? controls

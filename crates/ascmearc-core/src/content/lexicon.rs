@@ -237,7 +237,7 @@ impl Content {
                 .find(|e| e.id == key)
                 .map(|e| LexWord::new(&e.name)),
             "class" => lower(&self.class(key)?.name),
-            "stance" => lower(&self.stance_def(key.parse().ok()?).name),
+            "stance" => lower(&self.stance_def(self.stances().find(key)?).name),
             _ => None,
         }
     }
@@ -387,7 +387,7 @@ impl Content {
 
     /// A combat stance by its name: `stance:<id>`.
     pub fn stance_phrase(&self, stance: CombatStance) -> Phrase {
-        Phrase::id(format!("stance:{}", stance.id()))
+        Phrase::id(format!("stance:{}", self.stances().id(stance)))
     }
 }
 

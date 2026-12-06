@@ -2,8 +2,8 @@
 
 use crate::combat::Strike;
 use crate::content::{
-    ActionKind, ClassActive, CombatStance, DamageTypeId, DiseaseId, ObjectId, ResourceId, School,
-    SignActive, StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
+    ActionKind, ClassActive, DamageTypeId, DiseaseId, ObjectId, ResourceId, School, SignActive,
+    StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
 use crate::time::{DAY, Duration};
@@ -185,9 +185,9 @@ pub enum Action {
     Scribe {
         spell: String,
     },
-    /// Take a combat stance. Takes no game time, but changes state, so
-    /// replays record it.
-    SetStance(CombatStance),
+    /// Take combat stance `id` (`data/stances.toml`: a fixed stance, or a martial one the player
+    /// knows). Takes no game time, but changes state, so replays record it.
+    SetStance(String),
     /// Dig into the wall in this direction with the digging tool the player has ready: turn after
     /// turn (each the `dig` action's time) until the wall gives way, stopping early like a rest.
     /// What was dug stays dug.

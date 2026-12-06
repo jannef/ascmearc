@@ -94,8 +94,8 @@ fn gift_text(rolls: &ProfaneRolls, one: &str) -> String {
 /// What a row does besides its talent: the stance floor and shift, the softeners stripped.
 fn row_text(content: &Content, row: &CravingThreshold) -> Vec<String> {
     let stance = |s: CombatStance| {
-        let name = content.stance_def(s).name.clone();
-        link(Term::Stance, s.id(), &name)
+        let def = content.stance_def(s);
+        link(Term::Stance, &def.id, &def.name)
     };
     let mut parts = Vec::new();
     match row.stance_floor {

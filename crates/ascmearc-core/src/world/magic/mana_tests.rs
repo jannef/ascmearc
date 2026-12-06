@@ -426,7 +426,9 @@ fn a_mana_well_speeds_it_and_burden_and_stances_do_not() {
     assert_eq!(w.mana_rate(player), 300, "three times as fast inside");
     // Nothing else changes it: a stance, a load that slows the player.
     let mut w = world();
-    w.apply(&Action::SetStance(crate::content::CombatStance::Aggressive));
+    w.apply(&Action::SetStance(
+        crate::content::CombatStance::Aggressive.to_string(),
+    ));
     let rock = w.content().object_id("chain_mail").expect("object");
     let me = w.state.actors.get_mut(&player).expect("player");
     me.inventory

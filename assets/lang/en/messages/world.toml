@@ -3,13 +3,19 @@
 # Lines said as one, in turn (`docs/dev/localization.md` "Nested messages"): `lines`, a list of
 # messages (the line on entering a cell, a rank risen and what it teaches).
 lines = "{lines:lines}"
+# `id`: the stance's id as typed.
+no_stance_named = "There is no stance `{id:bare}`."
 nobody_to_sell_to = "There is nobody here to sell to."
+# The player names a martial stance they have no talent for. `stance`: the stance.
+not_a_stance_you_know = "You do not know {stance:the}."
 
 # The player takes a combat stance, one line a stance.
 take_stance_aggressive = "You take an aggressive stance."
 take_stance_coward = "You take a cowardly stance."
 take_stance_defensive = "You take a defensive stance."
 take_stance_frenzy = "You take a frenzied stance."
+# A martial stance (a talent's). `stance`: the stance, its name in lower case ("wind stance").
+take_stance_martial = "You take {stance:the}."
 take_stance_neutral = "You take a neutral stance."
 
 # The run's first line. `place`: the scenario's name; `{key:help}` the key that shows the controls.
