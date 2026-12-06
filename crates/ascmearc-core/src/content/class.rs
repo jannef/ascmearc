@@ -494,6 +494,9 @@ pub enum ClassActive {
     LayOnHands,
     /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
     Smite,
+    /// Holy wrath on, for a turn's stamina and mana every turn it lasts, or off again, taking no
+    /// time (the Mynster's gift, `world/classes/holy_wrath.rs`).
+    HolyWrath,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
@@ -542,6 +545,7 @@ impl ClassActive {
         ClassActive::Charge,
         ClassActive::LayOnHands,
         ClassActive::Smite,
+        ClassActive::HolyWrath,
         ClassActive::Roundhouse,
         ClassActive::StunningStrike,
         ClassActive::QuiveringPalm,
@@ -564,6 +568,7 @@ impl ClassActive {
             ClassActive::Charge => "charge",
             ClassActive::LayOnHands => "lay_on_hands",
             ClassActive::Smite => "smite",
+            ClassActive::HolyWrath => "holy_wrath",
             ClassActive::Roundhouse => "roundhouse",
             ClassActive::StunningStrike => "stunning_strike",
             ClassActive::QuiveringPalm => "quivering_palm",
@@ -637,7 +642,10 @@ impl ClassActive {
     /// What it costs, as an action of this kind (`data/actions.toml`).
     pub const fn cost(self) -> ActionKind {
         match self {
-            ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic => ActionKind::Wait,
+            // Holy wrath ended takes no time (`World::holy_wrath`).
+            ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic | ClassActive::HolyWrath => {
+                ActionKind::Wait
+            }
             // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
             // Both take no time (`takes_no_time`).
             ClassActive::StepOfTheWind | ClassActive::Stillness => ActionKind::HoldBack,

@@ -105,6 +105,7 @@ impl World {
             (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::WarCry, _) => self.war_cry(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
+            (ClassActive::HolyWrath, _) => self.holy_wrath(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
             (ClassActive::Stillness, _) => self.stillness(events),

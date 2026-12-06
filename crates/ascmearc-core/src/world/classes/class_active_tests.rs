@@ -119,8 +119,13 @@ fn own(world: &World, active: ClassActive) -> Option<Option<Unavailable>> {
 
 /// A creature of type `creature` placed east of the player, with `hp` hit points; its id.
 pub(in crate::world) fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
+    beside_at(world, creature, hp, Dir::E)
+}
+
+/// [`beside`], placed `dir` of the player.
+pub(in crate::world) fn beside_at(world: &mut World, creature: &str, hp: i32, dir: Dir) -> ActorId {
     let content = world.content().clone();
-    let at = world.player_pos().step(Dir::E);
+    let at = world.player_pos().step(dir);
     let template = (world.state.actors.values())
         .find(|a| a.id != world.state.player)
         .cloned()

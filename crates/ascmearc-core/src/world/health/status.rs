@@ -618,10 +618,16 @@ impl World {
                 (Some(unstoppable), Some(rage)) if actor.effects.has(rage) => &unstoppable.numb,
                 _ => &[],
             };
+            // Holy wrath's turns, each paid for below (`holy_wrath.rs`).
+            let wrath = talents.faith.holy_wrath.map(|w| w.status);
+            let mut wrath_turns = 0;
             for e in actor.effects.iter_mut() {
                 let def = content.status(e.status);
                 let every = eases(e);
                 let (ticks, eased) = e.advance_every(def, every, step);
+                if Some(e.status) == wrath {
+                    wrath_turns += ticks;
+                }
                 if ticks > 0 && !numb.contains(&e.status) {
                     let damage = (harms.iter().find(|(s, _)| *s == e.status))
                         .map_or(def.damage, |&(_, d)| d);
@@ -638,8 +644,10 @@ impl World {
                     .saturating_sub(u16::try_from(eased).unwrap_or(u16::MAX));
             }
             mana::drain(actor, moment.drained);
+            let unpaid = crate::world::classes::holy_wrath::upkeep(actor, &content, wrath_turns);
             let mut spent = actor.effects.drop_spent();
             spent.extend(gone);
+            spent.extend(unpaid);
             let due = disease::pass(actor, step);
             if moment.bled {
                 self.drip_blood(id);

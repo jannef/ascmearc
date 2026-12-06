@@ -62,14 +62,23 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
 **[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends 6 zeal and a spell's time to
 heal 2 hit points a level.
 
-**[Holy wrath](piety.md#talent-holy-wrath)** (the Mynster's gift at Exalted) works by itself and costs nothing. Every
-blow, shot, or throw of yours that hits the unholy, smites too, rolls 1d6 more of the blow's own
-kind. It is [resisted](damage-types.md#armour-and-resistance) but never soaked by Protection.
+**[Holy wrath](abilities.md#ability-holy-wrath)** (the Mynster's gift at Exalted) is a row of the
+abilities menu that you turn on and off.
+
+- **Cost:** turning it on takes a wait's time. While it is on, every 6 seconds take 1
+  [stamina](stances.md#stamina) and 2 [mana](mana.md). Turning it off takes no time.
+- **Effect:** every melee attack you make strikes every hostile beside you, one blow each,
+  starting with the one you attacked and going clockwise, as
+  [Whirl](fighting-styles.md#style-ability-whirl) does. And every blow, shot, or throw of yours
+  that hits the unholy, smites too, rolls 1d6 more of the blow's own kind. It is
+  [resisted](damage-types.md#armour-and-resistance) but never soaked by Protection.
+- **Ends:** when you turn it off, or when you lack the stamina or the mana for the next 6 seconds.
+- **Refused:** without 1 stamina and 2 mana, for no time.
 
 **Which side you are on.** [Lay on hands](abilities.md#ability-lay-on-hands), Smite, and Holy
 wrath are yours only while your alignment score is 1 or
 more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
-exactly 0, or below it, they are gone from the menu, and Holy wrath does nothing.
+exactly 0, or below it, they are gone from the menu, and a Holy wrath left on ends within 6 seconds.
 Lean good again and they come back. The spell [Consecrate](magic.md#spell-consecrate), yours at
 level 12, stays known, but it is refused, at no cost, while you do not lean good. It needs no god (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Your

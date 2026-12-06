@@ -169,6 +169,9 @@ pub struct CombatBonus {
     /// Added on top of its Defence in the Shield category while it holds a shield (Walled):
     /// unlike the other categories' bonuses, it adds to the shield's own.
     pub shield: i32,
+    /// Added to its Defence in the Deflection category, summed with its worn magic's and its
+    /// talents' Deflection (Mage armour).
+    pub deflection: i32,
 }
 
 impl CombatBonus {
@@ -1233,7 +1236,8 @@ mod tests {
                 damage: 0,
                 dodge: -2,
                 parry: 0,
-                shield: 0
+                shield: 0,
+                deflection: 0
             }
         );
         assert_eq!(raging.cost, 150);

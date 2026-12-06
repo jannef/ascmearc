@@ -71,7 +71,7 @@ wrath. The rite's spells, Consecrate (good) and Defile (evil), are known whateve
 refused at the cast instead (`World::cast_rite`, `docs/dev/faith.md` "The rite"). `TalentDef::held_for`
 decides it: an active not held is not had (`Ability::had_by`), so it is off the abilities menu
 and `use:` refuses it free ("You have no such ability."); the talent list and the level-up news
-leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passive Holy wrath
+leave it out too (`perception/truth.rs`, `world/classes/class.rs`); Holy wrath's die
 (`world/classes/smite.rs`) asks it where it fires and does nothing, saying nothing, while it is
 not held. Taken, a sided talent stays taken, so leaning back hands it back. No other talent
 reads the score: the alignment talents once proposed (Righteous fury, Hardened heart, The middle
