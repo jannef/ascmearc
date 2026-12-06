@@ -175,9 +175,9 @@ below, and wherever a shelf meets a lower one there is a [crag](terrain.md#terra
 of rock you cannot climb. You walk along a shelf looking for the way up. The shelves and crags
 run on from one area into the next.
 
-- Each line of crags has at least one **break**, a ramp of
-  [rocky ground](terrain.md#terrain-rocky-ground) through it where it is thinnest, and one more
-  for every 30 cells of its length in the area. A break never lies within two cells of the edge,
+- Each line of crags has a **break**, a ramp of
+  [rocky ground](terrain.md#terrain-rocky-ground) through it where it is thinnest: one for every
+  30 cells of its length in the area, or part of 30. A break never lies within two cells of the edge,
   so every shelf of an area can be reached from inside it.
 - At the foot of a crag lies scree: bare rocky ground with a
   [boulder](terrain.md#terrain-boulder) here and there. Just beyond the scree, on the back of the
