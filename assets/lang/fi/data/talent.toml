@@ -1179,9 +1179,6 @@ description = { text = "Ukkosen jyrähdys ympärilläsi (maksaa manaa): kaikki v
 [tidal]
 description = { text = "Henkesi voima palaa kuin vuorovesi: mana palaa sinulle nopeammin.", of = "338f52" }
 
-[time_served]
-description = { text = "Palvelit kisälliaikasi ammatissa: jokainen ammatti, jonka otat, kun sinut luodaan, alkaa selvästi harrastelijan tason yläpuolelta.", of = "ec3af1" }
-
 [tinkerer]
 description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi ansoja (kyky), koulutettuna tai ilman.", of = "00e752" }
 

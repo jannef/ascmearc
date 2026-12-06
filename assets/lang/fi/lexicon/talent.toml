@@ -326,7 +326,6 @@ throw_voice = "Äänen|heitto/1*C"
 thrower = "Heittäjä/10"
 thunderclap = "Jyrähdys/39"
 tidal = "Vuoro|vesi/27"
-time_served = { word = "Kisälli|vuosi/27", plural_only = true }
 tinkerer = "Näpertäjä/10"
 tracker = "Jäljittäjä/10"
 trailblazer = "Tien|raivaaja/10"

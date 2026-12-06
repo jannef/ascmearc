@@ -523,7 +523,6 @@ impl TalentEffect {
                     | TalentEffect::Fortune(FortuneEffect::StartingGems { .. })
                     | TalentEffect::Fortune(FortuneEffect::Heirloom { .. })
                     | TalentEffect::Craft(CraftEffect::Trade { .. })
-                    | TalentEffect::Craft(CraftEffect::TradeBonus { .. })
                     | TalentEffect::Movement(MovementEffect::TerrainAs { .. })
                     | TalentEffect::Senses(SensesEffect::Scent { .. })
                     | TalentEffect::Senses(SensesEffect::NightSight { .. })
