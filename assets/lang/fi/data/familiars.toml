@@ -11,7 +11,7 @@ imp = { text = "virnistää sinulle liian monin hampain", of = "847566" }
 large_spider = { text = "kehrää lankaa hihastasi", of = "63cd68" }
 panther = { text = "tassuttelee pimeästä rinnallesi", of = "7a5db1" }
 polecat = { text = "kiertyy kaulasi ympärille", of = "92a6b8" }
-quasit = "pudottautuu pimeästä olallesi"
+quasit = { text = "pudottautuu pimeästä olallesi", of = "770073" }
 rat = { text = "juoksee hihaasi pitkin ja istuutuu olallesi", of = "3a4357" }
 raven = { text = "asettuu olallesi", of = "6afead" }
 toad = { text = "kyyhöttää varjossasi", of = "606b5a" }
