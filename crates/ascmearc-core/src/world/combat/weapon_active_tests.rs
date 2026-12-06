@@ -455,6 +455,32 @@ fn a_volley_spends_stamina() {
 }
 
 #[test]
+fn a_volley_takes_the_time_of_one_shot() {
+    let mut w = marksman();
+    let id = w.content().weapon_ability_id("volley").expect("Volley");
+    let (launcher, _) = w.state.player().launcher(w.content()).expect("a bow");
+    let base = w.shot_price(w.player_id(), launcher);
+    let spent = spent(&mut w, "volley", Aimed::Cell(Pos::new(3, 1)));
+    assert_eq!(
+        spent,
+        Spent::Turn(w.active_price(id, base)),
+        "{:#?}",
+        said(&w)
+    );
+}
+
+#[test]
+fn a_volley_stops_when_the_arrows_run_out() {
+    let mut w = world("#######\n#@.p..#\n#######\n");
+    give(&mut w, "wt_bow");
+    arrows(&mut w, 1);
+    values(&mut w, &[("bows", 10), ("marksman", 80)]);
+    let outcome = use_(&mut w, "use:volley:3,1");
+    assert!(outcome.took_turn, "{:#?}", said(&w));
+    assert_eq!(strikes(&outcome, AttackKind::Ranged).len(), 1);
+}
+
+#[test]
 fn shield_wall_costs_a_wait_and_walls() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, "wt_knife");

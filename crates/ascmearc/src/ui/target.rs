@@ -975,4 +975,25 @@ mod tests {
             Some(Action::Order(ascmearc_core::action::Command::SetOn(aim.at)))
         );
     }
+
+    #[test]
+    fn a_shot_priced_weapon_ability_aims_as_far_as_the_readied_bow() {
+        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let spec: ascmearc_core::character::CharacterSpec =
+            "human,male,ranger".parse().expect("a ranger");
+        let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
+            .expect("a run");
+        for action in ascmearc_core::action::parse_actions("weapon:marksman:70").expect("ok") {
+            w.apply(&action);
+        }
+        let view = w.perception();
+        let marksman = content.weapon_skills().id("marksman").expect("Marksman");
+        let gap_shot = content.weapon_ability_id("gap_shot").expect("Gap shot");
+        let aim = Aim {
+            kind: AimKind::Ability(Ability::Weapon(marksman, gap_shot)),
+            at: view.viewer(),
+        };
+        let (_, _, range) = view.ready_to_fire().expect("a bow and arrows ready");
+        assert_eq!(aim.range(&view), Some(range));
+    }
 }
