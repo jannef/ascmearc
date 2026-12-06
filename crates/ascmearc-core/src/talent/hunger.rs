@@ -51,10 +51,10 @@ pub enum HungerEffect {
     /// rotten food (Deep roots).
     EatsRotten,
     /// A corpse's own harm (`on_eat`: sickness, vomiting) never touches it (Herb lore,
-    /// Cauldron).
+    /// Nourished).
     CorpseHarmless,
     /// Eating `object` (an id in `data/objects/`; none: a fresh corpse) also heals `dice` hit
-    /// points (Herb lore's angelica root, Cauldron's corpses).
+    /// points (Herb lore's angelica root).
     MealHeals {
         #[serde(default)]
         object: Option<String>,
