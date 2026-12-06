@@ -17,11 +17,12 @@ use crate::world::{
 };
 
 impl World {
-    /// The weather now, which the player would see: on a level under the open sky.
+    /// The weather now, which the player would see: in a place under the open sky
+    /// ([`crate::world::WorldState::here`]).
     pub(super) fn weather_now(&self) -> Option<Weather> {
-        let state = &self.state;
-        state.current().record.kind.is_sky_exposed().then(|| {
-            let over = state.weather_over(&self.content, &state.current_level);
+        let (state, here) = (&self.state, self.state.here());
+        here.kind.is_sky_exposed().then(|| {
+            let over = state.weather_over(&self.content, &here.id);
             weather::weather_at(
                 state.seed,
                 state.time,

@@ -57,9 +57,9 @@
 //! **Weather** ([`crate::weather`]) is known only under the open sky: on such a level the sky
 //! carries it ([`PerceptionView::weather`]), and its clouds dim the sun, the moons, and the sky.
 //!
-//! Light on a transparent cell is the level's ambient light, plus the light of every source that
-//! reaches it, plus weak **bounce light** reflected by the lit surfaces around it
-//! ([`crate::light::BOUNCE`]). On a level under the open sky ([`Sky`]) the **sun** by day and
+//! Light on a transparent cell is the ambient light of the place the viewer is in (the level's;
+//! on a chunked level the viewer's chunk's), plus the light of every source that reaches it,
+//! plus weak **bounce light** reflected by the lit surfaces around it ([`crate::light::BOUNCE`]). On a level under the open sky ([`Sky`]) the **sun** by day and
 //! the **moons** by night are more sources (directional, shaded by tall terrain; see
 //! [`crate::light::Sun`] and [`crate::light::Moon`]), and the **sky** lights every cell that is
 //! not roofed. Ambient plus sky plus bounce is the cell's *base light*: steady, and not tied to

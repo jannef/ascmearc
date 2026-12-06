@@ -1,0 +1,136 @@
+//! Which place the player is in, on a chunked level (`docs/design/continuous-world.md` §3.2,
+//! §13 S3): the record of the chunk at a cell decides its ambient, temperature, and sky, and a
+//! step into another place's chunk is an arrival there. On the world-sized fixture
+//! ([`crate::test_support::chunked_world_of`]) with two places side by side; a step there is
+//! [`World::cross_place`] called as the step calls it (perceiving a chunked level is bounded only
+//! from S5 on, `docs/design/continuous-world.md` §13).
+
+use crate::chunk::{CHUNK, Chunk};
+use crate::content::{CreatureSpawn, LevelKind};
+use crate::geom::Pos;
+use crate::light::Light;
+use crate::perception::Perception;
+use crate::temperature::Temperature;
+use crate::test_support::{chunked_world_of, run, said_text, stand_at, world};
+use crate::world::levels::travel::make_creature;
+use crate::world::{ChunkRecord, World};
+
+/// The square of the overworld map the first place is in, and the one east of it.
+const WEST: Chunk = Chunk::new(14, 27);
+const EAST: Chunk = Chunk::new(15, 27);
+
+/// The last cell of the western place's row 7, and the first of the eastern one's.
+fn west_edge() -> Pos {
+    let o = WEST.origin();
+    Pos::new(o.x + CHUNK - 1, o.y + 7)
+}
+
+fn east_edge() -> Pos {
+    west_edge().step(crate::geom::Dir::E)
+}
+
+/// The showcase's run on a world level of two places, `west` and `east`, the player at the
+/// western place's east edge.
+fn two_places(west: &str, east: &str) -> World {
+    let mut w = world("ascmearc");
+    let here = w.state.current_level.clone();
+    (w.state.levels).insert(here, chunked_world_of(&[(WEST, west), (EAST, east)]));
+    stand_at(&mut w, west_edge());
+    w
+}
+
+fn record(w: &mut World, c: Chunk) -> &mut ChunkRecord {
+    w.state
+        .current_mut()
+        .chunks
+        .get_mut(&c)
+        .expect("a made chunk")
+}
+
+/// Stands the player on `p` and perceives from there.
+fn perceive_at(w: &mut World, p: Pos) {
+    stand_at(w, p);
+    *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+}
+
+#[test]
+fn the_players_chunk_decides_the_ambient() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    record(&mut w, EAST).ambient = Light::new(400, 400, 400, 0);
+    perceive_at(&mut w, west_edge());
+    assert_eq!(w.perception().ambient(), Light::DARK, "the dark place");
+    perceive_at(&mut w, east_edge());
+    assert_ne!(w.perception().ambient(), Light::DARK, "the lit place");
+}
+
+#[test]
+fn each_cell_reads_the_temperature_of_its_own_chunk() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    record(&mut w, WEST).temperature = Some(Temperature::degrees(-10));
+    record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
+    assert_eq!(w.temperature_at(west_edge()), Temperature::degrees(-10));
+    assert_eq!(w.temperature_at(east_edge()), Temperature::degrees(20));
+}
+
+#[test]
+fn the_players_chunk_decides_whether_there_is_sky() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    record(&mut w, WEST).kind = LevelKind::Dungeon;
+    stand_at(&mut w, west_edge());
+    assert!(w.state.sky(&w.content).is_none(), "under a roof of rock");
+    stand_at(&mut w, east_edge());
+    assert!(w.state.sky(&w.content).is_some(), "under the open sky");
+}
+
+#[test]
+fn a_step_into_another_places_chunk_says_its_arrival_line() {
+    let mut w = two_places("local:14,27", "lictun");
+    let line = (w.content.arrival("lictun"))
+        .expect("an arrival line")
+        .to_owned();
+    w.cross_place(west_edge(), east_edge());
+    assert!(said_text(&w, &line));
+}
+
+#[test]
+fn a_step_within_one_place_says_no_arrival_line() {
+    let mut w = two_places("lictun", "local:15,27");
+    let line = (w.content.arrival("lictun"))
+        .expect("an arrival line")
+        .to_owned();
+    w.cross_place(west_edge().step(crate::geom::Dir::W), west_edge());
+    assert!(!said_text(&w, &line));
+}
+
+#[test]
+fn a_step_into_a_reach_quests_place_reaches_it() {
+    let mut w = two_places("local:14,27", "fennmynster:3");
+    run(&mut w, "quest_given:fen_minster");
+    w.cross_place(west_edge(), east_edge());
+    let reached = w.state.quests.records.get("fen_minster").map(|r| r.reached);
+    assert_eq!(reached, Some(true));
+}
+
+#[test]
+fn a_kill_counts_in_the_place_of_its_cell() {
+    let mut w = two_places("local:14,27", "cealdhlaw:1");
+    let spawn = CreatureSpawn {
+        creature: w.content.creature_id("rat").expect("a rat"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: east_edge(),
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: true,
+        status: Vec::new(),
+    };
+    let (content, level) = (w.content.clone(), w.state.current_level.clone());
+    let rat = make_creature(&mut w.state, &content, &level, &spawn);
+    let (player, now) = (w.state.player, w.state.time);
+    w.dies(rat, Some(player), None, now, &mut Vec::new());
+    let places: Vec<&str> = w.quests().kills().map(|(place, _, _)| place).collect();
+    assert_eq!(places, ["cealdhlaw:1"]);
+}

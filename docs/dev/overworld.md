@@ -294,7 +294,25 @@ level's own where that chunk is not made). Danger and spawning read it (#3070, S
 restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
 record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
 (`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
-rescanned). The other rules still read the level's own record (S3).
+rescanned). The rest of "which place is this" reads it too (#3071, S3):
+- **the place the player is in**, `WorldState::here` (the record at the player's cell), decides
+  the ambient light and the sky for everything the player sees and for creature sight with them
+  (`WorldState::sky`, `perception/lighting.rs`, `sight.rs`), the weather the player sees
+  (`World::weather_now`), standing under the open sky (`World::under_open_sky`), and the dawn's
+  deed;
+- **the place at a cell** decides its temperature (`WorldState::temperature_at`, through
+  `temperature_of` a record's), whether it is out of the weather and the weather over it for
+  fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
+  under its own record's temperature and `ice_until` (`LevelState::advance_ice`, out of line
+  for a chunked level, `ice.rs::update_chunk_ice`); a kill counts for kill quests in the place
+  of the cell it died on (`fight.rs`);
+- **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
+  says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
+  does the same (`World::cross_place`, `world/levels/place.rs`, one test of an empty map per
+  step and the rest out of line). Escort and lure quests stay with the level, whose actors they
+  look for (the actor index, S4). Music cues no place of a run yet (`docs/dev/music.md`), so
+  nothing of it reads a record. A chunk's `ice_until` is set when it is made (with commit,
+  later slices); the fixtures start it at the epoch.
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a

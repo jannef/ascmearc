@@ -12,9 +12,10 @@ like the weather: the month means (`temperature` per `[[month]]` in `data/weathe
 interpolated between mid-months) plus a cosine day swing (coldest 04:00; `swing` at the top of the
 file, times each weather's `swing` percent) less the weather's `chill`, blended across weather
 changes by `weather::blend` (the one place the clouds' and the temperature's hour-long
-transition is decided). `WorldState::temperature_on(level, ..)` is the one place a level's
-temperature is decided, and `WorldState::temperature_at(level, .., pos)` a cell's (the level's
-plus a hot or a cold special room's, `docs/dev/special-rooms.md`, or a wizard's hearth, placed by
+transition is decided). `WorldState::temperature_of(record, ..)` is the one place a place's
+temperature is decided (a level's record, or on a chunked level a chunk's,
+`docs/dev/overworld.md` "Chunks"), and `WorldState::temperature_at(level, .., pos)` a cell's (its
+place's, `LevelState::record_at`, plus a hot or a cold special room's, `docs/dev/special-rooms.md`, or a wizard's hearth, placed by
 hand, `docs/dev/towers.md` "Polish"); `World::temperature()` (ground
 truth, at the player's cell), `World::temperature_at`, and `PerceptionView::temperature()` (the
 player feels it where they stand) read it. The pause menu's line on the world tells it (`ui/almanac.rs`, after the weather: `rain at
@@ -44,8 +45,8 @@ like (`Content::ice_terrain`, `ice_look`). Ice is kept per level, sparsely, in �
 (`LevelState::ice`: `Ice { water, um }`), and the terrain grid shows its look (the water when
 too thin), so sight, memory, look mode, and noise just follow; ice and freezing water are
 transparent and lightless (validated), so light masks never need invalidating. **Never tick
-ice per cell per second**: `LevelState::advance_ice` brings a level up to a time in fixed
-10-minute ticks of the clock. The numbers are physical: growth follows Stefan's law (the square of
+ice per cell per second**: `LevelState::advance_ice` brings a level (on a chunked level, each
+chunk under its own record) up to a time in fixed 10-minute ticks of the clock. The numbers are physical: growth follows Stefan's law (the square of
 the thickness grows by 400 000 µm² per tick per tenth of a degree below the water's freezing
 point, times the terrain's rate: 2.4 cm per √(°C·day), about 5 cm in a day at −5 °C and 13 cm
 in three days at −10 °C, quickly at first and ever more slowly; above 0 °C it melts 5 µm a tick
