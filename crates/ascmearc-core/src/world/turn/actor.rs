@@ -856,12 +856,6 @@ impl Actor {
                 .map(|n| (Category::Natural, n + added))
                 .collect(),
         };
-        // Mage armour: Deflection with no body armour on.
-        let mage_armour = match talents.defence.deflection_unarmoured {
-            0 => 0,
-            _ if self.wears_body_armour(content) => 0,
-            more => more,
-        };
         let dodge = Some(self.skill_effect(content, Effect::Dodge) + talents.defence.dodge)
             .filter(|&d| d != 0)
             .map(|d| (Category::Dodge, d));
@@ -876,7 +870,10 @@ impl Actor {
             ),
             (
                 Category::Deflection,
-                mods.get(ItemEffect::Deflection) + talents.defence.deflection + mage_armour,
+                // A status's (Mage armour's) on top of worn magic's and the talents'.
+                mods.get(ItemEffect::Deflection)
+                    + talents.defence.deflection
+                    + self.effects.deflection(content),
             ),
         ];
         // Wild guard softens a stance's Dodge penalty.
@@ -944,7 +941,7 @@ impl Actor {
     /// Whether it wears body armour: armour in a slot worn as body armour (`body_armor`, the
     /// Body slot), anything there that defends, protects, or is a base item; clothing (a robe,
     /// a tunic: none of those, #1173) is no armour, nor is a unique that counts as none
-    /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Mage armour and Fleet ask for none.
+    /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Step of the wind asks for none.
     pub fn wears_body_armour(&self, content: &Content) -> bool {
         (self.equipment.items().into_iter()).any(|(slot, item)| {
             let armour = |s: &Stack| {

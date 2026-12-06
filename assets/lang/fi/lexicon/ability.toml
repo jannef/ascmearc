@@ -103,6 +103,7 @@ listen = { word = "Ovi/7", forms = { bare = "Kuuntele ovella" } }
 lullaby = "Kehto|laulu/1"
 "maces.crushing_blow" = "Nuijat ja kurikat: Murskaava/10 isku/1"
 "maces.sunder" = "Nuijat ja kurikat: Murto|isku/1"
+mage_armour = "Taika|panssari/6"
 magic_missile = "Taika|nuoli/26"
 make_do_and_mend = "Hätä|paikkaus/39"
 mark = "Merkintä/9*J"

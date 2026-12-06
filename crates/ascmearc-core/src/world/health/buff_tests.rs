@@ -22,7 +22,7 @@ id = "heartened"
 name = "Heartened"
 max = 1
 eases = 300
-combat = { to_hit = 1, damage = 2, dodge = 1, parry = 3 }
+combat = { to_hit = 1, damage = 2, dodge = 1, parry = 3, deflection = 4 }
 
 [[status]]
 id = "hexed"
@@ -168,6 +168,15 @@ fn heartened_adds_to_dodge() {
     assert_eq!(
         guarded.bonus(Category::Dodge),
         defence.bonus(Category::Dodge) + 1
+    );
+}
+
+#[test]
+fn a_status_with_deflection_raises_deflection() {
+    let (_, (_, defence), (_, guarded)) = heartened();
+    assert_eq!(
+        guarded.bonus(Category::Deflection),
+        defence.bonus(Category::Deflection) + 4
     );
 }
 

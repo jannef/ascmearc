@@ -579,7 +579,6 @@
 #   The Spellcraft tree's (the magic design §10, docs/dev/spells.md):
 #   study { bonus, percent }      studying a spell: bonus points on the check, that percent more
 #                                 time (negative: less); each default 0, not all 0
-#   deflection_unarmoured { value }   Deflection, only while nothing is worn in a body armour slot
 #   corpse_harmless               a fresh corpse's own harm (on_eat sickness, vomiting) never
 #   meal_heals { object, dice }   eating that object (no object: a fresh corpse) heals dice too
 #   craves                        from the pick on it craves as the ratfolk do, counted from

@@ -197,7 +197,6 @@ wiki's effect text appends "while raging".
 | `spell_type` (`arc_chance`, `when`: damage types; Conductor) | `MagicMods::arc_chance`, read in `world/magic/spell_arc.rs::spell_type_spreads` (`docs/dev/spells.md` "Spell types") |
 | `spell_mana_percent` | `Actor::spell_cost` (the cast and `Unavailable::NoMana`) |
 | `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus) |
-| `deflection_unarmoured` | `Actor::defence` (Deflection, no body armour: Mage armour) |
 | `corpse_harmless`, `meal_heals` | `eat.rs`: `eat_fresh` (no `on_eat` harm or vomiting, no draw), `meal_heals` from `finish` (an object, or a fresh corpse) |
 | `status_damage` | `World::resolve` and `World::spell_strikes` (before resistance) → `World::lore_blow` (a hit at a creature suffering the status: Poison lore, Malison) |
 | `hex_tithe` | `world/magic/malison.rs` (`World::hex_tithe`, from `World::dies` before the creature leaves: a dying creature under a hex of the player's, `Content::hex_statuses()` with `Effect::by` the player, pays its level / `per_levels` in mana, at least 1, to `max_mana`; "The hex comes home." in `news`) |
