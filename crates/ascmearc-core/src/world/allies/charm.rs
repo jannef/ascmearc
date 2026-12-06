@@ -79,14 +79,15 @@ impl World {
                 faction: actor.faction_override,
             };
             actor.faction_override = faction;
-            actor.ally = Some(Ally {
+            let ally = Ally {
                 master: player,
                 source,
                 order: Order::Follow,
                 retinue: false,
                 until: Some(until),
                 rooted: false,
-            });
+            };
+            self.state.actors.set_ally(target, Some(ally));
         }
         let who = self.called_phrase(&self.state.actors[&target]);
         let words = (self.content.spell_of(cast.spell)).map(|s| data_line::charm(&s.id, false));
@@ -125,12 +126,13 @@ impl World {
             return;
         };
         actor.faction_override = faction;
-        actor.ally = None;
         let pos = actor.pos;
+        self.state.actors.set_ally(id, None);
         // What it summoned while charmed took the player's side with it, and goes back with it.
         let content = self.content.clone();
         let theirs = self.state.actors[&id].faction(&content);
         let mine = self.state.player().faction(&content);
+        // The whole map: its summoned by its id, wherever they are (§6.1).
         for summoned in self.state.actors.values_mut() {
             if summoned.summoner == Some(id) && summoned.faction(&content) == mine {
                 let own = content.creature(summoned.creature).faction;

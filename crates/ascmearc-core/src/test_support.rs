@@ -639,3 +639,32 @@ fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
     state.current_level = id;
     world
 }
+
+/// Fills [`chunked_run`]'s level with `n` copies of creature `template` (one already on it) in
+/// stored chunks: the chunks from (4, 4) on, which no test loads, a hundred in a row, a hundred
+/// rows to a chunk (§13 S4c). Returns their ids, for the actor map's probe (`actors.rs`).
+pub(crate) fn stored_crowd(
+    world: &mut World,
+    template: crate::world::ActorId,
+    n: u32,
+) -> std::collections::BTreeSet<crate::world::ActorId> {
+    use crate::chunk::CHUNK;
+    let state = world.state_mut();
+    let level = state.levels.get("world:0").expect("the fixture's level");
+    let chunks = level.width() / CHUNK - 4;
+    let model = state.actors[&template].clone();
+    let mut ids = std::collections::BTreeSet::new();
+    for i in 0..n as i32 {
+        let (c, at) = (i / 10_000, i % 10_000);
+        let origin = crate::chunk::Chunk::new(4 + c % chunks, 4 + c / chunks).origin();
+        let id = crate::world::ActorId(state.next_actor_id);
+        state.next_actor_id += 1;
+        let mut actor = model.clone();
+        actor.id = id;
+        actor.key = format!("crowd/{i}");
+        actor.pos = crate::geom::Pos::new(origin.x + at % 100, origin.y + at / 100);
+        state.actors.insert(id, actor);
+        ids.insert(id);
+    }
+    ids
+}

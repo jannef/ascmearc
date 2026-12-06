@@ -134,8 +134,8 @@ impl World {
         let content = self.content.clone();
         let keep = |s: &Stack| outlives_floor(&content, quest, s);
         let mut found = Vec::new();
-        let on_it: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == id && !a.in_retinue() && a.id != self.state.player)
+        let on_it: Vec<ActorId> = (self.state.actors.on_level(id))
+            .filter(|a| !a.in_retinue() && a.id != self.state.player)
             .map(|a| a.id)
             .collect();
         for actor in on_it {
@@ -173,8 +173,8 @@ impl World {
     /// The escorts of active escort quests left on floor `id` come to the player and follow
     /// again (the module docs).
     fn escorts_catch_up(&mut self, id: &str) {
-        let escorts: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == id && !a.in_retinue())
+        let escorts: Vec<ActorId> = (self.state.actors.on_level(id))
+            .filter(|a| !a.in_retinue())
             .filter(|a| (self.dialogue_of(a)).is_some_and(|d| self.escort_quest(d).is_some()))
             .map(|a| a.id)
             .collect();

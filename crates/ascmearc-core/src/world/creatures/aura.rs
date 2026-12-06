@@ -67,8 +67,9 @@ impl World {
         }
         let (pos, level) = (me.pos, me.level.clone());
         let reach2 = radius2(aura.radius);
-        let near: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && a.id != id && a.pos.dist2(pos) <= reach2)
+        let ids = self.state.in_focus(&level);
+        let near: Vec<ActorId> = (self.state.actors.of(&ids))
+            .filter(|a| a.id != id && a.pos.dist2(pos) <= reach2)
             .filter(|a| !a.effects.hides(&content))
             .map(|a| a.id)
             .filter(|&a| self.stance(id, a) == Stance::Hostile)

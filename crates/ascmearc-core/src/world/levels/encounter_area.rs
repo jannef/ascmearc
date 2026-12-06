@@ -103,10 +103,8 @@ impl World {
             .or(level.start)
             .unwrap_or(middle);
         let reach = reachable(level, &content, a);
-        let occupied: BTreeSet<Pos> = (self.state.actors.values())
-            .filter(|x| x.level == id)
-            .map(|x| x.pos)
-            .collect();
+        let near = self.state.in_focus(&id);
+        let occupied: BTreeSet<Pos> = (self.state.actors.of(&near)).map(|x| x.pos).collect();
         let pos = rules.positions;
         let percent = match how {
             How::Ambush => pos.player.ambush,
@@ -169,8 +167,9 @@ impl World {
             known.len()
         };
         // Whoever stands here now: the player's retinue stepped out beside them (`ally.rs`).
-        let mut taken: BTreeSet<Pos> = (self.state.actors.values())
-            .filter(|x| x.level == id && !x.in_retinue())
+        let near = self.state.in_focus(&id);
+        let mut taken: BTreeSet<Pos> = (self.state.actors.of(&near))
+            .filter(|x| !x.in_retinue())
             .map(|x| x.pos)
             .collect();
         taken.insert(me);

@@ -174,17 +174,20 @@ fn an_escort_left_on_a_forgotten_floor_catches_up() {
     let girl = far_away(&mut w, "cottar", Some("aelfrun"));
     let at = w.state.actors[&girl].pos;
     let player = w.state.player;
-    w.state.actors.get_mut(&girl).expect("the girl").ally = Some(Ally {
-        master: player,
-        source: AllySource::Escort {
-            quest: "taken_under_the_hill".into(),
-            faction: None,
-        },
-        order: Order::Stay { at },
-        retinue: false,
-        until: None,
-        rooted: false,
-    });
+    w.state.actors.set_ally(
+        girl,
+        Some(Ally {
+            master: player,
+            source: AllySource::Escort {
+                quest: "taken_under_the_hill".into(),
+                faction: None,
+            },
+            order: Order::Stay { at },
+            retinue: false,
+            until: None,
+            rooted: false,
+        }),
+    );
     jump(&mut w, 2);
     let a = &w.state.actors[&girl];
     assert_eq!(a.level, floor(2), "she crossed");

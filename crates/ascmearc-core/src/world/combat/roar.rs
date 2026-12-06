@@ -79,8 +79,9 @@ impl World {
             });
         }
         let reach = radius2(i32::from(power.radius));
-        let near: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.id != wielder && a.level == level && a.pos.dist2(pos) <= reach)
+        let ids = self.state.in_focus(&level);
+        let near: Vec<ActorId> = (self.state.actors.of(&ids))
+            .filter(|a| a.id != wielder && a.pos.dist2(pos) <= reach)
             .map(|a| a.id)
             .collect();
         for id in near {

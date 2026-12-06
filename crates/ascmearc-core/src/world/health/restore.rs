@@ -36,7 +36,8 @@ impl World {
         // reach adds no second roll.
         let mut chance = None;
         let mut player_wears = false;
-        for a in self.state.actors.values().filter(|a| a.level == level) {
+        let near = self.state.in_focus(&level);
+        for a in self.state.actors.of(&near) {
             let powers = crate::magic::worn_powers(&a.inventory, &a.equipment, &self.content);
             for power in powers {
                 if let &Power::Restore { chance: c, radius } = power

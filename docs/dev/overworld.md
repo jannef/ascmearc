@@ -338,8 +338,21 @@ Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `worl
 is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
 level's own set, borrowed). The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
-(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
-readers and whole-map scans are S4b and S4c's.
+(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
+
+The rules' other readers of the actor map (#3097, S4c: allies, combat, auras, summons, spells,
+holds, strides, the rest's watch, quests' people, and the rest outside the senses, which are
+S4b's) read `WorldState::in_focus(level)`, the level's own `focus_bound` handed to
+`Actors::in_focus`: what acts, is struck, or is near someone is in focus, and an area, a burst, or
+an aura leaves an actor outside it untouched (§5.4). Who stands on a cell (`WorldState::actor_at`,
+a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
+focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
+its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
+ally's master, a summoner, a holder, a grudge, a named person once a run) and the state's load
+checks, each said in a comment; none runs every turn. `world/turn/crowd_tests.rs` checks it: on the
+fixture with 10,000 actors in stored chunks (`test_support::stored_crowd`), a blow, a creature's
+step, and the rest's watch read none of them, as the actor map's probe sees (`actors.rs`, `probe`:
+`cfg(test)` only, the ids a reader is handed).
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a

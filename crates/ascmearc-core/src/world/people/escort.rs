@@ -103,14 +103,15 @@ impl World {
             };
             actor.faction_override = faction;
             actor.stance = CombatStance::Coward;
-            actor.ally = Some(Ally {
+            let ally = Ally {
                 master: player,
                 source,
                 order: Order::Follow,
                 retinue: false,
                 until: None,
                 rooted: false,
-            });
+            };
+            self.state.actors.set_ally(id, Some(ally));
         }
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.talk.met = true;
@@ -133,10 +134,10 @@ impl World {
             if !home || !self.state.quests.is_active(def) {
                 continue;
             }
-            let escort = (self.state.actors.values())
+            let near = self.state.in_focus(&here);
+            let escort = (self.state.actors.of(&near))
                 .find(|a| {
-                    a.level == here
-                        && !a.in_retinue()
+                    !a.in_retinue()
                         && a.master() == Some(player)
                         && a.escorting() == Some(def.id.as_str())
                 })
@@ -154,12 +155,10 @@ impl World {
                 self.says(escort, thanks);
             }
             // The giver thanks the player, if here to; else the escort does.
-            let giver = (self.state.actors.values())
+            let near = self.state.in_focus(&here);
+            let giver = (self.state.actors.of(&near))
                 .find(|a| {
-                    a.level == here
-                        && a.id != escort
-                        && !a.in_retinue()
-                        && self.dialogue_of(a) == Some(def.giver)
+                    a.id != escort && !a.in_retinue() && self.dialogue_of(a) == Some(def.giver)
                 })
                 .map(|a| a.id);
             self.complete_saying(giver.unwrap_or(escort), QuestId(i as u16), None);
@@ -169,10 +168,11 @@ impl World {
     /// Escort `id` is home: no one's ally, its faction and stance as they were, its post where
     /// it stands.
     fn escort_released(&mut self, id: ActorId) {
+        let was = self.state.actors.set_ally(id, None);
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        if let Some(AllySource::Escort { faction, .. }) = actor.ally.take().map(|a| a.source) {
+        if let Some(AllySource::Escort { faction, .. }) = was.map(|a| a.source) {
             actor.faction_override = faction;
         }
         actor.stance = CombatStance::Neutral;

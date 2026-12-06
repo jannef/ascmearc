@@ -510,10 +510,8 @@ impl World {
             return true;
         };
         let level = state.current();
-        let taken: BTreeSet<Pos> = (state.actors.values())
-            .filter(|a| a.level == level.record.id)
-            .map(|a| a.pos)
-            .collect();
+        let near = state.in_focus(&level.record.id);
+        let taken: BTreeSet<Pos> = (state.actors.of(&near)).map(|a| a.pos).collect();
         // Only where one could walk from the level's way in (`landing.rs`, #2644), within its
         // margin (`world/turn/focus.rs`).
         let reach = self.foot_reach(from);

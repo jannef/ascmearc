@@ -58,7 +58,8 @@ impl World {
             return;
         }
         let (level, at) = (cut.level.clone(), cut.pos);
-        let near: Vec<ActorId> = (self.state.actors.on_level(&level))
+        let ids = self.state.in_focus(&level);
+        let near: Vec<ActorId> = (self.state.actors.of(&ids))
             .filter(|a| a.id != target && a.id != wielder && !a.in_retinue())
             .filter(|a| a.pos.chebyshev(at) <= i32::from(cells))
             .map(|a| a.id)

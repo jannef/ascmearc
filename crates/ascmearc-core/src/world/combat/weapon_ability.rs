@@ -438,8 +438,9 @@ impl World {
         let Some(me) = self.state.actors.get(&mover) else {
             return;
         };
-        let near: Vec<ActorId> = (self.state.actors.values())
-            .filter(|other| other.id != mover && other.level == me.level)
+        let ids = self.state.in_focus(&me.level);
+        let near: Vec<ActorId> = (self.state.actors.of(&ids))
+            .filter(|other| other.id != mover)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| !other.weapon_skills.is_empty())
             // Flat-footed (Stunned), it fires nothing out of its turn

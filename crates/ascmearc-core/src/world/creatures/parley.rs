@@ -127,7 +127,7 @@ impl World {
         };
         let level = self.state.current_level.clone();
         let player = self.state.player;
-        let ids: Vec<ActorId> = (self.state.actors.on_level(&level)).map(|a| a.id).collect();
+        let ids: Vec<ActorId> = self.state.in_focus(&level).iter().copied().collect();
         for id in ids {
             if self.would_parley(id, &parley)
                 && !self.unaware(id, player)

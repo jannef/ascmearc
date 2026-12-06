@@ -103,8 +103,9 @@ impl World {
         let me = self.state.actors.get(&caster)?;
         let (level, here) = (me.level.clone(), me.pos);
         let player = self.state.player;
-        let mut near: Vec<(i32, ActorId)> = (self.state.actors.values())
-            .filter(|a| a.id != caster && a.level == level && a.hp > 0)
+        let ids = self.state.in_focus(&level);
+        let mut near: Vec<(i32, ActorId)> = (self.state.actors.of(&ids))
+            .filter(|a| a.id != caster && a.hp > 0)
             .map(|a| (a.pos.chebyshev(here), a.id))
             .collect();
         near.sort();

@@ -38,9 +38,9 @@ impl World {
             return;
         };
         let player = self.state.player;
-        let level = self.state.current_level.clone();
-        let hostiles: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == level)
+        let near = self.state.in_focus(&self.state.current_level);
+        let hostiles: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player)
             .map(|a| a.id)
             .filter(|&id| self.stance(id, player) == Stance::Hostile)
             .collect();

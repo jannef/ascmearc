@@ -53,9 +53,12 @@ impl World {
     /// How many creatures summoned by `id` live beside it: not those it left on another level
     /// when it followed the player (`stair_followers.rs`).
     pub(in crate::world) fn live_summons(&self, id: ActorId) -> usize {
-        let level = self.state.actors.get(&id).map(|a| a.level.as_str());
-        (self.state.actors.values())
-            .filter(|a| a.summoner == Some(id) && Some(a.level.as_str()) == level)
+        let Some(me) = self.state.actors.get(&id) else {
+            return 0;
+        };
+        let near = self.state.in_focus(&me.level);
+        (self.state.actors.of(&near))
+            .filter(|a| a.summoner == Some(id))
             .count()
     }
 

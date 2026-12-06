@@ -53,6 +53,7 @@ impl World {
             if waits.level != level || !self.state.quests.is_active(def) {
                 continue;
             }
+            // The whole map: the lured creature once a run, wherever it is (§6.1).
             if (self.state.actors.values()).any(|a| a.creature == creature) {
                 continue;
             }
@@ -92,12 +93,13 @@ impl World {
             if level != here || !self.state.quests.is_active(def) {
                 continue;
             }
-            let on_level = |a: &&Actor| a.level == here && !a.in_retinue();
-            let lured = (self.state.actors.values())
+            let near = self.state.in_focus(&here);
+            let on_level = |a: &&Actor| !a.in_retinue();
+            let lured = (self.state.actors.of(&near))
                 .filter(on_level)
                 .find(|a| a.creature == creature && !a.effects.has(binding.status))
                 .map(|a| a.id);
-            let giver = (self.state.actors.values())
+            let giver = (self.state.actors.of(&near))
                 .filter(on_level)
                 .find(|a| self.dialogue_of(a) == Some(def.giver))
                 .map(|a| a.id);
@@ -145,6 +147,7 @@ impl World {
             self.say(msg::people::NO_ROOM_BESIDE_YOU);
             return Spent::Nothing;
         };
+        // The whole map: the lured creature wherever it is (§6.1).
         let found = (self.state.actors.values())
             .find(|a| a.creature == creature)
             .map(|a| a.id);
@@ -191,14 +194,13 @@ impl World {
     /// (the module docs; read through `World::craft_check`): each lure quest's boon of that
     /// skill whose creature stands there bound.
     pub(in crate::world) fn binding_boon(&self, skill: SkillId) -> i32 {
-        let here = &self.state.current_level;
+        let near = self.state.in_focus(&self.state.current_level);
         (self.content.quests().iter())
             .filter_map(|def| {
                 let (creature, _, _, binding) = def.lure()?;
                 let boon = binding.boon.filter(|b| b.skill == skill)?;
-                let bound = (self.state.actors.values()).any(|a| {
-                    a.level == *here && a.creature == creature && a.effects.has(binding.status)
-                });
+                let bound = (self.state.actors.of(&near))
+                    .any(|a| a.creature == creature && a.effects.has(binding.status));
                 bound.then_some(boon.bonus)
             })
             .sum()

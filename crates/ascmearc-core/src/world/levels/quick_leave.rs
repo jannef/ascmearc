@@ -40,8 +40,9 @@ impl World {
         let here = self.player_pos();
         let level = &self.state.current_level;
         let reach = self.content.tuning().quick_leave.reach;
-        (self.state.actors.values())
-            .filter(|a| a.id != player && &a.level == level)
+        let near = self.state.in_focus(level);
+        (self.state.actors.of(&near))
+            .filter(|a| a.id != player)
             .filter(|a| self.stance(player, a.id) == Stance::Hostile)
             .any(|a| self.perception.sees_actors_at(a.pos) || a.pos.chebyshev(here) <= reach)
     }
