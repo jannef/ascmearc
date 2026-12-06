@@ -1378,7 +1378,7 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `talent:<id>.effects.temperature_speed.bands.<n>.slower`, `.faster` | cold blood coming into band `n` (from 0) from a quicker or a slower one |
 | `recipes:profession.<skill>.failed`, `.fumbled` | a recipe with a `failure` object failing, or its `fumble` object made on a failure by `fumble_by` |
 | `rigs:rig.<id>.made`, `.snaps` | a trap rigged, or sprung on its rigger by a failure by `snaps_by` |
-| `talent:<id>.effects.weapon_ranks.news`, `.take_up_skills.news` | what a talent a class table gives hands out |
+| `talent:<id>.effects.weapon_values.news`, `.take_up_skills.news` | what a talent a class table gives hands out |
 | `resources:resource.<id>.lacking` | a class active refused for too little of the resource (in `classes.lacking`) |
 | `resources:resource.<id>.ended` | the resource ending (L4o) |
 | `trap:<id>.message` | a trap seen going off (L4o) |

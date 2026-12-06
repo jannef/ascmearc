@@ -326,7 +326,6 @@ trailblazer = "Tien|raivaaja/10"
 transfixing_stare = "Lamauttava/10 tuijotus/39"
 trap_sense = "Ansa|vaisto/1"
 trapwright = "Ansojen virittäjä/10"
-travelled_hands = { word = "Kokenut/47 käsi/27", plural_only = true }
 treasure_hunter = "Aarteen|etsijä/12"
 trusted_by_none = "Epä|luotettava/10"
 tunneler = "Tunnelin|kaivaja/10"
