@@ -394,7 +394,11 @@ fn lent(content: &Content, status: crate::content::StatusId) -> Msg {
         msg::describe::POTION_STATUS_FEEL
     } else if def.regen > 100 {
         msg::describe::POTION_STATUS_WOUNDS
-    } else if def.combat.dodge > 0 || def.combat.parry > 0 || def.combat.shield > 0 {
+    } else if def.combat.dodge > 0
+        || def.combat.parry > 0
+        || def.combat.shield > 0
+        || def.combat.deflection > 0
+    {
         msg::describe::POTION_STATUS_HARDER
     } else if def.combat.to_hit > 0 || def.combat.damage > 0 {
         msg::describe::POTION_STATUS_SURER

@@ -118,12 +118,12 @@ carries `seen`, whatever its source** (owner, 2026-11-01): a
 status that lends something (a positive `penalty`, a `combat` bonus, a `cost` under 100, a
 `vision`, a `resist`, or a `light`) shows on creatures: `hasted` "quickened", `barkskin`
 "swaying", the potions' boosts, visions, and resistances by their names, `spell_ward`
-"warded", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
+"warded", `mage_armoured` "shimmering", `light_footed` "light-footed". Not buffs, never shown: `disguised` (a mimic's disguise),
 the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
 status a school, whose colour its bearer's glyph glows in (docs/dev/rendering.md "Spell glow"):
 `lit`, `fire_cloaked` (evocation), `hasted`, `barkskin`, `branded_blade`, `water_borne`
-(transmutation), `blessed` (enchantment), `renewing` (conjuration); `ill_wished`, `drowsy`
+(transmutation), `blessed` (enchantment), `renewing`, `mage_armoured` (conjuration); `ill_wished`, `drowsy`
 (enchantment), `weakened` (necromancy), `sluggish` (transmutation), `silenced` (illusion);
 `webbed` has none (webs are strands, docs/dev/webs.md). A row's school is its spell's.
 A glowing status must have `seen` (a load-time check: the glow shows only what look mode may
@@ -144,7 +144,8 @@ action `afflict:ID` (`Action::Afflict`) gives the player a degree, for tests and
 
 Buffs, hexes, and cooldowns (#227, design
 `docs/design/progression.md` §4.1 B1) are statuses too, with four more optional fields
-(`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry }`, the stances' numbers),
+(`StatusDef`): `combat` (`CombatBonus { to_hit, damage, dodge, parry, shield, deflection }`, the stances' numbers;
+`deflection` is summed into the one Deflection bonus with worn magic's and talents', `Effects::deflection`: Mage armour's `mage_armoured`),
 `cost` (percent of every price, above 0, a price of 0 being no time at all: below 100 only a spell's buff on
 its caster may be (and the potion of quickness's Hasted on the player, and Sic 'em's Savage on a companion), `spell_def` refusing a hex's or a damage spell's, so creatures that disturb a rest are never
 hastened and `World::out_of_view_for` stays exact), `auto_critical` (hits are criticals with no confirmation, a degree each: Savage, `world/allies/sic.rs`), `blocks` (`Vec<ActionKind>`, ids from `data/actions.toml`), `denies` (`Vec<Component>`, the spell components it refuses, `content/spell_component.rs`: Silenced and Engulfed `verbal`, Webbed `somatic`; `Effects::denying`, asked by `Ability::unavailable` for a spell and by `World::affords` for a creature's; the spell components design §4),

@@ -328,6 +328,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         ("Dodge", c.dodge),
         ("Parry", c.parry),
         ("Shield (on top of a held shield's)", c.shield),
+        ("Deflection", c.deflection),
     ]
     .into_iter()
     .filter(|&(_, n)| n != 0)
@@ -516,7 +517,7 @@ impl StatusGroup {
             return StatusGroup::Harmful;
         }
         let c = def.combat;
-        let bonuses = [c.to_hit, c.damage, c.dodge, c.parry, c.shield];
+        let bonuses = [c.to_hit, c.damage, c.dodge, c.parry, c.shield, c.deflection];
         let stats: Vec<i8> = (def.penalty.iter())
             .flat_map(|p| p.by.iter().map(|(_, by)| by))
             .collect();

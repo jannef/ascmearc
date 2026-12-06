@@ -162,6 +162,10 @@ start = { text = "Jokin tarttuu sinuun kiinni.", of = "41b9c7" }
 end = { text = "Valo ympärilläsi hiipuu.", of = "084e4a" }
 start = { text = "Kalpea valo kerääntyy ympärillesi.", of = "e35040" }
 
+[mage_armoured]
+end = { text = "Voiman suojus ympäriltäsi haihtuu.", of = "d2b560" }
+start = { text = "Väreilevä voiman suojus sulkeutuu ympärillesi.", of = "e1465e" }
+
 [moth_eyed]
 end = { text = "Oudot värit haalistuvat näkökentästäsi.", of = "7d8fb5" }
 start = { text = "Oudot värit puhkeavat kukkaan näkökenttäsi laidalla.", of = "720fc5" }

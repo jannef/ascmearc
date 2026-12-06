@@ -641,9 +641,6 @@ description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yri
 [lurk]
 description = { text = "Väijyt: odottaessasi sinua on vaikeampi nähdä, ja vihollinen, joka astuu viereesi sinua huomaamatta, saa heti iskusi yllätettynä.", of = "3114fc" }
 
-[mage_armour]
-description = { text = "Voiman suojus ympärilläsi, kun et käytä haarniskaa: kimmotus +2 torjuntaasi.", of = "03514c" }
-
 [magic_missile]
 description = { text = "Voiman tikka, joka kiemurtelee jokaisen tiellään olevan ohi ja iskee olentoon, johon tähtäät (loitsu, maksaa manaa), eikä koskaan osu ohi.", of = "26537b" }
 

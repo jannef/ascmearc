@@ -444,8 +444,8 @@ pub struct UniqueDef {
     /// The item description's last line.
     pub lore: Option<String>,
     /// Its wearer counts as wearing no body armour (`counts_as_unarmoured = true`, Hǣrsceorp's,
-    /// #2115): read where body armour is asked for (`Actor::wears_body_armour`: Mage armour,
-    /// Step of the wind).
+    /// #2115): read where body armour is asked for (`Actor::wears_body_armour`: Step of the
+    /// wind).
     pub unarmoured: bool,
     /// The campaign whose table it is in (`None`: shared, `data/uniques/`).
     pub campaign: Option<String>,

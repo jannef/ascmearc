@@ -662,6 +662,7 @@ fn buff(content: &Content, id: &str) -> String {
         ("Dodge", c.dodge),
         ("Parry", c.parry),
         ("Shield", c.shield),
+        ("Deflection", c.deflection),
     ];
     let mut said: Vec<String> = (parts.iter())
         .filter(|(_, v)| *v != 0)

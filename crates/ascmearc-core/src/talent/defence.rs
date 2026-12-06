@@ -61,17 +61,14 @@ pub enum DefenceEffect {
     SmallTarget { value: i32 },
     /// The damage bursts and bolts (traps, scrolls) do it, this percent more (negative: less).
     SpellDamagePercent { value: i32 },
-    /// Defence in the Deflection category, only while it wears no body armour (Mage armour).
-    DeflectionUnarmoured { value: i32 },
 }
 
 impl DefenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DefenceEffect`]).
-    pub const KINDS: [&'static str; 16] = [
+    pub const KINDS: [&'static str; 15] = [
         "barbs",
         "deflection",
-        "deflection_unarmoured",
         "dodge",
         "missile_dodge",
         "natural",
@@ -122,8 +119,6 @@ pub struct DefenceMods {
     pub stances: Vec<String>,
     /// Changing its combat stance costs an action.
     pub stance_costs: bool,
-    /// Deflection while it wears no body armour.
-    pub deflection_unarmoured: i32,
 }
 
 impl DefenceMods {
@@ -161,7 +156,6 @@ impl DefenceMods {
             DefenceEffect::MissileDodge { value } => self.missile_dodge += value,
             DefenceEffect::SmallTarget { value } => self.small_target += value,
             DefenceEffect::SpellDamagePercent { value } => self.spell_damage_percent += value,
-            DefenceEffect::DeflectionUnarmoured { value } => self.deflection_unarmoured += value,
             DefenceEffect::Stance { stance } => {
                 if !self.stances.contains(&stance) {
                     self.stances.push(stance);

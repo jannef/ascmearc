@@ -195,10 +195,7 @@ fn power_text(content: &Content, u: &UniqueDef) -> String {
         ));
     }
     if u.unarmoured {
-        all.push(
-            "its wearer counts as wearing no body armour (for Mage armour and Step of the wind)"
-                .into(),
-        );
+        all.push("its wearer counts as wearing no body armour (for Step of the wind)".into());
     }
     if all.is_empty() {
         "-".into()
