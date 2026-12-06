@@ -94,7 +94,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     }
     // What an aristocrat's family has put by, waiting with their servant (`world/classes/stipend.rs`).
     rows.extend(world.stipend_row());
-    // A merchant's stake with their partner (`world/classes/invest.rs`).
+    // The player's stake with the partner (`world/classes/invest.rs`).
     rows.extend(world.invest_row());
     // A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
     rows.extend(world.patron_row());

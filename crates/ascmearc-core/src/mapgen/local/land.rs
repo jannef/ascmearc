@@ -20,6 +20,9 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
 
+/// The cells a square's counts are written for: today's local area, 80 × 40.
+pub(super) const COUNTED_PER: i64 = 80 * 40;
+
 /// How much of a cell later passes may change.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Claim {
@@ -95,6 +98,23 @@ impl<'a> Land<'a> {
         self.terrain.height()
     }
 
+    /// `n` of something counted per square (`lands.toml`'s ponds, ruins, and herds; the lone
+    /// trees, bushes, and boulders; the joins), scaled to this square's cells: the counts are
+    /// written for [`COUNTED_PER`] cells, so a square of 120 × 120 has 4.5 × as many and one of
+    /// 80 × 40 just `n` (docs/design/continuous-world.md §3.1).
+    pub fn per_cells(&self, n: i32) -> i32 {
+        let cells = i64::from(self.width()) * i64::from(self.height());
+        (i64::from(n) * cells / COUNTED_PER) as i32
+    }
+
+    /// How many of something this square has that a square of [`COUNTED_PER`] cells has with
+    /// `percent` chance: the whole ones of `percent` scaled to its cells ([`Land::per_cells`]),
+    /// and one more with the chance left over (one draw, as `rng.chance(percent)` at 80 × 40).
+    pub fn per_cells_chance(&self, rng: &mut Rng, percent: u32) -> i32 {
+        let scaled = self.per_cells(percent as i32).max(0) as u32;
+        (scaled / 100) as i32 + i32::from(rng.chance(scaled % 100))
+    }
+
     pub fn center(&self) -> Pos {
         Pos::new(self.width() / 2, self.height() / 2)
     }
@@ -164,6 +184,12 @@ impl<'a> Land<'a> {
         if self.terrain.set(p, t) && t != self.kit.running_water {
             self.flow.remove(&p);
         }
+    }
+
+    /// Sets the terrain of `p` even on the sealed rim: only for the last attempt's lone corner
+    /// that nothing can join (`reach::join`), which no course lays.
+    pub fn overgrow(&mut self, p: Pos, t: TerrainId) {
+        self.put(p, t);
     }
 
     /// Lays running water flowing `flow` on `p` (not on a sealed rim).

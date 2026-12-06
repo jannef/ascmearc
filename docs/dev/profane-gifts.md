@@ -37,8 +37,10 @@ effect passes the talent effects' own check and is none of the forbidden ones (�
 business: `max_hp_per_levels`, `weapon_ranks`, `extra_pick`, `starting_gold`, a trade,
 `companion`, `xp_percent`, `immune` (no gift makes the player immune; the ratfolk craving is the
 one way, docs/dev/craving.md), ...; `stat` is the one hand-out allowed); `not_for` names known races;
-every relation names another gift; `excludes` is made symmetric (written once, on either gift:
-the phases write it on the gift that lands later, so a partial table loads); `undoes` asks for an
+every relation names another gift, but `excludes`, which may name any talent (Fury-hearted
+excludes `rage`); `excludes` is made symmetric between gifts (written once, on either gift:
+the phases write it on the gift that lands later, so a partial table loads), and a talent that is
+no gift keeps no list of its own; `undoes` asks for an
 `instead` line and every gift a `replaces` or `undoes` names for an `undone` line; `replaces` and
 `undoes` together are acyclic; and the whole table covers each tier (`check_coverage`): every
 tier holds at least one drawn boon, mixed gift, and bane, so a fixture that replaces
@@ -140,7 +142,13 @@ mixed, 6: `sees_unaware`, Notice +2, Presence −2, `distrusted`; excludes `dim_
 `thunder_throated` (Thunder-throated, boon, 6: Thunder breath 6d8 electricity over 8 cells, 2
 degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'s `frost_breath`,
 `bile_spit`, `rot_breath` (Fire breath's gout in their colours, dimmer) and Thunder breath's
-`lightning_bolt`. So the table holds 50 drawn gifts, 17 lesser, 15 greater, 18 dire.
+`lightning_bolt`.
+
+**Fury-hearted** (#3000; the rage design, `docs/design/rage.md` §6): lesser `fury_hearted`
+(mixed, 8: the `rage` effect, the Rage ability with its refusals and its involuntary rage;
+excludes the `rage` talent, so it is never drawn for one who has Rage already). Its Rage is
+listed under Profane in the abilities menu (`Ability::source_for`: a class active that only a
+gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 greater, 18 dire.
 
 ## In the world: `world/character/profane.rs`
 
@@ -151,7 +159,7 @@ degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'
   `bestow_gift` or `may_take_gift`. A gift that undoes another and so is not taken is not
   recorded: it was never had, and may still come later.
 - `World::may_take_gift(gift)`: §7.2's pool, what a draw may give: never had (`had_gift`), not
-  `excludes`-related to a gift held, not `not_for` the player's race. `World::gift_pool(tier)` counts it (open, all).
+  `excludes`-related to a gift or talent held, not `not_for` the player's race. `World::gift_pool(tier)` counts it (open, all).
 - `World::bestow_gift(talent)` (§7.3): a gift ever had is refused with nothing said (a second
   keeper's corpse of a signature lost gives nothing of it, and the meal goes on with its draws). An `undoes` with a gift it names
   held rescinds that gift and is **not** taken (the undone gift's `undone` line, then this one's
@@ -202,7 +210,7 @@ load, as any unknown talent does.
 - `talents` dump: `Oak-hearted (profane)`, `Withered (profane, bane)`, `Twice-born (profane,
   spent)`; JSON `talents[].profane`,
   `"boon" | "mixed" | "bane"`, left out otherwise.
-- `progress` dump (dev): `profane 1 held; pool lesser 17/17, greater 14/15, dire 18/18` (each tier's
+- `progress` dump (dev): `profane 1 held; pool lesser 18/18, greater 14/15, dire 18/18` (each tier's
   gifts a draw may give now, of all it holds).
 - Dev actions (no time; `docs/dev/cli.md`): `gift:ID` gives a gift as a draw would (refused for
   one ever had, excluded, or barred to the race), `rescind:ID` takes one away (it stays had).
@@ -221,7 +229,8 @@ Clawed's bleeding; Rat-king's court's vermin neutral until struck; Deep-eyed's d
 on a human, replacing Barrow-eyed; Fell-minded's quarter more mana), `content/profane.rs`'s
 `the_loader_refuses_a_bad_body_effect`, the screen snapshot `equipment-horned`, `world/character/profane_tests.rs` (bestow; rescind reversing `stat` exactly; Withered at the floor;
 `replaces`; `undoes` with and without the boon; a gift replaced, undone, or rescinded never drawn nor
-bestowed again, the record saved; `excludes` both ways; `not_for`; a save; the
+bestowed again, the record saved; `excludes` both ways; a gift excluding a talent held (Rage)
+not drawn; `not_for`; a save; the
 `progress` row), `world/character/gift_table_tests.rs` (P6: the fixture run that eats all ten keepers, its
 `progress` pools after each meal as the insta snapshot `profane_ten_meals`; a Phoenix who is
 Twice-born rises twice, Twice-born alone once; Wyrm-blooded over Ember-veined and its glow;

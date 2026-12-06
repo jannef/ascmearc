@@ -12,7 +12,7 @@
 #   per_level  hundredths of an item level for each player level beyond the first
 #   danger     percent of the level's item level (its danger) added for a shop in no town: a
 #              shop on a dangerous floor stocks better, as it is made and at each restock
-#   invest     a merchant's stake with their business partner (Invest) raises the restocking of
+#   invest     the player's stake with their business partner (Factor Wulfrun) raises the restocking of
 #              the towns that name it (data/towns/, `[town.restock] invest`): `step` hundredths
 #              for each `per` gold it is worth, at most `most`
 #

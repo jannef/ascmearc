@@ -154,6 +154,7 @@ mod tests {
                 seed: 1,
                 origin: Pos::new(0, 0),
             },
+            size: super::super::SIZE,
         }
     }
 

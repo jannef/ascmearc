@@ -294,10 +294,10 @@ table's row.
 
 ## Sic 'em (C6, #921)
 
-The ranger's level 40 and anyone's pick (`assets/data/talents/sic.toml`: tree `wayfarer`, effects
-`grants_resource` stamina and `sic` with `status = "savage"`, `blows = 3`, `range = 10`,
+The ranger's level 40 and anyone's pick (`assets/data/talents/sic.toml`: tree `wayfarer`, effect
+`sic` with `status = "savage"`, `blows = 3`, `range = 10`,
 `resource = { id = "stamina", cost = 5 }`, systems `combat`, `stamina`, `allies`; #2793 moved
-its cost off the ranger's focus onto stamina, which the talent grants full, as Charge does). It is
+its cost off the ranger's focus onto stamina, which every character holds). It is
 listed in the abilities menu's Allies group with the orders (`Ability::source`). `AllyEffect::Sic` (checked: a known status with
 `auto_critical` and no tick, `blows` 1 to its `max`, `range` 1 to 20) → `AllyMods::sic`;
 `ClassActive::Sic` (`aims_cell`, so `Aim::Cell` and `use:sic:12,5`, through `World::use_class_at`;

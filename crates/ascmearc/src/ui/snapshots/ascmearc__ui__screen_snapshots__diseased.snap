@@ -5,7 +5,6 @@ expression: shown
  You feel weak from hunger. You should eat soon. You stop resting after 12 hours. --more--
 
 
-
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -29,6 +28,7 @@ expression: shown
 │ HP  Hit points    15/15   MP  Mana       6/6                                                    │
 │ Dv  Defence       11      Pv  Protection  0                                                     │
 │     Stance        Neutral                                                                       │
+│     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
 │     Status        Diseased, Weak                                                                │
 │     Diseased      The shakes                                                                    │

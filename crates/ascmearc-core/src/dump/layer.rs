@@ -133,7 +133,7 @@ pub enum Layer {
     /// Beast-friend attacked (`empathy broken rat`), and the stat training marks the player holds
     /// (`stat marks St 3, To 1`), each rolled quest's draw with the size of the pool it could
     /// draw from now (`roll verses scroll_of_frost x1 of 4`), what an aristocrat's stipend holds
-    /// (`stipend 412 gold: a potion of healing`), a merchant's stake with their partner
+    /// (`stipend 412 gold: a potion of healing`), the player's stake with the partner
     /// (`invest 98.24 gold, week 74260, bonus 0 bp`), a craftsperson's commissions from their
     /// patron (`patron 3 taken, open long_sword`), and the named monsters dead
     /// (`slain fire_drake`). **Dev-only.**

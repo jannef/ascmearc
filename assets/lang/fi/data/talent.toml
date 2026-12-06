@@ -75,7 +75,7 @@ description = { text = "Tahto, joka kesti kauemmin kuin valtakunta: tahtosi on v
 description = { text = "Taistelu itse pitää hengityksesi yllä: jokainen lähitaistelussa osuva iskusi palauttaa yhden pisteen puhtia, ja vihollisen kaatava isku kaksi.", of = "425802" }
 
 [battle_scarred]
-description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suojaus +1, ja raivotessasi vielä +2.", of = "1e8feb" }
+description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suojaus +1.", of = "a33f1b" }
 
 [battle_trance]
 description = { text = "Raivosi alkaa 6 korkeammalta ja palaa hitaammin loppuun.", of = "ae2bd0" }
@@ -299,9 +299,6 @@ description = { text = "Näet niin kuin kääpiö, olipa kansasi mikä tahansa, 
 [deep_lungs]
 description = { text = "Puhtia sinulla on reilusti enemmän.", of = "714068" }
 
-[deep_pockets]
-description = { text = "Kannat omaisuutta helposti: kolikot eivät paina sinulle mitään.", of = "aeda24" }
-
 [deep_roots]
 description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut ruoka koskaan vahingoita sinua.", of = "2bbc67" }
 
@@ -337,6 +334,9 @@ description = { text = "Livahdat sivuun iskujen tieltä: väistö +1 torjuntaasi
 
 [dragon_hoard]
 description = { text = "Rikkaudet löytävät sinut: löytämäsi ja surmaamasi on yhä useammin rikkaampaa, jalokiviä tulee vastaan yhä useammin, ja kauppojen suosio +10 %.", of = "b5251f" }
+
+[drilled]
+description = { text = "Vuosien harjoitus: opit nopeammin käyttämään jokaista asetta, taistelutyyliä ja panssaria.", of = "a9d476" }
 
 [drillmaster]
 description = { text = "Vuosien harjoitus on tehnyt asetempuistasi hengitykselle halpoja: jokainen vie sinulta vähemmän puhtia.", of = "585bca" }
@@ -413,9 +413,6 @@ description = { text = "Kauhu purkautuu sinne, minne tähtäät (loitsu, maksaa 
 [fell_minded]
 description = { text = "Ajatuksesi kulkevat nopeammin ja kylmemmin: olet ovelampi, manasi ulottuu syvemmälle, ja se palaa pikemmin.", of = "9f199e" }
 
-[fencing]
-description = { text = "Miekkailumestarisi opit pysyvät mukanasi: taistelet kaksintaistelijana kymmenen pistettä parempana kuin olet.", of = "e497dd" }
-
 [ferocity]
 description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovempaa.", of = "9df2e2" }
 
@@ -457,6 +454,9 @@ description = { text = "Kuuraa keuhkoissasi: voit puhaltaa purevan kylmän puusk
 
 [frugal_caster]
 description = { text = "Et tuhlaa voimastasi mitään: kyvyt maksavat sinulle viidenneksen vähemmän manaa.", of = "6aeb65" }
+
+[fury_hearted]
+description = { text = "Sinussa asuu nyt raivo: voit raivostua, ja raskas isku voi päästää sen valloilleen, tahdoit tai et.", of = "ed2c88" }
 
 [gale]
 description = { text = "Tuulenpuuska linjaa pitkin (maksaa manaa): jokainen linjalla oleva sinkoutuu taaksepäin, ja tulet sillä sammuvat.", of = "e6cdd3" }
@@ -598,7 +598,7 @@ description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näe
 
 
 [invest]
-description = { text = "Liikekumppanisi kaupungissa panee kultasi töihin. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "7103c1" }
+description = { text = "Sinulla on vainu hyville hankkeille: kulta, jonka panet töihin liikekumppanin kanssa, menestyy paremmin viikosta viikkoon.", of = "5f17b9" }
 
 [iron_grip]
 description = { text = "Suuri ase on kevyt käsissäsi: iskusi kaksikätisellä aseella tulevat nopeammin.", of = "8c6833" }
@@ -629,6 +629,12 @@ description = { text = "Yksi taikuuden koulukunta tai yksi alkuaine vastaa järk
 
 [keen_searcher]
 description = { text = "Etsit tarkemmin ja ruudun kauempaa.", of = "7117c1" }
+
+[kin_beast]
+description = { text = "Eläimet pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "aef22f" }
+
+[kin_vermin]
+description = { text = "Syöpäläiset pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "f73cd0" }
 
 [kindled]
 description = { text = "Tuli palaa sinulle mielellään ja puree sinua vähemmän: lyhtysi valaisee ruudun kauemmas.", of = "040cc7" }
@@ -843,9 +849,6 @@ description = { text = "Ihosi on ohut kuin paperi: raskaat iskut haavoittavat si
 
 [patron]
 description = { text = "Varakas mesenaatti kaupungissa tilaa työtäsi: yksi hieno kappale kerrallaan, aineet etukäteen, maksu täysimääräisenä toimitettaessa.", of = "65d9b4" }
-
-[peerless]
-description = { text = "Kun löydät avauksen, otat siitä kaiken irti: kriittiset iskusi osuvat varmemmin.", of = "b3ec34" }
 
 [perfect_self]
 description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätesi löytävät ratkaisevan kohdan useammin ja julmemmin, ja ki-voimasi palaa nopeammin.", of = "444b8f" }
@@ -1330,9 +1333,6 @@ description = { text = "Pitkä terä on ainoa kunnon ase: taistelet sellaisella 
 [way_of_the_longbow]
 description = { text = "Haltioiden sotajousi eikä mikään muu: laukauksesi pitkällä sotajousella osuvat tarkemmin ja kovemmin, mutta jokainen muu jousi, varsijousi, linko ja heitto tuntuu käsissäsi väärältä.", of = "113592" }
 
-[weapon_drill]
-description = { text = "Vuosien harjoitus: opit nopeammin jokaisella lähitaisteluaseella.", of = "063d69" }
-
 [weapon_focus]
 description = { text = "Olet harjoitellut yhdellä aselajilla, kunnes se osuu maaliinsa useammin.", of = "29dd2b" }
 
@@ -1346,7 +1346,7 @@ description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pi
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }
 
 [wild_guard]
-description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi.", of = "198be7" }
+description = { text = "Raivosi hurmoksessakin puolustuksesi säilyttää puolet siitä, minkä se muuten luovuttaisi, ja kestät iskuja paremmin: suojaus +2 raivotessasi.", of = "a1e574" }
 
 [wild_kinship]
 description = { text = "Rinnallasi taisteleva on sinulle sukua: liittolaisesi tekemä tappo opettaa sinulle yhtä paljon kuin omasi.", of = "37dd18" }

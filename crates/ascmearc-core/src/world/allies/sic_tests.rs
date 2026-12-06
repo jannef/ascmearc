@@ -252,7 +252,7 @@ fn the_menu_says_when_there_is_no_companion_here() {
 fn savage_set() -> (World, ActorId, ActorId) {
     let mut w = plain_ranger();
     run(&mut w, "xp:90000000 levelup:auto");
-    assert!(stamina(&w) >= 5, "Sic 'em's talent grants stamina, full");
+    assert!(stamina(&w) >= 5, "stamina, held by everyone");
     let foe = creature_at(&mut w, "kobold", Pos::new(9, 15));
     look(&mut w);
     let mut events = Vec::new();

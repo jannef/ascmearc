@@ -151,7 +151,7 @@ fn diagonal_roads_cross_at_the_corner_alike_in_every_square() {
             let Some(local) = content.local_area(campaign, &local_area_id(cell)) else {
                 continue;
             };
-            let setting = Setting::read(content, &local, 1);
+            let setting = Setting::read(content, &local, 1, SIZE);
             if setting.crossings.is_empty() {
                 continue;
             }
@@ -218,6 +218,7 @@ fn mountains_lower_the_rock_level_towards_their_side() {
                 seed: 1,
                 origin: Pos::new(0, 0),
             },
+            size: super::SIZE,
         };
         let at = |x| fields::levels_at(&setting, own, SIZE, Pos::new(x, h / 2)).height;
         // Halfway to the mountains' at their side, the land's own on the far one.

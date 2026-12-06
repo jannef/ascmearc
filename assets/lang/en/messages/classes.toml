@@ -107,7 +107,7 @@ short_of_breath_for_charge = "You are short of breath for so long a charge."
 # `song`: the song's name, lower case ("lullaby").
 sing_a = "You sing a {song:bare}."
 smite = "You smite!"
-stake_lost = "With your business partner dead, your stake is lost."
+stake_lost = "With its keeper dead, your stake is lost."
 stake_not_worth_that_much = "Your stake is not worth that much."
 stands_in_way_of_charge = "Something stands in the way of a charge."
 # `status`: the status that keeps the ability from use.

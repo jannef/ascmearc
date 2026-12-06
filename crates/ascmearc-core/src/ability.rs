@@ -968,32 +968,41 @@ impl Ability {
         }
     }
 
-    /// Where it comes from for `actor`: [`Ability::source`], but a sign's active that only a
-    /// profane gift of theirs gives is [`Source::Profane`] (a sign talent that gives it too keeps
-    /// it the sign's).
+    /// Where it comes from for `actor`: [`Ability::source`], but a sign's or a class's active
+    /// that only a profane gift of theirs gives is [`Source::Profane`] (a talent of theirs that
+    /// gives it too keeps it its own: Hate-wyrm's heart's Fire breath, Fury-hearted's Rage), and
+    /// a class active picked as a talent, no class's table giving it (War cry, #2999), is
+    /// [`Source::Talent`].
     pub fn source_for(self, actor: &Actor, content: &Content) -> Source {
-        let Ability::Sign(active) = self else {
-            return self.source();
+        let gives: fn(&TalentEffect, Self) -> bool = match self {
+            Ability::Sign(_) => |e, a| e.sign_active().map(Ability::Sign) == Some(a),
+            Ability::Class(_) => |e, a| e.active().map(Ability::Class) == Some(a),
+            _ => return self.source(),
         };
         let book = content.talents();
-        let (mut sign, mut profane) = (false, false);
+        let (mut own, mut profane) = (false, false);
         for taken in actor.talents.iter() {
             let Some(id) = book.id(&taken.id) else {
                 continue;
             };
-            if (book.get(id).effects.iter()).any(|e| e.sign_active() == Some(active)) {
+            if (book.get(id).effects.iter()).any(|e| gives(e, self)) {
                 if content.profane().gift(id).is_some() {
                     profane = true;
                 } else {
-                    sign = true;
+                    own = true;
                 }
             }
         }
-        if profane && !sign {
-            Source::Profane
-        } else {
-            Source::Sign
+        if profane && !own {
+            return Source::Profane;
         }
+        if let Ability::Class(active) = self {
+            let picked = content.class_active(active).is_some_and(|def| !def.granted);
+            if self.source() == Source::Class && picked {
+                return Source::Talent;
+            }
+        }
+        self.source()
     }
 
     /// What it asks for before it is used (a spell: by its shape in `content`).
@@ -1786,5 +1795,21 @@ mod tests {
             Some(Action::PickLock(Dir::W))
         );
         assert_eq!(pick.action(&content, None), None, "not without a direction");
+    }
+
+    /// A class active that only a profane gift gives is listed under Profane (the rage design
+    /// §6): a warrior made Fury-hearted.
+    #[test]
+    fn rage_from_a_gift_lists_under_profane() {
+        let content = crate::test_support::builtin();
+        let spec: crate::character::CharacterSpec =
+            "human,male,warrior".parse().expect("a character");
+        let mut w =
+            crate::World::with_character(content, "showcase", Some(1), Some(&spec)).expect("world");
+        w.apply(&Action::Profane("fury_hearted".into()));
+        let rage = (w.perception().abilities().into_iter())
+            .find(|a| a.ability == Ability::Class(ClassActive::Rage))
+            .map(|a| a.source);
+        assert_eq!(rage, Some(Source::Profane));
     }
 }

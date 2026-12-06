@@ -183,6 +183,12 @@ mutter = [
     { text = "Minne panin sen tilikirjan?", of = "92459e" },
 ]
 
+[ascmearc.wulfrun.partner]
+worth = { text = "Osuutenne arvo on tällä viikolla {gold:name} kultaa.", of = "6739ce" }
+idle = { text = "Minulla ei ole tällä hetkellä lainkaan varojanne. Joutilas kulta ei tuota mitään, kuten tiedätte.", of = "84f321" }
+invested = { text = "{gold:name} kultaa, josta paperityöt vievät {fee:name}. Rahanne on nyt työssä.", of = "2f141b" }
+withdrawn = { text = "{gold:name} kultaa nostettu, josta vaivanpalkkani on {fee:name}. Käyttäkää se viisaasti.", of = "b4ba6e" }
+
 [ascmearc.wulfrun.topic]
 diggings = { text = "Kaivokset sijaitsivat Fyrbeorgin alla olevilla kukkuloilla, itään kahlaamon takana. Syviä käytäviä, hyvää rautaa ja toisinaan hopeaa. Sitten kuilut hiljenivät. Miehet, jotka lähtivät katsomaan, mitä oli tapahtunut, eivät koskaan palanneet, eikä sen jälkeen ole lähtenyt kukaan.", of = "99438e" }
 trade = { text = "Kaupunki elää tiestä: siitä, mitä tulee solan yli, mitä tulee jokea ylös ja mitä kaivamme. Nyt kun sola on puoli vuotta lumen alla ja kaivokset kuolleet, jäljellä on lähinnä joki. Myykää tavaranne torin kauppiaille. He maksavat huonosti, mutta maksavat kuitenkin.", of = "75cf03" }

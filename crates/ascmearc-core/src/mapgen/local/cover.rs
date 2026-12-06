@@ -137,9 +137,11 @@ fn pools_and_crags(land: &mut Land, fields: &Fields) {
     }
 }
 
-/// Places `count` of `t` on open ground, no two closer than `gap` columns (rows count double).
+/// Places `count` of `t` on open ground (per 80 × 40 cells, [`Land::per_cells`]), no two closer
+/// than `gap` columns (rows count double).
 fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
     let (w, h) = (land.width(), land.height());
+    let count = land.per_cells(count);
     let mut placed: Vec<Pos> = Vec::new();
     let mut tries = 0;
     while (placed.len() as i32) < count && tries < count * 40 {

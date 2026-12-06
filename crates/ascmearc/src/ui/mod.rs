@@ -905,19 +905,22 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     // after them, then each alternative resource the player holds (`Rage 7`, `Focus 7/10`), giving
     // way before mana: they outlast the time, and so do the conditions on the character
     // ([`conditions`]). The character level (`Lv 3`) comes after them and goes before them, but
-    // after the time.
-    let resources = (view.own_resources().into_iter()).map(|r| {
-        let def = content.resource(r.resource);
-        let (name, value) = (
-            ("name", Arg::said(data_line::resource_short(&def.id))),
-            ("value", number(r.value)),
-        );
-        let text = match def.show_max {
-            true => ui_with(T::RESOURCE, &[name, value, ("max", number(r.max))]),
-            false => ui_with(T::RESOURCE_VALUE, &[name, value]),
-        };
-        Segment::new(1, text)
-    });
+    // after the time. The pool everyone holds (stamina) shows only below full, so it takes no
+    // room on a narrow line while it is not in use (the character screen always lists it).
+    let resources = (view.own_resources().into_iter())
+        .filter(|r| !(content.resource(r.resource).everyone && r.value >= r.max))
+        .map(|r| {
+            let def = content.resource(r.resource);
+            let (name, value) = (
+                ("name", Arg::said(data_line::resource_short(&def.id))),
+                ("value", number(r.value)),
+            );
+            let text = match def.show_max {
+                true => ui_with(T::RESOURCE, &[name, value, ("max", number(r.max))]),
+                false => ui_with(T::RESOURCE_VALUE, &[name, value]),
+            };
+            Segment::new(1, text)
+        });
     // The kept beasts (a companion, a familiar), each its name and how it
     // looks, in words ("Snel: unhurt"), or "Snel: with you" while it travels in the retinue, in
     // actor id order; cut down to its name before it is dropped.
@@ -1251,9 +1254,9 @@ mod tests {
                 .collect()
         };
         assert_eq!(
-            texts(&world_as("blind"))[4],
+            texts(&world_as("blind"))[3],
             "Dazzled",
-            "after the hit points, the mana, and a warrior's stamina"
+            "after the hit points and the mana (stamina, full, is not shown)"
         );
         assert!(!texts(&world_as("human")).contains(&"Dazzled".to_string()));
     }
@@ -1429,6 +1432,27 @@ mod tests {
             "Hoard  HP 10/12  MP 0/0  Rage 11",
             "the last resource gives way first, before the mana"
         );
+    }
+
+    #[test]
+    fn the_status_bar_shows_the_pool_everyone_holds_only_below_full() {
+        let mut world = hoard();
+        let stamina = |w: &World| -> Option<String> {
+            (status_segments(&w.perception(), Clock::H24, true).into_iter())
+                .map(|s| s.text)
+                .find(|t| t.starts_with("Sta "))
+        };
+        assert_eq!(stamina(&world), None, "held, full: not shown");
+        // Raging raises Toughness, and stamina's maximum with it: no longer full.
+        world.apply(&Action::Resource("rage".into()));
+        world.apply(&Action::Wait);
+        let view = world.perception();
+        let pool = (view.own_resources().into_iter())
+            .find(|r| world.content().resource(r.resource).everyone)
+            .expect("held");
+        assert!(pool.value < pool.max);
+        let shown = format!("Sta {}/{}", pool.value, pool.max);
+        assert_eq!(stamina(&world), Some(shown));
     }
 
     #[test]

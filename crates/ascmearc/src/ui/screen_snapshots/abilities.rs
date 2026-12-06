@@ -63,13 +63,22 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A berserker at level 25 (#844): War cry under Rage among the class abilities, greyed
-    // while no rage is held.
+    // A berserker at level 25 (#844) who picked War cry (a Might talent that needs Rage, #2999):
+    // War cry under Talents, Rage under Class, War cry greyed while no rage is held.
     abilities_menu_war_cry: Case {
         name: "abilities-menu-war-cry",
         character: Some("human,male,berserker"),
         kit: true,
-        actions: "xp:235345 levelup:auto",
+        actions: "xp:235345 talent:war_cry levelup:auto",
+        screen: Some("abilities"),
+        ..BASE
+    },
+    // A warrior made Fury-hearted (#3000): Rage, which only the gift gives, under Profane.
+    abilities_menu_fury_hearted: Case {
+        name: "abilities-menu-fury-hearted",
+        character: Some("human,male,warrior"),
+        kit: true,
+        actions: "gift:fury_hearted",
         screen: Some("abilities"),
         ..BASE
     },

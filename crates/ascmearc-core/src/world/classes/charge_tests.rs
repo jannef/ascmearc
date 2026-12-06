@@ -509,3 +509,81 @@ fn an_iron_shod_charge_is_heard_louder() {
     assert_eq!(heard(false), 0);
     assert!(heard(true) > 0);
 }
+
+/// The stat scores the talent `id` needs, from its `needs`.
+fn stat_needs(w: &World, id: &str) -> Vec<(crate::stats::Stat, u8)> {
+    let book = w.content().talents();
+    let def = book.get(book.id(id).expect(id));
+    (def.needs.iter())
+        .filter_map(|need| match need {
+            crate::content::Need::Stat(stat, score) => Some((stat, score)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The player's scores: 10, but `scores` where named.
+fn set_scores(w: &mut World, scores: &[(crate::stats::Stat, u8)]) {
+    use crate::stats::{PerStat, Stats};
+    let mut score = PerStat::splat(10);
+    for &(stat, value) in scores {
+        score[stat] = value;
+    }
+    w.player_mut().stats = Stats::new(score, PerStat::splat(40));
+}
+
+/// Whether the player of `w` may take the talent `id` now.
+fn may(w: &World, id: &str) -> Result<(), crate::talent::Refusal> {
+    let content = w.content();
+    let book = content.talents();
+    let def = book.get(book.id(id).expect(id));
+    crate::talent::may_take(content, &w.candidate(), def, None)
+}
+
+/// Charge is a pick (#3008): taken at the scores its needs name, and not a point below any.
+#[test]
+fn charge_is_offered_at_the_strength_and_toughness_it_needs() {
+    let mut w = super::class_active_tests::world("berserker");
+    let needs = stat_needs(&w, "charge");
+    assert!(!needs.is_empty(), "Charge asks for scores");
+    set_scores(&mut w, &needs);
+    assert_eq!(may(&w, "charge"), Ok(()));
+    for (i, &(stat, score)) in needs.iter().enumerate() {
+        let mut short = needs.clone();
+        short[i] = (stat, score - 1);
+        set_scores(&mut w, &short);
+        assert!(
+            matches!(may(&w, "charge"), Err(crate::talent::Refusal::Unmet(_))),
+            "{stat:?} {}",
+            score - 1
+        );
+    }
+}
+
+/// Whirling charge is a pick for a holder of Charge only (#3008).
+#[test]
+fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
+    let mut w = super::class_active_tests::world("berserker");
+    assert!(matches!(
+        may(&w, "whirling_charge"),
+        Err(crate::talent::Refusal::Unmet(_))
+    ));
+    w.player_mut().talents.take("charge", None);
+    assert_eq!(may(&w, "whirling_charge"), Ok(()));
+}
+
+/// The warrior's table gives Charge at level 1 whatever their scores: a grant skips the
+/// needs a pick has (#3008).
+#[test]
+fn a_warrior_still_holds_charge_at_level_1() {
+    let mut w = super::class_active_tests::world("warrior");
+    let short: Vec<_> = (stat_needs(&w, "charge").into_iter())
+        .map(|(stat, score)| (stat, score - 1))
+        .collect();
+    w.player_mut().talents.forget("charge");
+    set_scores(&mut w, &short);
+    let content = w.content().clone();
+    let character = w.state.character.clone();
+    super::class::grant(&content, character.as_ref(), w.player_mut(), 1);
+    assert!(w.state.player().talents.holds("charge", None));
+}

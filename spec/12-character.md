@@ -22,6 +22,13 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Everything a run starts with is known by type (scrolls, potions, wands, rods). Starting magic items are unidentified.
 - A run on the scenario's own character starts with the scenario's pack alone: no kit, no story, no creation picks.
 
+## Species
+
+- Every species has a racial table (docs/design/polymorph.md §1): a race's is its entry in `data/races.toml`; every creature type's is derived from the type when the content loads, in the same shape, deterministic and never stored. A type of a race (drow, duergar, the townsfolk) has that race's table.
+- A derived table: each stat adjustment is the type's score less 10, times a percent; hit points and mana are a percent of the type's own, rounded to the nearest (a half up); size, eyes, natural armour, and resistances are the type's; its talents are the kin talents of its groups (beasts, vermin), each making creatures of the group neutral until one of them is attacked. The percents and the kin table are data (`data/rules/polymorph.toml`).
+- A race may name tags its body adds to its creature type's (what a template needs).
+- Only the wiki shows the tables (Creatures in numbers).
+
 ## Birth sign
 
 - Every year has an animal (12) and an element (5); both advance on the new year, so every pair comes once in a 60-year great cycle. The sign is the birth year's; the player never chooses it.
@@ -170,7 +177,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - Each class has a level table of class abilities (granted talents); its only bonus picks are at creation (the craftsperson's two trades).
 - Class abilities are given as the level comes and topped up on load, so a grown table reaches old saves. Nothing is ever taken away.
-- Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a servant in town), the merchant's Invest (a stake that grows or shrinks weekly with a business partner), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
+- Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a servant in town), the merchant's Shrewd investor (a better weekly return on the stake anyone may keep in Cēaptūn, `02-worlds.md`), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
 - If the town helper dies, their service is lost for good.
 - Adventurers' actives are class abilities used from the abilities menu, paid by cooldowns or by a class resource.
 - Rage is flown into from the abilities menu and cannot be ended early. Whoever can rage and loses a big share of their maximum hit points (a third, in data) to one harm by another makes a Willpower check; failed, the rage begins against their will, free and taking no time; made, they are told they mastered it, never the numbers. No check while raging or Exhausted. Design: `docs/design/rage.md` §4.
@@ -187,7 +194,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - ADOM-like categories of weapons. A weapon skill has a value 0 to 999 on the regular skills' scale (100 a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
 - A weapon skill or style not held does not exist for its owner (not listed, nothing given); its first mark adds it at value 1, which gives nothing yet.
-- Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Weapon drill, Forge-born) round to the nearest mark.
+- Only the player trains. Every attack on someone trains its skill, a hit more. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance, Drilled, Forge-born) round to the nearest mark.
 - Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held, and one whose marks reach its own threshold (a curve over its value, far above a skill's, so that fighting alone grows it slowly) rolls by itself. The ladder reads its marks as a share of that threshold; a step up for a weapon the class is known for, +1 for one the class or race starts in; a roll's result is divided more steeply from 50 on.
 - Values 10 to 50 grow slowly and 60 to 100 much faster in benefit (to-hit, damage, threat, Parry); speed grows evenly, every point worth the same, from nothing at 0 to the skill's or style's speed at 100; a benefit that rises by 1 a step reads its step's (37 as 30), one that jumps by more grows between, and past 100 the last. Fighting alone, 70 comes late in a career; rolls spent on a skill bring it faster.
 - Target dummies train only the first values (20, shots 40), at half pace, and never die. No daily cap.
@@ -210,5 +217,4 @@ Part of the design document; the index is [`specification.md`](../specification.
 - They work only through what the actor fights with.
 - Triggered abilities fire by themselves on one combat event each, are free, and never draw when no one qualifies.
 - Actives are used from the abilities menu, paid in stamina and a share of the action's time, one per action. Creatures use no actives.
-- The first value that teaches an active grants stamina to a character without it.
 - Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a value threshold or a chance.

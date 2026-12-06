@@ -1,6 +1,7 @@
 # Alternative resources (#225): integer pools beside hit points and mana
 # that a character holds once something grants them (a class ability, a talent; the class
-# features of docs/design/progression.md §4.18 move onto these in follow-up changes). A character
+# features of docs/design/progression.md §4.18 move onto these in follow-up changes), or from
+# creation (`everyone`: stamina). A character
 # may hold any number of them at once; creatures hold none. The player sees each one they hold in
 # the status bar after MP and on the character screen; never how fast it changes.
 #
@@ -33,6 +34,8 @@
 #   status        a status (status/) its holder suffers while they hold it: it begins as the
 #                 resource is granted and ends with it (and the resource with the status, if
 #                 something cures that); a status that `eases` by itself may end first (rage: Raging)
+#   everyone      every character holds it from creation, at its start (default false; on one
+#                 resource at most); creatures never do
 #   builds        what builds it up: [{ on = "kill", amount = 5 }]; events are
 #                 kill (a kill credited to the holder), hit (a blow of theirs hits), melee_hit
 #                 (a melee blow of theirs hits), melee_kill (a melee blow of theirs kills),
@@ -93,8 +96,7 @@ decays = 180
 builds = [{ on = "kill", amount = 1 }]
 
 # Stamina (the combat progression design §4.5, #560): the pool weapon actives are paid from.
-# A warrior holds it from level 1 (the granted talent Charge, which spends it); anyone else gets
-# it, full, from the first weapon active a rank teaches.
+# Every character holds it, full, from creation (#3017).
 # It comes back a point every two base turns, resting too, and sits at 0 when spent; it is
 # granted full. Its maximum is 10, plus the Toughness modifier, plus a point per 10 levels, at
 # least 5; talents add on top (Deep lungs).
@@ -106,6 +108,7 @@ max = 10
 max_from = { stat = "toughness", per_levels = 10, least = 5 }
 regenerates = 12
 lacking = "you are short of breath"
+everyone = true
 
 # The paladin's zeal (the Smite talent grants it at level 1; docs/design/paladin-smites.md §4):
 # the fervour that mounts in a fight. A blow of the holder's that hits and a blow that hits them

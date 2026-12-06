@@ -63,7 +63,7 @@ pub(super) struct Switches {
 
 impl Actor {
     /// Its value in weapon skill or style `skill` as weapon abilities read it: its own, raised
-    /// by a weapon talent's `value` (Stylist, Fencing) and by Early mastery; an untrained skill
+    /// by a weapon talent's `value` (Stylist) and by Early mastery; an untrained skill
     /// stays 0.
     pub fn ability_value(&self, content: &Content, skill: WeaponSkillId) -> u16 {
         let value = self.weapon_skills.value(skill);
@@ -607,20 +607,14 @@ impl World {
     }
 
     /// The weapon abilities the player has learned, as a rank risen with marks says them:
-    /// "You have learned the deep cut.", each with the skill it is listed under and whether it
-    /// is an active.
-    pub(super) fn learned(
-        &self,
-        before: &[(WeaponSkillId, WeaponAbilityId)],
-    ) -> Vec<(WeaponSkillId, Msg, bool)> {
+    /// "You have learned the deep cut.".
+    pub(super) fn learned(&self, before: &[(WeaponSkillId, WeaponAbilityId)]) -> Vec<Msg> {
         let content = &self.content;
         (self.state.player().weapon_abilities(content).into_iter())
             .filter(|(_, id)| !before.iter().any(|(_, b)| b == id))
-            .map(|(skill, id)| {
-                let ability = content.weapon_ability(id);
+            .map(|(_, id)| {
                 let what = content.weapon_ability_phrase(id);
-                let line = Msg::new(msg::combat::LEARNED_ABILITY).role("ability", what);
-                (skill, line, ability.active.is_some())
+                Msg::new(msg::combat::LEARNED_ABILITY).role("ability", what)
             })
             .collect()
     }

@@ -55,7 +55,7 @@ pub enum OffenceEffect {
     Weapon {
         #[serde(default)]
         role: Option<Role>,
-        /// A weapon skill or style by id: its benefits, whatever the choice (Fencing's duelist).
+        /// A weapon skill or style by id: its benefits, whatever the choice (Big hands' maces).
         #[serde(default)]
         skill: Option<String>,
         #[serde(default)]
@@ -546,8 +546,8 @@ impl OffenceMods {
         sum
     }
 
-    /// `marks` weapon skill marks earned in a skill of `role`, more by its talents' (Weapon
-    /// drill's for its role, Forge-born's for every one), rounded to the nearest: a blow earns
+    /// `marks` weapon skill marks earned in a skill of `role`, more by its talents' (a role's
+    /// for its own, Drilled's and Forge-born's for every one), rounded to the nearest: a blow earns
     /// only 1 to 3 marks, so rounded down a quarter more would count for nothing (#1704).
     pub fn marks(&self, role: Role, marks: u32) -> u32 {
         let percent: i32 = (self.weapon_marks.iter())

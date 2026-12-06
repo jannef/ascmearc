@@ -19,7 +19,7 @@ faction = "ceaptun"
 # Its shops' restocking (#1735; data/rules/restock.toml, world/people/restock.rs): hundredths of
 # an item level more for each quest named once it is done (Fire in the deep: the drake dealt with
 # and the mines open again; A letter for the deep: trade with Gimmwīc's deep gnomes), and the
-# whole of a merchant's stake's bonus.
+# whole of the bonus of the player's stake with Factor Wulfrun.
 [town.restock]
 quests = { fire_deep = 200, gnome_letter = 100 }
 invest = { share = 100 }
@@ -49,16 +49,3 @@ level = "ceaptun"
 at = [50, 23]
 creature = { male = "patron", female = "patron", other = "patron" }
 speech = { default = "patron", dwarf = "patron_dwarf", duergar = "patron_dwarf", elf = "patron_elf", halfling = "patron_halfling", gnome = "patron_halfling", goblin = "patron_goblin", kobold = "patron_goblin", ratfolk = "patron_goblin", drow = "patron_drow", lizardfolk = "patron_lizardfolk" }
-
-# A merchant's business partner (#1407; world/classes/invest.rs), for Invest (data/dialogue/partners.toml):
-# keeps the corner desk in Factor Wulfrun's office, invests the gold put with them, and says what
-# the stake is worth when spoken to. `bonus`: basis points more on every week's return for each
-# quest named completed (data/rules/invest.toml has the rest): Wulfrun's Fire in the deep, the fire
-# drake slain and the mines reopened.
-[[town.servant]]
-talent = "invest"
-level = "ceaptun"
-at = [75, 23]
-creature = { male = "business_partner", female = "business_partner", other = "business_partner" }
-speech = { default = "partner", dwarf = "partner_dwarf", duergar = "partner_dwarf", elf = "partner_elf", halfling = "partner_halfling", gnome = "partner_halfling", goblin = "partner_goblin", kobold = "partner_goblin", ratfolk = "partner_goblin", drow = "partner_drow", lizardfolk = "partner_lizardfolk" }
-bonus = { fire_deep = 6 }

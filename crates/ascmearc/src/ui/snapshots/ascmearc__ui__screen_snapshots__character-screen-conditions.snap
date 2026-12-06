@@ -29,6 +29,7 @@ expression: shown
 │ HP  Hit points    15/15   MP  Mana       6/6                                                    │
 │ Dv  Defence        8      Pv  Protection  0                                                     │
 │     Stance        Aggressive                                                                    │
+│     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
 │     Status        Bleeding, Poisoned, Fortified, Owl-eyed                                       │
 │                                                                                                 │
@@ -37,7 +38,6 @@ expression: shown
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
-
 
 
 

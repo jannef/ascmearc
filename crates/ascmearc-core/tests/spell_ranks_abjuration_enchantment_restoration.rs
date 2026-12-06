@@ -1,4 +1,5 @@
-//! The rank tables of the abjuration, enchantment, and restoration spells (#1269): every rank from
+//! The rank tables of the spells #1269 ranked, then of abjuration, enchantment, and restoration
+//! (#3018 sorted them into D&D 3.5's schools since; the groups below are #1269's): every rank from
 //! 2 to 10 adds something, no degree a rank adds is lost to its status's most for a caster at the
 //! base severity, and rank 10 gains what each spell's role wants (a roll on a heal or a damage
 //! spell, reach on an aimed one, a longer stay on a call).

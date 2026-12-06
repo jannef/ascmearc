@@ -872,6 +872,9 @@ pub enum Need {
     Eyes(Vec<String>),
     /// A class, by id.
     Class(String),
+    /// A class ability held, from any source (`active = "rage"`: the berserker's table or a
+    /// profane gift alike, [`crate::talent::TalentMods::has_active`]).
+    Active(super::ClassActive),
     /// A birth sign's animal, by id.
     Animal(String),
     /// A birth sign's element, by id.
@@ -935,6 +938,10 @@ impl Need {
             Need::Class(id) => {
                 Msg::new(msg::character::TALENT_NEEDS_CLASS).role("class", content.class_phrase(id))
             }
+            Need::Active(active) => Msg::new(msg::character::TALENT_NEEDS_ACTIVE).role(
+                "ability",
+                content.ability_phrase(crate::ability::Ability::Class(*active)),
+            ),
             Need::RaceLacks(skill) => {
                 let races = (content.races().teaching(*skill))
                     .map(|r| each(content.race_phrase(&r.id)))
@@ -1044,6 +1051,8 @@ pub struct Needs {
     /// The race's vision profiles, any one of which will do; empty asks nothing.
     pub eyes: Vec<String>,
     pub class: Option<String>,
+    /// A class ability held, from any source (`active`).
+    pub active: Option<super::ClassActive>,
     /// The birth sign's animal and element asked, by id, and a lucky day.
     pub animal: Option<String>,
     pub element: Option<String>,
@@ -1062,7 +1071,8 @@ impl Needs {
         *self == Needs::default()
     }
 
-    /// Every prerequisite, in the order they are shown: talents, stats, skills, weapon skills,
+    /// Every prerequisite, in the order they are shown: talents, the class ability (as a
+    /// talent is), stats, skills, weapon skills,
     /// the choice, the level, the race (and the one not to be), the eyes, the class, the sign,
     /// creation, the sapients eaten, then any one of the
     /// alternatives.
@@ -1081,6 +1091,7 @@ impl Needs {
         let race_lacks = self.race_lacks.map(Need::RaceLacks);
         let eyes = (!self.eyes.is_empty()).then(|| Need::Eyes(self.eyes.clone()));
         let class = self.class.clone().map(Need::Class);
+        let active = self.active.map(Need::Active);
         let animal = self.animal.clone().map(Need::Animal);
         let element = self.element.clone().map(Need::Element);
         let lucky = self.lucky.then_some(Need::Lucky);
@@ -1088,6 +1099,7 @@ impl Needs {
         let eaten = (self.eaten > 0).then_some(Need::Eaten(self.eaten));
         let either = (!self.either.is_empty()).then(|| Need::Either(self.either.clone()));
         talents
+            .chain(active)
             .chain(stats)
             .chain(skills)
             .chain(weapons)
@@ -1430,6 +1442,8 @@ struct NeedsSpec {
     /// One vision profile or several, any one of which will do.
     eyes: Option<OneOrMany>,
     class: Option<String>,
+    /// A class ability held, by its id (`active = "rage"`), from whatever gives it.
+    active: Option<String>,
     animal: Option<String>,
     element: Option<String>,
     lucky: bool,
@@ -1540,6 +1554,13 @@ fn resolve_needs(
     {
         return Err(format!("needs an unknown class `{class}`"));
     }
+    let active = match &spec.active {
+        Some(id) => Some(
+            super::ClassActive::from_id(id)
+                .ok_or_else(|| format!("needs an unknown class ability `{id}`"))?,
+        ),
+        None => None,
+    };
     // A skill no race teaches everyone asks nothing: the need is left out, and so are its words.
     let race_lacks = match &spec.race_lacks {
         Some(_) if content.skills().is_empty() => None,
@@ -1575,6 +1596,7 @@ fn resolve_needs(
         race_lacks,
         eyes,
         class: spec.class,
+        active,
         animal: spec.animal,
         element: spec.element,
         lucky: spec.lucky,
@@ -1897,6 +1919,75 @@ systems = ["hit_points"]
         assert!(!hardy.is_free());
         assert!(book.get(book.id("healthy").expect("healthy")).is_free());
         assert_eq!(book.by_tree().count(), 2);
+    }
+
+    /// A talent that gives the Rage ability, and one that needs that ability (`active`).
+    const FURY: &str = r#"
+[[talent]]
+id = "fury"
+name = "Fury"
+tree = "vigour"
+description = "Rage."
+effects = [{ kind = "rage", resource = "rage" }]
+systems = ["hit_points"]
+"#;
+
+    const WILD: &str = r#"
+[[talent]]
+id = "wild"
+name = "Wild"
+tree = "vigour"
+description = "Raging, heal faster."
+needs = { active = "rage" }
+effects = [{ kind = "healing_percent", value = 5 }]
+systems = ["hit_points"]
+"#;
+
+    /// Whether whoever holds `held` may take Wild.
+    fn may_take_wild(held: &[&str]) -> Result<(), crate::talent::Refusal> {
+        let content = load(SETTINGS, &[("fury", FURY), ("wild", WILD)]).expect("loads");
+        let mut talents = crate::talent::Talents::default();
+        for id in held {
+            talents.take(id, None);
+        }
+        let (stats, skills, weapons) = Default::default();
+        let who = crate::talent::Candidate {
+            talents: &talents,
+            stats: &stats,
+            skills: &skills,
+            weapon_skills: &weapons,
+            level: 1,
+            race: None,
+            class: None,
+            eyes: None,
+            sign: None,
+            lucky: false,
+            stripped: &std::collections::BTreeSet::new(),
+            eaten: 0,
+        };
+        let book = content.talents();
+        crate::talent::may_take(
+            &content,
+            &who,
+            book.get(book.id("wild").expect("wild")),
+            None,
+        )
+    }
+
+    #[test]
+    fn needs_active_is_met_by_the_class_active() {
+        assert_eq!(may_take_wild(&["fury"]), Ok(()));
+    }
+
+    #[test]
+    fn needs_active_unmet_without_it() {
+        let content = load(SETTINGS, &[("fury", FURY), ("wild", WILD)]).expect("loads");
+        let Err(crate::talent::Refusal::Unmet(needs)) = may_take_wild(&[]) else {
+            panic!("taken without Rage");
+        };
+        // Said as the abilities menu names the ability: its talent's name here.
+        let words: Vec<String> = needs.iter().map(|n| n.words(&content)).collect();
+        assert_eq!(words, ["Fury"]);
     }
 
     #[test]

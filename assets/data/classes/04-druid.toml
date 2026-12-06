@@ -3,7 +3,7 @@ id = "druid"
 name = "Druid"
 description = "A keeper of the old ways who speaks for forest and beast: hardy and patient, and uneasy in towns."
 stats = { toughness = "1d2", willpower = "2d2" }
-skills = { handle_animal = "2d6+10", survival = "2d6+10", concentration = "2d4+4", decipher_script = "2d6+10", heal = "2d4+4", herbalism = "2d4+4", listen = "2d4+4", spellcraft = "2d6+10", restoration = "2d6+10", transmutation = "2d6+10", evocation = "2d6+10", enchantment = "2d4+4" }
+skills = { handle_animal = "2d6+10", survival = "2d6+10", concentration = "2d4+4", decipher_script = "2d6+10", heal = "2d4+4", herbalism = "2d4+4", listen = "2d4+4", spellcraft = "2d6+10", conjuration = "2d6+10", transmutation = "2d6+10", evocation = "2d6+10", enchantment = "2d4+4" }
 known_for = ["handle_animal", "survival"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, spot = { chance = 20, dice = "2d4" }, swim = { chance = 20, dice = "2d4" }, woodcraft = { chance = 35, dice = "2d4" } }
 weapon_skills = { staves = 20, slings = 10 }

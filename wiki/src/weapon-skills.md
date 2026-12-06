@@ -60,8 +60,9 @@ The [aggressive](stances.md#stance-aggressive) stance and the berserker's
 [frenzy](stances.md#stance-frenzy) count the marks of every attack for a quarter more, rounded to the nearest: a hit earns 4 marks instead of 3, a miss still 1.
 
 Talents that make you learn faster count each attack's marks for more, rounded to the nearest.
-The warrior's [Weapon drill](class-warrior.md#talent-weapon-drill) (a quarter more in melee
-skills) makes a hit worth 4 marks instead of 3, while a miss stays at 1.
+The warrior's [Drilled](class-warrior.md#talent-drilled) (half again in every weapon skill,
+[fighting style](fighting-styles.md), and [armour skill](#armour-skills)) makes a hit worth 5 marks instead of 3, and a miss 2 instead
+of 1.
 
 Marks gather, and they grow the skill in two ways, both the
 [skill roll](skills.md#improving-a-skill) your other skills use:
@@ -195,8 +196,7 @@ A style's actives need its grip: [Shield wall](fighting-styles.md#style-ability-
 
 Each active is its own action. Three in three turns cost all three together, and the empty pool is
 the price. With a pool of 12 that comes back a point every 12 seconds, a 5-point active comes at
-best once every ten turns. A character without stamina gets a full pool from the first value that
-teaches an active ("You learn to pace your breath."). Creatures use no actives.
+best once every ten turns. Creatures use no actives.
 
 - **[Lunge](weapon-skills.md#weapon-ability-lunge)** strikes the first foe within 2 cells in the direction. The cell between must be empty
   and passable (a closed [door](doors.md) blocks), and nothing on it is sprung. A foe struck across the empty
@@ -212,7 +212,7 @@ teaches an active ("You learn to pace your breath."). Creatures use no actives.
 {{#include generated/weapon-abilities.md}}
 
 The [Early mastery](talents-fighting.md#talent-early-mastery) talent teaches every one of them 10 sooner. So do the talents that
-make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist), [Fencing](class-aristocrat.md#talent-fencing)). A status these abilities leave,
+make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist)). A status these abilities leave,
 such as [Bleeding](status-effects.md#bleeding) or [Staggered](status-list.md#status-staggered), is a [status effect](status-effects.md) like any other: a [staggered](status-list.md#status-staggered) foe's next
 action takes half again as long. A brace and a point-blank shot are [free blows](stances.md#free-blows), so they bring
 no free blows of their own.

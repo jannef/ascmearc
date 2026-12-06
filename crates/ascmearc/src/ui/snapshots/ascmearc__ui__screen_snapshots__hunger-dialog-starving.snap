@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
  You are starving! Eat, or you will die!
  You stop resting after 1 minute.

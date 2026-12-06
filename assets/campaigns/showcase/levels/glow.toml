@@ -24,12 +24,12 @@ map = '''
 "t" = "sconce"
 # Two plain kobolds side by side for the casts: a Sleep burst (radius 1) takes both, a ray one.
 "k" = { terrain = "floor", creature = "kobold", faction = "peaceful" }
-# One buff: its glyph glows in abjuration's colour.
+# One buff: its glyph glows in enchantment's colour.
 "b" = { terrain = "floor", creature = "kobold", faction = "peaceful", status = ["blessed"] }
 # Two hexes: necromancy's colour (the first in status order).
 "h" = { terrain = "floor", creature = "kobold", faction = "peaceful", status = ["weakened", "sluggish"] }
-# Both: the buff's colour.
-"x" = { terrain = "floor", creature = "kobold", faction = "peaceful", status = ["blessed", "ill_wished"] }
+# Both: the buff's colour (transmutation's, not the hex's enchantment).
+"x" = { terrain = "floor", creature = "kobold", faction = "peaceful", status = ["hasted", "ill_wished"] }
 # Many: three buffs, the first's colour.
 "m" = { terrain = "floor", creature = "kobold", faction = "peaceful", status = ["blessed", "hasted", "barkskin"] }
 # In the dark alcove, in line with the player through the gap: a bark-skinned kobold, unseen

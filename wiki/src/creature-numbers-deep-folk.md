@@ -24,4 +24,8 @@ creature behaves on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:deep-folk}}
 
+## As a species
+
+{{#include generated/creature-species.md:deep-folk}}
+
 See also: [Races](races.md) and [The dungeons one by one](dungeon-guide.md).

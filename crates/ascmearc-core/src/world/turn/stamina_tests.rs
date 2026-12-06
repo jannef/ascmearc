@@ -1,6 +1,5 @@
-//! The stamina pool (the combat progression design §4.5, #560): the
-//! warrior holds it from level 1 by the granted talent Charge (#1466; the others from the first
-//! weapon active a rank teaches, `weapon_active_tests.rs`), its maximum grows
+//! The stamina pool (the combat progression design §4.5, #560): every
+//! character holds it from creation (`everyone`, #3017), creatures never; its maximum grows
 //! with Toughness and the level (`max_from`, read in `Actor::resource_max`), it comes back a
 //! point every two base turns, resting too, and Deep lungs, Steady breathing, and Second breath
 //! change it through the existing resource hooks.
@@ -42,46 +41,23 @@ fn scores(w: &mut World, score: u8) {
 }
 
 #[test]
-fn the_warrior_holds_it_from_level_one_by_charge_and_the_others_do_not() {
-    let content = world("warrior").content.clone();
-    assert!(
-        content.talents().id("trained_wind").is_none(),
-        "Trained wind is gone"
+fn a_new_character_holds_it_full() {
+    // A wizard (no talent of theirs grants or spends stamina), with their kit and creation
+    // picks, which raise this one's Toughness.
+    let content = world("wizard").content.clone();
+    let spec: CharacterSpec = "human,male,wizard".parse().expect("a character");
+    let w = World::start_run(content, "showcase", None, Some(&spec), None, true).expect("world");
+    let shown = (w.perception().own_resources().into_iter()).find(|r| r.resource == stamina(&w));
+    assert_eq!(
+        shown.map(|r| r.value),
+        Some(max(&w)),
+        "as the player is shown it"
     );
-    let start = |class: &str| {
-        let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
-        World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world")
-    };
-    let w = start("warrior");
-    assert_eq!(w.player_level(), 1);
-    assert!(w.state.player().talents.holds("charge", None));
-    assert_eq!(held(&w), Some(max(&w)), "the warrior holds stamina, full");
-    for class in [
-        "berserker",
-        "paladin",
-        "ranger",
-        "ascetic",
-        "thief",
-        "bard",
-        "wizard",
-        "priest",
-        "witch",
-        "druid",
-        "commoner",
-        "merchant",
-    ] {
-        let w = start(class);
-        assert!(w.state.character.is_some());
-        assert_eq!(held(&w), None, "{class} holds none");
-    }
 }
 
 #[test]
 fn a_berserker_holds_rage_and_stamina_at_once() {
     let mut w = world("berserker");
-    // Stamina as the first weapon active a rank teaches grants it.
-    let (player, id) = (w.state.player, stamina(&w));
-    w.grant_resource(player, id);
     run(&mut w, "use:rage");
     let rage = w.content().resource_id("rage").expect("rage");
     assert!(w.state.player().resources.get(rage).is_some(), "raging");
@@ -150,26 +126,6 @@ fn steady_breathing_brings_it_back_half_again_as_fast() {
     run(&mut twin, "wait*4");
     assert_eq!(held(&twin), Some(2));
     assert_eq!(held(&w), Some(3));
-}
-
-#[test]
-fn an_old_save_of_a_fighter_is_granted_the_pool_on_load() {
-    let mut w = world("warrior");
-    reach(&mut w, 4);
-    let mut state = w.state().clone();
-    let id = stamina(&w);
-    let player = state.player;
-    let actor = state.actors.get_mut(&player).expect("player");
-    assert!(actor.resources.remove(id));
-    let restored = World::from_state(w.content.clone(), state).expect("restores");
-    // At its start: full by the data (a magic item's more, a story's ring, is not filled).
-    let level = restored.player_level();
-    let start = (restored.state.player()).resource_start(restored.content(), id, level);
-    assert_eq!(held(&restored), Some(start), "granted on load");
-    assert!(start <= max(&restored));
-    let bytes = crate::save::encode(&restored);
-    let loaded = crate::save::decode(&bytes, w.content.clone()).expect("loads");
-    assert_eq!(loaded.state(), restored.state());
 }
 
 #[test]

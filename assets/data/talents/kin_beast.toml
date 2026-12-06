@@ -1,0 +1,9 @@
+# The kin talent of beasts (rules/polymorph.toml `[derive] kin`): a beast's species table holds it.
+[[talent]]
+id = "kin_beast"
+name = "Kin of beasts"
+tree = "racial"
+granted = true
+description = "Beasts take you for one of their own: they leave you be until you attack one of their kind."
+effects = [{ kind = "kin_to", tag = "beast" }]
+systems = ["factions"]

@@ -236,6 +236,9 @@ mod smite;
 mod somatic;
 mod song;
 pub mod sound;
+mod species;
+#[cfg(test)]
+mod species_tests;
 mod spell;
 mod spell_component;
 mod spell_def;
@@ -513,6 +516,7 @@ pub use smite::SmiteRules;
 pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
+pub use species::{Species, SpeciesRules};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{
@@ -813,7 +817,7 @@ pub struct Content {
     /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend);
     /// none without the file, when it never grows.
     stipend: Option<StipendRules>,
-    /// What a merchant's investment pays and costs (`data/rules/invest.toml`: Invest); none without
+    /// What investing pays and costs (`data/rules/invest.toml`); none without
     /// the file, when no one invests.
     invest: Option<InvestRules>,
     /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron); none
@@ -917,6 +921,11 @@ pub struct Content {
     /// The altars' kinds and weights (`data/altars.toml`; the defaults without it).
     altars: Altars,
     races: Races,
+    /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
+    /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
+    species: Vec<Option<RaceDef>>,
+    /// How those tables were derived (`[derive]`), for the wiki; `None` without the file.
+    species_rules: Option<SpeciesRules>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,
@@ -1339,6 +1348,8 @@ impl Content {
         talent::check_trades(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_slots(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_kin(&content).map_err(|m| ContentError::new("data/talents", m))?;
+        // The species tables after the creatures and the talents their kin names.
+        content.load_species(files.get_optional("data/rules/polymorph.toml"))?;
         foes::check_carried(&content)?;
         spell_def::check_effects(&content).map_err(|m| ContentError::new("data/spells", m))?;
         breath::check_effects(&content)?;

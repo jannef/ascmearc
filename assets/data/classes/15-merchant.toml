@@ -12,7 +12,6 @@ weapon_skills = { daggers = 10 }
 abilities = [
     { level = 1, talent = "haggler" },
     { level = 1, talent = "invest" },
-    { level = 6, talent = "deep_pockets" },
     { level = 6, talent = "pack_mule" },
     { level = 12, talent = "merchants_eye" },
 ]

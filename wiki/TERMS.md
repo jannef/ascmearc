@@ -49,7 +49,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A race | `races.md#race-ID` | `races.md#race-half-elf` |
 | A faith (the Mynster, the Howl, …) | `character.md#faith-ID` | `character.md#faith-elder-light` |
 | A weapon skill | `weapon-skills.md#weapon-skill-ID` | `weapon-skills.md#weapon-skill-long-blades` |
-| A school of magic (Evocation, Restoration, …) | `schools.md#school-ID` | `schools.md#school-evocation` |
+| A school of magic (Evocation, Conjuration, …) | `schools.md#school-ID` | `schools.md#school-evocation` |
 | A weapon skill's ability (Lunge, Sunder, …) | `weapon-skills.md#weapon-ability-ID` | `weapon-skills.md#weapon-ability-lunge` |
 | A fighting style | `fighting-styles.md#style-ID` | `fighting-styles.md#style-sword-and-board` |
 | A fighting style's ability (Riposte, False lead, …) | `fighting-styles.md#style-ability-ID` | `fighting-styles.md#style-ability-riposte` |
@@ -407,7 +407,8 @@ above.
 | Ceolred, the smith's apprentice (explains the materials) | `npcs.md#ceolred-the-smiths-apprentice` |
 | Goodwill (a town's, cheaper services) | `npcs.md#goodwill` |
 | The aristocrat's stipend, their servant in Cēaptūn | `class-aristocrat.md#stipend` |
-| The merchant's investment, their business partner in Cēaptūn | `class-merchant.md#invest` |
+| Investing, a stake with Factor Wulfrun in Cēaptūn | `shops.md#investing` |
+| Shrewd investor, the merchant's better return | `class-merchant.md#invest` |
 | The craftsperson's patron, a commission | `patron.md`, `patron.md#what-does-the-patron-want` |
 | The pedlar's offer, his wares | `npcs.md#the-pedlars-offer` |
 | Quest, quest log | `quests.md`, `quests.md#the-quest-log` |

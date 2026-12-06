@@ -278,7 +278,7 @@ pub(super) fn restock(content: &Content) -> String {
     let scale = rules.invest;
     let _ = writeln!(
         out,
-        "| A merchant's stake | plus {} for each {} gold it is worth, at most {} |",
+        "| Your stake with Factor Wulfrun | plus {} for each {} gold it is worth, at most {} |",
         hundredths(scale.step),
         scale.per,
         hundredths(scale.most)
@@ -315,7 +315,7 @@ pub(super) fn restock(content: &Content) -> String {
             };
             let _ = writeln!(
                 out,
-                "| {} | A merchant's stake | {share}{after} |",
+                "| {} | Your stake with Factor Wulfrun | {share}{after} |",
                 town.name
             );
         }

@@ -109,8 +109,8 @@
 #                 when the character is made, each the scroll of a spell of a difficulty below
 #                 `below_difficulty`, drawn uniformly among them (duplicates stack); carried, after
 #                 every kit line (the casters'; default none)
-#   abilities     the level table: `{ level = 6, talent = "fencing" }`
+#   abilities     the level table: `{ level = 6, talent = "pack_mule" }`
 #                 rows, lowest level first, each a talent the class gives at that level (a talent
 #                 of the `class` tree, ../talents/, or an ordinary one it hands out: the
-#                 aristocrat's Riposte); given as the level comes, never picked, and not given
+#                 merchant's Pack mule); given as the level comes, never picked, and not given
 #                 again to one who holds it already (default none); a talent is named once

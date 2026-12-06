@@ -45,7 +45,7 @@ Readers: `Content::weapon_abilities`, `weapon_ability(id)`, `weapon_ability_id(n
 ## Who has one
 
 `Actor::ability_value(content, skill)` is the value abilities read: the actor's own, raised by a
-`weapon` talent's `value` (Stylist, Fencing; `OffenceMods::weapon_benefit`, as benefits read it)
+`weapon` talent's `value` (Stylist; `OffenceMods::weapon_benefit`, as benefits read it)
 and by `ability_value` (Early mastery); an untrained skill stays 0. `Actor::weapon_abilities`
 lists what the values teach, each once, with the skill it is listed under (the first of its
 skills, in skill order, whose value teaches it), in skill order, value, path order: the menu's
@@ -176,9 +176,8 @@ by `Actor::defence` on top of the Shield category while it is above 0: a status'
 to the shield's own instead of competing with it) and `attack_cost = 125`
 (`StatusDef::attack_cost`, `Effects::slow_attack`, multiplied into `attack_price`).
 
-**The pool**: `fight.rs::grant_stamina`, from `ranks_news`, holds stamina (`focus::hold`) for
-the player without it when the abilities they now know include an active they did not before;
-the line "You learn to pace your breath." follows that active's "You have learned the lunge."
+**The pool**: every character holds stamina from creation (`docs/dev/resources.md` "Held by
+everyone").
 
 ## The menu, the news, the dev value
 

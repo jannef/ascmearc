@@ -393,7 +393,7 @@ pub struct WorldState {
     /// (`world/classes/stipend.rs`).
     #[serde(default, skip_serializing_if = "classes::stipend::Stipend::is_empty")]
     pub(crate) stipend: classes::stipend::Stipend,
-    /// A merchant's stake with their business partner (`world/classes/invest.rs`).
+    /// The player's stake with the business partner (`world/classes/invest.rs`).
     #[serde(default, skip_serializing_if = "classes::invest::Fund::is_empty")]
     pub(crate) fund: classes::invest::Fund,
     /// A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
@@ -832,6 +832,8 @@ impl World {
         let mut world = Self::begin(content, scenario, seed, character, name, kit)?;
         if !world.started_with_kit() && !own.is_empty() {
             world.take_scenario_picks(&own)?;
+            // Stamina full again by what the picks made of it (a Toughness gift, Deep lungs).
+            world.hold_everyones_pool();
             *world.perception =
                 Perception::compute(&world.state, &world.content, &mut world.lights);
         }
@@ -839,6 +841,7 @@ impl World {
             world.take_creation(&own)?;
             world.tell_background();
             world.player_mut().mana = world.state.player().max_mana(&world.content);
+            world.hold_everyones_pool();
             *world.perception =
                 Perception::compute(&world.state, &world.content, &mut world.lights);
             world
@@ -1103,6 +1106,8 @@ impl World {
         world.bring_familiar();
         // Music's songs bring the pools they are paid in (Inspire's inspiration).
         world.hold_song_pools();
+        // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
+        world.hold_everyones_pool();
         world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive.
         world.look_round();
@@ -1556,7 +1561,7 @@ impl World {
             self.give_back_flashes(flashes);
         }
         self.state.listening = None;
-        // A merchant's stake takes every week's return begun meanwhile (`invest.rs`).
+        // The player's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);
         if !self.run_over() {

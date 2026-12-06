@@ -37,7 +37,11 @@
 //! vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
 //! pocket to the middle (`reach.rs`); deer may graze, and a wild beast of the land roam (a
 //! forest's boar, a dense forest's lynx, the hills' badger). An attempt that fails validation is
-//! discarded and the next attempt's stream used. Integer-only; no hash-map iteration.
+//! discarded and the last attempt made, on its own stream: it joins every pocket whatever lies
+//! between and is checked only for that, so it never fails (`reach::join`'s `last`). What is
+//! counted per area (the land's pond, ruins, and herd, the scattered trees and rocks) is counted
+//! per 80 × 40 cells, so a square of another size has as many per cell. Integer-only; no
+//! hash-map iteration.
 
 mod cover;
 mod fall;
@@ -54,7 +58,7 @@ pub(crate) use kit::Kit;
 pub use ports::{Port, PortKind};
 pub use reach::{arrival, arrival_opposite};
 
-use super::{GenError, MAX_ATTEMPTS, out_and_back};
+use super::{GenError, out_and_back};
 use crate::content::{
     Content, CreatureId, CreatureSpawn, EdgeExit, FieldLevels, LandDef, LandKind, Landscape,
     LevelKind, LevelTemplate, LocalArea, TerrainId,
@@ -68,6 +72,10 @@ use std::collections::BTreeMap;
 
 /// Width and height of a local area.
 pub const SIZE: (i32, i32) = (80, 40);
+
+/// A square's attempts: its first, and if that fails validation the last, which cannot
+/// (docs/design/continuous-world.md §8.6): so no square takes more than twice the work of one.
+const ATTEMPTS: u32 = 2;
 
 /// What the overworld says about a local area: its land, and what lies around its cell.
 #[derive(Clone, Debug)]
@@ -89,6 +97,8 @@ pub(super) struct Setting {
     pub crossings: Vec<Dir>,
     /// Where the area lies in the world: the run seed and its top-left cell's world coordinates.
     pub world: World,
+    /// The square's width and height in cells ([`SIZE`] in the game).
+    pub size: (i32, i32),
 }
 
 /// Whether the overworld's road runs diagonally from cell `p` to cell `q`: `p` is a road cell
@@ -147,8 +157,8 @@ fn road_land(
 }
 
 impl Setting {
-    fn read(content: &Content, area: &LocalArea<'_>, seed: u64) -> Self {
-        let (w, h) = SIZE;
+    fn read(content: &Content, area: &LocalArea<'_>, seed: u64, size: (i32, i32)) -> Self {
+        let (w, h) = size;
         let mut setting = Setting {
             landscape: area.landscape,
             ground: area.ground,
@@ -161,6 +171,7 @@ impl Setting {
                 seed,
                 origin: Pos::new(area.pos.x * w, area.pos.y * h),
             },
+            size,
         };
         let levels = |land: Landscape| content.lands().get(land).map(|d| d.levels);
         for dir in Dir::ALL {
@@ -229,12 +240,44 @@ pub(super) fn generate(
     effort: &mut super::Effort,
     requested: &[Port],
 ) -> Result<super::Terrain, GenError> {
-    effort.size = SIZE;
+    make(content, (campaign, seed), id, effort, (requested, SIZE))
+}
+
+/// [`super::generate_measured`] for the local area `id` (`local:x,y`) made `size` cells instead
+/// of [`SIZE`] (`ascmearc-cli sweep --time --area-size`; the continuous world's squares,
+/// docs/design/continuous-world.md §3.1): the same world fields and ports, at that size, its
+/// contents drawn for a finder with `finder`.
+pub fn generate_sized(
+    content: &Content,
+    at: (&str, u64),
+    id: &str,
+    size: (i32, i32),
+    finder: crate::magic::loot::Finder,
+) -> (Result<LevelTemplate, GenError>, super::Effort) {
+    let visit = super::Visit {
+        finder,
+        ..super::Visit::default()
+    };
+    let mut effort = super::Effort::default();
+    let made = make(content, at, id, &mut effort, (&[], size))
+        .map(|terrain| super::contents(content, terrain, &visit));
+    (made, effort)
+}
+
+/// [`generate`] at `size`.
+fn make(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    id: &str,
+    effort: &mut super::Effort,
+    (requested, size): (&[Port], (i32, i32)),
+) -> Result<super::Terrain, GenError> {
+    effort.size = size;
     let area = content
         .local_area(campaign, id)
         .ok_or_else(|| GenError::NotAGeneratedLevel(id.to_string()))?;
     let kit = Kit::resolve(content).map_err(GenError::Content)?;
-    let setting = Setting::read(content, &area, seed);
+    let setting = Setting::read(content, &area, seed, size);
     let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
     let routed = ports::route(content, &area, &setting, &streams);
     let ports = ports::overridden(routed, requested);
@@ -249,15 +292,19 @@ pub(super) fn generate(
         )),
         None => None,
     };
-    for attempt in 0..MAX_ATTEMPTS {
+    for attempt in 0..ATTEMPTS {
         effort.attempts = attempt + 1;
+        // The last attempt cannot fail (docs/design/continuous-world.md §8.6): it joins every
+        // pocket whatever lies between, and is checked only for what a seamless world needs.
+        let last = attempt + 1 == ATTEMPTS;
         let mut rng = Rng::map(seed, id, attempt);
         let draws = (&mut courses(seed, id), &mut rng);
         let course = (&ports[..], streams);
-        let Some((land, start)) = build(content, kit, (&setting, def, beast), course, draws) else {
+        let land = (&setting, def, beast);
+        let Some((land, start)) = build(content, kit, land, course, (draws, last)) else {
             continue;
         };
-        let template = LevelTemplate {
+        let mut template = LevelTemplate {
             id: id.to_string(),
             name: capitalized(&content.terrain(area.terrain).name),
             arrival: None,
@@ -303,12 +350,24 @@ pub(super) fn generate(
             seals: Default::default(),
             no_teleport: false,
         };
-        if reach::validate(&template, content, &ports).is_ok() {
+        if last {
+            let route = |c: &CreatureSpawn| crate::content::validate_route(&template, content, c);
+            let kept: Vec<CreatureSpawn> = (template.creatures.iter())
+                .filter(|c| route(c).is_ok())
+                .cloned()
+                .collect();
+            template.creatures = kept;
+        }
+        let valid = match last {
+            true => reach::validate_joined(&template, content),
+            false => reach::validate(&template, content, &ports),
+        };
+        if valid.is_ok() {
             // Ruins may hold loot; the land holds none of its own.
             return Ok(super::Terrain::local(seed, template, land.loot));
         }
     }
-    Err(GenError::Exhausted(MAX_ATTEMPTS))
+    Err(GenError::Exhausted(ATTEMPTS))
 }
 
 /// The ports the routers give the local area `id` (`local:x,y`) of campaign `campaign`'s
@@ -318,7 +377,7 @@ pub fn ports(content: &Content, (campaign, seed): (&str, u64), id: &str) -> Vec<
     let Some(area) = content.local_area(campaign, id) else {
         return Vec::new();
     };
-    let setting = Setting::read(content, &area, seed);
+    let setting = Setting::read(content, &area, seed, SIZE);
     let streams = fall::Fall::of(content, area.overworld, seed).at(area.pos);
     ports::route(content, &area, &setting, &streams)
 }
@@ -335,15 +394,16 @@ type Roaming = (CreatureId, (i32, i32));
 /// One attempt, its courses drawn from `courses` (the same stream in every attempt) and the rest
 /// from `rng` (the attempt's), its streams, road, and ways crossing the sides at `ports`, a
 /// spring rising in it and its streams ending in a pond as `(spring, pond)` say: the land and its
-/// start (the middle, for arrivals not from a side).
+/// start (the middle, for arrivals not from a side). The `last` attempt always has both
+/// ([`reach::join`]).
 fn build<'c>(
     content: &'c Content,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
-    (courses, rng): (&mut Rng, &mut Rng),
+    ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
 ) -> Option<(Land<'c>, Pos)> {
-    let mut land = Land::new(content, kit, setting.world, setting.ground, SIZE);
+    let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
     water::sides(&mut land, setting);
     water::streams(&mut land, courses, ports, streams);
     let junction = road::lay(&mut land, courses, &setting.roads, ports);
@@ -351,10 +411,11 @@ fn build<'c>(
     ports::lay(&mut land, ports);
     land.seal_rim();
     glade(&mut land, rng, features.kind, features.glade);
-    if rng.chance(features.pond) {
+    // The land's counts are per 80 × 40 cells: a bigger square has as many per cell.
+    for _ in 0..land.per_cells_chance(rng, features.pond) {
         water::pond(&mut land, rng, (4, 8));
     }
-    if rng.chance(features.ruins) {
+    for _ in 0..land.per_cells_chance(rng, features.ruins) {
         ruins(&mut land, rng);
     }
     cover::grow(&mut land, setting, features.kind, rng);
@@ -365,13 +426,22 @@ fn build<'c>(
         reach::trail(&mut land, rng, junction, side);
     }
     reach::close_corners(&mut land);
-    let start = reach::start(&land)?;
-    reach::join(&mut land, start)?;
-    let deer = rng.range(features.deer.0, features.deer.1);
+    let start = match reach::start(&land) {
+        Some(start) => start,
+        // The last attempt: nothing open off the rim, so the middle is cleared for the start.
+        None if last => {
+            let middle = land.center();
+            land.set(middle, land.ground);
+            middle
+        }
+        None => return None,
+    };
+    reach::join(&mut land, start, last)?;
+    let deer = land.per_cells(rng.range(features.deer.0, features.deer.1));
     graze(&mut land, rng, kit.deer, deer, start);
     // After the deer, so an area's land and herd are what they were before the beasts came.
     if let Some((beast, (lo, hi))) = beast {
-        let count = rng.range(lo, hi);
+        let count = land.per_cells(rng.range(lo, hi));
         graze(&mut land, rng, beast, count, start);
     }
     Some((land, start))
@@ -496,6 +566,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod square_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

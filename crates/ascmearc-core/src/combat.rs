@@ -267,7 +267,7 @@ pub struct Profile {
     /// How many times a sneak attack rolls the damage, times the critical's (1: not a sneak
     /// attack; `World::sneak_profile`, `world/combat/ambush.rs`). Never capped.
     pub sneak: u32,
-    /// Added to the roll that confirms a critical, on top of the to-hit (Peerless).
+    /// Added to the roll that confirms a critical, on top of the to-hit (Bane-eyed).
     pub confirm: i32,
     /// Every hit is a critical, with no confirmation roll (Vital strike, Sic 'em's Savage).
     pub sure_critical: bool,
