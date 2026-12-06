@@ -246,7 +246,7 @@ above.
 | The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
-| The price of a prayer (piety it costs), half at an altar of your own faith | `prayer.md#the-price` |
+| The price of a prayer (piety it costs), half at an altar of your own faith, Ordained (the priest's cheaper prayer) | `prayer.md#the-price` |
 | Strain, a god tired of being asked | `prayer.md#strain` |
 | Divine wrath, the one table of a god's punishment | `prayer.md#divine-wrath`, a row: `prayer.md#wrath-ID` |
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
@@ -256,6 +256,7 @@ above.
 | What pleases a god, the deeds of each faith | `piety.md#what-pleases-your-god` |
 | Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | Worship: praying at your own altar with nothing to ask | `piety.md#worship` |
+| Anointed (the paladin's faster piety) | `piety.md#anointed` |
 | Offerings, sacrifice: things laid on your own altar | `altars-forges-springs.md#offerings` |
 | Offences, an offering that insults a god | `altars-forges-springs.md#offences` |
 | The living offered on an altar | `altars-forges-springs.md#the-living` |

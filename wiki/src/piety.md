@@ -123,6 +123,19 @@ prayer with nothing to answer is still refused, and a silent god still says noth
 > worships at a hallowed altar, for 10 each time. After two days she stands at 8, and she is
 > Heard again.
 
+## Anointed
+
+A [paladin](class-paladin.md#abilities) is Anointed: every gain in piety is 25 % more, rounded
+down. A gain of 3 or less is not raised at all. It counts for every gain: [deeds](#what-pleases-your-god),
+[kills](#kills), [worship](#worship), and [offerings](altars-forges-springs.md#offerings). Worship
+still stops at its cap. A loss is never made bigger, and the [price](prayer.md#the-price) of a
+prayer is the same.
+
+> **Example: a paladin of the Mynster.** A paladin of the Mynster starts at 0. A consecration,
+> worth 10 to the Mynster, brings her 12. Her worship brings 12 a day instead of 10. Offerings
+> worth 100 gold, which buy 10 piety, bring her 12. A deed worth 3, such as making peace, still
+> brings 3.
+
 ## What piety does not touch
 
 Piety never takes anything away from you, and nothing the story needs asks for it. It bars no

@@ -26,8 +26,9 @@
 //!   The curse and identify uses are the temple's services (`World::decurse`, `World::identify`
 //!   on every stack not known), which name each thing: their line comes first.
 //!   Then the **price** is taken off the player's piety with their god
-//!   (`Price::at` of the piety the prayer found, times the place's percent, rounded up:
-//!   `[place] own` at an altar of their own faith), whole even below 0; and the strain rises by
+//!   (`Price::at` of the piety the prayer found, times the place's percent and the player's
+//!   talents' (Ordained's `prayer_price`), rounded up once: `[place] own` at an altar of their
+//!   own faith), whole even below 0; and the strain rises by
 //!   `strain`. A prayer that found the strain above `patience` asked too much: after all that,
 //!   the god's wrath falls (`wrath.rs`, [`Trigger::Weary`], the face's `weary` line).
 //!
@@ -341,10 +342,13 @@ impl World {
     }
 
     /// What a prayer to `faith` costs now at the place's `percent` (module docs): the price of
-    /// the piety it finds, the place's share of it rounded up.
+    /// the piety it finds, the place's share of it and the talents' (Ordained), rounded up.
     fn prayer_price(&self, rules: &PrayerRules, faith: FaithId, percent: u16) -> i32 {
         let whole = i64::from(rules.price.at(self.piety_score(faith)));
-        i32::try_from((whole * i64::from(percent) + 99) / 100).unwrap_or(i32::MAX)
+        let mods = self.state.player().talent_mods(&self.content);
+        let talents = i64::from(mods.faith.prayer_price.unwrap_or(100));
+        let share = whole * i64::from(percent) * talents;
+        i32::try_from((share + 9_999) / 10_000).unwrap_or(i32::MAX)
     }
 
     /// The strain of the player's prayers now (0 without the rules or a prayer yet).
