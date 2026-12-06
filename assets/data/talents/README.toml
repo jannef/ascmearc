@@ -234,14 +234,13 @@
 #                                 identified, wielded in a free main hand, else carried (the
 #                                 stream character/fathers-sword/<character>)
 #   trade { skill, dice, tools }  handed out once, as it is taken (a Crafts trade): the skill
-#                                 trained at `dice` plus the holder's trade_bonus, then `tools`,
+#                                 trained at `dice`, then `tools`,
 #                                 kit lines as ../classes/ write them (`"piece:steel*3"`,
 #                                 `{ wield = "pick_axe" }`), each carried, worn, or wielded, their
 #                                 labelled types known (the stream
 #                                 character/trade/<character>/<skill>); the skill stays a trade
 #                                 of the holder's: a level-up roll on it throws the die one step
 #                                 up, as a class's known-for skill does
-#   trade_bonus { value }         added to the dice of each trade it takes as it is handed down
 #   eye_for_make                  item descriptions read the item's make: what salvage would
 #                                 give, the improvements left, how hard its stuff is to work
 #   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
