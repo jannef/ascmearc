@@ -1,26 +1,46 @@
-//! Malison (#905; `world/magic/malison.rs`, `caster.rs::lore_blow`): the
-//! witch's at 18. The bite: a creature under a hex takes 3 more from her blows and her spells
-//! (Poison lore's +2 on the poisoned lands with spells too); none on an unhexed one. The tithe:
-//! a creature dying under a hex of hers, by any cause and anyone's hand, pays her half its level
-//! in mana (at least 1, to her maximum), never for her own death; no draws.
+//! The tithe (`world/magic/malison.rs`), a fiend familiar's (tier 3): while her familiar of
+//! that tier lives, a creature dying under a hex of hers, by any cause and anyone's hand, pays her
+//! its level over the tier's `tithe` in mana (at least 1, to her maximum), never for her own
+//! death; no draws. And `caster.rs::lore_blow` with a spell: Poison lore's bite on the poisoned
+//! lands with Blight too.
 
-use crate::combat::{Blow, Strike};
+use crate::combat::Strike;
 use crate::damage::Damage;
 use crate::test_support::draws;
 use crate::test_support::run;
 use crate::test_support::spoken;
-use crate::world::classes::class_active_tests::{reach, world};
+use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
-/// A witch with Malison (and nothing else of the witch's beyond her kit), alone on the level,
-/// with mana to spare.
+/// A witch with a fiend familiar (of tier 3) and no one else on the level.
 fn witch() -> World {
     let mut w = world("witch");
-    w.player_mut().talents.take("malison", None);
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
+    w.give_familiar();
+    w.set_familiar_tier(3);
     w
+}
+
+/// What the tithe pays for a creature of type `creature` dying under her hex: its level over
+/// the fiend tier's `tithe`, at least 1.
+fn owed(w: &World, creature: &str) -> i32 {
+    let content = w.content();
+    let rules = content.familiars().expect("familiars.toml");
+    let per = rules.powers(3).tithe.expect("tier 3 tithes");
+    let level = content
+        .creature(content.creature_id(creature).expect(creature))
+        .level;
+    i32::from((level / per).max(1))
+}
+
+/// Midway through level 30, so a kill's experience brings no level and its mana.
+fn seasoned(w: &mut World) {
+    let content = w.content().clone();
+    let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
+    let rules = content.experience();
+    w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
 }
 
 /// A `creature` `dx` cells east of the player (50 hit points), seen; its id.
@@ -55,77 +75,6 @@ fn told(w: &World) -> bool {
         .any(|n| n == "The hex comes home.")
 }
 
-#[test]
-fn the_witch_gains_it_at_eighteen() {
-    let mut w = world("witch");
-    let def = w.content().class("witch").expect("witch");
-    let at = (def.abilities.iter()).find(|(_, t)| t == "malison");
-    assert_eq!(at.map(|(level, _)| *level), Some(18));
-    let id = w.content().talents().id("malison").expect("the talent");
-    assert!(w.content().talents().get(id).granted, "never picked");
-    reach(&mut w, 17);
-    assert!(!w.state.player().talents.has("malison"));
-    reach(&mut w, 18);
-    assert!(w.state.player().talents.has("malison"));
-}
-
-#[test]
-fn its_bite_names_every_hex_status() {
-    let w = witch();
-    let mods = w.state.player().talent_mods(w.content());
-    let bitten: Vec<StatusId> = (mods.offence.status_damage.iter())
-        .filter(|(_, v)| *v == 3)
-        .map(|(s, _)| *s)
-        .collect();
-    let mut hexes = w.content().hex_statuses().to_vec();
-    hexes.sort();
-    let mut bitten = bitten;
-    bitten.sort();
-    assert!(!hexes.is_empty());
-    assert_eq!(
-        bitten, hexes,
-        "a row of `malison.toml` for each hex a spell lays"
-    );
-    assert_eq!(mods.magic.hex_tithe, Some(2));
-}
-
-#[test]
-fn a_blow_bites_harder_on_the_hexed_and_more_for_each_hex() {
-    let mut w = witch();
-    let player = w.state.player;
-    let target = foe(&mut w, "kobold", 1);
-    let blow = Blow::plain(5, None);
-    assert_eq!(w.lore_blow(player, target, blow).damage, 5, "not hexed");
-    lay(&mut w, target, "ill_wished", None);
-    assert_eq!(
-        w.lore_blow(player, target, blow).damage,
-        8,
-        "any hex, anyone's"
-    );
-    lay(&mut w, target, "weakened", Some(player));
-    assert_eq!(w.lore_blow(player, target, blow).damage, 11, "two hexes");
-    let missed = Blow {
-        strike: Strike::Missed { by: None },
-        ..blow
-    };
-    assert_eq!(w.lore_blow(player, target, missed).damage, 5, "a miss");
-    w.player_mut().talents.forget("malison");
-    assert_eq!(w.lore_blow(player, target, blow).damage, 5, "without it");
-}
-
-#[test]
-fn a_spell_bites_harder_on_the_hexed() {
-    let mut w = witch();
-    let player = w.state.player;
-    let plain = foe(&mut w, "kobold", 2);
-    let hexed = foe(&mut w, "kobold", 3);
-    lay(&mut w, hexed, "sluggish", Some(player));
-    spell(&mut w, plain, 10);
-    spell(&mut w, hexed, 10);
-    assert_eq!(hp(&w, plain), 40);
-    assert_eq!(hp(&w, hexed), 37);
-}
-
 /// Hit points a kobold five cells east lost to the player's cast of Blight on it, after
 /// `prepare` (given the world and the kobold).
 fn blighted(talent: &str, prepare: impl Fn(&mut World, ActorId)) -> i32 {
@@ -143,39 +92,26 @@ fn blighted(talent: &str, prepare: impl Fn(&mut World, ActorId)) -> i32 {
 }
 
 #[test]
-fn blight_bites_harder_on_the_hexed_and_with_poison_lore_on_the_poisoned() {
+fn blight_bites_harder_with_poison_lore_on_the_poisoned() {
     let none = |_: &mut World, _: ActorId| {};
-    let player = |w: &World| w.state.player;
-    let plain = blighted("malison", none);
-    assert!(plain > 0, "Blight lands");
-    let hexed = blighted("malison", |w, t| lay(w, t, "drowsy", Some(player(w))));
-    assert_eq!(hexed - plain, 3);
     let plain = blighted("poison_lore", none);
+    assert!(plain > 0, "Blight lands");
     let poisoned = blighted("poison_lore", |w, t| lay(w, t, "poisoned", None));
     assert_eq!(poisoned - plain, 2, "Poison lore with a spell");
 }
 
 #[test]
-fn a_death_under_her_hex_pays_half_its_level() {
-    // A kobold (level 2) slain by her spell: 1; a lesser air elemental (10): 5.
-    for (creature, paid) in [("kobold", 1), ("lesser_air_elemental", 5), ("bat", 1)] {
-        let mut w = witch();
-        let player = w.state.player;
-        let target = foe(&mut w, creature, 2);
-        lay(&mut w, target, "ill_wished", Some(player));
-        // Midway through level 30, so the kill's experience brings no level and its mana
-        // (a human's 100 % reaches level 2 with the elemental since #2807).
-        let content = w.content().clone();
-        let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
-        let rules = content.experience();
-        w.state.experience =
-            (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
-        w.player_mut().mana = 0;
-        spell(&mut w, target, 500);
-        assert!(!w.state.actors.contains_key(&target), "slain");
-        assert_eq!(w.state.player().mana, paid, "{creature}");
-        assert!(told(&w));
-    }
+fn a_hexed_foe_dying_pays_mana_with_a_fiend_familiar() {
+    let mut w = witch();
+    let player = w.state.player;
+    let target = foe(&mut w, "lesser_air_elemental", 2);
+    lay(&mut w, target, "ill_wished", Some(player));
+    seasoned(&mut w);
+    w.player_mut().mana = 0;
+    spell(&mut w, target, 500);
+    assert!(!w.state.actors.contains_key(&target), "slain");
+    assert_eq!(w.state.player().mana, owed(&w, "lesser_air_elemental"));
+    assert!(told(&w));
 }
 
 #[test]
@@ -199,30 +135,27 @@ fn any_cause_pays_and_no_draw_is_made() {
         let rng = draws(&w);
         let when = w.state.time;
         w.dies(target, by, of, when, &mut Vec::new());
-        assert_eq!(w.state.player().mana, 1);
+        assert_eq!(w.state.player().mana, owed(&w, "kobold"));
         assert_eq!(draws(&w), rng, "no draws");
     }
 }
 
 #[test]
 fn a_sheeped_death_pays_by_its_own_kind() {
-    // A lesser air elemental (10) under her Sheep: 5, not a sheep's 1.
+    // A lesser air elemental under her Sheep: its own level's tithe, not a sheep's.
     let mut w = witch();
     let player = w.state.player;
     let target = foe(&mut w, "lesser_air_elemental", 2);
     lay(&mut w, target, "sheeped", Some(player));
-    let content = w.content().clone();
-    let factor = crate::content::Factor::of(&content, w.character().map(|c| &c.spec));
-    let rules = content.experience();
-    w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
+    seasoned(&mut w);
     w.player_mut().mana = 0;
     spell(&mut w, target, 500);
     assert!(!w.state.actors.contains_key(&target), "slain");
-    assert_eq!(w.state.player().mana, 5);
+    assert_eq!(w.state.player().mana, owed(&w, "lesser_air_elemental"));
 }
 
 #[test]
-fn no_tithe_without_her_hex_or_the_talent() {
+fn no_tithe_without_her_hex() {
     let mut w = witch();
     let player = w.state.player;
     let other = foe(&mut w, "kobold", 6);
@@ -239,12 +172,26 @@ fn no_tithe_without_her_hex_or_the_talent() {
         spell(&mut w, target, 500);
         assert_eq!(w.state.player().mana, 0, "{status} by {by:?}");
     }
-    w.player_mut().talents.forget("malison");
+    assert!(!told(&w));
+}
+
+#[test]
+fn no_tithe_with_a_lesser_familiar_or_none_alive() {
+    let mut w = witch();
+    let player = w.state.player;
+    w.set_familiar_tier(2);
+    let target = foe(&mut w, "kobold", 2);
+    lay(&mut w, target, "ill_wished", Some(player));
+    w.player_mut().mana = 0;
+    spell(&mut w, target, 500);
+    assert_eq!(w.state.player().mana, 0, "a greater familiar");
+    w.set_familiar_tier(3);
+    let familiar = w.familiar().expect("her familiar");
+    w.state.actors.remove(&familiar);
     let target = foe(&mut w, "kobold", 2);
     lay(&mut w, target, "ill_wished", Some(player));
     spell(&mut w, target, 500);
-    assert_eq!(w.state.player().mana, 0, "without the talent");
-    assert!(!told(&w));
+    assert_eq!(w.state.player().mana, 0, "a fiend familiar no more");
 }
 
 #[test]

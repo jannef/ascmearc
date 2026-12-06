@@ -586,9 +586,6 @@
 #                                 `[surrender]`; Surrender to hunger)
 #   status_damage { status, value }   its hits and its spells' damage on a creature suffering
 #                                 that status do value more
-#   hex_tithe { per_levels }      a creature dying under a hex it laid (any kill, any cause)
-#                                 gives it the creature's level / per_levels (1 to 10) in mana,
-#                                 at least 1, never past its maximum
 #   reprieve { once, status, stat, by, message }   once in its life (`once` names it), what
 #                                 would kill it (not starving or choking) leaves it at 1 hit
 #                                 point with the status, stat by lower for good, message said
@@ -640,9 +637,6 @@
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other
 #                                 too; never a hex (Hunter's bond)
-#   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
-#                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
-#                                 crosses
 #   cheaper_song { song, by }     song `song` (rules/songs.toml: the songs are the Music skill's
 #                                 uses, never a talent's) costs `by` (1 to 100) less of its
 #                                 resource or mana, never below 1 (Rousing song: Inspire)

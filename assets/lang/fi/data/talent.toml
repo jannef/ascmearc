@@ -354,9 +354,6 @@ description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, 
 [eyes_of_the_heights]
 description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.", of = "502ede" }
 
-[familiars_senses]
-description = { text = "Katsot apurieläimesi silmin ja haistat sen sieraimin, mikä väijyy pimeässä tai oven takana.", of = "d03c99" }
-
 [family_wealth]
 description = { text = "Synnyit rahaan: lähdet matkaan paljon suuremmalla kultamäärällä kuin useimmat, ja lisäksi muutama jalokivi.", of = "b2c32c" }
 
@@ -646,9 +643,6 @@ description = { text = "Voiman tikka, joka kiemurtelee jokaisen tiellään oleva
 
 [makers_mark]
 description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat ja korut ovat puolitoista kertaa arvokkaampia, mesenaattisi maksaa niistä enemmän, ja niihin mahtuu yksi lumous lisää.", of = "eb6a3d" }
-
-[malison]
-description = { text = "Noitumasi olento kärsii enemmän iskuistasi ja loitsuistasi, ja kun se kuolee noituutesi alla, noituus palaa sinulle manana.", of = "f2d2b5" }
 
 [many_eyed]
 description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, eikä juuri mikään jää sinulta huomaamatta, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "a3e0dd" }

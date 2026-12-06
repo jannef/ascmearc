@@ -1,5 +1,5 @@
 //! The familiar (`data/familiars.toml`): the beasts each familiar spell's tier calls, the growth
-//! table of the small beasts only a familiar is, and the rules in words.
+//! table of the small beasts only a familiar is, the tiers, and the rules in words.
 
 use super::companions::{beast, growth_table};
 use super::util::{Term, link};
@@ -11,6 +11,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("familiar-beasts.md", beasts),
     ("familiar-growth.md", growth),
     ("familiar-rules.md", rules),
+    ("familiar-tiers.md", tiers),
 ];
 
 /// The beasts the first tier's spell calls, by the caster's race.
@@ -49,6 +50,47 @@ pub(super) fn growth(content: &Content) -> String {
     growth_table(content, &beasts)
 }
 
+/// The familiar spells' tiers: the spell, the beasts of the tiers above the first (the first's
+/// are by race, `beasts`), and what each adds.
+pub(super) fn tiers(content: &Content) -> String {
+    let Some(rules) = content.familiars() else {
+        return String::new();
+    };
+    let mut out = String::from("| Tier | Spell | Beasts | Adds |\n|---|---|---|---|\n");
+    for (at, tier) in rules.tiers.iter().enumerate() {
+        let number = u8::try_from(at + 1).unwrap_or(u8::MAX);
+        let spell = (content.spells().iter())
+            .find(|s| s.effect.familiar == Some(number))
+            .map_or(String::new(), |s| link(Term::Spell, &s.id, &s.name));
+        let beasts = if tier.by_race.is_empty() {
+            let list: Vec<String> = tier.list.iter().map(|&b| beast(content, b)).collect();
+            list.join(", ")
+        } else {
+            "by your race (below)".to_string()
+        };
+        let mut adds = Vec::new();
+        if number == 1 {
+            adds.push("the touch, the hunt".to_string());
+        }
+        if tier.adds.senses {
+            adds.push("[its senses](#a-greater-familiars-senses)".to_string());
+        }
+        if tier.adds.bite > 0 {
+            adds.push("[the bite](#the-bite)".to_string());
+        }
+        if tier.adds.tithe.is_some() {
+            adds.push("[the tithe](#the-tithe)".to_string());
+        }
+        let _ = writeln!(
+            out,
+            "| {number} | {spell} | {beasts} | {} |",
+            adds.join(", ")
+        );
+    }
+    out.push_str("\nEach tier also has every power of the tiers below it. The beast's level is in brackets.\n");
+    out
+}
+
 /// The familiar's rules in words and numbers.
 pub(super) fn rules(content: &Content) -> String {
     let Some(r) = content.familiars() else {
@@ -78,9 +120,25 @@ pub(super) fn rules(content: &Content) -> String {
         (
             "Its nose",
             format!(
-                "with [Familiar's senses](#familiars-senses), it finds foes for its master \
-                 within {} cells, or its kind's Nose where that is farther",
+                "for the master of a [greater familiar](#a-greater-familiars-senses), it finds \
+                 foes within {} cells, or its kind's Nose where that is farther",
                 r.nose
+            ),
+        ),
+        (
+            "The bite",
+            format!(
+                "a greater familiar's hit does {} more damage to a creature under a hex of its \
+                 master's",
+                r.powers(u8::MAX).bite
+            ),
+        ),
+        (
+            "The tithe",
+            format!(
+                "while a fiend familiar lives, a creature dying under its master's hex pays her \
+                 its level divided by {} in mana (rounded down, at least 1)",
+                r.powers(u8::MAX).tithe.unwrap_or(1)
             ),
         ),
         (

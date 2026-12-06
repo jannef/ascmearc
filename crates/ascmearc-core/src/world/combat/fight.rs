@@ -1066,6 +1066,8 @@ impl World {
         });
         self.ambushed((attacker, target), unseen, blow);
         let blow = blow.map(|b| self.lore_blow(attacker, target, b));
+        // A greater familiar's bite at what its master hexed (`familiar.rs`).
+        let blow = blow.map(|b| self.familiar_bite(attacker, target, b));
         // Holy wrath's die (`smite.rs`).
         let blow = blow.map(|b| self.holy_wrathed(attacker, target, b));
         // Lēohtfōt's momentum, on a bare-handed blow (`gather.rs`).

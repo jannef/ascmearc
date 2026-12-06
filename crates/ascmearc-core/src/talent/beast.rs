@@ -19,9 +19,6 @@ pub enum BeastEffect {
     /// It sees what its companion sees, by its companion's eyes and nose (Hunter's bond; the
     /// second viewpoint in `Perception::compute`).
     SharedSight,
-    /// It sees what its familiar sees, by its familiar's eyes and nose (Familiar's senses; the same
-    /// second viewpoint, `familiars.toml`'s `nose` at the least); no buff crosses.
-    FamiliarSenses,
     /// A buff status that lands on it or its companion lands on the other too (Hunter's bond;
     /// `world/allies/bond.rs`); never a hex.
     SharedBuffs,
@@ -39,10 +36,9 @@ pub enum BeastEffect {
 impl BeastEffect {
     /// The `kind`s of the data that are beast effects, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`BeastEffect`]).
-    pub const KINDS: [&'static str; 8] = [
+    pub const KINDS: [&'static str; 7] = [
         "beast_friend",
         "companion",
-        "familiar_senses",
         "kin_to",
         "pack_tactics",
         "shared_buffs",
@@ -60,8 +56,6 @@ pub struct BeastMods {
     pub tame: i32,
     /// It sees what its companion sees (Hunter's bond; `Perception::compute`).
     pub shared_sight: bool,
-    /// It sees what its familiar sees (Familiar's senses; `Perception::compute`).
-    pub familiar_senses: bool,
     /// Its buffs and its companion's are shared (Hunter's bond; `world/allies/bond.rs`).
     pub shared_buffs: bool,
     /// To hit on its melee blows and its companion's at a creature beside them both (Pack
@@ -80,7 +74,6 @@ impl BeastMods {
             BeastEffect::Companion => self.companion = true,
             BeastEffect::Tame { bonus } => self.tame += *bonus,
             BeastEffect::SharedSight => self.shared_sight = true,
-            BeastEffect::FamiliarSenses => self.familiar_senses = true,
             BeastEffect::SharedBuffs => self.shared_buffs = true,
             BeastEffect::PackTactics { to_hit } => self.pack_tactics += *to_hit,
             BeastEffect::BeastFriend => self.beast_friend = true,
@@ -118,13 +111,12 @@ mod tests {
                 BeastEffect::Companion
                 | BeastEffect::Tame { .. }
                 | BeastEffect::SharedSight
-                | BeastEffect::FamiliarSenses
                 | BeastEffect::SharedBuffs
                 | BeastEffect::PackTactics { .. }
                 | BeastEffect::BeastFriend
                 | BeastEffect::KinTo { .. } => {}
             }
         }
-        assert_eq!(seen.len(), 8, "one kind a variant");
+        assert_eq!(seen.len(), 7, "one kind a variant");
     }
 }

@@ -106,11 +106,12 @@ issue how it interacts with mana**, and hooks in at the one place below.
   `spend_mana`), and so does a caster's every spell (`world/creatures/creature_cast.rs`, #1102: its type's
   `mana` sized for a handful of its main spell; out of it, it fights). Creature gear never changes after it is made (stealing takes no worn
   thing), so no creature's mana needs `keep_mana_within_max`.
-- **A hex's tithe** (Malison, #905): `World::hex_tithe(slain)` (`world/magic/malison.rs`), from
-  `World::dies` for any creature's death (every cause, anyone's hand, no range), before the
-  creature leaves: if it is under a hex of the player's (`Content::hex_statuses()`, `Effect::by`
-  the player) and the player holds `hex_tithe`, their mana rises by the creature type's level /
-  `per_levels` (2), at least 1, never past `max_mana`. It runs before `siphon`'s callers return,
+- **A hex's tithe** (a fiend familiar's, #905, #3104): `World::hex_tithe(slain)`
+  (`world/magic/malison.rs`), from `World::dies` for any creature's death (every cause, anyone's
+  hand, no range), before the creature leaves: if it is under a hex of the player's
+  (`Content::hex_statuses()`, `Effect::by` the player) and the player's familiar lives, of a tier
+  with a `tithe` (`familiars.toml`, tier 3; `world::familiar_powers`), their mana rises by the
+  creature type's level / that `tithe`, at least 1, never past `max_mana`. It runs before `siphon`'s callers return,
   so a death that pays both pays the tithe first.
 - **On a kill** (E1, #632; the affixes design §4, decision 7): `World::siphon(by, (slain, at))`
   (`world/items/siphon.rs`) raises the slayer's mana by its worn `mana_on_kill` (of Siphoning), never

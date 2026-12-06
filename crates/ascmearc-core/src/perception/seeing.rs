@@ -14,9 +14,9 @@ use crate::sight::{self, LineOfSight};
 use crate::talent::TalentMods;
 use crate::world::{self, Actor, ActorId, ActorKind, WorldState};
 
-/// The second viewpoint of Hunter's bond and Familiar's senses (the module docs): the kept beast
-/// on the player's level, its line of sight within its type's sight (on the overworld no farther
-/// than daylight allows), its eyes, and how far its nose reaches for them.
+/// The second viewpoint of Hunter's bond and a greater familiar's senses (the module docs): the
+/// kept beast on the player's level, its line of sight within its type's sight (on the overworld
+/// no farther than daylight allows), its eyes, and how far its nose reaches for them.
 pub(super) struct BondView<'a> {
     pub(super) beast: &'a Actor,
     pub(super) los: LineOfSight,
@@ -24,15 +24,16 @@ pub(super) struct BondView<'a> {
     pub(super) nose: Option<i32>,
 }
 
-/// The [`BondView`] of the beast the player's talents share, Hunter's bond the companion's and
-/// Familiar's senses the familiar's, if it stands on their level (not in the retinue). No class
-/// holds both talents; were one to, the lower id's would be the viewpoint.
+/// The [`BondView`] of the beast whose senses the player shares, the companion's by Hunter's
+/// bond and a familiar's by its tier's `senses` (a greater familiar's), if it stands on their
+/// level (not in the retinue). With both, the lower id's is the viewpoint.
 pub(super) fn bond_view<'a>(
     state: &'a WorldState,
     content: &Content,
     talents: &TalentMods,
 ) -> Option<BondView<'a>> {
-    if !talents.beast.shared_sight && !talents.beast.familiar_senses {
+    let familiar_senses = world::familiar_powers(state, content).senses;
+    if !talents.beast.shared_sight && !familiar_senses {
         return None;
     }
     let level = state.current();
@@ -40,7 +41,7 @@ pub(super) fn bond_view<'a>(
     let beast = (state.actors.of(&here)).find(|a| {
         a.master() == Some(state.player)
             && ((talents.beast.shared_sight && a.companion().is_some())
-                || (talents.beast.familiar_senses && a.familiar().is_some()))
+                || (familiar_senses && a.familiar().is_some()))
             && !a.in_retinue()
     })?;
     let beast = &state.actors[&beast.id];
@@ -127,7 +128,7 @@ fn range(v: &Viewing) -> i32 {
     }
 }
 
-/// The player's line of sight, and the bond's viewpoint (Hunter's bond, Familiar's senses).
+/// The player's line of sight, and the bond's viewpoint (Hunter's bond, a greater familiar's senses).
 pub(super) fn line_of_sight<'a>(v: &Viewing<'a>) -> Los<'a> {
     let (viewer, level) = (v.viewer, v.level);
     let (width, height) = (level.width(), level.height());
@@ -150,7 +151,7 @@ pub(super) fn line_of_sight<'a>(v: &Viewing<'a>) -> Los<'a> {
             cells.push(p);
         }
     });
-    // Hunter's bond, Familiar's senses: the beast's line of sight is lit as the player's is
+    // Hunter's bond, a greater familiar's senses: the beast's line of sight is lit as the player's is
     // (without either the same as the player's).
     let bond = bond_view(v.state, v.content, v.talents);
     let both = bond.as_ref().map(|bond| {

@@ -13,9 +13,9 @@ names = ["Tibb", "Fancie", "Dandy", "Tyffin", "Pigin", "Tittey", "Suckin", "Robb
 # would cast it now, with its master as the giver (`world/allies/familiar.rs::familiar_touch`).
 touch = "evil_eye"
 
-# How far a familiar's nose reaches for its master once she has Familiar's senses (#932), when its
-# kind's own `nose` reaches less or it has none: most of the old craft's beasts hunt by eye, and
-# this gives them no scent of their own to hunt by.
+# How far a familiar's nose reaches for its master once it shares its senses (a tier's `senses`,
+# #932), when its kind's own `nose` reaches less or it has none: most of the old craft's beasts
+# hunt by eye, and this gives them no scent of their own to hunt by.
 nose = 6
 
 # How a familiar spell's rung lifts the familiar it calls (#3105; a spell's `[spell.grows] count`
@@ -27,9 +27,19 @@ graded_rungs = 2
 
 # The familiar spells' tiers, tier 1 first (`effect = { familiar = { tier = N } }` of a spell;
 # `world/magic/familiar_spell.rs`): what a cast of a tier calls when the familiar its caster
-# remembers is of another tier, or none. A familiar is called, not tamed: its kind need not be
-# `tameable`, but it is a plain beast all the same (no unique, animated thing, summoner,
-# door-opener, one of the peoples, or one fighting from afar).
+# remembers is of another tier, or none, from its lists by race (`[tier.by_race]`) or its one
+# `list`. A familiar is called, not tamed: its kind need not be `tameable`, but it is a plain beast
+# all the same (no unique, animated thing, summoner, door-opener, one of the peoples, or one
+# fighting from afar).
+#
+# What a tier adds to the tiers below it (`FamiliarRules::powers`; a familiar of tier 3 has tier
+# 2's too):
+#   senses = true   its master sees through its eyes and smells through its nose, `nose` above
+#                   at the least (`perception/seeing.rs`)
+#   bite = N        its blow does N more to a creature under a hex of its master's
+#                   (`world/allies/familiar.rs::familiar_bite`)
+#   tithe = N       while it lives, a creature dying under its master's hex pays her its level / N
+#                   in mana, at least 1, to her maximum (`world/magic/malison.rs`)
 #
 # Tier 1, Call familiar: the race lists (the owner, #907 Q2). Every race of races.toml has one to
 # three beasts here: the old craft's cat, toad, raven, hare, and bat, and the small beasts the
@@ -51,6 +61,19 @@ lizardfolk = ["toad", "cave_lizard"]
 duergar = ["bat", "large_spider", "toad"]
 ratfolk = ["rat", "polecat", "toad"]
 
+# Tier 2, Call greater familiar: the old craft's hunters, a familiar that savages what its master
+# has hexed, and whose eyes and nose are hers.
+[[tier]]
+list = ["black_hound", "panther"]
+senses = true
+bite = 3
+
+# Tier 3, Call fiend familiar: the small fiends of the bargain. Its master's hexes pay her when
+# what they hold dies.
+[[tier]]
+list = ["imp", "quasit"]
+tithe = 2
+
 # How each kind arrives, said with its name and kind (a line of data, `familiars:arrives.<kind>`;
 # docs/dev/localization.md "Lines of data"): "Tibb, your cat, winds about your
 # ankles." Every beast a familiar spell may call has its line.
@@ -67,3 +90,4 @@ cave_lizard = "flicks its tongue at your heel"
 black_hound = "pads out of your shadow"
 panther = "pads out of the dark to your side"
 imp = "grins up at you with too many teeth"
+quasit = "drops from the dark onto your shoulder"

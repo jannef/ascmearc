@@ -16,7 +16,7 @@ pub struct FamiliarRules {
     pub tiers: Vec<FamiliarTier>,
     /// The hex spell whose status a familiar's blow lays (`kind = "hex"`, with a status).
     pub touch: SpellId,
-    /// How far its nose reaches for a master with Familiar's senses, at the least.
+    /// How far its nose reaches for a master who shares its senses, at the least.
     pub nose: i32,
     /// The grades each rung of its spell lifts a familiar above its master's (`rung_grade`), for
     /// the first `graded_rungs` rungs ([`FamiliarRules::lift`]).
@@ -28,16 +28,38 @@ pub struct FamiliarRules {
     pub arrives: Vec<(CreatureId, String)>,
 }
 
-/// What a familiar spell of one tier calls (`[[tier]]`).
+/// What a familiar spell of one tier calls (`[[tier]]`), and the powers it adds to the tiers
+/// below it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FamiliarTier {
-    /// The beasts by race, by race id, in the races' order.
+    /// The beasts by race, by race id, in the races' order (empty when the tier has one list).
     pub by_race: Vec<(String, Vec<CreatureId>)>,
+    /// The beasts of every caster, when the tier has no lists by race (`list`).
+    pub list: Vec<CreatureId>,
+    /// What it adds (`senses`, `bite`, `tithe`).
+    pub adds: FamiliarPowers,
+}
+
+/// What a familiar of a tier brings its master (`FamiliarRules::powers`): each tier adds its own
+/// to the tiers' below it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FamiliarPowers {
+    /// Its master sees through its eyes and smells through its nose (`perception/seeing.rs`).
+    pub senses: bool,
+    /// Its blow does this much more to a creature under a hex of its master's (0: nothing).
+    pub bite: i32,
+    /// While it lives, a creature dying under its master's hex pays her its level over this in
+    /// mana, at least 1 (`world/magic/malison.rs`).
+    pub tithe: Option<u8>,
 }
 
 impl FamiliarTier {
-    /// The beasts a caster of race `race` may call, if the tier has a list for it.
+    /// The beasts a caster of race `race` may call, if the tier has a list for it: its race's,
+    /// or the tier's one list.
     pub fn list_of(&self, race: &str) -> Option<&[CreatureId]> {
+        if self.by_race.is_empty() {
+            return Some(self.list.as_slice()).filter(|l| !l.is_empty());
+        }
         (self.by_race.iter())
             .find(|(r, _)| r == race)
             .map(|(_, list)| list.as_slice())
@@ -57,17 +79,41 @@ struct File {
     arrives: BTreeMap<String, String>,
 }
 
-/// A `[[tier]]` as written.
+/// A `[[tier]]` as written: `by_race` or `list`, and what it adds.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TierSpec {
+    #[serde(default)]
     by_race: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    list: Vec<String>,
+    #[serde(default)]
+    senses: bool,
+    #[serde(default)]
+    bite: i32,
+    tithe: Option<u8>,
 }
 
 impl FamiliarRules {
     /// Tier `tier` (from 1), if the file has it.
     pub fn tier(&self, tier: u8) -> Option<&FamiliarTier> {
         self.tiers.get(usize::from(tier).checked_sub(1)?)
+    }
+
+    /// What a familiar of tier `tier` brings its master: the powers of its tier and every tier
+    /// below it, a higher tier's number over a lower's.
+    pub fn powers(&self, tier: u8) -> FamiliarPowers {
+        let mut out = FamiliarPowers::default();
+        for t in self.tiers.iter().take(usize::from(tier)) {
+            out.senses |= t.adds.senses;
+            if t.adds.bite > 0 {
+                out.bite = t.adds.bite;
+            }
+            if t.adds.tithe.is_some() {
+                out.tithe = t.adds.tithe;
+            }
+        }
+        out
     }
 
     /// The grades a familiar called at its spell's rung `rung` stands above the grade its
@@ -80,8 +126,9 @@ impl FamiliarRules {
     /// Every beast a familiar spell may call, each once, tier by tier in file order.
     pub fn every_kind(&self) -> Vec<CreatureId> {
         let mut out: Vec<CreatureId> = Vec::new();
-        let lists = self.tiers.iter().flat_map(|t| t.by_race.iter());
-        for id in lists.flat_map(|(_, list)| list.iter()) {
+        let lists =
+            (self.tiers.iter()).flat_map(|t| t.by_race.iter().map(|(_, l)| l).chain([&t.list]));
+        for id in lists.flatten() {
             if !out.contains(id) {
                 out.push(*id);
             }
@@ -97,7 +144,9 @@ impl FamiliarRules {
     }
 
     /// Parses `data/familiars.toml` once the creatures, the races, and the spells are known:
-    /// each tier's lists as [`race_beasts::by_race`] checks them, every familiar spell's tier
+    /// each tier's lists by race as [`race_beasts::by_race`] checks them, or its one list of
+    /// known creatures (one or the other, not empty), its `bite` not below 0 and its `tithe` not
+    /// 0, every familiar spell's tier
     /// one of the file's, `touch` a hex spell that lays a status (the touch lays it), the names
     /// not empty (the draw indexes them), and the `arrives` lines naming known creatures.
     pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
@@ -105,9 +154,31 @@ impl FamiliarRules {
         let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mut tiers = Vec::new();
         for (at, tier) in file.tier.iter().enumerate() {
-            let table = format!("tier.{}.by_race", at + 1);
+            let at = at + 1;
+            if tier.by_race.is_empty() == tier.list.is_empty() {
+                return Err(err(format!("tier {at}: `by_race` or `list`, one of them")));
+            }
+            if tier.bite < 0 || tier.tithe == Some(0) {
+                return Err(err(format!(
+                    "tier {at}: `bite` is at least 0, `tithe` at least 1"
+                )));
+            }
+            let table = format!("tier.{at}.by_race");
             let by_race = race_beasts::by_race(path, &table, &tier.by_race, content)?;
-            tiers.push(FamiliarTier { by_race });
+            let place = format!("`tier.{at}.list`");
+            let list = (tier.list.iter())
+                .map(|n| race_beasts::beast(path, content, &place, n))
+                .collect::<Result<Vec<_>, _>>()?;
+            let adds = FamiliarPowers {
+                senses: tier.senses,
+                bite: tier.bite,
+                tithe: tier.tithe,
+            };
+            tiers.push(FamiliarTier {
+                by_race,
+                list,
+                adds,
+            });
         }
         if let Some(spell) = (content.spells().iter()).find(|s| {
             s.effect

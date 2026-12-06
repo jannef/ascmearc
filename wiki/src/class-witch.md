@@ -23,8 +23,11 @@ you have hexed, and its touch lays your evil eye.
 **The witch's familiar** comes to [Call familiar](#talent-call-familiar), a spell she knows from
 level 1. It is a small beast at her heel. Its [touch](familiars.md#the-touch) lays her
 [evil eye](magic.md#spell-evil-eye), and it [goes for what she has hexed](familiars.md#what-it-goes-for).
-If it is lost, the same spell [calls it back](familiars.md#call-familiar). All of it is on
-[Familiars](familiars.md).
+If it is lost, the same spell [calls it back](familiars.md#call-familiar). Two mightier familiar
+spells, [Call greater familiar](magic.md#spell-call-greater-familiar) and
+[Call fiend familiar](magic.md#spell-call-fiend-familiar), are learned from their grimoires: a
+greater familiar lends her its senses and bites what she has hexed, and a fiend familiar also pays
+her mana for what dies under her hexes. All of it is on [Familiars](familiars.md).
 
 **The witch's old craft** ([Old craft](#talent-old-craft), from level 1) makes every familiar spell
 cost her less [mana](mana.md#spending-it).
@@ -46,13 +49,6 @@ comes to look.
 the [Grit](talents-body.md#grit) pick [Herb lore](talents-body.md#talent-herb-lore). Her
 [alchemy](skills.md#skill-alchemy) at 20 and level 12 open the [Vigour](talents-body.md#vigour)
 pick [Poison lore](talents-body.md#talent-poison-lore). Anyone who meets the needs may take them.
-
-**The witch's malison** ([Malison](#talent-malison), from level 18) works by itself. A
-creature under a hex, anyone's, takes 3 more [damage](combat.md) from her blows, shots, and spells
-for each hex it is under, before its [resistances](damage-types.md#armour-and-resistance). When a
-creature dies under a hex she laid herself, whatever killed it and wherever it is, she gains
-[mana](mana.md) equal to half its level (rounded down, at least 1), never past her maximum: "The
-hex comes home."
 
 **The witch's soulglass** ([Soulglass](magic.md#spell-soulglass), from level 16) is a ray of
 necromancy. A creature it kills leaves no corpse but [magic crystals](crystals.md#soulglass) of
