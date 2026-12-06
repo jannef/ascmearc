@@ -2,9 +2,11 @@
 //! its bearer that creature type's body while it lasts, over the player's own self.
 
 use crate::action::Action;
-use crate::content::{ContentFiles, CreatureId, Species, Stance, StatusId};
+use crate::character::CharacterSpec;
+use crate::content::{ContentFiles, CreatureId, Sign, Species, Stance, StatusId};
 use crate::stats::Stat;
 use crate::test_support::said_text;
+use crate::world::combat::fight::Harm;
 use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -130,11 +132,36 @@ fn form_keeps_hp_fraction() {
 #[test]
 fn later_form_wins_until_it_ends() {
     let mut w = showcase();
-    shape(&mut w, "bear_form");
+    // The later form comes first in status order, so only the order begun can make it win.
     shape(&mut w, "kobold_form");
-    assert_eq!(w.state.player().creature, creature(&w, "kobold"));
-    unshape(&mut w, "kobold_form");
+    shape(&mut w, "bear_form");
     assert_eq!(w.state.player().creature, creature(&w, "bear"));
+    unshape(&mut w, "bear_form");
+    assert_eq!(w.state.player().creature, creature(&w, "kobold"));
+}
+
+#[test]
+fn reborn_whole_takes_back_own_body() {
+    // A Firebird (fire, phoenix, day 10) rises from the ashes whole: every status burned away.
+    let spec: CharacterSpec = "human,male,warrior".parse().expect("a character");
+    let w = World::with_character(FORMS.clone(), "showcase", Some(7), Some(&spec)).expect("world");
+    let mut state = w.state().clone();
+    let character = state.character.as_mut().expect("a character");
+    character.sign = Some(Sign {
+        animal: "phoenix".into(),
+        element: "fire".into(),
+    });
+    character.born.day = 10;
+    let mut w = World::from_state(FORMS.clone(), state).expect("restores");
+    let own = w.state.player().creature;
+    shape(&mut w, "bear_form");
+    let kobold = kobold_at(&mut w, (1, 0), 10);
+    let (player, big) = (w.state.player, w.state.player().hp + 5);
+    assert!(
+        !w.hurt(player, big, Harm::Actor(kobold), &mut Vec::new()),
+        "rose"
+    );
+    assert_eq!(w.state.player().creature, own);
 }
 
 #[test]
