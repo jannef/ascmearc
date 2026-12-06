@@ -97,6 +97,7 @@ impl World {
             .map(|(rules, score)| rules.band(score));
         Witness {
             character,
+            lineage: self.lineage().unwrap_or(&character.spec.race),
             age: character.age_on(self.state.time),
             lucky: character.lucky(content).is_some(),
             band,
@@ -143,8 +144,12 @@ impl World {
                     player.alignment = Some(Score::new(score.value() + by));
                 }
             }
-            Rolled::Talent(id, choice) => self.bestow(&id, choice.as_deref()),
-            Rolled::Flaw(id) => self.bestow(&id, None),
+            Rolled::Talent(id, choice) => {
+                self.bestow(self.state.player, &id, choice.as_deref());
+            }
+            Rolled::Flaw(id) => {
+                self.bestow(self.state.player, &id, None);
+            }
         }
     }
 

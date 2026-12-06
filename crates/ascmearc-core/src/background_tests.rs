@@ -43,6 +43,7 @@ impl Seen {
         let c = &self.start.character;
         Witness {
             character: c,
+            lineage: &c.spec.race,
             age: c.age_on(date),
             lucky: c.lucky(content).is_some(),
             band: content.alignment().map(|r| r.band(self.start.alignment)),

@@ -1,0 +1,44 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Talents ───────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Your talents                                                                                    │
+│   Stars                                                                                         │
+│ >   Relentless  (birth sign)                                                                    │
+│     Barbed hide  (birth sign)                                                                   │
+│     Little loved  (birth sign)                                                                  │
+│     Blaze  (birth sign)                                                                         │
+│     Kindled  (birth sign)                                                                       │
+│   Vigour                                                                                        │
+│     Deep lungs                                                                                  │
+│   Finesse                                                                                       │
+│     Opportunist                                                                                 │
+│   Weaponcraft                                                                                   │
+│     Far shot                                                                                    │
+│   Grit                                                                                          │
+│     Lean                                                                                        │
+│   Racial                                                                                        │
+│     Versatile  (race)                                                                           │
+│   Class abilities                                                                               │
+│     Mend  (class)                                                                               │
+│   Template                                                                                      │
+│     Half-elf  (template)                                                                        │
+│ Other talents                                                                                   │
+│   Stars                                                                                         │
+│     Relentless fury                                                                             │
+│         Needs: level 9, to be born in the year of the Manticore                                 │
+│     Wildfire                                                                                    │
+│         Needs: level 15, to be Fire-born                                                        │
+│   Heritage                                                                                      │
+│     Family wealth                                                                               │
+│         Needs: to be a new character                                                            │
+│     Father's sword                                                                              │
+│                                                                                               ↓ │
+│ Blow after blow at the same foe, each lands more surely than the last.                          │
+│                                                                                                 │
+│                                                                                                 │
+│                                                                                                 │
+│ ↑↓ choose   G or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

@@ -169,7 +169,8 @@ impl World {
         if self.companion().is_some() || content.allies().is_none() {
             return;
         }
-        let Some(character) = self.state.character.clone() else {
+        // Keyed by the lineage (a half-elf's list), `character/template.rs`.
+        let Some(spec) = self.lineage_spec() else {
             return;
         };
         if !self.state.player().talent_mods(&content).beast.companion {
@@ -178,7 +179,7 @@ impl World {
         let Some(rules) = content.companions() else {
             return;
         };
-        let Some(creature) = draw(&content, self.state.seed, &character.spec) else {
+        let Some(creature) = draw(&content, self.state.seed, &spec) else {
             return;
         };
         let level = self.state.current_level.clone();

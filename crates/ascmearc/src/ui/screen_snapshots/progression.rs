@@ -84,6 +84,15 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // A half-elf (#3036): a human holding the Half-elf template, "(template)".
+    talents_screen_half_elf: Case {
+        name: "talents-screen-half-elf",
+        character: Some("half_elf,female,bard"),
+        run: true,
+        screen: Some("talents"),
+        size: (100, 40),
+        ..BASE
+    },
     // A level-3 wizard's pick, School focus for evocation: the Spellcraft tree, Arcane
     // training among the class abilities (#400).
     talents_screen_spellcraft: Case {

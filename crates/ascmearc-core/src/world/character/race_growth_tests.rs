@@ -95,11 +95,7 @@ fn the_doublers_count_their_marks_at_125_percent() {
 
 #[test]
 fn other_races_stat_marks_count_once() {
-    for spec in [
-        "dwarf,male,warrior",
-        "half_elf,male,warrior",
-        "elf,male,warrior",
-    ] {
+    for spec in ["dwarf,male,warrior", "elf,male,warrior"] {
         assert_eq!(strength_marks(spec, 400), 400, "{spec}");
     }
 }
@@ -147,7 +143,7 @@ fn a_humans_and_a_half_orcs_skill_mark_counts_once_when_its_draw_loses() {
 
 #[test]
 fn other_races_skill_marks_count_once() {
-    for spec in ["dwarf,male,warrior", "half_elf,male,warrior"] {
+    for spec in ["dwarf,male,warrior", "elf,male,warrior"] {
         assert_eq!(skill_marks(spec), 60, "{spec}");
     }
 }
@@ -188,8 +184,9 @@ fn potentials_are_multiplied_per_race_and_stat_at_creation() {
         let (got, want) = potentials("half_orc,male,warrior", seed, [40, 38, 40, 12, 15, 12]);
         assert_eq!(got, want, "half-orc seed {seed}");
         // Half-elves: the mental stats 1.5 times (In 16 → 24, Wi 15 → 23, Pr 17 → 26), the
-        // physical ones as they were (St 15, Dx 16, To 14).
-        let (got, want) = potentials("half_elf,male,warrior", seed, [15, 16, 14, 24, 23, 26]);
+        // physical ones as they were (St 15, Dx 16, To 14); then the half-elf template's
+        // Dexterity and Presence raise score and potential alike (Dx 17, Pr 28).
+        let (got, want) = potentials("half_elf,male,warrior", seed, [15, 17, 14, 24, 23, 28]);
         assert_eq!(got, want, "half-elf seed {seed}");
         // A dwarf's are plain: 15 plus the race's.
         let (got, want) = potentials("dwarf,male,warrior", seed, [17, 13, 19, 15, 16, 13]);

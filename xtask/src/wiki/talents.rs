@@ -67,7 +67,8 @@ fn tree_page(tree: &str) -> Option<&'static str> {
 
 /// The page a talent's row is on (#1554): a birth sign's gift on the horoscope page, a class
 /// ability in its first class's level table, on that class's page, a profane gift on the profane gifts page, a craving's talent in the craving's table
-/// on the food page, an oath band's in the oath table on the races page, any other on its tree group's page.
+/// on the food page, an oath band's in the oath table and a template in the templates' table on the
+/// races page, any other on its tree group's page.
 fn talent_page(content: &Content, def: &TalentDef) -> String {
     let book = content.talents();
     if book.tree_id(STARS) == Some(def.tree) {
@@ -79,6 +80,9 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
         "food.md".into()
     } else if book.tree(def.tree).id == "oath" {
         // The dwarves' oath table's bands, in its table on the races page.
+        "races.md".into()
+    } else if book.tree(def.tree).id == "template" {
+        // The templates, in their table on the races page beside the half-elf.
         "races.md".into()
     } else if book.tree(def.tree).class {
         match home_class(content, &def.id) {
@@ -702,6 +706,7 @@ mod tests {
                 || tree.id == "profane"
                 || tree.id == "craving"
                 || tree.id == "oath"
+                || tree.id == "template"
             {
                 continue;
             }

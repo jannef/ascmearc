@@ -1,8 +1,9 @@
 //! Character creation: stats, genders, races, classes, and the
 //! horoscope, with adjustments as written in data.
 
+use super::talents::talent_link;
 use super::util::word;
-use super::util::{Term, anchored, damage_link, signed, table_text};
+use super::util::{Term, anchored, damage_link, link, signed, table_text};
 use super::util::{stat_abbrev, stat_name};
 use super::weapon_skills;
 use ascmearc_core::character::Gender;
@@ -297,7 +298,9 @@ pub(super) fn races(content: &Content) -> String {
     // Two tables, the stats and the rest, so neither is too wide to read (#1586).
     let (names, align) = stat_columns();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
-    for r in &content.races().list {
+    // A lineage (the half-elf) is its race with a template: a line of its own below.
+    let bodies = || (content.races().list.iter()).filter(|r| r.lineage.is_none());
+    for r in bodies() {
         let _ = writeln!(
             out,
             "| {} |{}",
@@ -309,7 +312,7 @@ pub(super) fn races(content: &Content) -> String {
         "\n| Race | Vision | Starting age | Hit points | Weapon skills |\n\
          |---|---|---|:---:|---|\n",
     );
-    for r in &content.races().list {
+    for r in bodies() {
         let vision = content
             .vision(&r.vision)
             .map_or(r.vision.as_str(), |v| &v.name);
@@ -325,7 +328,28 @@ pub(super) fn races(content: &Content) -> String {
     }
     out.push('\n');
     for r in &content.races().list {
-        let _ = writeln!(out, "- **{}**: {}", r.name, r.description);
+        let Some(lineage) = &r.lineage else {
+            let _ = writeln!(out, "- **{}**: {}", r.name, r.description);
+            continue;
+        };
+        // A lineage's row: what it is, and its starting age (its own).
+        let race = content
+            .race(&lineage.race)
+            .map_or(lineage.race.as_str(), |r| &r.name);
+        let template = (content.talents().id(&lineage.template))
+            .map(|t| content.talents().get(t))
+            .map_or(lineage.template.clone(), |t| {
+                talent_link(content, &t.id, &t.name)
+            });
+        let _ = writeln!(
+            out,
+            "- **{}**: {} A {} given the {template} template, {}–{} years old at the start.",
+            anchored(Term::Race, &r.id, &r.name),
+            r.description,
+            link(Term::Race, &lineage.race, &race.to_lowercase()),
+            r.age.start(),
+            r.age.end(),
+        );
     }
     out
 }

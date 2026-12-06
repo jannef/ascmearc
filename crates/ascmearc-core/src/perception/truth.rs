@@ -1405,6 +1405,7 @@ impl<'a> PerceptionView<'a> {
                 let profane = self.content.profane().gift(id).map(|g| g.kind);
                 let craving = book.tree(def.tree).id == crate::content::CRAVING_TREE;
                 let oath = book.tree(def.tree).id == crate::content::OATH_TREE;
+                let template = book.tree(def.tree).id == crate::content::TEMPLATE_TREE;
                 Some(OwnTalent {
                     id,
                     name: def.name_for(self.content, taken.choice.as_deref()),
@@ -1416,11 +1417,12 @@ impl<'a> PerceptionView<'a> {
                     flaw: def.flaw,
                     class: class.contains(&id),
                     spent: def.effects.iter().any(|e| spent(profane.is_some(), e)),
-                    boon: boon && !story && profane.is_none() && !craving && !oath,
+                    boon: boon && !story && profane.is_none() && !craving && !oath && !template,
                     story,
                     profane,
                     craving,
                     oath,
+                    template,
                 })
             })
             .collect()
@@ -1541,7 +1543,8 @@ impl<'a> PerceptionView<'a> {
         let (at, prayer) = self.prayer_altar_at()?;
         if prayer == AltarPrayer::Living(Relation::Convert) {
             let altar = self.altar_at(at)?;
-            let open = crate::world::takes_in(self.content, self.character, &altar).is_some();
+            let open = crate::world::takes_in(self.content, (self.character, self.player), &altar)
+                .is_some();
             return Some(crate::lang::Msg::new(match open {
                 true => crate::msg::fixtures::ALTAR_TAKE_UP,
                 false => crate::msg::fixtures::ALTAR_CLOSED,

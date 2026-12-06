@@ -1848,6 +1848,8 @@ mod tests {
         // The profane gifts are talents of a tree these settings lack.
         files.remove("data/profane/");
         files.remove("campaigns/ascmearc/data/profane/");
+        // So are the templates.
+        files.remove("data/templates/");
         // Background stories name talents of the built-in set.
         files.remove("data/background.toml");
         files.insert("data/talents.toml", settings);

@@ -1091,7 +1091,12 @@ impl World {
         for text in fixtures::feature::feature_lines(&state, &content, None) {
             state.messages.push(0, text);
         }
+        // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
+        let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let mut world = Self::assemble(content, state);
+        if let Some(lineage) = lineage {
+            world.be_born_of(&lineage.template);
+        }
         // What the class's level-1 talents hand down (the aristocrat's Family wealth: its gold
         // and gems, on top of the kit), as a creation pick's would be (`heirloom.rs`).
         let content = world.content.clone();

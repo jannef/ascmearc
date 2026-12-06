@@ -233,7 +233,8 @@ impl CharacterScreen {
             vec![
                 (
                     ui(T::RACE),
-                    (spec.race(content))
+                    // The lineage: a half-elf, never the human they are by race.
+                    (view.own_lineage().and_then(|id| content.race(id)))
                         .map_or(spec.race.clone(), |r| label(content.race_phrase(&r.id))),
                 ),
                 (ui(T::GENDER), gender_text(c)),

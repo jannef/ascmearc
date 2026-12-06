@@ -63,7 +63,7 @@ fn the_kept_talent_sum_follows_a_gift_bestowed_and_rescinded() {
     assert!(!w.state.player().talent_mods(&w.content).vigour.clotting);
     give(&mut w, "thick_blooded");
     assert!(w.state.player().talent_mods(&w.content).vigour.clotting);
-    assert!(w.rescind(gift(&w, "thick_blooded")));
+    assert!(w.rescind(w.state.player, gift(&w, "thick_blooded")));
     assert!(!w.state.player().talent_mods(&w.content).vigour.clotting);
 }
 
@@ -75,7 +75,7 @@ fn rescinding_reverses_a_stat_gift_exactly() {
     give(&mut w, "oak_hearted");
     assert_eq!(toughness(&w), (score + 2, potential + 2));
     assert!(w.state.player().max_hp(&w.content) >= max_hp);
-    assert!(w.rescind(gift(&w, "oak_hearted")));
+    assert!(w.rescind(w.state.player, gift(&w, "oak_hearted")));
     assert!(!holds(&w, "oak_hearted"));
     assert_eq!(toughness(&w), (score, potential));
     assert_eq!(w.state.player().max_hp(&w.content), max_hp);
@@ -85,7 +85,7 @@ fn rescinding_reverses_a_stat_gift_exactly() {
         "Your heart stumbles, and its strength drains away."
     ));
     // Not held: nothing.
-    assert!(!w.rescind(gift(&w, "oak_hearted")));
+    assert!(!w.rescind(w.state.player, gift(&w, "oak_hearted")));
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn a_gift_undone_is_never_drawn_nor_bestowed_again() {
 fn a_gift_rescinded_is_never_given_again_and_the_record_is_saved() {
     let mut w = world("human,male,warrior");
     give(&mut w, "thick_blooded");
-    assert!(w.rescind(gift(&w, "thick_blooded")));
+    assert!(w.rescind(w.state.player, gift(&w, "thick_blooded")));
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
     assert_eq!(loaded.state_hash(), w.state_hash());
     let content = loaded.content.clone();
