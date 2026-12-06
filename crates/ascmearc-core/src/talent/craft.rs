@@ -23,7 +23,7 @@ pub enum CraftEffect {
         time_percent: u32,
     },
     /// Handed out once, as it is taken (a Crafts trade: Smith, Wright, ...; `world/crafting/trade.rs`):
-    /// `skill` trained at `dice` plus the holder's `trade_bonus`, rolled from the stream
+    /// `skill` trained at `dice`, rolled from the stream
     /// `character/trade/<race>,<gender>,<class>/<skill>`, and the tools of the trade, kit lines
     /// (`content/kit.rs`) made from the same stream and carried, worn, or wielded as they say.
     /// The skill is then a trade of the holder's: a level-up roll on it throws the die one step
@@ -34,8 +34,6 @@ pub enum CraftEffect {
         #[serde(default)]
         tools: Vec<crate::content::KitLineSpec>,
     },
-    /// Added to the dice of every trade it takes, as the trade is handed down (Time served).
-    TradeBonus { value: i32 },
     /// Item descriptions read an item's make: what salvage would give of it, the improvements
     /// left in it, how hard its stuff is to work (Eye for the make;
     /// [`crate::magic::describe::make_lines`]).
@@ -82,7 +80,6 @@ impl CraftEffect {
         "makers_mark",
         "temper_safe",
         "trade",
-        "trade_bonus",
         "waste_not",
     ];
 }
@@ -94,8 +91,6 @@ pub struct CraftMods {
     /// Its trades (the Crafts talents): a level-up roll on one throws the die one step up, as a
     /// class's known-for skill does (`world/character/skill_roll.rs`).
     pub trades: Vec<SkillId>,
-    /// Added to a trade's dice as the trade is handed down (Time served; `world/crafting/trade.rs`).
-    pub trade_bonus: i32,
     /// Item descriptions read an item's make (Eye for the make; `PerceptionView::describe_item`).
     pub eye_for_make: bool,
     /// Salvage's yield in percent, where more than `data/rules/salvage.toml`'s (Waste not; the most
@@ -140,7 +135,6 @@ impl CraftMods {
             // Its skill and tools are handed out as it is taken (`world/crafting/trade.rs`); the skill
             // stays a trade of the holder's.
             CraftEffect::Trade { skill, .. } => self.trades.extend(content.skill_id(&skill)),
-            CraftEffect::TradeBonus { value } => self.trade_bonus += value,
             CraftEffect::EyeForMake => self.eye_for_make = true,
             CraftEffect::WasteNot { salvage, failed } => {
                 self.salvage_percent = self.salvage_percent.max(salvage);

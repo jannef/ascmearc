@@ -72,7 +72,7 @@ damage }`** (`OffenceEffect::SwornFoes`, `OffenceMods::sworn_foes`, read in `Wor
 strike every kind the dwarf holds a `sworn_foe` for at once, counted once however many tags a
 creature answers: +4 to hit and +8 damage from the table at the end, on top of each oath's own.
 Doom's reprieve sits beside any other (`VigourMods::reprieves`, a list: `World::reprieve` takes the
-first not yet spent, so a dwarf witch keeps Hag's bargain too). The totals did not move: the
+first not yet spent, so a dwarf with another reprieve keeps it too). The totals did not move: the
 spread below still holds.
 
 The totals are spread over a career: the curve's own-level kills (`Experience::kills_for`) sum to

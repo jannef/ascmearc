@@ -2,8 +2,9 @@
 //! the six hooks' [`SpellMods`] (`content/spell_mod.rs`), summed once a cast from two sources, the
 //! first filtered by the spell's tags:
 //!
-//! - its **talents**' `spell_mod` effects ([`crate::talent::MagicMods::spell_mods`]: Empower,
-//!   Archmage, Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming);
+//! - its **talents**' `spell_mod` effects ([`crate::talent::MagicMods::spell_mods`]: Keen
+//!   mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; none raises an own
+//!   cast's `rungs`, #3112);
 //! - its **worn items**' spell effects, unidentified too (#629): `spell_rungs`, `spell_bonus`
 //!   (Potent), `spell_sides`, `spell_dice`, `spell_reroll`, `wand_rungs` (of Wands), and
 //!   `spell_reach` (of Farcasting) as cells and `spell_duration` (of Lingering) as degrees.
@@ -17,7 +18,6 @@
 //! Derived at cast time; nothing is saved. Nothing is clamped (decision 16).
 
 use crate::content::{Content, Effect as ItemEffect, SpellData, SpellMods};
-use crate::talent::MagicEffect;
 use crate::world::{Actor, CastBy};
 
 impl Actor {
@@ -38,8 +38,10 @@ impl Actor {
         mods
     }
 
-    /// What its worn items do to every spell of its, as [`SpellMods`].
-    fn worn_spell_mods(&self, content: &Content) -> SpellMods {
+    /// What its worn items do to every spell of its, as [`SpellMods`]; their `rungs` are the
+    /// only rungs from outside its stats on an own cast's roll (the dev `progress` layer's
+    /// `+N worn`).
+    pub fn worn_spell_mods(&self, content: &Content) -> SpellMods {
         let worn = self.mods(content);
         let count = |e: ItemEffect| u32::try_from(worn.get(e)).unwrap_or(0);
         SpellMods {
@@ -53,37 +55,5 @@ impl Actor {
             degrees: worn.get(ItemEffect::SpellDuration).max(0),
             ..SpellMods::default()
         }
-    }
-
-    /// Where the rungs from outside its stats come from for `spell`'s roll, for the dev
-    /// `progress` layer: `(name, rungs)` per talent held (by its name) and `worn` for its items,
-    /// each above 0.
-    pub fn spell_rung_sources(&self, content: &Content, spell: &SpellData) -> Vec<(String, i32)> {
-        let tags = spell.tags(content);
-        let book = content.talents();
-        let mut sources: Vec<(String, i32)> = Vec::new();
-        for taken in self.talents.iter() {
-            let Some(id) = book.id(&taken.id) else {
-                continue;
-            };
-            let def = book.get(id);
-            let mut rungs = 0;
-            for effect in &def.effects {
-                if let crate::content::TalentEffect::Magic(MagicEffect::SpellMod(spec)) = effect {
-                    let one = spec.resolve(content, taken.choice.as_deref());
-                    if one.fits(&tags) {
-                        rungs += one.mods.rungs;
-                    }
-                }
-            }
-            if rungs > 0 {
-                sources.push((def.name.clone(), rungs));
-            }
-        }
-        let worn = self.worn_spell_mods(content).rungs;
-        if worn > 0 {
-            sources.push(("worn".into(), worn));
-        }
-        sources
     }
 }

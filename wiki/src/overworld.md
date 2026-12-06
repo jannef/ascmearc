@@ -96,7 +96,7 @@ cell:
 
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
-  clearings, rocky hills with crags, [marsh](terrain.md#terrain-marsh) with pools and
+  clearings, [hills](#hills) rising in steps of crags, [marsh](terrain.md#terrain-marsh) with pools and
   [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
   where the overworld has them, [streams](#streams-and-springs) where water runs down to them,
   and now and then ponds, ruins, or [deer](creatures.md#creature-deer).
@@ -167,6 +167,29 @@ The grassland is wetter, with more still water and more flowers. The plains have
 crest. The heights below are on a scale from 0, the lowest ground, to 1000, the highest:
 
 {{#include generated/overworld-open.md}}
+
+## Hills
+
+The hills rise in steps. The ground is a set of flat shelves, each a little higher than the one
+below, and wherever a shelf meets a lower one there is a [crag](terrain.md#terrain-crag), a wall
+of rock you cannot climb. You walk along a shelf looking for the way up. The shelves and crags
+run on from one area into the next.
+
+- Each line of crags has a **break**, a ramp of
+  [rocky ground](terrain.md#terrain-rocky-ground) through it where it is thinnest: one for every
+  30 cells of its length in the area, or part of 30. A break never lies within two cells of the edge,
+  so every shelf of an area can be reached from inside it.
+- At the foot of a crag lies scree: bare rocky ground with a
+  [boulder](terrain.md#terrain-boulder) here and there. Just beyond the scree, on the back of the
+  shelf, stand a few [pines](terrain.md#terrain-pine). The rest of a shelf is patches of
+  [grass](terrain.md#terrain-grass) and tall grass, with woods where the land is wooded.
+- The top shelf may hold a [standing stone](terrain.md#terrain-standing-stone).
+- Near a border with another land the shelves level out, so a line of crags ends before it.
+
+The heights below are on a scale from 0, the lowest ground, to 1000, the highest. Below the first
+height is the lowest shelf.
+
+{{#include generated/overworld-terraces.md}}
 
 ## Streams and springs
 

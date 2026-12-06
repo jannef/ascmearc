@@ -2,7 +2,7 @@
 //! scaling design §7.2): School focus on its tag's cost and reach, Arcane training's ten
 //! points of Decipher script, every talent combination casting with
 //! nothing holding its roll (decision 16), and the six spell hooks by their shipped users:
-//! Empower's and Archmage's rungs, Keen mind's dice, Sure hand's reroll, Brimming's die and
+//! Keen mind's dice, Sure hand's reroll, Brimming's die and
 //! cost, Scroll adept's scroll rung.
 
 use crate::content::Choice;
@@ -108,12 +108,8 @@ fn cast_hurt(w: &mut World, spell: &str, target: ActorId, dx: i32) -> i32 {
 }
 
 /// The optional spell talents of decision 16, with their choices.
-const OPTIONAL: [(&str, Option<&str>); 4] = [
-    ("empower", None),
-    ("archmage", None),
-    ("scroll_adept", None),
-    ("school_focus", Some("evocation")),
-];
+const OPTIONAL: [(&str, Option<&str>); 2] =
+    [("scroll_adept", None), ("school_focus", Some("evocation"))];
 
 /// A level-60 wizard knowing the three spells.
 fn wizard() -> World {
@@ -190,42 +186,6 @@ fn plain_wizard(talents: &[(&str, Option<&str>)]) -> World {
         w.player_mut().talents.take(id, *choice);
     }
     w
-}
-
-#[test]
-fn empower_and_archmage_climb_rungs_to_the_ladders_last_then_the_other_hooks_apply() {
-    let base = plain_wizard(&[]);
-    assert_eq!(
-        roll(&base, "fireball"),
-        "4d6",
-        "the base at Intelligence 10"
-    );
-    let empowered = plain_wizard(&[("empower", None)]);
-    assert_eq!(roll(&empowered, "fireball"), "6d6", "a rung up");
-    assert_eq!(
-        roll(&empowered, "ray_of_frost"),
-        "2d8",
-        "a cantrip's one rung"
-    );
-    let both = plain_wizard(&[("empower", None), ("archmage", None)]);
-    assert_eq!(roll(&both, "fireball"), "10d6", "three rungs");
-    assert_eq!(
-        roll(&both, "ray_of_frost"),
-        "2d8",
-        "never past the last rung"
-    );
-    // Past the last rung, the other hooks still apply: Keen mind's bigger dice.
-    let keen = plain_wizard(&[
-        ("empower", None),
-        ("archmage", None),
-        ("keen_mind", Some("cold")),
-    ]);
-    assert_eq!(roll(&keen, "ray_of_frost"), "2d9");
-    // And the mana: Archmage half and Empower a tenth off, never more than half together
-    // (#3038).
-    let def = BUILTIN.spell(sp("fireball"));
-    assert_eq!(base.state.player().spell_cost(&BUILTIN, def), 26);
-    assert_eq!(both.state.player().spell_cost(&BUILTIN, def), 13);
 }
 
 #[test]

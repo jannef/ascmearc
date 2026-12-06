@@ -5,9 +5,8 @@
 //!
 //! Handed down once, as the talent is taken ([`World::learn_trade`], from `World::hand_down`):
 //!
-//! - **The skill**: its dice, plus the holder's `CraftMods::trade_bonus` (Time served), added
-//!   to the skill with `Skills::add`, as a race's or a story's grant is (two grants of a skill
-//!   sum).
+//! - **The skill**: its dice, added to the skill with `Skills::add`, as a race's or a story's
+//!   grant is (two grants of a skill sum).
 //! - **The tools of the trade**: kit lines (`content/kit.rs`), each line's alternative drawn as
 //!   a kit draws it (one draw among `a|b`), made, and put in the pack, worn or wielded in a free
 //!   slot when the line says so, its labelled type known as everything a run starts with is
@@ -25,7 +24,7 @@ use crate::rng::Rng;
 use crate::world::World;
 
 impl World {
-    /// A trade just taken: `skill` trained at `dice` plus the trade bonus, and `tools` handed
+    /// A trade just taken: `skill` trained at `dice`, and `tools` handed
     /// down, from the trade's own stream for the character `spec` (`race,gender,class`).
     pub(in crate::world) fn learn_trade(
         &mut self,
@@ -40,8 +39,7 @@ impl World {
         };
         let seed = self.state.seed;
         let mut rng = Rng::stream(seed, &format!("character/trade/{spec}/{skill}"));
-        let bonus = self.state.player().talent_mods(content).craft.trade_bonus;
-        let rolled = dice.roll(&mut rng) + bonus;
+        let rolled = dice.roll(&mut rng);
         self.player_mut().skills.add(id, rolled);
         // The loader checked the lines (`check_trades`).
         let Ok(kit) = content.kit_lines(tools) else {

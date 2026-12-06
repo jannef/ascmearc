@@ -26,8 +26,8 @@ rules of [Crafting](crafting.md). The burgher who buys their best work is on
 A craftsperson learns no craft from the class
 itself. Instead they pick two [trades](talents-origins.md#crafts-a-craftspersons-trades) as a new
 character, before their other [talents](talents.md): the Talents step asks "Choose a trade"
-first. Each trade trains its craft skill at `3d6`, and
-[Time served](#talent-time-served) adds 6 to that, so a trade starts at 9 to 24.
+first. A craftsperson has served their time, so each trade trains its craft skill at `3d6+6`:
+a trade starts at 9 to 24.
 Each also comes with the tools of the trade. A craftsperson may spend an ordinary pick on a
 third trade too. Their skills grow fast: three [skill rolls](skills.md#improving-a-skill) a level,
 and a roll on a trade throws the die one step up.

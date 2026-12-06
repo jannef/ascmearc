@@ -342,6 +342,22 @@ fn a_race_grants_only_a_known_talent() {
     assert!(err.contains("grants unknown talent `versatiler`"), "{err}");
 }
 
+/// A race grants no talent of a class tree: a race's are given only outside them (#3125).
+#[test]
+fn a_race_grants_no_class_talent() {
+    let mut files = ContentFiles::builtin();
+    let races = include_str!("../../../../../assets/data/races.toml");
+    let wrong = races.replacen(
+        "talents = [\"versatile\"]",
+        "talents = [\"field_forge\"]",
+        1,
+    );
+    assert_ne!(wrong.as_str(), races);
+    files.insert("data/races.toml", &wrong);
+    let err = Content::load(&files).expect_err("refused").to_string();
+    assert!(err.contains("grants class talent `field_forge`"), "{err}");
+}
+
 #[test]
 fn a_replay_that_takes_a_racial_talent_verifies() {
     // The scenario's own character, a halfling here: no creation picks, the level's pick Lucky.

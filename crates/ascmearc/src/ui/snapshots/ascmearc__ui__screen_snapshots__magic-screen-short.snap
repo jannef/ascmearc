@@ -1,19 +1,17 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
+ Your abjuration improves. (×99) You learn Petrifying gaze. You learn Undertow.
 ┌─ Magic ──────────────────────────────────────────────────────────────────────┐
-│                                                                              │
-│ Mana 76/76                                                                   │
-│                                                                              │
+│ Mana 208/208                                                                 │
 │ Spells                                                                       │
-│   Burning hands       rank 1  2d6 fire, burns one in four, 6 mana, aimed     │
-│   Ray of frost        rank 1  2d6 cold, numbs, 4 mana, aimed                 │
-│   Magic missile       rank 1  4d4 force, 4 mana, aimed                       │
-│   Arcane bolt         rank 1  6d6 force, shoves on a big hit, 11 mana, aimed │
-│   Blink               rank 1  6 mana                                         │
-│   Shatter             rank 1  6d6 force, shoves on a big hit, 14 mana, aimed │
-│                                                                              │
+│   Mend                   rank 1  1d4 healed, 3 mana, aimed                   │
+│   Blessing               rank 1  4 mana                                      │
+│   Cure wounds            rank 1  3d6 healed, 3 mana, aimed                   │
+│   Renewal                rank 1  10 mana                                     │
+│   Silence                rank 1  20 mana, aimed                              │
+│   Benison                rank 1  3d6 healed, 22 mana                         │
+│   Rebuke                 rank 1  8d6 fire, burns one in four, 34 mana, aimed │
 │ Esc close                                                                    │
 └─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘

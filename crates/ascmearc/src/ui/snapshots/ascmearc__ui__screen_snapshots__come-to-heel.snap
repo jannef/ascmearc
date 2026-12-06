@@ -1,32 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: shown
+expression: "render(case, content.clone())"
 ---
- Welcome to Showcase. Press ? for controls.
- Two dire wargs come┌─ Abilities ──────────────────────────────────────────────┐
-                    │                                                          │
-                    │ Birth sign                                               │
-                    │   a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   c  Disarm a trap      no known trap beside you         │
-                    │   d  Pick lock          no lock beside you               │
-                    │   e  Steal              in a direction                   │
-                    │   f  Rig a trap         a trap beside you                │
-                    │   g  Salvage            on something you carry           │
-                    │ Weapon skills                                            │
-                    │ > h  Shield bash        you hold no shield               │
-                    │ Allies                                                   │
-                    │   i  Come to heel                                        │
-                    │   j  Hold here                                           │
-                    │   k  Set on             at a place you see               │
-                    │                                                          │
-                    │ Shield bash: you hold no shield.                         │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-k or Enter use   Esc close                             │
-                    └──────────────────────────────────────────────────────────┘
+ Two dire wargs come to your side.
+ Your dire wargs come to heel.

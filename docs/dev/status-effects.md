@@ -287,7 +287,7 @@ degrees are time, the combat bonus stays. The Lullaby (#873) gives `drowsy` (`ma
 A familiar's touch gives hexes too, with its master as the giver (`docs/dev/familiar.md`).
 `Content::hex_statuses()` (computed at load from the spells, in status order; `ill_wished`,
 `weakened`, `sluggish`, `drowsy`, `webbed`) is the one definition, "of hers" adds `Effect::by`
-the player. The witch's Cackle (#904, `world/classes/witch.rs`) reads it: each such hex on a creature
+the player. Cackle (#904, a Spellcraft pick since #3103, `world/classes/witch.rs`) reads it: each such hex on a creature
 the player sees is `afflict`ed again at its severity plus a degree (`refresh`: higher, clamped,
 `wear` 0). Malison (#905) reads it twice: its bite is `status_damage` rows naming the five
 (any giver's hex; `malison.toml` lists them, a test checks it against `hex_statuses()`), and its

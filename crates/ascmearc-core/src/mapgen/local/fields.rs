@@ -108,24 +108,15 @@ fn shares(t: i64) -> (i64, i64, i64) {
 pub(super) fn levels_at(
     setting: &Setting,
     own: FieldLevels,
-    (w, h): (i32, i32),
+    size: (i32, i32),
     p: Pos,
 ) -> FieldLevels {
-    let (w, h) = (i64::from(w - 1).max(1), i64::from(h - 1).max(1));
-    let across = shares(i64::from(p.x) * 1000 / w);
-    let down = shares(i64::from(p.y) * 1000 / h);
-    let share = |(own, before, after): (i64, i64, i64), d: i32| match d {
-        -1 => before,
-        1 => after,
-        _ => own,
-    };
     let field = |l: FieldLevels| [l.canopy, l.age, l.height, l.wetness].map(i64::from);
-    let mut weight = across.0 * down.0;
+    let (mine, theirs) = weights(setting, size, p);
+    let mut weight = mine;
     let mut total = field(own).map(|l| l * weight);
-    for &(dir, theirs) in &setting.neighbors {
-        let (dx, dy) = dir.delta();
-        let wt = share(across, dx) * share(down, dy);
-        for (t, l) in total.iter_mut().zip(field(theirs)) {
+    for (wt, levels) in theirs {
+        for (t, l) in total.iter_mut().zip(field(levels)) {
             *t += wt * l;
         }
         weight += wt;
@@ -137,6 +128,45 @@ pub(super) fn levels_at(
         height,
         wetness,
     }
+}
+
+/// The weights [`levels_at`] gives at `p` of a `w`×`h` square: the square's own, and each
+/// neighbour's with its levels (the corner rule).
+fn weights(
+    setting: &Setting,
+    (w, h): (i32, i32),
+    p: Pos,
+) -> (i64, impl Iterator<Item = (i64, FieldLevels)> + '_) {
+    let (w, h) = (i64::from(w - 1).max(1), i64::from(h - 1).max(1));
+    let across = shares(i64::from(p.x) * 1000 / w);
+    let down = shares(i64::from(p.y) * 1000 / h);
+    let share = |(own, before, after): (i64, i64, i64), d: i32| match d {
+        -1 => before,
+        1 => after,
+        _ => own,
+    };
+    let theirs = (setting.neighbors.iter()).map(move |&(dir, levels)| {
+        let (dx, dy) = dir.delta();
+        (share(across, dx) * share(down, dy), levels)
+    });
+    (across.0 * down.0, theirs)
+}
+
+/// How much of the levels at `p` of a `w`×`h` square are its own land's, permille: the weights
+/// of [`levels_at`], a neighbour of the same levels (the same land, or a road made as it) counted
+/// as the square's own. 1000 away from the sides and towards the same land; half at a side
+/// towards another, a quarter at a corner where only the square itself is of it. Both squares of
+/// an edge read it alike at their facing rims.
+pub(super) fn own_share(setting: &Setting, own: FieldLevels, size: (i32, i32), p: Pos) -> i32 {
+    let (mine, theirs) = weights(setting, size, p);
+    let (mut same, mut total) = (mine, mine);
+    for (wt, levels) in theirs {
+        total += wt;
+        if levels == own {
+            same += wt;
+        }
+    }
+    (same * 1000 / total.max(1)) as i32
 }
 
 #[cfg(test)]
