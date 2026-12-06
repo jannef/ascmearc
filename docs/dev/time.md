@@ -84,8 +84,9 @@ walked round and nearer stairs come into view are made for. A dungeon's way out
 no branch, but for a tower's stair up to its top) is the last choice: the search is made first for the other stairs that way, so on a
 climbing castle's gate floor `run:<` makes for the way on, from the way out too, and for the way
 out only when no walk to a way on is known (#2815). The search is Dijkstra over the
-perception (`cost`: known walkable ground 1, a known closed door 2, a known trap more than any
-trap-free walk over the level; unknown cells, deep water, shut chests, and creatures seen are
+perception within focus (`PerceptionView::focus`: the whole of a dense level, the 3 × 3 chunks
+around the anchor on a chunked one, docs/dev/overworld.md "Chunks"; `cost`: known walkable
+ground 1, a known closed door 2, a known trap more than any trap-free walk within focus; unknown cells, deep water, shut chests, and creatures seen are
 never crossed), ties in the order cells were reached, directions in `Dir::ALL` order, so it is
 deterministic (with every cost 1 it is the old breadth-first search). A step onto a closed door
 opens it (`keep_running` hands it to `player_moves`, the bump; the open line is unsaid from

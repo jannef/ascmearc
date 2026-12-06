@@ -83,7 +83,7 @@ impl Area {
             .flat_map(move |y| (self.min.x..=self.max.x).map(move |x| Pos::new(x, y)))
     }
 
-    pub(super) fn len(self) -> usize {
+    pub(crate) fn len(self) -> usize {
         (self.width() * (self.max.y - self.min.y + 1)) as usize
     }
 

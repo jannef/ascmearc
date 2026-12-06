@@ -345,7 +345,9 @@ of the campaign's overworld map, only the chunks asked for made and loaded, each
 record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.rs`),
 `chunked_world_of` for chunks under the records of the places given (two places with different
 dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
-that level current and the player on it; `world/turn/focus_tests.rs`).
+that level current and the player on it; `world/turn/focus_tests.rs`), or on
+`test_support::on_chunked_world` (a level the test made, its anchor the player's chunk,
+perceived there).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map
@@ -384,6 +386,12 @@ is drawn, and the middle an encounter's way in leads to (`LevelState::middle`). 
 already bounded right: only the world's edge is unbreakable (`LevelState::on_edge`), never a
 line between chunks. A flood's marks are a `grid::Window` over its bound
 (`LevelState::marks`), so it allocates its bound alone.
+
+**The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
+to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),
+so it never holds more than focus's cells; the known leavings (`PerceptionView::known_leavings`)
+walk the loaded chunks; and the dumps print focus, a chunked level's as a window
+(docs/dev/cli.md "Dump layers"). On a dense level each covers the whole level as before.
 
 ## The world's data
 

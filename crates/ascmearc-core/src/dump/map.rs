@@ -179,7 +179,7 @@ pub(super) fn ice_rows(world: &World) -> Vec<String> {
         world.temperature(),
         level.ice_until()
     )];
-    out.extend(rows(level.width(), level.height(), |p| {
+    out.extend(rows(level, world.perception().focus(), |p| {
         match level.ice_at(p) {
             Some(ice) => ice_char(ice),
             None => level
@@ -190,11 +190,18 @@ pub(super) fn ice_rows(world: &World) -> Vec<String> {
     out
 }
 
-pub(super) fn rows(width: i32, height: i32, glyph: impl Fn(Pos) -> char) -> Vec<String> {
-    (0..height)
-        .map(|y| {
-            let row: String = (0..width).map(|x| glyph(Pos::new(x, y))).collect();
-            row.trim_end().to_string()
-        })
-        .collect()
+/// A map layer's rows over `focus` of `level` (`LevelState::focus`, `PerceptionView::focus`),
+/// each cell drawn by `glyph`. On a dense level, all in focus, the level's rows as ever; on a
+/// chunked one, focus only, headed by its window, `window (14280, 3120) to (14639, 3479)`, each
+/// row from the window's left edge.
+pub(super) fn rows(level: &LevelState, focus: Area, glyph: impl Fn(Pos) -> char) -> Vec<String> {
+    let window =
+        (level.terrain.dense().is_none()).then(|| format!("window {} to {}", focus.min, focus.max));
+    let lines = (focus.min.y..=focus.max.y).map(|y| {
+        let row: String = (focus.min.x..=focus.max.x)
+            .map(|x| glyph(Pos::new(x, y)))
+            .collect();
+        row.trim_end().to_string()
+    });
+    window.into_iter().chain(lines).collect()
 }
