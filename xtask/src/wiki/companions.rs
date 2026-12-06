@@ -181,6 +181,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
             actor.ally = Some(Ally {
                 master: actor.id,
                 source: AllySource::Companion(CompanionData {
+                    lift: 0,
                     name: String::new(),
                     grade: rules.growth.grade(grade, def.level),
                     scent: None,
