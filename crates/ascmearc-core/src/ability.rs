@@ -1452,13 +1452,10 @@ pub(crate) fn class_cooldown(
             .flatten()
             .collect(),
         // Volley costs Focus, the ascetic's tricks
-        // stamina, and the smites and Lay on hands Zeal instead
+        // stamina, and Smite and Lay on hands Zeal instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
-        | ClassActive::BrandingSmite
-        | ClassActive::WrathfulSmite
-        | ClassActive::BanishingSmite
         | ClassActive::WarCry
         | ClassActive::Roundhouse
         | ClassActive::StunningStrike
@@ -1550,23 +1547,17 @@ pub fn spell_unavailable(actor: &Actor, content: &Content, spell: SpellId) -> Op
 }
 
 /// What class active `active` costs `actor` in an alternative resource:
-/// its talent's `resource`, with Avatar's share of it for Lay on hands (`percent_of`, at least
-/// 1); `None` when it costs none. The one reading of the cost: `use_class` spends it.
+/// its talent's `resource`; `None` when it costs none. The one reading of the cost: `use_class`
+/// spends it.
 pub(crate) fn class_cost(
     actor: &Actor,
     content: &Content,
     active: ClassActive,
 ) -> Option<ResourceCost> {
-    let mut cost = content.class_active(active)?.resource?;
+    let cost = content.class_active(active)?.resource?;
     // Onrǣs' onset: a charge costs nothing (`world/classes/onset.rs`).
     if active == ClassActive::Charge && actor.onset(content).is_some() {
         return None;
-    }
-    if active == ClassActive::LayOnHands
-        && let Some(percent) = actor.talent_mods(content).faith.avatar
-    {
-        let share = crate::content::percent_of(i64::from(cost.amount), u32::from(percent));
-        cost.amount = u16::try_from(share).unwrap_or(cost.amount).max(1);
     }
     Some(cost)
 }

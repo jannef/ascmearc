@@ -772,52 +772,6 @@ fn without_purity_of_body_the_failed_check_gives_it() {
     assert!(exposed(18, false).0);
 }
 
-/// A level-60 paladin (Avatar) at 1 hit point, poisoned and bleeding, laying on hands.
-fn laid_on_hands() -> World {
-    let mut w = world("paladin");
-    reach(&mut w, 60);
-    w.player_mut().hp = 1;
-    run(&mut w, "afflict:poisoned afflict:bleeding use:lay_on_hands");
-    w
-}
-
-#[test]
-fn avatar_lays_on_hands_to_full_hit_points() {
-    let w = laid_on_hands();
-    let max = w.state.player().max_hp(w.content());
-    assert_eq!(w.state.player().hp, max);
-}
-
-#[test]
-fn avatar_lays_on_hands_curing_what_ticks() {
-    let w = laid_on_hands();
-    let player = w.state.player;
-    assert!(!suffers(&w, player, "poisoned"));
-    assert!(!suffers(&w, player, "bleeding"));
-}
-
-#[test]
-fn avatar_lays_on_hands_for_half_the_zeal() {
-    let mut w = world("paladin");
-    let content = w.content().clone();
-    let zeal = content.resource_id("zeal").expect("zeal");
-    reach(&mut w, 60);
-    w.player_mut().resources.set(zeal, 3);
-    assert_eq!(own(&w, ClassActive::LayOnHands), Some(None), "3 is enough");
-    w.player_mut().hp = 1;
-    run(&mut w, "use:lay_on_hands");
-    let max = w.state.player().max_hp(&content);
-    assert_eq!(w.state.player().hp, max);
-    assert_eq!(
-        w.state.player().resources.get(zeal).map(|p| p.value),
-        Some(0)
-    );
-    assert_eq!(
-        own(&w, ClassActive::LayOnHands),
-        Some(Some(Unavailable::Short(zeal)))
-    );
-}
-
 /// An ascetic with nothing in hand (their kit's gloves or staff put away), at `level`.
 fn bare_ascetic(level: u8) -> World {
     let mut w = world("ascetic");
