@@ -236,10 +236,7 @@ fn every_caster_has_its_table_by_level_sixty() {
     let first = ["Scroll adept", "Arcane training", "Magic missile"];
     assert_eq!(class_rows(&w), first);
     reach(&mut w, 12);
-    assert_eq!(
-        class_rows(&w),
-        ["Scroll adept", "Arcane training", "Magic missile", "Knock"]
-    );
+    assert_eq!(class_rows(&w), first, "Knock is a spell, no row (#3110)");
 }
 
 /// The first harms of the dwarf wizard (#3113; given here to a human, whose mana a dwarf's would

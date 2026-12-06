@@ -2,7 +2,8 @@
 //! casts, read, never used. One column that scrolls (↑↓) on every console, in order: their mana
 //! as the status bar shows it, and the spells known, by level then name (the abilities menu's
 //! order), each with its rank (`rank 3`) and the roll it makes now and its mana as the menu's row
-//! says them ("4d6 fire, 26 mana, aimed"). Never what a rank gives: perception has none of it,
+//! says them ("4d6 fire, 26 mana, aimed"), a detail too long for its row going on under itself
+//! (#3144). Never what a rank gives: perception has none of it,
 //! and the wiki documents the rules. The caster styles (Sniper, Toucher, Battle caster) are on
 //! the Skills screen with the other fighting styles (the skill scale design §11, #2841).
 //!
@@ -50,6 +51,8 @@ enum Row {
     },
     /// A line of its own, dim ("You know no spells.").
     Note(String),
+    /// More of the spell detail above it, where its row had no room for the rest (#3144).
+    More(String),
     /// A gap between sections.
     Gap,
 }
@@ -89,13 +92,16 @@ impl MagicScreen {
         // Rows: frame, margin, the rows, a gap, the footer, frame. In a console too short for
         // them all, the gaps between sections, the margin, and the gap above the footer give
         // way; then the rows scroll.
-        let compact = self.rows.len() as i32 + 5 > console.rows() as i32;
+        let width = super::info_tabs::panel_width(WIDTH);
+        let inner = (width.min(console.cols() as i32) - 4).max(1);
+        let name_w = name_width(&self.rows, inner);
+        let lines = lines(&self.rows, inner - 2 - name_w - RANK_W);
+        let compact = lines.len() as i32 + 5 > console.rows() as i32;
         let around = if compact { 3 } else { 5 };
-        let rows: Vec<&Row> = (self.rows.iter())
+        let rows: Vec<&Row> = (lines.iter())
             .filter(|r| !(compact && **r == Row::Gap))
             .collect();
         let body = rows.len().max(1) as i32;
-        let width = super::info_tabs::panel_width(WIDTH);
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, width, body + around);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Magic);
@@ -105,8 +111,6 @@ impl MagicScreen {
         let first = self.top.min(most);
         let top = panel.y + if compact { 1 } else { 2 };
         let x = panel.inner_x();
-        let inner = panel.inner_w();
-        let name_w = name_width(&self.rows, inner);
         for (y, row) in (top..).zip(rows.iter().skip(first).take(room as usize)) {
             draw_row(console, (x, y), row, inner, name_w);
         }
@@ -168,10 +172,32 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
     rows
 }
 
+/// `rows` as drawn, a spell's detail wider than `room` broken at its words onto [`Row::More`]
+/// lines under it (#3144); a single word wider than the room is still cut by
+/// [`Console::print_in`].
+fn lines(rows: &[Row], room: i32) -> Vec<Row> {
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        match row {
+            Row::Spell { name, rank, detail } if detail.chars().count() as i32 > room => {
+                let mut parts = super::menu::wrap(detail, room).into_iter();
+                out.push(Row::Spell {
+                    name: name.clone(),
+                    rank: *rank,
+                    detail: parts.next().unwrap_or_default(),
+                });
+                out.extend(parts.map(Row::More));
+            }
+            _ => out.push(row.clone()),
+        }
+    }
+    out
+}
+
 /// Width of the name column in a panel `inner` columns wide inside: [`NAME_W`] where the
 /// longest spell's detail fits after it, else as narrow as that detail needs, but never
 /// narrower than the longest name and a space (#1910). Every row has the same, so the ranks stay
-/// in one column; a detail too long even then is cut by [`Console::print_in`].
+/// in one column; a detail too long even then goes on under itself ([`lines`]).
 fn name_width(rows: &[Row], inner: i32) -> i32 {
     let width = |text: &str| text.chars().count() as i32;
     let (mut name, mut detail) = (0, 0);
@@ -200,6 +226,10 @@ fn draw_row(console: &mut Console, (x, y): (i32, i32), row: &Row, inner: i32, na
             console.print_in(x + 2, y, name, TEXT, name_w - 1);
             let rank = ui_with(T::RANK, &[("rank", Arg::Number(i64::from(*rank)))]);
             console.print_in(x + 2 + name_w, y, &rank, TEXT_DIM, RANK_W - 1);
+            let at = 2 + name_w + RANK_W;
+            console.print_in(x + at, y, detail, TEXT_DIM, inner - at);
+        }
+        Row::More(detail) => {
             let at = 2 + name_w + RANK_W;
             console.print_in(x + at, y, detail, TEXT_DIM, inner - at);
         }
@@ -297,6 +327,21 @@ mod tests {
         let narrow = drawn(&screen, 80, 50);
         let row = find(&narrow, "Charnel burst");
         assert!(row.contains(burst) && !row.contains('…'), "{row}");
+    }
+
+    #[test]
+    fn a_detail_too_long_for_its_row_goes_on_under_itself() {
+        // #3144: a detail with no room left after the narrowest names was cut with `…`.
+        let world = world("showcase", "human,female,witch", LEVELLED);
+        let screen = MagicScreen::new(Some(&world.perception()));
+        let text = drawn(&screen, 60, 50);
+        let at = (text.iter().position(|l| l.contains("Charnel burst"))).expect("Charnel burst");
+        let (row, more) = (&text[at], &text[at + 1]);
+        let column =
+            |line: &str, needle: &str| line.find(needle).map(|i| line[..i].chars().count());
+        assert!(row.contains("6d6 necrotic,") && !row.contains('…'), "{row}");
+        assert!(more.contains("16 mana, aimed"), "{more}");
+        assert_eq!(column(row, "6d6"), column(more, "wounded"), "{row}\n{more}");
     }
 
     #[test]

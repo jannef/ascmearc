@@ -1,0 +1,32 @@
+# What a built-in ability does, the abilities menu's line (`Ability::description`). Ids as in
+# English: the abilities' ids.
+
+blood_magic = { text = "Anna osa osumapisteistäsi, et koskaan viimeistä, ja saat osan manastasi takaisin heti.", of = "9e86ed" }
+decipher = { text = "Tutki kantamaasi kääröä, jonka lajia et ole tunnistanut, kymmenen minuuttia: jos saat kirjoituksesta selvää, tiedät, mikä se on, lukematta sitä. Epäonnistuttuasi aika on mennyt, ja voit yrittää uudelleen.", of = "69bab2" }
+disarm = { text = "Pura vieressäsi oleva ansa, josta tiedät; kömpelö yritys laukaisee sen.", of = "d94458" }
+drink = { text = "Juo vierelläsi olevasta lähteestä. Sen vesi on enimmäkseen hyvää ja silloin tällöin pilaantunutta.", of = "daf957" }
+fade = { text = "Häivy hetkeksi näkyvistä: yksikään silmä ei näe sinua, mutta sinut kuullaan kuten ennenkin. Sen jälkeen menee muutama minuutti, ennen kuin voit tehdä sen uudelleen. Se ei vie aikaa.", of = "8fa9b0" }
+field_forge = { text = "Aseta harkko kivikasan päälle avoimelle maalle vierellesi, niin siitä tulee alasin: tunnin työ, ja alasin jää paikalleen.", of = "ded8a9" }
+forage = { text = "Etsi hetken ympäröivästä erämaasta jotain syötävää: marjoja, pähkinöitä, sieniä, juuria.", of = "f56d3f" }
+gather = { text = "Etsi vierelläsi hohtavasta sienikasvustosta viisi minuuttia yrttejä keitoksiin. Siihen tarvitaan yrttitietoa, ja mitä enemmän sitä on, sitä enemmän löytyy; mitä syvemmällä sieni kasvaa, sitä harvinaisempia yrtit ovat. Kustakin mättäästä kerätään kerran: sitten se on paljaaksi poimittu.", of = "24dfc9" }
+give = { text = "Kiinnitä jotain kaulaan pantavaa vierelläsi olevan eläimesi kaulaan: sen taika vaikuttaa eläimeen, ja se, mitä eläimellä oli ennen kaulassaan, putoaa maahan. Saattamasi kulkija ottaa aseet ja haarniskat käyttöönsä.", of = "554938" }
+heal = { text = "Hoida omia vammojasi tai vierelläsi olevan liittolaisen vammoja: sido vuotava haava tai yritä lievittää myrkkyä tai tautia (kumpaakin kerran).", of = "45f412" }
+heel = { text = "Kutsu liittolaisesi rinnallesi: ne seuraavat sinua ja taistelevat sitä vastaan, mikä uhkaa sinua. Huuto, joka kuuluu ympärillesi; se ei vie aikaa.", of = "32f5a5" }
+hold = { text = "Käske liittolaisesi pysymään paikallaan ja taistelemaan vain sitä vastaan, mikä tulee niiden viereen. Huuto; se ei vie aikaa.", of = "b18d23" }
+intimidate = { text = "Uhkaa näkemääsi vihollista lähelläsi: ellei se pidä päätään kylmänä, se pakenee sinua hetken, sitä pidempään, mitä paremmin pelottelet.", of = "94b8f3" }
+listen = { text = "Paina korvasi vieressäsi olevaa suljettua ovea vasten vuoron ajaksi ja kuule, mikä liikkuu sen takana.", of = "3fb7e1" }
+make_do_and_mend = { text = "Korjaa kantamasi vaurioitunut esine missä tahansa ilman alasinta, jos olet harjaantunut sen materiaalia työstävässä taidossa: se vie aikansa, ja jos kätesi pettävät, vain aika menee hukkaan.", of = "fb16aa" }
+mark = { text = "Valitse näkemäsi vihollinen saaliiksesi: hyökkäyksesi sitä vastaan osuvat varmemmin ja kovemmin, kunnes se kuolee tai lähdet, ja eläinten käsittelyn taidolla myös liittolaistesi. Kun merkitset uuden ja sinulla on jo niin monta kuin voit pitää, vanhin merkkisi päättyy.", of = "3a2125" }
+pick_lock = { text = "Avaa vieressäsi oleva lukittu ovi ilman sen avainta.", of = "471a5a" }
+pray = { text = "Rukoile jumalaasi. Vanhan alttarin vierellä polvistu sen ääreen minuutiksi sen sijaan: jokin saattaa vastata, hyvässä tai pahassa.", of = "4ca123" }
+resume_shape = { text = "Luovu ottamastasi hahmosta ja seiso jälleen omassa ruumiissasi, kaikki kantamasi taas mukanasi. Se vie hetken.", of = "2cc282" }
+rig = { text = "Viritä ansa vierelläsi olevaan ruutuun: kompastuslanka nuolista, seipäät puuaihiosta tai hakulla kaivettu kuoppa-ansa. Ansasi tappama olento on sinun kaatamasi.", of = "7abc55" }
+salvage = { text = "Pura kantamasi esine kymmenessä minuutissa sen metalliksi, puuksi, luuksi, jalokiviksi ja muiksi aineiksi, joista se on tehty. Kunkin aineen säästää sitä työstävä taito, tai se menetetään; esine menee joka tapauksessa. Kuka tahansa osaa sen, jotenkuten.", of = "278a2d" }
+scribe = { text = "Kirjoita tuntemasi loitsu kantamaasi tyhjään kääröön. Se vie yhtä kauan kuin loitsun loitsukirjan lukeminen ja muutaman loitsimisen verran manaa; sitten kirjoitetun taikuuden taitosi ratkaisee, tarttuvatko sanat. Epäonnistuttuasi mana on mennyt; pahasti epäonnistuttuasi myös tyhjä käärö on pilalla.", of = "1dc6e0" }
+set_on = { text = "Usuta liittolaisesi näkemääsi paikkaan: ne menevät sinne ja taistelevat sitä vastaan, mikä on sen lähellä, ja palaavat sitten luoksesi. Huuto; se ei vie aikaa.", of = "dafa9d" }
+shield_bash = { text = "Lyö vieressäsi olevaa kilvelläsi.", of = "21ebfe" }
+steal = { text = "Nappaa kukkaro tai koriste vieressäsi olevalta, joka ei ole vihamielinen; kiinni jäätyäsi hän käy kimppuusi.", of = "72d8aa" }
+tame = { text = "Vietä hetki vieressäsi olevan eläimen luona ja voita se puolellesi, ruoalla, jos sinulla on sitä mukanasi; se ei saa olla vihollisesi, ellei se ole vielä nähnyt sinua. Voitettuna se on seuralaisesi lopullisesti.", of = "258d5e" }
+throw_voice = { text = "Saa ääni kuulumaan näkemästäsi paikasta lähellä: sen kuulijat menevät katsomaan sinne.", of = "0adff4" }
+vigour = { text = "Vedä henkeä kesken taistelun: osa osumapisteistäsi palaa heti, ja sitten olet hetken hengästynyt.", of = "58ef28" }
+wedge = { text = "Iske vuoron ajan kiilaa vieressäsi olevan suljetun oven alle: ne, jotka yrittävät avata sen, joutuvat potkaisemaan sen auki. Sinä avaat sen tavalliseen tapaan ja vedät kiilan irti.", of = "85603d" }

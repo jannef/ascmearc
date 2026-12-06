@@ -50,7 +50,7 @@ Every mimic is placed **disguised** (`travel::make_creature` adds the status tha
 | No creature targets it | `ai.rs::nearest_hostile_in_sight` leaves out an actor whose effects `hides` |
 | The snapshot | `Perception::compute` lists the level's disguised actors (`Disguise { pos, terrain, level }`) but those Chest-wise sees within `DelvingMods::sees_mimics`; they are not in `actors`, `gear`, or `effects`; `sees_actors_at` is false on their cells; `PerceptionView::cell` shows the shut chest terrain there; `remember` writes it into memory; `chest_at` gives the band of the disguise's level (a remembered shut chest with no chest entry and no disguise: the floor's item level); `known_chests` lists them |
 | Touch | `World::touch(p)` from `player_moves` (the bump), `open_door`, `kick`, and `pick_lock`: a disguised mimic there that the player does not see as one (`Perception::shows`) is revealed (`Reveal::Touch`: the lurch line and `World::attack` by the mimic at the player, its hold included) and the action is `Spent::NoTime` |
-| Knock | `knock.rs`: the mana spent, `Reveal::Knocked` (the lurch line, no blow), a cast's price |
+| Knock | the spell, `knock.rs`: the cast paid, `Reveal::Knocked` (the lurch line, no blow) |
 | A blow or harm | `fight.rs::resolve` (after `sneaking` is decided) and the top of `hurt`: `Reveal::Struck` |
 | Searching | `search.rs`: `Hidden::Mimic(id)` within reach, difficulty `Mimics::grip` + `hidden_at(depth)`; in passing only for those who notice everything (Spot, `passive_search = "all"`, Alert): never by Stone sense or a kobold's traps; `Reveal::Found` |
 | Stealing | `steal.rs`: "It has no pockets." (a disguised one is not seen: "You see no one there") |

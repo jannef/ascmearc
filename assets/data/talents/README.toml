@@ -517,7 +517,7 @@
 #   lay_on_hands { heal_per_mana, shield_seconds }   the active Lay on hands: it spends all
 #                                 the mana held (refused at none) and heals `heal_per_mana` hit
 #                                 points a point spent, by magic; `shield_seconds` is how long
-#                                 the overheal's shield is to last (not read yet, #3121)
+#                                 the overheal's shield lasts (#3121)
 #   smite { mana_percent, per_mana, sides, aim, unholy }   the active Smite: a blow in a
 #                                 direction that spends `mana_percent` % of the mana held (0 to
 #                                 100, rounded down; none while raging, and none when that is
@@ -656,10 +656,6 @@
 #                                 that loud (1 to 300); every hex of its own on a creature it
 #                                 sees grows that many degrees (1 to 6) to its max and starts
 #                                 afresh; refused, no time, with no hex of its own in sight
-#   knock { mana }                the active Knock (aimed in a direction, `use:knock:E`): for
-#                                 that mana (0 to 100) the lock of the locked door or shut
-#                                 chest there springs open; refused, no time, where nothing
-#                                 locked stands
 #   merchants_eye                 the active Merchant's eye (on a stack carried,
 #                                 `use:merchants_eye:c`): the stack is identified as the scroll
 #                                 of identify would, for the time of a `read`; refused, no

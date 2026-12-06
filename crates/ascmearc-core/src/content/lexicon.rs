@@ -27,7 +27,7 @@
 //! | `weapon_skill:<id>` | its `name` in lower case ("long blades") |
 //! | `weapon_skill_phrase:<id>` | its `phrase`, how one is skilled in it ("with long blades") |
 //! | `weapon_ability:<id>` | its `name` in lower case ("deep cut") |
-//! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Shield bash") |
+//! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Shield bash"; one the data does not name is English's own word, `lang/en/lexicon/ability.toml`) |
 //! | `song:<id>` | a song's (its talent's) `name` in lower case |
 //! | `sign:<element>.<animal>` | a birth sign as players say it ("Fire Manticore") |
 //! | `sign_animal:<id>`, `sign_element:<id>` | a birth sign's animal's and element's `name` as written ("Manticore", "Fire") |
@@ -314,7 +314,7 @@ impl Content {
     }
 
     /// The key of `ability:<key>`: [`Ability::id`], a weapon ability's after its skill's.
-    fn ability_key(&self, ability: Ability) -> String {
+    pub(crate) fn ability_key(&self, ability: Ability) -> String {
         match ability {
             Ability::Weapon(skill, _) => {
                 let skill = &self.weapon_skills().skill(skill).id;

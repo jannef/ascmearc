@@ -1,7 +1,7 @@
 # Chests (docs/design/chests-and-treasure.md §5, §9): opening, kicking open, what breaks inside,
 # and the mimics that are not chests at all. Chest-wise (a chest's lock and trap, a mimic seen
-# and its glue slipped); Lockbreaker's kicks reach chests and break less inside, and the
-# wizard's Knock springs their locks.
+# and its glue slipped); Lockbreaker's kicks reach chests and break less inside (Knock, a
+# spell, springs their locks: spells/knock.toml).
 [[system]]
 id = "chests"
 name = "Chests and mimics"

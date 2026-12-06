@@ -1,0 +1,35 @@
+# What a built-in ability does, the abilities menu's line under its row (`Ability::description`,
+# #3151): the skill uses, the orders to allies, the place's offers, and the abilities the rules
+# give without data of their own. An ability the data writes says its data's `description`
+# instead (a spell's, a talent's, a weapon ability's, a profession's: lines of data). Ids: the
+# abilities' ids (`ability:<id>`), alphabetical.
+
+blood_magic = "Give some of your hit points, never the last, to have some of your mana back at once."
+decipher = "Pore over a scroll you carry, of a kind you have not identified, for ten minutes: if you make out the writing, you learn what it is without reading it. Failed, the time is gone and you may try again."
+disarm = "Take apart a trap you know of next to you; a clumsy try sets it off."
+drink = "Drink from the spring beside you. Its water is mostly good, and now and then foul."
+fade = "Fade from sight a while: no eye sees you, but you are heard as ever. Then it is some minutes before you can again. It takes no time."
+field_forge = "Set an ingot on a heap of stones on open ground beside you, and it is an anvil: an hour's work, and the anvil stays."
+forage = "Spend a while searching the wild around you for something to eat: berries, nuts, mushrooms, roots."
+gather = "Search the glowing fungus beside you for five minutes for herbs to brew with. It takes Herbalism, and more of it finds more; the deeper the fungus grows, the rarer the herbs. Each clump gives one gather: then it is picked bare."
+give = "Fasten something for the neck about that of a beast you keep, beside you: its magic works on the beast, and what it wore before falls to the floor. Someone you escort takes any arms or armour and puts them on."
+heal = "Tend your own hurts or an ally's beside you: bind a bleeding wound, or try to ease a poison or a disease (once each)."
+heel = "Call your allies to your side: they follow you and fight what threatens you. A shout, heard about you; it takes no time."
+hold = "Tell your allies to hold where they stand, fighting only what comes beside them. A shout; it takes no time."
+intimidate = "Threaten a foe you see nearby: unless it keeps its nerve, it flees from you a moment, longer the better you intimidate."
+listen = "Press an ear to a closed door next to you for a turn, and hear what moves beyond it."
+make_do_and_mend = "Mend a damaged thing you carry, anywhere, without an anvil, if you are trained in the craft that works its material: it takes a while, and if your hands fail you, nothing is spoiled but the time."
+mark = "Single out a foe you see for the hunt: your attacks at it hit surer and harder until it dies or you leave, and with skill with animals your allies' do too. Marking another when you hold all you can ends your oldest mark."
+pick_lock = "Open a locked door next to you without its key."
+pray = "Pray to your god. Beside an old altar, kneel at it for a minute instead: something may answer, for good or ill."
+resume_shape = "Leave the shape you took and stand in your own body again, with all you carried back on you. It takes a moment."
+rig = "Rig a trap on a cell beside you: a tripwire from arrows, stakes from a billet of wood, or a pitfall dug with a pick. A creature your trap kills is your kill."
+salvage = "Take an item you carry apart for ten minutes, for the metal, wood, bone, gems, and such it is made of. Each material is saved by the skill that works it, or lost; the item is gone either way. Anyone can, after a fashion."
+scribe = "Write a scroll of a spell you know on a blank scroll you carry. It takes as long as reading the spell's grimoire and a few casts' worth of mana; then your skill with written magic decides whether the words take. Failed, the mana is gone; failed badly, the blank is spoiled too."
+set_on = "Set your allies on a place you see: they go there and fight what is near it, then come back to heel. A shout; it takes no time."
+shield_bash = "Strike someone next to you with the shield you hold."
+steal = "Lift a purse or a trinket from someone next to you who is not hostile; caught, they turn on you."
+tame = "Spend a while beside a beast next to you that is not your foe, or has not seen you, to win it over, with food if you carry some: won, it is your companion for good."
+throw_voice = "Make a voice sound at a place you see nearby: those who hear it go and look there."
+vigour = "Catch your breath in the thick of it: some of your hit points come back at once, and then you are winded for a while."
+wedge = "Drive a wedge under a closed door next to you for a turn: those who would open it must kick it in. You open it as usual, pulling the wedge free."

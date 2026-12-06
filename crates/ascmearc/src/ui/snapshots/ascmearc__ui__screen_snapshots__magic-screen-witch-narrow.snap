@@ -1,0 +1,27 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Your alchemy improves. (×51) You learn Petrifying gaze. You learn Undertow.
+ You learn Deep lungs. You learn Healthy. You learn Poison lore. You --more--
+
+
+
+
+┌─ Magic ──────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│ Mana 93/93                                                                   │
+│                                                                              │
+│ Spells                                                                       │
+│   Evil eye           rank 1  4 mana, aimed                                   │
+│   Grave breath       rank 1  2d6 necrotic, bites the wounded, 6 mana, aimed  │
+│   Call familiar      rank 1  6 mana                                          │
+│   Hex of weakness    rank 1  4 mana, aimed                                   │
+│   Cause wounds       rank 1  4d6 necrotic, bites the wounded, 3 mana, aimed  │
+│   Grave feast        rank 1  2d6 healed, 4 mana, aimed                       │
+│   Flay               rank 1  2d4 necrotic, bites the wounded, 8 mana, aimed  │
+│   Charnel burst      rank 1  6d6 necrotic, bites the wounded, 16 mana, aimed │
+│   Soulglass          rank 1  4d6 necrotic, bites the wounded, 11 mana, aimed │
+│                                                                              │
+│ Esc close                                                                    │
+└─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘

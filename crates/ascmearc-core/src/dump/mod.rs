@@ -131,6 +131,10 @@ fn summary(world: &World) -> String {
     let temperature = view.temperature();
     let (hp, max) = view.own_hp();
     let (mp, max_mp) = view.own_mana();
+    // The shield beside the hit points, as the status bar shows it.
+    let shield = view
+        .own_shield()
+        .map_or(String::new(), |s| format!(" shield {s}"));
     // The resources the player holds, as the status bar shows them.
     let resources: String = (view.own_resources().iter())
         .map(|r| {
@@ -164,7 +168,7 @@ fn summary(world: &World) -> String {
         format!(" encounter pending: {name} ({})", choices.join(", "))
     });
     format!(
-        "turn {} time {} level {} viewer {} hp {hp}/{max} mp {mp}/{max_mp}{resources}{dead}{hunger}{dazzled}{averted}{allies}{encounter}{weather} \
+        "turn {} time {} level {} viewer {} hp {hp}/{max}{shield} mp {mp}/{max_mp}{resources}{dead}{hunger}{dazzled}{averted}{allies}{encounter}{weather} \
          temperature {temperature} hash {:016x}",
         world.turn(),
         world.time(),

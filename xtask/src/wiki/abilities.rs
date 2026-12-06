@@ -239,7 +239,7 @@ pub(super) fn abilities(content: &Content) -> String {
             "| {} | {} | {who} | {asks} | {} | {takes} | {} |",
             anchored(Term::Ability, a.id(content), &a.name(content)),
             word(source(content, a).name(), "Bare"),
-            a.description(content),
+            ascmearc_core::messages::english_msg(content, &a.description(content)),
             read_more(content, a),
         );
     }

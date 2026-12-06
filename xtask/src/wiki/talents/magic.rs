@@ -127,11 +127,6 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::SpellManaPercent { value } => {
             format!("your spells' mana {} (at least 1)", percent(value))
         }
-        MagicEffect::Knock { mana } => format!(
-            "active (aimed in a direction, for {mana} mana, the time of a spell): the lock of \
-             the locked door or shut chest there springs open; nothing opens and no trap \
-             springs. Where nothing locked stands it is refused, with no time or mana spent"
-        ),
         MagicEffect::SpellHandWeapon { skill } => {
             let kind = skill.as_deref().map_or_else(
                 || {

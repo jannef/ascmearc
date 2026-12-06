@@ -29,6 +29,7 @@ pub(in crate::world) mod potion;
 mod regen;
 mod restore;
 pub(in crate::world) mod rot;
+pub(in crate::world) mod shield;
 mod status;
 mod wakes;
 cfg_if! {
@@ -65,6 +66,7 @@ cfg_if! {
         mod rot_tests;
         mod second_breakfast_tests;
         mod sheep_tests;
+        mod shield_tests;
         mod smoke_tests;
         mod status_tests;
     }

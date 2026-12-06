@@ -13,6 +13,9 @@ text = "The way is blocked."
 [no_corpse]
 text = "There is no corpse there."
 
+[no_lock]
+text = "There is no lock there."
+
 [out_of_range]
 text = "Out of range."
 

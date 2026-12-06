@@ -48,6 +48,10 @@ text = "Mihin suuntaan annat? (Esc peruu)"
 of = "05f9d6"
 text = "OP {hp:bare}/{max:bare}"
 
+[hp_shield]
+of = "5c2106"
+text = "OP {hp:bare}/{max:bare} +{shield:bare}"
+
 [kept]
 of = "04bf1a"
 text = "{name:bare}: {health:bare}"

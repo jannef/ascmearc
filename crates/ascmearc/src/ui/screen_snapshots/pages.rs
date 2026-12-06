@@ -42,6 +42,18 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // A paladin's Lay on hands at full health (the Mynster's gift once Favoured, #3115): the
+    // overheal's shield beside the hit points in the status bar and on its own row of the sheet
+    // (#3121).
+    character_screen_shield: Case {
+        name: "character-screen-shield",
+        status_bar: true,
+        character: Some("human,male,paladin"),
+        actions: "profess:mynster piety:750 use:lay_on_hands",
+        screen: Some("character"),
+        size: (100, 40),
+        ..BASE
+    },
     character_screen_lucky: Case {
         name: "character-screen-lucky",
         // Seed 440 gives Tamsin a lucky day (#269): the Deep One, the title after the name.
@@ -259,6 +271,16 @@ cases! {
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow",
         screen: Some("magic"),
         size: (80, 14),
+        ..BASE
+    },
+    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish,
+    // #3144) goes on under it.
+    magic_screen_witch_narrow: Case {
+        name: "magic-screen-witch-narrow",
+        character: Some("human,female,witch"),
+        actions: "xp:105209 levelup:auto",
+        screen: Some("magic"),
+        size: (80, 30),
         ..BASE
     },
     abilities_menu: Case {

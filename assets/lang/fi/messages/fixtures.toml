@@ -58,7 +58,6 @@ step_lightly_off = { text = "Astut kevyesti pois {trap:counted_gen} päältä.",
 stop_drinking = { text = "Lopetat juomisen.", of = "9abb38" }
 teleport_fails = { text = "Jokin tämän paikan ilmassa pitää sinut paikallasi.", of = "743719" }
 teleport_fails_who = { text = "{who:Nom} värähtää mutta pysyy paikallaan.", of = "ee49f9" }
-too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 # A grave's `death` when the graveyard does not tell it.
 untold_death = { text = "lähti ennen aikaansa", of = "f8e759" }
 vanishes = { text = "{who:Nom} katoaa!", of = "c313da" }

@@ -24,8 +24,8 @@ pub enum FaithEffect {
     /// paladin's; `world/faith/piety.rs`).
     PietyGain { percent: u16 },
     /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
-    /// points a point spent. `shield_seconds` is how long its overheal's shield is to last (read
-    /// by the shield, #3121).
+    /// points a point spent. `shield_seconds` is how long its overheal's shield lasts
+    /// (`World::grant_shield`, #3121).
     LayOnHands {
         heal_per_mana: u8,
         shield_seconds: u16,
@@ -158,7 +158,7 @@ pub struct HolyWrath {
 }
 
 /// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a
-/// point; its overheal is to be a shield for `shield_seconds` (#3121).
+/// point; its overheal is a shield for `shield_seconds` (#3121).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayOnHands {
     pub heal_per_mana: u8,

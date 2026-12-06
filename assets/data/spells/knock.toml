@@ -1,0 +1,32 @@
+# Knock (#3110, the wizard design §3): a word at the lock beside the caster, and the lock of that
+# locked door or shut chest springs open. Nothing opens of itself and no trap is touched; a mimic
+# taken for a chest is found out, with no blow (`world/fixtures/knock.rs`). Where nothing locked
+# stands it is refused, with no time and no mana. Once the wizard's alone, now anyone's who
+# learns it from its grimoire or reads its scroll.
+[[spell]]
+id = "knock"
+name = "Knock"
+description = "A word of unbinding at the lock beside you: the locked door or chest springs its lock. Nothing opens of itself, and no trap is touched."
+difficulty = 12
+school = "transmutation"
+kind = "utility"
+shape = "touch"
+resolution = "touch"
+components = ["verbal"]
+effect = { unlock = true }
+
+[spell.cast]
+noise = { sound = "chanting", loudness = 10 }
+
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). It has no roll,
+# reach, or status to grow, so its ranks make it cheaper and quicker.
+[spell.ranks]
+2 = { mana_off = 5 }
+3 = { time_off = 10 }
+4 = { mana_off = 5 }
+5 = { time_off = 10 }
+6 = { mana_off = 10 }
+7 = { time_off = 10 }
+8 = { mana_off = 10 }
+9 = { time_off = 20 }
+10 = { mana_off = 10 }

@@ -1,0 +1,20 @@
+# A scroll of knock: read it (`r`) at the lock beside you, and it casts Knock, a difficulty-12
+# spell, free of mana; its grimoire teaches the spell for good. Level and frequency by its
+# spell's difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_knock"
+name = "scroll of knock"
+plural = "scrolls of knock"
+glyph = "?"
+fg = "#e0c890"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 80
+stackable = true
+level = 2
+frequency = 45
+
+[object.read]
+kind = "spell"
+spell = "knock"
