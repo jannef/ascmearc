@@ -1,6 +1,7 @@
 //! What grows and lies on the land of a local area, by landscape: ground cover in patches (green
-//! hollows, tall grass, meadows of flowers), woods from copses to thick forest, undergrowth, lone
-//! trees, crags and boulders, standing stones, and the pools and reeds of a swamp.
+//! hollows, tall grass, meadows of flowers), copses, undergrowth, lone trees, crags and boulders,
+//! standing stones, and the pools and reeds of a swamp. Forest and dense forest grow by their own
+//! kind, `woods.rs`, on the same pools and crags and shores.
 //!
 //! The land's shape is read from the world fields (`fields.rs`): woods where the canopy rises
 //! above the land's level, pines where the stand is young, crags where the ground rises above its
@@ -9,14 +10,14 @@
 //! cover comes in patches of world noise sized as a share of the area, so a meadow has meadows
 //! rather than speckle. These **field passes** decide each cell from the world fields and hashes
 //! of its world coordinates only, so they alone may write the rim (`land.rs`, the rim rule); the
-//! lone trees, bushes, and boulders scattered afterwards, the trails, and the shores' reeds are
-//! the square's own draws and stay off it.
+//! lone trees, bushes, and boulders scattered afterwards and the shores' reeds are the square's
+//! own draws and stay off it.
 
 use super::Setting;
 use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::noise::Quantiles;
-use super::reach;
+use super::ports::Port;
 use crate::content::{LandKind, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -29,7 +30,7 @@ fn open(land: &Land, p: Pos) -> bool {
 
 /// Open ground a field pass may put an obstacle on: as [`open`], and on the rim where no course
 /// lies.
-fn field_open(land: &Land, p: Pos) -> bool {
+pub(super) fn field_open(land: &Land, p: Pos) -> bool {
     land.field_may_block(p) && land.is_walkable(p) && !land.is_water(p)
 }
 
@@ -60,15 +61,6 @@ pub(super) struct Woods {
     pub trees: i32,
     /// Percent of the open cells in the woods that are bushes.
     pub undergrowth: i32,
-}
-
-/// Grass in the clearings: wherever the woods are at least `margin` away.
-fn clearings(land: &mut Land, fields: &Fields, margin: i32) {
-    for p in land.cells() {
-        if fields.depth(p) < -margin && land.may_cover(p) && land.get(p) == Some(land.ground) {
-            land.set_by_field(p, land.kit.grass);
-        }
-    }
 }
 
 /// Trees in the woods: clumped by a fine world noise with a jitter per cell, thinning out towards
@@ -146,7 +138,7 @@ fn pools_and_crags(land: &mut Land, fields: &Fields) {
 
 /// Places `count` of `t` on open ground (per 80 × 40 cells, [`Land::per_cells`]), no two closer
 /// than `gap` columns (rows count double).
-fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
+pub(super) fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
     let (w, h) = (land.width(), land.height());
     let count = land.per_cells(count);
     let mut placed: Vec<Pos> = Vec::new();
@@ -166,14 +158,19 @@ fn scatter(land: &mut Land, rng: &mut Rng, count: i32, gap: i32, t: TerrainId) {
     }
 }
 
-/// Grows the land the way of its generator `kind`, and reeds along the shores of still water.
-pub(super) fn grow(land: &mut Land, setting: &Setting, kind: LandKind, rng: &mut Rng) {
+/// Grows the land the way of its generator `kind` (woods' trails ending at the way `ports`), and
+/// reeds along the shores of still water.
+pub(super) fn grow(
+    land: &mut Land,
+    setting: &Setting,
+    (kind, ports): (LandKind, &[Port]),
+    rng: &mut Rng,
+) {
     let fields = Fields::new(land, setting);
     pools_and_crags(land, &fields);
     match kind {
         LandKind::Open(open) => super::open::grow(land, &fields, setting, open),
-        LandKind::Forest => forest(land, &fields, rng),
-        LandKind::DenseForest => dense_forest(land, &fields, rng),
+        LandKind::Woods(woods) => super::woods::grow(land, &fields, &woods, ports, rng),
         LandKind::Hills => hills(land, &fields, rng),
         LandKind::Swamp => swamp(land, &fields, rng),
     }
@@ -215,48 +212,6 @@ fn shores(land: &mut Land) {
     }
     for p in reeds {
         land.set(p, k.reeds);
-    }
-}
-
-/// Woods of leafy trees and stands of pines, with undergrowth and bluebells; grassy clearings.
-fn forest(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    clearings(land, fields, 40);
-    let fine = &[(3, 2), (1, 1)][..];
-    patches(land, "flowers", (fine, 60), k.flowers, &[k.grass]);
-    patches(land, "bluebells", (fine, 40), k.bluebells, &[ground]);
-    let woods = Woods {
-        trees: 600,
-        undergrowth: 16,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(1, 4);
-    scatter(land, rng, n, 10, k.boulder);
-}
-
-/// Thick woods, mostly pines, crossed by game trails from the middle out towards every side.
-fn dense_forest(land: &mut Land, fields: &Fields, rng: &mut Rng) {
-    let k = land.kit;
-    let ground = land.ground;
-    clearings(land, fields, 30);
-    patches(
-        land,
-        "bluebells",
-        (&[(3, 2), (1, 1)], 25),
-        k.bluebells,
-        &[ground],
-    );
-    let woods = Woods {
-        trees: 760,
-        undergrowth: 24,
-    };
-    plant_woods(land, fields, &woods);
-    let n = rng.range(1, 3);
-    scatter(land, rng, n, 10, k.boulder);
-    let from = land.center();
-    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-        reach::trail(land, rng, from, side);
     }
 }
 

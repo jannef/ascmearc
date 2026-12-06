@@ -114,6 +114,17 @@ cell:
   that side, and the edge of the map has no way out at all. A side whose diagonal neighbour can be
   walked keeps a gap at that end, so you can always leave towards a cell you can step to. Every
   area has at least one way out.
+- **Forests grow by age.** Old wood has big [trees](terrain.md#terrain-tree) four or five steps
+  apart on bare floor, with bluebells. Younger wood has trees three steps apart and a
+  [bush](terrain.md#terrain-bush) on about one cell in five. The youngest wood is a thicket:
+  bushes on seven cells in ten, slow to push through, and a pine every six steps or so. Where the
+  trees open up there is a clearing, grassy in the middle.
+- **Trails run through the woods.** They link the places animals go: the clearing in the middle,
+  each gap at the edge, the bank of each pond and stream, and the largest clearings (up to 6 in a
+  forest area, 2 in a dense forest). Each trail is one cell wide, takes the easy way round
+  thickets, and meets the others; where two places are close through the trees but far apart
+  along the trails, a forest has up to 2 more trails between them and a dense forest 1. A dense
+  forest also has more woods and more thicket than a forest.
 - A wood may hide a [boar](creatures.md#creature-boar), a deep wood a
   [lynx](creatures.md#creature-lynx), and the hills a [badger](creatures.md#creature-badger). These
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a

@@ -34,17 +34,17 @@ const MOUNTAINS: Mountains = Mountains {
 /// The landscapes that are not land: they get no table.
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
 
-/// How a land's local areas are grown (`cover.rs`, and a module per kind built since
-/// docs/design/level-generators.md §6: `open.rs`).
+/// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
+/// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
+/// `woods.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
     /// Open country (plains, grassland; design §6.2): everything placed by the lie of the land.
     Open(Open),
-    /// Woods of leafy trees and stands of pines, with grassy clearings.
-    Forest,
-    /// Thick woods, mostly pines, crossed by game trails.
-    DenseForest,
+    /// Stands by age, crossed by trails worn between the places animals go (forest and dense
+    /// forest; design §6.1, `mapgen/local/woods.rs`).
+    Woods(Woods),
     /// Rocky slopes, crags with fallen boulders, a few pines, a standing stone.
     Hills,
     /// Marsh with pools fringed with reeds, hummocks, willows, dead trees.
@@ -68,6 +68,17 @@ pub struct Open {
     pub flowers: i32,
     /// Boulders per thousand crest cells.
     pub boulders: i32,
+}
+
+/// The numbers of the `woods` kind (docs/design/level-generators.md §6.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Woods {
+    /// The most clearings whose middles the trails lead to (per 80 × 40 cells), largest first.
+    pub clearings: u32,
+    /// The most trails added beyond the spanning tree, each between two places far apart along
+    /// the trails and near through the wood.
+    pub loops: u32,
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
@@ -222,7 +233,10 @@ impl Default for Lands {
             LandDef {
                 beast: beast("boar"),
                 ..land(
-                    LandKind::Forest,
+                    LandKind::Woods(Woods {
+                        clearings: 6,
+                        loops: 2,
+                    }),
                     [405, 590, 900, 1000],
                     (25, 15, 15),
                     (260, 330),
@@ -233,7 +247,10 @@ impl Default for Lands {
             LandDef {
                 beast: beast("lynx"),
                 ..land(
-                    LandKind::DenseForest,
+                    LandKind::Woods(Woods {
+                        clearings: 2,
+                        loops: 1,
+                    }),
                     [320, 445, 900, 1000],
                     (15, 15, 10),
                     (300, 370),
@@ -449,7 +466,11 @@ mod tests {
         let content = crate::test_support::builtin();
         assert_eq!(content.lands(), &Lands::default());
         let forest = content.lands().get(Landscape::Forest).expect("forest");
-        assert_eq!(forest.kind, LandKind::Forest);
+        assert!(
+            matches!(forest.kind, LandKind::Woods(_)),
+            "{:?}",
+            forest.kind
+        );
         for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
             assert!(content.lands().get(landscape).is_none());
         }

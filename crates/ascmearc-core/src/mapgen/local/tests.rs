@@ -647,6 +647,31 @@ proptest! {
     }
 }
 
+/// The edge test between woods (forest and dense forest, `woods.rs`): across every edge of the
+/// showcase between two woods squares, east and south, the ports meet.
+#[test]
+fn ports_meet_between_woods() {
+    let overworld = CONTENT.overworld_of("showcase").expect("an overworld");
+    let woods = |p: Pos| {
+        let id = local_area_id(p);
+        let area = CONTENT.local_area("showcase", &id);
+        area.is_some_and(|a| {
+            let land = CONTENT.lands().get(a.landscape);
+            land.is_some_and(|l| matches!(l.kind, crate::content::LandKind::Woods(_)))
+        })
+    };
+    let mut pairs = 0;
+    for (cell, _) in overworld.terrain.iter() {
+        for side in [Dir::E, Dir::S] {
+            if woods(cell) && woods(cell.step(side)) {
+                ports_meet(1, cell, side).expect("ports meet");
+                pairs += 1;
+            }
+        }
+    }
+    assert!(pairs > 10, "{pairs}");
+}
+
 /// The edge test for open country: ports meet across the edges between plains squares, between
 /// grassland squares, and between the two.
 #[test]

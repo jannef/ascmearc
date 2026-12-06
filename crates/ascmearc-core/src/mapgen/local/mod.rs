@@ -6,9 +6,9 @@
 //! What it looks like follows the overworld around its cell ([`Setting`]):
 //!
 //! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
-//!   is grown (`open.rs`: open country, the plains and the grassland; `cover.rs`: forest, dense
-//!   forest, hills, or swamp) and its numbers; a road cell takes the land of most of its
-//!   neighbors;
+//!   is grown (`open.rs`: open country, the plains and the grassland; `woods.rs`: forest and
+//!   dense forest, stands by age crossed by trails; `cover.rs`: hills or swamp) and its numbers; a
+//!   road cell takes the land of most of its neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
 //! - a **stream** of shallow water crosses the sides the overworld's drainage sends one across
@@ -55,6 +55,7 @@ mod ports;
 mod reach;
 mod road;
 mod water;
+mod woods;
 
 pub(crate) use kit::Kit;
 pub use ports::{Port, PortKind};
@@ -420,7 +421,7 @@ fn build<'c>(
     for _ in 0..land.per_cells_chance(rng, features.ruins) {
         ruins(&mut land, rng);
     }
-    cover::grow(&mut land, setting, features.kind, rng);
+    cover::grow(&mut land, setting, (features.kind, ports), rng);
     // A road that ends here thins to a trail past its junction (design §7.5).
     if let Some(junction) = junction
         && let Some(side) = road::dead_end(&setting.roads, ports)
@@ -452,10 +453,7 @@ fn build<'c>(
 /// Keeps a glade clear around the middle; in the woods it is grassy, in a swamp a dry hummock.
 fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
-    let grassy = matches!(
-        kind,
-        LandKind::Forest | LandKind::DenseForest | LandKind::Swamp
-    );
+    let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Swamp);
     for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
         land.claim_at_least(p, Claim::Clear);
         if grassy && land.may_cover(p) && land.get(p) == Some(land.ground) {
@@ -576,3 +574,5 @@ mod square_tests;
 mod tests;
 #[cfg(test)]
 mod ways_tests;
+#[cfg(test)]
+mod woods_tests;

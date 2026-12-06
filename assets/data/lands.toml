@@ -6,11 +6,17 @@
 # have no local area of their own (they lie along the sides of their neighbors').
 #
 # Fields:
-#   generator   { kind = ID, ... }: how the land grows. `open` (`mapgen/local/open.rs`): open
-#               country, everything placed by the lie of the land, a world field of long low
-#               waves, with its own numbers (below); forest, dense_forest, hills, swamp: one way
-#               each (`mapgen/local/cover.rs`). A campaign that wants its plains grown another way
-#               changes this line
+#   generator   { kind = ID, ... }: how the land grows, and the kind's numbers. `open`
+#               (`mapgen/local/open.rs`): open country, plains and grassland, everything placed by
+#               the lie of the land, a world field of long low waves, with its own numbers (below);
+#               `woods` (`mapgen/local/woods.rs`, forest and dense forest: stands by age, crossed by
+#               trails worn between the places animals go) with
+#                 clearings  the most clearings whose middles the trails lead to (per 80 × 40
+#                            cells), the largest first
+#                 loops      the most trails beyond those joining everything once, each between
+#                            two places far apart along the trails and near through the wood
+#               hills, swamp: one way each (`mapgen/local/cover.rs`). A campaign that wants its
+#               plains grown another way changes this line
 #   open country's numbers, levels of its own fields from 0 to 1000 as `levels` are:
 #     water     still water in the lowest hollows, where the lie of the land is below it
 #     hollow    the hollows below it: green grass, flowers, the copses (woods grow there only)
@@ -21,9 +27,9 @@
 #   levels      { canopy, age, height, wetness }: the land's level of each world field, 0 to
 #               1000. A world field is noise over the whole world (one unbroken field, so a tree
 #               line or a crag line runs from one square into the next); where it rises above the
-#               level, the class it stands for: woods (canopy), young pine stands rather than
-#               leafy trees (age), rock, crags (height), standing water, pools (wetness); 1000
-#               is never. Near a side a level blends halfway towards the neighboring cell's land.
+#               level, the class it stands for: woods (canopy), young stands rather than old
+#               (age: pines; in the woods a thicket, and old trees well below it), rock, crags
+#               (height), standing water, pools (wetness); 1000 is never. Near a side a level blends halfway towards the neighboring cell's land.
 #               Every field is shaped alike, so about this share of the world lies above a
 #               level: 320: 84%, 405: 70%, 445: 62%, 505: 50%, 590: 30%, 605: 26%, 675: 15%,
 #               720: 11%, 740: 9%, 770: 6%, 810: 3%, 880: under 1%
@@ -75,7 +81,7 @@ deer = [1, 2]
 glade = [4, 6]
 
 [forest]
-generator = { kind = "forest" }
+generator = { kind = "woods", clearings = 6, loops = 2 }
 levels = { canopy = 405, age = 590, height = 900, wetness = 1000 }
 pond = 25
 springs = 15
@@ -86,7 +92,7 @@ beast = { creature = "boar", count = [0, 1] }
 glade = [7, 10]
 
 [dense_forest]
-generator = { kind = "dense_forest" }
+generator = { kind = "woods", clearings = 2, loops = 1 }
 levels = { canopy = 320, age = 445, height = 900, wetness = 1000 }
 pond = 15
 springs = 15
