@@ -659,6 +659,11 @@ pub struct World {
     /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
     missed_looks: Vec<(ActorId, ActorId)>,
+    /// The chunks in focus on the current level, if it is chunked (not saved;
+    /// `docs/design/continuous-world.md` §5): only their actors act and are targeted
+    /// (`schedule.rs`, `ai.rs`). None is the whole level, as on every dense level. O10a sets it
+    /// from the anchor; until then only a test does.
+    focus: Option<crate::chunk::Focus>,
     /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
     /// `ascetic.rs`): its flight ends there, and it falls.
     caught: bool,
@@ -1266,6 +1271,14 @@ impl World {
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
         character::stat_training::schedule(&mut state, &content);
+        // A world-sized level's actors are indexed by chunk too (`actors.rs`).
+        let chunked: Vec<String> = (state.levels.iter())
+            .filter(|(_, level)| level.terrain.dense().is_none())
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &chunked {
+            state.actors.chunk_level(id);
+        }
         let mut lights = LightCache::default();
         let perception = Box::new(Perception::compute(&state, &content, &mut lights));
         perception.remember_in(&mut state, &content);
@@ -1289,6 +1302,7 @@ impl World {
             struck_unnoticed: Vec::new(),
             player_missed: (0, Vec::new()),
             missed_looks: Vec::new(),
+            focus: None,
             caught: false,
             glassing: None,
             thrusting: None,
@@ -1592,10 +1606,11 @@ impl World {
             self.burden_news(burden);
             self.quest_news(&quests);
         }
-        // A level changed past `Actors::set_level` would leave the index behind (`actors.rs`).
+        // A level changed past `Actors::set_level`, or a position on a chunked level past
+        // `Actors::set_pos`, would leave the index behind (`actors.rs`).
         debug_assert!(
             self.state.actors.indexed(),
-            "the actors' level index is stale"
+            "the actors' level and chunk index is stale"
         );
         Outcome {
             took_turn: self.state.turn != turn,

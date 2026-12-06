@@ -126,6 +126,7 @@ fn switch_trigger(effect: WeaponDoes) -> String {
             }
             FreeBlowKind::Opportunist => "a hostile steps away from beside you",
             FreeBlowKind::Gatekeeper => "a hostile steps up beside you",
+            FreeBlowKind::Flurry => "your melee attack with nothing in hand",
         },
         WeaponDoes::ParryMissiles => "always (a shot or a throw at you)",
         _ => "",
@@ -138,6 +139,11 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
     let defending = a.triggers.iter().any(|t| t.defending());
     match a.effect {
         WeaponDoes::FreeBlow(kind) => {
+            let flurry = format!(
+                "a second blow of your bare hands at the same foe, at {:+} to hit, as the \
+                 Flurry talent's (it costs no stamina of its own)",
+                content.tuning().flurry.to_hit
+            );
             let what = match kind {
                 FreeBlowKind::Riposte => "a free blow back at the attacker once its attack is over",
                 FreeBlowKind::Cleave => "a free blow at the next hostile beside you, clockwise",
@@ -149,6 +155,7 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
                     "a free blow at it as it comes (Brace of steel makes it surer, and a hit \
                      staggers: see Talents)"
                 }
+                FreeBlowKind::Flurry => &flurry,
             };
             format!("{what}; a free blow brings none of its own")
         }
@@ -242,15 +249,36 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
             cells,
             bash,
             status,
+            slam,
+            kind,
         } => {
             let blow = if bash { "a shield bash" } else { "a blow" };
+            let cells = if cells == 1 {
+                "1 cell".to_string()
+            } else {
+                format!("up to {cells} cells, one at a time,")
+            };
+            let slam = slam.map_or_else(String::new, |dice| {
+                let kind = kind.map_or_else(
+                    || "of the blow's kind".to_string(),
+                    |k| format!("of {}", content.damage_type(k).name.to_lowercase()),
+                );
+                format!(
+                    "; stopped short by a wall or another, it takes {dice} for every cell it did \
+                     not travel (doubled on a critical), {kind}: resistances count, Protection \
+                     does not"
+                )
+            });
             let then = status.map_or_else(String::new, |s| {
-                format!(", then {} (1 degree)", content.status(s).name)
+                format!(
+                    "; moved or slammed, it is then {} (1 degree)",
+                    content.status(s).name
+                )
             });
             format!(
-                "{blow}; a foe it hits is driven {cells} cell back if that cell is free \
-                 (walkable, no trap, no ice, nobody there){then}; into a wall or another it \
-                 stays, and the blow lands all the same"
+                "{blow}; a foe it hits is driven back {cells} while the next cell is free \
+                 (walkable, no trap, no ice, nobody there); one planted or rooted is not moved\
+                 {slam}{then}; the blow lands all the same"
             )
         }
         WeaponDoes::Buff { status, severity } => {

@@ -289,6 +289,22 @@ fn bar_rests_need_a_meter_and_a_bar_of_their_own() {
     assert_eq!(numbers, vec![1, 2, 3, 4]);
 }
 
+/// The proptest's find (#3082): a meter change between a bar rest and its bar line failed by a
+/// panic; it fails in place, at the field, as any meter change inside a bar does.
+#[test]
+fn a_meter_change_after_a_bar_rest_fails_in_place() {
+    let text = "%abc-2.1\nM:4/4\nL:1/8\n%comment\n\nX:1\nT:Generated\nK:C\nC\n\n\
+                X:3\nT:Generated\nK:C\nZ\nM:none\n[K:G]\n";
+    let e = parse_and_expand(text, Some(3), &Limits::DEFAULT).expect_err("a meter inside a bar");
+    assert!(
+        e.first()
+            .to_string()
+            .contains("the meter changes in the middle of a bar"),
+        "{}",
+        e.first()
+    );
+}
+
 #[test]
 fn the_bounds() {
     // Design §5.4: the unrolled bars and notes are counted; a time's grid is bounded.

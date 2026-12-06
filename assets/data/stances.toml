@@ -24,6 +24,9 @@
 #                (percent; the talent's one in four, so 400 is always, and more is still always)
 #   miscast      taken off a miscast's total on the miscast table:
 #                a calm stance softens a miscast, a wild one worsens it (negative)
+#   plant        Protection each turn ending in the same cell adds while the stance is held (and
+#                fought in with its style's weapons), as the Eorðfæst's Plant power, with which it
+#                adds up; planted at all, one stands fast, never driven from the cell (0: none)
 
 [[stance]]
 id = "aggressive"

@@ -22,6 +22,7 @@
 //! `fight.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
 //! use no actives. Deciding never draws: the blows draw as any blow does.
 
+use super::knockback::Knock;
 use crate::ability::Ability;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile, Target};
@@ -35,6 +36,17 @@ use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
 use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
+
+/// Why one driven back was not moved ([`World::drive_step`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Stopped {
+    /// It holds its ground: rooted, planted, or gone (or the run is over).
+    Held,
+    /// A wall or a body is in the way: what a knockback slams it into.
+    Hard,
+    /// A trap or ice is in the way.
+    Soft,
+}
 
 /// The penetration an `ignore_protection` blow or shot has: more than any Protection, so none
 /// of it soaks (and no soak is drawn).
@@ -251,8 +263,8 @@ impl World {
         if beside {
             self.after_attack(player, target, super::free_blow::parried(blow), events);
         }
-        if let WeaponDoes::Knockback { status, .. } = effect {
-            self.knock_back(target, dir, blow, status, events);
+        if let Some(knock) = Knock::of(effect) {
+            self.knock_back(target, dir, blow, knock, events);
         }
         self.exert(ActionKind::Melee);
         Spent::Turn(self.active_price(id, base))
@@ -283,8 +295,8 @@ impl World {
         self.pay_active(id, events);
         let blow = self.strike_with(target, seen, (Some(shield), profile, skills), events);
         self.after_attack(player, target, super::free_blow::parried(blow), events);
-        if let WeaponDoes::Knockback { status, .. } = effect {
-            self.knock_back(target, dir, blow, status, events);
+        if let Some(knock) = Knock::of(effect) {
+            self.knock_back(target, dir, blow, knock, events);
         }
         self.exert(ActionKind::Melee);
         Spent::Turn(self.active_price(id, base))
@@ -355,34 +367,6 @@ impl World {
         Some((target, seen))
     }
 
-    /// A foe the player's knockback `blow` (or Breaker's kick) hit is driven a cell on along
-    /// `dir`, if that cell is
-    /// free (walkable, no trap, no ice, nobody there: a teleport's check, no draw), and suffers
-    /// `status`. Into a wall or another it stays where it is; the blow landed all the same.
-    pub(super) fn knock_back(
-        &mut self,
-        target: ActorId,
-        dir: Dir,
-        blow: Option<Blow>,
-        status: Option<StatusId>,
-        events: &mut Vec<Event>,
-    ) {
-        if !blow.is_some_and(|b| b.strike.is_hit()) || self.state.death.is_some() {
-            return;
-        }
-        let Some(from) = self.drive_back(target, dir, events) else {
-            return;
-        };
-        if self.perception.sees_actors_at(from) {
-            let creature = self.state.actors[&target].creature;
-            let who = super::fight::creature(self.content.creature(creature));
-            self.say(Msg::new(msg::combat::DRIVEN_BACK).role("who", who));
-        }
-        if let Some(status) = status {
-            self.afflict(target, status, 1, Some(self.state.player), events);
-        }
-    }
-
     /// `target` moves a cell along `dir`, if that cell is free (walkable, no trap, no ice, nobody
     /// there: a teleport's check, no draw): where it was, if it moved. Into a wall or another it
     /// stays where it is.
@@ -392,38 +376,48 @@ impl World {
         dir: Dir,
         events: &mut Vec<Event>,
     ) -> Option<Pos> {
+        self.drive_step(target, dir, events).ok()
+    }
+
+    /// [`World::drive_back`], with why it was not moved when it was not.
+    pub(super) fn drive_step(
+        &mut self,
+        target: ActorId,
+        dir: Dir,
+        events: &mut Vec<Event>,
+    ) -> Result<Pos, Stopped> {
         if self.state.death.is_some() {
-            return None;
+            return Err(Stopped::Held);
         }
-        let from = self.state.actors.get(&target)?.pos;
+        let from = (self.state.actors.get(&target)).ok_or(Stopped::Held)?.pos;
         // A rooted one is never driven (`rooted.rs`), nor one planted (`plant.rs`).
         if self.is_rooted(target) {
-            return None;
+            return Err(Stopped::Held);
         }
         if self.stands_fast(target) {
             if target == self.state.player {
                 self.say(msg::uniques::STAND_FAST);
             }
-            return None;
+            return Err(Stopped::Held);
         }
         let to = from.step(dir);
         let level = self.state.current();
-        let free = level.is_walkable(&self.content, to)
-            && !level.traps.contains_key(&to)
-            && level.ice_at(to).is_none()
-            && self.state.actor_at(&level.record.id, to).is_none();
-        if !free {
-            return None;
+        // A wall or a body stops it hard; a trap or ice only stops it.
+        if !level.is_walkable(&self.content, to)
+            || self.state.actor_at(&level.record.id, to).is_some()
+        {
+            return Err(Stopped::Hard);
         }
-        if let Some(actor) = self.state.actors.get_mut(&target) {
-            actor.pos = to;
+        if level.traps.contains_key(&to) || level.ice_at(to).is_some() {
+            return Err(Stopped::Soft);
         }
+        self.state.actors.set_pos(target, to);
         events.push(Event::ActorMoved {
             actor: target,
             from,
             to,
         });
-        Some(from)
+        Ok(from)
     }
 
     /// Whirl and Staff sweep: a blow at every hostile beside the player, clockwise from `from`,

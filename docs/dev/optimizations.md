@@ -26,6 +26,11 @@ branch on GitHub so the code can be found again.
   `travel.rs` line written two ways read caves generation +5 to +6 % and +1 to +3 % against main,
   with generation's own code unchanged. Read a generation row under 5 % as noise unless two
   builds agree.
+  It can exceed 5: on #3072, marking one function of `actors.rs` (which map generation never
+  calls) `#[cold]` and `#[inline(never)]` read generation +5 to +10 % on every generator in two
+  sessions; the same code without the two attributes was within ±1.5 %. A generation row over 5 %
+  on a change that generation does not run is worth one rebuild with a small change of form
+  before anything else.
 
 ## Rejected
 

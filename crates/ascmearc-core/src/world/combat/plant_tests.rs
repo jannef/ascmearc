@@ -25,8 +25,12 @@ map = '''
 "@" = { terrain = "floor", spawn = "player" }
 "##;
 
+/// A martial stance that plants (#3015, N7), two Protection a turn.
+const ROOTED: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 2\n";
+
 fn files() -> ContentFiles {
     let mut files = ContentFiles::builtin();
+    files.edit_table("stances", |text| format!("{text}{ROOTED}"));
     files.insert("levels/hall.toml", LEVEL);
     files.insert(
         "scenarios/hall.toml",
@@ -154,4 +158,14 @@ fn planted_the_bearer_stands_fast_and_is_never_caught_unawares() {
     let struck = w.target_of(player);
     // Planted, its Defence counts unawares as ever.
     assert_eq!(w.flat_footed(player, true, struck.clone()), struck);
+}
+
+#[test]
+fn a_planted_stance_adds_its_protection_for_every_turn_in_place() {
+    let mut w = world();
+    w.player_mut().stance = CONTENT.stances().find("wt_rooted").expect("the stance");
+    let base = protection(&w);
+    run(&mut w, "wait*4");
+    assert_eq!(turns(&w), Some(3));
+    assert_eq!(protection(&w), base + 3 * 2);
 }
