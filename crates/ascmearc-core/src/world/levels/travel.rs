@@ -449,9 +449,7 @@ impl World {
         let arrival = self.free_cell_near(to, arrival);
         let player = self.state.player;
         self.state.actors.set_level(player, to);
-        if let Some(actor) = self.state.actors.get_mut(&player) {
-            actor.pos = arrival;
-        }
+        self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
@@ -593,10 +591,10 @@ impl World {
     /// `World::followers_arrive`); each says what else it keeps of its mind.
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
         if let Some(from) = self.state.actors.set_level(id, to)
+            && self.state.actors.set_pos(id, pos).is_some()
             && let Some(a) = self.state.actors.get_mut(&id)
         {
             // A vault's monster pool stands outside its level's cap; on another level it counts.
-            a.pos = pos;
             a.heard.clear();
             if let Some(s) =
                 (self.state.levels.get_mut(&from)).and_then(|l| l.record.spawner.as_mut())

@@ -425,7 +425,7 @@ pub(crate) fn rig_level(
 pub(crate) fn stand_at(world: &mut World, p: crate::geom::Pos) {
     let state = world.state_mut();
     let me = state.player;
-    state.actors.get_mut(&me).expect("the player").pos = p;
+    state.actors.set_pos(me, p);
 }
 
 /// `world`, every other actor in it having noticed the player ([`noticed`]).
@@ -605,4 +605,22 @@ pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate:
         level.load_chunk(c, record(id), cells.clone());
     }
     level
+}
+
+/// A run on [`chunked_world`]'s level (#3072): the showcase's run with `world:0` (its chunks
+/// `loaded`) as the current level, the player on it at `at`, its actors indexed by chunk. Nothing
+/// is perceived there: a test of a rule on a chunked level calls the rule, since a whole turn
+/// there still walks the whole level (until S1c and S4b–S4c bound it).
+pub(crate) fn chunked_run(loaded: &[crate::chunk::Chunk], at: crate::geom::Pos) -> World {
+    let mut world = world("showcase");
+    let state = world.state_mut();
+    state
+        .levels
+        .insert("world:0".to_owned(), chunked_world(loaded));
+    state.actors.chunk_level("world:0");
+    let me = state.player;
+    state.actors.set_level(me, "world:0");
+    state.actors.set_pos(me, at);
+    state.current_level = "world:0".to_owned();
+    world
 }

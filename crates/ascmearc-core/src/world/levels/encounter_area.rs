@@ -213,8 +213,8 @@ impl World {
             };
             let actor = match known.get(i) {
                 Some(&actor) => {
+                    self.state.actors.set_pos(actor, spot);
                     if let Some(x) = self.state.actors.get_mut(&actor) {
-                        x.pos = spot;
                         x.energy = 0;
                         x.mind = Default::default();
                         x.patrol =

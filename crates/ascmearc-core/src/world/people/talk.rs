@@ -622,8 +622,8 @@ impl World {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        actor.pos = to;
         actor.mind.post.get_or_insert(from);
+        self.state.actors.set_pos(id, to);
         let swapped = match seen {
             true => Msg::new(msg::talk::SWAP_PLACES)
                 .role("who", self.called_phrase(&self.state.actors[&id])),

@@ -23,7 +23,7 @@ impl World {
             return Spent::Nothing;
         }
         let me = self.state.player;
-        self.state.actors.get_mut(&me).expect("the player").pos = at;
+        self.state.actors.set_pos(me, at);
         Spent::NoTime
     }
 }
