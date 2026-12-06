@@ -122,7 +122,6 @@ wiki's effect text appends "while raging".
 | `ally_mod` (`to_hit`, `protection`) | `World::ally_blow` (`fight.rs::resolve`) and `World::ally_protection` (`World::protection_of`), through an ally's *master's* mods (`world/allies/ally.rs::ally_mods`; Beast-bond, docs/dev/allies.md) |
 | `ally_share` (`percent`) | `World::ally_share` (`world/allies/ally.rs`, from `fight.rs::dies`): the highest held, never below `[xp] ally_percent` (Beast-bond, Wild kinship; #2793) |
 | `summon_bias` (`tag`, `weight`) | `World::summon_draw` (`world/creatures/summon.rs`), from `cast_summon`: the pool's weights (no item or talent yet; the owner's Q9 of #828) |
-| `familiar` | `World::bring_familiar` (`world/allies/familiar.rs`, from `World::begin`): a familiar as the run begins; `has_active` for Call familiar, `World::start_calling` (`docs/dev/familiar.md`) |
 | `shared_sight` | `Perception::compute` (`perception/seeing.rs`): the companion's second viewpoint, its eyes and nose (Hunter's bond, `docs/dev/companion.md`) |
 | `familiar_senses` | `Perception::compute` (`perception/seeing.rs`): the same viewpoint on the familiar, its nose at least `familiars.toml`'s `nose`; no buffs (Familiar's senses, `docs/dev/familiar.md`) |
 | `shared_buffs` | `World::afflict` → `World::share_buff` (`world/allies/bond.rs`): a buff lands on the player and their companion both (Hunter's bond) |
@@ -234,7 +233,7 @@ wiki's effect text appends "while raging".
 | `stout` | `burden::load` → `Load::stout`; `Load::penalty` gives Burdened while Strained (left out of the JSON while false) |
 | `small_target` | `World::small_target` (`world/character/racial.rs`) |
 | `launcher_range { skill }` | `Actor::launcher_range` through `OffenceMods::launcher_range_for` (the launcher's `skill` id) |
-| `weapon_ranks` | handed out, not read: `class::hand_out` (`raise_ranks`) raises every row of `skills` (none named: every weapon skill and style of the content but hidden styles, read from the table, never a list) held below `to` to it, `WeaponSkills::raise_to`; its `news` said by `grant_class` (Travelled hands, the bard's) |
+| `weapon_values` | handed out, not read: `class::hand_out` (`raise_values`) raises every row of `skills` (none named: every weapon skill and style of the content but hidden styles, read from the table, never a list) held below `to` to it, `WeaponSkills::raise_to`; its `news`, if any, said by `grant_class` (Jack of all trades, the bard's) |
 | `take_up_skills` | handed out, not read: `World::take_up_skills` (`world/classes/jack.rs`, from `grant_class`, `take_talent`, and `bestow`) trains every skill of the content the player lacks, but `except`, at `dice` from `levels_rng` in file order; its `news` said by `grant_class` (Jack of all trades, the bard's) |
 | `ignore_burdened` | `burden::load` (`Load::ignores_burdened`, as a dwarf's) |
 | `no_bloating`, `corpse_stats_percent` | `eat.rs`: `feed` (nutrition stops one below Bloated, nothing overeats) and `corpse_gifts` (a corpse's `train` marks and `widen` chances scaled, the chance at most 100) |

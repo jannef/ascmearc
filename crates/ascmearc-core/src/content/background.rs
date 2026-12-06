@@ -218,7 +218,6 @@ struct WhenSpec {
     age: Option<AgeRange>,
     campaign: Vec<String>,
     companion: Vec<String>,
-    familiar: Vec<String>,
     ending: Vec<String>,
     outcome: Option<EndingOutcome>,
     slain: Vec<String>,
@@ -272,7 +271,7 @@ impl DeedsWhen {
 /// whose `when` does not fit is skipped before its stream is drawn.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChapterWhen {
-    /// With a kept beast, a companion or a familiar, as the run begins (`true`), or without one
+    /// With a companion as the run begins (`true`), or without one
     /// (`false`).
     pub companion: Option<bool>,
     /// What the end did: an epilogue chapter's only.
@@ -307,8 +306,6 @@ pub struct When {
     pub campaign: Vec<String>,
     /// A companion of one of these types as the run begins (any of them).
     pub companion: Vec<CreatureId>,
-    /// A familiar of one of these types as the run begins (any of them; the witch's).
-    pub familiar: Vec<CreatureId>,
     /// What the end did: an epilogue line's only.
     pub deeds: DeedsWhen,
 }
@@ -868,13 +865,6 @@ impl Content {
                     .ok_or_else(|| format!("`when.companion`: unknown creature `{c}`"))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let familiar = (spec.familiar.iter())
-            .map(|c| {
-                (self.creature_id(c))
-                    .filter(|_| c != "player")
-                    .ok_or_else(|| format!("`when.familiar`: unknown creature `{c}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
         Ok(When {
             race: spec.race,
             class: spec.class,
@@ -891,7 +881,6 @@ impl Content {
             age: spec.age,
             campaign: spec.campaign,
             companion,
-            familiar,
             deeds,
         })
     }

@@ -59,7 +59,7 @@ pub enum GrowthEffect {
         skill: Option<String>,
         value: i32,
     },
-    /// Every skill it is trained in counts this much higher (Jack of all trades).
+    /// Every skill it is trained in counts this much higher (Master of none).
     TrainedSkills { value: i32 },
     /// The training marks of a school's skill (one with the `school` benefit), this percent
     /// more, added to the race's `skill_marks_percent` in `World::mark_skill` (Arcane training;
@@ -98,7 +98,7 @@ pub struct GrowthMods {
     pub free_picks: Vec<(String, u8)>,
     /// How much higher some skills count, by skill.
     pub skills: Vec<(SkillId, i32)>,
-    /// How much higher every skill it is trained in counts (Jack of all trades).
+    /// How much higher every skill it is trained in counts (Master of none).
     pub trained_skills: i32,
     /// Percent more training marks in a school's skill (Arcane training).
     pub school_marks: i32,

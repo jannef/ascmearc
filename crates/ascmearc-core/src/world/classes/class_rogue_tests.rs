@@ -7,7 +7,7 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::{Blow, Strike};
-use crate::content::{ClassActive, ContentFiles, Factor};
+use crate::content::{ClassActive, ContentFiles, Factor, School};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
@@ -153,52 +153,42 @@ fn the_three_tables_come_with_the_levels() {
     let mut b = world("bard");
     assert_eq!(class_rows(&b), ["Mend"]);
     reach(&mut b, 6);
-    assert_eq!(class_rows(&b), ["Mend", "Travelled hands"]);
+    assert_eq!(class_rows(&b), ["Mend", "Practised feint"]);
     let restored = World::from_state(b.content().clone(), b.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&b));
 }
 
+/// Talent `id` handed out to `actor` as a class table gives it at `level`.
+fn hand_out(content: &Content, actor: &mut Actor, id: &str, level: u8) {
+    let book = content.talents();
+    super::class::hand_out(content, actor, book.get(book.id(id).expect(id)), level);
+}
+
 #[test]
-fn travelled_hands_raises_every_weapon_skill_and_style_held_at_nothing_to_one() {
-    let mut b = world("bard");
+fn jack_of_all_trades_raises_an_unused_weapon_skill() {
+    let b = world("bard");
     let content = b.content().clone();
     let table = content.weapon_skills();
-    let rank = |w: &World, id: &str| {
-        w.state
-            .player()
+    let mut actor = b.state.player().clone();
+    let before: Vec<u16> = (table.ids())
+        .map(|(id, _)| actor.weapon_skills.value(id))
+        .collect();
+    assert_eq!(
+        actor
             .weapon_skills
-            .value(table.id(id).expect(id))
-    };
-    // The bard starts in short blades and Duelist, nothing else of a fighter's.
-    let held = |w: &World| -> Vec<u16> {
-        (table.ids())
-            .map(|(id, _)| w.state.player().weapon_skills.value(id))
-            .collect()
-    };
-    let before = held(&b);
-    assert_eq!(rank(&b, "long_blades"), 0);
-    assert_eq!(rank(&b, "marksman"), 0);
-    reach(&mut b, 5);
-    assert_eq!(held(&b), before, "nothing before level 6");
-    reach(&mut b, 6);
+            .value(table.id("long_blades").expect("row")),
+        0
+    );
+    hand_out(&content, &mut actor, "jack_of_all_trades", 25);
     for ((id, skill), was) in table.ids().zip(&before) {
-        let now = b.state.player().weapon_skills.value(id);
-        let left = skill.hidden || skill.is_armour();
-        match left {
+        let now = actor.weapon_skills.value(id);
+        match skill.hidden || skill.is_armour() {
             // Hidden styles (Two Shields) and the armour skills (no weapon's) are left out.
             true => assert_eq!(now, *was, "{} untouched", skill.id),
             // Every other row at 10 at least; a value held already is untouched.
             false => assert_eq!(now, (*was).max(10), "{}", skill.id),
         }
     }
-    assert_eq!(rank(&b, "two_shields"), 0);
-    assert!(said(&b).contains(&"You gain Travelled hands.".to_string()));
-    assert!(said(&b).contains(&"Your hands know every weapon a little.".to_string()));
-    // Blessing is no longer the bard's: a priest's spell.
-    assert!(!b.state.player().talents.has("blessing"));
-    // The value is real: a restored run keeps it, and marks carry it on.
-    let restored = World::from_state(content.clone(), b.state().clone()).expect("restored");
-    assert_eq!(rank(&restored, "long_blades"), 10);
 }
 
 #[test]
@@ -220,12 +210,10 @@ fn weapon_values_walks_the_content_or_the_rows_it_names() {
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let table = content.weapon_skills();
-    let state = world("bard").state().clone();
-    let mut b = World::from_state(content.clone(), state).expect("restores");
+    let mut actor = world("bard").state().player().clone();
     let flails = table.id("flails").expect("flails");
-    reach(&mut b, 6);
-    assert_eq!(b.state.player().weapon_skills.value(flails), 10);
-    let mut actor = b.state.player().clone();
+    hand_out(&content, &mut actor, "jack_of_all_trades", 25);
+    assert_eq!(actor.weapon_skills.value(flails), 10);
     actor.weapon_skills = Default::default();
     let book = content.talents();
     let trade = book.get(book.id("fixture_trade").expect("the fixture"));
@@ -599,7 +587,7 @@ fn skill_values(w: &World) -> Vec<(String, u16)> {
 }
 
 #[test]
-fn jack_of_all_trades_takes_up_every_skill_but_sneak_attack_then_master_of_none_raises_them() {
+fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_raises_them() {
     let mut b = world("bard");
     reach(&mut b, 24);
     let before = skill_values(&b);
@@ -612,8 +600,11 @@ fn jack_of_all_trades_takes_up_every_skill_but_sneak_attack_then_master_of_none_
         let had = before.iter().find(|(s, _)| *s == skill.id);
         let now = after.iter().find(|(s, _)| *s == skill.id).map(|(_, v)| *v);
         match (skill.id.as_str(), had) {
-            // The thief's alone (the surprise design's decision 7).
-            ("sneak_attack", _) => assert_eq!(now, None, "never Sneak attack"),
+            // A school the bard lacked stays untrained: the bard keeps to its own (the bard
+            // design §3).
+            (id, None) if School::ALL.iter().any(|s| s.id() == id) => {
+                assert_eq!(now, None, "never a school: {id}")
+            }
             // A skill held already is not taken up again (the level's rolls may raise it).
             (_, Some((_, v))) => assert!(now >= Some(*v), "{}", skill.id),
             // Every other is taken up at 1d4+1 (the level's auto roll lands on the first skill
@@ -622,7 +613,10 @@ fn jack_of_all_trades_takes_up_every_skill_but_sneak_attack_then_master_of_none_
         }
     }
     assert!(said(&b).contains(&"You gain Jack of all trades.".to_string()));
-    assert!(said(&b).contains(&"You find you know a little of everything.".to_string()));
+    assert!(
+        said(&b)
+            .contains(&"You find you know a little of everything, every weapon too.".to_string())
+    );
     let rows = dump::layer_rows(&b, Layer::Talents);
     assert!(
         rows.iter().any(|r| r == "Jack of all trades (class)"),

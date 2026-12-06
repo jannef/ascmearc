@@ -112,7 +112,6 @@ impl World {
             (ClassActive::Consecrate, _) => self.begin_consecrate(),
             (ClassActive::Defile, _) => self.begin_defile(),
             (ClassActive::Cackle, _) => self.cackle(events),
-            (ClassActive::CallFamiliar, _) => self.start_calling(),
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),

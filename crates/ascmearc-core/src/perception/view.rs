@@ -7,8 +7,7 @@ use super::{AllyView, CellView, Perception, Progress, SeenActor, SeenGear, SeenL
 use crate::character::Character;
 use crate::content::TreeId;
 use crate::content::{
-    Content, DamageTypeId, Factor, ItemClassId, RaceDef, SlotDef, SlotId, Stance, StatusId,
-    VisionProfile,
+    Content, DamageTypeId, Factor, ItemClassId, RaceDef, SlotDef, SlotId, StatusId, VisionProfile,
 };
 use crate::geom::Pos;
 use crate::light::{Light, Sky, Sun};
@@ -17,7 +16,7 @@ use crate::object::Stack;
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::weather::Weather;
-use crate::world::{Actor, ActorId, ActorKind, Death, Due, LevelState};
+use crate::world::{Actor, ActorId, Death, Due, LevelState};
 
 /// Read-only view of what the player perceives. Obtain one with [`crate::World::perception`].
 #[derive(Clone, Copy, Debug)]
@@ -247,17 +246,6 @@ impl<'a> PerceptionView<'a> {
         (self.snapshot.effects.iter())
             .filter(move |(a, _)| *a == actor)
             .map(|(_, s)| *s)
-    }
-
-    /// What keeps the player from calling a familiar now (`world/allies/familiar.rs`): one alive,
-    /// wherever it is (they know their own), or a hostile they see.
-    pub(crate) fn calling_barred(&self) -> Option<crate::ability::Unavailable> {
-        use crate::ability::Unavailable;
-        let lives = (self.snapshot.allies.iter())
-            .any(|a| matches!(a.source, crate::world::AllySource::Familiar(_)));
-        let watched = (self.actors().iter())
-            .any(|a| a.kind == ActorKind::Creature && self.stance(a) == Stance::Hostile);
-        (lives.then_some(Unavailable::FamiliarLives)).or(watched.then_some(Unavailable::Watched))
     }
 
     /// The player's level, experience total, and the total at which the next level comes (none

@@ -200,8 +200,8 @@ fn the_refusals_take_no_time() {
 
 /// A kitted witch's run, her familiar beside her.
 fn witch() -> World {
-    let w = kitted("human,female,witch");
-    assert!(w.familiar().is_some(), "she starts with one");
+    let mut w = kitted("human,female,witch");
+    w.give_familiar();
     w
 }
 
@@ -287,7 +287,8 @@ struct Two {
 
 fn two_beside() -> Two {
     let mut w = tamer();
-    let tibb = w.familiar().expect("the witch begins with a familiar");
+    w.give_familiar();
+    let tibb = w.familiar().expect("her familiar");
     w.apply(&Action::Tame(Dir::N));
     let snel = w.companion().expect("tamed");
     let ways = allies_beside(&w.state);
