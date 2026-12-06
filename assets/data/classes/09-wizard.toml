@@ -24,8 +24,9 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below difficulty 18 (#1104).
 random_scrolls = { count = "1d3", below_difficulty = 18 }
-# The level table (the wizard design §4): nothing after level 1 but Knock and Mage armour, which
-# go with their own issues (#3110, #3111); writing scrolls is anyone's (#3109). From level 2 on
+# The level table (the wizard design §4): nothing after level 1 but Mage armour, which
+# goes with its own issue (#3111); Knock is a spell anyone learns (#3110), and writing scrolls is
+# anyone's (#3109). From level 2 on
 # a wizard grows as anyone does; its spells beyond Ray of frost and Burning hands come from
 # scrolls and grimoires.
 abilities = [
@@ -33,6 +34,5 @@ abilities = [
     { level = 1, talent = "ray_of_frost" },
     { level = 1, talent = "burning_hands" },
     { level = 1, talent = "arcane_training" },
-    { level = 4, talent = "knock" },
     { level = 25, talent = "mage_armour" },
 ]

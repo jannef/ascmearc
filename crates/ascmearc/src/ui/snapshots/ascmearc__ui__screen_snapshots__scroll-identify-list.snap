@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  There are several objects here.
@@ -18,7 +17,7 @@ expression: shown
            │ > a - ) a dagger (magic) (+0 hit, 1d4, range 5)                     450 g  │
            │ Scrolls                                                                    │
            │   b - ? 2 scrolls labelled WOKAN                                    100 g  │
-           │   c - ? 2 scrolls labelled ANZUNDU                                  100 g  │
+           │   c - ? 2 scrolls labelled THUDUPRA                                 100 g  │
            │   d - ? 2 scrolls labelled ANGARMAR                                 100 g  │
            │                                                                            │
            │ a-d or Enter identify   Esc cancel                                         │

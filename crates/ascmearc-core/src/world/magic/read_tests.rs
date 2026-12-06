@@ -162,13 +162,15 @@ fn every_builtin_scroll_can_be_read() {
             );
         }
         // The fixture's refusals, each with its reason: under a roof, a spell that needs the
-        // open sky; at the peaceful dummy, a hex; on a hale reader, a cure or a restoration.
+        // open sky; at a cell with no lock, Knock; at the peaceful dummy, a hex; on a hale
+        // reader, a cure or a restoration.
         let refusal = match reading {
             Reading::Cleanse(_) => Some("nothing to restore"),
             Reading::Cast(scroll) => {
                 let spell = content.spell(scroll.spell);
                 match spell.kind {
                     _ if spell.open_sky => Some("open sky"),
+                    _ if spell.aims_lock() => Some("no lock there"),
                     SpellPurpose::Hex => Some("means you no harm"),
                     SpellPurpose::Cleanse => Some("nothing to cure"),
                     SpellPurpose::Heal if spell.about_caster() => Some("No one here is hurt"),

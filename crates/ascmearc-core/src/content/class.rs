@@ -539,8 +539,6 @@ pub enum ClassActive {
     /// An hour's sitting that brings a new familiar when the witch has none (the witch's Call
     /// familiar, given by Familiar, `world/allies/familiar.rs`).
     CallFamiliar,
-    /// A word that springs the lock of a door or chest open, for mana (the wizard's Knock).
-    Knock,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
     /// identify would (the merchant's Merchant's eye).
     MerchantsEye,
@@ -578,7 +576,6 @@ impl ClassActive {
         ClassActive::Sanctuary,
         ClassActive::Cackle,
         ClassActive::CallFamiliar,
-        ClassActive::Knock,
         ClassActive::MerchantsEye,
         ClassActive::FieldForge,
         ClassActive::MakeDo,
@@ -608,7 +605,6 @@ impl ClassActive {
             ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
             ClassActive::CallFamiliar => "call_familiar",
-            ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
@@ -631,7 +627,6 @@ impl ClassActive {
                 | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
-                | ClassActive::Knock
                 | ClassActive::FieldForge
         )
     }
@@ -646,9 +641,9 @@ impl ClassActive {
     }
 
     /// Whether it is a blow aimed at someone in its direction (refused with nobody hostile
-    /// there); Knock is aimed at a lock instead, Field forge at open ground.
+    /// there); Field forge is aimed at open ground instead.
     pub const fn strikes(self) -> bool {
-        self.aimed() && !matches!(self, ClassActive::Knock | ClassActive::FieldForge)
+        self.aimed() && !matches!(self, ClassActive::FieldForge)
     }
 
     /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
@@ -696,8 +691,7 @@ impl ClassActive {
             | ClassActive::Consecrate
             | ClassActive::Defile
             | ClassActive::Sanctuary
-            | ClassActive::Cackle
-            | ClassActive::Knock => ActionKind::Cast,
+            | ClassActive::Cackle => ActionKind::Cast,
             ClassActive::Volley => ActionKind::Shoot,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,

@@ -604,9 +604,6 @@ description = { text = "Syöpäläiset pitävät sinua yhtenä omistaan: ne jät
 [kindled]
 description = { text = "Tuli palaa sinulle mielellään ja puree sinua vähemmän: lyhtysi valaisee ruudun kauemmas.", of = "040cc7" }
 
-[knock]
-description = { text = "Vapauttava sana (kyky, maksaa manaa): vierelläsi olevan lukitun oven tai arkun lukko ponnahtaa auki. Mikään ei aukea itsestään, eikä mihinkään ansaan kosketa.", of = "32182d" }
-
 [lamplighter]
 description = { text = "Hoidat lyhtyäsi hyvin: se palaa kirkkaammin ja valaisee ruudun kauemmas.", of = "33dcbb" }
 

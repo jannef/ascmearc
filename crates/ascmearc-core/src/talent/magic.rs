@@ -74,9 +74,6 @@ pub enum MagicEffect {
     /// killed it, the holder's mana rises by the dead creature's level divided by `per_levels`,
     /// at least 1, never past its maximum (Malison; `world/magic/malison.rs`).
     HexTithe { per_levels: u8 },
-    /// The class active Knock: for `mana` mana, the lock of the locked door or chest in a
-    /// direction springs open (`world/fixtures/knock.rs`).
-    Knock { mana: i32 },
     /// A held weapon of weapon skill `skill` (left out: the chosen one) counts as a free hand
     /// (Spell in hand; `world/magic/free_hand.rs`).
     SpellHandWeapon { skill: Option<String> },
@@ -97,11 +94,10 @@ pub fn frees_a_hand(content: &Content, skill: crate::content::WeaponSkillId) -> 
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).
-    pub const KINDS: [&'static str; 21] = [
+    pub const KINDS: [&'static str; 20] = [
         "blood_magic",
         "cackle",
         "hex_tithe",
-        "knock",
         "mana_cost_percent",
         "mana_regen_percent",
         "mana_resting_percent",
@@ -169,8 +165,6 @@ pub struct MagicMods {
     /// Malison's tithe, if it has it: a creature dying under its hex gives it the creature's
     /// level divided by this in mana, at least 1 (`world/magic/malison.rs`).
     pub hex_tithe: Option<u8>,
-    /// The active Knock, if it has it.
-    pub knock: Option<Knock>,
     /// The weapon skills whose weapons its hands hold free to cast (Spell in hand).
     pub spell_hand_weapons: Vec<crate::content::WeaponSkillId>,
     /// The value in a held shield's armour skill from which the shield leaves its hand free to
@@ -219,7 +213,6 @@ impl MagicMods {
             MagicEffect::Cackle { degrees, noise } => {
                 self.cackle = Some(Cackle { degrees, noise });
             }
-            MagicEffect::Knock { mana } => self.knock = Some(Knock { mana }),
             MagicEffect::SpellHandWeapon { skill } => {
                 let id = skill.as_deref().or(choice);
                 if let Some(id) = id.and_then(|id| content.weapon_skills().id(id))
@@ -336,12 +329,6 @@ impl From<i32> for ManaPrice {
 pub struct Cackle {
     pub degrees: u16,
     pub noise: u16,
-}
-
-/// The active Knock: its mana.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Knock {
-    pub mana: i32,
 }
 
 /// The active Blood magic: `hp` hit points given for `mana` mana.

@@ -518,6 +518,9 @@ struct EffectSpec {
     diseases: bool,
     #[serde(default)]
     identify: bool,
+    /// A touch at the lock beside the caster springs it (Knock).
+    #[serde(default)]
+    unlock: bool,
     summon: Option<SummonSpellSpec>,
     /// A hex's charm: the creature it falls on is the caster's ally a while (Beguile).
     charm: Option<CharmSpec>,
@@ -692,6 +695,9 @@ pub struct SpellEffect {
     pub diseases: bool,
     /// Whether a `utility` spell identifies one stack the caster carries (Identify).
     pub identify: bool,
+    /// Whether a `utility` touch springs the lock of the locked door or shut chest it is aimed at
+    /// (Knock; `world/fixtures/knock.rs`).
+    pub unlock: bool,
     /// A `summon`'s call.
     pub summon: Option<SpellSummon>,
     /// That it is aimed at a corpse the caster sees, and what becomes of the corpse
@@ -950,6 +956,11 @@ impl SpellData {
         self.effect.identify
     }
 
+    /// Whether it is aimed at the lock of a door or chest beside the caster (Knock).
+    pub fn aims_lock(&self) -> bool {
+        self.effect.unlock
+    }
+
     /// Its base roll, harm, healing, or a summon's count.
     pub fn roll(&self) -> Option<Roll> {
         (self.damage)
@@ -1172,6 +1183,11 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
     }
     if (effect.blink.is_some() || effect.weather.is_some()) && shape != Shape::Myself {
         return Err("a `blink` or a `weather` spell is cast on `self`".into());
+    }
+    if effect.unlock && shape != Shape::Touch {
+        return Err(
+            "an `unlock` spell is a `touch`: it is aimed at the lock beside the caster".into(),
+        );
     }
     corpse_fits(&effect, spec.kind, shape)?;
     let material = (spec.material)
@@ -1501,6 +1517,7 @@ fn effect(
     only("cures", !e.cures.is_empty(), &[SpellPurpose::Cleanse])?;
     only("diseases", e.diseases, &[SpellPurpose::Cleanse])?;
     only("identify", e.identify, &[SpellPurpose::Utility])?;
+    only("unlock", e.unlock, &[SpellPurpose::Utility])?;
     only("summon", e.summon.is_some(), &[SpellPurpose::Summon])?;
     only("arcs", e.arcs.is_some(), &[SpellPurpose::Damage])?;
     only("rise", e.rise.is_some(), &[SpellPurpose::Summon])?;
@@ -1598,6 +1615,7 @@ fn effect(
         cures,
         diseases: e.diseases,
         identify: e.identify,
+        unlock: e.unlock,
         summon,
         corpse,
         rise,

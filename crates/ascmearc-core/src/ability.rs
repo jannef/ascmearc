@@ -1330,11 +1330,6 @@ impl Ability {
                             .then(|| actor.talent_mods(content).faith.sanctuary)
                             .flatten();
                         let mana = mana + sanctuary.map_or(0, |s| s.mana);
-                        // Knock costs its mana.
-                        let knock = (active == ClassActive::Knock)
-                            .then(|| actor.talent_mods(content).magic.knock)
-                            .flatten();
-                        let mana = mana + knock.map_or(0, |k| k.mana);
                         let cost = actor.mana_cost(content, mana);
                         let blocked = (cost > 0)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
@@ -1499,7 +1494,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Sanctuary
         | ClassActive::Cackle
         | ClassActive::CallFamiliar
-        | ClassActive::Knock
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge
         | ClassActive::MakeDo

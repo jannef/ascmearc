@@ -242,16 +242,7 @@ fn every_caster_has_its_table_by_level_sixty() {
     ];
     assert_eq!(class_rows(&w), first);
     reach(&mut w, 12);
-    assert_eq!(
-        class_rows(&w),
-        [
-            "Scroll adept",
-            "Ray of frost",
-            "Burning hands",
-            "Arcane training",
-            "Knock",
-        ]
-    );
+    assert_eq!(class_rows(&w), first, "Knock is a spell, no row (#3110)");
 }
 
 /// The wizard's and the witch's first harm (#979): known at level 1, 6 mana (the cost table's

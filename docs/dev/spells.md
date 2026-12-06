@@ -132,7 +132,7 @@ cast path shares.
   `cures`, `diseases`; ...), the statuses known, a hastening status only a buff's (creatures
   never step quicker than their type: a rest's batching counts on it); a summon on `self`
   with `auto`, its `creatures` not empty, known, and never the player; `identify`, `blink`,
-  and `weather` on `self`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
+  and `weather` on `self`; `unlock` on a `utility` `touch`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
   line of a type that arcs; `seeking` on a ray or a bolt; `shove` only `false`, and only on a
   spell whose type shoves; `corpse` and `rise` where they are read
   (`corpse_fits`); `[spell.cast]` (`SpellLook`): `effect` only for a shape cast at a
@@ -1263,6 +1263,17 @@ the shape too and refuses each field off its kind and shape).
   `World::teleport_to` (the teleport trap's move, split out of `teleport`), then each of `ends`
   ends (`World::ended`: the end words come with the events). Held, webbed, and pinned block `step`,
   not `cast`.
+- **`unlock = true`** (Knock, #3110; a `utility` `touch`; tests `world/fixtures/knock_tests.rs`):
+  `World::cast_knock` (`world/fixtures/knock.rs`, the wizard's class active until #3110, now a
+  Transmutation spell anyone learns from its grimoire or reads from `scroll_of_knock`). Cast at a
+  cell beside the caster (`use:knock:X,Y`); `SpellData::aims_lock` makes the aiming mode start on
+  the first lock beside the player (`PerceptionView::locks_beside`, the cells `beside::Target::Lock`
+  fits) and say "There is no lock there." off one, and the abilities menu greys it with "no lock
+  beside you" (`Beside::Use(Ability::Spell)` → `Target::Lock`). A cell not beside the caster is
+  refused (`TOUCH_NEXT_TO_YOU`); a mimic the player takes for a chest is found out (`Reveal::Knocked`,
+  no blow) once the cast is paid; a locked closed door or shut chest has its lock removed, nothing
+  opened, no trap sprung; anything else is refused with "There is no lock there to spring.", no
+  time and no mana. Price, check, and miscast are the cast path's.
 - **`weather = { kind, hours }`** (Cloudburst; a utility on `self`, 1 to 24 hours): `cast_weather`
   sets `WorldState::weather_override` to `weather::Override::lasting(kind, now, hours)`, refused
   without the open sky when `open_sky`. A wet kind (rain, heavy rain) then puts out every fire on

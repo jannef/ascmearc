@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  There are several objects here.
@@ -17,7 +16,7 @@ expression: shown
            │                                                                            │
            │ Scrolls                                                                    │
            │ > a - ? 2 scrolls labelled WOKAN                                    100 g  │
-           │   b - ? 2 scrolls labelled ANZUNDU                                  100 g  │
+           │   b - ? 2 scrolls labelled THUDUPRA                                 100 g  │
            │   c - ? 2 scrolls labelled ANGARMAR                                 100 g  │
            │   d - ? 3 scrolls labelled ABAN                                     150 g  │
            │                                                                            │

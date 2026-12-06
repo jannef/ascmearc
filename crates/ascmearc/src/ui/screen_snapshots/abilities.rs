@@ -94,16 +94,6 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A wizard at level 4: Knock among the class abilities, asking for a
-    // direction, paid in mana.
-    abilities_menu_knock: Case {
-        name: "abilities-menu-knock",
-        character: Some("human,male,wizard"),
-        kit: true,
-        actions: "xp:2000 levelup:auto",
-        screen: Some("abilities"),
-        ..BASE
-    },
     // A ranger at level 40 (#921): Sic 'em with the allies' orders (#2793, the menu's second
     // page), asking for a cell.
     abilities_menu_sic: Case {

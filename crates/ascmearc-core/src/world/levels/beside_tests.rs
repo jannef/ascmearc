@@ -61,12 +61,13 @@ fn doors_beside_the_player_are_what_open_close_listen_wedge_and_pick_lock_act_on
     assert_eq!(no_lock.id(w.content()), "no_target:lock");
     // Below the hall's door: one closed door, north.
     run(&mut w, "move:N*3");
+    let knock = Ability::Spell(w.content().spell_id("knock").expect("Knock"));
     for what in [
         Beside::Open,
         Beside::Use(Ability::PickLock),
         Beside::Use(Ability::Listen),
         Beside::Use(Ability::Wedge),
-        Beside::Use(Ability::Class(crate::content::ClassActive::Knock)),
+        Beside::Use(knock),
     ] {
         assert_eq!(ways(&w, what), [Dir::N], "{what:?}");
         assert_eq!(way(&w, what), Way::Act(Dir::N), "{what:?}");

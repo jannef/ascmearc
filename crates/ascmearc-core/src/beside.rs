@@ -26,7 +26,8 @@ pub enum Beside {
     Chat,
     /// Use tool with a digging tool ready: a wall that breaks.
     Dig,
-    /// An ability aimed in a direction ([`crate::ability::Aim::Direction`]).
+    /// An ability aimed in a direction ([`crate::ability::Aim::Direction`]), or a spell aimed at
+    /// the cell beside the caster (Knock: the menu greys it with no lock there).
     Use(Ability),
 }
 
@@ -42,7 +43,7 @@ pub enum Target {
     ClosedDoor,
     /// A closed door not wedged already (Wedge).
     Unwedged,
-    /// A closed door or a shut chest not known to be unlocked (Pick lock, Knock).
+    /// A closed door or a shut chest not known to be unlocked (Pick lock, the Knock spell).
     Lock,
     /// A trap the player knows of (Disarm).
     Trap,
@@ -127,7 +128,11 @@ impl Beside {
                 Ability::Disarm => Target::Trap,
                 Ability::Listen => Target::ClosedDoor,
                 Ability::Wedge => Target::Unwedged,
-                Ability::PickLock | Ability::Class(ClassActive::Knock) => Target::Lock,
+                Ability::PickLock => Target::Lock,
+                // A spell aimed at the lock beside the caster (Knock), at a cell in the aiming mode.
+                Ability::Spell(spell) if content.spell_of(spell).is_some_and(|s| s.aims_lock()) => {
+                    Target::Lock
+                }
                 Ability::Class(ClassActive::FieldForge) => Target::Ground,
                 Ability::Steal => Target::Mark,
                 Ability::Tame => Target::Beast,
@@ -200,6 +205,16 @@ impl PerceptionView<'_> {
             [dir] => Way::Act(*dir),
             _ => Way::Ask,
         })
+    }
+
+    /// The cells beside the player with a lock as they know it ([`Target::Lock`]), in compass
+    /// order: where the aiming mode puts a spell aimed at a lock (Knock).
+    pub fn locks_beside(&self) -> Vec<Pos> {
+        let me = self.viewer();
+        (Dir::ALL.into_iter())
+            .map(|dir| me.step(dir))
+            .filter(|&p| self.fits(Target::Lock, p))
+            .collect()
     }
 
     /// The way an action with nothing to act on is aimed, so the rules refuse it with their own

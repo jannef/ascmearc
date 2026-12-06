@@ -20,9 +20,11 @@
 //! a `seeking` ray or bolt, Magic missile, through creatures), a line as a scroll's bolt (through creatures), a cone as the fan of cells it would reach, a
 //! touch at the cell next to the player; its reach is the player's own, Willpower counted. A spell
 //! aimed at a corpse flies nowhere: its cursor starts on the nearest corpse the player sees, Tab
-//! cycles the corpses, and a cell without one says so. Any other ability (and a hex) flies nowhere:
-//! it draws no line, and a cell the player does not see (or a solid one) is the muted red of a
-//! blocked target, "You do not see there.". Everything here reads the perception snapshot only.
+//! cycles the corpses, and a cell without one says so. A spell aimed at a lock (Knock) starts on
+//! the first lock beside the player, Tab cycles those, and a cell without one says so. Any other
+//! ability (and a hex) flies nowhere: it draws no line, and a cell the player does not see (or a
+//! solid one) is the muted red of a blocked target, "You do not see there.". Everything here
+//! reads the perception snapshot only.
 
 use super::look;
 use super::text::{target as T, ui, ui_with};
@@ -168,6 +170,10 @@ impl Aim {
             let at = (view.corpses_in_sight().into_iter().find(in_range)).unwrap_or(me);
             return Self { kind, at };
         }
+        if aims_lock(view, kind) {
+            let at = view.locks_beside().into_iter().next().unwrap_or(me);
+            return Self { kind, at };
+        }
         let hostile = (targets(view).into_iter())
             .filter(|(_, stance)| *stance == Stance::Hostile)
             .map(|(p, _)| p)
@@ -191,6 +197,8 @@ impl Aim {
     pub fn cycle(self, view: &PerceptionView<'_>, forward: bool) -> Self {
         let targets: Vec<Pos> = if aims_corpse(view, self.kind) {
             view.corpses_in_sight()
+        } else if aims_lock(view, self.kind) {
+            view.locks_beside()
         } else {
             targets(view).into_iter().map(|(p, _)| p).collect()
         };
@@ -275,6 +283,12 @@ impl Aim {
                 ..sight_line(view, self.at, range)
             };
         }
+        if spell.aims_lock() {
+            return Line {
+                no_lock: !view.locks_beside().contains(&self.at),
+                ..sight_line(view, self.at, Some(1))
+            };
+        }
         match spell.shape {
             // A hex falls on whom the player sees there; a touch reaches the next cell.
             _ if spell.kind == SpellPurpose::Hex => sight_line(view, self.at, range),
@@ -294,6 +308,7 @@ impl Aim {
                     out_of_range: false,
                     unseen: self.at == me,
                     no_corpse: false,
+                    no_lock: false,
                 }
             }
             // A seeking one flies past whoever stands between.
@@ -402,6 +417,8 @@ impl Line {
             T::UNSEEN
         } else if self.no_corpse {
             T::NO_CORPSE
+        } else if self.no_lock {
+            T::NO_LOCK
         } else if self.blocked {
             T::BLOCKED
         } else {
@@ -427,6 +444,9 @@ pub struct Line {
     pub unseen: bool,
     /// For a spell aimed at a corpse: the player sees none on the cursor's cell.
     pub no_corpse: bool,
+    /// For a spell aimed at a lock (Knock): the cursor's cell is no lock beside the player, as
+    /// they know it.
+    pub no_lock: bool,
 }
 
 /// The spell of `data/spells/` `kind` casts: one of the player's spells, a scroll of one read, or a
@@ -452,6 +472,11 @@ fn spell_of(view: &PerceptionView<'_>, kind: AimKind) -> Option<SpellId> {
 /// Whether `kind` casts a spell aimed at a corpse.
 fn aims_corpse(view: &PerceptionView<'_>, kind: AimKind) -> bool {
     cast_spell(view, kind).is_some_and(SpellData::aims_corpse)
+}
+
+/// Whether `kind` casts a spell aimed at the lock beside the player (Knock).
+fn aims_lock(view: &PerceptionView<'_>, kind: AimKind) -> bool {
+    cast_spell(view, kind).is_some_and(SpellData::aims_lock)
 }
 
 /// The spell `kind` casts when it is one of the player's spells or a scroll of one.
@@ -719,6 +744,7 @@ mod tests {
                 out_of_range: false,
                 unseen: false,
                 no_corpse: false,
+                no_lock: false,
             }
         );
         assert_eq!(line(&view, me, east, Some(4)).cells.len(), 4);
@@ -818,6 +844,22 @@ mod tests {
                 Some(Action::Cast(id.into(), Some(aim.at)))
             );
         }
+    }
+
+    #[test]
+    fn a_spell_aimed_at_a_lock_starts_on_the_lock_beside() {
+        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let mut w = World::new(content.clone(), "chests", None).expect("the chest hall");
+        // Above the hall's locked chest (8,4).
+        for action in ascmearc_core::action::parse_actions("move:SE move:E*4").expect("ok") {
+            w.apply(&action);
+        }
+        let view = w.perception();
+        let knock = content.spell_id("knock").expect("Knock");
+        let kind = AimKind::Ability(Ability::Spell(knock));
+        let aim = Aim::start(kind, &view, &LastTarget::default());
+        assert_eq!(aim.at, Pos::new(8, 4));
+        assert_eq!(aim.line(&view).status(), None);
     }
 
     #[test]

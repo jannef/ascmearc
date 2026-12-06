@@ -82,6 +82,8 @@ const MIMIC: Pos = Pos::new(3, 1);
 
 fn files() -> ContentFiles {
     let mut files = ContentFiles::builtin();
+    // No miscasts: Knock goes off when cast.
+    files.remove("data/miscast.toml");
     files.insert("levels/mimic_hall.toml", HALL);
     files.insert("levels/mimic_twin.toml", TWIN);
     files.insert("levels/mimic_kobolds.toml", KOBOLDS);
@@ -209,15 +211,15 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
 #[test]
 fn knock_reveals_it_without_a_blow_and_spends_the_mana() {
     let mut w = world("mimics");
+    crate::world::magic::caster_tests::learn(&mut w, "knock");
     let me = w.player_mut();
-    me.talents.take("knock", None);
     me.mana_base = 40;
     me.mana = 40;
     below(&mut w, 3);
-    run(&mut w, "use:knock:N");
+    run(&mut w, &format!("use:knock:{},{}", MIMIC.x, MIMIC.y));
     assert!(!disguised(&w));
     assert!(said(&w, "The coffer lurches: it is a mimicling!"));
-    assert_eq!(w.state.player().mana, 35);
+    assert!(w.state.player().mana < 40, "the cast paid");
     // The reveal itself strikes no blow (the mimic's own turn may, after).
     let mut w = world("mimics");
     let (id, hp) = (mimic(&w), w.state.player().hp);

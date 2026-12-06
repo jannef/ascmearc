@@ -39,6 +39,7 @@ cfg_if! {
         mod heavy_hall_tests;
         mod hidden_cave_tests;
         mod hoard_tests;
+        mod knock_tests;
         mod landing_tests;
         mod level_reach_tests;
         mod mirrors_tests;

@@ -57,7 +57,7 @@ pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, Smit
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
-pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
+pub use magic::{BloodMagic, Cackle, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
 pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, Volley, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
@@ -440,7 +440,6 @@ impl TalentMods {
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),
             A::Sanctuary => self.faith.sanctuary.is_some(),
-            A::Knock => self.magic.knock.is_some(),
         }
     }
 
