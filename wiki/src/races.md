@@ -52,7 +52,8 @@ Versatile, the extra skill roll, and human growth. On top of that you carry the 
 **template**. It gives you the elves' eyes, Spot, a first rank with bows, a little less hunger, a
 slightly slower pace of experience, a little more mana each level, and some Dexterity and
 Presence. Your age, your potentials, your faiths, your starting kit, and your chance of starting
-with Bluff are the half-elf's own.
+with Bluff are the half-elf's own. The template's Dexterity and Presence raise your potentials
+too: the [potentials table](stats.md#potentials) shows them with it.
 
 A template is part of your body, like a [profane gift](profane-gifts.md). It stays with you
 whatever happens to your body or your race. It can only be given to a body of the sort it fits.

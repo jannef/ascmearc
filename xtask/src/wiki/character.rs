@@ -8,9 +8,11 @@ use super::util::{stat_abbrev, stat_name};
 use super::weapon_skills;
 use ascmearc_core::character::Gender;
 use ascmearc_core::content::Content;
+use ascmearc_core::content::TalentEffect;
 use ascmearc_core::dice::Dice;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::stats::{self, AVERAGE, PerStat, SCORES, Stat};
+use ascmearc_core::talent::VigourEffect;
 use ascmearc_core::{burden, combat};
 use std::fmt::Write as _;
 
@@ -171,18 +173,20 @@ pub(super) fn stat_uses(content: &Content) -> String {
 /// Each race's potentials: the races file's base potential plus
 /// the race's adjustment, rolled once at the start of a run, multiplied by the race's
 /// `potential_percent` (`RaceDef::potential_of`, the game's own rule); a potential is never below
-/// its starting score.
+/// its starting score. A lineage's (the half-elf's) adds its template's `stat` hand-outs, which
+/// raise the potential as it is given (`Stats::gift`).
 pub(super) fn potentials(content: &Content) -> String {
     let (names, align) = stat_columns();
     let races = content.races();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
     let base = races.base_potential;
     for r in &races.list {
+        let gifts = lineage_gifts(content, r);
         let cells: String = (r.potential.iter())
             .map(|(stat, v)| {
                 let (min, max) = (
-                    r.potential_of(stat, base, v.min()),
-                    r.potential_of(stat, base, v.max()),
+                    stats::adjusted(r.potential_of(stat, base, v.min()), gifts[stat]),
+                    stats::adjusted(r.potential_of(stat, base, v.max()), gifts[stat]),
                 );
                 if min == max {
                     format!(" {min} |")
@@ -194,6 +198,19 @@ pub(super) fn potentials(content: &Content) -> String {
         let _ = writeln!(out, "| {} |{cells}", r.name);
     }
     out
+}
+
+/// What a lineage's template hands out to each stat as it is given (its `stat` effects): none
+/// for a race.
+fn lineage_gifts(content: &Content, race: &ascmearc_core::content::RaceDef) -> PerStat<i32> {
+    let mut gifts = PerStat::splat(0);
+    let template = (race.lineage.as_ref()).and_then(|l| content.talents().id(&l.template));
+    for effect in template.map_or(&[][..], |t| &content.talents().get(t).effects[..]) {
+        if let TalentEffect::Vigour(VigourEffect::Stat { stat, value }) = effect {
+            gifts[*stat] += value;
+        }
+    }
+    gifts
 }
 
 /// How each race grows (`RaceDef::potential_percent`, `marks_percent`, `skill_marks_percent`):
