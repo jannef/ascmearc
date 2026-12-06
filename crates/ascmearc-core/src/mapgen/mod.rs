@@ -636,6 +636,18 @@ pub fn terrain(
     terrain_counting(content, (campaign, seed), id, entered_from, (shape, effort))
 }
 
+/// The terrain of the local area `id` (`local:x,y`) made `size` cells, as [`terrain`] makes it
+/// at [`local::SIZE`]: a square of the surface at the chunk's size
+/// (docs/design/continuous-world.md §3.1; `world/levels/surface.rs`).
+pub fn square_terrain(
+    content: &Content,
+    at: (&str, u64),
+    id: &str,
+    size: (i32, i32),
+) -> Result<Terrain, GenError> {
+    local::make(content, at, id, &mut Effort::default(), (&[], size))
+}
+
 /// [`terrain`], counting into `effort` what it takes.
 fn terrain_counting(
     content: &Content,

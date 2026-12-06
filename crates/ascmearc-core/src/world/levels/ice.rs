@@ -307,13 +307,30 @@ impl WorldState {
         let Some(level) = self.levels.get_mut(id) else {
             return;
         };
-        if level.record.temperature.is_some() && !level.has_warmth(content) {
-            return;
-        }
-        let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
-        level.record.ice_until = ice::tick_floor(GameTime::from_seconds(since));
-        advance(level, content, now, seed, (None, over.as_ref()));
+        pre_roll(level, content, (now, seed), over.as_ref());
     }
+
+    /// [`WorldState::pre_roll_ice`] for `level`, made and not yet in the run (a square of the
+    /// surface before it is stamped into its chunk, `world/levels/surface.rs`).
+    pub(crate) fn pre_roll_made(&self, content: &Content, level: &mut LevelState) {
+        let over = self.weather_over(content, level.id());
+        pre_roll(level, content, (self.time, self.seed), over.as_ref());
+    }
+}
+
+/// [`WorldState::pre_roll_ice`] on `level` at `now` in the run with `seed`.
+fn pre_roll(
+    level: &mut LevelState,
+    content: &Content,
+    (now, seed): (GameTime, u64),
+    over: Option<&crate::weather::Override>,
+) {
+    if level.record.temperature.is_some() && !level.has_warmth(content) {
+        return;
+    }
+    let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
+    level.record.ice_until = ice::tick_floor(GameTime::from_seconds(since));
+    advance(level, content, now, seed, (None, over));
 }
 
 /// Brings the ice of place `place` on `level` up to `to` ([`LevelState::advance_ice`]) at its

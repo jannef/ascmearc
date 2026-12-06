@@ -321,7 +321,9 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
   animated panoplies at danger 40 (`panop`) 16 ms per turn, and that floor with a high-level
   ranger and their companion beside them (`d-pet`, 16 ms), and the deepest floor of a 40-floor
   cave branch, fresh (`l-1`) and after visiting the other 39 (`long`: a long run, #1507), 16 ms
-  (their rests shown, not judged); a dusk-to-dawn rest 500 ms (on `delf`
+  (their rests shown, not judged), the surface (`walk`, the `walk` scenario: its squares made as
+  the anchor moves; shown, not judged, turn or rest, until the continuous world's O10b and O10c
+  bring it under 16 ms); a dusk-to-dawn rest 500 ms (on `delf`
   too: far creatures take coarse turns while the player rests, `docs/dev/creatures.md`), also
   beside the arena's fight going on unseen until one side is dead (a walk that gets the player
   killed starts over, untimed), and rested on to dawn when rain wakes the player.
@@ -428,6 +430,9 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
   spell with 300 mana, for the spell glow.
 - `vast`: the 420×300 cavern level (scrolling camera, river, rooms, peaceful patrols, many
   lights), for captures and perf checks (`cargo xtask gen-vast` makes it).
+- `walk`: the Wildlands as one seamless world, `world:0` (`docs/dev/overworld.md` "The surface,
+  loaded around the anchor"): on the road beside the Hall, the land squares around the player
+  made as they walk.
 
 ### The run and the character
 

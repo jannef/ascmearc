@@ -209,7 +209,10 @@ impl Content {
         for scenario in self.scenarios.values() {
             let file = format!("scenarios/{}.toml", scenario.id);
             let campaign = scenario.campaign.as_deref().unwrap_or_default();
-            if !self.has_level(campaign, &scenario.start_level) {
+            // The surface is its campaign's map's (`world/levels/surface.rs`).
+            let surface =
+                scenario.start_level == super::SURFACE && self.overworld_of(campaign).is_some();
+            if !surface && !self.has_level(campaign, &scenario.start_level) {
                 return Err(ContentError::new(
                     &file,
                     format!("unknown start level `{}`", scenario.start_level),

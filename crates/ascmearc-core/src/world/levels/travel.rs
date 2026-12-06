@@ -456,6 +456,8 @@ impl World {
             .or(target.start)
             .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
+        // On a world-sized level the arrival anchors it, its 5 × 5 made (`anchor.rs`).
+        self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
@@ -684,6 +686,33 @@ pub(in crate::world) fn instantiate_level(
     template: &LevelTemplate,
 ) {
     let id = template.id.as_str();
+    let level = made_level(state, content, template);
+    state.insert_level(level);
+    state.endless.made(content, id);
+    crate::world::fixtures::graveyard::name_statues(state, content, id);
+    crate::world::fixtures::graves::bury(state, content, id);
+    // The hidden locations revealed before the level was made.
+    super::reveal::apply_revealed(state, content, id);
+    // Under the open sky its water has frozen and thawed with the weather of the last weeks.
+    state.pre_roll_ice(content, id);
+    make_creatures(state, content, (id, template), Pos::new(0, 0));
+    // An escort a quest has waiting here (`escort_waits.rs`).
+    crate::world::people::escort_waits::place_waiting(state, content, id);
+    // An aristocrat's own servant, in the town that keeps them (`stipend.rs`).
+    crate::world::classes::stipend::place_servant(state, content, id);
+    // What a forgotten floor dropped, if this is where it turns up (`forgotten.rs`).
+    super::forgotten::place_lost(state, content, id);
+}
+
+/// The runtime state of the level `template` makes, not yet in the run: its things (its food
+/// made now, its wands' rungs drawn), its shops kept by the keepers to be made next
+/// ([`make_creatures`], the next actor ids in its creatures' order), and its spawner.
+pub(in crate::world) fn made_level(
+    state: &mut WorldState,
+    content: &Content,
+    template: &LevelTemplate,
+) -> LevelState {
+    let id = template.id.as_str();
     let seed = state.level_seed(content, id);
     // A unique of the drop pool its loot holds is found: it comes no more (`drop_pool.rs`).
     let held = (template.chests.values()).flat_map(|c| c.holds.iter());
@@ -722,29 +751,37 @@ pub(in crate::world) fn instantiate_level(
         let spawner = Spawner::new(seed, id, state.time, spawning.every, walkable);
         level.record.spawner = Some(spawner);
     }
-    state.insert_level(level);
-    state.endless.made(content, id);
-    crate::world::fixtures::graveyard::name_statues(state, content, id);
-    crate::world::fixtures::graves::bury(state, content, id);
-    // The hidden locations revealed before the level was made.
-    super::reveal::apply_revealed(state, content, id);
-    // Under the open sky its water has frozen and thawed with the weather of the last weeks.
-    state.pre_roll_ice(content, id);
+    level
+}
+
+/// Makes the creatures `template` places onto level `on` (in the run), each moved by `by` (on a
+/// world, its chunk's origin; else none), in the template's order; one placed outside the cap
+/// counts on no spawner (`spawn.rs`).
+pub(in crate::world) fn make_creatures(
+    state: &mut WorldState,
+    content: &Content,
+    (on, template): (&str, &LevelTemplate),
+    by: Pos,
+) {
     for spawn in &template.creatures {
-        let made = make_creature(state, content, id, spawn);
+        let at = Pos::new(spawn.pos.x + by.x, spawn.pos.y + by.y);
+        let made = match by == Pos::new(0, 0) {
+            true => make_creature(state, content, on, spawn),
+            false => {
+                let moved = CreatureSpawn {
+                    pos: at,
+                    ..spawn.clone()
+                };
+                make_creature(state, content, on, &moved)
+            }
+        };
         if template.outside_cap.contains(&spawn.pos)
             && let Some(spawner) =
-                (state.levels.get_mut(id)).and_then(|l| l.record.spawner.as_mut())
+                (state.levels.get_mut(on)).and_then(|l| l.record_at_mut(at).spawner.as_mut())
         {
             spawner.outside.insert(made);
         }
     }
-    // An escort a quest has waiting here (`escort_waits.rs`).
-    crate::world::people::escort_waits::place_waiting(state, content, id);
-    // An aristocrat's own servant, in the town that keeps them (`stipend.rs`).
-    crate::world::classes::stipend::place_servant(state, content, id);
-    // What a forgotten floor dropped, if this is where it turns up (`forgotten.rs`).
-    super::forgotten::place_lost(state, content, id);
 }
 
 /// Makes the creature `spawn` places on level `id` (it must exist): one of its type, with the

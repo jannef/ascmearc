@@ -2,14 +2,17 @@
 //! docs/dev/overworld.md "The world's data"). The surface is `world:0`: every square of the
 //! campaign's overworld map is a chunk of it, (x, y, 0). The file places the hand-made outdoor
 //! levels each in its square; the map names the location squares, each holding the entrance of
-//! the level its location leads to. Nothing in a run reads it yet: the surface goes live with the
-//! walk (the design's O17b).
+//! the level its location leads to. Only the `walk` dev scenario plays the surface yet
+//! (`world/levels/surface.rs`); it goes live for the campaign with the walk (the design's O17b).
 
 use super::{Content, ContentError, ContentFiles, LevelTemplate, StairsDir, campaign};
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+
+/// The surface's level id: the world level the walk is on (§3.2).
+pub const SURFACE: &str = "world:0";
 
 /// A campaign's world: what each chunk of its surface holds.
 #[derive(Clone, Debug)]
@@ -77,6 +80,23 @@ fn locations(map: &LevelTemplate) -> impl Iterator<Item = (Pos, &str)> {
 }
 
 impl Content {
+    /// The land square chunk `c` of campaign `campaign`'s surface holds, as the walk makes it
+    /// now (`world/levels/surface.rs`): the id of the map's local area there (`local:x,y`).
+    /// `None` for what stays unmade until later slices (the design's O14 and O16): water, rock,
+    /// a location's square, a hand-made level's, and off the map. A campaign without a
+    /// `data/world.toml` (the test world) has no hand-made levels on its surface, and its map's
+    /// locations are its stairs down and hidden locations.
+    pub fn surface_square(&self, campaign: &str, c: Chunk) -> Option<String> {
+        let map = self.overworld_of(campaign)?;
+        let at = Pos::new(c.x, c.y);
+        let square = match self.world_of(campaign) {
+            Some(world) => world.surface(c) == Some(SurfaceChunk::Square),
+            None => !locations(map).any(|(p, _)| p == at),
+        };
+        let area = self.local_area_at(map, at).filter(|_| square)?;
+        Some(super::local_area_id(area.pos))
+    }
+
     /// Campaign `campaign`'s world, if it has a `data/world.toml`.
     pub fn world_of(&self, campaign: &str) -> Option<&WorldDef> {
         self.worlds.iter().find(|w| w.campaign == campaign)

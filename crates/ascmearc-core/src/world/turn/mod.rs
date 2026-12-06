@@ -17,6 +17,7 @@ pub(in crate::world) mod rest;
 mod run;
 mod run_stairs;
 mod schedule;
+pub(in crate::world) mod stamp;
 pub(in crate::world) mod stride;
 mod voice;
 cfg_if! {

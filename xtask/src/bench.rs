@@ -3,8 +3,8 @@
 //! forest area of the overworld at dawn, the courtyard and the forest area at midnight under the
 //! full moon, the arena, where a dozen creatures fight, a generated 120×60 cave floor at
 //! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
-//! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors, #1507),
-//! each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
+//! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors, #1507), the
+//! surface (`walk`: its squares made around the player as they go), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
 //! level, the courtyard, the 100×50 overworld, an 80×40 local area, and the 72×21 arena get the
 //! hub's), and the time a night's rest takes on each (dusk to dawn: 7200 turns of six seconds,
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
@@ -53,7 +53,14 @@ const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"
 /// Rows whose rest is shown but not judged. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
 /// interrupt it, and only a hostile within five steps stops it (#1216). `l-1`'s and `long`'s
 /// run the whole night among 75 creatures too (about 0.1 ms a turn): shown to compare the two.
-const UNJUDGED_REST: [&str; 3] = ["d-pet", "l-1", "long"];
+/// `walk`'s too, until the design's O10c judges the surface (`docs/design/continuous-world.md`
+/// §8.6): its night is a second (#3188's first numbers).
+const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", "walk"];
+
+/// Rows whose turn is shown but not judged: `walk`, whose anchor move makes its squares all in
+/// that turn (about 60 ms) until the design's O10b queues them one an action and O10c makes them
+/// ahead on a worker.
+const UNJUDGED_TURN: [&str; 1] = ["walk"];
 
 /// The same cave floor at danger 40, all of it animated panoplies:
 /// each wears and wields its pieces, whose magic every rule reads through `Mods::worn`, the
@@ -95,7 +102,7 @@ const LONG_DEPTH: u32 = 40;
 const LONG: &str = "long";
 
 /// (scenario, level label, budget in ms, minutes skipped before the walk)
-const CASES: [(&str, &str, f64, u64); 14] = [
+const CASES: [(&str, &str, f64, u64); 15] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
@@ -120,6 +127,9 @@ const CASES: [(&str, &str, f64, u64); 14] = [
     ("bench_long", "l-1", 16.0, 0),
     // The same floor after visiting the other 39: a long run's actors on every one (#1507).
     ("bench_long", LONG, 16.0, 0),
+    // The surface, `world:0`: the 5 × 5 around the anchor made, more made as the walk moves it
+    // (all at once on the move until the design's O10b queues them).
+    ("walk", "walk", 16.0, 0),
 ];
 
 /// The builtin content with the bench's cave branch and its scenario.
@@ -273,7 +283,7 @@ pub fn run(rows: &[String]) -> Result<(), String> {
         }
         let s = measure(&content, scenario, label, skip)?;
         let rest_ok = s.rest_ms <= REST_BUDGET_MS || UNJUDGED_REST.contains(&label);
-        let ok = s.max_ms <= budget && rest_ok;
+        let ok = (s.max_ms <= budget || UNJUDGED_TURN.contains(&label)) && rest_ok;
         failed |= !ok;
         println!(
             "{label:<6} {:>6} {:>10.3} {:>10.3} {budget:>10.1}  {:>11} {:>8.1}  {}",

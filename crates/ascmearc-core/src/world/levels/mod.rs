@@ -22,6 +22,7 @@ mod place;
 mod quick_leave;
 mod reveal;
 mod stair_followers;
+pub(in crate::world) mod surface;
 pub(in crate::world) mod swim;
 pub(in crate::world) mod talk_past;
 pub(in crate::world) mod travel;
@@ -58,6 +59,7 @@ cfg_if! {
         mod reveal_tests;
         mod room_temperature_tests;
         mod stair_followers_tests;
+        mod surface_tests;
         mod swim_deep_tests;
         mod swim_drown_tests;
         mod swim_tests;
