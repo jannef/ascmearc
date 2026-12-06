@@ -230,11 +230,9 @@ fn each_harmful_flask_drunk_gives_its_status() {
 fn holy_water_drunk_washes_a_hex_off() {
     let mut w = hall(ROW);
     let player = w.state.player;
-    run(&mut w, "afflict:ill_wished afflict:branded");
+    run(&mut w, "afflict:ill_wished");
     assert_eq!(suffers(&w, player, "ill_wished"), Some(1));
-    assert_eq!(suffers(&w, player, "branded"), Some(1));
     run(&mut w, "eat:k");
     assert_eq!(suffers(&w, player, "ill_wished"), None);
-    assert_eq!(suffers(&w, player, "branded"), None);
     assert!(texts(&w).contains(&"It is a flask of holy water.".to_string()));
 }

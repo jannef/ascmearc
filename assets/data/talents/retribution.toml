@@ -1,9 +1,0 @@
-[[talent]]
-id = "retribution"
-name = "Retribution"
-tree = "class"
-granted = true
-description = "A foe beside you that lands a blow on you takes your smite at once, while your stamina lasts."
-effects = [{ kind = "retribution", resource = "stamina", cost = 4 }]
-systems = ["combat", "resources", "free_blows"]
-side = "good"

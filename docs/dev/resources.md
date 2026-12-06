@@ -89,7 +89,7 @@ statuses; `everyone`, held from creation).
   resource)` (the pace in percent: 0 while resting for `resting = false`, else 100 plus the
   talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's and Steady hand's
   +50). A talent's `resource_build { resource, on, amount }` is a build only
-  its holder has (Blood frenzy's 5 rage a kill; Zealot's stamina on `struck`).
+  its holder has (Blood frenzy's 5 rage a kill).
 - **Affixes** (B1, #630; docs/design/affixes-systems.md §5): the same two hooks read what the
   actor wears for the pool an affix names (`Mods::resource(effect, id)`, `Actor::mods`, so an
   unidentified piece counts): `resource_max` adds to `Actor::resource_max` (Tireless for stamina,
@@ -187,13 +187,10 @@ statuses; `everyone`, held from creation).
   their refusals), and so does Charge (`world/classes/charge.rs`: its talent's `resource`, 1, plus
   `per_cell` times 1, 2, 3, ... for the cells moved (#2108, `charge_price`), checked and spent by
   the charge itself, since the price is the distance's; nothing with Onrǣs worn, #2123, so
-  `ability::class_cost` has none for it then). The smites cost it on their talents (`resource = {
-  id = "stamina", cost = 3 }` for Smite, #3116; Branding smite 3, Wrathful smite 4, Banishing
-  smite 6), read in one place, `ability.rs::class_cost`, by `Ability::unavailable` and by
-  `use_class`; a holy power not held (its `side`, `docs/dev/alignment.md`) is refused before
-  anything is spent. Retribution (#912) spends `cost` of it a blow it answers (`FaithEffect::
-  Retribution { resource, cost }`, read in `World::retribution`, after its other checks), and
-  Zealot's `resource_build` adds a point on `struck`. A unique sword's Oath power (#2117) lets its
+  `ability::class_cost` has none for it then). Smite costs it on its talent (`resource = {
+  id = "stamina", cost = 3 }`, #3116), read in one place, `ability.rs::class_cost`, by
+  `Ability::unavailable` and by `use_class`; a holy power not held (its `side`,
+  `docs/dev/alignment.md`) is refused before anything is spent. A unique sword's Oath power (#2117) lets its
   wielder use a class ability paid in it with too little, the rest paid in hit points, and its
   `resource_build` adds a point a melee hit (docs/dev/magic-items.md "Unique items"). Zeal, the
   paladin's pool these were paid in, is gone (#3116, `docs/design/class-priest-paladin.md` §1);
@@ -213,9 +210,9 @@ statuses; `everyone`, held from creation).
   stance. Dumps: the header's `rage 11/20`, JSON `resources: [{id, current, max}]`, the dev
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named
-  since R5 (#253) by Battle trance, Inner calm, Steady hand, and Zealot (#914; the
-  only class-limited picks, Zealot by its prerequisite), and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable,
-  Rapid shot, Volley, and Smite. Tests:
+  since R5 (#253) by Battle trance, Inner calm, and Steady hand (the only class-limited picks),
+  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable, Rapid shot, Volley,
+  and Smite. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.
 - **Tests**: `content/resource.rs` (parsing, refusals, a resource's status, a followed status

@@ -169,13 +169,9 @@ Free blows (#228; design `docs/design/progression.md` §4.1 B3) live in
 `world/combat/free_blow.rs`. **`World::second_blow(striker, target, Cue)` (`fight.rs`) is the one place
 every blow beyond an attack's first is decided**; a new kind of extra blow is a `Cue` (or a case
 of one) there and a `Free` kind, never a second mechanism. Cues: `First(blow)` (the off hand's or
-Sword and Board's bash, `off_hand_or_bash`, unchanged), `Attacked { parried, dodged, hit }` (the end of a
-melee attack: `World::cleave` if the target is gone, else, when a blow of it `hit` the player,
-their Retribution (`World::retribution`, `world/classes/smite.rs`, the paladin's at 25, #912: their smite
-back for its stamina, `Free::Retribution`, held as a riposte is and said "You answer the blow with
-holy wrath!"; an attack it answers is not also riposted: one free blow an attack), else
-`World::riposte`; `hit` is raised only by `World::attack`, a creature's or the player's melee
-attack, never by `after_attack`), `Cleaved` (great
+Sword and Board's bash, `off_hand_or_bash`, unchanged), `Attacked { parried }` (the end of a
+melee attack: `World::cleave` if the target is gone, else `World::riposte`: one free blow an
+attack), `Cleaved` (great
 cleave's next), `Leaves` (`World::opportunist`), `Approaches` (`World::gatekeeper`, #267: a
 hostile that steps up beside a gatekeeper, from `World::step_up(id, from)` at the end of
 `ai.rs::creature_steps`, after the trap; each gatekeeper it was not beside before strikes;

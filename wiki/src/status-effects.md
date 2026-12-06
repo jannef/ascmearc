@@ -68,7 +68,6 @@ The difficulties:
 
 - Your [War cry](abilities.md#ability-war-cry) and [intimidating](skill-uses.md#intimidating): 10,
   plus your Strength modifier and what your Intimidate adds.
-- [Wrathful smite](abilities.md#ability-wrathful-smite): its own, on its page.
 - The [Fear](magic.md#spell-fear) spell, cast, read from a scroll, or thrown in a
   [vial of nightmares](potions.md#potion-vial-of-nightmares): 17. Drinking the vial: 17 too.
 - A [rod](wands-and-rods.md#rods) of terror: 17.

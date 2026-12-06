@@ -1,5 +1,5 @@
 # Alternative resources (#225): pools beside hit points and mana (Rage, Focus, Inspiration,
-# Stamina); their talents are Battle trance, Inner calm, Steady hand, and Zealot.
+# Stamina); their talents are Battle trance, Inner calm, and Steady hand.
 [[system]]
 id = "resources"
 name = "Resources"

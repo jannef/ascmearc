@@ -772,32 +772,6 @@ fn without_purity_of_body_the_failed_check_gives_it() {
     assert!(exposed(18, false).0);
 }
 
-/// A level-60 paladin (Avatar) at 1 hit point with a point of mana, poisoned and bleeding,
-/// laying on hands.
-fn laid_on_hands() -> World {
-    let mut w = world("paladin");
-    reach(&mut w, 60);
-    w.player_mut().hp = 1;
-    w.player_mut().mana = 1;
-    run(&mut w, "afflict:poisoned afflict:bleeding use:lay_on_hands");
-    w
-}
-
-#[test]
-fn avatar_lays_on_hands_to_full_hit_points() {
-    let w = laid_on_hands();
-    let max = w.state.player().max_hp(w.content());
-    assert_eq!(w.state.player().hp, max);
-}
-
-#[test]
-fn avatar_lays_on_hands_curing_what_ticks() {
-    let w = laid_on_hands();
-    let player = w.state.player;
-    assert!(!suffers(&w, player, "poisoned"));
-    assert!(!suffers(&w, player, "bleeding"));
-}
-
 /// An ascetic with nothing in hand (their kit's gloves or staff put away), at `level`.
 fn bare_ascetic(level: u8) -> World {
     let mut w = world("ascetic");

@@ -88,9 +88,9 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 ## Talents on resources
 
-Four [talents](talents.md) change a resource. Only one who has the resource may take them, as a
+Three [talents](talents.md) change a resource. Only one who has the resource may take them, as a
 pick from its trees. Each is on its resource's page:
 [Battle trance](rage.md#the-rage-talents), [Inner calm](class-ascetic.md#abilities) (on stamina),
-[Steady hand](focus.md#the-talent-on-it), and [Zealot](class-paladin.md#abilities) (on stamina).
+and [Steady hand](focus.md#the-talent-on-it).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

@@ -1486,14 +1486,11 @@ pub(crate) fn class_cooldown(
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
             .collect(),
-        // Volley costs Focus, the ascetic's tricks and the smites
+        // Volley costs Focus, the ascetic's tricks and Smite
         // stamina, and Lay on hands all the mana held instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
-        | ClassActive::BrandingSmite
-        | ClassActive::WrathfulSmite
-        | ClassActive::BanishingSmite
         | ClassActive::WarCry
         | ClassActive::Roundhouse
         | ClassActive::StunningStrike

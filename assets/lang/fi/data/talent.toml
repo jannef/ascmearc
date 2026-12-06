@@ -38,12 +38,6 @@ description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirj
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
-[avatar]
-description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "479aee" }
-
-[banishing_smite]
-description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mistä ne tulivat (kyky, maksaa puhtia): kutsuttu olento puretaan saman tien, ja epäpyhät saavat vihasi kahdesti.", of = "db8fbd" }
-
 [barbed_hide]
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
 
@@ -121,9 +115,6 @@ description = { text = "Piikkejä ja juuria siellä, missä jokin kasvaa (maksaa
 
 [brand]
 description = { text = "Kädessäsi oleva ase palaa hetken (loitsu, maksaa manaa): iskusi tekevät lisäksi tulivahinkoa, ja terä valaisee hieman tietäsi.", of = "a6c02f" }
-
-[branding_smite]
-description = { text = "Rankaisu, joka jättää pyhän valon tarttumaan viholliseen (kyky, maksaa puhtia): se hohtaa kaikkien nähtäväksi, eikä pimeys enää kätke sitä sinulta.", of = "1157ca" }
 
 [brawn]
 description = { text = "Lähi-iskusi lyövät kovempaa: vahinkoa 1 enemmän.", of = "c1e7b3" }
@@ -905,9 +896,6 @@ description = { text = "Puhdistusmenot (loitsu, maksaa manaa): jokainen kantamas
 [renewal]
 description = { text = "Lihasi kasvaa hetken nopeasti umpeen (loitsu, maksaa manaa): haavat sulkeutuvat neljä kertaa nopeammin.", of = "264bc1" }
 
-[retribution]
-description = { text = "Vierelläsi oleva vihollinen, joka osuu sinuun, saa heti rankaisusi, niin kauan kuin puhtiasi riittää.", of = "03f3c5" }
-
 [riddlers_mind]
 description = { text = "Saat 10 % enemmän kokemusta.", of = "ef5b86" }
 
@@ -1320,9 +1308,6 @@ description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "a
 [wortcunner]
 description = { text = "Sinulle opetettiin yrttien tietoa: aloitat yrttitietoon koulutettuna, mukanasi raunioyrttiä ja rautayrttiä, ja yrttitaitosi kasvaa niin kuin yrttitietäjän.", of = "eec5ff" }
 
-[wrathful_smite]
-description = { text = "Rankaisu, joka murtaa vihollisen rohkeuden (kyky, maksaa puhtia): ellei sen tahto kestä, se pakenee sinua hetken.", of = "08ff39" }
-
 [wright]
 description = { text = "Olit puusepän oppipoikana: aloitat puutyöhön koulutettuna, mukanasi neljä puupölkkyä ja pätkä jännettä, ja puutyötaitosi kasvaa niin kuin puusepän.", of = "a1df3f" }
 
@@ -1332,5 +1317,3 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 [wyrms_hunger]
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
-[zealot]
-description = { text = "Jokainen sinuun osuva isku antaa sinulle takaisin hieman puhtia.", of = "a41c1c" }

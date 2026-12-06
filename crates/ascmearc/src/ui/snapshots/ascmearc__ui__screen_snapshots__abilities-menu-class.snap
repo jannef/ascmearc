@@ -3,24 +3,24 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Brawn.
- Warmth flows from y┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Your zeal is not en┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Horn's grace                                        │
                     │ Class                                                    │
-                    │   b  Lay on hands    you have too little mana            │
-                    │   c  Smite           no foe within reach                 │
-                    │   d  Branding smite  no foe within reach                 │
-                    │   e  Consecrate      you have too little mana            │
+                    │   b  Lay on hands  your zeal is not enough               │
+                    │   c  Smite         no foe within reach                   │
+                    │   d  Consecrate                                          │
                     │ Faith                                                    │
-                    │   f  Prayer                                              │
+                    │   e  Prayer                                              │
                     │ Spells                                                   │
-                    │   g  Blessing V      4 mana: you have 0                  │
-                    │   h  Brand V         7 mana: you have 0                  │
+                    │   f  Blessing V    4 mana                                │
+                    │   g  Brand V       7 mana                                │
                     │ Skills                                                   │
-                    │   i  Decipher        no unknown scroll                   │
-                    │   j  Tame            no beast beside you to tame         │
-                    │   k  Heal            nothing to treat                    │
+                    │   h  Decipher      no unknown scroll                     │
+                    │   i  Tame          no beast beside you to tame           │
+                    │   j  Heal          nothing to treat                      │
+                    │   k  Intimidate    at a place you see                    │
                     │                                                          │
                     │ The unicorn's grace: your bleeding and poison end, and a │
                     │ disease is shaken off; then it rests a day.              │
