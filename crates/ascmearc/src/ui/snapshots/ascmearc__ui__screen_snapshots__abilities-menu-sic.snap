@@ -2,19 +2,17 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Hardy. You
- learn Healthy. You ┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐earn Light --more--
+ You learn Sworn foe (fiend).
+ You learn Sworn foe┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
                     │                                                          │
-                    │ Skills                                                   │
-                    │ > a  Salvage            on something you carry           │
                     │ Weapon skills                                            │
-                    │   b  Shield bash        you hold no shield               │
+                    │ > a  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   c  Sic 'em            at a place you see               │
-                    │   d  Come to heel                                        │
-                    │   e  Hold here                                           │
-                    │   f  Set on             at a place you see               │
-                    │   g  Give               on something you carry           │
+                    │   b  Sic 'em            at a place you see               │
+                    │   c  Come to heel                                        │
+                    │   d  Hold here                                           │
+                    │   e  Set on             at a place you see               │
+                    │   f  Give               on something you carry           │
                     │                                                          │
                     │                                                          │
                     │                                                          │
@@ -22,12 +20,13 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ Take an item you carry apart for ten minutes, for the    │
-                    │ metal, wood, bone, gems, and such it is made of. Each    │
-                    │ material is saved by the skill that works it, or lost;   │
-                    │ the item is gone either way. Anyone can, after a         │
-                    │ fashion.                                                 │
+                    │                                                          │
+                    │ Strike someone next to you with the shield you hold.     │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   > < page   Esc close                  │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ a-f or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

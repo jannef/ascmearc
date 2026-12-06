@@ -31,10 +31,6 @@ made = { text = "Sidot haavan.", of = "3d4496" }
 end = { text = "Siunauksesi hiipuu.", of = "846668" }
 start = { text = "Tunnet olevasi siunattu.", of = "45b480" }
 
-[branded]
-end = { text = "Pyhä valo ympärilläsi hiipuu.", of = "0b9926" }
-start = { text = "Pyhä valo takertuu sinuun.", of = "1b045d" }
-
 [branded_blade]
 end = { text = "Tuli aseellasi sammuu.", of = "fd13b6" }
 start = { text = "Tuli juoksee pitkin asettasi.", of = "49704a" }

@@ -152,7 +152,7 @@ and `follows` (`Option<StatusId>`, resolved after the whole file, `resolve_follo
 to itself; a status with it must end; nothing follows into or out of the disease status,
 checked in `Content::load_diseases`), and `light` (`Option<LightId>`, a light of
 `data/lights.toml` its bearer sheds while it lasts, the brightest of several: Lit, the Light
-spell's, #589, and Branded, Branding smite's on the foe it wounds, #911; read by `LightCache` sources in `light/cache.rs`), `vision` (`Option<usize>`, a
+spell's, #589; read by `LightCache` sources in `light/cache.rs`), `vision` (`Option<usize>`, a
 profile of `data/vision.toml` lent while it lasts, read in `Actor::eyes` beside `worn_vision`,
 bettering part by part; a potion's Owl-eyed, #567), and `resist` (`Vec<(DamageTypeId, i32)>`,
 −100 to 75 and not 0, counted as gear in `Actor::resistances`; a potion's Fire-proof, `warmed`, #567).
@@ -272,7 +272,8 @@ miscast's or mishap's `status` (`content/learning.rs`). A unique's Spread (`spre
 it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` (Raging, Swallowed) refuses every spell, also refuses spending
 mana (`World::spend_mana`), and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are refused, and
-what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Scribe, Call familiar, the class actives priced as a cast (Lay on hands,
+what else is paid in mana goes on while silenced (the dev drain, Knock, Sanctuary, Scribe, the
+class actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
 summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). Raging blocks `hold_back`
 (#2997, `docs/design/rage.md` §3.2): the fighting abilities that strike no foe are priced as it,

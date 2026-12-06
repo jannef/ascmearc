@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::content::local_area_id;
+use crate::mapgen::shallows::laid;
 use crate::test_support::CONTENT;
 
 /// The continuous world's square.
@@ -56,7 +57,9 @@ fn port_cell_ok(t: TerrainId, kind: PortKind, floor: Option<TerrainId>) -> bool 
     match kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
         PortKind::Way => Some(t) == floor,
-        PortKind::Stream => [id("shallow_water"), id("water"), id("running_water")].contains(&t),
+        PortKind::Stream => {
+            [id("shallow_water"), id("water"), id("running_water")].contains(&laid(t))
+        }
     }
 }
 

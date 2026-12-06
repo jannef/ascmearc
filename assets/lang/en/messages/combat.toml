@@ -83,6 +83,7 @@ knocked_from_hand = "{who:The} knock{who:s} {what:the} from your hand!"
 lands_beside_you = "It lands beside you."
 # `ability`: a weapon ability a rank risen taught, by its name (`weapon_ability:<id>`, "deep cut").
 learned_ability = "You have learned {ability:the}."
+loose_a_volley = "You loose a volley!"
 misses = "{actor:The} miss{actor:es} {target:the}."
 no_ability = "You have no such ability."
 # `what`: the ammunition the launcher takes ("arrows").
@@ -110,7 +111,6 @@ reflected_at_caster = "{who:Poss} shield turns {weapon:the} back at its caster."
 reflected_at_you = "{weapon:The} is turned back at you."
 rust_spreads = "Rust spreads over {what:the}."
 rusts_away = "{what:The} rusts away to nothing."
-shield_wrath = "You answer the blow with holy wrath!"
 shoots_at = "{actor:The} shoot{actor:s} at {target:the}."
 # `verb`: "shoot" or "throw"; `what`: the missile, counted.
 shot = "You {verb:bare} {what:a}."

@@ -203,6 +203,9 @@
 #                                 widen a potential, that percent more (never above certain)
 #   xp_percent { value }          experience gained, that percent more
 #   skill_rolls { value }         skill rolls every level, that many more
+#   school_marks { value }        the training marks of a school's skill (one with the `school`
+#                                 benefit, ../skills/), that percent more, added to the race's
+#                                 `skill_marks_percent` (Arcane training)
 #   extra_pick { level }          one more talent pick at that character level (1: at creation)
 #   free_pick { talent, levels }  a free pick of that talent (one that may be picked, taken for
 #                                 a choice the holder makes) at each character level of
@@ -279,6 +282,13 @@
 #   favour_percent { value }      shop favour, that many percent more (before the cap)
 #   pilgrim                       temple services cost half (rounded up), and a cure also mends
 #                                 a point of each damaged stat (Pious)
+#   prayer_price { percent }      an answered prayer costs that percent (1 to 100) of its price in piety,
+#                                 with the place's share, rounded up once (Ordained;
+#                                 world/faith/pray.rs); several: the lowest
+#   piety_gain { percent }        every gain in piety (deeds, kills, worship, offerings) that
+#                                 percent (0 to 1000) more, rounded down, then never past
+#                                 worship's cap; a loss stays whole (Anointed;
+#                                 world/faith/piety.rs `please_god`); several: summed
 #   gem_worth                     item descriptions show what each gem in them is worth
 #   identify_carried { hours }    a magic item carried that many hours (1 to 240) from when it
 #                                 has the effect is identified
@@ -506,28 +516,13 @@
 #                                 (a free blow; the one charged at not twice)
 #   lay_on_hands { per_level }    the active Lay on hands: hit points back by the level (its
 #                                 cost is the talent's `resource`: zeal)
-#   avatar { hands_cost_percent } Lay on hands heals fully, cures what ticks and every disease,
-#                                 for that percent of its cost (at least 1); and Holy wrath's die
-#                                 lands on every foe
 #   smite { per_levels, sides, aim, unholy }   the active Smite: a blow in a direction with one
 #                                 die of `sides` more per `per_levels` levels (at least one),
 #                                 `unholy` dice more on a creature rules/smite.toml calls unholy, and
 #                                 the `aim` stat's modifier added to hit (its cost is the
 #                                 talent's `resource`: zeal)
-#   smite_mode { mode, status, severity, turns, check, difficulty }   a mode of smiting, its own
-#                                 active (Branding smite `brand`, Wrathful smite `fear`): the
-#                                 Smite talent's blow (the smiter needs it), then on a hit that
-#                                 did damage `brand` gives the foe `severity` degrees of the
-#                                 status (Branded); `fear` asks the foe a `check` of that stat
-#                                 against `difficulty` plus the smiter's Smite `aim` modifier,
-#                                 and failing it suffers the status (one that flees: Frightened)
-#                                 at `turns` degrees (its cost is the talent's `resource`: zeal);
-#                                 `banish` (Banishing smite) takes nothing more: a summoned foe is
-#                                 unmade, whatever its hit points, and an unholy one took the
-#                                 smite's dice twice
-#   holy_wrath { dice }           every blow, shot, or throw that hits an unholy target (with
-#                                 avatar, any target) rolls the dice more, of its kind, resisted
-#                                 but never soaked
+#   holy_wrath { dice }           every blow, shot, or throw that hits an unholy target rolls the
+#                                 dice more, of its kind, resisted but never soaked
 #   roundhouse                    the active Roundhouse (`use:roundhouse`, one kick's time; what
 #                                 it costs is the talent's `resource`: two stamina): a kick at every
 #                                 hostile beside it, clockwise from the north
@@ -604,8 +599,8 @@
 #   silent_unburdened             its steps make no sound while it is Unburdened
 #   attack_noise_percent { value }   its attacks that percent louder (negative: quieter)
 #   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)
-#   pick_lock, steal, throw_voice the Pick lock ability without Open lock, the Steal ability
-#                                 without the Steal skill, the Throw your voice ability
+#   pick_lock, steal              the Pick lock ability without Open lock, the Steal ability
+#                                 without the Steal skill
 #   feint { value }               that much added to its feint rider's roll (../rules/feint.toml;
 #                                 Practised feint)
 #   ambush_threat { value }       its attacks on a creature that has not seen it threaten a
@@ -623,18 +618,10 @@
 #                                 time; with less, an ordinary shot
 #   flurry_cost { resource, cost }   each second blow of its flurry spends `cost` of the
 #                                 resource; with less, it strikes none
-#   retribution { resource, cost }   a hostile's melee attack beside it that lands a blow is
-#                                 answered at once by its smite (the dice and aim of its smite
-#                                 effect, no mode's rider), free, spending `cost` of the
-#                                 resource; with less, nothing; outside the talent's
-#                                 `alignment` bands, nothing (Retribution, on zeal)
 #   catch_missiles { resource, cost }   a missile (a shot, a throw, a trap's) that would hit it
 #                                 while it holds no weapon and no shield spends `cost` of the
 #                                 resource by itself and misses, falling on its cell; with
 #                                 less, it hits (Diamond soul)
-#   volley { shots }              the active Volley, aimed at a cell (`use:volley:12,5`): shots
-#                                 (2 to 5) of the readied missile weapon there for the price of
-#                                 one; what it costs is the talent's `resource`
 #   sic { status, blows, range }  the active Sic 'em, aimed at a creature the player sees within
 #                                 `range` (1 to 20; `use:sic:12,5`): the companion hunts it and
 #                                 suffers `blows` degrees of `status` (`auto_critical`, no tick);
@@ -651,9 +638,6 @@
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other
 #                                 too; never a hex (Hunter's bond)
-#   familiar                      a familiar from the first turn (Familiar, the witch's level 1): a
-#                                 small beast of its race's list (../familiars.toml), or rarely a
-#                                 rare one, whose touch is her evil eye
 #   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
 #                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
 #                                 crosses

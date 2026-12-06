@@ -1,6 +1,6 @@
 # The classes: class actives and their refusals, the ascetic's tricks, Charge, Consecrate, talents given,
 # the business partner's stake, the prayer, Sanctuary, smites, songs, the stipend, Rage,
-# Volley, War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
+# War cry, Cackle. Roles as in the English file: `who` a creature, `keeper` a shopkeeper,
 # `missile` what flew, `what` a stack or a list or an object type; `status`, `name`, `talent`,
 # `song`, `faith` phrases; `reason`, `came` nested messages;
 # `id` typed text; `gold` digits.
@@ -30,7 +30,6 @@ hallowing_fades = { text = "Pyhitys haihtuu.", of = "bf4e88" }
 hand_over_gold = { text = "Annat {gold:bare} kultaa.", of = "383a02" }
 hands_not_free = { text = "Kätesi eivät ole vapaat.", of = "c6343e" }
 hexes_hold = { text = "Kirouksesi pitävät.", of = "ae6a8b" }
-holy_light_clings = { text = "Pyhä valo tarttuu {who:ill}.", of = "68bc79" }
 in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
 keeper_steps_into_way = { text = "{keeper:Nom} astuu tiellesi: et ole maksanut.", of = "d8fc0a" }
 kneel_and_pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
@@ -38,9 +37,7 @@ lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
 level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
-loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
-no_missile_weapon_ready = { text = "Sinulla ei ole ampuma-asetta valmiina.", of = "1c1e1e" }
 no_one_under_hex = { text = "Kukaan näkemistäsi ei ole kirouksesi alaisena.", of = "08559f" }
 no_quarrel_there = { text = "Sinulla ei ole siellä riitaa kenenkään kanssa.", of = "9803b9" }
 no_quarrel_with = { text = "Sinulla ei ole riitaa {who:gen} kanssa.", of = "017b57" }
@@ -49,17 +46,14 @@ nobody_beside_to_kick = { text = "Vierelläsi ei ole ketään potkaistavaa.", of
 nobody_there_to_charge = { text = "Siellä ei näy ketään, jota kohti rynnäköidä.", of = "4b63a1" }
 nobody_there_to_strike = { text = "Siellä ei ole ketään lyötävää.", of = "efe8e1" }
 not_carrying_that_much_gold = { text = "Sinulla ei ole niin paljon kultaa.", of = "19cc38" }
-nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi.", of = "822aa1" }
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }
 nothing_to_pray_for = { text = "Sinulla ei ole mitään, minkä puolesta rukoilla.", of = "bad2c6" }
 peace_broken = { text = "Rauha on rikottu.", of = "239e85" }
 pluck_from_air = { text = "Nappaat {missile:acc} ilmasta.", of = "4e04d6" }
-quails = { text = "{who:Nom} kavahtaa!", of = "1113b9" }
 quails_and_flees = { text = "{who:Nom} kavahtaa ja pakenee luotasi.", of = "8ea511" }
 rage_mastered = { text = "Veresi kuohahtaa, mutta hillitset sen.", of = "3c1b11" }
 receive = { text = "Sinulle ojennetaan {what:counted_nom}.", of = "2a907a" }
-reels_under_wrath = { text = "{who:Nom} horjuu pyhän vihan alla!", of = "c26a7f" }
 refuse_to_fall = { text = "Kieltäydyt kaatumasta!", of = "79d46e" }
 rig_what_where = { text = "Mitä viritetään ja minne? Nimeä viritys ja suunta: `rig:tripwire:E`.", of = "c41603" }
 rite_off_its_side = { text = "Sydämesi ei kallistu sinne, minne {spell:Nom} vaatii.", of = "c86216" }
@@ -84,7 +78,6 @@ stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }
 too_little_to_sing = { text = "Voimasi eivät riitä sen laulamiseen.", of = "ab2807" }
-unmade = { text = "{who:Nom} hajoaa olemattomiin!", of = "889189" }
 use_it_on_what = { text = "Mihin käytät sen?", of = "6d114a" }
 warmth_flows_from_hands = { text = "Lämpö virtaa käsistäsi.", of = "80bff0" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }

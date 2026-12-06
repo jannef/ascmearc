@@ -74,10 +74,17 @@ So a character with no good [deeds](piety.md#what-pleases-your-god) to their nam
 prayer in hand, two at an altar of their own faith. After that, only deeds bring their god back:
 time mends nothing.
 
-> **Example: a new convert's first prayers.** A priest takes up the Mynster's faith at 0 piety.
+> **Example: a new convert's first prayers.** A warrior takes up the Mynster's faith at 0 piety.
 > Her first prayer is answered and costs 50, so she stands at −50: Unheard. Her next prayer goes
 > unheard until her deeds have raised her back to 0. Had she prayed at a hallowed altar instead,
 > the first would have cost 25, leaving her at −25.
+
+A [priest](class-priest.md#abilities) is Ordained: each answered prayer costs them 75 % of its
+price, rounded up once, after the altar's half.
+
+> **Example: an ordained priest's first prayer.** A priest takes up the Mynster's faith at 0
+> piety. Her first prayer costs 38, not 50, so she stands at −38. At a hallowed altar it would
+> have cost 19, leaving her at −19.
 
 ## Strain
 

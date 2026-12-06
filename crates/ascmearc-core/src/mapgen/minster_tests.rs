@@ -7,6 +7,7 @@
 use super::tests::describe;
 use super::*;
 use crate::content::ContentFiles;
+use crate::mapgen::shallows::laid;
 use proptest::prelude::*;
 use std::collections::VecDeque;
 use std::sync::{Arc, LazyLock};
@@ -191,8 +192,9 @@ fn the_sunken_crypt_is_stamped_whole_on_the_bottom() {
         let found = (0..t.height() - map.height())
             .flat_map(|y| (0..t.width() - map.width()).map(move |x| Pos::new(x, y)))
             .find(|at| {
-                map.iter()
-                    .all(|(p, cell)| t.get(Pos::new(at.x + p.x, at.y + p.y)) == Some(cell))
+                map.iter().all(|(p, cell)| {
+                    t.get(Pos::new(at.x + p.x, at.y + p.y)).map(|t| laid(*t)) == Some(*cell)
+                })
             });
         let at = found.expect("the crypt whole");
         // In one quarter: clear of both lines of corridors through the central room.

@@ -168,9 +168,10 @@ fn every_caster_has_its_table_by_level_sixty() {
     let tables = [
         (
             "priest",
-            1,
+            2,
             vec![
                 "Mend",
+                "Ordained",
                 "Blessing",
                 "Cure wounds",
                 "Consecrate",
@@ -206,11 +207,12 @@ fn every_caster_has_its_table_by_level_sixty() {
         ),
         (
             "witch",
-            3,
+            4,
             vec![
                 "Evil eye",
                 "Grave breath",
-                "Familiar",
+                "Call familiar",
+                "Old craft",
                 "Hex of weakness",
                 "Flay",
                 "Cause wounds",

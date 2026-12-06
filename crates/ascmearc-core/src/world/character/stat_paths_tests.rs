@@ -427,7 +427,12 @@ fn a_willpower_drain_held_out_trains_willpower_twice() {
 #[test]
 fn throwing_ones_voice_trains_presence() {
     let mut w = yard();
-    w.player_mut().talents.take("throw_voice", None);
+    let bluff = w.content().skill_id("bluff").expect("bluff");
+    let trained = crate::skills::Trained {
+        value: 10,
+        marks: 0,
+    };
+    w.player_mut().skills = [(bluff, trained)].into_iter().collect();
     let got = earned(&mut w, |w| run(w, "throw_voice:5,3"));
     assert_eq!(got[Stat::Presence], 1, "{:#?}", w.messages());
 }

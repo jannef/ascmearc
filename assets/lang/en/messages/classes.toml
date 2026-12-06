@@ -1,7 +1,7 @@
 # The classes (`world/classes/`): the class actives and their refusals, the ascetic's tricks,
 # Charge, Consecrate, the classes' talents given, and the business partner's stake; the
-# merchant's eye, the prayer, Sanctuary, the smites, the songs, the
-# stipend, Rage, Volley, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
+# merchant's eye, the prayer, Sanctuary, Smite, the songs, the
+# stipend, Rage, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
 # "Literal lines"). The lines the data writes (a talent's handed-out `news`, a resource's
 # `lacking`, the prayer's words) are lines of data, said by their keys (`content/data_line.rs`).
 #
@@ -46,8 +46,6 @@ hallowing_fades = "The hallowing fades."
 hand_over_gold = "You hand over {gold:bare} gold."
 hands_not_free = "Your hands are not free."
 hexes_hold = "Your hexes hold."
-# `who`: the creature the brand clung to.
-holy_light_clings = "Holy light clings to {who:the}."
 in_the_way = "Something is in the way."
 # `keeper`: the shopkeeper the player owes, by name.
 keeper_steps_into_way = "{keeper:The} step{keeper:s} into your way: you haven't paid."
@@ -58,9 +56,7 @@ level_consecrated = "A stillness settles over the whole level: it is consecrated
 level_defiled = "The curse runs out through the whole place."
 # `what`: the stack, as the player knows it.
 look_over_merchants_eye = "You look over {what:a} with a merchant's eye."
-loose_a_volley = "You loose a volley!"
 mind_already_still = "Your mind is already still."
-no_missile_weapon_ready = "You have no missile weapon ready."
 no_one_under_hex = "No one you see is under your hex."
 no_quarrel_there = "You have no quarrel there."
 # `who`: the creature that is no foe of the player's.
@@ -70,7 +66,6 @@ nobody_beside_to_kick = "There is nobody beside you to kick."
 nobody_there_to_charge = "There is nobody there you see to charge."
 nobody_there_to_strike = "There is nobody there to strike."
 not_carrying_that_much_gold = "You do not carry that much gold."
-nothing_ready_to_shoot = "You have nothing ready to shoot."
 nothing_to_consecrate = "There is nothing here to consecrate."
 nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
@@ -78,16 +73,12 @@ nothing_to_pray_for = "You have nothing to pray for."
 peace_broken = "The peace is broken."
 # `missile`: what flew, a shot's or a throw's object or a trap's noun.
 pluck_from_air = "You pluck {missile:the} from the air."
-# `who`: the creature the smite frightened.
-quails = "{who:The} quail{who:s}!"
 # `who`: the creature the war cry cowed.
 quails_and_flees = "{who:The} quail{who:s} and flee{who:s} from you."
 # A big hit called for a Willpower check against flying into a rage, and it was made.
 rage_mastered = "Your blood rises, but you master it."
 # `what`: the stacks handed over, a list.
 receive = "You receive {what:a}."
-# `who`: the unholy creature the banishing smite struck.
-reels_under_wrath = "{who:The} reel{who:s} under holy wrath!"
 refuse_to_fall = "You refuse to fall!"
 rig_what_where = "Rig what, and where? Name a rig and a way: `rig:tripwire:E`."
 # `spell`: a rite spell (Consecrate, Defile) cast by one who does not lean to its side.
@@ -120,13 +111,10 @@ too_little_mana = "You have too little mana."
 # `name`: the resource the player holds too little of ("rage").
 too_little_resource = "You have too little {name:bare}."
 too_little_to_sing = "You have too little to sing it."
-# A holy gift used outside its alignment bands.
-# `who`: the summoned creature the banishing smite unmade.
-unmade = "{who:The} {who:is} unmade!"
 use_it_on_what = "Use it on what?"
 warmth_flows_from_hands = "Warmth flows from your hands."
 which_way = "Which way?"
-# `who`: the creature whose will held against the smite.
+# `who`: the creature whose will held against the fright.
 will_holds = "{who:Poss} will holds."
 # `id`: the class active as typed (dev).
 works_on_nothing_carried = "`{id:bare}` works on nothing you carry."

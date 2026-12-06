@@ -1,7 +1,7 @@
-//! The starting beasts by race (#1567): the `[start]` table the companion's and the familiar's
-//! data share (`data/companions.toml`, `data/familiars.toml`), the lists by race and the rares,
-//! with the checks both files make, and the names check. The rules that draw from them are
-//! `world/allies/companion.rs` and `world/allies/familiar.rs`.
+//! The beasts by race (#1567): the companion's `[start]` table (`data/companions.toml`), the
+//! lists by race and the rares, the lists by race it shares with the familiar spells' first tier
+//! (`data/familiars.toml`), and the names check both files make. The rules that draw from them
+//! are `world/allies/companion.rs` and `world/allies/familiar.rs`.
 
 use super::{Content, ContentError, CreatureId};
 use serde::Deserialize;
@@ -65,30 +65,7 @@ impl RaceBeasts {
         let rare = (start.rare.iter())
             .map(|n| beast(path, content, "`start.rare`", n))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut by_race = Vec::new();
-        for race in &content.races().list {
-            let Some(names) = start.by_race.get(&race.id) else {
-                continue;
-            };
-            if names.is_empty() {
-                return Err(err(format!(
-                    "`start.by_race.{}` lists at least one beast",
-                    race.id
-                )));
-            }
-            let where_ = format!("`start.by_race.{}`", race.id);
-            let list = (names.iter())
-                .map(|name| beast(path, content, &where_, name))
-                .collect::<Result<Vec<_>, _>>()?;
-            by_race.push((race.id.clone(), list));
-        }
-        // A list for a race the content lacks (where it has races at all: a fixture without
-        // `races.toml` keeps the shipped file).
-        if !content.races().list.is_empty()
-            && let Some(race) = (start.by_race.keys()).find(|r| content.race(r).is_none())
-        {
-            return Err(err(format!("`start.by_race`: unknown race `{race}`")));
-        }
+        let by_race = by_race(path, "start.by_race", &start.by_race, content)?;
         Ok(RaceBeasts {
             rare_per_mille: start.rare_per_mille,
             rare,
@@ -96,6 +73,43 @@ impl RaceBeasts {
             by_race,
         })
     }
+}
+
+/// Reads the lists by race of table `table` (`start.by_race`) of `path`, in the races' order:
+/// every list is a known race's and holds known creatures (a race without a list draws no beast:
+/// test fixtures add races), and none is empty (the draws index them).
+pub(super) fn by_race(
+    path: &str,
+    table: &str,
+    lists: &BTreeMap<String, Vec<String>>,
+    content: &Content,
+) -> Result<Vec<(String, Vec<CreatureId>)>, ContentError> {
+    let err = |m: String| ContentError::new(path, m);
+    let mut by_race = Vec::new();
+    for race in &content.races().list {
+        let Some(names) = lists.get(&race.id) else {
+            continue;
+        };
+        if names.is_empty() {
+            return Err(err(format!(
+                "`{table}.{}` lists at least one beast",
+                race.id
+            )));
+        }
+        let where_ = format!("`{table}.{}`", race.id);
+        let list = (names.iter())
+            .map(|name| beast(path, content, &where_, name))
+            .collect::<Result<Vec<_>, _>>()?;
+        by_race.push((race.id.clone(), list));
+    }
+    // A list for a race the content lacks (where it has races at all: a fixture without
+    // `races.toml` keeps the shipped file).
+    if !content.races().list.is_empty()
+        && let Some(race) = (lists.keys()).find(|r| content.race(r).is_none())
+    {
+        return Err(err(format!("`{table}`: unknown race `{race}`")));
+    }
+    Ok(by_race)
 }
 
 /// The creature `name` names at `where_` in `path`, a beast (never the player).

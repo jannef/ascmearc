@@ -18,8 +18,10 @@ after a fight, and make more with your knife ([Fletching](skill-uses.md#fletchin
 
 ## Abilities
 
-The ranger's [rapid shot](#talent-rapid-shot) and
-[volley](abilities.md#ability-volley) run on [focus](focus.md).
+The ranger's [rapid shot](#talent-rapid-shot) runs on [focus](focus.md). A
+[volley](fighting-styles.md#style-ability-volley) is no longer the ranger's own: anyone with 80
+[Marksman](fighting-styles.md#style-marksman) can loose one, for 6
+[stamina](resources.md#resource-stamina).
 
 Your companion's talents, [Pack tactics](talents-exploring.md#talent-pack-tactics) (level 18),
 [Hunter's bond](talents-exploring.md#talent-hunters-bond) (level 25), and
@@ -37,11 +39,6 @@ shots, throws, or spells). Pack tactics adds +2 to that, so +3 in all.
 
 **[Sic 'em](abilities.md#ability-sic)** sets your companion on a creature you see, for 5
 [stamina](resources.md#resource-stamina). It [hunts that creature, savage](companions.md#companions).
-
-A **[volley](abilities.md#ability-volley)** looses three shots of your
-[readied missile weapon](ranged.md#getting-ready) at the place you [aim](controls-prompts.md#aiming) at, one
-after another, for the time of one ordinary shot. It stops early when you run out of ammunition,
-and costs 6 [focus](focus.md).
 
 **[Rapid shot](#talent-rapid-shot)** gives you focus (10, full). Every shot you loose
 while you have at least 2 focus spends 2 and takes 10 % less [time](turns.md#what-actions-cost).

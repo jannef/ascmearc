@@ -29,12 +29,14 @@ kit = [
 random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table (docs/design/priest.md). Mend, Blessing, and Cure
 # wounds are spells, paid in mana. The prayer is everyone's (Pray, `pray`, docs/dev/prayer.md):
-# what it mends follows the standing with the god, not the level (data/prayer.toml).
+# what it mends follows the standing with the god, not the level (data/prayer.toml); Ordained
+# makes an answered prayer cost less piety (docs/design/class-priest-paladin.md §6).
 # Consecrate is shared with the paladin; Defile is its mirror. Both are spells (as Mend is),
 # cast only while the caster's alignment leans to the rite's side, by the sign of the score
 # (docs/design/class-priest-paladin.md §7), so a priest casts one, or none at exactly 0.
 abilities = [
     { level = 1, talent = "mend" },
+    { level = 1, talent = "ordained" },
     { level = 3, talent = "blessing" },
     { level = 3, talent = "cure_wounds" },
     { level = 9, talent = "consecrate" },

@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your abjuration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep
- lungs. You learn Healthy. You learn Mighty kick. You learn Opportunist.
+ You learn Mighty kick.
+ You learn Opportunist.
 
 
 

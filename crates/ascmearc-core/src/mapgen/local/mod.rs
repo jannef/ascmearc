@@ -369,6 +369,7 @@ pub(super) fn make(
             false => reach::validate(&template, content, &ports),
         };
         if valid.is_ok() {
+            super::shallows::grade(&mut template.terrain, content);
             // Ruins may hold loot; the land holds none of its own.
             return Ok(super::Terrain::local(seed, template, land.loot));
         }

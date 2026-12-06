@@ -52,8 +52,8 @@ you never choose them, they work by themselves as you fight. They have their own
 - **Throw your voice**: a voice sounds at a place you choose, one you see and that is not solid,
   within 6 cells. You pick it with the [aiming](controls-prompts.md#aiming) cursor, as for a shot. It is as loud there as
   someone talking, and it is made there, not where you stand. So [creatures](creatures.md) that hear it and cannot
-  see that spot go to have a look (see [Hearing](hearing.md#throwing-your-voice)). It takes a normal action. [Bards](class-bard.md) learn it
-  at level 16 (see [Classes](classes.md)).
+  see that spot go to have a look (see [Hearing](hearing.md#throwing-your-voice)). It takes a normal action. It is the use of
+  [Bluff](skills.md#skill-bluff): everyone trained in Bluff has it, under *Skills*.
 - **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a

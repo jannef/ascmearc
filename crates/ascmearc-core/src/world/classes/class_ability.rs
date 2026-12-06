@@ -2,33 +2,55 @@
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
 //! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands, Smite (for zeal, `world/classes/smite.rs`),
 //! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for stamina, `world/classes/ascetic.rs`; the last takes no time), the thief's
-//! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
-//! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
+//! Lurk (`world/classes/thief.rs`; the warrior's Charge and the ranger's Sic 'em, aimed at a
+//! creature, are [`Action::UseAt`]: `world/classes/charge.rs`, `world/allies/sic.rs`). The
 //! abilities themselves are talents of the class tree, given as levels come (`world/classes/class.rs`)
 //! and read through `Actor::talent_mods`. Each active refuses, taking no time, without the
 //! ability, while its cooldown (or the rage and the exhaustion after it) lasts, and (an aimed
 //! blow) with nobody hostile there, before anything is spent. Nothing here draws at random but
 //! the blows themselves.
 //!
-//! A holy power (Lay on hands, Smite and its modes: a talent with `side =
+//! A holy power (Lay on hands, Smite: a talent with `side =
 //! "good"`) is held only while the player leans good by the sign of their alignment
 //! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
 //! (`may_use_class`). No faith is asked.
 //!
 //! [`Action::Use`]: crate::action::Action::Use
+//! [`Action::UseAt`]: crate::action::Action::UseAt
 
-use super::smite::SmiteMode;
 use crate::ability::{Ability, Unavailable};
 use crate::action::Event;
 use crate::content::{ActionKind, ClassActive, Stance, data_line};
-use crate::geom::Dir;
+use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::status::Effect;
 use crate::world::combat::fight;
 use crate::world::{ActorId, Spent, World};
 
 impl World {
+    /// `use:ID:X,Y` ([`crate::action::Action::UseAt`]): the player uses class active `active`
+    /// at level cell `at`. Refused, taking no time, without it, while it is unavailable, or for
+    /// one that aims at no cell.
+    pub(in crate::world) fn use_class_at(
+        &mut self,
+        active: ClassActive,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) -> Spent {
+        if !active.aims_cell() {
+            self.say(Msg::new(msg::classes::AIMS_AT_NO_PLACE).role("id", Arg::id(active.id())));
+            return Spent::Nothing;
+        }
+        if !self.may_use_class(active) {
+            return Spent::Nothing;
+        }
+        match active {
+            ClassActive::Sic => self.sic(at, events),
+            ClassActive::Charge => self.charge(at, events),
+            _ => Spent::Nothing,
+        }
+    }
+
     /// `use:ID[:DIR]` ([`crate::action::Action::Use`]): the player uses class active `active`,
     /// aimed `dir` if it asks for a direction. Refused, taking no time, without it, while it is
     /// unavailable, and without a direction it asks for.
@@ -88,22 +110,13 @@ impl World {
             (ClassActive::Stillness, _) => self.stillness(events),
             (ClassActive::Sanctuary, _) => self.begin_sanctuary(),
             (ClassActive::Cackle, _) => self.cackle(events),
-            (ClassActive::CallFamiliar, _) => self.start_calling(),
-            (ClassActive::Smite, Some(dir)) => self.smite(SmiteMode::Plain, dir, events),
-            (ClassActive::BrandingSmite, Some(dir)) => self.smite(SmiteMode::Branding, dir, events),
-            (ClassActive::WrathfulSmite, Some(dir)) => self.smite(SmiteMode::Wrathful, dir, events),
-            (ClassActive::BanishingSmite, Some(dir)) => {
-                self.smite(SmiteMode::Banishing, dir, events)
-            }
+            (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
             (ClassActive::Knock, Some(dir)) => self.knock(dir),
             (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
             (
                 ClassActive::Smite
-                | ClassActive::BrandingSmite
-                | ClassActive::WrathfulSmite
-                | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
                 | ClassActive::Knock
@@ -111,7 +124,7 @@ impl World {
                 None,
             ) => Spent::Nothing,
             // Asked where above.
-            (ClassActive::Volley | ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
+            (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
             (ClassActive::MerchantsEye | ClassActive::MakeDo, _) => {
                 self.say(msg::classes::USE_IT_ON_WHAT);
                 Spent::Nothing
@@ -167,9 +180,7 @@ impl World {
     }
 
     /// Lay on hands: hit points back by the level, by magic ([`World::heal_by_magic`]: bleeding
-    /// stops); with Avatar every hit point, every status
-    /// that harms as it ticks and every disease cured. Its zeal (Avatar's share of it) was spent
-    /// by `use_class`. Takes the time of a `cast`.
+    /// stops). Its zeal was spent by `use_class`. Takes the time of a `cast`.
     fn lay_on_hands(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
@@ -177,26 +188,8 @@ impl World {
         let Some(hands) = mods.faith.lay_on_hands else {
             return Spent::Nothing;
         };
-        if mods.faith.avatar.is_some() {
-            let max = self.state.player().max_hp(&content);
-            self.heal_by_magic(player, max, events);
-            let me = self.state.player();
-            let harms: Vec<Effect> = (me.effects.iter())
-                .filter(|e| content.status(e.status).tick.is_some())
-                .copied()
-                .collect();
-            let diseases: Vec<_> = me.diseases.iter().map(|i| i.disease).collect();
-            for e in &harms {
-                self.player_mut().effects.remove(e.status);
-            }
-            self.ended(player, &harms, events);
-            for disease in diseases {
-                self.end_disease(player, disease, events);
-            }
-        } else {
-            let back = i32::from(hands.per_level) * i32::from(self.player_level());
-            self.heal_by_magic(player, back, events);
-        }
+        let back = i32::from(hands.per_level) * i32::from(self.player_level());
+        self.heal_by_magic(player, back, events);
         self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
         Spent::Turn(self.price_of(player, ActionKind::Cast))
     }

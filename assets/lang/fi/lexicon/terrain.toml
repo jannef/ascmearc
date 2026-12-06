@@ -29,6 +29,7 @@ flowers = { word = "keto|kukka/10*A", many = true }
 fungus = "hehkuva/10 sieni/26"
 granite = "graniitti/5*C"
 grass = "ruoho/1"
+knee_deep_water = { word = "polven|syvyinen/38 vesi/27", forms = { loc = "ine" } }
 packed_earth = "tallattu/1*C maa/18"
 plank_floor = "lauta|lattia/12"
 portative_organ = "portatiivi/5"
@@ -44,6 +45,7 @@ standing_stone = "pysty|kivi/7"
 stool = "jakkara/12"
 table = "pöytä/10*F"
 tall_grass = { word = "heinikko/4*A", forms = { loc = "ine" } }
+thigh_deep_water = { word = "reiden|syvyinen/38 vesi/27", forms = { loc = "ine" } }
 timber_wall = "hirsi|seinä/10"
 town = { word = "kaupunki/5*G", forms = { loc = "ine" } }
 tree = { word = "puu/18", forms = { loc = "ine" } }

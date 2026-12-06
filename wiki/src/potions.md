@@ -206,8 +206,7 @@ gives each flask's spell, its numbers, and its range in cells.
 - **Drinking a flask** is a poor idea: the sleeping draught makes you drowsy, as the table says.
 - **A flask of holy water** is a kind one: thrown, it casts [Rebuke](magic.md#spell-rebuke),
   which sears and frightens only the undead and harms nothing living; drunk, it washes a hex off
-  ([Hexed](status-list.md#status-ill-wished) and [Branded](status-list.md#status-branded)
-  end at once).
+  ([Hexed](status-list.md#status-ill-wished) ends at once).
 - **Thunder and blasting**: a flask of thunder goes off as [Thunderclap](magic.md#spell-thunderclap),
   heard over the whole level ([Hearing](hearing.md#what-makes-noise)); a blasting flask as
   [Shatter](magic.md#spell-shatter), which breaks shut doors and chests. A general store or a

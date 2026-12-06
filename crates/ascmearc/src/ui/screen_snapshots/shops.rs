@@ -45,19 +45,19 @@ cases! {
         ..BASE
     },
     // The one trap known beside the player, the trap hall's arrow trap (put beside it, #2931):
-    // `a c` (Disarm a trap, after the thief's birth sign's stare and Bede, #266) disarms it at
-    // once, with no prompt (#1327).
+    // `a d` (Disarm a trap, after the thief's birth sign's stare, Bede (#266), and Bluff's Throw
+    // your voice) disarms it at once, with no prompt (#1327).
     trap_disarm_at_once: Case {
         name: "trap-disarm-at-once",
         actions: "travel:trap_hall goto:16,3",
-        keys: Some("a c"),
+        keys: Some("a d"),
         ..BASE
     },
-    // Two beside the thief to rob: `a e` (Steal) asks which way in the message line (#1327).
+    // Two beside the thief to rob: `a f` (Steal) asks which way in the message line (#1327).
     steal_prompt: Case {
         name: "steal-prompt",
         actions: "ally:dire_warg:2",
-        keys: Some("a e"),
+        keys: Some("a f"),
         ..BASE
     },
     death_screen: Case {

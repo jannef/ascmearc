@@ -66,15 +66,14 @@ they start). A power may be **held for a side** instead, by the sign of the scor
 (`docs/design/faithless-priest-paladin.md` "The rule"): `side = "good"` or `"evil"` on its talent
 (`TalentDef::side`), held only while `Actor::leans(side)`: a score of 1 or more is good, −1 or
 less evil, and exactly 0 holds neither; without alignment rules (no score) every sided power is
-held. Faith plays no part. The good ones are the paladin's Smite and its modes, Lay on hands,
-Retribution and Holy wrath. The rite's spells, Consecrate (good) and Defile (evil), are known
-whatever the side and refused at the cast instead (`World::cast_rite`, `docs/dev/faith.md` "The
-rite"). `TalentDef::held_for`
+held. Faith plays no part. The good ones are the paladin's Smite, Lay on hands, and Holy
+wrath. The rite's spells, Consecrate (good) and Defile (evil), are known whatever the side and
+refused at the cast instead (`World::cast_rite`, `docs/dev/faith.md` "The rite"). `TalentDef::held_for`
 decides it: an active not held is not had (`Ability::had_by`), so it is off the abilities menu
 and `use:` refuses it free ("You have no such ability."); the talent list and the level-up news
-leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passives Retribution and
-Holy wrath (`world/classes/smite.rs`) ask it where they fire and do nothing, saying nothing, while
-it is not held. Taken, a sided talent stays taken, so leaning back hands it back. No other talent
+leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passive Holy wrath
+(`world/classes/smite.rs`) asks it where it fires and does nothing, saying nothing, while it is
+not held. Taken, a sided talent stays taken, so leaning back hands it back. No other talent
 reads the score: the alignment talents once proposed (Righteous fury, Hardened heart, The middle
 way) were never built and sit on the deferred list, #196. Mana reads nothing of alignment.
 
@@ -110,5 +109,5 @@ only: a scorning giver still offers a good quest) and shifts, a good keeper's
 prices, eating kin (the profane meal's deed, full and diminished, and the zeal it empties: `eat_tests.rs`), a paladin of a race not evil starting good under any star, save and
 replay), `class_active_tests.rs`, `smite_tests.rs` and `smite_wrath_tests.rs` (the holy powers
 held by the sign alone: listed and used at +1 without a faith, not listed and refused free at 0
-and −1; Holy wrath and Retribution only for the good). The wiki's tables are
+and −1; Holy wrath only for the good). The wiki's tables are
 `xtask/src/wiki/alignment.rs`.

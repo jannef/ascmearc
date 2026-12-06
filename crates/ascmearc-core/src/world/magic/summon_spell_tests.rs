@@ -331,7 +331,10 @@ fn a_summon_spell_is_checked_as_it_loads() {
     let content = Content::load(&files).expect("loads");
     let good = content.spell(content.spell_id("zz_good").expect("the spell"));
     assert!(good.grows.count.is_some() && good.grows.degrees.is_some());
-    assert_eq!(good.tags(&content), ["enchantment", "summon", "self"]);
+    assert_eq!(
+        good.tags(&content),
+        ["enchantment", "summon", "self", "zz_good"]
+    );
 }
 
 #[test]

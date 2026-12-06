@@ -33,7 +33,7 @@
 //!   drawn as a burst around the caster over its cells); a ray or a bolt flies to the first
 //!   creature on its line; a touch reaches one cell; a hex falls on the creature the caster sees
 //!   at the cell aimed at; self is the caster (a summon calls creatures about them,
-//!   `summon_spell.rs`). A spell aimed at a corpse asks for a cell in sight with one, whatever
+//!   `summon_spell.rs`; a familiar spell the caster's familiar, `familiar_spell.rs`). A spell aimed at a corpse asks for a cell in sight with one, whatever
 //!   its shape (`corpse_spell.rs`). A spell that identifies (Identify) asks for a
 //!   stack the caster carries instead of a cell (`use:identify:c`, [`Action::CastOn`]).
 //! - **Explicit costs**: a spell with its own `mana` (Identify) costs that, armour and talents
@@ -325,6 +325,9 @@ impl World {
             }
             SpellPurpose::Summon if cast.def.effect.rise.is_some() => {
                 self.cast_rise(cast, at, events)
+            }
+            SpellPurpose::Summon if cast.def.effect.familiar.is_some() => {
+                self.cast_familiar(cast, events)
             }
             SpellPurpose::Summon => self.cast_summon(cast, events),
         };

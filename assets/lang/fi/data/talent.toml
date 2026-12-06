@@ -29,20 +29,17 @@ description = { text = "Iskusi ja laukauksesi olentoon, joka ei ole nähnyt sinu
 [animal_companion]
 description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen koommin poistunut viereltäsi: se taistelee puolestasi, kulkee kanssasi minne menetkin ja kasvaa niin kuin sinäkin. Toisen pedon kesyttäminen käy sinulta hieman helpommin, ja teidän molempien vierellä seisovaa vihollista kumpikin teistä lyö hieman varmemmin.", of = "9210c0" }
 
+[anointed]
+description = { text = "Sinut on voideltu jumalasi asialle: mitä teet sen nimissä, voittaa sen suosion nopeammin.", of = "4f6151" }
+
 [another_head]
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
 [arcane_training]
-description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
+description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi, ja opit jokaisen taikuuden koulukunnan nopeammin.", of = "b71aba" }
 
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
-
-[avatar]
-description = { text = "Kosketuksesi parantaa haavat kokonaan ja poistaa myrkyn, verenvuodon ja taudin, puolella innosta; ja vihasi lankeaa jokaisen vihollisen ylle.", of = "90a509" }
-
-[banishing_smite]
-description = { text = "Rankaisu, joka lähettää kutsutut takaisin sinne, mistä ne tulivat (kyky, maksaa intoa): kutsuttu olento puretaan saman tien, ja epäpyhät saavat vihasi kahdesti.", of = "e0e9ba" }
 
 [barbed_hide]
 description = { text = "Väkäsesi viiltävät niitä, jotka lyövät sinua lähitaistelussa.", of = "786814" }
@@ -122,9 +119,6 @@ description = { text = "Piikkejä ja juuria siellä, missä jokin kasvaa (maksaa
 [brand]
 description = { text = "Kädessäsi oleva ase palaa hetken (loitsu, maksaa manaa): iskusi tekevät lisäksi tulivahinkoa, ja terä valaisee hieman tietäsi.", of = "a6c02f" }
 
-[branding_smite]
-description = { text = "Rankaisu, joka jättää pyhän valon tarttumaan viholliseen (kyky, maksaa intoa): se hohtaa kaikkien nähtäväksi, eikä pimeys enää kätke sitä sinulta.", of = "005ae0" }
-
 [brawn]
 description = { text = "Lähi-iskusi lyövät kovempaa: vahinkoa 1 enemmän.", of = "c1e7b3" }
 
@@ -148,6 +142,9 @@ description = { text = "Liekkiviuhka käsistäsi (loitsu, maksaa manaa): jokaine
 
 [cackle]
 description = { text = "Kaakatat niin kovaa, että se kuuluu: jokainen noituus, jonka olet langettanut näkemääsi olentoon, pysyy hetken pidempään.", of = "a42840" }
+
+[call_familiar]
+description = { text = "Kutsu vanhan taidon pieni peto kintereillesi (loitsu, maksaa manaa): sen kosketus on pahan silmäsi kosketus, ja se käy sen kimppuun, minkä olet noitunut.", of = "7a1d47" }
 
 [call_lightning]
 description = { text = "Kutsu taivaan tuli alas (loitsu, maksaa manaa): avoimen taivaan alla salama iskee kohti paikkaa, johon tähtäät.", of = "aa8c40" }
@@ -356,9 +353,6 @@ description = { text = "Kolmas käsivarsi omine kämmenineen: se pitää sitä, 
 
 [eyes_of_the_heights]
 description = { text = "Näet kauemmas avoimen maan yli, päivällä ja yöllä.", of = "502ede" }
-
-[familiar]
-description = { text = "Vanhan taidon pieni peto pysyttelee kintereilläsi. Sen kosketus on pahan silmäsi kosketus, ja se käy sen kimppuun, minkä olet noitunut. Jos menetät sen, kutsut sen takaisin tunnin istunnolla.", of = "d9882f" }
 
 [familiars_senses]
 description = { text = "Katsot apurieläimesi silmin ja haistat sen sieraimin, mikä väijyy pimeässä tai oven takana.", of = "d03c99" }
@@ -578,10 +572,10 @@ description = { text = "Pidät sisälläsi sen, mitä muut eivät: pilaantunut r
 description = { text = "Käskemään kasvatettu tahto: kestät lujemmin sen, mikä koettelee tahtoasi, ja ryhtisi kasvaa (karisma +1).", of = "4ba9b7" }
 
 [jack_of_all_trades]
-description = { text = "Olet poiminut tieltä vähän kaikkea.", of = "0a7dc2" }
+description = { text = "Olet poiminut tieltä vähän kaikkea ja taistellut sillä, mitä käteen sattui.", of = "e2b69e" }
 
 [jack_of_all_trades.effects.take_up_skills]
-news = { text = "Huomaat osaavasi vähän kaikkea.", of = "77f7c6" }
+news = { text = "Huomaat osaavasi vähän kaikkea, jokaista asettakin.", of = "14e616" }
 
 [keen_ears]
 description = { text = "Kuulet heikompia ääniä.", of = "d71431" }
@@ -770,6 +764,9 @@ description = { text = "Jää kantaa sinua kuin et kantaisi mitään, sen läpi 
 [off_the_beaten_track]
 description = { text = "Kuljet luolaston syrjäpolkuja, joten siellä asuvat löytävät tiensä luoksesi vain puolet niin usein.", of = "fe2319" }
 
+[old_craft]
+description = { text = "Vanha taito käy sinulta helposti: apurieläinloitsusi maksavat vähemmän manaa.", of = "477d6b" }
+
 [old_delver]
 description = { text = "Oudoilla paikoilla on vain vähän temppuja, joita et ole kohdannut: halkeillut lattia ei koskaan petä allasi, imevä huone ei voi vetää manaasi, eikä mikään tappamasi nouse kirotussa paikassa.", of = "6f48c7" }
 
@@ -787,6 +784,9 @@ description = { text = "Vihollinen, joka kääntyy sinusta, maksaa siitä: se, j
 
 [orcish_hide]
 description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
+
+[ordained]
+description = { text = "Sinut on vihitty jumalasi palvelukseen: kuultu rukous maksaa sinulle vähemmän jumalasi suosiota.", of = "c33084" }
 
 [owl_eyed]
 description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet yöllä kauemmas, mutta päivällä et yhtä kauas.", of = "884a4b" }
@@ -904,9 +904,6 @@ description = { text = "Puhdistusmenot (loitsu, maksaa manaa): jokainen kantamas
 
 [renewal]
 description = { text = "Lihasi kasvaa hetken nopeasti umpeen (loitsu, maksaa manaa): haavat sulkeutuvat neljä kertaa nopeammin.", of = "264bc1" }
-
-[retribution]
-description = { text = "Vierelläsi oleva vihollinen, joka osuu sinuun, saa heti rankaisusi, niin kauan kuin intoasi riittää.", of = "b22687" }
 
 [riddlers_mind]
 description = { text = "Saat 10 % enemmän kokemusta.", of = "ef5b86" }
@@ -1155,9 +1152,6 @@ description = { text = "Satut helposti: kova isku saa sinut vuotamaan pahemmin v
 [thrifty_drinker]
 description = { text = "Siemailet sen, minkä muut hörppäävät: silloin tällöin juomasi juoma jättää pulloon vielä toisen kulauksen.", of = "fe0dcb" }
 
-[throw_voice]
-description = { text = "Saa ääni kuulumaan lähellä näkemästäsi paikasta (kyky): sen kuulevat menevät katsomaan sinne.", of = "d7f821" }
-
 [thrower]
 description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hieman nopeammin.", of = "7409f5" }
 
@@ -1187,12 +1181,6 @@ description = { text = "Löydät kätketyt ansat ja salaovet helpommin, ja ansa,
 
 [trapwright]
 description = { text = "Viritat ansoja (kyky): nuolista laukaisulangan, puupölkystä seipäät tai hakulla kaivetun putouskuopan vieressäsi olevaan ruutuun. Ansasi tappama olento on sinun tappamasi.", of = "c726fb" }
-
-[travelled_hands]
-description = { text = "Olet taistellut sillä, mitä käteen sattui, kaikilla tavoilla: tunnet vähän jokaista asetta ja jokaista tyyliä.", of = "c72296" }
-
-[travelled_hands.effects.weapon_values]
-news = { text = "Kätesi tuntevat vähän jokaista asetta.", of = "8b59b6" }
 
 [treasure_hunter]
 description = { text = "Löytämäsi saalis ja se, mitä olennot pudottavat, on useammin lumottua, ja useammin harvinaistakin.", of = "569f2e" }
@@ -1250,9 +1238,6 @@ description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa
 
 [virtuoso]
 description = { text = "Laulusi kohoavat korkeammalle ja kestävät pidempään, eivätkä maksa sinulle mitään.", of = "fc3a54" }
-
-[volley]
-description = { text = "Ammu nuolisade paikkaan, johon tähtäät (kyky): kolme laukausta yhden ajassa, suurella osalla keskittyneisyyttäsi.", of = "fd77a9" }
 
 [wand_mastery]
 description = { text = "Saat taikasauvasta enemmän kuin sen tekijä siihen pani: käyttämäsi taikasauvat loitsivat askelmaa ylempänä.", of = "5e126a" }
@@ -1320,9 +1305,6 @@ description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "a
 [wortcunner]
 description = { text = "Sinulle opetettiin yrttien tietoa: aloitat yrttitietoon koulutettuna, mukanasi raunioyrttiä ja rautayrttiä, ja yrttitaitosi kasvaa niin kuin yrttitietäjän.", of = "eec5ff" }
 
-[wrathful_smite]
-description = { text = "Rankaisu, joka murtaa vihollisen rohkeuden (kyky, maksaa intoa): ellei sen tahto kestä, se pakenee sinua hetken.", of = "ef78af" }
-
 [wright]
 description = { text = "Olit puusepän oppipoikana: aloitat puutyöhön koulutettuna, mukanasi neljä puupölkkyä ja pätkä jännettä, ja puutyötaitosi kasvaa niin kuin puusepän.", of = "a1df3f" }
 
@@ -1332,5 +1314,3 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 [wyrms_hunger]
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
-[zealot]
-description = { text = "Jokainen sinuun osuva isku lietsoo intoasi entisestään.", of = "c99f51" }
