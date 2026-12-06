@@ -6,8 +6,9 @@
 //! What it looks like follows the overworld around its cell ([`Setting`]):
 //!
 //! - the cell's **landscape** picks its land in `data/lands.toml` (`content/lands.rs`): how it
-//!   is grown (`cover.rs`: plains, grassland, forest, dense forest, hills, or swamp) and its
-//!   numbers; a road cell takes the land of most of its neighbors;
+//!   is grown (`open.rs`: open country, the plains and the grassland; `cover.rs`: forest, dense
+//!   forest, hills, or swamp) and its numbers; a road cell takes the land of most of its
+//!   neighbors;
 //! - a **river** or **lake** next to the cell runs or lies along that side (or corner) of the
 //!   area (`water.rs`), the river flowing the way the overworld's does;
 //! - a **stream** of shallow water crosses the sides the overworld's drainage sends one across
@@ -49,6 +50,7 @@ mod fields;
 mod kit;
 mod land;
 mod noise;
+mod open;
 mod ports;
 mod reach;
 mod road;
@@ -566,6 +568,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod square_tests;
 #[cfg(test)]
