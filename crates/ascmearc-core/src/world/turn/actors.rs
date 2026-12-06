@@ -8,8 +8,9 @@
 //! position on a chunked level only in [`Actors::set_pos`] (every move goes through it). The
 //! index is derived: never saved or hashed (the map serializes as before), rebuilt on load.
 
-use crate::chunk::{Chunk, Focus};
+use crate::chunk::Chunk;
 use crate::geom::Pos;
+use crate::light::Area;
 use crate::world::{Actor, ActorId};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
@@ -83,14 +84,17 @@ impl Actors {
         (self.by_level.get(level).into_iter().flatten()).map(|id| &self.map[id])
     }
 
-    /// The ids of the actors on level `level` whose chunk is in `focus`, in id order: all of the
-    /// level's ([`Actors::on_level`]) on a dense level or with no focus given. Read it with
+    /// The ids of the actors on level `level` whose chunk is in `focus` (the level's
+    /// [`LevelState::focus_bound`](crate::world::LevelState::focus_bound)), in id order: all of
+    /// the level's ([`Actors::on_level`]) on a dense level or with no focus. Read it with
     /// [`Actors::of`]; the dense level's borrowed, so its readers pay nothing per actor.
-    pub fn in_focus(&self, level: &str, focus: Option<&Focus>) -> Cow<'_, BTreeSet<ActorId>> {
+    pub(crate) fn in_focus(&self, level: &str, focus: Option<Area>) -> Cow<'_, BTreeSet<ActorId>> {
         if let Some(focus) = focus
             && let Some(chunks) = self.by_chunk.get(level)
         {
-            let ids = (focus.chunks()).filter_map(|c| chunks.get(&c));
+            let (lo, hi) = (Chunk::of(focus.min), Chunk::of(focus.max));
+            let all = (lo.y..=hi.y).flat_map(|y| (lo.x..=hi.x).map(move |x| Chunk::new(x, y)));
+            let ids = all.filter_map(|c| chunks.get(&c));
             return Cow::Owned(ids.flatten().copied().collect());
         }
         match self.by_level.get(level) {

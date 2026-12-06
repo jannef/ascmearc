@@ -659,11 +659,6 @@ pub struct World {
     /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
     missed_looks: Vec<(ActorId, ActorId)>,
-    /// The chunks in focus on the current level, if it is chunked (not saved;
-    /// `docs/design/continuous-world.md` §5): only their actors act and are targeted
-    /// (`schedule.rs`, `ai.rs`). None is the whole level, as on every dense level. O10a sets it
-    /// from the anchor; until then only a test does.
-    focus: Option<crate::chunk::Focus>,
     /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
     /// `ascetic.rs`): its flight ends there, and it falls.
     caught: bool,
@@ -1302,7 +1297,6 @@ impl World {
             struck_unnoticed: Vec::new(),
             player_missed: (0, Vec::new()),
             missed_looks: Vec::new(),
-            focus: None,
             caught: false,
             glassing: None,
             thrusting: None,

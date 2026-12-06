@@ -54,6 +54,12 @@ impl LevelState {
         self.around_anchor(CHUNK)
     }
 
+    /// The cells in focus on a level with an anchor; `None` on a dense level, all of which is
+    /// in focus (the actor index's bound, `actors.rs`).
+    pub(crate) fn focus_bound(&self) -> Option<Area> {
+        self.anchor.map(|_| self.focus())
+    }
+
     /// The anchor's chunk: the whole level on a dense one.
     pub(crate) fn anchor_area(&self) -> Area {
         self.around_anchor(0)
@@ -69,7 +75,7 @@ impl LevelState {
     /// Each cell in focus with its terrain: row by row in focus, a dense level's every cell as
     /// its grid walks them.
     pub(crate) fn terrain_in_focus(&self) -> impl Iterator<Item = (Pos, &TerrainId)> {
-        let focus = self.anchor.map(|_| self.focus());
+        let focus = self.focus_bound();
         let dense = focus.is_none().then(|| self.terrain.iter());
         let chunked = (focus.into_iter().flat_map(Area::cells))
             .filter_map(|p| self.terrain.get(p).map(|t| (p, t)));
