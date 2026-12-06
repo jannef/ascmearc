@@ -18,8 +18,9 @@
 #   undone        said when another gift's `replaces` or `undoes` takes it (required then)
 #   instead       said in place of its own line when its `undoes` takes a gift held (required
 #                 with `undoes`)
-#   excludes      gifts that cannot be held with it; written once, on either gift (the loader
-#                 makes it symmetric)
+#   excludes      talents that cannot be held with it: gifts, written once, on either gift (the
+#                 loader makes it symmetric), or any other talent (`rage`: never drawn for one
+#                 who has it)
 #   replaces      gifts it takes away as it is taken: the greater form of a lesser
 #   undoes        gifts it takes away instead of being taken, if one is held
 #   not_for       races it would do nothing for, never drawn for them

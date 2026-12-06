@@ -455,6 +455,9 @@ description = { text = "Kuuraa keuhkoissasi: voit puhaltaa purevan kylmän puusk
 [frugal_caster]
 description = { text = "Et tuhlaa voimastasi mitään: kyvyt maksavat sinulle viidenneksen vähemmän manaa.", of = "6aeb65" }
 
+[fury_hearted]
+description = { text = "Sinussa asuu nyt raivo: voit raivostua, ja raskas isku voi päästää sen valloilleen, tahdoit tai et.", of = "ed2c88" }
+
 [gale]
 description = { text = "Tuulenpuuska linjaa pitkin (maksaa manaa): jokainen linjalla oleva sinkoutuu taaksepäin, ja tulet sillä sammuvat.", of = "e6cdd3" }
 

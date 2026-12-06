@@ -48,6 +48,9 @@ line = { text = "Ajatuksesi kulkevat nopeammin ja kylmemmin.", of = "a7dfb4" }
 [frost_breathed]
 line = { text = "Hengityksesi höyryää valkoisena, ja huurre hiipii huulillesi.", of = "ba64d6" }
 
+[fury_hearted]
+line = { text = "Jokin kuuma ja punainen herää silmiesi takana.", of = "9ce0f7" }
+
 [glass_boned]
 line = { text = "Luusi käyvät keveiksi ja hauraiksi.", of = "eefc4f" }
 

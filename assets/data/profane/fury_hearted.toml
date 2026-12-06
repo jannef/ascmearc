@@ -1,0 +1,10 @@
+[[gift]]
+id = "fury_hearted"
+name = "Fury-hearted"
+kind = "mixed"
+tier = "lesser"
+weight = 8
+description = "A fury lives in you now: you can fly into a rage, and a heavy blow may set it loose whether you will or no."
+line = "Something hot and red wakes behind your eyes."
+excludes = ["rage"]
+effects = [{ kind = "rage", resource = "rage" }]
