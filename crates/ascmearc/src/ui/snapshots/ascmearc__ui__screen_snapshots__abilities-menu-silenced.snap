@@ -2,28 +2,28 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Mighty kick.
+ You learn Poison lore.
  The si┌─ Abilities ───────────────────────────────────────────────────────────── Page 1/2 ─┐
        │                                                                                    │
        │ Birth sign                                                                         │
        │ > a  Transfixing stare   at a place you see                                        │
        │ Class                                                                              │
-       │   b  Cackle                                                                        │
-       │   c  Call familiar       your familiar lives                                       │
+       │   b  Call familiar       your familiar lives                                       │
        │ Faith                                                                              │
-       │   d  Pray                you have no god yet                                       │
+       │   c  Pray                you have no god yet                                       │
        │ Spells                                                                             │
-       │   e  Evil eye S          4 mana, aimed                                             │
-       │   f  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
-       │   g  Hex of weakness VS  4 mana: you are silenced                                  │
-       │   h  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
-       │   i  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │
-       │   j  Flay VS             2d4 necrotic, bites the wounded, 8 mana: you are silenced │
+       │   d  Evil eye S          4 mana, aimed                                             │
+       │   e  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
+       │   f  Hex of weakness VS  4 mana: you are silenced                                  │
+       │   g  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
+       │   h  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │
+       │   i  Flay VS             2d4 necrotic, bites the wounded, 8 mana: you are silenced │
        │ Skills                                                                             │
-       │   k  Alchemy…                                                                      │
-       │   l  Decipher            no unknown scroll                                         │
-       │   m  Heal                nothing to treat                                          │
-       │   n  Intimidate          at a place you see                                        │
+       │   j  Alchemy…                                                                      │
+       │   k  Decipher            no unknown scroll                                         │
+       │   l  Heal                nothing to treat                                          │
+       │   m  Intimidate          at a place you see                                        │
+       │   n  Forage              not usable here                                           │
        │                                                                                    │
        │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your   │
        │ eyes then rest two hours.                                                          │

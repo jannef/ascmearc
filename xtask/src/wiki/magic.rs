@@ -432,7 +432,6 @@ fn talents_beside(content: &Content, a: &AffixDef) -> &'static [&'static str] {
         (E::MaxMana, _) => &["deep_well"],
         (E::ManaRegeneration, _) => &["clear_mind"],
         (E::ManaCost, _) => &["frugal_caster"],
-        (E::SpellRungs, _) => &["empower", "archmage"],
         (E::SpellSides, _) => &["keen_mind"],
         (E::SpellDice, _) => &["brimming"],
         (E::SpellReroll, _) => &["sure_hand"],

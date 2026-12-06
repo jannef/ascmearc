@@ -141,6 +141,7 @@ fn a_spell_that_rolls_to_hit_says_so_too() {
     let content = Arc::new(Content::load(&files).expect("the spell loads"));
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
+    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     let target = kobold(&mut w, 3, 10_000);
     lull(&mut w, target);
     let before = w.messages().len();

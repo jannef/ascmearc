@@ -75,6 +75,8 @@ you never choose them, they work by themselves as you fight. They have their own
   [Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm), [Consecrate](abilities.md#ability-consecrate), [Sanctuary](abilities.md#ability-sanctuary), [Knock](abilities.md#ability-knock)) come
   from your [class](classes.md)'s level table (see [Classes](classes.md#levels)). Each is under Class from the level that brings
   it.
+  - Cackle is no class's: anyone may [pick](talents-mind.md#talent-cackle) it from level 6, and it
+    is listed under Talents.
   - Some leave you [winded](status-list.md#status-winded) for a while afterwards, and are greyed out until it passes.
   - Most are paid from a [resource](resources.md) instead, and are greyed out while you have too little.
   - A [paladin](class-paladin.md)'s holy powers are never greyed out by [alignment](alignment.md): they are listed only while your
