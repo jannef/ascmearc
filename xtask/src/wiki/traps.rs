@@ -52,6 +52,9 @@ pub(super) fn traps(content: &Content) -> String {
             TrapEffect::Teleport => {
                 "Whoever steps on it is moved to a free place on the level".into()
             }
+            TrapEffect::Polymorph => "If you step on it, you become another race for good, \
+                 drawn at random among those you are not; a creature is untouched"
+                .into(),
         };
         let damage = (t.effect.damage()).map_or("—".to_string(), |d| {
             super::damage::typed_dice(content, d, t.effect.damage_kind())

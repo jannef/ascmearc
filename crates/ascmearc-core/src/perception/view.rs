@@ -321,7 +321,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The player's race, when the run has a character.
     pub(super) fn own_race(&self) -> Option<&'a RaceDef> {
-        self.character.and_then(|c| c.spec.race(self.content).ok())
+        self.character.and_then(|c| c.table(self.content))
     }
 
     /// What the player resists, in words only: each kind they resist,

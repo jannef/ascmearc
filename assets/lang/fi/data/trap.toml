@@ -55,6 +55,11 @@ sign = { text = "teroitetut seipäät", of = "5fa936" }
 verb = { text = "pistää", of = "53a2f4" }
 you = { text = "pistävät", of = "3b4840" }
 
+[polymorph]
+sign = { text = "kiemurtelevat riimut", of = "37de37" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyövät", of = "d2b8a8" }
+
 [spear]
 message = { text = "Lattiasta ponnahtaa keihäitä!", of = "1b99ca" }
 sign = { text = "painolaatta", of = "2166d2" }

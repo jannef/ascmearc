@@ -73,6 +73,21 @@ impl Content {
         }
     }
 
+    /// A species by id as the player reads it: a race's (`race:<id>`), else a creature type's
+    /// (`creature:<id>`: a character changed into one for good, `Character::species_id`); an id
+    /// of neither as a race's.
+    pub fn species_phrase(&self, id: &str) -> crate::lang::Phrase {
+        match self.creature_id(id).filter(|_| self.race(id).is_none()) {
+            Some(_) => crate::lang::Phrase::id(format!("creature:{id}")),
+            None => self.race_phrase(id),
+        }
+    }
+
+    /// Whether `id` is a species of this content: a race or a creature type.
+    pub fn is_species(&self, id: &str) -> bool {
+        self.race(id).is_some() || self.creature_id(id).is_some()
+    }
+
     /// How the creature types' tables are derived (`[derive]`); `None` without
     /// `data/rules/polymorph.toml`.
     pub fn species_rules(&self) -> Option<&SpeciesRules> {

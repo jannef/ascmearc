@@ -93,7 +93,10 @@ impl EndingScreen {
             let name = c.titled_name(content);
             lines.push(ui_with(T::NAME, &[("name", Arg::text(name))]));
             let args = [
-                ("race", content.race_phrase(&c.spec.race).into()),
+                (
+                    "race",
+                    content.species_phrase(&c.species_id(content)).into(),
+                ),
                 ("class", content.class_phrase(&c.spec.class).into()),
             ];
             lines.push(ui_with(T::RACE_CLASS, &args));

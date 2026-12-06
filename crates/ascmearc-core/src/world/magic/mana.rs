@@ -152,7 +152,7 @@ impl World {
     /// them, not as a status lowers them: the penalty passes, this mana stays.
     pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
         let race_mana = match &self.state.character {
-            Some(c) => c.spec.race(content).map_or(0, |race| race.mana),
+            Some(c) => c.table(content).map_or(0, |race| race.mana),
             None => content
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.mana)),

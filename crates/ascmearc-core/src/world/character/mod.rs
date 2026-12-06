@@ -15,6 +15,7 @@ mod heirloom;
 pub(crate) mod laws;
 mod lucky;
 mod oath;
+mod polymorph;
 mod profane;
 mod profane_taken;
 mod racial;
@@ -51,6 +52,7 @@ cfg_if! {
         mod lucky_tests;
         mod mana_talent_tests;
         mod oath_tests;
+        mod polymorph_tests;
         mod race_growth_tests;
         mod race_tests;
         mod racial_magic_tests;

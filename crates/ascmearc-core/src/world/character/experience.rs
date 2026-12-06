@@ -267,7 +267,7 @@ impl World {
     /// modifier, at least 1.
     pub(in crate::world) fn level_hp(&self, content: &Content) -> i32 {
         let race_hp = match &self.state.character {
-            Some(c) => c.spec.race(content).map_or(0, |race| race.hp),
+            Some(c) => c.table(content).map_or(0, |race| race.hp),
             None => content
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.hp)),

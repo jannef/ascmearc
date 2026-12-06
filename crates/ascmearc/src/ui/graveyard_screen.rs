@@ -129,11 +129,7 @@ fn what(content: &Content, race: &str, class: &str) -> String {
         true => label(phrase),
         false => id.to_string(),
     };
-    let race = named(
-        content.race(race).is_some(),
-        content.race_phrase(race),
-        race,
-    );
+    let race = named(content.is_species(race), content.species_phrase(race), race);
     let class = named(
         content.class(class).is_some(),
         content.class_phrase(class),

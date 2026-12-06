@@ -229,14 +229,19 @@ impl CharacterScreen {
             ),
         };
         let identity = view.character().map_or(Vec::new(), |c| {
-            let spec = &c.spec;
             vec![
-                (
-                    ui(T::RACE),
-                    // The lineage: a half-elf, never the human they are by race.
-                    (view.own_lineage().and_then(|id| content.race(id)))
-                        .map_or(spec.race.clone(), |r| label(content.race_phrase(&r.id))),
-                ),
+                (ui(T::RACE), {
+                    // A creature type's for one changed into it for good, else the lineage: a
+                    // half-elf, never the human they are by race.
+                    let id = match c.species {
+                        Some(_) => c.species_id(content),
+                        None => view.own_lineage().unwrap_or(&c.spec.race).to_string(),
+                    };
+                    match content.is_species(&id) {
+                        true => label(content.species_phrase(&id)),
+                        false => id,
+                    }
+                }),
                 (ui(T::GENDER), gender_text(c)),
                 (ui(T::CLASS), label(c.class_arg(content))),
             ]

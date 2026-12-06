@@ -207,7 +207,7 @@ impl World {
 
     /// The player's granted talents put back from their character and boons (a gift added or
     /// gone), as a restored run puts them.
-    fn regrant(&mut self) {
+    pub(super) fn regrant(&mut self) {
         let content = self.content.clone();
         let character = self.state.character.clone();
         let stripped = std::mem::take(&mut self.state.progress.stripped);

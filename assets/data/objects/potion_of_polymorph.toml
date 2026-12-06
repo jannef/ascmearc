@@ -1,0 +1,20 @@
+# A potion of polymorph (docs/design/polymorph.md §5): the drinker becomes another race for good,
+# drawn at random among those they are not (`world/character/polymorph.rs`). Never undone: a
+# gamble on a new body. Its colour is opal, the blink's family of strange movings.
+[[object]]
+id = "potion_of_polymorph"
+name = "potion of polymorph"
+plural = "potions of polymorph"
+glyph = "!"
+fg = "#b8d0e0"
+class = "potions"
+materials = ["glass"]
+weight = 250
+value = 200
+stackable = true
+level = 6
+frequency = 6
+
+[object.drink]
+kind = "polymorph"
+colour = "opal"

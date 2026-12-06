@@ -191,6 +191,7 @@ potion_heal = { text = "Parantaa haavat heti", of = "84c6d3" }
 potion_heal_cures = { text = "Parantaa haavat heti ja lisäksi: {cures:and}", of = "e0de4c" }
 potion_mana = { text = "Palauttaa manaa heti", of = "2f5972" }
 potion_nourish = { text = "Ravitsee kuin ateria", of = "812978" }
+potion_polymorph = { text = "Tekee sinusta toista rotua, pysyvästi", of = "0a6959" }
 potion_restore = { text = "Palauttaa sen, mitä sinusta on imetty tai vahingoitettu", of = "006c2c" }
 potion_sharpen = { text = "Terävöittää näkösi pimeässä hetken aikaa", of = "7e2964" }
 # `does`: what its status does (`potion_status_*`).

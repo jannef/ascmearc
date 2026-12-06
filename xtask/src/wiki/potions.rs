@@ -136,6 +136,10 @@ pub(super) fn potions(content: &Content) -> String {
             Draught::Blink => "You are moved at once to a random free cell of the level, as a \
                  [teleport trap](traps.md#trap-teleport) moves you; nothing on the overworld"
                 .to_string(),
+            Draught::Polymorph => "You become another race for good, drawn at random among \
+                 those you are not, as a [polymorph trap](traps.md#trap-polymorph) turns you \
+                 ([taking another shape](polymorph.md#a-change-for-good))"
+                .to_string(),
             Draught::Status { status, severity } => {
                 let def = content.status(*status);
                 format!(

@@ -81,7 +81,8 @@ The rules are `spec/11-magic.md` "Potions and flasks"; the combat progression de
   `World::teleport` (`world/fixtures/trap.rs`: a free cell by a hash of seed, level, turn, actor, and
   cell, no stream draw), refused in effect on the overworld ("The land lurches, and holds you
   where you are."). `World::cleanse` was taken (the Cleanse spell's, `world/magic/cast.rs`), hence
-  the name `restore`.
+  the name `restore`. `Polymorph` is the polymorph trap's `World::polymorph`
+  (docs/dev/character-creation.md "A change of species").
 - The gambles (#1229, the potions wave 2 design §4.3): `Gamble { outcomes }` names a table of
   `data/outcomes/` (`content/outcome.rs`; the tables load after the objects, so
   `potion::check_gambles` checks the id once they have, one line in `Content::load`).

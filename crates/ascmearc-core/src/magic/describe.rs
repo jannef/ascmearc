@@ -364,6 +364,7 @@ fn potion_lines(stack: &Stack, lore: Lore<'_>) -> Vec<Line> {
         Draught::Nourish { .. } => msg::describe::POTION_NOURISH.into(),
         Draught::Restore => msg::describe::POTION_RESTORE.into(),
         Draught::Blink => msg::describe::POTION_BLINK.into(),
+        Draught::Polymorph => msg::describe::POTION_POLYMORPH.into(),
         Draught::Status { status, .. } => {
             Msg::new(msg::describe::POTION_STATUS).role("does", lent(content, *status))
         }

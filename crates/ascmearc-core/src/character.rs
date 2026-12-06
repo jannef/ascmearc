@@ -231,6 +231,11 @@ pub struct Character {
     /// kept after it dies, so a calling brings that one back. Left out of the JSON while none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub familiar: Option<RememberedFamiliar>,
+    /// The creature type they were changed into for good (`World::change_species`, a rat):
+    /// their species in place of their race, whose id `spec.race` still keeps. Left out of the
+    /// JSON while none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub species: Option<CreatureId>,
 }
 
 /// A familiar remembered by its witch ([`Character::familiar`]): its kind and its name.
@@ -242,6 +247,24 @@ pub struct RememberedFamiliar {
 }
 
 impl Character {
+    /// The racial table of their species (docs/design/polymorph.md §1): the creature type's they
+    /// were changed into for good ([`Character::species`]), else their race's.
+    pub fn table<'c>(&self, content: &'c Content) -> Option<&'c RaceDef> {
+        match self.species {
+            Some(t) => content.species(crate::content::Species::Type(t)),
+            None => content.race(&self.spec.race),
+        }
+    }
+
+    /// Their species by id, as a graveyard record keeps it: the creature type's they were
+    /// changed into for good, else their race's.
+    pub fn species_id(&self, content: &Content) -> String {
+        self.species.map_or_else(
+            || self.spec.race.clone(),
+            |t| content.creature(t).id.clone(),
+        )
+    }
+
     /// Age in whole years on `date`.
     pub fn age_on(&self, date: GameTime) -> u32 {
         self.born.age_on(date)
@@ -516,6 +539,7 @@ impl CharacterSpec {
             sign,
             story: Vec::new(),
             familiar: None,
+            species: None,
         };
         let kit = kit::roll(content, &character, &trained, seed);
         // A lineage's character is of its race (a half-elf a human), and holds its template from

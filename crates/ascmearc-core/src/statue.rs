@@ -53,9 +53,12 @@ pub struct Fallen {
 }
 
 impl Fallen {
-    /// "Brakka the dwarf" (the race's name in lower case), or "Brakka" without a race.
+    /// "Brakka the dwarf" (the race's name in lower case; a creature type's for one changed into
+    /// it for good: "Brakka the giant rat"), or "Brakka" without a race.
     pub fn words(&self, content: &Content) -> String {
-        let race = (content.race(&self.race)).map_or(self.race.clone(), |r| r.name.to_lowercase());
+        let kind = || (content.creature_id(&self.race)).map(|t| &content.creature(t).name);
+        let race = (content.race(&self.race).map(|r| &r.name).or_else(kind))
+            .map_or(self.race.clone(), |name| name.to_lowercase());
         if race.is_empty() {
             self.name.clone()
         } else {
@@ -64,7 +67,8 @@ impl Fallen {
     }
 
     /// "Brakka the dwarf warrior", as a grave names them (`fixtures.grave_name*`): the name as
-    /// typed, the race and the class by their lexicon ids (`race:<id>`, `class:<id>`, a sentence's
+    /// typed, the race (a species, `Content::species_phrase`) and the class by their lexicon ids
+    /// (`race:<id>`, `class:<id>`, a sentence's
     /// lower case; one this content lacks by its id), either left out where unknown.
     pub fn grave_name(&self, content: &Content) -> crate::lang::Arg {
         use crate::lang::{Arg, Msg};
@@ -75,8 +79,8 @@ impl Fallen {
         };
         let race = (!self.race.is_empty()).then(|| {
             named(
-                content.race(&self.race).is_some(),
-                content.race_phrase(&self.race),
+                content.is_species(&self.race),
+                content.species_phrase(&self.race),
                 &self.race,
             )
         });

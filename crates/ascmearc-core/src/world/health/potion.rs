@@ -176,6 +176,7 @@ impl World {
                 }
             }
             Draught::Blink => self.blink_draught(events),
+            Draught::Polymorph => self.polymorph("potion"),
             Draught::Gamble { outcomes } => self.gamble(outcomes, events),
         }
         let used = match drink.does {
