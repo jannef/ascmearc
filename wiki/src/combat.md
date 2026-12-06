@@ -104,7 +104,8 @@ protects you. It comes in kinds:
   [Races](races.md#the-evil-races)).
 - **Dodge**: training and magic. The [Dodging](skill-benefits.md) skill adds to it, more the higher it is, and so do
   magic items that make you nimble.
-- **Deflection**: magic items that turn blows aside.
+- **Deflection**: magic that turns blows aside: magic items, and the
+  [Mage armour](magic.md#spell-mage-armour) spell. All of yours add up into one bonus.
 - **Wall**: the stone around an incorporeal creature standing inside a wall
   ([Creatures](creature-bodies.md#incorporeal-creatures)).
 

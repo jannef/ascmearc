@@ -1,0 +1,20 @@
+# A scroll of mage armour: read it (`r`), and it casts Mage armour, a difficulty-10 spell, at its
+# own rungs, free of mana; its grimoire teaches the spell for good. Level and frequency by its
+# spell's difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_mage_armour"
+name = "scroll of mage armour"
+plural = "scrolls of mage armour"
+glyph = "?"
+fg = "#e0d090"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 60
+stackable = true
+level = 1
+frequency = 55
+
+[object.read]
+kind = "spell"
+spell = "mage_armour"

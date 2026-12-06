@@ -511,6 +511,11 @@ cast path shares.
     auto, verbal and somatic, difficulty 11, degrees grown as Haste's; its status `bear_shaped` is
     a form (`form = "bear"`, docs/dev/status-effects.md "Forms"), ended early by *Resume your
     shape*. The druid's at level 1 (`talents/bear_shape.toml`); its scroll `scroll_of_bear_shape` (and so its grimoire) as Willow's sway's.
+  - **Mage armour** (`mage_armour`, #3111; docs/design/class-wizard.md §3): Conjuration, buff,
+    self, auto, verbal and somatic, difficulty 10, degrees grown and ranks as Willow's sway's; its
+    status `mage_armoured` gives Deflection (`combat.deflection`, docs/dev/status-effects.md), a
+    minute a degree, with no clause against body armour (armour already taxes a gestured spell).
+    No class grants it: anyone learns it from `scroll_of_mage_armour` or its grimoire.
   - **The data-only fourteen** (#998; the spell types design §7 entries 5, 7 to 10, 12, 13, 17,
     19, 20, 22, 23, 27, 28; tests `world/magic/spell_data_tests.rs` and the content tables in
     `content/spell_def.rs`): 4 Nightsight (buff, `cat_eyed`, one degree so no ladder; its ranks add three, the status's `max` 4, #1268); 5 Acid

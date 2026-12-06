@@ -722,20 +722,6 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
 }
 
 #[test]
-fn mage_armour_deflects_only_without_body_armour() {
-    let mut w = world("wizard");
-    let content = w.content().clone();
-    let deflection = |w: &World| {
-        let me = w.state.player();
-        let d = me.defence(&content, crate::burden::Burden::Unburdened, None);
-        d.bonus(crate::combat::Category::Deflection)
-    };
-    let before = deflection(&w);
-    reach(&mut w, 25);
-    assert_eq!(deflection(&w), before + 2, "a wizard wears no body armour");
-}
-
-#[test]
 fn the_hags_bargain_costs_presence_for_good() {
     let mut w = world("witch");
     w.player_mut().talents.take("hags_bargain", None);

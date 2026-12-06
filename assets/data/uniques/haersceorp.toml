@@ -1,7 +1,7 @@
 # Hǣrsceorp (#2115), the ascetic's hair shirt: a padded coat for the drop pool (#2103; placed
 # nowhere else but the test world's quarry), item level 24. A hair shirt turns nothing: its Armour
 # is written down to 0 (Reinforced −1 on the coat's 1) and it gives no Protection, so it counts as
-# no body armour at all (`counts_as_unarmoured`: Mage armour, Step of the wind). Every blow that
+# no body armour at all (`counts_as_unarmoured`: Step of the wind). Every blow that
 # lands on its wearer and does damage pays 1 stamina, a critical 2, up to the pool's maximum (its
 # Pain power, `world/combat/struck.rs`; Ki removed, #3010). Light (Featherweight 50), +4 Dodge, +4
 # Toughness, +12 hit points, and +4 stamina at most, Dodge and stamina past their ladders.

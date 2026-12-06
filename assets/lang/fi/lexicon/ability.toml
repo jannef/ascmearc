@@ -87,6 +87,7 @@ heal = "Haavan|hoito/1*F"
 heel = { word = "Kutsu/1", forms = { bare = "Kutsu luokse" } }
 hex_of_weakness = "Heikkouden kirous/39"
 hold = { word = "Paikka/9*A", forms = { bare = "Pysy tässä" } }
+holy_wrath = "Pyhä/10 viha/9"
 horns_grace = "Sarven armo/1"
 hounds_bay = "Hurtan ulvonta/9*J"
 identify = "Tunnistus/39"
@@ -104,6 +105,7 @@ listen = { word = "Ovi/7", forms = { bare = "Kuuntele ovella" } }
 lullaby = "Kehto|laulu/1"
 "maces.crushing_blow" = "Nuijat ja kurikat: Murskaava/10 isku/1"
 "maces.sunder" = "Nuijat ja kurikat: Murto|isku/1"
+mage_armour = "Taika|panssari/6"
 magic_missile = "Taika|nuoli/26"
 make_do_and_mend = "Hätä|paikkaus/39"
 mark = "Merkintä/9*J"
