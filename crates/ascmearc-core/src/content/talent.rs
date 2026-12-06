@@ -426,7 +426,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Rage { .. }) => A::Rage,
             TalentEffect::Martial(MartialEffect::WarCry { .. }) => A::WarCry,
             TalentEffect::Magic(MagicEffect::Cackle { .. }) => A::Cackle,
-            TalentEffect::Beast(BeastEffect::Familiar) => A::CallFamiliar,
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
@@ -449,12 +448,11 @@ impl TalentEffect {
         })
     }
 
-    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind;
-    /// Call familiar, on Familiar; a profane gift's breath, Frost breath on Frost-breathed).
+    /// The name of the active it is, where that is not its talent's (Stillness, on Still mind; a
+    /// profane gift's breath, Frost breath on Frost-breathed).
     pub fn active_name(&self) -> Option<&str> {
         match self {
             TalentEffect::Martial(MartialEffect::Stillness { name, .. }) => Some(name),
-            TalentEffect::Beast(BeastEffect::Familiar) => Some("Call familiar"),
             TalentEffect::Sign(SignEffect::FireBreath {
                 name: Some(name), ..
             }) => Some(name),
@@ -2103,7 +2101,7 @@ systems = ["hit_points"]
         // The spell hooks (the spell scaling design §7.1) filter by known tags.
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, when = [\"sneezing\"] }]")
-                .contains("no school, kind, shape, or damage type")
+                .contains("no school, kind, shape, damage type, or spell")
         );
         assert!(
             bad("effects = [{ kind = \"spell_mod\", sides = 1, lift = 10 }]")

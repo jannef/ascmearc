@@ -3,7 +3,6 @@
 # `status` a status, `skill` a skill, `name` a resource (phrases); `words` a line of data.
 
 faithless = { text = "sinulla ei ole vielä jumalaa", of = "e61e57" }
-familiar_lives = { text = "apurieläimesi elää yhä", of = "f835df" }
 fires_by_itself = { text = "laukeaa itsestään", of = "40aaf5" }
 have_companion = { text = "sinulla on jo seuralainen", of = "52a637" }
 in_body = { text = "olet {body:nom}", of = "034856" }
@@ -41,6 +40,5 @@ too_few_herbs = { text = "liian vähän yrttejä", of = "e77477" }
 unanswered = { text = "mikään ei vastaa sinulle täällä", of = "cc3f86" }
 # `skill`: the skill the actor is not trained in.
 untrained = { text = "et hallitse {skill:par}", of = "52e773" }
-watched = { text = "jokin tarkkailee", of = "d64251" }
 # `status`: the status that keeps the ability from use.
 while_status = { text = "olet {status:nom}", of = "1962f9" }

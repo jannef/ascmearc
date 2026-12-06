@@ -1,0 +1,10 @@
+# The witch's level 1 (docs/design/class-witch.md §3): every familiar spell costs her less mana.
+# The later tiers join `when` as they are made.
+[[talent]]
+id = "old_craft"
+name = "Old craft"
+tree = "class"
+granted = true
+description = "The old craft comes easily to you: your familiar spells cost less mana."
+effects = [{ kind = "spell_mod", cost = -40, when = ["call_familiar"] }]
+systems = ["spells", "mana"]

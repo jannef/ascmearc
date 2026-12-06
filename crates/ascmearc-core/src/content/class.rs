@@ -529,9 +529,6 @@ pub enum ClassActive {
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
-    /// An hour's sitting that brings a new familiar when the witch has none (the witch's Call
-    /// familiar, given by Familiar, `world/allies/familiar.rs`).
-    CallFamiliar,
     /// A word that springs the lock of a door or chest open, for mana (the wizard's Knock).
     Knock,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
@@ -567,7 +564,6 @@ impl ClassActive {
         ClassActive::Defile,
         ClassActive::Sanctuary,
         ClassActive::Cackle,
-        ClassActive::CallFamiliar,
         ClassActive::Knock,
         ClassActive::MerchantsEye,
         ClassActive::FieldForge,
@@ -594,7 +590,6 @@ impl ClassActive {
             ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
-            ClassActive::CallFamiliar => "call_familiar",
             ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
@@ -689,8 +684,6 @@ impl ClassActive {
             ClassActive::MakeDo => ActionKind::Craft,
             // A turn of it; a rig takes its `seconds` of them (`world/crafting/rig.rs`).
             ClassActive::Rig => ActionKind::Craft,
-            // A turn of it; the ritual takes `call_turns` of them (`world/allies/familiar.rs`).
-            ClassActive::CallFamiliar => ActionKind::CallFamiliar,
         }
     }
 }

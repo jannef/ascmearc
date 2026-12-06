@@ -552,7 +552,7 @@ fn giving_with_two_kept_beasts_beside() {
         let case = Case {
             name,
             scenario: "nook",
-            actions: "tame:N",
+            actions: "use:call_familiar tame:N",
             screen: Some("give"),
             keys,
             ..BASE
