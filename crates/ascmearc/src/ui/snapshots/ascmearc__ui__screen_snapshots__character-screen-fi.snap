@@ -4,7 +4,6 @@ expression: shown
 ---
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
  Olet nyt Mynsterin (dev).
-
 ┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -28,6 +27,7 @@ expression: shown
 │ OP  Osumapisteet  15/15   MP  Mana       6/6                                                    │
 │ Tj  Torjunta      11      Sj  Suojaus     0                                                     │
 │     Asento        Tasapainoinen                                                                 │
+│     Puhti         10/10                                                                         │
 │     Mielenlaatu   Kovasydäminen                                                                 │
 │     Usko          Mynsteri                                                                      │
 │                   Ihmisten Valon kirkko: armo, hautaaminen ja sairaat, ja katumus ennen         │

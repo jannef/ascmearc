@@ -109,7 +109,7 @@ pub(in crate::world) fn held_already(
 
 impl World {
     /// Gives the player what their class gives up to `level` that they lack ([`grant`]); with
-    /// `news`, each is news of the level ("You gain Fencing.").
+    /// `news`, each is news of the level ("You gain Pack mule.").
     pub(in crate::world) fn grant_class(&mut self, level: u8, news: bool) {
         let content = self.content.clone();
         let character = self.state.character.clone();

@@ -102,7 +102,6 @@ you never choose them, they work by themselves as you fight. They have their own
   - Nobody you pass or leave behind gets a [free blow](stances.md#free-blows) at you on the way.
   - Someone you cannot see on the line stops you short, with no blow. A hidden trap goes off as
     you run over it and stops you there.
-  - Charge also gives whoever holds it the stamina pool, so a warrior has it from level 1.
   - With [Whirling charge](talents-fighting.md#talent-whirling-charge) (the warrior's at level 50,
     and a pick for anyone who holds Charge), every
     hostile beside a cell you run into takes a [free blow](stances.md#free-blows) as you pass, in

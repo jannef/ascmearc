@@ -55,7 +55,9 @@ pub enum School {
     Evocation,
     Necromancy,
     Abjuration,
-    Restoration,
+    /// What calls, carries, and makes: creatures summoned, a step through space, matter from
+    /// nothing, and healing.
+    Conjuration,
     Transmutation,
     Enchantment,
     Divination,
@@ -69,7 +71,7 @@ impl School {
         School::Evocation,
         School::Necromancy,
         School::Abjuration,
-        School::Restoration,
+        School::Conjuration,
         School::Transmutation,
         School::Enchantment,
         School::Divination,
@@ -82,7 +84,7 @@ impl School {
             School::Evocation => "evocation",
             School::Necromancy => "necromancy",
             School::Abjuration => "abjuration",
-            School::Restoration => "restoration",
+            School::Conjuration => "conjuration",
             School::Transmutation => "transmutation",
             School::Enchantment => "enchantment",
             School::Divination => "divination",
@@ -1771,7 +1773,7 @@ id = "mend"
 name = "Mend"
 description = "Closes a scratch."
 difficulty = 9
-school = "restoration"
+school = "conjuration"
 kind = "heal"
 shape = "touch"
 resolution = "touch"
@@ -1824,7 +1826,7 @@ id = "cure_wounds"
 name = "Cure wounds"
 description = "Heals."
 difficulty = 11
-school = "restoration"
+school = "conjuration"
 kind = "heal"
 shape = "touch"
 resolution = "touch"

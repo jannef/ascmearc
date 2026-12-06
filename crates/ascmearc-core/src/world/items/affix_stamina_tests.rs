@@ -268,7 +268,8 @@ fn a_wearer_without_talents_gets_the_affixes_too() {
 #[test]
 fn one_without_the_pool_gets_nothing() {
     let mut w = world("wizard");
-    assert_eq!(held(&w, "stamina"), None);
+    let stamina = w.content().resource_id("stamina").expect("stamina");
+    w.player_mut().resources.remove(stamina);
     let ring = magic(&w, "iron_ring", "fixture_tireless", 5, true);
     wear(&mut w, "left_ring", ring);
     run(&mut w, "wait*20");

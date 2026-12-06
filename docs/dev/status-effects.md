@@ -78,9 +78,10 @@ status that lends something (a positive `penalty`, a `combat` bonus, a `cost` un
 the cooldowns, and harms. **Glowing statuses**: `data/spell_glow.toml` (`content/spell_glow.rs`, `SpellGlow`,
 `Content::spell_glow()`; presentation only, not fingerprinted) gives each buff and hex spell's
 status a school, whose colour its bearer's glyph glows in (docs/dev/rendering.md "Spell glow"):
-`lit` (evocation), `hasted`, `barkskin`, `branded_blade`, `water_borne` (transmutation),
-`blessed`, `fire_cloaked` (abjuration); `ill_wished`, `drowsy` (enchantment), `weakened`
-(necromancy), `sluggish` (transmutation); `webbed` has none (webs are strands, docs/dev/webs.md).
+`lit`, `fire_cloaked` (evocation), `hasted`, `barkskin`, `branded_blade`, `water_borne`
+(transmutation), `blessed` (enchantment), `renewing` (conjuration); `ill_wished`, `drowsy`
+(enchantment), `weakened` (necromancy), `sluggish` (transmutation), `silenced` (illusion);
+`webbed` has none (webs are strands, docs/dev/webs.md). A row's school is its spell's.
 A glowing status must have `seen` (a load-time check: the glow shows only what look mode may
 say) and be laid by a buff or hex spell (which makes it a buff's or a hex's), or name its own
 `kind` (`"buff"` or `"hex"`) when no spell lays it: the lure quest's `bound` (enchantment, a buff;

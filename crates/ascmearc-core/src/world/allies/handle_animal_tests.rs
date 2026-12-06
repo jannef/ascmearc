@@ -157,10 +157,10 @@ fn a_commoner_sets_their_tamed_beast_on_a_foe_for_stamina_from_the_allies_group(
     let mut w = commoner_with_a_beast();
     let foe_at = Pos::new(7, 2);
     let foe = kobold_at(&mut w, foe_at);
-    assert_eq!(stamina(&w), None, "a commoner holds no stamina yet");
     pick(&mut w, "sic");
-    // The talent grants the pool, full; Sic 'em is an order to the beast, listed with the orders.
-    let full = stamina(&w).expect("Sic 'em grants stamina");
+    // Sic 'em is an order to the beast, listed with the orders, paid from the stamina every
+    // character holds.
+    let full = stamina(&w).expect("stamina");
     assert!(full >= 5);
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
     let row = (w.perception().abilities().into_iter())

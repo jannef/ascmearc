@@ -191,7 +191,7 @@ mod tests {
                 .map(|r| (r.school, r.hex))
         };
         assert_eq!(row("lit"), Some((School::Evocation, false)));
-        assert_eq!(row("blessed"), Some((School::Abjuration, false)));
+        assert_eq!(row("blessed"), Some((School::Enchantment, false)));
         assert_eq!(row("webbed"), None, "webs are strands on the ground");
         assert_eq!(row("ill_wished"), Some((School::Enchantment, true)));
         assert_eq!(row("fortified"), None, "a potion's boost does not glow");
@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn bad_files_are_refused() {
         let shipped = shipped();
-        let blessed = "[[status]]\nstatus = \"blessed\"\nschool = \"abjuration\"\n";
+        let blessed = "[[status]]\nstatus = \"blessed\"\nschool = \"enchantment\"\n";
         assert!(shipped.contains(blessed));
         let cases = [
             (
@@ -210,7 +210,7 @@ mod tests {
                 "unknown status `blest`",
             ),
             (
-                shipped.replace("school = \"abjuration\"", "school = \"alchemy\""),
+                shipped.replace("school = \"enchantment\"", "school = \"alchemy\""),
                 "unknown variant `alchemy`",
             ),
             (
@@ -218,12 +218,12 @@ mod tests {
                 "listed twice",
             ),
             (
-                shipped.replace("[[school]]\nid = \"abjuration\"\ncolor = \"#80b4e0\"\n", ""),
-                "school `abjuration` has no colour",
+                shipped.replace("[[school]]\nid = \"enchantment\"\ncolor = \"#d07ab0\"\n", ""),
+                "school `enchantment` has no colour",
             ),
             (format!("{shipped}\n{blessed}"), "`blessed` is listed twice"),
             (
-                format!("{shipped}\n[[status]]\nstatus = \"raging\"\nschool = \"restoration\"\n"),
+                format!("{shipped}\n[[status]]\nstatus = \"raging\"\nschool = \"conjuration\"\n"),
                 "no buff or hex spell lays it",
             ),
         ];
@@ -257,8 +257,8 @@ mod tests {
     fn the_glow_is_not_in_the_fingerprint() {
         // Presentation only: a row's school decides a colour, never what creatures see.
         let a = Content::builtin().unwrap().fingerprint_for("showcase");
-        let blessed = "status = \"blessed\"\nschool = \"abjuration\"";
-        let text = shipped().replace(blessed, &blessed.replace("abjuration", "restoration"));
+        let blessed = "status = \"blessed\"\nschool = \"enchantment\"";
+        let text = shipped().replace(blessed, &blessed.replace("enchantment", "conjuration"));
         assert_eq!(a, load_with(&text).unwrap().fingerprint_for("showcase"));
     }
 

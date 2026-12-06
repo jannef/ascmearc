@@ -219,7 +219,7 @@ checks; a save round trip and determinism.
 
 ## The druid's calls (D1, #839)
 
-The first shipped summon spells, enchantment, each `count = "1"`, `most = 1` (the owner's Q8: one
+The first shipped summon spells, conjuration (enchantment until #3018), each `count = "1"`, `most = 1` (the owner's Q8: one
 of each at once), five minutes, `degrees = "presence 14 8, 18 12, 22 16"`, a scroll each, a
 difficulty above their tier's (the owner's Q7: hard to learn; the spell difficulty design §4,
 which retired `study_difficulty` and gave them `mana` to keep their cost), and no count ladder (with a cap of

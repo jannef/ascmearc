@@ -1,7 +1,7 @@
 [[skill]]
 id = "illusion"
 name = "Illusion"
-description = "Spells that deceive the senses."
+description = "Spells that deceive the senses: a blurred shape, and silence."
 kind = "rules"
 # A school skill (the spell difficulty design §7): its id is the school's. Trained only; its marks
 # come only from spells of its school: one paid in mana and cast (not fizzled), a grimoire read to

@@ -128,8 +128,7 @@ you across the overworld.
 **[Sic 'em](abilities.md#ability-sic)** sets your companion on a
 [hostile](creatures.md) creature you see within 10 cells. It costs 5
 [stamina](resources.md#resource-stamina) and the [time](turns.md#what-actions-cost) of a wait. You
-find it with your allies' orders in the [abilities menu](abilities.md). The talent gives you stamina
-if you had none. Your
+find it with your allies' orders in the [abilities menu](abilities.md). Your
 companion goes for that creature before any other, and follows it as long as it sees or smells it.
 
 It is also [Savage](status-list.md#status-savage): half again as fast, and each of its next three

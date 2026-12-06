@@ -5,7 +5,6 @@ expression: shown
  Welcome to Showcase. Press ? for controls.
  Brūn, your hound, pads at your heel.
 
-
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Garrick                                                                                         │
@@ -30,6 +29,7 @@ expression: shown
 │ HP  Hit points    16/16   MP  Mana       6/6                                                    │
 │ Dv  Defence       12      Pv  Protection  1                                                     │
 │     Stance        Neutral                                                                       │
+│     Stamina       10/14                                                                         │
 │     Alignment     Neutral                                                                       │
 │     Resistant to  acid                                                                          │
 │                                                                                                 │

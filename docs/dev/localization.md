@@ -596,7 +596,7 @@ Combat's last literal lines went with `world/creatures/` (L4e): acid's, fire's, 
 gear (`corrode.rs`), `combat.acid_eats_at` and the rest, name the piece as made, the player's
 (`Stack::made_phrase` owned by `World::you`, `{what:the}`: "your long sword"). A rank risen and what it teaches (`fight.rs::ranks_news`) is `combat.skill_risen` (the
 skill's `phrase`, `weapon_skill_phrase:<id>`), each `combat.learned_ability` (the ability's name,
-`weapon_ability:<id>`), and `combat.pace_your_breath`, said as one ("Nested messages").
+`weapon_ability:<id>`), said as one ("Nested messages").
 
 `world/health/` (`messages/health.toml`, L4i) converted `Cause::message` (how the player died, now
 `Cause::message(&World) -> Msg`) with it. What the data writes is said by its key (#1944, "Lines

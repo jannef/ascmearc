@@ -4,7 +4,7 @@
 
 use super::caster_tests::{sp, world_with};
 use super::learn_tests::set_decipher;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, School};
 use crate::skills::{Effect, SkillId, Skills};
 use crate::test_support::{builtin, run};
 use crate::world::*;
@@ -60,6 +60,23 @@ fn necromancy_adds_nothing_to_a_wizards_fireball_cast_check() {
     set(&mut w, "necromancy", Some(17));
     assert!(points(&w, "necromancy") > 0);
     assert_eq!(fireball_cast_bonus(&w), without);
+}
+
+/// Every school of magic is a school skill: a skill of its id with the `school` benefit, so
+/// no school's spells go without a skill to learn and cast them by.
+#[test]
+fn every_school_has_a_school_skill() {
+    let content = builtin();
+    for school in School::ALL {
+        let id = content.skill_id(school.id());
+        let id = id.unwrap_or_else(|| panic!("no skill `{}`", school.id()));
+        let benefits = &content.skill(id).benefits;
+        assert!(
+            benefits.iter().any(|b| b.effect == Effect::School),
+            "`{}` gives no `school` benefit",
+            school.id()
+        );
+    }
 }
 
 /// A lit hall (`@` the player, `r` a giant rat), the player with 60 mana, Spellcraft 999 (no

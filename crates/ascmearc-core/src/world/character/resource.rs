@@ -191,6 +191,15 @@ impl World {
         actor.resources.set(resource, value.max(start));
     }
 
+    /// The player holds the resource every character holds (`everyone`: stamina), if content
+    /// has one, at least at its start ([`World::grant_resource`]): at creation, and again once
+    /// the creation picks are taken (`World::start_run`).
+    pub(in crate::world) fn hold_everyones_pool(&mut self) {
+        if let Some(pool) = self.content.everyone_resource() {
+            self.grant_resource(self.state.player, pool);
+        }
+    }
+
     /// Event `on` builds up every resource actor `id` holds that builds on it (`builds` in data,
     /// and its talents' builds: Blood frenzy's rage a kill), each by its amount, up to its
     /// maximum. Resources it does not hold are not built.

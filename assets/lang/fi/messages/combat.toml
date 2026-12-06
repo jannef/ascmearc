@@ -78,7 +78,6 @@ nothing_ready = { text = "Sinulla ei ole mitään valmiina heitettäväksi tai a
 nothing_ready_to_shoot = { text = "Sinulla ei ole mitään valmiina ammuttavaksi.", of = "822aa1" }
 nothing_to_bash = { text = "Siellä ei ole mitään töytäistävää.", of = "152856" }
 out_of_range = { text = "Se on kantaman ulkopuolella.", of = "884956" }
-pace_your_breath = { text = "Opit säästelemään hengitystäsi.", of = "1eb68f" }
 reason = { text = "{reason:Bare}.", of = "90dfd1" }
 reflected_at_you = { by = "weapon.number", one = "{weapon:Nom} kääntyy takaisin kohti sinua.", other = "{weapon:Nom} kääntyvät takaisin kohti sinua.", of = "5f13c9" }
 rust_spreads = { text = "Ruoste leviää {what:ill}.", of = "657a46" }

@@ -196,8 +196,7 @@ A style's actives need its grip: [Shield wall](fighting-styles.md#style-ability-
 
 Each active is its own action. Three in three turns cost all three together, and the empty pool is
 the price. With a pool of 12 that comes back a point every 12 seconds, a 5-point active comes at
-best once every ten turns. A character without stamina gets a full pool from the first value that
-teaches an active ("You learn to pace your breath."). Creatures use no actives.
+best once every ten turns. Creatures use no actives.
 
 - **[Lunge](weapon-skills.md#weapon-ability-lunge)** strikes the first foe within 2 cells in the direction. The cell between must be empty
   and passable (a closed [door](doors.md) blocks), and nothing on it is sprung. A foe struck across the empty
@@ -213,7 +212,7 @@ teaches an active ("You learn to pace your breath."). Creatures use no actives.
 {{#include generated/weapon-abilities.md}}
 
 The [Early mastery](talents-fighting.md#talent-early-mastery) talent teaches every one of them 10 sooner. So do the talents that
-make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist), [Fencing](class-aristocrat.md#talent-fencing)). A status these abilities leave,
+make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist)). A status these abilities leave,
 such as [Bleeding](status-effects.md#bleeding) or [Staggered](status-list.md#status-staggered), is a [status effect](status-effects.md) like any other: a [staggered](status-list.md#status-staggered) foe's next
 action takes half again as long. A brace and a point-blank shot are [free blows](stances.md#free-blows), so they bring
 no free blows of their own.

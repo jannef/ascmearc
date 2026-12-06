@@ -1,6 +1,6 @@
 //! Alternative resources (`assets/data/resources.toml`, #225): integer
 //! pools beside hit points and mana that a character holds once something grants them (a class
-//! ability, a talent), each with its own rules: it may regenerate toward its maximum or decay
+//! ability, a talent), or from creation for the one marked `everyone` (stamina), each with its own rules: it may regenerate toward its maximum or decay
 //! toward 0 over time, build up from events (a kill, a hit, a critical, being hit, a sneak
 //! attack), be spent by abilities, and end at zero, taking its bar with it until something
 //! grants it again.
@@ -127,6 +127,8 @@ struct ResourceSpec {
     #[serde(default)]
     builds: Vec<BuildSpec>,
     max_from: Option<MaxFromSpec>,
+    #[serde(default)]
+    everyone: bool,
 }
 
 #[derive(Deserialize)]
@@ -207,6 +209,9 @@ pub struct ResourceDef {
     pub status: Option<StatusId>,
     /// What builds it up, and by how much, in file order (one entry per event).
     pub builds: Vec<(Build, u16)>,
+    /// Whether every character holds it from creation, at its start (stamina); creatures never
+    /// do. One resource at most.
+    pub everyone: bool,
 }
 
 impl ResourceDef {
@@ -226,8 +231,8 @@ impl ResourceDef {
 }
 
 /// Parses `data/resources.toml`: resources with unique ids, at most one way of changing over
-/// time (a point at least a second), `ended` only on one that ends at zero, and a `status` that
-/// `status` knows (`(id, whether it eases by itself)`).
+/// time (a point at least a second), `ended` only on one that ends at zero, `everyone` on one
+/// resource at most, and a `status` that `status` knows (`(id, whether it eases by itself)`).
 pub(super) fn parse(
     file: &str,
     text: &str,
@@ -258,6 +263,9 @@ pub(super) fn parse(
             return Err(err(
                 "`regenerates` and `decays` are 1 or more seconds a point",
             ));
+        }
+        if spec.everyone && list.iter().any(|r| r.everyone) {
+            return Err(err("`everyone` is on one resource at most"));
         }
         if spec.ended.is_some() && !spec.ends_at_zero {
             return Err(err("`ended` is said when it ends: it needs `ends_at_zero`"));
@@ -305,6 +313,7 @@ pub(super) fn parse(
             lacking: spec.lacking,
             status: tied,
             builds,
+            everyone: spec.everyone,
         });
     }
     if list.len() > usize::from(u16::MAX) {
@@ -434,6 +443,21 @@ mod tests {
                 .expect_err("dup")
                 .to_string()
                 .contains("duplicate")
+        );
+    }
+
+    #[test]
+    fn everyone_holds_one_resource_at_most() {
+        let pool = |id: &str| {
+            format!(
+                "[[resource]]\nid = \"{id}\"\nname = \"X\"\nshort = \"X\"\nmax = 5\neveryone = true\n"
+            )
+        };
+        let two = format!("{}{}", pool("a"), pool("b"));
+        let refused = parse("r.toml", &two, none).expect_err("two").to_string();
+        assert!(
+            refused.contains("`everyone` is on one resource at most"),
+            "{refused}"
         );
     }
 }

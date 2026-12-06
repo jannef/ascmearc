@@ -37,6 +37,12 @@ impl Content {
         u16::try_from(i).ok().map(ResourceId)
     }
 
+    /// The resource every character holds from creation (`everyone`: stamina), if any.
+    pub fn everyone_resource(&self) -> Option<ResourceId> {
+        let i = self.resources.iter().position(|r| r.everyone)?;
+        u16::try_from(i).ok().map(ResourceId)
+    }
+
     /// The kind of damage bare hands, kicks, and shield bashes do (the type marked `unarmed`),
     /// if content names one.
     pub fn unarmed_damage(&self) -> Option<DamageTypeId> {
