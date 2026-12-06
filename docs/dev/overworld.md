@@ -294,3 +294,24 @@ Tests of the continuous world build on `test_support::chunked_world` (a chunk fo
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
 record of its own; `world/turn/record_tests.rs`).
 
+
+## The world's data
+
+A campaign's world as one place (design `docs/design/continuous-world.md` §4) is its
+`data/world.toml` (`content/world_data.rs`, `Content::world_of(campaign)`, a `WorldDef`; the
+Ascmearc's alone has one). Nothing in a run reads it yet: the surface goes live with the walk.
+The surface is `world:0`, and every square of the campaign's overworld map is its chunk
+(x, y, 0); `WorldDef::surface(chunk)` says what one holds (`SurfaceChunk`), `None` off the map:
+
+- **a hand-made level** (`Level`), placed by the file's `[[surface]]` rows (`level`, `chunk =
+  [x, y]`), to be stamped centred in it: Cēaptūn, Holtwīc, Līctūn, and the three towers'
+  clearings. The towers' floors, Heretogaburg, Meyn Bew, the Pits, and Grundlēas stay outside
+  the world, and the dungeons' floors are the underground's;
+- **a location's square** (`Location`): a cell of the map with stairs down or a hidden location,
+  named by the level it leads to, read from the map, not the file;
+- **the map's own square** (`Square`): its land (`local:x,y`), water, or rock.
+
+The load checks (`world_data_tests.rs`): a placed level is a hand-made level of the campaign's
+own that fits one chunk (at most 120 × 120), on the map, one level to a chunk and one chunk to a
+level, and in the square of the map's location that leads into it. A campaign with the file
+needs an overworld. Later slices add the world's other facts to the same file.
