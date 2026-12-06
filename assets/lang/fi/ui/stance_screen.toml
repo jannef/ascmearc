@@ -6,7 +6,7 @@ text = "Esc takaisin"
 
 [group_martial]
 of = "162315"
-text = "Taistelulajien asennot"
+text = "Kamppailulajien asennot"
 
 [group_stances]
 of = "bc266e"
@@ -14,7 +14,7 @@ text = "Asennot"
 
 [held]
 of = "5e5958"
-text = "nyt käytössä"
+text = "nykyinen"
 
 [take_a]
 of = "191374"
