@@ -98,36 +98,21 @@ fn world() -> World {
         "scenarios/room.toml",
         "name = \"R\"\nstart_level = \"room\"\nhp = 500\n",
     );
-    // The bard's Throw your voice, which gives the ability (#244).
-    files.insert("data/talents.toml", TALENTS);
-    files.insert("data/talents/throw_voice.toml", THROW_VOICE);
+    // Bluff, whose use it is (#3132), the player trained in it.
+    files.insert(
+        "data/skills/bluff.toml",
+        include_str!("../../../../../assets/data/skills/bluff.toml"),
+    );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "room", None).expect("world");
-    w.player_mut().talents.take("throw_voice", None);
+    let bluff = w.content().skill_id("bluff").expect("bluff");
+    let trained = crate::skills::Trained {
+        value: 10,
+        marks: 0,
+    };
+    w.player_mut().skills = [(bluff, trained)].into_iter().collect();
     w
 }
-
-const TALENTS: &str = r#"
-[[tree]]
-id = "class"
-name = "Class"
-description = "Class abilities."
-class = true
-[[system]]
-id = "hearing"
-name = "Hearing"
-"#;
-
-const THROW_VOICE: &str = r#"
-[[talent]]
-id = "throw_voice"
-name = "Throw your voice"
-tree = "class"
-granted = true
-description = "A voice where you will."
-effects = [{ kind = "throw_voice" }]
-systems = ["hearing"]
-"#;
 
 #[test]
 fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
@@ -201,4 +186,70 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
         36 <= crate::fov::radius2(w.content().tuning().throw_voice.range),
         "six cells away is within reach"
     );
+}
+
+// Bluff's use (the bard design §2, #3132): whoever is trained in Bluff throws their voice.
+
+/// A `class` of the showcase (`class_active_tests::world`), Bluff set to `value` (trained) or
+/// untrained.
+fn trained(class: &str, value: Option<u16>) -> World {
+    let mut w = crate::world::classes::class_active_tests::world(class);
+    let bluff = w.content().skill_id("bluff").expect("bluff");
+    let skills = &mut w.player_mut().skills;
+    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != bluff).collect();
+    if let Some(value) = value {
+        all.push((bluff, crate::skills::Trained { value, marks: 0 }));
+    }
+    *skills = all.into_iter().collect();
+    w
+}
+
+/// A cell near the player that they see and that is not solid: one a voice may go to.
+fn seen_near(w: &World) -> Pos {
+    let me = w.player_pos();
+    (-3..=3)
+        .flat_map(|dx| (-3..=3).map(move |dy| Pos::new(me.x + dx, me.y + dy)))
+        .find(|&p| {
+            p != me
+                && !w.state().current().is_opaque(w.content(), p)
+                && w.perception.sees_actors_at(p)
+        })
+        .expect("a cell the player sees")
+}
+
+#[test]
+fn a_thief_trained_in_bluff_can_throw_its_voice() {
+    let mut w = trained("thief", Some(10));
+    let at = seen_near(&w);
+    let outcome = w.apply(&Action::ThrowVoice(at));
+    assert!(outcome.took_turn, "{}", last_message(&w));
+    assert_eq!(last_message(&w), "You throw your voice.");
+}
+
+#[test]
+fn one_untrained_in_bluff_cannot_throw_its_voice() {
+    let mut w = trained("thief", None);
+    let at = seen_near(&w);
+    let outcome = w.apply(&Action::ThrowVoice(at));
+    assert!(!outcome.took_turn);
+    assert_eq!(last_message(&w), "You do not know how to throw your voice.");
+}
+
+#[test]
+fn a_thrown_voice_is_a_use_of_bluff() {
+    let mut w = trained("thief", Some(10));
+    crate::test_support::plain_marks(&mut w);
+    let at = seen_near(&w);
+    let bluff = w.content().skill_id("bluff").expect("bluff");
+    // Every chance of 10 % or more comes up: Bluff's mark among them.
+    crate::test_support::rig_training(
+        &mut w,
+        |w| {
+            w.apply(&Action::ThrowVoice(at));
+        },
+        |d| d < 10,
+    );
+    w.apply(&Action::ThrowVoice(at));
+    let marks = w.state().player().skills.get(bluff).map(|t| t.marks);
+    assert_eq!(marks, Some(1), "a mark of Bluff");
 }

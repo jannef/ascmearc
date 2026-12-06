@@ -40,7 +40,6 @@ cfg_if! {
         mod rite_tests;
         mod rite_town_tests;
         mod sanctuary_tests;
-        mod smite_mode_tests;
         mod smite_tests;
         mod smite_wrath_tests;
         mod stipend_tests;

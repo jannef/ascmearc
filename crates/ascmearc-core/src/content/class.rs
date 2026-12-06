@@ -494,13 +494,6 @@ pub enum ClassActive {
     LayOnHands,
     /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
     Smite,
-    /// A smite whose foe sheds holy light a while, for zeal (the paladin's Branding smite).
-    BrandingSmite,
-    /// A smite whose foe flees unless its will holds, for zeal (the paladin's Wrathful smite).
-    WrathfulSmite,
-    /// A smite that unmakes the summoned and falls twice on the unholy, for zeal (the paladin's
-    /// Banishing smite).
-    BanishingSmite,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
@@ -561,9 +554,6 @@ impl ClassActive {
         ClassActive::Charge,
         ClassActive::LayOnHands,
         ClassActive::Smite,
-        ClassActive::BrandingSmite,
-        ClassActive::WrathfulSmite,
-        ClassActive::BanishingSmite,
         ClassActive::Roundhouse,
         ClassActive::StunningStrike,
         ClassActive::QuiveringPalm,
@@ -590,9 +580,6 @@ impl ClassActive {
             ClassActive::Charge => "charge",
             ClassActive::LayOnHands => "lay_on_hands",
             ClassActive::Smite => "smite",
-            ClassActive::BrandingSmite => "branding_smite",
-            ClassActive::WrathfulSmite => "wrathful_smite",
-            ClassActive::BanishingSmite => "banishing_smite",
             ClassActive::Roundhouse => "roundhouse",
             ClassActive::StunningStrike => "stunning_strike",
             ClassActive::QuiveringPalm => "quivering_palm",
@@ -622,9 +609,6 @@ impl ClassActive {
         matches!(
             self,
             ClassActive::Smite
-                | ClassActive::BrandingSmite
-                | ClassActive::WrathfulSmite
-                | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
                 | ClassActive::Knock
@@ -677,12 +661,9 @@ impl ClassActive {
             // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
             // Both take no time (`takes_no_time`).
             ClassActive::StepOfTheWind | ClassActive::Stillness => ActionKind::HoldBack,
-            ClassActive::Smite
-            | ClassActive::BrandingSmite
-            | ClassActive::WrathfulSmite
-            | ClassActive::BanishingSmite
-            | ClassActive::StunningStrike
-            | ClassActive::QuiveringPalm => ActionKind::Melee,
+            ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm => {
+                ActionKind::Melee
+            }
             ClassActive::Roundhouse => ActionKind::Kick,
             ClassActive::LayOnHands
             | ClassActive::Consecrate

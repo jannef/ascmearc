@@ -13,7 +13,7 @@
 //!   clamped to 1 and the status's `max`), caused by the source's actor.
 //!
 //! The sources keep their own reach, difficulty, and words: Gorthak's roar (`roar.rs`, once a
-//! fight), War cry and Intimidate (`war_cry.rs`, `intimidate.rs`), Wrathful smite (`smite.rs`), a creature's blow or
+//! fight), War cry and Intimidate (`war_cry.rs`, `intimidate.rs`), a creature's blow or
 //! gaze that carries fear (`status.rs` `World::rider`, a rider whose `check` is Willpower, the
 //! loader's rule), and the fear of a spell, a rod, a drink, or a miscast, whose data gives a
 //! `difficulty` beside the status (the loaders' rule; [`World::lay_status`]): the Fear spell (cast,
@@ -39,7 +39,7 @@ use crate::world::{ActorId, World};
 /// A fright from one source: what it causes, the check it asks, and for how long.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::world) struct Fear {
-    /// The source, named in the draw's label (`roar`, `war_cry`, `smite`, `rider`).
+    /// The source, named in the draw's label (`roar`, `war_cry`, `rider`).
     pub source: &'static str,
     /// The status it causes (Frightened).
     pub status: StatusId,

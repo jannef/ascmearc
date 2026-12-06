@@ -68,11 +68,11 @@ fn next_natural(w: &World, attacker: ActorId, target: ActorId) -> i32 {
 }
 
 #[test]
-fn bluff_has_no_ability_and_no_verb() {
+fn the_feint_has_no_ability_and_no_verb() {
+    // Bluff's one row is its use, Throw your voice (#3132); the feint has none.
     let w = liar("thief", Some(100));
     let content = w.content().clone();
     let bluff = content.skill_id("bluff").expect("bluff");
-    assert!(!content.skill(bluff).is_active(), "the rules read it");
     let rows = w.perception().abilities();
     assert!(
         !rows
@@ -80,7 +80,7 @@ fn bluff_has_no_ability_and_no_verb() {
             .any(|a| a.ability == crate::ability::Ability::Skill(bluff)),
         "no row of its own"
     );
-    assert!(parse_actions("feint:E").is_err(), "the verb is gone");
+    assert!(parse_actions("feint:E").is_err(), "no verb");
 }
 
 #[test]

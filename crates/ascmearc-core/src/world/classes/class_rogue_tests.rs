@@ -12,7 +12,7 @@ use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::test_support::{draws, rig_trial};
 use crate::world::*;
 
@@ -672,18 +672,6 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
         again.state().player().skills,
         restored.state().player().skills
     );
-}
-
-#[test]
-fn throw_your_voice_is_the_bards_alone() {
-    let mut w = world("warrior");
-    assert_eq!(own(&w, Ability::ThrowVoice), None);
-    let at = w.player_pos().step(Dir::E).step(Dir::E);
-    run(&mut w, &format!("throw_voice:{},{}", at.x, at.y));
-    assert_eq!(last(&w), "You do not know how to throw your voice.");
-    let mut b = world("bard");
-    reach(&mut b, 32);
-    assert_eq!(own(&b, Ability::ThrowVoice), Some(None));
 }
 
 #[test]
