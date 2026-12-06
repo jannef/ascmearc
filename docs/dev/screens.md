@@ -188,10 +188,13 @@ to open, read keys for, or draw one:
   `PerceptionView::abilities` in its order, each with its rank (`PerceptionView::own_spell_rank`,
   `rank 3` in a column of `RANK_W`; #1264) and
   `abilities_screen::spell_head` (the menu's row,
-  "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). Gaps give way, then ↑↓
-  scroll (`most` stored at draw). The caster styles are the Skills screen's (#2841). Snapshots
+  "2d4 force, 4 mana", plus ", aimed" where `needs(aim)` says anything). The name column
+  narrows to the longest name for a long detail (#1910); a detail still too long goes on under
+  itself, wrapped at its words (`lines`, #3144). Gaps give way, then ↑↓ scroll (`most` stored at
+  draw). The caster styles are the Skills screen's (#2841). Snapshots
   `magic-screen` (the showcase wizard at level 1), `-trained` (level 18), `-none` (a warrior),
-  `-short` (80 × 14: the scroll).
+  `-short` (80 × 14: the scroll), `-witch-narrow` (a witch of level 18 at 80 columns, whose
+  Finnish details wrap).
 - **The story** (`ui/story_screen.rs`, `StoryScreen`, `ScreenName::Story`;
   #703; `docs/dev/background.md` "Shown"): the paragraphs of `PerceptionView::story`, wrapped,
   scrolled a line by `Nav::Up`/`Down` when the console is short (the stack calls its `fit` before

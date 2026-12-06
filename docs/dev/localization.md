@@ -1199,8 +1199,7 @@ segments (turn, position, light, vision, seed) and `dev.rs`'s overlay line stay 
 **The magic, scribe, and skills screens** (#1938; `spells.rs` draws effects and has no
 text; the weapon skills screen is the Skills screen's sections since #2841, its headings UI text):
 the spell, school, caster style, and skill names are labels (#2000). The magic
-screen's spell detail is cut in its room, not run over the frame (#1910 stays in `KNOWN` until its
-layout gives the detail the room).
+screen's spell detail too long for its row goes on under itself, wrapped at its words (#3144).
 
 **The look line** (`ui/look.rs`, `look.toml`, #1927) is a sentence entry per shape of the cell
 (`you`, `seen_creature`, `remember_things`, …) with its clauses nested in it as UI entries
