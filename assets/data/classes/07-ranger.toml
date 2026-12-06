@@ -22,8 +22,8 @@ kit = [
 # Spell scrolls more, each a random spell below difficulty 18 (#1104).
 random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table. Evasion is the Finesse talent, given; Stalker's
-# eye is the ranger's own (#788). Rapid shot moves onto a Focus pool with the
-# alternative resources (#225); Volley is Marksman's weapon ability, anyone's (#3130).
+# eye is the ranger's own (#788). Volley is Marksman's weapon ability, anyone's (#3130);
+# Rapid shot went with Focus (#3131): Marksman's speed speeds anyone's shots.
 # Animal companion is the pet class's signature (#916): a beast from the first turn. Pack
 # tactics, Hunter's bond, and Sic 'em are Wayfarer picks for anyone with a companion and the
 # Handle animal (#2793): the ranger is given them, asking nothing.
@@ -35,7 +35,6 @@ abilities = [
     { level = 6, talent = "tracker" },
     { level = 6, talent = "barkskin" },
     { level = 9, talent = "nightsight" },
-    { level = 12, talent = "rapid_shot" },
     { level = 12, talent = "water_walking" },
     { level = 18, talent = "pack_tactics" },
     { level = 25, talent = "hunters_bond" },

@@ -39,8 +39,13 @@ use serde::{Deserialize, Serialize};
 pub struct CompanionData {
     /// Its name ("Snel"), said without an article.
     pub name: String,
-    /// Its own level: its master's (`[growth] grade_percent` of it), never below its type's.
+    /// Its own level: its master's (`[growth] grade_percent` of it), never below its type's,
+    /// and `lift` above that.
     pub grade: u8,
+    /// How far above the grade its master's level gives it stands: a familiar's spell's rung
+    /// (`FamiliarRules::lift`), kept as its master levels; 0 for a companion.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub lift: u8,
     /// What its nose is on: the hostile it last scented without seeing, so the growl is said
     /// once per thing scented.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -48,6 +53,10 @@ pub struct CompanionData {
     /// What Sic 'em set it on, while that hunt lasts (`sic.rs`): an order clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quarry: Option<ActorId>,
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
 }
 
 impl Actor {
@@ -192,6 +201,7 @@ impl World {
         let data = CompanionData {
             name: String::new(),
             grade,
+            lift: 0,
             scent: None,
             quarry: None,
         };
@@ -239,6 +249,7 @@ impl World {
             source: AllySource::Companion(CompanionData {
                 name: name.clone(),
                 grade,
+                lift: 0,
                 scent: None,
                 quarry: None,
             }),
@@ -255,8 +266,8 @@ impl World {
     }
 
     /// The player's level changed: the grade of each kept beast of theirs (a companion, a
-    /// familiar) follows it (never down), its hit points rising with its maximum; "Snel grows
-    /// stronger." among the level's news, in actor id order.
+    /// familiar) follows it (never down), its `lift` above it kept, its hit points rising with
+    /// its maximum; "Snel grows stronger." among the level's news, in actor id order.
     pub(in crate::world) fn grow_companion(&mut self) {
         let content = self.content.clone();
         let Some(rules) = content.companions() else {
@@ -270,9 +281,13 @@ impl World {
             let own = content.creature(actor.creature).level;
             let grade = rules.growth.grade(level, own);
             let before = actor.max_hp(&content);
-            let Some(data) = actor.kept_mut().filter(|d| grade > d.grade) else {
+            let Some(data) = actor.kept_mut() else {
                 continue;
             };
+            let grade = grade.saturating_add(data.lift);
+            if grade <= data.grade {
+                continue;
+            }
             data.grade = grade;
             let name = data.name.clone();
             let after = actor.max_hp(&content);

@@ -190,6 +190,7 @@ fn the_companions_nose_finds_the_unseen() {
     run(&mut w, "ally:hound");
     let hound = w.allies_of(w.state.player)[0];
     let snel = CompanionData {
+        lift: 0,
         name: "Snel".into(),
         grade: 1,
         scent: None,

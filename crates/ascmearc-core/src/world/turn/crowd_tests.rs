@@ -75,6 +75,7 @@ fn the_rest_watch_reads_none_of_the_actors_in_stored_chunks() {
 fn the_player_companion_is_found_among_the_allies_alone() {
     let (mut w, rat) = crowded(Pos::new(61, 60));
     let companion = AllySource::Companion(CompanionData {
+        lift: 0,
         name: "Snel".into(),
         grade: 1,
         scent: None,

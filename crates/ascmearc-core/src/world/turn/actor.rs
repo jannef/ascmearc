@@ -202,7 +202,7 @@ pub struct Actor {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub mana_regen: u32,
     /// The alternative resources it holds ([`crate::resource`]): pools
-    /// beside hit points and mana that something granted it (Rage, Focus), in resource order.
+    /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
     /// None for most actors (creatures get none); changed only through `World::grant_resource`,
     /// `gain_resource`, `spend_resource`, `end_resource`, and time passing (`World::live`).
     #[serde(default, skip_serializing_if = "Pools::is_empty")]

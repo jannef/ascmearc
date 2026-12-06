@@ -910,7 +910,7 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let content = view.content();
     // Display order; the number is the drop priority (higher drops first when space runs out;
     // of equal ones the later first). Hit points matter most after the level, and mana right
-    // after them, then each alternative resource the player holds (`Rage 7`, `Focus 7/10`), giving
+    // after them, then each alternative resource the player holds (`Rage 7`, `Sta 7/10`), giving
     // way before mana: they outlast the time, and so do the conditions on the character
     // ([`conditions`]). The character level (`Lv 3`) comes after them and goes before them, but
     // after the time. The pool everyone holds (stamina) shows only below full, so it takes no
@@ -1429,16 +1429,16 @@ mod tests {
     fn the_status_bar_shows_each_resource_held_after_the_mana() {
         let mut world = hoard();
         world.apply(&Action::Resource("rage".into()));
-        world.apply(&Action::Resource("focus".into()));
+        world.apply(&Action::Resource("inspiration".into()));
         world.apply(&Action::Wait);
         let texts: Vec<String> = status_segments(&world.perception(), Clock::H24, true)
             .into_iter()
             .map(|s| s.text)
             .collect();
-        // Rage shows its value alone, focus its maximum too.
-        assert_eq!(texts[2..5], ["MP 0/0", "Rage 11", "Focus 10/10"]);
+        // Rage shows its value alone, inspiration its maximum too.
+        assert_eq!(texts[2..5], ["MP 0/0", "Rage 11", "Inspiration 0/5"]);
         // Raging (the rage brings it) raises Toughness, and the maximum with it.
-        let line = "Hoard  HP 10/12  MP 0/0  Rage 11  Focus 10/10";
+        let line = "Hoard  HP 10/12  MP 0/0  Rage 11  Inspiration 0/5";
         let segments = status_segments(&world.perception(), Clock::H24, true);
         assert_eq!(
             fit_segments(&segments, line.chars().count() - 1),

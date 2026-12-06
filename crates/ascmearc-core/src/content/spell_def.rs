@@ -636,7 +636,8 @@ pub struct Grows {
     pub damage: Option<Ladder>,
     /// A `heal` spell's roll.
     pub heal: Option<Ladder>,
-    /// A `summon` spell's count, its roll.
+    /// A `summon` spell's count, its roll; a familiar spell's rung, its count one beast
+    /// (`world/magic/familiar_spell.rs`).
     pub count: Option<Ladder>,
     /// A damage spell's certain jumps (`[spell.effect] arcs`; its `count` key), whole numbers.
     pub jumps: Option<Ladder>,
@@ -1217,7 +1218,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
     let bases = Bases {
         damage: damage.is_some(),
         heal: effect.heal.is_some(),
-        count: effect.summon.is_some() || effect.arcs.is_some(),
+        count: effect.summon.is_some() || effect.arcs.is_some() || effect.familiar.is_some(),
         jumps: effect.arcs.is_some(),
         range: range.is_some(),
         length: length.is_some(),
@@ -1235,7 +1236,10 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         Some(table) => super::Ranks::parse(
             table,
             super::spell_rank::RankBases {
-                roll: bases.damage || bases.heal || (bases.count && !bases.jumps),
+                // A familiar spell's count is only its rung: nothing rolls it.
+                roll: bases.damage
+                    || bases.heal
+                    || (bases.count && !bases.jumps && effect.familiar.is_none()),
                 reach: bases.range || bases.length,
                 radius: bases.radius,
                 degrees: bases.degrees,
@@ -1283,7 +1287,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
 struct Bases {
     damage: bool,
     heal: bool,
-    /// A summon's count, or a damage spell's jumps.
+    /// A summon's count, a familiar spell's rung, or a damage spell's jumps.
     count: bool,
     /// Whether `count` is a damage spell's jumps.
     jumps: bool,
@@ -1310,7 +1314,7 @@ fn grows(spec: GrowsSpec, bases: &Bases) -> Result<Grows, String> {
             .map(Some)
             .map_err(|e| format!("grows: {e}"))
     };
-    let why = "a `summon` spell's count, or a `damage` spell's `arcs`";
+    let why = "a `summon` spell's count, a familiar spell's rung, or a `damage` spell's `arcs`";
     let count = ladder("count", spec.count, bases.count, Unit::Roll, why)?;
     if bases.jumps
         && let Some(ladder) = &count

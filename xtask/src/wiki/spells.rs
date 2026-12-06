@@ -2,8 +2,8 @@
 //! spell list by difficulty, each spell's components, each spell's ranks, the classes'
 //! guaranteed spells, the armour that makes casting dearer, and the wands.
 
-use super::util::ladder_words;
 use super::util::{Term, anchored, capital, damage_link, link};
+use super::util::{ladder_scores, ladder_words};
 use ascmearc_core::content::{
     BurstIce, Component, Content, CorpseUse, MAX_SPELL_RANK, Resolution, RodDoes, RodShape, RuinOf,
     Shape, SpellData, SpellMaterial, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
@@ -459,6 +459,10 @@ pub(super) fn grows_with(spell: &SpellData) -> String {
     let text: Vec<String> = (spell.grows.named().into_iter())
         .map(|(dim, ladder)| match dim {
             "damage" | "heal" => ladder_words(ladder),
+            // A familiar spell's count is one beast: its ladder gives only the rung.
+            "count" if spell.effect.familiar.is_some() => {
+                format!("rungs {}", ladder_scores(ladder))
+            }
             // Whole numbers of jumps, not a bonus's "+4".
             "jumps" => format!("jumps {}", ladder_words(ladder).replace('+', "")),
             other => format!("{other} {}", ladder_words(ladder)),
