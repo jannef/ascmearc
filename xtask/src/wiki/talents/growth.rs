@@ -87,5 +87,10 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
         GrowthEffect::TrainedSkills { value } => {
             format!("every trained skill counts {}", signed(value))
         }
+        GrowthEffect::SchoolMarks { value } => format!(
+            "training [marks](skills.md#improving-a-skill) in every \
+             [school's skill](schools.md#school-skills) {}",
+            percent(value)
+        ),
     }
 }
