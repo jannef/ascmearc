@@ -1,12 +1,12 @@
 //! The resource talents (#253): Battle trance's higher start
-//! and slower decay of rage, Inner calm's larger and quicker stamina, Steady hand's quicker focus,
-//! and Zealot's second zeal a blow taken (#914).
+//! and slower decay of rage, Inner calm's larger and quicker stamina, and Steady hand's quicker
+//! focus.
 //! Each reads the one hook it names: `Actor::resource_start`, `Actor::resource_max`,
 //! `World::resource_rate`, and `World::gain_resource`.
 
 use super::talent::Due;
 use crate::character::CharacterSpec;
-use crate::content::{Build, ContentFiles, ResourceId};
+use crate::content::{ContentFiles, ResourceId};
 use crate::test_support::run;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -124,33 +124,11 @@ fn steady_hand_brings_focus_back_faster_but_not_while_resting() {
     );
 }
 
-#[test]
-fn zealot_builds_two_zeal_a_blow_taken_and_no_more_a_blow_given() {
-    let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
-    let mut w = World::with_character(CONTENT.clone(), "den", Some(1), Some(&spec)).expect("world");
-    let mut twin = World::from_state(CONTENT.clone(), w.state().clone()).expect("restores");
-    give(&mut w, "zealot");
-    set(&mut w, "zeal", 0);
-    set(&mut twin, "zeal", 0);
-    let player = w.state.player;
-    w.gain_resource(player, Build::Struck);
-    twin.gain_resource(player, Build::Struck);
-    assert_eq!(held(&w, "zeal"), Some(2));
-    assert_eq!(held(&twin, "zeal"), Some(1));
-    w.gain_resource(player, Build::Hit);
-    twin.gain_resource(player, Build::Hit);
-    assert_eq!(held(&w, "zeal"), Some(3), "a blow given builds its one");
-    assert_eq!(held(&twin, "zeal"), Some(2));
-}
-
-/// The giant rat's bite at a paladin with no zeal (a zealot if `zealot`), rigged to land, from
-/// the fight's own path: the zeal it built.
-fn bitten(zealot: bool) -> Option<u16> {
+/// The giant rat's bite at a paladin with no zeal, rigged to land, from the fight's own path: the
+/// zeal it built.
+fn bitten() -> Option<u16> {
     let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
     let mut w = World::with_character(CONTENT.clone(), "den", Some(0), Some(&spec)).expect("world");
-    if zealot {
-        give(&mut w, "zealot");
-    }
     set(&mut w, "zeal", 0);
     let player = w.state.player;
     let rat = *(w.state.actors.keys())
@@ -165,25 +143,16 @@ fn bitten(zealot: bool) -> Option<u16> {
 }
 
 #[test]
-fn a_bite_in_a_fight_builds_a_zealot_two_zeal() {
-    assert_eq!(bitten(true), Some(2));
-}
-
-#[test]
-fn a_bite_in_a_fight_builds_anyone_else_one() {
-    assert_eq!(bitten(false), Some(1));
+fn a_bite_in_a_fight_builds_one_zeal() {
+    assert_eq!(bitten(), Some(1));
 }
 
 #[test]
 fn the_resource_talents_need_their_class_and_level() {
-    // `smite`: the player holds Smite, the Mynster's gift (#3115), as Zealot needs.
-    let pick_holding = |spec: &str, level: u8, talent: &str, smite: bool| {
+    let pick = |spec: &str, level: u8, talent: &str| {
         let spec: CharacterSpec = spec.parse().expect("a character");
         let mut w =
             World::with_character(CONTENT.clone(), "den", Some(1), Some(&spec)).expect("world");
-        if smite {
-            w.player_mut().talents.take("smite", None);
-        }
         let step = (w.content().experience().threshold(level) / 200).max(1);
         while w.player_level() < level {
             w.grant_xp(step);
@@ -199,7 +168,6 @@ fn the_resource_talents_need_their_class_and_level() {
         run(&mut w, &format!("talent:{talent}"));
         w.state.player().talents.holds(talent, None)
     };
-    let pick = |spec: &str, level: u8, talent: &str| pick_holding(spec, level, talent, false);
     assert!(pick("human,male,berserker", 6, "battle_trance"));
     assert!(
         !pick("human,male,berserker", 5, "battle_trance"),
@@ -213,10 +181,4 @@ fn the_resource_talents_need_their_class_and_level() {
     assert!(!pick("human,male,thief", 12, "steady_hand"));
     assert!(pick("human,male,ascetic", 18, "inner_calm"));
     assert!(!pick("human,male,ranger", 18, "inner_calm"));
-    assert!(pick_holding("human,male,paladin", 6, "zealot", true));
-    assert!(
-        !pick_holding("human,male,paladin", 5, "zealot", true),
-        "too early"
-    );
-    assert!(!pick("human,male,warrior", 6, "zealot"), "holds no Smite");
 }

@@ -46,7 +46,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Free blows
 
-- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, a flurry's second blow of bare hands, and Retribution.
+- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, and a flurry's second blow of bare hands.
 - A free blow is a real blow (it trains and kills) but costs no time. Deciding one draws nothing.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.

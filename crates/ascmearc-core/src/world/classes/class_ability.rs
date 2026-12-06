@@ -10,7 +10,7 @@
 //! blow) with nobody hostile there, before anything is spent. Nothing here draws at random but
 //! the blows themselves.
 //!
-//! A holy power (Lay on hands, Smite and its modes: a talent with `side =
+//! A holy power (Lay on hands, Smite: a talent with `side =
 //! "good"`) is held only while the player leans good by the sign of their alignment
 //! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
 //! (`may_use_class`). No faith is asked. The rite (Consecrate and Defile) also asks the player's
@@ -18,14 +18,12 @@
 //!
 //! [`Action::Use`]: crate::action::Action::Use
 
-use super::smite::SmiteMode;
 use crate::ability::{Ability, Unavailable};
 use crate::action::Event;
 use crate::content::{ActionKind, ClassActive, Stance, data_line};
 use crate::geom::Dir;
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::status::Effect;
 use crate::world::combat::fight;
 use crate::world::{ActorId, Spent, World};
 
@@ -92,21 +90,13 @@ impl World {
             (ClassActive::Sanctuary, _) => self.begin_sanctuary(),
             (ClassActive::Cackle, _) => self.cackle(events),
             (ClassActive::CallFamiliar, _) => self.start_calling(),
-            (ClassActive::Smite, Some(dir)) => self.smite(SmiteMode::Plain, dir, events),
-            (ClassActive::BrandingSmite, Some(dir)) => self.smite(SmiteMode::Branding, dir, events),
-            (ClassActive::WrathfulSmite, Some(dir)) => self.smite(SmiteMode::Wrathful, dir, events),
-            (ClassActive::BanishingSmite, Some(dir)) => {
-                self.smite(SmiteMode::Banishing, dir, events)
-            }
+            (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
             (ClassActive::Knock, Some(dir)) => self.knock(dir),
             (ClassActive::FieldForge, Some(dir)) => self.start_field_forge(dir),
             (
                 ClassActive::Smite
-                | ClassActive::BrandingSmite
-                | ClassActive::WrathfulSmite
-                | ClassActive::BanishingSmite
                 | ClassActive::StunningStrike
                 | ClassActive::QuiveringPalm
                 | ClassActive::Knock
@@ -170,9 +160,7 @@ impl World {
     }
 
     /// Lay on hands: hit points back by the level, by magic ([`World::heal_by_magic`]: bleeding
-    /// stops); with Avatar every hit point, every status
-    /// that harms as it ticks and every disease cured. Its zeal (Avatar's share of it) was spent
-    /// by `use_class`. Takes the time of a `cast`.
+    /// stops). Its zeal was spent by `use_class`. Takes the time of a `cast`.
     fn lay_on_hands(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
@@ -180,26 +168,8 @@ impl World {
         let Some(hands) = mods.faith.lay_on_hands else {
             return Spent::Nothing;
         };
-        if mods.faith.avatar.is_some() {
-            let max = self.state.player().max_hp(&content);
-            self.heal_by_magic(player, max, events);
-            let me = self.state.player();
-            let harms: Vec<Effect> = (me.effects.iter())
-                .filter(|e| content.status(e.status).tick.is_some())
-                .copied()
-                .collect();
-            let diseases: Vec<_> = me.diseases.iter().map(|i| i.disease).collect();
-            for e in &harms {
-                self.player_mut().effects.remove(e.status);
-            }
-            self.ended(player, &harms, events);
-            for disease in diseases {
-                self.end_disease(player, disease, events);
-            }
-        } else {
-            let back = i32::from(hands.per_level) * i32::from(self.player_level());
-            self.heal_by_magic(player, back, events);
-        }
+        let back = i32::from(hands.per_level) * i32::from(self.player_level());
+        self.heal_by_magic(player, back, events);
         self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
         Spent::Turn(self.price_of(player, ActionKind::Cast))
     }

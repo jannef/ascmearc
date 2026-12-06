@@ -29,8 +29,7 @@ Common to all:
   it; there is no exemption in the target picks), and a blast hurts it as it hurts anything
   in it, a monster's too (fire and poison it resists in full).
 - **What it lets through comes `loosed`** (#1301, `hostile_to_others`): its summoning's
-  `faction = "loosed"` (`Summon::faction`, else the summoner's), with `summoner` the gate, so
-  Banishing smite unmakes it. The loosed are hostile to every faction but their own and the
+  `faction = "loosed"` (`Summon::faction`, else the summoner's), with `summoner` the gate. The loosed are hostile to every faction but their own and the
   gates': the player's, the kobolds', and the ordered fiends' alike, never the gate that let them
   through. A kobold shaman's own rift eats the kobolds, and the kobolds leave the rift be.
 - **A gate on another side lets its fiends through on that side** (#1298): `Summon::faction`
