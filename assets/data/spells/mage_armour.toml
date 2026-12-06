@@ -1,0 +1,28 @@
+# Mage armour (#3111; the wizard design §3): a Conjuration buff, as in D&D 3.5, a shimmering ward of
+# force about the caster that turns blows aside a while. A spell anyone may learn, from its scroll
+# or grimoire; no clause against body armour, which already taxes every gestured spell.
+[[spell]]
+id = "mage_armour"
+name = "Mage armour"
+description = "A shimmering ward of force closes about you a while: blows glance off it more often."
+difficulty = 10
+school = "conjuration"
+kind = "buff"
+shape = "self"
+resolution = "auto"
+components = ["verbal", "somatic"]
+effect = { status = "mage_armoured" }
+
+[spell.grows]
+degrees = "presence 14 2, 18 3"
+
+[spell.ranks]
+2 = { degrees = 1 }
+3 = { time_off = 15 }
+4 = { mana_off = 10 }
+5 = { degrees = 1 }
+6 = { time_off = 15 }
+7 = { degrees = 1 }
+8 = { time_off = 10 }
+9 = { time_off = 10 }
+10 = { mana_off = 40 }

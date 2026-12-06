@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You pick up 5 objects.
- You drink the mottled red potion. It is a potion of healing. You feel healthy.
+ You drink the pearly red potion. It is a potion of healing. You feel healthy.
 
 
 

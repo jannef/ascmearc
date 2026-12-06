@@ -36,7 +36,7 @@ impl Default for EncounterRules {
 }
 
 /// The landscapes a step may roll an encounter on: every land and the road.
-const LANDSCAPES: [Landscape; 7] = [
+const LANDSCAPES: [Landscape; 8] = [
     Landscape::Road,
     Landscape::Plains,
     Landscape::Grassland,
@@ -44,6 +44,7 @@ const LANDSCAPES: [Landscape; 7] = [
     Landscape::Hills,
     Landscape::DenseForest,
     Landscape::Swamp,
+    Landscape::Farmland,
 ];
 
 /// The numbers of meeting someone on the overworld.

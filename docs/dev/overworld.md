@@ -61,7 +61,8 @@ Local areas are generated in `mapgen/local/`, each land by its table in `assets/
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (how it grows: `open`, open
 country, for plains and grassland, `open.rs`, with its own levels; `woods` for forest and dense
 forest, `woods.rs`, with its numbers, below; `terraces` for the hills, `terraces.rs`, with its
-own numbers; `fen` for the swamp, `fen.rs`, with its numbers, below), its `levels`
+own numbers; `fen` for the swamp, `fen.rs`, with its numbers, below; `fields` for farmland,
+`farm.rs`, with its numbers, below), its `levels`
 of the world fields (canopy, age, height, wetness),
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
@@ -71,7 +72,7 @@ scatters, are counted per 80 × 40 cells: a square of another size has as many p
 (`Land::per_cells`; #3027), so the continuous world's 120 × 120 squares (design
 `docs/design/continuous-world.md` §3.1) have 4.5 times as many and today's squares exactly those.
 The square's size is a parameter (`Setting::size`; the game's is `local::SIZE`, 80 × 40;
-`local::generate_sized` and `ascmearc-cli sweep --area-size` make another). Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
+`local::generate_sized` and `ascmearc-cli sweep --area-size` make another). Every land (plains, grassland, forest, dense forest, hills, swamp, farmland) needs a table and a
 road, river, or lake may have none (a road cell is made as the land of most of its neighbors);
 the loader refuses either, naming the table; each land has an `elevation` range,
 above 0 and below the mountains', which the loader checks; one more table, `[mountains]`, holds the
@@ -79,7 +80,9 @@ springs and the elevation (at the foot, and the `rise` per cell further in) of t
 walkable nor water (mountains, the volcano); without the file the lands are
 `Lands::default`, the file's numbers. `mod.rs` (`Setting`: the cell's
 landscape and its neighbors' roads, rivers, lakes, and land, read from the overworld; the attempt
-loop, glade, ruins, deer, and the beast), `kit.rs` (the terrain and creature ids it
+loop, glade, ruins, deer, and the beast; `ruins_of`: a land some outdoor vault names in its
+`lands` stamps only those, farmland's `barn` and `byre`, and the other lands only the vaults that
+name no land; `lands` is refused on a dungeon vault and a level, and must name lands), `kit.rs` (the terrain and creature ids it
 builds with, checked when content with an overworld loads), `noise.rs` (integer value noise and
 quantiles: "this share of the area"; **world fields**, `World::field`, whose lattice values are
 `rng::lattice` hashes of the seed, the field's name, and the lattice point's world coordinates, a
@@ -156,12 +159,32 @@ the cheapest meeting of each two pools' grounds a candidate join, and a spanning
 cheapest first, dug as shallow water along both halves; **dry ways**, `reach::dry_way` from
 every way port to the middle, wading at most `fen::WADE` cells in a row. No step draws from the
 square's stream; `cover::grow` skips the still pools and the shores' reeds for a fen and keeps the
-crags; `fen_tests.rs`), and
+crags; `fen_tests.rs`), `farm.rs` (farmland's `fields` kind, #2705, design §6.5: **the block
+grid**, `farm::Blocks`, east–west lines `block[1]` rows apart and north–south lines `block[0]`
+columns apart within each band of rows, each line shifted by up to a third of that by an
+`rng::lattice` hash of its number, so the lines and the blocks are the world's and a block across
+two squares is one block; a block owns the line along its north and its west; each block's use
+(plough, stubble, crop, pasture as `grass`, fallow as `tall_grass` with `flowers`, orchard as
+`tree` every third column of every other row, none beside a line) and boundary (`fence`,
+`drystone_wall`, a hedge of `bush`) by a hash of the block, weighted by `uses` and `bounds`; a
+ploughed, stubbled, or cropped block cut into strips of `farm::STRIP` rows, each one of the three
+by a hash of the block and the strip; the rim on a side towards another land (a neighbour whose
+levels are not farmland's) a hedge; all of it a field pass, so it writes the rim. **Gates**, the
+square's own and never on the rim: from the lanes and roads (else the start), each part of a block
+the square holds that the ways do not reach yet gets one `gate_closed` in a line cell between it
+and a reached cell, the first such block by its place in the world first, the cell by a hash of
+the block, until every part is reached; so every gate opens on a lane or on a block that has its
+way out, and a block across an edge has a gate on each side; `farm_tests.rs`), `lanes.rs`
+(**lanes**, design §7.3: each lane port's rim cell and two cells straight in, then the cheapest
+way to the road's junction, else the middle, in farmland cheapest beside a field line, dear across
+one, laid as one cell of `dirt_road`, `Fixed`, with the other courses before the rim is sealed;
+streams and roads it meets stay as they are; it draws nothing), and
 `reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
 obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
 it made shallow) where it would wade more than its limit in a row; `close_corners`, which closes a corner nothing could join; joining
 pockets, a pocket on the rim always joined rather than grown over; validation, which asks for a
-walkable rim cell, joined to the start and so to every arrival; **the last attempt cannot fail**
+walkable rim cell, joined to the start and so to every arrival; the join and both checks count a
+closed door as a way, `reach::is_way`, so a field's gate joins its block and is never cut round; **the last attempt cannot fail**
 (#3027, design `continuous-world.md` §8.6): a square has two attempts, and the second, if
 the first fails validation, joins every pocket (`join`'s `last`), clearing through what is laid inside (water, ruins) when nothing else leads there (deep water forded as shallow water, so no dry ground borders the deep),
 and is checked by `validate_joined` only for what a seamless world needs, the start and every
@@ -169,7 +192,9 @@ walkable cell joined to it, so `generate` never gives a square up (`GenError::Ex
 the four straight sides, a place along it and a width, a pure function of the seed, the edge's
 two cells, the kind, and the river and lake bands over the edge's ends, `water::Bands`, which
 each square asks of its own rim and its neighbour's; the **map** router gives a road port where
-the cell's `Setting::roads` has that side, and a **way**, two cells of open ground, by **which
+the cell's `Setting::roads` has that side, a **lane** port, one cell, on every side between two
+cells of a land grown as `fields` and between such a cell and a road or a location (`lanes.rs`),
+and a **way**, two cells of open ground, by **which
 sides keep a way out** (#2700, design §7.5), in order: every side whose neighbour is walkable;
 every other side one of whose corner neighbours is walkable, at that corner's end (in the quarter
 of the side there, kept 4 cells from the side's other ports); else one side by an `rng::lattice`
@@ -177,7 +202,7 @@ hash of the cell; a way with no square across it is plain open ground on the rim
 gets no port; the **fall** router a stream port, one to three cells, on every side a stream
 crosses, also towards the mountain it comes out of or the river or lake it runs into (never
 towards a mountain it would run into: water runs downhill); kinds
-placed in the order road, way, stream, each by an `rng::lattice` hash of the seed and the edge
+placed in the order road, lane, way, stream, each by an `rng::lattice` hash of the seed and the edge
 among the offsets no band covers (a stream's among all of them: it runs into a band), 3 cells
 from the side's ends and 4 from the ports before it, a road in the middle half where it can;
 ways laid by `ports::lay`, `Fixed`, before the rim is sealed; `road.rs` winds from its junction

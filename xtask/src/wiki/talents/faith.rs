@@ -46,10 +46,19 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
                  more damage per {per_levels} levels (at least 1d{sides}){unholy}{aim}"
             )
         }
-        FaithEffect::HolyWrath { dice } => format!(
-            "every melee blow, shot, or throw of yours that hits an unholy creature (the undead \
-             and the fiends) rolls {dice} more, of the blow's kind of damage, resisted but never \
-             soaked, for no zeal"
+        FaithEffect::HolyWrath {
+            dice,
+            stamina,
+            mana,
+            ..
+        } => format!(
+            "active, on and off (turning it on takes a wait; turning it off takes no time): while \
+             it is on, every 6 seconds take {stamina} stamina and {mana} mana, and it ends when \
+             either runs short; every melee attack strikes every enemy beside you, one blow \
+             each, clockwise from the one you attacked; and every melee blow, shot, or throw of \
+             yours that hits an unholy creature (the undead and the fiends) rolls {dice} more, \
+             of the blow's kind of damage, resisted but never soaked. Refused without a turn's \
+             stamina and mana"
         ),
         FaithEffect::Consecrate { mana, time } => format!(
             "active ({time} of prayer, for {mana} mana; interrupted as a rest is, it lifts \

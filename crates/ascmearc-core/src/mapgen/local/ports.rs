@@ -17,13 +17,15 @@
 //! every edge between two walkable cells, and towards a walkable corner neighbour, so every square
 //! keeps a way out ([`route`]). The **fall** router (`fall.rs`) decides the streams:
 //! a stream port, one to three cells of shallow water, on every edge a stream crosses on its way
-//! down, also towards a mountain it comes out of and a river or lake it runs into.
+//! down, also towards a mountain it comes out of and a river or lake it runs into. A lane port
+//! crosses every edge between two cells of a land grown as fields (farmland), and between such a
+//! cell and a road or a location (`lanes.rs`).
 
 use super::Setting;
 use super::fall::Streams;
 use super::land::{Claim, Land};
 use super::water::Bands;
-use crate::content::{Content, LocalArea};
+use crate::content::{Content, LandKind, Landscape, LocalArea};
 use crate::geom::{Dir, Pos};
 
 /// What crosses an edge at a port.
@@ -31,6 +33,9 @@ use crate::geom::{Dir, Pos};
 pub enum PortKind {
     /// A road, two cells wide.
     Road,
+    /// A lane, one cell of dirt road, between two cells of a land grown as fields (farmland) and
+    /// from one to a road or a location (`lanes.rs`).
+    Lane,
     /// A way: two cells of open ground, on every edge between two walkable cells.
     Way,
     /// A stream: one to three cells of shallow water, as many as springs above it.
@@ -40,12 +45,18 @@ pub enum PortKind {
 impl PortKind {
     /// Every kind, in the order they are placed on an edge: a stream last, since it may lie
     /// under a band and so always finds room.
-    pub const ALL: [PortKind; 3] = [PortKind::Road, PortKind::Way, PortKind::Stream];
+    pub const ALL: [PortKind; 4] = [
+        PortKind::Road,
+        PortKind::Lane,
+        PortKind::Way,
+        PortKind::Stream,
+    ];
 
-    /// The kind's name in `gen --edge` (`road`, `way`, `stream`).
+    /// The kind's name in `gen --edge` (`road`, `lane`, `way`, `stream`).
     pub fn id(self) -> &'static str {
         match self {
             PortKind::Road => "road",
+            PortKind::Lane => "lane",
             PortKind::Way => "way",
             PortKind::Stream => "stream",
         }
@@ -60,7 +71,7 @@ impl PortKind {
     pub fn width(self) -> i32 {
         match self {
             PortKind::Road | PortKind::Way => 2,
-            PortKind::Stream => 1,
+            PortKind::Lane | PortKind::Stream => 1,
         }
     }
 }
@@ -156,6 +167,21 @@ pub(super) fn route(
     let (seed, size) = (setting.world.seed, setting.size);
     let bands = Bands::of(setting, size);
     let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
+    // Lanes: from a land grown as fields to another such cell, a road, or a location; from a
+    // road to such a land.
+    let fields = |l: Option<Landscape>| {
+        l.and_then(|l| content.lands().get(l))
+            .is_some_and(|d| matches!(d.kind, LandKind::Fields(_)))
+    };
+    let lane = |d: Dir| {
+        let Some(def) = area.neighbor(d).map(|t| content.terrain(t)) else {
+            return false;
+        };
+        let mine = Some(area.landscape);
+        let road = |l: Option<Landscape>| l == Some(Landscape::Road);
+        (fields(mine) && (fields(def.landscape) || road(def.landscape) || def.stairs.is_some()))
+            || (road(mine) && fields(def.landscape))
+    };
     // The bands over each side, this square's and its neighbour's on the facing rim.
     let covered: Vec<(Dir, Vec<bool>)> = (SIDES.iter())
         .filter(|side| area.neighbor(**side).is_some())
@@ -189,6 +215,9 @@ pub(super) fn route(
         let mut kinds = Vec::new();
         if setting.roads.contains(&side) {
             kinds.push((PortKind::Road, PortKind::Road.width()));
+        }
+        if lane(side) {
+            kinds.push((PortKind::Lane, PortKind::Lane.width()));
         }
         if walkable(side) {
             kinds.push((PortKind::Way, PortKind::Way.width()));

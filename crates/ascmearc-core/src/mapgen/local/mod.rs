@@ -47,10 +47,12 @@
 
 mod cover;
 mod fall;
+mod farm;
 mod fen;
 mod fields;
 mod kit;
 mod land;
+mod lanes;
 mod noise;
 mod open;
 mod ports;
@@ -414,6 +416,12 @@ fn build<'c>(
     water::sides(&mut land, setting);
     water::streams(&mut land, courses, ports, streams);
     let junction = road::lay(&mut land, courses, &setting.roads, ports);
+    let blocks = match features.kind {
+        LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
+        _ => None,
+    };
+    let middle = land.center();
+    lanes::lay(&mut land, ports, blocks, junction.unwrap_or(middle));
     road::open_corners(&mut land, &setting.crossings);
     ports::lay(&mut land, ports);
     land.seal_rim();
@@ -423,7 +431,7 @@ fn build<'c>(
         water::pond(&mut land, rng, (4, 8));
     }
     for _ in 0..land.per_cells_chance(rng, features.ruins) {
-        ruins(&mut land, rng);
+        ruins(&mut land, rng, setting.landscape);
     }
     cover::grow(&mut land, setting, (features.kind, ports), rng);
     // A road that ends here thins to a trail past its junction (design §7.5).
@@ -466,11 +474,22 @@ fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     }
 }
 
-/// Stamps one outdoor vault (ruins) on open land away from the middle, with a ring of open
-/// ground around it, if one fits.
-fn ruins(land: &mut Land, rng: &mut Rng) {
+/// The outdoor vaults a square of `landscape` stamps as ruins: those naming it in their `lands`
+/// if any does (farmland's barns and byres), else those naming no land.
+fn ruins_of(content: &Content, landscape: Landscape) -> Vec<&crate::content::Vault> {
+    let outdoor = || content.vaults().iter().filter(|v| v.is_outdoor());
+    let named: Vec<_> = outdoor().filter(|v| v.lands.contains(&landscape)).collect();
+    match named.is_empty() {
+        true => outdoor().filter(|v| v.lands.is_empty()).collect(),
+        false => named,
+    }
+}
+
+/// Stamps one outdoor vault (ruins) of the land `landscape` ([`ruins_of`]) on open land away from
+/// the middle, with a ring of open ground around it, if one fits.
+fn ruins(land: &mut Land, rng: &mut Rng, landscape: Landscape) {
     let content = land.content;
-    let mut vaults: Vec<_> = content.vaults().iter().filter(|v| v.is_outdoor()).collect();
+    let mut vaults = ruins_of(content, landscape);
     rng.shuffle(&mut vaults);
     let (w, h) = (land.width(), land.height());
     let c = land.center();
@@ -570,6 +589,8 @@ fn graze(land: &mut Land, rng: &mut Rng, creature: CreatureId, count: i32, start
     }
 }
 
+#[cfg(test)]
+mod farm_tests;
 #[cfg(test)]
 mod fen_tests;
 #[cfg(test)]

@@ -78,7 +78,7 @@
 # step's base time instead of 6 seconds; required for walkable terrain on the
 # overworld), local (the ground of the local area entered with `>` from a cell of it; none:
 # nothing to explore there), and landscape (what its land is like in
-# local areas: "plains", "grassland", "forest", "dense_forest", "hills", or "swamp" pick the
+# local areas: "plains", "grassland", "forest", "dense_forest", "hills", "swamp", or "farmland" pick the
 # generator of its own local areas; "road" runs a road through them towards the neighboring
 # roads and locations, amid the neighbors' land; "river" and "lake" put running or still water
 # along that side of the neighboring areas; required with `local`), and levels (for a cell

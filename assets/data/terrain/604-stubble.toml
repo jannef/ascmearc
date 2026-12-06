@@ -1,0 +1,18 @@
+[[terrain]]
+id = "stubble"
+plants = true
+name = "stubble"
+description = "Cut stalks a hand high, the field gleaned bare."
+glyph = ","
+fg = "#c2ae6a"
+bg = "#2a2514"
+tint = 0.08
+bounce = "#dcd098"
+# It crackles underfoot.
+step_noise = 130
+
+[terrain.burn]
+burns = 12
+catch = { clear = 6, overcast = 8, rain = 30, heavy_rain = 150 }
+leaves = "scorched_earth"
+burning = "burning_grass"
