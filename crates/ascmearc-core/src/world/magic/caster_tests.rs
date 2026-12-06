@@ -198,31 +198,25 @@ fn every_caster_has_its_table_by_level_sixty() {
         ),
         (
             "witch",
-            4,
+            3,
             vec![
-                "Herb lore",
                 "Evil eye",
                 "Grave breath",
                 "Familiar",
                 "Hex of weakness",
-                "Cackle",
                 "Flay",
-                "Poison lore",
                 "Cause wounds",
                 "Grave feast",
                 "Soulglass",
                 "Malison",
                 "Charnel burst",
                 "Leech",
-                "Second sight",
                 "Familiar's senses",
                 "Rouse the dead",
                 "Curse of sloth",
                 "Fear",
                 "Blight",
                 "Beguile",
-                "Cauldron",
-                "Hag's bargain",
             ],
         ),
     ];
@@ -748,7 +742,7 @@ fn mage_armour_deflects_only_without_body_armour() {
 #[test]
 fn the_hags_bargain_costs_presence_for_good() {
     let mut w = world("witch");
-    reach(&mut w, 60);
+    w.player_mut().talents.take("hags_bargain", None);
     let player = w.state.player;
     let presence = w.state.player().stats.score(Stat::Presence);
     let mut events = Vec::new();
@@ -765,7 +759,7 @@ fn the_hags_bargain_costs_presence_for_good() {
 #[test]
 fn poison_lore_hurts_the_poisoned_more() {
     let mut w = world("witch");
-    reach(&mut w, 12);
+    w.player_mut().talents.take("poison_lore", None);
     let target = kobold(&mut w, 1, 500);
     let player = w.state.player;
     let hit = crate::combat::Blow::plain(5, None);
