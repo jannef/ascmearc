@@ -28,7 +28,8 @@
 #   combat     what it adds to the fighting of whoever suffers it while it lasts, as a stance does
 #              (stances.toml): { to_hit = 1, damage = 2, dodge = 1, parry = 1 }, each 0 when
 #              left out; several add up (of Parry bonuses the highest counts); `shield`
-#              adds on top of a held shield's Defence (Walled)
+#              adds on top of a held shield's Defence (Walled); `deflection` adds to
+#              Deflection, summed with worn magic's and talents' (Mage armour)
 #   cost       what every action costs while it lasts, in percent of its price (above 0;
 #              default 100): 150 is half again as slow. Several multiply. Below 100 it hastens,
 #              which only a spell's buff on its caster may do (Haste), and Sic 'em's Savage on

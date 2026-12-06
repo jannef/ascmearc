@@ -83,8 +83,5 @@ pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {
             "damage from bursts and bolts (traps, scrolls) {} (rounded down)",
             percent(value)
         ),
-        DefenceEffect::DeflectionUnarmoured { value } => {
-            format!("Deflection {} while you wear no body armour", signed(value))
-        }
     }
 }

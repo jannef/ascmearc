@@ -1,7 +1,8 @@
 //! The lands of the overworld's local areas (`data/lands.toml`): per land, how often a spring
 //! rises in its squares, and the chances of a pond and of ruins; open country's bands (the
 //! plains and the grassland, `generator = { kind = "open", ... }`); the terraces' numbers (the
-//! hills, `generator = { kind = "terraces", ... }`); and what grows in a swamp.
+//! hills, `generator = { kind = "terraces", ... }`); what grows in a swamp; and what farmland's
+//! fields are used for and fenced with (`generator = { kind = "fields", ... }`).
 
 use super::util::{Term, anchored, per_mille, percent_of};
 use ascmearc_core::content::{Content, LandKind, Landscape};
@@ -13,16 +14,18 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("overworld-open.md", open_country),
     ("overworld-terraces.md", terraces),
     ("overworld-swamp.md", swamp),
+    ("overworld-farmland.md", farmland),
 ];
 
 /// The lands, in the order the overworld's terrain lists them, by their terrain's id and name.
-const LANDS: [(Landscape, &str, &str); 6] = [
+const LANDS: [(Landscape, &str, &str); 7] = [
     (Landscape::Plains, "plains", "Plains"),
     (Landscape::Grassland, "grassland", "Grassland"),
     (Landscape::Forest, "forest", "Forest"),
     (Landscape::DenseForest, "dense_forest", "Dense forest"),
     (Landscape::Hills, "hills", "Hills"),
     (Landscape::Swamp, "swamp", "Swamp"),
+    (Landscape::Farmland, "farmland", "Farmland"),
 ];
 
 /// A row per land: its cells' height (elevation, water 0), the chance a spring rises in one of
@@ -119,6 +122,48 @@ pub(super) fn swamp(content: &Content) -> String {
         ("A dead tree", "On a hummock", fen.dead_trees),
     ] {
         let _ = writeln!(out, "| {what} | {place} | {} |", per_mille(n));
+    }
+    out
+}
+
+/// What a field of farmland is used for and what stands round it, each with its chance
+/// (`mapgen/local/farm.rs`).
+pub(super) fn farmland(content: &Content) -> String {
+    let mut out = String::from("| A field | How often |\n|---|---:|\n");
+    let Some(LandKind::Fields(f)) = content.lands().get(Landscape::Farmland).map(|l| l.kind) else {
+        return out;
+    };
+    let u = f.uses;
+    let uses = [
+        (
+            "Ploughland, stubble, and barley, in strips",
+            u.plough + u.stubble + u.crop,
+        ),
+        ("Pasture: grass", u.pasture),
+        ("Fallow: tall grass and flowers", u.fallow),
+        ("An orchard: trees in rows", u.orchard),
+    ];
+    let all: u32 = uses.iter().map(|(_, n)| n).sum();
+    for (what, n) in uses {
+        let _ = writeln!(out, "| {what} | {} |", percent_of(n, all));
+    }
+    let arable = u.plough + u.stubble + u.crop;
+    for (what, n) in [
+        ("A strip of those: ploughland", u.plough),
+        ("A strip of those: stubble", u.stubble),
+        ("A strip of those: barley", u.crop),
+    ] {
+        let _ = writeln!(out, "| {what} | {} |", percent_of(n, arable));
+    }
+    let b = f.bounds;
+    let bounds = [
+        ("Fenced", b.fence),
+        ("Walled with drystone", b.wall),
+        ("Hedged", b.hedge),
+    ];
+    let all: u32 = bounds.iter().map(|(_, n)| n).sum();
+    for (what, n) in bounds {
+        let _ = writeln!(out, "| {what} | {} |", percent_of(n, all));
     }
     out
 }

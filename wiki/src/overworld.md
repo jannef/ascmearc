@@ -96,7 +96,7 @@ cell:
 
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
-  clearings, [hills](#hills) rising in steps of crags, [marsh](terrain.md#terrain-marsh) with pools and
+  clearings, [hills](#hills) rising in steps of crags, [farmland](#farmland) in fenced fields, [marsh](terrain.md#terrain-marsh) with pools and
   [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
   where the overworld has them, [streams](#streams-and-springs) where water runs down to them,
   and now and then ponds, ruins, or [deer](creatures.md#creature-deer).
@@ -250,6 +250,34 @@ always shallow water to wade around it, and it never lies on the edge of an area
 How often things grow on a swamp's ground:
 
 {{#include generated/overworld-swamp.md}}
+
+## Farmland
+
+Round Cēaptūn and Holtwīc the land is farmed. Farmland is fields in blocks, with lanes between
+them. Someone owns this.
+
+- **The fields lie in a grid.** Their edges are straight lines across the whole land, so a field
+  that runs off one area carries on into the next, and its hedge or fence meets itself at the
+  edge. A field is about 18 cells wide and 9 rows deep.
+- **Each field has one use.** Most are arable: cut into strips 3 rows deep, each strip
+  [ploughland](terrain.md#terrain-plough), [stubble](terrain.md#terrain-stubble), or
+  [barley](terrain.md#terrain-crop). The rest are pasture (grass), fallow (tall grass and flowers),
+  or an orchard (trees in rows). Ploughland and barley are slow to cross.
+- **Each field is closed in** by a [fence](terrain.md#terrain-fence), a
+  [drystone wall](terrain.md#terrain-drystone-wall), or a hedge of
+  [bushes](terrain.md#terrain-bush). Where farmland meets another land, a hedge runs along the edge.
+- **A field no lane runs into has a gate** ([closed gate](terrain.md#terrain-gate-closed)), never on
+  the very edge of an area. It opens onto a lane, or onto a field whose own gate leads on to one, so you can
+  always walk from the lanes to every field. A field cut by the edge of an area has a gate on each
+  side of it.
+- **Lanes** run between the fields, one cell wide, along the hedges where they can. A lane crosses
+  every side between two farmland cells, and from farmland to a road or a town, and the lanes meet
+  in the middle of the area (or at the road, if one passes).
+- Now and then a field holds a barn or a byre instead of ruins. There are no deer.
+
+How often a field has each use and each boundary:
+
+{{#include generated/overworld-farmland.md}}
 
 ## Leaving an area
 

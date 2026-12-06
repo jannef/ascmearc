@@ -120,8 +120,8 @@ screen, and they count everything you wear, unidentified [magic](magic-items.md)
   robe, and shoes, clogs, or sandals. It goes in the Body and Feet slots, where body armour and
   boots go. It gives no [Defence](combat.md#defence) and no [Protection](combat.md#protection): it
   is what a new character is dressed in (see [Starting kit](starting-kit.md)). It is never magic,
-  and it is no body armour: whatever asks for none, such as the wizard's Mage armour, still works
-  in a robe.
+  and it is no body armour: whatever asks for none, such as the ascetic's Step of the wind, still
+  works in a robe.
 - Things that are not equipment ([potions](potions.md), [food](food.md),
   [coins](objects.md#class-coins)) fit nowhere.
 

@@ -1,0 +1,47 @@
+---
+source: crates/ascmearc-core/src/mapgen/local/farm_tests.rs
+expression: "describe(&square(1, FIELDS[0]))"
+---
+Farmland (local:15,24) 80x40
+edges -> ascmearc at (15, 24)
+flow speeds {}
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb≈bbbb,,bbbbbbbbbbbbbbbbbbbbbbbbbb
+b,,,,,FcccccccccccccccccccccWpppppppppppppppppp≈pppppppppppppppppFcccccccccccccc
+b,,,,,GcccccccccccccccccccccGpppppppppppppppppp≈pppppppppppppppppFcccccccccccccc
+b,,,,,FcccccccccccccccccccccWpppppppppppppppppp≈pppppppppppppppppGcccccccccccccc
+bFFFFFFFFFFFFFFFFFFFFFFFFFGFbbbbbbbbbbbbbbbbbbb≈bbbbbbbbbbbbbbbbbFFFFFFFFFFFFFFF
+bccccccccF,,,,,,,,,,,,,,,,,,bppppppppppppppppbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bccccccccF,T,,T,,T,,T,,T,,T,bppppppppppppppppbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bccccccccF,,,,,,,,,,,,,,,,,,bppppppppppppppppbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bppppppppF,T,,T,,T,,T,,T,,T,bccccccccccccccccbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bppppppppF,,,,,,,,,,,,,,,,,,bccccccccccccccccbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bppppppppF,T,,T,,T,,T,,T,,T,bccccccccccccccccbp≈pppppppppppppppppF,,,,,,,,,,,,,,
+bppppppppF,,,,,,,,,,,,,,,,,,bssssssssssssssssbc≈cccccccccccccccccF,,,,,,,,,,,,,,
+bppppppppF,,,,,,,,,,,,,,,,,,bssssssssssssssssbc≈================================
+bbGbbbbWWWWWWWWWWWWWWWWWWWWWWbGbbbbbbbbbbbbbbb≈≈=FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+bccccccW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,,,,,,,≈F=sssssssssssGppppppppppppppppppp
+bccccccW,,,,,,,,,,,,,,,,,,,,,G,,,,,,,,,,,,,,,,≈F=sssssssssssFppppppppppppppppppp
+bccccccW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,,,,,,,≈F=sssssssssssFppppppppppppppppppp
+bccccccW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,,,,,,,≈F=sssssssssssFccccccccccccccccccc
+bccccccW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,,,,,,,≈F=sssssssssssFccccccccccccccccccc
+,ccccccW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,,,,,,,≈≈=sssssssssssFccccccccccccccccccc
+,ppppppW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,@=,,,,,≈=sssssssssssFccccccccccccccccccc
+bppppppW,,,,,,,,,,,,,,,,,,,,,b,,,,,,,,,,=======≈=sssssssssssFccccccccccccccccccc
+bbbbbbGbbbbWWWWWWWWWWWWWWWFFFFFFFFFFFFFFF=FFFFb≈bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+bccccccccccW,,,,,,,,,,,,,,F,,,,,,,,,,,,,,=,,,,b≈≈;;;;*;*;;;;;***b,,,,,,,,,,,,,,,
+bccccccccccW,T,,T,,T,,T,,,F,T,,T,,T,,T,,T=,T,,b;≈;;;;;*;;;;;;;;*b,,,,,,,,,,,,,,,
+bccccccccccW,,,,,,,,,,,,,,F,,,,,,,,,,,,,,=,,,,b;≈;;;**;;;;***;*;b,,,,,,,,,,,,,,,
+bccccccccccW,T,,T,,T,,T,,,F,T,,T,,T,,T,,T≈≈≈≈≈≈≈≈≈;;;;;;;;;;;;;;b,,,,,,,,,,,,,,,
+bccccccccccW,,,,,,,,,,,,,,F,,,≈≈≈≈≈≈≈≈≈≈≈≈,,≈≈≈≈≈;;**;;;;;;;;*;*b,,,,,,,,,,,,,,,
+occccccccccW,T,,T,,T,,≈≈≈≈≈≈≈≈≈T,,T,,T,,T≈≈≈≈≈b;*;;;;;;;;;;;;*;;b,,,,,,,,,,,,,,,
+≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈,,,F,,,,,,,,,,,≈≈≈≈≈,,,b;;;*;;;*;;*;;;;*;G,,,,,,,,,,,,,,,
+bssssssssssW,,,,,,,,,,,,,,F,,,,,,,,≈≈≈≈≈,=,,,,b*;;;;;;;*;;;**;;*b,,,,,,,,,,,,,,,
+bWGWWWWbbbbbbbbbbbbbbbbbbbbbbbbbb≈≈≈≈bbbb=bbbbbbbbbbbGbbbbbbbbWGWWWWWWWWWWWWWWbb
+bssssssbssssssssssssssssb,,,,,≈≈≈≈≈,,,,,,=,,,bppppppppppppppppW;;*;;;;;;;;;;;;b,
+bssssssbssssssssssssssssb,,,≈≈≈≈,,,,,,,,,=,,,bppppppppppppppppW;*;;;;;;*;;;;;;b,
+bssssssbssssssssssssssssb,≈≈≈≈,,,,,,,,,,,=,,,bppppppppppppppppW;;*;;;;;;;;;;;;b,
+bppppppbppppppppppp≈≈≈≈≈≈≈≈≈,,,,,,,,,,,,,=,,,bppppppppppppppppW;;;;;;;;;*;;;;;b,
+bppppppbppppp≈≈≈≈≈≈≈≈pppb,,,,,,,,,,,,,,,,=,,,bppppppppppppppppW;;;;;**;;;;;;*;G,
+bppppppbppppp≈≈pppppppppb,,,,,,,,,,,,,,,,=,,,bppppppppppppppppW;;;;;;;;;;;;;*;b,
+bssssssbccccc≈≈cccccccccb,,,,,,,,,,,,,,,,=,,,bccccccccccccccccW;;;;;;;;*;;;;;;b,
+bWWWWWWbbbbbb≈≈bbbbbbbbbbbbbbWWW,,WWWWWWW=WWWFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFWW

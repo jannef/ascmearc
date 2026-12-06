@@ -1,0 +1,11 @@
+# Mage armour's (#3111): Deflection while it lasts, a minute a degree.
+[[status]]
+id = "mage_armoured"
+name = "Mage armour"
+seen = "shimmering"
+max = 6
+stacking = "refresh"
+eases = 60
+combat = { deflection = 2 }
+start = "A shimmering ward of force closes about you."
+end = "The ward of force about you fades."

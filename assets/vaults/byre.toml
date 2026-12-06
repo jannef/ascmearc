@@ -1,0 +1,19 @@
+# Farmland's byre (#2705; docs/design/level-generators.md §6.5): a cow shed, the cattle gone,
+# a pail and a broom left by the door. The door stands open: a closed one would cut the stalls
+# off from the field. Stamped only in farmland (`lands`).
+name = "The Byre"
+kind = "outdoor"
+lands = ["farmland"]
+map = '''
+ WWWWWWW 
+ W=,=,=W 
+ W=b===+ 
+ WWWWWWW 
+'''
+
+[legend]
+"W" = "timber_wall"
+"=" = "plank_floor"
+"," = "rubble"
+"+" = { terrain = "door_open", ground = "plank_floor" }
+"b" = { terrain = "plank_floor", objects = ["bucket", "broom"] }

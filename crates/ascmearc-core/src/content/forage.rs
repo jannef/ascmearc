@@ -142,6 +142,7 @@ mod tests {
             Landscape::DenseForest,
             Landscape::Hills,
             Landscape::Swamp,
+            Landscape::Farmland,
         ] {
             let ground = rules.ground(landscape).expect("a row");
             assert!(ground.total_weight() > 0);
