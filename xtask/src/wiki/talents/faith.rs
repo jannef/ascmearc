@@ -28,7 +28,8 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              refused, taking no time, with no mana; healing past your maximum is lost"
         ),
         FaithEffect::Smite {
-            per_levels,
+            mana_percent,
+            per_mana,
             sides,
             aim,
             unholy,
@@ -44,8 +45,10 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
                 ),
             };
             format!(
-                "active (the time of a melee attack), in a direction: a blow with 1d{sides} \
-                 more damage per {per_levels} levels (at least 1d{sides}){unholy}{aim}"
+                "active (the time of a melee attack), in a direction: spends {mana_percent} % \
+                 of the mana you hold (rounded down; none while you rage), and the blow does \
+                 1d{sides} more damage per {per_mana} mana spent (none with less){unholy}{aim}; \
+                 with too little mana it still lands"
             )
         }
         FaithEffect::HolyWrath {

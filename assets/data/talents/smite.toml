@@ -3,8 +3,10 @@ id = "smite"
 name = "Smite"
 tree = "class"
 granted = true
-description = "A blow of holy wrath in a direction (an ability) for three stamina: surer for your presence, harder as you grow, and harder still on the unholy."
-effects = [{ kind = "smite", per_levels = 10, sides = 6, aim = "presence", unholy = 1 }]
+description = "A blow of holy wrath in a direction (an ability) for three stamina and half the mana you hold: surer for your presence, harder for the mana it spends, and harder still on the unholy."
+effects = [
+    { kind = "smite", mana_percent = 50, per_mana = 4, sides = 4, aim = "presence", unholy = 1 },
+]
 resource = { id = "stamina", cost = 3 }
 systems = ["combat", "resources"]
 side = "good"

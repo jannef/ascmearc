@@ -691,7 +691,6 @@ fn unstoppable_spending_the_last_rage_ends_it_and_exhaustion_follows() {
 #[test]
 fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     let mut w = world("paladin");
-    let content = w.content().clone();
     w.player_mut().hp = 1;
     w.player_mut().mana = 1;
     run(&mut w, "use:lay_on_hands");
@@ -716,16 +715,7 @@ fn lay_on_hands_and_smite_are_held_by_the_good_only() {
     w.player_mut().alignment = Some(crate::alignment::Score::new(1));
     run(&mut w, "use:lay_on_hands");
     assert!(said(&w).contains(&"Warmth flows from your hands.".to_string()));
-    // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for stamina.
-    let smite = w
-        .state
-        .player()
-        .talent_mods(&content)
-        .faith
-        .smite
-        .expect("smite");
-    assert_eq!(smite.dice_at(12, false).to_string(), "1d6");
-    assert_eq!(smite.dice_at(35, false).to_string(), "3d6");
+    // Smite (`smite_tests.rs` has its numbers): a blow with more dice, for stamina and mana.
     let kobold = beside(&mut w, "kobold", 500);
     let cost = active_cost(&w, "smite").amount;
     set_stamina(&mut w, cost);

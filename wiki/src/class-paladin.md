@@ -6,7 +6,7 @@
 
 You fight up close with sword and shield, like a [warrior](class-warrior.md). From the
 [abilities menu](abilities.md#the-abilities-menu) (`a`) you use [Smite](piety.md#talent-smite), a
-harder blow for [stamina](stances.md#stamina), hardest against the undead and fiends, and
+harder blow for [stamina](stances.md#stamina) and half your mana, hardest against the undead and fiends, and
 [Lay on hands](piety.md#talent-lay-on-hands), which spends all your [mana](mana.md#how-much-mana-you-have)
 to give you hit points back at once. Your few spells come from level 6.
 
@@ -30,8 +30,8 @@ god's regard, your [piety](piety.md#anointed), is 25 % more, rounded down: a con
 10 to the Mynster brings you 12, and a day's worship 12 instead of 10. A gain of 3 or less is not
 raised, a loss is never made bigger, and [worship](piety.md#worship) still stops at its cap.
 
-Smite is paid in **[stamina](stances.md#stamina)**, the pool every character holds. Lay on
-hands is paid in [mana](mana.md#how-much-mana-you-have): all of it.
+Smite is paid in **[stamina](stances.md#stamina)**, the pool every character holds, and in
+half your [mana](mana.md#how-much-mana-you-have). Lay on hands is paid in mana: all of it.
 
 **The unholy** are the creatures holy wrath falls hardest on: every type tagged undead, fiend,
 demon, devil, or yugoloth. What a creature has done, or which side it is on, plays no part. A
@@ -41,11 +41,16 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
 [abilities menu](abilities.md): a melee blow with what you wield at the
 [hostile](creatures.md#factions) in a direction.
 
-- **Cost:** 3 stamina, and the time of the attack. A miss still spends its stamina.
-- **Effect:** your [Presence](stats.md#stat-presence) modifier is added to hit, and 1d6 more
-  [damage](combat.md) per 10 levels (at least 1d6), with one die more against the unholy.
+- **Cost:** 3 stamina, half the mana you hold (rounded down), and the time of the attack. A miss
+  still spends both.
+- **Effect:** your [Presence](stats.md#stat-presence) modifier is added to hit, and 1d4 more
+  [damage](combat.md) for every 4 mana spent, with one die more against the unholy. 17 mana
+  spends 8 and adds 2d4; against a ghoul, 3d4.
+- **Too little mana:** with under 8 mana you spend less than 4, and the smite adds no die for
+  it. It still strikes, and still takes the unholy die. While you
+  [rage](rage.md) you can spend no mana, so a smite spends none.
 - **Refused:** with nobody hostile there, or short of stamina ("You are short of breath."), for
-  no time and no stamina.
+  no time and no cost. Mana never refuses it.
 
 **[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends
 all the mana you hold and a spell's time, and heals 2 hit points for each point of mana spent, by
