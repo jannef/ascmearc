@@ -159,7 +159,7 @@ cases! {
         actions: "xp:3000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:hardy talent:healthy talent:unbowed talent:mighty_kick \
                   talent:dodge talent:light_step talent:early_mastery talent:far_shot \
-                  talent:treasure_hunter talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
+                  talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
                   talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
                   talent:sworn_foe:fey talent:sworn_foe:fiend talent:sworn_foe:giant \
                   talent:sworn_foe:goblin",
@@ -187,7 +187,7 @@ cases! {
                   talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
                   talent:inner_calm talent:light_step talent:opportunist talent:wind_stance \
                   talent:early_mastery talent:far_shot talent:serpent_stance \
-                  talent:treasure_hunter talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
+                  talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
                   talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
                   talent:sworn_foe:fey talent:sworn_foe:fiend",
         screen: Some("abilities"),
