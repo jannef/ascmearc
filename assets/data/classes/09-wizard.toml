@@ -36,7 +36,6 @@ abilities = [
     { level = 4, talent = "knock" },
     { level = 6, talent = "blink" },
     { level = 9, talent = "shatter" },
-    { level = 12, talent = "scribe" },
     { level = 18, talent = "arcane_bolt" },
     { level = 24, talent = "chain_lightning" },
     { level = 25, talent = "mage_armour" },

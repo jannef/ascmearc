@@ -7,27 +7,27 @@ expression: shown
   │                                                                                              │
   │ Class                                                                                        │
   │   a  Knock                no lock beside you                                                 │
-  │   b  Scribe               a scroll of a spell you know                                       │
   │ Faith                                                                                        │
-  │   c  Pray                 you have no god yet                                                │
+  │   b  Pray                 you have no god yet                                                │
   │ Spells                                                                                       │
-  │   d  Burning hands VS     4d4+2 fire, burns one in four, 5 mana, aimed                       │
-  │   e  Ray of frost VS      2d8 cold, numbs, 3 mana, aimed                                     │
-  │ > f  Magic missile VS     6d4+1 force, 3 mana, aimed                                         │
-  │   g  Arcane bolt VS       6d6+4 force, shoves on a big hit, 9 mana, aimed                    │
-  │   h  Blink S              5 mana                                                             │
-  │   i  Glamour VS           7 mana                                                             │
-  │   j  Shatter VS           6d6+4 force, shoves on a big hit, 12 mana, aimed                   │
-  │   k  Chain lightning VSM  12d6+3 electricity, may arc, conducts, 18 mana: no gem fine enough │
+  │   c  Burning hands VS     4d4+2 fire, burns one in four, 5 mana, aimed                       │
+  │   d  Ray of frost VS      2d8 cold, numbs, 3 mana, aimed                                     │
+  │   e  Magic missile VS     6d4+1 force, 3 mana, aimed                                         │
+  │   f  Arcane bolt VS       6d6+4 force, shoves on a big hit, 9 mana, aimed                    │
+  │ > g  Blink S              5 mana                                                             │
+  │   h  Glamour VS           7 mana                                                             │
+  │   i  Shatter VS           6d6+4 force, shoves on a big hit, 12 mana, aimed                   │
+  │   j  Chain lightning VSM  12d6+3 electricity, may arc, conducts, 18 mana: no gem fine enough │
   │ Skills                                                                                       │
-  │   l  Decipher             no unknown scroll                                                  │
-  │   m  Heal                 nothing to treat                                                   │
-  │   n  Jewelcraft…                                                                             │
-  │   o  Salvage              on something you carry                                             │
+  │   k  Decipher             no unknown scroll                                                  │
+  │   l  Heal                 nothing to treat                                                   │
+  │   m  Jewelcraft…                                                                             │
+  │   n  Scribe               a scroll of a spell you know                                       │
   │                                                                                              │
-  │ A dart of force that weaves past everyone in its way to strike the creature you aim at, and  │
-  │ never misses. Range 8.                                                                       │
+  │ You are elsewhere: a few cells away in a direction you do not choose, free of whatever held  │
+  │ you.                                                                                         │
   │                                                                                              │
   │                                                                                              │
-  │ a-o or Enter use   > < page   Esc close                                                      │
+  │                                                                                              │
+  │ a-n or Enter use   > < page   Esc close                                                      │
   └──────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -34,3 +34,17 @@ crumble = 25
 # the check cannot fail.
 easy = 96
 struggle = 36
+
+# Writing a scroll of a spell one knows on a blank scroll (scribing; the wizard design §2): open to
+# anyone who knows the spell, if a scroll of it exists. It takes the study's `turns` (no Quick
+# study) and, at the end, `mana_times` the spell's mana; then the study's check, with no rank:
+#
+#   2d12 + the Intelligence modifier + Decipher script's `study` benefit + the spell's school
+#   skill's `school` benefit + Quick study's bonus  ≥  the spell's difficulty + `offset`
+#
+# Failed, the mana is spent and the blank kept; failed by `spoil_by` or more, the blank is spoiled
+# too. Never a mishap. First guesses, to be tuned by play.
+[scribe]
+mana_times = 3
+offset = 0
+spoil_by = 6

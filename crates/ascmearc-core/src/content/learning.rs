@@ -12,6 +12,11 @@
 //! crumble = 25          # percent: the chance a failed read uses the grimoire up (#1742)
 //! easy = 96             # ways of 144 at least this many: "easy"
 //! struggle = 36         # at least this many: "a struggle"; fewer: "far beyond you"
+//!
+//! [scribe]              # writing a scroll of a spell one knows (`world/magic/scribe.rs`)
+//! mana_times = 3        # the spell's mana times this, spent at the end
+//! offset = 0            # added to the spell's difficulty for the check
+//! spoil_by = 6          # a check failed by this much or more spoils the blank too
 //! ```
 //!
 //! ```toml
@@ -63,6 +68,21 @@ pub struct StudyRules {
     /// The ways of 144 a study is "easy" from, and "a struggle" from.
     pub easy: u32,
     pub struggle: u32,
+    /// Writing a scroll of a spell one knows (the `[scribe]` table).
+    pub scribe: ScribeRules,
+}
+
+/// Writing a scroll of a spell one knows (`data/study.toml`'s `[scribe]`,
+/// `world/magic/scribe.rs`): its price and its check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScribeRules {
+    /// The spell's mana times this is what a scroll of it costs.
+    pub mana_times: u8,
+    /// Added to the spell's difficulty for the check at the end.
+    pub offset: i32,
+    /// A check failed by this much or more spoils the blank scroll too (at least 1).
+    pub spoil_by: i32,
 }
 
 #[derive(Deserialize)]
@@ -75,6 +95,7 @@ struct StudyFile {
     crumble: u8,
     easy: u32,
     struggle: u32,
+    scribe: ScribeRules,
 }
 
 impl StudyRules {
@@ -90,6 +111,10 @@ impl StudyRules {
             let why = "`crumble` is a percent, at most 100";
             return Err(ContentError::new(path, why.to_string()));
         }
+        if f.scribe.mana_times == 0 || f.scribe.spoil_by < 1 {
+            let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
+            return Err(ContentError::new(path, why.to_string()));
+        }
         Ok(Self {
             per_rank: f.per_rank,
             turns: f.turns,
@@ -98,6 +123,7 @@ impl StudyRules {
             crumble: f.crumble,
             easy: f.easy,
             struggle: f.struggle,
+            scribe: f.scribe,
         })
     }
 
@@ -588,7 +614,8 @@ mod tests {
     use super::*;
 
     const RULES: &str = "per_rank = 2\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
-        terrible_from = 12\ncrumble = 25\neasy = 96\nstruggle = 36\n";
+        terrible_from = 12\ncrumble = 25\neasy = 96\nstruggle = 36\n\
+        [scribe]\nmana_times = 3\noffset = 0\nspoil_by = 6\n";
 
     #[test]
     fn the_rules_parse_and_say_the_rank_difficulty_band_and_words() {
@@ -614,6 +641,8 @@ mod tests {
             format!("learning_from = 8\n{RULES}"),
             RULES.replace("easy = 96\n", ""),
             RULES.replace("crumble = 25", "crumble = 101"),
+            RULES.replace("spoil_by = 6", "spoil_by = 0"),
+            RULES.replace("mana_times = 3", "mana_times = 0"),
         ] {
             assert!(StudyRules::parse("study.toml", &bad).is_err(), "{bad}");
         }

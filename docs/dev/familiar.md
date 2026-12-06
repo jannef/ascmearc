@@ -60,7 +60,7 @@ ankles."
 familiar". `world/allies/familiar.rs`:
 
 - `World::start_calling`, from `use_class`, after its checks (the ability, a status blocking `cast`,
-  as Scribe's in `Ability::unavailable`): "Nothing comes." without `familiars.toml` or `allies.toml`;
+  in `Ability::unavailable`, as for Scribe): "Nothing comes." without `familiars.toml` or `allies.toml`;
   then `PerceptionView::calling_barred`, the one read the rules and the menu share:
   `Unavailable::FamiliarLives` (`snapshot.allies` holds a `Familiar`, any level or the retinue: "Your
   familiar lives yet.") and `Unavailable::Watched` (a creature the player sees whose stance as the

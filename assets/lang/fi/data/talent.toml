@@ -982,9 +982,6 @@ description = { text = "Olet tehnyt yhdestä taikuuden koulukunnasta tai yhdest�
 [scourge]
 description = { text = "Vihollisen kaatava isku jatkaa matkaansa: kun lähi-iskusi tappaa, lyöt heti toista vierelläsi olevaa vihollista. Ne, jotka lyövät sinua, saavat haavan vastineeksi.", of = "617dae" }
 
-[scribe]
-description = { text = "Kun sinulla on tyhjä käärö, aikaa ja kolmen loitsun verran manaa, kirjoitat käärön osaamastasi loitsusta (kyky). Mana kuluu ja tyhjä käärö käytetään vasta, kun käärö on valmis.", of = "5384d4" }
-
 [scroll_adept]
 description = { text = "Kääröt ovat taitosi: luet ne puolessa ajassa, ja lukemasi loitsukääröt loitsitaan askelmaa ylempänä.", of = "5e191d" }
 

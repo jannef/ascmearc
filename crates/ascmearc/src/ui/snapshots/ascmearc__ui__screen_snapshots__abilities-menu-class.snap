@@ -21,7 +21,6 @@ expression: shown
                     │   i  Decipher        no unknown scroll                   │
                     │   j  Tame            no beast beside you to tame         │
                     │   k  Heal            nothing to treat                    │
-                    │   l  Intimidate      at a place you see                  │
                     │                                                          │
                     │ The unicorn's grace: your bleeding and poison end, and a │
                     │ disease is shaken off; then it rests a day.              │
@@ -29,5 +28,6 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   > < page   Esc close                  │
+                    │                                                          │
+                    │ a-k or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

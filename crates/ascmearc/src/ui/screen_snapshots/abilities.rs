@@ -123,7 +123,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // The wizard's Scribe asks for a spell (#906): the spells known by school, each with its
+    // Scribe asks for a spell (#906, #3109): the spells known by school, each with its
     // price and its time in words; no blank scroll carried, which the line above says.
     scribe_list: Case {
         name: "scribe-list",
@@ -132,7 +132,7 @@ cases! {
         screen: Some("scribe"),
         ..BASE
     },
-    // Without Scribe (a warrior), nothing to write.
+    // Knowing no spell (a warrior), nothing to write.
     scribe_list_none: Case {
         name: "scribe-list-none",
         character: Some("human,male,warrior"),

@@ -17,8 +17,10 @@ screen (`A`; `W` opens it at its Weapons section), the quest log (`q`), the mess
 pick up (`,`/`;` on several stacks), drop (`d`: the inventory in its drop mode), eat (`e`), or read (`r`; then, for the scroll of
 identify, what to read it on, `ScreenName::Identify`, which takes the read list's place), the
 Decipher ability's list (`ScreenName::Decipher`, `ObjectList::Decipher`: the scrolls carried of a type
-not yet identified, `world::undeciphered`; choosing one sends `Action::Decipher`), the
-abilities menu (`a`), the stance menu (`=`, `KeyCommand::Stances`, `ui/stance_screen.rs`,
+not yet identified, `world::undeciphered`; choosing one sends `Action::Decipher`), the scribe
+list (`ScreenName::Scribe`, `ui/scribe_screen.rs`: what the Scribe ability of the Skills group,
+anyone's who knows a spell a scroll holds, asks; choosing a spell sends `Action::Scribe`;
+docs/dev/scrolls.md), the abilities menu (`a`), the stance menu (`=`, `KeyCommand::Stances`, `ui/stance_screen.rs`,
 `ScreenName::Stances`, #3013: `PerceptionView::stances`, the chosen four, the frenzy while it
 holds, then the martial stances known under their own header; the held one marked, one that
 cannot be taken greyed with `StanceRefusal::reason` beside it, from `Actor::stance_refusal`, the

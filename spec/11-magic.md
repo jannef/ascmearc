@@ -133,7 +133,8 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Scrolls are read, used up, and cast their spell through the one cast path, free of mana. They never teach.
 - Unknown scroll types show a random label per run. A type is identified by reading, identify, or the starting kit. A label changes no outcome.
 - "Decipher script is how non-casters use scrolls, by a check" (the owner's rule): a known spell reads at once; every other read is a check, never a refusal, and failure keeps the scroll.
-- Scroll of identify, scroll of restoration (mends stat damage and drains), and blank scrolls for the wizard's Scribe.
+- Scroll of identify, scroll of restoration (mends stat damage and drains), and blank scrolls to write on.
+- Anyone who knows a spell may write a scroll of it on a blank scroll (Scribe), if a scroll of it exists: no talent or class. It takes the spell's study time and a few casts' worth of mana, then the study check with no rank. Failure keeps the blank and spends the mana; a bad miss spoils the blank too. Never a mishap.
 
 ## Wands and rods
 

@@ -3,8 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You gain Knock.
- Your abjuration improves. (×12) You learn Clotting.
-               ┌─ Abilities ────────────────────────────────────────────────────────┐
+ Your abjuratio┌─ Abilities ────────────────────────────────────────────────────────┐
                │                                                                    │
                │ Birth sign                                                         │
                │ > a  Transfixing stare  at a place you see                         │
@@ -19,14 +18,16 @@ expression: shown
                │ Skills                                                             │
                │   g  Alchemy…                                                      │
                │   h  Decipher           no unknown scroll                          │
-               │   i  Salvage            on something you carry                     │
+               │   i  Scribe             a scroll of a spell you know               │
+               │   j  Salvage            on something you carry                     │
                │ Weapon skills                                                      │
-               │   j  Shield bash        you hold no shield                         │
+               │   k  Shield bash        you hold no shield                         │
                │                                                                    │
                │ The basilisk's stare: a foe nearby that sees you slows to a crawl  │
                │ a moment; your eyes then rest two hours.                           │
                │                                                                    │
                │                                                                    │
                │                                                                    │
-               │ a-j or Enter use   Esc close                                       │
+               │                                                                    │
+               │ a-k or Enter use   Esc close                                       │
                └────────────────────────────────────────────────────────────────────┘

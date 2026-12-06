@@ -423,7 +423,7 @@ pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
 pub use lands::{Beast, Fen, FieldLevels, LandDef, LandKind, Lands, Open, Woods};
 pub use laws::{Law, LawRules};
-pub use learning::{Band, Mishap, MishapEffect, StudyRules, drawn_among};
+pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
 pub(crate) use level::validate_route;
 pub use level::{
