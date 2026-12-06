@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You learn Cackle.
- Your alchem┌─ Abilities ────────────────────────────────────────────────── Page 1/2 ─┐
+ Your alchemy improves. (×21)
+ You learn U┌─ Abilities ────────────────────────────────────────────────── Page 1/2 ─┐
             │                                                                         │
             │ Birth sign                                                              │
             │ > a  Transfixing stare   at a place you see                             │

@@ -556,9 +556,8 @@ pub use sway::{Reel, SwayMotion, ViewSway, Waver};
 pub use swim::SwimRules;
 pub use tag::{TAG_TARGET, spoken};
 pub use talent::{
-    AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SmiteRiderKind, SongOn,
-    SystemDef, SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef,
-    TreeId,
+    AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SongOn, SystemDef,
+    SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef, TreeId,
 };
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};

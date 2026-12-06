@@ -110,7 +110,6 @@ reflected_at_caster = "{who:Poss} shield turns {weapon:the} back at its caster."
 reflected_at_you = "{weapon:The} is turned back at you."
 rust_spreads = "Rust spreads over {what:the}."
 rusts_away = "{what:The} rusts away to nothing."
-shield_wrath = "You answer the blow with holy wrath!"
 shoots_at = "{actor:The} shoot{actor:s} at {target:the}."
 # `verb`: "shoot" or "throw"; `what`: the missile, counted.
 shot = "You {verb:bare} {what:a}."

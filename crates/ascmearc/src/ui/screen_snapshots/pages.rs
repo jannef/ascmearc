@@ -235,7 +235,8 @@ cases! {
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,female,witch"),
-        actions: "xp:105209 levelup:auto",
+        actions: "xp:105209 advance:alchemy*51 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:poison_lore talent:mighty_kick",
         screen: Some("magic"),
         size: (112, 40),
         ..BASE
@@ -254,7 +255,10 @@ cases! {
     magic_screen_short: Case {
         name: "magic-screen-short",
         character: Some("human,female,priest"),
-        actions: "xp:508878 levelup:auto",
+        actions: "xp:508878 advance:abjuration*99 talent:petrifying_gaze talent:undertow \
+                  talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist \
+                  talent:early_mastery talent:far_shot talent:sworn_foe:beast \
+                  talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:drow",
         screen: Some("magic"),
         size: (80, 14),
         ..BASE
