@@ -107,12 +107,14 @@ fn a_blink_lands_only_within_the_margin() {
 
 #[test]
 fn a_spawn_comes_in_the_anchors_chunk() {
-    // A floor with a danger rule, in the world's place.
+    // A floor with a danger rule, as the anchor's place: its chunk record holds the spawner.
     let id = "depths:5";
     let mut w = on_world(id, at(60, 60), |level| {
         let every = crate::time::Duration::seconds(600);
-        let spawner = creatures::spawn::Spawner::new(1, id, crate::time::GameTime::EPOCH, every);
-        level.record.spawner = Some(spawner);
+        let now = crate::time::GameTime::EPOCH;
+        let record = level.record_at_mut(at(60, 60));
+        record.id = id.to_owned();
+        record.spawner = Some(creatures::spawn::Spawner::new(1, id, now, every, 0));
     });
     let came = w.attempt(true).expect("one came");
     assert_eq!(Chunk::of(w.state.actors[&came].pos), ANCHOR);
