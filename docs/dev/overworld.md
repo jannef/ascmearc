@@ -410,9 +410,9 @@ lies outside the loaded chunks. On a dense level it is one test and nothing more
 cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
 (`ChunkRecord::statics`), to be counted by whatever makes the chunk (only the fixture does yet, and
 its grass has none) and kept by `LightCache::terrain_changed` as its terrain changes. The light at
-a cell takes its sources only from the loaded chunks of the 5 × 5 around that cell's chunk (`RING`:
-focus and its ring once focus exists; any 5 × 5 around a cell holds every source that can light
-it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
+a cell takes its sources only from the loaded chunks of the 5 × 5 around the level's anchor
+(`RING`: focus and its ring), or, on a level with no anchor yet, around that cell's chunk (any
+5 × 5 around a cell holds every source that can light it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
 elsewhere are passed over, and actors come from the loaded chunks only (`Actors::loaded`, S4b). A
 chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
 dense level is one place: its statics stay in the light cache, gathered from every cell once, and
@@ -421,7 +421,8 @@ the chunked gathering is out of line.
 
 **Actors by chunk, and focus** (#3072, the design's S4a): the one actor map
 (`world/turn/actors.rs`) indexes a chunked level's actors by chunk as well as by level
-(`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
+(`Actors::chunk_level`, called for a chunked level as it is put in the run, `WorldState::insert_level`,
+the one way a level enters the state, and for each one as a world is assembled). `Actors::set_pos`
 moves an actor and, on a chunked level, moves it to its new chunk in the index in the same call,
 so an actor stepping across a chunk line is in the new chunk at once. On a run of dense levels the
 chunk index is empty and a move pays one test of that, and a dense level is never keyed by chunk.
@@ -504,9 +505,8 @@ unexplored one is. The level's width and height are read in three places only:
 
 **The floods and scans bounded** (#3068, the design's S1b; `world/turn/focus.rs`). A
 world-sized level's rules that would flood or scan the whole level take their bound from its
-**anchor** (`LevelState::anchor`, the chunk focus is around; nothing sets it in a run until the
-design's O10a, so only tests give one). A dense level has none, and every bound is the whole
-level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
+**anchor** (`LevelState::anchor`, the chunk focus is around, below). A dense level has none, and
+every bound is the whole level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
 the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's flood and its cells, a
 fall's landing, a blink, and an arrival's free cell (`world/fixtures/landing.rs`,
 `world/fixtures/collapse.rs`, `world/magic/spell_rule.rs::blink_cells`,
@@ -522,6 +522,19 @@ is drawn, and the middle an encounter's way in leads to (`LevelState::middle`). 
 already bounded right: only the world's edge is unbreakable (`LevelState::on_edge`), never a
 line between chunks. A flood's marks are a `grid::Window` over its bound
 (`LevelState::marks`), so it allocates its bound alone.
+
+**The anchor follows the player** (#3188, the design's O10a, §5.2; `world/turn/anchor.rs`). On
+a world-sized level, right after the player's action and before any creature acts
+(`World::refocus`, from `World::run_turn`), the anchor becomes the player's chunk when the level
+has none yet, or when the player stands more than H cells outside its square (the Chebyshev
+distance to the square, both axes at once). Stepping back and forth across a chunk line, or
+circling a corner where four chunks meet, keeps the player within H of the square, so the anchor
+stays put; moving it back after a move takes 42 steps at the least. Every move that is not a step
+keeps to the margin (above), so only a step moves it. A made chunk that comes into focus as the
+anchor moves has its spawner put off as an arrival puts a level's off (`World::arrive_spawner`):
+its next attempt is a spawn interval from then, never the attempts it missed. On a dense level the
+rule is one test of the level's kind per action. Loading the ring around the anchor is the
+design's O10a's second part (#3188): until then the chunks a level holds are those its maker made.
 
 **The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
 to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),

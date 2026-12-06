@@ -15,8 +15,8 @@
 //!   the actors that act, notice, or hear, and those that are seen or light (§6.1).
 //!
 //! A dense level has no anchor: each bound is the whole level, so every rule there walks what it
-//! walked before. Nothing sets the anchor in a run yet: focus and its moves are the design's O10a,
-//! and until then only tests give one.
+//! walked before. A world-sized level's anchor follows the player (`anchor.rs`, the design's
+//! O10a).
 
 use super::level::LevelState;
 use crate::chunk::CHUNK;
@@ -117,6 +117,20 @@ impl LevelState {
 }
 
 impl WorldState {
+    /// Puts `level` in the run under its id: the one way a level enters the state. A
+    /// world-sized level's actors are keyed by chunk from now on ([`Actors::chunk_level`]), as a
+    /// loaded world's are when it is assembled.
+    ///
+    /// [`Actors::chunk_level`]: crate::world::turn::actors::Actors::chunk_level
+    pub(crate) fn insert_level(&mut self, level: LevelState) {
+        let id = level.record.id.clone();
+        let chunked = level.terrain.dense().is_none();
+        self.levels.insert(id.clone(), level);
+        if chunked {
+            self.actors.chunk_level(&id);
+        }
+    }
+
     /// The ids on level `level` whose chunk is in its focus ([`LevelState::focus_bound`]), in id
     /// order: every one of the level's on a dense level, borrowed (`actors.rs`'s
     /// `Actors::in_focus`). What acts, is struck, or is near someone reads this (§6.1); read the

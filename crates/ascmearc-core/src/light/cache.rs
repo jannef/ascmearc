@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 /// How many chunks out from the anchor light gathers its sources on a world-sized level: the
 /// anchor's 3 × 3 (focus) and the 16 around it (the ring; `docs/design/continuous-world.md`
-/// §5.1, §6.1).
+/// §5.1, §6.1). On such a level with no anchor yet, around the chunk of the cell asked about.
 const RING: i32 = 2;
 
 /// Key tag for lights carried by actors (creature lights).
@@ -174,11 +174,12 @@ impl LightCache {
             .levels
             .entry(level.record.id.clone())
             .or_insert_with(|| LevelLights::new(level, content));
-        // A dense level is all one place; a world-sized one gathers around the cell asked about,
-        // whose 5 × 5 of chunks holds every source that can light it.
+        // A dense level is all one place; a world-sized one gathers around its anchor (focus and
+        // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
+        // source that can light it.
         let gathered = match level.terrain.dense() {
             Some(_) => lights.sources(state, content),
-            None => lights.around(state, content, Chunk::of(center)),
+            None => lights.around(state, content, level.anchor.unwrap_or(Chunk::of(center))),
         };
         let sources: Vec<Source> = gathered
             .into_iter()
@@ -217,7 +218,10 @@ impl LightCache {
             .or_insert_with(|| LevelLights::new(level, content));
         let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
             (Some(_), _) => lights.sources(state, content),
-            (None, Some(actor)) => lights.around(state, content, Chunk::of(actor.pos)),
+            (None, Some(actor)) => {
+                let anchor = level.anchor.unwrap_or(Chunk::of(actor.pos));
+                lights.around(state, content, anchor)
+            }
             (None, None) => Vec::new(),
         };
         (gathered.into_iter())
