@@ -15,10 +15,10 @@ expression: shown
           │   g  Steal               no one beside you to rob                            │
           │   h  Forage              not usable here                                     │
           │   i  Woodcraft…                                                              │
-          │   j  Salvage             on something you carry                              │
+          │   j  Rig a trap          a trap beside you                                   │
+          │   k  Salvage             on something you carry                              │
           │ Weapon skills                                                                │
-          │   k  Shield bash         you hold no shield                                  │
-          │                                                                              │
+          │   l  Shield bash         you hold no shield                                  │
           │                                                                              │
           │                                                                              │
           │                                                                              │
@@ -29,5 +29,5 @@ expression: shown
           │ a moment, longer the better you intimidate.                                  │
           │                                                                              │
           │                                                                              │
-          │ a-k or Enter use   > < page   Esc close                                      │
+          │ a-l or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘

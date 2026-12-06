@@ -140,13 +140,13 @@ cases! {
         screen: Some("scribe"),
         ..BASE
     },
-    // The craftsperson's Trapwright asks for a rig (#1423): each with what it takes and its
-    // time; a knife and a billet carried but no arrows or digging tool, so the tripwire and
-    // the pitfall greyed with what is lacking.
+    // Rig a trap asks for a rig (#1423; a kobold, trained in Disable device): each with what
+    // it takes; a knife carried but no arrows, billet, or digging tool, so each is greyed with
+    // what is lacking.
     rig_list: Case {
         name: "rig-list",
-        character: Some("human,female,craftsperson"),
-        actions: "xp:3000000 levelup:auto",
+        character: Some("kobold,female,craftsperson"),
+        run: true,
         screen: Some("rig"),
         ..BASE
     },
@@ -334,14 +334,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a j"),
+        keys: Some("a k"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a h"),
+        keys: Some("a i"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands refused and greyed out short of

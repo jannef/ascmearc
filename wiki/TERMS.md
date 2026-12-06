@@ -162,7 +162,7 @@ above.
 | Healing spring | `altars-forges-springs.md#healing-springs` |
 | Trap, hidden trap, known trap | `traps.md#finding-traps` |
 | Disarming | `traps.md#disarming-traps` |
-| Rig, rigging, Trapwright, a rigged trap | `traps.md#rigging-traps` (the talent: `class-craftsperson.md#talent-trapwright`) |
+| Rig, rigging, Rig a trap, a rigged trap | `traps.md#rigging-traps` |
 | Searching, noticing in passing | `searching.md#how-to-search`, `searching.md#noticing-in-passing` |
 | **Objects** | |
 | Object, item class | `objects.md#what-an-object-is`, `objects.md#item-classes` |

@@ -289,7 +289,7 @@ pub enum Action {
         item: usize,
     },
     /// Rig a trap of rig `rig` (an id in `data/rigs.toml`) on the cell `dir` of the player (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`):
+    /// Rig a trap, Disable device's, `world/crafting/rig.rs`):
     /// `rig:tripwire:E`. Turn after turn of the `craft` action for the rig's time, then a
     /// Dexterity check: made, the trap is placed, known, and the inputs spent. Refused (no time)
     /// without the ability, a direction (`rig:tripwire`), a cell that may hold it, or what it

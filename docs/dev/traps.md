@@ -126,11 +126,16 @@ the abilities menu or `KeyCommand::Disarm` (unbound). The wiki's `trap-disarm.md
 refusals, the modifier, marks, the menu, saves and replays), `check.rs`, `ability.rs`.
 
 **Rigging** (#1423; the craftsperson design §7.6) is
-`world/crafting/rig.rs`: the craftsperson's Trapwright, also every kobold's from level 1 (`races.toml` `talents = ["trapwright"]`: `Talents::regrant` gives a race's granted class-tree talent unless it is held already, so a kobold craftsperson holds it once; the abilities menu lists it in the Class group for any holder) (`data/talents/trapwright.toml`, `effects = [{
-kind = "rigs" }]` → `CraftMods::rigs` → `ClassActive::Rig`, id `trapwright`, `Aim::Rig`).
-The rigs are `data/rigs.toml` (`content/rig.rs`: `RigRules { difficulty, stat, skill, rigs }`,
+`world/crafting/rig.rs`: the use of the rigs' `skill`, Disable device (#3125: a trade's actions
+belong to its skill, the craftsperson design `docs/design/class-craftsperson.md` §3), so anyone
+trained in it rigs: thieves, kobolds (their race trains it), anyone who trains it. It is
+`ClassActive::Rig` (id `rig`, "Rig a trap", `Aim::Rig`) though no class or talent gives it:
+`Ability::had_by` asks for `rigs.toml` and training in its `skill`, `Ability::source` files it
+under `Source::Skill`, and `Ability::every` lists it after the skills' uses while `rigs.toml`
+exists (`TalentMods::has_active` is false for it).
+The rigs are `data/rigs.toml` (`content/rig.rs`: `RigRules { difficulty, stat, skill, effect, mark, rigs }`,
 `RigDef { trap, seconds, difficulty, takes: RigTakes::{Ammo, Stock, DigTool}, knife, wall, made, snaps }`,
-`RigId` its index; optional, and without it `Ability::unavailable` says `NotYet`; the loader
+`RigId` its index; optional, and without it nobody has the ability; the loader
 refuses a trap that is none, not exactly one of `ammo`/`stock`/`dig_tool`, `most` or `charges`
 outside 1 to 100 or on the wrong kind, ammunition no object is, a stock group `stock.toml`
 lacks, `wall` outside 1 to 10, `seconds` 0). The three traps it places (`rigged_arrows`,
@@ -144,10 +149,11 @@ no time: the ability, the rig, a direction, the overworld, afloat, `World::rig_r
 cell as the player knows it, the wall in a straight line within `wall` cells, the inputs by
 `rig::lack`, a quest's object among them by `World::keeps_for_quest`, #2739) → `Spent::Rig(Rigging)` → `World::rig` (`keep_at` in `craft` turns, the last cut
 to the rig's time) → `World::rigged` (a hidden trap there is found, someone there blocks, the
-inputs found again, `combat::roll_natural` + `World::craft_check(stat, skill)` (the stat's
-modifier, `VigourMods::check(stat)`, `skill_effect_of(skill, Craft)`) against
+inputs found again, `combat::roll_natural` + `World::rig_modifier` (the stat's
+modifier, `VigourMods::check(stat)`, `skill_effect_of(skill, effect)`: Disable device's
+`disarm` curve, and `World::binding_boon(skill)`) against
 `RigRules::difficulty(def)` (the rig's own `difficulty`, else the file's) by `check::margin`; a
-`Use::Craft` mark on `skill` for every attempt that reaches its check, made or not (#2593); made or failed by
+mark on `skill` by its rule for the use `mark` (`disarm`) for every attempt that reaches its check, made or not (#2593); made or failed by
 `snaps_by` (`check::fumbled`): the inputs spent, `Trap { known, charges, rigged: true }` placed and
 in `trap_memory`; failed by `snaps_by` then `spring_trap(at, player)`, a pit's climb as a `run_turn`; then `perceive`). **The kill**:
 `Trap::rigged` (saved, skipped while false) makes `spring_trap` set `World::rigger` (not saved)
