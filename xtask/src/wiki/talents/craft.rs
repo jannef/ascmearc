@@ -1,7 +1,6 @@
 //! What the craft talents do, in the wiki's words (`ascmearc_core::talent::CraftEffect`, #1495): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/craft.rs`.
 
-use super::super::util::time_words;
 use crate::wiki::util::signed;
 use ascmearc_core::content::Content;
 use ascmearc_core::talent::CraftEffect;
@@ -51,40 +50,16 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
             "every craft takes {value}% of its time: [recipes](crafting.md#the-recipes) \
              (after [Fletcher](class-ranger.md#talent-fletcher)'s share), \
              [Temper](altars-forges-springs.md#forges), [Whittle](skill-uses.md#whittling), \
-             [cutting and setting gems](gem-cutting.md), [salvage](salvage.md), and \
-             the craftsperson's own works"
+             [cutting and setting gems](gem-cutting.md), [salvage](salvage.md), \
+             [mending in the field](crafting.md#mending-in-the-field), the [field \
+             forge](altars-forges-springs.md#the-makeshift-anvil), and [rigging a \
+             trap](traps.md#rigging-traps)"
         ),
         CraftEffect::GradeEase { value } => format!(
             "{} to the margin of a made check as its [grade](crafting.md#how-well-it-comes-out) \
              or a [gem's cut](gem-cutting.md) is read: every grade and every cut comes {value} \
              sooner; whether the work is made is unchanged",
             signed(value)
-        ),
-        CraftEffect::FieldForge { seconds } => format!(
-            "active (aimed in a direction, at open ground beside you, {} minutes of work; no \
-             mana, cooldown, or check): an [ingot](crafting.md) of any metal you carry is set on a \
-             heap of stones there, a [makeshift \
-             anvil](altars-forges-springs.md#the-makeshift-anvil) that serves every recipe and Temper as a \
-             forge's anvil does, and stays for good. Interrupted, nothing is made and the ingot \
-             kept. Refused, with no time spent, without an ingot, on the overworld, or where the \
-             ground is not open floor",
-            seconds / 60
-        ),
-        CraftEffect::MakeDo {
-            seconds,
-            difficulty,
-        } => format!(
-            "active (on a damaged thing you carry, not worn or wielded, anywhere, with no anvil \
-             or tool; {} of work, cut short by anything that would stop a rest): one check, 2d12 \
-             plus the [modifier](stats.md#modifiers) of the stat of the craft that works its \
-             main material and that craft's points (a stat alone, untrained), against \
-             {difficulty} plus the material's [work](crafting.md#which-skill-makes-what). Made, the \
-             damage is gone (the improvements it lost stay lost, and the next attempt at the \
-             anvil is as hard as before); failed, nothing happens to it, and you may try again. \
-             It never destroys anything. Refused, with no time spent, for something worn or \
-             wielded, [protected](materials.md#protected-items), unpaid, or of a material no \
-             craft works (cloth, glass)",
-            time_words(ascmearc_core::time::Duration::seconds(u64::from(seconds)))
         ),
     }
 }

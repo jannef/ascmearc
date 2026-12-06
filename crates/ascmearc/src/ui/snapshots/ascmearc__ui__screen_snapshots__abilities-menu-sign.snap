@@ -4,28 +4,29 @@ expression: shown
 ---
  A clean warmth runs through your blood. The bleeding stops. The poison wears off. Your horn's
  grace is spent.
-
-               ┌─ Abilities ────────────────────────────────────────────────────────┐
-               │                                                                    │
-               │ Birth sign                                                         │
-               │   a  Horn's grace  you are graceless                               │
-               │ Faith                                                              │
-               │   b  Pray          you have no god yet                             │
-               │ Talents                                                            │
-               │ > c  Charge        1 stamina + 1, 2, 3… a pace, at a place you see │
-               │ Skills                                                             │
-               │   d  Heal          nothing to treat                                │
-               │   e  Intimidate    at a place you see                              │
-               │   f  Metalcraft…                                                   │
-               │   g  Forage        not usable here                                 │
-               │   h  Salvage       on something you carry                          │
-               │ Weapon skills                                                      │
-               │   i  Shield bash   no foe within reach                             │
-               │                                                                    │
-               │ Rush a foe you see along the straight way and strike it as you     │
-               │ come (an ability): a point of stamina, and 1, 2, 3… for the paces  │
-               │ in turn. Nobody you pass gets a blow in.                           │
-               │                                                                    │
-               │                                                                    │
-               │ a-i or Enter use   Esc close                                       │
-               └────────────────────────────────────────────────────────────────────┘
+             ┌─ Abilities ────────────────────────────────────────────────────────────┐
+             │                                                                        │
+             │ Birth sign                                                             │
+             │   a  Horn's grace      you are graceless                               │
+             │ Faith                                                                  │
+             │   b  Pray              you have no god yet                             │
+             │ Talents                                                                │
+             │ > c  Charge            1 stamina + 1, 2, 3… a pace, at a place you see │
+             │ Skills                                                                 │
+             │   d  Heal              nothing to treat                                │
+             │   e  Intimidate        at a place you see                              │
+             │   f  Metalcraft…                                                       │
+             │   g  Forage            not usable here                                 │
+             │   h  Salvage           on something you carry                          │
+             │   i  Make do and mend  nothing to mend                                 │
+             │   j  Field forge       in a direction                                  │
+             │ Weapon skills                                                          │
+             │   k  Shield bash       no foe within reach                             │
+             │                                                                        │
+             │ Rush a foe you see along the straight way and strike it as you come    │
+             │ (an ability): a point of stamina, and 1, 2, 3… for the paces in turn.  │
+             │ Nobody you pass gets a blow in.                                        │
+             │                                                                        │
+             │                                                                        │
+             │ a-k or Enter use   Esc close                                           │
+             └────────────────────────────────────────────────────────────────────────┘

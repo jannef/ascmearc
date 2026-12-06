@@ -1,0 +1,27 @@
+# Mending in the field and the field forge (#3126; docs/dev/crafting.md "Make do and mend" and
+# "Stations and the makeshift anvil"): two actives of the abilities menu's Skill group, the
+# professions' and not a class's. The file is optional: without it nobody mends in the field or
+# sets a makeshift anvil.
+#
+# [mend]: Make do and mend (`use:make_do_and_mend:c`, `world/crafting/make_do.rs`), anyone's
+# trained in a profession (stock.toml), on a damaged thing carried whose main material that
+# profession works. The work takes `seconds` of game time, in turns of the `craft` action;
+# done, one check: 2d12 + the profession's stat modifier + the talents' checks of that stat +
+# the profession's `craft` points (skills/) against `difficulty` + the material's `work`
+# (materials/) (no sure ends). Made, the damage is gone; failed, nothing happens to it.
+#   seconds     how long a mend takes, in seconds (at least 1)
+#   difficulty  what the check must reach, before the material's `work`
+#
+# [field_forge]: Field forge (`use:field_forge:E`, `world/crafting/field_forge.rs`), anyone's
+# trained in `skill`: an ingot of any metal carried set on open ground beside them over
+# `seconds`, a `makeshift_anvil` (terrain/) for good. No check.
+#   seconds     how long it takes, in seconds (at least 1)
+#   skill       the skill one must be trained in (skills/)
+
+[mend]
+seconds = 600
+difficulty = 10
+
+[field_forge]
+seconds = 3600
+skill = "metalcraft"

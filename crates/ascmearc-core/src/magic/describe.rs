@@ -923,8 +923,8 @@ fn how_held(def: &ObjectDef, content: &Content) -> Option<Msg> {
 /// ("Taken apart, it would give 2 steel ingots and a small ruby."; "Nothing in it is worth
 /// saving."; "It would not come apart." for one `protected` from harm); for arms or armour an
 /// anvil or a knife betters, the improvements it will still take, or that it is damaged (never
-/// the attempts made on it, the difficulty's secret; "or your own hands" to one who `mends`, a
-/// holder of Make do and mend); and how hard its main material is to work,
+/// the attempts made on it, the difficulty's secret; "or your own hands" to one who `mends`, trained
+/// in the profession of its material: Make do and mend); and how hard its main material is to work,
 /// when it is hard or soft (its `work`: +4 or more very hard, +1 to +3 hard, -2 or less soft and
 /// easy). Perception only: nothing is drawn.
 pub fn make_lines(

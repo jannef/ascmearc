@@ -95,14 +95,39 @@ The description then adds:
 - what [salvage](salvage.md) would give of it if every check went well (for small things, of
   [enough of them](salvage.md#small-things-and-stacks)), or that nothing in it is worth saving;
 - for arms and armour, how many more improvements [the anvil](altars-forges-springs.md#forges)
-  (for metal) or a knife (for wood) could still give it, or that it is damaged (and, with
-  [Make do and mend](class-craftsperson.md#make-do-and-mend), that your own hands could mend it);
+  (for metal) or a knife (for wood) could still give it, or that it is damaged (and that your own hands could
+  [mend it](#mending-in-the-field));
 - a line when its main material is hard or soft to work.
 
 It never tells you the odds, or how often a smith has worked the piece before. With the
 craftsperson's [Waste not](class-craftsperson.md#waste-not) it counts the three quarters salvage
 then gives back. How many [enchantments an item can bear](magic-items.md#capacity) is told by
 [Appraise](skills.md#skill-appraise), not by this.
+
+## Mending in the field
+
+Anyone trained in a craft can mend a [damaged](materials.md#item-damage) thing that craft works,
+anywhere, with no anvil and no tools: **Make do and mend**. Choose it in the
+[abilities menu](abilities.md#the-abilities-menu) (under Skills), then the item. It takes ten
+minutes. If something comes into view, you stop, the item is untouched, and the time is lost.
+
+The craft is the one that works the item's main material (see
+[Which skill makes what](#which-skill-makes-what)): Metalcraft mends a steel sword, Woodcraft a
+quarterstaff. Untrained in that craft, you cannot mend it.
+
+When the time is up you make one check: 2d12, plus the [modifier](stats.md#modifiers) of the
+craft's stat (Strength for metal, Dexterity for wood and leather), plus what the craft skill
+gives you, plus your [talents](talents.md) for checks of that stat, against 10 plus the
+material's work. A steel sword is 10 to beat, mithril 14, wood 9.
+
+- **Made:** the damage is gone. The improvements it lost stay lost, and the next attempt at an
+  anvil is just as hard as it would have been.
+- **Failed:** nothing happens to it. It stays damaged, and you can try again.
+
+It never destroys anything. You cannot mend something you wear or wield (take it off first), a
+[protected](materials.md#protected-items) item, goods you have not paid for, or something of a
+material no craft works, like cloth or glass. The check may earn the craft a
+[training mark](skills.md#improving-a-skill).
 
 ## Crafting trains your stats
 
@@ -112,8 +137,8 @@ the stat its check uses: 40 % of the time it earns that stat a training mark. Fo
 [Woodcraft](skills.md#skill-woodcraft), [fletching](skill-uses.md#fletching), whittling, [cutting and setting gems](gem-cutting.md), and
 [rigging a trap](traps.md#rigging-traps). A [brew](recipes-alchemy.md) trains [Intelligence](stats.md#stat-intelligence), and so does
 [making out a scroll](scrolls.md#making-out-a-scroll). [Enchanting](enchanting.md) trains [Willpower](stats.md#stat-willpower).
-[Make do and mend](class-craftsperson.md#make-do-and-mend) trains the stat of the craft that
-works the thing's material, and setting up a [field forge](class-craftsperson.md#field-forge)
+[Mending in the field](#mending-in-the-field) trains the stat of the craft that
+works the thing's material, and setting up a [field forge](altars-forges-springs.md#the-makeshift-anvil)
 trains Strength. Work that is interrupted trains nothing. [Salvage](salvage.md) trains no stat.
 
 A [craftsperson](class-craftsperson.md) works their trades better than anyone, and their class

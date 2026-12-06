@@ -53,41 +53,13 @@ well-to-do burgher at the Gæsthūs in Cēaptūn who commissions Fine work from 
 trades, one piece at a time, hands over the stock for it, and pays its full worth on delivery.
 See [The patron](patron.md).
 
-### Make do and mend
-
-Make do and mend (from level 18) mends a
-[damaged](materials.md#item-damage) thing you carry, anywhere, with no anvil and no tools. Choose
-it in the [abilities menu](abilities.md#the-abilities-menu), then the item. It takes ten
-minutes. If something comes into view, you stop, the item is untouched, and the time is lost.
-
-When the time is up you make one check: 2d12, plus the [modifier](stats.md#modifiers) of the
-stat of the [craft that works](crafting.md#which-skill-makes-what) the item's main material (Strength for
-metal, Dexterity for wood and leather), plus what that craft skill gives you, plus your
-[talents](talents.md) for checks of that stat, against 10 plus the material's
-[work](crafting.md#which-skill-makes-what). Untrained in the craft, the skill adds nothing.
-A steel sword is 10 to beat, mithril 14, wood 9.
-
-- **Made:** the damage is gone. The improvements it lost stay lost, and the next attempt at an
-  anvil is just as hard as it would have been.
-- **Failed:** nothing happens to it. It stays damaged, and you can try again.
-
-It never destroys anything. You cannot mend something you wear or wield (take it off first), a
-[protected](materials.md#protected-items) item, goods you have not paid for, or something of a
-material no craft works, like cloth or glass. If you are trained in the craft, the check may earn
-it a [training mark](skills.md#improving-a-skill).
-
-### Field forge
-
-Field forge (from level 32) makes an anvil wherever you are: a
-[makeshift anvil](altars-forges-springs.md#the-makeshift-anvil) from one ingot and an hour's work.
-
 ### Quick hands
 
 From level 40 a craftsperson has **Quick hands**: every craft takes half its time. That is every
 [recipe](crafting.md#the-recipes) (an [enchanting](enchanting.md) too), a temper at [the anvil](altars-forges-springs.md#forges), a
 [whittle](skill-uses.md#whittling), [cutting and setting a gem](gem-cutting.md),
-[salvage](salvage.md), [Make do and mend](#make-do-and-mend),
-[Field forge](#field-forge), and [rigging a trap](traps.md#rigging-traps). A long sword takes half as long to forge, and salvage five
+[salvage](salvage.md), [mending in the field](crafting.md#mending-in-the-field), a
+[field forge](altars-forges-springs.md#the-makeshift-anvil), and [rigging a trap](traps.md#rigging-traps). A long sword takes half as long to forge, and salvage five
 minutes instead of ten. A ranger's [Fletcher](class-ranger.md#talent-fletcher) halves arrows too, and
 the two together make them in a quarter of the time. Gathering herbs, foraging, scribing, and
 deciphering are not crafts and take as long as ever. The times the game shows are the halved
