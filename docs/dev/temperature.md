@@ -35,7 +35,7 @@ without the effect, so other runs hash as before), the first one unsaid, and com
 band `say`s its `slower` line (from a quicker band) or `faster` line (from a slower one), which
 stops a rest. The bands (−25 % below 0 °C, −10 % below 10, plain below 25, +10 % below 35, +20 %
 above) and lines are data; the wiki states them (`wiki/src/temperature.md` "Cold-blooded", and the
-generated racial talents table). The same talent wades still, running, and shallow water as a
+generated racial talents table). The same talent wades still, running, and shallow water (all three depths) as a
 stone floor, price and noise (`terrain_as` with `noise`), but not deep water: that stays a Swim
 check (docs/dev/progression.md). Tests: `world/character/cold_blood_tests.rs`.
 

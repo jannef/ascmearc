@@ -77,6 +77,17 @@ over the size, every cell's terrain id by name, and the `ground` entries) agains
 values. When one fails, bump the version and put the new hashes in the test. The rock chunk's
 hash joins them with O14, which makes the rock chunk.
 
+**Shallow water's depths** (#3148; `mapgen/shallows.rs`, tests `mapgen/shallows_tests.rs`): the
+generators lay `shallow_water`, and once a level is made and validated (`local::make` before it
+returns, a branch floor before `Terrain::floor`) `shallows::grade` regrades each cell of it by its
+eight neighbours: beside deep water (`swim`) `thigh_deep_water`, else beside anything that is not
+water (no `swim`, no `freeze`) `shallow_water`, else `knee_deep_water`. A neighbour off the map
+counts for nothing, so the grade reads only the level's own terrain. The three differ only in
+their look and name (`data/terrain/130-` to `132-`): the same move cost, noise, freezing (ice
+keeps the terrain it covers, `Ice::water`), and the talents' `terrain_as` lists name all three.
+Hand-made levels keep what their maps say; a vault stamped into a generated level is graded with
+it.
+
 A hand-made level with no danger draws nothing (every branch floor has one, #2067). On a
 branch with a danger the initial population follows (`mapgen/population.rs`, stream
 `population/<level id>`; `docs/dev/creatures.md`: its own folk, now and then a stray from every

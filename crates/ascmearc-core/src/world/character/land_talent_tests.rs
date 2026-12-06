@@ -358,3 +358,15 @@ fn a_beast_friend_sees_animals_as_neutral() {
         assert_eq!(view.stance(seen), Stance::Neutral);
     }
 }
+
+#[test]
+fn a_swimmer_wades_the_deeper_shallows_as_they_walk() {
+    let mut w = world("fen");
+    let player = w.player_id();
+    give(&mut w, "swimmer");
+    let price = |w: &World, id: &str| w.step_price(player, terrain(w, id), false);
+    let floor = price(&w, "floor");
+    for id in ["knee_deep_water", "thigh_deep_water"] {
+        assert_eq!(price(&w, id), floor, "{id}");
+    }
+}

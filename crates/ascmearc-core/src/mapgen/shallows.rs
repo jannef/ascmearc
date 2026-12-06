@@ -1,0 +1,64 @@
+//! Shallow water in three depths (#3148). The generators lay `shallow_water`; last, [`grade`]
+//! makes each cell of it as deep as what lies around it says: beside deep water the deepest
+//! shallows (`thigh_deep_water`), else beside anything but water the lightest (`shallow_water`),
+//! and between the two `knee_deep_water`. The three differ only in colour and name: every rule
+//! treats them alike (the same move cost, noise, freezing, and talents' `terrain_as` lists).
+//!
+//! It reads only the level's own terrain, so it is a pure function of the level; a neighbour off
+//! the map counts for nothing (a square's edge is graded by the cells inside it).
+
+use crate::content::{Content, TerrainId};
+use crate::geom::Dir;
+use crate::grid::Grid;
+
+/// The shallows from the shore out: the terrain the generators lay first.
+pub(crate) const DEPTHS: [&str; 3] = ["shallow_water", "knee_deep_water", "thigh_deep_water"];
+
+/// Grades every cell of `shallow_water` in `terrain` by its eight neighbours (above). Content
+/// without all three depths is left as it is.
+pub(crate) fn grade(terrain: &mut Grid<TerrainId>, content: &Content) {
+    let Some([light, mid, dark]) = depths(content) else {
+        return;
+    };
+    let deep = |t: TerrainId| content.terrain(t).swim;
+    let wet = |t: TerrainId| deep(t) || content.terrain(t).freeze.is_some();
+    let shallows: Vec<_> = (terrain.iter())
+        .filter(|(_, t)| **t == light)
+        .map(|(p, _)| p)
+        .collect();
+    for p in shallows {
+        // Only shallow cells change, and every depth stays wet and shallow, so the order of the
+        // cells never matters.
+        let around: Vec<TerrainId> = (Dir::ALL.iter())
+            .filter_map(|d| terrain.get(p.step(*d)).copied())
+            .collect();
+        let depth = if around.iter().any(|t| deep(*t)) {
+            dark
+        } else if around.iter().any(|t| !wet(*t)) {
+            light
+        } else {
+            mid
+        };
+        terrain.set(p, depth);
+    }
+}
+
+/// For tests written against what the generators lay: `t`, any depth of shallows read as
+/// `shallow_water`.
+#[cfg(test)]
+pub(crate) fn laid(t: TerrainId) -> TerrainId {
+    let content = &crate::test_support::CONTENT;
+    match depths(content) {
+        Some([light, mid, dark]) if t == mid || t == dark => light,
+        _ => t,
+    }
+}
+
+fn depths(content: &Content) -> Option<[TerrainId; 3]> {
+    let [a, b, c] = DEPTHS.map(|id| content.terrain_id(id));
+    Some([a?, b?, c?])
+}
+
+#[cfg(test)]
+#[path = "shallows_tests.rs"]
+mod tests;

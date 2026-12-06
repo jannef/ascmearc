@@ -62,6 +62,7 @@ mod room_loot;
 mod rooms;
 mod ruin;
 mod seals;
+mod shallows;
 mod shop;
 mod site;
 mod special;
@@ -96,7 +97,7 @@ pub use contents::{Shape, Terrain, contents};
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 4;
+pub const MAPGEN_VERSION: u32 = 5;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -908,6 +909,7 @@ fn terrain_counting(
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
             effort.plan = canvas.plan;
+            shallows::grade(&mut template.terrain, content);
             let floor = (pal, canvas.stamped, hollows);
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
