@@ -2,8 +2,9 @@
 //! whole, kept per chunk in a world-sized level. A dense level (every level today) has one
 //! record, its own ([`LevelState::record`]); a chunked one has its own too, and one for each chunk
 //! made ([`LevelState::chunks`]). A rule that asks which place a cell is reads the record at it
-//! ([`LevelState::record_at`]): danger and spawning do (S2); the rest still read the level's own
-//! (S3, §13).
+//! ([`LevelState::record_at`]): danger and spawning (S2); the ambient light, the sky and the
+//! weather, the temperature and the ice, arrival lines, and reach and kill quests (S3, §13;
+//! `docs/dev/overworld.md` "Chunks").
 //!
 //! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded), or **loaded**
 //! (its cells in the level's grids) ([`LevelState::residency`]).

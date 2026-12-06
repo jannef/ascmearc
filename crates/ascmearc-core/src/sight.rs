@@ -247,7 +247,9 @@ pub(crate) fn light_but(
         }
         _ => Light::DARK,
     };
-    let ambient = eye.perceive(level.record.ambient.saturating_add(night));
+    // The ambient light of the place the player is in, as their perception has it.
+    let here = level.record_at(state.player().pos);
+    let ambient = eye.perceive(here.ambient.saturating_add(night));
 
     let bounce = if bounce {
         let tint = |q: Pos| {

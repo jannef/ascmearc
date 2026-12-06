@@ -159,10 +159,14 @@ impl World {
         let Some(burn) = (level.terrain_at(p)).and_then(|t| self.content.terrain(t).burn) else {
             return;
         };
+        // A place's own weather (a castle's roof's) is its own; the run's is the same over every
+        // other place, and is looked up once.
         let weather = if self.sheltered(p) {
             Weather::Clear
+        } else if let Some(own) = self.content.level_weather(self.place_at(p)) {
+            own
         } else {
-            *open.get_or_insert_with(|| self.weather_at(since))
+            *open.get_or_insert_with(|| self.weather_at(p, since))
         };
         let at = since + Duration::seconds(u64::from(burn.catch.under(weather)));
         let level = self.state.current_mut();
@@ -170,21 +174,23 @@ impl World {
         level.burn_due.insert((at, p));
     }
 
-    /// Whether cell `p` of the current level is out of the weather: below ground, or under a
-    /// roof (its terrain's, or the ground a feature on it stands on).
+    /// Whether cell `p` of the current level is out of the weather: below ground (its place's,
+    /// [`crate::world::LevelState::record_at`]), or under a roof (its terrain's, or the ground a
+    /// feature on it stands on).
     fn sheltered(&self, p: Pos) -> bool {
         let level = self.state.current();
         let roofed = |t: Option<crate::content::TerrainId>| {
             t.is_some_and(|t| self.content.terrain(t).roofed)
         };
-        !level.record.kind.is_sky_exposed()
+        !level.record_at(p).kind.is_sky_exposed()
             || roofed(level.terrain_at(p))
             || roofed(level.ground_at(&self.content, p))
     }
 
-    /// The weather under the open sky at `at` (the dev override while it lasts).
-    fn weather_at(&self, at: GameTime) -> Weather {
-        let over = (self.state).weather_over(&self.content, &self.state.current_level);
+    /// The weather under the open sky over cell `p` at `at`: its place's own, else the run's
+    /// (the dev override while it lasts).
+    fn weather_at(&self, p: Pos, at: GameTime) -> Weather {
+        let over = (self.state).weather_over(&self.content, self.place_at(p));
         weather::weather_at(self.state.seed, at, self.content.climate(), over.as_ref())
     }
 
@@ -194,7 +200,7 @@ impl World {
         if self.sheltered(p) {
             Weather::Clear
         } else {
-            self.weather_at(self.state.time)
+            self.weather_at(p, self.state.time)
         }
     }
 

@@ -48,7 +48,9 @@ until }`) lives in the world state: the dev action's (`Action::SetWeather`, `wea
 `Override::new`) or a spell's (Cloudburst, `[spell.effect] weather`, an hour,
 `Override::lasting`; docs/dev/spells.md "Small rules"), each holding from `since` to `until`. The clouds apply in `Sky::at(time, moons, conditions)`, and
 nowhere else (rounded up, so `is_up`/`shines` never change); `Sky::clear` is the sky without them;
-`WorldState::sky` is the sky of the moment for perception and creature sight alike.
+`WorldState::sky` is the sky of the moment for perception and creature sight alike, over the
+place the player is in (`WorldState::here`: the level's record, or on a chunked level the
+player's chunk's; `docs/dev/overworld.md` "Chunks").
 Perception knows the weather only on sky-exposed levels (`Sky::conditions`,
 `PerceptionView::weather`); `World::perceive` compares it with the previous snapshot's and says the
 change (`weather_news`: rain starting or growing heavier `say`s, which stops a rest; the rest

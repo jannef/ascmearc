@@ -779,12 +779,13 @@ impl World {
         Some(target)
     }
 
-    /// Whether the player stands under the open sky: a level under the sky, and no roof over
-    /// their cell (whatever the clouds and the hour).
+    /// Whether the player stands under the open sky: a place under the sky
+    /// ([`crate::world::WorldState::here`]), and no roof over their cell (whatever the clouds and
+    /// the hour).
     pub(super) fn under_open_sky(&self) -> bool {
         let level = self.state.current();
         let here = self.player_pos();
-        level.record.kind.is_sky_exposed()
+        self.state.here().kind.is_sky_exposed()
             && (level.terrain.get(here)).is_some_and(|t| !self.content.terrain(*t).roofed)
     }
 
