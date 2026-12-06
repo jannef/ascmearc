@@ -15,12 +15,12 @@ use ascmearc_core::combat::Category;
 use ascmearc_core::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
     CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Invisible, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Stance, Takes, harms_an_area, price, spoken,
+    NaturalAttack, OnHit, Species, Stance, Takes, harms_an_area, price, spoken,
 };
 use ascmearc_core::geom::Pos;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::skills::Effect;
-use ascmearc_core::stats::Stat;
+use ascmearc_core::stats::{AVERAGE, Stat};
 use ascmearc_core::text::article;
 use ascmearc_core::world::{Actor, ActorId, ActorKind};
 use std::fmt::Write as _;
@@ -53,6 +53,8 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("creature-surprise.md", creature_surprise),
     ("creature-senses.md", creature_senses),
     ("creature-size.md", creature_size),
+    ("creature-species.md", creature_species),
+    ("creature-species-rules.md", creature_species_rules),
     ("creature-grades.md", creature_grades),
     ("creature-grade-words.md", creature_grade_words),
 ];
@@ -1451,6 +1453,85 @@ pub(super) fn creature_size(content: &Content) -> String {
         );
     }
     by_family(content, &out)
+}
+
+/// Each creature's species table (docs/design/polymorph.md §1): its six stat adjustments, its hit
+/// points (and mana, where it has any), and its kin talents; a type of a race shows the race's
+/// and names it.
+pub(super) fn creature_species(content: &Content) -> String {
+    let stats: String = Stat::ALL
+        .iter()
+        .map(|s| format!(" {} |", stat_abbrev(s)))
+        .collect();
+    let mut out = format!(
+        "{}| Creature |{stats} Hit points | Kin |\n|---|{}:---:|---|\n",
+        super::util::stat_key(),
+        ":---:|".repeat(Stat::COUNT)
+    );
+    for (id, c) in listed(content) {
+        let Some(table) = content.species(Species::Type(id)) else {
+            continue;
+        };
+        let adjustments: String = (table.stats.iter())
+            .map(|(_, v)| format!(" {} |", super::character::adjustment(v)))
+            .collect();
+        let hp = match table.mana {
+            0 => table.hp.to_string(),
+            mana => format!("{}, mana {mana}", table.hp),
+        };
+        let kin = match &c.race {
+            Some(race) => format!("{} race", link(Term::Race, race, &table.name)),
+            None => {
+                let talents: Vec<String> = (table.talents.iter())
+                    .filter_map(|t| content.talents().id(t))
+                    .map(|t| {
+                        let def = content.talents().get(t);
+                        super::talents::talent_link(content, &def.id, &def.name)
+                    })
+                    .collect();
+                dash(&talents)
+            }
+        };
+        let _ = writeln!(
+            out,
+            "| {} |{adjustments} {hp} | {kin} |",
+            link(Term::Creature, &c.id, &capital(&c.name)),
+        );
+    }
+    by_family(content, &out)
+}
+
+/// How a creature type's species table is derived (`data/rules/polymorph.toml` `[derive]`), in
+/// words for the sentences on Creatures in numbers: `stats` (what a stat adjustment is), `hp`
+/// (the share of the type's hit points, capitalised: it opens a sentence), and `mana`.
+pub(super) fn creature_species_rules(content: &Content) -> String {
+    let rules = content
+        .species_rules()
+        .expect("data/rules/polymorph.toml derives the species tables");
+    let share = |percent: u16| match percent {
+        25 => "a quarter".to_string(),
+        50 => "half".to_string(),
+        75 => "three quarters".to_string(),
+        100 => "all".to_string(),
+        p => format!("{p}%"),
+    };
+    let stats = match rules.stat_percent {
+        100 => format!("its own score less the average of {AVERAGE}"),
+        p => format!("{p}% of its own score less the average of {AVERAGE}"),
+    };
+    // Between anchors, so the page includes the words inline, without the file's header.
+    let mut out = String::new();
+    for (anchor, words) in [
+        ("stats", stats),
+        ("hp", capital(&share(rules.hp_percent))),
+        ("mana", share(rules.mana_percent)),
+    ] {
+        let _ = writeln!(
+            out,
+            "<!-- ANCHOR: {anchor} -->\n{words}\n<!-- ANCHOR_END: {anchor} -->"
+        );
+    }
+    out
 }
 
 /// The creatures with a craft for surprise, by name: their Stealth with the Hide (and Quiet) it

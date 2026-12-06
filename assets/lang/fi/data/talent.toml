@@ -627,6 +627,12 @@ description = { text = "Yksi taikuuden koulukunta tai yksi alkuaine vastaa järk
 [keen_searcher]
 description = { text = "Etsit tarkemmin ja ruudun kauempaa.", of = "7117c1" }
 
+[kin_beast]
+description = { text = "Eläimet pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "aef22f" }
+
+[kin_vermin]
+description = { text = "Syöpäläiset pitävät sinua yhtenä omistaan: ne jättävät sinut rauhaan, kunnes käyt jonkin niiden lajisen kimppuun.", of = "f73cd0" }
+
 [kindled]
 description = { text = "Tuli palaa sinulle mielellään ja puree sinua vähemmän: lyhtysi valaisee ruudun kauemmas.", of = "040cc7" }
 

@@ -22,6 +22,13 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Everything a run starts with is known by type (scrolls, potions, wands, rods). Starting magic items are unidentified.
 - A run on the scenario's own character starts with the scenario's pack alone: no kit, no story, no creation picks.
 
+## Species
+
+- Every species has a racial table (docs/design/polymorph.md §1): a race's is its entry in `data/races.toml`; every creature type's is derived from the type when the content loads, in the same shape, deterministic and never stored. A type of a race (drow, duergar, the townsfolk) has that race's table.
+- A derived table: each stat adjustment is the type's score less 10, times a percent; hit points and mana are a percent of the type's own, rounded to the nearest (a half up); size, eyes, natural armour, and resistances are the type's; its talents are the kin talents of its groups (beasts, vermin), each making creatures of the group neutral until one of them is attacked. The percents and the kin table are data (`data/rules/polymorph.toml`).
+- A race may name tags its body adds to its creature type's (what a template needs).
+- Only the wiki shows the tables (Creatures in numbers).
+
 ## Birth sign
 
 - Every year has an animal (12) and an element (5); both advance on the new year, so every pair comes once in a 60-year great cycle. The sign is the birth year's; the player never chooses it.
