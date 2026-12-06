@@ -521,8 +521,14 @@
 #                                 `unholy` dice more on a creature rules/smite.toml calls unholy, and
 #                                 the `aim` stat's modifier added to hit (its cost is the
 #                                 talent's `resource`: zeal)
-#   holy_wrath { dice }           every blow, shot, or throw that hits an unholy target rolls the
-#                                 dice more, of its kind, resisted but never soaked
+#   holy_wrath { dice, stamina, mana, status }   the active Holy wrath (`use:holy_wrath`), a
+#                                 toggle: on, the `status` (a wait's time; refused, free, without a
+#                                 turn's price), off again for no time. Each tick of the status (a
+#                                 base turn) takes `stamina` and `mana`, and it ends when either
+#                                 cannot be paid. While on, a melee attack strikes every hostile
+#                                 beside (Whirl's loop), and every blow, shot, or throw that hits
+#                                 an unholy target rolls the dice more, of its kind, resisted but
+#                                 never soaked
 #   roundhouse                    the active Roundhouse (`use:roundhouse`, one kick's time; what
 #                                 it costs is the talent's `resource`: two stamina): a kick at every
 #                                 hostile beside it, clockwise from the north
