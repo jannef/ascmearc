@@ -376,15 +376,14 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A gnome wizard at Intelligence 19 (Keen) with Empower (level 32; the spell scaling design
-    // §11): the rolls up their ladders and a rung more, Magic missile selected, its reach in the
-    // description line.
+    // A gnome wizard at Intelligence 19 (Keen) of level 32 (the spell scaling design §11): the
+    // rolls up their ladders, Ray of frost selected, its reach in the description line.
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
         character: Some("gnome,male,wizard"),
         actions: "xp:508878 levelup:auto afflict:keen",
         screen: Some("abilities"),
-        keys: Some("Down Down Down Down"),
+        keys: Some("Down Down Down"),
         ..BASE
     },
     // A silenced witch (the spell components design §4, §12): each spell's components dim after

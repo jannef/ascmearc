@@ -141,12 +141,12 @@ mod tests {
 
     use crate::test_support::CONTENT as BUILTIN;
 
-    /// A wizard at Intelligence 19 with Empower and Sure hand, knowing a harm, a heal, and a
+    /// A wizard at Intelligence 19 with Brimming and Sure hand, knowing a harm, a heal, and a
     /// buff besides the class's.
     fn grown() -> World {
         let mut w = world_with(BUILTIN.clone(), "wizard");
         super::super::cast_tests::scores(&mut w, &[(Stat::Intelligence, 19)]);
-        for id in ["empower", "sure_hand"] {
+        for id in ["brimming", "sure_hand"] {
             w.player_mut().talents.take(id, None);
         }
         for spell in ["fireball", "cure_wounds", "haste"] {
@@ -190,10 +190,10 @@ mod tests {
             (view.own_spell_roll(sp(id)))
                 .map(|r| crate::test_support::english_of(&BUILTIN, &r.text))
         };
-        // Fireball at Intelligence 19: rung 3 by stats (10d6), Empower a rung more (10d6+2).
+        // Fireball at Intelligence 19: rung 3 by stats (10d6), Brimming a die more (11d6).
         assert_eq!(
             text("fireball").as_deref(),
-            Some("10d6+2 fire, burns one in four")
+            Some("11d6 fire, burns one in four")
         );
         assert_eq!(text("cure_wounds").as_deref(), Some("3d6 healed"));
         assert_eq!(text("haste"), None, "a buff rolls nothing");
@@ -213,7 +213,7 @@ mod tests {
         let spells = value["spells"].as_array().expect("spells");
         let of = |id: &str| (spells.iter()).find(|s| s["id"] == id).expect(id);
         let fireball = of("fireball");
-        assert_eq!(fireball["roll"], "10d6+2 fire, burns one in four");
+        assert_eq!(fireball["roll"], "11d6 fire, burns one in four");
         assert_eq!(fireball["damage_type"], "fire");
         assert_eq!(fireball["reach"]["radius"], 2);
         assert!(fireball["reach"]["range"].is_number());

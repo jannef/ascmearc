@@ -3,31 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (construct).
- Y┌─ Abilities ─────────────────────────────────────────────────────────────────────── Page 1/2 ─┐
-  │                                                                                              │
-  │ Class                                                                                        │
-  │   a  Knock                no lock beside you                                                 │
-  │   b  Scribe               a scroll of a spell you know                                       │
-  │ Faith                                                                                        │
-  │   c  Pray                 you have no god yet                                                │
-  │ Spells                                                                                       │
-  │   d  Burning hands VS     4d4+2 fire, burns one in four, 5 mana, aimed                       │
-  │   e  Ray of frost VS      2d8 cold, numbs, 3 mana, aimed                                     │
-  │ > f  Magic missile VS     6d4+1 force, 3 mana, aimed                                         │
-  │   g  Arcane bolt VS       6d6+4 force, shoves on a big hit, 9 mana, aimed                    │
-  │   h  Blink S              5 mana                                                             │
-  │   i  Glamour VS           7 mana                                                             │
-  │   j  Shatter VS           6d6+4 force, shoves on a big hit, 12 mana, aimed                   │
-  │   k  Chain lightning VSM  12d6+3 electricity, may arc, conducts, 18 mana: no gem fine enough │
-  │ Skills                                                                                       │
-  │   l  Decipher             no unknown scroll                                                  │
-  │   m  Heal                 nothing to treat                                                   │
-  │   n  Jewelcraft…                                                                             │
-  │   o  Salvage              on something you carry                                             │
-  │                                                                                              │
-  │ A dart of force that weaves past everyone in its way to strike the creature you aim at, and  │
-  │ never misses. Range 8.                                                                       │
-  │                                                                                              │
-  │                                                                                              │
-  │ a-o or Enter use   > < page   Esc close                                                      │
-  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+ Your thoughts run keen and clear.
+               ┌─ Abilities ───────────────────────────────────────────────────────┐
+               │                                                                   │
+               │ Class                                                             │
+               │   a  Knock             no lock beside you                         │
+               │   b  Scribe            a scroll of a spell you know               │
+               │ Faith                                                             │
+               │   c  Pray              you have no god yet                        │
+               │ Spells                                                            │
+               │   d  Burning hands VS  4d4 fire, burns one in four, 6 mana, aimed │
+               │ > e  Ray of frost VS   2d8 cold, numbs, 4 mana, aimed             │
+               │   f  Glamour VS        8 mana                                     │
+               │ Skills                                                            │
+               │   g  Decipher          no unknown scroll                          │
+               │   h  Heal              nothing to treat                           │
+               │   i  Jewelcraft…                                                  │
+               │   j  Salvage           on something you carry                     │
+               │ Weapon skills                                                     │
+               │   k  Shield bash       you hold no shield                         │
+               │                                                                   │
+               │ A thin ray of cold toward a place you aim at: it strikes the      │
+               │ first creature in its way, if it hits. Range 6.                   │
+               │                                                                   │
+               │                                                                   │
+               │                                                                   │
+               │ a-k or Enter use   Esc close                                      │
+               └───────────────────────────────────────────────────────────────────┘

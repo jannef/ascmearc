@@ -218,7 +218,7 @@ mod tests {
     use ascmearc_core::character::CharacterSpec;
     use std::sync::Arc;
 
-    /// A wizard of level 18: four spells.
+    /// A witch of level 18: eight spells (a wizard learns no more past level 1, #3112).
     const LEVELLED: &str = "xp:200000 levelup:auto";
 
     fn world(scenario: &str, character: &str, actions: &str) -> World {
@@ -251,22 +251,22 @@ mod tests {
     }
 
     #[test]
-    fn a_wizard_sees_mana_styles_and_spells_in_order() {
-        let world = world("showcase", "human,female,wizard", LEVELLED);
+    fn a_caster_sees_mana_styles_and_spells_in_order() {
+        let world = world("showcase", "human,female,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 120, 50);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));
         assert!(find(&text, " Magic ").contains('─'));
         assert!(find(&text, "Mana ").contains('/'));
-        assert!(at("Mana ") < at("Spells") && at("Spells") < at("Magic missile"));
-        assert!(at("Evocation").is_none(), "no schools: {text:#?}");
+        assert!(at("Mana ") < at("Spells") && at("Spells") < at("Flay"));
+        assert!(at("Necromancy").is_none(), "no schools: {text:#?}");
         assert!(
             at("Sniper").is_none(),
             "the caster styles are the Skills screen's"
         );
         // A spell's row is the abilities menu's: its roll, its mana, aimed.
-        let missile = find(&text, "Magic missile");
-        assert!(missile.contains(" mana, aimed"), "{missile}");
+        let flay = find(&text, "Flay");
+        assert!(flay.contains(" mana, aimed"), "{flay}");
         assert!(find(&text, "Esc close").contains("Esc close"));
         assert!(at(&ui(T::NO_SPELLS)).is_none());
     }
@@ -284,34 +284,34 @@ mod tests {
 
     #[test]
     fn at_80_columns_the_names_give_way_to_a_long_detail() {
-        // #1910: Arcane bolt's detail was cut after a 24-column name column at 80 columns.
-        let world = world("showcase", "human,female,wizard", LEVELLED);
+        // #1910: a long detail was cut after a 24-column name column at 80 columns.
+        let world = world("showcase", "human,female,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
-        let bolt = "6d6 force, shoves on a big hit, 11 mana, aimed";
+        let burst = "6d6 necrotic, bites the wounded, 16 mana, aimed";
         let wide = drawn(&screen, 120, 50);
-        let row = find(&wide, "Arcane bolt");
+        let row = find(&wide, "Charnel burst");
         assert!(
-            row.contains(&format!("Arcane bolt             rank 1  {bolt}")),
+            row.contains(&format!("Charnel burst           rank 1  {burst}")),
             "{row}"
         );
         let narrow = drawn(&screen, 80, 50);
-        let row = find(&narrow, "Arcane bolt");
-        assert!(row.contains(bolt) && !row.contains('…'), "{row}");
+        let row = find(&narrow, "Charnel burst");
+        assert!(row.contains(burst) && !row.contains('…'), "{row}");
     }
 
     #[test]
     fn a_page_too_long_scrolls_and_closes_on_esc_or_enter() {
-        let world = world("showcase", "human,female,wizard", LEVELLED);
+        let world = world("showcase", "human,female,witch", LEVELLED);
         let mut screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 80, 8);
         let has = |text: &[String], needle: &str| text.iter().any(|l| l.contains(needle));
-        assert!(has(&text, "Mana ") && !has(&text, "Shatter"), "{text:#?}");
+        assert!(has(&text, "Mana ") && !has(&text, "Soulglass"), "{text:#?}");
         assert!(has(&text, "↑↓ scroll"));
         for _ in 0..60 {
             assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
         }
         let text = drawn(&screen, 80, 8);
-        assert!(has(&text, "Shatter") && !has(&text, "Mana "), "{text:#?}");
+        assert!(has(&text, "Soulglass") && !has(&text, "Mana "), "{text:#?}");
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
         assert_eq!(screen.handle(&Press::nav(Nav::Enter)), ScreenAction::Close);
         // Outside a run, and in tiny consoles, it draws without a panic.
