@@ -789,8 +789,8 @@ pub struct Content {
     /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); without it
     /// nobody salvages.
     salvage: Option<SalvageRules>,
-    /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); none
-    /// without the file, when Trapwright is not usable yet.
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`); none
+    /// without the file, when nobody rigs.
     rigs: Option<RigRules>,
     /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
     /// has a seal.

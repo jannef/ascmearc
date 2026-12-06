@@ -33,13 +33,15 @@ forge, P5), the forging wizard, and salvage. Material stock (the piece) is in
   check). The magic tests' exhaustive `skill_reader` names `world/turn/actor.rs` (`craft_modifier`)
   as its reader.
 - **One craft-check modifier** (#1670, #2593): every crafting check (Craft, Temper and Whittle,
-  Cut, Set, Enchant, Make do, Mine, Rig, Salvage, a crystal's salvage) adds
+  Cut, Set, Enchant, Make do, Mine, Salvage, a crystal's salvage) adds
   `World::craft_check(stat, skill)` (`world/crafting/craft.rs`) =
   `Actor::craft_modifier(content, stat, skill)` (`check_modifier(stat)`: the stat's modifier +
   `VigourMods::check`; + `skill_effect_of(skill, Effect::Craft)`) + `World::binding_boon(skill)`
   (a bound lure's boon of that skill: the jewelcraft lure's on every Jewelcraft check, salvage's
   gems included; no lure names Enchanting), then its own terms (Fletcher's). A "+X to every
-  crafting check" effect goes there, once. Every check's stat is data: a recipe's and Temper's
+  crafting check" effect goes there, once. A rig's check (Disable device's since #3125) adds the
+  same terms with the rigs' `effect` (`disarm`) in place of `craft`: `World::rig_modifier`
+  (`world/crafting/rig.rs`, `docs/dev/traps.md`). Every check's stat is data: a recipe's and Temper's
   and Whittle's its profession's (`craft_make::profession_stat`), Cut and Set the gem's
   (`World::gem_check`, `cut.rs`), salvage and Make do the material's profession's, mining's
   `mining.toml`, rigging's `rigs.toml`, enchanting's `rules/enchanting.toml`.

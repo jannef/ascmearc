@@ -1,9 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Deep
- lungs. You learn Hardy. You learn Healthy. You learn Unbowed. You learn Mighty kick. You --more--
+ Welcome to Showcase. Press ? for controls.
 
 
 
@@ -12,11 +11,12 @@ expression: "render(case, content.clone())"
 
 
 
-            ┌─ Trapwright: which trap? ────────────────────────────────────────────────┐
+
+            ┌─ Rig which trap? ────────────────────────────────────────────────────────┐
             │                                                                          │
             │ Traps                                                                    │
             │ > a - Tripwire    up to 3 arrows               (nothing to rig it with)  │
-            │   b - Stakes      a wood billet and a knife             about 5 minutes  │
+            │   b - Stakes      a wood billet and a knife    (nothing to rig it with)  │
             │   c - Pitfall     a digging tool ready          (no digging tool ready)  │
             │                                                                          │
             │ a-c or Enter rig   Esc back                                              │

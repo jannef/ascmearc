@@ -42,6 +42,10 @@ pub(super) fn abilities(content: &Content) -> String {
                 ),
                 None => sign_holders(content, active),
             },
+            // Rigging is the rigs' skill's (#3125), not a class's.
+            Ability::Class(ClassActive::Rig) => content.rigs().map_or(String::new(), |r| {
+                format!("everyone trained in {}", content.skill(r.skill).name)
+            }),
             Ability::Class(active) => class_holders(content, active),
             Ability::Spell(spell) => {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());

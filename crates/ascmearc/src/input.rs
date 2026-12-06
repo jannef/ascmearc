@@ -72,7 +72,7 @@ pub enum InputMode {
     /// Waiting for the way to the kept beast this stack goes on: Give, with more than one beside
     /// the player (the owner, #907 Q4; [`PerceptionView::kept_beside`]).
     GiveWay(usize),
-    /// Waiting for the way to rig this trap on: Trapwright, after the rig list (#1423).
+    /// Waiting for the way to rig this trap on: Rig a trap, after the rig list (#1423).
     RigWay(RigId),
     /// Asking how long to rest ([`REST_CHOICES`]).
     Rest,
@@ -373,7 +373,7 @@ impl Gameplay<'_> {
             **self.mode = InputMode::GiveWay(*item);
             return None;
         }
-        // The rig is chosen (Trapwright's list): the way is asked next.
+        // The rig is chosen (Rig a trap's list): the way is asked next.
         if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
             && let Some(rig) = game.world.content().rigs().and_then(|r| r.id(rig))
         {
@@ -431,7 +431,7 @@ impl Gameplay<'_> {
                     self.actions.write(PlayerAction(action));
                 }
             }
-            // The rig list asks which trap, then the way (the craftsperson's Trapwright).
+            // The rig list asks which trap, then the way (Rig a trap).
             (true, ability::Aim::Rig) => return Some(ScreenAction::Open(ScreenName::Rig)),
             // The scribe list asks which spell (the wizard's Scribe).
             (true, ability::Aim::Spell) => return Some(ScreenAction::Open(ScreenName::Scribe)),

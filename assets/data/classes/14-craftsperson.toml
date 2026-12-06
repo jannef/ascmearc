@@ -12,14 +12,14 @@ weapon_skills = { axes = 10 }
 creation_bonus = { count = 2, trees = ["crafts"] }
 # The level table (the craftsperson design §6): the trades' start and
 # an eye for the make at level 1; Waste not at 6, a patron at 12, Make do and mend at 18, Field forge at 32,
-# Quick hands at 40, Master's hand at 50, Maker's mark at 60.
+# Quick hands at 40, Master's hand at 50, Maker's mark at 60. Rigging traps is Disable device's
+# (data/rigs.toml; #3125), not the class's.
 abilities = [
     { level = 1, talent = "time_served" },
     { level = 1, talent = "eye_for_the_make" },
     { level = 6, talent = "waste_not" },
     { level = 12, talent = "patron" },
     { level = 18, talent = "make_do_and_mend" },
-    { level = 25, talent = "trapwright" },
     { level = 32, talent = "field_forge" },
     { level = 40, talent = "quick_hands" },
     { level = 50, talent = "masters_hand" },

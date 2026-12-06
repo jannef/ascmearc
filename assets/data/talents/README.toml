@@ -717,8 +717,6 @@
 #                                 `makeshift_anvil` for good; refused, no time, on the overworld,
 #                                 without an ingot, where the ground is not open, or where
 #                                 the anvil would cut the level's ways apart (#2671)
-#   rigs                          the active Trapwright: a trap rigged on a cell beside the player
-#                                 from what ../rigs.toml asks (`rig:tripwire:E`)
 #   make_do { seconds, difficulty }   the active Make do and mend (on a damaged stack carried,
 #                                 `use:make_do_and_mend:c`): after `seconds` of work, anywhere,
 #                                 a check by the stat of the profession that works its main
