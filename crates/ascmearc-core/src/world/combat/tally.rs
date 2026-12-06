@@ -225,6 +225,7 @@ impl World {
 
     /// Actor `id` has died: every grudge held against it ends.
     pub(in crate::world) fn grudges_end(&mut self, id: ActorId) {
+        // The whole map: grudges against its id, wherever they are held (§6.1).
         for actor in self.state.actors.values_mut() {
             if !actor.tallies.grudges.is_empty() {
                 actor.tallies.grudges.remove(&id);

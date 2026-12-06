@@ -695,9 +695,9 @@ impl World {
                 cast: None,
             });
         }
-        let level = self.state.current_level.clone();
-        let caught: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && a.id != player && cells.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let caught: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && cells.contains(&a.pos))
             .filter(|a| self.is_of_tags(a, &cast.def.effect.only_tags))
             .filter(|a| self.stands_on(a.pos, cast.def.effect.only_terrain))
             .filter(|a| self.sees_flash(a, cast.def.effect.only_sighted))

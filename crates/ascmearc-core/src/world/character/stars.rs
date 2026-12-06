@@ -157,9 +157,9 @@ impl World {
         let roll = burst
             .damage
             .roll(&mut draw!(self, "stars/burst/player"), burst.reroll);
-        let here = self.state.current_level.clone();
-        let caught: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == here && cells.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let caught: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && cells.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         for id in caught {

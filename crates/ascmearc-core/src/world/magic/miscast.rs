@@ -386,8 +386,9 @@ impl World {
             return Vec::new();
         };
         let (level, here) = (me.level.clone(), me.pos);
-        (self.state.actors.values())
-            .filter(|a| a.id != caster && a.level == level && a.hp > 0)
+        let ids = self.state.in_focus(&level);
+        (self.state.actors.of(&ids))
+            .filter(|a| a.id != caster && a.hp > 0)
             .filter(|a| a.pos.chebyshev(here) <= near)
             .filter(|a| self.clear_shot(here, a.pos, caster, a.id))
             .map(|a| (a.id, a.pos))

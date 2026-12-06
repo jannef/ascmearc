@@ -120,7 +120,8 @@ impl World {
         let Some(status) = self.content.status_id(STAGGERED) else {
             return;
         };
-        let beside: Vec<ActorId> = (self.state.actors.on_level(&level))
+        let near = self.state.in_focus(&level);
+        let beside: Vec<ActorId> = (self.state.actors.of(&near))
             .filter(|a| a.id != wearer && a.pos.chebyshev(pos) == 1 && !a.in_retinue())
             .map(|a| a.id)
             .collect();

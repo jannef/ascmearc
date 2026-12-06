@@ -52,8 +52,7 @@ impl WorldState {
         let mut actors = None;
         for (room, count) in halls {
             let actors: &Vec<(ActorId, Pos)> = actors.get_or_insert_with(|| {
-                (self.actors.values())
-                    .filter(|a| a.level == level.record.id)
+                (self.actors.of(&self.in_focus(&level.record.id)))
                     .map(|a| (a.id, a.pos))
                     .collect()
             });

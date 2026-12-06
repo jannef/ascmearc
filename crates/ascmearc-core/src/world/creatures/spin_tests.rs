@@ -132,15 +132,17 @@ fn an_ally_spins_nothing() {
     let (mut w, id) = hall();
     let at = w.state.actors[&id].pos;
     let player = w.state.player;
-    let ally = w.state.actors.get_mut(&id).expect("there");
-    ally.ally = Some(Ally {
-        master: player,
-        source: AllySource::Summoned { spell: None },
-        order: Order::Follow,
-        retinue: false,
-        until: None,
-        rooted: false,
-    });
+    w.state.actors.set_ally(
+        id,
+        Some(Ally {
+            master: player,
+            source: AllySource::Summoned { spell: None },
+            order: Order::Follow,
+            retinue: false,
+            until: None,
+            rooted: false,
+        }),
+    );
     rig_spin(&mut w, id, true);
     let before = draws(&w);
     let plan = w.spin_plan(id, crate::world::creatures::ai::Plan::Wait);

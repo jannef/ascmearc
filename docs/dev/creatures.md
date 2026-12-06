@@ -531,8 +531,9 @@ step, swap, teleport, and arrival) keep the index; `get_mut` and `values_mut` mu
 `level` or `pos` (a debug assertion after every action checks the index). `Actors::on_level(level)` gives a level's actors in id order, the order of the whole
 map filtered, so a scan moved to it decides the same. The scans a creature makes every turn
 use it (`actor_at`, sight's hostiles, routes and clear shots, strides, the scheduler, free
-blows on stepping, holds, hearers, the light cache, the rest's disturbers); the rarer ones still
-filter the whole map. The index is derived: the saved map is unchanged, and the index is built
+blows on stepping, holds, hearers, the light cache, the rest's disturbers); the rarer ones read
+it through focus too (#3097; `docs/dev/overworld.md` "Actors by chunk, and focus"), and only an
+id or identity link reads the whole map (`Actors::values`). The index is derived: the saved map is unchanged, and the index is built
 on load. `bench-turns` measures it with `l-1` (the deepest floor of a 40-floor cave branch,
 fresh) and `long` (the same floor after visiting the other 39, about 3,000 actors in the run).
 

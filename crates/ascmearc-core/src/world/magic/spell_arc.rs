@@ -121,9 +121,9 @@ impl World {
                 spread.bodies.len() - 1
             }
         };
-        let level = &self.state.current_level;
-        let waders: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == *level && !a.in_retinue())
+        let near = self.state.in_focus(&self.state.current_level);
+        let waders: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| !a.in_retinue())
             .filter(|a| !spread.struck.contains(&a.id) && spread.bodies[body].contains(&a.pos))
             .map(|a| a.id)
             .collect();
@@ -168,10 +168,9 @@ impl World {
         let level = self.state.current();
         let content = &self.content;
         let clear = |to: Pos| from.line_between(to).all(|p| !level.is_opaque(content, p));
-        let nearest = (self.state.actors.values())
-            .filter(|a| {
-                a.level == level.record.id && !a.in_retinue() && !spread.struck.contains(&a.id)
-            })
+        let near = self.state.in_focus(&level.record.id);
+        let nearest = (self.state.actors.of(&near))
+            .filter(|a| !a.in_retinue() && !spread.struck.contains(&a.id))
             .filter(|a| from.chebyshev(a.pos) <= spread.reach && clear(a.pos))
             .map(|a| (from.chebyshev(a.pos), a.id))
             .min();

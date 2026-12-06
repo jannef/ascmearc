@@ -286,7 +286,8 @@ impl World {
             return None;
         }
         let viewer = player.pos;
-        let near: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.record.id))
+        let ids = state.in_focus(&level.record.id);
+        let near: Vec<(ActorId, Pos)> = (state.actors.of(&ids))
             .filter(|a| a.pos.chebyshev(viewer) <= self.stop_within())
             .filter(|a| self.disturbs_rest(a))
             .map(|a| (a.id, a.pos))

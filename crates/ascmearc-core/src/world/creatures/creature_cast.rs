@@ -192,8 +192,9 @@ impl World {
         if hurt(me) {
             return Some(id);
         }
-        (self.state.actors.values())
-            .filter(|a| a.level == me.level && a.id != id && a.pos.chebyshev(me.pos) <= 1)
+        let near = self.state.in_focus(&me.level);
+        (self.state.actors.of(&near))
+            .filter(|a| a.id != id && a.pos.chebyshev(me.pos) <= 1)
             .filter(|a| self.stance(id, a.id) != Stance::Hostile && hurt(a))
             .map(|a| a.id)
             .next()
@@ -242,12 +243,9 @@ impl World {
 
     /// Whether any of `cells` holds a friend of creature `id`'s: someone else not hostile to it.
     fn friend_in(&self, id: ActorId, cells: &[Pos]) -> bool {
-        let level = &self.state.actors[&id].level;
-        (self.state.actors.values()).any(|a| {
-            &a.level == level
-                && a.id != id
-                && cells.contains(&a.pos)
-                && self.stance(id, a.id) != Stance::Hostile
+        let near = self.state.in_focus(&self.state.actors[&id].level);
+        (self.state.actors.of(&near)).any(|a| {
+            a.id != id && cells.contains(&a.pos) && self.stance(id, a.id) != Stance::Hostile
         })
     }
 
@@ -432,8 +430,9 @@ impl World {
                     cast: None,
                 });
             }
-            (self.state.actors.values())
-                .filter(|a| a.level == level && a.id != id && cells.contains(&a.pos))
+            let near = self.state.in_focus(&level);
+            (self.state.actors.of(&near))
+                .filter(|a| a.id != id && cells.contains(&a.pos))
                 .filter(|a| self.sees_flash(a, def.effect.only_sighted))
                 .map(|a| a.id)
                 .collect()

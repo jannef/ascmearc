@@ -115,10 +115,8 @@ pub(super) fn landing(
     // Within the level's margin (`world/turn/focus.rs`): the whole of a dense level.
     let bound = level.margin();
     let reached = super::landing::on_foot(level, start, bound, passable);
-    let taken: BTreeSet<Pos> = (state.actors.values())
-        .filter(|a| a.level == level.record.id)
-        .map(|a| a.pos)
-        .collect();
+    let near = state.in_focus(&level.record.id);
+    let taken: BTreeSet<Pos> = (state.actors.of(&near)).map(|a| a.pos).collect();
     let mut cells: Vec<Pos> = (bound.cells())
         .filter(|&p| {
             reached[p]

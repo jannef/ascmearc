@@ -93,9 +93,9 @@ impl World {
             new.hp = half;
             new.mind = mind;
             new.summoner = summoner;
-            new.ally = ally;
             new.split_from = Some(Split::Half);
         }
+        self.state.actors.set_ally(made, ally);
         if let Some(me) = self.state.actors.get_mut(&id) {
             me.hp = hp - half;
         }

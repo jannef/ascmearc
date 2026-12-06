@@ -20,6 +20,9 @@ use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::Area;
+use crate::world::{ActorId, WorldState};
+use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 /// How far outside the anchor's square the player may stand before the anchor moves (§5.2's H).
 pub(crate) const MARGIN: i32 = 20;
@@ -95,5 +98,16 @@ impl LevelState {
             area.min.x + area.width() / 2,
             area.min.y + area.height() / 2,
         )
+    }
+}
+
+impl WorldState {
+    /// The ids on level `level` whose chunk is in its focus ([`LevelState::focus_bound`]), in id
+    /// order: every one of the level's on a dense level, borrowed (`actors.rs`'s
+    /// `Actors::in_focus`). What acts, is struck, or is near someone reads this (§6.1); read the
+    /// actors with `Actors::of`.
+    pub(crate) fn in_focus(&self, level: &str) -> Cow<'_, BTreeSet<ActorId>> {
+        let focus = self.levels.get(level).and_then(LevelState::focus_bound);
+        self.actors.in_focus(level, focus)
     }
 }

@@ -35,6 +35,7 @@ pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content,
         let Speaker::Npc(npc) = &content.dialogue(*escort).speaker else {
             continue;
         };
+        // The whole map: the one waiting once a run, wherever it is (§6.1).
         if (state.actors.values()).any(|a| a.npc.as_deref() == Some(npc.as_str())) {
             continue;
         }

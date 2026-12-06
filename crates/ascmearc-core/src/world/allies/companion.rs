@@ -234,7 +234,7 @@ impl World {
         actor.faction_override = faction;
         actor.mind = crate::world::Mind::default();
         actor.patrol = None;
-        actor.ally = Some(crate::world::Ally {
+        let ally = crate::world::Ally {
             master: player,
             source: AllySource::Companion(CompanionData {
                 name: name.clone(),
@@ -246,7 +246,9 @@ impl World {
             retinue: false,
             until: None,
             rooted: false,
-        });
+        };
+        self.state.actors.set_ally(id, Some(ally));
+        let actor = self.state.actors.get_mut(&id)?;
         let after = actor.max_hp(&content);
         actor.hp += (after - before).max(0);
         Some(name)
@@ -344,8 +346,9 @@ pub(crate) fn smelt_within(
     nose: i32,
     wanted: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
 ) -> Vec<(ActorId, Pos)> {
-    let mut near: Vec<(i32, ActorId, Pos)> = (state.actors.values())
-        .filter(|a| a.level == me.level && a.id != me.id && !a.in_retinue())
+    let ids = state.in_focus(&me.level);
+    let mut near: Vec<(i32, ActorId, Pos)> = (state.actors.of(&ids))
+        .filter(|a| a.id != me.id && !a.in_retinue())
         .filter(|a| a.pos.chebyshev(me.pos) <= nose)
         .filter(|a| !a.effects.hides(content) && wanted(state, content, me, a))
         .map(|a| (a.pos.dist2(me.pos), a.id, a.pos))

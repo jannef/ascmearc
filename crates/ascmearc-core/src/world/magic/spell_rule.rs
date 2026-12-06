@@ -97,8 +97,9 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| p != here && level.is_opaque(&content, p);
         let cells = burst_cells(here, cast.reach.radius.unwrap_or(1), opaque);
-        let within: Vec<&Actor> = (self.state.actors.values())
-            .filter(|a| a.level == level.record.id && cells.contains(&a.pos) && !a.in_retinue())
+        let near = self.state.in_focus(&level.record.id);
+        let within: Vec<&Actor> = (self.state.actors.of(&near))
+            .filter(|a| cells.contains(&a.pos) && !a.in_retinue())
             .collect();
         let undead: Vec<ActorId> = (within.iter())
             .filter(|a| a.id != player && self.is_undead(a))
@@ -253,10 +254,8 @@ impl World {
     /// The free cells a blink from `here` may land on within `reach`, in cell order.
     pub(in crate::world) fn blink_cells(&self, here: Pos, reach: i32) -> Vec<Pos> {
         let level = self.state.current();
-        let taken: BTreeSet<Pos> = (self.state.actors.values())
-            .filter(|a| a.level == level.record.id)
-            .map(|a| a.pos)
-            .collect();
+        let near = self.state.in_focus(&level.record.id);
+        let taken: BTreeSet<Pos> = (self.state.actors.of(&near)).map(|a| a.pos).collect();
         // Never walled in (`fixtures/landing.rs`, #2644).
         let foot = self.foot_reach(here);
         let mut cells = Vec::new();
@@ -311,8 +310,9 @@ impl World {
                 && (level.terrain.get(p)).is_some_and(|t| !content.terrain(*t).roofed)
         };
         let fires: Vec<Pos> = level.fires.keys().copied().filter(|&p| open(p)).collect();
-        let wet: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level.record.id && !a.in_retinue() && open(a.pos))
+        let near = self.state.in_focus(&level.record.id);
+        let wet: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| !a.in_retinue() && open(a.pos))
             .map(|a| a.id)
             .collect();
         for p in fires {
@@ -337,9 +337,9 @@ impl World {
             return;
         };
         let (here, player) = (me.pos, me.id);
-        let level = self.state.current_level.clone();
-        let at: Vec<Pos> = (self.state.actors.values())
-            .filter(|a| a.level == level && a.id != player && !a.in_retinue())
+        let near = self.state.in_focus(&self.state.current_level);
+        let at: Vec<Pos> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && !a.in_retinue())
             .filter(|a| a.pos.dist2(here) <= radius2(senses.reach))
             .filter(|a| living(&content, a))
             .map(|a| a.pos)

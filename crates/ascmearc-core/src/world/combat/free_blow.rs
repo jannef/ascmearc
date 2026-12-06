@@ -235,7 +235,8 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
-        let behind: Vec<ActorId> = (self.state.actors.on_level(&me.level))
+        let near = self.state.in_focus(&me.level);
+        let behind: Vec<ActorId> = (self.state.actors.of(&near))
             // Who it leaves first: its talents are dear to read.
             .filter(|other| self.leaves(me, other, to) && self.free_blows_of(other).opportunist)
             .map(|other| other.id)
@@ -256,7 +257,8 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        let keepers: Vec<ActorId> = (self.state.actors.on_level(&me.level))
+        let near = self.state.in_focus(&me.level);
+        let keepers: Vec<ActorId> = (self.state.actors.of(&near))
             .filter(|other| other.id != id)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| self.gatekeeper_odds(other).is_some() || self.lies_in_wait(other, me))
@@ -394,8 +396,9 @@ impl World {
             .actor_or_fallen(fallen)
             .and_then(|a| turn(a.pos))
             .unwrap_or(0);
-        let (_, at) = (self.state.actors.values())
-            .filter(|other| other.id != striker && other.level == me.level)
+        let near = self.state.in_focus(&me.level);
+        let (_, at) = (self.state.actors.of(&near))
+            .filter(|other| other.id != striker)
             .filter(|other| other.pos.chebyshev(me.pos) == 1)
             .filter(|other| self.stance(striker, other.id) == Stance::Hostile)
             .filter_map(|other| Some(((turn(other.pos)? + 8 - start) % 8, other.id)))
