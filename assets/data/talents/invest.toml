@@ -1,11 +1,10 @@
-# The merchant's class ability from level 1 (Shrewd investor; #1407, #3041): passive. Anyone may
-# invest with Factor Wulfrun (../invest.toml, world/classes/invest.rs); this adds `value` basis
-# points to every week's return on the stake.
+# The merchant's class ability from level 1 (Invest; #1407, #3101): passive. Only its holder may
+# invest with the business partner, Factor Wulfrun (../invest.toml, world/classes/invest.rs).
 [[talent]]
 id = "invest"
-name = "Shrewd investor"
+name = "Invest"
 tree = "class"
 granted = true
-description = "You have a nose for a good venture: the gold you put to work with a business partner does better, week by week."
-effects = [{ kind = "invest_return", value = 10 }]
+description = "Factor Wulfrun in Cēaptūn puts your gold to work, as she does for no other. Week by week it grows, or now and then shrinks; the more the town owes you, the better it does."
+effects = [{ kind = "invest" }]
 systems = ["shops", "talk"]
