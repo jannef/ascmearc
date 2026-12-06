@@ -1,7 +1,7 @@
 //! Active weapon abilities in the world (the combat progression design §4.5, §4.6, §6; #564):
 //! each of the twelve on a hand-made fight, their costs (stamina spent after the refusals, time
 //! at the energy percent), the rows greyed short of stamina or not so held, Practised technique
-//! and Drillmaster, and the pool granted with the first active a rank teaches.
+//! and Armour-breaker, and the pool granted with the first active a rank teaches.
 
 use super::weapon_active::Aimed;
 use crate::ability::{Ability, Unavailable};
@@ -797,7 +797,7 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
 }
 
 #[test]
-fn practised_technique_cuts_the_time_and_drillmaster_the_stamina() {
+fn practised_technique_cuts_the_time() {
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_spear");
     values(&mut w, &[("spears", 90)]);
@@ -805,15 +805,11 @@ fn practised_technique_cuts_the_time_and_drillmaster_the_stamina() {
     let base = blow_price(&w);
     w.player_mut().talents.take("practised_technique", None);
     assert_eq!(w.active_price(lunge, base), base * 3 / 4);
-    w.player_mut().talents.take("drillmaster", None);
-    assert_eq!(w.state.player().weapon_stamina(w.content(), lunge), 2);
-    use_(&mut w, "use:lunge:E");
-    assert_eq!(stamina(&w), 12 - 2);
-    // Never below 1, nor half the action's time.
-    let false_lead = w.content().weapon_ability_id("false_lead").unwrap();
-    w.player_mut().talents.take("drillmaster", None);
-    assert_eq!(w.state.player().weapon_stamina(w.content(), false_lead), 1);
-    // Armour-breaker: Sunder 2 less.
+}
+
+#[test]
+fn armour_breaker_takes_two_off_sunder() {
+    let mut w = world("######\n#@.p.#\n######\n");
     let sunder = w.content().weapon_ability_id("sunder").unwrap();
     let before = w.state.player().weapon_stamina(w.content(), sunder);
     w.player_mut().talents.take("armour_breaker", None);

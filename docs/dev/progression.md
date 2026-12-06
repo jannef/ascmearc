@@ -315,7 +315,10 @@ talent's `resource`) are effects that `TalentEffect::active` maps to a `ClassAct
 menu shows; a holy power's talent may be held for a side (`side`, by the sign of the
 alignment: not held, it is not had, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
 what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class.
-A shared entry is one talent the tables
+A class-tree talent no table names is **parked** (#3009: the
+warrior's Champion, Battle rhythm, and Weapon mastery): `granted` keeps it off every pick list,
+so nobody gets it until a later source names it, and the wiki marks it as no class's
+(`xtask/src/wiki/talents.rs`, `by_system` and `needs_text`). A shared entry is one talent the tables
 name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Dodge missiles (`deflect_missiles`) is the
 ordinary Finesse talent, not on the ascetic's table (Stunning strike is its 12, #848). A talent cut,
 renamed, or merged into another needs nothing for saves: saves are pinned to the version that

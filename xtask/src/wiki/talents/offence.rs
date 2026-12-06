@@ -229,9 +229,6 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             "weapon actives take {}% time (never below half the action's price)",
             signed(value)
         ),
-        OffenceEffect::WeaponStamina { value, abilities } if abilities.is_empty() => {
-            format!("every weapon active costs {value} stamina less (at least 1)")
-        }
         OffenceEffect::WeaponStamina { value, abilities } => {
             let names: Vec<String> = (abilities.iter())
                 .map(|a| {

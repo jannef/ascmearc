@@ -2070,6 +2070,19 @@ systems = ["hit_points"]
         );
     }
 
+    /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
+    /// Drillmaster (#3009).
+    #[test]
+    fn a_weapon_stamina_naming_no_abilities_is_refused() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"weapon_stamina\", value = 1 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("missing field `abilities`"), "{e}");
+    }
+
     #[test]
     fn bad_prerequisites_and_effects_are_refused() {
         let bad = |body: &str| {

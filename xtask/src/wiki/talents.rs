@@ -423,6 +423,8 @@ pub(super) fn by_system(content: &Content) -> String {
     let mut out = String::from("| System | Talents |\n|---|---|\n");
     for (i, system) in systems {
         let mut names: Vec<String> = (book.of_system(ascmearc_core::content::SystemId(i)))
+            // A parked class talent (granted, on no table) is nobody's: left out.
+            .filter(|(_, t)| !parked(content, t))
             .map(|(_, t)| {
                 // A class's, a race's, or a birth sign's gift is marked: given, never picked.
                 let racial = book.tree_id("racial");
@@ -458,8 +460,17 @@ fn name(def: &TalentDef) -> String {
     }
 }
 
+/// A class-tree talent that no class's table names (#3009: Champion, Battle rhythm, Weapon
+/// mastery): kept in data, granted to nobody, picked by nobody.
+fn parked(content: &Content, def: &TalentDef) -> bool {
+    def.granted && content.talents().tree(def.tree).class && home_class(content, &def.id).is_none()
+}
+
 /// The prerequisites; "—" for none; a granted talent is never picked.
 pub(super) fn needs_text(content: &Content, def: &TalentDef) -> String {
+    if parked(content, def) {
+        return "given by nothing yet, never picked".into();
+    }
     if def.granted && content.talents().tree(def.tree).class {
         return "given by a class's table, never picked".into();
     }

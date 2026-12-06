@@ -14,8 +14,8 @@ expression: shown
   │ Weapons                                                                  │
   │   g  Long blades       20  ────  1d2+1                                   │
   │ Armour                                                                   │
-  │   h  Light armour      50  ────  (1d2+1)/2                               │
-  │   i  Heavy armour      50  ────  (1d2+1)/2                               │
+  │   h  Light armour      20  ────  1d2+1                                   │
+  │   i  Heavy armour      10  ────  1d2+1                                   │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │

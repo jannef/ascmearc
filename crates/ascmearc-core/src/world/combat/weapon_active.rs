@@ -9,8 +9,8 @@
 //! ([`Actor::holds_for`]: a weapon of its skill, its style's grip),
 //! short of stamina, while a status blocks the action it is, without the aim it asks, and by its
 //! own refusals (nobody hostile there, no room to lunge, nothing to shoot). Then it pays both its
-//! costs ([`World::pay_active`]): its stamina through `World::spend_resource` (less Drillmaster's
-//! and Armour-breaker's discounts and what of Ease takes off, [`Actor::weapon_stamina`], at least
+//! costs ([`World::pay_active`]): its stamina through `World::spend_resource` (less Armour-breaker's
+//! discount and what of Ease takes off, [`Actor::weapon_stamina`], at least
 //! 1), and its time: the price
 //! of the action it is (`attack_price` for a blow, so weapon speed, style, stance, and statuses
 //! count; `shot_price` for a shot; `wait` for a buff), priced before it is made, times its
@@ -78,7 +78,7 @@ impl Actor {
     }
 
     /// The stamina weapon active `id` costs it: its own, less its talents' discounts
-    /// (Drillmaster's for every active, Armour-breaker's for Sunder and Gap shot) and what it
+    /// (Armour-breaker's for Sunder and Gap shot) and what it
     /// wears takes off every active (of Ease's `active_stamina`, global: whatever piece holds
     /// it), at least 1.
     pub(crate) fn weapon_stamina(&self, content: &Content, id: WeaponAbilityId) -> u16 {
@@ -97,7 +97,7 @@ impl Actor {
             .filter(|(a, _)| *a == id)
             .map(|(_, v)| v)
             .sum();
-        u16::try_from((own - talents.offence.weapon_stamina - named - worn).max(1)).unwrap_or(1)
+        u16::try_from((own - named - worn).max(1)).unwrap_or(1)
     }
 }
 

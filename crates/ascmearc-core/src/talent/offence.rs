@@ -144,13 +144,8 @@ pub enum OffenceEffect {
     /// never below half the action's price (#564).
     WeaponEnergyPercent { value: i32 },
     /// Its weapon actives cost `value` points less stamina, at least 1: those named in
-    /// `abilities` (ids in `data/weapon_abilities/`), or every one when none are named
-    /// (Drillmaster; Armour-breaker's Sunder and Gap shot).
-    WeaponStamina {
-        value: i32,
-        #[serde(default)]
-        abilities: Vec<String>,
-    },
+    /// `abilities` (ids in `data/weapon_abilities/`; Armour-breaker's Sunder and Gap shot).
+    WeaponStamina { value: i32, abilities: Vec<String> },
     /// Its Brace's blow is at `to_hit` more, and a foe it hits suffers `status` (one degree;
     /// Brace of steel).
     Brace { to_hit: i32, status: String },
@@ -310,8 +305,6 @@ pub struct OffenceMods {
     pub ability_value: i32,
     /// Percent more time its weapon actives take (Practised technique: -25).
     pub weapon_energy_percent: i32,
-    /// Stamina points less every weapon active of its costs (Drillmaster).
-    pub weapon_stamina: i32,
     /// Stamina points less those weapon actives cost (Armour-breaker's Sunder and Gap shot).
     pub ability_stamina: Vec<(crate::content::WeaponAbilityId, i32)>,
     /// What its Brace's blow gains (Brace of steel): to-hit, and a status on a foe it hits.
@@ -438,9 +431,6 @@ impl OffenceMods {
             OffenceEffect::CriticalConfirm { value } => self.critical_confirm += value,
             OffenceEffect::AbilityValue { value } => self.ability_value += value,
             OffenceEffect::WeaponEnergyPercent { value } => self.weapon_energy_percent += value,
-            OffenceEffect::WeaponStamina { value, abilities } if abilities.is_empty() => {
-                self.weapon_stamina += value;
-            }
             OffenceEffect::WeaponStamina { value, abilities } => {
                 for id in abilities
                     .iter()

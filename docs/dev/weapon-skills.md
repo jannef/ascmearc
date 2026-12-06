@@ -221,7 +221,7 @@ attempt weighed by `MarkRules::spell_level`, the difficulty less `[marks] spell_
 (`Actor::protection_plus`, the body armour's skill's), and `hinder` in
 `Actor::armour_spell_cost` (`world/magic/hindrance.rs`, #2822: percent off each worn piece's
 share of the casting hindrance, after its Mage-wrought ease, by the skill the piece names). Classes give starting values
-(`weapon_skills`); Armour drill is a `weapon_values` hand-out to 50 of both, and Stalwart's need is
+(`weapon_skills`); Stalwart's need is
 `any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. Tests: `world/combat/armour_skill_tests.rs`,
 `content/load_items.rs` (the pieces' check), `content/weapon_skill.rs` (the refusals); wiki:
 `armour-skills.md` (`xtask/src/wiki/weapon_skills.rs::armour`).

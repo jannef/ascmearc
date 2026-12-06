@@ -3,7 +3,7 @@
 //! (#2108), it
 //! provokes no free blows, its refusals take no time and spend nothing, and a warrior holds
 //! stamina from level 1; Whirling charge strikes the hostiles beside the way, and Battle rhythm
-//! gives stamina back for melee hits and kills (#1467); each cell is entered as a step enters
+//! (parked, given here by hand) gives stamina back for melee hits and kills (#1467); each cell is entered as a step enters
 //! it (#1615).
 
 use crate::action::AttackKind;
@@ -369,14 +369,11 @@ fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
 }
 
 #[test]
-fn a_warrior_takes_battle_rhythm_at_40_and_whirling_charge_at_50() {
+fn a_warrior_takes_whirling_charge_at_50() {
     use super::class_active_tests::reach;
     let mut w = super::class_active_tests::world("warrior");
-    reach(&mut w, 39);
+    reach(&mut w, 49);
     let holds = |w: &World, id: &str| w.state.player().talents.holds(id, None);
-    assert!(!holds(&w, "battle_rhythm"));
-    reach(&mut w, 40);
-    assert!(holds(&w, "battle_rhythm"));
     assert!(!holds(&w, "whirling_charge"));
     reach(&mut w, 50);
     assert!(holds(&w, "whirling_charge"));

@@ -60,7 +60,7 @@ statuses; `everyone`, held from creation).
     maximum. Called in `fight.rs::dies` (`Kill`, for `by`, creatures' deaths only),
     `fight.rs::resolve` (`Hit` and `Critical` for the attacker on a `Strike::Hit`, `MeleeHit`
     beside `Hit` for a melee blow and `MeleeKill` at the kill point of a melee blow (Battle
-    rhythm's stamina, the warrior's at 40, #1467; a bleed's later kill is no `MeleeKill`), `Struck` for
+    rhythm's stamina, #1467, parked since #3009; a bleed's later kill is no `MeleeKill`), `Struck` for
     the target on every strike that `is_hit()`, `Soaked` and `Resisted` too (#842: the rage
     builds on hits taken before mitigation; zeal builds on it too, #910), before the
     damage, so a killing blow counts). A sneak attack builds nothing of its own. A new event is a
