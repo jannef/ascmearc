@@ -127,7 +127,7 @@ cases! {
     scribe_list: Case {
         name: "scribe-list",
         character: Some("human,female,wizard"),
-        actions: "xp:105209 advance:abjuration*68 talent:petrifying_gaze talent:undertow \
+        actions: "xp:105209 advance:evocation*68 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist",
         screen: Some("scribe"),
         ..BASE
@@ -202,9 +202,8 @@ cases! {
         ..BASE
     },
     // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group after the class's rite (#2179).
-    // Their birth star starts them at -75, so the rite is Defile though they
-    // are of the Mynster: the sign of the alignment, not the faith, holds it (#2924).
+    // (#2204: the standing does), chosen, in the Faith group. The rite's two spells, Consecrate
+    // and Defile, are both among the spells (#3120): the side is asked as one is cast.
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,male,priest"),
@@ -218,12 +217,12 @@ cases! {
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
                   talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold",
         screen: Some("abilities"),
-        keys: Some("Down Down"),
+        keys: Some("Down"),
         ..BASE
     },
-    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in
-    // Consecrate's place, chosen, its description below; a priest holds the rite of the side
-    // their alignment leans to only.
+    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): the spell Defile
+    // chosen, its description below; she knows Consecrate too, and casts the rite of the side
+    // her alignment leans to only (#3120).
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
         character: Some("drow,female,priest"),
@@ -236,6 +235,7 @@ cases! {
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
                   talent:sworn_foe:hag",
         screen: Some("abilities"),
+        keys: Some("Down Down Down Down Down Down"),
         ..BASE
     },
     // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).
@@ -406,16 +406,16 @@ cases! {
         ..BASE
     },
     // A gnome wizard at Intelligence 19 (Keen) of level 32 (the spell scaling design §11): the
-    // rolls up their ladders, Ray of frost selected, its reach in the description line.
+    // rolls up their ladders, Spark (the gnome's first spell, #3113) selected, its reach in the
+    // description line.
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
         character: Some("gnome,male,wizard"),
-        actions: "xp:508878 advance:abjuration*93 talent:dragon_hoard talent:deep_lungs \
+        actions: "xp:508878 advance:evocation*93 talent:dragon_hoard talent:deep_lungs \
                   talent:hardy talent:unbowed talent:mighty_kick talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct afflict:keen",
         screen: Some("abilities"),
-        keys: Some("Down"),
         ..BASE
     },
     // A silenced witch (the spell components design §4, §12): each spell's components dim after

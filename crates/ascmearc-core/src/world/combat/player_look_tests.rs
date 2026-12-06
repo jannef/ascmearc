@@ -300,7 +300,8 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
         "name = \"Hall\"\nstart_level = \"eyes_hall\"\nseed = 7\nhp = 1000\n",
     );
     let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "eyes_hall", Some(7)).expect("world");
+    let spec = "human,female,witch".parse().expect("a character");
+    let mut w = World::with_character(content, "eyes_hall", Some(7), Some(&spec)).expect("world");
     crate::test_support::run(&mut w, "ally:cat");
     let cat = w.allies_of(w.state.player)[0];
     let data = CompanionData {
@@ -313,7 +314,8 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     (w.state.actors.get_mut(&cat).and_then(|a| a.ally.as_mut()))
         .expect("an ally")
         .source = AllySource::Familiar(data);
-    w.player_mut().talents.take("familiars_senses", None);
+    // A greater familiar's: its senses are hers.
+    w.set_familiar_tier(2);
     w.state.actors.get_mut(&cat).expect("cat").pos = Pos::new(12, 1);
     let k = (w.state.actors.values())
         .find(|a| w.content.creature(a.creature).id == "kobold")

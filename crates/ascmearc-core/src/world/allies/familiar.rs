@@ -13,7 +13,11 @@
 //!   leaves the target alive lays its master's hex (`[familiar] touch`, Evil eye's status) at the
 //!   degrees she would cast it now, **with her as the giver**, and refreshes every other hex of
 //!   hers on the target at its own degree (a hex that stacks by refreshing): her hexes stick, and
-//!   everything that reads "a hex of hers" (Cackle, Malison) sees them;
+//!   everything that reads "a hex of hers" (Cackle, the tithe) sees them;
+//! - **its tier's powers** ([`powers`]; `familiars.toml`'s `[[tier]]`, each adding to the tiers
+//!   below): a greater familiar's senses are its master's (`perception/seeing.rs`), and its blow
+//!   bites harder at what she has hexed ([`World::familiar_bite`]); a fiend familiar's master is
+//!   paid for what dies under her hex (`world/magic/malison.rs`);
 //! - **the harrying** ([`World::quarry`], from `ally.rs::ally_plan`): a familiar picks the nearest
 //!   creature under a hex of its master's before any other, under its order's reach.
 //!
@@ -22,7 +26,8 @@
 
 use crate::action::{AttackKind, Event};
 use crate::character::RememberedFamiliar;
-use crate::content::{Content, CreatureId, LevelKind, Stacking, data_line};
+use crate::combat::Blow;
+use crate::content::{Content, CreatureId, FamiliarPowers, LevelKind, Stacking, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
@@ -38,6 +43,19 @@ impl Actor {
             _ => None,
         }
     }
+}
+
+/// What the player's familiar brings them by its tier: the tier of the one they remember
+/// (`Character::familiar`), which is the living one's while one lives; nothing without one or
+/// without the data. Whether it lives is the caller's to ask.
+pub fn powers(state: &WorldState, content: &Content) -> FamiliarPowers {
+    let tier = (state.character.as_ref())
+        .and_then(|c| c.familiar.as_ref())
+        .map(|f| f.tier);
+    (content.familiars())
+        .zip(tier)
+        .map(|(rules, tier)| rules.powers(tier))
+        .unwrap_or_default()
 }
 
 /// The name of the familiar that is actor `id` in the run of `seed`: one draw on
@@ -202,6 +220,38 @@ impl World {
         self.afflict(target, status, degrees, Some(master), events);
     }
 
+    /// The bite (the module docs): `attacker`'s `blow` at `target`, more by its tier's `bite`
+    /// when it hit, the attacker is a familiar, and the target is under a hex of its master's
+    /// (from `fight.rs::resolve`, beside `lore_blow`). No draw.
+    pub(in crate::world) fn familiar_bite(
+        &self,
+        attacker: ActorId,
+        target: ActorId,
+        blow: Blow,
+    ) -> Blow {
+        if !blow.strike.is_hit() {
+            return blow;
+        }
+        let Some(master) = (self.state.actors.get(&attacker))
+            .filter(|a| a.familiar().is_some())
+            .and_then(Actor::master)
+        else {
+            return blow;
+        };
+        let bite = powers(&self.state, &self.content).bite;
+        let hexes = self.content.hex_statuses();
+        let hexed = (self.state.actors.get(&target)).is_some_and(|t| {
+            (t.effects.iter()).any(|e| e.by == Some(master) && hexes.contains(&e.status))
+        });
+        if bite == 0 || !hexed {
+            return blow;
+        }
+        Blow {
+            damage: blow.damage + bite,
+            ..blow
+        }
+    }
+
     /// What ally `id` finds to fight under `wanted` (`ally.rs::ally_plan`): a familiar, the
     /// nearest creature it sees under a hex of its master's first (the harrying); else, and for
     /// every other ally, the nearest it senses (`ally.rs::senses`).
@@ -241,6 +291,20 @@ impl World {
         let creature = list[0];
         let at = self.familiar_cell().expect("room for it");
         self.make_familiar((creature, 1, 0), at, None, &mut Vec::new());
+    }
+
+    /// Tests: the player's living familiar is of `tier`, as if a spell of that tier had called
+    /// it (`Character::familiar`, which a cast sets).
+    pub(in crate::world) fn set_familiar_tier(&mut self, tier: u8) {
+        let id = self.familiar().expect("a familiar");
+        let actor = &self.state.actors[&id];
+        let remembered = RememberedFamiliar {
+            creature: actor.creature,
+            name: actor.familiar().expect("familiar data").name.clone(),
+            tier,
+        };
+        let character = self.state.character.as_mut().expect("a character");
+        character.familiar = Some(remembered);
     }
 }
 

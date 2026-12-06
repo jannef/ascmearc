@@ -127,10 +127,6 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::SpellManaPercent { value } => {
             format!("your spells' mana {} (at least 1)", percent(value))
         }
-        MagicEffect::HexTithe { per_levels } => format!(
-            "when a creature dies under a hex you laid, whoever killed it, your mana rises by its \
-             level divided by {per_levels} (rounded down, at least 1), never past your maximum"
-        ),
         MagicEffect::SpellHandWeapon { skill } => {
             let kind = skill.as_deref().map_or_else(
                 || {

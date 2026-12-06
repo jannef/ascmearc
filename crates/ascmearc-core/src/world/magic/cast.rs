@@ -319,6 +319,7 @@ impl World {
             SpellPurpose::Utility if cast.def.effect.weather.is_some() => {
                 self.cast_weather(cast, events)
             }
+            SpellPurpose::Utility if cast.def.effect.rite.is_some() => self.cast_rite(cast),
             SpellPurpose::Utility => {
                 self.say(msg::magic::NOTHING_HAPPENS);
                 false

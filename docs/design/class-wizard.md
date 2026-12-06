@@ -97,7 +97,9 @@ of written magic.
 The starting skills change in one way: the wizard starts with **two schools only**, the school
 of its starting spell and Evocation, both at the class's Spellcraft dice (2d6+10). The other
 schools' `2d4+4` go. A wizard whose starting spell is Evocation starts with **one school**,
-Evocation; as the owner says, Evocation spells are the best at level 1 anyway. Decipher script,
+Evocation, rolled **twice** and summed (the owner on #3113: *"if they get evocation \"double\",
+give them more starting skill points in it"*): the raced row's `school_dice` add to the class's
+own Evocation dice. Decipher script,
 Spellcraft, Concentration and Knowledge, the staff, robe and scrolls (`09-wizard.toml:5-28`)
 are unchanged. `spec/11-magic.md:58` ("a step lower for the rest") gains the wizard's exception.
 
@@ -125,8 +127,9 @@ Abjuration have no spell of difficulty 12 or below, so no race starts in them.
 
 **Mechanism.** A level-table row gains an optional `races` list: `{ level = 1, talent =
 "ray_of_frost", races = ["half_elf", "duergar"] }` is given only to those races. A talent is still
-named once. A row with `races` that gives a spell also trains that spell's school at the class's
-Spellcraft dice, unless `skills` names the school already (Evocation does). A load check: in a
+named once. A row with `races` that gives a spell also trains that spell's school by the class's
+`school_dice` (2d6+10, its Spellcraft dice), added to what `skills` gives
+the school (Evocation twice, summed, #3113). A load check: in a
 class with raced rows, each race the class allows (`races_not`, `only`) is named by exactly one
 raced row.
 

@@ -11,15 +11,15 @@ expression: shown
 
 
 
-                             ┌─ Read ─────────────────────────────────┐
-                             │                                        │
-                             │   Read the grimoire of ray of frost?   │
-                             │ Deepening Ray of frost to rank 2 of 10 │
-                             │  will be certain. Once you begin you   │
-                             │    cannot stop of your own accord.     │
-                             │                                        │
-                             │         Read it  (y)                   │
-                             │       > Don't read it  (n, Esc)        │
-                             │                                        │
-                             │ ↑/↓ choose  Enter select               │
-                             └────────────────────────────────────────┘
+                            ┌─ Read ──────────────────────────────────┐
+                            │                                         │
+                            │   Read the grimoire of magic missile?   │
+                            │ Deepening Magic missile to rank 2 of 10 │
+                            │   will be certain. Once you begin you   │
+                            │     cannot stop of your own accord.     │
+                            │                                         │
+                            │          Read it  (y)                   │
+                            │        > Don't read it  (n, Esc)        │
+                            │                                         │
+                            │ ↑/↓ choose  Enter select                │
+                            └─────────────────────────────────────────┘

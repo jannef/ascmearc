@@ -132,7 +132,7 @@ cast path shares.
   `cures`, `diseases`; ...), the statuses known, a hastening status only a buff's (creatures
   never step quicker than their type: a rest's batching counts on it); a summon on `self`
   with `auto`, its `creatures` not empty, known, and never the player; `identify`, `blink`,
-  and `weather` on `self`; `unlock` on a `utility` `touch`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
+  `weather`, and `rite` on `self`; `unlock` on a `utility` `touch`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
   line of a type that arcs; `seeking` on a ray or a bolt; `shove` only `false`, and only on a
   spell whose type shoves; `corpse` and `rise` where they are read
   (`corpse_fits`); `familiar = { tier }` on a summon only, never beside `summon` or `rise`
@@ -538,8 +538,7 @@ cast path shares.
     is below 100, else the fastest). Each new buff's and hex's status has a glow row
     (`data/spell_glow.toml`: `cat_eyed`, `glamoured`, `renewing`, `pinned`, `frightened`,
     `silenced`, `transfixed`), so its bearer's glyph glows whatever laid it (a Trip's Pinned,
-    Intimidate's Frightened too), and Malison's `status_damage` rows name the
-    five new hex statuses. `spell_list_tests`' class check: a full caster three to twelve spells
+    Intimidate's Frightened too). `spell_list_tests`' class check: a full caster three to twelve spells
     (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: Mend, Mesmerise,
     Thunderclap, Bind, Sense the quick), of any level or kind: spells are not class-specific
     (the spell types design's Decisions), so Thunderclap, a damage spell, is the bard's.
@@ -906,7 +905,9 @@ cast path shares.
   (each hook ships with a user, but the rider: "Spell types" below took Numbing cold's): Sure
   hand (level 12, `spell_mod { reroll = 1 }`), Brimming (level 25, `spell_mod { dice = 1 }` and `spell_mana_percent` +10; systems `spells`
   and `mana`). The wizard's class talents: Scroll adept (at 1, reading −50 % and `spell_mod {
-  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), and nothing after level 1 (the wizard design §4,
+  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), one spell by race (at 1, the raced rows of
+  `classes/09-wizard.toml`, #3113; `ClassDef::raced`, and `ClassDef::school` with its
+  `school_dice` for the spell's school, beside Evocation), and nothing after level 1 (the wizard design §4,
   #3112: Empower, Arcane mastery, and Archmage are gone, and Blink, Shatter, Arcane bolt, Chain
   lightning, and Sunfire are spells it learns as anyone does); its bonus talents from Scholar and
   Spellcraft. Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler
@@ -1291,6 +1292,11 @@ the shape too and refuses each field off its kind and shape).
   sets `WorldState::weather_override` to `weather::Override::lasting(kind, now, hours)`, refused
   without the open sky when `open_sky`. A wet kind (rain, heavy rain) then puts out every fire on
   an unroofed cell of a sky-exposed level and quenches (`World::quench`) everyone on one.
+- **`rite = "consecrate" | "defile"`** (Consecrate, Defile; a utility on `self`,
+  `content::SpellRite`, #3120): `World::cast_rite` (`world/classes/rite.rs`) refuses, said and
+  free, a caster who does not lean to the rite's side (`classes.rite_off_its_side`), then one
+  with nothing for it to do; else it pays and does the rite at once (`docs/dev/faith.md` "The
+  rite"). Its `mana` is given outright and its 10 `casts` are the rite's minute.
 - **`senses = { reach, kind }`** on a status (Quick-sensed, Sense the quick's buff; `reach` 1 to 20):
   `World::heartbeats` at the end of `run_turn` pushes a `Heard` of `kind`, faint, with no
   hearing check, on a cell `World::guess` picks among the creature's and the 8 around it, for

@@ -114,3 +114,11 @@
 #                 of the `class` tree, ../talents/, or an ordinary one it hands out: the
 #                 merchant's Pack mule); given as the level comes, never picked, and not given
 #                 again to one who holds it already (default none); a talent is named once
+#                 A row may add `races = ["half_elf", "duergar"]`: a raced row, given only to
+#                 those races (the wizard's first spell by race, #3113). A class with raced rows
+#                 names each race it allows (all but `races_not`) in exactly one of them, or it
+#                 is refused
+#   school_dice   with raced rows: the dice by which a raced row that gives a spell trains that
+#                 spell's school, rolled when the character is made and added to `skills`'s (a
+#                 school `skills` names too is rolled twice and summed: the wizard whose spell is
+#                 Evocation); default none, and the rows train no school

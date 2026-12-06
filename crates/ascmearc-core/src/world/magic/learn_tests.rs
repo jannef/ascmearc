@@ -607,7 +607,11 @@ fn level_one_casters_learn_cantrips_and_keep_their_granted_spells() {
     // The class gives its spell whatever the Decipher script: taken away, it stays known and cast.
     let mut w = kitted("wizard");
     w.player_mut().skills = crate::skills::Skills::default();
-    assert!(w.state.player().knows_spell(&w.content, sp("ray_of_frost")));
+    assert!(
+        w.state
+            .player()
+            .knows_spell(&w.content, sp("magic_missile"))
+    );
     // And a class without Decipher script is refused.
     let mut w = kitted("warrior");
     assert!(!w.state.player().can_study(&w.content));
@@ -645,8 +649,9 @@ fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_o
 #[test]
 fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() {
     // The design's starting wizard (spell difficulty §9, A): Decipher script 17, and Arcane
-    // training's 10 on it. Magic missile comes to the class at level 3.
-    let mut w = kitted("wizard");
+    // training's 10 on it. A dwarf's, whose first spell is Burning hands (#3113).
+    let spec: CharacterSpec = "dwarf,male,wizard".parse().expect("a character");
+    let mut w = super::caster_tests::world_of(builtin(), &spec);
     set_decipher(&mut w, 17);
     let content = w.content.clone();
     let me = w.state.player();

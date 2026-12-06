@@ -126,6 +126,22 @@ message = { text = "Kutsut hiljaa pimeyteen.", of = "eb4d9f" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[call_fiend_familiar]
+description = { text = "Tee vanha kauppa ja kutsu pieni piru kintereillesi: se tekee kaiken, minkä suuri apurieläin tekee, ja niin kauan kuin se elää, mikä noitumanasi kuolee, maksaa sinulle manalla.", of = "563641" }
+
+[call_fiend_familiar.cast]
+message = { text = "Lausut vanhan kaupan pimeyteen.", of = "115bab" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
+[call_greater_familiar]
+description = { text = "Kutsu vanhan taidon metsästäjä kintereillesi: se pysyy, kunnes se surmataan, sen kosketus on pahan silmäsi kosketus, näet sen silmin ja haistat sen sieraimin, ja sen isku raatelee sitä, minkä olet noitunut.", of = "7686a3" }
+
+[call_greater_familiar.cast]
+message = { text = "Kutsut matalasti ja pitkään pimeyteen.", of = "953d95" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [call_lightning]
 description = { text = "Kutsu taivaan tuli alas: taivasalla salama iskee jokaiseen linjalla olevaan kohti paikkaa, johon tähtäät.", of = "3d9674" }
 
@@ -188,6 +204,14 @@ message = { text = "Taivas tummuu, ja sade tulee.", of = "8641c5" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[consecrate]
+description = { text = "Minuutin rukous hyville: kirottu, imevä tai kummitteleva paikka vapautuu lopullisesti, koko tason, jos kirous lepää koko tason yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "0de502" }
+
+[consecrate.cast]
+message = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
 [cure_wounds]
 description = { text = "Rukous ja kosketus, jotka sulkevat haavoja: osumapisteitä takaisin sinulle tai toiselle vieressäsi. Sen lausuminen vie aikaa.", of = "873f3e" }
 
@@ -199,6 +223,14 @@ you = { text = "lyöt", of = "d2b8a8" }
 description = { text = "Kiroa lähellä näkemäsi vihollinen: se on jonkin aikaa veltto, ja kaikki, mitä se tekee, vie puolitoista kertaa niin kauan.", of = "65e8c1" }
 
 [curse_of_sloth.cast]
+verb = { text = "lyö", of = "b8fdd1" }
+you = { text = "lyöt", of = "d2b8a8" }
+
+[defile]
+description = { text = "Minuutin pimeä rituaali pahoille: alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi. Muualla se kiroaa maan.", of = "fd9ada" }
+
+[defile.cast]
+message = { text = "Toimitat pimeän rituaalin.", of = "e1da6b" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 

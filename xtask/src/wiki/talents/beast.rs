@@ -17,12 +17,6 @@ pub(super) fn text(effect: &BeastEffect) -> String {
                                      sees, by its own eyes, and the foes its nose finds, \
                                      through the dark and closed doors"
             .into(),
-        BeastEffect::FamiliarSenses => {
-            "you see what your [familiar](familiars.md#familiars-senses) \
-                                       sees, by its own eyes, and the foes its nose finds, \
-                                       through the dark and closed doors"
-                .into()
-        }
         BeastEffect::SharedBuffs => "a [buff](companions.md#hunters-bond) that lands on you or \
                                      your companion lands on the other too, at the same \
                                      strength; a hex never does"

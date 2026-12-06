@@ -387,7 +387,7 @@ pub use experience::{
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
-pub use familiar::FamiliarRules;
+pub use familiar::{FamiliarPowers, FamiliarRules};
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;
@@ -537,7 +537,7 @@ pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{
     ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_DIFFICULTY, OnlyTerrain, Ratio,
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,
-    SpellPurpose, SpellRise, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
+    SpellPurpose, SpellRise, SpellRite, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
 };
 pub use spell_glow::{GlowingStatus, SpellGlow, school_index};
 pub use spell_ladder::{Ladder as SpellLadder, MAX_SCORE, RungValue, Unit as LadderUnit};
@@ -1187,7 +1187,7 @@ impl Content {
             let table = files.table("classes");
             content.classes = ClassDef::parse(table, skill_id, &content.weapon_skills)?;
             for class in &content.classes {
-                class.check_races(|id| content.race(id).is_some())?;
+                class.check_races(&content.races().list)?;
             }
         }
         // The races' faiths, and the classes' narrowing of them.

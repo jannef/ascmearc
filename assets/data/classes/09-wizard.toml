@@ -3,7 +3,7 @@ id = "wizard"
 name = "Wizard"
 description = "A scholar of the arcane who traded sunlight for candlelight: brilliant of mind, frail of body."
 stats = { intelligence = "2d2+1", willpower = 1 }
-skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", evocation = "2d6+10", abjuration = "2d4+4", divination = "2d4+4", enchantment = "2d4+4", illusion = "2d4+4", necromancy = "2d4+4", transmutation = "2d4+4" }
+skills = { concentration = "2d6+10", knowledge = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", evocation = "2d6+10" }
 known_for = ["concentration", "decipher_script", "knowledge", "spellcraft"]
 optional_skills = { alchemy = { chance = 25, dice = "2d4" }, appraise = { chance = 20, dice = "2d4" }, enchanting = { chance = 30, dice = "2d4+4" }, search = { chance = 15, dice = "2d4" } }
 weapon_skills = { staves = 10 }
@@ -26,11 +26,23 @@ kit = [
 random_scrolls = { count = "1d3", below_difficulty = 18 }
 # The level table (the wizard design §4): nothing after level 1. Knock (#3110) and Mage armour
 # (#3111) are spells anyone may learn, and writing scrolls is anyone's (#3109). From level 2 on
-# a wizard grows as anyone does; its spells beyond Ray of frost and Burning hands come from
-# scrolls and grimoires.
+# a wizard grows as anyone does; its spells beyond its first come from scrolls and grimoires.
+# The first spell is its race's (the raced rows, §4.1, #3113), and it trains that spell's school
+# by `school_dice`: a wizard whose spell is Evocation rolls Evocation twice, summed.
+school_dice = "2d6+10"
 abilities = [
     { level = 1, talent = "scroll_adept" },
-    { level = 1, talent = "ray_of_frost" },
-    { level = 1, talent = "burning_hands" },
     { level = 1, talent = "arcane_training" },
+    { level = 1, talent = "magic_missile", races = ["human"] },
+    { level = 1, talent = "ray_of_frost", races = ["half_elf", "duergar"] },
+    { level = 1, talent = "burning_hands", races = ["dwarf"] },
+    { level = 1, talent = "spark", races = ["gnome"] },
+    { level = 1, talent = "blessing", races = ["elf"] },
+    { level = 1, talent = "evil_eye", races = ["goblin"] },
+    { level = 1, talent = "mend", races = ["halfling"] },
+    { level = 1, talent = "grave_breath", races = ["drow"] },
+    { level = 1, talent = "hex_of_weakness", races = ["half_orc"] },
+    { level = 1, talent = "cause_wounds", races = ["ratfolk"] },
+    { level = 1, talent = "curse_of_sloth", races = ["kobold"] },
+    { level = 1, talent = "barkskin", races = ["lizardfolk"] },
 ]

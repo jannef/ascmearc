@@ -1,8 +1,8 @@
 //! Hunter's bond (docs/design/ranger-companion.md §11.2): the shared sight
 //! (the second viewpoint in `Perception::compute`: the companion's eyes plus its nose, memory,
 //! the retinue) and the shared buffs (`bond.rs`: a buff both ways, a hex and a harm never, the
-//! retinue, no echo). The witch's Familiar's senses (#932): the same viewpoint on the familiar, a
-//! nose of its own for her, no buffs.
+//! retinue, no echo). A greater familiar's senses (tier 2 and up, #932): the same viewpoint on the
+//! familiar, a nose of its own for her, no buffs.
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
@@ -50,6 +50,14 @@ fn keep(w: &mut World, id: ActorId, source: AllySource) {
 
 /// The fixture with an ally of type `beast`, a summon as yet.
 fn hall_with(kobold: bool, door: char, beast: &str) -> World {
+    let content = hall_content(kobold, door);
+    let mut w = World::new(content, "bond_hall", Some(7)).expect("world");
+    run(&mut w, &format!("ally:{beast}"));
+    w
+}
+
+/// The hall's content: the builtin with the hall's level and scenario.
+fn hall_content(kobold: bool, door: char) -> Arc<Content> {
     let k = if kobold { "k" } else { "." };
     let map = format!(
         "##############\n#@....#......#\n#.....{door}..{k}...#\n#.....#......#\n##############\n"
@@ -65,10 +73,7 @@ fn hall_with(kobold: bool, door: char, beast: &str) -> World {
         "scenarios/bond_hall.toml",
         "name = \"Bond\"\nstart_level = \"bond_hall\"\nseed = 7\nhp = 1000\n",
     );
-    let content = Arc::new(Content::load(&files).expect("the fixture content loads"));
-    let mut w = World::new(content, "bond_hall", Some(7)).expect("world");
-    run(&mut w, &format!("ally:{beast}"));
-    w
+    Arc::new(Content::load(&files).expect("the fixture content loads"))
 }
 
 fn bond(w: &mut World) {
@@ -262,16 +267,18 @@ fn a_companion_in_the_retinue_lends_no_eyes() {
     }
 }
 
-// ---- Familiar's senses ------------------------------------------------------------------------
+// ---- A greater familiar's senses -------------------------------------------------------------
 
-/// The fixture with a familiar of type `beast`, the player holding Familiar's senses when `sight`.
+/// The fixture with a witch's familiar of type `beast`, a greater one (tier 2, its senses hers)
+/// when `sight`, else a tier 1 one.
 fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) {
-    let mut w = hall_with(true, door, beast);
+    let spec = "human,female,witch".parse().expect("a character");
+    let content = hall_content(true, door);
+    let mut w = World::with_character(content, "bond_hall", Some(7), Some(&spec)).expect("world");
+    run(&mut w, &format!("ally:{beast}"));
     let id = w.allies_of(w.state.player)[0];
     keep(&mut w, id, AllySource::Familiar(snel()));
-    if sight {
-        w.player_mut().talents.take("familiars_senses", None);
-    }
+    w.set_familiar_tier(if sight { 2 } else { 1 });
     let at = (w.state.actors.values())
         .find(|a| w.content().creature(a.creature).id == "kobold")
         .map(|a| a.pos)
@@ -280,38 +287,15 @@ fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) 
 }
 
 #[test]
-fn a_witch_comes_into_her_familiars_senses_at_25() {
-    let content = BUILTIN.clone();
-    let spec = "human,female,witch".parse().expect("a character");
-    let mut w = World::start_run(content, "showcase", Some(7), Some(&spec), None, true).unwrap();
-    w.give_familiar();
-    crate::world::magic::caster_tests::reach(&mut w, 24);
-    assert!(
-        !w.state
-            .player()
-            .talent_mods(&w.content)
-            .beast
-            .familiar_senses
-    );
-    crate::world::magic::caster_tests::reach(&mut w, 25);
-    let mods = w.state.player().talent_mods(&w.content);
-    assert!(mods.beast.familiar_senses);
-    assert!(
-        !mods.beast.shared_sight && !mods.beast.shared_buffs,
-        "the sight alone"
-    );
-}
-
-#[test]
-fn a_familiars_senses_is_its_own_eyes() {
+fn a_greater_familiar_shares_its_sight() {
     let (mut w, cat, at) = familiar_hall('#', "cat", false);
     // The kobold beside where the cat goes would fight it: gone.
     let kobold = w.state.actor_at("bond_hall", at).expect("the kobold").id;
     w.state.actors.remove(&kobold);
     put(&mut w, cat, Pos::new(9, 1));
     let far = Pos::new(12, 3);
-    assert!(!compute(&mut w).in_sight(far), "not without the talent");
-    w.player_mut().talents.take("familiars_senses", None);
+    assert!(!compute(&mut w).in_sight(far), "not a lesser familiar's");
+    w.set_familiar_tier(2);
     assert!(compute(&mut w).in_sight(far), "the room behind the wall");
     run(&mut w, "wait");
     assert!(w.state.current().memory[far].is_some(), "and remembered");
@@ -327,7 +311,7 @@ fn a_familiar_without_a_nose_of_its_own_smells_for_her() {
     // Before the door: a cat sees nothing through it.
     put(&mut w, cat, Pos::new(5, 2));
     assert!(!compute(&mut w).in_sight(at));
-    w.player_mut().talents.take("familiars_senses", None);
+    w.set_familiar_tier(2);
     let shared = compute(&mut w);
     assert!(shared.in_sight(at), "through the closed door");
     assert!(shared.sees_actors_at(at));
@@ -366,7 +350,7 @@ fn a_familiar_in_the_retinue_lends_no_eyes() {
     let beast = w.familiar().expect("her familiar");
     assert!(w.state.actors[&beast].in_retinue());
     let alone = compute(&mut w);
-    w.player_mut().talents.take("familiars_senses", None);
+    w.set_familiar_tier(2);
     let shared = compute(&mut w);
     let level = w.state.current();
     for y in 0..level.height() {
@@ -391,7 +375,7 @@ fn each_talent_reads_its_own_beast() {
     put(&mut w, hound, Pos::new(9, 1));
     assert!(
         !compute(&mut w).in_sight(far),
-        "Familiar's senses, a companion"
+        "a greater familiar's senses, a companion"
     );
 
     let (mut w, cat, _) = familiar_hall('#', "cat", false);
@@ -401,7 +385,7 @@ fn each_talent_reads_its_own_beast() {
 }
 
 #[test]
-fn familiars_senses_shares_no_buff() {
+fn a_greater_familiars_senses_share_no_buff() {
     let (mut w, cat, _) = familiar_hall('.', "cat", true);
     let player = w.state.player;
     afflict(&mut w, player, "hasted", 2);

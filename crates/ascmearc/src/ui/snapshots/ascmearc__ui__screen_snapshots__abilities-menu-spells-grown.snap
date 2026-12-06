@@ -4,29 +4,28 @@ expression: shown
 ---
  You learn Sworn foe (construct).
  Your thoughts run keen and clear.
-               ┌─ Abilities ───────────────────────────────────────────────────────┐
-               │                                                                   │
-               │ Faith                                                             │
-               │   a  Pray              you have no god yet                        │
-               │ Spells                                                            │
-               │   b  Burning hands VS  4d4 fire, burns one in four, 6 mana, aimed │
-               │ > c  Ray of frost VS   2d8 cold, numbs, 4 mana, aimed             │
-               │   d  Glamour VS        8 mana                                     │
-               │ Skills                                                            │
-               │   e  Decipher          no unknown scroll                          │
-               │   f  Heal              nothing to treat                           │
-               │   g  Jewelcraft…                                                  │
-               │   h  Scribe            a scroll of a spell you know               │
-               │   i  Salvage           on something you carry                     │
-               │   j  Make do and mend  nothing to mend                            │
-               │ Weapon skills                                                     │
-               │   k  Shield bash       you hold no shield                         │
-               │                                                                   │
-               │ A thin ray of cold toward a place you aim at: it strikes the      │
-               │ first creature in its way, if it hits. Range 6.                   │
-               │                                                                   │
-               │                                                                   │
-               │                                                                   │
-               │                                                                   │
-               │ a-k or Enter use   Esc close                                      │
-               └───────────────────────────────────────────────────────────────────┘
+
+            ┌─ Abilities ──────────────────────────────────────────────────────────────┐
+            │                                                                          │
+            │ Faith                                                                    │
+            │   a  Pray              you have no god yet                               │
+            │ Spells                                                                   │
+            │ > b  Spark VS          2d6 electricity, may arc, conducts, 4 mana, aimed │
+            │   c  Glamour VS        8 mana                                            │
+            │ Skills                                                                   │
+            │   d  Decipher          no unknown scroll                                 │
+            │   e  Heal              nothing to treat                                  │
+            │   f  Jewelcraft…                                                         │
+            │   g  Scribe            a scroll of a spell you know                      │
+            │   h  Salvage           on something you carry                            │
+            │   i  Make do and mend  nothing to mend                                   │
+            │ Weapon skills                                                            │
+            │   j  Shield bash       you hold no shield                                │
+            │                                                                          │
+            │ A crackle of lightning from your fingers toward a place you aim at: it   │
+            │ strikes the first creature in its way. Range 5.                          │
+            │                                                                          │
+            │                                                                          │
+            │                                                                          │
+            │ a-j or Enter use   Esc close                                             │
+            └──────────────────────────────────────────────────────────────────────────┘

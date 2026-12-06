@@ -22,9 +22,8 @@ expression: shown
 │     Versatile  (race)                                                                           │
 │   Class abilities                                                                               │
 │     Scroll adept  (class)                                                                       │
-│     Ray of frost  (class)                                                                       │
-│     Burning hands  (class)                                                                      │
 │     Arcane training  (class)                                                                    │
+│     Magic missile  (class)                                                                      │
 │ Other talents                                                                                   │
 │   Stars                                                                                         │
 │     Petrifying gaze                                                                             │
@@ -35,6 +34,7 @@ expression: shown
 │     Family wealth                                                                               │
 │         Needs: to be a new character                                                            │
 │     Father's sword                                                                              │
+│         Needs: Family wealth, to be a new character                                             │
 │                                                                                               ↓ │
 │ You notice hidden things in passing, as if trained to spot them.                                │
 │                                                                                                 │

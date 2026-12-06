@@ -134,17 +134,18 @@ pub fn reroll_words(most: u32) -> Option<Msg> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::caster_tests::{sp, world_with};
+    use super::super::caster_tests::{sp, world_of};
     use super::*;
     use crate::stats::Stat;
     use crate::world::World;
 
     use crate::test_support::CONTENT as BUILTIN;
 
-    /// A wizard at Intelligence 19 with Brimming and Sure hand, knowing a harm, a heal, and a
-    /// buff besides the class's.
+    /// A dwarf wizard at Intelligence 19 with Brimming and Sure hand, knowing a harm, a heal,
+    /// and a buff besides the class's Burning hands (#3113).
     fn grown() -> World {
-        let mut w = world_with(BUILTIN.clone(), "wizard");
+        let dwarf = "dwarf,female,wizard".parse().expect("a character");
+        let mut w = world_of(BUILTIN.clone(), &dwarf);
         super::super::cast_tests::scores(&mut w, &[(Stat::Intelligence, 19)]);
         for id in ["brimming", "sure_hand"] {
             w.player_mut().talents.take(id, None);

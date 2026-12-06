@@ -8,8 +8,9 @@ See also: [Magic](magic.md), [Learning spells](learning-spells.md), and [Scrolls
 
 Your spells cost [mana](mana.md), and your [race](races.md) decides how much you have: an
 [elf](races.md#race-elf) or a [gnome](races.md#race-gnome) has the most. You wear no armour,
-and one or two blows can kill you. Kill from afar with [Ray of frost](#talent-ray-of-frost) and, up close,
-[Burning hands](#talent-burning-hands), cast from the
+and one or two blows can kill you. You start knowing one spell, and your race decides which
+(see [Levels](#levels)): a human starts with [Magic missile](#talent-magic-missile), a dwarf with
+[Burning hands](#talent-burning-hands). Cast it from the
 [abilities menu](abilities.md#the-abilities-menu) (`a`). Read your
 [spell scrolls](scrolls.md#spell-scrolls) when a fight turns bad: you read them twice as fast as
 anyone ([Scroll adept](#talent-scroll-adept)). Learn more spells from
@@ -18,6 +19,11 @@ anyone ([Scroll adept](#talent-scroll-adept)). Learn more spells from
 ## Levels
 
 {{#include generated/class-levels.md:wizard}}
+
+Each race starts with the spell named for it in the table. You start trained in two
+[school skills](schools.md#school-skills), each at 2d6+10:
+[Evocation](skills.md#skill-evocation) and the school of your first spell. When your first spell
+is an Evocation spell, you get Evocation alone, rolled twice and added together (24 to 44).
 
 A wizard gets its class's spells at level 1 and no more after. From level 2 on it grows as anyone
 does: [skills](skills.md), [talents](talents.md), and the spells it

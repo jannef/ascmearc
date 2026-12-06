@@ -17,8 +17,7 @@ expression: shown
                   │   You carry no blank scroll to write on.                     │
                   │                                                              │
                   │ Evocation                                                    │
-                  │ > a - Burning hands             18 mana    about 12 minutes  │
-                  │   b - Ray of frost              12 mana    about 12 minutes  │
+                  │ > a - Magic missile             12 mana    about 16 minutes  │
                   │                                                              │
-                  │ a-b or Enter write   Esc back                                │
+                  │ a or Enter write   Esc back                                  │
                   └──────────────────────────────────────────────────────────────┘

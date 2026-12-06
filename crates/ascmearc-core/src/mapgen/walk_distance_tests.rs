@@ -35,6 +35,32 @@ fn stair(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
     (level.stairs.iter()).find(|s| s.dir == dir).map(|s| s.pos)
 }
 
+/// Each locked door of a `depths` floor's rooms with its walk to the key and the floor's longest
+/// walk from the `<`; `None` when no key lies on the floor (and so no door is locked).
+fn key_walks(level: &LevelTemplate) -> Option<Vec<(Pos, u32, u32)>> {
+    let key = CONTENT.object_id("rusty_key").expect("rusty key");
+    let doors: Vec<Pos> = (level.locks.iter())
+        .filter(|(_, l)| l.id.as_deref() == Some("depths"))
+        .map(|(p, _)| *p)
+        .collect();
+    let Some(at) = (level.objects.iter())
+        .find(|(_, pile)| pile.iter().any(|s| s.object == key))
+        .map(|(p, _)| *p)
+    else {
+        assert!(doors.is_empty(), "a locked door but no key");
+        return None;
+    };
+    let up = stair(level, StairsDir::Up).expect("a <");
+    let (w, h) = (level.terrain.width(), level.terrain.height());
+    let most = longest_walk(w, h, up, passable(level));
+    Some(
+        doors
+            .into_iter()
+            .map(|door| (door, walk_from(level, door)[at], most))
+            .collect(),
+    )
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(32))]
 
@@ -42,25 +68,8 @@ proptest! {
     /// walk from each locked door.
     #[test]
     fn rooms_keys_lie_far_from_their_doors(seed: u64) {
-        let key = CONTENT.object_id("rusty_key").expect("rusty key");
         for depth in [1, 2, 6, 7, 8] {
-            let level = depths(seed, depth);
-            let doors: Vec<Pos> = (level.locks.iter())
-                .filter(|(_, l)| l.id.as_deref() == Some("depths"))
-                .map(|(p, _)| *p)
-                .collect();
-            let Some(at) = (level.objects.iter())
-                .find(|(_, pile)| pile.iter().any(|s| s.object == key))
-                .map(|(p, _)| *p)
-            else {
-                prop_assert!(doors.is_empty());
-                continue;
-            };
-            let up = stair(&level, StairsDir::Up).expect("a <");
-            let (w, h) = (level.terrain.width(), level.terrain.height());
-            let most = longest_walk(w, h, up, passable(&level));
-            for door in doors {
-                let d = walk_from(&level, door)[at];
+            for (door, d, most) in key_walks(&depths(seed, depth)).unwrap_or_default() {
                 prop_assert!(
                     d * 3 >= most,
                     "depths:{} seed {}: key {} steps from {} of {}",
@@ -69,6 +78,15 @@ proptest! {
             }
         }
     }
+}
+
+/// #3180: `depths:6` at this seed left its key 26 steps from the locked door at (44, 16), placed
+/// for a longest walk of 78 that the armoury made after it lengthened to 79. The floor now locks
+/// nothing.
+#[test]
+fn a_special_room_leaves_no_key_near_its_door() {
+    let walks = key_walks(&depths(7794897545351835990, 6));
+    assert!(walks.is_none(), "the floor still locks: {walks:?}");
 }
 
 /// The levels of a few branches of every generator kind, with their campaign.

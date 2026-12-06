@@ -11,7 +11,7 @@ use ascmearc_core::content::{
 };
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::{FaithEffect, MagicEffect, StealthEffect};
+use ascmearc_core::talent::{MagicEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -152,32 +152,6 @@ pub(super) fn abilities(content: &Content) -> String {
             Some(_) if matches!(a, Ability::Class(active) if active.takes_no_time()) => {
                 (aim(a.aim(content)), "no time".to_string())
             }
-            // A long action: its prayer's time, whatever the pace.
-            Some(_) if a == Ability::Class(ClassActive::Consecrate) => {
-                let book = content.talents();
-                let time = (book.id("consecrate").into_iter())
-                    .flat_map(|t| book.get(t).effects.iter())
-                    .find_map(|e| match e {
-                        TalentEffect::Faith(FaithEffect::Consecrate { time, .. }) => {
-                            Some(time.clone())
-                        }
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                (aim(a.aim(content)), format!("{time} (a prayer)"))
-            }
-            // Its wicked mirror: the dark rite's time.
-            Some(_) if a == Ability::Class(ClassActive::Defile) => {
-                let book = content.talents();
-                let time = (book.id("defile").into_iter())
-                    .flat_map(|t| book.get(t).effects.iter())
-                    .find_map(|e| match e {
-                        TalentEffect::Faith(FaithEffect::Defile { time, .. }) => Some(time.clone()),
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                (aim(a.aim(content)), format!("{time} (a rite)"))
-            }
             // A place's: its outcome table's time.
             Some(_) if place_seconds(content, a).is_some() => {
                 let seconds = place_seconds(content, a).unwrap_or_default();
@@ -235,6 +209,16 @@ pub(super) fn abilities(content: &Content) -> String {
             Some(_) if a == Ability::Gather => {
                 let minutes = content.herbs().map_or(0, |r| r.seconds / 60);
                 (aim(a.aim(content)), format!("{minutes} minutes (a gather)"))
+            }
+            // A spell of several casts (Cure wounds, Consecrate): each a cast's time.
+            Some(kind) if matches!(a, Ability::Spell(id) if content.spell(id).casts > 1) => {
+                let Ability::Spell(id) = a else { continue };
+                let casts = i64::from(content.spell(id).casts);
+                let cost = content.action_costs().cost(kind);
+                (
+                    aim(a.aim(content)),
+                    at_normal_pace(price(cost, BASE_TURN) * casts),
+                )
             }
             Some(kind) => {
                 let cost = content.action_costs().cost(kind);

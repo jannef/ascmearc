@@ -1,0 +1,32 @@
+# Defile (the priest and paladin design docs/design/class-priest-paladin.md §7): Consecrate's
+# wicked mirror, a spell (`world/classes/rite.rs`). Beside an altar, it leaves the altar old, no
+# god's; elsewhere it curses the ground (`world/classes/defile_ground.rs`). Refused, free, with
+# nothing to do, and for a caster who does not lean evil. Its numbers are Consecrate's.
+[[spell]]
+id = "defile"
+name = "Defile"
+description = "A minute's dark rite, for the wicked: beside an altar, it leaves the altar old, no god's. Elsewhere, it curses the ground."
+difficulty = 18
+school = "necromancy"
+kind = "utility"
+shape = "self"
+resolution = "auto"
+components = ["verbal", "somatic"]
+mana = 15
+casts = 10
+effect = { rite = "defile" }
+
+[spell.cast]
+message = "You work the dark rite."
+
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`): Consecrate's.
+[spell.ranks]
+2 = { mana_off = 5 }
+3 = { time_off = 10 }
+4 = { mana_off = 5 }
+5 = { time_off = 10 }
+6 = { mana_off = 10 }
+7 = { time_off = 10 }
+8 = { mana_off = 10 }
+9 = { time_off = 20 }
+10 = { mana_off = 10 }

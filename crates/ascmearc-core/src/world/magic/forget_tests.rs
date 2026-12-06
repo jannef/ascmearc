@@ -44,18 +44,18 @@ fn rank(w: &World, spell: &str) -> Option<u8> {
 fn rank_loss_stops_at_the_first_rank() {
     let mut w = kitted("wizard");
     let player = w.state.player;
-    w.player_mut().spells.insert(sp("ray_of_frost"), 5);
-    befall(&mut w, player, "ray_of_frost", "stumble");
-    assert_eq!(rank(&w, "ray_of_frost"), Some(4));
-    befall(&mut w, player, "ray_of_frost", "falter");
-    assert_eq!(rank(&w, "ray_of_frost"), Some(2));
-    befall(&mut w, player, "ray_of_frost", "falter");
-    assert_eq!(rank(&w, "ray_of_frost"), Some(1), "never below 1");
+    w.player_mut().spells.insert(sp("magic_missile"), 5);
+    befall(&mut w, player, "magic_missile", "stumble");
+    assert_eq!(rank(&w, "magic_missile"), Some(4));
+    befall(&mut w, player, "magic_missile", "falter");
+    assert_eq!(rank(&w, "magic_missile"), Some(2));
+    befall(&mut w, player, "magic_missile", "falter");
+    assert_eq!(rank(&w, "magic_missile"), Some(1), "never below 1");
     // A class's spell never deepened is at 1 already: nothing more, nothing written.
     let mut w = kitted("wizard");
-    befall(&mut w, player, "ray_of_frost", "falter");
-    assert_eq!(rank(&w, "ray_of_frost"), Some(1));
-    assert!(!w.state.player().spells.contains_key(&sp("ray_of_frost")));
+    befall(&mut w, player, "magic_missile", "falter");
+    assert_eq!(rank(&w, "magic_missile"), Some(1));
+    assert!(!w.state.player().spells.contains_key(&sp("magic_missile")));
 }
 
 #[test]
@@ -67,10 +67,10 @@ fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
     assert!(!w.state.player().spells.contains_key(&sp("spark")), "gone");
     assert_eq!(rank(&w, "spark"), None);
 
-    // The class's Ray of frost, deepened or not, is marked at rank 0.
-    let ray = sp("ray_of_frost");
+    // The class's Magic missile, deepened or not, is marked at rank 0.
+    let ray = sp("magic_missile");
     assert!(w.state.player().knows_spell(&w.content, ray));
-    befall(&mut w, player, "ray_of_frost", "forgetting");
+    befall(&mut w, player, "magic_missile", "forgetting");
     let me = w.state.player();
     assert_eq!(me.spells.get(&ray), Some(&0));
     assert!(!me.knows_spell(&w.content, ray), "not known");
@@ -86,12 +86,12 @@ fn forgetting_takes_a_learned_spell_and_a_class_spell_alike() {
     w.player_mut().mana = 40;
     let here = w.player_pos();
     let out = w.apply(&Action::Cast(
-        "ray_of_frost".into(),
+        "magic_missile".into(),
         Some(Pos::new(here.x + 2, here.y)),
     ));
     assert!(!out.took_turn, "not cast");
     // Forgotten again: nothing more happens.
-    befall(&mut w, player, "ray_of_frost", "forgetting");
+    befall(&mut w, player, "magic_missile", "forgetting");
     assert_eq!(w.state.player().spells.get(&ray), Some(&0));
 }
 
@@ -100,12 +100,12 @@ fn the_grimoire_teaches_a_forgotten_spell_again_with_its_experience() {
     let mut w = kitted("wizard");
     let player = w.state.player;
     set_decipher(&mut w, 200);
-    let ray = sp("ray_of_frost");
-    befall(&mut w, player, "ray_of_frost", "forgetting");
+    let ray = sp("magic_missile");
+    befall(&mut w, player, "magic_missile", "forgetting");
     let difficulty = w.content.spell(ray).difficulty;
     let xp = w.content.experience().spell_xp(difficulty);
     assert!(xp > 0);
-    let item = given(&mut w, "grimoire_of_ray_of_frost");
+    let item = given(&mut w, "grimoire_of_magic_missile");
     let before = w.state.experience;
     run(&mut w, &format!("read:{item}"));
     let me = w.state.player();

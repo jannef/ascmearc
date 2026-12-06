@@ -16,7 +16,7 @@
 //! [`Unavailable::While`] it, and so is one whose kind of action a status `blocks`; nothing counts uses.
 //!
 //! Alignment never makes an ability unavailable: a power held for a side (a talent's `side`:
-//! the paladin's holy powers, the rite) is not had at all while the user leans elsewhere by the
+//! the paladin's holy powers) is not had at all while the user leans elsewhere by the
 //! sign of their alignment ([`crate::content::TalentDef::held_for`]), so it is not listed.
 //!
 //! [`PerceptionView::abilities`]: crate::perception::PerceptionView::abilities
@@ -743,7 +743,7 @@ impl Ability {
             Ability::Class(ClassActive::FieldForge) => {
                 (content.mend()).is_some_and(|m| actor.skills.get(m.forge_skill).is_some())
             }
-            // A power held for a side is had only while the user leans to it (Smite, Defile).
+            // A power held for a side is had only while the user leans to it (Smite).
             Ability::Class(active) => {
                 actor.talent_mods(content).has_active(active)
                     && (content.class_active(active)).is_none_or(|def| def.held_for(actor))
@@ -1382,22 +1382,6 @@ impl Ability {
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
                     .or_else(|| still(actor, content, active))
                     .or_else(|| wrath_short(actor, content, active))
-                    .or_else(|| {
-                        // Consecrate and Defile cost their mana.
-                        let mods = actor.talent_mods(content);
-                        let rite = match active {
-                            ClassActive::Consecrate => mods.faith.consecrate,
-                            ClassActive::Defile => mods.faith.defile,
-                            _ => None,
-                        };
-                        let mana = rite.map_or(0, |c| c.mana);
-                        let cost = actor.mana_cost(content, mana);
-                        let blocked = (cost > 0)
-                            .then(|| actor.effects.blocking(content, ActionKind::Cast))
-                            .flatten();
-                        (blocked.map(Unavailable::While))
-                            .or((actor.mana < cost).then_some(Unavailable::NoMana))
-                    })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
@@ -1537,8 +1521,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::QuiveringPalm
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
-        | ClassActive::Consecrate
-        | ClassActive::Defile
         | ClassActive::Cackle
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge

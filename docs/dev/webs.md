@@ -14,7 +14,7 @@ as a web appears there (`World::lay_web`) makes a check (`check::check`, `web/ca
 the better of its Strength and Dexterity `check_modifier`, plus Escape artist's `Effect::Escape`
 points, plus its size's row of the rules' `[size]` table, against `difficulty`. Failed, it is
 `afflict`ed with the rules' `status` (Webbed) at `severity`, caused by the web's layer (the
-caster for a spell's web, so a witch's Cackle and Malison read it as a hex; none for a
+caster for a spell's web, so Cackle and a familiar's bite and tithe read it as a hex; none for a
 spider's); a creature the player sees is named ("The goblin is caught in a web."). It breaks
 free by the status's own rules: whatever it blocks (a step) is a struggle, Strength or Escape
 artist's check against its `escape` (`world/health/hold.rs`), it eases with time, and Blink,

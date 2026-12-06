@@ -2,7 +2,6 @@
 //! in it; and which altars glow in sight.
 
 use crate::alignment::{Alignment, Score};
-use crate::content::ContentFiles;
 use crate::test_support::{run, said_text as said};
 use crate::world::*;
 
@@ -23,7 +22,8 @@ const ALTAR: Pos = Pos::new(5, 2);
 /// chapel a cursed room with `cursed`, and a human priest of `faith` at Neutral who holds
 /// Consecrate with mana to spare.
 fn priest(altar: &str, faith: &str, cursed: bool) -> World {
-    let mut files = ContentFiles::builtin();
+    // No Spellcraft check after a cast: the rite always goes off.
+    let mut files = crate::world::magic::caster_tests::files();
     let room = match cursed {
         true => "[[room]]\neffect = \"cursed\"\narea = [0, 0, 10, 5]\n",
         false => "",
@@ -88,4 +88,15 @@ fn a_spent_altar_and_one_without_a_record_glow_not() {
         let w = priest(altar, "mynster", false);
         assert!(w.perception().altar_glows().is_empty(), "{altar}");
     }
+}
+
+#[test]
+fn casting_consecrate_lifts_a_curse() {
+    let mut w = priest("{ terrain = \"floor\" }", "mynster", true);
+    // Known as a grimoire teaches it, not by the class row.
+    w.player_mut().talents.forget("consecrate");
+    let spell = w.content.spell_id("consecrate").expect("the spell");
+    w.player_mut().spells.insert(spell, 1);
+    run(&mut w, "use:consecrate");
+    assert!(w.state.current().rooms.is_empty());
 }

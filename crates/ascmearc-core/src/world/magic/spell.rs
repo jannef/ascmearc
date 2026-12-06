@@ -553,7 +553,7 @@ impl World {
             return 0;
         };
         let from = self.state.actors.get(&by).map_or(source.0, |a| a.pos);
-        // Poison lore's and Malison's bite lands with a spell as with a blow, before resistance;
+        // Poison lore's bite lands with a spell as with a blow, before resistance;
         // so does its type's (`spell_type.rs`).
         let damage = if damage.amount > 0 {
             let blow = Blow {

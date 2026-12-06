@@ -195,11 +195,11 @@ mod tests {
         }
         let mut screen = ScribeScreen::new(Some(&world.perception()));
         screen.fit(100, 60);
-        // Evocation first, lowest level first: Burning hands.
+        // Evocation first: a human's Magic missile (#3113).
         assert_eq!(
             screen.handle(&Press::typed('a'), &Bindings::default()),
             ScreenAction::Act(Action::Scribe {
-                spell: "burning_hands".into()
+                spell: "magic_missile".into()
             })
         );
         let nothing = ScribeScreen::new(None);

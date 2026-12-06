@@ -154,6 +154,7 @@ pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
 pub(crate) use allies::companion::smelt_within;
 pub use allies::companion::{CompanionData, draw as companion_draw, name_for as companion_name};
+pub(crate) use allies::familiar::powers as familiar_powers;
 pub use character::alignment::Deed;
 pub use character::creation::{
     chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,
@@ -165,6 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
+pub(crate) use classes::class::{class_school, table_race};
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;
@@ -765,8 +767,6 @@ enum Spent {
     Study(magic::learn::Lesson),
     /// Writing a scroll of a spell (see [`World::scribe`]).
     Scribe(magic::scribe::Writing),
-    /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
-    Rite(classes::rite::Rite, GameTime),
     /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
@@ -1079,7 +1079,11 @@ impl World {
             &mut player.talents,
         );
         // The class abilities of level 1.
-        let given = classes::class::grant(&content, state.character.as_ref(), &mut player, 1);
+        // A lineage's template is given after this (below), so the race chosen is the one its
+        // raced rows read (a half-elf's, #3113).
+        let race = chosen.map_or("", |s| s.race.as_str());
+        let given =
+            classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
         crate::rot::made_at(&mut player.inventory, &content, def.start);
@@ -1578,7 +1582,6 @@ impl World {
             }
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
-            Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),
             Spent::Forage(seconds) => self.forage(seconds, &mut events),

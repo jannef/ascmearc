@@ -86,7 +86,7 @@ fn the_craftsperson_takes_them_at_forty_and_fifty() {
     let class = content.class("craftsperson").expect("the class");
     let book = content.talents();
     let id = |t: &str| book.id(t).expect(t);
-    let to = |level| class.abilities_to(book, level);
+    let to = |level| class.abilities_to(book, level, "human");
     assert!(!to(39).contains(&id("quick_hands")));
     assert!(to(40).contains(&id("quick_hands")));
     assert!(!to(49).contains(&id("masters_hand")));

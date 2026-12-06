@@ -82,9 +82,9 @@ fn without_decipher_script_a_grimoire_is_read_at_once_and_refused() {
     );
 }
 
-/// The wizard's pack: the grimoire of Ray of frost, her class's spell (known at rank 1), and
+/// The human wizard's pack: the grimoire of Magic missile, her class's spell (known at rank 1), and
 /// the grimoire of light.
-const KNOWN: &str = "[\"grimoire_of_ray_of_frost\", \"grimoire_of_light\"]";
+const KNOWN: &str = "[\"grimoire_of_magic_missile\", \"grimoire_of_light\"]";
 
 #[test]
 fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
@@ -97,7 +97,7 @@ fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
     press_keys(&mut app, "r");
     let shown = screen(&app);
     assert!(
-        shown.contains("a grimoire of ray of frost (rank 2 of 10:"),
+        shown.contains("a grimoire of magic missile (rank 2 of 10:"),
         "{shown}"
     );
     assert!(
@@ -107,7 +107,7 @@ fn a_known_spells_grimoire_tells_the_rank_it_would_bring() {
     insta::assert_snapshot!("grimoire-read-list-known", shown);
     press_keys(&mut app, "a");
     let shown = screen(&app);
-    assert!(shown.contains("Deepening Ray of frost"), "{shown}");
+    assert!(shown.contains("Deepening Magic missile"), "{shown}");
     assert!(shown.contains("rank 2 of 10"), "{shown}");
     insta::assert_snapshot!("grimoire-read-dialog-deepen", shown);
 }

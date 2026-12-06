@@ -121,7 +121,7 @@ fn an_appraiser_tells_a_carried_thing_for_what_it_is_in_time() {
     let after = w.lore().describe(&w.state.player().inventory[item]);
     let line = format!(
         "You realise your {} is {after}.",
-        before.trim_start_matches("a ")
+        before.trim_start_matches("an ").trim_start_matches("a ")
     );
     assert!(said(&w).contains(&line), "{line} in {:?}", said(&w));
     assert!(!said(&w).iter().any(|m| m.starts_with("This is ")));
@@ -261,7 +261,7 @@ fn an_alchemist_tells_potions_and_only_potions() {
     assert!(!known(&w, sword), "a sword is no potion");
     let line = format!(
         "You recognise your {}: a flask of fire.",
-        before.trim_start_matches("a ")
+        before.trim_start_matches("an ").trim_start_matches("a ")
     );
     assert!(said(&w).contains(&line), "{line} in {:?}", said(&w));
     // No marks until brewing comes.

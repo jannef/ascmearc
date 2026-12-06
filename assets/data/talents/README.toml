@@ -70,7 +70,7 @@
 #   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
 #                 sign of their alignment (1 or more good, -1 or less evil, exactly 0 neither;
 #                 never their faith; docs/design/faithless-priest-paladin.md): the paladin's
-#                 holy powers and consecrate good, defile evil; taken, it stays taken, off the
+#                 holy powers good; taken, it stays taken, off the
 #                 talent list, the abilities menu, and `use:`, and a passive does nothing, while
 #                 the holder leans elsewhere
 #
@@ -586,9 +586,6 @@
 #                                 `[surrender]`; Surrender to hunger)
 #   status_damage { status, value }   its hits and its spells' damage on a creature suffering
 #                                 that status do value more
-#   hex_tithe { per_levels }      a creature dying under a hex it laid (any kill, any cause)
-#                                 gives it the creature's level / per_levels (1 to 10) in mana,
-#                                 at least 1, never past its maximum
 #   reprieve { once, status, stat, by, message }   once in its life (`once` names it), what
 #                                 would kill it (not starving or choking) leaves it at 1 hit
 #                                 point with the status, stat by lower for good, message said
@@ -640,26 +637,11 @@
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other
 #                                 too; never a hex (Hunter's bond)
-#   familiar_senses               it sees what its familiar sees, by the familiar's eyes and nose
-#                                 (Familiar's senses; familiars.toml's `nose` at the least); no buff
-#                                 crosses
 #   cheaper_song { song, by }     song `song` (rules/songs.toml: the songs are the Music skill's
 #                                 uses, never a talent's) costs `by` (1 to 100) less of its
 #                                 resource or mana, never below 1 (Rousing song: Inspire)
 #   virtuoso { status }           every song costs nothing and gives a degree more, and a song
 #                                 on the singer gives that status instead
-#   consecrate { mana, time }     the active Consecrate: standing in an unholy special room (or
-#                                 on a level an unholy effect covers), it prays for `time` (1s
-#                                 to 1h) for that mana (0 to 100), and the room's effect (the
-#                                 level's) is lifted for good; else, on or beside an altar
-#                                 that is not old, the altar becomes an old altar, no god's
-#                                 (world/classes/rite.rs); refused, no time, elsewhere
-#   defile { mana, time }         the active Defile, Consecrate's mirror: on or beside an altar
-#                                 that is not old, a dark rite of `time` (1s to 1h) for that
-#                                 mana (0 to 100) makes it an old altar; with no altar, it
-#                                 curses the ground ([rite] ground, reach of prayer.toml):
-#                                 a room about the player, inside unholy ground the whole
-#                                 level; refused, no time, where it can do neither
 #   war_cry { status, severity, difficulty }   the active War cry (`use:war_cry`): a roar as loud as
 #                                 a howl; every hostile that hears it, sees the player, and has
 #                                 a mind rolls Willpower against `difficulty` plus the player's

@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  The gardener says: "My old master swore that the words of a spell, said over a bed, kept the slugs
- off. Bring me a scroll of spark, would you? I'll only read the first line. Probably."
+ off. Bring me a scroll of soulglass, would you? I'll only read the first line. Probably."
 
 
 
@@ -16,11 +16,11 @@ expression: shown
 │   Your errand                                                                                   │
 │ > Words for the beds                                                                            │
 │                                                                                                 │
-│ The gardener wants you to bring a scroll of spark.                                              │
+│ The gardener wants you to bring a scroll of soulglass.                                          │
 │ You carry 0 / 1.                                                                                │
 │                                                                                                 │
 │ The gardener: "My old master swore that the words of a spell, said over a bed, kept the slugs   │
-│ off. Bring me a scroll of spark, would you? I'll only read the first line. Probably."           │
+│ off. Bring me a scroll of soulglass, would you? I'll only read the first line. Probably."       │
 │                                                                                                 │
 │ ↑↓ choose   q or Esc close                                                                      │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
