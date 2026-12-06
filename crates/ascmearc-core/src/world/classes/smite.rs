@@ -1,12 +1,13 @@
-//! Smiting (docs/design/paladin-smites.md §5): the paladin's
-//! blow of holy wrath, paid in stamina.
+//! Smiting (docs/design/paladin-smites.md §5, the faith design §4): the blow of holy wrath, paid
+//! in stamina and part of the mana held.
 //!
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as
-//! the attack, with the smite's dice more (`Smite::dice_at`: a die per ten levels, at least one,
-//! and its `unholy` dice more against a creature type `Content::unholy` names), and the smiter's
-//! modifier in the talent's `aim` stat (Presence) added to hit. `use_class` has already refused
-//! it with nobody hostile there, asked the bands (`World::answered`), and spent its stamina.
-//! Nothing here draws at random but the blow itself.
+//! the attack. It spends its `mana_percent` % of the mana held ([`World::smite_mana`]; none while
+//! a status blocks spending mana or when that buys no die), and its dice grow with that mana (`Smite::dice`: a die per
+//! `per_mana` spent, and its `unholy` dice more against a creature type `Content::unholy` names);
+//! with no die at all it is the plain blow. The smiter's modifier in the talent's `aim` stat
+//! (Presence) is added to hit. `use_class` has already refused it with nobody hostile there and
+//! spent its stamina. Nothing here draws at random but the blow itself.
 //!
 //! Holy wrath ([`World::holy_wrathed`]) is a passive on every blow in `resolve`: one draw on a
 //! hit by its holder on an unholy target.
@@ -33,6 +34,10 @@ impl World {
         let Some(profile) = self.smite_profile(target) else {
             return Spent::Nothing;
         };
+        // The mana the profile's dice were counted from: `smite_mana` holds it to what may be
+        // spent, so this pays.
+        let spent = self.smite_mana();
+        self.pay_mana(player, spent);
         let me = self.state.player();
         let melee = me.attack_skills(&content, AttackKind::Melee, None);
         let with = me.weapon_item(&content);
@@ -97,9 +102,25 @@ impl World {
         }
     }
 
-    /// The player's smite at `target`: their melee profile with the smite's dice (its unholy
-    /// dice too against an unholy foe) as its extra damage and their `aim` modifier added to
-    /// hit; `None` without the Smite talent.
+    /// The mana a smite by the player spends now: its `mana_percent` % of the mana held, rounded
+    /// down, or none when that buys no die (`Smite::mana_of`), while a status blocks spending
+    /// mana (Raging; [`World::pay_mana`]), or without the Smite talent. A smite with none still lands, with no dice for mana.
+    pub(in crate::world) fn smite_mana(&self) -> i32 {
+        let content = &self.content;
+        let me = self.state.player();
+        let Some(smite) = me.talent_mods(content).faith.smite else {
+            return 0;
+        };
+        if (me.effects.blocking(content, ActionKind::Cast)).is_some() {
+            return 0;
+        }
+        smite.mana_of(me.mana)
+    }
+
+    /// The player's smite at `target` now: their melee profile with the smite's dice for the
+    /// mana it would spend ([`World::smite_mana`]; its unholy dice too against an unholy foe)
+    /// as its extra damage, and their `aim` modifier added to hit; `None` without the Smite
+    /// talent.
     pub(in crate::world) fn smite_profile(&self, target: ActorId) -> Option<Profile> {
         let content = &self.content;
         let me = self.state.player();
@@ -109,11 +130,14 @@ impl World {
             profile.to_hit += me.effective_stats(content).modifier(stat);
         }
         let unholy = (self.state.actors.get(&target)).is_some_and(|a| content.unholy(a.creature));
+        let Some(dice) = smite.dice(self.smite_mana(), unholy) else {
+            return Some(profile);
+        };
         // A magic weapon's extra die is folded into the bonus at its average.
         if let Some(more) = profile.extra {
             profile.bonus += (more.min() + more.max()) / 2;
         }
-        profile.extra = Some(smite.dice_at(self.player_level(), unholy));
+        profile.extra = Some(dice);
         Some(profile)
     }
 }

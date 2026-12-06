@@ -647,9 +647,17 @@ impl TalentEffect {
                 super::fading(content, *cooldown).map(|_| ())
             }
             TalentEffect::Faith(FaithEffect::Smite {
-                per_levels, sides, ..
+                mana_percent,
+                per_mana,
+                sides,
+                ..
             }) => {
-                nonzero("smite", "per_levels", u32::from(*per_levels))?;
+                if *mana_percent > 100 {
+                    return Err(format!(
+                        "`smite`: `mana_percent` must be 0 to 100, not {mana_percent}"
+                    ));
+                }
+                nonzero("smite", "per_mana", u32::from(*per_mana))?;
                 nonzero("smite", "sides", u32::from(*sides))
             }
             TalentEffect::Vigour(VigourEffect::MaxHpPerLevels { per_levels, .. }) => {

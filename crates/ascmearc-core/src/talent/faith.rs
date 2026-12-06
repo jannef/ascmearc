@@ -30,12 +30,14 @@ pub enum FaithEffect {
         heal_per_mana: u8,
         shield_seconds: u16,
     },
-    /// The class active Smite: a melee blow in a direction with one die of `sides` more damage
-    /// per `per_levels` character levels (at least one), `unholy` dice more against an unholy
-    /// foe (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit (what it
-    /// costs is the talent's `resource`: Stamina; `world/classes/smite.rs`).
+    /// The class active Smite: a melee blow in a direction that spends `mana_percent` % of the
+    /// mana held (rounded down) beside its talent's `resource` (Stamina), with one die of `sides`
+    /// more damage per `per_mana` mana spent, `unholy` dice more against an unholy foe
+    /// (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit
+    /// (`world/classes/smite.rs`).
     Smite {
-        per_levels: u8,
+        mana_percent: u8,
+        per_mana: u8,
         sides: u8,
         #[serde(default)]
         aim: Option<Stat>,
@@ -109,13 +111,15 @@ impl FaithMods {
                 });
             }
             FaithEffect::Smite {
-                per_levels,
+                mana_percent,
+                per_mana,
                 sides,
                 aim,
                 unholy,
             } => {
                 self.smite = Some(Smite {
-                    per_levels,
+                    mana_percent,
+                    per_mana,
                     sides,
                     aim,
                     unholy,
@@ -161,11 +165,14 @@ pub struct LayOnHands {
     pub shield_seconds: u16,
 }
 
-/// The active Smite (`world/classes/smite.rs`): paid for by its talent's
-/// `resource` (Stamina).
+/// The active Smite (`world/classes/smite.rs`): paid for by its talent's `resource` (Stamina)
+/// and part of the mana held.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Smite {
-    pub per_levels: u8,
+    /// The share of the mana held a smite spends, in percent (rounded down).
+    pub mana_percent: u8,
+    /// Mana spent for each die more.
+    pub per_mana: u8,
     pub sides: u8,
     /// The stat whose modifier is added to the smite's to-hit (Presence).
     pub aim: Option<Stat>,
@@ -174,11 +181,23 @@ pub struct Smite {
 }
 
 impl Smite {
-    /// The extra dice at character `level`: one die per `per_levels` levels, at least one, and
-    /// `unholy` more against an unholy foe.
-    pub fn dice_at(self, level: u8, unholy: bool) -> crate::dice::Dice {
-        let count = (u32::from(level) / u32::from(self.per_levels.max(1))).max(1);
+    /// The mana a smite spends with `held` mana: `mana_percent` % of it, rounded down, or none
+    /// when that is too little for a die (#3122: "too little mana: none spent").
+    pub fn mana_of(self, held: i32) -> i32 {
+        let share = held.max(0).saturating_mul(i32::from(self.mana_percent)) / 100;
+        if share < i32::from(self.per_mana.max(1)) {
+            0
+        } else {
+            share
+        }
+    }
+
+    /// The extra dice for `spent` mana: one die per `per_mana` mana (rounded down), and `unholy`
+    /// more against an unholy foe; `None` when that is no die at all.
+    pub fn dice(self, spent: i32, unholy: bool) -> Option<crate::dice::Dice> {
+        let by_mana = u32::try_from(spent.max(0)).unwrap_or(0) / u32::from(self.per_mana.max(1));
         let more = if unholy { u32::from(self.unholy) } else { 0 };
-        crate::dice::Dice::of(count + more, u32::from(self.sides))
+        let count = (by_mana + more).min(crate::dice::MAX_COUNT);
+        (count > 0).then(|| crate::dice::Dice::of(count, u32::from(self.sides)))
     }
 }

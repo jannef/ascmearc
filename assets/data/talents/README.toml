@@ -518,11 +518,14 @@
 #                                 the mana held (refused at none) and heals `heal_per_mana` hit
 #                                 points a point spent, by magic; `shield_seconds` is how long
 #                                 the overheal's shield lasts (#3121)
-#   smite { per_levels, sides, aim, unholy }   the active Smite: a blow in a direction with one
-#                                 die of `sides` more per `per_levels` levels (at least one),
-#                                 `unholy` dice more on a creature rules/smite.toml calls unholy, and
-#                                 the `aim` stat's modifier added to hit (its cost is the
-#                                 talent's `resource`: stamina)
+#   smite { mana_percent, per_mana, sides, aim, unholy }   the active Smite: a blow in a
+#                                 direction that spends `mana_percent` % of the mana held (0 to
+#                                 100, rounded down; none while raging, and none when that is
+#                                 under `per_mana`) beside the talent's
+#                                 `resource` (stamina), with one die of `sides` more per
+#                                 `per_mana` mana spent, `unholy` dice more on a creature
+#                                 rules/smite.toml calls unholy, and the `aim` stat's modifier
+#                                 added to hit; with too little mana for a die it still lands
 #   holy_wrath { dice, stamina, mana, status }   the active Holy wrath (`use:holy_wrath`), a
 #                                 toggle: on, the `status` (a wait's time; refused, free, without a
 #                                 turn's price), off again for no time. Each tick of the status (a

@@ -32,7 +32,8 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              shield of that many temporary hit points for {shield_seconds} seconds"
         ),
         FaithEffect::Smite {
-            per_levels,
+            mana_percent,
+            per_mana,
             sides,
             aim,
             unholy,
@@ -48,8 +49,10 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
                 ),
             };
             format!(
-                "active (the time of a melee attack), in a direction: a blow with 1d{sides} \
-                 more damage per {per_levels} levels (at least 1d{sides}){unholy}{aim}"
+                "active (the time of a melee attack), in a direction: spends {mana_percent} % \
+                 of the mana you hold (rounded down; none while you rage, or when that is under \
+                 {per_mana}), and the blow does 1d{sides} more damage per {per_mana} mana \
+                 spent{unholy}{aim}; with too little mana it still lands"
             )
         }
         FaithEffect::HolyWrath {

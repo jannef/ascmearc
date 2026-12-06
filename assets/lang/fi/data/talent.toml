@@ -1004,7 +1004,7 @@ description = { text = "Hidas veri: haavasi umpeutuvat hitaasti, ja olet hitaamp
 description = { text = "Isojen on vaikea osua: väistö +1 itseäsi suurempia olentoja vastaan.", of = "5a9fc9" }
 
 [smite]
-description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän kasvat, ja vielä kovempi epäpyhiä vastaan.", of = "e3f63b" }
+description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen ja puolen manasi hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän manaa se kuluttaa, ja vielä kovempi epäpyhiä vastaan.", of = "f3102a" }
 
 [smith]
 description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }

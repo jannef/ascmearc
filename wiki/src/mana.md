@@ -131,6 +131,11 @@ a wound: nothing soaks it, and it trains nothing.
 none of the cuts above, and heals 2 hit points for each point. It trains as any spending of mana does. With no mana
 it is refused and spends no time.
 
+[Smite](piety.md#talent-smite) spends half the mana you hold, rounded down, also with none of
+the cuts, and strikes harder for each 4 points spent (the
+[paladin's page](class-paladin.md#abilities) has the numbers). When half your mana is less
+than 4, it spends none and still strikes, only without those dice.
+
 ## Mana on a kill
 
 [Magic items](magic-items.md) *of Siphoning* give you some mana when you kill something close by,
