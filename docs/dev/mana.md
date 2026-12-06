@@ -46,7 +46,11 @@ issue how it interacts with mana**, and hooks in at the one place below.
     is `Actor::mana_cost(content, base)` (`MagicMods::mana_cost(base, worn_off)`:
     `mana_cost_percent`, Frugal caster's −20, and the worn `mana_cost` (of Thrift, #629)
     summed before the one rounding and held to `talent::MAX_MANA_CUT`, 50 off; rounded to the
-    nearest, at least 1 for a cost above 0; a creature's gear counts for its summons); an ability that
+    nearest, at least 1 for a cost above 0; a creature's gear counts for its summons). `base` is
+    a `talent::ManaPrice` (an `i32` converts, `full` and `asked` alike): a spell's and a rod's
+    own talents (Archmage, Empower, Brimming, School focus; Channeler) make `asked`, and the
+    one cap holds the cost to at least `full` less `MAX_MANA_CUT`, so no stack of cuts passes
+    half (#3038); an ability that
     greys out without the mana compares that, not its base. The player's spend of any is
     `StatUse::Cast` (`train_stat`: a Willpower mark at 20 %, `data/stats.toml`). Spells (the one
     cast path, `world/magic/cast.rs`, docs/dev/spells.md) call it after every check with

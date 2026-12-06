@@ -88,7 +88,8 @@ and aim it. Rods lie in the dungeon and are sold in general stores.
 
 *[Channeler](talents-mind.md#talent-channeler)* (Spellcraft) makes every rod cost a quarter less mana
 (rounded to the nearest, at least 1). *[Frugal caster](talents-mind.md#talent-frugal-caster)* then
-takes a fifth off what is left.
+takes a fifth off what is left. Together with [items of Thrift](mana.md#spending-it), they never take
+off more than half of the rod's cost.
 
 {{#include generated/rods.md}}
 
