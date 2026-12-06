@@ -9,17 +9,16 @@
 //! (`World::summon_cells`, the enemy summoner's), and at the global cap (`[allies] most` of the
 //! player's allies on the level) unless one of this spell's own would give way. Then: paid, said
 //! (`[spell.cast] message`), heard (`[spell.cast] noise`); if this spell's calls alive (on any
-//! level and in the retinue) are already at its `most` (raised by `ally_mod`'s `most`), the
+//! level and in the retinue) are already at its `most`, the
 //! **oldest** (lowest id) departs first, so a call always brings at least one. The count is the
 //! spell's roll at the caster's rung (its `count` ladder, the dice hooks: Empower and Brimming
-//! act on it), plus `ally_mod`'s `count`, at least 1, then held to the spell's room, the global
+//! act on it), at least 1, then held to the spell's room, the global
 //! cap's, and the free cells. Each comes from the pool by [`World::summon_draw`] (the enemy
 //! summoner's draw, weighed by the caster's `summon_bias`), made by `World::make_ally` beside
 //! the caster, nearest first, with no gear.
 //!
-//! **Its time**: the spell's minutes (its `degrees` ladder, Lingering's degrees) made `ally_mod`'s
-//! `duration_percent` longer (rounded down, at least 1) set [`crate::world::Ally::until`] on the clock;
-//! `ally_mod`'s `lasting` leaves it `None`: the call stays until slain.
+//! **Its time**: the spell's minutes (its `degrees` ladder, Lingering's degrees; at least 1) set
+//! [`crate::world::Ally::until`] on the clock.
 //!
 //! **Its death**: a summoned ally leaves no corpse and drops nothing (`fight.rs::creature_dies`).
 //!
@@ -57,10 +56,7 @@ impl World {
             self.say(msg::magic::NO_ROOM_BESIDE_YOU);
             return false;
         }
-        let mods = self.state.player().talent_mods(&content);
-        let most = usize::try_from(i32::from(call.most) + mods.ally.most)
-            .unwrap_or(0)
-            .max(1);
+        let most = usize::from(call.most).max(1);
         let mut mine = self.calls_of(cast.spell);
         // So many of this spell's own give way, the oldest first, that one more fits.
         let give_way = (mine.len() + 1).saturating_sub(most);
@@ -85,7 +81,7 @@ impl World {
             self.gives_way(id, events);
         }
         let mut rng = draw!(self, "summon_spell/count/player");
-        let rolled = cast.roll.map_or(1, |r| r.roll(&mut rng, cast.reroll)) + mods.ally.count;
+        let rolled = cast.roll.map_or(1, |r| r.roll(&mut rng, cast.reroll));
         let cells = self.summon_cells(player, call.spread);
         let room = global.saturating_sub(self.allies_here(player).len());
         let count = usize::try_from(rolled.max(1))
@@ -93,11 +89,9 @@ impl World {
             .min(most - mine.len())
             .min(room)
             .min(cells.len());
-        let until = (!mods.ally.lasting).then(|| {
-            let minutes = i64::from(cast.degrees.unwrap_or(call.minutes));
-            let longer = minutes * (100 + i64::from(mods.ally.duration_percent).max(0)) / 100;
-            self.state.time + Duration::minutes(u64::try_from(longer.max(1)).unwrap_or(1))
-        });
+        let minutes = cast.degrees.unwrap_or(call.minutes).max(1);
+        let until = Some(self.state.time + Duration::minutes(u64::from(minutes)));
+        let mods = self.state.player().talent_mods(&content);
         let mut came: Vec<(CreatureId, u32)> = Vec::new();
         for &at in cells.iter().take(count) {
             let creature = self.summon_draw(player, &call.pool, &mods.ally.summon_bias);

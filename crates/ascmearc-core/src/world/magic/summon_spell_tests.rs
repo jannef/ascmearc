@@ -1,8 +1,8 @@
 //! Player summons (`summon_spell.rs`): the spell kind's checks, the
-//! call, its count, cap, and time, the oldest giving way, the global cap, the `ally_mod` reads,
-//! the draw's bias, a slain summon's nothing, saves, and determinism. On the
-//! built-in content's buffs and hexes hall (peaceful kobolds) with fixture spells and talents, and
-//! the druid's Pack leader (the druid's calls themselves: `caster_tests.rs`).
+//! call, its count, cap, and time, the oldest giving way, the global cap, the draw's bias, a
+//! slain summon's nothing, saves, and determinism. On the built-in content's buffs and hexes hall
+//! (peaceful kobolds) with fixture spells and talents (the druid's calls themselves:
+//! `caster_tests.rs`).
 
 use crate::content::ContentFiles;
 use crate::test_support::{last as last_said, run, said};
@@ -73,14 +73,6 @@ effect = { status = "hasted" }
 "#;
 
 const TALENTS: &str = r#"
-[[talent]]
-id = "zz_lord"
-name = "Lord"
-tree = "wayfarer"
-description = "x"
-effects = [{ kind = "ally_mod", lasting = true }]
-systems = ["allies"]
-
 [[talent]]
 id = "zz_no_vermin"
 name = "No vermin"
@@ -230,37 +222,6 @@ fn nothing_answers_a_call_on_the_overworld() {
     assert!(calls(&w).is_empty());
     assert_eq!(last_said(&w), "Nothing answers your call out here.");
     assert_eq!((w.time(), w.state.player().mana), (time, max));
-}
-
-#[test]
-fn ally_mod_brings_more_for_longer_and_keeps_more() {
-    let mut w = world();
-    // The druid's Pack leader (#839): one more, half again as long, one more kept.
-    take(&mut w, "pack_leader");
-    let time = w.time();
-    run(&mut w, "use:zz_call_rats");
-    let pack = calls(&w);
-    assert_eq!(pack.len(), 3, "two and one more");
-    // Five minutes half again as long, rounded down: seven.
-    for a in &pack {
-        assert_eq!(
-            a.ally.as_ref().unwrap().until,
-            Some(time + Duration::minutes(7))
-        );
-    }
-    // `most` 3 + 1: a second call keeps four.
-    run(&mut w, "use:zz_call_rats");
-    assert_eq!(calls(&w).len(), 4);
-}
-
-#[test]
-fn a_lasting_call_stays_until_slain() {
-    let mut w = world();
-    take(&mut w, "zz_lord");
-    run(&mut w, "use:zz_call_one");
-    assert_eq!(calls(&w)[0].ally.as_ref().unwrap().until, None);
-    run(&mut w, "rest:1h");
-    assert_eq!(calls(&w).len(), 1);
 }
 
 /// One rat-or-bat called (with `talent` taken, if any), the draw rigged to the pool's `index`

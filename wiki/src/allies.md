@@ -98,8 +98,7 @@ never comes to this.
 Now and then it rises **berserk**: "The dead thing stands, and it knows no one." It joins
 [the berserk](creatures.md#factions) and is friendly to nothing. It attacks what it sees: you, your
 allies, the peaceful, and another berserk alike. It takes no orders, and counts neither toward its
-spell's limit nor toward how many you may lead. Its time runs as a servant's would, however long
-your [talents](talents.md) would keep a summon. It leaves nothing when it falls, and killing it pays
+spell's limit nor toward how many you may lead. Its time runs as a servant's would. It leaves nothing when it falls, and killing it pays
 as killing any of its kind.
 
 {{#include generated/rise-spells.md}}
@@ -147,12 +146,10 @@ The druid calls the wild:
 - [Call the elements](magic.md#spell-call-the-elements) at 40, whose element the wild chooses.
 
 Each call uses up a [material](spellcasting.md#materials) as you cast it: herbs for the first
-two, a gem for Call the elements. Each call keeps one of its own beside you. From [Pack leader](class-druid.md#talent-pack-leader) (level
-32), every call brings one more, keeps two of its own, and lasts half again as long.
-[Lord of the wild](class-druid.md#talent-lord-of-the-wild) (level 60) keeps three of each, and what you
-call stays until it is slain.
+two, a gem for Call the elements. Each call keeps one of its own beside you: call again, and
+the one already there leaves.
 
-Before then, Wyrtruma, a [unique](magic-items.md#unique-items) staff, keeps your calls with you
+Wyrtruma, a [unique](magic-items.md#unique-items) staff, keeps your calls with you
 while they stand within three cells of you: one whose time runs out that near stays another
 minute, and again each minute after, for as long as it stands by you.
 

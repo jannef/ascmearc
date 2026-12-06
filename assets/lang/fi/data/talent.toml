@@ -678,9 +678,6 @@ description = { text = "Olet oppinut hallitsemaan ruumiisi tarpeet: nälkä ei k
 [long_reach]
 description = { text = "Laukauksesi ja heittosi löytävät kauempaakin vihollisen, joka ei ole nähnyt sinua.", of = "1ae95a" }
 
-[lord_of_the_wild]
-description = { text = "Erämaa on sinun käskettävissäsi: kutsumasi pysyy vierelläsi, kunnes se surmataan, ja voit pitää rinnallasi jokaista kutsua yhden enemmän.", of = "330289" }
-
 [lucky]
 description = { text = "Puolituisen onni: pahasti harhaan menevän iskun voi yrittää uudestaan.", of = "554618" }
 
@@ -831,9 +828,6 @@ description = { text = "Paksu örkin nahka: suojaus +1.", of = "32e13c" }
 
 [owl_eyed]
 description = { text = "Pyöreät, kultaiset silmät: avoimen taivaan alla näet yöllä kauemmas, mutta päivällä et yhtä kauas.", of = "884a4b" }
-
-[pack_leader]
-description = { text = "Erämaa seuraa sinua mielellään: jokainen kutsusi tuo yhden lisää, voit pitää rinnallasi kutakin yhden enemmän, ja ne viipyvät puolitoista kertaa niin kauan.", of = "c26552" }
 
 [pack_mule]
 description = { text = "Kannat kymmenesosan enemmän, ja kuorma hidastaa sinua ja haittaa väistelyäsi vähemmän.", of = "351941" }

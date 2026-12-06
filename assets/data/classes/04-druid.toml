@@ -27,8 +27,7 @@ random_scrolls = { count = "1d2", below_difficulty = 18 }
 # spell system). Beast-friend is the Wayfarer talent, given (#790: a table names the pickable,
 # never a clone). Woodland stride (6) and Winter's friend (25) were cut by #791: outdoors only.
 # The calls (6, 25, 40; #839, docs/design/druid-and-summons.md §6) bring allies, one of each at
-# once: Pack leader (32) and Lord of the wild (60) raise that, and Lord of the wild's calls last
-# until slain.
+# once.
 abilities = [
     { level = 1, talent = "beast_friend" },
     { level = 1, talent = "wild_kinship" },
@@ -43,8 +42,6 @@ abilities = [
     { level = 20, talent = "gale" },
     { level = 25, talent = "call_of_the_forest" },
     { level = 30, talent = "cloudburst" },
-    { level = 32, talent = "pack_leader" },
     { level = 40, talent = "call_the_elements" },
     { level = 50, talent = "flame_and_frost" },
-    { level = 60, talent = "lord_of_the_wild" },
 ]

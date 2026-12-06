@@ -15,13 +15,12 @@
 //!   A unique's corpse is refused, and so is the cap of `[allies] most`, unless one of this
 //!   spell's own would give way.
 //! - **Serving**: as a summon's (`summon_spell.rs`), through [`World::make_ally`] with
-//!   [`AllySource::Summoned`]: `most`, the oldest giving way, and `ally_mod`'s `most`,
-//!   `duration_percent`, and `lasting` (its `count` not: one corpse, one creature).
+//!   [`AllySource::Summoned`]: `most`, the oldest giving way, and the clock of its minutes.
 //! - **Berserk**: one `below(100)` against `berserk` on the gameplay stream, after every refusal.
 //!   Drawn, it rises in `berserk_faction` (`hostile_to_all`: friendly to nothing, its own kind
 //!   among them) as its `faction_override`: no ally, the plain AI, no orders, counting toward
-//!   neither `most` nor the cap. [`Actor::risen`] holds its clock, `duration_percent` counted and
-//!   `lasting` not: it always ends ([`World::allies_lapse`]). Its kill pays as any of its type,
+//!   neither `most` nor the cap. [`Actor::risen`] holds its clock: it always ends
+//!   ([`World::allies_lapse`]). Its kill pays as any of its type,
 //!   and it counts in no level's population (`spawn.rs`).
 //!
 //! [`Actor::risen`]: crate::world::Actor::risen
@@ -156,10 +155,7 @@ impl World {
             return false;
         }
         let player = self.state.player;
-        let mods = self.state.player().talent_mods(&content);
-        let most = usize::try_from(i32::from(rise.most) + mods.ally.most)
-            .unwrap_or(0)
-            .max(1);
+        let most = usize::from(rise.most).max(1);
         let mut mine = self.calls_of(cast.spell);
         let give_way = (mine.len() + 1).saturating_sub(most);
         let level = self.state.current_level.clone();
@@ -178,9 +174,8 @@ impl World {
         }
         self.use_corpse(cast.def, at);
         self.sound_at(cast.def.look.noise, self.player_pos());
-        let minutes = i64::from(cast.degrees.unwrap_or(rise.minutes));
-        let longer = minutes * (100 + i64::from(mods.ally.duration_percent).max(0)) / 100;
-        let ends = self.state.time + Duration::minutes(u64::try_from(longer.max(1)).unwrap_or(1));
+        let minutes = cast.degrees.unwrap_or(rise.minutes).max(1);
+        let ends = self.state.time + Duration::minutes(u64::from(minutes));
         let risen = match self.draw_berserk(rise) {
             Some(faction) => {
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").
@@ -197,8 +192,7 @@ impl World {
                 let source = AllySource::Summoned {
                     spell: Some(cast.spell),
                 };
-                let until = (!mods.ally.lasting).then_some(ends);
-                self.make_ally(creature, cell, source, until)
+                self.make_ally(creature, cell, source, Some(ends))
             }
         };
         self.stands_risen(risen, rise);

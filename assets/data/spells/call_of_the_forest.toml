@@ -1,6 +1,5 @@
 # The druid's Call of the forest (#839): a bear comes to the
-# caster's side for a few minutes. One at a time: Pack leader and Lord of the wild raise the
-# druid's cap. Very hard to learn from its scroll (the owner's Q7 of #828).
+# caster's side for a few minutes. One at a time. Very hard to learn from its scroll (the owner's Q7 of #828).
 [[spell]]
 id = "call_of_the_forest"
 name = "Call of the forest"
