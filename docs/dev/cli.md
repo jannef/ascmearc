@@ -1220,7 +1220,7 @@ All in docs/dev/crafting.md unless named.
   `use:identify:c` (any `use:ID` that is no class or birth sign ability is a spell).
 - A weapon active after those, for its stamina and time, `use:lunge:E` aimed in a direction (in
   upper case: a lower-case letter is a stack), `use:shield_wall`, or aimed at a cell,
-  `use:piercing_shot:12,5` (docs/dev/weapon-abilities.md).
+  `use:piercing_shot:12,5`, `use:volley:12,5` (docs/dev/weapon-abilities.md).
 
 ### Talk and allies
 

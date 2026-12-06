@@ -374,14 +374,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a j"),
+        keys: Some("a k"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a h"),
+        keys: Some("a i"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands refused and greyed out short of
@@ -453,7 +453,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
+    // A bard past level 40 with too little mana (#244): Throw your voice, Bluff's use (#3132),
+    // aimed at a place; the
     // songs are under Skills in Music's place (#2792), on the second page
     // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {

@@ -33,7 +33,7 @@ description = { text = "Erämaan peto kiintyi sinuun kauan sitten eikä ole sen 
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
 [arcane_training]
-description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
+description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi, ja opit jokaisen taikuuden koulukunnan nopeammin.", of = "b71aba" }
 
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
@@ -1146,9 +1146,6 @@ description = { text = "Satut helposti: kova isku saa sinut vuotamaan pahemmin v
 [thrifty_drinker]
 description = { text = "Siemailet sen, minkä muut hörppäävät: silloin tällöin juomasi juoma jättää pulloon vielä toisen kulauksen.", of = "fe0dcb" }
 
-[throw_voice]
-description = { text = "Saa ääni kuulumaan lähellä näkemästäsi paikasta (kyky): sen kuulevat menevät katsomaan sinne.", of = "d7f821" }
-
 [thrower]
 description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hieman nopeammin.", of = "7409f5" }
 
@@ -1241,9 +1238,6 @@ description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa
 
 [virtuoso]
 description = { text = "Laulusi kohoavat korkeammalle ja kestävät pidempään, eivätkä maksa sinulle mitään.", of = "fc3a54" }
-
-[volley]
-description = { text = "Ammu nuolisade paikkaan, johon tähtäät (kyky): kolme laukausta yhden ajassa, suurella osalla keskittyneisyyttäsi.", of = "fd77a9" }
 
 [wand_mastery]
 description = { text = "Saat taikasauvasta enemmän kuin sen tekijä siihen pani: käyttämäsi taikasauvat loitsivat askelmaa ylempänä.", of = "5e126a" }

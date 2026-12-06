@@ -27,7 +27,8 @@ random_scrolls = { count = "1d4", below_difficulty = 18 }
 # Inspire from level 1, and the table only enhances the songs: Rousing song at 18 makes Inspire a
 # point cheaper, Virtuoso at 60 every song free and a degree greater. Travelled hands takes
 # Blessing's place (Blessing stays the priest's and the paladin's). Jack of all trades takes every skill up at 25, and Master
-# of none raises every skill 5 at 50 (#872).
+# of none raises every skill 5 at 50 (#872). Throw your voice is Bluff's use (#3132), the bard's
+# from level 1 as anyone's trained in Bluff.
 # Practised feint (+4 to the feint rider, rules/feint.toml) beside Fast healer at 12, as the
 # thief's (the thief design §4.2).
 abilities = [
@@ -39,7 +40,6 @@ abilities = [
     { level = 18, talent = "rousing_song" },
     { level = 25, talent = "thunderclap" },
     { level = 25, talent = "jack_of_all_trades" },
-    { level = 32, talent = "throw_voice" },
     { level = 32, talent = "bind" },
     { level = 40, talent = "sense_the_quick" },
     { level = 50, talent = "master_of_none" },

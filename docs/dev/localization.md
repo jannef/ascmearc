@@ -717,7 +717,7 @@ core composes"), a room entered its effect's line of data (`fixtures/shrine.rs::
 and the draught of an unseen shadow `creatures.cold_draught`.
 
 Its second half (L4d: `merchants_eye`, `orison`, `rage`, `sanctuary`, `smite`,
-`song`, `stipend`, `thief`, `volley`, `war_cry`, `witch`) says the prayer's
+`song`, `stipend`, `thief`, `war_cry`, `witch`) says the prayer's
 words as lines of data (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`). Stacks handed over or set
 down are a list of their phrases (`stipend.rs::listed_arg`, `{what:a}`). A song is `song:<id>`. Text roles until their words are converted
 (#1949): the ids typed in a dev-style refusal (`id`).

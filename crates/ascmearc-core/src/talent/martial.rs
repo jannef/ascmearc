@@ -1,6 +1,6 @@
 //! The martial talents (#1495): the warrior's, berserker's, ascetic's, and ranger's class actives
 //! and what changes them: Rage, War cry, Charge, the ascetic's strikes and steps,
-//! Rapid shot, and Volley. [`MartialEffect`] is the data (a talent's
+//! and Rapid shot. [`MartialEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
 //! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
 //! [`MartialMods::add`] here, its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one
@@ -71,15 +71,12 @@ pub enum MartialEffect {
     /// and no shield spends `cost` of `resource` by itself and misses; holding less, it hits
     /// (Diamond soul's catch, on stamina; `world/classes/ascetic.rs`).
     CatchMissiles { resource: String, cost: u16 },
-    /// The class active Volley: `shots` shots at a cell for the price of one (what it costs is
-    /// the talent's `resource`, if anything).
-    Volley { shots: u8 },
 }
 
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 14] = [
+    pub const KINDS: [&'static str; 13] = [
         "catch_missiles",
         "charge",
         "flurry_cost",
@@ -90,7 +87,6 @@ impl MartialEffect {
         "stillness",
         "stunning_strike",
         "unstoppable",
-        "volley",
         "war_cry",
         "whirling_charge",
         "wind_step",
@@ -131,8 +127,6 @@ pub struct MartialMods {
     pub flurry_cost: Option<ResourceCost>,
     /// What a missile caught costs, if it catches them (Diamond soul, on stamina; `world/classes/ascetic.rs`).
     pub catch_missiles: Option<ResourceCost>,
-    /// The active Volley, if it has it.
-    pub volley: Option<Volley>,
 }
 
 impl MartialMods {
@@ -198,7 +192,6 @@ impl MartialMods {
                     });
                 }
             }
-            MartialEffect::Volley { shots } => self.volley = Some(Volley { shots }),
             MartialEffect::FlurryCost { resource, cost } => {
                 if let Some(resource) = content.resource_id(&resource) {
                     self.flurry_cost = Some(ResourceCost {
@@ -222,13 +215,6 @@ impl MartialMods {
     pub fn rage_status(&self, content: &Content) -> Option<StatusId> {
         content.resource(self.rage?).status
     }
-}
-
-/// The active Volley: shots at a cell for the price of one; it costs
-/// what its talent's `resource` says (Focus).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Volley {
-    pub shots: u8,
 }
 
 /// Rapid shot: a shot spends `cost` of `resource` (Focus), when there is

@@ -203,6 +203,9 @@
 #                                 widen a potential, that percent more (never above certain)
 #   xp_percent { value }          experience gained, that percent more
 #   skill_rolls { value }         skill rolls every level, that many more
+#   school_marks { value }        the training marks of a school's skill (one with the `school`
+#                                 benefit, ../skills/), that percent more, added to the race's
+#                                 `skill_marks_percent` (Arcane training)
 #   extra_pick { level }          one more talent pick at that character level (1: at creation)
 #   free_pick { talent, levels }  a free pick of that talent (one that may be picked, taken for
 #                                 a choice the holder makes) at each character level of
@@ -589,8 +592,8 @@
 #   silent_unburdened             its steps make no sound while it is Unburdened
 #   attack_noise_percent { value }   its attacks that percent louder (negative: quieter)
 #   trap_ease { value }           hidden traps that much easier for it to find (not to disarm)
-#   pick_lock, steal, throw_voice the Pick lock ability without Open lock, the Steal ability
-#                                 without the Steal skill, the Throw your voice ability
+#   pick_lock, steal              the Pick lock ability without Open lock, the Steal ability
+#                                 without the Steal skill
 #   feint { value }               that much added to its feint rider's roll (../rules/feint.toml;
 #                                 Practised feint)
 #   ambush_threat { value }       its attacks on a creature that has not seen it threaten a
@@ -612,9 +615,6 @@
 #                                 while it holds no weapon and no shield spends `cost` of the
 #                                 resource by itself and misses, falling on its cell; with
 #                                 less, it hits (Diamond soul)
-#   volley { shots }              the active Volley, aimed at a cell (`use:volley:12,5`): shots
-#                                 (2 to 5) of the readied missile weapon there for the price of
-#                                 one; what it costs is the talent's `resource`
 #   sic { status, blows, range }  the active Sic 'em, aimed at a creature the player sees within
 #                                 `range` (1 to 20; `use:sic:12,5`): the companion hunts it and
 #                                 suffers `blows` degrees of `status` (`auto_critical`, no tick);
