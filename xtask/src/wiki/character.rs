@@ -425,6 +425,19 @@ pub(super) fn race_traits(content: &Content) -> String {
     out
 }
 
+/// The races a raced level-table row is given to (#3113), by name in race order ("Half-elf,
+/// Duergar"); empty for a row every race gets.
+pub(super) fn race_names(content: &Content, races: Option<&[String]>) -> String {
+    let Some(races) = races else {
+        return String::new();
+    };
+    (content.races().list.iter())
+        .filter(|r| races.contains(&r.id))
+        .map(|r| r.name.clone())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// The page of class `id`, its level table and its rules (#1540): `class-berserker.md`.
 pub(super) fn class_page(id: &str) -> String {
     format!("class-{}.md", id.replace('_', "-"))

@@ -117,7 +117,7 @@ fn a_weapon_roll_reads_the_ladder_in_percent_of_auto_at() {
         skill_roll(
             content,
             character,
-            (&[], &[]),
+            (&[], &[], None),
             SkillRef::Weapon(long),
             Trained { value: 55, marks },
         )
@@ -171,7 +171,7 @@ fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
     let rules = skill_roll(
         w.content(),
         w.state.character.as_ref(),
-        (&[], &[]),
+        (&[], &[], None),
         SkillRef::Weapon(long),
         held(&w, "long_blades"),
     );

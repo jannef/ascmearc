@@ -166,6 +166,7 @@ pub use character::skill_roll::{
 };
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
+pub(crate) use classes::class::{class_school, table_race};
 pub use classes::sanctuary::Hallow;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
@@ -1080,7 +1081,11 @@ impl World {
             &mut player.talents,
         );
         // The class abilities of level 1.
-        let given = classes::class::grant(&content, state.character.as_ref(), &mut player, 1);
+        // A lineage's template is given after this (below), so the race chosen is the one its
+        // raced rows read (a half-elf's, #3113).
+        let race = chosen.map_or("", |s| s.race.as_str());
+        let given =
+            classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
         player.hp = player.max_hp(&content);
         player.mana = player.max_mana(&content);
         crate::rot::made_at(&mut player.inventory, &content, def.start);

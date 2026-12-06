@@ -15,6 +15,7 @@ use crate::character::Character;
 use crate::content::{Content, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
+use crate::skills::SkillId;
 use crate::talent::GrowthEffect;
 use crate::talent::TalentMods;
 use crate::world::{Actor, World, classes::focus};
@@ -58,12 +59,34 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     }
 }
 
-/// Gives `actor` (of `character`; none without one) the talents their class gives up to level
-/// `level` that it does not hold yet, each with what it hands out; returns each talent given, in
-/// table order.
+/// The race `character`'s class table reads for `actor` (its raced rows, #3113): their lineage,
+/// so a half-elf (a human holding the half-elf template) reads `half_elf`, else their race.
+pub(crate) fn table_race<'a>(
+    content: &'a Content,
+    character: &'a Character,
+    actor: &Actor,
+) -> &'a str {
+    (content.races()).lineage_of(&character.spec.race, |t| actor.talents.has(t))
+}
+
+/// The school skill `character`'s class trains for `actor` by its raced row
+/// ([`crate::content::ClassDef::school`], #3113; the race read by [`table_race`]).
+pub(crate) fn class_school(
+    content: &Content,
+    character: &Character,
+    actor: &Actor,
+) -> Option<SkillId> {
+    let class = character.spec.class(content).ok()?;
+    let (school, _) = class.school(content, table_race(content, character, actor))?;
+    Some(school)
+}
+
+/// Gives `actor` (of `character` of race `race` as its class table reads it, [`table_race`];
+/// none without a character) the talents their class gives up to level `level` that it does not
+/// hold yet, each with what it hands out; returns each talent given, in table order.
 pub(in crate::world) fn grant(
     content: &Content,
-    character: Option<&Character>,
+    (character, race): (Option<&Character>, &str),
     actor: &mut Actor,
     level: u8,
 ) -> Vec<TalentId> {
@@ -72,7 +95,7 @@ pub(in crate::world) fn grant(
     };
     let book = content.talents();
     let mut given = Vec::new();
-    for id in class.abilities_to(book, level) {
+    for id in class.abilities_to(book, level, race) {
         let def = book.get(id);
         if !actor.talents.holds(&def.id, None) {
             actor.talents.take(&def.id, None);
@@ -93,15 +116,19 @@ pub(in crate::world) fn held_already(
     actor: &Actor,
     level: u8,
 ) -> Vec<TalentId> {
-    let Some(class) = character.and_then(|c| c.spec.class(content).ok()) else {
+    let Some(c) = character else {
         return Vec::new();
     };
+    let Ok(class) = c.spec.class(content) else {
+        return Vec::new();
+    };
+    let race = table_race(content, c, actor);
     let book = content.talents();
     if !book.has_class_tree() {
         return Vec::new();
     }
     (class.abilities.iter())
-        .filter(|(l, _)| *l == level)
+        .filter(|(l, id)| *l == level && class.gives(id, race))
         .filter_map(|(_, id)| book.id(id))
         .filter(|&id| actor.talents.holds(&book.get(id).id, None))
         .collect()
@@ -113,7 +140,15 @@ impl World {
     pub(in crate::world) fn grant_class(&mut self, level: u8, news: bool) {
         let content = self.content.clone();
         let character = self.state.character.clone();
-        let given = grant(&content, character.as_ref(), self.player_mut(), level);
+        let race = (character.as_ref())
+            .map(|c| table_race(&content, c, self.state.player()).to_string())
+            .unwrap_or_default();
+        let given = grant(
+            &content,
+            (character.as_ref(), &race),
+            self.player_mut(),
+            level,
+        );
         // A town helper the ability brings, in a town made already (a patron, `stipend.rs`).
         super::stipend::place_given(&mut self.state, &content, &given);
         // A run restored keeps what its talents grant.

@@ -893,7 +893,9 @@ cast path shares.
   (each hook ships with a user, but the rider: "Spell types" below took Numbing cold's): Sure
   hand (level 12, `spell_mod { reroll = 1 }`), Brimming (level 25, `spell_mod { dice = 1 }` and `spell_mana_percent` +10; systems `spells`
   and `mana`). The wizard's class talents: Scroll adept (at 1, reading −50 % and `spell_mod {
-  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), and nothing after level 1 (the wizard design §4,
+  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), one spell by race (at 1, the raced rows of
+  `classes/09-wizard.toml`, #3113; `ClassDef::raced`, and `ClassDef::school` with its
+  `school_dice` for the spell's school, beside Evocation), and nothing after level 1 (the wizard design §4,
   #3112: Empower, Arcane mastery, and Archmage are gone, and Blink, Shatter, Arcane bolt, Chain
   lightning, and Sunfire are spells it learns as anyone does); its bonus talents from Scholar and
   Spellcraft. Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler

@@ -37,7 +37,7 @@ use crate::msg;
 use crate::rng::Rng;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, Spent, World, class_school};
 
 /// Where a level's skill rolls come from ([`roll_count`]): what the level-up screen names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -137,11 +137,13 @@ impl SkillRoll {
 /// its `auto_at`), one step up for a skill the class is known for or a trade (the step is one,
 /// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
 /// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
-/// weapon skill or style, one either starts in), divided by its `gain` at its value.
+/// weapon skill or style, one either starts in), divided by its `gain` at its value. `school` is
+/// the school the class trains by its raced row ([`crate::world::class_school`], #3113), a skill
+/// the class trains like its own.
 pub fn skill_roll(
     content: &Content,
     character: Option<&Character>,
-    (trades, taught): (&[SkillId], &[SkillId]),
+    (trades, taught, school): (&[SkillId], &[SkillId], Option<SkillId>),
     skill: SkillRef,
     trained: Trained,
 ) -> SkillRoll {
@@ -154,7 +156,7 @@ pub fn skill_roll(
             (
                 classes,
                 !classes && trades.contains(&id),
-                class.is_some_and(|c| c.trains(id)),
+                class.is_some_and(|c| c.trains(id)) || school == Some(id),
                 race.is_some_and(|r| r.teaches(id)) || taught.contains(&id),
                 rules.auto_at,
                 &rules.gain,
@@ -254,7 +256,8 @@ impl World {
         let mods = self.state.player().talent_mods(&content);
         let (trades, taught) = (mods.craft.trades.clone(), mods.growth.trains.clone());
         let character = self.state.character.as_ref();
-        let roll = skill_roll(&content, character, (&trades, &taught), id, trained);
+        let school = character.and_then(|c| class_school(&content, c, self.state.player()));
+        let roll = skill_roll(&content, character, (&trades, &taught, school), id, trained);
         let seed = self.state.seed;
         let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));
         let rolled = roll.dice().roll(rng);

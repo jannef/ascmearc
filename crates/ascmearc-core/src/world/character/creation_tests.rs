@@ -179,3 +179,25 @@ fn replays_and_saves_carry_the_picks() {
     let json = serde_json::to_string(&old).expect("json");
     assert!(!json.contains("talents"), "{json}");
 }
+
+/// A wizard starts with the spell of the raced row that names its race, and no other raced
+/// row's (the wizard design §4.1, #3113).
+#[test]
+fn a_wizard_starts_with_the_spell_of_its_race() {
+    let content = CONTENT.clone();
+    let wizard = content.class("wizard").expect("wizard");
+    assert!(!wizard.raced.is_empty(), "the wizard has raced rows");
+    for race in &content.races().list {
+        let world = start(&format!("{},male,wizard", race.id), &[], 5).expect("starts");
+        let player = world.state().player();
+        for (talent, races) in &wizard.raced {
+            let mine = races.contains(&race.id);
+            assert_eq!(
+                player.talents.holds(talent, None),
+                mine,
+                "{} {talent}",
+                race.id
+            );
+        }
+    }
+}

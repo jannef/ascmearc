@@ -1327,10 +1327,12 @@ impl<'a> PerceptionView<'a> {
     pub fn skill_roll(&self, skill: SkillId) -> Option<SkillRoll> {
         let trained = self.player.skills.get(skill)?;
         let mods = self.player.talent_mods(self.content);
+        let school =
+            (self.character).and_then(|c| world::class_school(self.content, c, self.player));
         Some(world::skill_roll(
             self.content,
             self.character,
-            (&mods.craft.trades, &mods.growth.trains),
+            (&mods.craft.trades, &mods.growth.trains, school),
             world::SkillRef::Skill(skill),
             trained,
         ))
@@ -1344,7 +1346,7 @@ impl<'a> PerceptionView<'a> {
             world::skill_roll(
                 self.content,
                 self.character,
-                (&[], &[]),
+                (&[], &[], None),
                 world::SkillRef::Weapon(skill),
                 own.get(skill),
             )
@@ -1375,8 +1377,11 @@ impl<'a> PerceptionView<'a> {
         let level = self.own_experience().level;
         // The class abilities held, to the player's level.
         let class: Vec<crate::content::TalentId> = (self.character)
-            .and_then(|c| c.spec.class(self.content).ok())
-            .map(|class| class.abilities_to(book, level))
+            .and_then(|c| {
+                let class = c.spec.class(self.content).ok()?;
+                let race = crate::world::table_race(self.content, c, self.player);
+                Some(class.abilities_to(book, level, race))
+            })
             .unwrap_or_default();
         // The rising is spent once it is used up: the first with no Second rising, else both; a
         // profane gift's (Twice-born) once its own once is.

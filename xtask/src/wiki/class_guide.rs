@@ -176,14 +176,22 @@ fn key_stats(class: &ClassDef) -> String {
     }
 }
 
-/// The spells its level table gives: "4, from level 1"; "none".
+/// The spells its level table gives a character: "4, from level 1"; "none". Raced rows (#3113)
+/// give each race one of them, so they count once.
 fn spells(content: &Content, class: &ClassDef) -> String {
     let book = content.talents();
     let mut levels: Vec<u8> = Vec::new();
+    let mut raced = false;
     for (level, talent) in &class.abilities {
         let Some(id) = book.id(talent) else { continue };
         for effect in &book.get(id).effects {
             if matches!(effect, TalentEffect::Magic(MagicEffect::Spell { .. })) {
+                if class.races_of(talent).is_some() {
+                    if raced {
+                        continue;
+                    }
+                    raced = true;
+                }
                 levels.push(*level);
             }
         }

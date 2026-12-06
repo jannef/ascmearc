@@ -1174,7 +1174,7 @@ impl Content {
             let table = files.table("classes");
             content.classes = ClassDef::parse(table, skill_id, &content.weapon_skills)?;
             for class in &content.classes {
-                class.check_races(|id| content.race(id).is_some())?;
+                class.check_races(&content.races().list)?;
             }
         }
         // The races' faiths, and the classes' narrowing of them.

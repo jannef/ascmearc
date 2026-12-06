@@ -137,7 +137,7 @@ cases! {
     scribe_list: Case {
         name: "scribe-list",
         character: Some("human,female,wizard"),
-        actions: "xp:105209 advance:abjuration*68 talent:petrifying_gaze talent:undertow \
+        actions: "xp:105209 advance:evocation*68 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:mighty_kick talent:opportunist",
         screen: Some("scribe"),
         ..BASE
@@ -420,16 +420,16 @@ cases! {
         ..BASE
     },
     // A gnome wizard at Intelligence 19 (Keen) of level 32 (the spell scaling design §11): the
-    // rolls up their ladders, Ray of frost selected, its reach in the description line.
+    // rolls up their ladders, Spark (the gnome's first spell, #3113) selected, its reach in the
+    // description line.
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
         character: Some("gnome,male,wizard"),
-        actions: "xp:508878 advance:abjuration*93 talent:dragon_hoard talent:deep_lungs \
+        actions: "xp:508878 advance:evocation*93 talent:dragon_hoard talent:deep_lungs \
                   talent:hardy talent:unbowed talent:mighty_kick talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct afflict:keen",
         screen: Some("abilities"),
-        keys: Some("Down"),
         ..BASE
     },
     // A silenced witch (the spell components design §4, §12): each spell's components dim after
