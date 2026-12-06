@@ -62,7 +62,7 @@ pub struct OwnStudy {
     pub chance: crate::lang::MessageId,
 }
 
-/// A spell the player could write a scroll of (the wizard's Scribe), as the
+/// A spell the player could write a scroll of (Scribe), as the
 /// scribe list shows it: what it costs them in mana (they know their own costs) and how long it
 /// takes at a normal pace.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

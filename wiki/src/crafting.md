@@ -82,6 +82,28 @@ the whole batch alike, but it can never be tempered (see
 pick-axe, always comes out plain. A failure makes nothing: you break the work up and get half the
 stock and inputs back, at least one of each, and keep the gem.
 
+## Reading an item's make
+
+If you are trained in the skill that works an item's main material, its description tells you
+about its make. A long sword is steel, so you need [Metalcraft](skills.md#skill-metalcraft); a
+quarterstaff is wood, so you need [Woodcraft](skills.md#skill-woodcraft). The table in
+[Which skill makes what](#which-skill-makes-what) says which skill works which material. Nobody
+reads the make of cloth or glass.
+
+The description then adds:
+
+- what [salvage](salvage.md) would give of it if every check went well (for small things, of
+  [enough of them](salvage.md#small-things-and-stacks)), or that nothing in it is worth saving;
+- for arms and armour, how many more improvements [the anvil](altars-forges-springs.md#forges)
+  (for metal) or a knife (for wood) could still give it, or that it is damaged (and, with
+  [Make do and mend](class-craftsperson.md#make-do-and-mend), that your own hands could mend it);
+- a line when its main material is hard or soft to work.
+
+It never tells you the odds, or how often a smith has worked the piece before. With the
+craftsperson's [Waste not](class-craftsperson.md#waste-not) it counts the three quarters salvage
+then gives back. How many [enchantments an item can bear](magic-items.md#capacity) is told by
+[Appraise](skills.md#skill-appraise), not by this.
+
 ## Crafting trains your stats
 
 Work that runs its full time, however it comes out, may also [train](stats.md#raising-your-stats)

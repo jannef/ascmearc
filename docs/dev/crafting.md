@@ -1004,6 +1004,23 @@ is not listed): `seconds = 600`, `difficulty = 12`, `yield = 50`.
   refused, and every salvageable object's batch weighing at least what it gives),
   `content/salvage.rs` (the loader), the `Salvage` screen snapshot (`screen_snapshots.rs`).
 
+## Reading an item's make
+
+An item's description reads its make to one trained in the profession of its main material (the
+first of `Stack::parts`, `Stock::profession_of`; #3127, the class-craftsperson design §3: the
+craftsperson's Eye for the make given to the professions, as #1387 gave them the recipes). The one
+read is `PerceptionView::describe_item` (`reads_make`), which adds `magic::describe::make_lines`
+after the capacity line, before a unique's power and lore: what salvage would give at
+`world::salvage_percent` (`piece::salvage` of one, or of a batch, `piece::salvage_batch`: "Taken
+apart, enough of them would give a copper ingot.", never the number; the materials a profession
+works), or that the item is protected (`world::protected_in`, the rules' `item_protected` over
+perception's quests, a unique or Proof only once identified, so nothing hidden leaks) or holds
+nothing worth saving; for arms and armour `temperable` or `whittleable`, the improvements left to
+`rules/temper.toml`'s `most` or that it is damaged, never `attempts`; the main material's `work`
+in words. A material no profession works (cloth, glass) is read by no one. No draw, no state.
+The capacity line is Appraise's (docs/dev/enchanting.md "What the player sees"). Tests:
+`perception/make_tests.rs`.
+
 ## Waste not (the craftsperson's)
 
 The craftsperson's class ability at level 6 (#1420; the craftsperson design §7.3;
@@ -1013,7 +1030,7 @@ where the rule already reads its number:
 - **`waste_not { salvage, failed }`** (`CraftMods::salvage_percent`, `failed_percent`, the most
   held of each). `salvage`: `world::salvage_percent(content, actor)` is `data/rules/salvage.toml`'s
   `yield` or the holder's, whichever is more, read by `salvaged` for `piece::salvage` and by
-  Eye for the make's line (`PerceptionView::describe_item`), so the description counts what the
+  the make lines ("Reading an item's make"), so the description counts what the
   work would give. 75: a quarterstaff gives 8 billets for 5, chain mail 17 iron ingots for 11. A
   gem's fate (chipped, shattered) is unchanged. `failed`: `craft_make.rs::failed_percent`, the
   settings' `yield` or the holder's, at most 100, read by `resolve` and `taken` as they set each
@@ -1061,11 +1078,11 @@ stack), and `world/classes/class_ability.rs`'s bare `use` ("Use it on what?").
 - **Failed**: nothing changes ("You cannot make it good here; it will need an anvil."); a natural
   2 the same. Nothing is ever destroyed; trying again costs only the time.
 - **Marks**: `Use::Craft` on that profession alone (`World::train_skill`), if trained.
-- **Eye for the make** says the damaged line with ", or your own hands" to a holder
-  (`magic/describe.rs::make_lines`'s `mends`).
+- **The make lines** ("Reading an item's make") say the damaged line with ", or your own hands"
+  to a holder (`magic/describe.rs::make_lines`'s `mends`).
 - **Tests**: `world/crafting/make_do_tests.rs` (the level, the action text, every refusal with no time, the
-  row greyed and the wielded left out, made with the attempts kept, failed with nothing lost, Eye
-  for the make's line, a replay), the `make-do-list` screen snapshot.
+  row greyed and the wielded left out, made with the attempts kept, failed with nothing lost, the
+  make line's own hands, a replay), the `make-do-list` screen snapshot.
 
 ## Quick hands and Master's hand (the craftsperson's)
 

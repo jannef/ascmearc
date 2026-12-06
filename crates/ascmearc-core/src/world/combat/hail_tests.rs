@@ -197,8 +197,7 @@ fn the_launcher_powers_need_a_launcher_and_their_names() {
     };
     let burst = "burst = { spell = \"rime\", radius = 1, damage = \"2d6\", ice = 5 }";
     let feller = "feller = { larger_than = \"small\", bonus = 6 }";
-    let quarry = "quarry = { resource = \"focus\", per_bite = 1 }";
-    for power in [burst, feller, quarry] {
+    for power in [burst, feller] {
         assert_eq!(load("sling", power), Ok(()), "{power}");
         let err = load("dagger", power).expect_err("not on a dagger");
         assert!(err.contains("needs a launcher"), "{err}");
@@ -210,11 +209,6 @@ fn the_launcher_powers_need_a_launcher_and_their_names() {
     assert!(err.is_err());
     let err = load("sling", "feller = { larger_than = \"huge\", bonus = 6 }");
     assert!(err.expect_err("no such size").contains("unknown size"));
-    let err = load("sling", "quarry = { resource = \"luck\", per_bite = 1 }");
-    assert!(
-        err.expect_err("no such resource")
-            .contains("unknown resource")
-    );
     let err = load("sling", &format!("{burst}, {feller}"));
     assert!(err.expect_err("two powers").contains("name one of"));
 }

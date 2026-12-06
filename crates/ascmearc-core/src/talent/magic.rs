@@ -77,9 +77,6 @@ pub enum MagicEffect {
     /// The class active Knock: for `mana` mana, the lock of the locked door or chest in a
     /// direction springs open (`world/fixtures/knock.rs`).
     Knock { mana: i32 },
-    /// The class active Scribe: a scroll of a spell the player knows written on a blank scroll,
-    /// for `mana_times` the spell's mana and a study's time (`world/magic/scribe.rs`).
-    Scribe { mana_times: u8 },
     /// A held weapon of weapon skill `skill` (left out: the chosen one) counts as a free hand
     /// (Spell in hand; `world/magic/free_hand.rs`).
     SpellHandWeapon { skill: Option<String> },
@@ -100,7 +97,7 @@ pub fn frees_a_hand(content: &Content, skill: crate::content::WeaponSkillId) -> 
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).
-    pub const KINDS: [&'static str; 22] = [
+    pub const KINDS: [&'static str; 21] = [
         "blood_magic",
         "cackle",
         "hex_tithe",
@@ -113,7 +110,6 @@ impl MagicEffect {
         "potion_kept",
         "read_percent",
         "rod_cost_percent",
-        "scribe",
         "scroll_kept",
         "spares_self",
         "spell",
@@ -175,8 +171,6 @@ pub struct MagicMods {
     pub hex_tithe: Option<u8>,
     /// The active Knock, if it has it.
     pub knock: Option<Knock>,
-    /// The active Scribe, if it has it: how many times a spell's mana a scroll of it costs.
-    pub scribe: Option<u8>,
     /// The weapon skills whose weapons its hands hold free to cast (Spell in hand).
     pub spell_hand_weapons: Vec<crate::content::WeaponSkillId>,
     /// The value in a held shield's armour skill from which the shield leaves its hand free to
@@ -226,7 +220,6 @@ impl MagicMods {
                 self.cackle = Some(Cackle { degrees, noise });
             }
             MagicEffect::Knock { mana } => self.knock = Some(Knock { mana }),
-            MagicEffect::Scribe { mana_times } => self.scribe = Some(mana_times),
             MagicEffect::SpellHandWeapon { skill } => {
                 let id = skill.as_deref().or(choice);
                 if let Some(id) = id.and_then(|id| content.weapon_skills().id(id))

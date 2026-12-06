@@ -154,7 +154,7 @@ pub enum StatUse {
     Quest,
     /// A creature making way for the player.
     Swapped,
-    /// Inspire or Throw your voice: a class active that works on others' minds (or one's own).
+    /// Inspire or Throw your voice: an active that works on others' minds (or one's own).
     Inspired,
     /// A guild rank won.
     Promoted,

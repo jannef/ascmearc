@@ -23,11 +23,11 @@ expression: shown
        │   k  Decipher            no unknown scroll                                         │
        │   l  Heal                nothing to treat                                          │
        │   m  Intimidate          at a place you see                                        │
-       │   n  Forage              not usable here                                           │
        │                                                                                    │
        │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your   │
        │ eyes then rest two hours.                                                          │
        │                                                                                    │
        │                                                                                    │
-       │ a-n or Enter use   > < page   Esc close                                            │
+       │                                                                                    │
+       │ a-m or Enter use   > < page   Esc close                                            │
        └────────────────────────────────────────────────────────────────────────────────────┘

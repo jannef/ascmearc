@@ -151,7 +151,8 @@ impl World {
     }
 
     /// Writes the player's score with `faith`; a band crossed with their own faith says its
-    /// line as a note: the faith's word for the band reached, else the band's `rise` or `fall`.
+    /// line as a note: the faith's word for the band reached, else the band's `rise` or `fall`;
+    /// a rise gives the gifts of the band reached and below (`gifts.rs`).
     fn set_piety(&mut self, rules: &PietyRules, faith: FaithId, to: Piety) {
         let from = self.piety_of(faith);
         self.state.progress.piety.insert(faith, to);
@@ -177,6 +178,9 @@ impl World {
         if let Some(key) = key {
             self.notes.push(data_line::said(key));
         }
+        if rise {
+            self.give_gifts(faith, now);
+        }
     }
 
     /// The dawn (module docs): in a place under the open sky it is the `dawn_sky` deed; nothing
@@ -199,7 +203,8 @@ impl World {
     }
 
     /// The dev action `piety:N` ([`crate::action::Action::SetPiety`]): the player's piety with
-    /// their own faith becomes `score` (clamped to the type), with no band note. Refused
+    /// their own faith becomes `score` (clamped to the type), with no band note, and the gifts of
+    /// its band and those below are given (`gifts.rs`). Refused
     /// without a faith. Takes no time.
     pub(in crate::world) fn set_piety_dev(&mut self, score: i32) -> Spent {
         let Some(faith) = self.state.player().faith else {
@@ -208,6 +213,11 @@ impl World {
         };
         let piety = Piety::new(score);
         self.state.progress.piety.insert(faith, piety);
+        // The gifts of the band set and those below it (`gifts.rs`), so a replay reaches them.
+        let reached = (self.content.piety()).map(|rules| rules.standing(piety.value()));
+        if let Some(reached) = reached {
+            self.give_gifts(faith, reached);
+        }
         let said = Msg::new(msg::character::PIETY_DEV).role("score", i64::from(piety.value()));
         self.say(said);
         Spent::NoTime

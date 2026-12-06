@@ -1,5 +1,5 @@
 //! Class abilities in the world (#244): the ranger's, thief's, and
-//! bard's level tables, and the kill tally of every creature type that Favoured prey reads. A
+//! bard's level tables, and the kill tally of every creature type. A
 //! level brings its abilities, each passive changes
 //! the rule it names, and the actives (Volley, Inspire) are used from the abilities menu.
 
@@ -123,12 +123,7 @@ fn the_three_tables_come_with_the_levels() {
     let mut w = world("ranger");
     assert_eq!(
         class_rows(&w),
-        [
-            "Fletcher",
-            "Animal companion",
-            "Wild kinship",
-            "Favoured prey"
-        ]
+        ["Fletcher", "Animal companion", "Wild kinship"]
     );
     reach(&mut w, 60);
     assert_eq!(
@@ -137,7 +132,6 @@ fn the_three_tables_come_with_the_levels() {
             "Fletcher",
             "Animal companion",
             "Wild kinship",
-            "Favoured prey",
             "Stalker's eye",
             "Tracker",
             "Willow's sway",
@@ -245,58 +239,34 @@ fn weapon_values_walks_the_content_or_the_rows_it_names() {
 }
 
 #[test]
-fn every_kill_is_tallied_and_the_most_killed_type_is_the_prey() {
+fn every_kill_is_tallied_by_type_over_every_level() {
     let mut w = world("ranger");
     let content = w.content().clone();
     let id = |name: &str| content.creature_id(name).expect("a creature type");
-    assert_eq!(w.state.quests.prey(), None);
     w.tally_kill(id("kobold"), "hub");
-    assert_eq!(w.state.quests.prey(), Some("kobold"));
     w.tally_kill(id("rat"), "depths-1");
-    assert_eq!(
-        w.state.quests.prey(),
-        Some("kobold"),
-        "a tie: the first there"
-    );
     w.tally_kill(id("rat"), "hub");
-    assert_eq!(w.state.quests.prey(), Some("rat"));
     assert_eq!(w.state.quests.killed("rat"), 2);
     // Saved and restored, and in the hash.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
-    assert_eq!(restored.state.quests.prey(), Some("rat"));
+    assert_eq!(restored.state.quests.killed("rat"), 2);
 }
 
 #[test]
-fn favoured_prey_hits_its_prey_surer_and_harder() {
+fn a_ranger_who_has_killed_many_of_one_kind_gets_no_bonus_against_it() {
     let mut w = world("ranger");
     let content = w.content().clone();
     let player = w.state.player;
     let rat = beside(&mut w, "rat", 50, Dir::E);
-    let kobold = beside(&mut w, "kobold", 50, Dir::W);
-    let profile = w.state.player().melee(&content);
-    assert_eq!(
-        w.favoured(player, rat, profile.clone()),
-        profile,
-        "no kills yet"
-    );
-    w.tally_kill(content.creature_id("rat").expect("rat"), "hub");
-    let favoured = w.favoured(player, rat, profile.clone());
-    assert_eq!(
-        (favoured.to_hit, favoured.bonus),
-        (profile.to_hit + 1, profile.bonus + 2)
-    );
-    assert_eq!(w.favoured(player, kobold, profile.clone()), profile);
-    // Master hunter doubles it, and bows threaten sooner.
     reach(&mut w, 60);
     // The picks of sixty levels swear the ranger against every kind, vermin too: let go of
-    // those, to see the prey's alone.
+    // those, to see the kill count's alone.
     w.player_mut().talents.forget("sworn_foe");
+    for _ in 0..20 {
+        w.tally_kill(content.creature_id("rat").expect("rat"), "hub");
+    }
     let profile = w.state.player().melee(&content);
-    let favoured = w.favoured(player, rat, profile.clone());
-    assert_eq!(
-        (favoured.to_hit, favoured.bonus),
-        (profile.to_hit + 2, profile.bonus + 4)
-    );
+    assert_eq!(w.favoured(player, rat, profile.clone()), profile);
 }
 
 #[test]
@@ -703,18 +673,6 @@ fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
         again.state().player().skills,
         restored.state().player().skills
     );
-}
-
-#[test]
-fn throw_your_voice_is_the_bards_alone() {
-    let mut w = world("warrior");
-    assert_eq!(own(&w, Ability::ThrowVoice), None);
-    let at = w.player_pos().step(Dir::E).step(Dir::E);
-    run(&mut w, &format!("throw_voice:{},{}", at.x, at.y));
-    assert_eq!(last(&w), "You do not know how to throw your voice.");
-    let mut b = world("bard");
-    reach(&mut b, 32);
-    assert_eq!(own(&b, Ability::ThrowVoice), Some(None));
 }
 
 #[test]

@@ -37,7 +37,8 @@
 # stands on it; default false), works_as (gameplay: a terrain id it serves as a station of, one
 # that works as nothing itself: a makeshift anvil works as the anvil, for every recipe made there
 # and for Temper, and walking into it is walking into the anvil; default none),
-# anim (presentation-only, §4.3), flames (presentation-only: a burst effect of ../effects.toml whose
+# anim (presentation-only, §4.3), tint (presentation-only: how far the map varies its colours from
+# cell to cell, by its position, 0 to 0.2; default 0; docs/dev/rendering.md "Ground tint"), flames (presentation-only: a burst effect of ../effects.toml whose
 # flames burn on every cell of it in sight, over its glyph, while it is this terrain: the burning
 # web's Blaze; `ui/flames.rs`).
 # Noise (gameplay): step_noise (how loud steps onto it are, in percent of the

@@ -75,9 +75,15 @@ pub(super) fn abilities(content: &Content) -> String {
                 least => format!("everyone with Music {least} or more, at any level"),
             },
             Ability::Intimidate => "everyone trained in Intimidate".into(),
+            Ability::ThrowVoice => "everyone trained in Bluff".into(),
             Ability::Decipher => {
                 "everyone trained in Decipher script (usable with a scroll of a kind they have not \
                  identified in the pack; see [Scrolls](scrolls.md))"
+                    .into()
+            }
+            Ability::Scribe => {
+                "everyone who knows a spell that has a scroll, of any class (usable with a blank \
+                 scroll in the pack; see [Writing scrolls](scrolls.md#writing-scrolls))"
                     .into()
             }
             Ability::Heal => "everyone trained in Heal (with something to treat)".into(),
@@ -101,9 +107,6 @@ pub(super) fn abilities(content: &Content) -> String {
                     .into()
             }
             Ability::ShieldBash => "everyone (usable with a shield in hand)".into(),
-            Ability::ThrowVoice => {
-                table_holders(content, |e| matches!(e, TalentEffect::Stealth(StealthEffect::ThrowVoice)))
-            }
             Ability::Pray => {
                 "everyone with a faith whose god answers (the Frogs Beyond never do, the Big Ones \
                  only at an altar); everyone, faith or none, on or beside an altar of an altar \
@@ -175,7 +178,7 @@ pub(super) fn abilities(content: &Content) -> String {
                 (aim(a.aim(content)), format!("{seconds} seconds"))
             }
             // A long action too: a study's turns of writing, by the spell's difficulty.
-            Some(_) if a == Ability::Class(ClassActive::Scribe) => {
+            Some(_) if a == Ability::Scribe => {
                 let points = (content.study_rules()).map_or(String::new(), |r| {
                     let at = r.turns.points().iter().map(|(d, t)| format!("{t} at {d}"));
                     at.collect::<Vec<_>>().join(", ")
@@ -288,6 +291,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Tame => page("Taming", "companions.md#taming"),
         Ability::Intimidate => page("Intimidating", "skill-uses.md#intimidating"),
         Ability::Decipher => page("Making out a scroll", "scrolls.md#making-out-a-scroll"),
+        Ability::Scribe => page("Writing scrolls", "scrolls.md#writing-scrolls"),
         Ability::Heal => page("Treating yourself", "skill-uses.md#treating-yourself"),
         // A profession with a page of its own links it.
         Ability::Profession(skill) => match content.skill(skill).id.as_str() {

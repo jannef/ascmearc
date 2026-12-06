@@ -158,7 +158,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
     // #2117, #2123, #2124, #2125, #2127, #2131, #2132, #2133, #2137, #2139, #2141, the shared
     // table first, #2110, #2111, #2113, #2114, #2116, #2118, #2121, #2122, #2128, #2129, #2130,
     // #2134, #2135, #2136, #2140, #2142, #2143, #2144), the criminals' four, the pedlar's three (#808), and Sigeric's (#1787), each with its power (Swīge, #2112, has
-    // none: its rules are fields).
+    // none: its rules are fields; Fēolaga lost its Quarry with Quarry, #3145).
     let powers: Vec<(&str, &str)> = (content.uniques())
         .filter(|u| u.stack.magic().is_some_and(|m| m.level >= 12))
         .map(|u| {
@@ -194,7 +194,6 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
                     Power::Credit => "credit",
                     Power::Burst(_) => "burst",
                     Power::Feller { .. } => "feller",
-                    Power::Quarry { .. } => "quarry",
                     Power::Pilfer(_) => "pilfer",
                     Power::Approach(_) => "approach",
                     Power::Fork { .. } => "fork",
@@ -225,7 +224,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
             ("eorthfaest", "plant"),
             ("faegerfot", "gather"),
             ("fambles", "pilfer"),
-            ("feolaga", "quarry"),
+            ("feolaga", "none"),
             ("frithwebbe", "parley"),
             ("fyrwit", "sense"),
             ("gar", "thrust"),

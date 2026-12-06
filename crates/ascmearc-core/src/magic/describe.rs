@@ -916,8 +916,8 @@ fn how_held(def: &ObjectDef, content: &Content) -> Option<Msg> {
     })
 }
 
-/// What the craftsperson's Eye for the make reads of `stack` (the
-/// craftsperson design §7.2), in words and never a number, as `lore` names things: what salvage
+/// What one trained in the profession of `stack`'s main material reads of its make (the
+/// craftsperson design §7.2, given to the professions by #3127), in words and never a number, as `lore` names things: what salvage
 /// would give of one (or of as many as salvage takes at once, "enough of them") if every check
 /// went well, at `percent` of each material's grams, a gem whole
 /// ("Taken apart, it would give 2 steel ingots and a small ruby."; "Nothing in it is worth
