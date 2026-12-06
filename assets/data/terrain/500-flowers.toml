@@ -5,6 +5,7 @@ name = "wildflowers"
 glyph = "*"
 fg = "#f0b4dc"
 bg = "#22401a"
+tint = 0.08
 bounce = "#e8c8dc"
 step_noise = 70
 

@@ -61,6 +61,10 @@ pub(super) struct TerrainSpec {
     /// position (a space draws none), e.g. hairline cracks in thin ice.
     #[serde(default)]
     pub variants: String,
+    /// Presentation-only: how far its colours vary from cell to cell, 0 (none, the default) to
+    /// [`MAX_TINT`] (#3147).
+    #[serde(default)]
+    pub tint: f32,
     pub fg: Rgb,
     /// Its background; default black. A feature (`ground`) has none of its own.
     #[serde(default)]
@@ -311,6 +315,9 @@ fn neutral() -> Rgb {
     Rgb::WHITE
 }
 
+/// The most a terrain's `tint` may be: its colours stay within this share of themselves.
+pub const MAX_TINT: f32 = 0.2;
+
 /// A resolved terrain definition.
 #[derive(Clone, Debug)]
 pub struct TerrainDef {
@@ -327,6 +334,9 @@ pub struct TerrainDef {
     /// Presentation-only: glyphs the map draws in place of `glyph`, one per cell
     /// ([`TerrainDef::glyph_at`]); empty: always `glyph`.
     pub variants: Vec<char>,
+    /// Presentation-only: how far the map varies its colours from cell to cell, by a hash of
+    /// the cell's position (`ui/ground_tint.rs` in the client); 0 never.
+    pub tint: f32,
     pub fg: Rgb,
     /// Its background. A feature's (`ground`) is its default ground's: the map draws a feature
     /// over the ground its cell knows ([`crate::perception::PerceptionView::bg`]).
