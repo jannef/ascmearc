@@ -404,7 +404,7 @@ above.
 | The collar, Give | `companions.md#the-collar` |
 | Tame, taming | `companions.md#taming` |
 | Familiar, a familiar's touch, what it goes for, Call familiar | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
-| Familiar's senses | `familiars.md#familiars-senses` |
+| A greater familiar's senses, a familiar's bite, the tithe | `familiars.md#a-greater-familiars-senses`, `familiars.md#the-bite`, `familiars.md#the-tithe` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
 | The companion's talents (Pack tactics, Hunter's bond, Sic 'em) for anyone with Handle animal | `companions.md#hunting-with-your-companion` |
 | Wild kinship, an ally's kill paid in full | `allies.md#experience` (the talent: `class-druid.md#talent-wild-kinship`; a class page links its own row) |

@@ -30,7 +30,9 @@ remembered one's. A familiar's kill pays as any ally's (`[xp] ally_percent`, or 
 `None` without the file: no familiar can be made, and fixtures without it hash as before):
 `names`, `touch` (a `kind = "hex"` spell with a status), `nose`, `[[tier]]` (`FamiliarRules::tier`,
 from 1: tier 1's `by_race`, one to three beasts a race, read by `content/race_beasts.rs::by_race`
-as the companion's `[start]` lists are), `[arrives]` (a line for every beast a tier may call,
+as the companion's `[start]` lists are; tiers 2 and 3 a single `list` for every caster,
+`FamiliarTier::list_of` answering it for any race; one or the other, never both; and what the tier
+adds, `senses`, `bite`, `tithe`, below), `[arrives]` (a line for every beast a tier may call,
 `every_kind()`). The load checks: known creatures, never the player, a hex `touch` that lays a
 status, lists and names not empty (the draws index them), and every spell's `familiar` tier one
 the file has; the rest is the author's (#1205: what shape a beast listed has; a kind without an
@@ -64,7 +66,10 @@ cast path (`docs/dev/spells.md`): `cast.rs::perform` hands it to `World::cast_fa
 - the last turn's perception did not know the new actor, so `make_familiar` perceives once more.
 
 **Call familiar** (`spells/call_familiar.toml`, tier 1) is the witch's from level 1 (her table's
-`call_familiar` talent, `kind = "spell"`); its scroll and grimoire teach it to anyone. **Old
+`call_familiar` talent, `kind = "spell"`); its scroll and grimoire teach it to anyone. **Call
+greater familiar** (`call_greater_familiar.toml`, tier 2: `black_hound`, `panther`) and **Call
+fiend familiar** (`call_fiend_familiar.toml`, tier 3: `imp`, `quasit`) are no class's: their
+scrolls and grimoires teach them. **Old
 craft** (`talents/old_craft.toml`, the witch's level 1) is a `spell_mod` whose `cost` acts `when`
 the spell is a familiar spell: a `when` tag may be a spell's own id (`SpellData::tags` ends with
 it; `content/spell_mod.rs::is_tag` accepts a spell id).
@@ -100,19 +105,35 @@ the way (`InputMode::GiveWay`). A witch trained in Handle animal has both once s
 (`collar_tests::with_two_beasts_beside_the_game_asks_which`, the screen case
 `giving_with_two_kept_beasts_beside`).
 
-## Familiar's senses (#932)
+## The tiers' powers
 
-The witch's level 25 (design §16 Q3; `assets/data/talents/familiars_senses.toml`:
-tree `class`, `granted`, systems `vision`, `allies`). Its one effect, `BeastEffect::FamiliarSenses`
-→ `BeastMods::familiar_senses`, opens Hunter's bond's second viewpoint on the familiar
+Each `[[tier]]` may add powers, and a familiar has its own tier's and every lower tier's
+(`FamiliarRules::powers(tier)` → `FamiliarPowers`; a higher tier's `bite` or `tithe` over a
+lower's). The tier is the remembered one's (`Character::familiar`), which is the living one's;
+`world::familiar_powers(state, content)` reads it (`world/allies/familiar.rs::powers`), with
+nothing for a run without a familiar. Three reads, no talent:
+
+| Power | Tier | Read |
+|---|---|---|
+| `senses` | 2 | `perception/seeing.rs::bond_view`: the second viewpoint (below) |
+| `bite` | 2 | `World::familiar_bite`, from `fight.rs::resolve` after `lore_blow`: a hit of the familiar's at a creature under a hex of its master's (`hex_statuses()`, `Effect::by`) does `bite` more. No draw |
+| `tithe` | 3 | `World::hex_tithe` (`world/magic/malison.rs`, from `dies`): while the familiar lives, a creature dying under the player's hex pays its level / `tithe` in mana, at least 1, to `max_mana` ("The hex comes home."; `docs/dev/mana.md`) |
+
+The witch's Malison and Familiar's senses talents are gone with them (#3104), and so are the
+effect kinds `hex_tithe` and `familiar_senses`. Malison's bite on her own blows and spells went
+with the talent: the bite is the greater familiar's alone.
+
+## A greater familiar's senses (#932)
+
+A tier with `senses` (tier 2 and up) opens Hunter's bond's second viewpoint on the familiar
 (`perception/seeing.rs::bond_view`; the viewpoint's rules, `docs/dev/companion.md` "Hunter's bond", stand
 unchanged: creature sight's rule by its own eyes, cells lit as the player's eyes perceive them, the
 nose shows only the foe's cell, no hidden trap or secret door, a dazzled player keeps it, nothing
 from the retinue). Under noticing (#2657) the eyes are an ally's: through them the player sees the
 hostiles the familiar has noticed (its own set, its own checks), not more, while its nose shows
 what it smells, noticed or not (`Seeing::bond_known`; the companion's eyes the same); neither
-notices for the player. Each talent reads its own beast: a witch's tamed companion lends no eyes, and
-no ranger's bond reads a familiar. No `shared_buffs`: no buff crosses.
+notices for the player. Each reads its own beast: a tamed companion lends a greater familiar's
+master no eyes, and no ranger's bond reads a familiar. No `shared_buffs`: no buff crosses.
 
 **The nose.** Of the beasts a familiar may be only `rat`, `polecat`, and `black_hound` have a
 `nose`, and `nose` is only for a `tameable` type, which cat, toad, raven, and hare are not. Giving
@@ -140,9 +161,12 @@ is one action, nothing in flight. Saves are pinned to the version (no aliases, n
 `world/allies/familiar_tests.rs`: the arrivals and the names, the words and the dumps, none at
 the start, a restored run, the touch (giver, degrees, the other hexes kept going), a summoned cat,
 the harrying, growth and always along, both kept beasts at once, the save round trip.
-`world/magic/familiar_spell_tests.rs`: a cast brings one, one of its tier alive refuses it, the
-remembered one comes back, Old craft cuts only familiar spells. `world/allies/bond_tests.rs`, Familiar's senses: the
-talent at 25, its eyes, the nose through a door and not a wall, its reach by the rules or the kind,
-the retinue, each talent its own beast, no buff. `content/familiar.rs`'s load checks.
+`world/magic/familiar_spell_tests.rs`: a cast brings one, one of its tier alive refuses it, a
+greater one replaces a lesser, the remembered one comes back, Old craft cuts only familiar
+spells. `familiar_tests.rs`: a greater familiar's bite. `world/allies/bond_tests.rs`, a greater
+familiar's senses: its eyes, the nose through a door and not a wall, its reach by the rules or
+the kind, the retinue, each its own beast, no buff. `world/magic/malison_tests.rs`: the tithe
+with a fiend familiar, by any cause, by its true kind, none without her hex or with a lesser or
+dead familiar, to her maximum, never for her own death. `content/familiar.rs`'s load checks.
 `caster_tests`'s witch table. `input.rs::tend_way`. The screen snapshots `abilities-menu-witch` (the
 status bar) and `character-screen-familiar`.

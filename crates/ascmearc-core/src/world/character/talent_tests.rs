@@ -407,7 +407,6 @@ fn the_renamed_talents_load_and_the_old_ids_do_not() {
     for id in [
         "silent_tread",
         "off_the_beaten_track",
-        "familiars_senses",
         "predators_senses",
         "shadow_wise",
         "sharp_eyed",
@@ -430,9 +429,6 @@ fn the_renamed_talents_load_and_the_old_ids_do_not() {
     let bleeding = BUILTIN.status_id("bleeding").expect("bleeding");
     assert_eq!(mods.senses.scent, [(bleeding, 8)]);
     assert_eq!(mods.senses.listen, 2);
-    // Familiar's senses (Familiar's sight renamed): the familiar's eyes and nose.
-    w.player_mut().talents.take("familiars_senses", None);
-    assert!(player(&w).talent_mods(&BUILTIN).beast.familiar_senses);
 }
 
 #[test]

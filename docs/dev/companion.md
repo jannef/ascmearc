@@ -246,9 +246,9 @@ blows; one side only or the retinue, nothing).
 
 The ranger's level 25 and anyone's pick (`assets/data/talents/hunters_bond.toml`: tree
 `wayfarer`, effects `shared_sight` and `shared_buffs`, systems `vision`, `allies`, `status`). Two separate effects, so
-the witch's familiar takes the sight and the nose without the buffs (`BeastEffect::FamiliarSenses`,
-the same viewpoint, `docs/dev/familiar.md` "Familiar's senses"; `shared_sight` itself reads only the
-companion).
+a greater familiar's master takes the sight and the nose without the buffs (its tier's `senses`,
+the same viewpoint, `docs/dev/familiar.md` "A greater familiar's senses"; `shared_sight` itself
+reads only the companion).
 
 **Shared sight** (`BeastEffect::SharedSight` → `BeastMods::shared_sight`), a second viewpoint in
 `Perception::compute` (`perception/seeing.rs::BondView`, `bond_view`), only while the companion stands on

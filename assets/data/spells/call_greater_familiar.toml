@@ -1,0 +1,21 @@
+# Call greater familiar, the second of the familiar spells (docs/dev/familiar.md): a hunter of the
+# old craft, a black hound or a panther (familiars.toml, tier 2), comes to the caster's heel. It
+# does all a familiar of tier 1 does, and more: its eyes and nose are its master's, and its blow
+# savages what she has hexed. A familiar of tier 1 alive gives way to it; while one of this tier or
+# a higher lives, the call is refused. Learned from its grimoire; cheaper for the witch's Old craft.
+[[spell]]
+id = "call_greater_familiar"
+name = "Call greater familiar"
+description = "Call a hunter of the old craft to your heel: it stays until it is slain, its touch is your evil eye, you see through its eyes and smell through its nose, and its blow savages what you have hexed."
+difficulty = 18
+mana = 20
+school = "conjuration"
+kind = "summon"
+shape = "self"
+resolution = "auto"
+components = ["verbal", "somatic"]
+effect = { familiar = { tier = 2 } }
+
+[spell.cast]
+message = "You call low and long into the dark."
+noise = { sound = "chanting", loudness = 10 }

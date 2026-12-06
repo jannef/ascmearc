@@ -1,0 +1,20 @@
+# A scroll of call greater familiar: read it (`r`), and it casts Call greater familiar, a difficulty-18 spell,
+# free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
+# difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_call_greater_familiar"
+name = "scroll of call greater familiar"
+plural = "scrolls of call greater familiar"
+glyph = "?"
+fg = "#e0a8e0"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 200
+stackable = true
+level = 5
+frequency = 20
+
+[object.read]
+kind = "spell"
+spell = "call_greater_familiar"

@@ -70,10 +70,6 @@ pub enum MagicEffect {
     /// Its spells cost this percent more mana (negative: less; Brimming's is more), at least
     /// 1.
     SpellManaPercent { value: i32 },
-    /// When a creature dies under a hex its holder laid (`Content::hex_statuses`), whoever
-    /// killed it, the holder's mana rises by the dead creature's level divided by `per_levels`,
-    /// at least 1, never past its maximum (Malison; `world/magic/malison.rs`).
-    HexTithe { per_levels: u8 },
     /// The class active Knock: for `mana` mana, the lock of the locked door or chest in a
     /// direction springs open (`world/fixtures/knock.rs`).
     Knock { mana: i32 },
@@ -97,10 +93,9 @@ pub fn frees_a_hand(content: &Content, skill: crate::content::WeaponSkillId) -> 
 impl MagicEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MagicEffect`]).
-    pub const KINDS: [&'static str; 21] = [
+    pub const KINDS: [&'static str; 20] = [
         "blood_magic",
         "cackle",
-        "hex_tithe",
         "knock",
         "mana_cost_percent",
         "mana_regen_percent",
@@ -166,9 +161,6 @@ pub struct MagicMods {
     pub spells: Vec<crate::content::SpellId>,
     /// Percent more mana its spells cost (negative: less).
     pub spell_mana_percent: i32,
-    /// Malison's tithe, if it has it: a creature dying under its hex gives it the creature's
-    /// level divided by this in mana, at least 1 (`world/magic/malison.rs`).
-    pub hex_tithe: Option<u8>,
     /// The active Knock, if it has it.
     pub knock: Option<Knock>,
     /// The weapon skills whose weapons its hands hold free to cast (Spell in hand).
@@ -215,7 +207,6 @@ impl MagicMods {
                 self.arc_chance.extend(kinds.map(|k| (k, arc_chance)));
             }
             MagicEffect::SpellManaPercent { value } => self.spell_mana_percent += value,
-            MagicEffect::HexTithe { per_levels } => self.hex_tithe = Some(per_levels),
             MagicEffect::Cackle { degrees, noise } => {
                 self.cackle = Some(Cackle { degrees, noise });
             }

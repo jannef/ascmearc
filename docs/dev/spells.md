@@ -533,8 +533,7 @@ cast path shares.
     is below 100, else the fastest). Each new buff's and hex's status has a glow row
     (`data/spell_glow.toml`: `cat_eyed`, `glamoured`, `renewing`, `pinned`, `frightened`,
     `silenced`, `transfixed`), so its bearer's glyph glows whatever laid it (a Trip's Pinned,
-    Intimidate's Frightened too), and Malison's `status_damage` rows name the
-    five new hex statuses. `spell_list_tests`' class check: a full caster three to twelve spells
+    Intimidate's Frightened too). `spell_list_tests`' class check: a full caster three to twelve spells
     (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: Mend, Mesmerise,
     Thunderclap, Bind, Sense the quick), of any level or kind: spells are not class-specific
     (the spell types design's Decisions), so Thunderclap, a damage spell, is the bard's.

@@ -126,6 +126,22 @@ message = { text = "Kutsut hiljaa pimeyteen.", of = "eb4d9f" }
 verb = { text = "lyö", of = "b8fdd1" }
 you = { text = "lyöt", of = "d2b8a8" }
 
+[call_fiend_familiar]
+description = "Tee vanha kauppa ja kutsu pieni piru kintereillesi: se tekee kaiken, minkä suuri apurieläin tekee, ja niin kauan kuin se elää, mikä noitumanasi kuolee, maksaa sinulle manalla."
+
+[call_fiend_familiar.cast]
+message = "Lausut vanhan kaupan pimeyteen."
+verb = "lyö"
+you = "lyöt"
+
+[call_greater_familiar]
+description = "Kutsu vanhan taidon metsästäjä kintereillesi: se pysyy, kunnes se surmataan, sen kosketus on pahan silmäsi kosketus, näet sen silmin ja haistat sen sieraimin, ja sen isku raatelee sitä, minkä olet noitunut."
+
+[call_greater_familiar.cast]
+message = "Kutsut matalasti ja pitkään pimeyteen."
+verb = "lyö"
+you = "lyöt"
+
 [call_lightning]
 description = { text = "Kutsu taivaan tuli alas: taivasalla salama iskee jokaiseen linjalla olevaan kohti paikkaa, johon tähtäät.", of = "3d9674" }
 

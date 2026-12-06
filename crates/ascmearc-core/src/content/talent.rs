@@ -669,9 +669,6 @@ impl TalentEffect {
                 nonzero("smite", "per_levels", u32::from(*per_levels))?;
                 nonzero("smite", "sides", u32::from(*sides))
             }
-            TalentEffect::Magic(MagicEffect::HexTithe { per_levels }) => {
-                nonzero("hex_tithe", "per_levels", u32::from(*per_levels))
-            }
             TalentEffect::Vigour(VigourEffect::MaxHpPerLevels { per_levels, .. }) => {
                 nonzero("max_hp_per_levels", "per_levels", u32::from(*per_levels))
             }

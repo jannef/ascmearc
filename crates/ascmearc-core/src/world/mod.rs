@@ -154,6 +154,7 @@ pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
 pub(crate) use allies::companion::smelt_within;
 pub use allies::companion::{CompanionData, draw as companion_draw, name_for as companion_name};
+pub(crate) use allies::familiar::powers as familiar_powers;
 pub use character::alignment::Deed;
 pub use character::creation::{
     chosen_with_talents, creation_bonus, creation_count, creation_free, parse_talents, pick_text,

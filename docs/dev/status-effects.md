@@ -47,8 +47,8 @@ A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on
 (`Actor::melee`: a Venom-toothed bear's bite). Mana is kept within the new maximum. Death in a
 form is death: a creature's melded gear falls with it (`Actor::unmeld_at_death`), and its kill
 is its true type's (`World::dies` credits, tallies, and checks `unique` and a Pit's warden by
-`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, Malison's
-tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
+`Actor::true_type`, and so do the kill's alignment and piety, `World::judge_kill`, a fiend
+familiar's tithe, and its loot, `World::loot_of`; its death throes and corpse are its body's). A creature
 in a form acts by its body's type: a sheeped caster has the sheep's empty `spells` and casts
 nothing (`world/health/sheep_tests.rs`). `Underneath` is left out of saves while `None`, and
 its stash while empty. **Bear shape** (#3034, `world/health/bear_shape_tests.rs`): the druid's
@@ -289,9 +289,9 @@ A familiar's touch gives hexes too, with its master as the giver (`docs/dev/fami
 `weakened`, `sluggish`, `drowsy`, `webbed`) is the one definition, "of hers" adds `Effect::by`
 the player. Cackle (#904, a Spellcraft pick since #3103, `world/classes/witch.rs`) reads it: each such hex on a creature
 the player sees is `afflict`ed again at its severity plus a degree (`refresh`: higher, clamped,
-`wear` 0). Malison (#905) reads it twice: its bite is `status_damage` rows naming the five
-(any giver's hex; `malison.toml` lists them, a test checks it against `hex_statuses()`), and its
-tithe (`world/magic/malison.rs`, from `dies`) checks a dying creature for a hex of the player's.
+`wear` 0). The familiar's tiers read it twice (`docs/dev/familiar.md`): a greater familiar's
+bite (`familiar_bite`) and a fiend familiar's tithe (`world/magic/malison.rs`, from `dies`) each
+look for a hex of the player's on the creature.
 Built-in example: `raging` (penalty St +2, To +2, In −2; `blocks = ["read", "study", "decipher", "eat", "drink",
 "shoot", "cast", "hold_back"]`, `docs/design/rage.md` §3.1 and §3.2; `follows =
 "exhausted"`; no `eases`: the Rage resource brings it and ends it, `docs/dev/resources.md`) and

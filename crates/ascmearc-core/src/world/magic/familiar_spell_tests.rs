@@ -1,9 +1,10 @@
 //! The familiar spells (`familiar_spell.rs`): a cast brings a familiar, one of its tier alive
-//! refuses it, the one remembered comes back, and Old craft's cut. A human witch in the
+//! refuses it, a higher tier's sends a lower one away, the one remembered comes back, and Old
+//! craft's cut. A human witch in the
 //! showcase (`caster_tests::world_with`, no miscasts).
 
 use crate::test_support::{last, run};
-use crate::world::magic::caster_tests::{quiet, world_with};
+use crate::world::magic::caster_tests::{learn, quiet, world_with};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -45,6 +46,21 @@ fn a_familiar_spell_is_refused_while_one_of_its_tier_lives() {
     assert_eq!(w.state.time, time, "no time");
     assert_eq!(w.state.player().mana, mana, "no mana");
     assert_eq!(last(&w), "Your familiar lives yet, and no other answers.");
+}
+
+#[test]
+fn a_greater_familiar_replaces_a_lesser() {
+    let mut w = witch();
+    learn(&mut w, "call_greater_familiar");
+    run(&mut w, "use:call_familiar");
+    let lesser = w.familiar().expect("a familiar");
+    run(&mut w, "use:call_greater_familiar");
+    let greater = w.familiar().expect("a greater familiar");
+    assert!(!w.state.actors.contains_key(&lesser), "the lesser departs");
+    let rules = w.content().familiars().expect("familiars.toml");
+    let list = rules.tier(2).and_then(|t| t.list_of("human"));
+    let creature = w.state.actors[&greater].creature;
+    assert!(list.expect("tier 2's list").contains(&creature));
 }
 
 #[test]

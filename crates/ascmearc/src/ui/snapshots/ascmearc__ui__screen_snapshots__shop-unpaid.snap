@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  You pick up a dagger (unpaid, 47 gold).
@@ -17,7 +16,7 @@ expression: shown
 │ Tools                                                                                           │
 │   c - ( a lantern (in use)                                                               400 g  │
 │ Scrolls                                                                                         │
-│   d - ? a scroll labelled ANZUNDU                                                         50 g  │
+│   d - ? a scroll labelled VENIX                                                           50 g  │
 │ Coins                                                                                           │
 │   e - $ 60 gold coins                                                                    600 g  │
 │                                                                                                 │
