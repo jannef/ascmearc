@@ -1,0 +1,9 @@
+# Marked, Survival's Mark's (#3146; rules/mark.toml, world/skills/mark.rs): a foe singled out
+# for the hunt. It lasts until the creature dies, the mark is replaced, or its marker leaves the
+# level (no `eases`); it does nothing by itself: the bonus against it is read from the rules.
+[[status]]
+id = "marked"
+name = "Marked"
+seen = "marked"
+max = 1
+stacking = "highest"

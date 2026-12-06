@@ -99,6 +99,11 @@ pub enum Ability {
     /// this in its place while `data/rules/intimidate.toml` exists). Had by whoever is trained in
     /// it; usable whenever they have it (the rules refuse, taking no time, without a foe there).
     Intimidate,
+    /// Mark a foe you see (Mark; #3146, `world/skills/mark.rs`): [`Action::Mark`] at its cell,
+    /// Survival's second use (the skill `data/rules/mark.toml` names, while the file exists).
+    /// Had by whoever holds that skill at the file's `from`; usable whenever they have it (the
+    /// rules refuse, taking no time, without a foe there).
+    Mark,
     /// A profession (docs/design/professions.md §8): a skill with a directory
     /// of recipes (`data/recipes/<skill>/`), listed in that skill's place as "Metalcraft…". Had
     /// by whoever is trained in the skill (every recipe is its skill's, #1387); never unavailable: it opens the profession's screen
@@ -528,6 +533,8 @@ impl Ability {
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
             .then_some(Ability::Wedge);
+        // Survival's second use: marking a foe, while its rules exist.
+        let mark = content.mark().map(|_| Ability::Mark);
         // Writing scrolls, while there are blank scrolls and the study rules.
         let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
             .then_some(Ability::Scribe);
@@ -592,6 +599,7 @@ impl Ability {
             .chain(talents)
             .chain(skills)
             .chain(wedge)
+            .chain(mark)
             .chain(scribe)
             .chain(salvage)
             .chain(weapon_skills)
@@ -749,6 +757,10 @@ impl Ability {
             }
             Ability::Heal => actor.skills.trains_effect(content, Effect::Heal),
             Ability::Intimidate => actor.skills.trains_effect(content, Effect::Intimidate),
+            // At the least of its skill that marks, what lifts the skill counted.
+            Ability::Mark => content
+                .mark()
+                .is_some_and(|r| actor.skill_value_of(content, r.skill) >= r.from),
             Ability::Vigour => actor.talent_mods(content).vigour.vigour.is_some(),
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
@@ -786,6 +798,7 @@ impl Ability {
             Ability::Tame => "tame",
             Ability::Song(id) => &content.songs().get(id).id,
             Ability::Intimidate => "intimidate",
+            Ability::Mark => "mark",
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
             Ability::Decipher => "decipher",
@@ -836,6 +849,7 @@ impl Ability {
             Ability::Tame => "Tame",
             Ability::Song(id) => &content.songs().get(id).name,
             Ability::Intimidate => "Intimidate",
+            Ability::Mark => "Mark",
             Ability::Forage => "Forage",
             Ability::Salvage => "Salvage",
             Ability::Decipher => "Decipher",
@@ -895,6 +909,11 @@ impl Ability {
             Ability::Intimidate => {
                 "Threaten a foe you see nearby: unless it keeps its nerve, it flees from you a \
                  moment, longer the better you intimidate."
+            }
+            Ability::Mark => {
+                "Single out a foe you see for the hunt: your attacks at it hit surer and harder \
+                 until it dies or you leave, and with skill with animals your allies' do too. \
+                 Marking another when you hold all you can ends your oldest mark."
             }
             Ability::Forage => {
                 "Spend a while searching the wild around you for something to eat: berries, \
@@ -988,6 +1007,7 @@ impl Ability {
             | Ability::Tame
             | Ability::Song(_)
             | Ability::Intimidate
+            | Ability::Mark
             | Ability::Forage
             | Ability::Profession(_)
             | Ability::Salvage
@@ -1077,7 +1097,7 @@ impl Ability {
             Ability::Decipher => Aim::Item(ItemList::Decipher),
             Ability::Scribe => Aim::Spell,
             Ability::Profession(_) => Aim::Recipes,
-            Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate => Aim::Cell,
+            Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate | Ability::Mark => Aim::Cell,
             Ability::Heal => Aim::Ailment,
             Ability::Disarm
             | Ability::Listen
@@ -1110,6 +1130,8 @@ impl Ability {
             Ability::Tame => Some(ActionKind::Tame),
             Ability::Song(_) => Some(ActionKind::Song),
             Ability::Intimidate => Some(ActionKind::Intimidate),
+            // Priced by its own rules (`data/rules/mark.toml`), blocked as a wait.
+            Ability::Mark => Some(ActionKind::Wait),
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
@@ -1191,7 +1213,8 @@ impl Ability {
                 Ability::Skill(_)
                 | Ability::Profession(_)
                 | Ability::ThrowVoice
-                | Ability::Intimidate,
+                | Ability::Intimidate
+                | Ability::Mark,
                 _,
             ) => None,
             // The first thing there is to treat; the menu names one when there are several.
@@ -1258,6 +1281,7 @@ impl Ability {
         match self {
             Ability::ThrowVoice => Some(Action::ThrowVoice(at)),
             Ability::Intimidate => Some(Action::Intimidate(at)),
+            Ability::Mark => Some(Action::Mark(at)),
             Ability::SetOn => Some(Action::Order(Command::SetOn(at))),
             Ability::Sign(active) if active.aimed() => Some(Action::Gift(active, Some(at))),
             Ability::Spell(spell) if aimed(content, spell) => {
@@ -1375,6 +1399,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Intimidate
+            | Ability::Mark
             | Ability::Forage
             | Ability::BloodMagic
             // Had only while it can be used.
@@ -1650,6 +1675,7 @@ mod tests {
                 "forage",
                 "woodcraft",
                 "wedge",
+                "mark",
                 "scribe",
                 "salvage",
             ]
