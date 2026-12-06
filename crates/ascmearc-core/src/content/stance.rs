@@ -4,7 +4,7 @@
 //! shown to the player: only the stance's name is.
 //!
 //! The file has at most one entry for each [`CombatStance`]; a stance it leaves out (and every
-//! stance without the file) is plain (no effect at all). The frenzy is never chosen: only a berserker's rage puts them in it,
+//! stance without the file) is plain (no effect at all). The frenzy is never chosen: only one's own rage (the Rage ability) puts them in it,
 //! and its end puts them in the aggressive stance (`world/combat/frenzy.rs`).
 
 use super::ContentError;
@@ -13,8 +13,8 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::str::FromStr;
 
-/// A combat stance. The player chooses one of [`CombatStance::CHOSEN`] (`+` and `-`); a raging
-/// berserker is [`CombatStance::Frenzy`], which nothing else gives; creatures stay
+/// A combat stance. The player chooses one of [`CombatStance::CHOSEN`] (`+` and `-`); one raging
+/// with their own Rage is [`CombatStance::Frenzy`], which nothing else gives; creatures stay
 /// [`CombatStance::Neutral`].
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
@@ -26,7 +26,7 @@ pub enum CombatStance {
     Neutral,
     Defensive,
     Coward,
-    /// A raging berserker's, and only theirs (`world/combat/frenzy.rs`).
+    /// One's own rage's, and only that (`world/combat/frenzy.rs`).
     Frenzy,
 }
 

@@ -100,6 +100,24 @@ A creature whose blow is its own (a spider's or a centipede's venom, the blood a
 and 950 to 1050 for the rank and file of a people (orcs, hobgoblins, drow, duergar). A
 [dread](dungeons.md#dread) creature moves at 600 or 700, slow and awful, or at 1400 and more.
 
+## As a species
+
+Every kind of creature has a species table, the same kind of table a [race](races.md) has. The
+last table on each page gives it.
+
+- **Stats.** What the kind adds to each [stat](stats.md), or takes off:
+  {{#include generated/creature-species-rules.md:stats}}.
+- **Hit points.** {{#include generated/creature-species-rules.md:hp}} of what the kind adds to
+  its hit points, rounded to the nearest (a half rounds up). Mana, where a kind has any, is
+  {{#include generated/creature-species-rules.md:mana}} of its mana the same way.
+- **Kin.** Beasts hold [Kin of beasts](talents-origins.md#talent-kin-beast), and vermin
+  [Kin of vermin](talents-origins.md#talent-kin-vermin): the creatures of that group leave the
+  holder be until it attacks one of their kind.
+
+Size, eyes, natural armour, and resistances are the kind's own, the ones in the tables above. A
+creature of a race, such as the drow, the duergar, and the people of the towns, has its race's
+table instead, all of it.
+
 ## Surprise
 
 These are the creatures with a craft for surprise.

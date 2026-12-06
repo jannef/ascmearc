@@ -105,7 +105,7 @@ pub struct OnlySpec {
     pub genders: Vec<Gender>,
 }
 
-/// `{ level = 6, talent = "fencing" }`: at that level the class gives that talent.
+/// `{ level = 6, talent = "pack_mule" }`: at that level the class gives that talent.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AbilitySpec {
@@ -961,20 +961,30 @@ mod tests {
                 .map(|t| book.get(t).id.as_str())
                 .collect()
         };
-        // Level 1's (Family wealth, #1404; the Stipend, #1405) and nothing more before Fencing at 6.
+        // Level 1's (Family wealth, #1404; the Stipend, #1405) and nothing more (#3040).
         assert_eq!(at(5), ["family_wealth", "stipend"]);
-        assert_eq!(at(18), ["family_wealth", "stipend", "fencing", "riposte"]);
-        assert!(at(60).contains(&"peerless") && !at(60).contains(&"iron_will"));
-        assert_eq!(at(60).len(), 5);
-        let e = with_aristocrat(|t| t.replacen("\"fencing\"", "\"fencin\"", 1)).unwrap_err();
-        let why = "abilities: unknown talent `fencin`";
+        let e = with_aristocrat(|t| t.replacen("\"stipend\"", "\"stipen\"", 1)).unwrap_err();
+        let why = "abilities: unknown talent `stipen`";
         assert!(e.message.contains(why), "{why}: {}", e.message);
         // Rows out of order are read by level, lowest first.
-        let content = with_aristocrat(|t| t.replacen("level = 50,", "level = 2,", 1))
-            .expect("rows in any order");
+        let content = with_aristocrat(|t| {
+            t.replacen(
+                "level = 1, talent = \"family_wealth\"",
+                "level = 9, talent = \"family_wealth\"",
+                1,
+            )
+        })
+        .expect("rows in any order");
         let aristocrat = content.class("aristocrat").expect("aristocrat");
         let levels: Vec<u8> = aristocrat.abilities.iter().map(|(l, _)| *l).collect();
         assert!(levels.windows(2).all(|w| w[0] <= w[1]), "{levels:?}");
+        // A row comes only once its level is reached.
+        let book = content.talents();
+        let wealth = |level| {
+            (aristocrat.abilities_to(book, level).into_iter())
+                .any(|t| book.get(t).id == "family_wealth")
+        };
+        assert!(!wealth(8) && wealth(9));
     }
 
     #[test]

@@ -1,0 +1,24 @@
+# Polymorph (docs/design/polymorph.md; `content/species.rs`): the species tables.
+#
+# Every species has a racial table. A race's is its entry in races.toml. A creature type's is
+# derived from the type when the content loads, in the same shape; a type with a `race` uses
+# that race's instead.
+#
+# [derive]
+#   stat_percent  each stat adjustment is the type's score less the average (10), times this
+#                 percent, rounded to the nearest (a half up)
+#   hp_percent    the table's hit points: the type's `base_hp` times this percent, rounded the
+#                 same way
+#   mana_percent  the table's mana: the type's `base_mana` times this percent, rounded the same
+#                 way
+#   kin           the kin talent of each group, by tag: a type that carries the tag holds the
+#                 talent (a granted talent of the `racial` tree in talents/; several in tag order)
+#
+# Size, eyes, natural armour, and resistances are the type's own; the rest of a race's fields
+# act only when a character is made and keep their defaults.
+
+[derive]
+stat_percent = 100
+hp_percent = 25
+mana_percent = 25
+kin = { beast = "kin_beast", vermin = "kin_vermin" }

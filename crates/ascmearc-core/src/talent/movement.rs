@@ -17,8 +17,6 @@ pub enum MovementEffect {
     CarryPercent { value: i32 },
     /// Being Burdened costs it nothing, as a dwarf's burden (Porter).
     IgnoreBurdened,
-    /// Coins it carries weigh nothing.
-    WeightlessCoins,
     /// Journeys on the overworld take this percent more time (negative: quicker).
     TravelPercent { value: i32 },
     /// Wading (water, marsh) costs a plain step, and never gives a disease.
@@ -126,7 +124,7 @@ impl WarmthBand {
 impl MovementEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MovementEffect`]).
-    pub const KINDS: [&'static str; 17] = [
+    pub const KINDS: [&'static str; 16] = [
         "burden_dex",
         "burden_ease",
         "carry_percent",
@@ -143,7 +141,6 @@ impl MovementEffect {
         "travel_percent",
         "wades_free",
         "wading_proof",
-        "weightless_coins",
     ];
 }
 
@@ -155,8 +152,6 @@ pub struct MovementMods {
     pub carry_percent: i32,
     /// Being Burdened costs it nothing.
     pub ignore_burdened: bool,
-    /// The coins it carries weigh nothing.
-    pub weightless_coins: bool,
     /// Percent more time an overworld journey takes (negative: quicker).
     pub travel_percent: i32,
     /// Wading costs a plain step and gives no disease.
@@ -195,7 +190,6 @@ impl MovementMods {
         match effect {
             MovementEffect::CarryPercent { value } => self.carry_percent += value,
             MovementEffect::IgnoreBurdened => self.ignore_burdened = true,
-            MovementEffect::WeightlessCoins => self.weightless_coins = true,
             MovementEffect::TravelPercent { value } => self.travel_percent += value,
             MovementEffect::Swimmer => self.swimmer = true,
             MovementEffect::TerrainAs {

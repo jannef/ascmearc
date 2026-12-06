@@ -29,7 +29,7 @@ and the character screen.
 
 Talents touch burden through one line (#1198; `docs/dev/progression.md` "The burden line"):
 Pack mule, Porter, Beast of burden, each needing the one before. Their effects are read in one
-place each: `carry_percent` and `weightless_coins` (Deep pockets) in `burden::load`,
-`ignore_burdened` and `stout` into `Load` (so `Load::penalty` maps Burdened to Unburdened and
-Strained to Burdened), `burden_ease` beside Balance's ease in `World::burdened`, and `burden_dex`
-(and the sign gift Lithe's, `supple`) on the burden's cap in `Actor::defence`.
+place each: `carry_percent` in `burden::load`, `ignore_burdened` and `stout` into `Load` (so
+`Load::penalty` maps Burdened to Unburdened and Strained to Burdened), `burden_ease` beside
+Balance's ease in `World::burdened`, and `burden_dex` (and the sign gift Lithe's, `supple`) on the
+burden's cap in `Actor::defence`.

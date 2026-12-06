@@ -970,8 +970,15 @@ impl Ability {
 
     /// Where it comes from for `actor`: [`Ability::source`], but a sign's active that only a
     /// profane gift of theirs gives is [`Source::Profane`] (a sign talent that gives it too keeps
-    /// it the sign's).
+    /// it the sign's), and a class active picked as a talent, no class's table giving it (War
+    /// cry, #2999), is [`Source::Talent`].
     pub fn source_for(self, actor: &Actor, content: &Content) -> Source {
+        if let Ability::Class(active) = self {
+            let picked = content.class_active(active).is_some_and(|def| !def.granted);
+            if self.source() == Source::Class && picked {
+                return Source::Talent;
+            }
+        }
         let Ability::Sign(active) = self else {
             return self.source();
         };

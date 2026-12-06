@@ -202,7 +202,7 @@ fn the_resource_talents_need_their_class_and_level() {
     );
     assert!(
         !pick("human,male,warrior", 6, "battle_trance"),
-        "not a berserker"
+        "without Rage"
     );
     assert!(pick("human,male,ranger", 12, "steady_hand"));
     assert!(!pick("human,male,thief", 12, "steady_hand"));

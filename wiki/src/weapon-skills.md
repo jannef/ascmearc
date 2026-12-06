@@ -212,7 +212,7 @@ best once every ten turns. Creatures use no actives.
 {{#include generated/weapon-abilities.md}}
 
 The [Early mastery](talents-fighting.md#talent-early-mastery) talent teaches every one of them 10 sooner. So do the talents that
-make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist), [Fencing](class-aristocrat.md#talent-fencing)). A status these abilities leave,
+make you fight as someone more practised ([Stylist](talents-fighting.md#talent-stylist)). A status these abilities leave,
 such as [Bleeding](status-effects.md#bleeding) or [Staggered](status-list.md#status-staggered), is a [status effect](status-effects.md) like any other: a [staggered](status-list.md#status-staggered) foe's next
 action takes half again as long. A brace and a point-blank shot are [free blows](stances.md#free-blows), so they bring
 no free blows of their own.

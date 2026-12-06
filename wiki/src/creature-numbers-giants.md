@@ -24,4 +24,8 @@ on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:giants}}
 
+## As a species
+
+{{#include generated/creature-species.md:giants}}
+
 See also: [Creature powers](creature-powers.md) and [The dungeons one by one](dungeon-guide.md).

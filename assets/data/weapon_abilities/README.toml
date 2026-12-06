@@ -9,7 +9,7 @@
 #   skills        the weapon skills or the fighting styles whose value teaches it
 #   value         the value in one of them that teaches it (a step's: 10, 20, ..., 100); a
 #                 weapon talent's `value`
-#                 (Stylist, Fencing) and Early mastery bring it sooner. A style's ability works
+#                 (Stylist) and Early mastery bring it sooner. A style's ability works
 #                 only while its holder fights in that style's grip
 #   kind          "triggered": it fires by itself, instantly and for free, on its `trigger`; it
 #                 has no `aim`, `stamina`, `energy`, or `cooldown`. "active": used from the

@@ -24,4 +24,8 @@ creature behaves on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:fey}}
 
+## As a species
+
+{{#include generated/creature-species.md:fey}}
+
 See also: [The dungeons one by one](dungeon-guide.md) and [Creature tricks](creature-tricks.md).

@@ -63,7 +63,7 @@ pub(super) struct Switches {
 
 impl Actor {
     /// Its value in weapon skill or style `skill` as weapon abilities read it: its own, raised
-    /// by a weapon talent's `value` (Stylist, Fencing) and by Early mastery; an untrained skill
+    /// by a weapon talent's `value` (Stylist) and by Early mastery; an untrained skill
     /// stays 0.
     pub fn ability_value(&self, content: &Content, skill: WeaponSkillId) -> u16 {
         let value = self.weapon_skills.value(skill);

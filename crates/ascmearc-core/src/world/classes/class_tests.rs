@@ -6,7 +6,6 @@
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::combat::{Category, Defence, Target};
 use crate::content::{Factor, MAX_FAVOUR};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
@@ -73,44 +72,31 @@ fn mods(world: &World) -> crate::talent::TalentMods {
 fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
     let mut w = world("merchant");
     assert!(holds(&w, "haggler") && holds(&w, "invest"), "level 1's");
-    assert!(!holds(&w, "deep_pockets"));
+    assert!(!holds(&w, "pack_mule"));
     // (A birth sign's gifts come first and are no business of the class.)
     let rows = dump::layer_rows(&w, Layer::Talents);
     let class: Vec<&str> = (rows.iter().map(String::as_str))
         .filter(|r| r.contains("(class)"))
         .collect();
     assert_eq!(class, ["Haggler (class)", "Invest (class)"]);
-    // Level 6 brings Deep pockets, as news of the level.
+    // Level 6 brings Pack mule, as news of the level.
     reach(&mut w, 6);
-    assert!(holds(&w, "deep_pockets"));
+    assert!(holds(&w, "pack_mule"));
     assert!(
-        said(&w).contains(&"You gain Deep pockets.".to_string()),
+        said(&w).contains(&"You gain Pack mule.".to_string()),
         "{:?}",
         said(&w)
     );
-    // An ordinary talent the table hands out (the aristocrat's Riposte at 18) is held like a
-    // picked one, so it cannot be picked again.
-    let mut w = world("aristocrat");
-    reach(&mut w, 18);
-    assert!(holds(&w, "riposte") && holds(&w, "fencing"));
-    // Family wealth from the start (#1404); Iron will no longer at 32.
+    // An ordinary talent the table hands out (the aristocrat's Family wealth, #1404) is held
+    // like a picked one, so it cannot be picked again.
+    let w = world("aristocrat");
     assert!(holds(&w, "family_wealth"));
-    reach(&mut w, 32);
-    assert!(!holds(&w, "iron_will") || !said(&w).contains(&"You gain Iron will.".to_string()));
-    assert!(
-        w.state
-            .player()
-            .talent_mods(w.content())
-            .offence
-            .free_blows
-            .riposte
-    );
     let json = dump::json(&w, &[], false);
-    let riposte = (json["talents"].as_array().expect("talents").iter())
-        .find(|t| t["id"] == "riposte")
+    let wealth = (json["talents"].as_array().expect("talents").iter())
+        .find(|t| t["id"] == "family_wealth")
         .cloned()
         .expect("held");
-    assert_eq!(riposte["class"], true);
+    assert_eq!(wealth["class"], true);
 }
 
 /// A commoner who picked Vigour early, at level 32 (which gives Vigour and brings no
@@ -242,7 +228,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let mut state = w.state.as_ref().clone();
     let player = state.player;
     let picked: Vec<_> = (state.actors[&player].talents.iter())
-        .filter(|t| !["haggler", "deep_pockets", "merchants_eye"].contains(&t.id.as_str()))
+        .filter(|t| !["haggler", "pack_mule", "merchants_eye"].contains(&t.id.as_str()))
         .cloned()
         .collect();
     let actor = state.actors.get_mut(&player).expect("player");
@@ -251,7 +237,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         actor.talents.take(&t.id, t.choice.as_deref());
     }
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    for id in ["haggler", "deep_pockets", "merchants_eye"] {
+    for id in ["haggler", "pack_mule", "merchants_eye"] {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
@@ -314,25 +300,17 @@ fn checks_of_a_stat_take_the_talents_bonus() {
 }
 
 #[test]
-fn peerless_criticals_confirm_more_often() {
+fn a_critical_confirm_talent_raises_the_confirm() {
     let mut w = world("warrior");
     let plain = w.state.player().melee(w.content());
-    give(&mut w, "peerless");
+    give(&mut w, "oath_bane_eyed");
     let sure = w.state.player().melee(w.content());
-    assert_eq!((plain.confirm, sure.confirm), (0, 2));
-    let target = Target::bare(Defence::default().plus(Category::Dodge, 10));
-    let criticals = |profile: &crate::combat::Profile| {
-        let mut rng = Rng::stream(1, "peerless");
-        (0..4000)
-            .filter(|_| {
-                matches!(
-                    crate::combat::strike(profile, &target, &mut rng).strike,
-                    crate::combat::Strike::Hit { critical: true }
-                )
-            })
-            .count()
-    };
-    assert!(criticals(&sure) > criticals(&plain));
+    assert!(
+        sure.confirm > plain.confirm,
+        "{} -> {}",
+        plain.confirm,
+        sure.confirm
+    );
 }
 
 #[test]
@@ -341,7 +319,7 @@ fn weapons_and_styles_read_the_talents_benefits() {
     let duelist = w.content().weapon_skills().id("duelist").expect("duelist");
     let maces = w.content().weapon_skills().id("maces").expect("maces");
     let before_maces = w.state.player().benefit(w.content(), Some(maces));
-    give(&mut w, "fencing");
+    w.player_mut().talents.take("stylist", Some("duelist"));
     let duelist = &w.content().weapon_skills().skill(duelist).clone();
     let (_, by) = mods(&w)
         .offence
@@ -353,22 +331,10 @@ fn weapons_and_styles_read_the_talents_benefits() {
 }
 
 #[test]
-fn burden_and_coins_follow_the_talents() {
-    let mut w = world("merchant");
-    let gold = w.content().object_id("gold_coin").expect("gold");
-    w.player_mut().inventory.push(Stack::new(gold, 1000));
-    let id = w.state.player;
-    let before = w.load_of(id);
-    give(&mut w, "deep_pockets");
-    let after = w.load_of(id);
-    assert_eq!(after.limit, before.limit, "no more carrying");
-    assert_eq!(
-        before.carried - after.carried,
-        10_000,
-        "a thousand coins at 10 g"
-    );
+fn pack_mule_eases_the_burdened() {
     // Pack mule (the commoner's at 1): Burdened's slowdown nearly gone.
     let mut w = world("warrior");
+    let id = w.state.player;
     let stone = w.content().object_id("gold_coin").expect("gold");
     let limit = w.load_of(id).limit;
     let coins = u32::try_from(limit / 3 / 10 + 10).expect("coins");

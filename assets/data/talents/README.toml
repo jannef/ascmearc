@@ -33,6 +33,9 @@
 #                   level = 9                            the character level
 #                   race = "dwarf", class = "warrior"    the character's (race may be a list,
 #                                                        any one of them)
+#                   active = "rage"                      that class ability held, from any
+#                                                        source (a class's table, a profane
+#                                                        gift), by its id as `use:` names it
 #                   eyes = "darkvision"                  the race's vision profile; a list,
 #                                                        any one of them
 #                   animal = "roc", element = "fire"     the birth sign's (horoscope.toml)
@@ -154,7 +157,6 @@
 #                                 unaware mark (Stalker's eye)
 #   carry_percent { value }       carrying limit, that percent more
 #   ignore_burdened               being Burdened costs it nothing, as a dwarf's burden
-#   weightless_coins              coins it carries weigh nothing
 #   travel_percent { value }      overworld journeys take that percent more time (negative:
 #                                 quicker)
 #   swimmer                       wading (water, and ground a disease is caught wading in)

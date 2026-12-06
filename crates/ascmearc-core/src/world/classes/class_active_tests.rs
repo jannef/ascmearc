@@ -367,6 +367,7 @@ fn mighty_rage_gives_room_for_ten_more_rage() {
     let rage_id = content.resource_id("rage").expect("rage");
     let before = w.state.player().resource_max(&content, rage_id, 1);
     reach(&mut w, 50);
+    w.player_mut().talents.take("mighty_rage", None);
     assert_eq!(
         w.state.player().resource_max(&content, rage_id, 1),
         before + 10
@@ -376,7 +377,10 @@ fn mighty_rage_gives_room_for_ten_more_rage() {
 #[test]
 fn mighty_rage_doubles_the_strength_a_rage_gives() {
     let (low, calm) = raged(1);
-    let (high, calm_high) = raged(50);
+    let mut high = world("berserker");
+    high.player_mut().talents.take("mighty_rage", None);
+    let calm_high = strength(&high);
+    run(&mut high, "use:rage");
     assert_eq!(strength(&high) - calm_high, 2 * (strength(&low) - calm));
 }
 
@@ -470,14 +474,18 @@ fn soak_step_blow(w: &World) -> (i32, i64, i64) {
     )
 }
 
-/// Battle-scarred, Headlong, and Blood frenzy (#843): each reads the rage through the talents'
-/// `while`, in any armour. A level-40 berserker, bare and in plate, measured calm and raging,
-/// against the same berserker without the three.
+/// Battle-scarred, and Wild guard, Headlong, and Blood frenzy (#843; picks since #2999): the
+/// last three read the rage through the talents' `while`, in any armour. A level-40 berserker
+/// holding them, bare and in plate, measured calm and raging, against the same berserker without
+/// the four.
 #[test]
-fn battle_scarred_headlong_and_blood_frenzy_count_while_raging_in_any_armour() {
+fn battle_scarred_and_the_rage_talents_count_while_raging_in_any_armour() {
     for plate in [false, true] {
         let mut w = world("berserker");
         reach(&mut w, 40);
+        for id in ["wild_guard", "headlong", "blood_frenzy"] {
+            w.player_mut().talents.take(id, None);
+        }
         at_normal_speed(&mut w);
         // Strong enough that plate is no burden, raging or not.
         w.player_mut().stats = Stats::new(PerStat::splat(25), PerStat::splat(40));
@@ -494,7 +502,7 @@ fn battle_scarred_headlong_and_blood_frenzy_count_while_raging_in_any_armour() {
         }
         let without = |w: &World| {
             let mut plain = w.clone();
-            for id in ["battle_scarred", "headlong", "blood_frenzy"] {
+            for id in ["battle_scarred", "wild_guard", "headlong", "blood_frenzy"] {
                 plain.player_mut().talents.forget(id);
             }
             soak_step_blow(&plain)

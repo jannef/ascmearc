@@ -24,4 +24,8 @@ each creature behaves on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:others}}
 
+## As a species
+
+{{#include generated/creature-species.md:others}}
+
 See also: [People and talk](npcs.md) and [Encounters on the way](encounters.md).

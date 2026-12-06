@@ -24,4 +24,8 @@ creature behaves on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:fiends}}
 
+## As a species
+
+{{#include generated/creature-species.md:fiends}}
+
 See also: [Hellegeat](pits.md) and [Miscasts](miscasts.md).

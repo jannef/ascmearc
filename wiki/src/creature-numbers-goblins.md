@@ -24,4 +24,8 @@ column means is on [Creatures in numbers](creature-numbers.md), and how each cre
 
 {{#include generated/creature-size.md:goblins}}
 
+## As a species
+
+{{#include generated/creature-species.md:goblins}}
+
 See also: [Races](races.md) and [Creatures' gear](creature-gear.md).

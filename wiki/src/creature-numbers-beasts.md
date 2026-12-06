@@ -24,4 +24,8 @@ behaves on [Creatures](creatures.md#the-creatures).
 
 {{#include generated/creature-size.md:beasts}}
 
+## As a species
+
+{{#include generated/creature-species.md:beasts}}
+
 See also: [Companions](companions.md) and [Food and corpses](food.md).

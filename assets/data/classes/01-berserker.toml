@@ -18,17 +18,12 @@ kit = [
     "dried_meat*3",
     "gold_coin*4",
 ]
-# The level table. The rage and the three that build on it move onto
-# a Rage pool with the alternative resources (#225).
+# The level table. Rage is the berserker's at level 1; the talents that build on it are Might
+# picks that need it (the rage design, #2999).
 abilities = [
     { level = 1, talent = "rage" },
     { level = 6, talent = "battle_scarred" },
-    { level = 12, talent = "headlong" },
     { level = 18, talent = "brutal_critical" },
-    { level = 25, talent = "war_cry" },
     { level = 32, talent = "mighty_thews" },
-    { level = 40, talent = "blood_frenzy" },
-    { level = 50, talent = "mighty_rage" },
     { level = 50, talent = "hardened" },
-    { level = 60, talent = "unstoppable" },
 ]
