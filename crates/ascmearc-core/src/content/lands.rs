@@ -36,7 +36,7 @@ const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape:
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
 /// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
-/// `woods.rs`, `fen.rs`).
+/// `woods.rs`, `terraces.rs`, `fen.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
@@ -45,8 +45,8 @@ pub enum LandKind {
     /// Stands by age, crossed by trails worn between the places animals go (forest and dense
     /// forest; design §6.1, `mapgen/local/woods.rs`).
     Woods(Woods),
-    /// Rocky slopes, crags with fallen boulders, a few pines, a standing stone.
-    Hills,
+    /// Terraces (hills; design §6.3): the lie of the land cut into shelves, crags between them.
+    Terraces(Terraces),
     /// A fen (swamp; design §6.4): pools, deep in the middle, joined by channels, with reeds on
     /// the shores and trees on the hummocks.
     Fen(Fen),
@@ -100,6 +100,22 @@ pub struct Woods {
     /// The most trails added beyond the spanning tree, each between two places far apart along
     /// the trails and near through the wood.
     pub loops: u32,
+}
+
+/// The terraces' numbers (`mapgen/local/terraces.rs`): where the shelves begin on the lie of the
+/// land (0 to 1000, a world field shaped as the others, so the shares in `lands.toml`'s comment
+/// hold), and how often the scree, the shelves' backs, and the top shelf hold something.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Terraces {
+    /// The lie where each shelf above the lowest begins, rising: four shelves.
+    pub shelves: [i32; 3],
+    /// Boulders per thousand cells of scree, at the foot of a crag.
+    pub scree: i32,
+    /// Pines per thousand cells of a shelf's back, just beyond its scree.
+    pub pines: i32,
+    /// Standing stones per thousand cells of the top shelf.
+    pub stones: i32,
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
@@ -205,6 +221,14 @@ impl Default for Lands {
                 boulders,
             })
         };
+        let terraces = |shelves, scree, pines, stones| {
+            LandKind::Terraces(Terraces {
+                shelves,
+                scree,
+                pines,
+                stones,
+            })
+        };
         let land = |kind,
                     [canopy, age, height, wetness]: [i32; 4],
                     (pond, springs, ruins),
@@ -282,8 +306,8 @@ impl Default for Lands {
             LandDef {
                 beast: beast("badger"),
                 ..land(
-                    LandKind::Hills,
-                    [770, 410, 730, 1000],
+                    terraces([380, 500, 620], 150, 120, 1),
+                    [770, 410, 880, 1000],
                     (15, 30, 30),
                     (380, 480),
                     (0, 0),
@@ -424,6 +448,17 @@ impl Lands {
                 }
                 permille("generator.boulders", o.boulders.max(0) as u32)?;
             }
+            if let LandKind::Terraces(t) = spec.generator {
+                let [a, b, c] = t.shelves;
+                if !(0 < a && a < b && b < c && c < 1000) {
+                    return Err(err(format!(
+                        "`{id}.generator.shelves`: [{a}, {b}, {c}] must rise, between 0 and 1000"
+                    )));
+                }
+                for (key, n) in [("scree", t.scree), ("pines", t.pines), ("stones", t.stones)] {
+                    permille(&format!("generator.{key}"), n.max(0) as u32)?;
+                }
+            }
             if let LandKind::Fen(f) = spec.generator {
                 if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
                     || !(0..=1000).contains(&f.deep)
@@ -524,7 +559,8 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"hills\" }\npond = 0\n\
+        let road = "[road]\ngenerator = { kind = \"woods\", clearings = 0, loops = 0 }\n\
+                    pond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
@@ -599,6 +635,14 @@ mod tests {
             (
                 text.replacen("boulders = 6", "boulders = 1006", 1),
                 "`plains.generator.boulders`: 1006 is over 1000 per thousand",
+            ),
+            (
+                text.replacen("shelves = [380, 500, 620]", "shelves = [380, 620, 500]", 1),
+                "`hills.generator.shelves`: [380, 620, 500] must rise",
+            ),
+            (
+                text.replacen("scree = 150", "scree = 1150", 1),
+                "`hills.generator.scree`: 1150 is over 1000 per thousand",
             ),
             (
                 text.replacen("shore = 60", "shore = 600", 1),

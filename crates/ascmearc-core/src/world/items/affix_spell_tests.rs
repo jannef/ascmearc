@@ -98,6 +98,7 @@ fn content(ray: bool) -> Arc<Content> {
 fn wizard(content: Arc<Content>) -> World {
     let mut w = world_with(content, "wizard");
     reach(&mut w, 18);
+    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_mut().talents.forget("frugal_caster");
@@ -151,7 +152,7 @@ fn cost(w: &World, base: i32) -> i32 {
 fn of_thrift_cuts_every_mana_cost_until_taken_off() {
     let mut w = wizard(content(false));
     let content = w.content().clone();
-    let bolt = content.class_spell(sp("arcane_bolt")).expect("the bolt");
+    let bolt = content.spell_of(sp("arcane_bolt")).expect("the bolt");
     assert_eq!((cost(&w, 10), cost(&w, 1), cost(&w, 0)), (10, 1, 0));
     assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
     ring(&mut w, "fixture_of_thrift", 20);

@@ -1,5 +1,5 @@
 //! Writing scrolls (the witch and wizard design §6.1): the price by spell and
-//! by Archmage, the time, interruption, the scroll made known at its own rung, every shipped
+//! by School focus, the time, interruption, the scroll made known at its own rung, every shipped
 //! spell writable, the refusals, the wizard's table, the dumps, saves and replays.
 
 use super::caster_tests::sp;
@@ -69,9 +69,11 @@ fn the_price_is_three_casts_of_the_spell() {
     }
     // Identify's 60 is 180.
     assert_eq!(cost(&w, "identify"), 180);
-    // Archmage's cut is the spell's, so the scroll's too: three times the cut price.
+    // School focus's cut is the spell's, so the scroll's too: three times the cut price.
     let mut w = world();
-    w.player_mut().talents.take("archmage", None);
+    w.player_mut()
+        .talents
+        .take("school_focus", Some("evocation"));
     let def = w.content.spell(sp("fireball"));
     let base = w.state.player().spell_base(&w.content, def).asked;
     assert!(base < 26, "{base}");
@@ -257,14 +259,14 @@ fn writing_saves_and_replays() {
     let spec: crate::character::CharacterSpec = "human,female,wizard".parse().expect("spec");
     let mut w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "xp:200000 levelup:auto scribe:magic_missile wait scribe:ray_of_frost";
+    let actions = "xp:200000 levelup:auto scribe:burning_hands wait scribe:ray_of_frost";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
     assert!(w.player_level() >= 12);
     assert_eq!(count(&w, "blank_scroll"), 0, "{:?}", last(&w));
-    assert_eq!(count(&w, "scroll_of_magic_missile"), 1);
+    assert_eq!(count(&w, "scroll_of_burning_hands"), 1);
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     let played = replay.run(content).expect("replays");

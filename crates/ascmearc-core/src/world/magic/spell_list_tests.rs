@@ -234,8 +234,10 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
                 spells.push((*level, s.difficulty, s.kind));
             }
         }
-        // A full caster: a cantrip at level 1 and three to twelve spells in all (the spell types
-        // design §8, Q13; the priest's fewest: their rite is the prayer, docs/dev/prayer.md), the
+        // A full caster: a cantrip at level 1 and at most thirteen spells in all (the spell types
+        // design §8, Q13; the wizard's fewest: it starts with its spells and learns the rest from
+        // grimoires, the wizard design §4, #3112; the priest's rite is the prayer,
+        // docs/dev/prayer.md), the
         // druid's calls (summons, #839) counted apart: they are its pack, not its spellbook. The
         // witch's thirteenth is Soulglass (the enchanting design §6, the owner's answer 11).
         let full = FULL.contains(&class.id.as_str());
@@ -248,7 +250,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
             let book = (spells.iter())
                 .filter(|&&(_, _, k)| k != SpellPurpose::Summon)
                 .count();
-            assert!((3..=13).contains(&book), "{}: {spells:?}", class.id);
+            assert!((1..=13).contains(&book), "{}: {spells:?}", class.id);
         }
         // Only the casters and the hybrids have any, and a hybrid's are few (the bard's five:
         // Mend, Mesmerise, Thunderclap, Bind, Sense the quick): a class's row is a way to meet a

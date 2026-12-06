@@ -1,11 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- Your abjuration improves. (×68) You learn Petrifying gaze. You learn Undertow. You learn Deep lungs. You learn
- Healthy. You learn Mighty kick. You learn Opportunist.
-
+ Your alchemy improves. (×51) You learn Petrifying gaze. You learn Undertow. You learn Deep lungs. You learn
+ Healthy. You learn Poison lore. You learn Mighty kick.
 
 
 
@@ -18,15 +16,17 @@ expression: shown
 
       ┌─ Magic ─────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
-      │ Mana 76/76                                                                                      │
+      │ Mana 93/93                                                                                      │
       │                                                                                                 │
       │ Spells                                                                                          │
-      │   Burning hands           rank 1  2d6 fire, burns one in four, 6 mana, aimed                    │
-      │   Ray of frost            rank 1  2d6 cold, numbs, 4 mana, aimed                                │
-      │   Magic missile           rank 1  4d4 force, 4 mana, aimed                                      │
-      │   Arcane bolt             rank 1  6d6 force, shoves on a big hit, 11 mana, aimed                │
-      │   Blink                   rank 1  6 mana                                                        │
-      │   Shatter                 rank 1  6d6 force, shoves on a big hit, 14 mana, aimed                │
+      │   Evil eye                rank 1  4 mana, aimed                                                 │
+      │   Grave breath            rank 1  2d6 necrotic, bites the wounded, 6 mana, aimed                │
+      │   Hex of weakness         rank 1  4 mana, aimed                                                 │
+      │   Cause wounds            rank 1  4d6 necrotic, bites the wounded, 3 mana, aimed                │
+      │   Grave feast             rank 1  2d6 healed, 4 mana, aimed                                     │
+      │   Flay                    rank 1  2d4 necrotic, bites the wounded, 8 mana, aimed                │
+      │   Charnel burst           rank 1  6d6 necrotic, bites the wounded, 16 mana, aimed               │
+      │   Soulglass               rank 1  4d6 necrotic, bites the wounded, 11 mana, aimed               │
       │                                                                                                 │
       │ Esc close                                                                                       │
       └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

@@ -1,9 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- You learn Sworn foe (dragon).
+ You learn Sworn foe (construct).
  You dro┌─ Abilities ────────────────────────────────────────────────────────── Page 1/2 ─┐
         │                                                                                 │
         │ Birth sign                                                                      │
