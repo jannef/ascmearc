@@ -183,7 +183,7 @@ description says what the prayer does.
 **The faithless elsewhere**: Pray away from an altar is refused free (`Unavailable::Faithless`,
 "You cannot: you have no god yet."; greyed in the menu). No class power waits for a faith
 (#2924): the holy powers and the rite are held by the sign of the alignment
-(`docs/dev/alignment.md`), and Sanctuary and the rite work without a god ("The rite").
+(`docs/dev/alignment.md`), and the rite works without a god ("The rite").
 Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
 Unbinding) and the other passives work from the start. The piety of a god is 0 until a deed or
 a prayer moves it (`docs/dev/piety.md`). Shrines, temples, and deeds already read a missing

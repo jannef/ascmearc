@@ -1,0 +1,11 @@
+# The paladin's enhancer of piety, which everyone has (docs/design/class-priest-paladin.md §6):
+# every gain in the god's favour is more, from deeds, kills, worship, and offerings
+# (world/faith/piety.rs); a loss is not.
+[[talent]]
+id = "anointed"
+name = "Anointed"
+tree = "class"
+granted = true
+description = "You were anointed to your god's cause: what you do in its name wins you its favour faster."
+effects = [{ kind = "piety_gain", percent = 25 }]
+systems = ["special_rooms"]

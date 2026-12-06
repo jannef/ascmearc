@@ -100,7 +100,7 @@ impl World {
     }
 
     /// How fast `resource` changes over time for actor `id` now, in percent of its normal pace:
-    /// 100, what its talents add (Steady hand's focus +50), and
+    /// 100, what its talents add (Inner calm's stamina), and
     /// what it wears adds for that pool (of Breath's `resource_rate`), never below 0; but none
     /// while the player rests for one that does not change while resting (`resting = false`).
     /// The one place that decides it.

@@ -180,18 +180,27 @@ pub(super) fn check_lineages(
     Ok(())
 }
 
-/// Resolves the races' granted talents against the talents: each exists.
+/// Resolves the races' granted talents against the talents: each exists, and none is of a class
+/// tree (`Talents::regrant` gives a race only talents outside them, so one would be dropped).
 /// Content without the `racial` tree (a fixture's talents) grants nothing, so it checks nothing.
 pub(super) fn check_talents(races: &Races, talents: &TalentBook) -> Result<(), ContentError> {
     if talents.tree_id("racial").is_none() {
         return Ok(());
     }
     for race in &races.list {
-        if let Some(id) = race.talents.iter().find(|id| talents.id(id).is_none()) {
-            return Err(ContentError::new(
-                "data/races.toml",
-                format!("race `{}` grants unknown talent `{id}`", race.id),
-            ));
+        for id in &race.talents {
+            let Some(talent) = talents.id(id) else {
+                return Err(ContentError::new(
+                    "data/races.toml",
+                    format!("race `{}` grants unknown talent `{id}`", race.id),
+                ));
+            };
+            if talents.tree(talents.get(talent).tree).class {
+                return Err(ContentError::new(
+                    "data/races.toml",
+                    format!("race `{}` grants class talent `{id}`", race.id),
+                ));
+            }
         }
     }
     Ok(())

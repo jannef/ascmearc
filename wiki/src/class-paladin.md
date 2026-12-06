@@ -28,6 +28,11 @@ the start (see [Which side you are on](#abilities)).
 
 ## Abilities
 
+**[Anointed](#talent-anointed)** (level 1) works by itself and costs nothing. Every gain in your
+god's regard, your [piety](piety.md#anointed), is 25 % more, rounded down: a consecration worth
+10 to the Mynster brings you 12, and a day's worship 12 instead of 10. A gain of 3 or less is not
+raised, a loss is never made bigger, and [worship](piety.md#worship) still stops at its cap.
+
 The paladin fights from one pool, **[zeal](zeal.md)**, for wrath and mercy
 alike. It holds 10, plus your [Presence](stats.md#stat-presence)
 [modifier](stats.md#modifiers), plus a point per 10 [levels](experience.md#levels). It comes with

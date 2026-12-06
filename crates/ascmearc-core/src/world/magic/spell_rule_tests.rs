@@ -630,3 +630,24 @@ fn a_shatter_breaks_a_wall_and_a_door_where_it_lands() {
         "force's rule breaks the shut door in it"
     );
 }
+
+/// Phantasm (the bard design §4.2) is Fear's fright on a ray, the first hex ray with one: a
+/// minded foe whose Willpower check against its difficulty fails, rigged one short of its edge,
+/// is frightened, and so runs.
+#[test]
+fn phantasm_sends_a_minded_foe_running() {
+    let mut w = hall(12);
+    w.player_mut().spells.insert(sp("phantasm"), 1);
+    let foe = stander(&mut w, cell(6, 3), "kobold");
+    assert!(w.has_mind(foe));
+    let def = w.content().spell(sp("phantasm"));
+    let difficulty = def.effect.difficulty.expect("a fear's difficulty");
+    let modifier =
+        (w.state.actors[&foe]).check_modifier(w.content(), crate::stats::Stat::Willpower);
+    let label = format!("fear/spell/{}", w.state.actors.key(foe));
+    crate::test_support::rig_check(&mut w, &label, modifier, difficulty, false);
+    see(&mut w);
+    w.apply(&Action::Cast("phantasm".into(), Some(cell(6, 3))));
+    let frightened = status(&w, "frightened");
+    assert!(w.state.actors[&foe].effects.get(frightened).is_some());
+}

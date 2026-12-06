@@ -31,10 +31,6 @@ text = "{who:Counted_nom} ({state:bare}){services:bare}{writhing:bare}{moves:bar
 of = "b75bb9"
 text = "parantaa"
 
-[dreaded]
-of = "6af365"
-text = "pimeyden pyhittämässä paikassa"
-
 [far_below]
 of = "c72517"
 text = "Kaukana alhaalla: {below:bare}."
@@ -67,10 +63,6 @@ text = "{ground:nom}{of:bare}{where:bare}{room:bare}"
 [ground_named_plural]
 of = "315f6c"
 text = "{ground:nom}{of:bare}{where:bare}{room:bare}"
-
-[hallowed]
-of = "63a177"
-text = "pyhitetyssä paikassa"
 
 [heard_here]
 of = "8faf6b"

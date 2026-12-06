@@ -135,7 +135,8 @@ cast path shares.
   and `weather` on `self`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
   line of a type that arcs; `seeking` on a ray or a bolt; `shove` only `false`, and only on a
   spell whose type shoves; `corpse` and `rise` where they are read
-  (`corpse_fits`); `[spell.cast]` (`SpellLook`): `effect` only for a shape cast at a
+  (`corpse_fits`); `familiar = { tier }` on a summon only, never beside `summon` or `rise`
+  (`world/magic/familiar_spell.rs`, `docs/dev/familiar.md`); `[spell.cast]` (`SpellLook`): `effect` only for a shape cast at a
   distance (none: nothing drawn), a `noise` loudness at most `MAX_LOUDNESS`,
   `blast`/`heat`/`frost` only for a burst and checked by `Burst::new` (not both, `frost` at
   most `ice::MAX_MM`); its effect against `data/effects.toml` once effects load
@@ -155,7 +156,7 @@ cast path shares.
   (`fits(tags)`: any tag, or every spell without one). Talents: `MagicEffect::SpellMod(SpellModSpec)`
   (`{ kind = "spell_mod", sides = 1 }`; a `rungs` field is refused at load), checked by `SpellModSpec::check` (something to do, the
   rider's status known and its severity 1 to `MAX_SEVERITY`, `when` tags known schools, kinds,
-  shapes, or damage types, `cost` a percent, and on a talent chosen for a school or an element
+  shapes, damage types, or spell ids (`tags` ends with the spell's own id: Old craft's), `cost` a percent, and on a talent chosen for a school or an element
   no `when`: the choice is its filter), resolved into `MagicMods::spell`
   (`MagicMods::spell_mods(tags)` sums them). Items: `Effect::{SpellRungs, SpellBonus,
   SpellSides, SpellDice, SpellReroll, WandRungs}` and `SpellReach` (cells), `SpellDuration`
@@ -545,6 +546,13 @@ cast path shares.
     player or a creature alike; faction and side stay its own. The green hag casts it (her list's
     third, before Blight); the player learns it from its scroll's grimoire (`scroll_of_sheep`, at
     the README's numbers). No class row. Balance is left for later (the owner).
+  - **Phantasm** (#3134; the bard design §4.2; test
+    `world/magic/spell_rule_tests.rs` `phantasm_sends_a_minded_foe_running`): 10, illusion, ray
+    hex, `auto`, somatic only (cast while Silenced), range 6, Fear's `frightened` at one degree
+    with a fear `difficulty` of 13. The first hex ray with a fright: `World::cast_hex`'s
+    single-target arm already lays it by the fear rule (`World::spell_fear`), so it needed no
+    code. Its scroll `scroll_of_phantasm` (and so its grimoire) at Flare's numbers; its talent
+    `talents/phantasm.toml` for the storyteller bards' raced row (the bard design's slice 4).
   - **Identify** (#592; tests `world/magic/identify_spell_tests.rs`): divination, `utility`, `self`,
     `[spell.effect] identify = true` (`SpellEffect::identify`, `SpellData::aims_item`; only a
     `utility` spell on `self` may have it, and a `utility` spell needs it). It asks for a stack,

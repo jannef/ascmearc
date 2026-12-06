@@ -144,7 +144,7 @@ styles too), statuses, diseases, traps, or dungeon branches, invalidates develop
 the same version too (affixes are saved by id: adding them does not, removing one a save uses
 does); say so in the PR. A new optional field (`#[serde(default, skip_serializing_if)]`) changes
 nothing a save from before holds: a level's zones (`LevelState::zones` and `zone_memory`, #1000;
-`docs/dev/spells.md` "Zones") are left out while empty, as its hallows are. `Actor::grade` (#1135, `grade.rs`) too: left out at 0, so a level
+`docs/dev/spells.md` "Zones") are left out while empty. `Actor::grade` (#1135, `grade.rs`) too: left out at 0, so a level
 of ungraded creatures saves and hashes as before. `WorldState::edge_exit` (#2698, the side and
 offset an outdoor area was last walked off, kept for one overworld step: docs/dev/overworld.md)
 is saved, since a save can fall between the leave and the step, and left out while none.

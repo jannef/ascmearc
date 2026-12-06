@@ -42,7 +42,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
-| A resource (Rage, Stamina, Focus, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-focus`, `focus.md` |
+| A resource (Rage, Stamina, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-inspiration`, `inspiration.md` |
 | The unholy (what holy wrath falls hardest on) | `class-paladin.md` | |
 | A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy`, `stances.md#stance-wind-stance` |
 | A stat | `stats.md#stat-NAME` | `stats.md#stat-toughness` |
@@ -162,7 +162,7 @@ above.
 | Healing spring | `altars-forges-springs.md#healing-springs` |
 | Trap, hidden trap, known trap | `traps.md#finding-traps` |
 | Disarming | `traps.md#disarming-traps` |
-| Rig, rigging, Trapwright, a rigged trap | `traps.md#rigging-traps` (the talent: `class-craftsperson.md#talent-trapwright`) |
+| Rig, rigging, Rig a trap, a rigged trap | `traps.md#rigging-traps` |
 | Searching, noticing in passing | `searching.md#how-to-search`, `searching.md#noticing-in-passing` |
 | **Objects** | |
 | Object, item class | `objects.md#what-an-object-is`, `objects.md#item-classes` |
@@ -243,10 +243,10 @@ above.
 | Waste not, nothing lost in a craftsperson's hands | `class-craftsperson.md#waste-not` |
 | A talent tree (Vigour, Shadow, Delver, …) | its heading, `talents-exploring.md#delver` |
 | Class abilities | `classes.md#levels`, `abilities.md` |
-| The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
+| The bard, a bard's cap at 30, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
-| The price of a prayer (piety it costs), half at an altar of your own faith | `prayer.md#the-price` |
+| The price of a prayer (piety it costs), half at an altar of your own faith, Ordained (the priest's cheaper prayer) | `prayer.md#the-price` |
 | Strain, a god tired of being asked | `prayer.md#strain` |
 | Divine wrath, the one table of a god's punishment | `prayer.md#divine-wrath`, a row: `prayer.md#wrath-ID` |
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
@@ -256,12 +256,12 @@ above.
 | What pleases a god, the deeds of each faith | `piety.md#what-pleases-your-god` |
 | Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | Worship: praying at your own altar with nothing to ask | `piety.md#worship` |
+| Anointed (the paladin's faster piety) | `piety.md#anointed` |
 | Offerings, sacrifice: things laid on your own altar | `altars-forges-springs.md#offerings` |
 | Offences, an offering that insults a god | `altars-forges-springs.md#offences` |
 | The living offered on an altar | `altars-forges-springs.md#the-living` |
 | The dark powers' twists (Mutter, Whisper, Invocation, Rite, Pact) | `prayer.md#the-dark-powers-answers` |
 | Defiled ground (Defile cursing the ground) | `cursed-and-hallowed.md#defiled-ground` |
-| Hallowed ground, dreaded ground (Sanctuary) | `cursed-and-hallowed.md#hallowed-ground` |
 | Stats (Strength, Dexterity, …), score | `stats.md` (a stat: its row) |
 | Modifier | `stats.md#modifiers` |
 | Check, difficulty, contest (no sure ends) | `stats.md#checks-and-contests` |
@@ -382,7 +382,7 @@ above.
 | Forgetting a spell, a forgotten spell, ranks lost to a miscast | `miscasts.md#forgotten-spells` |
 | Wand, rod, charges | `wands-and-rods.md#wands`, `wands-and-rods.md#rods` |
 | Spell glow, buff, hex (as seen on a creature) | `spell-glow.md#spell-glow` |
-| Resource (Rage, Stamina, Focus, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
+| Resource (Rage, Stamina, Inspiration, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
 | **Creatures and people** | |
 | Creature, monster | `creatures.md` (a creature: its row) |
 | Faction, hostile, peaceful, the berserk, the loosed, the gates | `creatures.md#factions` |
@@ -402,7 +402,7 @@ above.
 | Companion, animal companion, the nose, a companion's level (grade) | `companions.md#companions`, `companions.md#starting-companions`, `companions.md#how-a-companion-grows` |
 | The collar, Give | `companions.md#the-collar` |
 | Tame, taming | `companions.md#taming` |
-| Familiar, a familiar's touch, what it goes for, calling one | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
+| Familiar, a familiar's touch, what it goes for, Call familiar | `familiars.md#familiars`, `familiars.md#the-touch`, `familiars.md#what-it-goes-for`, `familiars.md#call-familiar` |
 | Familiar's senses | `familiars.md#familiars-senses` |
 | Hunter's bond, shared sight, shared buffs | `companions.md#hunters-bond` |
 | The companion's talents (Pack tactics, Hunter's bond, Sic 'em) for anyone with Handle animal | `companions.md#hunting-with-your-companion` |

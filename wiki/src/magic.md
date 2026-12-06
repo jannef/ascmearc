@@ -35,8 +35,9 @@ Each casting class gives only a few spells, at the levels in its [class table](c
 
 A class's spells are only where it starts. Any spell can be learned from a grimoire, and some come
 only from grimoires ([Acid arrow](#spell-acid-arrow), [Grave spear](#spell-grave-spear),
-[Slumber](#spell-slumber), [Glamour](#spell-glamour), and others). A caster who finds few
-grimoires stays a modest one. A spell your class gives is yours at that level, whatever your
+[Slumber](#spell-slumber), [Glamour](#spell-glamour), [Phantasm](#spell-phantasm), and
+others). A caster who finds few grimoires stays a modest one. A spell your class gives is yours
+at that level, whatever your
 [Decipher script](skills.md#skill-decipher-script).
 
 {{#include generated/class-spells.md}}

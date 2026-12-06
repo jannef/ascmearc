@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You fly into a rage!
- You gain Focus: 10 (dev).
+ You gain Inspiration: 0 (dev).
 
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
@@ -29,7 +29,7 @@ expression: shown
 │ Dv  Defence       11      Pv  Protection  0                                                     │
 │     Stance        Neutral                                                                       │
 │     Rage          11/20                                                                         │
-│     Focus         10/10                                                                         │
+│     Inspiration   0/5                                                                           │
 │     Stamina       10/11                                                                         │
 │     Alignment     Callous                                                                       │
 │     Status        Raging                                                                        │
@@ -41,4 +41,4 @@ expression: shown
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
 
 
- The Hub  HP 15/17  MP 5/5  Rage 11  Focus 10/10  Sta 10/11  Raging  Lv 1  08:00         ? controls
+ The Hub  HP 15/17  MP 5/5  Rage 11  Inspiration 0/5  Sta 10/11  Raging  Lv 1  08:00     ? controls

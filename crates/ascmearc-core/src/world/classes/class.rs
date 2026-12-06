@@ -12,12 +12,12 @@
 //! is identified ([`World::appraise_carried`]).
 
 use crate::character::Character;
-use crate::content::{Content, TalentDef, TalentEffect, TalentId, data_line};
+use crate::content::{Content, ResourceId, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
 use crate::talent::GrowthEffect;
 use crate::talent::TalentMods;
-use crate::world::{Actor, World, classes::focus};
+use crate::world::{Actor, World};
 
 /// Hands out what holding `def` gives once, as it is taken or given at character
 /// `level`: its hit points by level, into `actor`'s base hit points and hit points, its mana by
@@ -33,7 +33,7 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     actor.hp_base += mods.vigour.hp_at(level);
     actor.hp += hp;
     actor.grow_mana_base(content, mods.magic.mana_at(level));
-    focus::hold(content, actor, &mods.resource.grants, level);
+    hold(content, actor, &mods.resource.grants, level);
     for effect in &def.effects {
         if let TalentEffect::Growth(GrowthEffect::WeaponValues { to, skills, .. }) = effect {
             raise_values(content, actor, *to, skills);
@@ -41,7 +41,26 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     }
 }
 
-/// A `weapon_values` hand-out (Travelled hands): every weapon skill, style, and
+/// `actor` holds each of `resources` it does not hold yet, at its `start` (capped at its maximum
+/// at character `level`); one it holds keeps its value. What a talent grants is held from the
+/// moment the talent is: as it is taken or given ([`hand_out`]), and again when a run is restored
+/// ([`World::grant_class`]); a song's pool likewise (`world/skills/song.rs`). Says nothing: the
+/// talent's news does.
+pub(in crate::world) fn hold(
+    content: &Content,
+    actor: &mut Actor,
+    resources: &[ResourceId],
+    level: u8,
+) {
+    for &resource in resources {
+        if actor.resources.get(resource).is_none() {
+            let start = actor.resource_start(content, resource, level);
+            actor.resources.set(resource, start);
+        }
+    }
+}
+
+/// A `weapon_values` hand-out (Jack of all trades): every weapon skill, style, and
 /// armour skill `skills` names (none: every weapon skill and style but the hidden styles,
 /// whatever the content holds; no armour skill) held below value `to` rises to it, in file order.
 fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]) {
@@ -124,7 +143,7 @@ impl World {
             .into_owned()
             .resource
             .grants;
-        focus::hold(&content, self.player_mut(), &grants, level);
+        hold(&content, self.player_mut(), &grants, level);
         for &id in &given {
             // Jack of all trades: the skills it takes up, from the levels stream.
             self.take_up_skills(content.talents().get(id).effects.iter().cloned());

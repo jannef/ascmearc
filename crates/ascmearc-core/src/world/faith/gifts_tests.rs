@@ -35,7 +35,7 @@ fn rising_to_blessed_with_the_mynster_gives_smite() {
     let below = from(&w, Standing::Blessed) - 1;
     w.state.progress.piety.insert(mynster, Piety::new(below));
     assert!(!holds(&w, "smite"));
-    w.please_god(mynster, |_| 1);
+    w.please_god(mynster, |_| 1, None);
     assert!(holds(&w, "smite"));
 }
 

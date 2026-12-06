@@ -15,10 +15,6 @@ already_at_side = "{who:The} {who:is} already at someone's side."
 beast_leaves = "{who:The} leave{who:s} your side; you stop taming it."
 # `seen`: how a status looks ("hasted").
 bond_shared = "{who:The} {who:is} {seen:bare} too."
-calling_begins = "You sit down in the dark and call, under your breath."
-calling_broken = "You break off your calling."
-# `came`: what came, as a line told it ("A kobold comes into view").
-calling_broken_by = "{came:bare}; you break off your calling."
 cannot_be_tamed = "{who:The} cannot be tamed."
 carry_no_such_thing = "You carry no such thing."
 # `ends`: the charm's end, `spell:<id>.effect.charm.ends` ("shakes off the charm").
@@ -39,9 +35,11 @@ fades_away = "{who:The} fades away."
 # `line`: how its kind arrives, `familiars:arrives.<creature>` ("winds about your ankles").
 familiar_arrives = "{name:bare}, your {kind:bare}, {line:bare}."
 familiar_back = "{name:bare}, your {kind:bare}, comes back to you out of the dark."
+# The familiar that gives way to one of a higher tier.
+familiar_departs = "{name:bare}, your {kind:bare}, goes back into the dark."
 # A kind with no arrival of its own.
 familiar_heels = "{name:bare}, your {kind:bare}, keeps to your heel."
-familiar_lives = "Your familiar lives yet."
+familiar_lives = "Your familiar lives yet, and no other answers."
 # `what`: the collar, `who`: the beast it goes on.
 fasten_collar = "You fasten {what:the} about {who:poss} neck."
 # `who`: the ally; `target`: its quarry.
@@ -66,7 +64,6 @@ no_room_beside_you = "There is no room for them beside you."
 no_such_creature = "There is no creature `{creature:bare}`."
 no_use_for_that = "{who:The} {who:has} no use for that."
 not_beside_you = "{who:The} {who:is} not beside you."
-not_with_that_watching = "Not with that watching."
 nothing_answers = "Nothing answers your call."
 nothing_comes = "Nothing comes."
 nothing_to_set_on = "There is nothing there to set {who:the} on."
@@ -76,7 +73,7 @@ set_on_spot = "You set {pack:the} on that spot."
 set_on_unseen = "You can set them on only a place you see."
 snaps_and_backs_away = "{who:The} snap{who:s} at you and back{who:s} away."
 something_comes = "Something comes out of the dark and sits at your feet."
-# `came`: what came, as a line told it.
+# `came`: what came, as a line told it ("A kobold comes into view").
 tame_broken_by = "{came:bare}; you stop taming {who:the}."
 tame_stopped = "You stop taming {who:the}."
 tame_untrained = "You do not know how to tame beasts."

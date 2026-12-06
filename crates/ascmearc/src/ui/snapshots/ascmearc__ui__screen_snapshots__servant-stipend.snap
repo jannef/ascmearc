@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  You are burdened.
@@ -21,8 +20,8 @@ expression: shown
 │ You open the door.                                                                               │
 │ Your squire says: "Yer family's sent yer stipend on, m'lord, all counted proper. 'Ere it is,     │
 │   every penny."                                                                                  │
-│ You receive 786 gold coins, a chain mail shirt (magic), a scroll labelled DUOMXAM, and a scroll  │
-│   labelled ANKANIH.                                                                              │
+│ You receive 786 gold coins, a chain mail shirt (magic), a scroll labelled ZIMNIHAL, and a scroll │
+│   labelled ELMAR.                                                                                │
 │ You are burdened.                                                                                │
 │ Your squire says: "If yer don't mind me sayin', m'lord, yer look more 'andsome every time."      │
 │                                                                                                  │
