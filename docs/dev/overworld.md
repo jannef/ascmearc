@@ -295,8 +295,7 @@ the design's S2 and S3. The spawner's walkable-cell count is still counted when 
 (`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
 moves an actor and, on a chunked level, moves it to its new chunk in the index in the same call,
 so an actor stepping across a chunk line is in the new chunk at once. On a run of dense levels the
-chunk index is empty and a move pays one test of that; the chunk work is out of line, and a dense
-level is never keyed by chunk. **Focus** is the 3 × 3 chunks around an anchor (`chunk::Focus`, held as
+chunk index is empty and a move pays one test of that, and a dense level is never keyed by chunk. **Focus** is the 3 × 3 chunks around an anchor (`chunk::Focus`, held as
 `World::focus`, not saved); until O10a derives it from the anchor only tests set it, and with none
 (every dense level) the whole level is in focus. `Actors::in_focus` gives the ids in focus in id
 order (a dense level's own set, borrowed). The schedule (`World::turn_order` in

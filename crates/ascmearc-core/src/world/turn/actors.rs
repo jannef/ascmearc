@@ -178,10 +178,8 @@ impl Actors {
     }
 
     /// Actor `id`, moved from `from` to `to`, changes chunk in the index if its level is
-    /// chunked and the step crossed a chunk's line (out of line: [`Actors::set_pos`]'s cold
-    /// path).
-    #[cold]
-    #[inline(never)]
+    /// chunked and the step crossed a chunk's line (reached only on a run with a chunked level:
+    /// [`Actors::set_pos`] tests that first).
     fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) {
         let level = &self.map[&id].level;
         let (was, is) = (Chunk::of(from), Chunk::of(to));
