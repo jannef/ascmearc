@@ -342,8 +342,8 @@ pub enum Action {
     /// `use:identify:c`). Refused as [`Action::Cast`] is, and for a spell that asks for no
     /// stack.
     CastOn(String, usize),
-    /// Use a class active aimed at a cell: the ranger's Volley
-    /// (`use:volley:12,5`). Takes the time of its cost's action; refused (no time) without the
+    /// Use a class active aimed at a cell: the ranger's Sic 'em, the warrior's Charge
+    /// (`use:sic:12,5`). Takes the time of its cost's action; refused (no time) without the
     /// ability or while its cooldown lasts.
     UseAt(ClassActive, Pos),
     /// Use a class active on a stack the player carries, by its position: the merchant's Merchant's

@@ -69,6 +69,9 @@
 #                                 clockwise from the north (or the direction given), each at
 #                                 that to-hit; with a blade in each hand they take turns
 #                 pierce_shot     (cell, shoot) a hit flies on to the next on the shot's line
+#                 volley          (cell, shoot) `shots` (2 or more): that many shots at the
+#                                 cell, one after another, for the time of one; it stops early
+#                                 when the ammunition runs out or the actor falls
 #                 knockback       (direction, melee) `cells` (1 to 10; 1), `bash` (a shield
 #                                 bash), `slam` (dice), `damage` (the slam's damage type; the
 #                                 blow's), and `status`: a foe it hits is driven back cell by cell

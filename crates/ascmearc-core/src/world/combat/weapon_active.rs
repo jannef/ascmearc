@@ -484,8 +484,10 @@ impl World {
     }
 
     /// A weapon active's shot at `at` with the missile weapon and ammunition the player has
-    /// ready: Piercing shot (flying on past the first it hits), Gap shot (unsoaked). Refused (no
-    /// time) as a shot is: on the overworld, with nothing to shoot, out of range.
+    /// ready: Piercing shot (flying on past the first it hits), Gap shot (unsoaked), Volley (its
+    /// `shots` one after another, each a shot as `fire` looses it, for the time of one; it stops
+    /// early when the ammunition runs out or the player falls). Refused (no time) as a shot is:
+    /// on the overworld, with nothing to shoot, out of range.
     fn active_shot(
         &mut self,
         id: WeaponAbilityId,
@@ -518,13 +520,32 @@ impl World {
         let base = self.shot_price(player, launcher);
         self.pay_active(id, events);
         self.technique.pierce = effect == WeaponDoes::PierceShot;
-        let loose = super::shoot::Loose {
-            kind: AttackKind::Ranged,
-            item,
-            profile,
-            range,
+        let shots = match effect {
+            WeaponDoes::Volley { shots } => {
+                self.say(msg::combat::LOOSE_A_VOLLEY);
+                shots
+            }
+            _ => 1,
         };
-        self.player_looses(at, loose, events);
+        let mut next = Some((item, profile));
+        for _ in 0..shots {
+            let Some((item, profile)) = next.take() else {
+                break;
+            };
+            let loose = super::shoot::Loose {
+                kind: AttackKind::Ranged,
+                item,
+                profile,
+                range,
+            };
+            self.player_looses(at, loose, events);
+            if self.state.death.is_some() {
+                break;
+            }
+            // The next shot is drawn and readied as a plain one is.
+            let me = self.state.player();
+            next = (me.ammunition_item(&content)).zip(me.ranged(&content));
+        }
         self.technique = Technique::default();
         self.exert(ActionKind::Shoot);
         Spent::Turn(self.active_price(id, base))
