@@ -13,6 +13,9 @@
 //! - the one the caster remembers (`Character::familiar`) comes back, the same kind and name,
 //!   if it is of this tier, with no draw; else one is drawn from the tier's list for the
 //!   caster's race (keyed `familiar/draw/player`, one draw) and named;
+//! - either way it comes at the rung the cast reaches (`Actor::spell_rung` on the spell's
+//!   `count` ladder, a scroll's at its own rungs), which lifts its grade
+//!   (`FamiliarRules::lift`);
 //! - with no free cell beside the caster (`World::familiar_cell`), or no list for their race,
 //!   nothing comes ("Nothing comes."), the mana spent.
 
@@ -74,7 +77,12 @@ impl World {
         if returning.is_none() {
             self.say(msg::allies::SOMETHING_COMES);
         }
-        self.make_familiar((creature, tier), at, returning, events);
+        let rung = {
+            let (by, player) = (cast.cast_by(), self.state.player());
+            let mods = player.spell_mods_in_style_by(&content, cast.def, by);
+            player.spell_rung(&content, cast.def, by, &mods)
+        };
+        self.make_familiar((creature, tier, rung), at, returning, events);
         self.spell_landed(cast, player, true);
         true
     }

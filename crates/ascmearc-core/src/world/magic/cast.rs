@@ -1234,6 +1234,17 @@ enum Pay {
     Power,
 }
 
+impl Pay {
+    /// Who casts a spell paid so, for its rung: its own cast, or a scroll's or wand's rungs.
+    fn cast_by(self) -> CastBy {
+        match self {
+            Pay::Mana(_) | Pay::Creature | Pay::Flask | Pay::Power => CastBy::Own,
+            Pay::Scroll(_, rungs) => CastBy::Scroll(rungs),
+            Pay::Wand(_, rungs) => CastBy::Wand(rungs),
+        }
+    }
+}
+
 /// One cast's settled facts, handed to each kind's code.
 pub(in crate::world) struct Cast<'c> {
     pub(in crate::world) spell: SpellId,
@@ -1285,6 +1296,11 @@ impl<'c> Cast<'c> {
     /// aim and triggers), else none (a scroll, a wand, a creature's, a flask's).
     pub(in crate::world) fn own_skills(&self) -> Option<AttackSkills> {
         matches!(self.pay, Pay::Mana(_)).then_some(self.skills)
+    }
+
+    /// Who casts it, for its rung: the caster's own cast, a scroll's, or a wand's.
+    pub(in crate::world) fn cast_by(&self) -> CastBy {
+        self.pay.cast_by()
     }
 
     /// Creature `caster`'s own cast of `spell` (`creature_cast.rs`): its
@@ -1365,11 +1381,7 @@ impl<'c> Cast<'c> {
         (spell, def): (SpellId, &'c SpellData),
         pay: Pay,
     ) -> Self {
-        let by = match pay {
-            Pay::Mana(_) | Pay::Creature | Pay::Flask | Pay::Power => CastBy::Own,
-            Pay::Scroll(_, rungs) => CastBy::Scroll(rungs),
-            Pay::Wand(_, rungs) => CastBy::Wand(rungs),
-        };
+        let by = pay.cast_by();
         let mods = caster.spell_mods_in_style_by(content, def, by);
         Cast {
             spell,

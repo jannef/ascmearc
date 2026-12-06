@@ -227,6 +227,7 @@ fn a_kept_beast_reads_as_ungraded() {
         source: crate::world::AllySource::Companion(crate::world::CompanionData {
             name: "Snel".into(),
             grade: 1,
+            lift: 0,
             scent: None,
             quarry: None,
         }),
