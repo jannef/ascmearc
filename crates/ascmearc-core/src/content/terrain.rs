@@ -165,7 +165,7 @@ pub(super) struct TerrainSpec {
     /// Deep water: not walkable, but the player may dive in, and a creature that swims (Swim).
     #[serde(default)]
     pub swim: bool,
-    /// Not walkable, but nothing solid: lava, open air (deep water is `swim`). A foe driven
+    /// Not walkable, but nothing solid: lava, open air, a river, a lake (deep water is `swim`). A foe driven
     /// toward it stops at its brink, unhurt.
     #[serde(default)]
     pub brink: bool,
@@ -433,7 +433,7 @@ pub struct TerrainDef {
     /// Gameplay: deep water, which nothing walks but the player and a swimming creature may enter
     /// (`world/levels/swim.rs`); `walkable` is false, which keeps it out of everything else.
     pub swim: bool,
-    /// Gameplay: not walkable, yet nothing solid to strike (lava, open air): a knockback stops
+    /// Gameplay: not walkable, yet nothing solid to strike (lava, open air, a river, a lake): a knockback stops
     /// at its brink with no slam (`world/combat/knockback.rs`), as at deep water (`swim`).
     pub brink: bool,
     /// Gameplay: water that freezes, and how ([`crate::ice`]).
@@ -533,14 +533,14 @@ impl TerrainDef {
         self.anim.as_ref().is_some_and(GlyphAnim::is_flow)
     }
 
-    /// Ground one simply walks on: walkable, and neither stairs, a door, nor giving light (dev
-    /// views mark such cells of a special room).
-    /// Not walkable but nothing solid either: deep water, lava, open air. A body driven toward
-    /// it stops at its brink, unhurt (`World::drive_step`).
+    /// Not walkable but nothing solid either: deep water, lava, open air, a river or a lake. A
+    /// body driven toward it stops at its brink, unhurt (`World::drive_step`).
     pub fn is_soft_stop(&self) -> bool {
         !self.walkable && (self.swim || self.brink)
     }
 
+    /// Ground one simply walks on: walkable, and neither stairs, a door, nor giving light (dev
+    /// views mark such cells of a special room).
     pub fn is_plain_ground(&self) -> bool {
         self.walkable
             && self.stairs.is_none()

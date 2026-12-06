@@ -5,6 +5,8 @@ glyph = "~"
 fg = "#3a74c8"
 bg = "#061226"
 walkable = false
+# Swimmable but deadly, nothing solid: a knockback stops at its brink.
+brink = true
 landscape = "lake"
 anim = { kind = "wave", speed = 0.15, amount = 0.06 }
 stains = false

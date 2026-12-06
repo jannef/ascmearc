@@ -70,8 +70,7 @@ counts as neutral, and the style gives nothing.
   [Fang](fighting-styles.md#style-ability-fang) work on a critical, and
   [Vital point](fighting-styles.md#style-ability-vital-point) makes a blow one.
 
-Fighting with bare hands in a martial style may well beat fighting with a weapon. Your fists have
-no magic weapon to carry, but they never break.
+Fighting with bare hands in a martial style may well beat fighting with a weapon.
 
 ## Caster styles
 

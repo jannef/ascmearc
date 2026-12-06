@@ -5,6 +5,8 @@ glyph = "~"
 fg = "#4f94e6"
 bg = "#081a32"
 walkable = false
+# Swimmable but deadly, nothing solid: a knockback stops at its brink.
+brink = true
 landscape = "river"
 # Flowing, at map scale: the ripples run downstream along the legend arrows.
 anim = { kind = "flow", speed = 0.35, glint = 0.3 }
