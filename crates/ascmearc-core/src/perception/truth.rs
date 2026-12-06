@@ -917,10 +917,6 @@ impl<'a> PerceptionView<'a> {
             Ability::Heal if !self.snapshot.ally_ailments.is_empty() => (ability
                 .unavailable(self.player, self.content))
             .filter(|&why| why != crate::ability::Unavailable::NothingToTreat),
-            // Calling a familiar asks for none alive and no hostile in sight.
-            Ability::Class(crate::content::ClassActive::CallFamiliar) => self
-                .calling_barred()
-                .or_else(|| ability.unavailable(self.player, self.content)),
             // Field forge sets an anvil on a level, never the overworld (`world/crafting/field_forge.rs`).
             Ability::Class(crate::content::ClassActive::FieldForge)
                 if self.level.kind() == crate::content::LevelKind::Overworld =>

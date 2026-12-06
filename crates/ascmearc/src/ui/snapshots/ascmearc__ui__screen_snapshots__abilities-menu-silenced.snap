@@ -9,12 +9,12 @@ expression: shown
        │ > a  Transfixing stare   at a place you see                                        │
        │ Class                                                                              │
        │   b  Cackle                                                                        │
-       │   c  Call familiar       your familiar lives                                       │
        │ Faith                                                                              │
-       │   d  Pray                you have no god yet                                       │
+       │   c  Pray                you have no god yet                                       │
        │ Spells                                                                             │
-       │   e  Evil eye S          4 mana, aimed                                             │
-       │   f  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
+       │   d  Evil eye S          4 mana, aimed                                             │
+       │   e  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
+       │   f  Call familiar VS    6 mana: you are silenced                                  │
        │   g  Hex of weakness VS  4 mana: you are silenced                                  │
        │   h  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
        │   i  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │

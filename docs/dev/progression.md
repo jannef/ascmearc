@@ -123,7 +123,6 @@ wiki's effect text appends "while raging".
 | `ally_mod` (`to_hit`, `protection`) | `World::ally_blow` (`fight.rs::resolve`) and `World::ally_protection` (`World::protection_of`), through an ally's *master's* mods (`world/allies/ally.rs::ally_mods`; Beast-bond, docs/dev/allies.md) |
 | `ally_share` (`percent`) | `World::ally_share` (`world/allies/ally.rs`, from `fight.rs::dies`): the highest held, never below `[xp] ally_percent` (Beast-bond, Wild kinship; #2793) |
 | `summon_bias` (`tag`, `weight`) | `World::summon_draw` (`world/creatures/summon.rs`), from `cast_summon`: the pool's weights (no item or talent yet; the owner's Q9 of #828) |
-| `familiar` | `World::bring_familiar` (`world/allies/familiar.rs`, from `World::begin`): a familiar as the run begins; `has_active` for Call familiar, `World::start_calling` (`docs/dev/familiar.md`) |
 | `shared_sight` | `Perception::compute` (`perception/seeing.rs`): the companion's second viewpoint, its eyes and nose (Hunter's bond, `docs/dev/companion.md`) |
 | `familiar_senses` | `Perception::compute` (`perception/seeing.rs`): the same viewpoint on the familiar, its nose at least `familiars.toml`'s `nose`; no buffs (Familiar's senses, `docs/dev/familiar.md`) |
 | `shared_buffs` | `World::afflict` → `World::share_buff` (`world/allies/bond.rs`): a buff lands on the player and their companion both (Hunter's bond) |

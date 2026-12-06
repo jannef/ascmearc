@@ -599,7 +599,7 @@ mod tests {
         has("companion-starts.md", "| Human | hound (1), boar (2) |");
         has("companion-growth.md", "| hound | 1 | 5 hp,");
         has(
-            "familiar-starts.md",
+            "familiar-beasts.md",
             "| Human | cat (1), toad (1), hare (1) |",
         );
         has("familiar-growth.md", "| cat | 1 |");

@@ -6,7 +6,7 @@ description = "A hedge-magician of herbs, hexes, and old bargains: cunning, wise
 races_not = ["elf", "dwarf"]
 stats = { intelligence = "1d3", willpower = "1d3", presence = "1d2-1" }
 alignment = -200
-skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4", necromancy = "2d6+10", enchantment = "2d6+10", transmutation = "2d4+4" }
+skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", conjuration = "2d4+4", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4", necromancy = "2d6+10", enchantment = "2d6+10", transmutation = "2d4+4" }
 known_for = ["decipher_script", "heal", "spellcraft"]
 optional_skills = { bluff = { chance = 25, dice = "2d4" }, enchanting = { chance = 20, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
 weapon_skills = { daggers = 10, staves = 10 }
@@ -31,7 +31,8 @@ abilities = [
     { level = 1, talent = "herb_lore" },
     { level = 1, talent = "evil_eye" },
     { level = 1, talent = "grave_breath" },
-    { level = 1, talent = "familiar" },
+    { level = 1, talent = "call_familiar" },
+    { level = 1, talent = "old_craft" },
     { level = 3, talent = "hex_of_weakness" },
     { level = 6, talent = "cackle" },
     { level = 8, talent = "flay" },

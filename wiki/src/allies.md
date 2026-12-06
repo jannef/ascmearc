@@ -7,7 +7,7 @@ along when you move on. Allies come in two kinds:
 - **[Companions](companions.md#companions)** are beasts that are yours for good, such as the
   [ranger](class-ranger.md)'s hound.
 
-The witch's beast, her [familiar](familiars.md#familiars), is a kept beast of its own kind.
+A [familiar](familiars.md#familiars), the beast a familiar spell calls, is a kept beast of its own kind.
 [Companions](companions.md) and [Familiars](familiars.md) have pages of their own. This page covers
 what every ally shares, and the summons.
 

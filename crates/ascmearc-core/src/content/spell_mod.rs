@@ -21,7 +21,8 @@
 //!
 //! A talent writes one as `{ kind = "spell_mod", rungs = 1 }`, `{ kind = "spell_mod", sides = 1
 //! }` on a talent chosen for a school or an element (the choice is its filter), or `{ kind =
-//! "spell_mod", rider = { status = "sluggish", severity = 1 }, when = ["cold"] }`.
+//! "spell_mod", rider = { status = "sluggish", severity = 1 }, when = ["cold"] }`. A `when` tag
+//! may also be a spell's own id (Old craft's `when = ["call_familiar"]`).
 
 use super::{Content, Shape, SpellPurpose, StatusId};
 use serde::Deserialize;
@@ -150,8 +151,8 @@ pub struct SpellModSpec {
 }
 
 impl SpellModSpec {
-    /// Checked: its rider's status known, and each tag of `when` a school, a kind, a shape, or
-    /// a damage type. Its numbers are the data author's (#1205).
+    /// Checked: its rider's status known, and each tag of `when` a school, a kind, a shape, a
+    /// damage type, or a spell. Its numbers are the data author's (#1205).
     pub fn check(&self, content: &Content) -> Result<(), String> {
         if let Some(rider) = &self.rider
             && content.status_id(&rider.status).is_none()
@@ -160,7 +161,7 @@ impl SpellModSpec {
         }
         if let Some(bad) = self.when.iter().find(|t| !is_tag(content, t)) {
             return Err(format!(
-                "`spell_mod`: `when` tag `{bad}` is no school, kind, shape, or damage type"
+                "`spell_mod`: `when` tag `{bad}` is no school, kind, shape, damage type, or spell"
             ));
         }
         Ok(())
@@ -198,10 +199,12 @@ impl SpellModSpec {
     }
 }
 
-/// Whether `tag` is one a spell may carry: a school, a kind, a shape, or a damage type.
+/// Whether `tag` is one a spell may carry: a school, a kind, a shape, a damage type, or a
+/// spell's own id.
 fn is_tag(content: &Content, tag: &str) -> bool {
     super::School::ALL.iter().any(|s| s.id() == tag)
         || SpellPurpose::ALL.iter().any(|k| k.id() == tag)
         || Shape::ALL.iter().any(|s| s.id() == tag)
         || content.damage_type_id(tag).is_some()
+        || content.spell_id(tag).is_some()
 }

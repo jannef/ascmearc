@@ -75,9 +75,10 @@ pub(super) fn kept_rows(view: &PerceptionView<'_>, kept: Kept) -> Vec<String> {
         };
         let kind = &content.creature(lost.creature).name;
         return vec![format!(
-            "no familiar; {}, {} {kind}, answers a calling",
+            "no familiar; {}, {} {kind}, answers a call of tier {}",
             lost.name,
-            article(kind)
+            article(kind),
+            lost.tier
         )];
     };
     let kind = &content.creature(ally.creature).name;

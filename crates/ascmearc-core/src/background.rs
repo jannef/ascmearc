@@ -86,11 +86,8 @@ pub struct Witness<'a> {
     /// The type of the companion at their side as the run begins, if any (made before the story is
     /// told).
     pub companion: Option<CreatureId>,
-    /// The type of the familiar at their side as the run begins, if any (the
-    /// witch's, made before the story is told).
-    pub familiar: Option<CreatureId>,
-    /// A kept beast at their side as the run begins, a companion or a familiar: what the companion
-    /// chapter's `when` reads.
+    /// A kept beast at their side as the run begins, a companion: what the companion chapter's
+    /// `when` reads.
     pub kept: bool,
     /// What the end of the run did, for the epilogue; `None` while the opening story is told.
     pub deeds: Option<Deeds<'a>>,
@@ -152,7 +149,6 @@ impl Witness<'_> {
             && w.age.is_none_or(|a| a.holds(self.age))
             && any(&w.campaign, self.campaign)
             && (w.companion.is_empty() || self.companion.is_some_and(|c| w.companion.contains(&c)))
-            && (w.familiar.is_empty() || self.familiar.is_some_and(|c| w.familiar.contains(&c)))
             && self.did(&w.deeds)
     }
 }

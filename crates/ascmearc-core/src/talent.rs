@@ -436,7 +436,6 @@ impl TalentMods {
             A::FieldForge => self.craft.field_forge.is_some(),
             A::MakeDo => self.craft.make_do.is_some(),
             A::Rig => self.craft.rigs,
-            A::CallFamiliar => self.beast.familiar,
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),
             A::Sanctuary => self.faith.sanctuary.is_some(),

@@ -50,6 +50,7 @@ brutal_critical = "Julma/10 osuma/10"
 bulwark = "Muuri/5"
 burning_hands = { word = "Palava/10 käsi/27", plural_only = true }
 cackle = "Noidan|nauru/1"
+call_familiar = "Apurieläimen kutsu/1"
 call_lightning = "Taivaan tuli/23"
 call_of_the_forest = "Metsän kutsu/1"
 call_of_the_wild = "Erämaan kutsu/1"
@@ -108,7 +109,6 @@ evergreen = "Iki|vihreä/15"
 evil_eye = "Paha/9 silmä/10"
 eye_for_the_make = "Ammatti|silmä/10"
 eyes_of_the_heights = { word = "Huippujen silmä/10", plural_only = true }
-familiar = "Apuri|eläin/33"
 familiars_senses = { word = "Apurin aisti/5", plural_only = true }
 family_wealth = "Suvun vauraus/40"
 far_shot = "Kauko|ammunta/9*J"
@@ -221,6 +221,7 @@ oath_stone_skinned = "Kivi-ihoinen/38"
 oath_unyielding = "Periksi|antamaton/34*C"
 of_the_deep = "Syvyyden olento/1*J"
 off_the_beaten_track = "Syrjäpolkujen kulkija/12"
+old_craft = "Vanha/9 taito/1*F"
 old_delver = "Kokenut/47 kulkija/12"
 old_grudges = { word = "Vanha/9 kauna/9", plural_only = true }
 old_hand = "Konkari/6"

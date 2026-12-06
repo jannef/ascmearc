@@ -61,9 +61,6 @@ pub(super) fn action_costs(content: &Content) -> String {
             ActionKind::Scribe => {
                 "A turn of writing a scroll (the wizard's Scribe: as many as reading its spell's grimoire)"
             }
-            ActionKind::CallFamiliar => {
-                "A turn of calling a familiar (the witch's Call familiar: an hour's sitting takes many)"
-            }
             ActionKind::Dig => "A turn of digging (digging through a wall takes many)",
             ActionKind::Search => {
                 "Waiting, which is a turn of searching (searching for a while takes several)"

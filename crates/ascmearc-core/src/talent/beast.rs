@@ -14,10 +14,6 @@ pub enum BeastEffect {
     /// An animal companion from the first turn (Animal companion, the ranger's level 1;
     /// `World::bring_companion`): a beast of its race's list, or rarely a rare one.
     Companion,
-    /// A familiar from the first turn (Familiar, the witch's level 1;
-    /// `World::bring_familiar`): a small beast of its race's list, or rarely a rare one, whose
-    /// touch is her evil eye.
-    Familiar,
     /// `bonus` on its taming checks (Animal companion's edge; the Tame skill ability reads it).
     Tame { bonus: i32 },
     /// It sees what its companion sees, by its companion's eyes and nose (Hunter's bond; the
@@ -46,10 +42,9 @@ pub enum BeastEffect {
 impl BeastEffect {
     /// The `kind`s of the data that are beast effects, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`BeastEffect`]).
-    pub const KINDS: [&'static str; 10] = [
+    pub const KINDS: [&'static str; 9] = [
         "beast_friend",
         "companion",
-        "familiar",
         "familiar_senses",
         "kin_to",
         "pack_tactics",
@@ -65,8 +60,6 @@ impl BeastEffect {
 pub struct BeastMods {
     /// An animal companion from the first turn (Animal companion; `world/allies/companion.rs`).
     pub companion: bool,
-    /// A familiar from the first turn (Familiar; `world/allies/familiar.rs`).
-    pub familiar: bool,
     /// Added to its taming checks (Animal companion's edge; the Tame skill ability reads it).
     pub tame: i32,
     /// It sees what its companion sees (Hunter's bond; `Perception::compute`).
@@ -91,7 +84,6 @@ impl BeastMods {
     pub(crate) fn add(&mut self, effect: &BeastEffect) {
         match effect {
             BeastEffect::Companion => self.companion = true,
-            BeastEffect::Familiar => self.familiar = true,
             BeastEffect::Tame { bonus } => self.tame += *bonus,
             BeastEffect::SharedSight => self.shared_sight = true,
             BeastEffect::FamiliarSenses => self.familiar_senses = true,
@@ -131,7 +123,6 @@ mod tests {
             seen.push(variant);
             match effect {
                 BeastEffect::Companion
-                | BeastEffect::Familiar
                 | BeastEffect::Tame { .. }
                 | BeastEffect::SharedSight
                 | BeastEffect::FamiliarSenses
@@ -142,6 +133,6 @@ mod tests {
                 | BeastEffect::KinTo { .. } => {}
             }
         }
-        assert_eq!(seen.len(), 10, "one kind a variant");
+        assert_eq!(seen.len(), 9, "one kind a variant");
     }
 }

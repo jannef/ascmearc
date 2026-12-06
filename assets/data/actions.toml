@@ -73,9 +73,6 @@ study = 1000
 # A turn of writing a scroll (the wizard's Scribe ability): a scroll takes as
 # many turns as reading its spell's grimoire would (study.toml's `turns`).
 scribe = 1000
-# A turn of calling a familiar (the witch's Call familiar): the ritual
-# takes familiars.toml's call_turns of these.
-call_familiar = 1000
 # A turn of digging into a wall with a digging tool ready: digging goes on
 # turn after turn until the wall gives way or something interrupts it.
 dig = 1000

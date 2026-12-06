@@ -2,19 +2,19 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Dandy grows stronger.
+ You gain Flay.
  Your alchem┌─ Abilities ────────────────────────────────────────────────── Page 1/2 ─┐
             │                                                                         │
             │ Birth sign                                                              │
             │ > a  Transfixing stare   at a place you see                             │
             │ Class                                                                   │
             │   b  Cackle                                                             │
-            │   c  Call familiar       your familiar lives                            │
             │ Faith                                                                   │
-            │   d  Pray                you have no god yet                            │
+            │   c  Pray                you have no god yet                            │
             │ Spells                                                                  │
-            │   e  Evil eye S          4 mana, aimed                                  │
-            │   f  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana, aimed │
+            │   d  Evil eye S          4 mana, aimed                                  │
+            │   e  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana, aimed │
+            │   f  Call familiar VS    6 mana                                         │
             │   g  Hex of weakness VS  4 mana, aimed                                  │
             │   h  Flay VS             2d4 necrotic, bites the wounded, 8 mana, aimed │
             │ Skills                                                                  │

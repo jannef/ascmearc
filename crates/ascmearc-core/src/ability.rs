@@ -357,10 +357,6 @@ pub enum Unavailable {
     NoCompanion,
     /// Stillness with nothing to end: none of the statuses it ends is suffered.
     Still,
-    /// Call familiar with a familiar alive, wherever it is.
-    FamiliarLives,
-    /// Call familiar with a hostile in sight.
-    Watched,
     /// Tame with a companion already (a companion is for good, and one at a
     /// time).
     HaveCompanion,
@@ -419,8 +415,6 @@ impl Unavailable {
             Unavailable::NotBeside => msg::ability::NOT_BESIDE.into(),
             Unavailable::NoCompanion => msg::ability::NO_COMPANION.into(),
             Unavailable::Still => msg::ability::STILL.into(),
-            Unavailable::FamiliarLives => msg::ability::FAMILIAR_LIVES.into(),
-            Unavailable::Watched => msg::ability::WATCHED.into(),
             Unavailable::HaveCompanion => msg::ability::HAVE_COMPANION.into(),
             Unavailable::NoTarget(target) => target.reason().into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(_)) => {
@@ -474,8 +468,6 @@ impl Unavailable {
             Unavailable::NotBeside => "not_beside".into(),
             Unavailable::NoCompanion => "no_companion".into(),
             Unavailable::Still => "still".into(),
-            Unavailable::FamiliarLives => "familiar_lives".into(),
-            Unavailable::Watched => "watched".into(),
             Unavailable::HaveCompanion => "have_companion".into(),
             Unavailable::NoTarget(target) => format!("no_target:{}", target.id()).into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(worth)) => {
@@ -1321,10 +1313,9 @@ impl Ability {
                         (active == ClassActive::Rig && content.rigs().is_none())
                             .then_some(Unavailable::NotYet)
                     })
-                    // Scribe spends mana, which a status that blocks casting keeps (Raging);
-                    // the same status keeps a witch from her calling.
+                    // Scribe spends mana, which a status that blocks casting keeps (Raging).
                     .or_else(|| {
-                        matches!(active, ClassActive::Scribe | ClassActive::CallFamiliar)
+                        (active == ClassActive::Scribe)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
                             .flatten()
                             .map(Unavailable::While)
@@ -1469,7 +1460,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Defile
         | ClassActive::Sanctuary
         | ClassActive::Cackle
-        | ClassActive::CallFamiliar
         | ClassActive::Knock
         | ClassActive::Scribe
         | ClassActive::MerchantsEye
