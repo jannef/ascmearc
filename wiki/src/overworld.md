@@ -139,8 +139,8 @@ The plains and the grassland are open country. You can see a long way, and what 
 stands where the ground puts it. The land rises and falls in long, low waves, and these waves run
 on from one area into the next.
 
-- The **lowest hollows** hold [still water](terrain.md#terrain-water), never at the very edge of
-  an area.
+- The **lowest hollows** hold [still water](terrain.md#terrain-water), never in the two outermost
+  rows or columns of an area.
 - The **hollows** are green [grass](terrain.md#terrain-grass), with beds of
   [wildflowers](terrain.md#terrain-flowers) ringed by [buttercups](terrain.md#terrain-buttercups).
   Copses of [trees](terrain.md#terrain-tree) grow only in a hollow, unless a forest lies next
@@ -149,7 +149,8 @@ on from one area into the next.
 - The **crests** are [dry grass](terrain.md#terrain-dry-grass), with a
   [boulder](terrain.md#terrain-boulder) now and then. A lone tree stands on a top: a crest higher
   than everything in an oval 16 columns and 8 rows out from it, unless a road, a ruin, or the
-  clearing in the middle is there. So no two lone trees stand that close to each other.
+  clearing in the middle is there, or the top lies in the two outermost rows or columns of an
+  area. So no two lone trees stand that close to each other.
 
 The grassland is wetter, with more still water and more flowers. The plains have more
 crest. The heights below are on a scale from 0, the lowest ground, to 1000, the highest:
