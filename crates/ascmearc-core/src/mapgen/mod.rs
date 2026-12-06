@@ -97,7 +97,7 @@ pub use contents::{Shape, Terrain, contents};
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 7;
+pub const MAPGEN_VERSION: u32 = 8;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
