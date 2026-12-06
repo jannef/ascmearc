@@ -1374,6 +1374,8 @@ mod tests {
         files.remove("data/rules/mark.toml");
         // Rigging names its skill (Woodcraft).
         files.remove("data/rigs.toml");
+        // The field forge names its skill (Metalcraft, #3126).
+        files.remove("data/rules/mend.toml");
         // Skill affixes go with the skills, and the uniques that have them.
         files.remove("campaigns/ascmearc/data/uniques");
         // And the endings and errand after the Ascmearc's ring (#2715).

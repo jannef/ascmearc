@@ -5,26 +5,27 @@ expression: shown
  You throw back your head and howl! The kobold archer cowers and flees from you. The kobold cowers
  and flees from you. (×2) Your throat is raw from the howl.
 
-               ┌─ Abilities ───────────────────────────────────────────────────────┐
-               │                                                                   │
-               │ Birth sign                                                        │
-               │   a  Hound's bay  you are hoarse                                  │
-               │ Faith                                                             │
-               │   b  Pray         you have no god yet                             │
-               │ Talents                                                           │
-               │ > c  Charge       1 stamina + 1, 2, 3… a pace, at a place you see │
-               │   d  Vigour                                                       │
-               │ Skills                                                            │
-               │   e  Intimidate   at a place you see                              │
-               │   f  Jewelcraft…                                                  │
-               │   g  Salvage      on something you carry                          │
-               │ Weapon skills                                                     │
-               │   h  Shield bash  no foe within reach                             │
-               │                                                                   │
-               │ Rush a foe you see along the straight way and strike it as you    │
-               │ come (an ability): a point of stamina, and 1, 2, 3… for the paces │
-               │ in turn. Nobody you pass gets a blow in.                          │
-               │                                                                   │
-               │                                                                   │
-               │ a-h or Enter use   Esc close                                      │
-               └───────────────────────────────────────────────────────────────────┘
+             ┌─ Abilities ────────────────────────────────────────────────────────────┐
+             │                                                                        │
+             │ Birth sign                                                             │
+             │   a  Hound's bay       you are hoarse                                  │
+             │ Faith                                                                  │
+             │   b  Pray              you have no god yet                             │
+             │ Talents                                                                │
+             │ > c  Charge            1 stamina + 1, 2, 3… a pace, at a place you see │
+             │   d  Vigour                                                            │
+             │ Skills                                                                 │
+             │   e  Intimidate        at a place you see                              │
+             │   f  Jewelcraft…                                                       │
+             │   g  Salvage           on something you carry                          │
+             │   h  Make do and mend  nothing to mend                                 │
+             │ Weapon skills                                                          │
+             │   i  Shield bash       no foe within reach                             │
+             │                                                                        │
+             │ Rush a foe you see along the straight way and strike it as you come    │
+             │ (an ability): a point of stamina, and 1, 2, 3… for the paces in turn.  │
+             │ Nobody you pass gets a blow in.                                        │
+             │                                                                        │
+             │                                                                        │
+             │ a-i or Enter use   Esc close                                           │
+             └────────────────────────────────────────────────────────────────────────┘

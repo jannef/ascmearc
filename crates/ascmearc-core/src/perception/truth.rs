@@ -607,12 +607,9 @@ impl<'a> PerceptionView<'a> {
         if self.reads_make(stack) {
             let percent = crate::world::salvage_percent(self.content, self.player);
             let protected = crate::world::protected_in(self.content, self.quests, stack);
-            let mends = self
-                .player
-                .talent_mods(self.content)
-                .craft
-                .make_do
-                .is_some();
+            // "Or your own hands": one who reads its make is trained in its material's profession,
+            // so mends it too (`world/crafting/make_do.rs`), while mending is in the game.
+            let mends = self.content.mend().is_some();
             let make = describe::make_lines(stack, self.lore, percent, protected, mends);
             let at = (lines.iter())
                 .rposition(|l| !matches!(l.kind, LineKind::Power | LineKind::Lore))

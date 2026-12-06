@@ -22,11 +22,12 @@ expression: shown
        │   j  Woodcraft…                                                                    │
        │   k  Scribe             you are a bear                                             │
        │   l  Salvage            you are a bear                                             │
+       │   m  Make do and mend   nothing to mend                                            │
        │                                                                                    │
        │ Leave the shape you took and stand in your own body again, with all you carried    │
        │ back on you. It takes a moment.                                                    │
        │                                                                                    │
        │                                                                                    │
        │                                                                                    │
-       │ a-l or Enter use   > < page   Esc close                                            │
+       │ a-m or Enter use   > < page   Esc close                                            │
        └────────────────────────────────────────────────────────────────────────────────────┘

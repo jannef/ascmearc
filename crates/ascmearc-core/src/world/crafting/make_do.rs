@@ -1,28 +1,30 @@
-//! Make do and mend (the craftsperson design §7.5; #1422): the
-//! craftsperson's class active at level 18, `use:make_do_and_mend:c`
-//! ([`crate::action::Action::UseOn`]), from the abilities menu's Class group through the mend
-//! list ([`mendable`]). It mends a damaged thing the player carries, anywhere, with no anvil and
-//! no tool; the numbers are the talent's effect (`make_do { seconds, difficulty }`).
+//! Make do and mend (the craftsperson design §7.5; #1422): the professions' active (#3126:
+//! anyone trained in a profession has it, and mends what that profession works),
+//! `use:make_do_and_mend:c` ([`crate::action::Action::UseOn`]), from the abilities menu's Skill
+//! group through the mend list ([`mendable`]). It mends a damaged thing the player carries,
+//! anywhere, with no anvil and no tool; the numbers are `data/rules/mend.toml`'s `[mend]`
+//! ([`crate::content::MendRules`]).
 //!
 //! - **What**: a stack carried whose [`Worked`](crate::magic::Worked) state is damaged, whatever
 //!   damaged it (acid, rust, heat, a failed attempt). Refused, taking no time: no such stack
 //!   ("You carry no such thing."), one not damaged ("There is nothing wrong with it."), one worn
 //!   or wielded ("Take it off first."), one whose main material no profession works ("You know
 //!   no craft that would mend it."), one protected from harm ([`World::item_protected`]: "You
-//!   dare not work on it."), and unpaid shop goods (`may_loose`).
+//!   dare not work on it."), one whose material's profession the player is not trained in ("You
+//!   are not trained in Metalcraft.", [`World::untrained`]), and unpaid shop goods (`may_loose`).
 //! - **Time**: `seconds` (ten minutes), in turns of the `craft` action ([`World::work`], as
 //!   Salvage): interrupted, nothing happens to the item, but the time is spent.
 //! - **The check**: done, the stack found again, one check (two gameplay draws): the natural
 //!   roll plus the modifier of the stat of the profession that works its main material, the
 //!   talents' checks of that stat, and that profession's [`Effect::Craft`]
-//!   ([`crate::world::Actor::skill_effect_of`]; untrained, the stat alone, as Salvage's), against
+//!   ([`crate::world::Actor::skill_effect_of`]), against
 //!   `difficulty` + the material's `work` ([`crate::check::makes`]: no sure ends).
 //! - **Made**: the damage is gone ([`Worked::repair`](crate::magic::Worked)); the improvements it
 //!   lost stay lost, the attempts made on it are untouched (a Temper later is as hard as it was
 //!   before), and what is known of it is unchanged. A stack of several mends one, set apart.
 //! - **Failed**: nothing happens to it; it stays damaged and is never destroyed. Trying again
 //!   costs only the time.
-//! - **Marks**: [`Use::Craft`] on that profession alone, if trained, whatever came of it.
+//! - **Marks**: [`Use::Craft`] on that profession alone, whatever came of it.
 //!
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
@@ -77,7 +79,7 @@ impl Job for Mending {
 impl World {
     /// The player begins to mend the stack at `item`; refused, taking no time (module docs).
     pub(in crate::world) fn start_make_do(&mut self, item: usize) -> Spent {
-        let Some(rules) = self.state.player().talent_mods(&self.content).craft.make_do else {
+        let Some(&rules) = self.content.mend() else {
             return Spent::Nothing;
         };
         let Some(stack) = self.state.player().inventory.get(item) else {
@@ -92,12 +94,15 @@ impl World {
             self.say(msg::crafting::TAKE_IT_OFF_FIRST);
             return Spent::Nothing;
         }
-        if self.mend_by(stack).is_none() {
+        let Some((_, skill, _)) = self.mend_by(stack) else {
             self.say(msg::crafting::NO_CRAFT_TO_MEND);
             return Spent::Nothing;
-        }
+        };
         if self.item_protected(stack) {
             self.say(msg::crafting::DARE_NOT_WORK_ON_IT);
+            return Spent::Nothing;
+        }
+        if self.untrained(skill) {
             return Spent::Nothing;
         }
         if !self.may_loose(item) {
@@ -128,7 +133,7 @@ impl World {
     fn mended(&mut self, item: usize) {
         let content = self.content.clone();
         let me = self.state.player();
-        let Some(rules) = me.talent_mods(&content).craft.make_do else {
+        let Some(rules) = content.mend() else {
             return;
         };
         let still = (me.inventory.get(item))

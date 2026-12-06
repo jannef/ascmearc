@@ -4,29 +4,29 @@ expression: shown
 ---
  You learn Sworn foe (construct).
  Your thoughts run keen and clear.
-              ┌─ Abilities ─────────────────────────────────────────────────────────┐
-              │                                                                     │
-              │ Class                                                               │
-              │   a  Knock        no lock beside you                                │
-              │ Faith                                                               │
-              │   b  Pray         you have no god yet                               │
-              │ Spells                                                              │
-              │ > c  Spark VS     2d6 electricity, may arc, conducts, 4 mana, aimed │
-              │   d  Glamour VS   8 mana                                            │
-              │ Skills                                                              │
-              │   e  Decipher     no unknown scroll                                 │
-              │   f  Heal         nothing to treat                                  │
-              │   g  Jewelcraft…                                                    │
-              │   h  Scribe       a scroll of a spell you know                      │
-              │   i  Salvage      on something you carry                            │
-              │ Weapon skills                                                       │
-              │   j  Shield bash  you hold no shield                                │
-              │                                                                     │
-              │ A crackle of lightning from your fingers toward a place you aim at: │
-              │ it strikes the first creature in its way. Range 5.                  │
-              │                                                                     │
-              │                                                                     │
-              │                                                                     │
-              │                                                                     │
-              │ a-j or Enter use   Esc close                                        │
-              └─────────────────────────────────────────────────────────────────────┘
+            ┌─ Abilities ──────────────────────────────────────────────────────────────┐
+            │                                                                          │
+            │ Class                                                                    │
+            │   a  Knock             no lock beside you                                │
+            │ Faith                                                                    │
+            │   b  Pray              you have no god yet                               │
+            │ Spells                                                                   │
+            │ > c  Spark VS          2d6 electricity, may arc, conducts, 4 mana, aimed │
+            │   d  Glamour VS        8 mana                                            │
+            │ Skills                                                                   │
+            │   e  Decipher          no unknown scroll                                 │
+            │   f  Heal              nothing to treat                                  │
+            │   g  Jewelcraft…                                                         │
+            │   h  Scribe            a scroll of a spell you know                      │
+            │   i  Salvage           on something you carry                            │
+            │   j  Make do and mend  nothing to mend                                   │
+            │ Weapon skills                                                            │
+            │   k  Shield bash       you hold no shield                                │
+            │                                                                          │
+            │ A crackle of lightning from your fingers toward a place you aim at: it   │
+            │ strikes the first creature in its way. Range 5.                          │
+            │                                                                          │
+            │                                                                          │
+            │                                                                          │
+            │ a-k or Enter use   Esc close                                             │
+            └──────────────────────────────────────────────────────────────────────────┘

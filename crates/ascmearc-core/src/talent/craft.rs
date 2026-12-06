@@ -54,24 +54,15 @@ pub enum CraftEffect {
     /// `worth_percent` % more ([`TalentBook::mark_percent`], `Worked::value`), the patron pays
     /// more for it, and it holds one enchantment more (`magic/capacity.rs`).
     MakersMark { worth_percent: u32 },
-    /// The class active Field forge: an ingot carried set on a heap of stones beside the player
-    /// in `seconds`, a makeshift anvil for good (`world/crafting/field_forge.rs`; the craftsperson's).
-    FieldForge { seconds: u32 },
-    /// The class active Make do and mend: a damaged thing the player carries mended in the field,
-    /// with no anvil, in `seconds`, by a check against `difficulty` plus its main material's
-    /// `work` that destroys nothing (`world/crafting/make_do.rs`; the craftsperson design §7.5).
-    MakeDo { seconds: u32, difficulty: i32 },
 }
 
 impl CraftEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`CraftEffect`]).
-    pub const KINDS: [&'static str; 9] = [
+    pub const KINDS: [&'static str; 7] = [
         "craft_time_percent",
-        "field_forge",
         "fletcher",
         "grade_ease",
-        "make_do",
         "makers_mark",
         "temper_safe",
         "trade",
@@ -104,10 +95,6 @@ pub struct CraftMods {
     pub makers_mark: bool,
     /// It fletches far better (Fletcher, the ranger's; `world/crafting/fletch.rs`).
     pub fletcher: Option<Fletcher>,
-    /// The active Field forge: the seconds it takes to set a makeshift anvil, if it has it.
-    pub field_forge: Option<u32>,
-    /// The active Make do and mend, if it has it (`world/crafting/make_do.rs`).
-    pub make_do: Option<MakeDo>,
 }
 
 impl CraftMods {
@@ -139,26 +126,8 @@ impl CraftMods {
             }
             CraftEffect::GradeEase { value } => self.grade_ease += value,
             CraftEffect::MakersMark { .. } => self.makers_mark = true,
-            CraftEffect::FieldForge { seconds } => self.field_forge = Some(seconds),
-            CraftEffect::MakeDo {
-                seconds,
-                difficulty,
-            } => {
-                self.make_do = Some(MakeDo {
-                    seconds,
-                    difficulty,
-                })
-            }
         }
     }
-}
-
-/// The active Make do and mend (`world/crafting/make_do.rs`): how long a mend
-/// takes, in seconds, and its check's difficulty before the material's `work`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MakeDo {
-    pub seconds: u32,
-    pub difficulty: i32,
 }
 
 /// What Fletcher does to a batch: plain arrows at any Woodcraft, and these
