@@ -142,7 +142,7 @@ every unknown scroll, `syllables` least and most, `parts`); without the file not
 labelled. `Labels::draw(content, seed)` draws them all at once from the stream
 `identification`, types sorted by object id string, each label different (after 100 equal
 draws a number tells it apart): derived, held in `World::labels` (made in `World::assemble`,
-so new and loaded worlds alike), never saved. What the player knows is
+so new and loaded worlds alike), never saved; the screen snapshots replace them with labels drawn per type (`World::pin_labels`, `crates/ascmearc/src/ui/screen_snapshots/labels.rs`, #3177). What the player knows is
 `WorldState::known_scrolls` (`BTreeSet<ObjectId>`, saved and hashed, left out while empty, so
 runs that never identify a scroll hash as before; saves change). `World::learn_scroll(object)`
 adds a labelled type (true if it was news); it is called by `say_read` (every read, spell or

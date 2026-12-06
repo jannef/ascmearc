@@ -166,6 +166,7 @@ mod abilities;
 mod crafting;
 mod creation;
 mod items;
+mod labels;
 mod languages;
 mod magic_items;
 mod menus;
@@ -332,7 +333,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
             Some(p) => c.with_talents(p),
             None => c,
         });
-        let world = World::start_run(
+        let mut world = World::start_run(
             content.clone(),
             case.scenario,
             case.seed,
@@ -341,6 +342,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
             kit,
         )
         .expect("run");
+        labels::pin(&mut world, &content);
         let mut game = Game::from_world(world, "snapshot".into());
         let actions = ascmearc_core::action::parse_actions(case.actions).expect("actions");
         for action in &actions {

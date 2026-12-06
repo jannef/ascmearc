@@ -63,6 +63,11 @@ impl Labels {
         Self(labels)
     }
 
+    /// `labels` as they are, not drawn: [`crate::World::pin_labels`]'s.
+    pub(crate) fn pinned(labels: BTreeMap<ObjectId, String>) -> Self {
+        Self(labels)
+    }
+
     /// The label of scroll or wand type `object`, if it has one (whether or not it is known).
     pub fn get(&self, object: ObjectId) -> Option<&str> {
         self.0.get(&object).map(String::as_str)
