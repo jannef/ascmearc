@@ -93,7 +93,11 @@ sure ends, #2578) with Bluff's `feint` points + `TalentMods::stealth.feint` (Pra
 talent kind `feint`) against `data/rules/feint.toml`'s `difficulty` (23) + the target's Willpower
 `check_modifier`. Made: `afflict(target, status)` (Staggered) and "falls for it" if the player sees
 the target; failed: nothing said. The player's roll marks `Use::Feint` (10 %, the training stream),
-made or not. Bluff is a `rules` skill now: no row in the abilities menu. Its other benefit,
+made or not. Bluff is an `action` skill: its use is **Throw your voice** (the bard design §2,
+#3132), `Ability::ThrowVoice`, had by whoever is trained in a skill with the `throw_voice` benefit
+(`Effect::ThrowVoice`, a gate of no points; `Ability::use_of` puts it in Bluff's place under
+Skills); the action is `World::throw_voice` (`world/turn/voice.rs`, `docs/dev/hearing.md`), and
+each voice thrown marks `Use::ThrowVoice` (10 %, as the feint). Its third benefit,
 `talk_past` (`Effect::TalkPast`, the old curve), is read by talking past
 (`world/levels/talk_past.rs`, with `FeintRules::talk_past_difficulty`, 10) and the Parley
 (`world/creatures/parley.rs`). No caught-out check: `World::steal` and the shops read nothing of
