@@ -878,7 +878,7 @@ hooks. Old delver (Willpower 11 or Dexterity 12): `collapse_proof` (hook
 `World::lift_in_hoard`). They replaced the one-room talents Light tread, Anchored mind, Grave
 warden, Hallowed rest, and Hoard-wise; Mirror-wise (`sees_reflections`) and Treasure sense
 (`treasure_bearing`, the hint's bearing), information only, were dropped with their hooks.
-The class ability Consecrate (above) carries the
+The spell Consecrate (above) carries the
 system too. **Pious** (wayfarer, free, #788) was the system's until its `devout` went with the gamble's
 lean (#2179 S4); it is `talk`'s now, `pilgrim` alone (hook `world/people/service.rs`,
 `docs/dev/npcs.md`). The forge
