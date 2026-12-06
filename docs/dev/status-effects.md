@@ -38,8 +38,9 @@ not `sapient` (`content::SAPIENT`; the player's own type is) cannot take `[beast
 `Actor::inventory` and `Actor::equipment` whole into `Underneath` (a form after a form keeps the
 stash), so no reader sees them and they give nothing; as the own body comes back they return as
 they were, letters and slots unchanged, and a stack gained in the form is joined after them
-(`object::add_to_inventory`); then, for the player, `World::shed_unworn` once (a gift given in the
-form settles: docs/dev/equipment.md "Barred and opened slots"). `reshape` drops the kept talent
+(`object::add_to_inventory`); then, for the player, `World::shed_unfitting` once for the own body (a gift given in
+the form settles: docs/dev/equipment.md "Barred and opened slots"; a change of species to a
+beast's type in the form drops all that is worn). `reshape` drops the kept talent
 sum, whose key holds whether the body has slots (`Talents::mods_cached`): in a body that is not
 `sapient` a talent's `needs_slots` effects lie dormant (docs/dev/profane-gifts.md "The body").
 A form's natural attacks carry the talents' `unarmed_on_hit` after their own `on_hit`

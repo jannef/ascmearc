@@ -19,8 +19,8 @@
 //!   goes into [`Underneath`] as a form begins and gives nothing while it lasts; no form takes
 //!   the `[temporary] blocks` actions (picking up, dropping, drinking). As the actor takes back
 //!   its own body, it all comes back where it was, anything gained in the form joined to it, and
-//!   for the player what a gift given in the form bars or no longer opens then falls, once
-//!   (`World::shed_unworn`). Death in a form is death; a creature's melded gear falls with it.
+//!   for the player what its own body has no slot for then falls, once (`World::shed_unfitting`:
+//!   a gift given in the form, or a change of species to a beast's type). Death in a form is death; a creature's melded gear falls with it.
 
 use crate::content::{ActionKind, Content, CreatureId, RaceDef, SAPIENT, Species, StatusId};
 use crate::dice::Dice;
@@ -185,9 +185,10 @@ impl World {
         actor.hp = kept_share(actor.hp, before, after);
         let max_mana = actor.max_mana(&content);
         actor.mana = actor.mana.min(max_mana);
-        // A gift given in the form settles on the way back (`body_slots.rs`).
+        // A gift given in the form, or a change of species, settles on the way back: what the
+        // own body has no slot for falls (`body_slots.rs`, `character/polymorph.rs`).
         if back && id == self.state.player {
-            self.shed_unworn();
+            self.shed_unfitting(own);
         }
     }
 

@@ -219,3 +219,14 @@ fn creature_dying_in_form_drops_what_it_carried() {
         w.state.current().objects_at(at)
     );
 }
+
+#[test]
+fn changed_to_a_beast_in_form_gear_falls_on_the_way_back() {
+    let mut w = bare();
+    hold(&mut w, "body", "chain_mail");
+    shape(&mut w, "bear_form");
+    let rat = w.content().creature_id("rat").expect("rats");
+    w.change_species(crate::content::Species::Type(rat));
+    unshape(&mut w, "bear_form");
+    assert!(at_feet(&w, "chain_mail"));
+}
