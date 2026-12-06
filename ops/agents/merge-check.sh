@@ -136,6 +136,22 @@ gh api --paginate "repos/$REPO/pulls/$PR/files" \
   --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > "$TMP/pr.names"
 SQUASH_N=$(wc -l < "$TMP/squash.names" | tr -d ' ')
 PR_N=$(wc -l < "$TMP/pr.names" | tr -d ' ')
+# A file only in the PR's list whose content at the head already equals main's is no
+# loss: main made the same change (a regenerated snapshot both sides fixed). Drop those.
+comm -13 "$TMP/squash.names" "$TMP/pr.names" > "$TMP/pr.only"
+: > "$TMP/same"
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  if [ "$(git rev-parse -q --verify "$MAIN:$f" 2>/dev/null)" = "$(git rev-parse -q --verify "$HEAD_SHA:$f" 2>/dev/null)" ]; then
+    echo "$f" >> "$TMP/same"
+  fi
+done < "$TMP/pr.only"
+if [ -s "$TMP/same" ]; then
+  sed 's/^/already as on main: /' "$TMP/same" | while IFS= read -r l; do warn "file list: $l"; done
+  grep -vxF -f "$TMP/same" "$TMP/pr.names" > "$TMP/pr.names2" || true
+  mv "$TMP/pr.names2" "$TMP/pr.names"
+  PR_N=$(wc -l < "$TMP/pr.names" | tr -d ' ')
+fi
 if [ "$SQUASH_N" = "$PR_N" ] && cmp -s "$TMP/squash.names" "$TMP/pr.names"; then
   ok "file list: the squash changes $SQUASH_N file(s), as the PR lists"
 else
