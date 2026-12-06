@@ -36,6 +36,18 @@ of a church that would have you, you leave your god for that church (see
 [Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). Its opinion of you is then
 the one that counts.
 
+## Gifts
+
+Some gods give gifts. When your [standing](#your-standing) with your own god rises to a band
+that holds a gift, you gain it at once ("You gain Smite."), whatever your class. Reach a band
+by a leap and you gain the gifts of the bands below it too.
+
+A gift is yours to keep. If your god's opinion falls again, you lose nothing. A goodly gift
+works only while your [alignment](alignment.md#what-it-changes) is good: it stays yours, but
+it does nothing until you lean good again.
+
+{{#include generated/piety-gifts.md}}
+
 ## What pleases your god
 
 Every faith of the Light counts the same deeds, and every dark faith counts its own. Each faith
