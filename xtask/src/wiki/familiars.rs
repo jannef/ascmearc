@@ -1,25 +1,36 @@
-//! The witch's familiar (`data/familiars.toml`): the starting beasts by race and
-//! the rares with their odds, the growth table of the small beasts only a familiar is, and the
-//! rules in words.
+//! The familiar (`data/familiars.toml`): the beasts each familiar spell's tier calls, the growth
+//! table of the small beasts only a familiar is, and the rules in words.
 
-use super::companions::{growth_table, starts_table};
-use super::util::{Term, at_normal_pace, link};
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, CreatureId, price};
+use super::companions::{beast, growth_table};
+use super::util::{Term, link};
+use ascmearc_core::content::{Content, CreatureId};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
-    ("familiar-starts.md", starts),
+    ("familiar-beasts.md", beasts),
     ("familiar-growth.md", growth),
     ("familiar-rules.md", rules),
 ];
 
-/// Every race's starting beasts, then the rares with the odds.
-pub(super) fn starts(content: &Content) -> String {
-    let Some(rules) = content.familiars() else {
+/// The beasts the first tier's spell calls, by the caster's race.
+pub(super) fn beasts(content: &Content) -> String {
+    let Some(first) = content.familiars().and_then(|r| r.tier(1)) else {
         return String::new();
     };
-    starts_table(content, &rules.start, "witch", "")
+    let mut out = String::from("| Race | Beasts |\n|---|---|\n");
+    for (race, list) in &first.by_race {
+        let name = content.race(race).map_or(race.clone(), |r| r.name.clone());
+        let beasts: Vec<String> = list.iter().map(|&b| beast(content, b)).collect();
+        let _ = writeln!(
+            out,
+            "| {} | {} |",
+            link(Term::Race, race, &name),
+            beasts.join(", ")
+        );
+    }
+    out.push_str("\nThe beast's level is in brackets.\n");
+    out
 }
 
 /// The growth table of the beasts a familiar may be that no one tames: the rest are in
@@ -48,62 +59,27 @@ pub(super) fn rules(content: &Content) -> String {
         .effect
         .status
         .map(|(status, _)| content.status(status));
-    let bargain: Vec<String> = (r.bargain_kinds.iter())
-        .map(|&id| {
-            let def = content.creature(id);
-            link(Term::Creature, &def.id, &def.name)
-        })
-        .collect();
-    let turn = at_normal_pace(price(
-        content.action_costs().cost(ActionKind::CallFamiliar),
-        BASE_TURN,
-    ));
     let rows = [
-        (
-            "The start",
-            format!(
-                "a witch begins with a beast of her race's list, or at {} in a thousand one of \
-                 the rares",
-                r.start.rare_per_mille
-            ),
-        ),
         (
             "The touch",
             format!(
-                "its melee hit on a creature that lives lays {} at the degrees she would cast {} \
-                 now, and she is its giver",
+                "its melee hit on a creature that lives lays {} at the degrees its master would \
+                 cast {} now, and its master is its giver",
                 status.map_or(String::new(), |s| link(Term::Status, &s.id, &s.name)),
                 spell.name,
             ),
         ),
         (
-            "Her other hexes",
+            "Its master's other hexes",
             "each on the creature it hit starts afresh at its own degree, when it is one that \
              stacks by refreshing"
                 .to_string(),
         ),
         (
-            "The calling",
+            "Its nose",
             format!(
-                "{} turns of sitting, each {turn}, and nothing else; the beast is drawn as at \
-                 the start, by chance",
-                r.call_turns
-            ),
-        ),
-        (
-            "The bargain's",
-            format!(
-                "from level {} of her class a calling's draw holds {} as well, one more beast \
-                 of her race's list; a start never does",
-                r.bargain_level,
-                bargain.join(", ")
-            ),
-        ),
-        (
-            "Her familiar's nose",
-            format!(
-                "with [Familiar's senses](#familiars-senses), it finds foes for her within {} cells, \
-                 or its kind's Nose where that is farther",
+                "with [Familiar's senses](#familiars-senses), it finds foes for its master \
+                 within {} cells, or its kind's Nose where that is farther",
                 r.nose
             ),
         ),

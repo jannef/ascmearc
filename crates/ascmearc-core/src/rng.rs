@@ -118,7 +118,7 @@
 //! | Weapon skills, styles, optional skills, a skill choice | `character/weapon-skills/<spec>`, `character/styles/<spec>`, `character/optional-skills/<spec>`, `character/skill-choice/<spec>` |
 //! | Random talents | `character/talents/<spec>` |
 //! | Starting kit, family wealth, father's sword, trade | `character/kit/<spec>`, `character/family-wealth/<spec>`, `character/fathers-sword/<spec>`, `character/trade/<spec>/<skill>` |
-//! | Starting companion, familiar | `companion/<spec>`, `familiar/<spec>` |
+//! | Starting companion | `companion/<spec>` |
 //! | Background story, per chapter | `background/<race>,<gender>,<class>/<chapter>` |
 //! | The epilogue, per chapter (told once, as the run ends by an ending) | `epilogue/<race>,<gender>,<class>/<chapter>` |
 //!

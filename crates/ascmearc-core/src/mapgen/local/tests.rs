@@ -1,6 +1,7 @@
 use super::*;
 use crate::content::{Turn, Vault, local_area_id};
 use crate::grid::Grid;
+use crate::mapgen::shallows::laid;
 use crate::rng::parse_seed;
 use crate::test_support::CONTENT;
 use proptest::prelude::*;
@@ -63,6 +64,8 @@ fn debug_map(level: &LevelTemplate) -> String {
         ("reeds", '|'),
         ("water", '~'),
         ("shallow_water", '≈'),
+        ("knee_deep_water", '≈'),
+        ("thigh_deep_water", '≈'),
         ("dirt_road", '='),
         ("bridge", 'H'),
         ("wall", '#'),
@@ -578,7 +581,9 @@ fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     match port.kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),
         PortKind::Way => Some(t) == level.floor,
-        PortKind::Stream => [id("shallow_water"), id("water"), id("running_water")].contains(&t),
+        PortKind::Stream => {
+            [id("shallow_water"), id("water"), id("running_water")].contains(&laid(t))
+        }
     }
 }
 
@@ -816,7 +821,7 @@ fn flood_over(level: &LevelTemplate, from: &[Pos], wet: &[TerrainId]) -> Grid<bo
     let mut seen = Grid::new(terrain.width(), terrain.height(), false);
     let mut queue: VecDeque<Pos> = VecDeque::new();
     for &p in from {
-        if wet.contains(&terrain[p]) && !seen[p] {
+        if wet.contains(&laid(terrain[p])) && !seen[p] {
             seen[p] = true;
             queue.push_back(p);
         }
@@ -824,7 +829,7 @@ fn flood_over(level: &LevelTemplate, from: &[Pos], wet: &[TerrainId]) -> Grid<bo
     while let Some(p) = queue.pop_front() {
         for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
             let q = p.step(d);
-            if terrain.get(q).is_some_and(|t| wet.contains(t)) && !seen[q] {
+            if terrain.get(q).is_some_and(|t| wet.contains(&laid(*t))) && !seen[q] {
                 seen[q] = true;
                 queue.push_back(q);
             }

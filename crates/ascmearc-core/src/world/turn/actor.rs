@@ -633,7 +633,7 @@ impl Actor {
             false => {
                 let mods = self.talent_mods(content).into_owned();
                 let mut skills = mods.growth.skills;
-                // Jack of all trades: every trained skill counts higher.
+                // Master of none: every trained skill counts higher.
                 if mods.growth.trained_skills != 0 {
                     let trained = self
                         .skills

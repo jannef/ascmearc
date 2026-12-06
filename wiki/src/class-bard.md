@@ -9,11 +9,12 @@ See also: [Inspiration](inspiration.md) and [Songs](abilities.md#songs).
 You can do a little of everything, and nothing best. You start with a blade, a lute, the spell
 [Mend](#talent-mend), and one more [talent](talents.md) at character creation than anyone else.
 You wear little armour, so pick your fights.
-[Travelled hands](#talent-travelled-hands) at level 6 makes you a beginner with every weapon, and
-you sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
+You sing from the start: you begin with a lot of [Music](skills.md#skill-music). Your Bluff lets you
 [feint](skill-uses.md#feinting) with every attack and
 [throw your voice](hearing.md#throwing-your-voice) from level 1, and
-[Practised feint](#talent-practised-feint) at level 12 fools foes more often.
+[Practised feint](#talent-practised-feint) at level 6 fools foes more often.
+[Jack of all trades](#talent-jack-of-all-trades) at level 25 makes you a beginner with every
+weapon and almost every skill.
 
 ## Levels
 
@@ -38,14 +39,12 @@ makes the songs better:
 [Songs](abilities.md#songs) tells them in full: what they cost, how far they are heard, how
 Music lengthens them, and the odds of shaking the lullaby off.
 
-**[Travelled hands](#talent-travelled-hands)** (level 6) raises, once, every
-[weapon skill](weapon-skills.md) and [fighting style](fighting-styles.md) the bard has at 0 to
-10. It never raises a hidden style. The bard is a point
-surer with whatever comes to hand.
-
 **[Jack of all trades](#talent-jack-of-all-trades)** (level 25) trains every
-[skill](skills.md) the bard lacks at 1d4+1, except Sneak attack, the thief's. From then on they are
-skills like any other: used, marked, and raised at a level.
+[skill](skills.md) the bard lacks at 1d4+1, except the [school skills](schools.md#school-skills): a bard
+keeps to the schools it started with. From then on they are skills like any other: used, marked,
+and raised at a level. It also raises, once, every [weapon skill](weapon-skills.md) and
+[fighting style](fighting-styles.md) the bard has below 10 to 10. It never raises a hidden style.
+The bard is a point surer with whatever comes to hand.
 
 **[Master of none](#talent-master-of-none)** (level 50) makes every skill the bard is
 trained in count 5 higher.

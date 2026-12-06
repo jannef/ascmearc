@@ -7,6 +7,7 @@ use super::*;
 use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
+use crate::mapgen::shallows::laid;
 use crate::replay::Replay;
 use crate::test_support::stand_at;
 use std::sync::{Arc, LazyLock};
@@ -35,7 +36,7 @@ fn crypt_altar(level: &LevelTemplate) -> Option<Pos> {
     let altar = CONTENT.terrain_id("altar").expect("an altar");
     let water = CONTENT.terrain_id("shallow_water").expect("shallow water");
     let candles = CONTENT.terrain_id("candles").expect("candles");
-    let wet = |p: Pos| level.terrain.get(p) == Some(&water);
+    let wet = |p: Pos| level.terrain.get(p).map(|t| laid(*t)) == Some(water);
     let wall = |p: Pos| {
         (level.terrain.get(p)).is_some_and(|t| *t != candles && !CONTENT.terrain(*t).walkable)
     };
@@ -105,7 +106,9 @@ fn the_sunken_crypt_lies_at_the_bottom_and_nowhere_else() {
         // Its keepers stand in its water, and its altar holds the minster's reliquary
         // (Sister Hild's quest).
         let keepers = (bottom.creatures.iter())
-            .filter(|c| c.creature == drowned && bottom.terrain.get(c.pos) == Some(&water))
+            .filter(|c| {
+                c.creature == drowned && bottom.terrain.get(c.pos).map(|t| laid(*t)) == Some(water)
+            })
             .count();
         assert!(keepers >= 2, "seed {seed}: {keepers}");
         let reliquary = CONTENT

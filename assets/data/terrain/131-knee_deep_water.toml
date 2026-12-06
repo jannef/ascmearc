@@ -1,0 +1,20 @@
+# Knee-deep water: shallow water a little further from the shore, a shade darker. Only its look
+# and name differ from shallow water: the generators grade their shallows by what lies around
+# them (`mapgen/shallows.rs`), and every rule treats the three depths alike.
+[[terrain]]
+id = "knee_deep_water"
+name = "knee-deep water"
+stone = true
+glyph = "~"
+fg = "#6894c2"
+bg = "#0c1620"
+tint = 0.06
+move_cost = 150
+step_noise = 200
+bounce = "#a8c8ff"
+anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }
+freeze = { below = 0, plunge = 1, damage_type = "cold" }
+
+[[terrain.particles]]
+kind = "shallow_splash"
+on = "step"

@@ -43,7 +43,7 @@ Each question links to the place that answers it. New to the game? Start with
 
 - ...get an animal companion? [Taming](companions.md#taming)
 - ...give my allies orders? [Orders](allies.md#orders)
-- ...get my familiar back, as a witch? [Call familiar](familiars.md#call-familiar)
+- ...get my familiar back? [Call familiar](familiars.md#call-familiar)
 
 ## Items and money
 

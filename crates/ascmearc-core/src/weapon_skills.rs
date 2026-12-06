@@ -108,7 +108,7 @@ impl WeaponSkills {
 
     /// Skill `id` raised to `value` if it holds less ([`WeaponSkills::raise`]: marks start
     /// again); a value held already is untouched (a floor, never a raise). Returns whether it
-    /// rose (a talent's hand-out, Travelled hands).
+    /// rose (a talent's hand-out, Jack of all trades).
     pub fn raise_to(&mut self, id: WeaponSkillId, value: u16) -> bool {
         if self.value(id) >= value.min(MAX_VALUE) {
             return false;
