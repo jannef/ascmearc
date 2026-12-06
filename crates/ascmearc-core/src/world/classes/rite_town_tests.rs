@@ -5,18 +5,19 @@
 
 use crate::ability::Ability;
 use crate::alignment::Score;
-use crate::content::{ClassActive, FactionId};
+use crate::content::FactionId;
 use crate::piety::Piety;
-use crate::test_support::{CONTENT, run, said};
+use crate::test_support::{run, said};
 use crate::world::people::shop::ShopStatus;
 use crate::world::*;
 
 // Cēaptūn, its Mynster altar at (26, 27), the priest below it.
 
 /// A priest of the Dark at Cēaptūn below its altar, leaning evil, holding Defile, with mana and
-/// hit points to spare.
+/// hit points to spare. No Spellcraft check after a cast: Defile always goes off.
 fn town() -> World {
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("Cēaptūn");
+    let quiet = Arc::new(crate::world::magic::caster_tests::quiet());
+    let mut w = World::new(quiet, "ceaptun", None).expect("Cēaptūn");
     let dark = w.content.faiths().id("dark").expect("the Dark");
     w.state.progress.piety.insert(dark, Piety::new(0));
     let me = w.player_mut();
@@ -56,10 +57,9 @@ fn hostile(w: &World, id: ActorId) -> bool {
 #[test]
 fn the_rite_asks_before_it_makes_a_towns_altar_old() {
     let w = town();
-    assert!(
-        w.perception()
-            .rite_turns_town(Ability::Class(ClassActive::Defile))
-    );
+    assert!(w.perception().rite_turns_town(Ability::Spell(
+        w.content.spell_id("defile").expect("Defile")
+    )));
 }
 
 #[test]

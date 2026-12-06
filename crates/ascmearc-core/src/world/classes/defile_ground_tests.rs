@@ -38,7 +38,8 @@ fn priest_with(
     faith: &str,
     edit: impl FnOnce(&mut ContentFiles),
 ) -> World {
-    let mut files = ContentFiles::builtin();
+    // No Spellcraft check after a cast: Defile always goes off.
+    let mut files = crate::world::magic::caster_tests::files();
     let map = if altar.is_empty() {
         HALL.to_string()
     } else {
@@ -116,7 +117,7 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
     let mut w = priest("");
     let (start, mana) = (w.state.time, w.state.player().mana);
     run(&mut w, "use:defile");
-    assert!(said(&w, "You begin the dark rite."));
+    assert!(said(&w, "You work the dark rite."));
     assert!(
         said(&w, "The ground sours under your hands."),
         "{:?}",
@@ -192,7 +193,7 @@ fn cursing_a_towns_ground_turns_the_town() {
         );
     });
     // It asks first; bare ground elsewhere asks nothing.
-    let defile = crate::ability::Ability::Class(crate::content::ClassActive::Defile);
+    let defile = crate::ability::Ability::Spell(w.content.spell_id("defile").expect("Defile"));
     assert!(w.perception().rite_turns_town(defile));
     assert!(!priest("").perception().rite_turns_town(defile));
     run(&mut w, "use:defile");

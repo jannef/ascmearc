@@ -182,7 +182,7 @@ description says what the prayer does.
 
 **The faithless elsewhere**: Pray away from an altar is refused free (`Unavailable::Faithless`,
 "You cannot: you have no god yet."; greyed in the menu). No class power waits for a faith
-(#2924): the holy powers and the rite are held by the sign of the alignment
+(#2924): the holy powers are held, and the rite cast, by the sign of the alignment
 (`docs/dev/alignment.md`), and the rite works without a god ("The rite").
 Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
 Unbinding) and the other passives work from the start. The piety of a god is 0 until a deed or
@@ -209,9 +209,8 @@ draw but the wrath's.
 
 Nothing else follows a conversion: deeds are judged by the faith on the actor from then on,
 the old score stays where it ended, the standing shown is the new god's, and a priest's spells
-are untouched. A priest's rite does not follow the faith: both stay taken and each talent's
-`side` is held by the sign of the alignment alone ("The rite" below; test
-`heresy_tests.rs::a_converted_priest_keeps_the_rite_of_their_alignments_side`).
+are untouched. A priest's rite does not follow the faith: both spells stay known, and each is
+cast by the sign of the alignment alone ("The rite" below).
 
 The abilities menu (`PerceptionView::prayer_altar`, by what the player sees and remembers):
 at an old altar Pray is named "Pray" with its own description and greyed only by a status that
@@ -227,19 +226,24 @@ description, never a prompt.
 ### The rite
 
 The design is `docs/design/faithless-priest-paladin.md` §1 (#2926; the ground half from
-`docs/design/defile.md`, #2197). One rite with two names, each the other's mirror: **Consecrate**
-(`consecrate.rs`: the priest at 9, the paladin at 12) and **Defile** (`defile.rs`: the priest at
-9; Finnish Häpäise), both in `world/classes/`, their shared part in `world/classes/rite.rs`. It
-serves no god: no faith, standing, strain, draw, or wrath enters it.
+`docs/design/defile.md`, #2197; spells since #3120, `docs/design/class-priest-paladin.md` §7).
+One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`: the priest
+at 9, the paladin at 12) and **Defile** (`defile.rs`: the priest at 9; Finnish Häpäise), both in
+`world/classes/`, their shared part in `world/classes/rite.rs`. It serves no god: no faith,
+standing, strain, draw, or wrath enters it.
 
-- **Who holds which**: the priest's table gives both talents at 9; each carries a `side`
-  (`TalentDef::side`, `side = "good"` on `consecrate`, `"evil"` on `defile`), held only while
-  the holder leans to that side by the sign of their alignment, never by their faith
-  (`TalentDef::held_for`, `Actor::leans`: 1 or more good, −1 or less evil, exactly 0 neither).
-  The side is read where the talent shows: `Ability::had_by` (the abilities menu and `use:`),
-  `PerceptionView::own_talents` (the talent list), and the level's news
-  (`World::grant_class`). Taken, both stay taken, so leaning to the other side hands the
-  other rite over with nothing written. The paladin's table names only Consecrate.
+- **Spells**: `data/spells/consecrate.toml` (Abjuration) and `defile.toml` (Necromancy), each a
+  `utility` on `self` with `effect = { rite = "consecrate" | "defile" }`
+  (`content::SpellRite`), its `mana` given outright and its `casts` the rite's time (10, a
+  minute). They are learned as any spell: the class rows (`talents/consecrate.toml` and
+  `defile.toml` are granted `spell` talents, as Mend's), a scroll (`objects/scroll_of_*.toml`),
+  or its grimoire, so anyone may learn them (a wizard too). The one cast path casts them
+  (`world/magic/cast.rs` hands a `rite` spell to `World::cast_rite`), with its Spellcraft
+  check, its miscasts, its ranks, and its training.
+- **Who casts which**: `World::cast_rite` refuses, said (`classes.rite_off_its_side`) and free,
+  a caster who does not lean to the rite's side (`SpellRite::side`, `Actor::leans`: 1 or more
+  good, −1 or less evil, exactly 0 neither), never by their faith; a scroll's reader too. Both
+  spells stay known whatever the alignment. The paladin's table names only Consecrate.
 - **The altar half** (`rite::altar_for`, shared by `World::rite_altar` and the question: on the
   player's cell, else the first beside them in `Dir::ALL` order) makes an altar faithless: any
   living altar that is not already old (a hallowed, unhallowed, or crude one, a home altar and
@@ -279,13 +283,12 @@ serves no god: no faith, standing, strain, draw, or wrath enters it.
   altar first, the ground only where there is none.
 - **No softlock** (§6 of `docs/design/defile.md`): the win condition needs no townsfolk (the
   owner, 2026-11-29); the player could already kill or outrage every one of them.
-- **The work** (`World::begin_rite`, `work_rite`, `Spent::Rite`): refused free with nothing to
-  do, then the mana; a minute under `keep_at` (the rest's loop); done, the end runs under
-  `World::end_seen` (its own events perceived, the last turn's not said again); interrupted,
-  the mana and time are spent and nothing is done (Defile's lines `classes.stop_rite_came`,
-  `stop_the_rite`).
+- **The cast** (`World::cast_rite`): refused free off its side, then with nothing to do
+  (`classes.nothing_to_consecrate`, `nothing_to_defile`), both before the mana; then paid
+  (`World::pay_cast`: a fizzle stops it there, its mana and time spent), the spell's cast line
+  said, and the rite done at once; the spell's casts are its time, one action, never broken off.
 
-Tests: `world/classes/rite_tests.rs`, `world/classes/rite_town_tests.rs` (the town),
+Tests: `world/classes/rite_tests.rs` (the altar, the side, a wizard casting it), `world/classes/rite_town_tests.rs` (the town),
 `world/classes/defile_ground_tests.rs` (the ground), `world/classes/consecrate_tests.rs`,
 `world/fixtures/curse_tests.rs`.
 

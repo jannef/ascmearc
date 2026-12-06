@@ -60,20 +60,5 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              of the blow's kind of damage, resisted but never soaked. Refused without a turn's \
              stamina and mana"
         ),
-        FaithEffect::Consecrate { mana, time } => format!(
-            "active ({time} of prayer, for {mana} mana; interrupted as a rest is, it lifts \
-             nothing): standing in a cursed or draining room, it becomes a plain room for good; \
-             on a level a curse or a drain covers whole, the whole level's is lifted instead. \
-             A good deed (see Alignment). Else, on or beside a spent or an old altar, or another \
-             good god's, the altar becomes your god's (see the rite). Anywhere else it is \
-             refused, with no time spent. Held by a priest of a good god only, and answered \
-             only while your god hears you"
-        ),
-        FaithEffect::Defile { mana, time } => format!(
-            "active ({time} of a dark rite, for {mana} mana; interrupted as a rest is, it takes \
-             nothing): on or beside a spent or an old altar, or another dark god's, the altar \
-             becomes your god's (see the rite). Anywhere else it is refused, with no time spent. \
-             Held by a priest of a dark god only, and answered only while your god hears you"
-        ),
     }
 }

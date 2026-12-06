@@ -1,13 +1,12 @@
 //! The rite (`world/classes/rite.rs`, `consecrate.rs`, `defile.rs`; the design
-//! `docs/design/faithless-priest-paladin.md` §1): who holds which rite (the sign of the
-//! alignment), the altar half making an altar old, the deed on every use, an old altar's lack of
-//! work, bare ground, an interrupted rite, the new light, and a save.
+//! `docs/design/faithless-priest-paladin.md` §1; the spells of `docs/design/class-priest-paladin.md`
+//! §7): the altar half making an altar old, the deed on every use, an old altar's lack of work,
+//! bare ground, the new light, a save, anyone who knows the spell casting it, and its side.
 
-use crate::ability::Ability;
 use crate::alignment::{Alignment, Score};
-use crate::content::{Altar, ClassActive, ContentFiles};
+use crate::content::Altar;
 use crate::piety::Piety;
-use crate::test_support::{CONTENT, run, said_text as said};
+use crate::test_support::{run, said_text as said};
 use crate::world::*;
 
 /// A chapel with one altar at (5, 2), the player beside it at (4, 3).
@@ -23,8 +22,8 @@ const ROOM: &str = "\
 /// The altar.
 const ALTAR: Pos = Pos::new(5, 2);
 
-/// Makes the player a priest of `faith` (none for `None`) at score `lean`, piety 0, holding both
-/// rites (each had by its side only), with mana to spare.
+/// Makes the player a priest of `faith` (none for `None`) at score `lean`, piety 0, knowing both
+/// rites (their class rows), with mana to spare.
 fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
     let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
     if let Some(faith) = faith {
@@ -39,10 +38,10 @@ fn devote(w: &mut World, faith: Option<&str>, lean: i32) {
     me.mana = 40;
 }
 
-/// The built-in content with [`ROOM`], its altar written `altar` (a legend entry), and a human
-/// priest of `faith` at score `lean`.
-fn priest(altar: &str, faith: Option<&str>, lean: i32) -> World {
-    let mut files = ContentFiles::builtin();
+/// The built-in files with [`ROOM`], its altar written `altar` (a legend entry), and a human of
+/// `class`; no Spellcraft check after a cast (`caster_tests::files`), so the rite always goes off.
+fn chapel(class: &str, altar: &str) -> World {
+    let mut files = crate::world::magic::caster_tests::files();
     files.insert(
         "levels/test_chapel.toml",
         &format!(
@@ -52,17 +51,20 @@ fn priest(altar: &str, faith: Option<&str>, lean: i32) -> World {
     );
     files.insert(
         "scenarios/test_chapel.toml",
-        "name = \"T\"\nstart_level = \"test_chapel\"\n\
-         character = { race = \"human\", gender = \"female\", class = \"priest\" }\n",
+        &format!(
+            "name = \"T\"\nstart_level = \"test_chapel\"\n\
+             character = {{ race = \"human\", gender = \"female\", class = \"{class}\" }}\n"
+        ),
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "test_chapel", None).expect("world");
-    devote(&mut w, faith, lean);
-    w
+    World::new(content, "test_chapel", None).expect("world")
 }
 
-fn had(w: &World, active: ClassActive) -> bool {
-    Ability::Class(active).had_by(w.state.player(), &w.content)
+/// [`chapel`] with a priest of `faith` at score `lean`.
+fn priest(altar: &str, faith: Option<&str>, lean: i32) -> World {
+    let mut w = chapel("priest", altar);
+    devote(&mut w, faith, lean);
+    w
 }
 
 fn altar(w: &World) -> Option<Altar> {
@@ -77,34 +79,15 @@ const OLD: Altar = Altar {
 };
 
 #[test]
-fn a_priest_at_0_holds_neither_rite() {
-    let w = priest("{ terrain = \"floor\" }", Some("mynster"), 0);
-    assert_eq!(
-        (
-            had(&w, ClassActive::Consecrate),
-            had(&w, ClassActive::Defile)
-        ),
-        (false, false)
-    );
-}
-
-#[test]
-fn a_priest_of_the_mynster_at_minus_1_holds_defile_not_consecrate() {
-    let w = priest("{ terrain = \"floor\" }", Some("mynster"), -1);
-    assert_eq!(
-        (
-            had(&w, ClassActive::Consecrate),
-            had(&w, ClassActive::Defile)
-        ),
-        (false, true)
-    );
-}
-
-#[test]
 fn consecrating_an_altar_makes_it_old() {
     // Cēaptūn's home altar, the Mynster's, at (26, 27); a priest of the Mynster below it.
     let town_altar = Pos::new(26, 27);
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("Cēaptūn");
+    let mut w = World::new(
+        Arc::new(crate::world::magic::caster_tests::quiet()),
+        "ceaptun",
+        None,
+    )
+    .expect("Cēaptūn");
     devote(&mut w, Some("mynster"), 1);
     let me = w.state.player;
     w.state.actors.get_mut(&me).expect("player").pos = Pos::new(26, 28);
@@ -213,35 +196,6 @@ fn bare_ground_is_refused_free_to_consecrate() {
 }
 
 #[test]
-fn an_interrupted_defile_takes_nothing() {
-    let mut w = priest(
-        "{ terrain = \"altar\", faith = \"mynster\" }",
-        Some("dark"),
-        -1,
-    );
-    let before = altar(&w);
-    let start = w.state.time;
-    // A rat comes into view twenty seconds into the rite.
-    let rat = w.content.creature_id("rat").expect("rat");
-    let corpse = w.content.corpse_of(rat).expect("corpse");
-    let at = Pos::new(8, 3);
-    (w.state.current_mut()).set_pile(at, vec![crate::object::Stack::corpse(corpse, start)]);
-    w.state.current_mut().risings.push(crate::world::Rising {
-        at: start + crate::time::Duration::seconds(20),
-        pos: at,
-        from: rat,
-        into: rat,
-    });
-    run(&mut w, "use:defile");
-    assert!(
-        said(&w, "A giant rat comes into view; you break off the rite."),
-        "{:?}",
-        w.messages()
-    );
-    assert_eq!(altar(&w), before, "still the Mynster's");
-}
-
-#[test]
 fn an_altar_made_old_is_saved() {
     let mut w = priest(
         "{ terrain = \"altar\", faith = \"mynster\" }",
@@ -286,4 +240,39 @@ fn an_altar_made_old_glows_as_an_old_altar() {
         w.state.current().lights.get(&ALTAR).copied(),
         w.content.altar_glow(&OLD)
     );
+}
+
+/// The spell `id` known by the player as a grimoire teaches it, no talent giving it.
+fn learn(w: &mut World, id: &str) {
+    let spell = w.content.spell_id(id).expect("the spell");
+    w.player_mut().spells.insert(spell, 1);
+}
+
+#[test]
+fn a_wizard_who_learns_defile_can_cast_it() {
+    let mut w = chapel("wizard", "{ terrain = \"altar\", faith = \"mynster\" }");
+    learn(&mut w, "defile");
+    let me = w.player_mut();
+    me.alignment = Some(Score::new(-1));
+    me.mana_base = 40;
+    me.mana = 40;
+    run(&mut w, "use:defile");
+    assert_eq!(altar(&w), Some(OLD));
+}
+
+#[test]
+fn the_rite_spell_is_refused_off_its_side_with_no_mana_spent() {
+    let mut w = priest(
+        "{ terrain = \"altar\", faith = \"mynster\" }",
+        Some("mynster"),
+        1,
+    );
+    let (turn, mana) = (w.state.turn, w.state.player().mana);
+    run(&mut w, "use:defile");
+    assert!(
+        said(&w, "Your heart does not lean the way Defile asks."),
+        "{:?}",
+        w.messages()
+    );
+    assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
 }

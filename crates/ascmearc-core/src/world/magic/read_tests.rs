@@ -162,13 +162,15 @@ fn every_builtin_scroll_can_be_read() {
             );
         }
         // The fixture's refusals, each with its reason: under a roof, a spell that needs the
-        // open sky; at the peaceful dummy, a hex; on a hale reader, a cure or a restoration.
+        // open sky; at the peaceful dummy, a hex; on a hale reader, a cure or a restoration; a
+        // reader who does not lean to its side, the rite (Consecrate, Defile).
         let refusal = match reading {
             Reading::Cleanse(_) => Some("nothing to restore"),
             Reading::Cast(scroll) => {
                 let spell = content.spell(scroll.spell);
                 match spell.kind {
                     _ if spell.open_sky => Some("open sky"),
+                    _ if spell.effect.rite.is_some() => Some("does not lean"),
                     SpellPurpose::Hex => Some("means you no harm"),
                     SpellPurpose::Cleanse => Some("nothing to cure"),
                     SpellPurpose::Heal if spell.about_caster() => Some("No one here is hurt"),

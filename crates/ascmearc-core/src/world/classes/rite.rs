@@ -1,8 +1,15 @@
 //! The rite (`docs/dev/faith.md` "The rite"; the design `docs/design/faithless-priest-paladin.md`
-//! §1, the ground half from `docs/design/defile.md`): one rite with two names, **Consecrate**
-//! (`consecrate.rs`) and **Defile** (`defile.rs`), each the other's mirror. What the two share
-//! lives here: who holds which (a talent's `side`, the sign of their alignment:
-//! [`crate::world::Actor::leans`]), the altars they make old, the deed, and the minute's work.
+//! §1, the ground half from `docs/design/defile.md`, the spells from
+//! `docs/design/class-priest-paladin.md` §7): one rite with two names, **Consecrate**
+//! (`consecrate.rs`) and **Defile** (`defile.rs`), each the other's mirror, and each a spell
+//! (`data/spells/consecrate.toml`, `defile.toml`: `effect = { rite = ... }`), cast through the
+//! one cast path (`world/magic/cast.rs`), from a class row, a scroll, or a grimoire. What the two
+//! share lives here: the side its caster must lean to ([`crate::content::SpellRite::side`],
+//! [`crate::world::Actor::leans`]), the refusals before the mana, the altars they make old, and
+//! the deed. Its time is the spell's casts.
+//!
+//! **The refusals**, each said and free, before the mana: a caster who does not lean to its side
+//! (exactly 0 leans neither way), then nothing for it to do where they stand.
 //!
 //! **The altar half** makes an altar faithless: the altar on the player's cell, else the first
 //! beside them in [`Dir::ALL`] order, that is a living one of any faith ([`altar_for`]:
@@ -18,23 +25,17 @@
 //! [`Deed::Desecrated`] (Defile). Nothing here draws at random.
 
 use crate::ability::Ability;
-use crate::action::Event;
 use crate::alignment::Alignment;
-use crate::content::{ActionKind, Altar, AltarKindId, ClassActive, Content};
+use crate::content::{Altar, AltarKindId, Content};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::perception::PerceptionView;
-use crate::talent::Rite as Cost;
-use crate::time::GameTime;
-use crate::world::{Deed, LevelState, Spent, World, turn::rest::Ended};
+use crate::world::magic::cast::Cast;
+use crate::world::{Deed, LevelState, World};
 
-/// Which rite: Consecrate or Defile.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Rite {
-    Consecrate,
-    Defile,
-}
+/// Which rite: Consecrate or Defile (a spell's `rite`).
+pub(crate) use crate::content::SpellRite as Rite;
 
 impl Rite {
     /// The line said where there is nothing for it.
@@ -68,78 +69,41 @@ pub(crate) fn altar_for(level: &LevelState, content: &Content, here: Pos) -> Opt
 }
 
 impl World {
-    /// The rite's cost, if the player holds it.
-    fn rite_cost(&self, rite: Rite) -> Option<Cost> {
-        let mods = self.state.player().talent_mods(&self.content);
-        match rite {
-            Rite::Consecrate => mods.faith.consecrate,
-            Rite::Defile => mods.faith.defile,
-        }
-    }
-
     /// The altar a rite would make old for the player, on or beside them ([`altar_for`]).
     pub(super) fn rite_altar(&self) -> Option<Pos> {
         altar_for(self.state.current(), &self.content, self.player_pos())
     }
 
-    /// `use:consecrate`, `use:defile`: the player begins the rite, its mana spent; refused with
-    /// no time where there is nothing for it (`has_work`).
-    pub(super) fn begin_rite(&mut self, rite: Rite, has_work: bool) -> Spent {
-        let Some(cost) = self.rite_cost(rite) else {
-            return Spent::Nothing;
+    /// A spell with a `rite` (Consecrate, Defile): refused, said and free, for a caster who does
+    /// not lean to its side or where there is nothing for it; else paid, and the rite is done
+    /// (module docs). Whether it went off.
+    pub(in crate::world) fn cast_rite(&mut self, cast: &Cast<'_>) -> bool {
+        let Some(rite) = cast.def.effect.rite else {
+            return false;
+        };
+        if !self.state.player().leans(rite.side()) {
+            let spell = self.content.spell_phrase(cast.def);
+            self.say(Msg::new(msg::classes::RITE_OFF_ITS_SIDE).role("spell", spell));
+            return false;
+        }
+        let has_work = match rite {
+            Rite::Consecrate => self.may_consecrate(),
+            Rite::Defile => self.rite_altar().is_some() || self.cursable().is_some(),
         };
         if !has_work {
             self.say(rite.nothing());
-            return Spent::Nothing;
+            return false;
         }
-        let player = self.state.player;
-        if !self.spend_mana(player, cost.mana) {
-            self.say(msg::classes::TOO_LITTLE_MANA);
-            return Spent::Nothing;
+        if !self.pay_cast(cast) {
+            return true;
         }
-        self.say(match rite {
-            Rite::Consecrate => msg::classes::KNEEL_TO_CONSECRATE,
-            Rite::Defile => msg::classes::BEGIN_TO_DEFILE,
-        });
-        Spent::Rite(rite, self.state.time + cost.time)
-    }
-
-    /// Works the rite turn after turn until `until`, unless something interrupts (anything that
-    /// would stop a rest: the mana and the time are spent, nothing is done); then it is done.
-    pub(in crate::world) fn work_rite(
-        &mut self,
-        rite: Rite,
-        until: GameTime,
-        events: &mut Vec<Event>,
-    ) {
-        let wait = self.price_of(self.state.player, ActionKind::Wait);
-        let ended = self.keep_at(
-            events,
-            |w| w.state.time < until,
-            |w, _| wait.min(w.price_until(until)),
-        );
-        let (came, stopped) = match rite {
-            Rite::Consecrate => (
-                msg::classes::STOP_PRAYER_CAME,
-                msg::classes::STOP_YOUR_PRAYER,
-            ),
-            Rite::Defile => (msg::classes::STOP_RITE_CAME, msg::classes::STOP_THE_RITE),
-        };
-        match ended {
-            Ended::Died => {}
-            // The rite's last turn was perceived before the altar changed: its end is perceived
-            // on its own, so the new light shows now, not a turn later, and the last turn's
-            // messages are not said again.
-            _ if self.state.time >= until => self.end_seen(events, |w, _| match rite {
-                Rite::Consecrate => w.consecrated(),
-                Rite::Defile => w.defiled(),
-            }),
-            Ended::Came(who) => {
-                let who = self.came_msg(who);
-                self.say(Msg::new(came).role("came", who));
-            }
-            Ended::Said | Ended::Done => self.say(stopped),
+        self.say_cast_message(cast.def);
+        match rite {
+            Rite::Consecrate => self.consecrated(),
+            Rite::Defile => self.defiled(),
         }
+        self.spell_landed(cast, self.state.player, true);
+        true
     }
 
     /// The rite is done at the altar at `at`: it becomes an old altar (module docs), the rite's
@@ -168,8 +132,10 @@ impl PerceptionView<'_> {
     /// work: Consecrate on unholy ground lifts it, not the altar, and turns nobody.
     pub fn rite_turns_town(&self, ability: Ability) -> bool {
         let rite = match ability {
-            Ability::Class(ClassActive::Consecrate) => Rite::Consecrate,
-            Ability::Class(ClassActive::Defile) => Rite::Defile,
+            Ability::Spell(spell) => match self.content.spell(spell).effect.rite {
+                Some(rite) => rite,
+                None => return false,
+            },
             _ => return false,
         };
         let (content, level, here) = (self.content, self.level, self.player.pos);

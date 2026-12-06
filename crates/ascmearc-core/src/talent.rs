@@ -53,7 +53,7 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Smite};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
@@ -420,8 +420,6 @@ impl TalentMods {
             A::MerchantsEye => self.fortune.merchants_eye,
             // No talent gives them: they are their skills' (#3125, #3126; `Ability::had_by`).
             A::FieldForge | A::MakeDo | A::Rig => false,
-            A::Consecrate => self.faith.consecrate.is_some(),
-            A::Defile => self.faith.defile.is_some(),
             A::Knock => self.magic.knock.is_some(),
         }
     }

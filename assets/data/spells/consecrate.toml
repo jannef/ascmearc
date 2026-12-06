@@ -1,0 +1,37 @@
+# Consecrate (the priest and paladin design docs/design/class-priest-paladin.md §7): the rite of
+# the good, a spell (`world/classes/rite.rs`). In an unholy room, or on a level an unholy effect
+# covers whole, it lifts the curse for good; else beside an altar, it leaves the altar old, no
+# god's. Refused, free, with nothing to do, and for a caster who does not lean good. Its
+# difficulty is Renewal's, the priest's other spell at 9; its mana is given outright and its ten
+# casts are the minute the rite took as a talent. A prayer, words only: the paladin's sword and
+# shield leave no hand free (the spell components design §8).
+[[spell]]
+id = "consecrate"
+name = "Consecrate"
+description = "A minute's prayer, for the good: a cursed, draining, or haunted place is lifted for good, the whole level's if it lies over the whole level. Beside an altar, it leaves the altar old, no god's."
+difficulty = 18
+school = "abjuration"
+kind = "utility"
+shape = "self"
+resolution = "auto"
+components = ["verbal"]
+mana = 15
+casts = 10
+effect = { rite = "consecrate" }
+
+[spell.cast]
+message = "You kneel and pray to consecrate this place."
+
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). It has no roll,
+# reach, or status to grow, so its ranks make it cheaper and quicker: at rank 10 two fifths off
+# the mana and half the casting time.
+[spell.ranks]
+2 = { mana_off = 5 }
+3 = { time_off = 10 }
+4 = { mana_off = 5 }
+5 = { time_off = 10 }
+6 = { mana_off = 10 }
+7 = { time_off = 10 }
+8 = { mana_off = 10 }
+9 = { time_off = 20 }
+10 = { mana_off = 10 }

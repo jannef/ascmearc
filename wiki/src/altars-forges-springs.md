@@ -264,15 +264,15 @@ The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 ### The rite at an altar
 
-A [priest](class-priest.md) has two rites, and a [paladin](class-paladin.md) has one. Which you
-hold depends on your [alignment](alignment.md#what-it-changes), not on your god:
-[Consecrate](abilities.md#ability-consecrate) while your score is 1 or more,
-[Defile](abilities.md#ability-defile) while it is −1 or less, and neither at exactly 0. The
-paladin only ever has Consecrate. You need no faith to use them.
+The rite is two spells: [Consecrate](magic.md#spell-consecrate) and
+[Defile](magic.md#spell-defile). A [priest](class-priest.md) learns both, and a
+[paladin](class-paladin.md) learns Consecrate; anyone can learn either from its scroll or
+grimoire. Which you can cast depends on your [alignment](alignment.md#what-it-changes), not on
+your god: Consecrate while your score is 1 or more, Defile while it is −1 or less, and neither
+at exactly 0. Casting the other is refused and costs nothing. You need no faith to use them.
 
-Stand on an altar or beside it and use the rite: a minute's work for 15
-[mana](mana.md#spending-it), broken by anything that would break a
-[rest](resting.md#how-resting-works). When it is done, the altar is an
+Stand on an altar or beside it and cast the rite: a minute's work for 15
+[mana](mana.md#spending-it). When it is done, the altar is an
 [old altar](#old-altars), and no god holds it ("The altar's light changes. No god holds it
 now."). Both rites do the same here.
 
@@ -297,7 +297,7 @@ rite asks you first ("The town will not forgive it."). The town's folk and shopk
 hostile, every shop there stops trading, and anyone of the town who comes there later is
 hostile too. Your own stay yours (your allies, what you summoned, a servant of yours), and the
 town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
-run. [Defile](abilities.md#ability-defile) cursing the town's ground turns it the same way (see
+run. Defile cursing the town's ground turns it the same way (see
 [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Consecrate lifting a curse there turns
 no one.
 

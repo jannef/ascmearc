@@ -273,8 +273,8 @@ miscast's or mishap's `status` (`content/learning.rs`). A unique's Spread (`spre
 it (Fear's). Tests: `world/health/fear_tests.rs`, `world/health/fear_sources_tests.rs`, and each source's. A status that blocks `cast` (Raging, Swallowed) refuses every spell, also refuses spending
 mana (`World::spend_mana`), and greys out a class active that costs mana (`Ability::unavailable`).
 Silenced blocks no `cast` (#2818): it denies `verbal`, so only spoken spells are refused, and
-what else is paid in mana goes on while silenced (the dev drain, Knock, Consecrate and
-Defile, Scribe, the class actives priced as a cast (Lay on hands,
+what else is paid in mana goes on while silenced (the dev drain, Knock, Scribe, the class
+actives priced as a cast (Lay on hands,
 Cackle), the sign breaths and Blaze, Pray and an altar's prayer, a rod, Fade, and a creature's
 summons and fading). Silenced blocks `song` (Music's songs, `world/skills/song.rs`, #870). Raging blocks `hold_back`
 (#2997, `docs/design/rage.md` §3.2): the fighting abilities that strike no foe are priced as it,

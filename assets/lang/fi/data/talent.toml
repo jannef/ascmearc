@@ -226,7 +226,7 @@ faster = { text = "Kova kuumuus panee veresi kiitämään.", of = "ce89cd" }
 description = { text = "Salama tuntee kätesi: sähköloitsusi kaareutuvat joka kerta, ja se, mikä palaa takaisin sinuun, puree vähemmän.", of = "d8baeb" }
 
 [consecrate]
-description = { text = "Polvistu ja rukoile minuutti kirotussa, imevässä tai kummittelevassa paikassa (kyky, maksaa manaa): sen kirous poistuu lopullisesti, koko tason kirous, jos se lepää koko tason yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "9347be" }
+description = { text = "Minuutin rukous hyville (loitsu, maksaa manaa): kirottu, imevä tai kummitteleva paikka vapautuu lopullisesti, koko tason, jos kirous lepää koko tason yllä. Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi.", of = "8bb8f4" }
 
 [craven]
 description = { text = "Jokin sinussa säpsähtää: pelko pitää sinua pidempään, ja tahtosi pettää helpommin.", of = "b8dde5" }
@@ -283,7 +283,7 @@ description = { text = "Juurtunut kuin vanha puu: väistö +1, eikä pilaantunut
 description = { text = "Voimasi ulottuu syvälle: enemmän manaa, ja yhä enemmän tasojen myötä.", of = "7d4ad7" }
 
 [defile]
-description = { text = "Toimita pimeä rituaali minuutin ajan (kyky, maksaa manaa). Alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi. Muualla se kiroaa maan.", of = "b50ecd" }
+description = { text = "Minuutin pimeä rituaali pahoille (loitsu, maksaa manaa): alttarin vierellä alttari jää vanhaksi, ei minkään jumalan omaksi. Muualla se kiroaa maan.", of = "52ca48" }
 
 [deflect_missiles]
 description = { text = "Livahdat sivuun nuolien ja kivien tieltä: väistö +2 torjuntaasi laukauksia, heittoja ja ansojen ammuksia vastaan.", of = "9a6d51" }

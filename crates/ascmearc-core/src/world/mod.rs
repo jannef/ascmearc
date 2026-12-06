@@ -767,8 +767,6 @@ enum Spent {
     Study(magic::learn::Lesson),
     /// Writing a scroll of a spell (see [`World::scribe`]).
     Scribe(magic::scribe::Writing),
-    /// Working a rite, Consecrate or Defile, until this moment (see [`World::work_rite`]).
-    Rite(classes::rite::Rite, GameTime),
     /// Praying at an old altar (see [`World::pray`]).
     Pray(fixtures::pray::Prayer),
     /// Drinking at a healing spring (see [`World::drink`]).
@@ -1584,7 +1582,6 @@ impl World {
             }
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
-            Spent::Rite(rite, until) => self.work_rite(rite, until, &mut events),
             Spent::Pray(prayer) => self.pray(prayer, &mut events),
             Spent::Drink(draught) => self.drink(draught, &mut events),
             Spent::Forage(seconds) => self.forage(seconds, &mut events),
