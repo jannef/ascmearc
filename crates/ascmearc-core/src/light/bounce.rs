@@ -65,8 +65,22 @@ impl Area {
         (min.x <= max.x && min.y <= max.y).then_some(Self { min, max })
     }
 
-    pub(super) fn width(self) -> i32 {
+    pub(crate) fn width(self) -> i32 {
         self.max.x - self.min.x + 1
+    }
+
+    pub(crate) fn height(self) -> i32 {
+        self.max.y - self.min.y + 1
+    }
+
+    pub(crate) fn contains(self, p: Pos) -> bool {
+        self.index(p).is_some()
+    }
+
+    /// Its cells, row by row.
+    pub(crate) fn cells(self) -> impl Iterator<Item = Pos> {
+        (self.min.y..=self.max.y)
+            .flat_map(move |y| (self.min.x..=self.max.x).map(move |x| Pos::new(x, y)))
     }
 
     pub(super) fn len(self) -> usize {

@@ -93,7 +93,8 @@ then calls `World::blast` (walls, `docs/dev/digging.md`), and one with `ice`
 FNV-1a hash, no keyed draw, among the cells reached on foot from the level's way in
 (`World::foot_reach`, `world/fixtures/landing.rs`, #2644: an 8-way flood from the first `<`, else
 `start`, else the first staircase, else the victim's cell, through walkable cells and every
-door, closed, locked, or secret, as `mapgen/connect.rs::validate` counts them), so no teleport
+door, closed, locked, or secret, as `mapgen/connect.rs::validate` counts them; on a world-sized
+level from the victim's cell, within the margin: `docs/dev/overworld.md` "Chunks"), so no teleport
 lands inside a sealed room whose breach stands or anywhere else cut off; every random landing
 but a fall's comes through `World::teleport` (the trap, the potion of blinking, a spell's and a
 lesson's mishap, a feature's outcome, a warp, a rod), and the Blink spell filters its cells the

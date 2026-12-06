@@ -217,7 +217,7 @@ impl World {
         if level.is_walkable(&self.content, at) && self.state.actor_at(id, at).is_none() {
             return Some(at);
         }
-        let reach = level.width().max(level.height()) - 1;
+        let reach = level.focus_reach() - 1;
         self.free_cell_within(id, at, reach, |_| true)
     }
 

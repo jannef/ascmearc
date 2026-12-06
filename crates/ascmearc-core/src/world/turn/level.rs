@@ -51,6 +51,10 @@ pub struct LevelState {
     /// dense level.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_chunk")]
     pub(crate) chunks: BTreeMap<Chunk, ChunkRecord>,
+    /// A world's anchor, the chunk focus is around (`world/turn/focus.rs`): what bounds its
+    /// floods and scans. `None` on a dense level, whose bound is the whole level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) anchor: Option<Chunk>,
     pub(crate) terrain: LevelGrid<TerrainId>,
     /// The ground under features and doors, by position, where it is not the level's `floor`
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
@@ -263,6 +267,7 @@ impl LevelState {
                 frozen_at: None,
             },
             chunks: BTreeMap::new(),
+            anchor: None,
             terrain,
             ground: template.ground.clone(),
             memory,

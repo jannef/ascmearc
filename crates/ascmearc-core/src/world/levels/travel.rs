@@ -545,7 +545,7 @@ impl World {
             return p;
         }
         let level = &self.state.levels[level_id];
-        let reach = level.width().max(level.height()) - 1;
+        let reach = level.focus_reach() - 1;
         self.free_cell_within(level_id, p, reach, |_| true)
             .unwrap_or(p)
     }

@@ -112,14 +112,16 @@ pub(super) fn landing(
         level.is_walkable(content, p)
             || (level.is_door(content, p) && !level.locks.contains_key(&p))
     };
-    let reached = super::landing::on_foot(level, start, passable);
+    // Within the level's margin (`world/turn/focus.rs`): the whole of a dense level.
+    let bound = level.margin();
+    let reached = super::landing::on_foot(level, start, bound, passable);
     let taken: BTreeSet<Pos> = (state.actors.values())
         .filter(|a| a.level == level.record.id)
         .map(|a| a.pos)
         .collect();
-    let mut cells: Vec<Pos> = (reached.iter())
-        .filter(|&(p, &reached)| {
-            reached
+    let mut cells: Vec<Pos> = (bound.cells())
+        .filter(|&p| {
+            reached[p]
                 && level.is_walkable(content, p)
                 && !level.is_door(content, p)
                 && level.stairs_at(p).is_none()
@@ -128,7 +130,6 @@ pub(super) fn landing(
                 && !taken.contains(&p)
                 && !level.shops.iter().any(|s| s.contains(p))
         })
-        .map(|(p, _)| p)
         .collect();
     cells.sort();
     cells
