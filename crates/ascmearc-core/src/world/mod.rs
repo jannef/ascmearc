@@ -1453,6 +1453,15 @@ impl World {
         }
     }
 
+    /// Replaces the run's labels ([`crate::scroll_label`]) with `labels`, until the world is
+    /// loaded again (labels are never saved): the screen snapshots' way to pin what unknown
+    /// types are called, so a type added elsewhere renames nothing they show (#3177,
+    /// `crates/ascmearc/src/ui/screen_snapshots/labels.rs`). Never an action of the rules.
+    #[doc(hidden)]
+    pub fn pin_labels(&mut self, labels: BTreeMap<ObjectId, String>) {
+        self.labels = Labels::pinned(labels);
+    }
+
     /// The weight of actor `id`, on any level: its creature's base weight plus everything it
     /// carries (tests; the player is shown only their own,
     /// [`PerceptionView::own_weight`]).

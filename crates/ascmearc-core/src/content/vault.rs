@@ -65,6 +65,10 @@ pub struct Vault {
     pub turns: bool,
     /// The dangers it stamps at (a file's `danger`; default: every danger).
     pub danger: DangerRange,
+    /// The lands an outdoor vault keeps to (a file's `lands`; default none, every land that
+    /// names no vault of its own): a land some vault names stamps only those (farmland's barns
+    /// and byres; `mapgen/local/mod.rs`'s `ruins_of`).
+    pub lands: Vec<super::Landscape>,
     /// A lair's hidden way down: the cell of its one `>`, with the stairs' terrain (a layer
     /// boss's vault only, checked by `Content::load_dungeons`).
     pub down: Option<(Pos, TerrainId)>,
@@ -96,6 +100,8 @@ impl DangerRange {
 struct VaultFields {
     #[serde(default)]
     dungeons: Vec<String>,
+    #[serde(default)]
+    lands: Vec<super::Landscape>,
     turns: Option<bool>,
     /// A vault's `{ from, to }`, or a level's danger rule (the level parser reads that one).
     danger: Option<toml::Value>,
@@ -104,6 +110,11 @@ struct VaultFields {
 /// The `dungeons` a vault file (or a level file, which may not give it) names.
 pub(super) fn parse_dungeons(path: &str, text: &str) -> Result<Vec<String>, ContentError> {
     Ok(parse_fields(path, text)?.dungeons)
+}
+
+/// The `lands` a vault file (or a level file, which may not give it) names.
+pub(super) fn parse_lands(path: &str, text: &str) -> Result<Vec<super::Landscape>, ContentError> {
+    Ok(parse_fields(path, text)?.lands)
 }
 
 /// The `turns` a vault file (or a level file, which may not give it) says.
@@ -228,6 +239,7 @@ impl Vault {
             pinned: false,
             turns: true,
             danger: DangerRange::default(),
+            lands: Vec::new(),
             down,
         })
     }
@@ -250,12 +262,23 @@ impl Vault {
     }
 
     /// Checks its `dungeons` once the branches are loaded: each a branch or one of its levels,
-    /// of the vault's own campaign, and never on an outdoor vault.
+    /// of the vault's own campaign, and never on an outdoor vault; and its `lands`, each a land,
+    /// only on an outdoor vault.
     pub(super) fn check_dungeons(&self, content: &Content) -> Result<(), String> {
         if self.is_outdoor() && !self.dungeons.is_empty() {
             return Err(
                 "an outdoor vault stamps in no dungeon: `dungeons` is for dungeon vaults".into(),
             );
+        }
+        if !self.is_outdoor() && !self.lands.is_empty() {
+            return Err("`lands`: only an outdoor vault keeps to lands".into());
+        }
+        if let Some(not) = self
+            .lands
+            .iter()
+            .find(|l| content.lands().get(**l).is_none())
+        {
+            return Err(format!("`lands`: `{}` is not a land", not.id()));
         }
         if self.is_outdoor() && self.danger.is_given() {
             return Err("an outdoor vault has no `danger`: a local area has none".into());

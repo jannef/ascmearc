@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You pick up a pewter rod and a zinc rod.
+ You pick up a gilded rod and a slate rod.
  This is a rod of digging! This is a rod of sleep!
 
 

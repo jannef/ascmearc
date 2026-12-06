@@ -169,6 +169,9 @@ struct LevelFile {
     /// `vault::parse_turns`; refused on a level).
     #[serde(rename = "turns")]
     _turns: Option<bool>,
+    /// The lands an outdoor vault keeps to (read by `vault::parse_lands`; refused on a level).
+    #[serde(default, rename = "lands")]
+    _lands: Vec<super::Landscape>,
     /// Its place in a burial chain (`burial.rs`); default none.
     burial: Option<super::burial::BurialSpec>,
     /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show, at the

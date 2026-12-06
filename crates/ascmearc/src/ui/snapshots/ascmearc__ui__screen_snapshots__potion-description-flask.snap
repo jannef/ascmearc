@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You pick up a starry pink potion.
+ You pick up a chalky pink potion.
  This is a sleeping draught!
 
 

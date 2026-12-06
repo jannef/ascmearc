@@ -15,13 +15,14 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// The landscapes that are land, each with its table.
-const LANDS: [Landscape; 6] = [
+const LANDS: [Landscape; 7] = [
     Landscape::Plains,
     Landscape::Grassland,
     Landscape::Forest,
     Landscape::DenseForest,
     Landscape::Hills,
     Landscape::Swamp,
+    Landscape::Farmland,
 ];
 
 /// The mountains without the file.
@@ -36,7 +37,7 @@ const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape:
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
 /// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
-/// `woods.rs`, `terraces.rs`, `fen.rs`).
+/// `woods.rs`, `terraces.rs`, `fen.rs`, `farm.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
@@ -50,6 +51,50 @@ pub enum LandKind {
     /// A fen (swamp; design §6.4): pools, deep in the middle, joined by channels, with reeds on
     /// the shores and trees on the hummocks.
     Fen(Fen),
+    /// Fields (farmland; design §6.5, `mapgen/local/farm.rs`): a world-wide grid of field blocks
+    /// behind fences, walls, and hedges, with lanes between them.
+    Fields(FieldBlocks),
+}
+
+/// The numbers of the `fields` kind (`mapgen/local/farm.rs`): how far apart the block grid's
+/// lines lie, and how likely each use and each boundary of a block is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldBlocks {
+    /// Columns between the north–south lines and rows between the east–west ones, before each
+    /// line is shifted by up to a third of that.
+    pub block: (i32, i32),
+    /// The weight of each use of a block.
+    pub uses: FieldUses,
+    /// The weight of each boundary of a block.
+    pub bounds: FieldBounds,
+}
+
+/// What a block of farmland is used for, each as likely as its weight. A ploughed, stubbled, or
+/// cropped block is cut into strips, each strip one of the three by the same weights.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldUses {
+    pub plough: u32,
+    pub stubble: u32,
+    pub crop: u32,
+    /// Grass.
+    pub pasture: u32,
+    /// Tall grass and flowers.
+    pub fallow: u32,
+    /// Trees in rows.
+    pub orchard: u32,
+}
+
+/// What stands on a block's lines, each as likely as its weight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FieldBounds {
+    pub fence: u32,
+    /// A drystone wall.
+    pub wall: u32,
+    /// A hedge of bushes.
+    pub hedge: u32,
 }
 
 /// A fen's numbers (`mapgen/local/fen.rs`): bands of the wetness field measured from the land's
@@ -329,6 +374,29 @@ impl Default for Lands {
                 (0, 0),
                 (4, 6),
             ),
+            land(
+                LandKind::Fields(FieldBlocks {
+                    block: (18, 9),
+                    uses: FieldUses {
+                        plough: 3,
+                        stubble: 2,
+                        crop: 3,
+                        pasture: 3,
+                        fallow: 1,
+                        orchard: 1,
+                    },
+                    bounds: FieldBounds {
+                        fence: 3,
+                        wall: 2,
+                        hedge: 3,
+                    },
+                }),
+                [880, 600, 1000, 1000],
+                (10, 8, 35),
+                (210, 270),
+                (0, 0),
+                (2, 3),
+            ),
         ];
         Self {
             lands: LANDS.into_iter().zip(lands).collect(),
@@ -471,6 +539,23 @@ impl Lands {
                 permille("generator.reeds", f.reeds)?;
                 permille("generator.trees", f.trees)?;
                 permille("generator.dead_trees", f.dead_trees)?;
+            }
+            if let LandKind::Fields(f) = spec.generator {
+                let (cols, rows) = f.block;
+                if cols < 8 || rows < 5 {
+                    return Err(err(format!(
+                        "`{id}.generator.block`: [{cols}, {rows}] leaves no room inside a block; \
+                         at least [8, 5]"
+                    )));
+                }
+                let u = f.uses;
+                if u.plough + u.stubble + u.crop + u.pasture + u.fallow + u.orchard == 0 {
+                    return Err(err(format!("`{id}.generator.uses`: every weight is 0")));
+                }
+                let b = f.bounds;
+                if b.fence + b.wall + b.hedge == 0 {
+                    return Err(err(format!("`{id}.generator.bounds`: every weight is 0")));
+                }
             }
             let beast = match spec.beast {
                 Some(b) => {
@@ -651,6 +736,18 @@ mod tests {
             (
                 text.replacen("dead_trees = 40", "dead_trees = 1040", 1),
                 "`swamp.generator.dead_trees`: 1040 is over 1000 per thousand",
+            ),
+            (
+                text.replacen("block = [18, 9]", "block = [18, 4]", 1),
+                "`farmland.generator.block`: [18, 4] leaves no room inside a block",
+            ),
+            (
+                text.replacen(
+                    "fence = 3, wall = 2, hedge = 3",
+                    "fence = 0, wall = 0, hedge = 0",
+                    1,
+                ),
+                "`farmland.generator.bounds`: every weight is 0",
             ),
         ] {
             let mut files = ContentFiles::builtin();

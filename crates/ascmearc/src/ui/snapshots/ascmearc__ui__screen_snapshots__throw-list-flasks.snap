@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You pick up a shimmering orange potion, a seething violet potion, and a starry pink potion.
+ You pick up a fizzy orange potion, a cloying violet potion, and a chalky pink potion.
  This is a potion of might! This is a potion of owl's eyes! This is a sleeping draught!
 
 
