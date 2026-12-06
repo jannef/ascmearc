@@ -42,6 +42,7 @@ Levels 1 to 5 are cut to the starters' share of their hit points (#1200, `docs/d
 | `hare` | 1 | 15 | 1600 | 4 | kick 1d2 bludgeoning | — | low-light, hearing 4, footsteps 20, small; a familiar's kind only |
 | `chicken` | 1 | 5 | 1000 | 3 | beak 1d2 piercing | — | normal eyes, sight 8, hearing 10, footsteps 15, small; not tameable; Holtwīc's pen only (#1248), opens no gate |
 | `bear` | 12 | 70 | 1000 | 60 | claws 2d6 slashing | 6 | low-light eyes, a thick hide (Defence 1; the body rule's Protection 0 at 12), footsteps 70; Call of the forest's |
+| `sheep` | 1 | 5 | 1000 | 12 | butt 1d2 bludgeoning | — | normal eyes, sight 10, hearing 2, footsteps 30; not tameable; the body of the Sheep spell's `sheeped` form only (#3037, docs/design/polymorph.md §6), in no population |
 
 In the towns (#1248): `hound`s and `cat`s walk Cēaptūn's lanes and Holtwīc's green, placed by
 the level files (routes, or idle indoors: the granary's mouser), and Holtwīc's three `chicken`s

@@ -62,6 +62,21 @@ A beast's body has no hands and no words. In one, you cannot
 
 Every body can take the stairs.
 
+## Turned into a sheep
+
+[Sheep](magic.md#spell-sheep) is a hostile spell that turns its target into a sheep. The
+[green hag](creatures.md#creature-green-hag) casts it at you, and you can learn it from its
+grimoire.
+
+While you are [Sheep-shaped](status-list.md#status-sheeped), you are a sheep: a beast's body
+whose only attack is a weak butt. Everything you carry melds, as in any shape, and you cannot
+cast, read, or drink. It wears off after a minute for each degree the spell gave it, and you
+take your own body back.
+
+Creatures can be turned too. A sheep-shaped [kobold](creatures.md#creature-kobold) fights as a
+sheep, but it is still a kobold: it still hates you, and killing it counts as killing a kobold.
+A sheep-shaped caster cannot cast. If it dies as a sheep, what it carried falls with it.
+
 ## A change for good
 
 A [potion of polymorph](potions.md#utility-potions) or a

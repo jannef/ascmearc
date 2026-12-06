@@ -63,6 +63,7 @@ cfg_if! {
         mod wakes_tests;
         mod rot_tests;
         mod second_breakfast_tests;
+        mod sheep_tests;
         mod smoke_tests;
         mod status_tests;
     }

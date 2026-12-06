@@ -218,6 +218,7 @@ greater_potion_of_vigour = { word = "väkevä/10 sitkeys|juoma/10", forms = { ma
 greater_potion_of_will = { word = "väkevä/10 tahto|juoma/10", forms = { material = "lasinen" } }
 greater_potion_of_wit = { word = "väkevä/10 äly|juoma/10", forms = { material = "lasinen" } }
 green_hag_corpse = { word = "vihreän syöjättären ruumis/41", forms = { material = "lihainen" } }
+grimoire_of_sheep = { word = "lampaan loitsu|kirja/9", forms = { material = "paperinen" } }
 grundwyrgen_corpse = { word = "Lammenvaimo Grundwyrgenin ruumis/41", forms = { material = "lihainen" } }
 guildmaster_corpse = { word = "oltermannin ruumis/41", forms = { material = "lihainen" } }
 habit = { word = "munkin|kaapu/1*E", forms = { material = "villainen" } }
@@ -593,6 +594,7 @@ scroll_of_sense_the_quick = { word = "elävien tunnon käärö/1", forms = { mat
 grimoire_of_sense_the_quick = { word = "elävien tunnon loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_shatter = { word = "rusahduksen käärö/1", forms = { material = "paperinen" } }
 grimoire_of_shatter = { word = "rusahduksen loitsu|kirja/9", forms = { material = "paperinen" } }
+scroll_of_sheep = { word = "lampaan käärö/1", forms = { material = "paperinen" } }
 scroll_of_silence = { word = "hiljaisuuden käärö/1", forms = { material = "paperinen" } }
 grimoire_of_silence = { word = "hiljaisuuden loitsu|kirja/9", forms = { material = "paperinen" } }
 scroll_of_sleep = { word = "raukeuden käärö/1", forms = { material = "paperinen" } }
@@ -619,6 +621,7 @@ sea_hag_corpse = { word = "merisyöjättären ruumis/41", forms = { material = "
 sealed_letter = { word = "sinetöity/1*F kirje/48", forms = { material = "paperinen" } }
 servant_corpse = { word = "palvelijan ruumis/41", forms = { material = "lihainen" } }
 sexton_corpse = { word = "suntion ruumis/41", forms = { material = "lihainen" } }
+sheep_corpse = { word = "lampaan raato/1*F", forms = { material = "lihainen" } }
 shift = { word = "alus|paita/9*F", forms = { material = "kankainen" } }
 shoes = { word = "kenkä/10*G", plural_only = true, forms = { material = "nahkainen" } }
 shopkeeper_corpse = { word = "kauppiaan ruumis/41", forms = { material = "lihainen" } }

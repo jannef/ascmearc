@@ -1,0 +1,20 @@
+# A scroll of sheep: read it (`r`), and it casts Sheep, a difficulty-16 spell, at its own rungs,
+# free of mana; its grimoire teaches the spell for good. Level and frequency by its spell's
+# difficulty (README.toml): the lower, the commoner the scroll.
+[[object]]
+id = "scroll_of_sheep"
+name = "scroll of sheep"
+plural = "scrolls of sheep"
+glyph = "?"
+fg = "#e6e0cf"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 130
+stackable = true
+level = 4
+frequency = 30
+
+[object.read]
+kind = "spell"
+spell = "sheep"

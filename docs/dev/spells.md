@@ -533,6 +533,14 @@ cast path shares.
     (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: Mend, Mesmerise,
     Thunderclap, Bind, Sense the quick), of any level or kind: spells are not class-specific
     (the spell types design's Decisions), so Thunderclap, a damage spell, is the bard's.
+  - **Sheep** (#3037; the polymorph design §6; tests `world/health/sheep_tests.rs`): 8
+    (difficulty 16), transmutation, ray hex, `auto`, verbal and somatic, range 6, Curse of
+    sloth's ladders and ranks. Its status `sheeped` is a form (`form = "sheep"`,
+    docs/dev/status-effects.md "Forms"): the target takes the new `sheep` type's body (a beast,
+    wildlife, a 1d2 butt, in no population) for 60 seconds a degree, its gear melded, on the
+    player or a creature alike; faction and side stay its own. The green hag casts it (her list's
+    third, before Blight); the player learns it from its scroll's grimoire (`scroll_of_sheep`, at
+    the README's numbers). No class row. Balance is left for later (the owner).
   - **Identify** (#592; tests `world/magic/identify_spell_tests.rs`): divination, `utility`, `self`,
     `[spell.effect] identify = true` (`SpellEffect::identify`, `SpellData::aims_item`; only a
     `utility` spell on `self` may have it, and a `utility` spell needs it). It asks for a stack,

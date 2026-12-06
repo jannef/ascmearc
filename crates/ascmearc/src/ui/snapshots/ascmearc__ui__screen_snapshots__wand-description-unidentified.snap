@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  There are several objects here. (×2)
- You pick up a glass wand and an ivory wand.
+ You pick up a brass wand and a hazel wand.
 
 
 
@@ -12,9 +12,9 @@ expression: "render(case, content.clone())"
 
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
-                  │ - Glass wand                                                 │
+                  │ - Brass wand                                                 │
                   │                                                              │
-                  │ Glass wand · wood · 200 g                                    │
+                  │ Brass wand · wood · 200 g                                    │
                   │                                                              │
                   │ Readied: missile weapon                                      │
                   │                                                              │

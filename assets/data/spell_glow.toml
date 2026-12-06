@@ -137,6 +137,11 @@ school = "necromancy"
 status = "sluggish"
 school = "transmutation"
 
+# Sheep.
+[[status]]
+status = "sheeped"
+school = "transmutation"
+
 # Sleep.
 [[status]]
 status = "drowsy"
