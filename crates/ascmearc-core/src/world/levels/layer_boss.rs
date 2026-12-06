@@ -35,7 +35,7 @@ impl World {
         let Some(hidden) = state.hidden.remove(&at) else {
             return;
         };
-        state.terrain.set(at, hidden.terrain);
+        state.put_terrain(&self.content, at, hidden.terrain);
         state.record.stairs.push(StairsLink {
             pos: at,
             dir: StairsDir::Down,

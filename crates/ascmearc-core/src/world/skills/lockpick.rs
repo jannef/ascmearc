@@ -99,7 +99,7 @@ impl World {
         let Some(lock) = self.state.current().locks.get(&at) else {
             return 0;
         };
-        let here = &self.state.current_level;
+        let here = self.place_at(at);
         let danger = self.content.floor_danger(here, self.player_level());
         let harder =
             (self.content.branch_level(here)).map_or(0, |(def, depth)| def.locks_at(depth, danger));

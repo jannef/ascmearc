@@ -99,7 +99,7 @@ fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
-    level.terrain.set(at, location.terrain);
+    level.put_terrain(content, at, location.terrain);
     level.memory.set(at, Some(location.terrain));
     level.record.stairs.push(StairsLink {
         pos: at,

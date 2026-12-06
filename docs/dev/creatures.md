@@ -397,10 +397,15 @@ Danger levels and spawning (#326): the data is `content/danger.rs`
 (`DangerRule`, `Spawning`, `level_weight`, `weight` and `draw`, the field parsing shared by
 `data/dungeons.toml` and level files), reached through `Content::spawning(level id)` (a hand-made level's own, else
 its branch's at the depth; `None`: danger 0). The rules are `world/creatures/spawn.rs`: `World::danger`
-(computed, never stored), `ChunkRecord::spawner` (the next attempt's time and the stream
-`spawn/<level id>`, `Rng::spawn`; made with a level that has a danger rule, else absent so other
+(computed, never stored; `World::danger_at` a cell's, by the id of the place it is in,
+`World::place_at`: every rule that reads a danger or an item level asks by the cell it acts at,
+`docs/dev/overworld.md` "Chunks"), `ChunkRecord::spawner` (the next attempt's time, the stream
+`spawn/<level id>`, `Rng::spawn`, and `walkable`, the place's walkable cells the cap is counted
+by: counted once when the level is made, `Spawner::count`, and kept as terrain changes by
+`LevelState::put_terrain`, never scanned at an attempt; a burial's cells leave it as it was, as
+the state hash sees the level unburied; made with a level that has a danger rule, else absent so other
 levels hash as before), `spawn_tick` (one call at the end of `run_turn`: every attempt due on the
-current level), `arrive_spawner` (one line in `travel`: frozen floors), `attempt` (the cap by `World::stance`, the chance, the draw, the
+current level), `arrive_spawner` (one line in `travel`: frozen floors), `attempt` (the cap by `World::stance` against the record's count, the chance, the draw, the
 cell out of a freshly computed `Perception`'s sight and `[spawn] away` cells off (`data/rules/tuning.toml`), the route by
 `mapgen::out_and_back`, then `travel::make_creature`, the one way a creature is made from a
 `CreatureSpawn`), and the dev `spawn` action. A spawn bumps `World::spawned`, so a rest perceives

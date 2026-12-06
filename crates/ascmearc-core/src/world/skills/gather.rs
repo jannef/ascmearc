@@ -130,7 +130,7 @@ impl World {
         let mut rng = draw!(self, "gather/player");
         let dice = rules.count.roll(&mut rng).max(1);
         let count = dice + i32::from(value / rules.value_per_count);
-        let table = rules.at(content.item_level(&self.state.current_level));
+        let table = rules.at(content.item_level(self.place_at(fungus)));
         // Each herb found, joined to a stack of its kind, in the order first found.
         let mut stacks: Vec<Stack> = Vec::new();
         for _ in 0..count {

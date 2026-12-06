@@ -49,7 +49,7 @@ impl World {
         };
         let price = self.price_of(player, ActionKind::Disarm);
         let modifier = self.disarm_modifier();
-        let difficulty = self.difficulty_of(Hidden::Trap(kind));
+        let difficulty = self.difficulty_of(Hidden::Trap(kind), at);
         let checked = check::roll(&mut draw!(self, "disarm/player"), modifier, difficulty);
         if self.trains(Use::Disarm) {
             self.train(Use::Disarm);
