@@ -1,7 +1,7 @@
 # The Craftsperson enhances shared systems (#2805)
 
 Part of #2791. Two rounds merged into one (round 1: this file's first version; round 2: the PR
-comment written in a fresh context). Written against `origin/main` 3ce4b3787. Nothing is built.
+comment written in a fresh context). Written against `origin/main` 3ce4b3787. Approved by the owner 2026-12-06 (§5). Nothing is built.
 Paths are under `assets/data/` and `crates/ascmearc-core/src/` unless given in full.
 
 ## Summary
@@ -77,7 +77,7 @@ line, and is deleted.
 **Who gains.** Thieves (Disable device known-for, `classes/08-thief.toml:10-11`) and kobolds can
 rig. Dwarves, duergar, rangers, druids, commoners and the apprentice smith get mending, the eye, and
 (with Metalcraft) Field forge. The craftsperson loses nothing: its two trades open the three.
-Note that a craftsperson rigs only if trained in Disable device (Q1).
+Note that a craftsperson rigs only if trained in Disable device (§5).
 
 ## 4. Owner rulings relied on
 
@@ -88,17 +88,17 @@ Note that a craftsperson rigs only if trained in Disable device (Q1).
 | `docs/design/craftsperson.md` §13.10 | *"the level table is approved as written"* | the kept rows stay at their levels |
 | §13.13, #2671 | the makeshift anvil stays; *"this must be fixed"* | Field forge's rules unchanged |
 
-## 5. Owner questions
+## 5. Owner decisions
 
-1. **Which skill opens rigging?** **Recommended: Disable device.** It is the trap skill, and thieves
-   and kobolds already have it. It needs one `rigs.toml` field. The other choice is Woodcraft,
-   today's check skill: no field, and rigging opens to rangers, druids and wrights instead.
-2. **Field forge: generalise, or delete?** **Recommended: generalise it to Metalcraft.** It is the
-   only way to temper away from town (§13.13). Deleting it removes `world/crafting/field_forge.rs`
-   and the `makeshift_anvil`.
-3. **Patron: keep it as the class's, or make it a pick?** **Recommended: keep it.** It sells the
-   graded recipes of the holder's own professions (`world/crafting/patron.rs:86-99`): an enhancer of
-   shared crafting. A pick needs the Merchant's `place_given` line (`world/classes/stipend.rs:132`).
+Decided by the owner on 2026-12-06 (#2991): *"1 -> disable device / 2 -> generalize / 3 -> class's
+own, fits the background thing."*
+
+1. **Disable device opens rigging.** It is the trap skill, and thieves and kobolds already have it.
+   It needs one `rigs.toml` field.
+2. **Field forge is generalised to Metalcraft.** It is the only way to temper away from town
+   (§13.13).
+3. **Patron stays the class's own.** It sells the graded recipes of the holder's own professions
+   (`world/crafting/patron.rs:86-99`): an enhancer of shared crafting.
 
 ## 6. Slices (test-first, one PR each)
 
