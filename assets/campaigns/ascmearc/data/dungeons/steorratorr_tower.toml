@@ -13,7 +13,8 @@
 # quicksilver hounds, and the gilded likenesses of himself (campaigns/ascmearc/data/creatures/,
 # in no other population and never strays); blades and suits of armour he has set walking; the
 # imps and quasits he has bound to his service; and a little of his household gone lively,
-# teapots, cutlery, and books. Fireball and lightning traps, teleport traps, and pits, all hidden.
+# teapots, cutlery, and books. Fireball and lightning traps, teleport and polymorph traps, and
+# pits, all hidden.
 # Nothing of his strays out, and nothing from outside comes in.
 
 [[dungeon]]
@@ -26,7 +27,7 @@ top = "steorratorr_top"
 
 [dungeon.level]
 generator = { kind = "tower" }
-traps = ["fireball", "lightning_bolt", "teleport", "pit"]
+traps = ["fireball", "lightning_bolt", "teleport", "polymorph", "pit"]
 traps_per_level = [5, 8]
 hidden_danger_percent = 50
 danger = { base = 10, per_depth = 1 }

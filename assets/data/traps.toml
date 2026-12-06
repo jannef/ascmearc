@@ -33,6 +33,8 @@
 #     pit        `damage`, and the next action is lost climbing out
 #     alarm      only its noise, which draws creatures that hear it
 #     teleport   whoever steps on it is moved to a free cell of the level
+#     polymorph  the player who steps on it becomes another race for good, drawn at random
+#                among those they are not; a creature is untouched
 #   damage_type  the kind of damage it does (an id in damage_types.toml):
 #                the arrow and the spears piercing, the fireball fire, the frost cold, the
 #                lightning electricity, the pit bludgeoning; what the victim resists of it
@@ -185,6 +187,17 @@ difficulty = 18
 sign = "faint runes"
 fg = "#c890ff"
 kind = "teleport"
+
+# It goes off once: the player who steps on it becomes another race for good
+# (`world/character/polymorph.rs`).
+[[trap]]
+id = "polymorph"
+name = "polymorph trap"
+difficulty = 20
+sign = "twisting runes"
+fg = "#b070e0"
+kind = "polymorph"
+charges = 1
 
 # Rigged traps (data/rigs.toml; the craftsperson's Trapwright): placed only by a rigger, known to
 # them, with the charges the rig gives. Their damage is their own, never grown by danger. Kept last,

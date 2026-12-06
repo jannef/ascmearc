@@ -245,6 +245,28 @@ character (scores and potentials by `Stats::gift`, gold, items the kit's way, sk
 starting alignment), and `Character::story` keeps the ids. The summary says under the kit "Fate
 will have its say when you set out." `World::draft` tells none.
 
+## A change of species
+
+`World::change_species(species)` (`world/character/polymorph.rs`, docs/design/polymorph.md §5;
+tests `world/character/polymorph_tests.rs`) changes the player's species for good: a
+`Species::Race` rewrites `spec.race` (and clears `Character::species`), a `Species::Type` sets
+`Character::species` and `Actor::creature` (under a form, `Underneath::creature`, whose `shift`
+moves by the change so the form's scores stay). `Character::table` is the species' racial table
+(the type's, else the race's), which `WorldState::species_of`, the racial talents
+(`racial::grants`), `World::level_hp`, `World::level_mana`, hunger, skill rolls, search, and
+`PerceptionView::own_race` read. The change moves each stored score and its potential by the
+tables' adjustment difference (`Stats::gift`, dice at their average rounded half up,
+`form::adjustment`), `hp_base` and `mana_base` by the tables' `hp` and `mana` difference plus half
+of it per level gained up to `hp_level` and `mana_level`, sets `WorldState::vision` to the new
+table's eyes, keeps the hit points' share (`form::kept_share`), regrants the layers
+(`stars::grant`: the old race's talents go, gifts and boons stay), then sheds what is worn where
+the body has no slot (all of it for a type that is not `sapient`, else `World::shed_unworn`) and
+the heaviest stack while the load is over the limit. `World::polymorph(cause)` draws a race the
+player is not (`polymorph/<cause>/player`: the potion's and the trap's own keys) and changes to
+it. `Character::species_id` is the id a graveyard record keeps (`Fallen::words` and
+`Content::species_phrase` name a creature type's). `Character::species` is left out of saves
+while `None`.
+
 ## Birth signs' gifts and lucky days (#265)
 
 Design: `docs/design/horoscope.md` (§3–§6, §8–§10, §12). `data/horoscope.toml`'s animals and

@@ -33,3 +33,23 @@ A beast's body has no hands and no words. In one, you cannot
 {{#include generated/creature-species-rules.md:beast}}.
 
 Every body can take the stairs.
+
+## A change for good
+
+A [potion of polymorph](potions.md#utility-potions) or a
+[polymorph trap](traps.md#trap-polymorph) changes your race for good. The new race is drawn at
+random among the [races](races.md) you are not. Nothing turns you back, though another potion or
+trap may change you again.
+
+- **Your stats** change by the difference between the two races' tables. Your old race's
+  adjustment comes off each score, and the new one's goes on, as in a shape. This time it lasts.
+- **Your [hit points](hit-points.md#hit-points) and [mana](mana.md#how-much-mana-you-have)** change
+  by the difference between the two races' own, and by half of it for each level you have gained
+  that added them. Your hit points keep their share of your maximum.
+- **Your eyes** become the new race's [vision type](vision.md#the-four-types).
+- **Your [racial talents](races.md#racial-talents)** are the new race's. Everything else stays:
+  your [profane gifts](profane-gifts.md) carry over, so a three-armed dwarf turned goblin keeps
+  the third arm and what it holds.
+- **What you carry** falls, heaviest first, until you are no longer
+  [overloaded](burden.md#burden-levels): a smaller race carries less.
+- **Your level, experience, skills, talents, spells, faith, and alignment** stay yours.

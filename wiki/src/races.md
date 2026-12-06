@@ -18,6 +18,9 @@ things:
 - It may close a few [classes](classes.md) to you: no drow paladins, no elven witches (see
   [Who may take which](classes.md#who-may-take-which)).
 
+Your race can change during a run, for good: see [A change for
+good](polymorph.md#a-change-for-good).
+
 The first table is what each race adds to your starting stats. The second gives its eyes, its
 starting ages, its hit points, and its weapon skills. A short description of each race follows.
 

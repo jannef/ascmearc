@@ -198,6 +198,7 @@ potion_heal = "Heals wounds at once"
 potion_heal_cures = "Heals wounds at once, and cures {cures:and}"
 potion_mana = "Restores mana at once"
 potion_nourish = "Fills you as a meal does"
+potion_polymorph = "Makes you another race, for good"
 potion_restore = "Restores what was drained or damaged of you"
 potion_sharpen = "Sharpens the eyes in the dark for a while"
 # `does`: what its status does (`potion_status_*`).

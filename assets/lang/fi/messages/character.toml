@@ -119,6 +119,7 @@ rise_willpower = { text = "Tunnet itsesi päättäväisemmäksi.", of = "7ff21d"
 # `skill`: the skill.
 skill_improves = { text = "{skill:Nom_si} kehittyy.", of = "2007dd" }
 skill_rolls_to_spend = { text = "Sinulla on taitoheittoja käytettävänä.", of = "95cb8f" }
+species_changed = { text = "Lihasi vääntyy ja muovautuu uudeksi: olet nyt {species:nom}.", of = "67bca5" }
 # `status`: the status that still lasts.
 still_status = { text = "Olet yhä {status:nom}.", of = "931dc4" }
 # What the player is told as the Profane takes them, in turn.

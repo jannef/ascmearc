@@ -36,7 +36,7 @@ pub struct Underneath {
 }
 
 /// A table's adjustment to `stat`: dice at their average, rounded half up.
-fn adjustment(table: Option<&RaceDef>, stat: Stat) -> i32 {
+pub(in crate::world) fn adjustment(table: Option<&RaceDef>, stat: Stat) -> i32 {
     table.map_or(0, |t| average(t.stats[stat]))
 }
 
@@ -46,7 +46,7 @@ fn average(dice: Dice) -> i32 {
 
 /// `hp` of `before` as the same share of `after`, rounded to the nearest (a half up); a living
 /// actor keeps at least 1.
-fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
+pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
     if before <= 0 || hp <= 0 {
         return hp;
     }
@@ -68,7 +68,7 @@ impl WorldState {
             .as_ref()
             .filter(|_| actor.kind == ActorKind::Player)
         {
-            Some(c) => c.spec.race(content).ok(),
+            Some(c) => c.table(content),
             None => content.species(Species::Type(actor.true_type())),
         }
     }

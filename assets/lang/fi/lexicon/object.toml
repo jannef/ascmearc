@@ -421,6 +421,7 @@ potion_of_mana = "mana|juoma/10"
 potion_of_might = { word = "voima|juoma/10", forms = { material = "lasinen" } }
 potion_of_moths_eyes = { word = "koinsilmien juoma/10", forms = { material = "lasinen" } }
 potion_of_owls_eyes = { word = "pöllönsilmien juoma/10", forms = { material = "lasinen" } }
+potion_of_polymorph = { word = "muodonmuutos|juoma/10", forms = { material = "lasinen" } }
 potion_of_presence = { word = "karisma|juoma/10", forms = { material = "lasinen" } }
 potion_of_proofing = { word = "myrkynkesto|juoma/10", forms = { material = "lasinen" } }
 potion_of_quickness = { word = "nopeus|juoma/10", forms = { material = "lasinen" } }

@@ -261,6 +261,7 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             "pit",
             "alarm",
             "teleport",
+            "polymorph",
             "rigged_arrows",
             "rigged_stakes",
             "rigged_pit"

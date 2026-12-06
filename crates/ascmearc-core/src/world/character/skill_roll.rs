@@ -73,7 +73,7 @@ pub fn roll_count(content: &Content, player: &Actor, character: Option<&Characte
     let (base, race) = match character {
         Some(c) => (
             content.skill_rolls().base,
-            c.spec.race(content).map_or(0, |race| race.rolls),
+            c.table(content).map_or(0, |race| race.rolls),
         ),
         None => (0, 0),
     };
@@ -145,7 +145,7 @@ pub fn skill_roll(
     trained: Trained,
 ) -> SkillRoll {
     let class = character.and_then(|c| c.spec.class(content).ok());
-    let race = character.and_then(|c| c.spec.race(content).ok());
+    let race = character.and_then(|c| c.table(content));
     let rules = content.skill_rolls();
     let (classes, trade, trains, racial, auto_at, gain) = match skill {
         SkillRef::Skill(id) => {

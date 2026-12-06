@@ -89,6 +89,7 @@ strain_under_load = { text = "Ponnistelet kuormasi alla.", of = "7ca7f8" }
 take_off = { text = "Riisut {what:counted_acc}.", of = "718e47" }
 # `what`: the item just identified.
 this_is = { text = "Tämä on {what:counted}!", of = "a5ba8c" }
+too_heavy_now = { text = "Et enää jaksa kantaa {what:counted_par}, ja päästät irti.", of = "c7e69e" }
 # A heavy hall the player would be overloaded in.
 too_much_to_go_in = { text = "Kannat liikaa mennäksesi sinne.", of = "0dc21e" }
 too_much_to_move = { text = "Kannat liikaa voidaksesi liikkua.", of = "05e980" }

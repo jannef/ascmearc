@@ -51,7 +51,7 @@ drink it (see [Stats](stats.md)): the body remembers the draught.
 
 ### Utility potions
 
-Four potions do one useful thing at once:
+Five potions do one thing at once:
 
 - The **potion of sustenance** feeds you as a [food ration](food.md) does, 1500
   [nutrition](hunger.md#how-hungry-you-are), but never leaves you Bloated: what would go past
@@ -65,6 +65,9 @@ Four potions do one useful thing at once:
   [teleport trap](traps.md#trap-teleport) does: anywhere, in sight or not, near danger or far
   from it. On the [overworld](overworld.md) it does nothing, and on a level where
   [teleports fail](doors.md#levels-where-teleports-fail) it fails.
+- The **potion of polymorph** changes your race for good, to one drawn at random among those you
+  are not, as a [polymorph trap](traps.md#trap-polymorph) does (see [A change for
+  good](polymorph.md#a-change-for-good)).
 - The **potion of clear head** ends at once what clouds the mind or numbs the body:
   [Frightened](status-list.md#status-frightened), [Drowsy](status-list.md#status-drowsy),
   [Sluggish](status-list.md#status-sluggish), [Stunned](status-list.md#status-stunned),

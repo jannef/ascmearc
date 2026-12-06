@@ -229,13 +229,15 @@ impl CharacterScreen {
             ),
         };
         let identity = view.character().map_or(Vec::new(), |c| {
-            let spec = &c.spec;
             vec![
-                (
-                    ui(T::RACE),
-                    (spec.race(content))
-                        .map_or(spec.race.clone(), |r| label(content.race_phrase(&r.id))),
-                ),
+                (ui(T::RACE), {
+                    // Their species: a creature type's for one changed into it for good.
+                    let id = c.species_id(content);
+                    match content.is_species(&id) {
+                        true => label(content.species_phrase(&id)),
+                        false => id,
+                    }
+                }),
                 (ui(T::GENDER), gender_text(c)),
                 (ui(T::CLASS), label(c.class_arg(content))),
             ]

@@ -25,7 +25,9 @@ move."; `creature_steps` makes an overloaded creature wait). `World::apply` says
 (`burden_news`) right after the player's action. Presentation reads `PerceptionView::own_load`:
 the status bar (`Burdened`/`Strained`/`Overloaded` after the HP, priority 1), the inventory
 (72 wide; `Carrying 28.4 kg (burdened)` and the thresholds line, `character_screen::thresholds`)
-and the character screen.
+and the character screen. A change of species (`world/character/polymorph.rs`) drops the
+heaviest stack, the first of equal ones, until `carried` is within `limit`
+(docs/dev/character-creation.md "A change of species").
 
 Talents touch burden through one line (#1198; `docs/dev/progression.md` "The burden line"):
 Pack mule, Porter, Beast of burden, each needing the one before. Their effects are read in one
