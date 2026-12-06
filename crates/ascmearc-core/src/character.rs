@@ -789,9 +789,10 @@ mod tests {
                  stats = {{ strength = 4, dexterity = -2 }}\npotential = {{ strength = 3 }}\n"
             ),
         );
-        // The wizard's raced rows name every race (#3113): the giant starts as a human does.
+        // The raced rows (the wizard's, #3113; the bard's, #3135) name every race: the giant
+        // starts as a human does.
         files.edit_table("classes", |text| {
-            text.replace("races = [\"human\"]", "races = [\"human\", \"giant\"]")
+            text.replace("races = [\"human\"", "races = [\"human\", \"giant\"")
         });
         files.insert(
             "data/classes/99-brute.toml",
@@ -1542,6 +1543,20 @@ mod tests {
             checked += 1;
         }
         assert!(checked > 0, "some race's spell is of another school");
+    }
+
+    /// A bard starts trained in its race's spell's school and no other school: one school, no
+    /// Evocation beside it (the bard design §4, #3135).
+    #[test]
+    fn a_bard_starts_trained_in_its_spells_school_alone() {
+        let content = content();
+        let bard = content.class("bard").expect("bard");
+        for race in &content.races().list {
+            let (school, _) = bard.school(&content, &race.id).expect("a school");
+            let start = start(&content, &format!("{},female,bard", race.id), 7);
+            let wanted = BTreeSet::from([content.skill(school).id.clone()]);
+            assert_eq!(schools(&content, &start), wanted, "{}", race.id);
+        }
     }
 
     /// A raced row's school is trained by the class's `school_dice`, added to what its `skills`

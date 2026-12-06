@@ -89,9 +89,6 @@ description = { text = "Työhön tehdyt kädet lyövät lujaa: teet enemmän vah
 [bile_spitting]
 description = { text = "Toinen, happamampi maha: voit sylkeä polttavaa sappea lyhyen matkan, mutta nälkä tulee aiemmin.", of = "1e8295" }
 
-[bind]
-description = { text = "Sido lähellä näkemäsi vihollinen paikalleen (loitsu, maksaa manaa): se ei pääse astumaan muutamaan toimeen, vaikka voi yhä lyödä.", of = "d117ac" }
-
 [blaze]
 description = { text = "Sinusta leimahtaa liekkejä, jotka polttavat kaikkia vierelläsi seisovia; sen jälkeen olet pitkään loppuun palanut. Tulen kaudella, suvikuusta hehkukuuhun, liekit palavat kuumemmin.", of = "ffb6a9" }
 
@@ -949,9 +946,6 @@ description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaks
 description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä kerran.", of = "a15934" }
 
 
-[sense_the_quick]
-description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): niiden sydämenlyönnit, suunnilleen paikannettuina.", of = "e018a3" }
-
 [serpent_stance]
 description = { text = "Osaat käärmeasennon, kiertyneen ja tarkan: iskusi osuvat useammin mutta hieman kevyemmin. Sitä taistellaan paljain käsin, ja siinä opit käärmetaistelun.", of = "fb8914" }
 
@@ -1138,9 +1132,6 @@ description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hi
 
 [thunder_throated]
 description = { text = "Myrsky rinnassasi: voit puhaltaa pitkän salamanräsähdyksen, ja salama vaivaa sinua vähemmän.", of = "55eec9" }
-
-[thunderclap]
-description = { text = "Ukkosen jyrähdys ympärilläsi (maksaa manaa): kaikki vierelläsi horjuvat, sinä myös, ja koko taso kuulee sen.", of = "296dbf" }
 
 [tidal]
 description = { text = "Henkesi voima palaa kuin vuorovesi: mana palaa sinulle nopeammin.", of = "338f52" }

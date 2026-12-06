@@ -150,9 +150,9 @@ fn the_three_tables_come_with_the_levels() {
     reach(&mut t, 18);
     assert!(said(&t).contains(&"You gain Evasion.".to_string()));
     let mut b = world("bard");
-    assert_eq!(class_rows(&b), ["Mend"]);
+    assert_eq!(class_rows(&b), ["Phantasm"]);
     reach(&mut b, 6);
-    assert_eq!(class_rows(&b), ["Mend", "Practised feint"]);
+    assert_eq!(class_rows(&b), ["Phantasm", "Practised feint"]);
     let restored = World::from_state(b.content().clone(), b.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&b));
 }
