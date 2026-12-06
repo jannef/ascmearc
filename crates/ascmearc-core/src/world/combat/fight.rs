@@ -1682,7 +1682,7 @@ impl World {
             .offence
             .kick_back
         {
-            self.knock_back(target, dir, struck, None, events);
+            self.knock_back(target, dir, struck, super::knockback::Knock::PACE, events);
         }
     }
 

@@ -223,4 +223,5 @@ Part of the design document; the index is [`specification.md`](../specification.
 - They work only through what the actor fights with.
 - Triggered abilities fire by themselves on one combat event each, are free, and never draw when no one qualifies.
 - Actives are used from the abilities menu, paid in stamina and a share of the action's time, one per action. Creatures use no actives.
+- A knockback drives the foe it hits back up to 10 cells, one at a time. One stopped short by a wall or another creature may be slammed: damage for every cell it did not travel, doubled on a critical. One that is planted or rooted is not moved.
 - Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a value threshold or a chance.

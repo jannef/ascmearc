@@ -1,14 +1,17 @@
-//! A unique shield's Plant power (#2132, the Eorðfæst; docs/dev/magic-items.md "Unique items"):
-//! its bearer is planted by each of their turns that ends in the cell it began in.
+//! A unique shield's Plant power (#2132, the Eorðfæst; docs/dev/magic-items.md "Unique items"),
+//! and a stance's `plant` (#3015, `data/stances.toml`, held while it is fought in,
+//! `Actor::fought_as`): its bearer is planted by each of their turns that ends in the cell it
+//! began in.
 //!
 //! - **The count** ([`Actor::planted`], saved, left out for everyone who bears no such shield):
 //!   the cell the bearer stood in as their last turn ended and how many turns in a row ended
 //!   there. Kept where every actor's action ends (`schedule.rs::run_turn`, beside
 //!   `spend_actions`): a turn that ends in the same cell adds one (an attack, a wait, a cast, a
 //!   shot, a drink: anything but a step); a turn that ends anywhere else (a step, a teleport, a
-//!   swap) sets it to 0 there. Put the shield down and the count is gone.
-//! - **Protection** ([`Actor::planted_protection`]): the count times the power's `per_turn`, with
-//!   no cap, added where Protection is summed (`Actor::protection_plus`).
+//!   swap) sets it to 0 there. Put the shield down (or leave the stance) and the count is gone.
+//! - **Protection** ([`Actor::planted_protection`]): the count times the power's `per_turn` and
+//!   the stance's `plant` together, with no cap, added where Protection is summed
+//!   (`Actor::protection_plus`).
 //! - **Standing fast** ([`World::stands_fast`]: planted by 1 or more): never driven from its cell
 //!   (`World::drive_back`: a knockback, a shove, a spell's push), the player told "You stand
 //!   fast."; and never caught flat-footed for being unaware of the attacker
@@ -28,12 +31,21 @@ pub struct Planted {
 }
 
 impl Actor {
-    /// The Protection each planted turn adds, if a unique item it wears has the Plant power.
+    /// The Protection each planted turn adds, if a unique item it wears has the Plant power or
+    /// the stance it fights in plants (both add).
     fn plant_power(&self, content: &Content) -> Option<u8> {
-        crate::magic::worn_powers(&self.inventory, &self.equipment, content).find_map(|p| match p {
-            Power::Plant { per_turn } => Some(*per_turn),
-            _ => None,
-        })
+        let worn =
+            (crate::magic::worn_powers(&self.inventory, &self.equipment, content)).find_map(|p| {
+                match p {
+                    Power::Plant { per_turn } => Some(*per_turn),
+                    _ => None,
+                }
+            });
+        let stance = content.stances().get(self.fought_as(content)).plant;
+        match (worn, stance) {
+            (None, 0) => None,
+            (worn, stance) => Some(worn.unwrap_or(0).saturating_add(stance)),
+        }
     }
 
     /// The Protection its planted shield gives now: its turns planted times the power's

@@ -27,6 +27,12 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"gust\"\nname = \"Gust\"\n\
                        energy = { action = \"melee\", percent = 100 }\n\
                        systems = [\"weapon_abilities\", \"styles\", \"stamina\"]\n\
                        [weapon_ability.effect]\nkind = \"knockback\"\ncells = 1\n";
+/// The style's flurry (#3015, N5): a free blow that strikes twice with bare hands.
+const FLURRY: &str = "[[weapon_ability]]\nid = \"gale\"\nname = \"Gale\"\n\
+                      description = \"Blows like a gale.\"\nskills = [\"wind_style\"]\n\
+                      value = 1\nkind = \"triggered\"\n\
+                      systems = [\"weapon_abilities\", \"styles\", \"free_blows\"]\n\
+                      [weapon_ability.effect]\nkind = \"free_blow\"\ntrigger = \"flurry\"\n";
 const TALENT: &str = "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
                       description = \"You know the wind stance.\"\n\
                       effects = [{ kind = \"stance\", stance = \"wind\" }]\n\
@@ -37,6 +43,7 @@ fn files() -> ContentFiles {
     files.edit_table("stances", |text| format!("{text}{STANCE}"));
     files.edit_table("weapon_skills", |text| format!("{text}{STYLE}"));
     files.insert("data/weapon_abilities/gust.toml", ABILITY);
+    files.insert("data/weapon_abilities/gale.toml", FLURRY);
     files.insert("data/talents/wind_stance.toml", TALENT);
     files
 }
@@ -162,6 +169,31 @@ fn the_stance_trades_as_neutral_with_a_weapon_its_style_does_not_list() {
 fn the_stance_trades_as_itself_with_its_styles_weapons() {
     let w = bare(wind());
     assert_eq!(w.state().player().fought_as(w.content()), wind());
+}
+
+/// Whether the player's blow at a kobold beside them brings a second (the flurry's), with the
+/// wind style at 1 (its flurry held).
+fn strikes_twice(mut w: World) -> bool {
+    let trained = Trained { value: 1, marks: 0 };
+    w.player_mut()
+        .weapon_skills
+        .set(skill("wind_style"), trained);
+    let at = w.state().player().pos.step(Dir::E);
+    run(&mut w, &format!("summon:kobold@{},{}", at.x, at.y));
+    let level = &w.state().current().record.id;
+    let kobold = w.state().actor_at(level, at).expect("the kobold").id;
+    let player = w.player_id();
+    w.flurry(player, kobold, &mut Vec::new()).is_some()
+}
+
+#[test]
+fn the_flurry_strikes_twice_in_its_style() {
+    assert!(strikes_twice(bare(wind())));
+}
+
+#[test]
+fn the_flurry_strikes_once_outside_its_style() {
+    assert!(!strikes_twice(bare(Neutral)));
 }
 
 #[test]

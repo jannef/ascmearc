@@ -829,7 +829,9 @@ id on another rarity than unique, and a unique without its id.
   `world/combat/plant.rs`): `Actor::planted` (`Planted { at, turns }`, saved, `None` and left
   out for anyone without the power) is kept by `World::plant_turn` after each actor's action in
   `run_turn` (beside `spend_actions`): ended in `at`, one more turn; elsewhere, 0 at the new
-  cell; without the power, `None`. `Actor::planted_protection` (turns × `per_turn`, no cap) is
+  cell; without the power, `None`. A stance's `plant` (`data/stances.toml`, #3015) plants as the
+  power does while the stance is fought in (`Actor::fought_as`), the two adding up
+  (`Actor::plant_power`). `Actor::planted_protection` (turns × `per_turn`, no cap) is
   added in `Actor::protection_plus`. `World::stands_fast` (planted by 1 or more) refuses
   `World::drive_back` (every push: knockback, a shove, a spell's push; "You stand fast.",
   `uniques.stand_fast`, to the player) and drops `unaware` in `World::flat_footed` (a

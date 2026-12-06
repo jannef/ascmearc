@@ -235,3 +235,7 @@ anything. `frenzy.rs::stance_refused` says its `StanceRefusal::said` line;
 `StanceRefusal::reason` the menu shows (`docs/dev/screens.md`). A held martial stance is not
 dropped when the weapons change. Tests: `world/combat/stance_menu_tests.rs`, the craving's in
 `craving_rows_tests.rs`.
+
+A stance's `plant` (#3015) plants the one fighting in it as a Plant power does: Protection for
+each turn ending in place, and standing fast once planted (`world/combat/plant.rs`,
+`docs/dev/magic-items.md`). Tests: `world/combat/plant_tests.rs`, on a fixture stance.
