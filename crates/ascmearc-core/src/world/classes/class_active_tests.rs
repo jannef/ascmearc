@@ -36,6 +36,13 @@ pub(in crate::world) fn world(class: &str) -> World {
     let max = w.state.player().max_hp(w.content());
     w.player_mut().hp = max;
     crate::test_support::profess(&mut w, "mynster");
+    if class == "paladin" {
+        // Smite, Lay on hands, and Holy wrath are the Mynster's gifts now (#3115), no longer
+        // the paladin's table's: these tests' paladin holds them all, said nothing.
+        let mynster = w.content().faiths().id("mynster").expect("the Mynster");
+        w.give_gifts(mynster, crate::content::Standing::Chosen);
+        w.notes.clear();
+    }
     w
 }
 

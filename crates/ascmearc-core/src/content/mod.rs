@@ -384,7 +384,7 @@ pub use experience::{
     Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
-pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Listens};
+pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
 pub use familiar::FamiliarRules;
 pub use feint::FeintRules;
 pub use files::ContentFiles;
@@ -1238,6 +1238,7 @@ impl Content {
         content.talents = book;
         content.talents.check_free_picks()?;
         content.check_class_tables()?;
+        content.check_gifts()?;
         // Weapon abilities (the combat progression design §4) name weapon skills, statuses,
         // damage types, and the talent table's systems.
         content.weapon_abilities =

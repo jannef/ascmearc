@@ -351,8 +351,9 @@ cases! {
         character: Some("human,male,paladin"),
         // Seed 12: a Unicorn-born paladin (#272: Good, and a Birth sign gift in the menu).
         seed: Some(12),
-        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
-        actions: "profess:mynster xp:66667 levelup:auto use:lay_on_hands",
+        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless), and
+        // blessed by it: Smite and Lay on hands are its gifts (#3115).
+        actions: "profess:mynster piety:750 xp:66667 levelup:auto use:lay_on_hands",
         screen: Some("abilities"),
         ..BASE
     },
