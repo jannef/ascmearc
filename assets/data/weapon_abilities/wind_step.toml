@@ -1,0 +1,14 @@
+[[weapon_ability]]
+id = "wind_step"
+name = "Step of the wind"
+description = "Gather yourself like a gust of wind: your next action is quick, at half its time."
+skills = ["wind_style"]
+value = 40
+kind = "active"
+aim = "nothing"
+stamina = 2
+energy = { action = "hold_back", percent = 20 }
+systems = ["weapon_abilities", "styles", "stamina", "speed"]
+[weapon_ability.effect]
+kind = "buff"
+status = "light_footed"

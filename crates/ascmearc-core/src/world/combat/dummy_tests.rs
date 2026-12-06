@@ -144,13 +144,19 @@ fn a_hit_at_a_dummy_pays_no_experience() {
 fn a_blow_at_a_dummy_brings_skill_and_style_to_value_20_and_says_so_once_each() {
     let mut w = town();
     at_the_post(&mut w, Rolled::Hit);
-    // Bare-handed: unarmed fighting and the brawler's style at 19, a mark short of a roll each:
-    // the roll adds at least 1, and may pass 20 a little (#2840).
+    // Bare-handed in the stone stance: unarmed fighting and the Stone style at 19, a mark short
+    // of a roll each: the roll adds at least 1, and may pass 20 a little (#2840).
+    let stone = w
+        .content()
+        .stances()
+        .find("stone")
+        .expect("the stone stance");
+    w.player_mut().stance = stone;
     nearly(&mut w, "unarmed", 19);
-    nearly(&mut w, "brawler", 19);
+    nearly(&mut w, "stone_style", 19);
     act(&mut w, "move:S");
     assert!(value(&w, "unarmed") >= 20, "value 20 reached");
-    assert!(value(&w, "brawler") >= 20);
+    assert!(value(&w, "stone_style") >= 20);
     let log = w.messages();
     let learned = (log.iter()).filter(|m| m.text.contains(super::dummy::LEARNED_ALL));
     assert_eq!(learned.count(), 2, "said once for each");

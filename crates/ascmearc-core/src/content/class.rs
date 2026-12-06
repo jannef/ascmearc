@@ -848,7 +848,7 @@ mod tests {
         assert!(wizard.styles.is_empty() && wizard.style_choice.is_empty());
         let text = format!(
             "{ONE}styles = {{ staff_fighter = 10 }}\n\
-             style_choice = [{{ duelist = \"1d11+9\" }}, {{ brawler = 10 }}]\n"
+             style_choice = [{{ duelist = \"1d11+9\" }}, {{ great_weapon = 10 }}]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
         assert_eq!(wizard.styles.len(), 1);

@@ -1,0 +1,13 @@
+[[weapon_ability]]
+id = "vital_point"
+name = "Vital point"
+description = "Strike a nerve with your fingertips: if the blow lands, it is a critical."
+skills = ["serpent_style"]
+value = 70
+kind = "active"
+aim = "direction"
+stamina = 4
+energy = { action = "melee", percent = 100 }
+systems = ["weapon_abilities", "styles", "stamina", "combat"]
+[weapon_ability.effect]
+kind = "sure_critical"

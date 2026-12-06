@@ -2,7 +2,7 @@
 id = "riposte"
 name = "Riposte"
 description = "A blow you parry earns a blow back once the attack is over."
-skills = ["duelist"]
+skills = ["duelist", "river_style"]
 value = 40
 kind = "triggered"
 systems = ["weapon_abilities", "styles", "free_blows"]

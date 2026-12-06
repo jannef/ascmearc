@@ -1,0 +1,16 @@
+[[weapon_ability]]
+id = "mountain_breaker"
+name = "Mountain breaker"
+description = "A blow that would move a mountain: if it lands, the foe is hurled far back, and slammed hard into whatever stops it, and staggered."
+skills = ["stone_style"]
+value = 100
+kind = "active"
+aim = "direction"
+stamina = 6
+energy = { action = "melee", percent = 150 }
+systems = ["weapon_abilities", "styles", "stamina", "status"]
+[weapon_ability.effect]
+kind = "knockback"
+cells = 10
+slam = "1d6"
+status = "staggered"

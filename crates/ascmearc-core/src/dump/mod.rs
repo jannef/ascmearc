@@ -408,8 +408,8 @@ mod tests {
     #[test]
     fn weapon_skills_show_the_players_values_and_progress_and_actors_show_everyones() {
         // The showcase thief: daggers 20, thrown 10, and light armour 10 from the class, and (the
-        // seed's pick) Duelist 10. With nothing in their hands they fight as a brawler, a style they do not
-        // hold yet: not listed (#2840).
+        // seed's pick) Duelist 10. With nothing in their hands and in no martial stance they fight in no
+        // style.
         let mut world = showcase();
         let rows = layer_rows(&world, Layer::WeaponSkills);
         assert_eq!(
@@ -449,7 +449,7 @@ mod tests {
         assert_eq!(value["weapon_skills"]["daggers"]["progress"], 40);
         assert!(value["weapon_skills"]["bows"].is_null(), "not held");
         assert_eq!(value["weapon_skills"]["duelist"]["value"], 10);
-        assert_eq!(value["styles_in_use"], json!(["brawler"]));
+        assert_eq!(value["styles_in_use"], json!([]));
         assert!(!Layer::WeaponSkills.is_dev_only());
     }
 

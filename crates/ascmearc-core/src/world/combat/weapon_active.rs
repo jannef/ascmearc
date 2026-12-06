@@ -42,9 +42,10 @@ use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 pub(super) enum Stopped {
     /// It holds its ground: rooted, planted, or gone (or the run is over).
     Held,
-    /// A wall or a body is in the way: what a knockback slams it into.
+    /// A body or something solid is in the way (a wall, a closed door, a fixture, the level's
+    /// edge): what a knockback slams it into.
     Hard,
-    /// A trap or ice is in the way.
+    /// A trap, ice, or a brink (deep water, lava, open air: `TerrainDef::is_soft_stop`).
     Soft,
 }
 
@@ -402,11 +403,15 @@ impl World {
         }
         let to = from.step(dir);
         let level = self.state.current();
-        // A wall or a body stops it hard; a trap or ice only stops it.
-        if !level.is_walkable(&self.content, to)
-            || self.state.actor_at(&level.record.id, to).is_some()
-        {
+        // A body or anything solid stops it hard (a wall, a closed door, a fixture, the level's
+        // edge); deep water, lava, or open air stops it at the brink, as a trap or ice does.
+        if self.state.actor_at(&level.record.id, to).is_some() {
             return Err(Stopped::Hard);
+        }
+        if !level.is_walkable(&self.content, to) {
+            let soft =
+                (level.terrain.get(to)).is_some_and(|t| self.content.terrain(*t).is_soft_stop());
+            return Err(if soft { Stopped::Soft } else { Stopped::Hard });
         }
         if level.traps.contains_key(&to) || level.ice_at(to).is_some() {
             return Err(Stopped::Soft);

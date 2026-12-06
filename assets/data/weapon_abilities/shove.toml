@@ -1,0 +1,14 @@
+[[weapon_ability]]
+id = "shove"
+name = "Shove"
+description = "Plant your feet and shove a foe with your bare hands: if it lands, the foe is pushed back a pace."
+skills = ["stone_style"]
+value = 40
+kind = "active"
+aim = "direction"
+stamina = 2
+energy = { action = "melee", percent = 100 }
+systems = ["weapon_abilities", "styles", "stamina"]
+[weapon_ability.effect]
+kind = "knockback"
+cells = 1

@@ -56,6 +56,8 @@ map = '''
 "@" = {{ terrain = "floor", spawn = "player" }}
 "r" = {{ terrain = "floor", creature = "wt_rock" }}
 "p" = {{ terrain = "floor", creature = "wt_post" }}
+"~" = {{ terrain = "deep_water" }}
+"=" = {{ terrain = "lava" }}
 "##
     )
 }
@@ -160,6 +162,25 @@ fn critical_drive(map: &str, cells: usize) -> (i32, i32) {
     let slam = slam_of(&w, post, cells);
     drive(&mut w);
     (lost_hp(&w, post), slam)
+}
+
+#[test]
+fn a_knockback_toward_deep_water_stops_at_the_brink_with_no_slam() {
+    // Driven a cell, the water stops it with two cells left: a soft stop, nothing to slam into.
+    let mut w = world("######\n#@r.~#\n######\n");
+    let post = rigged(&mut w, Rolled::Hit);
+    drive(&mut w);
+    assert_eq!(w.state.actors[&post].pos.x, 3);
+    assert_eq!(lost_hp(&w, post), 0);
+}
+
+#[test]
+fn a_knockback_toward_lava_stops_at_the_brink_with_no_slam() {
+    let mut w = world("######\n#@r.=#\n######\n");
+    let post = rigged(&mut w, Rolled::Hit);
+    drive(&mut w);
+    assert_eq!(w.state.actors[&post].pos.x, 3);
+    assert_eq!(lost_hp(&w, post), 0);
 }
 
 #[test]

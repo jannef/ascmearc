@@ -1,0 +1,11 @@
+[[talent]]
+id = "stone_stance"
+name = "Stone stance"
+tree = "might"
+description = "You know the stone stance, rooted like a boulder: you strike harder and stand fast, hardening as you hold your ground, but you are easier to hit. It is fought with bare hands, and in it you learn the Stone style, which drives foes back."
+needs = { weapon_skills = { unarmed = 20 } }
+effects = [
+    { kind = "stance", stance = "stone" },
+    { kind = "weapon_values", to = 1, skills = ["stone_style"] },
+]
+systems = ["stances", "styles"]

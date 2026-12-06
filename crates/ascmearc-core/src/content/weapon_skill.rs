@@ -1374,7 +1374,7 @@ mod tests {
             style(Grip::WeaponAndShield, &["maces"]),
             Some("sword_and_board")
         );
-        assert_eq!(style(Grip::Unarmed, &[]), Some("brawler"));
+        assert_eq!(style(Grip::Unarmed, &[]), None, "only a martial stance's");
         for launcher in ["bows", "crossbows", "slings"] {
             assert_eq!(style(Grip::Launcher, &[launcher]), Some("marksman"));
         }
