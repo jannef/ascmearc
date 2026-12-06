@@ -1,10 +1,10 @@
-//! Rigging traps (#1423, the craftsperson design §7.6): the
-//! craftsperson's Trapwright rigs a tripwire, stakes, or a pitfall beside them; the refusals,
+//! Rigging traps (#1423, the craftsperson design §7.6; Disable device's since #3125): one
+//! trained in Disable device rigs a tripwire, stakes, or a pitfall beside them; the refusals,
 //! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
 //! trap, the menu, saves and replays.
 
 use super::rigged::{natural_for, rig_naturals};
-use crate::ability::{Ability, Unavailable};
+use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{ClassActive, ContentFiles, Trap};
 use crate::object::Stack;
@@ -12,31 +12,25 @@ use crate::replay::Replay;
 use crate::test_support::{Rolled, builtin, rig, run, said as texts};
 use crate::world::*;
 
-/// A lit hall on the built-in content, the player at `@` as a human craftsperson with
-/// Trapwright, every score 10, born under no sign (no gift of theirs saves them); `r` a rat.
+/// A lit hall on the built-in content, the player at `@` as a human craftsperson trained in
+/// Disable device, every score 10, born under no sign (no gift of theirs saves them); `r` a rat.
 fn world(map: &str) -> World {
     world_with(map, true)
 }
 
-/// [`world`], with or without Trapwright.
-fn world_with(map: &str, trapwright: bool) -> World {
-    world_as(map, trapwright, "human", "craftsperson")
+/// [`world`], trained in Disable device (`trained`) or not.
+fn world_with(map: &str, trained: bool) -> World {
+    world_as(map, trained, "human", "craftsperson")
 }
 
 /// [`world_with`] as a character of `race` and `class`.
-fn world_as(map: &str, trapwright: bool, race: &str, class: &str) -> World {
-    world_asking(map, trapwright, race, class, None)
+fn world_as(map: &str, trained: bool, race: &str, class: &str) -> World {
+    world_asking(map, trained, race, class, None)
 }
 
 /// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
-fn world_asking(
-    map: &str,
-    trapwright: bool,
-    race: &str,
-    class: &str,
-    asking: Option<&str>,
-) -> World {
+fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Option<&str>) -> World {
     let mut files = ContentFiles::builtin();
     files.remove("data/hunger.toml");
     if let Some(object) = asking {
@@ -66,8 +60,12 @@ fn world_asking(
     let mut state = w.state().clone();
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content, state).expect("restores");
-    if trapwright {
-        w.player_mut().talents.take("trapwright", None);
+    if trained {
+        let disable = w
+            .content
+            .skill_id("disable_device")
+            .expect("disable_device");
+        w.player_mut().skills.add(disable, 10);
     }
     w.player_mut().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(10),
@@ -117,7 +115,7 @@ fn rig_check(w: &mut World, rig: &str, margin: i32) {
         .find(|r| r.id == rig)
         .expect(rig)
         .time;
-    let modifier = w.craft_check(rules.stat, rules.skill);
+    let modifier = w.rig_modifier();
     let natural = natural_for(margin, modifier, rules.difficulty(def));
     rig_naturals(w, time.as_seconds(), "rig/player", [natural]);
 }
@@ -181,23 +179,34 @@ fn said_line(w: &World, text: &str) -> bool {
     texts(w).iter().any(|t| t.contains(text))
 }
 
-/// A kobold of any class rigs from level 1, by the Trapwright their race grants.
+/// Rigging is Disable device's (#3125): one trained in it rigs, whatever their class.
+#[test]
+fn one_trained_in_disable_device_may_rig() {
+    let mut w = world_as(HALL, true, "human", "warrior");
+    carry(&mut w, "arrow", 3);
+    rigged(&mut w, "tripwire", "E");
+    assert!(w.state.current().traps[&EAST].rigged);
+}
+
+/// One untrained in Disable device rigs nothing: no rig is listed, and none is rigged; a
+/// craftsperson of level 25 too, the class's level table giving no rigging.
+#[test]
+fn one_untrained_may_not() {
+    let mut w = world_as(HALL, false, "human", "craftsperson");
+    w.grant_class(25, false);
+    carry(&mut w, "arrow", 3);
+    assert!(w.perception().rigs().is_empty());
+    run(&mut w, "rig:tripwire:E");
+    assert!(w.state.current().traps.is_empty());
+}
+
+/// A kobold of any class rigs from level 1, by the Disable device their race trains.
 #[test]
 fn a_kobold_warrior_rigs_a_tripwire() {
     let mut w = world_as(HALL, false, "kobold", "warrior");
     carry(&mut w, "arrow", 3);
     rigged(&mut w, "tripwire", "E");
     assert!(w.state.current().traps[&EAST].rigged);
-}
-
-/// A human warrior has no Trapwright: no rig is listed, and none is rigged.
-#[test]
-fn a_human_warrior_cannot_rig() {
-    let mut human = world_as(HALL, false, "human", "warrior");
-    carry(&mut human, "arrow", 3);
-    assert!(human.perception().rigs().is_empty());
-    run(&mut human, "rig:tripwire:E");
-    assert!(human.state.current().traps.is_empty());
 }
 
 #[test]
@@ -397,23 +406,24 @@ fn refusals_take_no_time() {
 }
 
 #[test]
-fn without_the_talent_or_the_rigs_it_is_refused() {
+fn untrained_it_is_refused() {
     let mut w = world_with(HALL, false);
     carry(&mut w, "arrow", 3);
     run(&mut w, "rig:tripwire:E");
     assert_eq!(last(&w), "You have no such ability.");
-    assert!(w.perception().rigs().is_empty());
-    // Without `rigs.toml`: not usable yet.
+}
+
+/// Without `rigs.toml` nobody rigs, trained or not.
+#[test]
+fn without_the_rigs_nobody_rigs() {
     let mut files = ContentFiles::builtin();
     files.remove("data/rigs.toml");
     let content = Arc::new(Content::load(&files).expect("content"));
     let me = World::new(content.clone(), "showcase", None).expect("world");
     let mut actor = me.state.player().clone();
-    actor.talents.take("trapwright", None);
-    assert_eq!(
-        Ability::Class(ClassActive::Rig).unavailable(&actor, &content),
-        Some(Unavailable::NotYet)
-    );
+    let disable = content.skill_id("disable_device").expect("disable_device");
+    actor.skills.add(disable, 10);
+    assert!(!Ability::Class(ClassActive::Rig).had_by(&actor, &content));
 }
 
 #[test]
@@ -422,7 +432,7 @@ fn the_menu_and_the_rig_list_say_what_is_lacking() {
     let view = w.perception();
     let own = (view.abilities().into_iter())
         .find(|a| a.ability == Ability::Class(ClassActive::Rig))
-        .expect("Trapwright in the menu");
+        .expect("Rig a trap in the menu");
     assert_eq!(own.unavailable, None);
     let rows = view.rigs();
     let words = |why: &crate::lang::MessageId| {
@@ -539,17 +549,16 @@ fn rigging_is_deterministic_and_saves() {
     assert_eq!(saved.state(), w.state());
 }
 
-/// A replay of a craftsperson of the showcase raised to Trapwright, rigging, replays to the same
-/// hash.
+/// A replay of a kobold of the showcase rigging (trained in Disable device by their race)
+/// replays to the same hash.
 #[test]
 fn rigging_replays() {
     let content = builtin();
-    let spec: crate::character::CharacterSpec =
-        "human,male,craftsperson".parse().expect("a character");
+    let spec: crate::character::CharacterSpec = "kobold,male,warrior".parse().expect("a character");
     let mut w =
         World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "xp:3000000 levelup:auto rig:pitfall:N rig:stakes:S use:trapwright";
+    let actions = "rig:pitfall:N rig:stakes:S use:rig";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
@@ -571,25 +580,26 @@ fn a_rigs_own_difficulty_overrides_the_files() {
     assert_eq!(rules.difficulty(&own), rules.difficulty + 5);
 }
 
-/// A mark on the rigs' skill for every attempt, a failed one too.
+/// A mark on the rigs' skill (Disable device) for every attempt, a failed one too, by its rule
+/// for the rigs' `mark`: the training draws rigged to come up.
 #[test]
-fn a_failed_rig_marks_woodcraft() {
+fn a_failed_rig_marks_disable_device() {
     let mut w = world(HALL);
     carry(&mut w, "arrow", 3);
-    let woodcraft = w.content.skill_id("woodcraft").expect("woodcraft");
-    w.player_mut().skills.add(woodcraft, 10);
-    let marks = |w: &World| {
-        w.state
-            .player()
-            .skills
-            .get(woodcraft)
-            .map_or(0, |t| t.marks)
-    };
+    let disable = w
+        .content
+        .skill_id("disable_device")
+        .expect("disable_device");
+    let marks = |w: &World| (w.state.player().skills.get(disable)).map_or(0, |t| t.marks);
     let before = marks(&w);
     rig_check(&mut w, "tripwire", -1);
+    let rig = |w: &mut World| {
+        run(w, "rig:tripwire:E");
+    };
+    crate::test_support::rig_training(&mut w, rig, |d| d < 20);
     run(&mut w, "rig:tripwire:E");
     assert!(said_line(&w, "The rig will not hold."));
-    assert!(marks(&w) > before, "a failed rig marks Woodcraft");
+    assert!(marks(&w) > before, "a failed rig marks Disable device");
 }
 
 /// A rig's `difficulty` and the file's `stat` load, and a stat that is none is refused.

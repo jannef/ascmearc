@@ -1,5 +1,5 @@
-//! The rig list (#1423): what the
-//! craftsperson's Trapwright asks before it is used, opened from the abilities menu. The rigs
+//! The rig list (#1423): what Rig a
+//! trap (Disable device's) asks before it is used, opened from the abilities menu. The rigs
 //! (`PerceptionView::rigs`), in the one paged list, each row the rig's name, what it takes, and
 //! how long it takes at a normal pace in words; one the player lacks something for is greyed,
 //! with what is lacking. A letter on the page, or Enter on the `>` row, picks it, and the
@@ -159,12 +159,8 @@ mod tests {
     #[test]
     fn a_letter_picks_its_rig_and_a_lacking_one_stays() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
-        let spec: CharacterSpec = "human,female,craftsperson".parse().expect("a character");
-        let mut world =
-            World::with_character(content, "showcase", None, Some(&spec)).expect("world");
-        for action in ascmearc_core::action::parse_actions("xp:2000000 levelup:auto").unwrap() {
-            world.apply(&action);
-        }
+        let spec: CharacterSpec = "kobold,female,craftsperson".parse().expect("a character");
+        let world = World::with_character(content, "showcase", None, Some(&spec)).expect("world");
         let mut screen = RigScreen::new(Some(&world.perception()));
         screen.fit(100, 60);
         let ids: Vec<&str> = screen.rigs.iter().map(|r| r.id.as_str()).collect();

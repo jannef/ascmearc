@@ -1,6 +1,5 @@
-//! The martial talents (#1495): the warrior's, berserker's, ascetic's, and ranger's class actives
-//! and what changes them: Rage, War cry, Charge, the ascetic's strikes and steps,
-//! and Rapid shot. [`MartialEffect`] is the data (a talent's
+//! The martial talents (#1495): the warrior's, berserker's, and ascetic's class actives
+//! and what changes them: Rage, War cry, Charge, and the ascetic's strikes and steps. [`MartialEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
 //! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
 //! [`MartialMods::add`] here, its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one
@@ -57,13 +56,6 @@ pub enum MartialEffect {
     /// `resource`: stamina; `world/classes/ascetic.rs`). `name` is the abilities menu's, as the talent that
     /// carries it has a passive name of its own.
     Stillness { name: String, statuses: Vec<String> },
-    /// A shot it looses while it holds `cost` of `resource` spends them and takes `saving`
-    /// percent less time (Rapid shot, on Focus).
-    RapidShot {
-        resource: String,
-        cost: u16,
-        saving: u8,
-    },
     /// Each second blow of its flurry spends `cost` of `resource`; holding less, it strikes
     /// none (Flurry, on stamina).
     FlurryCost { resource: String, cost: u16 },
@@ -76,13 +68,12 @@ pub enum MartialEffect {
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 13] = [
+    pub const KINDS: [&'static str; 12] = [
         "catch_missiles",
         "charge",
         "flurry_cost",
         "quivering_palm",
         "rage",
-        "rapid_shot",
         "roundhouse",
         "stillness",
         "stunning_strike",
@@ -121,8 +112,6 @@ pub struct MartialMods {
     pub wind_step: Option<StatusId>,
     /// The active Stillness, if it has it: the statuses it ends.
     pub stillness: Option<Vec<StatusId>>,
-    /// Rapid shot's quicker shots on a resource, if it has it.
-    pub rapid_shot: Option<RapidShot>,
     /// What each second blow of its flurry costs, if anything (Flurry, on stamina).
     pub flurry_cost: Option<ResourceCost>,
     /// What a missile caught costs, if it catches them (Diamond soul, on stamina; `world/classes/ascetic.rs`).
@@ -179,19 +168,6 @@ impl MartialMods {
                 }
             }
             MartialEffect::Roundhouse => self.roundhouse = true,
-            MartialEffect::RapidShot {
-                resource,
-                cost,
-                saving,
-            } => {
-                if let Some(resource) = content.resource_id(&resource) {
-                    self.rapid_shot = Some(RapidShot {
-                        resource,
-                        cost,
-                        saving,
-                    });
-                }
-            }
             MartialEffect::FlurryCost { resource, cost } => {
                 if let Some(resource) = content.resource_id(&resource) {
                     self.flurry_cost = Some(ResourceCost {
@@ -215,15 +191,6 @@ impl MartialMods {
     pub fn rage_status(&self, content: &Content) -> Option<StatusId> {
         content.resource(self.rage?).status
     }
-}
-
-/// Rapid shot: a shot spends `cost` of `resource` (Focus), when there is
-/// that much, and takes `saving` percent less time.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RapidShot {
-    pub resource: ResourceId,
-    pub cost: u16,
-    pub saving: u8,
 }
 
 /// The active War cry: the status a roar leaves on the hostiles who

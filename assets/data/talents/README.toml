@@ -615,9 +615,6 @@
 #   trained_skills { value }      every skill it is trained in counts that much higher
 #   grants_resource { resource }  it holds that alternative resource (data/resources.toml) from
 #                                 the moment it has the talent, at its start, for good
-#   rapid_shot { resource, cost, saving }   a shot it looses while it holds `cost` of the
-#                                 resource spends them and takes `saving` percent (1 to 50) less
-#                                 time; with less, an ordinary shot
 #   flurry_cost { resource, cost }   each second blow of its flurry spends `cost` of the
 #                                 resource; with less, it strikes none
 #   catch_missiles { resource, cost }   a missile (a shot, a throw, a trap's) that would hit it
@@ -683,8 +680,6 @@
 #                                 `makeshift_anvil` for good; refused, no time, on the overworld,
 #                                 without an ingot, where the ground is not open, or where
 #                                 the anvil would cut the level's ways apart (#2671)
-#   rigs                          the active Trapwright: a trap rigged on a cell beside the player
-#                                 from what ../rigs.toml asks (`rig:tripwire:E`)
 #   make_do { seconds, difficulty }   the active Make do and mend (on a damaged stack carried,
 #                                 `use:make_do_and_mend:c`): after `seconds` of work, anywhere,
 #                                 a check by the stat of the profession that works its main

@@ -199,7 +199,7 @@ fg = "#b070e0"
 kind = "polymorph"
 charges = 1
 
-# Rigged traps (data/rigs.toml; the craftsperson's Trapwright): placed only by a rigger, known to
+# Rigged traps (data/rigs.toml; Disable device's Rig a trap): placed only by a rigger, known to
 # them, with the charges the rig gives. Their damage is their own, never grown by danger. Kept last,
 # so the traps above keep their ids.
 [[trap]]

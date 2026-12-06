@@ -113,7 +113,7 @@ cases! {
         actions: "xp:60000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
                   talent:hardy talent:healthy talent:unbowed talent:brawn talent:mighty_kick \
                   talent:light_step talent:opportunist talent:early_mastery talent:far_shot \
-                  talent:steady_hand talent:sworn_foe:beast talent:sworn_foe:construct \
+                  talent:treasure_hunter talent:sworn_foe:beast talent:sworn_foe:construct \
                   talent:sworn_foe:dragon talent:sworn_foe:drow talent:sworn_foe:duergar \
                   talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
                   talent:sworn_foe:giant",
@@ -150,19 +150,13 @@ cases! {
         screen: Some("scribe"),
         ..BASE
     },
-    // The craftsperson's Trapwright asks for a rig (#1423): each with what it takes and its
-    // time; a knife and a billet carried but no arrows or digging tool, so the tripwire and
-    // the pitfall greyed with what is lacking.
+    // Rig a trap asks for a rig (#1423; a kobold, trained in Disable device): each with what
+    // it takes; a knife carried but no arrows, billet, or digging tool, so each is greyed with
+    // what is lacking.
     rig_list: Case {
         name: "rig-list",
-        character: Some("human,female,craftsperson"),
-        actions: "xp:3000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
-                  talent:deep_lungs talent:hardy talent:healthy talent:unbowed talent:mighty_kick \
-                  talent:dodge talent:light_step talent:early_mastery talent:far_shot \
-                  talent:sworn_foe:beast talent:sworn_foe:construct talent:sworn_foe:dragon \
-                  talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
-                  talent:sworn_foe:fey talent:sworn_foe:fiend talent:sworn_foe:giant \
-                  talent:sworn_foe:goblin",
+        character: Some("kobold,female,craftsperson"),
+        run: true,
         screen: Some("rig"),
         ..BASE
     },
@@ -374,14 +368,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a k"),
+        keys: Some("a l"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a i"),
+        keys: Some("a j"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands used (all the mana held spent), so

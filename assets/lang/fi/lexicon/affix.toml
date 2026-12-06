@@ -69,7 +69,6 @@ of_siphoning = { word = "imeminen/38", forms = { gen = "imemisen", bare = "imemi
 of_slaying = { word = "surma/10", forms = { gen = "surman", bare = "surman", label = "Surman" } }
 of_spider_bane = { word = "hämähäkin|surma/10", forms = { gen = "hämähäkinsurman", bare = "hämähäkinsurman", label = "Hämähäkinsurman" } }
 of_spirit_bane = { word = "hengen|surma/10", forms = { gen = "hengensurman", bare = "hengensurman", label = "Hengensurman" } }
-of_steadiness = { word = "vakaus/40", forms = { gen = "vakauden", bare = "vakauden", label = "Vakauden" } }
 of_stealth = { word = "hiiviskely/2", forms = { gen = "hiiviskelyn", bare = "hiiviskelyn", label = "Hiiviskelyn" } }
 of_stillness = { word = "tyyneys/40", forms = { gen = "tyyneyden", bare = "tyyneyden", label = "Tyyneyden" } }
 of_sustenance = { word = "ravinto/1*J", forms = { gen = "ravinnon", bare = "ravinnon", label = "Ravinnon" } }

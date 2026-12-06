@@ -2,25 +2,25 @@
 
 Everyone has [hit points](hit-points.md#hit-points) and [mana](mana.md). Some characters also hold
 **resources** of their own: pools of points that a class or a talent gives them, such as a
-[berserker](class-berserker.md)'s [rage](rage.md) or a [ranger](class-ranger.md)'s
-[focus](#resource-focus). You may hold several at once, and each has its own rules:
+[berserker](class-berserker.md)'s [rage](rage.md) or a singer's
+[inspiration](#resource-inspiration). You may hold several at once, and each has its own rules:
 
 - Some **come back** by themselves over time, up to their maximum.
 - Some **wear off** over time, down to nothing.
 - Some **build up** from what you do: a kill, a blow that hits, a [critical](combat.md#criticals),
   being hit. A [sneak attack](sneak-attacks.md) builds nothing of its own.
 - Abilities may **spend** them. An ability that costs more than you have is greyed out in the
-  [abilities menu](abilities.md) ("not enough focus").
+  [abilities menu](abilities.md) ("not enough inspiration").
 - Some **end** when they run out: the resource is gone, and its bar with it, until something gives
   it to you again. Others stay with you, empty, and fill up again.
 
-While you hold a resource, the status bar shows it after your mana, as `Rage 7` or `Focus 7/10`
+While you hold a resource, the status bar shows it after your mana, as `Rage 7` or `Sta 7/10`
 (what you have, and for some your maximum). [Stamina](stances.md#stamina), which everyone holds,
 shows there only while it is below full. The [character screen](character.md) (`@`) gives each a
 row of its own.
 
-A resource that wears off while you [rest](resting.md) may run out before you wake. One that does
-not come back while resting waits for you to get up. Creatures never hold any resources.
+A resource that wears off while you [rest](resting.md) may run out before you wake. Creatures
+never hold any resources.
 
 Nothing converts between resources and mana: each is spent only by what asks for it.
 
@@ -31,7 +31,6 @@ Times below are given in base turns. A base turn is 6 seconds.
 Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
-- [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots.
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 
 Stamina is no one class's: every character holds it. The [ascetic](class-ascetic.md)'s tricks
@@ -78,7 +77,6 @@ which pool:
 - **Stamina:** every character, from the start.
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
-- **Focus:** a [ranger](class-ranger.md) from level 12.
 - **Inspiration:** anyone trained in [Music](skills.md#skill-music), a [bard](class-bard.md) from level 1.
 
 A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
@@ -88,9 +86,8 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 ## Talents on resources
 
-Three [talents](talents.md) change a resource. Only one who has the resource may take them, as a
+Two [talents](talents.md) change a resource. Only one who has the resource may take them, as a
 pick from its trees. Each is on its resource's page:
-[Battle trance](rage.md#the-rage-talents), [Inner calm](class-ascetic.md#abilities) (on stamina),
-and [Steady hand](focus.md#the-talent-on-it).
+[Battle trance](rage.md#the-rage-talents) and [Inner calm](class-ascetic.md#abilities) (on stamina).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

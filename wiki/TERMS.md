@@ -42,7 +42,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
-| A resource (Rage, Stamina, Focus, Inspiration) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `inspiration.md` | `resources.md#resource-focus`, `focus.md` |
+| A resource (Rage, Stamina, Inspiration) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `inspiration.md` | `resources.md#resource-inspiration`, `inspiration.md` |
 | The unholy (what holy wrath falls hardest on) | `class-paladin.md` | |
 | A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy`, `stances.md#stance-wind-stance` |
 | A stat | `stats.md#stat-NAME` | `stats.md#stat-toughness` |
@@ -162,7 +162,7 @@ above.
 | Healing spring | `altars-forges-springs.md#healing-springs` |
 | Trap, hidden trap, known trap | `traps.md#finding-traps` |
 | Disarming | `traps.md#disarming-traps` |
-| Rig, rigging, Trapwright, a rigged trap | `traps.md#rigging-traps` (the talent: `class-craftsperson.md#talent-trapwright`) |
+| Rig, rigging, Rig a trap, a rigged trap | `traps.md#rigging-traps` |
 | Searching, noticing in passing | `searching.md#how-to-search`, `searching.md#noticing-in-passing` |
 | **Objects** | |
 | Object, item class | `objects.md#what-an-object-is`, `objects.md#item-classes` |
@@ -382,7 +382,7 @@ above.
 | Forgetting a spell, a forgotten spell, ranks lost to a miscast | `miscasts.md#forgotten-spells` |
 | Wand, rod, charges | `wands-and-rods.md#wands`, `wands-and-rods.md#rods` |
 | Spell glow, buff, hex (as seen on a creature) | `spell-glow.md#spell-glow` |
-| Resource (Rage, Stamina, Focus, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
+| Resource (Rage, Stamina, Inspiration, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
 | **Creatures and people** | |
 | Creature, monster | `creatures.md` (a creature: its row) |
 | Faction, hostile, peaceful, the berserk, the loosed, the gates | `creatures.md#factions` |

@@ -18,6 +18,13 @@ touch = "evil_eye"
 # this gives them no scent of their own to hunt by.
 nose = 6
 
+# How a familiar spell's rung lifts the familiar it calls (#3105; a spell's `[spell.grows] count`
+# ladder, read at the cast, `world/magic/familiar_spell.rs`): `rung_grade` grades above the grade
+# its master's level gives, for each rung up to `graded_rungs`. The lift is kept on the familiar,
+# so it stands that far above its master's grade as she levels.
+rung_grade = 2
+graded_rungs = 2
+
 # The familiar spells' tiers, tier 1 first (`effect = { familiar = { tier = N } }` of a spell;
 # `world/magic/familiar_spell.rs`): what a cast of a tier calls when the familiar its caster
 # remembers is of another tier, or none. A familiar is called, not tamed: its kind need not be

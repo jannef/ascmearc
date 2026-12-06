@@ -2,8 +2,6 @@
 # bar's label ("Rage 7"), kept as short as English's.
 # `lacking` is a class active refused for too little of it, a sentence begun in lower case (`classes.lacking`).
 
-[resource.focus]
-short = { text = "Keskitys", of = "57b10f" }
 
 [resource.inspiration]
 short = { text = "Innoitus", of = "661fa6" }

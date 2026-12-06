@@ -1,6 +1,5 @@
 //! The resource talents (#253): Battle trance's higher start
-//! and slower decay of rage, Inner calm's larger and quicker stamina, and Steady hand's quicker
-//! focus.
+//! and slower decay of rage, and Inner calm's larger and quicker stamina.
 //! Each reads the one hook it names: `Actor::resource_start`, `Actor::resource_max`,
 //! `World::resource_rate`, and `World::gain_resource`.
 
@@ -46,10 +45,6 @@ fn id(name: &str) -> ResourceId {
 
 fn held(w: &World, name: &str) -> Option<u16> {
     (w.state.player().resources.get(id(name))).map(|p| p.value)
-}
-
-fn set(w: &mut World, name: &str, value: u16) {
-    w.player_mut().resources.set(id(name), value);
 }
 
 /// The player takes talent `id`, without a level to pick it at.
@@ -102,29 +97,6 @@ fn inner_calm_brings_stamina_back_faster() {
 }
 
 #[test]
-fn steady_hand_brings_focus_back_faster_but_not_while_resting() {
-    let mut w = world(1);
-    give(&mut w, "steady_hand");
-    let mut twin = plain(&w);
-    run(&mut w, "resource:focus");
-    run(&mut twin, "resource:focus");
-    set(&mut w, "focus", 0);
-    set(&mut twin, "focus", 0);
-    run(&mut w, "wait*4");
-    run(&mut twin, "wait*4");
-    assert_eq!(held(&twin, "focus"), Some(4));
-    assert_eq!(held(&w, "focus"), Some(6));
-    let player = w.state.player;
-    assert_eq!(w.resource_rate(player, id("focus")), 150);
-    w.resting = true;
-    assert_eq!(
-        w.resource_rate(player, id("focus")),
-        0,
-        "resting stops it still"
-    );
-}
-
-#[test]
 fn the_resource_talents_need_their_class_and_level() {
     let pick = |spec: &str, level: u8, talent: &str| {
         let spec: CharacterSpec = spec.parse().expect("a character");
@@ -154,8 +126,6 @@ fn the_resource_talents_need_their_class_and_level() {
         !pick("human,male,warrior", 6, "battle_trance"),
         "without Rage"
     );
-    assert!(pick("human,male,ranger", 12, "steady_hand"));
-    assert!(!pick("human,male,thief", 12, "steady_hand"));
     assert!(pick("human,male,ascetic", 18, "inner_calm"));
     assert!(!pick("human,male,ranger", 18, "inner_calm"));
 }

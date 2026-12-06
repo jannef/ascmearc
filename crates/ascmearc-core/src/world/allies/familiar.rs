@@ -70,8 +70,9 @@ impl World {
         (at != here).then_some(at)
     }
 
-    /// Makes a familiar of type `creature` called by a familiar spell of `tier` at `at`, at the
-    /// player's grade, whole, named, and said: "Tibb, your cat, winds about your ankles." On
+    /// Makes a familiar of type `creature` called by a familiar spell of `tier` cast at `rung`
+    /// at `at`: at the player's grade lifted by the rung (`FamiliarRules::lift`, kept as its
+    /// `lift`), whole, named, and said: "Tibb, your cat, winds about your ankles." On
     /// the overworld it is in the retinue. With `returning`, the name of the familiar she
     /// remembers, it is that one come back: "Tibb, your cat, comes back to you out of the
     /// dark." Either way it is the one her character remembers from now on
@@ -79,7 +80,7 @@ impl World {
     /// more.
     pub(in crate::world) fn make_familiar(
         &mut self,
-        (creature, tier): (CreatureId, u8),
+        (creature, tier, rung): (CreatureId, u8, usize),
         at: Pos,
         returning: Option<String>,
         events: &mut Vec<Event>,
@@ -89,9 +90,11 @@ impl World {
         let own = content.creature(creature).level;
         let master = self.player_level();
         let grade = (content.companions()).map_or(master.max(own), |r| r.growth.grade(master, own));
+        let lift = (content.familiars()).map_or(0, |r| r.lift(rung));
         let data = CompanionData {
             name: String::new(),
-            grade,
+            grade: grade.saturating_add(lift),
+            lift,
             scent: None,
             quarry: None,
         };
@@ -237,7 +240,7 @@ impl World {
             .expect("a list");
         let creature = list[0];
         let at = self.familiar_cell().expect("room for it");
-        self.make_familiar((creature, 1), at, None, &mut Vec::new());
+        self.make_familiar((creature, 1, 0), at, None, &mut Vec::new());
     }
 }
 

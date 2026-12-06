@@ -45,14 +45,19 @@ const GRIT: &str = "\n[[resource]]\nid = \"grit\"\nname = \"Grit\"\nshort = \"Gr
                     start = 0\nbuilds = [{ on = \"kill\", amount = 50 }, { on = \"hit\", amount = 1 }, \
                     { on = \"critical\", amount = 10 }, { on = \"struck\", amount = 2 }]\n";
 
-/// The built-in content with the hall, the den, a scenario of each, and Grit; Rage costs 6 Focus
-/// when `costly`.
+// Poise comes back a point a base turn, but not while resting (what the ranger's Focus was
+// before #3131): the one pool here that a rest stops.
+const POISE: &str = "\n[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\nmax = 10\n\
+                     regenerates = 6\nresting = false\n";
+
+/// The built-in content with the hall, the den, a scenario of each, Grit, and Poise; Rage costs 6
+/// Poise when `costly`.
 fn content(costly: bool) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     // Stamina, held by everyone, held only once granted here: these are the granted pools.
     let resources =
         include_str!("../../../../../assets/data/resources.toml").replace("everyone = true\n", "");
-    files.insert("data/resources.toml", &format!("{resources}{GRIT}"));
+    files.insert("data/resources.toml", &format!("{resources}{GRIT}{POISE}"));
     files.insert("levels/hall.toml", HALL);
     files.insert("levels/den.toml", DEN);
     files.insert(
@@ -68,7 +73,7 @@ fn content(costly: bool) -> Arc<Content> {
         let rage = include_str!("../../../../../assets/data/talents/rage.toml");
         let costly = rage.replace(
             "systems = [",
-            "resource = { id = \"focus\", cost = 6 }\nsystems = [",
+            "resource = { id = \"poise\", cost = 6 }\nsystems = [",
         );
         files.insert("data/talents/rage.toml", &costly);
     }
@@ -155,9 +160,9 @@ fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
 fn it_makes_no_difference_how_time_is_cut_up() {
     let by = |actions: &str| {
         let mut w = world("hall");
-        run(&mut w, "resource:rage resource:stamina resource:focus");
+        run(&mut w, "resource:rage resource:stamina resource:poise");
         set(&mut w, "stamina", 1);
-        set(&mut w, "focus", 2);
+        set(&mut w, "poise", 2);
         run(&mut w, actions);
         let state = w.state.player().resources.clone();
         (state, w.time())
@@ -183,14 +188,14 @@ fn it_makes_no_difference_how_time_is_cut_up() {
         waits.0.get(id(&w, "stamina")),
         rests.0.get(id(&w, "stamina"))
     );
-    // Focus comes back a point a base turn, but not while resting.
+    // Poise comes back a point a base turn, but not while resting.
     assert_eq!(
-        get(&waits.0, &w, "focus"),
+        get(&waits.0, &w, "poise"),
         Some(10),
         "full after 8 base turns"
     );
     assert_eq!(
-        get(&rests.0, &w, "focus"),
+        get(&rests.0, &w, "poise"),
         Some(2),
         "none back while resting"
     );
@@ -206,35 +211,35 @@ fn it_makes_no_difference_how_time_is_cut_up() {
 #[test]
 fn a_regenerating_resource_stays_at_its_maximum_and_never_ends() {
     let mut w = world("hall");
-    run(&mut w, "resource:focus");
-    assert_eq!(held(&w, "focus"), Some(10), "it starts full");
+    run(&mut w, "resource:poise");
+    assert_eq!(held(&w, "poise"), Some(10), "it starts full");
     run(&mut w, "wait*5");
-    assert_eq!(held(&w, "focus"), Some(10));
+    assert_eq!(held(&w, "poise"), Some(10));
     assert_eq!(
         w.state
             .player()
             .resources
-            .get(id(&w, "focus"))
+            .get(id(&w, "poise"))
             .map(|p| p.progress),
         Some(0)
     );
     // Spent to 0 it sits there, held, and comes back.
     let player = w.state.player;
-    let focus = id(&w, "focus");
-    assert!(w.spend_resource(player, focus, 10, &mut Vec::new()));
-    assert_eq!(held(&w, "focus"), Some(0), "held at 0");
+    let poise = id(&w, "poise");
+    assert!(w.spend_resource(player, poise, 10, &mut Vec::new()));
+    assert_eq!(held(&w, "poise"), Some(0), "held at 0");
     run(&mut w, "wait*3");
-    assert_eq!(held(&w, "focus"), Some(3));
+    assert_eq!(held(&w, "poise"), Some(3));
 }
 
 #[test]
 fn spending_is_refused_when_short_and_ends_one_that_ends_at_zero() {
     let mut w = world("hall");
     let player = w.state.player;
-    let (rage, focus) = (id(&w, "rage"), id(&w, "focus"));
+    let (rage, poise) = (id(&w, "rage"), id(&w, "poise"));
     let mut events = Vec::new();
     assert!(!w.spend_resource(player, rage, 0, &mut events), "not held");
-    run(&mut w, "resource:rage resource:focus");
+    run(&mut w, "resource:rage resource:poise");
     assert!(
         !w.spend_resource(player, rage, 13, &mut events),
         "too little"
@@ -244,8 +249,8 @@ fn spending_is_refused_when_short_and_ends_one_that_ends_at_zero() {
         w.spend_resource(player, rage, 0, &mut events),
         "0 asks only that it is held"
     );
-    assert!(w.spend_resource(player, focus, 4, &mut events));
-    assert_eq!(held(&w, "focus"), Some(6));
+    assert!(w.spend_resource(player, poise, 4, &mut events));
+    assert_eq!(held(&w, "poise"), Some(6));
     assert!(w.spend_resource(player, rage, 12, &mut events));
     assert_eq!(held(&w, "rage"), None, "spent to 0, it ends");
     assert!(matches!(
@@ -260,26 +265,26 @@ fn spending_is_refused_when_short_and_ends_one_that_ends_at_zero() {
         "its Raging ends with it"
     );
     // Ending one leaves the others.
-    assert_eq!(held(&w, "focus"), Some(6));
+    assert_eq!(held(&w, "poise"), Some(6));
 }
 
 #[test]
 fn several_resources_are_held_at_once_in_resource_order() {
     let mut w = world("hall");
-    run(&mut w, "resource:inspiration resource:rage resource:focus");
+    run(&mut w, "resource:inspiration resource:rage resource:poise");
     let order: Vec<String> = (w.perception().own_resources().iter())
         .map(|r| w.content().resource(r.resource).id.clone())
         .collect();
     assert_eq!(
         order,
-        ["rage", "focus", "inspiration"],
+        ["rage", "inspiration", "poise"],
         "file order, not the order granted"
     );
     // Inspiration starts at 0 and stays held there: it does not end at zero.
     run(&mut w, "wait*40");
     assert_eq!(held(&w, "inspiration"), Some(0));
     assert_eq!(held(&w, "rage"), None);
-    assert_eq!(held(&w, "focus"), Some(10));
+    assert_eq!(held(&w, "poise"), Some(10));
 }
 
 #[test]
@@ -291,14 +296,14 @@ fn events_build_what_is_held_up_to_its_maximum() {
         w.state.player().resources.is_empty(),
         "nothing held, nothing built"
     );
-    run(&mut w, "resource:inspiration resource:focus resource:rage");
+    run(&mut w, "resource:inspiration resource:poise resource:rage");
     w.gain_resource(player, Build::Kill);
     assert_eq!(
         held(&w, "inspiration"),
         Some(1),
         "a kill builds inspiration"
     );
-    assert_eq!(held(&w, "focus"), Some(10), "but not focus");
+    assert_eq!(held(&w, "poise"), Some(10), "but not poise");
     assert_eq!(held(&w, "rage"), Some(15), "and rage, three a kill");
     for _ in 0..9 {
         w.gain_resource(player, Build::Kill);
@@ -409,38 +414,38 @@ fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it(
     let spec: CharacterSpec = "human,male,berserker".parse().expect("spec");
     let mut w = World::with_character(content(true), "hall", None, Some(&spec)).expect("world");
     let rage = Ability::Class(ClassActive::Rage);
-    let focus = id(&w, "focus");
+    let poise = id(&w, "poise");
     let me = w.state.player();
     assert!(rage.had_by(me, w.content()));
     assert_eq!(
         rage.unavailable(me, w.content()),
-        Some(Unavailable::Short(focus))
+        Some(Unavailable::Short(poise))
     );
     assert_eq!(
         crate::test_support::english_of(
             w.content(),
-            &Unavailable::Short(focus).reason(w.content())
+            &Unavailable::Short(poise).reason(w.content())
         ),
-        "not enough focus"
+        "not enough poise"
     );
-    assert_eq!(Unavailable::Short(focus).id(w.content()), "short:focus");
+    assert_eq!(Unavailable::Short(poise).id(w.content()), "short:poise");
     let outcome = w.apply(&"use:rage".parse().expect("action"));
     assert!(!outcome.took_turn, "refused");
-    assert_eq!(last(&w), "You have too little focus.");
-    run(&mut w, "resource:focus");
-    set(&mut w, "focus", 5);
+    assert_eq!(last(&w), "You have too little poise.");
+    run(&mut w, "resource:poise");
+    set(&mut w, "poise", 5);
     assert_eq!(
         rage.unavailable(w.state.player(), w.content()),
-        Some(Unavailable::Short(focus)),
+        Some(Unavailable::Short(poise)),
         "too little"
     );
-    set(&mut w, "focus", 7);
+    set(&mut w, "poise", 7);
     assert_eq!(rage.unavailable(w.state.player(), w.content()), None);
     assert!(w.apply(&"use:rage".parse().expect("action")).took_turn);
-    // The rage began, and 6 focus went; a wait's time brought one back.
+    // The rage began, and 6 poise went; a wait's time brought one back.
     let raging = w.content().status_id("raging").expect("raging");
     assert!(w.state.player().effects.has(raging));
-    assert_eq!(held(&w, "focus"), Some(2));
+    assert_eq!(held(&w, "poise"), Some(2));
 }
 
 #[test]
@@ -471,10 +476,10 @@ fn a_zeal_resource_is_unknown() {
 #[test]
 fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
     let mut w = world("hall");
-    run(&mut w, "resource:rage resource:focus wait");
+    run(&mut w, "resource:rage resource:poise wait");
     let header = crate::dump::ascii(&w, &[]);
     assert!(
-        header.contains(" mp 0/0 rage 11/20 focus 10/10 "),
+        header.contains(" mp 0/0 rage 11/20 poise 10/10 "),
         "{header}"
     );
     let json = crate::dump::json(&w, &[], false);
@@ -482,12 +487,12 @@ fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
         json["resources"],
         serde_json::json!([
             { "id": "rage", "current": 11, "max": 20 },
-            { "id": "focus", "current": 10, "max": 10 },
+            { "id": "poise", "current": 10, "max": 10 },
         ])
     );
     let actors = crate::dump::ascii(&w, &[crate::dump::Layer::Actors]);
     assert!(
-        actors.contains("resources rage 11/20 (0), focus 10/10 (0)"),
+        actors.contains("resources rage 11/20 (0), poise 10/10 (0)"),
         "{actors}"
     );
 }
@@ -503,13 +508,13 @@ fn resources_are_saved_and_hashed_and_replay() {
     let content = content(false);
     let mut w = World::new(content.clone(), "hall", None).expect("world");
     let mut replay = Replay::new(&w);
-    let actions = "resource:rage resource:focus wait*2 rest:30s wait*8";
+    let actions = "resource:rage resource:poise wait*2 rest:30s wait*8";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
     assert_eq!(held(&w, "rage"), None, "it ran out");
-    assert_eq!(held(&w, "focus"), Some(10));
+    assert_eq!(held(&w, "poise"), Some(10));
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());

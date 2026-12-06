@@ -18,7 +18,7 @@
 #                 least = 6 } adds the holder's modifier in that stat and, with `per_levels`
 #                 (optional), a point per that many character levels to `max`, the sum at least
 #                 `least` (then talents add theirs)
-#   show_max      the status bar shows the maximum too, `Focus 7/10` (default true), or the
+#   show_max      the status bar shows the maximum too, `Sta 7/10` (default true), or the
 #                 value alone, `Rage 7`
 #   regenerates   one point back every this many seconds of game time, up to max (6 s is a
 #                 base turn); or
@@ -62,15 +62,6 @@ ends_at_zero = true
 status = "raging"
 lacking = "you have not the rage for it"
 builds = [{ on = "struck", amount = 1 }, { on = "critical", amount = 2 }, { on = "kill", amount = 3 }]
-
-# The ranger's focus: it comes back a point a base turn, but not while resting.
-[[resource]]
-id = "focus"
-name = "Focus"
-short = "Focus"
-max = 10
-regenerates = 6
-resting = false
 
 # Inspiration: Inspire's price (rules/songs.toml), held by whoever may sing Inspire (#2792), built by
 # their own kills, a point lost every 30 base turns.
