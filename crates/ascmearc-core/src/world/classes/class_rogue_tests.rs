@@ -1,7 +1,7 @@
 //! Class abilities in the world (#244): the ranger's, thief's, and
 //! bard's level tables, and the kill tally of every creature type that Favoured prey reads. A
 //! level brings its abilities, each passive changes
-//! the rule it names, and the actives (Volley, Inspire) are used from the abilities menu.
+//! the rule it names, and the actives (Sic 'em, Inspire) are used from the abilities menu.
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
@@ -148,7 +148,6 @@ fn the_three_tables_come_with_the_levels() {
             "Hunter's bond",
             "Evasion",
             "Sic 'em",
-            "Volley",
             "Master hunter"
         ]
     );
@@ -718,37 +717,6 @@ fn throw_your_voice_is_the_bards_alone() {
 }
 
 #[test]
-fn a_volley_looses_three_shots_for_one_then_spends() {
-    let mut w = world("ranger");
-    let volley = Ability::Class(ClassActive::Volley);
-    reach(&mut w, 50);
-    assert_eq!(own(&w, volley), Some(None));
-    let content = w.content().clone();
-    let count = |w: &World| {
-        let me = w.state.player();
-        me.ammunition_item(&content)
-            .map_or(0, |i| me.inventory[i].count)
-    };
-    let arrows = count(&w);
-    let at = w.player_pos().step(Dir::E).step(Dir::E).step(Dir::E);
-    let turn = w.state.turn;
-    let out = w.apply(&Action::UseAt(ClassActive::Volley, at));
-    assert_eq!(w.state.turn, turn + 1, "one shot's time");
-    assert_eq!(count(&w), arrows - 3, "three arrows loosed");
-    assert!(said(&w).contains(&"You loose a volley!".to_string()));
-    // It costs Focus, not a cooldown: 6 of the 10, one back since.
-    assert!(!out.events.is_empty());
-    let focus = content.resource_id("focus").expect("focus");
-    let held = w.state.player().resources.get(focus).map(|p| p.value);
-    assert!(held.is_some_and(|v| (4..6).contains(&v)), "{held:?}");
-    assert_eq!(own(&w, volley), Some(Some(Unavailable::Short(focus))));
-    let turn = w.state.turn;
-    run(&mut w, &format!("use:volley:{},{}", at.x, at.y));
-    assert_eq!(last(&w), "You have too little focus.");
-    assert_eq!(w.state.turn, turn, "refused, no time");
-}
-
-#[test]
 fn the_new_actives_replay_and_parse() {
     let spec: CharacterSpec = "human,male,ranger".parse().expect("a character");
     let mut w = World::start_run(
@@ -762,7 +730,7 @@ fn the_new_actives_replay_and_parse() {
     .expect("world");
     let mut replay = Replay::new(&w);
     let at = w.player_pos().step(Dir::E).step(Dir::E);
-    let text = format!("xp:3000000 levelup:auto use:volley:{},{} wait", at.x, at.y);
+    let text = format!("xp:3000000 levelup:auto use:sic:{},{} wait", at.x, at.y);
     for action in parse_actions(&text).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
@@ -773,13 +741,10 @@ fn the_new_actives_replay_and_parse() {
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
     assert_eq!(
-        Action::UseAt(ClassActive::Volley, Pos::new(3, 4)).to_string(),
-        "use:volley:3,4"
+        Action::UseAt(ClassActive::Sic, Pos::new(3, 4)).to_string(),
+        "use:sic:3,4"
     );
-    assert!(
-        parse_actions("use:volley").is_err(),
-        "a volley needs a cell"
-    );
+    assert!(parse_actions("use:sic").is_err(), "Sic 'em needs a cell");
     assert_eq!(
         parse_actions("sing:inspire").expect("parses"),
         [Action::Sing("inspire".into())]

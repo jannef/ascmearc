@@ -19,7 +19,6 @@ pub(in crate::world) mod sanctuary;
 mod smite;
 pub(in crate::world) mod stipend;
 pub(in crate::world) mod thief;
-mod volley;
 pub(in crate::world) mod war_cry;
 mod witch;
 cfg_if! {

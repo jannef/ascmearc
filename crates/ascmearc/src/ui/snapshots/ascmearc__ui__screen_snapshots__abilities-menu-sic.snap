@@ -5,14 +5,12 @@ expression: shown
  Your appraise improves. (×177) You learn Petrifying gaze. You learn Undertow. You learn Hardy. You
  learn Healthy. You ┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐earn Light --more--
                     │                                                          │
-                    │ Weapon skills                                            │
-                    │ > a  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   b  Sic 'em            at a place you see               │
-                    │   c  Come to heel                                        │
-                    │   d  Hold here                                           │
-                    │   e  Set on             at a place you see               │
-                    │   f  Give               on something you carry           │
+                    │ > a  Sic 'em            at a place you see               │
+                    │   b  Come to heel                                        │
+                    │   c  Hold here                                           │
+                    │   d  Set on             at a place you see               │
+                    │   e  Give               on something you carry           │
                     │                                                          │
                     │                                                          │
                     │                                                          │
@@ -22,11 +20,13 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ Strike someone next to you with the shield you hold.     │
                     │                                                          │
                     │                                                          │
+                    │ Set your companion on a creature you see (an ability),   │
+                    │ for much of your stamina: it runs that creature down at  │
+                    │ a savage pace, and its next few bites that land are      │
+                    │ terrible.                                                │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-f or Enter use   > < page   Esc close                  │
+                    │ a-e or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

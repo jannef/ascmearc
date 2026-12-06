@@ -63,6 +63,7 @@ in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
 knocked_from_hand = { text = "{who:Nom} lyö {what:acc} kädestäsi!", of = "39bd8a" }
 lands_beside_you = { text = "Se putoaa viereesi.", of = "b4044b" }
 learned_ability = { text = "Olet oppinut {ability:acc}.", of = "869173" }
+loose_a_volley = { text = "Ammut laukaussarjan!", of = "5487a9" }
 no_ability = { text = "Sinulla ei ole sellaista kykyä.", of = "f10090" }
 no_ammunition = { text = "Sinulla ei ole {what:pl_par} valmiina.", of = "210e58" }
 no_ammunition_kind = { text = "Sinulla ei ole ammuksia valmiina.", of = "8e3998" }

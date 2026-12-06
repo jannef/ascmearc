@@ -636,9 +636,6 @@
 #                                 while it holds no weapon and no shield spends `cost` of the
 #                                 resource by itself and misses, falling on its cell; with
 #                                 less, it hits (Diamond soul)
-#   volley { shots }              the active Volley, aimed at a cell (`use:volley:12,5`): shots
-#                                 (2 to 5) of the readied missile weapon there for the price of
-#                                 one; what it costs is the talent's `resource`
 #   sic { status, blows, range }  the active Sic 'em, aimed at a creature the player sees within
 #                                 `range` (1 to 20; `use:sic:12,5`): the companion hunts it and
 #                                 suffers `blows` degrees of `status` (`auto_critical`, no tick);

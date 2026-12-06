@@ -37,17 +37,15 @@ use crate::settings::fixed;
 use crate::settings::{Role, Settings};
 use ascmearc_core::ability::Ability;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ClassActive, Shape, SpellData, SpellId, SpellPurpose, Stance};
+use ascmearc_core::content::{
+    ActionKind, ClassActive, Shape, SpellData, SpellId, SpellPurpose, Stance,
+};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use ascmearc_core::world::{ActorId, cone_cells};
 use ascmearc_core::{Action, Dir, Pos, ReadTarget};
 use glam::Vec2;
-
-/// The ranger's Volley, aimed as a shot is: its range and line of fire are the readied missile
-/// weapon's.
-const VOLLEY: Ability = Ability::Class(ClassActive::Volley);
 
 /// The warrior's Charge, aimed as a rush is: the straight line to the foe, which a wall or a
 /// creature on it blocks.
@@ -219,8 +217,10 @@ impl Aim {
             AimKind::Read(_) => view
                 .own_spell_reach(spell_of(view, self.kind)?)
                 .and_then(|r| r.range),
-            // A volley flies as far as a shot.
-            AimKind::Ability(VOLLEY) => view.ready_to_fire().map(|(_, _, range)| range),
+            // A weapon ability's shot (Gap shot, Volley) flies as far as a shot.
+            AimKind::Ability(ability) if is_shot(view, ability) => {
+                view.ready_to_fire().map(|(_, _, range)| range)
+            }
             // A wand's spell reaches as far as the player casts it, once they know what it is.
             // A rod's effect reaches as far as the player's Willpower carries it, once they
             // know what it is.
@@ -257,7 +257,7 @@ impl Aim {
             return self.spell_line(view, spell);
         }
         if let AimKind::Ability(ability) = self.kind
-            && ability != VOLLEY
+            && !is_shot(view, ability)
             && ability != CHARGE
         {
             return sight_line(view, self.at, ability.reach_at(view.content(), view.time()));
@@ -427,6 +427,16 @@ pub struct Line {
     pub unseen: bool,
     /// For a spell aimed at a corpse: the player sees none on the cursor's cell.
     pub no_corpse: bool,
+}
+
+/// Whether `ability` is a weapon ability's shot (Gap shot, Volley), aimed as a shot is: its
+/// range and line of fire are the readied missile weapon's.
+fn is_shot(view: &PerceptionView<'_>, ability: Ability) -> bool {
+    let Ability::Weapon(_, id) = ability else {
+        return false;
+    };
+    let active = view.content().weapon_ability(id).active;
+    active.is_some_and(|a| a.action == ActionKind::Shoot)
 }
 
 /// The spell of `data/spells/` `kind` casts: one of the player's spells, a scroll of one read, or a

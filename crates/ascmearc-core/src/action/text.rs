@@ -752,7 +752,7 @@ fn use_ability(words: &Words) -> Result<Action, String> {
         let at = aim.map(parse_cell).transpose()?;
         return Ok(Action::Cast(id.to_string(), at));
     };
-    // A class active that aims at a cell, `use:volley:12,5`.
+    // A class active that aims at a cell, `use:sic:12,5`.
     if active.aims_cell() {
         let at = aim.ok_or_else(|| format!("`use:{id}` needs a cell, e.g. `use:{id}:12,5`"))?;
         return Ok(Action::UseAt(active, parse_cell(at)?));
@@ -1396,7 +1396,7 @@ mod tests {
             Action::Resume,
             Action::Use(ClassActive::Rage, None),
             Action::Use(ClassActive::Smite, Some(Dir::SW)),
-            Action::UseAt(ClassActive::Volley, Pos::new(12, 5)),
+            Action::UseAt(ClassActive::Sic, Pos::new(12, 5)),
             Action::UseOn(ClassActive::MerchantsEye, 2),
             Action::UseOn(ClassActive::MerchantsEye, 30),
             Action::Gift(SignActive::Blaze, None),

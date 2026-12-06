@@ -518,9 +518,7 @@ pub enum ClassActive {
     /// A rush to a hostile the player sees, ending beside it with a blow, provoking no free
     /// blows on the way, for stamina by the distance (the warrior's Charge, `world/classes/charge.rs`).
     Charge,
-    /// Shots at a cell, several for the price of one, then a cooldown (the ranger's Volley).
-    Volley,
-    /// The companion set on a creature the player sees, savage, for focus (the ranger's Sic 'em,
+    /// The companion set on a creature the player sees, savage, for stamina (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
     /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
@@ -574,7 +572,6 @@ impl ClassActive {
         ClassActive::QuiveringPalm,
         ClassActive::StepOfTheWind,
         ClassActive::Stillness,
-        ClassActive::Volley,
         ClassActive::Sic,
         ClassActive::Consecrate,
         ClassActive::Defile,
@@ -605,7 +602,6 @@ impl ClassActive {
             ClassActive::QuiveringPalm => "quivering_palm",
             ClassActive::StepOfTheWind => "step_of_the_wind",
             ClassActive::Stillness => "stillness",
-            ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
             ClassActive::Consecrate => "consecrate",
             ClassActive::Defile => "defile",
@@ -656,13 +652,9 @@ impl ClassActive {
         self.aimed() && !matches!(self, ClassActive::Knock | ClassActive::FieldForge)
     }
 
-    /// Whether it asks for a cell before it is used (`use:volley:12,5`, `use:sic:12,5`,
-    /// `use:charge:12,5`).
+    /// Whether it asks for a cell before it is used (`use:sic:12,5`, `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {
-        matches!(
-            self,
-            ClassActive::Volley | ClassActive::Sic | ClassActive::Charge
-        )
+        matches!(self, ClassActive::Sic | ClassActive::Charge)
     }
 
     /// Whether it asks for a stack the player carries before it is used
@@ -709,7 +701,6 @@ impl ClassActive {
             | ClassActive::Sanctuary
             | ClassActive::Cackle
             | ClassActive::Knock => ActionKind::Cast,
-            ClassActive::Volley => ActionKind::Shoot,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,
