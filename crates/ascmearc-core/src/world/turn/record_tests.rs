@@ -68,3 +68,24 @@ fn a_cell_of_a_chunk_not_made_reads_the_levels_own_record() {
     assert_eq!(level.record_at(at(3, 4)).id, "local:14,27");
     assert_eq!(level.record_at(at(CHUNK, 4)).id, "world:0");
 }
+
+#[test]
+fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order() {
+    use crate::content::{Laid, Leaving};
+    let mut level = chunked_world(&[SQUARE, EAST]);
+    let Some(Laid::Terrain(web)) = builtin().leaving(Leaving::Web) else {
+        panic!("webs are terrain");
+    };
+    // Lower in the west chunk, higher in the east one: chunk order is not row order.
+    let (low, high) = (
+        at(10, 50),
+        Pos::new(EAST.origin().x + 10, EAST.origin().y + 20),
+    );
+    for p in [low, high] {
+        level.terrain.set(p, web);
+        level.memory.set(p, Some(web));
+    }
+    let w = crate::test_support::on_chunked_world(level, at(60, 60));
+    let known = w.perception().known_leavings();
+    assert_eq!(known, vec![(high, Leaving::Web), (low, Leaving::Web)]);
+}

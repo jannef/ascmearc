@@ -10,23 +10,23 @@ use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
 /// A martial stance, and the talent that teaches it.
-const STANCE: &str = "\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n\
+const STANCE: &str = "\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\nto_hit = 3\n\
                       damage = -1\ndodge = 2\n";
-const TALENT: &str = "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
-                      description = \"You know the wind stance.\"\n\
-                      effects = [{ kind = \"stance\", stance = \"wind\" }]\n\
+const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
+                      description = \"You know the zephyr stance.\"\n\
+                      effects = [{ kind = \"stance\", stance = \"zephyr\" }]\n\
                       systems = [\"stances\"]\n";
 
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.edit_table("stances", |text| format!("{text}{STANCE}"));
-    files.insert("data/talents/wind_stance.toml", TALENT);
+    files.insert("data/talents/zephyr_stance.toml", TALENT);
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
 
 /// The fixture's martial stance.
-fn wind() -> CombatStance {
-    CONTENT.stances().find("wind").expect("the wind stance")
+fn zephyr() -> CombatStance {
+    CONTENT.stances().find("zephyr").expect("the zephyr stance")
 }
 
 /// A human `class` in the showcase.
@@ -44,10 +44,10 @@ fn world(class: &str) -> World {
     .expect("world")
 }
 
-/// A human `class` who knows the wind stance.
+/// A human `class` who knows the zephyr stance.
 fn knowing(class: &str) -> World {
     let mut w = world(class);
-    w.player_mut().talents.take("wind_stance", None);
+    w.player_mut().talents.take("zephyr_stance", None);
     w
 }
 
@@ -61,11 +61,11 @@ fn a_martial_stance_applies_its_trade() {
     let content = w.content().clone();
     let neutral = w.state().player().melee(&content);
     let dv = w.perception().own_defence();
-    run(&mut w, "stance:wind");
-    assert_eq!(stance(&w), wind());
+    run(&mut w, "stance:zephyr");
+    assert_eq!(stance(&w), zephyr());
     // The fixture's row, as written (not as `stance_def` resolves it).
     let def = (content.stances().all().iter())
-        .find(|s| s.id == "wind")
+        .find(|s| s.id == "zephyr")
         .expect("the row");
     let profile = w.state().player().melee(&content);
     assert_eq!(profile.to_hit - neutral.to_hit, def.to_hit);
@@ -76,14 +76,14 @@ fn a_martial_stance_applies_its_trade() {
 #[test]
 fn taking_a_martial_stance_names_it() {
     let mut w = knowing("warrior");
-    run(&mut w, "stance:wind");
-    assert_eq!(last(&w), "You take the wind stance.");
+    run(&mut w, "stance:zephyr");
+    assert_eq!(last(&w), "You take the zephyr stance.");
 }
 
 #[test]
 fn a_step_from_a_martial_stance_is_a_step_from_neutral() {
     let mut w = knowing("warrior");
-    run(&mut w, "stance:wind");
+    run(&mut w, "stance:zephyr");
     let now = stance(&w);
     assert_eq!(
         (now.more_aggressive(), now.more_defensive()),
@@ -94,7 +94,7 @@ fn a_step_from_a_martial_stance_is_a_step_from_neutral() {
 #[test]
 fn the_end_of_a_rage_taken_from_a_martial_stance_is_aggressive() {
     let mut w = knowing("berserker");
-    run(&mut w, "stance:wind use:rage");
+    run(&mut w, "stance:zephyr use:rage");
     assert_eq!(stance(&w), Frenzy);
     run(&mut w, "wait*30");
     assert_eq!(stance(&w), Aggressive);
@@ -103,21 +103,21 @@ fn the_end_of_a_rage_taken_from_a_martial_stance_is_aggressive() {
 #[test]
 fn only_the_stance_talent_makes_a_martial_stance_known() {
     let mut w = world("warrior");
-    let out = run(&mut w, "stance:wind").remove(0);
+    let out = run(&mut w, "stance:zephyr").remove(0);
     assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last(&w), "You do not know the wind stance.");
+    assert_eq!(last(&w), "You do not know the zephyr stance.");
     assert_eq!(stance(&w), Neutral);
-    w.player_mut().talents.take("wind_stance", None);
-    run(&mut w, "stance:wind");
-    assert_eq!(stance(&w), wind());
+    w.player_mut().talents.take("zephyr_stance", None);
+    run(&mut w, "stance:zephyr");
+    assert_eq!(stance(&w), zephyr());
 }
 
 #[test]
 fn a_martial_stance_comes_back_from_a_save() {
     let mut w = knowing("warrior");
-    run(&mut w, "stance:wind");
+    run(&mut w, "stance:zephyr");
     let back = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
-    assert_eq!(back.perception().own_stance(), wind());
+    assert_eq!(back.perception().own_stance(), zephyr());
 }
 
 #[test]

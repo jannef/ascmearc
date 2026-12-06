@@ -1,0 +1,12 @@
+[[weapon_ability]]
+id = "fang"
+name = "Fang"
+description = "Your best blows with bare hands bite deep, leaving the foe weakened."
+skills = ["serpent_style"]
+value = 100
+kind = "triggered"
+trigger = "critical"
+systems = ["weapon_abilities", "styles", "status"]
+[weapon_ability.effect]
+kind = "status"
+status = "weakened"

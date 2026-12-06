@@ -1,0 +1,11 @@
+[[talent]]
+id = "river_stance"
+name = "River stance"
+tree = "guard"
+description = "You know the river stance, yielding and turning: you parry blows even with bare hands, at a little cost to your aim. It is fought with bare hands or a staff, and in it you learn the River style."
+needs = { weapon_skills = { unarmed = 20 } }
+effects = [
+    { kind = "stance", stance = "river" },
+    { kind = "weapon_values", to = 1, skills = ["river_style"] },
+]
+systems = ["stances", "styles"]

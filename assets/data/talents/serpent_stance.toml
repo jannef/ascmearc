@@ -1,0 +1,11 @@
+[[talent]]
+id = "serpent_stance"
+name = "Serpent stance"
+tree = "weaponcraft"
+description = "You know the serpent stance, coiled and precise: your blows land more often but strike a little lighter. It is fought with bare hands, and in it you learn the Serpent style."
+needs = { weapon_skills = { unarmed = 20 } }
+effects = [
+    { kind = "stance", stance = "serpent" },
+    { kind = "weapon_values", to = 1, skills = ["serpent_style"] },
+]
+systems = ["stances", "styles"]

@@ -1,0 +1,11 @@
+[[weapon_ability]]
+id = "wind_flurry"
+name = "Flurry"
+description = "Fighting with bare hands in the wind stance, you strike twice, the second blow a little wilder."
+skills = ["wind_style"]
+value = 70
+kind = "triggered"
+systems = ["weapon_abilities", "styles", "free_blows"]
+[weapon_ability.effect]
+kind = "free_blow"
+trigger = "flurry"

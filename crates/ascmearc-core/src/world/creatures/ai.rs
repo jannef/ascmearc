@@ -344,7 +344,10 @@ impl World {
         let radius = sight::sight_radius(state, content, def.sight);
         let reach2 = radius2(radius);
         let from = me.pos;
-        let mut hostiles: Vec<(i32, ActorId, Pos)> = (state.actors.on_level(&me.level))
+        // Only those in focus are anyone to it (`LevelState::focus_bound`).
+        let focus = state.levels.get(&me.level).and_then(|l| l.focus_bound());
+        let near = state.actors.in_focus(&me.level, focus);
+        let mut hostiles: Vec<(i32, ActorId, Pos)> = (state.actors.of(&near))
             .filter(|a| a.id != id && a.pos.dist2(me.pos) <= reach2)
             // A disguised mimic is a chest to every eye (`mimic.rs`).
             .filter(|a| !a.effects.hides(content))
@@ -526,9 +529,9 @@ impl World {
         target: ActorId,
     ) -> bool {
         let level = self.state.current();
+        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
         let occupied = |p: Pos| {
-            (self.state.actors.on_level(&level.record.id))
-                .any(|a| a.pos == p && a.id != shooter && a.id != target)
+            (self.state.actors.of(&near)).any(|a| a.pos == p && a.id != shooter && a.id != target)
         };
         from.line_between(to)
             .all(|p| !level.is_opaque(&self.content, p) && !occupied(p))
@@ -551,7 +554,8 @@ impl World {
         let phases = self.content.incorporeal(me.creature).is_some();
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
-        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.record.id))
+        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
+        let mut others: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != id && !unseen_by(&self.state, &self.content, me, a))
             .map(|a| a.pos)
             .collect();
@@ -700,9 +704,7 @@ impl World {
         };
         let onto = self.content.terrain(self.state.current().terrain[to]);
         let price = self.step_price(id, onto, fleeing) + self.tread_price(id, footing);
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.pos = to;
-        }
+        self.state.actors.set_pos(id, to);
         events.push(Event::ActorMoved {
             actor: id,
             from,

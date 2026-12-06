@@ -85,7 +85,7 @@ impl World {
         if walkable(p) {
             return p;
         }
-        let reach = level.width().max(level.height());
+        let reach = level.focus_reach();
         for r in 1..=reach {
             for y in p.y - r..=p.y + r {
                 for x in p.x - r..=p.x + r {

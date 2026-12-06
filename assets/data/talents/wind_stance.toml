@@ -1,0 +1,11 @@
+[[talent]]
+id = "wind_stance"
+name = "Wind stance"
+tree = "finesse"
+description = "You know the wind stance, quick and hard to catch: you slip blows but strike a little lighter. It is fought with bare hands or a staff, and in it you learn the Wind style."
+needs = { weapon_skills = { unarmed = 20 } }
+effects = [
+    { kind = "stance", stance = "wind" },
+    { kind = "weapon_values", to = 1, skills = ["wind_style"] },
+]
+systems = ["stances", "styles"]

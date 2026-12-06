@@ -34,8 +34,9 @@
 #                 A switch effect (free_blow, parry_missiles) has none
 #   systems       the talent table's systems it touches (the ids of talents/systems/)
 #   [weapon_ability.effect]   what it does, by `kind`, with only its own fields:
-#                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist, or
-#                                 gatekeeper: switches that free blow on
+#                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
+#                                 gatekeeper, or flurry (a second blow of bare hands, as the
+#                                 Flurry talent's, costing nothing): switches that free blow on
 #                                 while the holder wields a weapon of the skill (or fights in
 #                                 the style)
 #                 status          `status` (status/) on the other end (`on = "target"`, the
@@ -68,9 +69,15 @@
 #                                 clockwise from the north (or the direction given), each at
 #                                 that to-hit; with a blade in each hand they take turns
 #                 pierce_shot     (cell, shoot) a hit flies on to the next on the shot's line
-#                 knockback       (direction, melee) `cells` (1), `bash` (a shield bash), and
-#                                 `status`: a foe it hits is driven back if the cell behind it is
-#                                 free (else it stays), then suffers the status
+#                 knockback       (direction, melee) `cells` (1 to 10; 1), `bash` (a shield
+#                                 bash), `slam` (dice), `damage` (the slam's damage type; the
+#                                 blow's), and `status`: a foe it hits is driven back cell by cell
+#                                 while the cell behind it is free (one planted or rooted is not
+#                                 moved); stopped short by a wall or a body (not by deep water,
+#                                 lava, or open air, whose brink stops it unhurt), it takes `slam` once
+#                                 for every cell it did not travel, doubled on a critical,
+#                                 resisted but never soaked; moved or slammed, it then suffers
+#                                 the status
 #                 buff            (nothing, wait) `status`, `severity` degrees on yourself
 #                 double_dice     (direction, melee) `to_hit`: the blow's damage dice rolled
 #                                 twice (its bonus and riders once)

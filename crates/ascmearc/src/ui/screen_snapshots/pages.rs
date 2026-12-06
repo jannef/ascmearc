@@ -193,8 +193,8 @@ cases! {
         ..BASE
     },
     // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman held at 1
-    // (#2931: set, not shot up to), marked by a shot (#2840); Brawler, in use before the bow is
-    // drawn, is not held. Marksman, in use, is marked.
+    // (#2931: set, not shot up to), marked by a shot (#2840); bare hands, before the bow is drawn,
+    // are no style. Marksman, in use, is marked.
     skills_screen_weapons: Case {
         name: "skills-screen-weapons",
         scenario: "arena",

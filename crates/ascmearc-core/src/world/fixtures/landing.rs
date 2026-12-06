@@ -19,12 +19,16 @@
 //! could walk to from there (`travel.rs::free_cell_within`), never inside a sealed room beside
 //! them.
 //!
+//! Each flood keeps to the level's margin (`world/turn/focus.rs`): the whole of a dense level, a
+//! world's anchor widened by H, so a landing never moves the anchor and never reads the world.
+//!
 //! It is flooded afresh at each landing: teleports are rare, and the level changes between them
 //! (a breach broken, a door found). Nothing here draws.
 
 use crate::content::{Content, StairsDir};
 use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
+use crate::grid::Window;
+use crate::light::Area;
 use crate::world::{LevelState, World};
 
 /// Where `level` is entered: its first `<`, else its arrival point, else its first staircase.
@@ -36,11 +40,15 @@ pub(super) fn arrival(level: &LevelState) -> Option<Pos> {
 }
 
 /// The cells of `level` reached from `from` (always included) in 8-way steps through the cells
-/// where `passable` holds.
-pub(super) fn on_foot(level: &LevelState, from: Pos, passable: impl Fn(Pos) -> bool) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
-    if !seen.in_bounds(from) {
+/// where `passable` holds, within `bound` (`world/turn/focus.rs`: the whole of a dense level).
+pub(super) fn on_foot(
+    level: &LevelState,
+    from: Pos,
+    bound: Area,
+    passable: impl Fn(Pos) -> bool,
+) -> Window<bool> {
+    let mut seen = level.marks(bound);
+    if !bound.contains(from) {
         return seen;
     }
     seen[from] = true;
@@ -48,7 +56,7 @@ pub(super) fn on_foot(level: &LevelState, from: Pos, passable: impl Fn(Pos) -> b
     while let Some(p) = next.pop() {
         for dir in Dir::ALL {
             let q = p.step(dir);
-            if seen.get(q) == Some(&false) && passable(q) {
+            if bound.contains(q) && !seen[q] && passable(q) {
                 seen[q] = true;
                 next.push(q);
             }
@@ -64,18 +72,30 @@ fn teleport_passes(level: &LevelState, content: &Content, p: Pos) -> bool {
 }
 
 /// The cells of `level` one walks to from `from` as a teleport's flood passes them (walkable
-/// cells and every door): where an arrival's free cell may be (`travel.rs::free_cell_within`).
-pub(in crate::world) fn walk_from(level: &LevelState, content: &Content, from: Pos) -> Grid<bool> {
-    on_foot(level, from, |p| teleport_passes(level, content, p))
+/// cells and every door), within the level's margin ([`LevelState::margin`]: the whole of a
+/// dense level): where an arrival's free cell may be (`travel.rs::free_cell_within`).
+pub(in crate::world) fn walk_from(
+    level: &LevelState,
+    content: &Content,
+    from: Pos,
+) -> Window<bool> {
+    on_foot(level, from, level.margin(), |p| {
+        teleport_passes(level, content, p)
+    })
 }
 
 impl World {
     /// The cells of the current level a teleport or a blink may land on for how they lie (module
     /// docs): reached on foot from the level's [`arrival`] (a local area's and the overworld's is
-    /// their `start`). A level with none floods from `fallback`, where the one moved stands.
-    pub(in crate::world) fn foot_reach(&self, fallback: Pos) -> Grid<bool> {
+    /// their `start`). A level with none, and a world (whose way in is anywhere), floods from
+    /// `fallback`, where the one moved stands. Only within the level's margin
+    /// ([`LevelState::margin`], `world/turn/focus.rs`): the whole of a dense level.
+    pub(in crate::world) fn foot_reach(&self, fallback: Pos) -> Window<bool> {
         let level = self.state.current();
-        let from = arrival(level).unwrap_or(fallback);
+        let from = match level.anchor {
+            Some(_) => fallback,
+            None => arrival(level).unwrap_or(fallback),
+        };
         walk_from(level, &self.content, from)
     }
 }

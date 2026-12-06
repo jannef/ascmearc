@@ -30,8 +30,8 @@ first); with any active, the `stamina` resource exists (`STAMINA`); a talent's
 `weapon_stamina { abilities }` names actives (`check_talents`, skipped for a content without
 weapon abilities); a switch effect (`free_blow`, `parry_missiles`) has no `trigger`, every
 other triggered effect needs one; `free_shot` fires on `approaches` only; `reflect_spell` on `spell_blocked` only; an effect has only its kind's fields (as `RodDoes` is
-checked), and a `status` effect a `severity` or `turns`, not both; a knockback's `cells` is 1
-(the push is one cell and never reads it). The game clamps a severity or a draw of `turns` to
+checked), and a `status` effect a `severity` or `turns`, not both; a knockback's `cells` is 1 to 10,
+and its `damage` (a damage type) needs a `slam`. The game clamps a severity or a draw of `turns` to
 the status's `max`. `systems` are the
 talent table's system ids (a test holds the shipped ones to the table; a test's own talent table
 may have others, so the loader does not). The shipped catalogue is in the wiki's tables
@@ -64,7 +64,8 @@ only in its grip, and a weapon skill's only with a weapon of the skill.
 
 `World::ability_switches(actor)` reads the abilities of what the actor holds for a blow
 (`attack_skills(Melee, None)`) and turns on `FreeBlows` bits (`free_blow` effects: Brace's
-gatekeeper, Riposte, Cleaving sweep, Great cleave) and `parry_missiles` (Measure). It is the one
+gatekeeper, Riposte, Cleaving sweep, Great cleave, and `flurry`: the bare hands' second blow,
+`World::flurry`, free unless a talent prices it) and `parry_missiles` (Measure). It is the one
 reader: `World::free_blows_of` folds the bits in beside the actor's own and its talents'
 (`either`, so a riposte from the style and the talent is one), and `World::target_against` asks
 for Measure. **Parry counts against blows only** (`target_against(id, missile)` removes a
@@ -164,10 +165,17 @@ to-hit; False lead's categories on `Technique::ignores`, which `fight.rs::resolv
 (`hostiles_beside` sorted clockwise from the direction given or north; odd targets take the off
 hand's `off_hand_blow` when there is one), `active_shot` (`player_looses`; Piercing shot sets
 `Technique::pierce`, which `shoot.rs::fly` takes through `World::pierces`: the first hit
-`continue`s instead of stopping), `active_buff` (`afflict` on the player). `knock_back`: only on
-a hit with the target alive; the cell along the blow must be walkable with no trap, no ice, and
-nobody (a teleport's check); the move pushes `Event::ActorMoved`, says "The post is driven
-back." if seen, then the effect's `status` (Staggered). `Technique` is transient (not saved,
+`continue`s instead of stopping), `active_buff` (`afflict` on the player). `knock_back`
+(`world/combat/knockback.rs`, #3015, its rules in the module docs): only on a hit with the target
+alive; up to `cells` steps of `World::drive_step` (the cell along the blow walkable with no
+trap, no ice, and nobody: a teleport's check; one rooted or standing fast is `Stopped::Held`),
+each pushing `Event::ActorMoved`; "The post is driven back." once if seen. Stopped by a body or
+anything solid that is no brink (`Stopped::Hard`; the level's edge too; deep water, lava, and
+open air, `TerrainDef::is_soft_stop` from `swim` and the terrain's `brink`, are `Stopped::Soft`)
+with a `slam`, the slam's dice are rolled once a cell not travelled
+(one draw, `weapon_ability/slam/<player>/<foe>`), doubled on a critical, `World::resisted`,
+never soaked, `hurt` ("The post crashes to a halt."). Moved or slammed, the effect's `status`
+(Staggered). `Technique` is transient (not saved,
 cleared after each active), like `acting` and `fresh`.
 
 **Walled**: `status/`'s last entry, `combat = { shield = 3 }` (`CombatBonus::shield`, added

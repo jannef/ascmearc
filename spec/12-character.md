@@ -209,7 +209,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Fighting styles
 
 - How weapons are held, as skills with the weapon skills' values, marks, and benefits (after AD&D 2e's *Complete Fighter's Handbook*). One grip is at most one style.
-- The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (no talent's choice until held), Marksman, Skirmisher, Brawler, Staff Fighter, and the caster styles Sniper, Toucher, and Battle caster.
+- The styles: Duelist, Twin Blades, Great Weapon, Sword and Board, Two Shields (no talent's choice until held), Marksman, Skirmisher, Staff Fighter, the four martial (stance) styles Wind, Stone, River, and Serpent (hidden; each given at value 1 by its stance's talent), and the caster styles Sniper, Toucher, and Battle caster. Bare hands outside a martial stance are no style's.
 - The spell decides the caster style: in armour heavy enough to hinder casting past the armoured grip's threshold, Battle caster; otherwise a spell that rolls to hit is a Toucher's when a touch, a Sniper's else. Every other spell is in no style.
 - A style's benefits add to the weapon skill's, only in the style's grip. Every attack trains both.
 - A stance style is fought in a martial stance instead of a grip, with the weapon skills it lists (most only Unarmed, some also Staves). A blow of one of them made in the stance is the stance style's, ahead of the grip's style (a staff in the stance is not Staff Fighter's); anywhere else it counts for nothing. The stance is taken only with those weapons in hand, and with anything else it trades as neutral.
@@ -223,4 +223,5 @@ Part of the design document; the index is [`specification.md`](../specification.
 - They work only through what the actor fights with.
 - Triggered abilities fire by themselves on one combat event each, are free, and never draw when no one qualifies.
 - Actives are used from the abilities menu, paid in stamina and a share of the action's time, one per action. Creatures use no actives.
+- A knockback drives the foe it hits back up to 10 cells, one at a time. One stopped short by a wall or another creature may be slammed: damage for every cell it did not travel, doubled on a critical. One that is planted or rooted is not moved.
 - Shown: the line that teaches one, and the menu row (greyed "fires by itself" for triggered ones). Never a value threshold or a chance.

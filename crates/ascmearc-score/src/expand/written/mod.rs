@@ -437,7 +437,7 @@ impl Walker {
             FieldValue::Meter(m) => {
                 let i = self.current();
                 let v = &mut self.voices[i];
-                if !v.open().is_empty() || v.overlay.is_some() {
+                if !v.open().is_empty() || v.overlay.is_some() || v.bar_rest.is_some() {
                     return Err(problem(
                         field.span,
                         "3.1.6",

@@ -101,6 +101,12 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.viewer
     }
 
+    /// The cells in focus on the viewer's level (`LevelState::focus`, `world/turn/focus.rs`):
+    /// the 3 × 3 chunks around its anchor, the whole level without one.
+    pub(crate) fn focus(&self) -> crate::light::Area {
+        self.level.focus()
+    }
+
     pub fn is_visible(&self, p: Pos) -> bool {
         self.snapshot.is_visible(p)
     }
@@ -124,20 +130,23 @@ impl<'a> PerceptionView<'a> {
     /// The leavings the player sees or remembers on this level (`content/leaving.rs`), in row
     /// order: statues, webs, and acid-pitted floor by the terrain they know, torn cloth by the
     /// pile they know. What each means is never told.
+    ///
+    /// It walks the loaded cells only (`LevelGrid::iter`): a dense level's row by row, a chunked
+    /// one's chunk by chunk, put in row order after.
     pub fn known_leavings(&self) -> Vec<(Pos, crate::content::Leaving)> {
         let mut known = Vec::new();
-        for y in 0..self.height() {
-            for x in 0..self.width() {
-                let p = Pos::new(x, y);
-                if let CellView::Visible(t) | CellView::Remembered(t) = self.cell(p)
-                    && let Some(leaving) = self.content.leaving_terrain(t)
-                {
-                    known.push((p, leaving));
-                }
-                if (self.objects(p).iter()).any(|s| self.content.is_leaving_object(s.object)) {
-                    known.push((p, crate::content::Leaving::TornCloth));
-                }
+        for (p, _) in self.level.memory.iter() {
+            if let CellView::Visible(t) | CellView::Remembered(t) = self.cell(p)
+                && let Some(leaving) = self.content.leaving_terrain(t)
+            {
+                known.push((p, leaving));
             }
+            if (self.objects(p).iter()).any(|s| self.content.is_leaving_object(s.object)) {
+                known.push((p, crate::content::Leaving::TornCloth));
+            }
+        }
+        if self.level.memory.dense().is_none() {
+            known.sort_by_key(|&(p, _)| (p.y, p.x));
         }
         known
     }

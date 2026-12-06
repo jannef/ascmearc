@@ -10,4 +10,5 @@ glyph = " "
 fg = "#8090a8"
 bg = "#0a0e18"
 walkable = false
+brink = true
 stains = false

@@ -24,6 +24,9 @@
 #                (percent; the talent's one in four, so 400 is always, and more is still always)
 #   miscast      taken off a miscast's total on the miscast table:
 #                a calm stance softens a miscast, a wild one worsens it (negative)
+#   plant        Protection each turn ending in the same cell adds while the stance is held (and
+#                fought in with its style's weapons), as the Eorðfæst's Plant power, with which it
+#                adds up; planted at all, one stands fast, never driven from the cell (0: none)
 
 [[stance]]
 id = "aggressive"
@@ -72,3 +75,31 @@ attack_cost = 125
 flee_cost = 85
 flee_noise = 50
 gatekeeper = 25
+
+# The martial stances (docs/design/martial-arts.md §5): each taught by a talent at Unarmed 20,
+# with its style (weapon_skills.toml) at value 1. Wind is quick and evasive, Stone holds its
+# ground, River yields and turns, Serpent strikes precisely.
+[[stance]]
+id = "river"
+name = "River stance"
+to_hit = -1
+parry = 2
+
+[[stance]]
+id = "serpent"
+name = "Serpent stance"
+to_hit = 2
+damage = -1
+
+[[stance]]
+id = "stone"
+name = "Stone stance"
+damage = 2
+dodge = -2
+plant = 1
+
+[[stance]]
+id = "wind"
+name = "Wind stance"
+damage = -1
+dodge = 2

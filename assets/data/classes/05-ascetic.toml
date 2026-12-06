@@ -7,11 +7,11 @@ skills = { balance = "2d6+10", dodging = "2d6+10", athletics = "2d4+4", concentr
 known_for = ["balance", "dodging"]
 optional_skills = { decipher_script = { chance = 20, dice = "2d4" }, heal = { chance = 25, dice = "2d4" }, spellcraft = { chance = 20, dice = "2d4" }, stealth = { chance = 20, dice = "2d4" }, swim = { chance = 20, dice = "2d4" } }
 weapon_skills = { unarmed = 20, staves = 10 }
-style_choice = [{ brawler = 10 }, { staff_fighter = 10 }]
-# A vow of poverty: a staff or bound hands, alms in copper, and an apple or three.
+styles = { staff_fighter = 10 }
+# A vow of poverty: a staff and bound hands, alms in copper, and an apple or three.
 kit = [
     { wield = "quarterstaff", trained = "staff_fighter" },
-    { wear = "leather_gloves", trained = "brawler" },
+    { wear = "leather_gloves" },
     { wear = "wool_cloak" },
     { wear = "frock" },
     { wear = "sandals" },

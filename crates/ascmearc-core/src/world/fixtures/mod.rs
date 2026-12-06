@@ -25,6 +25,7 @@ pub(in crate::world) mod treasury;
 mod warp;
 cfg_if! {
     if #[cfg(test)] {
+        mod bound_tests;
         mod chest_hall_tests;
         mod chest_tests;
         mod chest_trap_tests;

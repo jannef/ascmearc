@@ -58,9 +58,10 @@ files, `LevelTemplate::region_at`, `PerceptionView::region`) show in the status 
 inside a region; a test checks).
 
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
-(`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (which of
-`cover.rs`'s functions grows it, or `woods` for forest and dense forest, with its numbers,
-below), its `levels` of the world fields (canopy, age, height, wetness),
+(`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (how it grows: `open`, open
+country, for plains and grassland, `open.rs`, with its own levels; `woods` for forest and dense
+forest, `woods.rs`, with its numbers, below; the rest one of `cover.rs`'s functions), its `levels`
+of the world fields (canopy, age, height, wetness),
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
@@ -95,7 +96,18 @@ streams and road from the area's `courses/<id>` stream, the same in every attemp
 every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only the field passes,
 `set_by_field`, write it, from world fields and hashes of the world cell: a retry never changes
 an edge, and the join and trails never reach it), `water.rs` (river and lake
-bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
+bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `open.rs` (**open country**, #2702, design §6.2: plains and grassland by the lie of the land, a
+world field `lie` of long low waves read over the square and `open::SIGHT` beyond it, against
+the generator's `water`, `hollow`, and `crest` levels: still water in the lowest hollows, `Fixed`
+and two cells off the rim; green grass, flowers (a fine `blooms` field above `flowers`) and
+buttercups at a bed's fringe in the hollows; patches of tall grass (`sward`) on the slopes; dry
+grass on the crests, a boulder where a hash of the world cell is under `boulders` per thousand,
+and a lone tree on each top, a crest cell above every cell within `SIGHT` (16 columns, 8 rows),
+ties by a hash of the world cell, so no two tops see each other; the woods, `cover.rs`'s
+`plant_woods_where`, grow only in the hollows (copses), on the rim (the common rule), and where a
+woodier neighbour draws the canopy level below the land's own; every pass a world function, the
+ground cover on the rim, the water, boulders, and lone trees off it; `open_tests.rs`), `cover.rs`
+(one function per generator kind on the fields: pools and crags, then the land's
 patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
 jitter, then its own scattered trees, bushes, and boulders, inside the rim only), `woods.rs` (the
 `woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
@@ -344,11 +356,28 @@ dense level is one place: its statics stay in the light cache, gathered from eve
 its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
 the chunked gathering is out of line.
 
+**Actors by chunk, and focus** (#3072, the design's S4a): the one actor map
+(`world/turn/actors.rs`) indexes a chunked level's actors by chunk as well as by level
+(`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
+moves an actor and, on a chunked level, moves it to its new chunk in the index in the same call,
+so an actor stepping across a chunk line is in the new chunk at once. On a run of dense levels the
+chunk index is empty and a move pays one test of that, and a dense level is never keyed by chunk.
+Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `world/turn/focus.rs`);
+`LevelState::focus_bound` is it on a level with an anchor and `None` on a dense one, all of which
+is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
+level's own set, borrowed). The schedule (`World::turn_order` in
+`world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
+(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
+readers and whole-map scans are S4b and S4c's.
+
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.rs`), and
+record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.rs`),
 `chunked_world_of` for chunks under the records of the places given (two places with different
-dangers side by side).
+dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
+that level current and the player on it; `world/turn/focus_tests.rs`), or on
+`test_support::on_chunked_world` (a level the test made, its anchor the player's chunk,
+perceived there).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map
@@ -366,6 +395,33 @@ unexplored one is. The level's width and height are read in three places only:
   `crates/ascmearc/src/input/prompts.rs`);
 - the creature shadows' edge test (`crates/ascmearc/src/render/shadows.rs`), within a light's
   radius.
+
+**The floods and scans bounded** (#3068, the design's S1b; `world/turn/focus.rs`). A
+world-sized level's rules that would flood or scan the whole level take their bound from its
+**anchor** (`LevelState::anchor`, the chunk focus is around; nothing sets it in a run until the
+design's O10a, so only tests give one). A dense level has none, and every bound is the whole
+level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
+the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's flood and its cells, a
+fall's landing, a blink, and an arrival's free cell (`world/fixtures/landing.rs`,
+`world/fixtures/collapse.rs`, `world/magic/spell_rule.rs::blink_cells`,
+`world/levels/travel.rs::free_cell_within`) keep to it, so a move that is not a
+step never moves the anchor; on a world the teleport floods from the victim's cell, a world's
+way in being anywhere. **Focus** (`LevelState::focus`, the anchor and its eight neighbours):
+the ice that forms (`world/levels/ice.rs`), the field forge's flood
+(`world/crafting/field_forge.rs`), an
+encounter's reachable cells, and the ring searches once as wide as the level
+(`LevelState::focus_reach`: a corpse's rising cell, an escort's spot, where what falls comes to
+lie, `free_cell_near`). **The anchor's chunk** (`LevelState::anchor_area`): where a spawn's cell
+is drawn, and the middle an encounter's way in leads to (`LevelState::middle`). Digging was
+already bounded right: only the world's edge is unbreakable (`LevelState::on_edge`), never a
+line between chunks. A flood's marks are a `grid::Window` over its bound
+(`LevelState::marks`), so it allocates its bound alone.
+
+**The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
+to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),
+so it never holds more than focus's cells; the known leavings (`PerceptionView::known_leavings`)
+walk the loaded chunks; and the dumps print focus, a chunked level's as a window
+(docs/dev/cli.md "Dump layers"). On a dense level each covers the whole level as before.
 
 ## The world's data
 

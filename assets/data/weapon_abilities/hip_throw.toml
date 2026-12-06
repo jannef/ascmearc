@@ -2,7 +2,7 @@
 id = "hip_throw"
 name = "Hip throw"
 description = "Catch a foe with your bare hands and throw it: if it lands, the foe is thrown back a pace and staggered."
-skills = ["brawler"]
+skills = ["river_style"]
 value = 70
 kind = "active"
 aim = "direction"

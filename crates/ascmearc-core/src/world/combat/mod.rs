@@ -21,6 +21,7 @@ mod hail;
 pub(in crate::world) mod hurl;
 pub(in crate::world) mod item_damage;
 mod knock_away;
+pub(in crate::world) mod knockback;
 mod lurk;
 mod martial_stance;
 mod natural;
@@ -70,6 +71,7 @@ cfg_if! {
         mod hurl_tests;
         mod item_damage_tests;
         mod knock_away_tests;
+        mod knockback_tests;
         mod lurk_tests;
         mod martial_stance_tests;
         mod negate_tests;

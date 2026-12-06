@@ -1266,6 +1266,14 @@ impl World {
 
     fn assemble(content: Arc<Content>, mut state: WorldState) -> Self {
         character::stat_training::schedule(&mut state, &content);
+        // A world-sized level's actors are indexed by chunk too (`actors.rs`).
+        let chunked: Vec<String> = (state.levels.iter())
+            .filter(|(_, level)| level.terrain.dense().is_none())
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &chunked {
+            state.actors.chunk_level(id);
+        }
         let mut lights = LightCache::default();
         let perception = Box::new(Perception::compute(&state, &content, &mut lights));
         perception.remember_in(&mut state, &content);
@@ -1592,10 +1600,11 @@ impl World {
             self.burden_news(burden);
             self.quest_news(&quests);
         }
-        // A level changed past `Actors::set_level` would leave the index behind (`actors.rs`).
+        // A level changed past `Actors::set_level`, or a position on a chunked level past
+        // `Actors::set_pos`, would leave the index behind (`actors.rs`).
         debug_assert!(
             self.state.actors.indexed(),
-            "the actors' level index is stale"
+            "the actors' level and chunk index is stale"
         );
         Outcome {
             took_turn: self.state.turn != turn,

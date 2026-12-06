@@ -513,12 +513,18 @@ fn rig_at(w: &mut World, target: ActorId, rolled: Rolled) {
 }
 
 /// The player shield-rushes (a knife and a shield, Sword and Board 7), or hip-throws when `hip`
-/// (bare hands, Brawler 7), the post east of them on `map`, the blow rigged to hit: where the
-/// post ends up, and whether it is Staggered.
+/// (bare hands in the river stance, River style 70), the post east of them on `map`, the blow
+/// rigged to hit: where the post ends up, and whether it is Staggered.
 fn rush(map: &str, hip: bool) -> (i32, bool) {
     let mut w = world(map);
     if hip {
-        values(&mut w, &[("unarmed", 10), ("brawler", 70)]);
+        values(&mut w, &[("unarmed", 10), ("river_style", 70)]);
+        let river = w
+            .content()
+            .stances()
+            .find("river")
+            .expect("the river stance");
+        w.player_mut().stance = river;
     } else {
         give(&mut w, "wt_knife");
         give(&mut w, "wt_shield");

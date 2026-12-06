@@ -242,3 +242,51 @@ fn a_trap_the_player_does_not_know_of_is_no_reason_to_walk_round() {
     up(&mut w);
     assert!(w.sprung > 0, "the straight walk, over the hidden trap");
 }
+
+/// The world-sized fixture with five chunks loaded in a row, two either side of the player's
+/// (`docs/design/continuous-world.md` §6.1): every loaded cell remembered grass, and stairs down
+/// remembered at `stairs` from the top-left of the chunk `east` of the player's. The player
+/// stands in the middle of their chunk, so the two outer chunks are loaded but out of focus.
+fn row_of_chunks(east: i32, stairs: (i32, i32)) -> World {
+    use crate::chunk::{CHUNK, Chunk};
+    use crate::test_support::{builtin, chunked_world, on_chunked_world};
+    let anchor = Chunk::new(14, 27);
+    let chunks: Vec<Chunk> = (-2..=2)
+        .map(|d| Chunk::new(anchor.x + d, anchor.y))
+        .collect();
+    let mut level = chunked_world(&chunks);
+    let content = builtin();
+    let grass = content.terrain_id("grass");
+    for c in &chunks {
+        let o = c.origin();
+        for (x, y) in (0..CHUNK).flat_map(|y| (0..CHUNK).map(move |x| (x, y))) {
+            level.memory.set(Pos::new(o.x + x, o.y + y), grass);
+        }
+    }
+    let o = Chunk::new(anchor.x + east, anchor.y).origin();
+    let p = Pos::new(o.x + stairs.0, o.y + stairs.1);
+    let down = content.terrain_id("stairs_down");
+    level.terrain.set(p, down.expect("stairs down"));
+    level.memory.set(p, down);
+    let middle = anchor.origin();
+    on_chunked_world(level, Pos::new(middle.x + CHUNK / 2, middle.y + CHUNK / 2))
+}
+
+fn toward_down(w: &World) -> Option<Dir> {
+    let view = w.perception();
+    super::run_stairs::toward_stairs(&view, w.player_pos(), view.focus(), StairsDir::Down)
+}
+
+#[test]
+fn on_a_chunked_level_the_walk_to_the_stairs_crosses_chunk_lines_in_focus() {
+    let w = row_of_chunks(1, (20, 60));
+    let at = w.player_pos();
+    let step = toward_down(&w).expect("a walk to the stairs in the next chunk east");
+    assert!(at.step(step).x > at.x, "{step:?}: toward the stairs");
+}
+
+#[test]
+fn on_a_chunked_level_stairs_known_beyond_focus_are_not_walked_to() {
+    let w = row_of_chunks(2, (20, 60));
+    assert_eq!(toward_down(&w), None, "the walk holds focus only");
+}

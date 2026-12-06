@@ -40,11 +40,13 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A talent may teach a martial stance besides the four: taken by name (changing to it takes no time either), it has its own trade, and stepping more aggressive or more defensive from it steps as from neutral. Without the talent it cannot be taken, nor while the blows in hand are not of the weapons its style lists (`spec/12-character.md` "Fighting styles"); held with other weapons, it trades as neutral.
 - Frenzy is a fifth stance that only one's own rage brings (the Rage ability: the berserker's, or a gift's). It cannot be chosen or left while raging.
 - Stances trade to-hit and damage against Defence, attack cost, and fleeing. Aggressive and frenzy make the player's weapon skill marks count for more. The numbers are never shown.
+- Four martial stances, each a talent at Unarmed 20 that teaches its stance and its style: Wind (quick and evasive; bare hands or a staff), Stone (holds its ground, planted, and drives foes back; bare hands), River (parries, yields and turns; bare hands or a staff), and Serpent (precise, criticals; bare hands).
+- A martial stance may plant the one in it: every turn ending where the last one did adds Protection, and once planted they stand fast, never driven from their cell.
 - Creatures keep the neutral stance, except a joined escort, which is a coward.
 
 ## Free blows
 
-- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, and Retribution.
+- Free blows are blows beyond an attack's first, all decided in one place: cleave, great cleave, riposte, opportunist, gatekeeper, a flurry's second blow of bare hands, and Retribution.
 - A free blow is a real blow (it trains and kills) but costs no time. Deciding one draws nothing.
 - Free blows never chain. Only a cleave may follow a cleave.
 - A blow struck in another's turn is told after what it answers.

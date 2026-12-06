@@ -35,21 +35,39 @@ const MOUNTAINS: Mountains = Mountains {
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
-/// (`mapgen/local/cover.rs`, `woods.rs`).
+/// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
+/// `woods.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LandKind {
-    /// Dry grass with greener hollows, tall grass, a copse or a lone tree, bushes, boulders.
-    Plains,
-    /// Green meadows of tall grass and flowers, copses, lone trees.
-    Grassland,
+    /// Open country (plains, grassland; design §6.2): everything placed by the lie of the land.
+    Open(Open),
     /// Stands by age, crossed by trails worn between the places animals go (forest and dense
-    /// forest; `mapgen/local/woods.rs`).
+    /// forest; design §6.1, `mapgen/local/woods.rs`).
     Woods(Woods),
     /// Rocky slopes, crags with fallen boulders, a few pines, a standing stone.
     Hills,
     /// Marsh with pools fringed with reeds, hummocks, willows, dead trees.
     Swamp,
+}
+
+/// Open country's numbers (`mapgen/local/open.rs`): levels of its own world fields, 0 to 1000
+/// (shaped as the others, so the shares in `lands.toml`'s comment hold), and how often a crest
+/// has a boulder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Open {
+    /// Still water in the lowest hollows, where the lie of the land is below it.
+    pub water: i32,
+    /// The hollows, below it: green grass, flowers, copses.
+    pub hollow: i32,
+    /// The crests, above it: dry grass, a boulder, a lone tree on the highest point in sight.
+    /// Between the hollows and the crests lie the slopes, with tall grass.
+    pub crest: i32,
+    /// Flowers in the hollows where the blooms field rises above it.
+    pub flowers: i32,
+    /// Boulders per thousand crest cells.
+    pub boulders: i32,
 }
 
 /// The numbers of the `woods` kind (docs/design/level-generators.md §6.1).
@@ -157,6 +175,15 @@ impl Lands {
 
 impl Default for Lands {
     fn default() -> Self {
+        let open = |water, hollow, crest, flowers, boulders| {
+            LandKind::Open(Open {
+                water,
+                hollow,
+                crest,
+                flowers,
+                boulders,
+            })
+        };
         let land = |kind,
                     [canopy, age, height, wetness]: [i32; 4],
                     (pond, springs, ruins),
@@ -188,16 +215,16 @@ impl Default for Lands {
         };
         let lands = [
             land(
-                LandKind::Plains,
-                [810, 675, 880, 1000],
+                open(140, 380, 560, 780, 6),
+                [760, 675, 880, 1000],
                 (25, 8, 15),
                 (200, 260),
                 (0, 1),
                 (4, 6),
             ),
             land(
-                LandKind::Grassland,
-                [720, 715, 920, 1000],
+                open(190, 440, 660, 700, 3),
+                [680, 715, 920, 1000],
                 (45, 12, 15),
                 (220, 280),
                 (1, 2),
@@ -353,6 +380,22 @@ impl Lands {
                     )));
                 }
             }
+            if let LandKind::Open(o) = spec.generator {
+                if !(0 <= o.water && o.water <= o.hollow && o.hollow <= o.crest && o.crest <= 1000)
+                {
+                    return Err(err(format!(
+                        "`{id}.generator`: the levels must rise from `water` to `hollow` to \
+                         `crest`, from 0 to 1000"
+                    )));
+                }
+                if !(0..=1000).contains(&o.flowers) {
+                    let n = o.flowers;
+                    return Err(err(format!(
+                        "`{id}.generator.flowers`: {n} is not a level from 0 to 1000"
+                    )));
+                }
+                permille("generator.boulders", o.boulders.max(0) as u32)?;
+            }
             let beast = match spec.beast {
                 Some(b) => {
                     if content.creature_id(&b.creature).is_none() {
@@ -440,7 +483,7 @@ mod tests {
             .get("data/lands.toml")
             .expect("lands.toml")
             .to_string();
-        let road = "[road]\ngenerator = { kind = \"plains\" }\npond = 0\n\
+        let road = "[road]\ngenerator = { kind = \"hills\" }\npond = 0\n\
                     springs = 0\nelevation = [1, 2]\nruins = 0\ndeer = [0, 0]\nglade = [4, 6]\n\
                     levels = { canopy = 0, age = 0, height = 0, wetness = 0 }\n";
         let cut = |land: &str| {
@@ -505,8 +548,16 @@ mod tests {
                 "`plains.glade`",
             ),
             (
-                text.replacen("canopy = 810", "canopy = 1810", 1),
-                "`plains.levels.canopy`: 1810 is not a level",
+                text.replacen("canopy = 760", "canopy = 1760", 1),
+                "`plains.levels.canopy`: 1760 is not a level",
+            ),
+            (
+                text.replacen("hollow = 380", "hollow = 980", 1),
+                "`plains.generator`: the levels must rise from `water` to `hollow` to `crest`",
+            ),
+            (
+                text.replacen("boulders = 6", "boulders = 1006", 1),
+                "`plains.generator.boulders`: 1006 is over 1000 per thousand",
             ),
         ] {
             let mut files = ContentFiles::builtin();

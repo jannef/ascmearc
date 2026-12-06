@@ -61,8 +61,8 @@ fn surcharge_spared(price: i64, plain: i64, percent: i32) -> i64 {
 }
 
 /// An actor in the running turn's schedule.
-struct Scheduled {
-    id: ActorId,
+pub(super) struct Scheduled {
+    pub(super) id: ActorId,
     speed: u32,
     energy: i64,
 }
@@ -412,13 +412,33 @@ impl World {
         player.energy.saturating_add(speed.saturating_mul(seconds))
     }
 
+    /// Who acts in the turn under way, in the order ties go: the player, then the creatures of
+    /// the current level whose chunk is in focus (`LevelState::focus_bound`; on a dense level, every one
+    /// of them) by ascending id (§6.1, §6.4). The retinue travels with the player and takes no
+    /// turn (`ally.rs`).
+    pub(super) fn turn_order(&self) -> Vec<Scheduled> {
+        let player = self.state.player;
+        let scheduled = |a: &Actor| Scheduled {
+            id: a.id,
+            speed: a.speed(&self.content),
+            energy: a.energy,
+        };
+        let focus = self.state.current().focus_bound();
+        let ids = (self.state.actors).in_focus(&self.state.current_level, focus);
+        let creatures = (self.state.actors.of(&ids)).filter(|a| a.id != player && !a.in_retinue());
+        std::iter::once(self.state.player())
+            .chain(creatures)
+            .map(scheduled)
+            .collect()
+    }
+
     /// Phase 2, the rest of a turn whose player action costs `price` energy: the player pays for
-    /// it, then the other actors on the current level act in time order
+    /// it, then the other actors on the current level in focus act in time order
     /// ([`World::creature_turn`]) until the player may act again. The clock advances to the
     /// moment of each action, and ends at the moment the player is ready.
     ///
     /// While the turn runs, energies live in the turn's schedule; they are written back to the
-    /// actors when the player is ready. As the clock moves, every actor on the level lives
+    /// actors when the player is ready. As the clock moves, every actor in it lives
     /// through the time ([`World::pass_time`]: status effects tick and ease, hit points come
     /// back, the player's nutrition burns). A player who faints from hunger as the turn begins
     /// pays for the turns lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies leaves the schedule;
@@ -438,20 +458,7 @@ impl World {
         // A player asleep sleeps on after their action (`den.rs`).
         let price = price.saturating_add(self.doze());
         let player = self.state.player;
-        let level = &self.state.current_level;
-        let scheduled = |a: &Actor| Scheduled {
-            id: a.id,
-            speed: a.speed(&self.content),
-            energy: a.energy,
-        };
-        // In the order ties go: the player, then the creatures by ascending id.
-        let creatures = self.state.actors.on_level(level);
-        // The retinue travels with the player and takes no turn (`ally.rs`).
-        let creatures = creatures.filter(|a| a.id != player && !a.in_retinue());
-        let mut schedule: Vec<Scheduled> = std::iter::once(self.state.player())
-            .chain(creatures)
-            .map(scheduled)
-            .collect();
+        let mut schedule = self.turn_order();
         schedule[0].energy = schedule[0].energy.saturating_sub(price.max(1));
         // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).
         self.spend_actions(player, events);

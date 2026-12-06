@@ -4,6 +4,7 @@ pub(in crate::world) mod actor;
 pub(in crate::world) mod actors;
 mod dev;
 mod eyes;
+pub(in crate::world) mod focus;
 mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
@@ -20,6 +21,7 @@ mod voice;
 cfg_if! {
     if #[cfg(test)] {
         mod cost_tests;
+        mod focus_tests;
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;

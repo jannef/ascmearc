@@ -139,6 +139,7 @@ impl Content {
                     .muffle
                     .or(((spec.walkable || spec.transparent) && !spec.blocks_sound).then_some(0)),
                 swim: spec.swim,
+                brink: spec.brink,
                 freeze: match &spec.freeze {
                     None => None,
                     Some(f) => {

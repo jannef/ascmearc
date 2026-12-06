@@ -19,14 +19,17 @@ use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World, levels::travel::make_creature};
 use std::collections::BTreeSet;
 
-/// The cells reachable on foot from `from` on `level` (8 neighbours; walkable and not water).
+/// The cells reachable on foot from `from` on `level` (8 neighbours; walkable and not water), in
+/// focus (`world/turn/focus.rs`: the whole of a dense level).
 fn reachable(level: &crate::world::LevelState, content: &Content, from: Pos) -> BTreeSet<Pos> {
+    let focus = level.focus();
     let mut seen = BTreeSet::from([from]);
     let mut queue = std::collections::VecDeque::from([from]);
     while let Some(p) = queue.pop_front() {
         for d in Dir::ALL {
             let q = p.step(d);
-            if !seen.contains(&q)
+            if focus.contains(q)
+                && !seen.contains(&q)
                 && level.is_walkable(content, q)
                 && level.water_at(content, q).is_none()
             {
@@ -93,8 +96,8 @@ impl World {
         let Ok(level) = self.visit(&id, Some(&from)) else {
             return;
         };
-        let (w, h) = (level.width(), level.height());
-        let middle = Pos::new(w / 2, h / 2);
+        // The middle of the anchor's chunk: of the area on a dense level (`world/turn/focus.rs`).
+        let (middle, far) = (level.middle(), level.focus_reach());
         let a = (level.terrain.dense())
             .and_then(|terrain| crate::mapgen::local::arrival(terrain, &content, pending.side))
             .or(level.start)
@@ -112,7 +115,6 @@ impl World {
             How::Ambushed => pos.player.ambushed,
         };
         let mark = lerp(a, middle, i32::try_from(percent).unwrap_or(100));
-        let far = w.max(h);
         let free = |q: Pos| reach.contains(&q) && !occupied.contains(&q);
         let level = &self.state.levels[&id];
         // Lying in wait, the player takes cover beside something that hides them, if any is near.
@@ -211,8 +213,8 @@ impl World {
             };
             let actor = match known.get(i) {
                 Some(&actor) => {
+                    self.state.actors.set_pos(actor, spot);
                     if let Some(x) = self.state.actors.get_mut(&actor) {
-                        x.pos = spot;
                         x.energy = 0;
                         x.mind = Default::default();
                         x.patrol =

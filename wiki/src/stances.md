@@ -49,6 +49,33 @@ What each stance gives and costs:
 Dodge adds to your Defence on top of everything else. Parry only counts when it beats what your
 weapon already gives. Creatures do not take stances yet.
 
+## Martial stances
+
+Besides the five stances everyone has, there are four **martial stances**. Each is a
+[talent](talents.md) you may pick once your [Unarmed](weapon-skills.md#the-skills) value is 20:
+[Wind stance](talents-body.md#talent-wind-stance), [Stone stance](talents-body.md#talent-stone-stance),
+[River stance](talents-fighting.md#talent-river-stance), and
+[Serpent stance](talents-fighting.md#talent-serpent-stance). You take one from the stance menu
+(`=`). From a martial stance, `+` and `-` step as from neutral. "You take the wind stance."
+
+A martial stance is fought with certain weapons, and you can take it only with them in hand:
+Wind and River with bare hands or a staff, Stone and Serpent with bare hands alone. If you draw
+another weapon while in it, the stance counts as neutral until you put that weapon away.
+
+Each talent also gives you the stance's own [fighting style](fighting-styles.md#martial-styles) at
+1. The style counts only in its stance, with its weapons. It grows as you fight so, and teaches
+its abilities as it rises.
+
+- **Wind**: you dodge better, but your blows do a point less.
+- **Stone**: your blows do 2 more, but you dodge worse. You also stand fast, as the
+  [Plant](magic-items.md#unique-items) power of a unique item does: every turn you end in the cell you began it in adds 1 to
+  your [Protection](combat.md#protection), and while it adds anything, nothing drives you from your cell. With
+  that item too, the two add up.
+- **River**: you parry blows, even with bare hands, but hit a little less often.
+- **Serpent**: you hit more often, but your blows do a point less.
+
+The exact numbers are in the table above.
+
 ## Free blows
 
 Some fighters get a blow in for free, at no cost in time. [Talents](talents.md), [class abilities](classes.md#levels), and the
