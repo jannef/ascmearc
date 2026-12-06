@@ -57,6 +57,7 @@ impl Deed {
             | Deed::QuestEvil
             | Deed::AteSapient
             | Deed::AteMeal
+            | Deed::TookTemplate
             | Deed::SummonedFiend
             | Deed::Crafted
             | Deed::GemCut

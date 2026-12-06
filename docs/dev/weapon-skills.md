@@ -60,7 +60,10 @@ slowness of a shield beside a blow or a throw (`World::beside_shield`, `docs/dev
 `World::reload_price` `reload`; `World::sneak_multiplier` (`ambush.rs`) adds the attack's weapon skill's `sneak` (never a
 style's: the loader refuses it on one; `docs/dev/surprise.md`) (`World::attack_cost`: the weapon's `attack_cost`; a shield bash costs the `shield_bash` skill's `attack_cost`, never the wielded
 weapon's; bare hands and a throwing weapon thrown the `unarmed` and `thrown` skills' own,
-`docs/dev/time.md`);
+`docs/dev/time.md`); the `unarmed` skill's `die` curve (`Benefit::die`, the loader refuses it on
+any other skill) is the one die bare hands and kicks roll, `Actor::fist_sides` (1d3 without it; a
+talent's `unarmed_die`, Clawed's, a floor under it; `Actor::kick` rolls the bigger of it and a
+`kick_die`, the kick die's bonus on top when the bare hands' die is at least as big; #3011);
 `World::resolve` (`fight.rs`) earns the player's marks (`practise`, through `practise_at`: the
 earned marks, a dummy's share, the stance's `weapon_mark` (`StanceDef::marks`, rounded to the
 nearest: a hit's 3 marks are 4 aggressive or in a frenzy), then the talents' `weapon_marks` (`OffenceMods::marks`), then
@@ -218,7 +221,7 @@ attempt weighed by `MarkRules::spell_level`, the difficulty less `[marks] spell_
 (`Actor::protection_plus`, the body armour's skill's), and `hinder` in
 `Actor::armour_spell_cost` (`world/magic/hindrance.rs`, #2822: percent off each worn piece's
 share of the casting hindrance, after its Mage-wrought ease, by the skill the piece names). Classes give starting values
-(`weapon_skills`); Armour drill is a `weapon_values` hand-out to 50 of both, and Stalwart's need is
+(`weapon_skills`); Stalwart's need is
 `any_weapon_skill` of both at 20. Creatures hold none unless their data gives values. Tests: `world/combat/armour_skill_tests.rs`,
 `content/load_items.rs` (the pieces' check), `content/weapon_skill.rs` (the refusals); wiki:
 `armour-skills.md` (`xtask/src/wiki/weapon_skills.rs::armour`).

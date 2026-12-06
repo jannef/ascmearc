@@ -115,7 +115,7 @@ also adds **Protection** while your body armour is of that kind, and takes a per
 casting [hindrance](spellcasting.md#armour-and-gestures) of every piece of that kind: Light armour
 all of it at 100, Heavy armour half. The
 [warrior](class-warrior.md), [paladin](class-paladin.md), [ranger](class-ranger.md), and
-[thief](class-thief.md) start with some. The warrior's [Armour drill](class-warrior.md#talent-armour-drill) raises both to 50.
+[thief](class-thief.md) start with some.
 
 {{#include generated/armour-skills.md}}
 

@@ -138,8 +138,11 @@ A spell's mana cost is worked out in steps:
    10 %, while *[Brimming](talents-mind.md#talent-brimming)* adds 10 %; a rank takes off what the
    spell's own table says.
 6. Last, *[Frugal caster](talents-mind.md#talent-frugal-caster)* takes a fifth off, and
-   [magic items](magic-items.md) *of Thrift* their percent with it, never more than half together
-   (see [Mana](mana.md)).
+   [magic items](magic-items.md) *of Thrift* their percent with it (see [Mana](mana.md)).
+7. All the talents and items together never take off more than half of what the spell would
+   cost with its rank alone (steps 1 to 4, then the rank's percent), rounded to the nearest.
+   Archmage already takes half, so with it Empower, School focus, Frugal caster, and Thrift save
+   no more mana, unless Brimming has raised the price first.
 
 How well you [learn](learning-spells.md#learning-a-spell) never counts. A spell you know costs the same whoever you are, and your
 [mana](mana.md#how-much-mana-you-have) is what holds you back.

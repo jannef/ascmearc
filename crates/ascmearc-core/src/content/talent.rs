@@ -516,6 +516,7 @@ impl TalentEffect {
                     | TalentEffect::Offence(OffenceEffect::WeaponStamina { .. })
                     | TalentEffect::Growth(GrowthEffect::WeaponValues { .. })
                     | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
+                    | TalentEffect::Growth(GrowthEffect::Trains { .. })
                     | TalentEffect::Growth(GrowthEffect::ExtraPick { .. })
                     | TalentEffect::Growth(GrowthEffect::FreePick { .. })
                     | TalentEffect::Fortune(FortuneEffect::StartingGold { .. })
@@ -668,6 +669,7 @@ impl TalentEffect {
             TalentEffect::Growth(GrowthEffect::TakeUpSkills { except, .. }) => {
                 except.iter().try_for_each(|id| skill(id))
             }
+            TalentEffect::Growth(GrowthEffect::Trains { skill: name, .. }) => skill(name),
             TalentEffect::Offence(OffenceEffect::UnarmedDie { sides }) => {
                 nonzero("unarmed_die", "sides", u32::from(*sides))
             }
@@ -1867,6 +1869,8 @@ mod tests {
         // The profane gifts are talents of a tree these settings lack.
         files.remove("data/profane/");
         files.remove("campaigns/ascmearc/data/profane/");
+        // So are the templates.
+        files.remove("data/templates/");
         // Background stories name talents of the built-in set.
         files.remove("data/background.toml");
         files.insert("data/talents.toml", settings);
@@ -2078,6 +2082,19 @@ systems = ["hit_points"]
             e.contains("`ally_mod`: `to_hit` or `protection` is not 0"),
             "{e}"
         );
+    }
+
+    /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
+    /// Drillmaster (#3009).
+    #[test]
+    fn a_weapon_stamina_naming_no_abilities_is_refused() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"weapon_stamina\", value = 1 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("missing field `abilities`"), "{e}");
     }
 
     #[test]

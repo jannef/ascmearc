@@ -62,6 +62,9 @@ impl Told {
 pub struct Witness<'a> {
     /// The spec (race, gender, class), the sign, and the birth date.
     pub character: &'a Character,
+    /// The lineage, by race id: the race, or the lineage whose template the character holds (a
+    /// half-elf's `half_elf`, docs/design/polymorph.md §3). What `when.race` asks.
+    pub lineage: &'a str,
     /// The age at the start of the run.
     pub age: u32,
     /// Born on a lucky day.
@@ -133,7 +136,7 @@ impl Witness<'_> {
         let any = |ids: &[String], id: &str| ids.is_empty() || ids.iter().any(|i| i == id);
         let spec = &self.character.spec;
         let sign = self.character.sign.as_ref();
-        any(&w.race, &spec.race)
+        any(&w.race, self.lineage)
             && any(&w.class, &spec.class)
             && (w.gender.is_empty() || w.gender.contains(&spec.gender))
             && (w.animal.is_empty() || sign.is_some_and(|s| w.animal.contains(&s.animal)))

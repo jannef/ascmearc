@@ -56,7 +56,8 @@ fn a_run_starts_as_the_chosen_character() {
         ("gnome,male,bard", "low_light"),
         ("half_orc,male,bard", "darkvision"),
     ] {
-        assert_eq!(start(character, 1).state.vision, vision, "{character}");
+        // A half-elf's are the template's, over the human's (`template.rs`).
+        assert_eq!(start(character, 1).eyes().id, vision, "{character}");
     }
 }
 

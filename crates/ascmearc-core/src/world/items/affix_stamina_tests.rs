@@ -228,8 +228,6 @@ fn of_ease_cuts_every_active_down_to_one() {
     let gloves = magic(&w, "leather_gloves", "fixture_of_ease", 1, true);
     wear(&mut w, "hands", gloves);
     assert_eq!(lunge(&w), 2);
-    w.player_mut().talents.take("drillmaster", None);
-    assert_eq!(lunge(&w), 1, "Drillmaster's 1 beside");
     let ring = magic(&w, "iron_ring", "fixture_of_ease", 2, true);
     wear(&mut w, "left_ring", ring);
     assert_eq!(lunge(&w), 1, "never below 1");

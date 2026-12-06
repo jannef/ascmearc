@@ -41,7 +41,7 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     }
 }
 
-/// A `weapon_values` hand-out (Travelled hands, Armour drill): every weapon skill, style, and
+/// A `weapon_values` hand-out (Travelled hands): every weapon skill, style, and
 /// armour skill `skills` names (none: every weapon skill and style but the hidden styles,
 /// whatever the content holds; no armour skill) held below value `to` rises to it, in file order.
 fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]) {

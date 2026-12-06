@@ -73,7 +73,7 @@ here, in its group.
 - [experience.md](experience.md): the level curve, kill experience, level-ups
 - [progression.md](progression.md): talents and the picks a level brings
 - [status-effects.md](status-effects.md): statuses, healing paces, diseases, stat damage
-- [profane-gifts.md](profane-gifts.md): the profane gifts
+- [profane-gifts.md](profane-gifts.md): the layers a body carries: the profane gifts and the templates
 - [guild.md](guild.md): guilds and their ranks
 
 ## Magic and class powers

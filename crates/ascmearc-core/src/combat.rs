@@ -69,10 +69,13 @@ pub const CRITS: std::ops::RangeInclusive<u8> = 2..=5;
 /// (`base_hp`), a scenario without a character.
 pub const MAX_BASE_HP: u16 = 1000;
 
-/// Bare hands' dice: 1d3 (plus the Strength modifier, as every melee attack).
+/// The sides of bare hands' die without an Unarmed `die` curve (data/weapon_skills.toml, #3011).
+pub const UNARMED_SIDES: u32 = 3;
+
+/// Bare hands' dice without an Unarmed `die` curve: 1d3 (plus the Strength modifier, as every
+/// melee attack).
 pub fn unarmed_dice() -> Dice {
-    // The text is valid dice; the fallback is never used.
-    "1d3".parse().unwrap_or(Dice::fixed(2))
+    Dice::of(1, UNARMED_SIDES)
 }
 
 /// The natural roll of an attack: 2d12, one draw per die.

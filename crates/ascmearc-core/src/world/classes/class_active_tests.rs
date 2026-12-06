@@ -164,11 +164,8 @@ fn a_level_brings_its_abilities_and_says_so() {
     reach(&mut w, 5);
     assert_eq!(class_rows(&w), ["Drilled", "Charge"]);
     reach(&mut w, 6);
-    assert!(said(&w).contains(&"You gain Shield line.".to_string()));
-    assert_eq!(
-        class_rows(&w),
-        ["Drilled", "Charge", "Shield line", "Vigour"]
-    );
+    assert!(said(&w).contains(&"You gain Vigour.".to_string()));
+    assert_eq!(class_rows(&w), ["Drilled", "Charge", "Vigour"]);
     // A restored world has them too.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
     assert_eq!(class_rows(&restored), class_rows(&w));
@@ -241,41 +238,22 @@ fn drilled_adds_half_the_marks_to_a_style() {
     assert_eq!(marks_of(&w, "sword_and_board") - before, expected);
 }
 
+/// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table
+/// does not name, so a parked one (granted, on no table: Champion, Battle rhythm, Weapon
+/// mastery) never comes (#3009).
 #[test]
-fn shield_line_gives_the_shield_one() {
-    // The class talent's own effect (the picks levelup:auto makes may add to Defence too).
-    let w = world("warrior");
-    let content = w.content().clone();
-    let book = content.talents();
-    let line = book.get(book.id("shield_line").expect("shield line"));
-    let line = crate::talent::TalentMods::of(&content, line.effects.iter().cloned());
-    let (benefit, _) = line
-        .offence
-        .weapon_benefit("", crate::content::Role::Style, 0);
-    assert_eq!(benefit.shield, 1);
-}
-
-/// Armour drill (the warrior's at 25) raises both armour skills to its `weapon_values`' `to`.
-#[test]
-fn armour_drill_raises_both_armour_skills_to_its_value() {
-    use crate::content::TalentEffect;
-    use crate::talent::GrowthEffect;
+fn a_warrior_at_60_holds_no_class_talent_off_its_table() {
     let mut w = world("warrior");
+    reach(&mut w, 60);
     let content = w.content().clone();
     let book = content.talents();
-    let drill = book.get(book.id("armour_drill").expect("armour drill"));
-    let to = (drill.effects.iter())
-        .find_map(|e| match e {
-            TalentEffect::Growth(GrowthEffect::WeaponValues { to, .. }) => Some(*to),
-            _ => None,
-        })
-        .expect("a hand-out of values");
-    reach(&mut w, 25);
-    let table = content.weapon_skills();
-    for id in ["light_armour", "heavy_armour"] {
-        let skill = table.id(id).expect(id);
-        assert_eq!(w.state.player().weapon_skills.value(skill), to, "{id}");
-    }
+    let table = &content.class("warrior").expect("warrior").abilities;
+    let off: Vec<&str> = (w.state.player().talents.iter())
+        .filter(|t| (book.id(&t.id)).is_some_and(|id| book.tree(book.get(id).tree).class))
+        .filter(|t| !table.iter().any(|(_, a)| *a == t.id))
+        .map(|t| t.id.as_str())
+        .collect();
+    assert!(off.is_empty(), "{off:?}");
 }
 
 /// The player's effective Strength.
@@ -851,30 +829,6 @@ fn bare_ascetic(level: u8) -> World {
 }
 
 #[test]
-fn martial_arts_gives_the_bare_hands_its_die() {
-    let w = bare_ascetic(1);
-    assert_eq!(
-        w.state.player().melee(w.content()).damage.to_string(),
-        die_of(w.content(), "martial_arts")
-    );
-}
-
-#[test]
-fn martial_arts_gives_kicks_its_die_too() {
-    let w = bare_ascetic(1);
-    assert_eq!(
-        w.state.player().kick(w.content()).damage.to_string(),
-        die_of(w.content(), "martial_arts")
-    );
-}
-
-/// The bare-hand die a talent's own `unarmed_die` gives, as the damage reads ("1d6").
-fn die_of(content: &Content, talent: &str) -> String {
-    let sides = own_mods(content, talent).offence.unarmed_die;
-    format!("1d{}", sides.expect("a bare-hand die"))
-}
-
-#[test]
 fn flurrys_second_blow_is_two_worse_to_hit() {
     let mut w = bare_ascetic(18);
     let content = w.content().clone();
@@ -941,16 +895,6 @@ fn quivering_palm_leaves_a_wounded_foe_bleeding_three_degrees() {
 #[test]
 fn quivering_palm_that_misses_leaves_no_bleeding() {
     assert_eq!(palmed(Rolled::Miss), None);
-}
-
-#[test]
-fn perfect_self_keeps_the_grown_bare_hand_die() {
-    // The die grew with the level (Adamant hands at 40); Perfect self keeps it.
-    let w = bare_ascetic(60);
-    assert_eq!(
-        w.state.player().melee(w.content()).damage.to_string(),
-        die_of(w.content(), "adamant_hands")
-    );
 }
 
 /// A berserker in the showcase who rages, waits, rises a level, and waits again, and its replay.

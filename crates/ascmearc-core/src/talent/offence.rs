@@ -93,8 +93,8 @@ pub enum OffenceEffect {
     /// A confirmed critical's multiplier with a two-handed weapon, this much more (never past
     /// ×5; Brutal critical).
     TwoHandedCrit { value: u8 },
-    /// Its blows with no weapon in hand (and its kicks) roll one die of this many sides instead
-    /// of bare hands' dice (Martial arts); the biggest counts.
+    /// Its blows with no weapon in hand (and its kicks) roll at least one die of this many sides:
+    /// a floor under the Unarmed `die` curve (Clawed; `Actor::fist_sides`); the biggest counts.
     UnarmedDie { sides: u8 },
     /// Its blows with no weapon in hand carry an `on_hit`: `severity` degrees of `status` (an
     /// id in `data/status/`) by `chance` percent (1 to 100), as a creature's natural attack's
@@ -114,9 +114,9 @@ pub enum OffenceEffect {
     },
     /// Throws reach this many cells farther.
     ThrowRange { value: i32 },
-    /// Its kicks at creatures roll one die of this many sides instead of bare hands' dice; with
-    /// bare hands that roll a die of their own (`unarmed_die`: Martial arts) they roll the bigger
-    /// of the two and add `bonus` (Mighty kick's 2), so the kick still gains by it.
+    /// Its kicks at creatures roll the bigger of one die of this many sides and bare hands' die
+    /// (`Actor::fist_sides`); when bare hands' die is at least as big, `bonus` (Mighty kick's 2)
+    /// is added, so the kick still gains by it.
     KickDie {
         sides: u8,
         #[serde(default)]
@@ -144,13 +144,8 @@ pub enum OffenceEffect {
     /// never below half the action's price (#564).
     WeaponEnergyPercent { value: i32 },
     /// Its weapon actives cost `value` points less stamina, at least 1: those named in
-    /// `abilities` (ids in `data/weapon_abilities/`), or every one when none are named
-    /// (Drillmaster; Armour-breaker's Sunder and Gap shot).
-    WeaponStamina {
-        value: i32,
-        #[serde(default)]
-        abilities: Vec<String>,
-    },
+    /// `abilities` (ids in `data/weapon_abilities/`; Armour-breaker's Sunder and Gap shot).
+    WeaponStamina { value: i32, abilities: Vec<String> },
     /// Its Brace's blow is at `to_hit` more, and a foe it hits suffers `status` (one degree;
     /// Brace of steel).
     Brace { to_hit: i32, status: String },
@@ -291,7 +286,7 @@ pub struct OffenceMods {
     pub throw_range: i32,
     /// The sides of the one die its kicks at creatures roll, if any (the most counts).
     pub kick_die: Option<u8>,
-    /// Added to its kicks' damage while its bare hands roll a die of their own too (the
+    /// Added to its kicks' damage while its bare hands' die is at least its kick die (the
     /// `bonus` of its `kick_die` effects, summed).
     pub kick_bonus: i32,
     /// A kick of its that hits drives the foe a cell back, when the cell is free (Breaker).
@@ -310,8 +305,6 @@ pub struct OffenceMods {
     pub ability_value: i32,
     /// Percent more time its weapon actives take (Practised technique: -25).
     pub weapon_energy_percent: i32,
-    /// Stamina points less every weapon active of its costs (Drillmaster).
-    pub weapon_stamina: i32,
     /// Stamina points less those weapon actives cost (Armour-breaker's Sunder and Gap shot).
     pub ability_stamina: Vec<(crate::content::WeaponAbilityId, i32)>,
     /// What its Brace's blow gains (Brace of steel): to-hit, and a status on a foe it hits.
@@ -438,9 +431,6 @@ impl OffenceMods {
             OffenceEffect::CriticalConfirm { value } => self.critical_confirm += value,
             OffenceEffect::AbilityValue { value } => self.ability_value += value,
             OffenceEffect::WeaponEnergyPercent { value } => self.weapon_energy_percent += value,
-            OffenceEffect::WeaponStamina { value, abilities } if abilities.is_empty() => {
-                self.weapon_stamina += value;
-            }
             OffenceEffect::WeaponStamina { value, abilities } => {
                 for id in abilities
                     .iter()

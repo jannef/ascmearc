@@ -374,6 +374,7 @@ impl World {
         player.talents.take(id, choice);
         class::hand_out(&content, player, def, level);
         self.take_up_skills(def.effects.iter().cloned());
+        self.train_skills(self.state.player, &def.effects);
         self.hand_down(def.effects.iter().cloned());
         self.surrender(def);
         let due = &mut self.state.progress.due[at];

@@ -21,7 +21,10 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// The slowest and the quickest race: the characters whose thresholds are the highest and the
 /// lowest, by name, with their factors (a class changes nothing, #2807).
 fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
-    let races = &content.races().list;
+    // A lineage (the half-elf) is its race in play: its template says the rest.
+    let races: Vec<_> = (content.races().list.iter())
+        .filter(|r| r.lineage.is_none())
+        .collect();
     let slow = races.iter().max_by_key(|r| r.experience)?;
     let quick = races.iter().min_by_key(|r| r.experience)?;
     let named =
@@ -78,7 +81,7 @@ pub(super) fn experience_factors(content: &Content) -> String {
     };
     let mut out =
         String::from("| Race | XP a level needs | When you choose it |\n|---|:---:|---|\n");
-    for r in &content.races().list {
+    for r in (content.races().list.iter()).filter(|r| r.lineage.is_none()) {
         let _ = writeln!(
             out,
             "| {} | {} % | {} |",

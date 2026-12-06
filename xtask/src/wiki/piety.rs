@@ -32,6 +32,7 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::EatProfane => "Eating a profane corpse",
         Deed::CravingThreshold => "A step of the ratfolk craving",
         Deed::CravingGift => "A profane gift the craving draws",
+        Deed::TookTemplate => "Being given a template",
         Deed::AteMeal => "Finishing a meal that is not a corpse",
         Deed::QuestGood => "Finishing a quest that does good",
         Deed::QuestEvil => "Finishing a quest that does harm",

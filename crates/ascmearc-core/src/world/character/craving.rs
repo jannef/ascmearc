@@ -156,7 +156,7 @@ impl World {
                 continue;
             }
             crossed = true;
-            self.bestow(id, None);
+            self.bestow(self.state.player, id, None);
             self.say(data_line::said(data_line::craving_threshold(
                 &content, row.talent,
             )));

@@ -57,7 +57,7 @@ pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, Smit
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
-pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, frees_a_hand};
+pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
 pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, Volley, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
@@ -516,8 +516,8 @@ fn per_levels_at(effects: &[(u8, i32)], level: u8) -> i32 {
 
 /// Everything a prerequisite may ask of whoever would take a talent: the
 /// talents held, the stored scores (never the effective ones), the trained skills, the weapon
-/// skills, the character level, and the character's race, class, and eyes (the race's vision
-/// profile), by id.
+/// skills, the character level, and the character's lineage (its race, or the lineage whose
+/// template it holds), class, and eyes (a talent's vision profile, else the race's), by id.
 #[derive(Clone, Copy, Debug)]
 pub struct Candidate<'a> {
     pub talents: &'a Talents,
@@ -551,15 +551,23 @@ impl<'a> Candidate<'a> {
     ) -> Self {
         let spec = character.map(|c| &c.spec);
         let race = spec.and_then(|s| content.race(&s.race));
+        // Its eyes: a talent's (the half-elf template's, Deep-eyed's), else its race's.
+        let talent_eyes = (!actor.talents.is_empty())
+            .then(|| actor.talent_mods(content).senses.vision)
+            .flatten()
+            .and_then(|i| content.vision_profiles().get(i));
         Candidate {
             talents: &actor.talents,
             stats: &actor.stats,
             skills: &actor.skills,
             weapon_skills: &actor.weapon_skills,
             level,
-            race: spec.map(|s| s.race.as_str()),
+            // Its lineage: a half-elf is a human holding the `half_elf` template (§3).
+            race: spec.map(|s| (content.races()).lineage_of(&s.race, |t| actor.talents.has(t))),
             class: spec.map(|s| s.class.as_str()),
-            eyes: race.map(|r| r.vision.as_str()),
+            eyes: talent_eyes
+                .map(|v| v.id.as_str())
+                .or(race.map(|r| r.vision.as_str())),
             sign: character.and_then(|c| c.sign.as_ref()),
             lucky: character.is_some_and(|c| c.lucky(content).is_some()),
             stripped: &NONE_STRIPPED,

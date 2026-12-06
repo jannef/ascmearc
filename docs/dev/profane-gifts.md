@@ -1,7 +1,8 @@
-# Profane gifts
+# Profane gifts and templates
 
-Developer notes for the profane gifts: the permanent changes to the body that eating a layer
-boss's corpse draws (#1471). The design is `docs/design/profane-gifts.md` (approved; its §13 lays
+Developer notes for the layers a body carries whatever its species (docs/design/polymorph.md §3):
+the profane gifts, the permanent changes to the body that eating a layer boss's corpse draws
+(#1471), and the templates ("Templates", below). The design is `docs/design/profane-gifts.md` (approved; its §13 lays
 out the phases). Keep this file current with the code, as CLAUDE.md says.
 
 What is in so far: the everlasting corpses (P1, `docs/dev/hunger.md`), the gift machinery
@@ -172,7 +173,7 @@ gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 
   into `Actor::boons`, the granted talents put back (`stars::grant`, as a restore does), its
   `stat` effects handed out, its `line` said, then "You are <name>.", and its id recorded. Excludes and races are the
   pool's business, not this (a signature is sure, §7.3, unless once had).
-- `World::rescind(talent)` (§7.4): out of `Actor::boons` and `Actor::talents`, each `stat` effect
+- `World::rescind(actor, talent)` (§7.4; any actor, a template too, "Templates"): out of `Actor::boons` and `Actor::talents`, each `stat` effect
   given back in the negative, the `undone` line said, then what is worn in a slot no longer the
   player's falls (`shed_unworn`: an `opens_slot` gone; a `bars_slot` gone frees its slot, nothing
   put back). The hook the deferred good use (#196) will call.
@@ -205,6 +206,38 @@ Saves: a gift held rides in `Actor::boons`; `stars::grant` puts it back on every
 state hash covers both lists. `WorldState::gifts_received` is saved and hashed (left out while
 empty, so runs that never took a gift hash as before). A save naming a gift the content lacks fails to
 load, as any unknown talent does.
+
+## Templates
+
+A template is a layer as a gift is, given to any actor (docs/design/polymorph.md §3; #3036): the
+half-elf's is the first (`docs/dev/character-creation.md` "Lineages: the half-elf").
+
+- **Data**: `data/templates/`, one `[[template]]` per file (`README.toml` lists the fields): `id`,
+  `name`, `description`, `needs` (body tags, every one asked; `[]` fits any body), `effects` (any
+  talent effect: a template is never taken back as a gift is, so the hand-outs a gift may not
+  carry are allowed), and optionally `alignment`, `line`, `undone`, `excludes` (made symmetric),
+  `replaces` (asks the replaced one's `undone` line). `content/template.rs` (`template::parse`,
+  after the profane gifts) registers each as a `granted` talent of the `template` tree
+  (`data/talents/trees/175-template.toml`) and keeps a `TemplateDef` in `TemplateTable`
+  (`Content::templates()`); its lines are `template:<id>.line` and `.undone`.
+- **A body's tags** (`World::body_has_tag`): its creature type's, and for the player their race's
+  `tags` (every race is `sapient`).
+- **Giving one**: `World::bestow(actor, id, choice)` (`world/fixtures/boons.rs`) gives any talent
+  for life to any actor, a template among them: refused (`false`) when `World::may_bear` says no
+  (a template held already, one held that excludes it, or a tag of `needs` its body lacks); the
+  templates it `replaces` are taken first; then it is held, its hand-outs handed out
+  (`class::hand_out`: stats, hit points and mana by level, weapon values) at the actor's level, a
+  `trains` effect's skill trained at its dice unless already that high (`World::train_skills`,
+  `template.rs`: the half-elf's Spot; the skill then taught, `GrowthMods::trains`, +1 on its rolls),
+  and kept in `Actor::boons` (the player's talents put back in order, `stars::grant`, as a restore
+  does; a creature's simply held); then `World::template_taken`: its `alignment` pulls once
+  (`shift_alignment`, `Deed::TookTemplate`; only an actor with a score moves), and its `line` is
+  said to the player. `needs` is asked only then: a body changed later keeps it.
+- **Taking one away**: `World::rescind(actor, layer)` (`profane.rs`) takes a gift or a template
+  from any actor: out of its boons and talents, its `stat` effects given back, the `undone` line
+  and the fall of what no longer fits the player's.
+- Saves: a template held rides in `Actor::boons`, put back by `stars::grant` on every restore; a
+  save naming one the content lacks fails to load, as any unknown talent does.
 
 ## What is shown
 

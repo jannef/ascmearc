@@ -191,6 +191,11 @@ impl Content {
         &self.profane
     }
 
+    /// The templates (`data/templates/`): none without the files or the talents.
+    pub fn templates(&self) -> &super::TemplateTable {
+        &self.templates
+    }
+
     /// The skill ladder: the die a level-up roll throws by the skill's marks (`[ladder]` in
     /// `data/skills.toml`).
     pub fn ladder(&self) -> &Ladder {

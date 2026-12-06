@@ -508,7 +508,7 @@ impl CharacterSpec {
         optional_skills((race, class), &mut skills, seed, self);
         skill_choice(class, &mut skills, seed, self);
         let (weapon_skills, trained) = self.weapon_skills(content, seed);
-        let character = Character {
+        let mut character = Character {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
             spec: self.clone(),
             raised,
@@ -517,6 +517,12 @@ impl CharacterSpec {
             story: Vec::new(),
             familiar: None,
         };
+        let kit = kit::roll(content, &character, &trained, seed);
+        // A lineage's character is of its race (a half-elf a human), and holds its template from
+        // the start (`World::start_run`, docs/design/polymorph.md §3).
+        if let Some(lineage) = &race.lineage {
+            character.spec.race = lineage.race.clone();
+        }
         Ok(Start {
             stats: starting_stats(race, by, potential, content.races().base_potential),
             vision: race.vision.clone(),
@@ -529,7 +535,7 @@ impl CharacterSpec {
                     .saturating_add(class.alignment)
                     .saturating_add(nudge),
             ),
-            kit: kit::roll(content, &character, &trained, seed),
+            kit,
             character,
         })
     }
@@ -1176,11 +1182,11 @@ mod tests {
     #[test]
     fn characters_round_trip_and_check_against_content() {
         let content = content();
-        let c = start(&content, "half_elf,other,ranger", 4).character;
+        let c = start(&content, "elf,other,ranger", 4).character;
         let json = serde_json::to_string(&c).expect("serializes");
         assert!(json.contains(&format!(r#""name":"{}""#, c.name)), "{json}");
         assert!(
-            json.contains(r#""spec":{"race":"half_elf","gender":"other","class":"ranger"}"#),
+            json.contains(r#""spec":{"race":"elf","gender":"other","class":"ranger"}"#),
             "{json}"
         );
         assert!(json.contains(r#""born":{"year":"#), "{json}");
@@ -1753,17 +1759,6 @@ mod tests {
         for seed in 0..10 {
             let s = start(&content, "elf,male,thief", seed);
             assert!(s.skills.value(bluff).is_some(), "seed {seed}");
-        }
-    }
-
-    /// A half-elf is always trained in Spot.
-    #[test]
-    fn a_half_elf_is_always_trained_in_spot() {
-        let content = content();
-        let spot = content.skill_id("spot").expect("the skill");
-        for seed in 0..10 {
-            let s = start(&content, "half_elf,male,warrior", seed);
-            assert!(s.skills.value(spot).is_some(), "seed {seed}");
         }
     }
 

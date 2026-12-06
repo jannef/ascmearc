@@ -34,7 +34,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::stats::{DRAIN_FLOOR, Stat};
 use crate::talent::{self, Taken};
-use crate::world::{World, classes::class};
+use crate::world::{ActorId, World, classes::class};
 
 impl World {
     /// Gift of the forgotten: a random stat's score and potential rise by `dice`, for good.
@@ -141,7 +141,7 @@ impl World {
         }
         found(self);
         let (id, choice) = ways[draw!(self, "boons/talent/player").index(ways.len())].clone();
-        self.bestow(&id, choice.as_deref());
+        self.bestow(self.state.player, &id, choice.as_deref());
         let talent = content.talents().id(&id).expect("offered");
         let name = content.talent_arg(talent, choice.as_deref());
         self.say(Msg::new(msg::fixtures::GAIN_TALENT).role("talent", name));
@@ -165,47 +165,67 @@ impl World {
         }
         found(self);
         let id = flaws[draw!(self, "boons/flaw/player").index(flaws.len())].clone();
-        self.bestow(&id, None);
+        self.bestow(self.state.player, &id, None);
         let flaw = content.talent_phrase(content.talents().id(&id).expect("a flaw"));
         self.say(Msg::new(msg::fixtures::BEAR_THE_MARK).role("talent", flaw));
         true
     }
 
-    /// Talent `id` for `choice` is given to the player, with what it hands out, and
-    /// kept among their boons (a story's talent and flaw too, `world/character/background.rs`).
-    pub(in crate::world) fn bestow(&mut self, id: &str, choice: Option<&str>) {
+    /// Talent `id` for `choice` is given to `actor` for life, with what it hands out, and kept
+    /// among its boons (an altar's, a story's talent and flaw, `world/character/background.rs`; a
+    /// template, `world/character/template.rs`): the player's granted talents are put back in the
+    /// order a restored run gives them; a creature holds it as its own. A template whose `needs`
+    /// the body lacks, or that one held excludes, is refused. Whether it was given.
+    pub(in crate::world) fn bestow(
+        &mut self,
+        actor: ActorId,
+        id: &str,
+        choice: Option<&str>,
+    ) -> bool {
         let content = self.content.clone();
         let Some(talent) = content.talents().id(id) else {
-            return;
+            return false;
         };
+        let player = actor == self.state.player;
         // Taken for good by the ratfolk craving (`craving.rs`): never given again.
-        if self.state.progress.stripped.contains(id) {
-            return;
+        if player && self.state.progress.stripped.contains(id) {
+            return false;
         }
+        if !self.may_bear(actor, talent) {
+            return false;
+        }
+        self.replace_templates(actor, talent);
         let def = content.talents().get(talent);
-        let level = self.player_level();
-        let me = self.player_mut();
+        let level = u8::try_from(self.level_of(actor)).unwrap_or(u8::MAX);
+        let Some(me) = self.state.actors.get_mut(&actor) else {
+            return false;
+        };
         me.talents.take(id, choice);
         class::hand_out(&content, me, def, level);
         me.boons.push(Taken {
             id: id.to_string(),
             choice: choice.map(str::to_string),
         });
-        // Put in the order a restored run gives them (a flaw among the granted talents).
-        let character = self.state.character.clone();
-        let stripped = std::mem::take(&mut self.state.progress.stripped);
-        let me = self.player_mut();
-        let boons = std::mem::take(&mut me.boons);
-        crate::world::character::stars::grant(
-            &content,
-            character.as_ref(),
-            &boons,
-            &stripped,
-            &mut me.talents,
-        );
-        me.boons = boons;
-        self.state.progress.stripped = stripped;
-        self.take_up_skills(def.effects.iter().cloned());
+        if player {
+            // Put in the order a restored run gives them (a flaw among the granted talents).
+            let character = self.state.character.clone();
+            let stripped = std::mem::take(&mut self.state.progress.stripped);
+            let me = self.player_mut();
+            let boons = std::mem::take(&mut me.boons);
+            crate::world::character::stars::grant(
+                &content,
+                character.as_ref(),
+                &boons,
+                &stripped,
+                &mut me.talents,
+            );
+            me.boons = boons;
+            self.state.progress.stripped = stripped;
+            self.take_up_skills(def.effects.iter().cloned());
+        }
+        self.train_skills(actor, &def.effects);
+        self.template_taken(actor, talent);
+        true
     }
 }
 

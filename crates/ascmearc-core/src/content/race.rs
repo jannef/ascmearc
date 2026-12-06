@@ -64,7 +64,9 @@ struct RaceSpec {
     id: String,
     name: String,
     description: String,
-    vision: String,
+    /// Required but on a lineage row, which takes its race's.
+    vision: Option<String>,
+    lineage: Option<Lineage>,
     age: [u16; 2],
     #[serde(default)]
     stats: BTreeMap<Stat, Dice>,
@@ -121,6 +123,61 @@ struct RaceSpec {
     faith: Option<String>,
     #[serde(default)]
     faiths: Vec<String>,
+}
+
+/// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`,
+/// docs/design/polymorph.md §3): a character made of it is of `race`, given `template`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lineage {
+    /// The race its characters are, by id: a race that is no lineage.
+    pub race: String,
+    /// The template they are given, by id in `data/templates/`.
+    pub template: String,
+}
+
+/// The fields a lineage row may write: the rest are its race's. Each is read only as a character
+/// is made, over the race's.
+const LINEAGE_FIELDS: &[&str] = &[
+    "id",
+    "name",
+    "description",
+    "lineage",
+    "age",
+    "potential",
+    "potential_percent",
+    "optional_skills",
+    "kit",
+    "bare",
+    "faith",
+    "faiths",
+];
+
+/// Checks every lineage's template against the templates: each names one. Content without
+/// templates (a fixture's talents) checks nothing.
+pub(super) fn check_lineages(
+    races: &Races,
+    talents: &TalentBook,
+    templates: &super::TemplateTable,
+) -> Result<(), ContentError> {
+    if templates.iter().next().is_none() {
+        return Ok(());
+    }
+    for race in &races.list {
+        let Some(lineage) = &race.lineage else {
+            continue;
+        };
+        if (talents.id(&lineage.template)).is_none_or(|t| templates.template(t).is_none()) {
+            return Err(ContentError::new(
+                "data/races.toml",
+                format!(
+                    "race `{}`: `lineage` names no template `{}`",
+                    race.id, lineage.template
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Resolves the races' granted talents against the talents: each exists.
@@ -240,6 +297,10 @@ pub struct RaceDef {
     /// The tags its body adds to its creature type's (`tags`, docs/design/polymorph.md §3): what
     /// a template `needs`. None unless named; a type's derived table adds none.
     pub tags: Vec<String>,
+    /// A lineage row's race and template (the half-elf: a human given the `half_elf` template):
+    /// offered at creation as a race, its own fields read as the character is made, every other
+    /// field its race's. `None` for a race.
+    pub lineage: Option<Lineage>,
     /// How much the player needs to eat, in percent of a human: game time
     /// burns their nutrition this much faster (a halfling, 125) or slower (an elf, 80).
     pub hunger: u16,
@@ -327,17 +388,39 @@ impl Races {
         if parsed.race.is_empty() {
             return Err(err("at least one race is required".into()));
         }
+        // The fields each row writes: a lineage row's own are read over its race's.
+        let written: Vec<Vec<String>> = (toml::from_str::<toml::Table>(text).ok())
+            .and_then(|t| t.get("race").and_then(|r| r.as_array()).cloned())
+            .unwrap_or_default()
+            .iter()
+            .map(|row| {
+                row.as_table()
+                    .map_or(Vec::new(), |t| t.keys().cloned().collect())
+            })
+            .collect();
         let mut list: Vec<RaceDef> = Vec::new();
-        for spec in parsed.race {
+        for (n, spec) in parsed.race.into_iter().enumerate() {
             let id = &spec.id;
             if list.iter().any(|r| &r.id == id) {
                 return Err(err(format!("duplicate race id `{id}`")));
             }
-            if !has_vision(&spec.vision) {
-                return Err(err(format!(
-                    "race `{id}`: unknown vision profile `{}`",
-                    spec.vision
-                )));
+            let row = written.get(n).map_or(&[][..], |w| &w[..]);
+            match (&spec.lineage, &spec.vision) {
+                (Some(_), _) => {
+                    if let Some(field) = row.iter().find(|f| !LINEAGE_FIELDS.contains(&f.as_str()))
+                    {
+                        return Err(err(format!(
+                            "race `{id}`: a lineage writes no `{field}`: it is its race's"
+                        )));
+                    }
+                }
+                (None, None) => return Err(err(format!("race `{id}`: no `vision`"))),
+                (None, Some(vision)) if !has_vision(vision) => {
+                    return Err(err(format!(
+                        "race `{id}`: unknown vision profile `{vision}`"
+                    )));
+                }
+                (None, Some(_)) => {}
             }
             let [young, old] = spec.age;
             // An empty range has no age to draw.
@@ -398,7 +481,7 @@ impl Races {
                 id: spec.id,
                 name: spec.name,
                 description: spec.description,
-                vision: spec.vision,
+                vision: spec.vision.unwrap_or_default(),
                 age: u32::from(young)..=u32::from(old),
                 stats,
                 potential,
@@ -423,6 +506,7 @@ impl Races {
                 rolls: spec.rolls,
                 talents: spec.talents,
                 tags: spec.tags,
+                lineage: spec.lineage,
                 hunger: spec.hunger,
                 experience: spec.experience,
                 weapon_skills,
@@ -436,11 +520,70 @@ impl Races {
                 faiths: Vec::new(),
             });
         }
+        resolve_lineages(&mut list, &written).map_err(err)?;
         Ok(Self {
             base_potential: parsed.base_potential,
             list,
         })
     }
+
+    /// The lineage a character of race `race` is of, if `holds` says which templates their body
+    /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
+    /// a human holding the `half_elf` template, docs/design/polymorph.md §3).
+    pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
+        (self.list.iter())
+            .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))
+            .map_or(race, |r| r.id.as_str())
+    }
+}
+
+/// Makes each lineage row its race's table with the row's own fields written over it (`written`,
+/// each row's field names, in file order). Its race must be a race that is no lineage.
+fn resolve_lineages(list: &mut [RaceDef], written: &[Vec<String>]) -> Result<(), String> {
+    for i in 0..list.len() {
+        let Some(lineage) = list[i].lineage.clone() else {
+            continue;
+        };
+        let base = (list.iter())
+            .find(|r| r.id == lineage.race && r.lineage.is_none())
+            .ok_or_else(|| {
+                format!(
+                    "race `{}`: `lineage` names no race `{}` (a lineage's race is no lineage)",
+                    list[i].id, lineage.race
+                )
+            })?
+            .clone();
+        let row = std::mem::replace(&mut list[i], base);
+        let wrote = |field: &str| written.get(i).is_some_and(|w| w.iter().any(|f| f == field));
+        let merged = &mut list[i];
+        merged.id = row.id;
+        merged.name = row.name;
+        merged.description = row.description;
+        merged.age = row.age;
+        merged.lineage = row.lineage;
+        if wrote("potential") {
+            merged.potential = row.potential;
+        }
+        if wrote("potential_percent") {
+            merged.potential_percent = row.potential_percent;
+        }
+        if wrote("optional_skills") {
+            merged.optional_skills = row.optional_skills;
+        }
+        if wrote("kit") {
+            merged.kit_spec = row.kit_spec;
+        }
+        if wrote("bare") {
+            merged.bare_spec = row.bare_spec;
+        }
+        if wrote("faith") {
+            merged.faith_spec = row.faith_spec;
+        }
+        if wrote("faiths") {
+            merged.faiths_spec = row.faiths_spec;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -469,6 +612,31 @@ mod tests {
     const ONE: &str = "base_potential = 15\n[[race]]\nid = \"human\"\nname = \"Human\"\n\
                        description = \"Everywhere.\"\nvision = \"normal\"\n\
                        age = [16, 35]\n";
+
+    /// A half-elf of [`ONE`]'s human, writing `more`.
+    fn lineage(more: &str) -> Result<Races, ContentError> {
+        parse(&format!(
+            "{ONE}[[race]]\nid = \"half\"\nname = \"Half\"\ndescription = \"Of two.\"\n\
+             lineage = {{ race = \"human\", template = \"half\" }}\nage = [20, 60]\n{more}"
+        ))
+    }
+
+    #[test]
+    fn a_lineage_is_its_race_with_its_own_creation_fields() {
+        let races = lineage("potential = { presence = 2 }\n").expect("valid");
+        let (human, half) = (&races.list[0], &races.list[1]);
+        assert_eq!(half.vision, human.vision, "its race's eyes");
+        assert_eq!(
+            (half.age.clone(), half.potential[Stat::Presence]),
+            (20..=60, Dice::fixed(2))
+        );
+    }
+
+    #[test]
+    fn the_loader_refuses_a_lineage_writing_its_races_field() {
+        let err = lineage("hp = 6\n").expect_err("refused").to_string();
+        assert!(err.contains("a lineage writes no `hp`"), "{err}");
+    }
 
     #[test]
     fn races_read_adjustments_that_default_to_zero() {

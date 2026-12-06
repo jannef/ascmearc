@@ -309,6 +309,10 @@
 #   search { value }              added to every check to find hidden things (searching and in
 #                                 passing)
 #   search_reach { value }        searching reaches that many cells farther
+#   trains { skill, dice }        handed out once, as it is given (a template's): the skill
+#                                 trained at `dice` unless already that high (the stream
+#                                 talent/trains/<holder>/<skill>); then taught: a level-up roll
+#                                 on it adds 1, as on a race's skill
 #   skill { skill, value }        that skill counts that much higher (an untrained one from 0);
 #                                 `skill` left out: the chosen one (choice skill)
 #   distrusted                    no one makes way for it
@@ -398,8 +402,9 @@
 #   disease_recovery { value }    a disease needs that many fewer checks won in a row to go
 #   disease_interval_percent { value }   a disease's progressions come that percent further
 #                                 apart (100: twice as far)
-#   kick_die { sides, bonus }     its kicks at creatures roll one die of that many sides; with
-#                                 an unarmed_die too, the bigger of the two plus bonus (default 0)
+#   kick_die { sides, bonus }     its kicks at creatures roll the bigger of one die of that many
+#                                 sides and the bare hands' die (weapon_skills.toml `die`), plus
+#                                 bonus (default 0) when the bare hands' die is at least as big
 #   door_kick { value }           its door kicks as if that much stronger
 #   kick_back                     a kick of its that hits drives the foe a cell back, if free
 #   kick_noise_percent { value }  its door kicks that percent louder (negative: quieter)
@@ -424,9 +429,8 @@
 #   ability_value { value }       its weapon abilities (weapon_abilities/) come that much value
 #                                 sooner: their thresholds read its values that much higher
 #   weapon_stamina { value, abilities }   its weapon actives cost that many points less stamina, at
-#                                 least 1: those `abilities` names (ids in ../weapon_abilities/), or
-#                                 every one when left out (Drillmaster; Armour-breaker's Sunder and
-#                                 Gap shot)
+#                                 least 1: those `abilities` names (ids in ../weapon_abilities/;
+#                                 Armour-breaker's Sunder and Gap shot)
 #   weapon_energy_percent { value }   its weapon actives take that percent more time (negative:
 #                                 less; Practised technique), never below half the action's price
 #   brace { to_hit, status }      its Brace's blow is at that much more to hit, and a foe it
@@ -460,8 +464,8 @@
 #                                 weapon skill and style
 #   two_handed_crit { value }     a confirmed critical's multiplier with a two-handed weapon, that
 #                                 much more (1 to 3, at most x5)
-#   unarmed_die { sides }         blows with nothing in hand and kicks roll one die of that many
-#                                 sides (the bigger of it and kick_die)
+#   unarmed_die { sides }         blows with nothing in hand and kicks roll at least one die of
+#                                 that many sides: a floor under the Unarmed `die` curve
 #   unarmed_on_hit { status, chance, severity }   a blow with nothing in hand (not a kick)
 #                                 that hits causes severity degrees of status (an id in
 #                                 ../status/) by chance percent (1 to 100), as a natural attack's

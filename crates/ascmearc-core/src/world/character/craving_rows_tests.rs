@@ -435,7 +435,7 @@ fn at_a_hundred_the_softeners_are_stripped_for_good() {
         "The craving has taken this from you."
     );
     // Never given again, nor granted back by the sign on a restore or a save.
-    w.bestow("lean", None);
+    w.bestow(w.state.player, "lean", None);
     assert!(!holds(&w, "lean"));
     let json = serde_json::to_string(&w.state).expect("saved");
     let back: WorldState = serde_json::from_str(&json).expect("read");

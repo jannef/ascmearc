@@ -141,8 +141,7 @@ refuses only Shield wall, whose `energy.action` is `hold_back`, the one that str
 triggered, `FiresByItself`; not `Actor::holds_for` (the abilities a blow's, or for a shot the
 missile weapon's, `attack_skills` teach, as `abilities_through` reads them: Shield wall is Sword and Board's
 and Two Shields', so it asks for a shield in hand through the style's grip), `NotSoHeld`; its cooldown, `While`;
-short of `Actor::weapon_stamina` (its stamina less `OffenceMods::weapon_stamina`, Drillmaster,
-and `ability_stamina`, Armour-breaker's Sunder and Gap shot, and the worn `active_stamina` for
+short of `Actor::weapon_stamina` (its stamina less `OffenceMods::ability_stamina`, Armour-breaker's Sunder and Gap shot, and the worn `active_stamina` for
 stamina, of Ease's, global: whatever piece holds it, B1 #630; at least 1; the early return is
 "no talents and nothing worn"), `Short(stamina)`; a
 status blocking its action, `While`. `use_weapon` says the reason capitalized ("You are short of
@@ -200,10 +199,10 @@ were removed with the schools of magic as trained skills (#1263).
 ## Talents
 
 System `weapon_abilities` (`data/talents/systems/`), with Early mastery (`ability_ranks`), Brace of steel (`brace { to_hit, status }`), Practised technique
-(Weaponcraft, a weapon skill at 7: `weapon_energy_percent` −25, read in `active_price`), and the
-warrior's class ability Drillmaster (level 25: `weapon_stamina` 1, read in
-`Actor::weapon_stamina`). Armour-breaker (P1's) gained `weapon_stamina { value = 2, abilities =
-["sunder", "gap_shot"] }`.
+(Weaponcraft, a weapon skill at 7: `weapon_energy_percent` −25, read in `active_price`).
+Armour-breaker (P1's) gained `weapon_stamina { value = 2, abilities = ["sunder", "gap_shot"] }`
+(read in `Actor::weapon_stamina`); `abilities` is required: no talent cheapens every active
+(the warrior's Drillmaster was removed, #3009).
 
 ## Tests
 
@@ -212,6 +211,6 @@ refusal, the actives' too), `world/combat/weapon_ability_tests.rs` (each trigger
 hand-made fight, the abuse rules, Spell reflection's cap, mark, shapes, Parry, mana, lifted dice,
 wand, and draws, creatures' Brace and Point-blank, no draws without a qualifying value, the three talents,
 the menu and the news), `world/combat/weapon_active_tests.rs` (each active, its costs and refusals, the
-greyed rows, Practised technique, Drillmaster, Armour-breaker, the pool granted, the action
+greyed rows, Practised technique, Armour-breaker, the pool granted, the action
 text), `ability.rs` (the menu's order), the screen snapshots `abilities-menu-weapon-skills`,
 `abilities-menu-weapon-actives`, `-short`, the wiki test (`xtask/src/wiki/mod.rs`).

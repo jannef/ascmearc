@@ -112,7 +112,8 @@ impl Fallen {
         };
         Some(Self {
             name: character.name.clone(),
-            race: character.spec.race.clone(),
+            // The lineage: a half-elf is recorded as one, not as the human they are.
+            race: (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string),
             gender: character.spec.gender.id().to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
@@ -193,7 +194,8 @@ impl Departed {
         };
         Some(Self {
             name: character.name.clone(),
-            race: character.spec.race.clone(),
+            // The lineage: a half-elf is recorded as one, not as the human they are.
+            race: (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string),
             gender: character.spec.gender.id().to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
