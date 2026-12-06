@@ -45,10 +45,8 @@ statuses; `everyone`, held from creation).
   group, after the damage types). `Build` is the closed list of events (`kill`, `hit`,
   `melee_hit`, `melee_kill`, `critical`, `struck`; `Build::ALL` in wiki order). Loaded before the talents,
   whose class actives may cost one (`TalentDef::resource: Option<ResourceCost>`, data `resource =
-  { id, cost }`, checked: a known id, a talent with a class active, a cost no more than
-  `ResourceDef::most`, the data's `max` with what `max_from` adds at the highest level for
-  average stats (stamina: 10); the effects'
-  `flurry_cost`, `catch_missiles`, and `rapid_shot` costs are checked against it too).
+  { id, cost }`, checked: a known id; no cost is checked against a pool's maximum, the loader
+  checks only well-formedness, #1205).
 - **State**: `Actor::resources: Pools` (`resource.rs`): `Pool { resource, value, progress }` in
   resource order (`Pools::set` keeps it sorted), saved and hashed, skipped in the JSON while
   empty. Creatures never get any; nothing stops one but nothing grants one.
