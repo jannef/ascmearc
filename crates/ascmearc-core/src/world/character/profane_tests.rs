@@ -222,6 +222,19 @@ fn excluded_gifts_are_out_of_the_pool_both_ways() {
     assert!(!w.may_take_gift(thick));
 }
 
+/// `excludes` may name any talent, not only a gift (the rage design §6): a gift excluding a
+/// talent the player holds is out of the pool.
+#[test]
+fn a_gift_excluding_a_held_talent_is_not_drawn() {
+    let w = world("human,male,berserker");
+    let content = w.content.clone();
+    let fury = (content.profane())
+        .gift(gift(&w, "fury_hearted"))
+        .expect("a gift");
+    assert!(w.state.player().talents.has("rage"));
+    assert!(!w.may_take_gift(fury));
+}
+
 #[test]
 fn a_gift_is_never_drawn_for_a_race_it_is_barred_to() {
     let w = world("ratfolk,male,warrior");
@@ -252,7 +265,7 @@ fn the_progress_dump_counts_the_gifts_and_the_pools() {
     give(&mut w, "oak_hearted");
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress).join("\n");
     assert!(
-        rows.contains("profane 1 held; pool lesser 17/17, greater 14/15, dire 18/18"),
+        rows.contains("profane 1 held; pool lesser 18/18, greater 14/15, dire 18/18"),
         "{rows}"
     );
 }

@@ -5,7 +5,8 @@
 //! `granted` (never picked) and a `flaw` when it is a bane, so what it does is read through
 //! `TalentMods` where its rule lives, and a save holds it in `Actor::boons` as any talent given
 //! for life. [`ProfaneTable`] adds what a talent lacks: the kind, the tier and weight a draw
-//! reads, the lines, and the relations (`excludes`, made symmetric here; `replaces`; `undoes`).
+//! reads, the lines, and the relations (`excludes`, made symmetric here between gifts, and free to
+//! name any talent; `replaces`; `undoes`).
 //!
 //! A **signature** gift (`only`, weight 0) is one creature's own, given sure by its corpse's
 //! `on_eat.gives` and never drawn; [`check_signatures`] ties the two together once creatures have
@@ -82,7 +83,7 @@ pub struct GiftDef {
     pub undone: Option<String>,
     /// Said in place of `line` when its `undoes` takes a gift held.
     pub instead: Option<String>,
-    /// The gifts it cannot be held with (symmetric).
+    /// The talents it cannot be held with: gifts (symmetric) or any other talent (Rage).
     pub excludes: Vec<TalentId>,
     /// The gifts it takes away as it is taken.
     pub replaces: Vec<TalentId>,
@@ -297,15 +298,21 @@ pub(super) fn parse<'a>(
             campaign: super::campaign::of_path(file).map(str::to_string),
         });
     }
-    // The relations, each naming another gift.
+    // The relations, each naming another gift; `excludes` may name any talent (the rage design
+    // §6: Fury-hearted is never drawn for one who has Rage).
     for (i, (file, spec)) in specs.iter().enumerate() {
         let err = |m: String| ContentError::new(file, format!("gift `{}`: {m}", spec.id));
         let resolve = |field: &str, ids: &[String]| -> Result<Vec<TalentId>, ContentError> {
+            let any_talent = field == "excludes";
             let mut out = Vec::new();
             for id in ids {
-                let gift = (book.id(id))
-                    .filter(|t| table.by_talent.contains_key(t))
-                    .ok_or_else(|| err(format!("`{field}` names no gift `{id}`")))?;
+                let gift = if any_talent {
+                    (book.id(id)).ok_or_else(|| err(format!("`{field}` names no talent `{id}`")))?
+                } else {
+                    (book.id(id))
+                        .filter(|t| table.by_talent.contains_key(t))
+                        .ok_or_else(|| err(format!("`{field}` names no gift `{id}`")))?
+                };
                 if *id == spec.id {
                     return Err(err(format!("`{field}` names the gift itself")));
                 }
@@ -331,8 +338,11 @@ pub(super) fn parse<'a>(
             }
         }
         let me = table.gifts[i].talent;
+        // Symmetric between gifts only: a talent that is no gift has no `excludes`.
         for other in &excludes {
-            let j = table.by_talent[other];
+            let Some(&j) = table.by_talent.get(other) else {
+                continue;
+            };
             if !table.gifts[j].excludes.contains(&me) {
                 table.gifts[j].excludes.push(me);
             }
@@ -521,7 +531,7 @@ mod tests {
         );
         refused(
             &[("a", &gift("a", "excludes = [\"b\"]\n"))],
-            "names no gift `b`",
+            "names no talent `b`",
         );
         refused(
             &[("a", &gift("a", "not_for = [\"orcs\"]\n"))],
@@ -569,9 +579,9 @@ mod tests {
         );
     }
 
-    /// The whole table (P6, #1629; the limbs, #1808; #1828): 50 drawn gifts, 17 lesser, 15 greater, 18
-    /// dire, every
-    /// tier holding each kind, the excludes symmetric, and the signatures never drawn.
+    /// The whole table (P6, #1629; the limbs, #1808; #1828; Fury-hearted, #3000): 51 drawn gifts,
+    /// 18 lesser, 15 greater, 18 dire, every tier holding each kind, the excludes symmetric between
+    /// gifts, and the signatures never drawn.
     #[test]
     fn the_full_table_loads_with_every_tier_and_kind() {
         let content = crate::test_support::builtin();
@@ -587,7 +597,9 @@ mod tests {
         }
         for gift in table.iter() {
             for other in &gift.excludes {
-                let other = table.gift(*other).expect("a gift");
+                let Some(other) = table.gift(*other) else {
+                    continue;
+                };
                 assert!(
                     other.excludes.contains(&gift.talent),
                     "{} {}",
