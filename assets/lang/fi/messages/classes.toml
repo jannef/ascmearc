@@ -10,7 +10,6 @@ already_know_what = { text = "Tiedät jo, mikä {what:counted_nom} on.", of = "7
 already_light_on_feet = { text = "Askeleesi ovat jo kevyet.", of = "fb068b" }
 altar_made_old = { text = "Alttarin valo muuttuu. Mikään jumala ei pidä sitä enää.", of = "bf3daa" }
 ask_where = { text = "Mihin?", of = "76a927" }
-begin_to_defile = { text = "Aloitat pimeän rituaalin.", of = "f635ff" }
 beside_it_already = { text = "Olet jo sen vieressä.", of = "396427" }
 cackle = { text = "Räkätät.", of = "bfce68" }
 cannot_charge_on_overworld = { text = "Et voi rynnäköidä maailmankartalla.", of = "ff3e23" }
@@ -35,7 +34,6 @@ holy_light_clings = { text = "Pyhä valo tarttuu {who:ill}.", of = "68bc79" }
 in_the_way = { text = "Jokin on tiellä.", of = "ce360b" }
 keeper_steps_into_way = { text = "{keeper:Nom} astuu tiellesi: et ole maksanut.", of = "d8fc0a" }
 kneel_and_pray = { text = "Polvistut rukoilemaan.", of = "2934e5" }
-kneel_to_consecrate = { text = "Polvistut ja rukoilet pyhittääksesi tämän paikan.", of = "0bbe1d" }
 lacking = { text = "{words:Bare}.", of = "65c517" }
 level_consecrated = { text = "Hiljaisuus laskeutuu koko kerroksen ylle: se on pyhitetty.", of = "620227" }
 level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
@@ -64,6 +62,7 @@ receive = { text = "Sinulle ojennetaan {what:counted_nom}.", of = "2a907a" }
 reels_under_wrath = { text = "{who:Nom} horjuu pyhän vihan alla!", of = "c26a7f" }
 refuse_to_fall = { text = "Kieltäydyt kaatumasta!", of = "79d46e" }
 rig_what_where = { text = "Mitä viritetään ja minne? Nimeä viritys ja suunta: `rig:tripwire:E`.", of = "c41603" }
+rite_off_its_side = { text = "Sydämesi ei kallistu sinne, minne {spell:Nom} vaatii.", of = "c86216" }
 rise_from_knees = { text = "Nouset polviltasi.", of = "3b8ca8" }
 rise_from_knees_came = { text = "{came:bare}; nouset polviltasi.", of = "18b1fe" }
 roar_your_fury = { text = "Karjaiset raivosi ilmoille!", of = "73fca5" }
@@ -81,10 +80,6 @@ stands_in_way_of_charge = { text = "Jokin on rynnäkön tiellä.", of = "e85dad"
 still_status = { text = "Olet yhä {status:nom}.", of = "931dc4" }
 still_your_mind = { text = "Tyynnytät mielesi.", of = "562d99" }
 stipend_grown = { text = "Kotoa tulee sana: elatusrahasi on kasvanut.", of = "00ce3b" }
-stop_prayer_came = { text = "{came:bare}; keskeytät rukouksesi.", of = "6555d8" }
-stop_rite_came = { text = "{came:bare}; keskeytät rituaalin.", of = "fc4bd3" }
-stop_the_rite = { text = "Keskeytät rituaalin.", of = "4b4e6c" }
-stop_your_prayer = { text = "Keskeytät rukouksesi.", of = "b20d16" }
 stun = { text = "Tainnutat {who:acc}.", of = "8022ac" }
 too_little_mana = { text = "Sinulla on liian vähän manaa.", of = "8acd3a" }
 too_little_resource = { text = "Sinulla on liian vähän {name:par}.", of = "71c47b" }

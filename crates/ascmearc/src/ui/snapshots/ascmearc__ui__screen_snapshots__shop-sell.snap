@@ -1,9 +1,8 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- You pick up a scroll labelled PRABARHU.
+ You pick up a scroll labelled THUDUPRA.
  You pick up a dagger (unpaid, 47 gold).
 
 

@@ -523,13 +523,6 @@ pub enum ClassActive {
     /// The companion set on a creature the player sees, savage, for focus (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
-    /// A minute's prayer that lifts an unholy room's effect for good, or gives an altar to the
-    /// player's goodly faith, for mana (the priest's and the paladin's Consecrate,
-    /// `world/classes/rite.rs`).
-    Consecrate,
-    /// Consecrate's wicked mirror: a minute's dark rite that gives an altar to the player's
-    /// wicked faith, for mana (the wicked priest's Defile, `world/classes/defile.rs`).
-    Defile,
     /// A minute's kneeling rite that hallows the ground about the priest for an hour, for mana:
     /// no foe sets foot in it and wounds and mind mend there faster (`world/classes/sanctuary.rs`).
     Sanctuary,
@@ -573,8 +566,6 @@ impl ClassActive {
         ClassActive::Stillness,
         ClassActive::Volley,
         ClassActive::Sic,
-        ClassActive::Consecrate,
-        ClassActive::Defile,
         ClassActive::Sanctuary,
         ClassActive::Cackle,
         ClassActive::CallFamiliar,
@@ -603,8 +594,6 @@ impl ClassActive {
             ClassActive::Stillness => "stillness",
             ClassActive::Volley => "volley",
             ClassActive::Sic => "sic",
-            ClassActive::Consecrate => "consecrate",
-            ClassActive::Defile => "defile",
             ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
             ClassActive::CallFamiliar => "call_familiar",
@@ -693,8 +682,6 @@ impl ClassActive {
             | ClassActive::QuiveringPalm => ActionKind::Melee,
             ClassActive::Roundhouse => ActionKind::Kick,
             ClassActive::LayOnHands
-            | ClassActive::Consecrate
-            | ClassActive::Defile
             | ClassActive::Sanctuary
             | ClassActive::Cackle
             | ClassActive::Knock => ActionKind::Cast,

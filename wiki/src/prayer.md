@@ -171,9 +171,9 @@ struck from it would.
 
 Besides the prayer, the priest's table has three rites of holy and unholy ground.
 
-- [Consecrate](abilities.md#ability-consecrate), for a priest whose
-  [alignment](alignment.md#what-it-changes) is good, and [Defile](abilities.md#ability-defile),
-  for one whose alignment is evil, need no god (see
+- The spells [Consecrate](magic.md#spell-consecrate), cast only by a priest whose
+  [alignment](alignment.md#what-it-changes) is good, and [Defile](magic.md#spell-defile),
+  only by one whose alignment is evil, need no god (see
   [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
 - [Sanctuary](abilities.md#ability-sanctuary) works for either. Laid by a priest whose
   alignment is −1 or less, the ground reads "dreaded" instead of "hallowed", and works the same (see

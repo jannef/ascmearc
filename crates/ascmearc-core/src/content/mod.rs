@@ -530,7 +530,7 @@ pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{
     ARC_REACH, CorpseUse, Grows, MAX_CONE, MAX_REACH, MAX_SPELL_DIFFICULTY, OnlyTerrain, Ratio,
     Resolution, School, Shape, SpellBlink, SpellCharm, SpellData, SpellEffect, SpellId, SpellLook,
-    SpellPurpose, SpellRise, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
+    SpellPurpose, SpellRise, SpellRite, SpellRules, SpellSummon, SpellWeather, SpellZone, ZoneKind,
 };
 pub use spell_glow::{GlowingStatus, SpellGlow, school_index};
 pub use spell_ladder::{Ladder as SpellLadder, MAX_SCORE, RungValue, Unit as LadderUnit};

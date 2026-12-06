@@ -53,7 +53,7 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Sanctuary, Smite, SmiteRider};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Sanctuary, Smite, SmiteRider};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
@@ -437,8 +437,6 @@ impl TalentMods {
             A::MakeDo => self.craft.make_do.is_some(),
             A::Rig => self.craft.rigs,
             A::CallFamiliar => self.beast.familiar,
-            A::Consecrate => self.faith.consecrate.is_some(),
-            A::Defile => self.faith.defile.is_some(),
             A::Sanctuary => self.faith.sanctuary.is_some(),
             A::Knock => self.magic.knock.is_some(),
         }

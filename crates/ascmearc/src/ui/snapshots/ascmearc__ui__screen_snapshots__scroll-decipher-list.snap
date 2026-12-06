@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  There are several objects here.
@@ -17,8 +16,8 @@ expression: shown
            ┌─ Decipher ─────────────────────────────────────────────────────────────────┐
            │                                                                            │
            │ Scrolls                                                                    │
-           │ > a - ? 2 scrolls labelled ANZUNDU                                  100 g  │
-           │   b - ? 2 scrolls labelled ANGARMAR                                 100 g  │
+           │ > a - ? 2 scrolls labelled VENIX                                    100 g  │
+           │   b - ? 2 scrolls labelled ZIMIXDU                                  100 g  │
            │                                                                            │
            │ a-b or Enter decipher   Esc cancel                                         │
            └────────────────────────────────────────────────────────────────────────────┘

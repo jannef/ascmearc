@@ -620,22 +620,18 @@ rising line if seen, else `make_noise_at(risen, Act::Mutter, 100)`. Levels the p
 are never ticked, so their due risings rise on the first turn back. `World::risings` (the current
 level's) feeds the `actors` dev layer's `rising <from> at (x, y) as <into> at hh:mm:ss` rows.
 
-Consecrate (`world/classes/consecrate.rs`): `ClassActive::Consecrate` (`FaithEffect::Consecrate { mana,
-time }`, `FaithMods::consecrate`; the `consecrate` talent, priest 9 and paladin 12, `side =
-"good"`). `use_class` → `begin_consecrate`: `hallowable` (the unholy room the player stands in,
-else an unholy `pervading`, else an altar to take), refused with no time when none; then the
-rite's gate and mana (`World::begin_rite`, `docs/dev/faith.md` "The rite": answered from Heard
-up, else the faith's `unheard` words, a cast's time, no mana); `Spent::Rite(Consecrate, until)`;
-`World::work_rite` keeps at it through `keep_at` with wait prices cut to end at `until` (as a
-rest); done, `consecrated` removes the room from `LevelState::rooms` or clears `pervading`, keeps
+Consecrate (`world/classes/consecrate.rs`): a spell (`data/spells/consecrate.toml`, `effect =
+{ rite = "consecrate" }`; the priest's row at 9 and the paladin's at 12, a scroll, a grimoire),
+cast by `World::cast_rite` (`docs/dev/faith.md` "The rite"): refused free for a caster who does
+not lean good, then where `hallowable` finds nothing (the unholy room the player stands in, else
+an unholy `pervading`, else an altar to take); then paid as any cast, its ten casts its time,
+and at once `consecrated` removes the room from `LevelState::rooms` or clears `pervading`, keeps
 only the risings still under a `rise`, says so, and `player_did(Deed::Consecrated)` (`[shift]
 consecrate`, 50). Its second target, an altar (`rite.rs::rite_altar`, shared with Defile), is
 `docs/dev/faith.md` "The rite". Defile, its wicked mirror, makes rooms in play: a cursed room
 about the player (`world/classes/defile_ground.rs`, `SpecialRoom::blob`, entered at once), or
 a cursed level (`pervading`); `docs/dev/faith.md` "The rite". An unholy room or level is lifted first; the altar on the next
-use. Interrupted: "You stop your prayer." (or who came into view), nothing lifted. The
-abilities menu greys it out without its mana (`Ability::unavailable`'s class branch: the rite's
-mana with a song's).
+use.
 
 ## Haunted rooms
 
@@ -663,9 +659,9 @@ Not a special room: no effect id, no `effects_at`, so nothing that folds `Here` 
 
 - **The rite**: `use_class` → `begin_sanctuary`: refused with no time or mana on the overworld,
   in open water (`is_open_water`), in a shop, or on ground already hallowed; the menu's
-  `NoMana` (`Ability::unavailable`'s class branch, Consecrate's pattern) refuses first without its
+  `NoMana` (`Ability::unavailable`'s class branch) refuses first without its
   mana. Then `spend_mana` and `Spent::Sanctuary(until)`; `World::sanctuary` keeps at it through
-  `keep_at` exactly as Consecrate (interrupted: "You rise from your knees.", the mana spent,
+  `keep_at` as a rest (interrupted: "You rise from your knees.", the mana spent,
   nothing laid); done, `hallow` pushes a `Hallow { at, radius, until, regen, dark }` on the
   current level (`dark`: `Actor::prayer_face` is Dark at that moment; the words alone: "The
   ground about you is hallowed." / "A dread settles on the ground about you.").

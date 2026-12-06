@@ -193,9 +193,9 @@ cases! {
         ..BASE
     },
     // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group after the class's rite and
-    // Sanctuary (#2179). Their birth star starts them at -75, so the rite is Defile though they
-    // are of the Mynster: the sign of the alignment, not the faith, holds it (#2924).
+    // (#2204: the standing does), chosen, in the Faith group after Sanctuary (#2179). The rite's
+    // two spells, Consecrate and Defile, are both among the spells (#3120): the side is asked
+    // as one is cast.
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,male,priest"),
@@ -203,18 +203,19 @@ cases! {
         // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
         actions: "profess:mynster xp:20000000 levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down Down Down"),
+        keys: Some("Down Down"),
         ..BASE
     },
-    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in
-    // Consecrate's place, chosen, its description below; a priest holds the rite of the side
-    // their alignment leans to only.
+    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): the spell Defile
+    // chosen, its description below; she knows Consecrate too, and casts the rite of the side
+    // her alignment leans to only (#3120).
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
         character: Some("drow,female,priest"),
         kit: true,
         actions: "profess:weaver xp:20000000 levelup:auto",
         screen: Some("abilities"),
+        keys: Some("Down Down Down Down Down Down Down"),
         ..BASE
     },
     // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).

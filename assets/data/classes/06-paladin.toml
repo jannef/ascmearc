@@ -26,7 +26,8 @@ kit = [
 ]
 # The level table. The holy powers are held only by the good (their talents' `side`: an
 # alignment of 1 or more), whatever the faith. Smite, Lay on hands, and Holy wrath are the
-# Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115).
+# Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115). Consecrate is a
+# spell, cast only while good (spells/consecrate.toml).
 abilities = [
     { level = 6, talent = "divine_grace" },
     { level = 6, talent = "blessing" },

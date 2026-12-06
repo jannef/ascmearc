@@ -70,7 +70,7 @@
 #   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
 #                 sign of their alignment (1 or more good, -1 or less evil, exactly 0 neither;
 #                 never their faith; docs/design/faithless-priest-paladin.md): the paladin's
-#                 holy powers and consecrate good, defile evil; taken, it stays taken, off the
+#                 holy powers good; taken, it stays taken, off the
 #                 talent list, the abilities menu, and `use:`, and a passive does nothing, while
 #                 the holder leans elsewhere
 #
@@ -662,18 +662,6 @@
 #                                 resource or mana, never below 1 (Rousing song: Inspire)
 #   virtuoso { status }           every song costs nothing and gives a degree more, and a song
 #                                 on the singer gives that status instead
-#   consecrate { mana, time }     the active Consecrate: standing in an unholy special room (or
-#                                 on a level an unholy effect covers), it prays for `time` (1s
-#                                 to 1h) for that mana (0 to 100), and the room's effect (the
-#                                 level's) is lifted for good; else, on or beside an altar
-#                                 that is not old, the altar becomes an old altar, no god's
-#                                 (world/classes/rite.rs); refused, no time, elsewhere
-#   defile { mana, time }         the active Defile, Consecrate's mirror: on or beside an altar
-#                                 that is not old, a dark rite of `time` (1s to 1h) for that
-#                                 mana (0 to 100) makes it an old altar; with no altar, it
-#                                 curses the ground ([rite] ground, reach of prayer.toml):
-#                                 a room about the player, inside unholy ground the whole
-#                                 level; refused, no time, where it can do neither
 #   sanctuary { mana, time, radius, lasts, regen }   the active Sanctuary (`use:sanctuary`;
 #                                 world/classes/sanctuary.rs): kneels `time` (10s to 1h) for that mana
 #                                 (1 to 500), then the ground within `radius` (1 to 5) is

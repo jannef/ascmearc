@@ -67,7 +67,9 @@ they start). A power may be **held for a side** instead, by the sign of the scor
 (`TalentDef::side`), held only while `Actor::leans(side)`: a score of 1 or more is good, −1 or
 less evil, and exactly 0 holds neither; without alignment rules (no score) every sided power is
 held. Faith plays no part. The good ones are the paladin's Smite and its modes, Lay on hands,
-Retribution and Holy wrath; Consecrate is good and Defile evil. `TalentDef::held_for`
+Retribution and Holy wrath. The rite's spells, Consecrate (good) and Defile (evil), are known
+whatever the side and refused at the cast instead (`World::cast_rite`, `docs/dev/faith.md` "The
+rite"). `TalentDef::held_for`
 decides it: an active not held is not had (`Ability::had_by`), so it is off the abilities menu
 and `use:` refuses it free ("You have no such ability."); the talent list and the level-up news
 leave it out too (`perception/truth.rs`, `world/classes/class.rs`); the passives Retribution and

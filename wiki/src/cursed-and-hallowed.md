@@ -22,15 +22,17 @@ minutes and nothing rises. A [corpse](food.md#corpses) carried out of the room a
 elsewhere is not cursed again. A level you leave stays as it was until you come back, and whatever
 was due to rise meanwhile rises as you return.
 
-**Consecrate.** A [priest](class-priest.md) of a good god (from level 9) or a
-[paladin](class-paladin.md) (from level 12) whose [alignment](alignment.md#what-it-changes) is
-good can lift the curse. Standing inside a
+**Consecrate.** The spell [Consecrate](magic.md#spell-consecrate) lifts the curse. A
+[priest](class-priest.md) learns it at level 9 and a [paladin](class-paladin.md) at 12, and
+anyone can learn it from its scroll or grimoire. Only someone whose
+[alignment](alignment.md#what-it-changes) is good can cast it; for anyone else it is refused, at
+no cost. Standing inside a
 [cursed](special-rooms.md#room-cursed), a [draining](special-rooms.md#room-draining), or a
-[haunted](special-rooms.md#room-haunted) room, they spend 15 [mana](mana.md#how-much-mana-you-have) and pray for a
-minute (from the [abilities menu](abilities.md#the-abilities-menu)). Anything that would stop a
-[rest](resting.md#how-resting-works) stops the prayer, and then the mana and the time are lost.
+[haunted](special-rooms.md#room-haunted) room, cast it from the
+[abilities menu](abilities.md#the-abilities-menu): it costs 15
+[mana](mana.md#how-much-mana-you-have) and a minute's prayer.
 
-If nothing disturbs the prayer, the room becomes a plain room for good. The dead no longer rise
+When the prayer is done, the room becomes a plain room for good. The dead no longer rise
 there, mana no longer drains, and nothing comes while you [rest](resting.md#how-resting-works). On
 a level that a curse or a drain covers whole, it lifts the whole level's instead. It is a good deed
 (see [Alignment](alignment.md)). Beside an altar that is not old, Consecrate leaves the altar old
@@ -40,10 +42,10 @@ to consecrate."), costing nothing.
 
 ## Defiled ground
 
-A [priest](class-priest.md) whose alignment is evil (from level 9) curses ground with
-[Defile](abilities.md#ability-defile), Consecrate's dark twin. It costs the same: 15
-[mana](mana.md#spending-it) and a minute's rite, broken by anything that would break a
-[rest](resting.md#how-resting-works).
+Someone whose alignment is evil curses ground with the spell
+[Defile](magic.md#spell-defile), Consecrate's dark twin. A [priest](class-priest.md) learns it
+at level 9, and anyone can learn it from its scroll or grimoire. It costs the same: 15
+[mana](mana.md#spending-it) and a minute's rite.
 
 - **On plain ground**, the ground around you becomes a cursed room ("The ground sours under your
   hands."). It covers every cell you could walk to in 4 steps or fewer, but stops at walls and
@@ -81,7 +83,7 @@ free in the room, and it comes straight for you. Your rest stops as soon as it c
 it would for anyone. It carries nothing and is worth its own [experience](experience.md).
 
 Rest outside the room, even just beside its door, and nothing comes.
-[Consecrate](abilities.md#ability-consecrate) (above) lifts the haunting for good.
+[Consecrate](magic.md#spell-consecrate) (above) lifts the haunting for good.
 
 ## Hallowed ground
 

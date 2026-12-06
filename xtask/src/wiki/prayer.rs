@@ -1,14 +1,15 @@
 //! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
 //! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
 //! faces' answers, the bands of favour (what a prayer mends by the standing, with its names), and
-//! the priest's rites beside it (Consecrate, Defile, Sanctuary). Every number
+//! the priest's rites beside it (the spells Consecrate and Defile, and Sanctuary). Every number
 //! here is hidden in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
 
 use super::piety::standing_name;
 use super::util::time_words;
 use super::util::{Term, anchored, capital, link, ordinal};
+use ascmearc_core::content::SpellRite;
 use ascmearc_core::content::{Content, PrayerRules, PrayerUse, TalentDef, TalentEffect};
-use ascmearc_core::talent::FaithEffect;
+use ascmearc_core::talent::{FaithEffect, MagicEffect};
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
@@ -298,20 +299,26 @@ pub(super) fn prayer_rites(content: &Content) -> String {
         for (level, def) in class_talents(content, &class.abilities) {
             for e in &def.effects {
                 let (name, what) = match e {
-                    TalentEffect::Faith(FaithEffect::Consecrate { mana, time }) => (
-                        link(Term::Ability, &def.id, &def.name),
-                        format!(
-                            "{mana} [mana](mana.md#spending-it) and {} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar))",
-                            spoken(time)
-                        ),
-                    ),
-                    TalentEffect::Faith(FaithEffect::Defile { mana, time }) => (
-                        link(Term::Ability, &def.id, &def.name),
-                        format!(
-                            "{mana} [mana](mana.md#spending-it) and {} of a dark rite at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar)); else on the ground, which it curses (see [Defiled ground](cursed-and-hallowed.md#defiled-ground))",
-                            spoken(time)
-                        ),
-                    ),
+                    // The rite's spells (Consecrate, Defile): their mana and casts.
+                    TalentEffect::Magic(MagicEffect::Spell { spell }) => {
+                        let Some(spell) = content.spell_id(spell).map(|id| content.spell(id))
+                        else {
+                            continue;
+                        };
+                        let (Some(rite), Some(mana)) = (spell.effect.rite, spell.mana) else {
+                            continue;
+                        };
+                        let time = time_words(Duration::seconds(6 * u64::from(spell.casts)));
+                        let what = match rite {
+                            SpellRite::Consecrate => format!(
+                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar))"
+                            ),
+                            SpellRite::Defile => format!(
+                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of a dark rite at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar)); else on the ground, which it curses (see [Defiled ground](cursed-and-hallowed.md#defiled-ground))"
+                            ),
+                        };
+                        (link(Term::Spell, &spell.id, &spell.name), what)
+                    }
                     TalentEffect::Faith(FaithEffect::Sanctuary {
                         mana,
                         time,
@@ -336,8 +343,15 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                     }
                     _ => continue,
                 };
-                // A rite is held by those who lean to its side.
-                let works = match def.side {
+                // A rite is cast, or held, by those who lean to its side.
+                let rite_side = (def.effects.iter()).find_map(|e| match e {
+                    TalentEffect::Magic(MagicEffect::Spell { spell }) => content
+                        .spell_id(spell)
+                        .and_then(|id| content.spell(id).effect.rite)
+                        .map(SpellRite::side),
+                    _ => None,
+                });
+                let works = match def.side.or(rite_side) {
                     Some(side) => {
                         let lean = match side {
                             ascmearc_core::alignment::Alignment::Evil => "evil (−1 or less)",

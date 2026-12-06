@@ -262,7 +262,7 @@ leaves, and the wrath's tier; the tiers' edges), `prayer-uses` (the file's order
 problem and each face's fixes in the rules' words (the crude altar's alien face beside the two), `use_text` the one `match` on `PrayerUse`,
 the lines, and the lowest standing that holds it), `prayer-favour` (the bands of favour: each
 standing's piety, what it adds, its answers, its names), and `prayer-rites` (the class that
-hallows a sanctuary: its Consecrate, Defile, and Sanctuary with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
+hallows a sanctuary: the spells Consecrate and Defile, and Sanctuary, with their sides and numbers); and from `xtask/src/wiki/outcomes.rs::divine_wrath`, `divine-wrath` (every row
 by tier: its chance in its tier, what it does, its lines; each row anchored `wrath-ID`). A use's
 row anchors as `prayer-ID` (`text::Term::PrayerUse`). The worked example "a new
 convert's first prayers" is `xtask/src/wiki/examples.rs::prayer_a_new_converts_first_prayers`. Worship's numbers

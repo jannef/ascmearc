@@ -549,6 +549,7 @@ struct EffectSpec {
     clears: Vec<ZoneKind>,
     blink: Option<BlinkSpec>,
     weather: Option<WeatherSpec>,
+    rite: Option<SpellRite>,
     zone: Option<SpellZone>,
     /// A burst hex's: it lays webs on its cells (Web; `world/levels/web.rs`).
     #[serde(default)]
@@ -728,6 +729,8 @@ pub struct SpellEffect {
     pub blink: Option<SpellBlink>,
     /// A `utility` spell's weather (Cloudburst).
     pub weather: Option<SpellWeather>,
+    /// A `utility` spell's rite (Consecrate, Defile; `world/classes/rite.rs`).
+    pub rite: Option<SpellRite>,
     /// The zone it leaves on its cells (`world/magic/zone.rs`).
     pub zone: Option<SpellZone>,
     /// A burst hex lays webs on its cells, the spiders' own web terrain (Web;
@@ -793,6 +796,27 @@ pub struct SpellBlink {
     pub cells: u8,
     /// The statuses it ends on arriving (held, webbed, pinned).
     pub ends: Vec<StatusId>,
+}
+
+/// A `utility` spell's rite (`[spell.effect] rite`; `world/classes/rite.rs`): the one rite with
+/// two names, each the other's mirror, cast only by one who leans to its side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpellRite {
+    /// The good's: lifts unholy ground, else makes an altar old.
+    Consecrate,
+    /// The wicked's: makes an altar old, else curses the ground.
+    Defile,
+}
+
+impl SpellRite {
+    /// The side a caster leans to for it.
+    pub fn side(self) -> crate::alignment::Alignment {
+        match self {
+            SpellRite::Consecrate => crate::alignment::Alignment::Good,
+            SpellRite::Defile => crate::alignment::Alignment::Evil,
+        }
+    }
 }
 
 /// A spell's weather (`[spell.effect] weather`; `world/magic/spell_rule.rs`).
@@ -1170,8 +1194,9 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
             "an `identify` spell is cast on `self`: it asks for a stack, not a cell".into(),
         );
     }
-    if (effect.blink.is_some() || effect.weather.is_some()) && shape != Shape::Myself {
-        return Err("a `blink` or a `weather` spell is cast on `self`".into());
+    let on_self = effect.blink.is_some() || effect.weather.is_some() || effect.rite.is_some();
+    if on_self && shape != Shape::Myself {
+        return Err("a `blink`, a `weather`, or a `rite` spell is cast on `self`".into());
     }
     corpse_fits(&effect, spec.kind, shape)?;
     let material = (spec.material)
@@ -1493,6 +1518,7 @@ fn effect(
     shaped("clears", !e.clears.is_empty(), &[Shape::Line])?;
     only("blink", e.blink.is_some(), &[SpellPurpose::Utility])?;
     only("weather", e.weather.is_some(), &[SpellPurpose::Utility])?;
+    only("rite", e.rite.is_some(), &[SpellPurpose::Utility])?;
     only("heal", e.heal.is_some(), &[SpellPurpose::Heal])?;
     // A damage spell's status falls on everyone it harms (blight's poison).
     let marks = [SpellPurpose::Buff, SpellPurpose::Hex, SpellPurpose::Damage];
@@ -1613,6 +1639,7 @@ fn effect(
         clears: e.clears,
         blink,
         weather,
+        rite: e.rite,
         zone: e.zone,
         web: e.web,
         arcs: e.arcs,

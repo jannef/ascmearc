@@ -132,7 +132,7 @@ cast path shares.
   `cures`, `diseases`; ...), the statuses known, a hastening status only a buff's (creatures
   never step quicker than their type: a rest's batching counts on it); a summon on `self`
   with `auto`, its `creatures` not empty, known, and never the player; `identify`, `blink`,
-  and `weather` on `self`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
+  `weather`, and `rite` on `self`; a `zone` on a burst or a line; `arcs` on a ray, bolt, touch, or
   line of a type that arcs; `seeking` on a ray or a bolt; `shove` only `false`, and only on a
   spell whose type shoves; `corpse` and `rise` where they are read
   (`corpse_fits`); `[spell.cast]` (`SpellLook`): `effect` only for a shape cast at a
@@ -1267,6 +1267,11 @@ the shape too and refuses each field off its kind and shape).
   sets `WorldState::weather_override` to `weather::Override::lasting(kind, now, hours)`, refused
   without the open sky when `open_sky`. A wet kind (rain, heavy rain) then puts out every fire on
   an unroofed cell of a sky-exposed level and quenches (`World::quench`) everyone on one.
+- **`rite = "consecrate" | "defile"`** (Consecrate, Defile; a utility on `self`,
+  `content::SpellRite`, #3120): `World::cast_rite` (`world/classes/rite.rs`) refuses, said and
+  free, a caster who does not lean to the rite's side (`classes.rite_off_its_side`), then one
+  with nothing for it to do; else it pays and does the rite at once (`docs/dev/faith.md` "The
+  rite"). Its `mana` is given outright and its 10 `casts` are the rite's minute.
 - **`senses = { reach, kind }`** on a status (Quick-sensed, Sense the quick's buff; `reach` 1 to 20):
   `World::heartbeats` at the end of `run_turn` pushes a `Heard` of `kind`, faint, with no
   hearing check, on a cell `World::guess` picks among the creature's and the 8 around it, for

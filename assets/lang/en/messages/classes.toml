@@ -22,7 +22,6 @@ already_light_on_feet = "You are already light on your feet."
 # Consecrate or Defile made the altar old: no god's now.
 altar_made_old = "The altar's light changes. No god holds it now."
 ask_where = "Where?"
-begin_to_defile = "You begin the dark rite."
 beside_it_already = "You are beside it already."
 cackle = "You cackle."
 cannot_charge_on_overworld = "You cannot charge on the overworld."
@@ -53,7 +52,6 @@ in_the_way = "Something is in the way."
 # `keeper`: the shopkeeper the player owes, by name.
 keeper_steps_into_way = "{keeper:The} step{keeper:s} into your way: you haven't paid."
 kneel_and_pray = "You kneel and pray."
-kneel_to_consecrate = "You kneel and pray to consecrate this place."
 # `words`: the resource's `lacking`, a line of data ("you have not the rage for it").
 lacking = "{words:Bare}."
 level_consecrated = "A stillness settles over the whole level: it is consecrated."
@@ -92,6 +90,8 @@ receive = "You receive {what:a}."
 reels_under_wrath = "{who:The} reel{who:s} under holy wrath!"
 refuse_to_fall = "You refuse to fall!"
 rig_what_where = "Rig what, and where? Name a rig and a way: `rig:tripwire:E`."
+# `spell`: a rite spell (Consecrate, Defile) cast by one who does not lean to its side.
+rite_off_its_side = "Your heart does not lean the way {spell:Bare} asks."
 rise_from_knees = "You rise from your knees."
 # `came`: who came, and how.
 rise_from_knees_came = "{came:bare}; you rise from your knees."
@@ -114,12 +114,6 @@ stands_in_way_of_charge = "Something stands in the way of a charge."
 still_status = "You are still {status:bare}."
 still_your_mind = "You still your mind."
 stipend_grown = "Word comes from home: your stipend has grown."
-# `came`: who came, and how.
-stop_prayer_came = "{came:bare}; you stop your prayer."
-# `came`: who came, and how.
-stop_rite_came = "{came:bare}; you break off the rite."
-stop_the_rite = "You break off the rite."
-stop_your_prayer = "You stop your prayer."
 # `who`: the creature the player's palm stunned.
 stun = "You stun {who:the}."
 too_little_mana = "You have too little mana."

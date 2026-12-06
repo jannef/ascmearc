@@ -13,8 +13,7 @@
 //! A holy power (Lay on hands, Smite and its modes: a talent with `side =
 //! "good"`) is held only while the player leans good by the sign of their alignment
 //! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
-//! (`may_use_class`). No faith is asked. The rite (Consecrate and Defile) also asks the player's
-//! god (`rite.rs`: the standing).
+//! (`may_use_class`). No faith is asked.
 //!
 //! [`Action::Use`]: crate::action::Action::Use
 
@@ -87,8 +86,6 @@ impl World {
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
             (ClassActive::StepOfTheWind, _) => self.wind_step(events),
             (ClassActive::Stillness, _) => self.stillness(events),
-            (ClassActive::Consecrate, _) => self.begin_consecrate(),
-            (ClassActive::Defile, _) => self.begin_defile(),
             (ClassActive::Sanctuary, _) => self.begin_sanctuary(),
             (ClassActive::Cackle, _) => self.cackle(events),
             (ClassActive::CallFamiliar, _) => self.start_calling(),
