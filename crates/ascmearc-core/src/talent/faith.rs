@@ -42,28 +42,17 @@ pub enum FaithEffect {
     /// more, after the blow's own damage, of its kind, resisted but never soaked (the paladin's
     /// Holy wrath, `world/classes/smite.rs`).
     HolyWrath { dice: Dice },
-    /// The class active Sanctuary: `time` (a duration) of a kneeling rite, for `mana` mana,
-    /// hallows the ground within `radius` of the player for `lasts`: no hostile sets foot in it,
-    /// and those in it heal and regain mana `regen` percent as fast (`world/classes/sanctuary.rs`).
-    Sanctuary {
-        mana: i32,
-        time: String,
-        radius: u8,
-        lasts: String,
-        regen: u16,
-    },
 }
 
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 7] = [
+    pub const KINDS: [&'static str; 6] = [
         "holy_wrath",
         "lay_on_hands",
         "piety_gain",
         "pilgrim",
         "prayer_price",
-        "sanctuary",
         "smite",
     ];
 }
@@ -86,8 +75,6 @@ pub struct FaithMods {
     pub smite: Option<Smite>,
     /// Holy wrath's dice (`world/classes/smite.rs`), if it has it.
     pub holy_wrath: Option<Dice>,
-    /// The active Sanctuary, if it has it.
-    pub sanctuary: Option<Sanctuary>,
 }
 
 impl FaithMods {
@@ -118,37 +105,8 @@ impl FaithMods {
                 });
             }
             FaithEffect::HolyWrath { dice } => self.holy_wrath = Some(dice),
-            FaithEffect::Sanctuary {
-                mana,
-                time,
-                radius,
-                lasts,
-                regen,
-            } => {
-                if let (Ok(time), Ok(lasts)) = (time.parse(), lasts.parse()) {
-                    self.sanctuary = Some(Sanctuary {
-                        mana,
-                        time,
-                        radius,
-                        lasts,
-                        regen,
-                    });
-                }
-            }
         }
     }
-}
-
-/// The active Sanctuary (`world/classes/sanctuary.rs`):
-/// its mana, how long the rite takes, and the hallow it lays: its radius, how long it lasts,
-/// and the healing and mana pace inside it, in percent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sanctuary {
-    pub mana: i32,
-    pub time: crate::time::Duration,
-    pub radius: u8,
-    pub lasts: crate::time::Duration,
-    pub regen: u16,
 }
 
 /// The active Lay on hands: hit points a character level; paid for

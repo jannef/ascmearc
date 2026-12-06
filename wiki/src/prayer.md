@@ -170,21 +170,15 @@ has a twist (the table above gives each):
 - They feed you to the brim, one short of [Bloated](hunger.md#how-hungry-you-are). The holy powers
   feed you to [Satiated](hunger.md#how-hungry-you-are).
 
-A creature that dies of a sickness or poison passed on is your kill. A twist that reaches a
-creature breaks the [hallowed ground](cursed-and-hallowed.md#hallowed-ground) you stand on, as a blow
-struck from it would.
+A creature that dies of a sickness or poison passed on is your kill.
 
 ## The priest's rites
 
-Besides the prayer, the priest's table has three rites of holy and unholy ground.
-
-- The spells [Consecrate](magic.md#spell-consecrate), cast only by a priest whose
-  [alignment](alignment.md#what-it-changes) is good, and [Defile](magic.md#spell-defile),
-  only by one whose alignment is evil, need no god (see
-  [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
-- [Sanctuary](abilities.md#ability-sanctuary) works for either. Laid by a priest whose
-  alignment is −1 or less, the ground reads "dreaded" instead of "hallowed", and works the same (see
-  [Special rooms](cursed-and-hallowed.md#hallowed-ground)).
+Besides the prayer, the priest's table has two rites of holy and unholy ground: the spells
+[Consecrate](magic.md#spell-consecrate), cast only by a priest whose
+[alignment](alignment.md#what-it-changes) is good, and [Defile](magic.md#spell-defile), only by
+one whose alignment is evil. Neither needs a god (see
+[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
 
 {{#include generated/prayer-rites.md}}
 

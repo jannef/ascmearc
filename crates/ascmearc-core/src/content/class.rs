@@ -514,9 +514,6 @@ pub enum ClassActive {
     /// The companion set on a creature the player sees, savage, for stamina (the ranger's Sic 'em,
     /// `world/allies/sic.rs`).
     Sic,
-    /// A minute's kneeling rite that hallows the ground about the priest for an hour, for mana:
-    /// no foe sets foot in it and wounds and mind mend there faster (`world/classes/sanctuary.rs`).
-    Sanctuary,
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
@@ -531,8 +528,8 @@ pub enum ClassActive {
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
     /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
     MakeDo,
-    /// A trap rigged on a cell beside the player, from the rig list then a direction (the
-    /// craftsperson's Trapwright, `world/crafting/rig.rs`, `rig:tripwire:E`).
+    /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
+    /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
     Rig,
 }
 
@@ -550,7 +547,6 @@ impl ClassActive {
         ClassActive::StepOfTheWind,
         ClassActive::Stillness,
         ClassActive::Sic,
-        ClassActive::Sanctuary,
         ClassActive::Cackle,
         ClassActive::Knock,
         ClassActive::MerchantsEye,
@@ -573,13 +569,12 @@ impl ClassActive {
             ClassActive::StepOfTheWind => "step_of_the_wind",
             ClassActive::Stillness => "stillness",
             ClassActive::Sic => "sic",
-            ClassActive::Sanctuary => "sanctuary",
             ClassActive::Cackle => "cackle",
             ClassActive::Knock => "knock",
             ClassActive::MerchantsEye => "merchants_eye",
             ClassActive::FieldForge => "field_forge",
             ClassActive::MakeDo => "make_do_and_mend",
-            ClassActive::Rig => "trapwright",
+            ClassActive::Rig => "rig",
         }
     }
 
@@ -626,8 +621,8 @@ impl ClassActive {
         matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
     }
 
-    /// Whether it asks for a rig, then a direction, before it is used (the craftsperson's
-    /// Trapwright: [`crate::action::Action::Rig`], `rig:tripwire:E`).
+    /// Whether it asks for a rig, then a direction, before it is used (rigging a trap:
+    /// [`crate::action::Action::Rig`], `rig:tripwire:E`).
     pub const fn aims_rig(self) -> bool {
         matches!(self, ClassActive::Rig)
     }
@@ -649,10 +644,7 @@ impl ClassActive {
                 ActionKind::Melee
             }
             ClassActive::Roundhouse => ActionKind::Kick,
-            ClassActive::LayOnHands
-            | ClassActive::Sanctuary
-            | ClassActive::Cackle
-            | ClassActive::Knock => ActionKind::Cast,
+            ClassActive::LayOnHands | ClassActive::Cackle | ClassActive::Knock => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,

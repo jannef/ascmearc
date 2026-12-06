@@ -11,7 +11,7 @@ use ascmearc_core::content::{
 };
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::{FaithEffect, MagicEffect, StealthEffect};
+use ascmearc_core::talent::{MagicEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -42,6 +42,10 @@ pub(super) fn abilities(content: &Content) -> String {
                 ),
                 None => sign_holders(content, active),
             },
+            // Rigging is the rigs' skill's (#3125), not a class's.
+            Ability::Class(ClassActive::Rig) => content.rigs().map_or(String::new(), |r| {
+                format!("everyone trained in {}", content.skill(r.skill).name)
+            }),
             Ability::Class(active) => class_holders(content, active),
             Ability::Spell(spell) => {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
@@ -65,6 +69,13 @@ pub(super) fn abilities(content: &Content) -> String {
             Ability::PickLock => "everyone trained in Open lock".into(),
             Ability::Steal => "everyone trained in Steal".into(),
             Ability::Wedge => "everyone trained in Woodcraft".into(),
+            Ability::Mark => content.mark().map_or(String::new(), |r| {
+                format!(
+                    "everyone with {} {} or more, at any level",
+                    content.skill(r.skill).name,
+                    r.from
+                )
+            }),
             Ability::Tame => {
                 "everyone trained in Handle animal, at any level (not while they have a companion; \
                  see [Taming](companions.md#taming))"
@@ -132,20 +143,6 @@ pub(super) fn abilities(content: &Content) -> String {
             Some(_) if matches!(a, Ability::Class(active) if active.takes_no_time()) => {
                 (aim(a.aim(content)), "no time".to_string())
             }
-            // A long action: the rite's kneeling.
-            Some(_) if a == Ability::Class(ClassActive::Sanctuary) => {
-                let book = content.talents();
-                let time = (book.id("sanctuary").into_iter())
-                    .flat_map(|t| book.get(t).effects.iter())
-                    .find_map(|e| match e {
-                        TalentEffect::Faith(FaithEffect::Sanctuary { time, .. }) => {
-                            Some(time.clone())
-                        }
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                (aim(a.aim(content)), format!("{time} (a rite)"))
-            }
             // A place's: its outcome table's time.
             Some(_) if place_seconds(content, a).is_some() => {
                 let seconds = place_seconds(content, a).unwrap_or_default();
@@ -168,6 +165,18 @@ pub(super) fn abilities(content: &Content) -> String {
                 (aim(a.aim(content)), time)
             }
             // A long action too: the forage's time.
+            // Survival's Mark: its own time, by Survival.
+            Some(_) if a == Ability::Mark => {
+                let time = content.mark().map_or(String::new(), |r| {
+                    let fastest = r.cost.last().map_or(0, |c| u32::try_from(c.1).unwrap_or(0));
+                    format!(
+                        "{} at first, down to {} (the Marking table)",
+                        at_normal_pace(price(r.cost_at(r.from), BASE_TURN)),
+                        at_normal_pace(price(fastest, BASE_TURN))
+                    )
+                });
+                (aim(a.aim(content)), time)
+            }
             Some(_) if a == Ability::Decipher => {
                 let minutes = content.decipher().map_or(0, |r| r.seconds / 60);
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
@@ -261,6 +270,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Wedge => page("Wedging a door", "doors.md#wedging-a-door"),
         Ability::Tame => page("Taming", "companions.md#taming"),
         Ability::Intimidate => page("Intimidating", "skill-uses.md#intimidating"),
+        Ability::Mark => page("Marking a foe", "skill-uses.md#marking-a-foe"),
         Ability::Decipher => page("Making out a scroll", "scrolls.md#making-out-a-scroll"),
         Ability::Scribe => page("Writing scrolls", "scrolls.md#writing-scrolls"),
         Ability::Heal => page("Treating yourself", "skill-uses.md#treating-yourself"),

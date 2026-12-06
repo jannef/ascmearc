@@ -40,10 +40,6 @@ text = "{who:A} ({state:bare}){services:bare}{writhing:bare}{moves:bare}{wieldin
 [cures]
 text = "cures"
 
-# Ground hallowed by the dark powers' Sanctuary.
-[dreaded]
-text = "on dreaded ground"
-
 # The line's part for what is far below an air cell: `below`, one of the `below_*` clauses.
 [far_below]
 text = "Far below: {below:bare}."
@@ -78,10 +74,6 @@ text = "{ground:bare}{of:bare}{where:bare}{room:bare}"
 # The ground named alone, a terrain named in the plural ("Webs.").
 [ground_named_plural]
 text = "{ground:bare}{of:bare}{where:bare}{room:bare}"
-
-# Ground hallowed by Sanctuary.
-[hallowed]
-text = "on hallowed ground"
 
 # A sound heard on a cell the player does not see: `heard`, what they hear ("You hear
 # footsteps").
@@ -179,8 +171,7 @@ text = "resistant to {kinds:and}"
 [rooted]
 text = "rooted"
 
-# Where the ground lies, after its name: `room`, its list (`listed`: `in_room`, `hallowed`,
-# `dreaded`, a `zone_*`).
+# Where the ground lies, after its name: `room`, its list (`listed`: `in_room`, a `zone_*`).
 [room]
 text = " {room:bare}"
 

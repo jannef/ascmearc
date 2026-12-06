@@ -15,7 +15,7 @@ still goes; put it away to heal. Your
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
 (see [What it mends](prayer.md#what-it-mends)). You start with no
 [faith](character.md#your-faith): take one up at its [altar](altars-forges-springs.md#taking-up-a-faith)
-first, and until then your prayer waits. Any faith open to your people will do. Your spells and Sanctuary work from the start. Every answer costs some of your god's regard (the
+first, and until then your prayer waits. Any faith open to your people will do. Your spells work from the start. Every answer costs some of your god's regard (the
 [price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
 ## Levels
@@ -56,9 +56,3 @@ its scroll or grimoire. Neither rite needs a god. Consecrate is a minute's praye
 an altar, either rite leaves it an old altar, no god's (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Every use of
 Consecrate is a good deed and every use of Defile an evil one.
-
-The priest's **[Sanctuary](abilities.md#ability-sanctuary)** (level 50) costs 30
-[mana](mana.md#spending-it) and a minute's kneeling. It hallows the ground about the priest for an
-hour. Hostile creatures keep off it, and whoever stands on it heals and gets mana back three times
-as fast. It ends when the priest strikes from it (see
-[Special rooms](cursed-and-hallowed.md#hallowed-ground)).

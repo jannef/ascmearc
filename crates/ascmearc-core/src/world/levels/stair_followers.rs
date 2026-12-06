@@ -17,7 +17,7 @@
 //!
 //! **Where** ([`World::followers_arrive`]): in id order, each on the first free walkable cell of
 //! the ring around the player's arrival ([`World::free_cell_within`], reach 1), not on ground a
-//! hostile shuns (a sanctuary, hallowed ground). No cell left: it stays where it was, frozen on
+//! hostile shuns (a sanctuary). No cell left: it stays where it was, frozen on
 //! the old level. Allies have stepped out in `World::travel` by then, so they never lose their
 //! place to a follower and are never dropped; the follower is the one left behind. Not onto the
 //! overworld, which has no creatures: it stays behind.
@@ -120,11 +120,8 @@ impl World {
     /// coming in from outside).
     fn follower_cell(&self, arrival: crate::geom::Pos) -> Option<crate::geom::Pos> {
         let level = self.state.current();
-        let now = self.state.time;
         self.free_cell_within(&level.record.id, arrival, 1, |p| {
-            let shunned = (level.room_at(p))
-                .is_some_and(|room| self.content.room_effect(room.effect).shunned);
-            !shunned && !level.shuts_out(None, p, now)
+            !(level.room_at(p)).is_some_and(|room| self.content.room_effect(room.effect).shunned)
         })
     }
 

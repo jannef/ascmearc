@@ -453,6 +453,8 @@ pub enum Use {
     Handle,
     /// A war cry roared (War cry) or a foe threatened (Intimidate), whatever comes of it.
     Intimidate,
+    /// A foe marked with Survival's Mark (`world/skills/mark.rs`), not one a bow marked.
+    Mark,
     /// A song sung (the bard's songs), whatever it does.
     Song,
     /// A check against bonds (`world/health/hold.rs`), whatever came of it.
@@ -547,6 +549,7 @@ impl Use {
                 "giving your allies an order, a kill of theirs, or a try at taming a beast"
             }
             Use::Intimidate => "roaring a war cry, or threatening a foe",
+            Use::Mark => "marking a foe",
             Use::Song => "singing a song",
             Use::Escape => "struggling against bonds, whatever comes of it",
             Use::Climb => "climbing out of a pit",
@@ -730,6 +733,7 @@ impl Use {
             Use::Heal => "heal",
             Use::Handle => "handle",
             Use::Intimidate => "intimidate",
+            Use::Mark => "mark",
             Use::Song => "song",
             Use::Escape => "escape",
             Use::Climb => "climb",

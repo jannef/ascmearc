@@ -79,6 +79,7 @@ impl World {
             Action::Tame(_) => ActionKind::Tame,
             Action::Sing(_) => ActionKind::Song,
             Action::Intimidate(_) => ActionKind::Intimidate,
+            Action::Mark(_) => ActionKind::Wait,
             Action::ThrowVoice(_) => ActionKind::ThrowVoice,
             Action::Eat(meal) => self.eat_kind(*meal),
             Action::Read { item, .. } => self.read_kind(*item),

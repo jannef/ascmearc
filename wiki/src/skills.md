@@ -30,7 +30,7 @@ Skills come in three sorts:
 Skills used as actions appear in the [abilities menu](abilities.md) once you are trained in them. Their
 names there:
 
-- [Disable device](skills.md#skill-disable-device): **[Disarm a trap](abilities.md#ability-disarm)**
+- [Disable device](skills.md#skill-disable-device): **[Disarm a trap](abilities.md#ability-disarm)** and **[Rig a trap](abilities.md#ability-rig)** (see [Rigging traps](traps.md#rigging-traps))
 - [Open lock](skills.md#skill-open-lock): **[Pick lock](abilities.md#ability-pick-lock)**
 - [Steal](skills.md#skill-steal): **[Steal](abilities.md#ability-steal)**
 - [Heal](skills.md#skill-heal): **[Heal](abilities.md#ability-heal)**

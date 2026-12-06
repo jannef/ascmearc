@@ -195,7 +195,7 @@ pub enum ScreenName {
     /// Choose a spell to write a scroll of (the wizard's Scribe, from the abilities menu): the
     /// spells known, grouped by school, each with its price and time.
     Scribe,
-    /// Choose a trap to rig (the craftsperson's Trapwright, from the abilities menu): each rig
+    /// Choose a trap to rig (Rig a trap, from the abilities menu): each rig
     /// with what it takes, greyed with what is lacking; a direction is asked next.
     Rig,
     /// The stance menu (`=` in play, #3013): every stance the player knows, one that cannot be
@@ -2793,12 +2793,12 @@ mod tests {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // Without a shield: the menu opens on `a`; the shield bash (`h`) is greyed out, so its
+        // Without a shield: the menu opens on `a`; the shield bash (`i`) is greyed out, so its
         // letter only says why; Esc closes the menu, and no time passed.
         let mut app = app(true);
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyH, "h")]);
+        frame(&mut app, &[(KeyCode::KeyI, "i")]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());

@@ -3,11 +3,11 @@
 use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
-    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MindEyesRules,
-    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
-    RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules, SmiteRules,
-    StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules,
-    Tuning, WebRules,
+    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MarkingRules,
+    MindEyesRules, MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules,
+    RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules,
+    SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
+    TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -74,8 +74,8 @@ impl Content {
         self.seals.as_ref()
     }
 
-    /// The traps the craftsperson's Trapwright rigs (`data/rigs.toml`); `None` without the file,
-    /// when Trapwright is not usable yet.
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`); `None` without the file,
+    /// when nobody rigs.
     pub fn rigs(&self) -> Option<&RigRules> {
         self.rigs.as_ref()
     }
@@ -185,6 +185,12 @@ impl Content {
     /// `None` without the file, when nobody intimidates.
     pub fn intimidate(&self) -> Option<&IntimidateRules> {
         self.intimidate.as_ref()
+    }
+
+    /// The numbers of marking (Survival's Mark; `data/rules/mark.toml`); `None` without the
+    /// file, when nobody marks.
+    pub fn mark(&self) -> Option<&MarkingRules> {
+        self.mark.as_ref()
     }
 
     /// The two laws (`data/rules/laws.toml`); `None` without the file, when nothing is counted.

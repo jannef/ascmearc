@@ -27,6 +27,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("stealing.md", stealing),
     ("feinting.md", feinting),
     ("intimidating.md", intimidating),
+    ("marking.md", marking),
     ("heal-targets.md", heal_targets),
 ];
 
@@ -555,6 +556,40 @@ pub(super) fn intimidating(content: &Content) -> String {
             .map_or("—".to_string(), |v| format!("{v}+"));
         let plural = if degrees == 1 { "" } else { "s" };
         let _ = writeln!(out, "| {value} | +{points} | {degrees} degree{plural} |");
+    }
+    out
+}
+
+/// What Survival's Mark gives and takes (`data/rules/mark.toml`): each value of the skill where
+/// a ladder rises, with the bonus, the time, and the marks held there, and the Handle animal the
+/// allies' share needs.
+pub(super) fn marking(content: &Content) -> String {
+    let Some(rules) = content.mark() else {
+        return "Nobody marks anyone.\n".into();
+    };
+    let skill = &content.skill(rules.skill).name;
+    let (allies, from) = rules.allies;
+    let mut out = format!(
+        "Your allies share the bonus from {} {from}.\n\n\
+         | {skill} | To hit and damage | Time to mark | Marks held |\n|---:|---:|---:|---:|\n",
+        content.skill(allies).name
+    );
+    let mut values: Vec<u16> = (rules.bonus.iter().chain(&rules.cost).chain(&rules.count))
+        .map(|r| r.0)
+        .collect();
+    values.sort_unstable();
+    values.dedup();
+    for value in values {
+        let time = match rules.cost_at(value) {
+            1000 => "1 turn".to_string(),
+            cost => format!("{} turns", f64::from(cost) / 1000.0),
+        };
+        let _ = writeln!(
+            out,
+            "| {value}+ | +{} | {time} | {} |",
+            rules.bonus_at(value),
+            rules.count_at(value)
+        );
     }
     out
 }

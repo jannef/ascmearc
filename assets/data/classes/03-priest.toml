@@ -45,5 +45,4 @@ abilities = [
     { level = 12, talent = "silence" },
     { level = 18, talent = "rebuke" },
     { level = 24, talent = "benison" },
-    { level = 50, talent = "sanctuary" },
 ]

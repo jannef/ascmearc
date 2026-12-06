@@ -1,5 +1,5 @@
 //! The prompts' key presses (`Gameplay::press`): `--more--`, aiming, look mode, and the
-//! direction prompts (a command's, an ability's, Give's, and Trapwright's way). The rest prompt
+//! direction prompts (a command's, an ability's, Give's, and Rig a trap's way). The rest prompt
 //! and aiming's fixed keys are read before these (`Gameplay::fixed_key`).
 
 use super::{Bindings, Gameplay, InputMode, KeyCommand, Pressed};
@@ -102,7 +102,7 @@ impl Gameplay<'_> {
         InputMode::Normal
     }
 
-    /// The way to rig trap `rig` on (Trapwright).
+    /// The way to rig trap `rig` on (Rig a trap).
     pub(super) fn rig_way(&mut self, rig: RigId, command: KeyCommand) -> Option<InputMode> {
         let game = self.game.as_ref()?;
         if let KeyCommand::Move(dir) = command {

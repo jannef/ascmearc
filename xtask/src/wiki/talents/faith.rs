@@ -51,22 +51,5 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              and the fiends) rolls {dice} more, of the blow's kind of damage, resisted but never \
              soaked, for no zeal"
         ),
-        FaithEffect::Sanctuary {
-            mana,
-            time,
-            radius,
-            lasts,
-            regen,
-        } => format!(
-            "active ({time} of kneeling, for {mana} mana; interrupted as a rest is, it lays \
-             nothing): the ground within {radius} cells of where the player knelt is hallowed \
-             for {lasts}. No creature hostile to them steps onto it from outside (one already \
-             on it may move about and leave; nothing spawns there; missiles and spells cross \
-             it), and whoever stands on it heals and regains mana at {regen} % of the pace, or \
-             a special room's, the larger. A blow, shot, throw, or harmful spell of the \
-             player's from on it breaks it; being struck does not. The same for either face of \
-             the prayer (dreaded ground for the dark: the words alone). Refused, with no time \
-             spent, on the overworld, in water, in a shop, or on hallowed ground"
-        ),
     }
 }

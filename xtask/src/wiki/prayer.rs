@@ -1,7 +1,7 @@
 //! The prayer (`docs/dev/prayer.md`): the price in piety and the place's share, the strain and
 //! the god's patience, the wrath quick prayers bring, the uses in their priority order with both
 //! faces' answers, the bands of favour (what a prayer mends by the standing, with its names), and
-//! the priest's rites beside it (the spells Consecrate and Defile, and Sanctuary). Every number
+//! the priest's rites beside it (the spells Consecrate and Defile). Every number
 //! here is hidden in the game. The wrath's own table is `outcomes.rs::divine_wrath`.
 
 use super::piety::standing_name;
@@ -9,7 +9,7 @@ use super::util::time_words;
 use super::util::{Term, anchored, at_normal_pace, capital, link, ordinal};
 use ascmearc_core::content::{ActionKind, BASE_TURN, SpellRite, price};
 use ascmearc_core::content::{Content, PrayerRules, PrayerUse, TalentDef, TalentEffect};
-use ascmearc_core::talent::{FaithEffect, MagicEffect};
+use ascmearc_core::talent::MagicEffect;
 use ascmearc_core::time::Duration;
 use std::fmt::Write as _;
 
@@ -292,7 +292,7 @@ fn rite_of(content: &Content, def: &TalentDef) -> Option<SpellRite> {
     })
 }
 
-/// The rites of the classes that pray, beside the prayer: Consecrate, Defile, and Sanctuary, by
+/// The rites of the classes that pray, beside the prayer: Consecrate and Defile, by
 /// level, with the bands they work for and their exact numbers.
 pub(super) fn prayer_rites(content: &Content) -> String {
     let mut out = String::new();
@@ -327,28 +327,6 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                             ),
                         };
                         (link(Term::Spell, &spell.id, &spell.name), what)
-                    }
-                    TalentEffect::Faith(FaithEffect::Sanctuary {
-                        mana,
-                        time,
-                        radius,
-                        lasts,
-                        regen,
-                    }) => {
-                        let side = u32::from(*radius) * 2 + 1;
-                        let pace = if regen % 100 == 0 {
-                            format!("{} times as fast", regen / 100)
-                        } else {
-                            format!("at {regen} % of the pace")
-                        };
-                        (
-                            link(Term::Ability, &def.id, &def.name),
-                            format!(
-                                "{mana} [mana](mana.md#spending-it) and {} of kneeling: every cell within {radius} of where you knelt (a {side} by {side} square) is [hallowed ground](cursed-and-hallowed.md#hallowed-ground) for {}; hostile creatures do not step onto it, and whoever stands on it [heals](healing.md#how-fast-you-heal) and gets [mana back](mana.md#how-fast-it-comes-back) {pace}",
-                                spoken(time),
-                                spoken(lasts)
-                            ),
-                        )
                     }
                     _ => continue,
                 };
@@ -386,10 +364,4 @@ fn every(d: Duration) -> String {
         Some(unit) if !unit.contains(' ') => unit.to_string(),
         _ => words,
     }
-}
-
-/// A duration of the data in words: `1m` → `1 minute`.
-fn spoken(text: &str) -> String {
-    text.parse::<Duration>()
-        .map_or_else(|_| text.to_string(), time_words)
 }

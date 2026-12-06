@@ -1,6 +1,6 @@
-# Cursed, haunted, and hallowed rooms
+# Cursed and haunted rooms
 
-Three kinds of ground deal with the dead. In a cursed room the dead rise again as undead; a dark priest can curse ground too. In a haunted room the undead come for you while you rest. Hallowed ground, which a priest makes, keeps hostile creatures off it. How rooms are found and drawn is on [Special rooms](special-rooms.md).
+Two kinds of room deal with the dead. In a cursed room the dead rise again as undead; a dark priest can curse ground too. In a haunted room the undead come for you while you rest. How rooms are found and drawn is on [Special rooms](special-rooms.md).
 
 ## Cursed rooms
 
@@ -84,33 +84,6 @@ it would for anyone. It carries nothing and is worth its own [experience](experi
 
 Rest outside the room, even just beside its door, and nothing comes.
 [Consecrate](magic.md#spell-consecrate) (above) lifts the haunting for good.
-
-## Hallowed ground
-
-Hallowed ground is not a room but a place a [priest](class-priest.md) makes.
-[Sanctuary](abilities.md#ability-sanctuary), the priest's ability at level 50, is a minute's
-kneeling for 30 [mana](mana.md#spending-it). Anything that would stop a
-[rest](resting.md#how-resting-works) stops it, and then nothing is hallowed and the mana is spent.
-When it is done, every cell within 2 of where you knelt (a 5 by 5 square) is hallowed ground for an
-hour.
-
-- Creatures [hostile](creatures.md#factions) to you do not step onto it, as with a sanctuary. One
-  already standing on it when it was laid may move about on it and leave, but not come back.
-- Nothing new comes to the level there.
-- Arrows and spells still cross it.
-- Whoever stands on it [heals](healing.md#how-fast-you-heal) and gets
-  [mana back](mana.md#how-fast-it-comes-back) three times as fast. In a sanctuary room the faster
-  of the two counts; they do not add up.
-
-Strike from it, with a blow, a shot, a throw, or a spell that hits someone, and the peace is
-broken: the ground is ordinary again. The same happens when a
-[dark prayer's twist](prayer.md#the-dark-powers-answers) reaches a creature. Being struck while on it
-breaks nothing.
-
-Look at a cell of it and it reads "on hallowed ground". A priest whose alignment is −1 or less
-lays "dreaded ground" instead, which works the same. It
-gives no light. It cannot be laid on the overworld, in water, in a shop, or on ground already
-hallowed; trying spends no time or mana.
 
 See also: [Special rooms](special-rooms.md), [Altars and forges](altars-forges-springs.md), and
 [The dead and spirits](creature-numbers-dead.md).

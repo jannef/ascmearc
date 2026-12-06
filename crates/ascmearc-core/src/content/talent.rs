@@ -435,12 +435,10 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
-            TalentEffect::Craft(CraftEffect::Rigs) => A::Rig,
             _ => return None,
         })
     }
@@ -541,7 +539,6 @@ impl TalentEffect {
                 .then_some(())
                 .ok_or_else(|| format!("`{kind}`: {field} is at least 1"))
         };
-        let duration = |text: &str| text.parse::<crate::time::Duration>().map(|_| ());
         match self {
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::RapidShot { resource: id, .. })
@@ -615,10 +612,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::PietyGain { percent }) if *percent > 1000 => Err(
                 format!("`piety_gain`: `percent` must be 0 to 1000, not {percent}"),
             ),
-            TalentEffect::Faith(FaithEffect::Sanctuary { time, lasts, .. }) => {
-                duration(time)?;
-                duration(lasts)
-            }
             TalentEffect::Growth(GrowthEffect::Skill { skill: name, .. }) => match (name, choice) {
                 (Some(name), _) => skill(name),
                 (None, Some(Choice::Skill)) => Ok(()),
@@ -2093,6 +2086,19 @@ systems = ["hit_points"]
             &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
         ));
         assert!(e.contains("unknown field `rungs`"), "{e}");
+    }
+
+    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    #[test]
+    fn a_sanctuary_effect_is_unknown() {
+        let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
+                    systems = [\"hit_points\"]\neffects = [{ kind = \"sanctuary\", mana = 30, \
+                    time = \"1m\", radius = 2, lasts = \"1h\", regen = 300 }]\n";
+        let e = err(load(
+            SETTINGS,
+            &[("healthy", HEALTHY), ("hardy", HARDY), ("x", text)],
+        ));
+        assert!(e.contains("unknown variant `sanctuary`"), "{e}");
     }
 
     #[test]

@@ -99,6 +99,11 @@ pub enum Ability {
     /// this in its place while `data/rules/intimidate.toml` exists). Had by whoever is trained in
     /// it; usable whenever they have it (the rules refuse, taking no time, without a foe there).
     Intimidate,
+    /// Mark a foe you see (Mark; #3146, `world/skills/mark.rs`): [`Action::Mark`] at its cell,
+    /// Survival's second use (the skill `data/rules/mark.toml` names, while the file exists).
+    /// Had by whoever holds that skill at the file's `from`; usable whenever they have it (the
+    /// rules refuse, taking no time, without a foe there).
+    Mark,
     /// A profession (docs/design/professions.md §8): a skill with a directory
     /// of recipes (`data/recipes/<skill>/`), listed in that skill's place as "Metalcraft…". Had
     /// by whoever is trained in the skill (every recipe is its skill's, #1387); never unavailable: it opens the profession's screen
@@ -306,8 +311,8 @@ pub enum Aim {
     /// ([`crate::perception::PerceptionView::item_choices`]): the Identify spell on the identify
     /// list, Decipher on the scrolls of a type not yet known ([`Ability::action_on`]).
     Item(ItemList),
-    /// A rig, from the list of them with what each takes, then a direction (the craftsperson's
-    /// Trapwright: [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
+    /// A rig, from the list of them with what each takes, then a direction (Rig a trap:
+    /// [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
     Rig,
     /// A spell the player knows, from the list of them with each one's price (Scribe:
     /// [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
@@ -524,10 +529,14 @@ impl Ability {
                     .collect(),
             }
         });
+        // Rigging traps: the use of the rigs' skill (Disable device, #3125), while rigs.toml exists.
+        let rig = content.rigs().map(|_| Ability::Class(ClassActive::Rig));
         // Woodcraft's second use: wedging a door, while some skill gives it.
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
             .then_some(Ability::Wedge);
+        // Survival's second use: marking a foe, while its rules exist.
+        let mark = content.mark().map(|_| Ability::Mark);
         // Writing scrolls, while there are blank scrolls and the study rules.
         let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
             .then_some(Ability::Scribe);
@@ -591,7 +600,9 @@ impl Ability {
             .chain(spells)
             .chain(talents)
             .chain(skills)
+            .chain(rig)
             .chain(wedge)
+            .chain(mark)
             .chain(scribe)
             .chain(salvage)
             .chain(weapon_skills)
@@ -699,7 +710,8 @@ impl Ability {
     /// stealing, if they are trained in a skill with the `steal` benefit or a talent lets them
     /// (the `steal` effect; it is listed only when stealing is in the game); treating
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
-    /// trained in Survival (the forage benefit's); Vigour,
+    /// trained in Survival (the forage benefit's); rigging a trap, if they are trained in the
+    /// rigs' skill (`data/rigs.toml`: Disable device); Vigour,
     /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
     /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
@@ -707,6 +719,10 @@ impl Ability {
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
+            // Rigging is the rigs' skill's: anyone trained in it rigs (#3125).
+            Ability::Class(ClassActive::Rig) => {
+                (content.rigs()).is_some_and(|r| actor.skills.get(r.skill).is_some())
+            }
             // A power held for a side is had only while the user leans to it (Smite).
             Ability::Class(active) => {
                 actor.talent_mods(content).has_active(active)
@@ -749,6 +765,10 @@ impl Ability {
             }
             Ability::Heal => actor.skills.trains_effect(content, Effect::Heal),
             Ability::Intimidate => actor.skills.trains_effect(content, Effect::Intimidate),
+            // At the least of its skill that marks, what lifts the skill counted.
+            Ability::Mark => content
+                .mark()
+                .is_some_and(|r| actor.skill_value_of(content, r.skill) >= r.from),
             Ability::Vigour => actor.talent_mods(content).vigour.vigour.is_some(),
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
@@ -786,6 +806,7 @@ impl Ability {
             Ability::Tame => "tame",
             Ability::Song(id) => &content.songs().get(id).id,
             Ability::Intimidate => "intimidate",
+            Ability::Mark => "mark",
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
             Ability::Decipher => "decipher",
@@ -821,6 +842,7 @@ impl Ability {
                 // A gift's breath is named apart from its gift (Frost breath, Frost-breathed).
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
+            Ability::Class(ClassActive::Rig) => "Rig a trap",
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
@@ -836,6 +858,7 @@ impl Ability {
             Ability::Tame => "Tame",
             Ability::Song(id) => &content.songs().get(id).name,
             Ability::Intimidate => "Intimidate",
+            Ability::Mark => "Mark",
             Ability::Forage => "Forage",
             Ability::Salvage => "Salvage",
             Ability::Decipher => "Decipher",
@@ -861,6 +884,10 @@ impl Ability {
     pub fn description(self, content: &Content) -> &str {
         match self {
             Ability::Sign(active) => content.sign_active(active).map_or("", |a| &a.description),
+            Ability::Class(ClassActive::Rig) => {
+                "Rig a trap on a cell beside you: a tripwire from arrows, stakes from a billet of \
+                 wood, or a pitfall dug with a pick. A creature your trap kills is your kill."
+            }
             Ability::Class(active) => content.class_active(active).map_or("", |a| &a.description),
             Ability::Song(id) => &content.songs().get(id).description,
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.description),
@@ -895,6 +922,11 @@ impl Ability {
             Ability::Intimidate => {
                 "Threaten a foe you see nearby: unless it keeps its nerve, it flees from you a \
                  moment, longer the better you intimidate."
+            }
+            Ability::Mark => {
+                "Single out a foe you see for the hunt: your attacks at it hit surer and harder \
+                 until it dies or you leave, and with skill with animals your allies' do too. \
+                 Marking another when you hold all you can ends your oldest mark."
             }
             Ability::Forage => {
                 "Spend a while searching the wild around you for something to eat: berries, \
@@ -977,6 +1009,8 @@ impl Ability {
             Ability::Sign(_) => Source::Sign,
             // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
             Ability::Class(ClassActive::Sic) => Source::Ally,
+            // Rigging is Disable device's (#3125).
+            Ability::Class(ClassActive::Rig) => Source::Skill,
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -988,6 +1022,7 @@ impl Ability {
             | Ability::Tame
             | Ability::Song(_)
             | Ability::Intimidate
+            | Ability::Mark
             | Ability::Forage
             | Ability::Profession(_)
             | Ability::Salvage
@@ -1077,7 +1112,7 @@ impl Ability {
             Ability::Decipher => Aim::Item(ItemList::Decipher),
             Ability::Scribe => Aim::Spell,
             Ability::Profession(_) => Aim::Recipes,
-            Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate => Aim::Cell,
+            Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate | Ability::Mark => Aim::Cell,
             Ability::Heal => Aim::Ailment,
             Ability::Disarm
             | Ability::Listen
@@ -1110,6 +1145,8 @@ impl Ability {
             Ability::Tame => Some(ActionKind::Tame),
             Ability::Song(_) => Some(ActionKind::Song),
             Ability::Intimidate => Some(ActionKind::Intimidate),
+            // Priced by its own rules (`data/rules/mark.toml`), blocked as a wait.
+            Ability::Mark => Some(ActionKind::Wait),
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
@@ -1191,7 +1228,8 @@ impl Ability {
                 Ability::Skill(_)
                 | Ability::Profession(_)
                 | Ability::ThrowVoice
-                | Ability::Intimidate,
+                | Ability::Intimidate
+                | Ability::Mark,
                 _,
             ) => None,
             // The first thing there is to treat; the menu names one when there are several.
@@ -1258,6 +1296,7 @@ impl Ability {
         match self {
             Ability::ThrowVoice => Some(Action::ThrowVoice(at)),
             Ability::Intimidate => Some(Action::Intimidate(at)),
+            Ability::Mark => Some(Action::Mark(at)),
             Ability::SetOn => Some(Action::Order(Command::SetOn(at))),
             Ability::Sign(active) if active.aimed() => Some(Action::Gift(active, Some(at))),
             Ability::Spell(spell) if aimed(content, spell) => {
@@ -1309,27 +1348,17 @@ impl Ability {
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
                     .or_else(|| still(actor, content, active))
                     .or_else(|| {
-                        // Sanctuary costs its mana.
-                        let sanctuary = (active == ClassActive::Sanctuary)
-                            .then(|| actor.talent_mods(content).faith.sanctuary)
-                            .flatten();
-                        let mana = sanctuary.map_or(0, |s| s.mana);
                         // Knock costs its mana.
                         let knock = (active == ClassActive::Knock)
                             .then(|| actor.talent_mods(content).magic.knock)
                             .flatten();
-                        let mana = mana + knock.map_or(0, |k| k.mana);
+                        let mana = knock.map_or(0, |k| k.mana);
                         let cost = actor.mana_cost(content, mana);
                         let blocked = (cost > 0)
                             .then(|| actor.effects.blocking(content, ActionKind::Cast))
                             .flatten();
                         (blocked.map(Unavailable::While))
                             .or((actor.mana < cost).then_some(Unavailable::NoMana))
-                    })
-                    // Trapwright asks for the rigs (`data/rigs.toml`).
-                    .or_else(|| {
-                        (active == ClassActive::Rig && content.rigs().is_none())
-                            .then_some(Unavailable::NotYet)
                     })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
@@ -1367,6 +1396,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Intimidate
+            | Ability::Mark
             | Ability::Forage
             | Ability::BloodMagic
             // Had only while it can be used.
@@ -1468,7 +1498,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::QuiveringPalm
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
-        | ClassActive::Sanctuary
         | ClassActive::Cackle
         | ClassActive::Knock
         | ClassActive::MerchantsEye
@@ -1613,8 +1642,8 @@ mod tests {
             "the birth sign's first"
         );
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
-        // disarming and picking locks; Survival, a passive skill, as its use, foraging), then the
-        // shield bash.
+        // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
+        // rigging, the rigs' skill's), then the shield bash.
         let skills: Vec<&str> = (every.iter())
             .filter(|a| a.source() == Source::Skill)
             .map(|a| a.id(&content))
@@ -1639,7 +1668,9 @@ mod tests {
                 "steal",
                 "forage",
                 "woodcraft",
+                "rig",
                 "wedge",
+                "mark",
                 "scribe",
                 "salvage",
             ]

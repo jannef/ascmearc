@@ -80,8 +80,8 @@ pub(super) fn traps(content: &Content) -> String {
     out
 }
 
-/// The rigs (`data/rigs.toml`): the craftsperson's
-/// Trapwright, each rig with the trap it places, what it takes, how long it takes, how often the
+/// The rigs (`data/rigs.toml`) of Rig a trap,
+/// Disable device's, each rig with the trap it places, what it takes, how long it takes, how often the
 /// trap goes off, and its damage; then the check.
 pub(super) fn rigs(content: &Content) -> String {
     let Some(rules) = content.rigs() else {
@@ -130,8 +130,8 @@ pub(super) fn rigs(content: &Content) -> String {
     let skill = content.skill(rules.skill);
     let _ = writeln!(
         out,
-        "\nThe check: 2d12 + your [{stat}](stats.md) modifier + the crafting bonus of \
-         [{}](skills.md#skill-{}) + your talents' {stat} checks, against {against}. \
+        "\nThe check: 2d12 + your [{stat}](stats.md) modifier + your \
+         [{}](skills.md#skill-{}) bonus + your talents' {stat} checks, against {against}. \
          Failed by **{}** or more, the trap springs on you. Every check, made or not, may train \
          {}.",
         skill.name,
