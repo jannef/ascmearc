@@ -19,9 +19,10 @@
 //! #1264) add `time` (percent more casting time, negative less), `to_hit`, and `threat` (an
 //! attack's), which no talent writes.
 //!
-//! A talent writes one as `{ kind = "spell_mod", rungs = 1 }`, `{ kind = "spell_mod", sides = 1
+//! A talent writes one as `{ kind = "spell_mod", sides = 1 }`, `{ kind = "spell_mod", cost = -10
 //! }` on a talent chosen for a school or an element (the choice is its filter), or `{ kind =
-//! "spell_mod", rider = { status = "sluggish", severity = 1 }, when = ["cold"] }`.
+//! "spell_mod", rider = { status = "sluggish", severity = 1 }, when = ["cold"] }`. A talent writes
+//! no `rungs` (#3112: no talent raises its own casts' rungs); worn items' `spell_rungs` do.
 
 use super::{Content, Shape, SpellPurpose, StatusId};
 use serde::Deserialize;
@@ -132,7 +133,6 @@ const fn one() -> u16 {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct SpellModSpec {
-    pub rungs: i32,
     pub scroll_rungs: i32,
     pub wand_rungs: i32,
     pub reach_rungs: i32,
@@ -177,7 +177,6 @@ impl SpellModSpec {
         };
         SpellMod {
             mods: SpellMods {
-                rungs: self.rungs,
                 scroll_rungs: self.scroll_rungs,
                 wand_rungs: self.wand_rungs,
                 reach_rungs: self.reach_rungs,

@@ -206,9 +206,9 @@ one, and you write its scroll on the first blank scroll you carry. Only spells t
 scroll can be written (every spell in the game has one).
 
 - **The price** is three times the spell's mana. That is what casting it would cost you before
-  [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour and School focus
-  counted, and then Frugal caster cuts the whole. It is spent at the end, whatever comes of the
-  writing.
+  [Frugal caster](talents-mind.md#talent-frugal-caster), with your armour, School focus, and
+  Brimming counted, and then Frugal caster cuts the whole. It is spent at the end, whatever
+  comes of the writing.
 - **The time** is the time reading the spell's grimoire takes: 100 turns at difficulty 8 plus 20
   for each point above it, or 10 minutes plus 2 a point at a normal pace. Magic missile takes 16
   minutes and Fireball 32. [Quick study](talents-mind.md#talent-quick-study) does not shorten it.

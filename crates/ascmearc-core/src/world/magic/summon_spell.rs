@@ -11,7 +11,7 @@
 //! (`[spell.cast] message`), heard (`[spell.cast] noise`); if this spell's calls alive (on any
 //! level and in the retinue) are already at its `most`, the
 //! **oldest** (lowest id) departs first, so a call always brings at least one. The count is the
-//! spell's roll at the caster's rung (its `count` ladder, the dice hooks: Empower and Brimming
+//! spell's roll at the caster's rung (its `count` ladder, the rung and dice hooks: worn rungs and Brimming
 //! act on it), at least 1, then held to the spell's room, the global
 //! cap's, and the free cells. Each comes from the pool by [`World::summon_draw`] (the enemy
 //! summoner's draw, weighed by the caster's `summon_bias`), made by `World::make_ally` beside

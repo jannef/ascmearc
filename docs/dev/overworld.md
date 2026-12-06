@@ -60,7 +60,8 @@ inside a region; a test checks).
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (how it grows: `open`, open
 country, for plains and grassland, `open.rs`, with its own levels; `woods` for forest and dense
-forest, `woods.rs`, with its numbers, below; `fen` for the swamp, `fen.rs`, with its numbers, below; hills one of `cover.rs`'s functions), its `levels`
+forest, `woods.rs`, with its numbers, below; `terraces` for the hills, `terraces.rs`, with its
+own numbers; `fen` for the swamp, `fen.rs`, with its numbers, below), its `levels`
 of the world fields (canopy, age, height, wetness),
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
@@ -106,10 +107,27 @@ and a lone tree on each top, a crest cell above every cell within `SIGHT` (16 co
 ties by a hash of the world cell, so no two tops see each other; the woods, `cover.rs`'s
 `plant_woods_where`, grow only in the hollows (copses), on the rim (the common rule), and where a
 woodier neighbour draws the canopy level below the land's own; every pass a world function, the
-ground cover on the rim, the water, boulders, and lone trees off it; `open_tests.rs`), `cover.rs`
-(one function per generator kind on the fields: pools and crags, then the land's
-patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
-jitter, then its own scattered trees, bushes, and boulders, inside the rim only), `woods.rs` (the
+ground cover on the rim, the water, boulders, and lone trees off it; `open_tests.rs`), `terraces.rs` (**terraces**, #2703, design §6.3: the hills; the lie of the
+land, the world field `lie` of long low waves open country reads too, read over the square and
+`terraces::MARGIN` cells beyond it and cut at the generator's three `shelves` levels into four
+shelves; a cell beside a lower shelf (of its eight) is a crag, so the crags on the rim are a
+function of the world and meet across the edge; at a crag's foot on the low side scree, the land's
+rocky ground with a boulder by a hash of the world cell under `scree` per thousand, two and three
+cells out a pine under `pines`; grass in patches of fine world fields on the rest; the common
+woods, off the scree; a standing stone on the top shelf under `stones`; each crag line, as it
+stands in the square, gets breaks, ramps of rocky ground across it from one shelf to
+another, at least one per `terraces::BREAK_EVERY` (30) cells of its length inside the rim, each
+the thinnest in its run of the line (the fewest crag cells, at most four, crossed by steps
+across the rows and columns; ties by a hash), cut two cells or more from the rim and
+kept `Clear` with the cells they lead to, so `reach::join` reaches every shelf; the terraces fade
+near a side towards another land, a cell terraced only where `fields::own_share`, the land's own
+share of the blended levels (a neighbour of the same levels counted as its own), is over
+`terraces::FADE`, so a crag line ends before such a border; no fixtures, so no `place::blocking`:
+crags, boulders, pines, and stones are `Free` terrain the join may clear; `terraces_tests.rs`),
+`cover.rs`
+(what every kind shares on the fields: pools and crags before the kind, the common woods clumped
+by a fine world field with a hashed jitter, `plant_woods_where`, scattered trees, bushes, and
+boulders inside the rim only, and the shores' reeds after), `woods.rs` (the
 `woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
 level, grassy away from the woods' edge; the stand by the age field against the level, young
 above it, middle up to 150 below, old further: a young thicket of bushes (70 % by a hash) and a few

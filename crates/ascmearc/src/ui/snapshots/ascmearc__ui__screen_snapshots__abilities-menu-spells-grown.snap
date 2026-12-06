@@ -3,31 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (construct).
- Y┌─ Abilities ─────────────────────────────────────────────────────────────────────── Page 1/2 ─┐
-  │                                                                                              │
-  │ Class                                                                                        │
-  │   a  Knock                no lock beside you                                                 │
-  │ Faith                                                                                        │
-  │   b  Pray                 you have no god yet                                                │
-  │ Spells                                                                                       │
-  │   c  Burning hands VS     4d4+2 fire, burns one in four, 5 mana, aimed                       │
-  │   d  Ray of frost VS      2d8 cold, numbs, 3 mana, aimed                                     │
-  │   e  Magic missile VS     6d4+1 force, 3 mana, aimed                                         │
-  │   f  Arcane bolt VS       6d6+4 force, shoves on a big hit, 9 mana, aimed                    │
-  │ > g  Blink S              5 mana                                                             │
-  │   h  Glamour VS           7 mana                                                             │
-  │   i  Shatter VS           6d6+4 force, shoves on a big hit, 12 mana, aimed                   │
-  │   j  Chain lightning VSM  12d6+3 electricity, may arc, conducts, 18 mana: no gem fine enough │
-  │ Skills                                                                                       │
-  │   k  Decipher             no unknown scroll                                                  │
-  │   l  Heal                 nothing to treat                                                   │
-  │   m  Jewelcraft…                                                                             │
-  │   n  Scribe               a scroll of a spell you know                                       │
-  │                                                                                              │
-  │ You are elsewhere: a few cells away in a direction you do not choose, free of whatever held  │
-  │ you.                                                                                         │
-  │                                                                                              │
-  │                                                                                              │
-  │                                                                                              │
-  │ a-n or Enter use   > < page   Esc close                                                      │
-  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+ Your thoughts ┌─ Abilities ───────────────────────────────────────────────────────┐
+               │                                                                   │
+               │ Class                                                             │
+               │   a  Knock             no lock beside you                         │
+               │ Faith                                                             │
+               │   b  Pray              you have no god yet                        │
+               │ Spells                                                            │
+               │   c  Burning hands VS  4d4 fire, burns one in four, 6 mana, aimed │
+               │ > d  Ray of frost VS   2d8 cold, numbs, 4 mana, aimed             │
+               │   e  Glamour VS        8 mana                                     │
+               │ Skills                                                            │
+               │   f  Decipher          no unknown scroll                          │
+               │   g  Heal              nothing to treat                           │
+               │   h  Jewelcraft…                                                  │
+               │   i  Scribe            a scroll of a spell you know               │
+               │   j  Salvage           on something you carry                     │
+               │ Weapon skills                                                     │
+               │   k  Shield bash       you hold no shield                         │
+               │                                                                   │
+               │ A thin ray of cold toward a place you aim at: it strikes the      │
+               │ first creature in its way, if it hits. Range 6.                   │
+               │                                                                   │
+               │                                                                   │
+               │                                                                   │
+               │                                                                   │
+               │ a-k or Enter use   Esc close                                      │
+               └───────────────────────────────────────────────────────────────────┘

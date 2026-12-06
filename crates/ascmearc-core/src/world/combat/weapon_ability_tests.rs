@@ -857,6 +857,7 @@ const RAY: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\n\
 fn reflector(content: Arc<Content>, class: &str, value: u16) -> (World, ActorId) {
     let mut w = crate::world::magic::caster_tests::world_with(content, class);
     crate::world::magic::caster_tests::reach(&mut w, 18);
+    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     let kobold = crate::world::magic::caster_tests::kobold(&mut w, 2, 10_000);
     give(&mut w, kobold, "wa_knife");
     give(&mut w, kobold, "wa_shield");

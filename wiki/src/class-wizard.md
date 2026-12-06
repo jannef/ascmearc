@@ -19,6 +19,11 @@ anyone ([Scroll adept](#talent-scroll-adept)). Learn more spells from
 
 {{#include generated/class-levels.md:wizard}}
 
+A wizard gets its class's spells at level 1 and no more after. From level 2 on it grows as anyone
+does: [skills](skills.md), [talents](talents.md), and the spells it
+[learns from grimoires](learning-spells.md#learning-a-spell). Its edge is the start: it reads,
+learns, and writes magic better than anyone.
+
 ## Abilities
 
 The wizard's **[Knock](abilities.md#ability-knock)** (from level 4, 5

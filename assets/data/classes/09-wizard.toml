@@ -24,23 +24,15 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below difficulty 18 (#1104).
 random_scrolls = { count = "1d3", below_difficulty = 18 }
-# The level table.
-# The spells: Ray of frost, Magic missile, Burning hands, and Arcane bolt are
-# the guaranteed spells, paid in mana; the rest come from scrolls.
+# The level table (the wizard design §4): nothing after level 1 but Knock and Mage armour, which
+# go with their own issues (#3110, #3111); writing scrolls is anyone's (#3109). From level 2 on
+# a wizard grows as anyone does; its spells beyond Ray of frost and Burning hands come from
+# scrolls and grimoires.
 abilities = [
     { level = 1, talent = "scroll_adept" },
     { level = 1, talent = "ray_of_frost" },
     { level = 1, talent = "burning_hands" },
     { level = 1, talent = "arcane_training" },
-    { level = 3, talent = "magic_missile" },
     { level = 4, talent = "knock" },
-    { level = 6, talent = "blink" },
-    { level = 9, talent = "shatter" },
-    { level = 18, talent = "arcane_bolt" },
-    { level = 24, talent = "chain_lightning" },
     { level = 25, talent = "mage_armour" },
-    { level = 32, talent = "empower" },
-    { level = 36, talent = "sunfire" },
-    { level = 50, talent = "arcane_mastery" },
-    { level = 60, talent = "archmage" },
 ]

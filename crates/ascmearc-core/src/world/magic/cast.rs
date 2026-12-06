@@ -3,7 +3,7 @@
 //!
 //! - **Cost** ([`Actor::spell_cost`], the one hook): the cost table's price
 //!   ([`crate::content::SpellRules::mana`]: the spell's level, at least 1, × shape × resolution × the armour
-//!   worn's hindrance for a somatic spell, `hindrance.rs`, rounded once), then Archmage's
+//!   worn's hindrance for a somatic spell, `hindrance.rs`, rounded once), then Brimming's
 //!   `spell_mana_percent`
 //!   ([`Actor::spell_base`], what [`World::spend_mana`] is given), then the talents' cut there
 //!   (Frugal caster). Spent only once the cast is sure to go off.
@@ -108,8 +108,8 @@ pub struct Reach {
 impl Actor {
     /// What `spell` asks of it before its talents cut the price: the cost table's price
     /// ([`crate::content::SpellRules::mana`], with its armour), then the cost hook's percent
-    /// (School focus's and its rank's, [`Actor::spell_mods`]) and Archmage's, Empower's, and
-    /// Brimming's (`spell_mana_percent`), at least 1: what is asked. Its full price is the
+    /// (School focus's and its rank's, [`Actor::spell_mods`]) and Brimming's
+    /// (`spell_mana_percent`), at least 1: what is asked. Its full price is the
     /// table's with its rank's percent alone (the spell's own, not a talent's or an item's),
     /// what the cap of every cut is counted from (#3038). What a cast gives
     /// [`World::spend_mana`], which takes [`Actor::mana_cost`] (Frugal caster) off it.

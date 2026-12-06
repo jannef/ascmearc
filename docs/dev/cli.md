@@ -850,7 +850,7 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   bonus in basis points, `invest 98.24 gold, week 74260, bonus 0 bp`; the stat training marks
   with the price in force (the drop's for a negative pile), `stat marks St 120/160, To -30/75`;
   each known spell's rung of its roll's ladder with the score and the outside rungs, `fireball
-  rung 2/4 (In 16; +1 Empower)`; the profane gifts held and each tier's pool, the gifts a draw
+  rung 2/4 (In 16; +1 worn)`; the profane gifts held and each tier's pool, the gifts a draw
   may give now of all the tier holds, `profane 1 held; pool lesser 4/4, greater 0/1, dire 2/2`;
   the study check's points, `study +14 (Decipher script 108)` (the `study` points, then the
   skill's trained value) or `cannot learn: not trained in Decipher script`.
@@ -1199,7 +1199,7 @@ All in docs/dev/crafting.md unless named.
   wait's time; refused (no time) in their own body or a form another gave them (#3034).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
-  docs/dev/hearing.md), cackle (the witch's: her hexes in sight a degree longer), knock
+  docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
   sanctuary (the priest's

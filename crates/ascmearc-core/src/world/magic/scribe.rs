@@ -12,9 +12,10 @@
 //!   little mana for the price ("You lack the mana to write it."). Nothing about light or place:
 //!   a scroll is read in the dark, and written the same.
 //! - **The price** ([`Actor::scribe_base`]): the spell's mana before Frugal caster
-//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus) times the study
-//!   rules' `[scribe] mana_times` (`data/study.toml`), spent through [`World::spend_mana`]
-//!   (Frugal caster's cut, the Willpower and Concentration marks) **at the end**.
+//!   ([`Actor::spell_base`]: the cost table, the armour worn, School focus, Brimming) times the
+//!   study rules' `[scribe] mana_times` (`data/study.toml`), spent through
+//!   [`World::spend_mana`] (Frugal caster's cut, the Willpower and Concentration marks) **at the
+//!   end**.
 //! - **Time** ([`scribe_turns`]): turn after turn of the `scribe` action ([`World::keep_at`], as
 //!   a study), as many as a study of the spell takes (`data/study.toml`), Quick study's cut not
 //!   applied. It stops early as a study does (a creature coming into view, a message said);
