@@ -11,28 +11,28 @@ use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
 /// A martial stance, its style fought with bare hands, and the talent that teaches the stance.
-const STANCE: &str = "\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\ndodge = 2\n";
-const STYLE: &str = "\n[[skill]]\nid = \"wind_style\"\nname = \"Wind style\"\n\
-                     phrase = \"at the wind style\"\nrole = \"style\"\nstance = \"wind\"\n\
+const STANCE: &str = "\n[[stance]]\nid = \"zephyr\"\nname = \"Zephyr stance\"\ndodge = 2\n";
+const STYLE: &str = "\n[[skill]]\nid = \"zephyr_style\"\nname = \"Zephyr style\"\n\
+                     phrase = \"at the zephyr style\"\nrole = \"style\"\nstance = \"zephyr\"\n\
                      weapons = [\"unarmed\"]\ncurve = \"melee\"\n";
-const TALENT: &str = "[[talent]]\nid = \"wind_stance\"\nname = \"Wind stance\"\ntree = \"finesse\"\n\
-                      description = \"You know the wind stance.\"\n\
-                      effects = [{ kind = \"stance\", stance = \"wind\" }]\n\
+const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
+                      description = \"You know the zephyr stance.\"\n\
+                      effects = [{ kind = \"stance\", stance = \"zephyr\" }]\n\
                       systems = [\"stances\"]\n";
 
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.edit_table("stances", |text| format!("{text}{STANCE}"));
     files.edit_table("weapon_skills", |text| format!("{text}{STYLE}"));
-    files.insert("data/talents/wind_stance.toml", TALENT);
+    files.insert("data/talents/zephyr_stance.toml", TALENT);
     Arc::new(Content::load(&files).expect("test content is valid"))
 });
 
-fn wind() -> CombatStance {
-    CONTENT.stances().find("wind").expect("the wind stance")
+fn zephyr() -> CombatStance {
+    CONTENT.stances().find("zephyr").expect("the zephyr stance")
 }
 
-/// A human `class` in the showcase, who knows the wind stance.
+/// A human `class` in the showcase, who knows the zephyr stance.
 fn knowing(class: &str) -> World {
     let spec: CharacterSpec = format!("human,male,{class}").parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
@@ -45,7 +45,7 @@ fn knowing(class: &str) -> World {
         true,
     )
     .expect("world");
-    w.player_mut().talents.take("wind_stance", None);
+    w.player_mut().talents.take("zephyr_stance", None);
     w
 }
 
@@ -65,7 +65,7 @@ fn refused(w: &World, stance: CombatStance) -> Option<StanceRefusal> {
 fn the_menu_lists_the_chosen_stances_then_the_martial_ones_known() {
     let w = knowing("warrior");
     let listed: Vec<CombatStance> = rows(&w).into_iter().map(|(s, _)| s).collect();
-    assert_eq!(listed, [Coward, Defensive, Neutral, Aggressive, wind()]);
+    assert_eq!(listed, [Coward, Defensive, Neutral, Aggressive, zephyr()]);
     let held: Vec<CombatStance> = (w.perception().stances().into_iter())
         .filter(|row| row.held)
         .map(|row| row.stance)
@@ -77,7 +77,7 @@ fn the_menu_lists_the_chosen_stances_then_the_martial_ones_known() {
 fn a_martial_stance_not_known_is_not_listed() {
     let mut w = knowing("warrior");
     w.player_mut().talents = Default::default();
-    assert!(rows(&w).iter().all(|&(s, _)| s != wind()));
+    assert!(rows(&w).iter().all(|&(s, _)| s != zephyr()));
 }
 
 #[test]
@@ -113,21 +113,24 @@ fn the_frenzy_needs_rage_and_is_not_listed_without_it() {
 #[test]
 fn a_martial_stance_is_refused_with_a_weapon_not_its_own_in_hand() {
     let mut w = knowing("warrior");
-    assert_eq!(refused(&w, wind()), Some(StanceRefusal::NotSoHeld));
+    assert_eq!(refused(&w, zephyr()), Some(StanceRefusal::NotSoHeld));
     assert_eq!(
         refused(&w, Aggressive),
         None,
         "a fixed stance any weapon may"
     );
     run(&mut w, "remove:main_hand remove:off_hand");
-    assert_eq!(refused(&w, wind()), None);
+    assert_eq!(refused(&w, zephyr()), None);
 }
 
 #[test]
 fn taking_a_martial_stance_with_a_weapon_not_its_own_is_refused_by_the_same_check() {
     let mut w = knowing("warrior");
-    let out = run(&mut w, "stance:wind").remove(0);
+    let out = run(&mut w, "stance:zephyr").remove(0);
     assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last(&w), "You do not hold the weapons for the wind stance.");
+    assert_eq!(
+        last(&w),
+        "You do not hold the weapons for the zephyr stance."
+    );
     assert_eq!(w.perception().own_stance(), Neutral);
 }

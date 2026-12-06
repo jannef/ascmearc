@@ -1,0 +1,14 @@
+[[weapon_ability]]
+id = "wind_roundhouse"
+name = "Roundhouse"
+description = "Spin on one foot like a whirlwind: every foe around you takes a blow in turn."
+skills = ["wind_style"]
+value = 100
+kind = "active"
+aim = "nothing"
+stamina = 6
+energy = { action = "melee", percent = 150 }
+systems = ["weapon_abilities", "styles", "stamina"]
+[weapon_ability.effect]
+kind = "sweep"
+to_hit = -2

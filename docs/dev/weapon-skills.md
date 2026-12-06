@@ -147,6 +147,10 @@ skill, or no style for the stance) gates taking the stance (`Actor::stance_refus
 `StanceRefusal::NotSoHeld`) and makes `Actor::fought_as` read the stance as Neutral with other
 weapons. Parry is a benefit a stance style may give. Tests:
 `world/combat/stance_style_tests.rs`, on a fixture stance, style, and ability.
+The shipped ones (#3016) are `wind_style`, `stone_style`, `river_style`, and `serpent_style`,
+hidden, each given at value 1 by its stance's talent (`talents/<id>_stance.toml`: `stance` and
+`weapon_values`); Brawler is gone, so `Grip::Unarmed` has no style and bare hands outside a
+martial stance train only Unarmed.
 
 Two shields (#611; `world/combat/two_shields.rs`, its module docs the summary): `Grip::TwoShields`
 (`Actor::grip`: two held objects with `bash`), the `two_shields` style (`hidden = true`, no class

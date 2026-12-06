@@ -2,7 +2,7 @@
 id = "stunning_fist"
 name = "Staggering fist"
 description = "Your best blows with bare hands leave the foe staggered, slow to act next."
-skills = ["brawler"]
+skills = ["serpent_style"]
 value = 40
 kind = "triggered"
 trigger = "critical"

@@ -44,7 +44,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
 | A resource (Rage, Stamina, Focus, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-focus`, `focus.md` |
 | The unholy (what holy wrath falls hardest on) | `class-paladin.md` | |
-| A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy` |
+| A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy`, `stances.md#stance-wind-stance` |
 | A stat | `stats.md#stat-NAME` | `stats.md#stat-toughness` |
 | A race | `races.md#race-ID` | `races.md#race-half-elf` |
 | A faith (the Mynster, the Howl, …) | `character.md#faith-ID` | `character.md#faith-elder-light` |
@@ -320,6 +320,7 @@ above.
 | Resistance, resists, immune, vulnerable | `damage-types.md#armour-and-resistance` |
 | Big hit | `combat.md#damage` |
 | Stance | `stances.md#stances` (a stance: its row) |
+| Martial stance (Wind, Stone, River, Serpent stance) | `stances.md#martial-stances` (a stance: its row) |
 | Free blow, cleave | `stances.md#free-blows` |
 | Stamina | `stances.md#stamina` |
 | Hit points, regeneration | `hit-points.md#hit-points`, `healing.md#how-fast-you-heal` |
@@ -335,6 +336,7 @@ above.
 | Armour skills, Light armour, Heavy armour, wearing armour well | `weapon-skills.md#armour-skills` (each: `weapon-skills.md#weapon-skill-light-armour`) |
 | Target dummy, training dummy, the Gilde's yard | `weapon-skills.md#target-dummies`, `guild.md#the-yard` |
 | Fighting style | `fighting-styles.md` (a style: its row) |
+| Martial style (Wind, Stone, River, Serpent style) | `fighting-styles.md#martial-styles` (a style: its row) |
 | Two-weapon fighting, off hand | `fighting-styles.md#two-weapons` |
 | Third hand, tail, more than two hands (Three-armed, Prehensile-tailed) | `fighting-styles.md#more-than-two-hands` |
 | Damage type | `damage-types.md` (a type: its row) |

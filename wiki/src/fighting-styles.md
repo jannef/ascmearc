@@ -2,7 +2,7 @@
 
 A sword is one thing; how you hold it is another. A **fighting style** is the way you fight: with
 one blade and a free hand, a weapon in each hand, a great two-handed weapon, behind a shield, with
-a bow, by throwing, with your fists, or with a staff.
+a bow, by throwing, with a staff, or in a martial stance with your fists.
 
 Each style is a skill like a [weapon skill](weapon-skills.md). It has a **value** (100 is a master),
 **marks** that grow it by [skill rolls](skills.md#improving-a-skill), and benefits that add to your weapon skill's. A style
@@ -32,12 +32,45 @@ all, and neither is a [shield bash](abilities.md#ability-shield-bash) with an em
   and take less time, and a crossbow reloads faster.
 - **[Skirmisher](fighting-styles.md#style-skirmisher)**: throwing anything at all. Throws hit more often and harder, and take less time.
   The style does not care what armour you wear or what you hold.
-- **[Brawler](fighting-styles.md#style-brawler)**: nothing in your hands at all. Fists hit more often and harder, and strike faster.
 - **[Staff Fighter](fighting-styles.md#style-staff-fighter)**: a staff in both hands. You [parry](combat.md#defence) better, hit more often, and strike faster.
 
 Shooting and throwing are styles of their own. So a marksman with a sword at their side trains both
 [Marksman](fighting-styles.md#style-marksman) (with shots) and [Duelist](fighting-styles.md#style-duelist) (with blows). A kick is no style: you kick whatever your hands
-hold, so it trains only [unarmed fighting](weapon-skills.md#the-skills), and [Brawler](fighting-styles.md#style-brawler) does not help it.
+hold, so it trains only [unarmed fighting](weapon-skills.md#the-skills), and no style helps it. Bare hands outside a
+[martial stance](#martial-styles) are no style either.
+
+## Martial styles
+
+Four styles belong to the [martial stances](stances.md#martial-stances): the
+[Wind](fighting-styles.md#style-wind-style), [Stone](fighting-styles.md#style-stone-style),
+[River](fighting-styles.md#style-river-style), and [Serpent](fighting-styles.md#style-serpent-style)
+styles. Nobody starts in one. The talent that teaches a stance gives you its style at 1, and it
+is listed from then on.
+
+A martial style counts only while you hold its stance, and only with its weapons: bare hands for
+all four, and a staff for Wind and River too. Then it counts instead of the style your hands
+would fight in otherwise, so a staff in the river stance trains the River style, not
+[Staff Fighter](fighting-styles.md#style-staff-fighter). With any other weapon in hand the stance
+counts as neutral, and the style gives nothing.
+
+- **Wind** is quick: you hit more often and strike much faster. It teaches
+  [Step of the wind](fighting-styles.md#style-ability-wind-step), a
+  [Flurry](fighting-styles.md#style-ability-wind-flurry) of two blows with bare hands, and
+  [Roundhouse](fighting-styles.md#style-ability-wind-roundhouse).
+- **Stone** holds its ground and drives foes back: you hit more often and much harder. Its
+  [Shove](fighting-styles.md#style-ability-shove), [Driving palm](fighting-styles.md#style-ability-driving-palm),
+  and [Mountain breaker](fighting-styles.md#style-ability-mountain-breaker) throw a foe back
+  farther and farther.
+- **River** yields and turns: you hit more often and threaten more
+  [criticals](combat.md#criticals). It teaches [Riposte](fighting-styles.md#style-ability-riposte),
+  [Hip throw](fighting-styles.md#style-ability-hip-throw), and
+  [Deflecting hand](fighting-styles.md#style-ability-deflecting-hand).
+- **Serpent** is precise: you hit more often still and threaten many more criticals. Its
+  [Staggering fist](fighting-styles.md#style-ability-stunning-fist) and
+  [Fang](fighting-styles.md#style-ability-fang) work on a critical, and
+  [Vital point](fighting-styles.md#style-ability-vital-point) makes a blow one.
+
+Fighting with bare hands in a martial style may well beat fighting with a weapon.
 
 ## Caster styles
 
@@ -166,9 +199,19 @@ The *active* ones are used from the menu for [stamina](stances.md#stamina) and t
   the blades take turns.
 - **[Mighty swing](fighting-styles.md#style-ability-mighty-swing)** rolls the blow's damage dice twice, at −2 to hit. Its bonus and extra effects
   count once, and it is not a [critical](combat.md#criticals).
-- **[Shield rush](fighting-styles.md#style-ability-shield-rush)** (a [shield bash](abilities.md#ability-shield-bash)) and **[Hip throw](fighting-styles.md#style-ability-hip-throw)** (an unarmed blow) drive a foe they hit one cell
+- **[Shield rush](fighting-styles.md#style-ability-shield-rush)** (a [shield bash](abilities.md#ability-shield-bash)) and **[Hip throw](fighting-styles.md#style-ability-hip-throw)** (a blow) drive a foe they hit one cell
   back, if that cell is free, and [stagger](status-list.md#status-staggered) it. Against a wall or another creature, the foe stays
   where it is and is not staggered, but the blow lands all the same.
+- **[Shove](fighting-styles.md#style-ability-shove)**, **[Driving palm](fighting-styles.md#style-ability-driving-palm)**,
+  and **[Mountain breaker](fighting-styles.md#style-ability-mountain-breaker)** drive a foe they hit back 1, 3, and 10
+  cells, one cell at a time, as long as the next cell is free. Driving palm and Mountain breaker
+  then stagger a foe they moved or slammed. Mountain breaker slams a foe that a wall, a closed door, a piece of furniture, or a body
+  stops short: 1d6 damage for every cell it did not travel, twice that on a critical. Its
+  [resistance](damage-types.md#armour-and-resistance) counts, but its Protection does not. Deep water, lava, and open air stop a foe at the brink, unslammed. A foe that
+  stands fast is not moved.
+- **[Step of the wind](fighting-styles.md#style-ability-wind-step)** takes a fifth of a wait's
+  time and makes your next action [light-footed](status-list.md#status-light-footed): it takes
+  half its time.
 
 {{#include generated/style-abilities.md}}
 
@@ -187,7 +230,8 @@ Two abilities that do the same thing never add up:
 
 Your [class](classes.md) starts you with a value in a style or two. A [warrior](class-warrior.md) fights with
 [sword and board](fighting-styles.md#style-sword-and-board), a [berserker](class-berserker.md) with a [great weapon](fighting-styles.md#style-great-weapon), and a [ranger](class-ranger.md) is a [marksman](fighting-styles.md#style-marksman). A [thief](class-thief.md) has learned
-either [Twin Blades](fighting-styles.md#style-twin-blades) or [Duelist](fighting-styles.md#style-duelist), and an [ascetic](class-ascetic.md) either [Brawler](fighting-styles.md#style-brawler) or [Staff Fighter](fighting-styles.md#style-staff-fighter); the dice decide. The
+either [Twin Blades](fighting-styles.md#style-twin-blades) or [Duelist](fighting-styles.md#style-duelist) (the dice decide), and an [ascetic](class-ascetic.md) fights as a [Staff Fighter](fighting-styles.md#style-staff-fighter). The
+[martial styles](#martial-styles) come from talents. The
 [Skills screen](weapon-skills.md#seeing-your-skills) (`W` opens it at your weapon skills) lists your styles below your weapon skills, and marks the ones you
 fight in now with a `•`.
 

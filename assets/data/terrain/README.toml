@@ -28,6 +28,8 @@
 # set in its wall, sheds it from its cell into the open cells beside it and never through itself), bounce (gameplay: the tint of the
 # light the surface bounces, "#rrggbb", default white = neutral), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky; default false),
+# brink (gameplay: not walkable, yet nothing solid, as lava, open air, and the overworld's rivers and lakes: a foe driven toward
+# it by a knockback stops at its brink with no slam, as at deep water's `swim`; default false),
 # stains (presentation-only: whether blood stains it; default true; water, lava,
 # and fire hold none), stone (gameplay: stone, worked or not; dwarves notice
 # what is hidden on it in passing, a secret door in a stone wall or a trap in a stone floor;

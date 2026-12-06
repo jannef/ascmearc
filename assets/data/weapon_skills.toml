@@ -485,16 +485,56 @@ to_hit = [0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4]
 damage = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5]
 speed = [[0, 0], [100, 15]]
 
+# The martial styles (docs/design/martial-arts.md §5): each fought in its martial stance
+# (stances.toml) with the weapons it lists, given at value 1 by the stance's talent. Hidden: no
+# class starts in one. Bare hands outside a martial stance are no style's.
 [[skill]]
-id = "brawler"
-name = "Brawler"
-phrase = "at brawling"
+id = "river_style"
+name = "River style"
+phrase = "at the river style"
 role = "style"
-grip = "unarmed"
+stance = "river"
+weapons = ["unarmed", "staves"]
 curve = "melee"
-to_hit = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+hidden = true
+to_hit = [[0, 0], [100, 5]]
+threat = [[0, 0], [100, 1]]
+
+[[skill]]
+id = "serpent_style"
+name = "Serpent style"
+phrase = "at the serpent style"
+role = "style"
+stance = "serpent"
+weapons = ["unarmed"]
+curve = "melee"
+hidden = true
+to_hit = [[0, 0], [100, 6]]
+threat = [[0, 0], [100, 3]]
+
+[[skill]]
+id = "stone_style"
+name = "Stone style"
+phrase = "at the stone style"
+role = "style"
+stance = "stone"
+weapons = ["unarmed"]
+curve = "melee"
+hidden = true
+to_hit = [[0, 0], [100, 4]]
 damage = [0, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10]
-speed = [[0, 0], [100, 10]]
+
+[[skill]]
+id = "wind_style"
+name = "Wind style"
+phrase = "at the wind style"
+role = "style"
+stance = "wind"
+weapons = ["unarmed", "staves"]
+curve = "melee"
+hidden = true
+to_hit = [[0, 0], [100, 5]]
+speed = [[0, 0], [100, 20]]
 
 [[skill]]
 id = "staff_fighter"

@@ -165,6 +165,10 @@ pub(super) struct TerrainSpec {
     /// Deep water: not walkable, but the player may dive in, and a creature that swims (Swim).
     #[serde(default)]
     pub swim: bool,
+    /// Not walkable, but nothing solid: lava, open air, a river, a lake (deep water is `swim`). A foe driven
+    /// toward it stops at its brink, unhurt.
+    #[serde(default)]
+    pub brink: bool,
     /// Water: how ice grows on it.
     pub freeze: Option<FreezeSpec>,
     /// Ice: the thinnest ice that looks like this, in mm; it lies on water.
@@ -429,6 +433,9 @@ pub struct TerrainDef {
     /// Gameplay: deep water, which nothing walks but the player and a swimming creature may enter
     /// (`world/levels/swim.rs`); `walkable` is false, which keeps it out of everything else.
     pub swim: bool,
+    /// Gameplay: not walkable, yet nothing solid to strike (lava, open air, a river, a lake): a knockback stops
+    /// at its brink with no slam (`world/combat/knockback.rs`), as at deep water (`swim`).
+    pub brink: bool,
     /// Gameplay: water that freezes, and how ([`crate::ice`]).
     pub freeze: Option<Freeze>,
     /// Gameplay: ice of at least this many mm looks like this terrain (thin ice, ice, thick ice),
@@ -524,6 +531,12 @@ impl TerrainDef {
     /// Running water: every cell of it has a [`super::Flow`] (presentation-only).
     pub fn flows(&self) -> bool {
         self.anim.as_ref().is_some_and(GlyphAnim::is_flow)
+    }
+
+    /// Not walkable but nothing solid either: deep water, lava, open air, a river or a lake. A
+    /// body driven toward it stops at its brink, unhurt (`World::drive_step`).
+    pub fn is_soft_stop(&self) -> bool {
+        !self.walkable && (self.swim || self.brink)
     }
 
     /// Ground one simply walks on: walkable, and neither stairs, a door, nor giving light (dev

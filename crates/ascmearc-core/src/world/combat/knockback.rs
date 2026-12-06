@@ -6,8 +6,9 @@
 //!   [`World::drive_back`] (walkable, no trap, no ice, nobody there; no draw). The first cell it
 //!   cannot be driven into stops it. One that holds its ground (rooted, or planted: the Plant
 //!   power, a planting stance) is not moved at all. "The orc is driven back." once, if it moved.
-//! - **The slam**: stopped short by a wall or a body (not by a trap or ice, nor by holding its
-//!   ground), it takes the ability's `slam` dice once for every cell it did not travel, one draw
+//! - **The slam**: stopped short by a body or something solid (a wall, a closed door, a fixture,
+//!   the level's edge; not by a trap, ice, or a brink of deep water, lava, or open air
+//!   (`TerrainDef::is_soft_stop`), nor by holding its ground), it takes the ability's `slam` dice once for every cell it did not travel, one draw
 //!   (`weapon_ability/slam/<player>/<foe>`), doubled when the blow was a critical (a critical
 //!   Protection soaked whole is none), of the ability's `damage` kind (else the blow's),
 //!   resisted but never soaked. "The orc crashes to a halt." Without `slam`, nothing.

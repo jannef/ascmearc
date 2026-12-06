@@ -152,6 +152,8 @@ const LEGEND: &str = r##"
 "##;
 
 const WEAPON_SKILLS: &str = include_str!("../../../../../assets/data/weapon_skills.toml");
+/// The stances the martial styles above are fought in.
+const STANCES: &str = include_str!("../../../../../assets/data/stances.toml");
 
 /// The test content with `map` at `light` (0 dark to 255 fully lit); the player has a thousand
 /// hit points.
@@ -168,6 +170,7 @@ fn content_with(map: &str, light: u8) -> Arc<Content> {
         ("data/objects.toml", OBJECTS),
         ("data/slots.toml", SLOTS),
         ("data/weapon_skills.toml", WEAPON_SKILLS),
+        ("data/stances.toml", STANCES),
         (
             "data/materials.toml",
             "[[material]]\nid = \"steel\"\nname = \"steel\"\n",

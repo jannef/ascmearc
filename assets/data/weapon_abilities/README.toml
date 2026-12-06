@@ -73,7 +73,8 @@
 #                                 bash), `slam` (dice), `damage` (the slam's damage type; the
 #                                 blow's), and `status`: a foe it hits is driven back cell by cell
 #                                 while the cell behind it is free (one planted or rooted is not
-#                                 moved); stopped short by a wall or a body, it takes `slam` once
+#                                 moved); stopped short by a wall or a body (not by deep water,
+#                                 lava, or open air, whose brink stops it unhurt), it takes `slam` once
 #                                 for every cell it did not travel, doubled on a critical,
 #                                 resisted but never soaked; moved or slammed, it then suffers
 #                                 the status

@@ -1,0 +1,10 @@
+[[weapon_ability]]
+id = "deflecting_hand"
+name = "Deflecting hand"
+description = "Your open hand turns aside what flies at you: you parry arrows and thrown things as you parry blows."
+skills = ["river_style"]
+value = 100
+kind = "triggered"
+systems = ["weapon_abilities", "styles", "defence"]
+[weapon_ability.effect]
+kind = "parry_missiles"

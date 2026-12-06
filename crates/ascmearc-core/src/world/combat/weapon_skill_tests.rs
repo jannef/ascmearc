@@ -235,10 +235,15 @@ fn content_with(map: &str, tables: &str) -> Arc<Content> {
             "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
         ),
         ("data/legend.toml", LEGEND),
-        // Marks only, so the stance moves nothing else a test here counts.
+        // Marks only, so the stance moves nothing else a test here counts; and the martial
+        // stances the shipped styles are fought in, plain.
         (
             "data/stances.toml",
-            "[[stance]]\nid = \"aggressive\"\nname = \"Aggressive\"\nweapon_mark = 125\n",
+            "[[stance]]\nid = \"aggressive\"\nname = \"Aggressive\"\nweapon_mark = 125\n\
+             [[stance]]\nid = \"river\"\nname = \"River stance\"\n\
+             [[stance]]\nid = \"serpent\"\nname = \"Serpent stance\"\n\
+             [[stance]]\nid = \"stone\"\nname = \"Stone stance\"\n\
+             [[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n",
         ),
     ] {
         files.insert(path, text);

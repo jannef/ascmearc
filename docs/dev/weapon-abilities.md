@@ -169,8 +169,10 @@ hand's `off_hand_blow` when there is one), `active_shot` (`player_looses`; Pierc
 (`world/combat/knockback.rs`, #3015, its rules in the module docs): only on a hit with the target
 alive; up to `cells` steps of `World::drive_step` (the cell along the blow walkable with no
 trap, no ice, and nobody: a teleport's check; one rooted or standing fast is `Stopped::Held`),
-each pushing `Event::ActorMoved`; "The post is driven back." once if seen. Stopped by a wall or
-a body (`Stopped::Hard`) with a `slam`, the slam's dice are rolled once a cell not travelled
+each pushing `Event::ActorMoved`; "The post is driven back." once if seen. Stopped by a body or
+anything solid that is no brink (`Stopped::Hard`; the level's edge too; deep water, lava, and
+open air, `TerrainDef::is_soft_stop` from `swim` and the terrain's `brink`, are `Stopped::Soft`)
+with a `slam`, the slam's dice are rolled once a cell not travelled
 (one draw, `weapon_ability/slam/<player>/<foe>`), doubled on a critical, `World::resisted`,
 never soaked, `hurt` ("The post crashes to a halt."). Moved or slammed, the effect's `status`
 (Staggered). `Technique` is transient (not saved,
