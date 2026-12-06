@@ -75,6 +75,7 @@ pub(super) fn abilities(content: &Content) -> String {
                 least => format!("everyone with Music {least} or more, at any level"),
             },
             Ability::Intimidate => "everyone trained in Intimidate".into(),
+            Ability::ThrowVoice => "everyone trained in Bluff".into(),
             Ability::Decipher => {
                 "everyone trained in Decipher script (usable with a scroll of a kind they have not \
                  identified in the pack; see [Scrolls](scrolls.md))"
@@ -106,9 +107,6 @@ pub(super) fn abilities(content: &Content) -> String {
                     .into()
             }
             Ability::ShieldBash => "everyone (usable with a shield in hand)".into(),
-            Ability::ThrowVoice => {
-                table_holders(content, |e| matches!(e, TalentEffect::Stealth(StealthEffect::ThrowVoice)))
-            }
             Ability::Pray => {
                 "everyone with a faith whose god answers (the Frogs Beyond never do, the Big Ones \
                  only at an altar); everyone, faith or none, on or beside an altar of an altar \

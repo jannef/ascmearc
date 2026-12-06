@@ -124,15 +124,18 @@ mark**. The chance is in the table of skills above. Skills you use all the time,
 - **[Swim](skills.md#skill-swim)**: a step wading through [water](terrain.md#water) or [marsh](terrain.md#terrain-marsh) now and then (10 %), every [plunge through the ice](temperature.md#falling-in), and a
   quarter of the checks in [deep water](terrain.md#deep-water) (one every turn you spend there), made or not.
 - **[Steal](skills.md#skill-steal)**: every attempt to steal, whatever comes of it.
-- **[Bluff](skills.md#skill-bluff)**: one [feint](skill-uses.md#feinting) in ten, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
+- **[Bluff](skills.md#skill-bluff)**: one [feint](skill-uses.md#feinting) in ten, one
+  [voice thrown](hearing.md#throwing-your-voice) in ten, and every try at [talking your way past](encounters.md#talking-past) a party, whatever comes of
   them.
 - **[Open lock](skills.md#skill-open-lock)**: a try at picking a lock, whether it works or not.
 - **[Heal](skills.md#skill-heal)**: a try at treating yourself, whether it works or not.
 
 Only skills you are trained in earn marks. [Humans](races.md#race-human) and
 [half-orcs](races.md#race-half-orc) learn quickly: each mark they earn has a 25% chance to count
-as two (see [How races grow](races.md#how-races-grow)). Marks gather until a roll on the skill
-spends them. The
+as two (see [How races grow](races.md#how-races-grow)). A wizard's
+[Arcane training](class-wizard.md#talent-arcane-training) does the same for the
+[school skills](schools.md#school-skills), on top of the race's. Marks gather until a roll on the
+skill spends them. The
 Skills screen's meter shows how practised a skill is (the step its marks have reached on the ladder
 below), never the marks.
 

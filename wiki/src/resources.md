@@ -31,7 +31,7 @@ Times below are given in base turns. A base turn is 6 seconds.
 Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
-- [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots and volleys.
+- [Focus](focus.md): the [ranger](class-ranger.md)'s, for quicker shots.
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
 - [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 
@@ -89,9 +89,9 @@ a pool, so such gear does nothing for them, only for whoever takes it from them.
 
 ## Talents on resources
 
-Four [talents](talents.md) change a resource. Only one who has the resource may take them, as a
+Three [talents](talents.md) change a resource. Only one who has the resource may take them, as a
 pick from its trees. Each is on its resource's page:
 [Battle trance](rage.md#the-rage-talents), [Inner calm](class-ascetic.md#abilities) (on stamina),
-[Steady hand](focus.md#the-talent-on-it), and [Zealot](zeal.md#the-talent-on-it).
+and [Steady hand](focus.md#the-talent-on-it).
 
 See also: [Classes](classes.md), [Mana](mana.md), and [Stances and stamina](stances.md).

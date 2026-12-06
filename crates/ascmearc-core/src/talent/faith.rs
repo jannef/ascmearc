@@ -1,12 +1,11 @@
 //! The faith talents (#1495): what a talent does for the holy and the unholy: altars, temples, the
-//! paladin's healing and smites, the priest's rites, and retribution. The prayer
+//! paladin's healing and smite, and the priest's rites. The prayer
 //! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
 //! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
 //! [`FaithMods`] the sum every rule reads (`TalentMods::faith`). A new effect of the area is a
 //! variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/faith.rs`, and its one read.
 
-use crate::content::{Content, ResourceCost, SmiteRiderKind, StatusId};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -18,12 +17,15 @@ pub enum FaithEffect {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious; `world/people/service.rs`).
     Pilgrim,
+    /// An answered prayer's price in piety is `percent` of what it would be, rounded up
+    /// (Ordained, the priest's; `world/faith/pray.rs`).
+    PrayerPrice { percent: u16 },
+    /// Every piety gain is `percent` more, rounded down; a loss stays whole (Anointed, the
+    /// paladin's; `world/faith/piety.rs`).
+    PietyGain { percent: u16 },
     /// The class active Lay on hands: `per_level` hit points per character level back at once
     /// (what it costs is the talent's `resource`: Zeal).
     LayOnHands { per_level: u8 },
-    /// Lay on hands heals fully and cures every status that may be cured and every disease, for
-    /// `hands_cost_percent` of its cost; and Holy wrath's die lands on every foe (Avatar).
-    Avatar { hands_cost_percent: u8 },
     /// The class active Smite: a melee blow in a direction with one die of `sides` more damage
     /// per `per_levels` character levels (at least one), `unholy` dice more against an unholy
     /// foe (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit (what it
@@ -36,33 +38,10 @@ pub enum FaithEffect {
         #[serde(default)]
         unholy: u8,
     },
-    /// A mode of smiting (the paladin's; `world/classes/smite.rs`, docs/design/paladin-smites.md §6):
-    /// the class active of its `mode` (Branding smite, Wrathful smite), the Smite talent's blow
-    /// with a rider on a hit that did damage (what it costs is the talent's `resource`: Zeal).
-    /// `brand`: the foe suffers `severity` degrees of `status`. `fear`: the foe makes a `check`
-    /// of that stat against `difficulty` plus the smiter's Smite `aim` modifier, and failing
-    /// suffers `status` (one that flees) at `turns` degrees, caused by the smiter. `banish`
-    /// takes nothing more: a summoned foe is unmade, and an unholy one takes the smite's dice
-    /// twice (the rule's, `world/classes/smite.rs`).
-    SmiteMode {
-        mode: SmiteRiderKind,
-        #[serde(default)]
-        status: String,
-        #[serde(default)]
-        severity: u16,
-        #[serde(default)]
-        turns: Option<Dice>,
-        #[serde(default)]
-        difficulty: i32,
-    },
-    /// Every blow, shot, or throw that hits an unholy target (`Content::unholy`; with Avatar any
-    /// target) rolls `dice` more, after the blow's own damage, of its kind, resisted but never
-    /// soaked (the paladin's Holy wrath, `world/classes/smite.rs`).
+    /// Every blow, shot, or throw that hits an unholy target (`Content::unholy`) rolls `dice`
+    /// more, after the blow's own damage, of its kind, resisted but never soaked (the paladin's
+    /// Holy wrath, `world/classes/smite.rs`).
     HolyWrath { dice: Dice },
-    /// A hostile's melee attack beside it that lands a blow on it is answered by its smite at
-    /// once, free, spending `cost` of `resource`; with less, nothing (Retribution, the
-    /// paladin's at 25, on zeal; `world/classes/smite.rs`).
-    Retribution { resource: String, cost: u16 },
     /// The class active Consecrate: `time` (a duration) of prayer, for `mana` mana, lifts an
     /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
     Consecrate { mana: i32, time: String },
@@ -75,16 +54,15 @@ pub enum FaithEffect {
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 9] = [
-        "avatar",
+    pub const KINDS: [&'static str; 8] = [
         "consecrate",
         "defile",
         "holy_wrath",
         "lay_on_hands",
+        "piety_gain",
         "pilgrim",
-        "retribution",
+        "prayer_price",
         "smite",
-        "smite_mode",
     ];
 }
 
@@ -95,21 +73,17 @@ pub struct FaithMods {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious).
     pub services: bool,
+    /// An answered prayer's price, this percent of it (Ordained; the lowest of several); `None`
+    /// without it.
+    pub prayer_price: Option<u16>,
+    /// Every piety gain, this percent more (Anointed; summed).
+    pub piety_gain: u16,
     /// The active Lay on hands, if it has it.
     pub lay_on_hands: Option<LayOnHands>,
-    /// Lay on hands heals fully and cures, for this percent of its cost (Avatar); `None`
-    /// without Avatar.
-    pub avatar: Option<u8>,
     /// The active Smite, if it has it.
     pub smite: Option<Smite>,
-    /// The modes of smiting it has (Branding smite, Wrathful smite; `world/classes/smite.rs`): each
-    /// the Smite blow with its rider.
-    pub smite_modes: Vec<SmiteRider>,
     /// Holy wrath's dice (`world/classes/smite.rs`), if it has it.
     pub holy_wrath: Option<Dice>,
-    /// What each smite Retribution answers a blow with costs (the paladin's, on zeal); `None`
-    /// without it.
-    pub retribution: Option<ResourceCost>,
     /// The active Consecrate, if it has it.
     pub consecrate: Option<Rite>,
     /// The active Defile, if it has it.
@@ -118,14 +92,17 @@ pub struct FaithMods {
 
 impl FaithMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: FaithEffect) {
+    pub(crate) fn add(&mut self, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
+            FaithEffect::PrayerPrice { percent } => {
+                self.prayer_price = Some(self.prayer_price.map_or(percent, |p| p.min(percent)));
+            }
+            FaithEffect::PietyGain { percent } => {
+                self.piety_gain = self.piety_gain.saturating_add(percent);
+            }
             FaithEffect::LayOnHands { per_level } => {
                 self.lay_on_hands = Some(LayOnHands { per_level });
-            }
-            FaithEffect::Avatar { hands_cost_percent } => {
-                self.avatar = Some(hands_cost_percent);
             }
             FaithEffect::Smite {
                 per_levels,
@@ -140,38 +117,7 @@ impl FaithMods {
                     unholy,
                 });
             }
-            FaithEffect::SmiteMode {
-                mode,
-                status,
-                severity,
-                turns,
-                difficulty,
-            } => {
-                let rider = match (mode, content.status_id(&status), turns) {
-                    (SmiteRiderKind::Banish, ..) => Some(SmiteRider::Banish),
-                    (SmiteRiderKind::Brand, Some(status), ..) => {
-                        Some(SmiteRider::Brand { status, severity })
-                    }
-                    (SmiteRiderKind::Fear, Some(status), Some(turns)) => Some(SmiteRider::Fear {
-                        status,
-                        turns,
-                        difficulty,
-                    }),
-                    _ => None,
-                };
-                if let Some(rider) = rider.filter(|r| self.smite_mode(r.active()).is_none()) {
-                    self.smite_modes.push(rider);
-                }
-            }
             FaithEffect::HolyWrath { dice } => self.holy_wrath = Some(dice),
-            FaithEffect::Retribution { resource, cost } => {
-                if let Some(resource) = content.resource_id(&resource) {
-                    self.retribution = Some(ResourceCost {
-                        resource,
-                        amount: cost,
-                    });
-                }
-            }
             FaithEffect::Consecrate { mana, time } => {
                 if let Ok(time) = time.parse() {
                     self.consecrate = Some(Rite { mana, time });
@@ -183,14 +129,6 @@ impl FaithMods {
                 }
             }
         }
-    }
-
-    /// The rider of mode of smiting `active` (Branding smite, Wrathful smite), if it has it.
-    pub fn smite_mode(&self, active: crate::content::ClassActive) -> Option<SmiteRider> {
-        self.smite_modes
-            .iter()
-            .copied()
-            .find(|r| r.active() == active)
     }
 }
 
@@ -219,35 +157,6 @@ pub struct Smite {
     pub aim: Option<Stat>,
     /// Dice more against an unholy foe (`Content::unholy`).
     pub unholy: u8,
-}
-
-/// A mode of smiting's rider (`FaithEffect::SmiteMode`; `world/classes/smite.rs`), on a hit that did
-/// damage.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SmiteRider {
-    /// Branding smite's: `severity` degrees of `status` (Branded) on the foe.
-    Brand { status: StatusId, severity: u16 },
-    /// Wrathful smite's: the fear rule's Willpower check (`world/health/fear.rs`) against
-    /// `difficulty` plus the smiter's Smite `aim` modifier; failed, `status` (Frightened) at
-    /// `turns` degrees.
-    Fear {
-        status: StatusId,
-        turns: Dice,
-        difficulty: i32,
-    },
-    /// Banishing smite's: a summoned foe is unmade (an unholy one took the dice twice).
-    Banish,
-}
-
-impl SmiteRider {
-    /// The class active whose rider it is.
-    pub const fn active(self) -> crate::content::ClassActive {
-        match self {
-            SmiteRider::Brand { .. } => crate::content::ClassActive::BrandingSmite,
-            SmiteRider::Fear { .. } => crate::content::ClassActive::WrathfulSmite,
-            SmiteRider::Banish => crate::content::ClassActive::BanishingSmite,
-        }
-    }
 }
 
 impl Smite {

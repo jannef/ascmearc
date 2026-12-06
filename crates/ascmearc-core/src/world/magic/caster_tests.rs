@@ -168,9 +168,10 @@ fn every_caster_has_its_table_by_level_sixty() {
     let tables = [
         (
             "priest",
-            1,
+            2,
             vec![
                 "Mend",
+                "Ordained",
                 "Blessing",
                 "Cure wounds",
                 "Consecrate",

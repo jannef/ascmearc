@@ -53,12 +53,12 @@ pub use beast::{BeastEffect, BeastMods};
 pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
-pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite, SmiteRider};
+pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite};
 pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
 pub use magic::{BloodMagic, Cackle, Knock, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
-pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, Volley, WarCry};
+pub use martial::{MartialEffect, MartialMods, PalmBlow, RapidShot, Unstoppable, WarCry};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
 pub use resource::{ResourceEffect, ResourceMods};
@@ -422,15 +422,11 @@ impl TalentMods {
             A::Charge => self.martial.charge.is_some(),
             A::LayOnHands => self.faith.lay_on_hands.is_some(),
             A::Smite => self.faith.smite.is_some(),
-            A::BrandingSmite | A::WrathfulSmite | A::BanishingSmite => {
-                self.faith.smite_mode(active).is_some()
-            }
             A::Roundhouse => self.martial.roundhouse,
             A::StunningStrike => self.martial.stunning_strike.is_some(),
             A::QuiveringPalm => self.martial.quivering_palm.is_some(),
             A::StepOfTheWind => self.martial.wind_step.is_some(),
             A::Stillness => self.martial.stillness.is_some(),
-            A::Volley => self.martial.volley.is_some(),
             A::Sic => self.ally.sic.is_some(),
             A::MerchantsEye => self.fortune.merchants_eye,
             A::FieldForge => self.craft.field_forge.is_some(),
@@ -471,7 +467,7 @@ impl TalentMods {
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
             TalentEffect::Craft(effect) => self.craft.add(content, effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(content, effect),
+            TalentEffect::Faith(effect) => self.faith.add(effect),
             TalentEffect::Martial(effect) => self.martial.add(content, effect),
             TalentEffect::Resource(effect) => self.resource.add(content, effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),

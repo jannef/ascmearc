@@ -844,10 +844,10 @@ mod tests {
             picking.contains("| Usual, on the Depths 8 (danger 8) | 21 |"),
             "{picking}"
         );
-        assert!(
-            text("footsteps.md")
-                .contains("| Very loud, 200% | Still water, running water, shallow water |")
-        );
+        assert!(text("footsteps.md").contains(
+            "| Very loud, 200% | Still water, running water, shallow water, knee-deep water, \
+                 thigh-deep water |"
+        ));
         let rooms = text("special-rooms.md");
         for row in [
             "| Shadowed room | \"The light seems to drain away here.\" | All light is drained to \

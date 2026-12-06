@@ -16,6 +16,6 @@ effects = [
         { below = 35, percent = 10, slower = "The fierce heat ebbs, but your blood is still quick.", faster = "The heat quickens you." },
         { percent = 20, faster = "The fierce heat sets your blood racing." },
     ] },
-    { kind = "terrain_as", terrains = ["water", "running_water", "shallow_water"], like = "floor", noise = true },
+    { kind = "terrain_as", terrains = ["water", "running_water", "shallow_water", "knee_deep_water", "thigh_deep_water"], like = "floor", noise = true },
 ]
 systems = ["speed", "wading"]

@@ -101,7 +101,8 @@ On or beside an altar with a record (`World::prayer_altar`) it is the altar's pr
    held fills to `World::resource_max`. The `Status`-ended and `Disease`-recovered events the
    fixes raise are dropped: the prayer's line covers them (a status that `follows` still begins).
 7. **The price** (`prayer_price`), of the piety the prayer found: `Price::at(piety)` (`least`, or
-   `percent` of it rounded down, whichever is more), times the place's percent rounded up
+   `percent` of it rounded down, whichever is more), times the place's percent and the player's
+   talents' (`FaithMods::prayer_price`: Ordained, the priest's, 75), rounded up once
    (`Hearer::percent`: 100 away from an altar, `[place] own` at an altar of the player's own faith, but 100 for a faith heard only at its altars, the Big Ones;
    for one who `communing_here()`, no more than `own`), taken by `World::pay_piety`: whole, below
    0 too, stopped only at the play range's end; the band crossed says its note
@@ -158,8 +159,9 @@ prayer with no problem among the uses held, or to a standing below `Heard` whate
 player, is worship: a cast's time; the `worship` line; then, by the score with the faith asked
 (`piety_score`) and the count of worships since the last dawn (`Worshipped::today`: 0 once
 `at.next_at(DAWN) <= now`, 06:00), the first that applies: at `cap` or above, the
-`worship_full` line; `daily` counted today, the `worship_today` line; else `piety` added, never
-past `cap` (`please_god`, so a band crossed says its note), and `Progress::worship` written
+`worship_full` line; `daily` counted today, the `worship_today` line; else `piety` added, grown
+by Anointed's percent and then never past `cap` (`please_god` with the cap, so a band crossed
+says its note; `docs/dev/piety.md`), and `Progress::worship` written
 (`at` now, the day's count plus one). It works from any depth below the cap. No price, no
 strain, no wrath, no draw, no alignment. Every other place is unchanged: the free refusal and
 the silence away from these, heresy at the other side's altar, the refusal at another faith's (#2808), the gamble at an old one.

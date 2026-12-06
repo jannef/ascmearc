@@ -35,7 +35,7 @@ use crate::dice::Dice;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::Rng;
-use crate::skills::{SkillId, Trained};
+use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
 use crate::world::{Actor, Spent, World};
 
@@ -278,7 +278,8 @@ impl World {
     /// `by` training marks for the player's skill `id`, if trained: the one place marks are
     /// added (`World::train`, and any other gift of marks), counted by the race's
     /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
-    /// counting twice one time in four). A skill whose marks reach `[rolls]
+    /// counting twice one time in four), with a school's skill its talents' `school_marks`
+    /// percent added (Arcane training). A skill whose marks reach `[rolls]
     /// auto_at` rolls at once, by itself ([`crate::skills::RollRules::auto_at`]), the same
     /// roll a level-up's
     /// would be, and again while its spent marks are still at the threshold. Whatever level-up
@@ -287,10 +288,23 @@ impl World {
         if self.state.player().skills.get(id).is_none() {
             return false;
         }
-        let percent = self.player_race().map_or(100, |r| r.skill_marks_percent);
+        let content = self.content.clone();
+        let race = self.player_race().map_or(100, |r| r.skill_marks_percent);
+        let percent = match (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School)
+        {
+            true => {
+                let more = self
+                    .state
+                    .player()
+                    .talent_mods(&content)
+                    .growth
+                    .school_marks;
+                u16::try_from((i32::from(race) + more).max(0)).unwrap_or(u16::MAX)
+            }
+            false => race,
+        };
         let by = self.counted_marks(percent, by);
         self.player_mut().skills.add_marks(id, by);
-        let content = self.content.clone();
         let rules = content.skill_rolls();
         while let Some(trained) = self.state.player().skills.get(id) {
             if rules.auto_at == 0

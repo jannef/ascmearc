@@ -7,27 +7,27 @@ expression: shown
           │                                                                              │
           │ Birth sign                                                                   │
           │ > a  Transfixing stare   at a place you see                                  │
-          │ Class                                                                        │
-          │   b  Throw your voice    at a place you see                                  │
           │ Faith                                                                        │
-          │   c  Pray                you have no god yet                                 │
+          │   b  Pray                you have no god yet                                 │
           │ Spells                                                                       │
-          │   d  Mend VS             1d3 healed, 3 mana, aimed                           │
-          │   e  Mesmerise S         5 mana: you have 3                                  │
-          │   f  Sense the quick VS  5 mana: you have 3                                  │
-          │   g  Thunderclap S       4d6 force, shoves on a big hit, 13 mana: you have 3 │
-          │   h  Bind VS             9 mana: you have 3                                  │
+          │   c  Mend VS             1d3 healed, 3 mana, aimed                           │
+          │   d  Mesmerise S         5 mana: you have 3                                  │
+          │   e  Sense the quick VS  5 mana: you have 3                                  │
+          │   f  Thunderclap S       4d6 force, shoves on a big hit, 13 mana: you have 3 │
+          │   g  Bind VS             9 mana: you have 3                                  │
           │ Skills                                                                       │
-          │   i  Alchemy…                                                                │
+          │   h  Alchemy…                                                                │
+          │   i  Throw your voice    at a place you see                                  │
           │   j  Decipher            no unknown scroll                                   │
           │   k  Disarm a trap       no known trap beside you                            │
           │   l  Enchanting…                                                             │
           │   m  Tame                no beast beside you to tame                         │
+          │   n  Heal                nothing to treat                                    │
           │                                                                              │
           │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment;  │
           │ your eyes then rest two hours.                                               │
           │                                                                              │
           │                                                                              │
           │                                                                              │
-          │ a-m or Enter use   > < page   Esc close                                      │
+          │ a-n or Enter use   > < page   Esc close                                      │
           └──────────────────────────────────────────────────────────────────────────────┘

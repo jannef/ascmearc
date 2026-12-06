@@ -1204,7 +1204,7 @@ All in docs/dev/crafting.md unless named.
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
   call_familiar (the witch's hour's sitting,
   `docs/dev/familiar.md`).
-- One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
+- One aimed at a cell: `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
   free blows provoked, docs/dev/progression.md.
@@ -1220,7 +1220,7 @@ All in docs/dev/crafting.md unless named.
   `use:identify:c` (any `use:ID` that is no class or birth sign ability is a spell).
 - A weapon active after those, for its stamina and time, `use:lunge:E` aimed in a direction (in
   upper case: a lower-case letter is a stack), `use:shield_wall`, or aimed at a cell,
-  `use:piercing_shot:12,5` (docs/dev/weapon-abilities.md).
+  `use:piercing_shot:12,5`, `use:volley:12,5` (docs/dev/weapon-abilities.md).
 
 ### Talk and allies
 

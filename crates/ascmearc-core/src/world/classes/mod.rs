@@ -18,7 +18,6 @@ pub(in crate::world) mod rite;
 mod smite;
 pub(in crate::world) mod stipend;
 pub(in crate::world) mod thief;
-mod volley;
 pub(in crate::world) mod war_cry;
 mod witch;
 cfg_if! {
@@ -39,7 +38,6 @@ cfg_if! {
         mod rage_tests;
         mod rite_tests;
         mod rite_town_tests;
-        mod smite_mode_tests;
         mod smite_tests;
         mod smite_wrath_tests;
         mod stipend_tests;
