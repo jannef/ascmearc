@@ -19,7 +19,7 @@
 //!
 //! What a row does later is read off the rows whose talent the player holds (a row's talent is
 //! given at its count and never taken): the stance floor that [`World::set_stance`] keeps
-//! ([`World::craving_refuses`]), the shift every fight rule reads ([`Actor::fought_as`]), and
+//! ([`Actor::craving_refusal`]), the shift every fight rule reads ([`Actor::fought_as`]), and
 //! Sustenance doing nothing ([`World::unshielded`]). What is saved: the stripped talents,
 //! `Progress::stripped`, which no grant, pick, or gift gives back, and the draws made.
 
@@ -33,7 +33,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
 use crate::talent::{Taken, TalentMods};
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, StanceRefusal, World};
 
 impl Actor {
     /// The stance the fight rules read for it: the one it holds, one step more aggressive once a
@@ -48,6 +48,22 @@ impl Actor {
                 self.stance.more_aggressive()
             }
             _ => self.stance,
+        }
+    }
+
+    /// Why the craving's floor forbids it `stance`, if it does: one calmer than the floor (a
+    /// martial stance ranks as Neutral), and any change at all once the floor is the aggressive
+    /// stance (`+` and `-` only say so). The stance menu's check (`stance_menu.rs`).
+    pub(in crate::world) fn craving_refusal(
+        &self,
+        content: &Content,
+        stance: CombatStance,
+    ) -> Option<StanceRefusal> {
+        let floor = content.craving()?.stance_floor(content, &self.talents)?;
+        match floor {
+            CombatStance::Aggressive => Some(StanceRefusal::OneWay),
+            _ if calmer(stance, floor) => Some(StanceRefusal::Craving),
+            _ => None,
         }
     }
 
@@ -219,21 +235,6 @@ impl World {
         true
     }
 
-    /// Why the player may not take `stance`, said, if the craving's floor forbids it: one below
-    /// the floor, and any change at all once the floor is the aggressive stance (`+` and `-`
-    /// only say so). Takes no time.
-    pub(in crate::world) fn craving_refuses(&mut self, stance: CombatStance) -> Option<Spent> {
-        let floor = self.stance_floor()?;
-        let text = match (floor, stance) {
-            (CombatStance::Aggressive, _) => msg::character::ONE_WAY_TO_FIGHT,
-            (_, CombatStance::Coward) => msg::character::WILL_NOT_LET_YOU_COWER,
-            (_, s) if calmer(s, floor) => msg::character::WILL_NOT_LET_YOU_HOLD_BACK,
-            _ => return None,
-        };
-        self.say(text);
-        Some(Spent::Nothing)
-    }
-
     /// A row raised the floor above the stance held: the stance is put at the floor, and the
     /// player told (in place of a refusal). A frenzy is above every floor and stays.
     fn settle_craving_stance(&mut self) {
@@ -281,10 +282,10 @@ impl World {
     }
 }
 
-/// Whether `stance` is calmer than `floor` (further toward the coward among the chosen ones);
-/// the frenzy is calmer than nothing.
+/// Whether `stance` is calmer than `floor` (further toward the coward among the chosen ones, a
+/// martial stance ranked as Neutral); the frenzy is calmer than nothing.
 fn calmer(stance: CombatStance, floor: CombatStance) -> bool {
-    let rank = |s: CombatStance| CombatStance::CHOSEN.iter().position(|&c| c == s);
+    let rank = |s: CombatStance| (CombatStance::CHOSEN.iter()).position(|&c| c == s.stepped());
     match (rank(stance), rank(floor)) {
         (Some(s), Some(f)) => s < f,
         _ => false,

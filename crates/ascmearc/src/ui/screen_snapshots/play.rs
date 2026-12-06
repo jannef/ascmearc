@@ -306,13 +306,12 @@ fn walking_into_an_anvil_as_text() {
     }
 }
 
-/// #3012: a martial stance (a fixture's, taught by a creation pick) by its name in the status
-/// bar, with the line said as it is taken.
-#[test]
-fn the_status_bar_in_a_martial_stance() {
+/// A fixture's martial stance, `wind` (its row's last line `weapons`, if any), and the talent
+/// that teaches it (no shipped content has one yet).
+fn with_wind(weapons: &str) -> Arc<Content> {
     let mut files = ascmearc_assets::files();
     files.edit_table("stances", |text| {
-        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n")
+        format!("{text}\n[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\nto_hit = 3\n{weapons}")
     });
     files.insert(
         "data/talents/wind_stance.toml",
@@ -320,7 +319,13 @@ fn the_status_bar_in_a_martial_stance() {
          description = \"You know the wind stance.\"\n\
          effects = [{ kind = \"stance\", stance = \"wind\" }]\nsystems = [\"stances\"]\n",
     );
-    let content = Arc::new(Content::load(&files).expect("content"));
+    Arc::new(Content::load(&files).expect("content"))
+}
+
+/// #3012: a martial stance (a fixture's, taught by a creation pick) by its name in the status
+/// bar, with the line said as it is taken.
+#[test]
+fn the_status_bar_in_a_martial_stance() {
     let case = Case {
         name: "status-bar-martial-stance",
         character: Some("human,male,warrior"),
@@ -329,7 +334,22 @@ fn the_status_bar_in_a_martial_stance() {
         status_bar: true,
         ..BASE
     };
-    check_with(&case, content);
+    check_with(&case, with_wind(""));
+}
+
+/// #3013: the stance menu (`=`): the chosen four, the one held marked, and the martial stance
+/// known greyed with why (a sword in hand, the stance bare-handed).
+#[test]
+fn the_stance_menu_greys_a_stance_with_its_reason() {
+    let case = Case {
+        name: "stance-menu",
+        character: Some("human,male,warrior"),
+        talents: Some("wind_stance,keen_ears,lean"),
+        run: true,
+        screen: Some("stances"),
+        ..BASE
+    };
+    check_with(&case, with_wind("weapons = [\"unarmed\"]\n"));
 }
 
 /// #1019: a step into deep water asks, always, in the one dialog. Stay back is selected first.
