@@ -70,7 +70,7 @@ pub enum CraftEffect {
 impl CraftEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`CraftEffect`]).
-    pub const KINDS: [&'static str; 11] = [
+    pub const KINDS: [&'static str; 10] = [
         "craft_time_percent",
         "eye_for_make",
         "field_forge",
