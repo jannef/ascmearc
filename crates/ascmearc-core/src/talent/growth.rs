@@ -61,14 +61,19 @@ pub enum GrowthEffect {
     },
     /// Every skill it is trained in counts this much higher (Jack of all trades).
     TrainedSkills { value: i32 },
+    /// The training marks of a school's skill (one with the `school` benefit), this percent
+    /// more, added to the race's `skill_marks_percent` in `World::mark_skill` (Arcane training;
+    /// the skills' twin of the weapon skills' `weapon_marks`).
+    SchoolMarks { value: i32 },
 }
 
 impl GrowthEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`GrowthEffect`]).
-    pub const KINDS: [&'static str; 9] = [
+    pub const KINDS: [&'static str; 10] = [
         "extra_pick",
         "free_pick",
+        "school_marks",
         "skill",
         "skill_rolls",
         "take_up_skills",
@@ -95,6 +100,8 @@ pub struct GrowthMods {
     pub skills: Vec<(SkillId, i32)>,
     /// How much higher every skill it is trained in counts (Jack of all trades).
     pub trained_skills: i32,
+    /// Percent more training marks in a school's skill (Arcane training).
+    pub school_marks: i32,
     /// The skills its `trains` effects teach: a level-up roll on one adds 1, as on a race's.
     pub trains: Vec<SkillId>,
 }
@@ -124,6 +131,7 @@ impl GrowthMods {
                 }
             }
             GrowthEffect::TrainedSkills { value } => self.trained_skills += value,
+            GrowthEffect::SchoolMarks { value } => self.school_marks += value,
             // Its value is handed out as it is given (`World::train_skills`); the skill stays
             // taught.
             GrowthEffect::Trains { skill, .. } => {
