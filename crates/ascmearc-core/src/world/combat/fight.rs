@@ -971,7 +971,7 @@ impl World {
         let profile = profile.map(|p| self.favoured(attacker, target, p));
         // An ally's master's gifts to it (Beast-bond).
         let profile = profile.map(|p| self.ally_blow(attacker, p));
-        // Pack tactics: a flanked creature, the companion's share of the prey (`pack.rs`).
+        // Pack tactics: a flanked creature (`pack.rs`).
         let profile = profile.map(|p| self.pack_blow(attacker, target, kind, p));
         // Sic 'em's Savage: a sure critical, a degree for each hit (`sic.rs`).
         let profile = profile.map(|p| self.savage_blow(attacker, p));
