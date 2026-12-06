@@ -567,7 +567,13 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
                     call.most
                 )
             }
-            None => String::new(),
+            None => match spell.effect.familiar {
+                Some(tier) => format!(
+                    "calls your [familiar](familiars.md#call-familiar) of tier {tier} to your \
+                     side for good, one at a time"
+                ),
+                None => String::new(),
+            },
         },
     };
     if spell.kind == SpellPurpose::Damage && spell.aims_corpse() {

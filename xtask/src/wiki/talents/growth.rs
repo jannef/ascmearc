@@ -58,8 +58,12 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             let names: Vec<String> = (except.iter())
                 .filter_map(|s| content.skill_id(s).map(|id| content.skill(id).name.clone()))
                 .collect();
-            if !names.is_empty() {
-                text.push_str(&format!(", but {}", names.join(" and ")));
+            if let Some((last, rest)) = names.split_last() {
+                let names = match rest.is_empty() {
+                    true => last.clone(),
+                    false => format!("{} and {last}", rest.join(", ")),
+                };
+                text.push_str(&format!(", but {names}"));
             }
             text
         }
@@ -87,5 +91,10 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
         GrowthEffect::TrainedSkills { value } => {
             format!("every trained skill counts {}", signed(value))
         }
+        GrowthEffect::SchoolMarks { value } => format!(
+            "training [marks](skills.md#improving-a-skill) in every \
+             [school's skill](schools.md#school-skills) {}",
+            percent(value)
+        ),
     }
 }

@@ -66,6 +66,7 @@ phrase = { text = "Jokainen viilto, jonka sen kantaja veitsell채 tekee, tyhjent�
 
 [feolaga]
 lore = { text = "Toinen heist채 valitsi saaliin. Kukaan ei ole koskaan ollut varma, kumpi.", of = "90ff17" }
+phrase = { text = "Mihin sen nuoli osuu, sen se merkitsee saaliiksesi, ja voit pit채채 monta merkki채 yht채 aikaa.", of = "66e483" }
 
 [frithwebbe]
 lore = { text = "Se oli h채채lahja, ja liitto kesti. Sotaa ei tullut.", of = "06898e" }

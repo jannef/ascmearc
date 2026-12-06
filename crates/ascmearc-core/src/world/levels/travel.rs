@@ -447,6 +447,8 @@ impl World {
             .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
         let arrival = self.free_cell_near(to, arrival);
+        // The player's marks end as they leave (`mark.rs`).
+        self.marks_left();
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);

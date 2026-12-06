@@ -3,11 +3,11 @@
 use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
-    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MindEyesRules,
-    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
-    RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules, SmiteRules,
-    StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules,
-    Tuning, WebRules,
+    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MarkingRules,
+    MindEyesRules, MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules,
+    RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules,
+    SmiteRules, StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
+    TemperRules, Tuning, WebRules,
 };
 
 impl Content {
@@ -187,6 +187,12 @@ impl Content {
         self.intimidate.as_ref()
     }
 
+    /// The numbers of marking (Survival's Mark; `data/rules/mark.toml`); `None` without the
+    /// file, when nobody marks.
+    pub fn mark(&self) -> Option<&MarkingRules> {
+        self.mark.as_ref()
+    }
+
     /// The two laws (`data/rules/laws.toml`); `None` without the file, when nothing is counted.
     pub fn laws(&self) -> Option<&LawRules> {
         self.laws.as_ref()
@@ -245,7 +251,7 @@ impl Content {
         self.companions.as_ref()
     }
 
-    /// The witch's familiar's data (`data/familiars.toml`); `None` without
+    /// The familiar's data (`data/familiars.toml`); `None` without
     /// the file, when no familiar can be made.
     pub fn familiars(&self) -> Option<&FamiliarRules> {
         self.familiars.as_ref()

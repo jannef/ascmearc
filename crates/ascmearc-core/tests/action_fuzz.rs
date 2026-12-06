@@ -95,7 +95,7 @@ fn cell(a: u32, b: u32) -> String {
     }
 }
 
-const ABILITIES: [&str; 18] = [
+const ABILITIES: [&str; 17] = [
     "rage",
     "vigour",
     "blood_magic",
@@ -105,7 +105,6 @@ const ABILITIES: [&str; 18] = [
     "cackle",
     "knock",
     "field_forge",
-    "sanctuary",
     "call_familiar",
     "volley",
     "sic",

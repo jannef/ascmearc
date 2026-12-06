@@ -50,7 +50,7 @@ pub(super) fn starts(content: &Content) -> String {
 }
 
 /// Every race's starting beasts of `start`, then the rares with the odds, for a `class`'s
-/// start; `more` ends the last sentence (the companion's and the familiar's tables, #1567).
+/// start; `more` ends the last sentence.
 pub(super) fn starts_table(
     content: &Content,
     start: &RaceBeasts,

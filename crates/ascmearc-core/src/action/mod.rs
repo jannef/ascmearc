@@ -151,6 +151,11 @@ pub enum Action {
     /// time of `intimidate`; refused (no time) untrained, at no one seen, out of reach, at one not
     /// hostile, or at one with no vitals.
     Intimidate(Pos),
+    /// Mark the creature on a cell the player sees (Survival's Mark; `world/skills/mark.rs`,
+    /// `data/rules/mark.toml`): a hostile one is marked, and the player's attacks at it (their
+    /// allies', with enough Handle animal) hit surer and harder. Takes the energy of the rules'
+    /// `cost`; refused (no time) below the rules' `from`, at no one seen, or at one not hostile.
+    Mark(Pos),
     /// Throw the player's voice to a cell they see within the `[throw_voice]` range of
     /// `data/rules/tuning.toml`: a voice sounds there, and creatures that hear
     /// it and do not see its cell go and look. Takes the time of `throw_voice`; refused (no time)
@@ -342,8 +347,8 @@ pub enum Action {
     /// `use:identify:c`). Refused as [`Action::Cast`] is, and for a spell that asks for no
     /// stack.
     CastOn(String, usize),
-    /// Use a class active aimed at a cell: the ranger's Volley
-    /// (`use:volley:12,5`). Takes the time of its cost's action; refused (no time) without the
+    /// Use a class active aimed at a cell: the ranger's Sic 'em, the warrior's Charge
+    /// (`use:sic:12,5`). Takes the time of its cost's action; refused (no time) without the
     /// ability or while its cooldown lasts.
     UseAt(ClassActive, Pos),
     /// Use a class active on a stack the player carries, by its position: the merchant's Merchant's

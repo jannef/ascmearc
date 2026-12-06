@@ -192,8 +192,10 @@ fn a_home_altar_is_its_churchs_own_at_half_price() {
     pray(&mut sister);
     assert!(healed(&sister));
     assert_eq!((strain(&sister), piety(&sister, "mynster")), (100, -25));
-    // A priest pays as anyone, from 0 as anyone (#2810: no class starts with a vow): half of 50.
+    // A priest pays as anyone, from 0 as anyone (#2810: no class starts with a vow): half of 50
+    // (Ordained aside: its own test, `pray_tests`).
     let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
+    priest.player_mut().talents.forget("ordained");
     pray(&mut priest);
     assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -25));
 }

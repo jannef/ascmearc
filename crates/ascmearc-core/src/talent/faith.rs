@@ -17,6 +17,12 @@ pub enum FaithEffect {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious; `world/people/service.rs`).
     Pilgrim,
+    /// An answered prayer's price in piety is `percent` of what it would be, rounded up
+    /// (Ordained, the priest's; `world/faith/pray.rs`).
+    PrayerPrice { percent: u16 },
+    /// Every piety gain is `percent` more, rounded down; a loss stays whole (Anointed, the
+    /// paladin's; `world/faith/piety.rs`).
+    PietyGain { percent: u16 },
     /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
     /// points a point spent. `shield_seconds` is how long its overheal's shield is to last (read
     /// by the shield, #3121).
@@ -47,28 +53,19 @@ pub enum FaithEffect {
     /// design `docs/design/defile.md`): `time` of a dark rite, for `mana` mana, gives an altar
     /// to the player's wicked faith.
     Defile { mana: i32, time: String },
-    /// The class active Sanctuary: `time` (a duration) of a kneeling rite, for `mana` mana,
-    /// hallows the ground within `radius` of the player for `lasts`: no hostile sets foot in it,
-    /// and those in it heal and regain mana `regen` percent as fast (`world/classes/sanctuary.rs`).
-    Sanctuary {
-        mana: i32,
-        time: String,
-        radius: u8,
-        lasts: String,
-        regen: u16,
-    },
 }
 
 impl FaithEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FaithEffect`]).
-    pub const KINDS: [&'static str; 7] = [
+    pub const KINDS: [&'static str; 8] = [
         "consecrate",
         "defile",
         "holy_wrath",
         "lay_on_hands",
+        "piety_gain",
         "pilgrim",
-        "sanctuary",
+        "prayer_price",
         "smite",
     ];
 }
@@ -80,6 +77,11 @@ pub struct FaithMods {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious).
     pub services: bool,
+    /// An answered prayer's price, this percent of it (Ordained; the lowest of several); `None`
+    /// without it.
+    pub prayer_price: Option<u16>,
+    /// Every piety gain, this percent more (Anointed; summed).
+    pub piety_gain: u16,
     /// The active Lay on hands, if it has it.
     pub lay_on_hands: Option<LayOnHands>,
     /// The active Smite, if it has it.
@@ -90,8 +92,6 @@ pub struct FaithMods {
     pub consecrate: Option<Rite>,
     /// The active Defile, if it has it.
     pub defile: Option<Rite>,
-    /// The active Sanctuary, if it has it.
-    pub sanctuary: Option<Sanctuary>,
 }
 
 impl FaithMods {
@@ -99,6 +99,12 @@ impl FaithMods {
     pub(crate) fn add(&mut self, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
+            FaithEffect::PrayerPrice { percent } => {
+                self.prayer_price = Some(self.prayer_price.map_or(percent, |p| p.min(percent)));
+            }
+            FaithEffect::PietyGain { percent } => {
+                self.piety_gain = self.piety_gain.saturating_add(percent);
+            }
             FaithEffect::LayOnHands {
                 heal_per_mana,
                 shield_seconds,
@@ -132,23 +138,6 @@ impl FaithMods {
                     self.defile = Some(Rite { mana, time });
                 }
             }
-            FaithEffect::Sanctuary {
-                mana,
-                time,
-                radius,
-                lasts,
-                regen,
-            } => {
-                if let (Ok(time), Ok(lasts)) = (time.parse(), lasts.parse()) {
-                    self.sanctuary = Some(Sanctuary {
-                        mana,
-                        time,
-                        radius,
-                        lasts,
-                        regen,
-                    });
-                }
-            }
         }
     }
 }
@@ -159,18 +148,6 @@ impl FaithMods {
 pub struct Rite {
     pub mana: i32,
     pub time: crate::time::Duration,
-}
-
-/// The active Sanctuary (`world/classes/sanctuary.rs`):
-/// its mana, how long the rite takes, and the hallow it lays: its radius, how long it lasts,
-/// and the healing and mana pace inside it, in percent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sanctuary {
-    pub mana: i32,
-    pub time: crate::time::Duration,
-    pub radius: u8,
-    pub lasts: crate::time::Duration,
-    pub regen: u16,
 }
 
 /// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a

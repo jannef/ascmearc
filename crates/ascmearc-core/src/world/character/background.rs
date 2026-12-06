@@ -90,7 +90,6 @@ impl World {
         deeds: Option<Deeds<'a>>,
     ) -> Witness<'a> {
         let companion = (self.companion()).map(|id| self.state.actors[&id].creature);
-        let familiar = (self.familiar()).map(|id| self.state.actors[&id].creature);
         let player = self.state.player();
         let band = (content.alignment())
             .zip(player.alignment)
@@ -107,8 +106,7 @@ impl World {
             candidate: self.candidate(),
             campaign: &self.state.campaign,
             companion,
-            familiar,
-            kept: companion.is_some() || familiar.is_some(),
+            kept: companion.is_some(),
             deeds,
         }
     }

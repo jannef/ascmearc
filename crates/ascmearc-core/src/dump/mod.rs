@@ -78,7 +78,6 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
             statue_rows(world),
             grave_rows(world),
             leaving_rows(world),
-            hallow_rows(world),
             zone_rows(world),
             pit_rows(world),
         ]
@@ -454,7 +453,8 @@ mod tests {
         assert!(!Layer::WeaponSkills.is_dev_only());
     }
 
-    /// The showcase thief: the class's skills used as actions (Disable device's, disarming a
+    /// The showcase thief: the class's skills used as actions (Bluff's, throwing their voice at a
+    /// cell; Disable device's, disarming a
     /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
     /// with nothing beside the player to use them on, #1327; Listen's left out away from a
     /// closed door), the shield bash, which needs a shield in hand; first their birth sign's
@@ -467,6 +467,7 @@ mod tests {
             [
                 "Transfixing stare (sign): a cell",
                 "Pray (faith): you have no god yet",
+                "Throw your voice (skill): a cell",
                 "Disarm a trap (skill): no known trap beside you",
                 "Pick lock (skill): no lock beside you",
                 "Steal (skill): no one beside you to rob",
@@ -481,28 +482,28 @@ mod tests {
     fn the_json_dump_gives_each_abilitys_id_source_aim_and_why_not() {
         let value = json(&showcase(), &[], false);
         assert_eq!(
-            value["abilities"][5],
+            value["abilities"][6],
             json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
                    "unavailable": null})
         );
         assert_eq!(
-            value["abilities"][6],
+            value["abilities"][7],
             json!({"id": "shield_bash", "source": "weapon_skill", "aim": "a direction",
                    "unavailable": "no_shield"})
         );
         assert_eq!(
-            value["abilities"][2],
+            value["abilities"][3],
             json!({"id": "disarm", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:trap"})
         );
         assert_eq!(
-            value["abilities"][3],
+            value["abilities"][4],
             json!({"id": "pick_lock", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:lock"})
         );
         assert_eq!(value["abilities"][0]["aim"], "a cell");
         assert_eq!(
-            value["abilities"][4],
+            value["abilities"][5],
             json!({"id": "steal", "source": "skill", "aim": "a direction",
                    "unavailable": "no_target:mark"})
         );
@@ -518,8 +519,8 @@ mod tests {
         crate::test_support::stand_at(&mut world, crate::geom::Pos::new(at.x, at.y - 3));
         run(&mut world, "wait");
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[3], "Listen at a door (skill): a direction");
-        assert_eq!(rows[4], "Pick lock (skill): a direction");
+        assert_eq!(rows[4], "Listen at a door (skill): a direction");
+        assert_eq!(rows[5], "Pick lock (skill): a direction");
     }
 
     /// A small shield in hand (wished for) with no foe beside: there is nobody to bash.
@@ -537,9 +538,9 @@ mod tests {
         let letter = char::from(b'a' + at as u8);
         run(&mut world, &format!("equip:off_hand:{letter}"));
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[6], "Shield bash (weapon skill): no foe within reach");
+        assert_eq!(rows[7], "Shield bash (weapon skill): no foe within reach");
         assert_eq!(
-            json(&world, &[], false)["abilities"][6]["unavailable"],
+            json(&world, &[], false)["abilities"][7]["unavailable"],
             "no_target:foe"
         );
     }

@@ -33,25 +33,17 @@ use crate::msg;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::talent::ManaPrice;
-use crate::time::GameTime;
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl World {
-    /// [`World::mana_rate_at`] now.
-    #[cfg(test)]
+    /// How fast actor `id` gets mana back, in percent of the normal pace: the slowest
+    /// `mana_regen` of its statuses and of the diseases that show (100 without any), times
+    /// `[healing] mana_resting` while the player rests (Meditation adds its percent to that),
+    /// times the `mana_regen` of a special room it stands in, times what the mana regeneration
+    /// affixes of what it wears and wields and its talents add (+50 % is half again as fast;
+    /// Tidal's and Clear mind's +25 %). None for a Starving player. The one place that decides
+    /// it.
     pub(crate) fn mana_rate(&self, id: ActorId) -> u32 {
-        self.mana_rate_at(id, self.state.time)
-    }
-
-    /// How fast actor `id` gets mana back at `now` (a moment of `World::live`), in percent of
-    /// the normal pace: the slowest `mana_regen` of its statuses and of the
-    /// diseases that show (100 without any), times `[healing] mana_resting` while the player
-    /// rests (Meditation adds its percent to that), times the `mana_regen` of a special room it
-    /// stands in or the pace of hallowed ground (`sanctuary.rs`), the larger, times what the
-    /// mana regeneration affixes of what it wears and wields and its talents add (+50 % is half
-    /// again as fast; Tidal's and Clear mind's +25 %). None for a Starving player. The one place
-    /// that decides it.
-    pub(crate) fn mana_rate_at(&self, id: ActorId, now: GameTime) -> u32 {
         let Some(actor) = self.state.actors.get(&id) else {
             return 0;
         };
@@ -70,8 +62,6 @@ impl World {
         let room = (self.state.levels.get(&actor.level)).map_or(100, |level| {
             level.effects_at(&self.content, actor.pos).mana_regen()
         });
-        // Hallowed ground's pace or the room's, the larger (`sanctuary.rs`).
-        let room = room.max(self.hallow_pace(actor, now));
         let rate = rate * self.room_pace(actor, room) / 100;
         let faster = actor
             .mods(&self.content)

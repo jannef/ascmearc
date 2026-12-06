@@ -60,10 +60,10 @@ Only enemies have these; the player never does.
 
 ## Kept beasts
 
-- The ranger's companion and the witch's familiar are the player's for good, from the first turn.
+- The ranger's companion is the player's for good, from the first turn. A familiar is the player's for good once a familiar spell calls it (spec/11-magic.md "Spells").
 - A kept beast is named, grows with its master's level, always comes along, wears one collar item, and leaves a corpse.
 - The companion's talents (Pack tactics, Hunter's bond, Sic 'em) are anyone's with Handle animal and the level: a companion is anyone's by taming. The ranger is given them, starts with a companion and more Handle animal, and its Animal companion flanks with the beast from the first turn (#2793).
-- A familiar's touch lays its mistress's hexes. A familiar called back after death is the same one, with the same kind and name.
+- A familiar's touch lays its master's hexes. A familiar called back after death by a spell of its tier is the same one, with the same kind and name.
 
 ## What creatures are made of
 

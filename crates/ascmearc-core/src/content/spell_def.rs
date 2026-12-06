@@ -519,6 +519,8 @@ struct EffectSpec {
     #[serde(default)]
     identify: bool,
     summon: Option<SummonSpellSpec>,
+    /// A summon that calls the caster's familiar (`world/magic/familiar_spell.rs`).
+    familiar: Option<FamiliarSpec>,
     /// A hex's charm: the creature it falls on is the caster's ally a while (Beguile).
     charm: Option<CharmSpec>,
     /// `"consumed"` or `"kept"`: it is aimed at a corpse the caster sees.
@@ -604,6 +606,13 @@ struct SummonSpellSpec {
     most: u8,
     minutes: u16,
     spread: Option<i32>,
+}
+
+/// A familiar spell's `familiar = { tier }` as written.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FamiliarSpec {
+    tier: u8,
 }
 
 /// `[spell.grows]` as written: one ladder string a dimension, each optional.
@@ -694,6 +703,9 @@ pub struct SpellEffect {
     pub identify: bool,
     /// A `summon`'s call.
     pub summon: Option<SpellSummon>,
+    /// A `summon` that calls the caster's familiar of this tier (from 1; `data/familiars.toml`'s
+    /// `[[tier]]`, `world/magic/familiar_spell.rs`), in place of `summon`.
+    pub familiar: Option<u8>,
     /// That it is aimed at a corpse the caster sees, and what becomes of the corpse
     /// (`world/magic/corpse_spell.rs`).
     pub corpse: Option<CorpseUse>,
@@ -1006,12 +1018,13 @@ impl SpellData {
         trained
     }
 
-    /// Its tags (magic design §6): its school, kind, shape, and damage type, if any.
-    pub fn tags<'c>(&self, content: &'c Content) -> Vec<&'c str> {
+    /// Its tags (magic design §6): its school, kind, shape, damage type, if any, and its own id.
+    pub fn tags<'c>(&'c self, content: &'c Content) -> Vec<&'c str> {
         let mut tags = vec![self.school.id(), self.kind.id(), self.shape.id()];
         if let Some(kind) = self.damage_type {
             tags.push(content.damage_type(kind).id.as_str());
         }
+        tags.push(self.id.as_str());
         tags
     }
 }
@@ -1504,6 +1517,16 @@ fn effect(
     only("summon", e.summon.is_some(), &[SpellPurpose::Summon])?;
     only("arcs", e.arcs.is_some(), &[SpellPurpose::Damage])?;
     only("rise", e.rise.is_some(), &[SpellPurpose::Summon])?;
+    only("familiar", e.familiar.is_some(), &[SpellPurpose::Summon])?;
+    let calls = [e.summon.is_some(), e.rise.is_some(), e.familiar.is_some()];
+    if calls.into_iter().filter(|&c| c).count() > 1 {
+        return Err("a spell has one of `summon`, `rise`, and `familiar`".into());
+    }
+    let familiar = match e.familiar {
+        Some(FamiliarSpec { tier: 0 }) => return Err("`familiar`: `tier` is 1 or more".into()),
+        Some(f) => Some(f.tier),
+        None => None,
+    };
     only("charm", e.charm.is_some(), &[SpellPurpose::Hex])?;
     shaped("charm", e.charm.is_some(), &[Shape::Ray, Shape::Bolt])?;
     if e.charm.is_some() && (e.status.is_some() || e.push.is_some() || e.zone.is_some()) {
@@ -1599,6 +1622,7 @@ fn effect(
         diseases: e.diseases,
         identify: e.identify,
         summon,
+        familiar,
         corpse,
         rise,
         charm,
@@ -1623,9 +1647,6 @@ fn effect(
 /// harm, a touch that heals, or a summon on `self` that raises (`rise`, which asks for `corpse`
 /// and stands in for `summon`).
 fn corpse_fits(effect: &SpellEffect, kind: SpellPurpose, shape: Shape) -> Result<(), String> {
-    if effect.rise.is_some() && effect.summon.is_some() {
-        return Err("a spell has `summon` or `rise`, not both".into());
-    }
     if effect.rise.is_some() && effect.corpse.is_none() {
         return Err("`rise` raises a corpse: it needs `corpse`".into());
     }
@@ -1971,7 +1992,7 @@ damage = "2d6"
         let fireball = list.iter().find(|s| s.id == "fireball").expect("fireball");
         assert_eq!(
             fireball.tags(&content),
-            ["evocation", "damage", "burst", "fire"]
+            ["evocation", "damage", "burst", "fire", "fireball"]
         );
         assert_eq!(fireball.difficulty, 19);
         assert_eq!(fireball.damage.expect("damage").max(), 12);

@@ -28,7 +28,9 @@ kit = [
 # alignment of 1 or more), whatever the faith. Smite, Lay on hands, and Holy wrath are the
 # Mynster's gifts now, for anyone of its faith (faiths/010-mynster.toml; #3115). Smite is paid in
 # stamina, Lay on hands with all the mana held (docs/design/class-priest-paladin.md §4).
+# Anointed makes every piety gain more (docs/design/class-priest-paladin.md §6).
 abilities = [
+    { level = 1, talent = "anointed" },
     { level = 6, talent = "divine_grace" },
     { level = 6, talent = "blessing" },
     { level = 12, talent = "consecrate" },

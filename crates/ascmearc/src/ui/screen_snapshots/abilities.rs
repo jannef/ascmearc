@@ -218,8 +218,8 @@ cases! {
         ..BASE
     },
     // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group after the class's rite and
-    // Sanctuary (#2179). Their birth star starts them at -75, so the rite is Defile though they
+    // (#2204: the standing does), chosen, in the Faith group after the class's rite (#2179).
+    // Their birth star starts them at -75, so the rite is Defile though they
     // are of the Mynster: the sign of the alignment, not the faith, holds it (#2924).
     abilities_priest_60: Case {
         name: "abilities-priest-60",
@@ -234,7 +234,7 @@ cases! {
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
                   talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold",
         screen: Some("abilities"),
-        keys: Some("Down Down Down"),
+        keys: Some("Down Down"),
         ..BASE
     },
     // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): Defile in
@@ -374,14 +374,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a j"),
+        keys: Some("a k"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a h"),
+        keys: Some("a i"),
         ..BASE
     },
     // A paladin of some level: the Class group, Lay on hands used (all the mana held spent), so
@@ -453,13 +453,14 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A bard past level 40 with too little mana (#244): Throw your voice aimed at a place; the
+    // A bard past level 40 with too little mana (#244): Throw your voice, Bluff's use (#3132),
+    // aimed at a place; the
     // songs are under Skills in Music's place (#2792), on the second page
     // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:abjuration*150 talent:petrifying_gaze talent:undertow \
+        actions: "xp:1300000 advance:appraise*150 talent:petrifying_gaze talent:undertow \
                   talent:healthy talent:mighty_kick talent:light_step talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
@@ -474,7 +475,7 @@ cases! {
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:music*60 advance:abjuration*90 talent:petrifying_gaze \
+        actions: "xp:1300000 advance:music*60 advance:appraise*90 talent:petrifying_gaze \
                   talent:undertow talent:healthy talent:mighty_kick talent:light_step \
                   talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
@@ -551,7 +552,7 @@ fn giving_with_two_kept_beasts_beside() {
         let case = Case {
             name,
             scenario: "nook",
-            actions: "tame:N",
+            actions: "use:call_familiar tame:N",
             screen: Some("give"),
             keys,
             ..BASE

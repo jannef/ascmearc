@@ -92,9 +92,6 @@ pub enum ActionKind {
     /// A turn of writing a scroll of a spell one knows (the wizard's Scribe):
     /// a scroll takes as many of them as a study of its spell.
     Scribe,
-    /// A turn of calling a familiar (the witch's Call familiar): the
-    /// ritual takes `data/familiars.toml`'s `call_turns` of them.
-    CallFamiliar,
     /// A turn of digging into a wall with a digging tool: a dig takes many
     /// of them.
     Dig,
@@ -176,7 +173,6 @@ impl ActionKind {
         ActionKind::Read,
         ActionKind::Study,
         ActionKind::Scribe,
-        ActionKind::CallFamiliar,
         ActionKind::Dig,
         ActionKind::Search,
         ActionKind::Decipher,
@@ -229,7 +225,6 @@ impl ActionKind {
             ActionKind::Read => "read",
             ActionKind::Study => "study",
             ActionKind::Scribe => "scribe",
-            ActionKind::CallFamiliar => "call_familiar",
             ActionKind::Dig => "dig",
             ActionKind::Search => "search",
             ActionKind::Decipher => "decipher",
@@ -301,7 +296,6 @@ impl ActionKind {
             ActionKind::Read => crate::msg::words::DOING_READ,
             ActionKind::Study => crate::msg::words::DOING_STUDY,
             ActionKind::Scribe => crate::msg::words::DOING_SCRIBE,
-            ActionKind::CallFamiliar => crate::msg::words::DOING_CALL_FAMILIAR,
             ActionKind::Dig => crate::msg::words::DOING_DIG,
             ActionKind::Search => crate::msg::words::DOING_SEARCH,
             ActionKind::Decipher => crate::msg::words::DOING_DECIPHER,

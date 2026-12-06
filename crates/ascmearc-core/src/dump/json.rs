@@ -411,17 +411,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
                 })
             })
             .collect();
-        // The current level's hallowed ground (Sanctuary; ground truth).
-        out["hallows"] = (world.hallows().iter())
-            .map(|h| {
-                json!({
-                    "pos": h.at(),
-                    "radius": h.radius(),
-                    "until": h.until().seconds(),
-                    "dark": h.dark(),
-                })
-            })
-            .collect();
     }
     out
 }

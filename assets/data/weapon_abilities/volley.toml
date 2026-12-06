@@ -1,0 +1,14 @@
+[[weapon_ability]]
+id = "volley"
+name = "Volley"
+description = "Loose arrow after arrow at a place you aim at: three shots for the time of one."
+skills = ["marksman"]
+value = 80
+kind = "active"
+aim = "cell"
+stamina = 6
+energy = { action = "shoot", percent = 100 }
+systems = ["weapon_abilities", "styles", "stamina", "ranged"]
+[weapon_ability.effect]
+kind = "volley"
+shots = 3

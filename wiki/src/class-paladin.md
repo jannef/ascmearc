@@ -25,6 +25,11 @@ the start (see [Which side you are on](#abilities)).
 
 ## Abilities
 
+**[Anointed](#talent-anointed)** (level 1) works by itself and costs nothing. Every gain in your
+god's regard, your [piety](piety.md#anointed), is 25 % more, rounded down: a consecration worth
+10 to the Mynster brings you 12, and a day's worship 12 instead of 10. A gain of 3 or less is not
+raised, a loss is never made bigger, and [worship](piety.md#worship) still stops at its cap.
+
 Smite is paid in **[stamina](stances.md#stamina)**, the pool every character holds. Lay on
 hands is paid in [mana](mana.md#how-much-mana-you-have): all of it.
 

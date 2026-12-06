@@ -800,8 +800,8 @@ world-sized level stays 360 rows of at most 360 cells.
 - `companion`: the player's animal companion as they know it, `Snel, a hound (grade 12) at (12,
   5): unhurt, order follow`, the cell only where they see it, `Snel, a hound (grade 12): with
   you` in the retinue, `no companion` without one (docs/dev/companion.md).
-- `familiar`: the witch's familiar, in the same words; `no familiar` without one, `no familiar;
-  Tibb, a cat, answers a calling` while the one remembered is dead (docs/dev/familiar.md).
+- `familiar`: the player's familiar, in the same words; `no familiar` without one, `no familiar;
+  Tibb, a cat, answers a call of tier 1` while the one remembered is dead (docs/dev/familiar.md).
 
 ### Ground truth (dev-only)
 
@@ -951,7 +951,7 @@ Actions are whitespace-separated words; `ACTION*N` repeats one, e.g. `wait*10` (
 pickup[:LETTERS] drop[:LETTERS] sell[:LETTERS] pay[:DIR] equip:SLOT:LETTER remove:SLOT bash:DIR
 fire:X,Y throw:LETTER:X,Y eat:LETTER eat:floor:LETTER craft:ID[:POS,...] give:LETTER[:DIR]
 read:LETTER[:X,Y|:LETTER] scribe:SPELL dig:DIR search search:N disarm:DIR listen:DIR gather:DIR
-wedge:DIR heal[:ID[:DIR]] intimidate:X,Y pray forage temper:LETTER whittle:LETTER
+wedge:DIR heal[:ID[:DIR]] intimidate:X,Y mark:X,Y pray forage temper:LETTER whittle:LETTER
 salvage:LETTER rig:ID:DIR decipher:LETTER drink use:ID[:DIR|:X,Y] chat:DIR ask:DIR:TOPIC
 steal:DIR tame:DIR sing:ID throw_voice:X,Y order:follow|stay|hunt:X,Y rest:GOAL encounter:CHOICE
 parting:CHOICE stance:NAME vision:PROFILE talent:ID[:CHOICE] advance:SKILL levelup:auto xp:N piety:N
@@ -1065,6 +1065,10 @@ thaw:X,Y,R web:X,Y,R`
   within 6 (the Intimidate ability, for those trained in it: War cry's check at one foe,
   Frightened for more degrees the better their Intimidate; refused, with no time, without the
   skill or a hostile with a mind there; `data/rules/intimidate.toml`, docs/dev/skills.md).
+- `mark:X,Y` marks the hostile creature on level cell (X, Y), one the player sees (Survival's
+  Mark, from the `from` of `data/rules/mark.toml`: a bonus to hit and damage at it, the allies'
+  too with Handle animal; refused, with no time, below it, at no hostile there, or at one marked
+  already; docs/dev/skills.md "Mark").
 
 ### Skills and places
 
@@ -1201,10 +1205,7 @@ All in docs/dev/crafting.md unless named.
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
   docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
-  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
-  sanctuary (the priest's
-  hallowed ground, `docs/dev/special-rooms.md`), call_familiar (the witch's hour's sitting,
-  `docs/dev/familiar.md`).
+  set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`).
 - One aimed at a cell: `use:volley:12,5`, `use:sic:12,5` (Sic 'em: a hostile the player sees,
   their companion set on it, docs/dev/companion.md); `use:charge:12,5` the warrior's Charge: a
   rush along the line to a hostile the player sees and a blow, for 1 stamina and 1 a cell, no
@@ -1221,7 +1222,7 @@ All in docs/dev/crafting.md unless named.
   `use:identify:c` (any `use:ID` that is no class or birth sign ability is a spell).
 - A weapon active after those, for its stamina and time, `use:lunge:E` aimed in a direction (in
   upper case: a lower-case letter is a stack), `use:shield_wall`, or aimed at a cell,
-  `use:piercing_shot:12,5` (docs/dev/weapon-abilities.md).
+  `use:piercing_shot:12,5`, `use:volley:12,5` (docs/dev/weapon-abilities.md).
 
 ### Talk and allies
 

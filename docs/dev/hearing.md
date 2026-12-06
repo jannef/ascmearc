@@ -50,8 +50,8 @@ town do not stop every rest and craft) as notes, which do not: by the kind alone
 it (voices are said with their words by `World::say_mutters` instead, as notes). The app draws
 `PerceptionView::sounds()` in `ui/sounds.rs` (a still `◌` marker, always: it is information; the
 ripple only with `glyph_animation`), and there too where the player's own thrown voice sounded
-(`Event::VoiceThrown` in the last outcome, as a loud sound). Throwing one's voice (#235) is
-`world/turn/voice.rs` (`World::throw_voice`, `[throw_voice] range` of `data/rules/tuning.toml`; tests `world/turn/voice_tests.rs`): refused
+(`Event::VoiceThrown` in the last outcome, as a loud sound). Throwing one's voice (#235), Bluff's
+use (#3132), is `world/turn/voice.rs` (`World::throw_voice`, `[throw_voice] range` of `data/rules/tuning.toml`; tests `world/turn/voice_tests.rs`): refused
 on the overworld, at the player, out of reach, or at a cell not `sees_actors_at` or solid; else
 one `make_noise(player, Act::ThrowVoice(at))`, so the AI's listening step sends creatures with
 enemies that do not see the cell there. Sounds carry at most `noise::MAX_REACH` (30) cells, under

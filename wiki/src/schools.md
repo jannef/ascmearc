@@ -53,6 +53,12 @@ gives it to you, and it grows when you [improve it](skills.md#improving-a-skill)
 spell of its school trains it one time in four (a spell that fizzles does not), and reading a
 grimoire of its school to the end always does. Spells of other schools never train it.
 
+A wizard learns the school skills faster: with
+[Arcane training](class-wizard.md#talent-arcane-training), each training mark a school skill
+earns has a 25% chance to count as two. That adds to a [human's](races.md#race-human) or a
+[half-orc's](races.md#race-half-orc) own 25%, so a human wizard's school marks count as two half
+the time.
+
 Each casting class starts with the schools it is made for, with the same dice as its
 [Spellcraft](skills.md#skill-spellcraft), and a little of a few more: the dice are in
 [Which skills you start with](skills.md#which-skills-you-start-with). Other classes start with

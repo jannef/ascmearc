@@ -26,9 +26,8 @@ talents (R5) (below).
   resource, cost, saving }` (`MartialMods::rapid_shot`) is read in one place,
   `World::rapid_shot`, which `shoot.rs::fire` calls on the shot's price: with `cost` held it
   spends it and takes `saving` percent off the whole price (`percent_of`, at least 1), else the
-  price stands. Volley (`world/classes/volley.rs`) costs `resource = { id = "focus", cost = 6 }` on its
-  talent, spent after its own checks (so a refused volley spends nothing), and has no cooldown
-  (`MartialEffect::Volley { shots }` only); its price is `shot_price`, never Rapid shot's.
+  price stands. Volley is no longer Focus's: it is Marksman's weapon ability, on stamina
+  (#3130, `docs/dev/weapon-abilities.md`), priced by `shot_price`, never Rapid shot's.
   Creatures never shoot through `fire`, so never use either. Tests: `world/classes/focus_tests.rs`.
 
 - **Data**: `content/resource.rs` parses `data/resources.toml` into `ResourceDef`s (`id`,
@@ -211,7 +210,7 @@ statuses; `everyone`, held from creation).
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named
   since R5 (#253) by Battle trance, Inner calm, and Steady hand (the only class-limited picks),
-  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable, Rapid shot, Volley,
+  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable, Rapid shot,
   and Smite. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.

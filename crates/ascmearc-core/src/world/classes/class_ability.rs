@@ -2,8 +2,8 @@
 //! that is used from the abilities menu ([`crate::ability::Ability::Class`]) as [`Action::Use`]
 //! (`use:rage`, `use:smite:E`): Rage, War cry (for rage, `world/classes/war_cry.rs`), Lay on hands (for all the mana held), Smite (for stamina, `world/classes/smite.rs`),
 //! Roundhouse, Stunning strike, Quivering palm and Step of the wind (for stamina, `world/classes/ascetic.rs`; the last takes no time), the thief's
-//! Lurk (`world/classes/thief.rs`; the ranger's Volley, aimed at a cell, is
-//! `world/classes/volley.rs`, and the warrior's Charge, aimed at a creature, `world/classes/charge.rs`). The
+//! Lurk (`world/classes/thief.rs`; the warrior's Charge and the ranger's Sic 'em, aimed at a
+//! creature, are [`Action::UseAt`]: `world/classes/charge.rs`, `world/allies/sic.rs`). The
 //! abilities themselves are talents of the class tree, given as levels come (`world/classes/class.rs`)
 //! and read through `Actor::talent_mods`. Each active refuses, taking no time, without the
 //! ability, while its cooldown (or the rage and the exhaustion after it) lasts, and (an aimed
@@ -17,17 +17,41 @@
 //! god (`rite.rs`: the standing).
 //!
 //! [`Action::Use`]: crate::action::Action::Use
+//! [`Action::UseAt`]: crate::action::Action::UseAt
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::Event;
 use crate::content::{ActionKind, ClassActive, Stance, data_line};
-use crate::geom::Dir;
+use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::world::combat::fight;
 use crate::world::{ActorId, Spent, World};
 
 impl World {
+    /// `use:ID:X,Y` ([`crate::action::Action::UseAt`]): the player uses class active `active`
+    /// at level cell `at`. Refused, taking no time, without it, while it is unavailable, or for
+    /// one that aims at no cell.
+    pub(in crate::world) fn use_class_at(
+        &mut self,
+        active: ClassActive,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) -> Spent {
+        if !active.aims_cell() {
+            self.say(Msg::new(msg::classes::AIMS_AT_NO_PLACE).role("id", Arg::id(active.id())));
+            return Spent::Nothing;
+        }
+        if !self.may_use_class(active) {
+            return Spent::Nothing;
+        }
+        match active {
+            ClassActive::Sic => self.sic(at, events),
+            ClassActive::Charge => self.charge(at, events),
+            _ => Spent::Nothing,
+        }
+    }
+
     /// `use:ID[:DIR]` ([`crate::action::Action::Use`]): the player uses class active `active`,
     /// aimed `dir` if it asks for a direction. Refused, taking no time, without it, while it is
     /// unavailable, and without a direction it asks for.
@@ -87,9 +111,7 @@ impl World {
             (ClassActive::Stillness, _) => self.stillness(events),
             (ClassActive::Consecrate, _) => self.begin_consecrate(),
             (ClassActive::Defile, _) => self.begin_defile(),
-            (ClassActive::Sanctuary, _) => self.begin_sanctuary(),
             (ClassActive::Cackle, _) => self.cackle(events),
-            (ClassActive::CallFamiliar, _) => self.start_calling(),
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
@@ -104,7 +126,7 @@ impl World {
                 None,
             ) => Spent::Nothing,
             // Asked where above.
-            (ClassActive::Volley | ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
+            (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
             (ClassActive::MerchantsEye | ClassActive::MakeDo, _) => {
                 self.say(msg::classes::USE_IT_ON_WHAT);
                 Spent::Nothing

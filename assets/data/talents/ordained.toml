@@ -1,0 +1,10 @@
+# The priest's enhancer of the prayer everyone has (docs/design/class-priest-paladin.md §6): an
+# answered prayer costs less of the standing with the god (world/faith/pray.rs).
+[[talent]]
+id = "ordained"
+name = "Ordained"
+tree = "class"
+granted = true
+description = "You were ordained into your god's service: an answered prayer costs you less of your god's favour."
+effects = [{ kind = "prayer_price", percent = 75 }]
+systems = ["special_rooms"]

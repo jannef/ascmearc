@@ -34,4 +34,6 @@ Anyone who knows a spell can write a scroll of it ([Scribe](abilities.md#ability
 [Writing scrolls](scrolls.md#writing-scrolls)). The wizard does it best: the
 [check that learns a spell](learning-spells.md#learning-a-spell) decides it, and his
 [Decipher script](skills.md#skill-decipher-script) and [Arcane training](#talent-arcane-training)
-make him the best learner. A scroll is mana banked between fights, to be read in the next.
+make him the best learner. Arcane training also makes his
+[school skills](schools.md#school-skills) grow faster. A scroll is mana banked between fights,
+to be read in the next.
