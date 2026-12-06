@@ -34,7 +34,7 @@ text = "You have no gold."
 [have_only]
 text = "You have only {gold:bare}."
 
-# Investing with a merchant's partner: `gold`, how much.
+# Investing with a business partner: `gold`, how much.
 [invest]
 text = "Invest {gold:bare} gold"
 

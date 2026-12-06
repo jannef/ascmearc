@@ -1,13 +1,15 @@
-//! The merchant's investment (Invest; #1407).
+//! Investing (#1407; open to everyone, #3041).
 //!
-//! A character with the Invest class ability (`FortuneMods::invest`, the merchant's from level 1)
-//! has a business partner in town: a town's class helper for `invest` (`content/town.rs`),
-//! placed with the aristocrat's servant's code (`stipend.rs::place_servant`), of the player's
-//! race and speaking its register, whose dialogue has `[dialogue.partner]` words.
+//! Anyone may put gold to work with a business partner: whoever speaks a dialogue with
+//! `[dialogue.partner]` words (Factor Wulfrun, in Cēaptūn), while `data/rules/invest.toml` is in
+//! the game. The merchant's Shrewd investor (`FortuneMods::invest_return`) adds to every week's
+//! return.
 //!
-//! - **Chatting** ([`World::partner_chat`], one line in `talk.rs::chat`): a one-liner (the
-//!   rotation), then what the stake is worth in whole gold (`worth`), or that there is none
-//!   (`idle`); it takes `chat`'s time and opens the dialogue screen on the partner's topics.
+//! - **Chatting** ([`World::partner_chat`], one line in `talk.rs::chat`): the opening line chat
+//!   would say (a greeting, a cold one, or a one-liner: `talk.rs::opening`), then what the stake
+//!   is worth in whole gold (`worth`), or that there is none (`idle`); it takes `chat`'s time and
+//!   trains as `chat` does (a first chat as a greeting too), and
+//!   opens the dialogue screen on the partner's topics.
 //! - **The topics** ([`World::invest_topics`], one line in `talk.rs::topics`): `invest_<n>` for
 //!   each of `data/rules/invest.toml`'s `steps` the player carries the gold for, and `invest_all`;
 //!   `withdraw_<n>` for each step the stake is worth, and `withdraw_all`. Asking one
@@ -23,9 +25,10 @@
 //!   nothing else moves and the result does not depend on when it is worked out. The stake is
 //!   kept in hundredths of a coin, so small stakes grow too.
 //! - **The bonus** ([`World::invest_bonus`]): `bonus.quest` per quest of the partner's town's
-//!   people completed (each quest once), plus the partner's own `bonus` (its `[[town.servant]]`
-//!   entry, a campaign's) for each quest it names completed (Fire in the
-//!   deep). Derived from the quest records, never saved.
+//!   people completed (each quest once; the town whose `people` name the partner,
+//!   `Content::town_of`), plus the partner's own `bonus` (its `[dialogue.partner]` words) for each
+//!   quest it names completed (Fire in the deep). Derived from the quest records, never saved.
+//!   Every week takes it plus the player's Shrewd investor (`invest_return`).
 //! - **The partner's death** ([`World::partner_dies`], one line in `fight.rs::dies`): the stake
 //!   is lost with them.
 //!
@@ -33,14 +36,11 @@
 //! put in, so other runs hash as before.
 
 use crate::action::Event;
-use crate::content::{
-    ActionKind, DialogueId, InvestRules, StatUse, TalentEffect, TownDef, TownServant,
-};
+use crate::content::{ActionKind, DialogueId, InvestRules, PartnerWords, StatUse, TownDef};
 use crate::lang::Msg;
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::talent::FortuneEffect;
 use crate::time::DAY;
 use crate::world::{ActorId, Spent, TopicName, TopicView, World};
 use serde::{Deserialize, Serialize};
@@ -54,7 +54,7 @@ const CENTS: u64 = 100;
 /// A basis point's divisor: 10 000 basis points are the whole.
 const WHOLE: i128 = 10_000;
 
-/// The merchant's stake with their partner.
+/// The player's stake with the partner.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Fund {
     /// What it is worth, in hundredths of a gold coin.
@@ -118,34 +118,18 @@ pub(crate) fn week_return(rules: &InvestRules, seed: u64, week: u64, bonus: i32)
 
 impl World {
     /// The words of a business partner, if dialogue `d` is one's.
-    fn partner_words(&self, d: DialogueId) -> Option<&crate::content::PartnerWords> {
+    fn partner_words(&self, d: DialogueId) -> Option<&PartnerWords> {
         self.content.dialogue(d).partner.as_ref()
     }
 
-    /// Whether the player deals with business partners: the Invest ability, and the rules.
-    fn invests(&self) -> bool {
-        self.content.invest().is_some()
-            && self
-                .state
-                .player()
-                .talent_mods(&self.content)
-                .fortune
-                .invest
-    }
-
-    /// The town that keeps the business partner, and its entry: the first class helper for a
-    /// talent that invests.
-    fn partner_town(&self) -> Option<(&TownDef, &TownServant)> {
-        let book = self.content.talents();
-        let invests = |talent: &str| {
-            (book.id(talent)).is_some_and(|t| {
-                (book.get(t).effects.iter())
-                    .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Invest)))
-            })
-        };
-        (self.content.towns().iter())
-            .flat_map(|t| t.servants.iter().map(move |s| (t, s)))
-            .find(|(_, s)| invests(&s.talent))
+    /// The business partner's town and words: the first dialogue with partner words whose
+    /// speaker is one of a town's people.
+    fn partner_town(&self) -> Option<(&TownDef, &PartnerWords)> {
+        (self.content.dialogues().iter().enumerate()).find_map(|(i, d)| {
+            let words = d.partner.as_ref()?;
+            let town = self.content.town_of(DialogueId(u16::try_from(i).ok()?))?;
+            Some((town, words))
+        })
     }
 
     /// The weekly bonus, in basis points, the player's quests earn (the module docs).
@@ -171,6 +155,15 @@ impl World {
         bonus
     }
 
+    /// What every week's return takes beside the base and the roll, in basis points: the quests'
+    /// bonus and the player's Shrewd investor.
+    fn week_bonus(&self) -> i32 {
+        let shrewd = (self.state.player().talent_mods(&self.content))
+            .fortune
+            .invest_return;
+        self.invest_bonus().saturating_add(shrewd)
+    }
+
     /// Every week begun since the stake last took its return takes it now (the module docs).
     pub(in crate::world) fn tick_fund(&mut self) {
         let now = self.state.time.seconds() / WEEK;
@@ -180,7 +173,7 @@ impl World {
         let Some(rules) = self.content.invest().cloned() else {
             return;
         };
-        let bonus = self.invest_bonus();
+        let bonus = self.week_bonus();
         let seed = self.state.seed;
         let fund = &mut self.state.fund;
         while fund.week < now && fund.cents > 0 {
@@ -195,9 +188,6 @@ impl World {
         let (Some(_), Some(rules)) = (self.partner_words(dialogue), self.content.invest()) else {
             return Vec::new();
         };
-        if !self.invests() {
-            return Vec::new();
-        }
         let topic = |id: String, name: TopicName| TopicView {
             id,
             name,
@@ -238,21 +228,18 @@ impl World {
         dialogue: DialogueId,
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
-        let content = self.content.clone();
-        let d = content.dialogue(dialogue);
-        let words = d.partner.as_ref()?;
-        let said = self.state.actors[&id].talk.said;
-        let line = self.said(id, self.one_liner(id, d, said));
+        let words = self.partner_words(dialogue)?.clone();
         let worth = match self.state.fund.gold() {
             0 => self.said(id, &words.idle),
             gold => self.said(id, &words.worth).with("gold", i64::from(gold)),
         };
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.talk.said += 1;
-            actor.talk.met = true;
-        }
+        let met = self.state.actors[&id].talk.met;
+        let line = self.opening(id, dialogue);
         self.answer(id, vec![line, worth], None, events);
         self.train_stat(StatUse::Chat);
+        if !met {
+            self.train_stat(StatUse::Greeted);
+        }
         Some(Spent::Turn(
             self.price_of(self.state.player, ActionKind::Chat),
         ))
@@ -270,9 +257,6 @@ impl World {
         let words = self.partner_words(dialogue)?.clone();
         let (put, amount) = deal(topic)?;
         let rules = self.content.invest()?.clone();
-        if !self.invests() {
-            return None;
-        }
         let (gold, fee) = if put {
             let carried = self.gold_carried();
             let gold = match amount {
@@ -353,8 +337,8 @@ impl World {
     }
 
     /// The `progress` dump's row (dev-only): the stake in hundredths, the last week it took,
-    /// and the weekly bonus, `invest 98.00 gold, week 7550, bonus 3 bp`; `None` while nothing
-    /// was ever put in.
+    /// and the weekly bonus (the quests' and Shrewd investor's), `invest 98.00 gold, week 7550,
+    /// bonus 3 bp`; `None` while nothing was ever put in.
     pub fn invest_row(&self) -> Option<String> {
         let fund = &self.state.fund;
         (!fund.is_empty()).then(|| {
@@ -363,7 +347,7 @@ impl World {
                 fund.cents / CENTS,
                 fund.cents % CENTS,
                 fund.week,
-                self.invest_bonus()
+                self.week_bonus()
             )
         })
     }

@@ -19,10 +19,10 @@
 //! a stream port, one to three cells of shallow water, on every edge a stream crosses on its way
 //! down, also towards a mountain it comes out of and a river or lake it runs into.
 
+use super::Setting;
 use super::fall::Streams;
 use super::land::{Claim, Land};
 use super::water::Bands;
-use super::{SIZE, Setting};
 use crate::content::{Content, LocalArea};
 use crate::geom::{Dir, Pos};
 
@@ -153,21 +153,21 @@ pub(super) fn route(
     setting: &Setting,
     streams: &Streams,
 ) -> Vec<Port> {
-    let seed = setting.world.seed;
-    let bands = Bands::of(setting, SIZE);
+    let (seed, size) = (setting.world.seed, setting.size);
+    let bands = Bands::of(setting, size);
     let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
     // The bands over each side, this square's and its neighbour's on the facing rim.
     let covered: Vec<(Dir, Vec<bool>)> = (SIDES.iter())
         .filter(|side| area.neighbor(**side).is_some())
         .map(|&side| {
             let theirs = (content.local_area_at(area.overworld, area.pos.step(side)))
-                .map(|beside| Setting::read(content, &beside, seed));
-            let theirs = theirs.as_ref().map(|s| Bands::of(s, SIZE));
-            let under = (0..length(SIZE, side))
+                .map(|beside| Setting::read(content, &beside, seed, size));
+            let theirs = theirs.as_ref().map(|s| Bands::of(s, size));
+            let under = (0..length(size, side))
                 .map(|o| {
-                    bands.covers(rim_cell(SIZE, side, o))
+                    bands.covers(rim_cell(size, side, o))
                         || (theirs.as_ref())
-                            .is_some_and(|b| b.covers(rim_cell(SIZE, side.opposite(), o)))
+                            .is_some_and(|b| b.covers(rim_cell(size, side.opposite(), o)))
                 })
                 .collect();
             (side, under)
@@ -180,7 +180,7 @@ pub(super) fn route(
         let key = edge_key(area.pos, side);
         let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true);
         let taken: Vec<Port> = (taken.iter().copied()).filter(|p| p.side == side).collect();
-        let (len, way) = (length(SIZE, side), (covered, end));
+        let (len, way) = (length(size, side), (covered, end));
         place(seed, key, (side, len), kinds, (way, &taken))
     };
     let way = [(PortKind::Way, PortKind::Way.width())];

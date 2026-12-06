@@ -63,7 +63,12 @@ Local areas are generated in `mapgen/local/`, each land by its table in `assets/
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
-its glade. Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
+its glade. The pond, ruins, deer, and beast, and the lone trees, bushes, and boulders `cover.rs`
+scatters, are counted per 80 × 40 cells: a square of another size has as many per cell
+(`Land::per_cells`; #3027), so the continuous world's 120 × 120 squares (design
+`docs/design/continuous-world.md` §3.1) have 4.5 times as many and today's squares exactly those.
+The square's size is a parameter (`Setting::size`; the game's is `local::SIZE`, 80 × 40;
+`local::generate_sized` and `ascmearc-cli sweep --area-size` make another). Every land (plains, grassland, forest, dense forest, hills, swamp) needs a table and a
 road, river, or lake may have none (a road cell is made as the land of most of its neighbors);
 the loader refuses either, naming the table; each land has an `elevation` range,
 above 0 and below the mountains', which the loader checks; one more table, `[mountains]`, holds the
@@ -94,7 +99,11 @@ patches of ground cover from world fields, its woods clumped by a fine world fie
 jitter, then its own scattered trees, bushes, and boulders, and trails, inside the rim only), and
 `reach.rs` (trails; `close_corners`, which closes a corner nothing could join; joining
 pockets, a pocket on the rim always joined rather than grown over; validation, which asks for a
-walkable rim cell, joined to the start and so to every arrival, `arrival`, `arrival_opposite`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
+walkable rim cell, joined to the start and so to every arrival; **the last attempt cannot fail**
+(#3027, design `continuous-world.md` §8.6): a square has two attempts, and the second, if
+the first fails validation, joins every pocket (`join`'s `last`), clearing through what is laid inside (water, ruins) when nothing else leads there,
+and is checked by `validate_joined` only for what a seamless world needs, the start and every
+walkable cell joined to it, so `generate` never gives a square up (`GenError::Exhausted`); `arrival`, `arrival_opposite`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
 the four straight sides, a place along it and a width, a pure function of the seed, the edge's
 two cells, the kind, and the river and lake bands over the edge's ends, `water::Bands`, which
 each square asks of its own rim and its neighbour's; the **map** router gives a road port where

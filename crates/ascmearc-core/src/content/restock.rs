@@ -5,7 +5,7 @@
 //! The quality is counted in hundredths of an item level ([`RestockRules::item_level`]): 100 (item
 //! level 1), plus `per_level` for each level the player has beyond the first, plus `danger`
 //! percent of the level's own item level (its danger) for a shop in no town, plus the town's
-//! bonus (its `[town.restock]`, `content/town.rs`), of which a merchant's stake with their
+//! bonus (its `[town.restock]`, `content/town.rs`), of which the player's stake with the
 //! business partner gives `invest.step` for each `invest.per` gold, at most `invest.most`.
 //!
 //! The file is optional: without it no shop restocks, and generated stock is made at item level 1.
@@ -25,11 +25,11 @@ pub struct RestockRules {
     pub per_level: u32,
     /// Percent of the level's item level that a shop in no town adds.
     pub danger: u32,
-    /// A merchant's stake: `step` hundredths for each `per` gold, at most `most`.
+    /// The player's stake: `step` hundredths for each `per` gold, at most `most`.
     pub invest: InvestScale,
 }
 
-/// How a merchant's stake raises a town's restocking ([`RestockRules::invest`]).
+/// How the player's stake raises a town's restocking ([`RestockRules::invest`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestScale {

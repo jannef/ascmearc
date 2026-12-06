@@ -620,7 +620,7 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
 | A local area with ports of your own | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
 | Dump the whole content | `... content > content.txt` |
 | One line per generated level | `... sweep [--seeds 3] [--branches depths,fyrdelf] [--endless-depth 6] [--areas 0] [--talents treasure_hunter]` |
-| How long generation takes | `... sweep --time [--seeds 3] [--areas 300]` (build with `--release` for the targets' numbers) |
+| How long generation takes | `... sweep --time [--seeds 3] [--areas 300] [--area-size 120x120]` (build with `--release` for the targets' numbers) |
 | What a loot source finds | `... loot --level 12 [--source chest] [--rolls 1000] [--seed 1] [--talents treasure_hunter]` |
 
 - `dump` and `replay --create` take `--character dwarf,female,warrior` (starts as that
@@ -661,12 +661,13 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   stacks on the floor (magic, rare, unique), chests and what they hold, traps, lights, secret
   doors, special rooms, and an FNV-1a hash of the whole level's `Debug`, which moves with
   anything on it; `--areas N` adds N local areas of each campaign's overworld, spread evenly
-  over its explorable cells in row order; `--talents` gives the finder whose loot the levels
-  roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
+  over its explorable cells in row order; `--area-size WxH` makes those areas that size instead
+  of the game's 80 × 40 (`120x120`: the continuous world's square, docs/design/continuous-world.md
+  §3.1); `--talents` gives the finder whose loot the levels roll. `sweep --time` prints, instead of the lines, a Markdown table of how long the same
   generations took, one row per generator kind (`local area` for an overworld's square) and
   size: how many levels were made, the median and the worst time of the whole generation
   (every attempt, the loot, the population), and the attempts used, mean and most (16 is every
-  attempt; a row says how many failed, and the levels that could not be made are listed below
+  attempt, 2 a local area's; a row says how many failed, and the levels that could not be made are listed below
   it). Its first line says whether it is a release build. Times vary from run to run and
   machine to machine: compare a branch with `main` on one machine, a release build each; the
   targets and the weekly report are in docs/dev/mapgen.md ("Generation time"). `loot` rolls one
@@ -838,8 +839,8 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   (`docs/dev/piety.md`), `piety mynster 20 (heard), dark -6 (unheard)`, and for a ratfolk the craving's rows crossed
   (`docs/dev/craving.md`), `...; craving 1 threshold` (a surrendered character's with its base,
 `...; craving 0 thresholds from 120`); what an aristocrat's stipend holds, `stipend 412 gold: a fizzy pink
-  potion`; a merchant's stake with their partner in hundredths, its last week, and the weekly
-  bonus in basis points, `invest 98.24 gold, week 74260, bonus 0 bp`; the stat training marks
+  potion`; the player's stake with Factor Wulfrun in hundredths, its last week, and the weekly
+  bonus in basis points (the quests' and Shrewd investor's), `invest 98.24 gold, week 74260, bonus 0 bp`; the stat training marks
   with the price in force (the drop's for a negative pile), `stat marks St 120/160, To -30/75`;
   each known spell's rung of its roll's ladder with the score and the outside rungs, `fireball
   rung 2/4 (In 16; +1 Empower)`; the profane gifts held and each tier's pool, the gifts a draw

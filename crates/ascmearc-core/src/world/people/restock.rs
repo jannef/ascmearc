@@ -35,7 +35,7 @@ use crate::world::World;
 
 impl World {
     /// What town `town` adds to its shops' restocking now, in hundredths of an item level: each
-    /// quest its `[town.restock]` names that is done, and its share of a merchant's stake's bonus
+    /// quest its `[town.restock]` names that is done, and its share of the player's stake's bonus
     /// once its `after` quest is done.
     pub(crate) fn restock_bonus(&self, town: &TownDef) -> u32 {
         let Some(restock) = &town.restock else {

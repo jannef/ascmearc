@@ -81,6 +81,8 @@ you never choose them, they work by themselves as you fight. They have their own
     score is 1 or more, and gone at 0 or below.
   - They have no key of their own yet: `X` uses the one you used last again.
 - **[Charge](abilities.md#ability-charge)**, the [warrior](class-warrior.md)'s at level 1, rushes a foe you see.
+  Anyone else may [pick](talents-fighting.md#talent-charge) it with
+  [Strength](stats.md#stat-strength) and [Toughness](stats.md#stat-toughness) 13 or more.
   Aim it like a shot, at the creature. You run along the straight line to it, stop in the cell
   before it, and strike it once, as an ordinary [melee attack](combat.md).
   - It costs 1 [stamina](resources.md#resource-stamina), plus more for every cell you run, and each
@@ -100,8 +102,8 @@ you never choose them, they work by themselves as you fight. They have their own
   - Nobody you pass or leave behind gets a [free blow](stances.md#free-blows) at you on the way.
   - Someone you cannot see on the line stops you short, with no blow. A hidden trap goes off as
     you run over it and stops you there.
-  - Charge also gives the warrior their stamina pool from level 1.
-  - With [Whirling charge](class-warrior.md#talent-whirling-charge) (the warrior's at level 50), every
+  - With [Whirling charge](talents-fighting.md#talent-whirling-charge) (the warrior's at level 50,
+    and a pick for anyone who holds Charge), every
     hostile beside a cell you run into takes a [free blow](stances.md#free-blows) as you pass, in
     the order you pass them. Each is struck once a charge. The foe you charge at gets only the
     charge's own blow at the end. The blows cost no time and no stamina, and a foe that falls

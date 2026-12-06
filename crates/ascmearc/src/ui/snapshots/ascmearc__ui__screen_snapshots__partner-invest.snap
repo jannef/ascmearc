@@ -1,25 +1,26 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
- Your business partner says: "Ah, partner. Wool is up, tin is down, and the pass is open. One
- cannot ask for more. Your stake stands at 98 gold this week." Your 2 loaves of bread have --more--
+ Factor Wulfrun says: "The diggings didn't run dry. Something stopped the digging. Your stake
+ stands at 98 gold this week." Your 2 loaves of bread have rotted away.
 
 
 
 
 
 
-
-                  ┌─ The business partner ───────────────────────────────────────┐
+                  ┌─ Factor Wulfrun ─────────────────────────────────────────────┐
                   │                                                              │
-                  │ "Ah, partner. Wool is up, tin is down, and the pass is open. │
-                  │ One cannot ask for more. Your stake stands at 98 gold this   │
-                  │ week."                                                       │
+                  │ "The diggings didn't run dry. Something stopped the digging. │
+                  │ Your stake stands at 98 gold this week."                     │
                   │                                                              │
-                  │ > 1  Invest all your gold (24)                               │
-                  │   2  Withdraw everything (98 gold)                           │
+                  │ > 1  The old diggings                                        │
+                  │   2  Trade                                                   │
+                  │   3  Appraisals                                              │
+                  │   4  An appraisal of your goods (76 gold each)               │
+                  │   5  Invest all your gold (24)                               │
+                  │   6  Withdraw everything (98 gold)                           │
                   │                                                              │
-                  │ 1-2 or Enter  ask    Esc  leave                              │
+                  │ 1-6 or Enter  ask    Esc  leave                              │
                   └──────────────────────────────────────────────────────────────┘

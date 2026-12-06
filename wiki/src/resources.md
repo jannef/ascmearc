@@ -42,7 +42,7 @@ are paid in it too.
 
 Stamina is the fighter's breath: the pool that active weapon abilities are paid from (see
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
-[Charge](class-warrior.md#talent-charge), and the [ascetic's](class-ascetic.md#abilities) flurries
+[Charge](talents-fighting.md#talent-charge), and the [ascetic's](class-ascetic.md#abilities) flurries
 and open-hand arts. Every character holds it, full, from the start.
 [Creatures](creatures.md) never do.
 

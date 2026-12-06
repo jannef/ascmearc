@@ -393,7 +393,7 @@ pub struct WorldState {
     /// (`world/classes/stipend.rs`).
     #[serde(default, skip_serializing_if = "classes::stipend::Stipend::is_empty")]
     pub(crate) stipend: classes::stipend::Stipend,
-    /// A merchant's stake with their business partner (`world/classes/invest.rs`).
+    /// The player's stake with the business partner (`world/classes/invest.rs`).
     #[serde(default, skip_serializing_if = "classes::invest::Fund::is_empty")]
     pub(crate) fund: classes::invest::Fund,
     /// A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
@@ -1561,7 +1561,7 @@ impl World {
             self.give_back_flashes(flashes);
         }
         self.state.listening = None;
-        // A merchant's stake takes every week's return begun meanwhile (`invest.rs`).
+        // The player's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);
         if !self.run_over() {

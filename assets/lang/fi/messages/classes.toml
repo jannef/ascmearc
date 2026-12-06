@@ -75,7 +75,7 @@ shop_not_sanctuary = { text = "Tämä on kauppa, ei pyhäkkö.", of = "56456f" }
 short_of_breath_for_charge = { text = "Henkesi ei riitä niin pitkään rynnäkköön.", of = "220557" }
 sing_a = { text = "Laulat {song:acc}.", of = "fa91c6" }
 smite = { text = "Isket pyhällä vihalla!", of = "709f32" }
-stake_lost = { text = "Liikekumppanisi on kuollut, ja osuutesi on mennyttä.", of = "ea1a1b" }
+stake_lost = { text = "Osuutesi hoitaja on kuollut, ja osuutesi on mennyttä.", of = "6703dd" }
 stake_not_worth_that_much = { text = "Osuutesi ei ole niin arvokas.", of = "f2f423" }
 stands_in_way_of_charge = { text = "Jokin on rynnäkön tiellä.", of = "e85dad" }
 still_status = { text = "Olet yhä {status:nom}.", of = "931dc4" }

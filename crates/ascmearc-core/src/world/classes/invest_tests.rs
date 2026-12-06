@@ -1,7 +1,7 @@
-//! The merchant's investment (#1407; `world/classes/invest.rs`): the class ability from level 1, the
-//! partner in Cēaptūn only in a merchant's run (by race), the fees, the weekly return and its
-//! catching up over long time, the quests' bonus, the partner's death, a save, and a replay. The
-//! expected yearly return is a balance probe (`xtask/src/balance/classes.rs`), not a test.
+//! Investing with Factor Wulfrun (#1407, #3041; `world/classes/invest.rs`): open to everyone, the
+//! fees, the weekly return and its catching up over long time, the quests' bonus, the merchant's
+//! Shrewd investor, Wulfrun's death, a save, and a replay. The expected yearly return is a
+//! balance probe (`xtask/src/balance/classes.rs`), not a test.
 
 use super::invest::{self, Fund, WEEK};
 use crate::action::parse_actions;
@@ -10,9 +10,8 @@ use crate::replay::Replay;
 use crate::test_support::{CONTENT, last_text as last, run as act, texts};
 use crate::world::*;
 
-/// The partner's desk in Wulfrun's office, and the cell west of it.
-const DESK: Pos = Pos::new(75, 23);
-const BESIDE: Pos = Pos::new(74, 23);
+/// The cell west of Factor Wulfrun in her office.
+const BESIDE: Pos = Pos::new(71, 26);
 
 /// A run in Cēaptūn as `character`, with its kit.
 fn run(character: &str) -> World {
@@ -21,10 +20,10 @@ fn run(character: &str) -> World {
         .expect("a run in Cēaptūn")
 }
 
-/// What the partner said last.
+/// What Wulfrun said last.
 fn spoke(world: &World) -> String {
     (texts(world).into_iter().rev())
-        .find(|m| m.starts_with("Your business partner says: "))
+        .find(|m| m.starts_with("Factor Wulfrun says: "))
         .unwrap_or_default()
 }
 
@@ -55,9 +54,9 @@ fn give_gold(world: &mut World, n: u32) {
     crate::object::add_to_inventory(world.state.inventory_mut(), Stack::new(coin, n), &content);
 }
 
-/// A merchant beside their partner with 2000 gold more.
+/// A warrior (no Shrewd investor) beside Wulfrun with 2000 gold more.
 fn at_the_desk() -> World {
-    let mut w = run("human,female,merchant");
+    let mut w = run("human,female,warrior");
     give_gold(&mut w, 2000);
     put_player(&mut w, BESIDE);
     w
@@ -65,7 +64,10 @@ fn at_the_desk() -> World {
 
 fn topic_ids(world: &World) -> Vec<String> {
     let id = partner(world).expect("a partner").id;
-    world.topics(id).into_iter().map(|t| t.id).collect()
+    (world.topics(id).into_iter())
+        .map(|t| t.id)
+        .filter(|t| t.starts_with("invest_") || t.starts_with("withdraw_"))
+        .collect()
 }
 
 /// Sets the quest records: each quest done once.
@@ -78,28 +80,39 @@ fn done(world: &mut World, quests: &[&str]) {
 }
 
 #[test]
-fn a_merchant_has_invest_and_a_partner_of_their_race_and_no_one_else() {
-    for (character, npc) in [
-        ("human,male,merchant", "partner"),
-        ("half_orc,other,merchant", "partner"),
-        ("dwarf,female,merchant", "partner_dwarf"),
-        ("gnome,male,merchant", "partner_halfling"),
-        ("kobold,female,merchant", "partner_goblin"),
-        ("drow,male,merchant", "partner_drow"),
-    ] {
-        let w = run(character);
-        assert!(w.state.player().talents.has("invest"), "{character}");
-        let p = partner(&w).unwrap_or_else(|| panic!("{character}: a partner"));
-        assert_eq!(p.npc.as_deref(), Some(npc), "{character}");
-        assert_eq!(p.pos, DESK);
-        assert_eq!(w.called(p), "your business partner");
-    }
-    // An aristocrat has their servant and no partner; a warrior neither.
-    let w = run("human,male,aristocrat");
-    assert!(partner(&w).is_none());
-    assert!(!w.state.player().talents.has("invest"));
-    let w = run("human,male,warrior");
-    assert!(partner(&w).is_none());
+fn anyone_is_offered_the_invest_step_by_wulfrun() {
+    let mut w = run("human,male,warrior");
+    let id = w.state.player;
+    w.state.actors.get_mut(&id).expect("player").talents = Default::default();
+    give_gold(&mut w, 100);
+    put_player(&mut w, BESIDE);
+    assert!(topic_ids(&w).contains(&"invest_100".to_string()));
+}
+
+#[test]
+fn shrewd_investor_adds_its_basis_points_to_every_week() {
+    let rules = CONTENT.invest().expect("rules").clone();
+    let book = CONTENT.talents();
+    let shrewd = (book
+        .get(book.id("invest").expect("Shrewd investor"))
+        .effects
+        .iter())
+    .find_map(|e| match e {
+        crate::content::TalentEffect::Fortune(crate::talent::FortuneEffect::InvestReturn {
+            value,
+        }) => Some(*value),
+        _ => None,
+    })
+    .expect("an invest_return effect");
+    let mut w = run("human,female,merchant");
+    give_gold(&mut w, 1000);
+    put_player(&mut w, BESIDE);
+    act(&mut w, "ask:E:invest_1000");
+    let start = w.state.fund.clone();
+    act(&mut w, &format!("skip:{WEEK}s"));
+    let roll = invest::week_return(&rules, w.state.seed, start.week + 1, 0) - rules.base;
+    let bp = rules.base + shrewd + w.invest_bonus() + roll;
+    assert_eq!(w.state.fund.cents, invest::grown(start.cents, bp));
 }
 
 #[test]
@@ -108,7 +121,7 @@ fn chatting_tells_the_worth_and_lists_the_deals() {
     act(&mut w, "chat:E");
     let line = spoke(&w);
     assert!(
-        line.starts_with("Your business partner says: \"") && line.contains("Idle gold"),
+        line.starts_with("Factor Wulfrun says: \"") && line.contains("Idle gold"),
         "{line}"
     );
     let carried = gold(&w);

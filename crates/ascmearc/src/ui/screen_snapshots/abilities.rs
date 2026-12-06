@@ -73,6 +73,15 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
+    // A warrior made Fury-hearted (#3000): Rage, which only the gift gives, under Profane.
+    abilities_menu_fury_hearted: Case {
+        name: "abilities-menu-fury-hearted",
+        character: Some("human,male,warrior"),
+        kit: true,
+        actions: "gift:fury_hearted",
+        screen: Some("abilities"),
+        ..BASE
+    },
     // A wizard at level 4: Knock among the class abilities, asking for a
     // direction, paid in mana.
     abilities_menu_knock: Case {

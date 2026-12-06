@@ -99,7 +99,7 @@ pub enum TopicName {
     Side(Phrase),
     /// Refusing them: "Refuse Mistress Stormwell".
     Refuse(Phrase),
-    /// Investing this much gold with a merchant's partner (`world/classes/invest.rs`).
+    /// Investing this much gold with a business partner (`world/classes/invest.rs`).
     Invest(u32),
     /// Investing all the gold carried, this much.
     InvestAll(u32),
@@ -317,7 +317,7 @@ impl World {
         if let Some(spent) = self.servant_chat(id, dialogue, events) {
             return spent;
         }
-        // A merchant's business partner says what the stake is worth (`invest.rs`).
+        // A business partner says what the stake is worth (`invest.rs`).
         if let Some(spent) = self.partner_chat(id, dialogue, events) {
             return spent;
         }
@@ -325,10 +325,22 @@ impl World {
         if let Some(spent) = self.patron_chat(id, dialogue, events) {
             return spent;
         }
-        let actor = &self.state.actors[&id];
+        let talk = self.state.actors[&id].talk;
+        let line = self.opening(id, dialogue);
+        self.answer(id, line, None, events);
+        self.train_stat(StatUse::Chat);
+        if !talk.met {
+            self.train_stat(StatUse::Greeted);
+        }
+        Spent::Turn(price)
+    }
+
+    /// The line creature `id`, speaking `dialogue`, opens a chat with, counted as said: its
+    /// greeting the first time, else a one-liner; a cold greeting instead while it scorns the
+    /// player for their alignment.
+    pub(in crate::world) fn opening(&mut self, id: ActorId, dialogue: DialogueId) -> Arg {
         let d = self.content.dialogue(dialogue);
-        let talk = actor.talk;
-        // Someone who scorns the player for their alignment greets them coldly instead.
+        let talk = self.state.actors[&id].talk;
         let cold = self.cold_greeting(id, d, talk.said);
         let line = match (cold, &d.greet) {
             (Some(cold), _) => cold,
@@ -336,18 +348,14 @@ impl World {
             _ => self.one_liner(id, d, talk.said),
         };
         let line = self.said(id, line);
+        let counted = talk.met || d.greet.is_none();
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            if actor.talk.met || d.greet.is_none() {
+            if counted {
                 actor.talk.said += 1;
             }
             actor.talk.met = true;
         }
-        self.answer(id, line, None, events);
-        self.train_stat(StatUse::Chat);
-        if !talk.met {
-            self.train_stat(StatUse::Greeted);
-        }
-        Spent::Turn(price)
+        line
     }
 
     /// Asks the creature in `dir` about `topic` (see the module docs; quest topics are answered

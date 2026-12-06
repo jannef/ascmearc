@@ -550,13 +550,14 @@ The per-turn work of a frozen chunk is zero; of a stored chunk, zero.
   makes it itself, then draws its contents. State is the same either way, so replays agree. On
   the web, one thread: terrain and contents of one chunk on that action.
 - **A crossing's worst case**: an action that commits a chunk whose terrain is not ready makes it:
-  12 ms natively at today's median, about 30 ms on the web (2.5 × native, assumed until O8
-  measures the web build), and bounded by O8's worst-case term (§8.6).
+  10.3 ms natively at O8's median, about 17.5 ms on the web (1.7 × native, measured by O8 in
+  #3027: a wasm build with the web profile, run in Node's V8, 1,800 squares at 120 × 120;
+  worst 38–49 ms on the web, 23–27 ms natively), and bounded by O8's worst-case term (§8.6).
 - **Arrival** (a stair, a fall, a portal, the start, or `>` from the map onto the walk): the 9
   focus chunks are made or thawed at once and the 16 of the ring queued. Underground that is a
   dungeon floor and eight rock chunks (rock is a fill and veins, far cheaper than a square). On
-  the surface, 9 squares: about 110 ms natively (9 × 12.15 ms) and about 270 ms on the web,
-  the price of a stair today. The gate measures it (the `arrive` row, §8.6).
+  the surface, 9 squares: about 95 ms natively (9 × 10.3 ms, O8's median) and about 160 ms on
+  the web (9 × 17.5 ms), the price of a stair today. The gate measures it (the `arrive` row, §8.6).
 
 ### 8.4 Memory and residency
 

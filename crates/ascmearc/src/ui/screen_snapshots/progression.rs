@@ -62,7 +62,7 @@ cases! {
         character: Some("human,male,warrior"),
         actions: "xp:461 advance:athletics*6",
         // Skill focus's letter on the talent list.
-        keys: Some("r"),
+        keys: Some("s"),
         size: (100, 40),
         ..BASE
     },

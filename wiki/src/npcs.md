@@ -25,7 +25,7 @@ business, talk when you talk to them, and now and then mutter to themselves. In
 - **[Reeve Leofric](creatures.md#creature-reeve)**, who keeps the town's peace and its coin, at
   home south of the square. Ask him about the duke, and he tells you why the march has a reeve;
 - **[Factor Wulfrun](creatures.md#creature-mine-factor)**, in her office. She bought and sold the
-  ore of mines that have now gone quiet.
+  ore of mines that have now gone quiet. Now she [invests](shops.md#investing) anyone's gold.
 
 The people of the town are known by their names: `Sister Hild says: "…"`. They belong to the
 **peaceful folk** (see [Creatures](creatures.md#factions)) and never fight, not even if you attack
