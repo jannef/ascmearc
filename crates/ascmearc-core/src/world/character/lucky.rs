@@ -43,6 +43,8 @@ impl World {
             status: e.status,
             began: false,
         }));
+        // A form burned away gives back their own body (`world/health/form.rs`).
+        self.reshape(player, None);
         let me = self.player_mut();
         me.hp = me.max_hp(&content);
         self.settle_stance(player);

@@ -1503,7 +1503,8 @@ pub(super) fn creature_species(content: &Content) -> String {
 
 /// How a creature type's species table is derived (`data/rules/polymorph.toml` `[derive]`), in
 /// words for the sentences on Creatures in numbers: `stats` (what a stat adjustment is), `hp`
-/// (the share of the type's hit points, capitalised: it opens a sentence), and `mana`.
+/// (the share of the type's hit points, capitalised: it opens a sentence), and `mana`; and
+/// `beast`, what a beast's body cannot do (`[beast] blocks`, in their order), for Forms.
 pub(super) fn creature_species_rules(content: &Content) -> String {
     let rules = content
         .species_rules()
@@ -1525,6 +1526,7 @@ pub(super) fn creature_species_rules(content: &Content) -> String {
         ("stats", stats),
         ("hp", capital(&share(rules.hp_percent))),
         ("mana", share(rules.mana_percent)),
+        ("beast", beast_blocks(content)),
     ] {
         let _ = writeln!(
             out,
@@ -1532,6 +1534,18 @@ pub(super) fn creature_species_rules(content: &Content) -> String {
         );
     }
     out
+}
+
+/// What a beast's body cannot do, in words: "read, cast spells, and talk".
+fn beast_blocks(content: &Content) -> String {
+    let words: Vec<String> = (content.beast_blocks().iter())
+        .map(|kind| ascmearc_core::messages::english_msg(content, &kind.doing().into()))
+        .collect();
+    match words.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{}, and {last}", rest.join(", ")),
+        None => "nothing".into(),
+    }
 }
 
 /// The creatures with a craft for surprise, by name: their Stealth with the Hide (and Quiet) it

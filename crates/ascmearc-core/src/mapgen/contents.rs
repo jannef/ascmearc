@@ -1,0 +1,200 @@
+//! A generated level made in two parts (docs/design/continuous-world.md §3.2):
+//!
+//! - its **terrain** ([`Terrain`], [`super::terrain`]): the cells, features, stamped vaults and
+//!   their creatures, stairs, rooms, traps, secrets, and veins, from the seed and the place
+//!   alone, so a worker may make it ahead and a store may make it again. Of the run it reads
+//!   only a [`Shape`]: what a floor remade on every visit asks (a Pit's, an endless branch's,
+//!   which stay outside any world); every other level is the same for any shape.
+//! - its **contents** ([`contents`]): the loot, the initial population, the dens and hoards, the
+//!   chests, its creatures' gear, drawn from the run's [`Visit`] as it stands when the level is
+//!   committed. Two levels committed one after the other: the second sees the first's unique as
+//!   met. Each part draws from streams of its own, so the level is the one a single call made.
+
+use super::{
+    Floor, Loot, Palette, Visit, chest, den, floor_plan, hidden_cave, hoard, place_loot,
+    population, room_loot, treasury,
+};
+use crate::content::{Content, LevelTemplate, Spawning};
+use crate::geom::Pos;
+use crate::grid::Grid;
+use crate::magic::LootCell;
+
+/// What of the run a level's terrain reads: the player's level, where a player-scaled danger
+/// picks its vaults and veins, and whether the floor's layer boss is slain (no lair; a sealed
+/// Pit's hall without its warden). [`Shape::default`] for a level made ahead of the run.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Shape {
+    pub player_level: u8,
+    pub boss_slain: bool,
+}
+
+impl Shape {
+    /// The shape level `id` takes for the player `visit` describes.
+    pub fn of(content: &Content, id: &str, visit: &Visit) -> Self {
+        let boss = (content.branch_level(id)).and_then(|(def, depth)| def.boss_at(depth));
+        let slain = |b: &crate::content::LayerBoss| {
+            let id = &content.creature(b.creature).id;
+            visit.slain.is_some_and(|s| s.contains(id))
+        };
+        Shape {
+            player_level: visit.player_level,
+            boss_slain: boss.is_some_and(slain),
+        }
+    }
+}
+
+/// A generated level's terrain, before its contents are drawn ([`contents`]).
+pub struct Terrain {
+    seed: u64,
+    template: LevelTemplate,
+    /// Its vaults' and ruins' loot cells, rolled with the contents.
+    loot: Vec<(Pos, LootCell)>,
+    /// A branch floor's: what its contents are laid by.
+    floor: Option<Kept>,
+}
+
+/// What a branch floor's contents need of its making.
+struct Kept {
+    pal: Palette,
+    /// Its vaults' cells.
+    stamped: Grid<bool>,
+    hollows: Option<hidden_cave::Hollows>,
+}
+
+impl std::fmt::Debug for Terrain {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Terrain")
+            .field("id", &self.template.id)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Terrain {
+    /// A local area's terrain.
+    pub(super) fn local(seed: u64, template: LevelTemplate, loot: Vec<(Pos, LootCell)>) -> Self {
+        Self {
+            seed,
+            template,
+            loot,
+            floor: None,
+        }
+    }
+
+    /// A branch floor's terrain.
+    pub(super) fn floor(
+        seed: u64,
+        template: LevelTemplate,
+        loot: Vec<(Pos, LootCell)>,
+        (pal, stamped, hollows): (Palette, Grid<bool>, Option<hidden_cave::Hollows>),
+    ) -> Self {
+        let kept = Kept {
+            pal,
+            stamped,
+            hollows,
+        };
+        Self {
+            seed,
+            template,
+            loot,
+            floor: Some(kept),
+        }
+    }
+
+    /// The level's id.
+    pub fn id(&self) -> &str {
+        &self.template.id
+    }
+
+    /// The level as its terrain has it: no loot, no population yet.
+    pub fn template(&self) -> &LevelTemplate {
+        &self.template
+    }
+}
+
+/// The level `terrain` is, its contents drawn for the player `visit` describes: what is committed
+/// to the run (the module docs).
+pub fn contents(content: &Content, terrain: Terrain, visit: &Visit) -> LevelTemplate {
+    let Terrain {
+        seed,
+        mut template,
+        loot: cells,
+        floor,
+    } = terrain;
+    match floor {
+        Some(kept) => fill_floor(content, (seed, &mut template), &cells, kept, visit),
+        None => {
+            let mut loot = Loot::new(seed, &template.id, visit);
+            place_loot(&mut template, content, &mut loot, &cells, (None, visit));
+        }
+    }
+    crate::gear::arm(&mut template, content, seed);
+    crate::animated::arm(&mut template, content, seed);
+    template
+}
+
+/// A branch floor's contents, each from its own stream (`mapgen/mod.rs`'s module docs, step 5).
+fn fill_floor(
+    content: &Content,
+    (seed, template): (u64, &mut LevelTemplate),
+    cells: &[(Pos, LootCell)],
+    kept: Kept,
+    visit: &Visit,
+) {
+    let id = template.id.clone();
+    let Some((_, _, plan)) = floor_plan(content, seed, &id) else {
+        return;
+    };
+    let Kept {
+        pal,
+        stamped,
+        mut hollows,
+    } = kept;
+    let floor = Floor {
+        terrain: pal.floor,
+        count: plan.loot,
+        purse: plan.purse,
+    };
+    let mut loot = Loot::new(seed, &id, visit);
+    place_loot(template, content, &mut loot, cells, (Some(floor), visit));
+    let monsters = std::mem::take(&mut template.monsters);
+    if let Some((rule, depth, spawning)) = content.spawning(&id) {
+        let danger = rule.at(depth, visit.player_level);
+        // The odds of this floor's own draws: its depth's `dread_one_in`.
+        let odds = (content.draw_odds_at(&id)).unwrap_or(spawning.odds);
+        let spawning = &Spawning {
+            odds,
+            ..spawning.clone()
+        };
+        population::populate(
+            template,
+            content,
+            seed,
+            (pal, danger, spawning),
+            (visit, &monsters, &stamped),
+        );
+        let fill = (pal, danger, spawning);
+        den::fill(template, content, seed, fill, (visit, &mut loot));
+        hoard::fill(template, content, (pal, danger), (visit, &mut loot));
+    }
+    population::leave_unborne(template, content, &monsters);
+    room_loot::fill(template, content, pal, &mut loot);
+    if let Some(hollows) = &mut hollows {
+        hidden_cave::fill_loot(template, content, hollows, (&mut loot, visit));
+        let danger = content.floor_danger(&id, visit.player_level);
+        hidden_cave::fill_dead(template, content, hollows, danger);
+    }
+    let taken = &mut loot.taken;
+    chest::fill_vaults(template, content, (seed, visit), taken);
+    chest::fill(
+        template,
+        content,
+        (seed, visit, taken),
+        (pal, plan),
+        &stamped,
+    );
+    treasury::fill(template, content, (seed, visit, taken), (pal, plan));
+    if let Some(hollows) = &mut hollows {
+        let fill = (visit, &mut *taken);
+        hidden_cave::fill_treasure(template, content, hollows, fill, (pal, plan));
+    }
+}

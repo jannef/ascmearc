@@ -392,7 +392,7 @@ impl World {
         let Some(rotten) = content.hunger().map(|h| &h.rotten) else {
             return;
         };
-        let race = self.state.race_of(&content, self.state.player());
+        let race = self.state.species_of(&content, self.state.player());
         // Deep roots (a Wood-born's pick) eats it as such a race does.
         let rooted = self.state.player().talent_mods(&content).hunger.eats_rotten;
         if rooted || race.is_some_and(|r| r.eats_rotten) {

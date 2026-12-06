@@ -18,6 +18,9 @@ break_free_of = "You break free of {who:the}."
 # `who`: a creature the player sees, free of what held it or the web it was caught in.
 breaks_free = "{who:The} breaks free."
 cannot_consume = "You cannot consume {what:a}."
+# `doing`: what the action is ("reading"); `body`: the creature type whose body the player has
+# (a beast's, `world/health/form.rs`).
+cannot_in_body = "You cannot {doing:bare} as {body:a}."
 cannot_smoke = "You cannot smoke that."
 # `doing`: what the action is ("reading"); `status`: the status that blocks it, by its name.
 cannot_while = "You cannot {doing:bare} while {status:bare}."

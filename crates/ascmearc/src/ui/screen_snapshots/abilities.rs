@@ -290,8 +290,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A druid past Pack leader (#839) who has called two wolves: the calls among the spells,
-    // "2 called" with Pack leader's one more, and the Allies group's orders. The herbs the calls
+    // A druid at the top level (#839) who has called a wolf: the calls among the spells,
+    // "1 called", and the Allies group's orders. The herbs the calls
     // use up (#2825): the kit's 3 glowcaps and 6 wished.
     abilities_menu_druid_calls: Case {
         name: "abilities-menu-druid-calls",

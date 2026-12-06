@@ -182,17 +182,16 @@ own refusals (unknown, silenced, too little mana):
    ("You cannot lead more than this.").
 2. Paid, `[spell.cast] message` said, `[spell.cast] noise` at the caster.
 3. This spell's calls alive (`calls_of`: on any level and in the retinue, by
-   `AllySource::Summoned { spell: Some(id) }`) at its `most` + `ally_mod`'s `most` (the owner's
+   `AllySource::Summoned { spell: Some(id) }`) at its `most` (the owner's
    Q8: per spell; the global cap is data alone): the **oldest** (lowest id) give way until one
    more fits, departing as a lapsed one does here (`ally_departs`), removed silently elsewhere.
-4. The count: the cast's roll (its rung, the dice hooks, rerolls) + `ally_mod`'s `count`, at
+4. The count: the cast's roll (its rung, the dice hooks, rerolls), at
    least 1, held to the spell's room, the global cap's, and the free cells (recomputed after the
    giving way).
 5. Each: `World::summon_draw(pool, &AllyMods::summon_bias)` (`world/creatures/summon.rs`, shared with
    the enemy summoner, which passes no bias: one `below(pool.len())` as before), then
    `make_ally` on the next cell, `AllySource::Summoned { spell: Some(id) }`, `until` = now + the
-   cast's degrees (minutes) × (100 + `ally_mod`'s `duration_percent`) % (rounded down, at least
-   1), or `None` with `ally_mod`'s `lasting`. `Actor::summoner` stays unset (the master is the
+   cast's degrees (minutes, at least 1). `Actor::summoner` stays unset (the master is the
    ally's own field).
 6. Said: "Two wolves come to your call." (`few`, by type, `and_list`); landed on the player
    (`spell_landed`), a success as any cast; a self spell trains no style.
@@ -207,14 +206,10 @@ gives one yet; an item affix would feed the same list.
 nothing: `fight.rs::creature_dies` returns before `remains`, loot, the corpse, and a cursed
 room's rising; blood is spilled as any.
 
-`AllyEffect::AllyMod` gains `count`, `duration_percent`, `lasting`, `most` (`AllyMods`, summed;
-`lasting` any), read only in `cast_summon`; the wiki's talent text says each.
-
 Tests: `world/magic/summon_spell_tests.rs` on the built-in content's buffs and hexes hall with fixture
 spells (rats; a rat or a bat) and talents: the call beside the caster on their side with its
 `until`, the words and the noise; the oldest giving way past `most`; the clock; the refusals
-(the global cap, with and without one giving way; the overworld) costing nothing; `ally_mod`'s
-four reads; the bias (never a rat); a slain call leaving nothing; the load
+(the global cap, with and without one giving way; the overworld) costing nothing; the bias (never a rat); a slain call leaving nothing; the load
 checks; a save round trip and determinism.
 
 ## The druid's calls (D1, #839)
@@ -223,7 +218,7 @@ The first shipped summon spells, conjuration (enchantment until #3018), each `co
 of each at once), five minutes, `degrees = "presence 14 8, 18 12, 22 16"`, a scroll each, a
 difficulty above their tier's (the owner's Q7: hard to learn; the spell difficulty design §4,
 which retired `study_difficulty` and gave them `mana` to keep their cost), and no count ladder (with a cap of
-one a bigger roll would only be shown, never come; Pack leader's `count` is the more):
+one a bigger roll would only be shown, never come):
 
 | Spell | Difficulty | Pool | `mana` | Druid level |
 |---|---:|---|---:|---:|
@@ -231,12 +226,11 @@ one a bigger roll would only be shown, never come; Pack leader's `count` is the 
 | `call_of_the_forest` | 30 | `bear` | 20 | 25 |
 | `call_the_elements` | 40 | `greater_earth_elemental`, `greater_water_elemental`, `greater_air_elemental`, `greater_fire_elemental` (one drawn) | 35 | 40 |
 
-The druid's abilities raise them, class talents with `ally_mod`: **Pack leader** (32; `count =
-1, most = 1, duration_percent = 50`: two of each, a call brings both, half again as long) and
-**Lord of the wild** (60; `lasting = true, most = 1`: three of each, until slain). The global
-cap (`[allies] most`, 8) is data alone. The beasts: `docs/dev/creatures/beasts.md`. The menu's
-and the `spells` dump's count (`spell_words.rs`) adds `ally_mod`'s `count` as the cast does
-(`2 called` with Pack leader); a fixed roll is said as its number (`1 called`, not `+1`).
+Nothing raises them: the owner took out Pack leader and Lord of the wild (#3020,
+`docs/design/class-druid.md` §2.2). The global cap (`[allies] most`, 8) is data alone. The
+beasts: `docs/dev/creatures/beasts.md`. The menu's and the `spells` dump's count
+(`spell_words.rs`) is the cast's roll; a fixed roll is said as its number (`1 called`, not
+`+1`).
 
 **Fights**: `fight::End::Yours` is an ally of the player's they see, its phrase theirs
 (`World::phrase_of`): "Your wolf bites the
@@ -334,10 +328,9 @@ Rouse the dead (`world/magic/corpse_spell.rs`, `docs/dev/spells.md` "Spells aime
 spell with `effect.rise` in place of `effect.summon`. A serving one is made by `World::make_ally`
 with `AllySource::Summoned { spell }`, so it follows, takes orders, pays kills, and leaves nothing,
 as a call does; `calls_of` and `gives_way` (`summon_spell.rs`) are its `most`, `[allies] most` its
-cap, `ally_mod`'s `most`, `duration_percent`, and `lasting` read as there (`count` not). One that
+cap, its time the cast's minutes. One that
 rises berserk is **not** an ally: `Actor::ally` is `None`, its `faction_override` is
-`berserk_faction`, and `Actor::risen` holds its clock (`duration_percent` counted, `lasting` not:
-it always ends), read by `allies_lapse` and at `fight.rs::creature_dies`'s early return. It counts
+`berserk_faction`, and `Actor::risen` holds its clock (it always ends), read by `allies_lapse` and at `fight.rs::creature_dies`'s early return. It counts
 toward neither `most` nor the cap, nor toward `hostiles_here` (a level's population). The dev
 `actors` layer says `; risen, faction berserk, 9 min`.
 
@@ -384,7 +377,7 @@ the base its `degrees` ladder grows, `SpellData::base_degrees`).
    orders reach it, its kills credit the player (`ally_share`), the friendly mark, look mode's
    "Your kobold", and the dumps (`(charmed, 5 min; follow)`, JSON `source` `"charmed"`) follow
    with no branch. Its `Mind`, gear, statuses, and hit points stay as they were. Said: "The kobold
-   takes you for a friend." (`message`). `ally_mod`'s summon fields are not read.
+   takes you for a friend." (`message`).
 3. **The end**, `World::charm_ends`: `faction_override` put back, `ally` cleared, where it
    stands. A charmed summoner's calls (the plain enemy summoning, `summon.rs`, from the ally
    arm's `fight`) took the player's faction from it: every actor it summoned still on that

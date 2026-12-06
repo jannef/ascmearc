@@ -1053,6 +1053,22 @@ mod tests {
         assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
     }
 
+    /// In another body (a form, docs/design/polymorph.md) the player is still "you".
+    #[test]
+    fn look_at_self_in_form_says_you() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "data/status/990-bear_form.toml",
+            "[[status]]\nid = \"bear_form\"\nname = \"Bear-shaped\"\nmax = 1\neases = 60\n\
+             form = \"bear\"\n",
+        );
+        let content = Arc::new(Content::load(&files).expect("content"));
+        let mut w = World::new(content, "showcase", None).expect("world");
+        run(&mut w, "afflict:bear_form");
+        let me = w.player_pos();
+        assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
+    }
+
     #[test]
     fn a_wall_is_named() {
         let w = world();

@@ -1,7 +1,7 @@
 # The druid's Call the elements (#839): a greater elemental
 # comes to the caster's side for a few minutes, of the element the wild chooses (one draw from
-# the pool: earth, water, air, or fire; the owner's Q9 of #828). One at a time: Pack leader and
-# Lord of the wild raise the druid's cap. Very hard to learn from its scroll (the owner's Q7).
+# the pool: earth, water, air, or fire; the owner's Q9 of #828). One at a time. Very hard to
+# learn from its scroll (the owner's Q7).
 [[spell]]
 id = "call_the_elements"
 name = "Call the elements"

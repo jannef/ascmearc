@@ -78,6 +78,7 @@
 - [Status effects](status-effects.md)
   - [Buffs, hexes, and cooldowns](buffs.md)
   - [Every status effect](status-list.md)
+  - [Taking another shape](polymorph.md)
   - [Held](held.md)
   - [Diseases](diseases.md)
 - [Hunger](hunger.md)

@@ -17,6 +17,24 @@ damage_type }` (Brand's `branded_blade`): `Effects::blows`, docs/dev/equipment.m
 `World::tread` the ice holds its bearer at once, with no draw, and `World::shock` skips the cell
 it stands on, so no plunge (`fall_in`) ever comes of it.
 
+**Forms** (docs/design/polymorph.md §1, `world/health/form.rs`, `world/health/form_tests.rs`). A
+status's `form` names a creature type (resolved after the creatures load, `content/form.rs`,
+which refuses `stairs` in a form's `blocks`). As one begins (`World::afflict`) and ends
+(`World::ended`), `World::reshape` sets `Actor::creature` to the body (the form begun last while it
+is held, then another held form, the last in status order, else the true type) and
+`Actor::underneath` to the true type, the form status, and `shift`: per stat, the form's
+`Content::species` adjustment less the actor's own (`WorldState::species_of`: the player's race,
+else its true type's), dice at their average rounded half up. `Actor::stats_with` adds the shift,
+so only the effective scores move: the stored ones, `raised_stats`, and `World::level_hp` stay the
+actor's own. Hit points keep their share of the maximum both ways. Readers of the body follow
+`Actor::creature`; `Actor::faction` and `Actor::nature` read `Actor::true_type`, and so does
+`ate_corpse`. `WorldState::race_of` answers with the form's table for the player in a form (size,
+carry, resistances, hide, light-blindness), and `WorldState::base_vision` with its eyes, below a
+talent's; hunger's rotten food, the pipe, and race recipes read `species_of`. A body whose type is
+not `sapient` (`content::SAPIENT`; the player's own type is) cannot take `[beast] blocks` of
+`data/rules/polymorph.toml`: `World::refuse_in_body`, asked first in `refuse_blocked`.
+`Underneath` is left out of saves while `None`.
+
 Status effects and healing (M24, #138; **diseases, #139,
 build on this**): statuses are data, `data/status/` (`content/status.rs`: `StatusDef` with
 `seen`, `max`, `stacking`, `tick`/`damage`, `eases`, `regen`, `penalty`, `wound`, `cured_by`,

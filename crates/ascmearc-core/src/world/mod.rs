@@ -208,6 +208,7 @@ pub(crate) use faith::sacrifice::offerings_lie;
 pub use fixtures::curse::{Rising, rise_candidates, rises_as};
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use fixtures::mirrors::Image;
+pub use health::form::Underneath;
 pub(crate) use health::heal::allies_beside;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
@@ -515,12 +516,15 @@ impl WorldState {
         &self.levels[&self.current_level]
     }
 
-    /// The race of `actor`: the player's when the run has a character; `None` for anyone else,
-    /// who goes by its creature type.
+    /// The racial table of `actor`'s body: the player's race when the run has a character, or
+    /// in a form the form's (`world/health/form.rs`); `None` for anyone else, who goes by its
+    /// body's creature type. What stays their own species' reads [`WorldState::species_of`].
     pub(crate) fn race_of<'c>(&self, content: &'c Content, actor: &Actor) -> Option<&'c RaceDef> {
-        (self.character.as_ref())
-            .filter(|_| actor.kind == ActorKind::Player)
-            .and_then(|c| c.spec.race(content).ok())
+        let player = self.character.is_some() && actor.kind == ActorKind::Player;
+        match &actor.underneath {
+            Some(_) if player => content.species(crate::content::Species::Type(actor.creature)),
+            _ => self.species_of(content, actor).filter(|_| player),
+        }
     }
 
     /// What `actor` carries against what it can: the player by their race's
@@ -1000,6 +1004,7 @@ impl World {
             key: PLAYER_KEY.into(),
             kind: ActorKind::Player,
             creature: player_creature,
+            underneath: None,
             level: start.id.clone(),
             pos: player_pos,
             patrol: None,

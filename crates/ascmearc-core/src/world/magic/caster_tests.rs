@@ -191,10 +191,8 @@ fn every_caster_has_its_table_by_level_sixty() {
                 "Gale",
                 "Call of the forest",
                 "Cloudburst",
-                "Pack leader",
                 "Call the elements",
                 "Flame and frost",
-                "Lord of the wild",
             ],
         ),
         (
@@ -615,12 +613,7 @@ fn the_cap_on_the_called_is_each_calls_own() {
 }
 
 #[test]
-fn pack_leader_brings_two_wolves_from_one_call() {
-    assert_eq!(of_kind(&called(32), "wolf"), 2);
-}
-
-#[test]
-fn the_elements_called_with_pack_leader_are_two_greater_elementals() {
+fn a_call_of_the_elements_brings_one_elemental() {
     // Of the elements the wild chooses.
     let mut w = world("druid");
     reach(&mut w, 40);
@@ -630,20 +623,7 @@ fn the_elements_called_with_pack_leader_are_two_greater_elementals() {
     let elementals = (pack(&w).into_iter())
         .filter(|a| w.content().has_tag(a.creature, "elemental"))
         .count();
-    assert_eq!(elementals, 2);
-}
-
-#[test]
-fn lord_of_the_wild_keeps_one_more_and_they_stay_until_slain() {
-    // Pack leader's two a call, and three kept of two calls.
-    let mut w = called(60);
-    w.player_mut().mana = 100;
-    run(&mut w, "use:call_of_the_wild");
-    assert_eq!(of_kind(&w, "wolf"), 3);
-    assert!(
-        (pack(&w).iter()).any(|a| a.ally.as_ref().is_some_and(|x| x.until.is_none())),
-        "a lasting call"
-    );
+    assert_eq!(elementals, 1);
 }
 
 #[test]

@@ -40,7 +40,7 @@ impl World {
             self.say(msg::health::CANNOT_SMOKE);
             return Spent::Nothing;
         };
-        let race = self.state.race_of(&content, self.state.player());
+        let race = self.state.species_of(&content, self.state.player());
         if race.is_none_or(|r| r.id != rules.race) {
             let smoker = Phrase::id(format!("race:{}", rules.race));
             self.say(Msg::new(msg::health::PIPE_NOT_YOURS).role("smoker", smoker));
