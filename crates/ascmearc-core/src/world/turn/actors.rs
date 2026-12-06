@@ -1,15 +1,23 @@
 //! Every actor of the run, by id ([`Actors`], `WorldState::actors`), with an index of who is on
-//! which level (#1507): a run keeps the actors of every level it visited, and the rules that ask
-//! who is on one level (each creature, each turn) read the index instead of all of them.
+//! which level (#1507), and on a chunked level in which chunk (`docs/design/continuous-world.md`
+//! §7.1): a run keeps the actors of every level it visited, and the rules that ask who is on one
+//! level or in focus (each creature, each turn) read the index instead of all of them.
 //!
 //! Reading is the map's own (`Deref`); what changes the map goes through the methods here,
-//! which keep the index. An actor's level changes only in [`Actors::set_level`]. The index is
-//! derived: never saved or hashed (the map serializes as before), rebuilt on load.
+//! which keep the index. An actor's level changes only in [`Actors::set_level`], and its
+//! position on a chunked level only in [`Actors::set_pos`] (every move goes through it). The
+//! index is derived: never saved or hashed (the map serializes as before), rebuilt on load.
 
+use crate::chunk::{Chunk, Focus};
+use crate::geom::Pos;
 use crate::world::{Actor, ActorId};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Deref;
+
+/// The ids on each chunk of a chunked level.
+type ByChunk = BTreeMap<Chunk, BTreeSet<ActorId>>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Actors {
@@ -17,6 +25,10 @@ pub struct Actors {
     /// The ids on each level, by the level's id (an actor in the retinue too: it keeps the
     /// level it left).
     by_level: BTreeMap<String, BTreeSet<ActorId>>,
+    /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
+    /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
+    /// so a move there pays one test of emptiness (#3072).
+    by_chunk: BTreeMap<String, ByChunk>,
 }
 
 impl Deref for Actors {
@@ -51,13 +63,45 @@ impl<'de> Deserialize<'de> for Actors {
 impl Actors {
     fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
         let by_level = index(&map);
-        Self { map, by_level }
+        Self {
+            map,
+            by_level,
+            by_chunk: BTreeMap::new(),
+        }
+    }
+
+    /// Level `level` is chunked: its actors are indexed by chunk too, from now on (a world-sized
+    /// level as it is made or loaded, `World::assemble`).
+    pub(crate) fn chunk_level(&mut self, level: &str) {
+        let chunks = chunk_index(&self.map, level);
+        self.by_chunk.insert(level.to_string(), chunks);
     }
 
     /// The actors on level `level`, in id order (the order of the whole map, filtered), an
     /// actor in the retinue among them.
     pub fn on_level<'a>(&'a self, level: &str) -> impl Iterator<Item = &'a Actor> + 'a {
         (self.by_level.get(level).into_iter().flatten()).map(|id| &self.map[id])
+    }
+
+    /// The ids of the actors on level `level` whose chunk is in `focus`, in id order: all of the
+    /// level's ([`Actors::on_level`]) on a dense level or with no focus given. Read it with
+    /// [`Actors::of`]; the dense level's borrowed, so its readers pay nothing per actor.
+    pub fn in_focus(&self, level: &str, focus: Option<&Focus>) -> Cow<'_, BTreeSet<ActorId>> {
+        if let Some(focus) = focus
+            && let Some(chunks) = self.by_chunk.get(level)
+        {
+            let ids = (focus.chunks()).filter_map(|c| chunks.get(&c));
+            return Cow::Owned(ids.flatten().copied().collect());
+        }
+        match self.by_level.get(level) {
+            Some(ids) => Cow::Borrowed(ids),
+            None => Cow::Owned(BTreeSet::new()),
+        }
+    }
+
+    /// The actors of `ids` ([`Actors::in_focus`]), in their order.
+    pub fn of<'a>(&'a self, ids: &'a BTreeSet<ActorId>) -> impl Iterator<Item = &'a Actor> + 'a {
+        ids.iter().map(|id| &self.map[id])
     }
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
@@ -69,23 +113,26 @@ impl Actors {
         }
     }
 
-    /// Actor `id`, to change. Never its level: [`Actors::set_level`] moves it.
+    /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
+    /// [`Actors::set_pos`] move it.
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
         self.map.get_mut(id)
     }
 
-    /// Every actor, to change. Never their levels: [`Actors::set_level`] moves one.
+    /// Every actor, to change. Never their levels or positions: [`Actors::set_level`] and
+    /// [`Actors::set_pos`] move one.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
         self.map.values_mut()
     }
 
     /// Adds actor `actor` under `id`, replacing any there; returns the one replaced.
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
-        let level = actor.level.clone();
+        let (level, pos) = (actor.level.clone(), actor.pos);
         let old = self.map.insert(id, actor);
         if let Some(old) = &old {
-            self.unindex(id, &old.level);
+            self.unindex(id, &old.level, old.pos);
         }
+        self.index_chunk(id, &level, pos);
         self.by_level.entry(level).or_default().insert(id);
         old
     }
@@ -93,7 +140,7 @@ impl Actors {
     /// Takes actor `id` out of the run.
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
         let actor = self.map.remove(id)?;
-        self.unindex(*id, &actor.level);
+        self.unindex(*id, &actor.level, actor.pos);
         Some(actor)
     }
 
@@ -101,31 +148,95 @@ impl Actors {
     pub fn retain(&mut self, mut keep: impl FnMut(&ActorId, &mut Actor) -> bool) {
         self.map.retain(|id, a| keep(id, a));
         self.by_level = index(&self.map);
+        for (level, chunks) in &mut self.by_chunk {
+            *chunks = chunk_index(&self.map, level);
+        }
     }
 
-    /// Moves actor `id` to level `to`; returns the level it was on.
+    /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
+    /// returns the level it was on.
     pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<String> {
         let actor = self.map.get_mut(&id)?;
+        let pos = actor.pos;
         let from = std::mem::replace(&mut actor.level, to.to_string());
-        self.unindex(id, &from);
+        self.unindex(id, &from, pos);
+        self.index_chunk(id, to, pos);
         self.by_level.entry(to.to_string()).or_default().insert(id);
         Some(from)
     }
 
-    fn unindex(&mut self, id: ActorId, level: &str) {
+    /// Moves actor `id` to `to` on its level, and on a chunked level to `to`'s chunk in the
+    /// index, at once (§7.2); returns where it stood. Every move of an actor in the rules is this.
+    pub fn set_pos(&mut self, id: ActorId, to: Pos) -> Option<Pos> {
+        let actor = self.map.get_mut(&id)?;
+        let from = std::mem::replace(&mut actor.pos, to);
+        // On a run of dense levels the index has no chunks to keep: one test, no lookup.
+        if !self.by_chunk.is_empty() {
+            self.rechunk(id, from, to);
+        }
+        Some(from)
+    }
+
+    /// Actor `id`, moved from `from` to `to`, changes chunk in the index if its level is
+    /// chunked and the step crossed a chunk's line (out of line: [`Actors::set_pos`]'s cold
+    /// path).
+    #[cold]
+    #[inline(never)]
+    fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) {
+        let level = &self.map[&id].level;
+        let (was, is) = (Chunk::of(from), Chunk::of(to));
+        let Some(chunks) = self.by_chunk.get_mut(level).filter(|_| was != is) else {
+            return;
+        };
+        unchunk(chunks, id, was);
+        chunks.entry(is).or_default().insert(id);
+    }
+
+    /// Actor `id`, now on `level` at `pos`, in its chunk's ids if `level` is chunked.
+    fn index_chunk(&mut self, id: ActorId, level: &str, pos: Pos) {
+        if let Some(chunks) = self.by_chunk.get_mut(level) {
+            chunks.entry(Chunk::of(pos)).or_default().insert(id);
+        }
+    }
+
+    fn unindex(&mut self, id: ActorId, level: &str, pos: Pos) {
         if let Some(ids) = self.by_level.get_mut(level) {
             ids.remove(&id);
             if ids.is_empty() {
                 self.by_level.remove(level);
             }
         }
+        if let Some(chunks) = self.by_chunk.get_mut(level) {
+            unchunk(chunks, id, Chunk::of(pos));
+        }
     }
 
-    /// Whether the index says what the actors' own levels say (`WorldState::check`, and after
-    /// every action in debug builds).
+    /// Whether the index says what the actors' own levels and positions say
+    /// (`WorldState::check`, and after every action in debug builds).
     pub(in crate::world) fn indexed(&self) -> bool {
         self.by_level == index(&self.map)
+            && (self.by_chunk.iter())
+                .all(|(level, chunks)| *chunks == chunk_index(&self.map, level))
     }
+}
+
+/// Takes `id` out of chunk `c`'s ids (none left: the chunk's entry goes).
+fn unchunk(chunks: &mut ByChunk, id: ActorId, c: Chunk) {
+    if let Some(ids) = chunks.get_mut(&c) {
+        ids.remove(&id);
+        if ids.is_empty() {
+            chunks.remove(&c);
+        }
+    }
+}
+
+/// The ids on each chunk of level `level`.
+fn chunk_index(map: &BTreeMap<ActorId, Actor>, level: &str) -> ByChunk {
+    let mut chunks = ByChunk::new();
+    for (id, actor) in map.iter().filter(|(_, a)| a.level == level) {
+        chunks.entry(Chunk::of(actor.pos)).or_default().insert(*id);
+    }
+    chunks
 }
 
 /// The ids on each level.

@@ -561,9 +561,7 @@ impl World {
             return;
         }
         // A creature goes on from where it lands (back to its post, if it had left one).
-        if let Some(actor) = self.state.actors.get_mut(&victim) {
-            actor.pos = to;
-        }
+        self.state.actors.set_pos(victim, to);
         events.push(Event::ActorMoved {
             actor: victim,
             from,

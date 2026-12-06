@@ -58,9 +58,7 @@ impl World {
         let player = self.state.player;
         // The terrain as the step found it: what the plunge or a zone makes of it is not waded.
         let onto = self.state.current().terrain[to];
-        if let Some(actor) = self.state.actors.get_mut(&player) {
-            actor.pos = to;
-        }
+        self.state.actors.set_pos(player, to);
         // Moving, they let go of whatever they held (Drowning grip, `lucky.rs`).
         self.let_go(player, None);
         self.dive_in(from, to);

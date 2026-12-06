@@ -415,9 +415,7 @@ impl World {
         if !free {
             return None;
         }
-        if let Some(actor) = self.state.actors.get_mut(&target) {
-            actor.pos = to;
-        }
+        self.state.actors.set_pos(target, to);
         events.push(Event::ActorMoved {
             actor: target,
             from,

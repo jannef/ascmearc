@@ -20,6 +20,7 @@ mod voice;
 cfg_if! {
     if #[cfg(test)] {
         mod cost_tests;
+        mod focus_tests;
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;

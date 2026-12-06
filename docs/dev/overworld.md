@@ -290,9 +290,24 @@ rules still read the level's own record; reading the record of the chunk at a ce
 the design's S2 and S3. The spawner's walkable-cell count is still counted when asked
 (`spawn.rs::walkable_cells`); it moves onto the record with spawning (S2).
 
+**Actors by chunk, and focus** (#3072, the design's S4a): the one actor map
+(`world/turn/actors.rs`) indexes a chunked level's actors by chunk as well as by level
+(`Actors::chunk_level`, called for each chunked level as a world is assembled). `Actors::set_pos`
+moves an actor and, on a chunked level, moves it to its new chunk in the index in the same call,
+so an actor stepping across a chunk line is in the new chunk at once. On a run of dense levels the
+chunk index is empty and a move pays one test of that; the chunk work is out of line, and a dense
+level is never keyed by chunk. **Focus** is the 3 × 3 chunks around an anchor (`chunk::Focus`, held as
+`World::focus`, not saved); until O10a derives it from the anchor only tests set it, and with none
+(every dense level) the whole level is in focus. `Actors::in_focus` gives the ids in focus in id
+order (a dense level's own set, borrowed). The schedule (`World::turn_order` in
+`world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
+(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
+readers and whole-map scans are S4b and S4c's.
+
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`).
+record of its own; `world/turn/record_tests.rs`), and a run on it on `test_support::chunked_run`
+(the showcase's run with that level current and the player on it; `world/turn/focus_tests.rs`).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

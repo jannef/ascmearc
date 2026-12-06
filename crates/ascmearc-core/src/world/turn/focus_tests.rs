@@ -1,0 +1,76 @@
+//! The actor index by (level, chunk) and what reads it over focus
+//! (`docs/design/continuous-world.md` §7.1, §6.1, §13 S4a), on the world-sized fixture
+//! ([`crate::test_support::chunked_run`]).
+
+use crate::chunk::{CHUNK, Chunk, Focus};
+use crate::content::CreatureSpawn;
+use crate::geom::{Dir, Pos};
+use crate::test_support::chunked_run;
+use crate::world::{ActorId, World};
+
+/// A rat at `p` on the current level.
+fn rat_at(w: &mut World, p: Pos) -> ActorId {
+    let spawn = CreatureSpawn {
+        creature: w.content().creature_id("rat").expect("a rat"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: p,
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: false,
+        status: Vec::new(),
+    };
+    let (content, level) = (w.content.clone(), w.state.current_level.clone());
+    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+}
+
+/// The ids on the fixture's level whose chunk is in the 3 × 3 around `anchor`.
+fn in_focus_around(w: &World, anchor: Chunk) -> Vec<ActorId> {
+    let focus = Focus::around(anchor);
+    let ids = w.state.actors.in_focus("world:0", Some(&focus));
+    ids.iter().copied().collect()
+}
+
+#[test]
+fn a_step_across_a_chunk_line_indexes_the_actor_in_the_new_chunk_at_once() {
+    let mut w = chunked_run(&[Chunk::new(0, 0), Chunk::new(1, 0)], Pos::new(10, 10));
+    let rat = rat_at(&mut w, Pos::new(CHUNK - 1, 60));
+    // The 3 × 3 around (2, 0) holds chunk (1, 0), not (0, 0).
+    assert!(!in_focus_around(&w, Chunk::new(2, 0)).contains(&rat));
+    let stepped = w.creature_steps(rat, Dir::E, &mut Vec::new());
+    assert!(matches!(
+        stepped,
+        crate::world::creatures::ai::Stepped::Moved(_)
+    ));
+    assert_eq!(w.state.actors[&rat].pos, Pos::new(CHUNK, 60));
+    assert!(in_focus_around(&w, Chunk::new(2, 0)).contains(&rat));
+    assert!(w.state.actors.indexed());
+}
+
+#[test]
+fn only_the_player_and_the_creatures_in_focus_take_turns_by_ascending_id() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 1), Chunk::new(3, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    let near = rat_at(&mut w, Pos::new(CHUNK + 5, CHUNK + 5));
+    let far = rat_at(&mut w, Pos::new(3 * CHUNK + 5, 5));
+    let first = rat_at(&mut w, Pos::new(20, 20));
+    assert!(near < far && far < first);
+    w.focus = Some(Focus::around(Chunk::new(0, 0)));
+    let order: Vec<ActorId> = w.turn_order().iter().map(|s| s.id).collect();
+    assert_eq!(order, [w.state.player, near, first]);
+}
+
+#[test]
+fn a_creature_outside_focus_does_not_block_a_shot() {
+    let loaded = [Chunk::new(1, 0), Chunk::new(2, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(CHUNK + 10, 10));
+    let (from, to) = (Pos::new(2 * CHUNK - 10, 60), Pos::new(2 * CHUNK + 10, 60));
+    let shooter = rat_at(&mut w, from);
+    let target = rat_at(&mut w, to);
+    rat_at(&mut w, Pos::new(2 * CHUNK, 60));
+    w.focus = Some(Focus::around(Chunk::new(0, 0)));
+    assert!(w.clear_shot(from, to, shooter, target));
+}
