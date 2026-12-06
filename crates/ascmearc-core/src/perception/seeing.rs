@@ -284,6 +284,7 @@ impl Seeing {
                 }
             }
         }
+        seeing.hide_unloaded(v);
         seeing
     }
 
@@ -297,6 +298,26 @@ impl Seeing {
                 self.show(p);
             }
         }
+        self.hide_unloaded(v);
+    }
+
+    /// On a chunked level, hides again the cells of chunks not loaded: line of sight stops at them
+    /// as at a wall, and wall completion and face light would show them, but there is nothing
+    /// there to see or remember (`docs/design/continuous-world.md` §6.2). A dense level has every
+    /// cell loaded and is left as it is, at no cost.
+    fn hide_unloaded(&mut self, v: &Viewing) {
+        let terrain = &v.level.terrain;
+        if terrain.dense().is_some() {
+            return;
+        }
+        let sight = &mut self.sight;
+        self.visible_cells.retain(|&p| {
+            let loaded = terrain.get(p).is_some();
+            if !loaded {
+                sight[p] = Sight::Hidden;
+            }
+            loaded
+        });
     }
 
     /// Whether the player's eyes see a cell `dist2` away lit by `light` (on the overworld, any

@@ -1,9 +1,8 @@
 //! Which place the player is in, on a chunked level (`docs/design/continuous-world.md` §3.2,
 //! §13 S3): the record of the chunk at a cell decides its ambient, temperature, and sky, and a
-//! step into another place's chunk is an arrival there. On the world-sized fixture
-//! ([`crate::test_support::chunked_world_of`]) with two places side by side; a step there is
-//! [`World::cross_place`] called as the step calls it (perceiving a chunked level is bounded only
-//! from S5 on, `docs/design/continuous-world.md` §13).
+//! step into another place's chunk is an arrival there. On the world-sized fixture made at the
+//! run's moment ([`crate::test_support::chunked_world_made`]), two places side by side and every
+//! chunk around them not loaded.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{CreatureSpawn, LevelKind};
@@ -11,7 +10,7 @@ use crate::geom::Pos;
 use crate::light::Light;
 use crate::perception::Perception;
 use crate::temperature::Temperature;
-use crate::test_support::{chunked_world_of, run, said_text, stand_at, world};
+use crate::test_support::{chunked_world_made, run, said_text, stand_at, world};
 use crate::world::levels::travel::make_creature;
 use crate::world::{ChunkRecord, World};
 
@@ -34,7 +33,8 @@ fn east_edge() -> Pos {
 fn two_places(west: &str, east: &str) -> World {
     let mut w = world("ascmearc");
     let here = w.state.current_level.clone();
-    (w.state.levels).insert(here, chunked_world_of(&[(WEST, west), (EAST, east)]));
+    let level = chunked_world_made(&[(WEST, west), (EAST, east)], w.state.time);
+    (w.state.levels).insert(here, level);
     stand_at(&mut w, west_edge());
     w
 }
@@ -51,6 +51,22 @@ fn record(w: &mut World, c: Chunk) -> &mut ChunkRecord {
 fn perceive_at(w: &mut World, p: Pos) {
     stand_at(w, p);
     *w.perception = Perception::compute(&w.state, &w.content, &mut w.lights);
+}
+
+#[test]
+fn a_turn_on_the_chunked_fixture_ends() {
+    let mut w = two_places("local:14,27", "lictun");
+    let before = w.state.time;
+    run(&mut w, "wait");
+    assert!(w.state.time > before);
+}
+
+#[test]
+fn a_cell_of_a_chunk_not_loaded_is_never_seen() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    let o = WEST.origin();
+    perceive_at(&mut w, Pos::new(o.x + 5, o.y));
+    assert!(!w.perception().is_visible(Pos::new(o.x + 5, o.y - 1)));
 }
 
 #[test]
@@ -88,7 +104,7 @@ fn a_step_into_another_places_chunk_says_its_arrival_line() {
     let line = (w.content.arrival("lictun"))
         .expect("an arrival line")
         .to_owned();
-    w.cross_place(west_edge(), east_edge());
+    run(&mut w, "move:E");
     assert!(said_text(&w, &line));
 }
 
@@ -98,15 +114,15 @@ fn a_step_within_one_place_says_no_arrival_line() {
     let line = (w.content.arrival("lictun"))
         .expect("an arrival line")
         .to_owned();
-    w.cross_place(west_edge().step(crate::geom::Dir::W), west_edge());
+    stand_at(&mut w, west_edge().step(crate::geom::Dir::W));
+    run(&mut w, "move:E");
     assert!(!said_text(&w, &line));
 }
 
 #[test]
 fn a_step_into_a_reach_quests_place_reaches_it() {
     let mut w = two_places("local:14,27", "fennmynster:3");
-    run(&mut w, "quest_given:fen_minster");
-    w.cross_place(west_edge(), east_edge());
+    run(&mut w, "quest_given:fen_minster move:E");
     let reached = w.state.quests.records.get("fen_minster").map(|r| r.reached);
     assert_eq!(reached, Some(true));
 }
