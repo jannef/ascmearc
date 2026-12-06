@@ -183,8 +183,8 @@
 #   stipend_more { gold, chance, magic }  the stipend's gold that percent more, its loot roll
 #                                 made by `chance` percentage points more often, and its magic
 #                                 and rare rarities `magic` percent more likely
-#   invest                        its business partner in town invests the gold put with them,
-#                                 every week a random return (../invest.toml, the merchant's)
+#   invest_return { value }       every week's return on its stake with a business partner is
+#                                 `value` basis points more (../invest.toml; Shrewd investor)
 #   hunger_percent { value }      hunger burns that percent faster (negative: slower)
 #   hunger_harm { value }         hunger's harm that percent of the data's (200: twice; the
 #                                 ratfolk craving's): Weak's stat loss, the chance to faint, and

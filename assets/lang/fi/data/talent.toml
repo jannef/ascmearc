@@ -595,7 +595,7 @@ description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näe
 
 
 [invest]
-description = { text = "Liikekumppanisi kaupungissa panee kultasi töihin. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "7103c1" }
+description = { text = "Sinulla on vainu hyville hankkeille: kulta, jonka panet töihin liikekumppanin kanssa, menestyy paremmin viikosta viikkoon.", of = "5f17b9" }
 
 [iron_grip]
 description = { text = "Suuri ase on kevyt käsissäsi: iskusi kaksikätisellä aseella tulevat nopeammin.", of = "8c6833" }

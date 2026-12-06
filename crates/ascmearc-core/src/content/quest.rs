@@ -799,17 +799,22 @@ pub(super) fn parse<'a>(
     if quests.len() > usize::from(u16::MAX) {
         return Err(err("too many quests".into()));
     }
-    // A dialogue's lines after a quest name one that exists.
-    let after = (content.dialogues.iter()).flat_map(|d| d.after.iter().map(move |a| (d, a)));
-    for (d, a) in after {
-        if !quests.iter().any(|q| q.id == a.quest) {
+    // A dialogue's lines after a quest, and a business partner's bonus for one, name one that
+    // exists.
+    let named = (content.dialogues.iter()).flat_map(|d| {
+        let after = (d.after.iter()).map(move |a| (d, &a.quest, "has lines after"));
+        let bonus = (d.partner.iter())
+            .flat_map(move |p| (p.bonus.keys()).map(move |q| (d, q, "has a partner's bonus for")));
+        after.chain(bonus)
+    });
+    for (d, quest, what) in named {
+        if !quests.iter().any(|q| q.id == *quest) {
             let who = match &d.speaker {
                 Speaker::Creature(c) => content.creature(*c).id.clone(),
                 Speaker::Npc(npc) => npc.clone(),
             };
             return Err(err(format!(
-                "the dialogue of `{who}` has lines after `{}`, which is no quest",
-                a.quest
+                "the dialogue of `{who}` {what} `{quest}`, which is no quest"
             )));
         }
     }

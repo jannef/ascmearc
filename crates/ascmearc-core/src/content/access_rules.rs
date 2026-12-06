@@ -152,8 +152,7 @@ impl Content {
         self.stipend.as_ref()
     }
 
-    /// What a merchant's investment pays and costs (Invest;
-    /// `data/rules/invest.toml`); `None` without the file, when no one invests.
+    /// What investing pays and costs (`data/rules/invest.toml`); `None` without the file, when no one invests.
     pub fn invest(&self) -> Option<&InvestRules> {
         self.invest.as_ref()
     }

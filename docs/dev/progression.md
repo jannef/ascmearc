@@ -402,9 +402,10 @@ hand-down: its `stipend_more` (`FortuneMods::stipend_gold_percent`, `stipend_cha
 ability Stipend's `stipend` effect (`FortuneMods::stipend`, level 1 of the class table) is read by
 `grow_stipend`, one line in `experience.rs::rise_from` after `level_up` (every level
 reached). The rule and its numbers: `docs/dev/npcs.md` "The aristocrat's servant",
-`data/rules/stipend.toml`. The merchant's Invest (`invest`, `FortuneMods::invest`, #1407) gates the
-business partner's deals (`world/classes/invest.rs`); the partner is placed by the talent id, as the
-servant is: `docs/dev/npcs.md` "The merchant's business partner", `data/rules/invest.toml`.
+`data/rules/stipend.toml`. The merchant's Shrewd investor (`invest`,
+`invest_return { value }`, `FortuneMods::invest_return`, #3041) adds its basis points to every
+week's return on the stake anyone may hold with Factor Wulfrun (`world/classes/invest.rs`):
+`docs/dev/npcs.md` "Investing with Factor Wulfrun", `data/rules/invest.toml`.
 
 **Crafts** (#1418; the craftsperson design `docs/design/craftsperson.md` §3, §4): the `crafts`
 tree, after `heritage`, holds the seven trades (Smith, Wright, Gemcutter, Brewster, Pitman,

@@ -7,8 +7,7 @@
 //! creature of the type named for the player's gender, speaking the npc dialogue named for their
 //! race (`speech`, `default` for the races not named), placed on cell `at` of level `level` as it
 //! is made, only in a run whose character holds the class ability `talent`: an aristocrat's own
-//! servant (Stipend; `[dialogue.stipend]` words), a merchant's business partner (Invest,
-//! `world/classes/invest.rs`; `[dialogue.partner]` words), a craftsperson's patron (Patron,
+//! servant (Stipend; `[dialogue.stipend]` words), a craftsperson's patron (Patron,
 //! `world/crafting/patron.rs`; `[dialogue.patron]` words).
 //!
 //! A town's `levels` are its own (Cēaptūn's market, Gimmwīc's streets): their shops are its
@@ -17,7 +16,7 @@
 //! (`world/people/town_outrage.rs`). Its `[town.restock]` (#1735; `world/people/restock.rs`)
 //! raises the item level its shops restock at: `quests`, hundredths of an item level for each
 //! quest named once it is done (Fire in the deep, A letter for the deep), and `invest`, the
-//! percent of a merchant's stake's bonus (`data/rules/restock.toml`) it gets, with `after` a
+//! percent of the player's stake's bonus (`data/rules/restock.toml`) it gets, with `after` a
 //! quest that must be done first. Every id is checked as the towns load.
 
 use super::dialogue::Speaker;
@@ -51,8 +50,8 @@ pub struct TownDef {
     /// What raises its shops' restocking (see the module docs).
     #[serde(default)]
     pub restock: Option<TownRestock>,
-    /// The class helpers kept here (`world/classes/stipend.rs`): an aristocrat's servant, a merchant's
-    /// business partner.
+    /// The class helpers kept here (`world/classes/stipend.rs`): an aristocrat's servant, a
+    /// craftsperson's patron.
     #[serde(default, rename = "servant")]
     pub servants: Vec<TownServant>,
 }
@@ -61,7 +60,7 @@ pub struct TownDef {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownServant {
-    /// The class ability (a talent id) whose holder has them: `stipend`, `invest`.
+    /// The class ability (a talent id) whose holder has them: `stipend`, `patron`.
     pub talent: String,
     /// The level it waits on (the town's own).
     pub level: String,
@@ -71,10 +70,6 @@ pub struct TownServant {
     pub creature: super::GenderWords,
     /// Its npc dialogue by the player's race id; `default` for every race not named.
     pub speech: std::collections::BTreeMap<String, String>,
-    /// A business partner's weekly bonus, in basis points, for each of these quests completed,
-    /// by quest id (`world/classes/invest.rs`; Fire in the deep); none for anyone else.
-    #[serde(default)]
-    pub bonus: std::collections::BTreeMap<String, i32>,
 }
 
 /// What raises a town's restocking (`[town.restock]`; see the module docs).
@@ -84,12 +79,12 @@ pub struct TownRestock {
     /// Hundredths of an item level for each quest named, by id, once it is done.
     #[serde(default)]
     pub quests: std::collections::BTreeMap<String, u32>,
-    /// The share of a merchant's stake's bonus it gets, if any.
+    /// The share of the player's stake's bonus it gets, if any.
     #[serde(default)]
     pub invest: Option<InvestShare>,
 }
 
-/// The share of a merchant's stake's bonus a town gets (`invest = { share = 50, after = "..." }`).
+/// The share of the player's stake's bonus a town gets (`invest = { share = 50, after = "..." }`).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct InvestShare {
@@ -119,7 +114,7 @@ struct TownFile {
 /// Parses the towns table (`table`: its files in order). A helper's creature types
 /// must be known, its `speech` must have a `default`, and each npc it names must have a dialogue
 /// with the words its talent's effect reads: `[dialogue.stipend]` for Stipend's,
-/// `[dialogue.partner]` for Invest's, `[dialogue.patron]` for Patron's.
+/// `[dialogue.patron]` for Patron's.
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
@@ -170,9 +165,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
     let stipend = effects
         .iter()
         .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Stipend)));
-    let partner = effects
-        .iter()
-        .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Invest)));
     let patron = effects
         .iter()
         .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Patron)));
@@ -181,9 +173,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
         if content.creature_id(id).is_none() {
             return Err(format!("unknown creature `{id}`"));
         }
-    }
-    if let Some(q) = (servant.bonus.keys()).find(|q| content.quest_id(q).is_none()) {
-        return Err(format!("unknown quest `{q}` in `bonus`"));
     }
     if !servant.speech.contains_key("default") {
         return Err("`speech` needs a `default`".into());
@@ -195,11 +184,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
         if stipend && d.stipend.is_none() {
             return Err(format!(
                 "npc `{npc}` has no dialogue with `[dialogue.stipend]`"
-            ));
-        }
-        if partner && d.partner.is_none() {
-            return Err(format!(
-                "npc `{npc}` has no dialogue with `[dialogue.partner]`"
             ));
         }
         if patron && d.patron.is_none() {

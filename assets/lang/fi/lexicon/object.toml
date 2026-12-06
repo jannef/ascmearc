@@ -53,7 +53,6 @@ broom = { word = "luuta/10*F", forms = { material = "puinen" } }
 bucket = { word = "sanko/1*G", forms = { material = "puinen" } }
 buckler = { word = "nyrkki|kilpi/7*E", forms = { material = "rautainen" } }
 burning_arrow = { word = "palava/10 nuoli/26", forms = { material = "puinen" } }
-business_partner_corpse = { word = "liikekumppanin ruumis/41", forms = { material = "lihainen" } }
 cambion_corpse = { word = "kambionin ruumis/41", forms = { material = "lihainen" } }
 candle = "vaha|kynttilä/12"
 candlestick = { word = "kynttilän|jalka/9*D", forms = { material = "messinkinen" } }

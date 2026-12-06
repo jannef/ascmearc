@@ -1,7 +1,6 @@
-# The merchant's investment (Invest; #1407; crates/ascmearc-core/src/
-# content/invest.rs, world/classes/invest.rs). A character with the Invest class ability (the merchant's,
-# from level 1) may put gold with their business partner (a campaign's town's `servant` entry
-# for `invest`, data/towns/) and take it out again. It works like a mutual fund: every game week
+# Investing (#1407, #3041; crates/ascmearc-core/src/content/invest.rs, world/classes/invest.rs).
+# Anyone may put gold with a business partner (whoever speaks a dialogue with `[dialogue.partner]`
+# words: Factor Wulfrun, in Cēaptūn) and take it out again. It works like a mutual fund: every game week
 # the stake rises or falls by a random return, wherever the player is.
 #
 # Fields:
@@ -11,16 +10,18 @@
 #           whose mean is 0. 4d201-404 runs from -400 to +400 (±4 % a week), mostly within
 #           ±116 (one standard deviation, 1.16 %)
 #   bonus   quest: basis points more each week for each quest of the partner's town's people
-#           completed (each quest once). A campaign's partner adds its own (its town's
-#           `[[town.servant]]` entry's `bonus`: basis points more for each quest it names
-#           completed, on top of `quest` when it is the town's too; Cēaptūn's: Fire in the deep)
+#           completed (each quest once). A campaign's partner adds its own (its
+#           `[dialogue.partner]` words' `bonus`: basis points more for each quest it names
+#           completed, on top of `quest` when it is the town's too; Wulfrun's: Fire in the deep).
+#           The merchant's Shrewd investor adds its own too (data/talents/invest.toml)
 #   steps   the amounts the partner's topics offer to put in and take out, besides all of it
 #
 # A year is 360 days, 51 3/7 weeks. At the base, 10 basis points a week, the stake grows by
 # 5.3 % a year on average (1.001^(360/7)), with a standard deviation of about 8.3 %: about three
 # years in ten lose money. Each of Cēaptūn's fourteen quests adds 1 (all of them: 24, 13 % a
 # year) and Fire in the deep, which reopens the mines, 6 more (everything: 30, 16 % a year, and
-# one year in thirty loses). The balance probes `invest_year_*` measure these (docs/dev/balance.md).
+# one year in thirty loses). Shrewd investor's 10 more make the base 20: 10.8 % a year. The
+# balance probes `invest_year_*` measure these (docs/dev/balance.md).
 
 fees = { invest = 2, withdraw = 2 }
 week = { base = 10, dice = "4d201-404" }

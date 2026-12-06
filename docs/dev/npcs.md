@@ -132,7 +132,7 @@ A town's class helpers, `[[town.servant]]` (`content/town.rs::TownServant`: `tal
 ability whose holder has them, `level`, `at`, `creature` by gender, `speech` npc ids by race id
 with a `default`; the loader checks the creatures, the `default`, and that each npc's
 dialogue has the words the talent's effect reads: `[dialogue.stipend]` for `stipend`,
-`[dialogue.partner]` for `invest`, `[dialogue.patron]` for `patron`), are placed by `stipend::place_servant` (one line in
+`[dialogue.patron]` for `patron`), are placed by `stipend::place_servant` (one line in
 `travel.rs::instantiate_level`, after the escorts) when their level is made, each only if the
 player holds its `talent` (`Talents::has`); never twice (an actor with that npc exists).
 Cēaptūn's servant (`talent = "stipend"`) lodges at the Gæsthūs (40, 27): `squire`, `chambermaid`,
@@ -148,30 +148,31 @@ on their cell ("Too much to carry, set down at your feet: …"; `World::receive`
 partner's withdrawals share). Tests: `world/classes/stipend_tests.rs`; the share of level-ups
 that bring a find is the balance probes `stipend_find*` (`docs/dev/balance.md`).
 
-**The merchant's business partner** (#1407; the merchant's Invest): `world/classes/invest.rs`,
-`content/invest.rs` (`data/rules/invest.toml`: `fees`, `week` (`base` and `dice` in basis points),
-`bonus.quest` per quest of the partner's town, `steps`; shared, so it names no campaign's quest).
-Cēaptūn's second class helper (`talent = "invest"`, `bonus = { fire_deep = 6 }`: a helper's own
-per-quest bonus, `TownServant::bonus`, quest ids checked) keeps the corner desk of
-Wulfrun's office (75, 23): `business_partner`, speaking `campaigns/ascmearc/data/dialogue/
-partners.toml` (posh for humans, as a person of means, then the race registers below). A
-dialogue's `[dialogue.partner]` (`PartnerWords`: `worth` and `idle`, said after a one-liner;
-`invested` and `withdrawn`, with `{gold:name}` and `{fee:name}`) makes its speaker a partner, "your business
-partner". `World::partner_chat` (one line in `chat`, after the servant's) says a one-liner and the
+**Investing with Factor Wulfrun** (#1407; open to everyone, #3041; the merchant's Shrewd
+investor): `world/classes/invest.rs`, `content/invest.rs` (`data/rules/invest.toml`: `fees`,
+`week` (`base` and `dice` in basis points), `bonus.quest` per quest of the partner's town,
+`steps`; shared, so it names no campaign's quest). A dialogue's `[dialogue.partner]`
+(`PartnerWords`: `worth` and `idle`, said after the opening line; `invested` and `withdrawn`,
+with `{gold:name}` and `{fee:name}`; `bonus`, basis points by quest id, the ids checked as the
+quests load) makes its speaker the business partner: Wulfrun's (`campaigns/ascmearc/data/dialogue/
+ceaptun.toml`, `bonus = { fire_deep = 6 }`). Her town is the one whose `people` name her
+(`Content::town_of`). `World::partner_chat` (one line in `chat`, after the servant's) says the
+opening line chat would (`World::opening`: greeting, cold greeting, or one-liner) and the
 stake's worth; `World::invest_topics` (one line in `topics`, last) lists `invest_<step>` /
-`invest_all` and `withdraw_<step>` / `withdraw_all` by what the player carries and holds, only for
-a holder of `FortuneMods::invest`; `World::ask_invest` (one line in `ask`, after the offer) parses
-any `invest_<n>` or `withdraw_<n>` and deals, a chat's time, or refuses with no time.
-`World::tick_fund` (one line in `World::apply`, after the action's time and before the
-encounter tick) gives every week begun since `Fund::week` its return (`invest::week_return`: the
-stream `invest/<week>`; `invest::grown` on the hundredths), so the result is the same however
-the time passed. `World::invest_bonus` is derived from the quest records (distinct quests
-completed whose giver's town keeps a helper for a talent with `FortuneEffect::Invest`, plus
-the partner entry's `bonus`). `World::partner_dies` (one line in `fight.rs::dies`) zeroes the stake. The
-`progress` dump's row: `invest 98.24 gold, week 74260, bonus 0 bp`. Tests:
-`world/classes/invest_tests.rs` (the class and the partner by race, the fees and topics, refusals, a long
-skip against week-by-week and a rest across a week's turn, the quests' bonus, the death, a save
-and a replay), `content/invest.rs`; the yearly return is the balance probes `invest_year_*`
+`invest_all` and `withdraw_<step>` / `withdraw_all` by what the player carries and holds, for
+anyone; `World::ask_invest` (one line in `ask`, after the offer) parses any `invest_<n>` or
+`withdraw_<n>` and deals, a chat's time, or refuses with no time. `World::tick_fund` (one line
+in `World::apply`, after the action's time and before the encounter tick) gives every week begun
+since `Fund::week` its return (`invest::week_return`: the stream `invest/<week>`;
+`invest::grown` on the hundredths), so the result is the same however the time passed. The
+week's bonus is `World::invest_bonus`, derived from the quest records (distinct quests completed
+whose giver is of the partner's town, plus the partner's `bonus`), plus the player's
+`FortuneMods::invest_return` (Shrewd investor, `invest_return { value }`). `World::partner_dies`
+(one line in `fight.rs::dies`) zeroes the stake. The `progress` dump's row: `invest 98.24 gold,
+week 74260, bonus 0 bp` (the whole week's bonus). Tests: `world/classes/invest_tests.rs` (anyone
+offered the deals, Shrewd investor's return, the fees and topics, refusals, a long skip against
+week-by-week and a rest across a week's turn, the quests' bonus, the death, a save and a
+replay), `content/invest.rs`; the yearly return is the balance probes `invest_year_*`
 (`docs/dev/balance.md`).
 
 **The craftsperson's patron** (#1421; the craftsperson's Patron; the craftsperson design
@@ -309,8 +310,7 @@ understand. Ids, topic names, and placeholders never change with the accent.
 
 Who speaks today: the one dwarf is Alberich of Fyrdelf (#1391; the duergar traders keep shop
 with the shops' shared words and have no dialogue), but for an aristocrat's own servant, who is
-of the aristocrat's race and has a dialogue for each register (#1405, `servants.toml`), and a
-merchant's business partner, the same (#1407, `partners.toml`). The deep gnomes of Gimmwīc speak
+of the aristocrat's race and has a dialogue for each register (#1405, `servants.toml`). The deep gnomes of Gimmwīc speak
 (#1434, `campaigns/ascmearc/data/dialogue/gimmwic.toml`). As of #1392 none of the others speaks:
 the campaigns have no elf, halfling, gnome, goblin, kobold, ratfolk, drow, or lizardfolk NPC, and
 their creatures have no words, and Ælfrun of Holtwīc is a human cottar. A new speaker of one of
