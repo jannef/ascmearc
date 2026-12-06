@@ -136,7 +136,6 @@ fn the_three_tables_come_with_the_levels() {
             "Tracker",
             "Willow's sway",
             "Nightsight",
-            "Rapid shot",
             "Water walking",
             "Pack tactics",
             "Hunter's bond",
@@ -297,18 +296,6 @@ fn a_ranger_gains_stalkers_eye_at_level_two() {
     let book = w.content().talents();
     let eye = book.get(book.id("stalkers_eye").expect("stalker's eye"));
     assert!(eye.granted);
-}
-
-#[test]
-fn rapid_shot_grants_focus() {
-    let mut w = world("ranger");
-    let content = w.content().clone();
-    let focus = content.resource_id("focus").expect("focus");
-    assert!(w.state.player().resources.get(focus).is_none());
-    reach(&mut w, 12);
-    // Rapid shot grants Focus (its quicker shots are `focus_tests.rs`'s).
-    let held = w.state.player().resources.get(focus).map(|p| p.value);
-    assert_eq!(held, Some(10), "Rapid shot: Focus, full");
 }
 
 #[test]

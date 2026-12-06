@@ -15,7 +15,7 @@ use crate::world::*;
 const ME: Pos = Pos::new(7, 15);
 
 /// A kitted human ranger in the showcase's lit, open hall (seed 7) with their companion beside
-/// them, Sic 'em, and a full pool of stamina (#2793: its cost moved off the ranger's focus).
+/// them, Sic 'em, and a full pool of stamina (#2793).
 fn ranger() -> World {
     let mut w = plain_ranger();
     grant(&mut w, "sic");

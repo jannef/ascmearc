@@ -24,11 +24,11 @@ pub enum ResourceEffect {
     /// `resource` is granted holding this much more (Battle trance: rage starts 6 higher).
     ResourceStart { resource: String, value: u16 },
     /// `resource` changes over time this percent faster (negative: slower): one that
-    /// regenerates comes back sooner, one that decays wears off sooner (Steady hand, Patient
-    /// blade).
+    /// regenerates comes back sooner, one that decays wears off sooner (Inner calm, Battle
+    /// trance).
     ResourceRate { resource: String, value: i32 },
     /// It holds alternative resource `resource` from the moment it has the
-    /// talent, for good (Rapid shot's Focus).
+    /// talent, for good (Smite's Zeal).
     GrantsResource { resource: String },
 }
 
@@ -55,11 +55,11 @@ pub struct ResourceMods {
     pub resource_max: Vec<(ResourceId, u16)>,
     /// How much more of a resource it holds when granted: `(resource, more)` (Battle trance).
     pub resource_start: Vec<(ResourceId, u16)>,
-    /// How much faster a resource changes over time, in percent: `(resource, percent)` (Steady
-    /// hand's +50).
+    /// How much faster a resource changes over time, in percent: `(resource, percent)` (Inner
+    /// calm's).
     pub resource_rate: Vec<(ResourceId, i32)>,
-    /// The alternative resources its talents grant it, in the order first named (Rapid shot's
-    /// Focus, Smite's Zeal).
+    /// The alternative resources its talents grant it, in the order first named (Smite's
+    /// Zeal).
     pub grants: Vec<ResourceId>,
 }
 

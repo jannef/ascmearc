@@ -152,8 +152,8 @@ each in its own PR (A1 spells, B1 resources, D1 utility, E1 on a kill, E2 potion
 tested on fixture affixes; **the shipped files** came after (P1, #635), one under
 `data/affixes/` each, on the ladder: of Thrift, Mage-wrought, of the Magus,
 Baleful, Potent, of Farcasting, of Lingering, of Siphoning, of Wands, Tireless, of Breath, of
-Ease, of the Hunt, the four pool maxima (of Fury, of Steadiness, of Stillness, of the
-Muse: dead loot on a character without the pool, by the owner's choice), Hobnailed, Delving, of
+Ease, of the Hunt, the pool maxima (of Fury, of Stillness, of the
+Muse; of Steadiness went with Focus, #3131: dead loot on a character without the pool, by the owner's choice), Hobnailed, Delving, of
 Sustenance, of Wariness, of Health, and of the Alchemist; Mystic gained `weapon`, Featherweight
 and of the Bear `tool`. `magic/tests.rs`, `every_shipped_affix_effect_is_read_by_its_hook`,
 names each effect's reading module (an exhaustive match) and fails on a shipped affix whose
@@ -500,8 +500,8 @@ id on another rarity than unique, and a unique without its id.
   No new affix: their values are the rollable affixes' with a unique's hand. Tests:
   `world/combat/shrive_tests.rs`, `world/magic/hush_tests.rs`, `world/allies/root_tests.rs`.
 - **Onrǣs** (#2123, `data/uniques/onraes.toml`): iron-shod boots, item level 30, Masterwork, of
-  the drop pool, placed nowhere but the quarry: Fleet 10 (steps 10% faster), Hardened 2, of
-  Steadiness 4, of the Ox 4, and its Onset power (below). The issue's `of_the_hare=10 (steps 10%
+  the drop pool, placed nowhere but the quarry: Fleet 10 (steps 10% faster), Hardened 2,
+  Tireless 4 (of Steadiness 4 until Focus went, #3131), of the Ox 4, and its Onset power (below). The issue's `of_the_hare=10 (steps 10%
   faster)` is Fleet: of the Hare is Dodging, Fleet the boots' step speed.
 - **Gār** (#2124, `data/uniques/gar.toml`): a spear, item level 32, Masterwork (its five past
   that make's capacity: a unique follows no affix rule), of the drop pool, placed nowhere but the quarry: Sharp 4, Heavy

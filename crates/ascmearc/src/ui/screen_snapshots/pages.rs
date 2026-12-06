@@ -137,7 +137,7 @@ cases! {
         // Alternative resources (#225): a row each under the stance, and in the status bar.
         name: "resources",
         status_bar: true,
-        actions: "resource:rage resource:focus wait",
+        actions: "resource:rage resource:zeal wait",
         screen: Some("character"),
         size: (100, 40),
         ..BASE

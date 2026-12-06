@@ -6,12 +6,12 @@ spec/11-magic.md ("Resources"). Keep it current with the code, as CLAUDE.md says
 Alternative resources (#225) are integer pools beside hit points and mana that a character holds
 once something grants them, several at once. Mana is separate: nothing converts between mana and
 a resource, and nothing is paid in one else the other (a song costs one thing). This is the foundation; the class features of
-`docs/design/progression.md` §4.18 move onto it in R1–R5 (#249–#253): Rage (R1), Focus (R2),
+`docs/design/progression.md` §4.18 move onto it in R1–R5 (#249–#253): Rage (R1), Focus (R2; removed since, into stamina, #3131),
 Ki and Inspiration (R4; Ki removed since, its tricks paid in stamina, #3010), and the resource
 talents (R5) (below).
 
 - **Granted by talents**: the talent effect `grants_resource { resource }` collects into
-  `ResourceMods::grants`; `world/classes/focus.rs::hold` gives the actor each it lacks at its start (one
+  `ResourceMods::grants`; `world/classes/class.rs::hold` gives the actor each it lacks at its start (one
   held keeps its value). Called from `class::hand_out` (a talent taken or given) and
   `World::grant_class` (so a restored run gets one its talents grant). `hold` takes the
   character level (the maximum a pool starts at may depend on it).
@@ -22,13 +22,11 @@ talents (R5) (below).
   perception is made again), so their Toughness and Deep lungs count. Creatures never get it.
   The status bar shows it only below full (`ui/mod.rs::status_segments`), so a full pool takes
   no room on a narrow line; the character screen always lists it.
-- **Focus** (R2, #250; `world/classes/focus.rs`): Rapid shot grants it. `MartialEffect::RapidShot {
-  resource, cost, saving }` (`MartialMods::rapid_shot`) is read in one place,
-  `World::rapid_shot`, which `shoot.rs::fire` calls on the shot's price: with `cost` held it
-  spends it and takes `saving` percent off the whole price (`percent_of`, at least 1), else the
-  price stands. Volley is no longer Focus's: it is Marksman's weapon ability, on stamina
-  (#3130, `docs/dev/weapon-abilities.md`), priced by `shot_price`, never Rapid shot's.
-  Creatures never shoot through `fire`, so never use either. Tests: `world/classes/focus_tests.rs`.
+- **No Focus** (#3131; `docs/design/class-ranger.md` §3): the ranger's pool is gone with Rapid
+  shot, Steady hand, and of Steadiness. Volley is Marksman's weapon ability on stamina (#3130,
+  `docs/dev/weapon-abilities.md`), and Marksman's speed already speeds anyone's shots.
+  No shipped pool has `resting = false` now; `world/character/resource_tests.rs` keeps the rule
+  tested with a pool of its own (Poise).
 
 - **Data**: `content/resource.rs` parses `data/resources.toml` into `ResourceDef`s (`id`,
   `name`, `short`, `max`, `start`, `starts_full` (no `start` in data: granted at its maximum by
@@ -85,9 +83,9 @@ statuses; `everyone`, held from creation).
   the level, the player's own or a creature's type's), `Actor::resource_start(content, resource,
   level)` (the data's start, or the maximum by data for one that `starts_full`, plus the talents'
   `resource_start`, at most the maximum: Battle trance's 18 rage; read by
-  `World::grant_resource` and `focus::hold`), and `World::resource_rate(id,
+  `World::grant_resource` and `class::hold`), and `World::resource_rate(id,
   resource)` (the pace in percent: 0 while resting for `resting = false`, else 100 plus the
-  talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's and Steady hand's
+  talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's
   +50). A talent's `resource_build { resource, on, amount }` is a build only
   its holder has (Blood frenzy's 5 rage a kill).
 - **Affixes** (B1, #630; docs/design/affixes-systems.md §5): the same two hooks read what the
@@ -102,7 +100,7 @@ statuses; `everyone`, held from creation).
   clamps as time moves); it leaves progress alone. Stamina's third, `active_stamina`, is read
   in `Actor::weapon_stamina` (docs/dev/weapon-abilities.md). Tests:
   `world/items/affix_stamina_tests.rs`, with fixture affix files; the shipped ones are Tireless, of
-  Breath, of Ease, of the Hunt, and the pools' of Fury, of Steadiness, of Stillness,
+  Breath, of Ease, of the Hunt, and the pools' of Fury, of Stillness,
   and of the Muse (P1, #635). The
   fourth, `resource_on_kill` (of the Hunt; E1, #632), is read in `World::siphon`
   (`world/items/siphon.rs`) at the kill point of an attack, beside of Siphoning's mana: each pool held
@@ -214,12 +212,12 @@ statuses; `everyone`, held from creation).
   (`ability.rs::weapon_unavailable`, with their discounted stamina).
 - **Presentation**: `PerceptionView::own_resources() -> Vec<OwnResource>` (value clamped to the
   maximum) is all the UI gets: `ui::status_segments` (after MP, priority 1, so they give way
-  before it; `show_max` picks `Focus 7/10` or `Rage 7`), the character screen's rows under the
+  before it; `show_max` picks `Zeal 7/10` or `Rage 7`), the character screen's rows under the
   stance. Dumps: the header's `rage 11/20`, JSON `resources: [{id, current, max}]`, the dev
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named
-  since R5 (#253) by Battle trance, Inner calm, and Steady hand (the only class-limited picks),
-  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable, Rapid shot,
+  since R5 (#253) by Battle trance and Inner calm (the only class-limited pick),
+  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable,
   Smite, and Lay on hands. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.

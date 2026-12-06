@@ -1603,9 +1603,6 @@ mod tests {
             "{resources}"
         );
         assert!(resources.contains(
-            "| Focus | 10 | full | a point back every 6 seconds, not while resting | - | stays, empty |"
-        ));
-        assert!(resources.contains(
             "| Stamina | 10 + the Toughness modifier (at least 5) | full | a point \
              back every 12 seconds | - | stays, empty |"
         ));

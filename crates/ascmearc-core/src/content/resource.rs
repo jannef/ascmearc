@@ -367,9 +367,15 @@ mod tests {
     }
 
     #[test]
+    fn a_focus_resource_is_unknown() {
+        // The ranger's Focus went into stamina (#3131): nothing names it any more.
+        assert_eq!(crate::test_support::builtin().resource_id("focus"), None);
+    }
+
+    #[test]
     fn resources_parse_in_order_with_their_rules() {
         let text = format!(
-            "{RAGE}[[resource]]\nid = \"focus\"\nname = \"Focus\"\nshort = \"Focus\"\n\
+            "{RAGE}[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\n\
              max = 10\nregenerates = 6\nresting = false\n"
         );
         let list = parse("r.toml", &text, none).expect("parses");
@@ -380,10 +386,10 @@ mod tests {
         assert!(rage.ends_at_zero && rage.resting);
         assert_eq!(rage.built_by(Build::Kill), 5);
         assert_eq!(rage.built_by(Build::Hit), 0);
-        let focus = &list[1];
-        assert_eq!(focus.start, 10, "it starts full without a `start`");
-        assert!(focus.show_max && !focus.resting && !focus.ends_at_zero);
-        assert_eq!(focus.over_time, Some(OverTime::Regenerates { every: 6 }));
+        let poise = &list[1];
+        assert_eq!(poise.start, 10, "it starts full without a `start`");
+        assert!(poise.show_max && !poise.resting && !poise.ends_at_zero);
+        assert_eq!(poise.over_time, Some(OverTime::Regenerates { every: 6 }));
     }
 
     #[test]
