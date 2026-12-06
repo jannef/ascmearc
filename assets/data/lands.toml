@@ -31,6 +31,9 @@
 #   deer        [least, most] deer grazing, one draw
 #   beast       optional { creature = ID, count = [least, most] }: the land's wild beast
 #               (creatures/), grazing as the deer do, after them
+#   pond, ruins, deer, and beast are counted per 80 × 40 cells (a square of today's size): a
+#   bigger square has as many per cell (`Land::per_cells`, mapgen/local/land.rs; at 120 × 120,
+#   4.5 times: a pond's 25% is one pond and a 12% chance of a second)
 #   glade       [least, most] half-width in columns of the glade kept clear around the middle
 #               (the arrival when the player did not come from a side), one draw
 #

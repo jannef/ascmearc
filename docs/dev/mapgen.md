@@ -161,9 +161,18 @@ attempts included):
 
 | Level | Target |
 |---|---|
-| a local area (80×40), drainage included | 10 ms |
+| a local area at 120×120 (`--area-size 120x120`), drainage included | 25 ms |
 | a dungeon floor up to 120×60 | 30 ms |
 | the largest a kind allows (400×300) | 250 ms |
+
+The local area's row was 10 ms at today's 80×40; it is held at the continuous world's square,
+120×120 (#3027; design `docs/design/continuous-world.md` §3.1, §8.6), which today's squares stay
+well under. Why 25 ms: the square has 4.5 times the cells, and 80×40's rate per cell would allow
+45 ms; 25 ms keeps a chunk made on the web within one action near 60 ms and a surface arrival
+(9 squares) under 150 ms natively. Measured at #3027 (release build, 300 squares a campaign × 3
+seeds, 1,800 in all, every one made at the first attempt): natively a median of 10.3 ms and a
+worst of 23–27 ms; on the web (a wasm build with the web profile, timed in Node's V8) a median
+of 17.5 ms and a worst of 38–49 ms, so the web takes about 1.7 times native (design §8.3).
 
 **Blocking things go through one placement step** (#2685; `mapgen/place.rs`, tests
 `mapgen/place_tests.rs`). A generator that stands something not walked through on a floor calls

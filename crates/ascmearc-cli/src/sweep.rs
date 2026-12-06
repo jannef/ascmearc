@@ -39,6 +39,40 @@ pub(crate) struct SweepArgs {
     /// median and the worst time and the attempts used. A report: no time fails.
     #[arg(long)]
     pub time: bool,
+    /// Make the local areas this size, `WxH` (`120x120`, the continuous world's square,
+    /// docs/design/continuous-world.md §3.1) instead of the game's.
+    #[arg(long, value_parser = parse_size)]
+    pub area_size: Option<(i32, i32)>,
+}
+
+/// A size written `WxH`, each at least 10.
+fn parse_size(text: &str) -> Result<(i32, i32), String> {
+    let (w, h) = text.split_once('x').ok_or("a size is WxH, as 120x120")?;
+    let n = |t: &str| t.trim().parse::<i32>().map_err(|e| format!("`{t}`: {e}"));
+    let (w, h) = (n(w)?, n(h)?);
+    match w >= 10 && h >= 10 {
+        true => Ok((w, h)),
+        false => Err("each side is at least 10".into()),
+    }
+}
+
+/// The level `id` made for the run `at` with `finder`'s talents, a local area at `size` if
+/// given, and what it took.
+fn make(
+    content: &Content,
+    at: (&str, u64),
+    id: &str,
+    (finder, size): (Finder, Option<(i32, i32)>),
+) -> (
+    Result<ascmearc_core::content::LevelTemplate, mapgen::GenError>,
+    Effort,
+) {
+    match size {
+        Some(size) if content.local_area(at.0, id).is_some() => {
+            mapgen::local::generate_sized(content, at, id, size, finder)
+        }
+        _ => mapgen::generate_measured(content, at, id, finder),
+    }
 }
 
 /// One line per generated level of every branch (or `--branches`), per seed: floors 1 to its
@@ -52,7 +86,7 @@ pub(crate) fn command(content: &Content, args: &SweepArgs) -> Result<(), String>
     let finder = crate::finder(content, args.talents.as_deref())?;
     for (campaign, id) in levels(content, args)? {
         for seed in 1..=args.seeds {
-            match mapgen::generate_with(content, (&campaign, seed), &id, None, finder) {
+            match make(content, (&campaign, seed), &id, (finder, args.area_size)).0 {
                 Ok(level) => println!("seed {seed} {}", probe::level(&level)),
                 Err(e) => println!("seed {seed} {id}: cannot generate: {e}"),
             }
@@ -130,7 +164,8 @@ fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
     let mut failures = Vec::new();
     for (campaign, id) in levels(content, args)? {
         for seed in 1..=args.seeds {
-            let (made, effort, took) = timed(content, (&campaign, seed), &id, finder);
+            let how = (finder, args.area_size);
+            let (made, effort, took) = timed(content, (&campaign, seed), &id, how);
             let row = rows.entry((effort.kind, effort.size)).or_default();
             row.times.push(took);
             row.attempts.push(effort.attempts);
@@ -182,10 +217,10 @@ fn timed(
     content: &Content,
     at: (&str, u64),
     id: &str,
-    finder: Finder,
+    how: (Finder, Option<(i32, i32)>),
 ) -> (Result<(), mapgen::GenError>, Effort, Duration) {
     let start = Instant::now();
-    let (made, effort) = mapgen::generate_measured(content, at, id, finder);
+    let (made, effort) = make(content, at, id, how);
     let took = start.elapsed();
     (made.map(|_| ()), effort, took)
 }
@@ -219,6 +254,7 @@ mod tests {
             areas: 2,
             talents: None,
             time: true,
+            area_size: None,
         };
         let table = time_table(&content, &args).expect("runs");
         let rows: Vec<&str> = (table.lines())
@@ -226,7 +262,7 @@ mod tests {
             .collect();
         let mut kinds = std::collections::BTreeSet::new();
         for (campaign, id) in levels(&content, &args).expect("levels") {
-            let (made, effort, _) = timed(&content, (&campaign, 1), &id, Finder::NONE);
+            let (made, effort, _) = timed(&content, (&campaign, 1), &id, (Finder::NONE, None));
             assert!(made.is_ok(), "{id}");
             assert!(effort.attempts >= 1, "{id}");
             kinds.insert((kind_name(effort.kind), effort.size));

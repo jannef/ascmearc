@@ -510,7 +510,7 @@ fn a_retry_never_changes_the_rim() {
             let id = local_area_id(Pos::new(x, y));
             let area = CONTENT.local_area("showcase", &id).expect("an area");
             let kit = Kit::resolve(&CONTENT).expect("kit");
-            let setting = Setting::read(&CONTENT, &area, seed);
+            let setting = Setting::read(&CONTENT, &area, seed, SIZE);
             let def = CONTENT.lands().get(setting.landscape).expect("a land");
             let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
             let ports = ports::route(&CONTENT, &area, &setting, &streams);
@@ -518,7 +518,7 @@ fn a_retry_never_changes_the_rim() {
                 let mut rng = crate::rng::Rng::map(seed, &id, k);
                 let draws = (&mut courses(seed, &id), &mut rng);
                 let course = (&ports[..], (streams.spring, streams.pond));
-                let made = build(&CONTENT, kit, (&setting, def, None), course, draws);
+                let made = build(&CONTENT, kit, (&setting, def, None), course, (draws, false));
                 made.map(|(l, _)| l.terrain)
             };
             let Some(first) = attempt(0) else { continue };
@@ -823,6 +823,7 @@ fn streams_run_on_from_spring_to_water() {
                         &CONTENT,
                         &CONTENT.local_area_at(overworld, cell).expect("an area"),
                         seed,
+                        SIZE,
                     );
                     if setting.rivers.is_empty() && setting.lakes.is_empty() {
                         // A square in a filled hollow has a pond the stream runs through: its
@@ -865,7 +866,7 @@ fn no_stream_leaves_a_square_towards_a_mountain() {
                 let Some((side, _)) = streams.out else {
                     continue;
                 };
-                let setting = Setting::read(&CONTENT, &area, seed);
+                let setting = Setting::read(&CONTENT, &area, seed, SIZE);
                 let ports = ports::route(&CONTENT, &area, &setting, &streams);
                 stream_port(&ports, side);
                 out += 1;
