@@ -177,7 +177,8 @@ impl LevelState {
                 }
             }
         }
-        // Open water that froze: every cell of it, at that warmth, without ice when this began.
+        // Open water that froze: every cell of it in focus (`world/turn/focus.rs`), at that
+        // warmth, without ice when this began.
         let froze: BTreeSet<(TerrainId, i32)> = (groups.iter())
             .filter(|&(&(_, from, _), &um)| from == 0 && um > 0)
             .map(|(&(water, _, w), _)| (water, w))
@@ -185,7 +186,7 @@ impl LevelState {
         let open: Vec<(Pos, TerrainId, i32)> = if froze.is_empty() {
             Vec::new()
         } else {
-            (self.terrain.iter())
+            (self.terrain_in_focus())
                 .filter(|(p, t)| {
                     froze.iter().any(|(water, _)| water == *t) && !self.ice.contains_key(p)
                 })

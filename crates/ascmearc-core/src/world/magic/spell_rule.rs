@@ -251,7 +251,7 @@ impl World {
     }
 
     /// The free cells a blink from `here` may land on within `reach`, in cell order.
-    fn blink_cells(&self, here: Pos, reach: i32) -> Vec<Pos> {
+    pub(in crate::world) fn blink_cells(&self, here: Pos, reach: i32) -> Vec<Pos> {
         let level = self.state.current();
         let taken: BTreeSet<Pos> = (self.state.actors.values())
             .filter(|a| a.level == level.record.id)

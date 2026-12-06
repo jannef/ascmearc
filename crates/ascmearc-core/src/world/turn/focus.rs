@@ -1,0 +1,93 @@
+//! The bounds of the rules that would otherwise flood or scan a whole level
+//! (`docs/design/continuous-world.md` §5.2, §6.1, §13 S1b): on a world-sized level each takes its
+//! bound from the **anchor**, the chunk focus is around ([`LevelState::anchor`]).
+//!
+//! - **The margin** ([`LevelState::margin`]): the anchor's square widened by [`MARGIN`] (the
+//!   design's H). A move that is not a step (a teleport, a landing, a blink) picks a cell in it,
+//!   so it never moves the anchor.
+//! - **Focus** ([`LevelState::focus`]): the anchor and its eight neighbours. Ice, the field
+//!   forge's flood, and the ring searches of the level's size stay in it.
+//! - **The anchor's chunk** ([`LevelState::anchor_area`]): where a spawn's cell is drawn, and
+//!   whose middle an encounter's way in leads to ([`LevelState::middle`]).
+//!
+//! A dense level has no anchor: each bound is the whole level, so every rule there walks what it
+//! walked before. Nothing sets the anchor in a run yet: focus and its moves are the design's O10a,
+//! and until then only tests give one.
+
+use super::level::LevelState;
+use crate::chunk::CHUNK;
+use crate::content::TerrainId;
+use crate::geom::Pos;
+use crate::grid::Window;
+use crate::light::Area;
+
+/// How far outside the anchor's square the player may stand before the anchor moves (§5.2's H).
+pub(crate) const MARGIN: i32 = 20;
+
+impl LevelState {
+    /// The whole level.
+    fn whole(&self) -> Area {
+        Area {
+            min: Pos::new(0, 0),
+            max: Pos::new(self.width() - 1, self.height() - 1),
+        }
+    }
+
+    /// The anchor's square widened by `cells` on every side, clipped to the level; the whole
+    /// level without an anchor.
+    fn around_anchor(&self, cells: i32) -> Area {
+        let Some(anchor) = self.anchor else {
+            return self.whole();
+        };
+        let o = anchor.origin();
+        let far = Pos::new(o.x + CHUNK - 1, o.y + CHUNK - 1);
+        Area::around([o, far], cells, self.width(), self.height()).unwrap_or_else(|| self.whole())
+    }
+
+    /// The cells a move that is not a step may put anyone on (module docs).
+    pub(crate) fn margin(&self) -> Area {
+        self.around_anchor(MARGIN)
+    }
+
+    /// The cells in focus (module docs).
+    pub(crate) fn focus(&self) -> Area {
+        self.around_anchor(CHUNK)
+    }
+
+    /// The anchor's chunk: the whole level on a dense one.
+    pub(crate) fn anchor_area(&self) -> Area {
+        self.around_anchor(0)
+    }
+
+    /// How far a ring search from a cell may go: focus's longer side, the level's on a dense
+    /// one.
+    pub(crate) fn focus_reach(&self) -> i32 {
+        let focus = self.focus();
+        focus.width().max(focus.height())
+    }
+
+    /// Each cell in focus with its terrain: row by row in focus, a dense level's every cell as
+    /// its grid walks them.
+    pub(crate) fn terrain_in_focus(&self) -> impl Iterator<Item = (Pos, &TerrainId)> {
+        let focus = self.anchor.map(|_| self.focus());
+        let dense = focus.is_none().then(|| self.terrain.iter());
+        let chunked = (focus.into_iter().flat_map(Area::cells))
+            .filter_map(|p| self.terrain.get(p).map(|t| (p, t)));
+        dense.into_iter().flatten().chain(chunked)
+    }
+
+    /// Marks for a flood over `area` of the level, all unmarked, allocated for `area` alone
+    /// (a mark outside it would grow them: a flood keeps to `area`).
+    pub(crate) fn marks(&self, area: Area) -> Window<bool> {
+        Window::new(self.width(), self.height(), area.min, area.max, false)
+    }
+
+    /// The middle of the anchor's chunk: of the level on a dense one.
+    pub(crate) fn middle(&self) -> Pos {
+        let area = self.anchor_area();
+        Pos::new(
+            area.min.x + area.width() / 2,
+            area.min.y + area.height() / 2,
+        )
+    }
+}

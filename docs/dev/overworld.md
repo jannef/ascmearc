@@ -311,3 +311,24 @@ unexplored one is. The level's width and height are read in three places only:
 - the creature shadows' edge test (`crates/ascmearc/src/render/shadows.rs`), within a light's
   radius.
 
+**The floods and scans bounded** (#3068, the design's S1b; `world/turn/focus.rs`). A
+world-sized level's rules that would flood or scan the whole level take their bound from its
+**anchor** (`LevelState::anchor`, the chunk focus is around; nothing sets it in a run until the
+design's O10a, so only tests give one). A dense level has none, and every bound is the whole
+level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
+the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's flood and its cells, a
+fall's landing, a blink, and an arrival's free cell (`world/fixtures/landing.rs`,
+`world/fixtures/collapse.rs`, `world/magic/spell_rule.rs::blink_cells`,
+`world/levels/travel.rs::free_cell_within`) keep to it, so a move that is not a
+step never moves the anchor; on a world the teleport floods from the victim's cell, a world's
+way in being anywhere. **Focus** (`LevelState::focus`, the anchor and its eight neighbours):
+the ice that forms (`world/levels/ice.rs`), the field forge's flood
+(`world/crafting/field_forge.rs`), an
+encounter's reachable cells, and the ring searches once as wide as the level
+(`LevelState::focus_reach`: a corpse's rising cell, an escort's spot, where what falls comes to
+lie, `free_cell_near`). **The anchor's chunk** (`LevelState::anchor_area`): where a spawn's cell
+is drawn, and the middle an encounter's way in leads to (`LevelState::middle`). Digging was
+already bounded right: only the world's edge is unbreakable (`LevelState::on_edge`), never a
+line between chunks. A flood's marks are a `grid::Window` over its bound
+(`LevelState::marks`), so it allocates its bound alone.
+

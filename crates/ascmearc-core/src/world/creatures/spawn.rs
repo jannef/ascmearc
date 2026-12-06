@@ -227,11 +227,13 @@ impl World {
                 })
                 && level.hallows_at(p, self.state.time).next().is_none()
         };
-        let (w, h) = (level.width(), level.height());
+        // In the anchor's chunk: the whole of a dense level (`world/turn/focus.rs`).
+        let area = level.anchor_area();
+        let (lo, hi) = (area.min, area.max);
         let away = content.tuning().spawn.away;
         let mut cell = None;
         for _ in 0..TRIES {
-            let p = Pos::new(rng.range(0, w - 1), rng.range(0, h - 1));
+            let p = Pos::new(rng.range(lo.x, hi.x), rng.range(lo.y, hi.y));
             if p.chebyshev(player) >= away && !seen.sees_actors_at(p) && free(p) {
                 cell = Some(p);
                 break;

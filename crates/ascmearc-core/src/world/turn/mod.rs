@@ -4,6 +4,7 @@ pub(in crate::world) mod actor;
 pub(in crate::world) mod actors;
 mod dev;
 mod eyes;
+pub(in crate::world) mod focus;
 mod glare;
 pub(in crate::world) mod hash;
 mod hearing;

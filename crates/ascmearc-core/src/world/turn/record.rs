@@ -95,6 +95,7 @@ impl LevelState {
         Self {
             record,
             chunks: std::collections::BTreeMap::new(),
+            anchor: None,
             terrain: crate::level_grid::LevelGrid::chunked(width, height),
             memory: crate::level_grid::LevelGrid::chunked(width, height),
             ground: Default::default(),
