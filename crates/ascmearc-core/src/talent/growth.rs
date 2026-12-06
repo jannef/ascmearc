@@ -59,7 +59,7 @@ pub enum GrowthEffect {
         skill: Option<String>,
         value: i32,
     },
-    /// Every skill it is trained in counts this much higher (Jack of all trades).
+    /// Every skill it is trained in counts this much higher (Master of none).
     TrainedSkills { value: i32 },
 }
 
@@ -93,7 +93,7 @@ pub struct GrowthMods {
     pub free_picks: Vec<(String, u8)>,
     /// How much higher some skills count, by skill.
     pub skills: Vec<(SkillId, i32)>,
-    /// How much higher every skill it is trained in counts (Jack of all trades).
+    /// How much higher every skill it is trained in counts (Master of none).
     pub trained_skills: i32,
     /// The skills its `trains` effects teach: a level-up roll on one adds 1, as on a race's.
     pub trains: Vec<SkillId>,

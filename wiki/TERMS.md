@@ -243,7 +243,7 @@ above.
 | Waste not, nothing lost in a craftsperson's hands | `class-craftsperson.md#waste-not` |
 | A talent tree (Vigour, Shadow, Delver, …) | its heading, `talents-exploring.md#delver` |
 | Class abilities | `classes.md#levels`, `abilities.md` |
-| The bard, a bard's cap at 30, Travelled hands, Jack of all trades | `class-bard.md` |
+| The bard, a bard's cap at 30, Jack of all trades | `class-bard.md` |
 | Songs (Inspire, the Lullaby; Music's uses), singing, a song's degrees, shaking a song off, Rousing song, Virtuoso | `abilities.md#songs` |
 | Pray, the prayer (Bede, Orison, Prayer, Litany, Miracle), what it answers, what each standing mends | `prayer.md`, `prayer.md#what-it-answers` (a use: its row), `prayer.md#what-it-mends` |
 | The price of a prayer (piety it costs), half at an altar of your own faith | `prayer.md#the-price` |

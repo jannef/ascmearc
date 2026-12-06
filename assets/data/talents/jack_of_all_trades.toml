@@ -1,9 +1,14 @@
-# Every skill you lack, taken up a little (the levels stream), whatever skills the game has.
+# Every skill you lack but the schools of magic, taken up a little (the levels stream), whatever
+# skills the game has; and every weapon skill and fighting style held below 10 raised to it, but
+# the hidden styles (the bard design §3: Travelled hands folded in; a bard keeps to its own school).
 [[talent]]
 id = "jack_of_all_trades"
 name = "Jack of all trades"
 tree = "class"
 granted = true
-description = "You have picked up a little of everything on the road."
-effects = [{ kind = "take_up_skills", dice = "1d4+1", news = "You find you know a little of everything." }]
-systems = ["skills"]
+description = "You have picked up a little of everything on the road, and fought with whatever came to hand."
+effects = [
+    { kind = "take_up_skills", dice = "1d4+1", except = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"], news = "You find you know a little of everything, every weapon too." },
+    { kind = "weapon_values", to = 10 },
+]
+systems = ["skills", "weapon_skills", "combat"]

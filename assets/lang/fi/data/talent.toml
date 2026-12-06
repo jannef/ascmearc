@@ -578,10 +578,10 @@ description = { text = "Pidät sisälläsi sen, mitä muut eivät: pilaantunut r
 description = { text = "Käskemään kasvatettu tahto: kestät lujemmin sen, mikä koettelee tahtoasi, ja ryhtisi kasvaa (karisma +1).", of = "4ba9b7" }
 
 [jack_of_all_trades]
-description = { text = "Olet poiminut tieltä vähän kaikkea.", of = "0a7dc2" }
+description = { text = "Olet poiminut tieltä vähän kaikkea ja taistellut sillä, mitä käteen sattui.", of = "e2b69e" }
 
 [jack_of_all_trades.effects.take_up_skills]
-news = { text = "Huomaat osaavasi vähän kaikkea.", of = "77f7c6" }
+news = { text = "Huomaat osaavasi vähän kaikkea, jokaista asettakin.", of = "14e616" }
 
 [keen_ears]
 description = { text = "Kuulet heikompia ääniä.", of = "d71431" }
@@ -1187,12 +1187,6 @@ description = { text = "Löydät kätketyt ansat ja salaovet helpommin, ja ansa,
 
 [trapwright]
 description = { text = "Viritat ansoja (kyky): nuolista laukaisulangan, puupölkystä seipäät tai hakulla kaivetun putouskuopan vieressäsi olevaan ruutuun. Ansasi tappama olento on sinun tappamasi.", of = "c726fb" }
-
-[travelled_hands]
-description = { text = "Olet taistellut sillä, mitä käteen sattui, kaikilla tavoilla: tunnet vähän jokaista asetta ja jokaista tyyliä.", of = "c72296" }
-
-[travelled_hands.effects.weapon_values]
-news = { text = "Kätesi tuntevat vähän jokaista asetta.", of = "8b59b6" }
 
 [treasure_hunter]
 description = { text = "Löytämäsi saalis ja se, mitä olennot pudottavat, on useammin lumottua, ja useammin harvinaistakin.", of = "569f2e" }

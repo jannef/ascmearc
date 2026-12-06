@@ -159,9 +159,9 @@ fn the_classes_lines_read_as_the_data_writes_them() {
     let content = &CONTENT;
     let said = |key: String| said_text(content, key);
     let book = content.talents();
-    let hands = book.get(book.id("travelled_hands").expect("talent"));
-    let (key, text) = handed_news(hands).next().expect("news");
-    assert_eq!(key, "talent:travelled_hands.effects.weapon_values.news");
+    let jack = book.get(book.id("jack_of_all_trades").expect("talent"));
+    let (key, text) = handed_news(jack).next().expect("news");
+    assert_eq!(key, "talent:jack_of_all_trades.effects.take_up_skills.news");
     assert_eq!(said(key), text);
     let rage = content.resource(content.resource_id("rage").expect("rage"));
     assert_eq!(Some(said(lacking("rage"))), rage.lacking);
