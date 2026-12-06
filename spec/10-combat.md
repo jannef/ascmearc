@@ -20,6 +20,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Resistance from every source adds up; at most 75 % counts. Immunity comes only from a creature type, never from gear.
 - A miss says why it missed (dodged, blocked, parried, glanced off), chosen by the bonus that made it miss.
 - Hit points rise linearly with Toughness, plus the race (or the creature type); a class adds none. Rising hit points never run away.
+- A shield is temporary hit points, as in D&D or WoW: harm takes it first. One per actor; a larger one replaces a smaller, two never add up. Each source names its own time, and a shield ends when that time is up (Lay on hands' overheal, a minute).
 - A big hit (a third of maximum hit points) or a confirmed critical opens bleeding wounds, only for slashing and piercing damage.
 - The player's death ends the run, records its cause, and deletes the save.
 - The player perceives their own numbers (hit points, Defence, Protection, their own attacks) and a creature's health in words. They never see a creature's numbers, a roll, or a modifier.

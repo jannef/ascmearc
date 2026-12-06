@@ -213,6 +213,7 @@ pub use fixtures::mirrors::Image;
 pub use health::form::Underneath;
 pub(crate) use health::form::body_refuses;
 pub(crate) use health::heal::allies_beside;
+pub use health::shield::Shield;
 pub(crate) use items::body_slots::has_slot;
 pub use items::loot::Identified;
 pub(crate) use items::untakeable::untakeable_in;
@@ -1061,6 +1062,7 @@ impl World {
             planted: None,
             gathered: None,
             truce: None,
+            shield: None,
             // The scenario's spells, known from the start (a test world's fixture).
             spells: def.spells.iter().map(|&s| (s, 1)).collect(),
             streak: None,

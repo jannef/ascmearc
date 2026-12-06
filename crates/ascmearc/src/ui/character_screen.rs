@@ -122,6 +122,8 @@ pub struct CharacterScreen {
     progress: Progress,
     /// Hit points left and the most.
     hp: (i32, i32),
+    /// What their shield has left, while one holds (`Shield  12` under the resources).
+    shield: Option<i32>,
     /// Mana left and the most.
     mana: (i32, i32),
     /// Defence: the total only.
@@ -203,6 +205,7 @@ impl CharacterScreen {
                     next: None,
                 },
                 hp: (0, 0),
+                shield: None,
                 mana: (0, 0),
                 defence: ascmearc_core::combat::BASE_DEFENCE,
                 protection: 0,
@@ -283,6 +286,7 @@ impl CharacterScreen {
             load: Some(view.own_load()),
             progress: view.own_experience(),
             hp: view.own_hp(),
+            shield: view.own_shield(),
             mana: view.own_mana(),
             defence: view.own_defence(),
             protection: view.own_protection(),
@@ -536,6 +540,14 @@ impl CharacterScreen {
             if fits(y) {
                 console.print(x + 4, y, name, TEXT);
                 console.print(x + 4 + NAME_W, y, value, TEXT);
+            }
+            y += 1;
+        }
+        // `    Shield        12`: the temporary hit points left, while a shield holds.
+        if let Some(shield) = self.shield {
+            if fits(y) {
+                console.print_in(x + 4, y, &ui(T::SHIELD), TEXT, NAME_W - 1);
+                console.print(x + 4 + NAME_W, y, &shield.to_string(), TEXT);
             }
             y += 1;
         }

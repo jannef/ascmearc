@@ -122,6 +122,10 @@ text = "Kansa"
 of = "c38afe"
 text = "{first:bare}, {rest:bare}"
 
+[shield]
+of = "7321e1"
+text = "Suojakilpi"
+
 [skills]
 of = "5351cb"
 text = "{own:bare} taidot"

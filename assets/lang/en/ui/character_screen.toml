@@ -111,6 +111,10 @@ text = "Race"
 text = "{first:bare}, {rest:bare}"
 
 # The footer's second part: `own`, the Skills key, as bound.
+# A shield's temporary hit points, while one holds.
+[shield]
+text = "Shield"
+
 [skills]
 text = "{own:bare} skills"
 

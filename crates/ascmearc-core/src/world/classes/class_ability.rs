@@ -24,6 +24,7 @@ use crate::content::{ActionKind, ClassActive, Stance, data_line};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::msg;
+use crate::time::Duration;
 use crate::world::combat::fight;
 use crate::world::{ActorId, Spent, World};
 
@@ -179,8 +180,8 @@ impl World {
 
     /// Lay on hands: it spends all the mana the player holds (`may_use_class` refused it at
     /// none) and heals `heal_per_mana` hit points a point spent, by magic
-    /// ([`World::heal_by_magic`]: bleeding stops). What would heal past the maximum is lost (the
-    /// shield, #3121, is to keep it). Takes the time of a `cast`.
+    /// ([`World::heal_by_magic`]: bleeding stops). What would heal past the maximum becomes a
+    /// shield for `shield_seconds` ([`World::grant_shield`], #3121). Takes the time of a `cast`.
     fn lay_on_hands(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
@@ -194,7 +195,10 @@ impl World {
             return Spent::Nothing;
         }
         let back = i32::from(hands.heal_per_mana).saturating_mul(spent);
-        self.heal_by_magic(player, back, events);
+        let gained = self.heal_by_magic(player, back, events);
+        // What would heal past the maximum becomes a shield for Lay on hands' own time.
+        let until = self.state.time + Duration::seconds(u64::from(hands.shield_seconds));
+        self.grant_shield(player, back - gained, until);
         self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
         Spent::Turn(self.price_of(player, ActionKind::Cast))
     }

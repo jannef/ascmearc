@@ -325,6 +325,7 @@ above.
 | Free blow, cleave | `stances.md#free-blows` |
 | Stamina | `stances.md#stamina` |
 | Hit points, regeneration | `hit-points.md#hit-points`, `healing.md#how-fast-you-heal` |
+| Shield (temporary hit points), overheal | `hit-points.md#shields` |
 | Death, permadeath | `hit-points.md#death`, `saving.md` |
 | Blood, stains | `hit-points.md#blood` |
 | Char, scorch marks | `hit-points.md#char` |

@@ -42,6 +42,18 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // A paladin's Lay on hands at full health (the Mynster's gift once Favoured, #3115): the
+    // overheal's shield beside the hit points in the status bar and on its own row of the sheet
+    // (#3121).
+    character_screen_shield: Case {
+        name: "character-screen-shield",
+        status_bar: true,
+        character: Some("human,male,paladin"),
+        actions: "profess:mynster piety:750 use:lay_on_hands",
+        screen: Some("character"),
+        size: (100, 40),
+        ..BASE
+    },
     character_screen_lucky: Case {
         name: "character-screen-lucky",
         // Seed 440 gives Tamsin a lucky day (#269): the Deep One, the title after the name.
