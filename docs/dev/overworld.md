@@ -294,12 +294,44 @@ level's own where that chunk is not made). Danger and spawning read it (#3070, S
 restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
 record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
 (`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
-rescanned). The other rules still read the level's own record (S3).
+rescanned). The rest of "which place is this" reads it too (#3071, S3):
+- **the place the player is in**, `WorldState::here` (the record at the player's cell), decides
+  the ambient light and the sky for everything the player sees and for creature sight with them
+  (`WorldState::sky`, `perception/lighting.rs`, `sight.rs`), the weather the player sees
+  (`World::weather_now`), standing under the open sky (`World::under_open_sky`), and the dawn's
+  deed;
+- **the place at a cell** decides its temperature (`WorldState::temperature_at`, through
+  `temperature_of` a record's), whether it is out of the weather and the weather over it for
+  fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
+  under its own record's temperature and `ice_until` (`LevelState::advance_ice`, out of line
+  for a chunked level, `ice.rs::update_chunk_ice`); a kill counts for kill quests in the place
+  of the cell it died on (`fight.rs`);
+- **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
+  says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
+  does the same (`World::cross_place`, `world/levels/place.rs`, one test of an empty map per
+  step and the rest out of line). Escort and lure quests stay with the level, whose actors they
+  look for (the actor index, S4). Music cues no place of a run yet (`docs/dev/music.md`), so
+  nothing of it reads a record. A chunk's `ice_until` is set when it is made (with commit,
+  later slices); the fixtures start it at the epoch.
+
+**Light's sources** on a world-sized level (#3069, design §6.1; `light/cache.rs`) never walk its
+cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
+(`ChunkRecord::statics`), to be counted by whatever makes the chunk (only the fixture does yet, and
+its grass has none) and kept by `LightCache::terrain_changed` as its terrain changes. The light at
+a cell takes its sources only from the loaded chunks of the 5 × 5 around that cell's chunk (`RING`:
+focus and its ring once focus exists; any 5 × 5 around a cell holds every source that can light
+it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
+elsewhere are passed over (actors are still listed through `on_level`, until S4b bounds it). A
+chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
+dense level is one place: its statics stay in the light cache, gathered from every cell once, and
+its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
+the chunked gathering is out of line.
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
-record of its own; `world/turn/record_tests.rs`), and `chunked_world_of` for chunks under the
-records of the places given (two places with different dangers side by side).
+record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.rs`), and
+`chunked_world_of` for chunks under the records of the places given (two places with different
+dangers side by side).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

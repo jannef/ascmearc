@@ -251,6 +251,7 @@ impl LevelState {
                 name: (content.said_level_name(campaign, &template.id))
                     .unwrap_or_else(|| Phrase::literal(&template.name).into()),
                 ambient: template.ambient,
+                statics: Default::default(),
                 kind: template.kind,
                 floor: template.floor,
                 stairs: template.stairs.clone(),

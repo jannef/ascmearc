@@ -18,6 +18,7 @@ mod goto_dev;
 pub(in crate::world) mod ice;
 mod layer_boss;
 pub(in crate::world) mod pit;
+mod place;
 mod quick_leave;
 mod reveal;
 mod stair_followers;
@@ -52,6 +53,7 @@ cfg_if! {
         mod layer_boss_tests;
         mod overworld_tests;
         mod pit_tests;
+        mod place_tests;
         mod quick_leave_tests;
         mod reveal_tests;
         mod room_temperature_tests;

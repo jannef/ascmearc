@@ -212,6 +212,10 @@ start = { text = "Lihasi alkaa kasvaa umpeen.", of = "b6d29b" }
 end = { text = "Silmäsi menettävät terävyytensä.", of = "452dab" }
 start = { text = "Silmäsi terästyvät näkemään sen, mikä niiltä piiloutuu.", of = "c492d1" }
 
+[sheeped]
+end = { text = "Olet taas oma itsesi.", of = "11ebcd" }
+start = { text = "Ruumiisi vääntyy ja kutistuu: olet lammas!", of = "7ecc6c" }
+
 [silenced]
 end = { text = "Äänet palaavat.", of = "e7adbb" }
 start = { text = "Hiljaisuus sulkeutuu ympärillesi.", of = "625d7e" }

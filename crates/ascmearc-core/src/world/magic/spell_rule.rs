@@ -302,13 +302,14 @@ impl World {
         true
     }
 
-    /// Rain falls on the current level: what burns under the open sky goes out.
+    /// Rain falls on the current level: what burns under the open sky goes out (in a place under
+    /// it, [`crate::world::LevelState::record_at`], and under no roof).
     fn rain_begins(&mut self, events: &mut Vec<Event>) {
         let (content, level) = (self.content.clone(), self.state.current());
-        if !level.record.kind.is_sky_exposed() {
-            return;
-        }
-        let open = |p: Pos| (level.terrain.get(p)).is_some_and(|t| !content.terrain(*t).roofed);
+        let open = |p: Pos| {
+            level.record_at(p).kind.is_sky_exposed()
+                && (level.terrain.get(p)).is_some_and(|t| !content.terrain(*t).roofed)
+        };
         let fires: Vec<Pos> = level.fires.keys().copied().filter(|&p| open(p)).collect();
         let wet: Vec<ActorId> = (self.state.actors.values())
             .filter(|a| a.level == level.record.id && !a.in_retinue() && open(a.pos))

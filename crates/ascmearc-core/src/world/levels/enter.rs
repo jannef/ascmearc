@@ -94,6 +94,8 @@ impl World {
         }
         // Entering a shop the keeper greets the player; leaving it owing is theft.
         self.shop_step(from, to);
+        // Into another place's chunk, an arrival there (`place.rs`).
+        self.cross_place(from, to);
         self.tell_cell(to);
         // A trap there goes off, unless the player knew of it and stepped
         // past it of their own will (`sidestep.rs`); a pit costs the next action too.

@@ -1416,8 +1416,10 @@ impl World {
         if self.dummy(id).is_some() {
             return;
         }
-        let Some((at, creature, level)) =
-            (self.state.actors.get(&id)).map(|a| (a.pos, a.creature, a.level.clone()))
+        // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
+        // its death throes are its body's.
+        let Some((at, creature, body, level)) = (self.state.actors.get(&id))
+            .map(|a| (a.pos, a.true_type(), a.creature, a.level.clone()))
         else {
             return;
         };
@@ -1461,7 +1463,8 @@ impl World {
                 self.earn_kill_at(creature, percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
                 let home = self.actor_or_fallen(id).and_then(|a| a.home.clone());
-                let level = home.unwrap_or_else(|| self.state.current_level.clone());
+                // Else in the place of the cell it died on (`LevelState::record_at`).
+                let level = home.unwrap_or_else(|| self.place_at(at).to_owned());
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).
@@ -1490,7 +1493,7 @@ impl World {
             self.news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
             // Death throes go off where it died (`creature_burst.rs`), after what crawled out.
-            self.death_throes(id, (at, &level), creature, events);
+            self.death_throes(id, (at, &level), body, events);
         }
     }
 
@@ -1506,8 +1509,9 @@ impl World {
         };
         // Dead in a form, what was melded into it falls too (`world/health/form.rs`).
         actor.unmeld_at_death(&self.content);
-        // A named monster's death meets every quest after it, whoever caused it (design §8.4).
-        let def = self.content.creature(actor.creature);
+        // A named monster's death meets every quest after it, whoever caused it (design §8.4),
+        // in whatever form it died.
+        let def = self.content.creature(actor.true_type());
         if def.unique {
             let slain = def.id.clone();
             self.state.quests.slay(&slain);
@@ -1515,7 +1519,7 @@ impl World {
             self.open_lair(&actor.level, &slain);
         }
         // A Pit's warden's death seals its own Pit, never the slain list (`pit.rs`).
-        self.seal_pit(&actor.level, actor.creature);
+        self.seal_pit(&actor.level, actor.true_type());
         if leaves_nothing(&actor) {
             self.fallen.push(actor);
             return Vec::new();

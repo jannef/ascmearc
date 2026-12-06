@@ -495,12 +495,14 @@ impl WorldState {
         crate::magic::drop_pool::note(content, stacks, &mut self.uniques_dropped);
     }
 
-    /// The sky over the current level now, under the weather of the moment (the dev override
-    /// while it lasts): the sun, the moons, and their light through the clouds; `None` on a level
-    /// not under the open sky. The player's perception and creature sight both see this sky.
+    /// The sky over the place the player is in now ([`WorldState::here`]), under the weather of
+    /// the moment (the dev override while it lasts): the sun, the moons, and their light through
+    /// the clouds; `None` in a place not under the open sky. The player's perception and creature
+    /// sight both see this sky.
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
-        self.current().record.kind.is_sky_exposed().then(|| {
-            let over = self.weather_over(content, &self.current_level);
+        let here = self.here();
+        here.kind.is_sky_exposed().then(|| {
+            let over = self.weather_over(content, &here.id);
             let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
             Sky::at(self.time, content.moons(), now)
         })
@@ -518,6 +520,14 @@ impl WorldState {
 
     pub(crate) fn current(&self) -> &LevelState {
         &self.levels[&self.current_level]
+    }
+
+    /// The record of the place the player is in (`docs/design/continuous-world.md` §3.2): on a
+    /// dense level the level's own, on a chunked one the record of the player's chunk. It
+    /// decides the ambient light and the sky of everything the player sees, and of creature
+    /// sight with them.
+    pub(crate) fn here(&self) -> &ChunkRecord {
+        self.current().record_at(self.player().pos)
     }
 
     /// The racial table of `actor`'s body: the player's race when the run has a character, or

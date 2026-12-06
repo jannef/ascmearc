@@ -96,7 +96,7 @@ impl World {
         level.hollows.remove(&p);
         // A statue that is no more spills what it held (`statue.rs`).
         self.statue_gone(p);
-        let level = self.state.current();
+        let level = self.state.current_mut();
         self.lights.terrain_changed(level, &self.content, p);
     }
 
@@ -458,9 +458,11 @@ impl World {
         self.open_struck_gates();
         self.state.edge_exit = None;
         self.let_go(player, None);
-        self.reach(to);
+        // The place the player arrives in: the level's, or on a chunked one the arrival's
+        // chunk's (`place.rs`).
+        let place = self.place_at(arrival).to_owned();
+        self.reach(&place);
         if new {
-            let place = self.place_at(arrival).to_owned();
             self.discover_level(&place);
         }
         // Floors the player was not on stay frozen: what comes, comes from now on.
@@ -475,9 +477,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        if let Some(key) = crate::content::data_line::arrival(&self.content, to) {
-            self.say(crate::lang::data_line(Arg::said(key)));
-        }
+        self.arrival_line(&place);
         if let Some(line) = crate::world::fixtures::rooms::pervade_line(&self.state, &self.content)
         {
             self.say(line);

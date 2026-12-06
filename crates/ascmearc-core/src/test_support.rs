@@ -585,6 +585,7 @@ pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate:
         id: id.to_owned(),
         kind: crate::content::LevelKind::Outdoor,
         ambient: crate::light::Light::DARK,
+        statics: Default::default(),
         floor: None,
         seals: crate::content::Seals::default(),
         no_teleport: false,

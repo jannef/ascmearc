@@ -2,15 +2,16 @@
 //! whole, kept per chunk in a world-sized level. A dense level (every level today) has one
 //! record, its own ([`LevelState::record`]); a chunked one has its own too, and one for each chunk
 //! made ([`LevelState::chunks`]). A rule that asks which place a cell is reads the record at it
-//! ([`LevelState::record_at`]): danger and spawning do (S2); the rest still read the level's own
-//! (S3, §13).
+//! ([`LevelState::record_at`]): danger and spawning (S2); the ambient light, the sky and the
+//! weather, the temperature and the ice, arrival lines, and reach and kill quests (S3, §13;
+//! `docs/dev/overworld.md` "Chunks").
 //!
 //! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded), or **loaded**
 //! (its cells in the level's grids) ([`LevelState::residency`]).
 
 use super::level::LevelState;
 use crate::chunk::Chunk;
-use crate::content::{Content, LevelKind, RoomEffectId, Seals, StairsLink, TerrainId};
+use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
 use crate::lang::Arg;
 use crate::light::Light;
@@ -18,6 +19,7 @@ use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::world::Spawner;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// What is per level today and per chunk in a world (§3.2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +34,12 @@ pub struct ChunkRecord {
     pub(crate) kind: LevelKind,
     /// Light everywhere on it.
     pub(crate) ambient: Light,
+    /// A chunk's static lights by cell (`light/cache.rs`): placed by the level's legend, else its
+    /// terrain's own; counted when the chunk is made and kept as its terrain changes, so light
+    /// reads them per chunk and never walks the level. Empty on a dense level's record: the light
+    /// cache gathers a dense level's statics itself.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) statics: BTreeMap<Pos, LightId>,
     /// Its floor, the ground of every other feature and door on it; `None`: each feature's own
     /// default (`TerrainDef::ground`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -160,7 +168,7 @@ impl LevelState {
     pub(crate) fn world(record: ChunkRecord, width: i32, height: i32) -> Self {
         Self {
             record,
-            chunks: std::collections::BTreeMap::new(),
+            chunks: BTreeMap::new(),
             anchor: None,
             terrain: crate::level_grid::LevelGrid::chunked(width, height),
             memory: crate::level_grid::LevelGrid::chunked(width, height),
@@ -214,5 +222,11 @@ impl LevelState {
         self.terrain.load(c, terrain);
         (self.memory).load(c, vec![None; crate::chunk::CHUNK_CELLS]);
         self.chunks.insert(c, record);
+    }
+
+    /// Unloads chunk `c` of a world-sized level: its record stays (stored).
+    pub(crate) fn unload_chunk(&mut self, c: Chunk) {
+        self.terrain.unload(c);
+        self.memory.unload(c);
     }
 }
