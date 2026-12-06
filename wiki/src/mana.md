@@ -129,7 +129,7 @@ It never brings your mana above your maximum, and does nothing while your mana i
 a wound: nothing soaks it, and it trains nothing.
 
 [Lay on hands](class-paladin.md#talent-lay-on-hands) spends all the mana you hold at once, with
-none of the cuts above, and heals 2 hit points for each point. It trains nothing. With no mana
+none of the cuts above, and heals 2 hit points for each point. It trains as any spending of mana does. With no mana
 it is refused and spends no time.
 
 ## Mana on a kill

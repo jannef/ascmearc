@@ -2,7 +2,7 @@
 //! heals by it, and is refused without any.
 
 use super::class_active_tests::world;
-use crate::test_support::{last, run};
+use crate::test_support::{last, plain_marks, rigged_stream, run};
 use crate::world::*;
 
 /// A paladin at 1 hit point holding `mana`.
@@ -45,4 +45,36 @@ fn lay_on_hands_is_refused_without_mana() {
         (turn, 1),
         "no time, no healing"
     );
+}
+
+/// The marks of the paladin's Spellcraft after laying on hands with 3 mana, its 25 % draw for a
+/// spend of mana rigged to win (the training stream's second draw, after Willpower's 30 % for the
+/// `cast` use).
+#[test]
+fn lay_on_hands_trains_as_mana_spent() {
+    let mut w = hurt_with(3);
+    plain_marks(&mut w);
+    let spellcraft = w.content().skill_id("spellcraft").expect("spellcraft");
+    let player = w.state.player;
+    let skills = &mut w.state.actors.get_mut(&player).expect("player").skills;
+    let trained: Vec<_> = (skills.iter())
+        .map(|(s, t)| {
+            (
+                s,
+                if s == spellcraft {
+                    crate::skills::Trained { marks: 0, ..t }
+                } else {
+                    t
+                },
+            )
+        })
+        .collect();
+    *skills = trained.into_iter().collect();
+    w.state.training = rigged_stream("training", |r| {
+        r.chance(30);
+        r.chance(25)
+    });
+    run(&mut w, "use:lay_on_hands");
+    let marks = w.state.player().skills.get(spellcraft).map(|t| t.marks);
+    assert_eq!(marks, Some(1), "a spend of mana marks Spellcraft");
 }

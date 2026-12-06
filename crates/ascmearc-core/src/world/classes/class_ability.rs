@@ -185,7 +185,11 @@ impl World {
         let Some(hands) = mods.faith.lay_on_hands else {
             return Spent::Nothing;
         };
-        let spent = std::mem::take(&mut self.player_mut().mana).max(0);
+        // All of it, past Frugal caster's cut: a spend of mana as any other ([`World::pay_mana`]).
+        let spent = self.state.player().mana;
+        if !self.pay_mana(player, spent) {
+            return Spent::Nothing;
+        }
         if mods.faith.avatar.is_some() {
             let max = self.state.player().max_hp(&content);
             self.heal_by_magic(player, max, events);
