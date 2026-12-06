@@ -25,9 +25,9 @@ impl World {
     /// distance, the lowest id on a tie.
     pub(super) fn nearest_seen(&self) -> Option<ActorId> {
         let (player, here) = (self.state.player, self.player_pos());
-        let level = &self.state.current_level;
-        (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == *level)
+        let near = self.state.in_focus(&self.state.current_level);
+        (self.state.actors.of(&near))
+            .filter(|a| a.id != player)
             .filter(|a| self.perception.sees_actors_at(a.pos))
             .min_by_key(|a| (here.dist2(a.pos), a.id))
             .map(|a| a.id)

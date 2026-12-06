@@ -150,6 +150,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         return;
     }
     let npc = servant.npc_for(&race).to_string();
+    // The whole map: the servant once a run, wherever it is (§6.1).
     if (state.actors.values()).any(|a| a.npc.as_deref() == Some(npc.as_str())) {
         return;
     }

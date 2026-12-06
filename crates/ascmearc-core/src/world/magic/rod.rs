@@ -233,9 +233,9 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
         let cells = burst_cells(center, i32::from(effect.radius), opaque);
-        let level = self.state.current_level.clone();
-        let caught: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && a.id != player && cells.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let caught: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && cells.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         let content = self.content.clone();

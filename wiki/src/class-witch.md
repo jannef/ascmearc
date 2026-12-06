@@ -11,8 +11,8 @@ You wear no armour, so keep your distance. Lay
 the [abilities menu](abilities.md#the-abilities-menu) (`a`). Cast
 [Call familiar](magic.md#spell-call-familiar) first: your [familiar](familiars.md) goes for what
 you have hexed, and its touch lays your evil eye.
-[Rest](resting.md) to get your [mana](mana.md) back. From level 6 [Cackle](#talent-cackle) makes
-your hexes last longer for no mana.
+[Rest](resting.md) to get your [mana](mana.md) back. At level 6, pick
+[Cackle](talents-mind.md#talent-cackle): it makes your hexes last longer for no mana.
 
 ## Levels
 
@@ -29,7 +29,8 @@ If it is lost, the same spell [calls it back](familiars.md#call-familiar). All o
 **The witch's old craft** ([Old craft](#talent-old-craft), from level 1) makes every familiar spell
 cost her less [mana](mana.md#spending-it).
 
-**The witch's cackle** ([Cackle](abilities.md#ability-cackle), from level 6) keeps her hexes on. It
+**The cackle** ([Cackle](abilities.md#ability-cackle)) is a [Spellcraft](talents-mind.md#spellcraft)
+pick from level 6, open to anyone, and a witch's first choice. It keeps her hexes on. It
 costs no [mana](mana.md#spending-it) and takes the time of a spell. Every hex she laid herself on a
 creature she sees grows a degree, up to its maximum, and the time of its degree starts again. The
 hexes are [hexed](status-list.md#status-ill-wished), [weakened](status-list.md#status-weakened),
@@ -40,6 +41,11 @@ Another caster's hex and a creature out of sight are untouched. With no creature
 of her hexes, she does not cackle at all, and no time is spent. The cackle is loud: a voice of
 [loudness](hearing.md#how-loud) 60, louder than talk. Whoever [hears it](hearing.md#creatures-hear-you)
 comes to look.
+
+**Her herbs and poisons.** Her [herbalism](skills.md#skill-herbalism), once it reaches 10, opens
+the [Grit](talents-body.md#grit) pick [Herb lore](talents-body.md#talent-herb-lore). Her
+[alchemy](skills.md#skill-alchemy) at 20 and level 12 open the [Vigour](talents-body.md#vigour)
+pick [Poison lore](talents-body.md#talent-poison-lore). Anyone who meets the needs may take them.
 
 **The witch's malison** ([Malison](#talent-malison), from level 18) works by itself. A
 creature under a hex, anyone's, takes 3 more [damage](combat.md) from her blows, shots, and spells

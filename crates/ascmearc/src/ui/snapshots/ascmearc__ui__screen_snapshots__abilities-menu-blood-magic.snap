@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You spend 20 mana (dev).
- You give you┌─ Abilities ───────────────────────────────────────────────── Page 1/2 ─┐
-             │                                                                        │
-             │ Birth sign                                                             │
-             │ > a  Transfixing stare  at a place you see                             │
-             │ Class                                                                  │
-             │   b  Knock              no lock beside you                             │
-             │   c  Scribe             a scroll of a spell you know                   │
-             │ Faith                                                                  │
-             │   d  Pray               you have no god yet                            │
-             │ Spells                                                                 │
-             │   e  Burning hands VS   2d6 fire, burns one in four, 6 mana, aimed     │
-             │   f  Ray of frost VS    2d6 cold, numbs, 4 mana, aimed                 │
-             │   g  Magic missile VS   4d4 force, 4 mana, aimed                       │
-             │   h  Blink S            6 mana                                         │
-             │   i  Shatter VS         6d6 force, shoves on a big hit, 14 mana, aimed │
-             │ Talents                                                                │
-             │   j  Blood magic                                                       │
-             │ Skills                                                                 │
-             │   k  Alchemy…                                                          │
-             │   l  Decipher           no unknown scroll                              │
-             │                                                                        │
-             │ The basilisk's stare: a foe nearby that sees you slows to a crawl a    │
-             │ moment; your eyes then rest two hours.                                 │
-             │                                                                        │
-             │                                                                        │
-             │                                                                        │
-             │ a-l or Enter use   > < page   Esc close                                │
-             └────────────────────────────────────────────────────────────────────────┘
+ You give your ┌─ Abilities ────────────────────────────────────────────────────────┐
+               │                                                                    │
+               │ Birth sign                                                         │
+               │ > a  Transfixing stare  at a place you see                         │
+               │ Class                                                              │
+               │   b  Knock              no lock beside you                         │
+               │   c  Scribe             a scroll of a spell you know               │
+               │ Faith                                                              │
+               │   d  Pray               you have no god yet                        │
+               │ Spells                                                             │
+               │   e  Burning hands VS   2d6 fire, burns one in four, 6 mana, aimed │
+               │   f  Ray of frost VS    2d6 cold, numbs, 4 mana, aimed             │
+               │ Talents                                                            │
+               │   g  Blood magic                                                   │
+               │ Skills                                                             │
+               │   h  Alchemy…                                                      │
+               │   i  Decipher           no unknown scroll                          │
+               │   j  Salvage            on something you carry                     │
+               │ Weapon skills                                                      │
+               │   k  Shield bash        you hold no shield                         │
+               │                                                                    │
+               │ The basilisk's stare: a foe nearby that sees you slows to a crawl  │
+               │ a moment; your eyes then rest two hours.                           │
+               │                                                                    │
+               │                                                                    │
+               │                                                                    │
+               │ a-k or Enter use   Esc close                                       │
+               └────────────────────────────────────────────────────────────────────┘

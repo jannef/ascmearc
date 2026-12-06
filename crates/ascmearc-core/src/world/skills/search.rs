@@ -98,7 +98,8 @@ impl World {
             .filter(|(p, t)| !t.known && near(p))
             .map(|(p, t)| (*p, Hidden::Trap(t.kind)));
         // A disguised mimic (`mimic.rs`) passes for a chest until found out.
-        let mimics = (self.state.actors.on_level(&level.record.id))
+        let ids = self.state.in_focus(&level.record.id);
+        let mimics = (self.state.actors.of(&ids))
             .filter(|a| near(&a.pos) && a.effects.hides(&self.content))
             .map(|a| (a.pos, Hidden::Mimic(a.id)));
         let content = &self.content;

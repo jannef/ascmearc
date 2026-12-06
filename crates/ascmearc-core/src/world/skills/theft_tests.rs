@@ -348,14 +348,17 @@ fn a_risen_or_summoned_thief_never_steals() {
         match summoned {
             false => them.risen = Some(now),
             true => {
-                them.ally = Some(Ally {
-                    master: player,
-                    source: AllySource::Summoned { spell: None },
-                    order: Default::default(),
-                    retinue: false,
-                    until: None,
-                    rooted: false,
-                })
+                w.state.actors.set_ally(
+                    nymph,
+                    Some(Ally {
+                        master: player,
+                        source: AllySource::Summoned { spell: None },
+                        order: Default::default(),
+                        retinue: false,
+                        until: None,
+                        rooted: false,
+                    }),
+                );
             }
         }
         w.perceive(&mut Vec::new());

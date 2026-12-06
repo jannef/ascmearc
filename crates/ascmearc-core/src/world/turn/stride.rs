@@ -132,7 +132,8 @@ impl World {
         let (level, content) = (self.state.current(), &self.content);
         let me = &self.state.actors[&id];
         let radius = self.sight_of(id);
-        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.record.id))
+        let near = self.state.in_focus(&level.record.id);
+        let mut others: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != id)
             .map(|a| a.pos)
             .collect();
@@ -207,7 +208,8 @@ impl World {
             return None;
         }
         let radius = self.sight_of(id);
-        let foes: Vec<(i32, Pos)> = (state.actors.on_level(&me.level))
+        let near = state.in_focus(&me.level);
+        let foes: Vec<(i32, Pos)> = (state.actors.of(&near))
             .filter(|a| a.id != id)
             .map(|a| (a.pos.chebyshev(me.pos), a))
             .filter(|(d, _)| *d <= radius + STRIDE)

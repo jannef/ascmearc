@@ -414,7 +414,7 @@ above.
 | Goodwill (a town's, cheaper services) | `npcs.md#goodwill` |
 | The aristocrat's stipend, their servant in Cēaptūn | `class-aristocrat.md#stipend` |
 | Investing, a stake with Factor Wulfrun in Cēaptūn | `shops.md#investing` |
-| Shrewd investor, the merchant's better return | `class-merchant.md#invest` |
+| Invest, the merchant's investing | `class-merchant.md#invest` |
 | The craftsperson's patron, a commission | `patron.md`, `patron.md#what-does-the-patron-want` |
 | The pedlar's offer, his wares | `npcs.md#the-pedlars-offer` |
 | Quest, quest log | `quests.md`, `quests.md#the-quest-log` |

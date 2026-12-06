@@ -58,16 +58,17 @@ pub enum MagicEffect {
     /// A caster's spell (design §4.1 B2): its holder has the spell ability
     /// `spell`, the spell of that id in `data/spells/` (a class ability's; each given once).
     Spell { spell: String },
-    /// What it does to its spells through the six hooks (`content/spell_mod.rs`): rungs, dice,
-    /// rerolls, riders, reach, degrees, and a cost percent, for every spell or those of its `when`
-    /// tags (a talent chosen for a school or an element: those of the choice). Empower, Archmage,
-    /// Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming.
+    /// What it does to its spells through the six hooks (`content/spell_mod.rs`): scroll and
+    /// wand rungs, dice, rerolls, riders, reach, degrees, and a cost percent, for every spell or
+    /// those of its `when` tags (a talent chosen for a school or an element: those of the
+    /// choice). Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming.
     SpellMod(crate::content::SpellModSpec),
     /// What it does to a spell type's own rule (`[types]` in `data/spells.toml`) for the damage
     /// types in `when`: `arc_chance`, the percent its spells of them arc at, read in
     /// `world/magic/spell_arc.rs` (Conductor).
     SpellType { arc_chance: u8, when: Vec<String> },
-    /// Its spells cost this percent more mana (negative: less; Archmage, Empower), at least 1.
+    /// Its spells cost this percent more mana (negative: less; Brimming's is more), at least
+    /// 1.
     SpellManaPercent { value: i32 },
     /// When a creature dies under a hex its holder laid (`Content::hex_statuses`), whoever
     /// killed it, the holder's mana rises by the dead creature's level divided by `per_levels`,
@@ -318,7 +319,7 @@ impl MagicMods {
 }
 
 /// A mana cost on its way to [`MagicMods::mana_cost`]: what is `asked` after a spell's or a
-/// rod's own talents (Archmage, Empower, Brimming, School focus; Channeler), and the `full` price
+/// rod's own talents (Brimming, School focus; Channeler), and the `full` price
 /// before them, which the cap of every cut ([`MAX_MANA_CUT`]) is counted from. A cost no talent
 /// has touched yet (an `i32`) is both.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

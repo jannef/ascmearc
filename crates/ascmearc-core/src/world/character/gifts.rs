@@ -312,8 +312,9 @@ impl World {
         if percent == 0 {
             return price;
         }
-        let beside: Vec<Pos> = (self.state.actors.values())
-            .filter(|o| o.id != id && o.level == me.level && o.pos.chebyshev(me.pos) == 1)
+        let near = self.state.in_focus(&me.level);
+        let beside: Vec<Pos> = (self.state.actors.of(&near))
+            .filter(|o| o.id != id && o.pos.chebyshev(me.pos) == 1)
             .filter(|o| self.stance(id, o.id) == Stance::Hostile)
             .map(|o| o.pos)
             .collect();

@@ -60,7 +60,8 @@ inside a region; a test checks).
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (how it grows: `open`, open
 country, for plains and grassland, `open.rs`, with its own levels; `woods` for forest and dense
-forest, `woods.rs`, with its numbers, below; the rest one of `cover.rs`'s functions), its `levels`
+forest, `woods.rs`, with its numbers, below; `terraces` for the hills, `terraces.rs`, with its
+own numbers; `fen` for the swamp, `fen.rs`, with its numbers, below), its `levels`
 of the world fields (canopy, age, height, wetness),
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
@@ -96,7 +97,7 @@ streams and road from the area's `courses/<id>` stream, the same in every attemp
 every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only the field passes,
 `set_by_field`, write it, from world fields and hashes of the world cell: a retry never changes
 an edge, and the join and trails never reach it), `water.rs` (river and lake
-bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `open.rs` (**open country**, #2702, design §6.2: plains and grassland by the lie of the land, a
+bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none (a fen's pools have their own, `fen.rs`); #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `open.rs` (**open country**, #2702, design §6.2: plains and grassland by the lie of the land, a
 world field `lie` of long low waves read over the square and `open::SIGHT` beyond it, against
 the generator's `water`, `hollow`, and `crest` levels: still water in the lowest hollows, `Fixed`
 and two cells off the rim; green grass, flowers (a fine `blooms` field above `flowers`) and
@@ -106,10 +107,27 @@ and a lone tree on each top, a crest cell above every cell within `SIGHT` (16 co
 ties by a hash of the world cell, so no two tops see each other; the woods, `cover.rs`'s
 `plant_woods_where`, grow only in the hollows (copses), on the rim (the common rule), and where a
 woodier neighbour draws the canopy level below the land's own; every pass a world function, the
-ground cover on the rim, the water, boulders, and lone trees off it; `open_tests.rs`), `cover.rs`
-(one function per generator kind on the fields: pools and crags, then the land's
-patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
-jitter, then its own scattered trees, bushes, and boulders, inside the rim only), `woods.rs` (the
+ground cover on the rim, the water, boulders, and lone trees off it; `open_tests.rs`), `terraces.rs` (**terraces**, #2703, design §6.3: the hills; the lie of the
+land, the world field `lie` of long low waves open country reads too, read over the square and
+`terraces::MARGIN` cells beyond it and cut at the generator's three `shelves` levels into four
+shelves; a cell beside a lower shelf (of its eight) is a crag, so the crags on the rim are a
+function of the world and meet across the edge; at a crag's foot on the low side scree, the land's
+rocky ground with a boulder by a hash of the world cell under `scree` per thousand, two and three
+cells out a pine under `pines`; grass in patches of fine world fields on the rest; the common
+woods, off the scree; a standing stone on the top shelf under `stones`; each crag line, as it
+stands in the square, gets breaks, ramps of rocky ground across it from one shelf to
+another, at least one per `terraces::BREAK_EVERY` (30) cells of its length inside the rim, each
+the thinnest in its run of the line (the fewest crag cells, at most four, crossed by steps
+across the rows and columns; ties by a hash), cut two cells or more from the rim and
+kept `Clear` with the cells they lead to, so `reach::join` reaches every shelf; the terraces fade
+near a side towards another land, a cell terraced only where `fields::own_share`, the land's own
+share of the blended levels (a neighbour of the same levels counted as its own), is over
+`terraces::FADE`, so a crag line ends before such a border; no fixtures, so no `place::blocking`:
+crags, boulders, pines, and stones are `Free` terrain the join may clear; `terraces_tests.rs`),
+`cover.rs`
+(what every kind shares on the fields: pools and crags before the kind, the common woods clumped
+by a fine world field with a hashed jitter, `plant_woods_where`, scattered trees, bushes, and
+boulders inside the rim only, and the shores' reeds after), `woods.rs` (the
 `woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
 level, grassy away from the woods' edge; the stand by the age field against the level, young
 above it, middle up to 150 below, old further: a young thicket of bushes (70 % by a hash) and a few
@@ -125,12 +143,27 @@ spanning tree grown from the glade by one cheapest-path search carried on from b
 4 more, a tree 6 more, a boulder 10 more, water 12, never the rim, a crag, or what is laid and
 cannot be walked), each cleared one cell wide to the ground and claimed `Clear`; then up to the
 land's `loops` more, each between the two attractors whose walk along the trails most exceeds
-the straight way between them, if by 40 % of the longest walk along them), and
-`reach.rs` (trails; `close_corners`, which closes a corner nothing could join; joining
+the straight way between them, if by 40 % of the longest walk along them), `fen.rs` (the swamp's `fen` kind, #2704, design §6.4: the wetness field against the land's water
+level in bands, by the numbers in `lands.toml`: `shallow_water` above it, laid `Fixed`, and
+`deep_water` far above it (`deep`) off the rim where all eight neighbours are water, so no dry
+ground ever borders it, and none that shuts walkable ground off from the middle (peeled back to
+shallow, ring by ring); just below it (`shore`) marsh with `reeds` per thousand by a world-cell
+hash; below that plain marsh; from `hummock` below on, grass with `trees` per thousand where the
+canopy is above its level and `dead_trees` per thousand; all field passes, so on the rim too. Then
+inside the rim: **channels**, every low cell (above `hummock` below the level, off the rim) given
+its nearest pool by one search from all pools over a cost grid dearer the higher the ground,
+the cheapest meeting of each two pools' grounds a candidate join, and a spanning tree of those,
+cheapest first, dug as shallow water along both halves; **dry ways**, `reach::dry_way` from
+every way port to the middle, wading at most `fen::WADE` cells in a row. No step draws from the
+square's stream; `cover::grow` skips the still pools and the shores' reeds for a fen and keeps the
+crags; `fen_tests.rs`), and
+`reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
+obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
+it made shallow) where it would wade more than its limit in a row; `close_corners`, which closes a corner nothing could join; joining
 pockets, a pocket on the rim always joined rather than grown over; validation, which asks for a
 walkable rim cell, joined to the start and so to every arrival; **the last attempt cannot fail**
 (#3027, design `continuous-world.md` §8.6): a square has two attempts, and the second, if
-the first fails validation, joins every pocket (`join`'s `last`), clearing through what is laid inside (water, ruins) when nothing else leads there,
+the first fails validation, joins every pocket (`join`'s `last`), clearing through what is laid inside (water, ruins) when nothing else leads there (deep water forded as shallow water, so no dry ground borders the deep),
 and is checked by `validate_joined` only for what a seamless world needs, the start and every
 walkable cell joined to it, so `generate` never gives a square up (`GenError::Exhausted`); `arrival`, `arrival_opposite`), and `ports.rs` (**ports**, #2698, design §7.3: where a course crosses one of
 the four straight sides, a place along it and a width, a pure function of the seed, the edge's
@@ -321,7 +354,7 @@ level's own where that chunk is not made). Danger and spawning read it (#3070, S
 `World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
 (traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
 restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
-record at the player's cell (until focus, §6.1), with its walkable-cell count kept on it
+record of each chunk in focus (S4b, below; the player's cell's with no focus), with its walkable-cell count kept on it
 (`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never
 rescanned). The rest of "which place is this" reads it too (#3071, S3):
 - **the place the player is in**, `WorldState::here` (the record at the player's cell), decides
@@ -332,16 +365,21 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
 - **the place at a cell** decides its temperature (`WorldState::temperature_at`, through
   `temperature_of` a record's), whether it is out of the weather and the weather over it for
   fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
-  under its own record's temperature and `ice_until` (`LevelState::advance_ice`, out of line
-  for a chunked level, `ice.rs::update_chunk_ice`); a kill counts for kill quests in the place
-  of the cell it died on (`fight.rs`);
+  under its own record's temperature and `ice_until`, over that chunk's cells in focus alone
+  (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`);
+  a kill counts for kill quests in the place of the cell it died on (`fight.rs`);
 - **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
   says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
   does the same (`World::cross_place`, `world/levels/place.rs`, one test of an empty map per
   step and the rest out of line). Escort and lure quests stay with the level, whose actors they
   look for (the actor index, S4). Music cues no place of a run yet (`docs/dev/music.md`), so
-  nothing of it reads a record. A chunk's `ice_until` is set when it is made (with commit,
-  later slices); the fixtures start it at the epoch.
+  nothing of it reads a record. A chunk's `ice_until` and its spawner start when it is made
+  (with commit, later slices), as a level's do.
+
+**Sight on a chunked level** (#3089): line of sight stops at a cell of a chunk not loaded, as at
+a wall, and that cell is never seen (`Seeing::hide_unloaded` in `perception/seeing.rs`, after
+wall completion and walls by face light), so nothing the perception or the level's memory reads
+lies outside the loaded chunks. On a dense level it is one test and nothing more.
 
 **Light's sources** on a world-sized level (#3069, design §6.1; `light/cache.rs`) never walk its
 cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
@@ -350,7 +388,7 @@ its grass has none) and kept by `LightCache::terrain_changed` as its terrain cha
 a cell takes its sources only from the loaded chunks of the 5 × 5 around that cell's chunk (`RING`:
 focus and its ring once focus exists; any 5 × 5 around a cell holds every source that can light
 it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
-elsewhere are passed over (actors are still listed through `on_level`, until S4b bounds it). A
+elsewhere are passed over, and actors come from the loaded chunks only (`Actors::loaded`, S4b). A
 chunk loaded or unloaded since the last gathering drops the masks over it (`LevelLights::track`). A
 dense level is one place: its statics stay in the light cache, gathered from every cell once, and
 its sources and masks are as before chunks; the dense or chunked choice is made once per call, and
@@ -367,8 +405,48 @@ Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `worl
 is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
 level's own set, borrowed). The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
-(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it; the other `on_level`
-readers and whole-map scans are S4b and S4c's.
+(`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
+
+**The senses and the spawner over focus** (#3096, the design's S4b). Each reader of the actor
+map in perception, light, hearing, notice, and spawning asks the index by its rule, never every
+actor of the level or the run:
+- **who is loaded** (`WorldState::loaded`, `Actors::loaded`: the actors of the level's loaded
+  chunks) for what is seen or lights: whom the player's look reaches and sees, the disguised
+  mimics, glinting gear (`perception/actors.rs`, `sensed.rs`), the bond's beast and what it notices,
+  Blood scent (`seeing.rs`), who stands on the level below (`below.rs`), actors' lights and
+  dousers (`light/cache.rs`), and the unseen (`world/creatures/unseen.rs`: every actor
+  perception may show, or one out of focus would show however hidden);
+- **who is in focus** (`WorldState::in_focus`: `Actors::in_focus` with the level's own bound) for
+  what acts, notices, or hears: the hearers of a noise (`noise.rs`; a listener out of focus is
+  frozen and does not hear, then or later, §5.4), the cell a listener guesses
+  (`world/turn/hearing.rs`), a performance heard (`perception/played.rs`), noticing
+  (`world/combat/notice.rs`), and the companion whose nose finds the unseen (`unseen.rs`);
+- **per chunk** for the spawner (`world/creatures/spawn.rs`): on a level with focus each chunk in
+  it made and loaded ticks its own spawner, in row order, counts the hostiles in its own chunk
+  against its own cap (`World::hostiles_in`, through `LevelState::place_area`), and draws its
+  cell in itself, so nine chunks never share one cap; with no focus the one spawner is the player's
+  cell's, as before;
+- **the cell's chunk** for who stands on a cell (`WorldState::actor_at` through `Actors::at_cell`,
+  which perception reads too);
+- **the allied index** (`Actors::allied`) for the player's own allies, wherever they are
+  (`perception/seen.rs`).
+
+On a dense level each query hands back the level's own set, borrowed, so those readers decide as
+before.
+
+The rules' other readers of the actor map (#3097, S4c: allies, combat, auras, summons, spells,
+holds, strides, the rest's watch, quests' people, and the rest outside the senses, which are
+S4b's) read `WorldState::in_focus(level)`, the level's own `focus_bound` handed to
+`Actors::in_focus`: what acts, is struck, or is near someone is in focus, and an area, a burst, or
+an aura leaves an actor outside it untouched (§5.4). Who stands on a cell (`WorldState::actor_at`,
+a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
+focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
+its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
+ally's master, a summoner, a holder, a grudge, a named person once a run) and the state's load
+checks, each said in a comment; none runs every turn. `world/turn/crowd_tests.rs` checks it: on the
+fixture with 10,000 actors in stored chunks (`test_support::stored_crowd`), a blow, a creature's
+step, and the rest's watch read none of them, as the actor map's probe sees (`actors.rs`, `probe`:
+`cfg(test)` only, the ids a reader is handed).
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
 of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
@@ -377,7 +455,10 @@ record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.r
 dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
 that level current and the player on it; `world/turn/focus_tests.rs`), or on
 `test_support::on_chunked_world` (a level the test made, its anchor the player's chunk,
-perceived there).
+perceived there), or on `chunked_run_of` (`chunked_world_of`'s level;
+`world/turn/senses_focus_tests.rs`). These are made at the epoch; a test that plays turns there makes its level at
+the run's moment with `chunked_world_made`, or the first turn catches up on every ice tick and
+spawn attempt since (`world/levels/place_tests.rs`).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

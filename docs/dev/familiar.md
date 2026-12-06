@@ -102,7 +102,7 @@ the way (`InputMode::GiveWay`). A witch trained in Handle animal has both once s
 
 ## Familiar's senses (#932)
 
-The witch's level 25, beside Second sight (design §16 Q3; `assets/data/talents/familiars_senses.toml`:
+The witch's level 25 (design §16 Q3; `assets/data/talents/familiars_senses.toml`:
 tree `class`, `granted`, systems `vision`, `allies`). Its one effect, `BeastEffect::FamiliarSenses`
 → `BeastMods::familiar_senses`, opens Hunter's bond's second viewpoint on the familiar
 (`perception/seeing.rs::bond_view`; the viewpoint's rules, `docs/dev/companion.md` "Hunter's bond", stand

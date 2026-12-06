@@ -185,9 +185,9 @@ impl World {
     /// A wave around `center`: what water ends (Burning) ends on everyone on `cells`, and the
     /// fires there go out.
     fn wave(&mut self, center: Pos, radius: i32, cells: &[Pos], events: &mut Vec<Event>) {
-        let level = self.state.current_level.clone();
-        let wet: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && cells.contains(&a.pos))
+        let near = self.state.in_focus(&self.state.current_level);
+        let wet: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| cells.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         for id in wet {

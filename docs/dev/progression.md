@@ -197,7 +197,7 @@ wiki's effect text appends "while raging".
 | `catch_missiles` (Diamond soul's catch, the ascetic's at 40, #851) | `World::caught_missile` (`world/classes/ascetic.rs`), from `resolve` (`caught_shot`, a shot or throw) and `trap_strikes` (`caught_trap_shot`, a trap's missile): a hit on one with no weapon and no shield in hand spends its cost (stamina) by itself and is a miss; `World::caught` ends the flight on that cell (`fly`, `trap_shot`), where the missile falls (`MartialMods::catch_missiles`) |
 | `wind_step` (Step of the wind, the ascetic's at 6, #847) | `World::wind_step` (`world/classes/ascetic.rs`), from `use_class`: a degree of its status (Light-footed), `Spent::NoTime`, the stamina its talent's `resource`; `World::may_wind_step` refuses it before the spend while that status lasts |
 | `spell` (`{ kind = "spell", spell = "ID" }`, checked against `data/spells/`) | `MagicMods::spells` → `Ability::Spell`'s `had_by`; `world/magic/cast.rs` |
-| `spell_mod` (`SpellModSpec`: `rungs`, `scroll_rungs`, `wand_rungs`, `reach_rungs`, `degree_rungs`, `sides`, `dice`, `bonus`, `reroll`, `rider`, `cells`, `radius_cells`, `degrees`, `cost`, `when`; a talent chosen for a school or an element keys on the choice) | `MagicMods::spell` → `Actor::spell_mods` (`world/magic/spell_mods.rs`), read by `world/magic/spell_rung.rs` and the cast path (the spell scaling design §7.1: Empower, Archmage, Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; `rider` has no shipped user since the spell types took Numbing cold's, `docs/dev/spells.md`); `cost` in `Actor::spell_base` |
+| `spell_mod` (`SpellModSpec`: `scroll_rungs`, `wand_rungs`, `reach_rungs`, `degree_rungs`, `sides`, `dice`, `bonus`, `reroll`, `rider`, `cells`, `radius_cells`, `degrees`, `cost`, `when`; a talent chosen for a school or an element keys on the choice) | `MagicMods::spell` → `Actor::spell_mods` (`world/magic/spell_mods.rs`), read by `world/magic/spell_rung.rs` and the cast path (the spell scaling design §7.1: Keen mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; `rider` has no shipped user since the spell types took Numbing cold's, `docs/dev/spells.md`); `cost` in `Actor::spell_base` |
 | `spell_type` (`arc_chance`, `when`: damage types; Conductor) | `MagicMods::arc_chance`, read in `world/magic/spell_arc.rs::spell_type_spreads` (`docs/dev/spells.md` "Spell types") |
 | `spell_mana_percent` | `Actor::spell_cost` (the cast and `Unavailable::NoMana`) |
 | `study` | `World::start_study` (time: reading a grimoire), `study_odds` (bonus) |
@@ -316,7 +316,7 @@ menu shows; a holy power's talent may be held for a side (`side`, by the sign of
 alignment: not held, it is not had, `docs/dev/alignment.md`). No talent deepens the Faith group's Pray:
 what it mends is the standing's (`docs/dev/prayer.md`, #2204), the same for every class.
 A class-tree talent no table names is **parked** (#3009: the
-warrior's Champion, Battle rhythm, and Weapon mastery): `granted` keeps it off every pick list,
+warrior's Champion, Battle rhythm, and Weapon mastery; #3103: the witch's Hag's bargain): `granted` keeps it off every pick list,
 so nobody gets it until a later source names it, and the wiki marks it as no class's
 (`xtask/src/wiki/talents.rs`, `by_system` and `needs_text`). A shared entry is one talent the tables
 name alike (`purity_of_body`, the paladin's and the ascetic's, #790); Dodge missiles (`deflect_missiles`) is the
@@ -404,9 +404,8 @@ hand-down: its `stipend_more` (`FortuneMods::stipend_gold_percent`, `stipend_cha
 ability Stipend's `stipend` effect (`FortuneMods::stipend`, level 1 of the class table) is read by
 `grow_stipend`, one line in `experience.rs::rise_from` after `level_up` (every level
 reached). The rule and its numbers: `docs/dev/npcs.md` "The aristocrat's servant",
-`data/rules/stipend.toml`. The merchant's Shrewd investor (`invest`,
-`invest_return { value }`, `FortuneMods::invest_return`, #3041) adds its basis points to every
-week's return on the stake anyone may hold with Factor Wulfrun (`world/classes/invest.rs`):
+`data/rules/stipend.toml`. The merchant's Invest (`invest`, `FortuneMods::invest`,
+#1407, #3101) gates the deals with Factor Wulfrun, the business partner (`world/classes/invest.rs`):
 `docs/dev/npcs.md` "Investing with Factor Wulfrun", `data/rules/invest.toml`.
 
 **Crafts** (#1418; the craftsperson design `docs/design/craftsperson.md` §3, §4): the `crafts`

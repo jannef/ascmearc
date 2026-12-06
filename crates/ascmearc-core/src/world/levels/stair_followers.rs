@@ -45,9 +45,9 @@ impl World {
     /// order. Asked on the level they are leaving.
     pub(in crate::world) fn stair_followers(&mut self) -> Vec<ActorId> {
         let (player, here) = (self.state.player, self.player_pos());
-        let level = self.state.current_level.clone();
-        let beside: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == level && a.pos.chebyshev(here) == 1)
+        let near = self.state.in_focus(&self.state.current_level);
+        let beside: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| a.id != player && a.pos.chebyshev(here) == 1)
             .map(|a| a.id)
             .collect();
         (beside.into_iter())

@@ -19,13 +19,14 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
 
 /// Overworld cells with every landscape and every neighbor that shapes an area (see the map in
 /// `assets/campaigns/showcase/levels/overworld.toml`).
-const CELLS: [(&str, i32, i32); 12] = [
+const CELLS: [(&str, i32, i32); 13] = [
     ("plains", 42, 19),
     ("grassland", 40, 10),
     ("forest", 25, 20),
     ("forest by the plains", 30, 19),
     ("dense forest", 10, 20),
     ("hills", 20, 40),
+    ("hills under the mountains", 24, 3),
     ("swamp", 60, 44),
     ("road west to east", 40, 23),
     ("road through the Thornwood", 10, 25),
@@ -464,6 +465,7 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
     let shallow = [
         deep,
         id("water"),
+        id("shallow_water"),
         id("reeds"),
         id("bridge"),
         id("dirt_road"),
@@ -490,8 +492,9 @@ fn lakes_have_deep_water_and_a_wadeable_shore() {
                 .collect();
             assert!(ringed, "seed {seed}: {p:?} {around:?}");
         }
-        // Ponds, rivers, and streams stay wadeable.
-        for (x, y) in [(42, 19), (57, 12), (60, 44)] {
+        // Ponds, rivers, and streams stay wadeable (a fen's pools have deep water of their own,
+        // `fen_tests.rs`).
+        for (x, y) in [(42, 19), (57, 12)] {
             let other = area(seed, x, y);
             assert!(
                 !other.terrain.cells().contains(&deep),
@@ -643,6 +646,23 @@ proptest! {
     fn ports_meet_across_edges(seed: u64, x in 0..120i32, y in 0..60i32) {
         for side in [Dir::E, Dir::S] {
             ports_meet(seed, Pos::new(x, y), side)?;
+        }
+    }
+}
+
+/// The edge test for the fen: ports meet across the edges between swamp squares, east and
+/// south, and between a swamp and its neighbours of other lands.
+#[test]
+fn ports_meet_between_swamps() {
+    // (60, 44) swamp, (61, 44) swamp, (60, 45) swamp; (42, 45) grassland beside (43, 45) swamp.
+    let edges = [
+        (Pos::new(60, 44), Dir::E),
+        (Pos::new(60, 44), Dir::S),
+        (Pos::new(42, 45), Dir::E),
+    ];
+    for seed in 1..=3 {
+        for (cell, side) in edges {
+            ports_meet(seed, cell, side).expect("the ports meet");
         }
     }
 }

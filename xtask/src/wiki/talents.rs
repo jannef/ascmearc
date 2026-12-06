@@ -528,7 +528,6 @@ fn spell_mod_text(content: &Content, spec: &SpellModSpec, chosen: bool) -> Strin
     };
     let mut parts = Vec::new();
     let rungs = [
-        (spec.rungs, "on their damage and healing ladders"),
         (spec.scroll_rungs, "for the spell scrolls you read"),
         (spec.wand_rungs, "for the wands you use"),
         (spec.reach_rungs, "on their reach ladders"),

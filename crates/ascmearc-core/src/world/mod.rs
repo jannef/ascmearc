@@ -570,9 +570,9 @@ impl WorldState {
     }
 
     /// Who stands on `p` of level `level`, if anyone: never an ally in the retinue, which stands
-    /// in no one's way (`ally.rs`).
+    /// in no one's way (`ally.rs`). Only the chunk that holds `p` is read (§6.1).
     fn actor_at(&self, level: &str, p: Pos) -> Option<&Actor> {
-        (self.actors.on_level(level)).find(|a| a.pos == p && !a.in_retinue())
+        (self.actors.at_cell(level, p)).find(|a| a.pos == p && !a.in_retinue())
     }
 
     fn check(&self) -> Result<(), WorldError> {
@@ -588,6 +588,7 @@ impl WorldState {
                     && (p.energy >= 0 || self.death.is_some()) => {}
             _ => return bad("player actor missing, misplaced, or not ready to act".into()),
         }
+        // Every actor of the run: the state's own check (§6.1).
         for actor in self.actors.values() {
             let Some(level) = self.levels.get(&actor.level) else {
                 return bad(format!("actor {} is on missing level", actor.id));
@@ -1177,6 +1178,7 @@ impl World {
                 "story line `{line}` is not in this content"
             )));
         }
+        // Every actor of the run, checked against the content (§6.1).
         if let Some((actor, id)) = (state.actors.values())
             .find_map(|a| a.talents.unknown_to(&content).map(|id| (a.id, id)))
         {

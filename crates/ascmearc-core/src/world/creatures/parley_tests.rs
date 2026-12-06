@@ -197,14 +197,17 @@ fn a_blow_a_spell_or_a_theft_of_the_players_side_breaks_it_for_good() {
     // An ally's blow.
     hold(&mut w);
     let ally = creature(&w, "rat", 1);
-    w.state.actors.get_mut(&ally).expect("rat").ally = Some(Ally {
-        master: player,
-        source: AllySource::Summoned { spell: None },
-        order: Order::Follow,
-        retinue: false,
-        until: None,
-        rooted: false,
-    });
+    w.state.actors.set_ally(
+        ally,
+        Some(Ally {
+            master: player,
+            source: AllySource::Summoned { spell: None },
+            order: Order::Follow,
+            retinue: false,
+            until: None,
+            rooted: false,
+        }),
+    );
     assert_eq!(
         w.stance(kobold, ally),
         Stance::Neutral,

@@ -4,10 +4,9 @@
 //! The everyday classes' probes (#2931 moved them here from core's `world/classes` tests; the
 //! rules are those tests'):
 //!
-//! - **Investing** (`world/classes/invest.rs`): a warrior in Cēaptūn puts 1000 gold with Factor
-//!   Wulfrun and leaves it a year (51 weeks); the samples are the year's growth and whether the
-//!   year lost, with no quest done and with every quest done (the largest bonus), and the same
-//!   for a merchant, whose Shrewd investor adds to every week (`_shrewd`).
+//! - **The merchant's investment** (`world/classes/invest.rs`): a merchant in Cēaptūn puts 1000
+//!   gold with Factor Wulfrun and leaves it a year (51 weeks); the samples are the year's growth
+//!   and whether the year lost, with no quest done and with every quest done (the largest bonus).
 //! - **The aristocrat's stipend** (`world/classes/stipend.rs`): an aristocrat rises from level 1
 //!   to 60 a level at a time; the sample is the share of the 59 level-ups that put a find by,
 //!   plain and with Landed noble.
@@ -27,23 +26,17 @@ const WEEKS: u32 = 360 / 7;
 
 pub(super) fn probes() -> Vec<Probe> {
     let mut probes = Vec::new();
-    let cases = [
-        (false, false, ""),
-        (true, false, "_all_quests"),
-        (false, true, "_shrewd"),
-        (true, true, "_all_quests_shrewd"),
-    ];
-    for (all_done, shrewd, suffix) in cases {
+    for (all_done, suffix) in [(false, ""), (true, "_all_quests")] {
         probes.push(Probe {
             id: format!("invest_year_growth{suffix}"),
             unit: Unit::Percent,
-            sample: Box::new(move |c, seed| year(c, seed, all_done, shrewd)),
+            sample: Box::new(move |c, seed| year(c, seed, all_done)),
         });
         probes.push(Probe {
             id: format!("invest_year_lost{suffix}"),
             unit: Unit::Percent,
             sample: Box::new(move |c, seed| {
-                year(c, seed, all_done, shrewd).map(|g| if g < 0.0 { 1.0 } else { 0.0 })
+                year(c, seed, all_done).map(|g| if g < 0.0 { 1.0 } else { 0.0 })
             }),
         });
     }
@@ -65,20 +58,14 @@ fn stake(w: &World) -> Option<u64> {
     Some(whole.parse::<u64>().ok()? * 100 + cents.parse::<u64>().ok()?)
 }
 
-/// A year's growth of a stake of 1000 gold (0.05: five percent), every quest of the content
-/// marked done if `all_done`, a merchant's (Shrewd investor) if `shrewd`, else a warrior's;
-/// `None` if the stake was never made.
-fn year(content: &Arc<Content>, seed: u64, all_done: bool, shrewd: bool) -> Option<f64> {
-    let character = if shrewd {
-        "human,male,merchant"
-    } else {
-        "human,male,warrior"
-    };
+/// A year's growth of a merchant's stake of 1000 gold (0.05: five percent), every quest of the
+/// content marked done if `all_done`; `None` if the stake was never made.
+fn year(content: &Arc<Content>, seed: u64, all_done: bool) -> Option<f64> {
     let mut w = World::start_run(
         content.clone(),
         "ceaptun",
         Some(seed),
-        Some(&character.parse().ok()?),
+        Some(&"human,male,merchant".parse().ok()?),
         None,
         true,
     )

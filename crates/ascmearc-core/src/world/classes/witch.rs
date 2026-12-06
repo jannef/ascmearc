@@ -1,9 +1,9 @@
-//! Cackle, the witch's class active at 6 (`use:cackle`;
+//! Cackle, a Spellcraft pick at 6 (#3103; `use:cackle`;
 //! docs/design/witch-and-wizard.md §5.1): a cackle, for the time of a cast and nothing else (no
 //! mana, no cooldown), as loud as its talent's `noise` ([`Act::Cackle`], a voice: those who hear
 //! it come to look, by the rules of every noise).
 //!
-//! Every hex of hers holds a while longer: for every creature the player's current perception
+//! Every hex of the player's holds a while longer: for every creature the player's current perception
 //! sees (in actor-id order), every effect on it whose status a hex lays
 //! ([`crate::content::Content::hex_statuses`]) and whose giver is the player grows the talent's
 //! `degrees`, through `afflict` (stacking `refresh`: to the status's `max`, its degree's time
@@ -55,9 +55,9 @@ impl World {
     pub(in crate::world) fn own_hexes_in_sight(&self) -> Vec<(ActorId, StatusId, u16)> {
         let player = self.state.player;
         let hexes = self.content.hex_statuses();
-        let level = &self.state.current_level;
-        (self.state.actors.values())
-            .filter(|a| a.id != player && a.level == *level)
+        let near = self.state.in_focus(&self.state.current_level);
+        (self.state.actors.of(&near))
+            .filter(|a| a.id != player)
             .filter(|a| self.perception.sees_actors_at(a.pos))
             .flat_map(|a| {
                 (a.effects.iter())

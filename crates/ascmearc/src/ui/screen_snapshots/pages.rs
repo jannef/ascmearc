@@ -231,10 +231,10 @@ cases! {
         size: (112, 40),
         ..BASE
     },
-    // A wizard of level 18: more spells, their ranks.
+    // A witch of level 18: more spells, their ranks (a wizard learns none from its levels).
     magic_screen_trained: Case {
         name: "magic-screen-trained",
-        character: Some("human,female,wizard"),
+        character: Some("human,female,witch"),
         actions: "xp:105209 levelup:auto",
         screen: Some("magic"),
         size: (112, 40),
@@ -249,12 +249,12 @@ cases! {
         size: (112, 40),
         ..BASE
     },
-    // An 80 by 14 console: the short tab line, and the page of a wizard of level 18 scrolls,
-    // its gaps given way (at 80 by 20 it fits).
+    // An 80 by 14 console: the short tab line, and the page of a priest of level 32, its gaps
+    // given way to fit.
     magic_screen_short: Case {
         name: "magic-screen-short",
-        character: Some("human,female,wizard"),
-        actions: "xp:105209 levelup:auto",
+        character: Some("human,female,priest"),
+        actions: "xp:508878 levelup:auto",
         screen: Some("magic"),
         size: (80, 14),
         ..BASE

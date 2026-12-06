@@ -72,9 +72,9 @@ impl World {
 
     /// Ends every hold on the current level whose holder no longer holds (module docs).
     pub(in crate::world) fn loosen_holds(&mut self, events: &mut Vec<Event>) {
-        let level = &self.state.current_level;
+        let near = self.state.in_focus(&self.state.current_level);
         let mut loose: Vec<(ActorId, Effect)> = Vec::new();
-        for actor in self.state.actors.on_level(level) {
+        for actor in self.state.actors.of(&near) {
             for e in actor.effects.iter() {
                 let Some(holder) = e.by else {
                     continue;

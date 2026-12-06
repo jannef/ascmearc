@@ -67,7 +67,7 @@ that should grow with a danger gives a small wildlife population (the design's Â
 A step of `Perception::compute` after the cells seen: if the level has a `below` **and that level
 exists in `state.levels`**, for every `visible_cells` entry whose terrain is `air`, a `BelowCell`
 (`terrain`, `pile`: the top `Stack` as a clone, `actor`: a `BelowActor`, its creature and
-`Shape`) from the level below's grid, piles, and `state.actors.on_level(below)`, the retinue and
+`Shape`) from the level below's grid, piles, and the actors of its loaded chunks (`Actors::loaded`: all of a dense level's), the retinue and
 the invisible left out; `BTreeMap<Pos, BelowCell>`, never a `HashMap`. The snapshot keeps it as
 `Perception::below: Option<Below>` (`level`, `storey`, `air`, `cells`). With no level below yet (a
 run started on a floor), the air shows nothing: sky.

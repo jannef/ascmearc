@@ -1,6 +1,6 @@
-//! Investing with Factor Wulfrun (#1407, #3041; `world/classes/invest.rs`): open to everyone, the
-//! fees, the weekly return and its catching up over long time, the quests' bonus, the merchant's
-//! Shrewd investor, Wulfrun's death, a save, and a replay. The expected yearly return is a
+//! The merchant's investment with Factor Wulfrun (#1407, #3041, #3101; `world/classes/invest.rs`):
+//! offered to a merchant only, the fees, the weekly return and its catching up over long time, the
+//! quests' bonus, Wulfrun's death, a save, and a replay. The expected yearly return is a
 //! balance probe (`xtask/src/balance/classes.rs`), not a test.
 
 use super::invest::{self, Fund, WEEK};
@@ -54,9 +54,9 @@ fn give_gold(world: &mut World, n: u32) {
     crate::object::add_to_inventory(world.state.inventory_mut(), Stack::new(coin, n), &content);
 }
 
-/// A warrior (no Shrewd investor) beside Wulfrun with 2000 gold more.
+/// A merchant beside Wulfrun with 2000 gold more.
 fn at_the_desk() -> World {
-    let mut w = run("human,female,warrior");
+    let mut w = run("human,female,merchant");
     give_gold(&mut w, 2000);
     put_player(&mut w, BESIDE);
     w
@@ -80,39 +80,28 @@ fn done(world: &mut World, quests: &[&str]) {
 }
 
 #[test]
-fn anyone_is_offered_the_invest_step_by_wulfrun() {
+fn a_non_merchant_is_not_offered_the_invest_step_by_wulfrun() {
     let mut w = run("human,male,warrior");
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").talents = Default::default();
     give_gold(&mut w, 100);
     put_player(&mut w, BESIDE);
-    assert!(topic_ids(&w).contains(&"invest_100".to_string()));
+    assert_eq!(topic_ids(&w), Vec::<String>::new());
 }
 
 #[test]
-fn shrewd_investor_adds_its_basis_points_to_every_week() {
-    let rules = CONTENT.invest().expect("rules").clone();
-    let book = CONTENT.talents();
-    let shrewd = (book
-        .get(book.id("invest").expect("Shrewd investor"))
-        .effects
-        .iter())
-    .find_map(|e| match e {
-        crate::content::TalentEffect::Fortune(crate::talent::FortuneEffect::InvestReturn {
-            value,
-        }) => Some(*value),
-        _ => None,
-    })
-    .expect("an invest_return effect");
-    let mut w = run("human,female,merchant");
-    give_gold(&mut w, 1000);
+fn a_non_merchant_asking_to_invest_puts_nothing_in() {
+    let mut w = run("human,male,warrior");
+    give_gold(&mut w, 100);
     put_player(&mut w, BESIDE);
-    act(&mut w, "ask:E:invest_1000");
-    let start = w.state.fund.clone();
-    act(&mut w, &format!("skip:{WEEK}s"));
-    let roll = invest::week_return(&rules, w.state.seed, start.week + 1, 0) - rules.base;
-    let bp = rules.base + shrewd + w.invest_bonus() + roll;
-    assert_eq!(w.state.fund.cents, invest::grown(start.cents, bp));
+    act(&mut w, "ask:E:invest_100");
+    assert!(w.state.fund.is_empty());
+}
+
+#[test]
+fn a_merchant_is_offered_the_invest_step_by_wulfrun() {
+    let mut w = run("human,male,merchant");
+    give_gold(&mut w, 100);
+    put_player(&mut w, BESIDE);
+    assert!(topic_ids(&w).contains(&"invest_100".to_string()));
 }
 
 #[test]

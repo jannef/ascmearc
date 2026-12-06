@@ -246,7 +246,7 @@ pub struct ServantWords {
 }
 
 /// A business partner's words (`[dialogue.partner]`, #1407, #3041; `world/classes/invest.rs`): the
-/// dialogue of the one who invests the gold anyone puts with them (Factor Wulfrun). `{gold:name}`
+/// dialogue of the one who invests the gold a merchant puts with them (Factor Wulfrun). `{gold:name}`
 /// is an amount of gold, `{fee:name}` the fee taken from it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -96,7 +96,7 @@ cell:
 
 - It is made the first time you go there, and stays as you left it afterwards.
 - What it looks like follows the terrain of the cell and its neighbours: meadows, woods with
-  clearings, rocky hills with crags, [marsh](terrain.md#terrain-marsh) with pools and
+  clearings, [hills](#hills) rising in steps of crags, [marsh](terrain.md#terrain-marsh) with pools and
   [reeds](terrain.md#terrain-reeds). There are roads, riverbanks, or lake shores along the sides
   where the overworld has them, [streams](#streams-and-springs) where water runs down to them,
   and now and then ponds, ruins, or [deer](creatures.md#creature-deer).
@@ -168,6 +168,29 @@ crest. The heights below are on a scale from 0, the lowest ground, to 1000, the 
 
 {{#include generated/overworld-open.md}}
 
+## Hills
+
+The hills rise in steps. The ground is a set of flat shelves, each a little higher than the one
+below, and wherever a shelf meets a lower one there is a [crag](terrain.md#terrain-crag), a wall
+of rock you cannot climb. You walk along a shelf looking for the way up. The shelves and crags
+run on from one area into the next.
+
+- Each line of crags has a **break**, a ramp of
+  [rocky ground](terrain.md#terrain-rocky-ground) through it where it is thinnest: one for every
+  30 cells of its length in the area, or part of 30. A break never lies within two cells of the edge,
+  so every shelf of an area can be reached from inside it.
+- At the foot of a crag lies scree: bare rocky ground with a
+  [boulder](terrain.md#terrain-boulder) here and there. Just beyond the scree, on the back of the
+  shelf, stand a few [pines](terrain.md#terrain-pine). The rest of a shelf is patches of
+  [grass](terrain.md#terrain-grass) and tall grass, with woods where the land is wooded.
+- The top shelf may hold a [standing stone](terrain.md#terrain-standing-stone).
+- Near a border with another land the shelves level out, so a line of crags ends before it.
+
+The heights below are on a scale from 0, the lowest ground, to 1000, the highest. Below the first
+height is the lowest shelf.
+
+{{#include generated/overworld-terraces.md}}
+
 ## Streams and springs
 
 Streams in the wild follow the lie of the land on the overworld map, and water always runs
@@ -206,6 +229,27 @@ The height of each land's cells, and the chance of a spring in one cell of each 
 pond or ruins in one of its areas (a pond of its own, besides any a stream ends in):
 
 {{#include generated/overworld-lands.md}}
+
+## Swamps
+
+A swamp is pools and the ground between them. Where the land lies lowest there is
+[shallow water](terrain.md#terrain-shallow-water), and in the middle of the bigger pools
+[deep water](terrain.md#deep-water). Deep water never comes right up to dry ground: there is
+always shallow water to wade around it, and it never lies on the edge of an area.
+
+- Around the pools is [marsh](terrain.md#terrain-marsh) with [reeds](terrain.md#terrain-reeds).
+  Higher up are grassy hummocks, with [trees](terrain.md#terrain-tree) where the woods reach and
+  [dead trees](terrain.md#terrain-dead-tree) here and there.
+- Pools in the same low ground are joined by narrow channels of shallow water, which wind along
+  the lowest ground between them. A hummock is never cut by a channel.
+- **There is always a mostly dry way across.** From every way into a swamp area, a path leads to
+  the middle that keeps to dry ground where it can and never wades more than 3 cells of water in
+  a row. It winds with the land, so it is seldom the shortest way.
+- Pools, reeds, and hummocks run on from one area into the next, like the woods of other lands.
+
+How often things grow on a swamp's ground:
+
+{{#include generated/overworld-swamp.md}}
 
 ## Leaving an area
 

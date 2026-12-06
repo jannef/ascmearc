@@ -2,6 +2,12 @@
 
 **Approved by the owner, 2026-12-06.**
 
+**Amended by the owner, 2026-12-06 (#3101): "investing -> revert to merchant only".** Investing
+is the merchant's own again: Factor Wulfrun keeps the desk (one partner, in Cēaptūn), but she
+deals only with a holder of the merchant's **Invest** (id `invest`, effect `invest`), as before
+#3051, and Shrewd investor's +10 basis points are gone with the shared system they enhanced.
+Where this file says "anyone" or "Shrewd investor" below, read "a merchant" and "Invest".
+
 Part of #2791. The final design, merged from round 1 (a Delver pick for Invest) and round 2
 (investing for everyone). Written against `origin/main` 3ce4b3787. Nothing here is built. Paths are
 under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceaptun.toml` is
@@ -9,7 +15,8 @@ under `assets/data/` and `crates/ascmearc-core/src/` unless given in full; `ceap
 
 ## Summary
 
-- **The common system: investing in Cēaptūn, open to everyone.** Today only a merchant can put
+- **The common system: investing in Cēaptūn, open to everyone** (reverted to the merchant's own,
+  #3101). Today only a merchant can put
   gold to work, through a business partner placed only in a merchant's run. Instead **Factor
   Wulfrun**, who already "keeps the ledgers" and sells appraisals, takes anyone's stake. The fund,
   its weekly random return, the quest bonus, the stake lost if she dies, and Cēaptūn's better
@@ -47,7 +54,7 @@ Already generic: the partner's death keys on any dialogue with `[dialogue.partne
 
 | Rule | Now | After |
 |---|---|---|
-| Who | holders of `invest` (`invests()`) | anyone, when `rules/invest.toml` exists (the talent check goes) |
+| Who | holders of `invest` (`invests()`) | ~~anyone~~ holders of `invest` again (#3101, the owner: "investing -> revert to merchant only") |
 | With whom | a partner of the merchant's race, `[[town.servant]] talent = "invest"` (`ceaptun.toml:53-64`) | Wulfrun: her dialogue gets `[dialogue.partner]` words (posh register, en and fi) |
 | Which town | the first servant whose talent invests (`invest.rs:138`) | the town of the dialogue with partner words (`content/town.rs:228`, `town_of`) |
 | Quest bonus | `bonus.quest` per Cēaptūn quest; `fire_deep = 6` on the servant entry (`ceaptun.toml:64`) | unchanged; `fire_deep = 6` moves to Wulfrun's partner entry |
@@ -64,7 +71,7 @@ Coins stay 10 g each; the fund is not a bank (it can shrink, and withdrawing cos
 | Level | Now | After |
 |---|---|---|
 | 1 | Haggler | Haggler |
-| 1 | Invest | **Shrewd investor** (id `invest`): effect `invest_return`, value 10 bp a week, in data |
+| 1 | Invest | Invest, unchanged (#3101; Shrewd investor, built by #3051, reverted) |
 | 6 | Deep pockets | — |
 | 6 | Pack mule | Pack mule |
 | 12 | Merchant's eye | Merchant's eye |

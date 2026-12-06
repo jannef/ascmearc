@@ -151,10 +151,10 @@ cast path shares.
 - **The hooks** (`content/spell_mod.rs`, `world/magic/spell_mods.rs`; the spell scaling design §7.1):
   `SpellMods { rungs, scroll_rungs, wand_rungs, reach_rungs, degree_rungs, sides, dice, bonus,
   reroll, riders, cells, radius_cells, degrees, cost, time, to_hit, threat }` (the last three
-  the ranks' alone, #1264: no talent writes them), `SpellMods::add` (riders of a status
+  the ranks' alone, #1264, and `rungs` the worn items' alone, #3112: no talent writes them), `SpellMods::add` (riders of a status
   merged, `merge_rider`). `SpellMod { mods, when }` is one source with its tag filter
   (`fits(tags)`: any tag, or every spell without one). Talents: `MagicEffect::SpellMod(SpellModSpec)`
-  (`{ kind = "spell_mod", rungs = 1 }`), checked by `SpellModSpec::check` (something to do, the
+  (`{ kind = "spell_mod", sides = 1 }`; a `rungs` field is refused at load), checked by `SpellModSpec::check` (something to do, the
   rider's status known and its severity 1 to `MAX_SEVERITY`, `when` tags known schools, kinds,
   shapes, damage types, or spell ids (`tags` ends with the spell's own id: Old craft's), `cost` a percent, and on a talent chosen for a school or an element
   no `when`: the choice is its filter), resolved into `MagicMods::spell`
@@ -184,7 +184,7 @@ cast path shares.
   the rank's `to_hit`), `item_spell_to_hit` (a scroll's or a wand's: Dexterity's alone),
   `spell_threat(content, spell)` (22 less Baleful's and the rank's `threat`, never below
   `combat::THREATS`' floor). The dev `progress` layer's `fireball rung
-  2/4 (In 16; +1 Empower)` (`Actor::spell_rung_sources`).
+  2/4 (In 16; +1 worn)` (the worn items' `spell_rungs`).
 - **The one cast path** (`world/magic/cast.rs`, `World::cast_spell` from `Action::Cast`; decisions the
   design left open are under "Choices" below):
   - **Cost**, the one hook `Actor::spell_cost(content, spell)` (decisions 1 and 10): `SpellRules::mana` (`[mana] curve` at the difficulty, or the spell's own `mana`, ×
@@ -195,7 +195,7 @@ cast path shares.
     of its real weight, less its own Mage-wrought `spell_ease` in whole points, never below 0,
     less its armour skill's `hinder` percent, #2822, summed and rounded down once) / 100³,
     rounded to the nearest once, at least 1), then `MagicMods::spell_mana_with`:
-    `spell_mana_percent` (Archmage −50, Empower −10) plus School focus's cost for a spell of
+    `spell_mana_percent` (Brimming +10) plus School focus's cost for a spell of
     its tag (`MagicMods::spell_mods(tags)`) and the rank's `mana_off` (the `cost` field of
     `rank_mods`, negative), rounded down, at least 1: what is asked (`Actor::spell_base`, a
     `talent::ManaPrice` whose `full` is the table's price with the rank's percent alone, what
@@ -894,10 +894,10 @@ cast path shares.
   (each hook ships with a user, but the rider: "Spell types" below took Numbing cold's): Sure
   hand (level 12, `spell_mod { reroll = 1 }`), Brimming (level 25, `spell_mod { dice = 1 }` and `spell_mana_percent` +10; systems `spells`
   and `mana`). The wizard's class talents: Scroll adept (at 1, reading −50 % and `spell_mod {
-  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), Empower (at 32, `spell_mod { rungs = 1 }`, mana −10 %), Archmage
-  (at 60, `spell_mod { rungs = 2 }`, mana −50 %); its bonus talents from Scholar and
-  Spellcraft. Empower, Archmage, and Frugal caster name `spells` beside `mana` (Empower and
-  Archmage do not touch scrolls, so not `scrolls`); Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler
+  scroll_rungs = 1 }`: scrolls only, decision 12), Arcane training (at 1: Decipher script +10), and nothing after level 1 (the wizard design §4,
+  #3112: Empower, Arcane mastery, and Archmage are gone, and Blink, Shatter, Arcane bolt, Chain
+  lightning, and Sunfire are spells it learns as anyone does); its bonus talents from Scholar and
+  Spellcraft. Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler
   (`rod_cost_percent`, level 5) is in #399's rods.
 - **Balance** (#401; design §12, run against the data on 2026-10-27; `cargo dev-cli dump
   --character human,male,CLASS --actions "xp:N levelup:auto" --format json`, N the human
@@ -954,7 +954,7 @@ cast path shares.
   fingerprint), `content/experience.rs` (`mana_level` 60), `world/magic/mana_tests.rs` (mana to
   level 60),
   `world/magic/cast_tests.rs` (an attack can miss and critical with nothing holding it, auto and area
-  never critical, Empower's rung, Evasion halving an area only, line against bolt, the cone,
+  never critical, Evasion halving an area only, line against bolt, the cone,
   touch, armour, Willpower's reach ladder at 13, 14, 17, 18, no draws without a roll; S2: the
   rung by score and by stat damage, a cast at every rung drawing that rung's dice and nothing
   more, a rung's boundary changing the roll and nothing else, Sure hand's reroll drawing once
@@ -963,8 +963,7 @@ cast path shares.
   `world/items/affix_draught_tests.rs` (of Wands' rungs beside Wand mastery, never past the ladder),
   `world/combat/weapon_ability_tests.rs` (reflection carries the caster's climbed roll),
   `world/magic/caster_tests.rs` (the casters' tables and spells), `world/character/spell_talent_tests.rs`
-  (#400: School focus by tag, Arcane training's ten points on the study curve, every combination of the spell talents casting; S2: Empower and Archmage to the
-  ladder's last rung and the other hooks after, Keen mind on its school only, Brimming's die
+  (#400: School focus by tag, Arcane training's ten points on the study curve, every combination of the spell talents casting; S2: Keen mind on its school only, Brimming's die
   and cost, Sure hand's hook, Scroll adept's scroll rung past the scroll's
   own roll), `world/magic/learn_tests.rs` (study turns and Quick study, the one check against the spell's
   difficulty, the spells known adding nothing, the mishap bands by the miss, the dumps), `world/magic/spell_list_tests.rs` (#397:

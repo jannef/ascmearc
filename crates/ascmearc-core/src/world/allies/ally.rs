@@ -211,7 +211,7 @@ impl Actor {
 impl World {
     /// The allies of `master`, on any level and in the retinue, in actor id order.
     pub fn allies_of(&self, master: ActorId) -> Vec<ActorId> {
-        (self.state.actors.values())
+        (self.state.actors.allied())
             .filter(|a| a.master() == Some(master))
             .map(|a| a.id)
             .collect()
@@ -219,8 +219,8 @@ impl World {
 
     /// The allies of `master` on the current level and acting (not the retinue), in id order.
     pub(in crate::world) fn allies_here(&self, master: ActorId) -> Vec<ActorId> {
-        let level = &self.state.current_level;
-        (self.state.actors.on_level(level))
+        let near = self.state.in_focus(&self.state.current_level);
+        (self.state.actors.of(&near))
             .filter(|a| a.master() == Some(master) && !a.in_retinue())
             .map(|a| a.id)
             .collect()
@@ -271,16 +271,15 @@ impl World {
         let level = self.state.current_level.clone();
         let id =
             crate::world::levels::travel::make_creature(&mut self.state, &content, &level, &spawn);
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.ally = Some(Ally {
-                master: player,
-                source,
-                order: Order::Follow,
-                retinue: false,
-                until,
-                rooted: false,
-            });
-        }
+        let ally = Ally {
+            master: player,
+            source,
+            order: Order::Follow,
+            retinue: false,
+            until,
+            rooted: false,
+        };
+        self.state.actors.set_ally(id, Some(ally));
         // A rest perceives after the turn something appeared.
         self.spawned += 1;
         id
@@ -595,7 +594,7 @@ impl World {
         let mut coming: Vec<ActorId> = Vec::new();
         let mut left: Vec<ActorId> = Vec::new();
         let mut charmed: Vec<ActorId> = Vec::new();
-        for a in self.state.actors.values() {
+        for a in self.state.actors.allied() {
             if a.master() != Some(player) {
                 continue;
             }
@@ -667,8 +666,9 @@ impl World {
             self.say(Msg::new(line).role("pack", pack));
         }
         // Summons left here earlier whose time has passed are gone.
-        let gone: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == to && a.master() == Some(player) && !a.in_retinue())
+        let here = self.state.in_focus(to);
+        let gone: Vec<ActorId> = (self.state.actors.of(&here))
+            .filter(|a| a.master() == Some(player) && !a.in_retinue())
             .filter(|a| {
                 (a.ally.as_ref())
                     .and_then(|x| x.until)
@@ -688,9 +688,9 @@ impl World {
         // A called beast beside a master bearing the Root power stays on (`root.rs`).
         self.root_summons();
         let now = self.state.time;
-        let level = self.state.current_level.clone();
-        let lapsed: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level && !a.in_retinue())
+        let near = self.state.in_focus(&self.state.current_level);
+        let lapsed: Vec<ActorId> = (self.state.actors.of(&near))
+            .filter(|a| !a.in_retinue())
             .filter(|a| {
                 (a.ally.as_ref().and_then(|x| x.until))
                     .or(a.risen)

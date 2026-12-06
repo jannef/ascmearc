@@ -67,10 +67,8 @@ impl World {
         if !self.dwelling_here() {
             return false;
         }
-        let level = self.state.current_level.clone();
-        let ids: Vec<ActorId> = (self.state.actors.values())
-            .filter(|a| a.level == level)
-            .map(|a| a.id)
+        let ids: Vec<ActorId> = (self.state.in_focus(&self.state.current_level).iter())
+            .copied()
             .collect();
         let mut events = Vec::new();
         for id in ids {

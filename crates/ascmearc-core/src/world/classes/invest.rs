@@ -1,9 +1,9 @@
-//! Investing (#1407; open to everyone, #3041).
+//! The merchant's investment (Invest; #1407, #3041, #3101).
 //!
-//! Anyone may put gold to work with a business partner: whoever speaks a dialogue with
+//! A character with the Invest class ability (`FortuneMods::invest`, the merchant's from level 1)
+//! may put gold to work with the business partner: whoever speaks a dialogue with
 //! `[dialogue.partner]` words (Factor Wulfrun, in Cēaptūn), while `data/rules/invest.toml` is in
-//! the game. The merchant's Shrewd investor (`FortuneMods::invest_return`) adds to every week's
-//! return.
+//! the game. Anyone else chats with the partner as with anyone, and is offered no deal.
 //!
 //! - **Chatting** ([`World::partner_chat`], one line in `talk.rs::chat`): the opening line chat
 //!   would say (a greeting, a cold one, or a one-liner: `talk.rs::opening`), then what the stake
@@ -28,7 +28,6 @@
 //!   people completed (each quest once; the town whose `people` name the partner,
 //!   `Content::town_of`), plus the partner's own `bonus` (its `[dialogue.partner]` words) for each
 //!   quest it names completed (Fire in the deep). Derived from the quest records, never saved.
-//!   Every week takes it plus the player's Shrewd investor (`invest_return`).
 //! - **The partner's death** ([`World::partner_dies`], one line in `fight.rs::dies`): the stake
 //!   is lost with them.
 //!
@@ -122,6 +121,20 @@ impl World {
         self.content.dialogue(d).partner.as_ref()
     }
 
+    /// Whether the player deals with the business partner: the merchant's Invest, and the rules
+    /// (#3101: the merchant's own).
+    fn invests(&self) -> bool {
+        self.content.invest().is_some()
+            && (self.state.player().talent_mods(&self.content))
+                .fortune
+                .invest
+    }
+
+    /// The words of a business partner the player deals with, if dialogue `d` is one's.
+    fn dealing_words(&self, d: DialogueId) -> Option<&PartnerWords> {
+        self.partner_words(d).filter(|_| self.invests())
+    }
+
     /// The business partner's town and words: the first dialogue with partner words whose
     /// speaker is one of a town's people.
     fn partner_town(&self) -> Option<(&TownDef, &PartnerWords)> {
@@ -155,15 +168,6 @@ impl World {
         bonus
     }
 
-    /// What every week's return takes beside the base and the roll, in basis points: the quests'
-    /// bonus and the player's Shrewd investor.
-    fn week_bonus(&self) -> i32 {
-        let shrewd = (self.state.player().talent_mods(&self.content))
-            .fortune
-            .invest_return;
-        self.invest_bonus().saturating_add(shrewd)
-    }
-
     /// Every week begun since the stake last took its return takes it now (the module docs).
     pub(in crate::world) fn tick_fund(&mut self) {
         let now = self.state.time.seconds() / WEEK;
@@ -173,7 +177,7 @@ impl World {
         let Some(rules) = self.content.invest().cloned() else {
             return;
         };
-        let bonus = self.week_bonus();
+        let bonus = self.invest_bonus();
         let seed = self.state.seed;
         let fund = &mut self.state.fund;
         while fund.week < now && fund.cents > 0 {
@@ -183,9 +187,10 @@ impl World {
         fund.week = now;
     }
 
-    /// The partner's topics (the module docs); none for anyone else.
+    /// The partner's topics (the module docs); none for anyone else, nor for a player who does
+    /// not invest.
     pub(in crate::world) fn invest_topics(&self, dialogue: DialogueId) -> Vec<TopicView> {
-        let (Some(_), Some(rules)) = (self.partner_words(dialogue), self.content.invest()) else {
+        let (Some(_), Some(rules)) = (self.dealing_words(dialogue), self.content.invest()) else {
             return Vec::new();
         };
         let topic = |id: String, name: TopicName| TopicView {
@@ -221,14 +226,15 @@ impl World {
     }
 
     /// Chats with creature `id`, who speaks `dialogue`, if it is a business partner: a
-    /// one-liner and what the stake is worth (the module docs). `None` for anyone else.
+    /// one-liner and what the stake is worth (the module docs). `None` for anyone else, and for a
+    /// player who does not invest, whom the partner chats with as anyone does.
     pub(in crate::world) fn partner_chat(
         &mut self,
         id: ActorId,
         dialogue: DialogueId,
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
-        let words = self.partner_words(dialogue)?.clone();
+        let words = self.dealing_words(dialogue)?.clone();
         let worth = match self.state.fund.gold() {
             0 => self.said(id, &words.idle),
             gold => self.said(id, &words.worth).with("gold", i64::from(gold)),
@@ -254,7 +260,7 @@ impl World {
         topic: &str,
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
-        let words = self.partner_words(dialogue)?.clone();
+        let words = self.dealing_words(dialogue)?.clone();
         let (put, amount) = deal(topic)?;
         let rules = self.content.invest()?.clone();
         let (gold, fee) = if put {
@@ -337,7 +343,7 @@ impl World {
     }
 
     /// The `progress` dump's row (dev-only): the stake in hundredths, the last week it took,
-    /// and the weekly bonus (the quests' and Shrewd investor's), `invest 98.00 gold, week 7550,
+    /// and the weekly bonus, `invest 98.00 gold, week 7550,
     /// bonus 3 bp`; `None` while nothing was ever put in.
     pub fn invest_row(&self) -> Option<String> {
         let fund = &self.state.fund;
@@ -347,7 +353,7 @@ impl World {
                 fund.cents / CENTS,
                 fund.cents % CENTS,
                 fund.week,
-                self.week_bonus()
+                self.invest_bonus()
             )
         })
     }

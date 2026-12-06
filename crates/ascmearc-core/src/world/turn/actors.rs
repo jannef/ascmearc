@@ -1,17 +1,19 @@
 //! Every actor of the run, by id ([`Actors`], `WorldState::actors`), with an index of who is on
-//! which level (#1507), and on a chunked level in which chunk (`docs/design/continuous-world.md`
-//! §7.1): a run keeps the actors of every level it visited, and the rules that ask who is on one
-//! level or in focus (each creature, each turn) read the index instead of all of them.
+//! which level (#1507), on a chunked level in which chunk (`docs/design/continuous-world.md`
+//! §7.1), and who is someone's ally (#3097): a run keeps the actors of every level it visited,
+//! and the rules that ask who is on one level or in focus (each creature, each turn), or who a
+//! master's allies are, read the index instead of all of them.
 //!
 //! Reading is the map's own (`Deref`); what changes the map goes through the methods here,
-//! which keep the index. An actor's level changes only in [`Actors::set_level`], and its
-//! position on a chunked level only in [`Actors::set_pos`] (every move goes through it). The
-//! index is derived: never saved or hashed (the map serializes as before), rebuilt on load.
+//! which keep the index. An actor's level changes only in [`Actors::set_level`], its position
+//! on a chunked level only in [`Actors::set_pos`] (every move goes through it), and its ally
+//! only in [`Actors::set_ally`]. The index is derived: never saved or hashed (the map serializes
+//! as before), rebuilt on load.
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::light::Area;
-use crate::world::{Actor, ActorId};
+use crate::world::{Actor, ActorId, Ally, LevelState};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,6 +32,10 @@ pub struct Actors {
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
     /// so a move there pays one test of emptiness (#3072).
     by_chunk: BTreeMap<String, ByChunk>,
+    /// The ids of the actors who are someone's ally (`Actor::ally`), wherever they are: a
+    /// master's allies are found among them, never in the whole map (#3097). An actor's ally
+    /// changes only in [`Actors::set_ally`].
+    allied: BTreeSet<ActorId>,
 }
 
 impl Deref for Actors {
@@ -64,10 +70,12 @@ impl<'de> Deserialize<'de> for Actors {
 impl Actors {
     fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
         let by_level = index(&map);
+        let allied = allied(&map);
         Self {
             map,
             by_level,
             by_chunk: BTreeMap::new(),
+            allied,
         }
     }
 
@@ -81,7 +89,14 @@ impl Actors {
     /// The actors on level `level`, in id order (the order of the whole map, filtered), an
     /// actor in the retinue among them.
     pub fn on_level<'a>(&'a self, level: &str) -> impl Iterator<Item = &'a Actor> + 'a {
-        (self.by_level.get(level).into_iter().flatten()).map(|id| &self.map[id])
+        (self.by_level.get(level).into_iter().flatten()).map(|id| self.read(id))
+    }
+
+    /// Every actor of the run, in id order: only where an id or identity link, or the player's
+    /// retinue, needs the whole map (§6.1); a rule about who is near reads
+    /// [`Actors::in_focus`] or [`Actors::at_cell`].
+    pub fn values(&self) -> impl DoubleEndedIterator<Item = &Actor> + ExactSizeIterator + Clone {
+        self.map.values().inspect(|a| probe::read(a.id))
     }
 
     /// The ids of the actors on level `level` whose chunk is in `focus` (the level's
@@ -103,9 +118,46 @@ impl Actors {
         }
     }
 
-    /// The actors of `ids` ([`Actors::in_focus`]), in their order.
+    /// The actors on level `level` in the chunk that holds `p`, in id order: on a dense level
+    /// every one of the level's ([`Actors::on_level`]). Who stands on one cell is among them
+    /// (`WorldState::actor_at`), in focus or frozen (§6.2).
+    pub(crate) fn at_cell<'a>(
+        &'a self,
+        level: &str,
+        p: Pos,
+    ) -> impl Iterator<Item = &'a Actor> + 'a {
+        // On a run of dense levels there are no chunks: one test, as `set_pos`.
+        let ids = match self.by_chunk.get(level) {
+            Some(chunks) => chunks.get(&Chunk::of(p)),
+            None => self.by_level.get(level),
+        };
+        ids.into_iter().flatten().map(|id| self.read(id))
+    }
+
+    /// The ids of the actors on `level` whose chunk is loaded, in id order: what is seen or
+    /// lights (`docs/design/continuous-world.md` §6.1); all of the level's
+    /// ([`Actors::on_level`]) on a dense level, borrowed as [`Actors::in_focus`]'s.
+    pub(crate) fn loaded(&self, level: &LevelState) -> Cow<'_, BTreeSet<ActorId>> {
+        let id = level.record.id.as_str();
+        if let Some(chunks) = self.by_chunk.get(id) {
+            let ids = level.terrain.loaded().filter_map(|c| chunks.get(&c));
+            return Cow::Owned(ids.flatten().copied().collect());
+        }
+        match self.by_level.get(id) {
+            Some(ids) => Cow::Borrowed(ids),
+            None => Cow::Owned(BTreeSet::new()),
+        }
+    }
+
+    /// The actors of `ids` ([`Actors::in_focus`], [`Actors::loaded`]), in their order.
     pub fn of<'a>(&'a self, ids: &'a BTreeSet<ActorId>) -> impl Iterator<Item = &'a Actor> + 'a {
-        ids.iter().map(|id| &self.map[id])
+        ids.iter().map(|id| self.read(id))
+    }
+
+    /// Actor `id` of the index, handed to a reader (the probe's one door, [`probe`]).
+    fn read(&self, id: &ActorId) -> &Actor {
+        probe::read(*id);
+        &self.map[id]
     }
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
@@ -117,21 +169,41 @@ impl Actors {
         }
     }
 
+    /// The actors who are someone's ally, wherever they are (the retinue among them), in id
+    /// order: a master's allies are among them (`World::allies_of`).
+    pub fn allied(&self) -> impl Iterator<Item = &Actor> {
+        self.allied.iter().map(|id| self.read(id))
+    }
+
+    /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was.
+    pub fn set_ally(&mut self, id: ActorId, ally: Option<Ally>) -> Option<Ally> {
+        let actor = self.map.get_mut(&id)?;
+        match ally.is_some() {
+            true => self.allied.insert(id),
+            false => self.allied.remove(&id),
+        };
+        std::mem::replace(&mut actor.ally, ally)
+    }
+
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
-    /// [`Actors::set_pos`] move it.
+    /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`].
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
         self.map.get_mut(id)
     }
 
-    /// Every actor, to change. Never their levels or positions: [`Actors::set_level`] and
-    /// [`Actors::set_pos`] move one.
+    /// Every actor, to change. Never their levels, positions, or allies: [`Actors::set_level`],
+    /// [`Actors::set_pos`], and [`Actors::set_ally`] change them.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
-        self.map.values_mut()
+        self.map.values_mut().inspect(|a| probe::read(a.id))
     }
 
     /// Adds actor `actor` under `id`, replacing any there; returns the one replaced.
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
         let (level, pos) = (actor.level.clone(), actor.pos);
+        match actor.ally.is_some() {
+            true => self.allied.insert(id),
+            false => self.allied.remove(&id),
+        };
         let old = self.map.insert(id, actor);
         if let Some(old) = &old {
             self.unindex(id, &old.level, old.pos);
@@ -144,6 +216,7 @@ impl Actors {
     /// Takes actor `id` out of the run.
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
         let actor = self.map.remove(id)?;
+        self.allied.remove(id);
         self.unindex(*id, &actor.level, actor.pos);
         Some(actor)
     }
@@ -152,6 +225,7 @@ impl Actors {
     pub fn retain(&mut self, mut keep: impl FnMut(&ActorId, &mut Actor) -> bool) {
         self.map.retain(|id, a| keep(id, a));
         self.by_level = index(&self.map);
+        self.allied = allied(&self.map);
         for (level, chunks) in &mut self.by_chunk {
             *chunks = chunk_index(&self.map, level);
         }
@@ -217,8 +291,55 @@ impl Actors {
     /// (`WorldState::check`, and after every action in debug builds).
     pub(in crate::world) fn indexed(&self) -> bool {
         self.by_level == index(&self.map)
+            && self.allied == allied(&self.map)
             && (self.by_chunk.iter())
                 .all(|(level, chunks)| *chunks == chunk_index(&self.map, level))
+    }
+}
+
+/// What the actor map hands its readers, watched by a test (`cfg(test)` only: elsewhere
+/// [`probe::read`] is empty and inlined away). A test watches some ids ([`probe::watch`]) and
+/// asks whether any reader was handed one of them ([`probe::touched`]): the continuous world's
+/// rules read no actor outside their bound (`docs/design/continuous-world.md` §6.3, S4c).
+pub(crate) mod probe {
+    #[cfg(not(test))]
+    #[inline(always)]
+    pub(super) fn read(_: crate::world::ActorId) {}
+
+    #[cfg(test)]
+    pub(crate) use watched::{read, touched, watch};
+
+    #[cfg(test)]
+    mod watched {
+        use crate::world::ActorId;
+        use std::cell::RefCell;
+        use std::collections::BTreeSet;
+
+        thread_local! {
+            /// The ids watched, and those of them handed to a reader since.
+            static WATCHED: RefCell<Option<(BTreeSet<ActorId>, BTreeSet<ActorId>)>> =
+                const { RefCell::new(None) };
+        }
+
+        pub(crate) fn read(id: ActorId) {
+            WATCHED.with_borrow_mut(|w| {
+                if let Some((watched, read)) = w
+                    && watched.contains(&id)
+                {
+                    read.insert(id);
+                }
+            });
+        }
+
+        /// Watches `ids` on this thread from now on, forgetting what was read before.
+        pub(crate) fn watch(ids: BTreeSet<ActorId>) {
+            WATCHED.set(Some((ids, BTreeSet::new())));
+        }
+
+        /// How many of the watched ids a reader was handed since [`watch`].
+        pub(crate) fn touched() -> usize {
+            WATCHED.with_borrow(|w| w.as_ref().map_or(0, |(_, read)| read.len()))
+        }
     }
 }
 
@@ -239,6 +360,14 @@ fn chunk_index(map: &BTreeMap<ActorId, Actor>, level: &str) -> ByChunk {
         chunks.entry(Chunk::of(actor.pos)).or_default().insert(*id);
     }
     chunks
+}
+
+/// The ids of the actors who are someone's ally.
+fn allied(map: &BTreeMap<ActorId, Actor>) -> BTreeSet<ActorId> {
+    (map.iter())
+        .filter(|(_, a)| a.ally.is_some())
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 /// The ids on each level.

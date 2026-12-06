@@ -7,8 +7,12 @@
 //!   so it never moves the anchor.
 //! - **Focus** ([`LevelState::focus`]): the anchor and its eight neighbours. Ice, the field
 //!   forge's flood, and the ring searches of the level's size stay in it.
-//! - **The anchor's chunk** ([`LevelState::anchor_area`]): where a spawn's cell is drawn, and
-//!   whose middle an encounter's way in leads to ([`LevelState::middle`]).
+//! - **The anchor's chunk** ([`LevelState::anchor_area`]): whose middle an encounter's way in
+//!   leads to ([`LevelState::middle`]).
+//! - **A place** ([`LevelState::place_area`]): a cell's chunk, where its spawner draws a cell
+//!   (each chunk in focus spawns in itself, S4b).
+//! - **Who is in focus, and who is loaded** ([`WorldState::in_focus`], [`WorldState::loaded`]):
+//!   the actors that act, notice, or hear, and those that are seen or light (§6.1).
 //!
 //! A dense level has no anchor: each bound is the whole level, so every rule there walks what it
 //! walked before. Nothing sets the anchor in a run yet: focus and its moves are the design's O10a,
@@ -20,6 +24,9 @@ use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::Area;
+use crate::world::{ActorId, WorldState};
+use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 /// How far outside the anchor's square the player may stand before the anchor moves (§5.2's H).
 pub(crate) const MARGIN: i32 = 20;
@@ -65,6 +72,17 @@ impl LevelState {
         self.around_anchor(0)
     }
 
+    /// The cells of the place cell `p` is in: its chunk on a world level, the whole of a dense
+    /// one (a spawner's place, `world/creatures/spawn.rs`).
+    pub(crate) fn place_area(&self, p: Pos) -> Area {
+        if self.chunks.is_empty() {
+            return self.whole();
+        }
+        let o = crate::chunk::Chunk::of(p).origin();
+        let far = Pos::new(o.x + CHUNK - 1, o.y + CHUNK - 1);
+        Area::around([o, far], 0, self.width(), self.height()).unwrap_or_else(|| self.whole())
+    }
+
     /// How far a ring search from a cell may go: focus's longer side, the level's on a dense
     /// one.
     pub(crate) fn focus_reach(&self) -> i32 {
@@ -95,5 +113,26 @@ impl LevelState {
             area.min.x + area.width() / 2,
             area.min.y + area.height() / 2,
         )
+    }
+}
+
+impl WorldState {
+    /// The ids on level `level` whose chunk is in its focus ([`LevelState::focus_bound`]), in id
+    /// order: every one of the level's on a dense level, borrowed (`actors.rs`'s
+    /// `Actors::in_focus`). What acts, is struck, or is near someone reads this (§6.1); read the
+    /// actors with `Actors::of`.
+    pub(crate) fn in_focus(&self, level: &str) -> Cow<'_, BTreeSet<ActorId>> {
+        let focus = self.levels.get(level).and_then(LevelState::focus_bound);
+        self.actors.in_focus(level, focus)
+    }
+
+    /// The ids of the actors on level `level` whose chunk is loaded
+    /// ([`crate::world::turn::actors::Actors::loaded`]): who is seen or lights (§6.1). Every
+    /// actor of a dense level; none of a level the run does not hold.
+    pub(crate) fn loaded(&self, level: &str) -> Cow<'_, BTreeSet<ActorId>> {
+        match self.levels.get(level) {
+            Some(l) => self.actors.loaded(l),
+            None => Cow::Owned(BTreeSet::new()),
+        }
     }
 }

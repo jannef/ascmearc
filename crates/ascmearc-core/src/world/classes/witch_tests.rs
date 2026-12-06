@@ -1,12 +1,12 @@
-//! Cackle (#904; `world/classes/witch.rs`): the witch's at 6, for the time of
+//! Cackle (#904; `world/classes/witch.rs`): a Spellcraft pick at 6 (#3103), for the time of
 //! a cast; every hex of hers on a creature she sees grows a degree (to its max) and starts
 //! afresh; another's hex and one out of sight untouched; refused with no time when none of hers
 //! is in sight; a voice 60 loud; no draws.
 
-use super::class_active_tests::{reach, world};
+use super::class_active_tests::world;
 use super::war_cry_tests::foe_at;
-use crate::ability::{Ability, Unavailable};
-use crate::content::{ClassActive, StatusId};
+use crate::ability::{Ability, Source, Unavailable};
+use crate::content::{ClassActive, Factor, StatusId};
 use crate::noise::{self, Act, SoundKind};
 use crate::test_support::draws;
 use crate::test_support::{last, run};
@@ -65,35 +65,37 @@ fn cackle(w: &mut World) -> Outcome {
     w.apply(&Action::Use(CACKLE, None))
 }
 
+/// Anyone may pick it (#3103): a ranger of 6 takes it at his pick, and it lengthens a web he
+/// laid.
 #[test]
-fn the_witch_gains_it_at_six_and_on_load() {
-    let mut w = world("witch");
-    let def = w.content().class("witch").expect("witch");
-    let at = (def.abilities.iter()).find(|(_, t)| t == "cackle");
-    assert_eq!(at.map(|(level, _)| *level), Some(6));
-    let id = w.content().talents().id("cackle").expect("the talent");
-    assert!(w.content().talents().get(id).granted, "never picked");
-    reach(&mut w, 5);
-    assert!(!w.state.player().talents.has("cackle"), "not before 6");
-    reach(&mut w, 6);
-    assert!(said(&w, "You gain Cackle."), "{}", last(&w));
-    // A save of a witch of 6 made before the table had it gains it on load.
-    w.player_mut().talents.forget("cackle");
-    let w = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
-    assert!(w.state.player().talents.has("cackle"));
-    assert_eq!(
-        (w.perception().abilities().into_iter())
-            .find(|a| a.ability == Ability::Class(CACKLE))
-            .map(|a| a.unavailable),
-        Some(None),
-        "listed, usable: the rules refuse"
-    );
-    let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
-    let rows = crate::dump::layer_rows(&w, layer);
-    assert!(
-        rows.contains(&"Cackle (class): nothing".to_string()),
-        "{rows:?}"
-    );
+fn a_ranger_who_picks_cackle_lengthens_his_web() {
+    let mut w = world("ranger");
+    let spec = w.state.character.as_ref().map(|c| &c.spec);
+    let factor = Factor::of(w.content(), spec);
+    let need = w.content().experience().threshold_for(6, factor);
+    let more = need - w.player_xp();
+    run(&mut w, &format!("xp:{more}"));
+    run(&mut w, "talent:cackle");
+    assert_eq!(last(&w), "You learn Cackle.");
+    run(&mut w, "levelup:auto");
+    let player = w.state.player;
+    w.state.actors.retain(|&id, _| id == player);
+    let foe = kobold(&mut w, 2, 0);
+    hex(&mut w, foe, "webbed", 1, Some(player), 4);
+    // Called directly: through `apply` the kobold's turn would struggle against the web.
+    let spent = w.cackle(&mut Vec::new());
+    assert!(matches!(spent, Spent::Turn(_)), "{}", last(&w));
+    assert_eq!(on(&w, foe, "webbed"), Some((2, 0)), "a degree more, fresh");
+}
+
+/// A picked Cackle is listed under Talents, no class's table giving it (#3103).
+#[test]
+fn cackle_is_in_the_talents_group() {
+    let w = witch();
+    let source = (w.perception().abilities().into_iter())
+        .find(|a| a.ability == Ability::Class(CACKLE))
+        .map(|a| a.source);
+    assert_eq!(source, Some(Source::Talent));
 }
 
 #[test]
