@@ -50,7 +50,7 @@ impl World {
     }
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit an unholy
-    /// target, while its holder leans good (its talent's `side`, [`Actor::leans`]): of the
+    /// target, while Holy wrath is on and its holder leans good (its talent's `side`, [`Actor::leans`]): of the
     /// blow's kind, resisted but never soaked, as an `extra_damage`'s, and no zeal.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
@@ -71,7 +71,11 @@ impl World {
             return blow;
         }
         let mods = by.talent_mods(&self.content);
-        let Some(dice) = mods.faith.holy_wrath else {
+        // Only while it is on (`holy_wrath.rs`).
+        let Some(dice) = (mods.faith.holy_wrath)
+            .filter(|w| by.effects.has(w.status))
+            .map(|w| w.dice)
+        else {
             return blow;
         };
         if !self.content.unholy(them.creature) {

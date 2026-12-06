@@ -14,12 +14,25 @@ const HIT: Blow = Blow {
     kind: None,
 };
 
-/// A foe beside the player, in their sight, with `hp` hit points, that fights back for nothing.
+/// A foe beside the player, in their sight, with `hp` hit points, that fights back for nothing;
+/// the player's Holy wrath is on.
 fn foe(w: &mut World, creature: &str, hp: i32) -> ActorId {
     let id = beside(w, creature, hp);
     w.player_mut().hp = 100_000;
     *w.perception = crate::perception::Perception::compute(&w.state, &w.content, &mut w.lights);
+    wrath(w, true);
     id
+}
+
+/// The player's Holy wrath turned `on` or off, directly.
+fn wrath(w: &mut World, on: bool) {
+    let player = w.state.player;
+    let status = w.content().status_id("holy_wrath").expect("the status");
+    if on {
+        w.afflict(player, status, 1, Some(player), &mut Vec::new());
+    } else {
+        w.player_mut().effects.remove(status);
+    }
 }
 
 /// What Holy wrath adds to a blow that hit `target`, `n` times over.
@@ -34,7 +47,7 @@ fn wrath_on(w: &mut World, target: ActorId, n: usize) -> Vec<i32> {
 /// would take (`smite/wrath/<target>`).
 fn wrath_die(w: &World, target: ActorId) -> i32 {
     let mods = w.state.player().talent_mods(w.content());
-    let dice = mods.faith.holy_wrath.expect("Holy wrath");
+    let dice = mods.faith.holy_wrath.expect("Holy wrath").dice;
     let label = format!("smite/wrath/{}", w.state.actors.key(target));
     dice.roll(&mut peek(w, &label)).max(0)
 }
@@ -56,6 +69,15 @@ fn at_a_goblin(level: u8) -> (World, ActorId) {
     let goblin = foe(&mut w, "goblin", 500);
     assert!(!w.content().unholy(w.state.actors[&goblin].creature));
     (w, goblin)
+}
+
+#[test]
+fn holy_wrath_adds_nothing_while_it_is_off() {
+    let mut w = world("paladin");
+    reach(&mut w, 40);
+    let draugr = foe(&mut w, "draugr", 500);
+    wrath(&mut w, false);
+    assert_eq!(wrath_on(&mut w, draugr, 1), [0]);
 }
 
 #[test]
@@ -138,8 +160,8 @@ fn a_replay_of_the_wrath_verifies() {
     let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
         .expect("world");
     let mut replay = Replay::new(&w);
-    let actions =
-        "profess:mynster piety:2000 xp:90000000 levelup:auto use:smite:E move:E use:smite:E wait*3";
+    let actions = "profess:mynster piety:2000 xp:90000000 levelup:auto use:holy_wrath use:smite:E move:E \
+         use:smite:E wait*3 use:holy_wrath";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);

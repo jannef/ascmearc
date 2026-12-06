@@ -1316,6 +1316,7 @@ impl Ability {
                 (class_cooldown(actor, content, active).map(Unavailable::While))
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
                     .or_else(|| still(actor, content, active))
+                    .or_else(|| wrath_short(actor, content, active))
                     .or_else(|| {
                         // Consecrate and Defile cost their mana.
                         let mods = actor.talent_mods(content);
@@ -1485,6 +1486,7 @@ pub(crate) fn class_cooldown(
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite
+        | ClassActive::HolyWrath
         | ClassActive::WarCry
         | ClassActive::Roundhouse
         | ClassActive::StunningStrike
@@ -1594,6 +1596,21 @@ pub(crate) fn class_cost(
 fn short_of(actor: &Actor, cost: ResourceCost) -> Option<Unavailable> {
     let held = actor.resources.get(cost.resource).map(|p| p.value);
     (held.is_none_or(|v| v < cost.amount)).then_some(Unavailable::Short(cost.resource))
+}
+
+/// Why `actor` cannot turn Holy wrath on (`world/classes/holy_wrath.rs`): without a turn's
+/// stamina, or a turn's mana. Never while it is on: used then, it ends.
+fn wrath_short(actor: &Actor, content: &Content, active: ClassActive) -> Option<Unavailable> {
+    let wrath = (active == ClassActive::HolyWrath)
+        .then(|| actor.talent_mods(content).faith.holy_wrath)
+        .flatten()
+        .filter(|w| !actor.effects.has(w.status))?;
+    let stamina = content.everyone_resource().map(|resource| ResourceCost {
+        resource,
+        amount: wrath.stamina,
+    });
+    (stamina.and_then(|cost| short_of(actor, cost)))
+        .or((actor.mana < wrath.mana).then_some(Unavailable::NoMana))
 }
 
 /// [`short_of`] for a class active: an Oath its wielder holds pays the shortfall of its

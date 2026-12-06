@@ -44,6 +44,7 @@ hale = "elin|voimainen/38"
 hasted = "nopeutettu/1*C"
 held = "kiinni pidetty/1*C"
 hoarse = "käheä/15"
+holy_wrath = { word = "viha/9", forms = { nom = "pyhän vihan vallassa", ill = "pyhän vihan vallassa", tra = "pyhän vihan valtaan", label = "Pyhä viha" } }
 ill_wished = "noiduttu/1*C"
 imposing = "vaikuttava/10"
 inspired = "innoittunut/47"

@@ -505,7 +505,7 @@ description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pime�
 description = { text = "Terät ja iskut kulkevat puoliksi lävitsesi, mutta haavasi umpeutuvat hitaasti, ja muut tuntevat sinussa puutteen.", of = "6bb5d4" }
 
 [holy_wrath]
-description = { text = "Jokainen epäpyhään osuva iskusi kantaa nopallisen jumalasi vihaa.", of = "74c304" }
+description = { text = "Jumalasi viha päälle ja taas pois (kyky): sen palaessa jokainen vuoro vie kestävyyttä ja manaa, jokainen lyöntisi osuu kaikkiin vierelläsi oleviin vihollisiin, ja jokainen epäpyhään osuva iskusi kantaa nopallisen sitä.", of = "33b895" }
 
 [hoofed]
 description = { text = "Kaviot: mitkään saappaat eivät mahdu ja askeleesi kopisevat, mutta olet nopeampi ja potkusi osuvat lujaa.", of = "7cf803" }

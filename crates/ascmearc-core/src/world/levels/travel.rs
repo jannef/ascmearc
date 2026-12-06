@@ -110,7 +110,17 @@ impl World {
         // which may burn enough to leave the player hungrier.
         let price = self.attack_price(player, ActionKind::Melee, with, melee);
         self.strike_at_unseen(target);
-        self.player_attacks(target, seen, events);
+        // Holy wrath's swing strikes every hostile beside, from the one attacked (`holy_wrath.rs`).
+        match self.wrath_around(target) {
+            Some(around) => {
+                let (here, there) = (self.player_pos(), self.state.actors[&target].pos);
+                let from = Dir::from_delta(there.x - here.x, there.y - here.y).unwrap_or(Dir::N);
+                self.strike_around(around, from, 0, events);
+            }
+            None => {
+                self.player_attacks(target, seen, events);
+            }
+        }
         self.exert(ActionKind::Melee);
         Spent::Turn(price)
     }

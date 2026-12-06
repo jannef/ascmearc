@@ -32,10 +32,17 @@ pub enum FaithEffect {
         #[serde(default)]
         unholy: u8,
     },
-    /// Every blow, shot, or throw that hits an unholy target (`Content::unholy`) rolls `dice`
-    /// more, after the blow's own damage, of its kind, resisted but never soaked (the paladin's
-    /// Holy wrath, `world/classes/smite.rs`).
-    HolyWrath { dice: Dice },
+    /// The class active Holy wrath, a toggle (`world/classes/holy_wrath.rs`): while its `status`
+    /// lasts, every turn takes `stamina` stamina and `mana` mana (it ends when either cannot be
+    /// paid), every melee swing strikes all the hostiles beside, and every blow, shot, or throw
+    /// that hits an unholy target (`Content::unholy`) rolls `dice` more, after the blow's own
+    /// damage, of its kind, resisted but never soaked (`world/classes/smite.rs`).
+    HolyWrath {
+        dice: Dice,
+        stamina: u16,
+        mana: i32,
+        status: String,
+    },
     /// The class active Consecrate: `time` (a duration) of prayer, for `mana` mana, lifts an
     /// unholy special room (or a whole level's unholy effect) for good (`world/classes/consecrate.rs`).
     Consecrate { mana: i32, time: String },
@@ -80,8 +87,8 @@ pub struct FaithMods {
     pub lay_on_hands: Option<LayOnHands>,
     /// The active Smite, if it has it.
     pub smite: Option<Smite>,
-    /// Holy wrath's dice (`world/classes/smite.rs`), if it has it.
-    pub holy_wrath: Option<Dice>,
+    /// The active Holy wrath (`world/classes/holy_wrath.rs`), if it has it.
+    pub holy_wrath: Option<HolyWrath>,
     /// The active Consecrate, if it has it.
     pub consecrate: Option<Rite>,
     /// The active Defile, if it has it.
@@ -92,7 +99,7 @@ pub struct FaithMods {
 
 impl FaithMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, effect: FaithEffect) {
+    pub(crate) fn add(&mut self, content: &crate::content::Content, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
             FaithEffect::LayOnHands { per_level } => {
@@ -111,7 +118,21 @@ impl FaithMods {
                     unholy,
                 });
             }
-            FaithEffect::HolyWrath { dice } => self.holy_wrath = Some(dice),
+            FaithEffect::HolyWrath {
+                dice,
+                stamina,
+                mana,
+                status,
+            } => {
+                if let Some(status) = content.status_id(&status) {
+                    self.holy_wrath = Some(HolyWrath {
+                        dice,
+                        stamina,
+                        mana,
+                        status,
+                    });
+                }
+            }
             FaithEffect::Consecrate { mana, time } => {
                 if let Ok(time) = time.parse() {
                     self.consecrate = Some(Rite { mana, time });
@@ -141,6 +162,19 @@ impl FaithMods {
             }
         }
     }
+}
+
+/// The active Holy wrath (`world/classes/holy_wrath.rs`): its status, what each turn of it
+/// takes, and its die against the unholy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HolyWrath {
+    pub dice: Dice,
+    /// Stamina a turn.
+    pub stamina: u16,
+    /// Mana a turn.
+    pub mana: i32,
+    /// The status it is on while the player suffers (Holy wrath).
+    pub status: crate::content::StatusId,
 }
 
 /// A rite's cost (the actives Consecrate and Defile, `world/classes/rite.rs`): its mana and how
