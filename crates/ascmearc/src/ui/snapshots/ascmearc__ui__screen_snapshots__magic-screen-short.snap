@@ -2,7 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Your abjuration improves. (×99) You learn Petrifying gaze. You learn Undertow.
+ You learn Sworn foe (dragon).
 ┌─ Magic ──────────────────────────────────────────────────────────────────────┐
 │ Mana 208/208                                                                 │
 │ Spells                                                                       │

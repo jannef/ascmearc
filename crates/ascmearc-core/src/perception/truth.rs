@@ -559,22 +559,31 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What item descriptions show the player of worth (Gem lore) and of
-    /// make (an item's capacity, to a holder of Eye for the make or one trained in Appraise:
-    /// docs/dev/enchanting.md), by their own abilities.
+    /// make (an item's capacity, to one trained in Appraise: docs/dev/enchanting.md), by their
+    /// own abilities.
     pub fn appraisal(&self) -> crate::magic::describe::Appraisal {
         let talents = self.player.talent_mods(self.content);
         let appraise = self.content.skill_id("appraise");
         let trained = appraise.and_then(|s| self.player.skills.value(s));
         crate::magic::describe::Appraisal {
             gems: talents.fortune.gem_worth,
-            capacity: talents.craft.eye_for_make || trained.is_some_and(|v| v > 0),
+            capacity: trained.is_some_and(|v| v > 0),
         }
+    }
+
+    /// Whether the player reads `stack`'s make: they are trained in the profession that works
+    /// its main material (`data/stock.toml`; the class-craftsperson design §3).
+    fn reads_make(&self, stack: &Stack) -> bool {
+        let content = self.content;
+        (stack.parts(content).first())
+            .and_then(|p| content.stock().profession_of(content, p.material))
+            .is_some_and(|p| self.player.skills.get(p.skill).is_some())
     }
 
     /// `stack`'s description as the player knows it:
     /// [`crate::magic::describe::appraised`] with their eye for worth, a wand whose type they
     /// know saying what it does in their hands ([`PerceptionView::wand_does`]).
-    /// With Eye for the make (the craftsperson's), what it reads of the item's make follows
+    /// To one trained in its main material's profession, what they read of the item's make follows
     /// ([`crate::magic::describe::make_lines`]), after the capacity line, before a unique's
     /// power and lore.
     pub fn describe_item(&self, stack: &Stack) -> Vec<crate::magic::describe::Line> {
@@ -595,7 +604,7 @@ impl<'a> PerceptionView<'a> {
             });
             lines.splice(at..at, kept);
         }
-        if self.player.talent_mods(self.content).craft.eye_for_make {
+        if self.reads_make(stack) {
             let percent = crate::world::salvage_percent(self.content, self.player);
             let protected = crate::world::protected_in(self.content, self.quests, stack);
             let mends = self
@@ -1061,7 +1070,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The spells the player could write a scroll of (Scribe), in menu
     /// order: those they know that a scroll holds, each with its price and time; empty without
-    /// Scribe. What the scribe list offers.
+    /// the study rules. What the scribe list offers.
     pub fn scribes(&self) -> Vec<OwnScribe> {
         let costs = self.content.action_costs();
         let turn = crate::content::price(

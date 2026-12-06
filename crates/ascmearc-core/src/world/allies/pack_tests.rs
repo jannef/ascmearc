@@ -1,7 +1,6 @@
 //! Pack tactics (`pack.rs`): the ranger's level 18 (and anyone's pick, #2793; Animal companion's
 //! +1 added from level 1), flanking for the
-//! ranger's melee and the companion's blows, never for a shot; the companion's share of the
-//! favoured prey; the table's row.
+//! ranger's melee and the companion's blows, never for a shot; the table's row.
 
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
@@ -93,18 +92,10 @@ fn the_ranger_gains_pack_tactics_at_level_18() {
         .expect("Pack tactics in the table");
     assert_eq!(row.0, 18);
     let mut w = ranger();
-    assert!(
-        !w.state
-            .player()
-            .talent_mods(w.content())
-            .beast
-            .shares_favoured_prey
-    );
     grant(&mut w, "pack_tactics");
     let mods = w.state.player().talent_mods(w.content());
     // Pack tactics' +2 on Animal companion's +1 (#2793).
     assert_eq!(mods.beast.pack_tactics, 3);
-    assert!(mods.beast.shares_favoured_prey);
 }
 
 #[test]
@@ -146,32 +137,4 @@ fn a_creature_beside_only_one_of_them_is_not_flanked() {
     let ally = w.state.actors.get_mut(&pet).unwrap().ally.as_mut().unwrap();
     ally.retinue = true;
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (0, 0));
-}
-
-#[test]
-fn the_companion_shares_the_rangers_favoured_prey() {
-    let mut w = ranger();
-    let me = w.state.player().pos;
-    let (pet, foe) = stand(&mut w, me, at(me, 5, 0), at(me, 1, 0));
-    let kobold = w.content().creature_id("kobold").expect("kobold");
-    let level = w.state.current_level.clone();
-    w.tally_kill(kobold, &level);
-    assert_eq!(w.state.quests.prey(), Some("kobold"));
-    // Favoured prey alone reaches only the ranger (`favoured`, not this hook).
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (0, 0));
-    grant(&mut w, "pack_tactics");
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (1, 2));
-    // The ranger's own blows get their prey's bonus elsewhere: nothing more here.
-    assert_eq!(added(&w, w.state.player, foe, AttackKind::Melee), (0, 0));
-    // Master hunter's half comes along.
-    grant(&mut w, "master_hunter");
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (2, 4));
-    // Flanked too: both (Pack tactics' +2 and Animal companion's +1).
-    w.state.actors.get_mut(&pet).unwrap().pos = at(me, 2, 0);
-    assert_eq!(added(&w, pet, foe, AttackKind::Melee), (5, 4));
-    // Another type is not the prey.
-    let other = kobold_at(&mut w, at(me, 9, 9));
-    let rat = w.content().creature_id("rat").expect("rat");
-    w.state.actors.get_mut(&other).unwrap().creature = rat;
-    assert_eq!(added(&w, pet, other, AttackKind::Melee), (0, 0));
 }

@@ -19,7 +19,7 @@ other face coldly ("Temples", S6).
 
 | Module | What it holds |
 |---|---|
-| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `hears_anywhere`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar); the loader (`Content::load_faiths`, then `resolve_faiths` once the races are in) and the reads `Content::faiths`, `faith`, `faiths_open(race)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
+| `content/faith.rs` | `FaithId` (an index in path order, saved), `FaithDef` (`id`, `name`, `description`, `face: Option<Face>`, `side: Option<Alignment>`, `glow`, `altar_description`, `answers`, `listens`, `words`, `uses`, `piety`; `gifts: Vec<Gift>`; `hears_anywhere`), `Gift` (`standing`, `talent`), `Faiths` (`list`, `get`, `id`, `is_empty`), `Listens` (anywhere, altar); the loader (`Content::load_faiths`, then `resolve_faiths` once the races are in) and the reads `Content::faiths`, `faith`, `faiths_open(race)`. A faith's face is the prayer's `Face` (`content/prayer.rs`), `None` for a faith with no face |
 | `content/race.rs` | `RaceDef::faith` (the faith of their people) and `faiths` (the others open to a heretic of the race, in the race's order), resolved from `faith_spec`/`faiths_spec` |
 | `world/turn/actor.rs` | `Actor::faith: Option<FaithId>`: `None` when the run begins (`World::begin`), set in play by taking up a faith (`world/faith/convert.rs`) and changed only by heresy's conversion (`world/faith/heresy.rs`); `None` for every creature; saved and hashed, left out while `None` |
 | `perception/truth.rs` | `PerceptionView::own_faith` (the player knows their faith) |
@@ -30,7 +30,7 @@ other face coldly ("Temples", S6).
 | `content/validate.rs` | `check_altars`: every altar a non-test campaign's level or a vault places has a record |
 | `mapgen/special.rs`, `mapgen/minster.rs` | a generated altar's record (`generated_altar`, `lay_altar`), `Canvas::altars`, `altar_odds` |
 | `world/turn/level.rs` | `LevelState::altars` (saved and hashed, left out while empty), `altar_at`, `offer_at` (an altar with a record offers Pray) |
-| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `convert.rs` (taking up a faith: `takes_in`, `World::take_up`, `World::convert`, shared with heresy), `heresy.rs` (the other side's altar: `World::heresy`), `standing.rs` (`World::standing`), `wrath.rs` (divine wrath, `docs/dev/prayer.md`), `temple.rs` (`World::faith_scorns`), `dark_face.rs` (`docs/dev/prayer.md`), `piety.rs` (what its god thinks of the player, `docs/dev/piety.md`) |
+| `world/faith/` | What play reads of it: `pray.rs` (`Actor::prayer_face`, `held_prayer`, the prayer, `Hearer`, `pray_to`), `altar.rs` (praying at an altar: `World::prayer_altar`, `pray_at_altar`, `living_refusal`), `convert.rs` (taking up a faith: `takes_in`, `World::take_up`, `World::convert`, shared with heresy), `heresy.rs` (the other side's altar: `World::heresy`), `standing.rs` (`World::standing`), `wrath.rs` (divine wrath, `docs/dev/prayer.md`), `temple.rs` (`World::faith_scorns`), `dark_face.rs` (`docs/dev/prayer.md`), `gifts.rs` (the gods' gifts, "Gifts" below), `piety.rs` (what its god thinks of the player, `docs/dev/piety.md`) |
 | `perception/truth.rs` (Pray) | `PerceptionView::prayer_altar` (the altar Pray prays at as the player sees it, and what a prayer there is), the menu's name, description, and greying of Pray by it, and `pray_place` (Pray's clause beside a living altar: `near` at one's own side's, `forsake` at the other's) |
 
 ## Data
@@ -48,7 +48,12 @@ no one has a faith and a race may not name one.
 (the other churches open to them, which may take in a heretic of the race); the lore's §7
 table. No class has a `faith` (#2927).
 
-Load checks: unique ids; a `glow` names a light; a faith with no face says how it does not answer (`answers = false` or `listens = "altar"`); every race names
+`gifts` (optional): the talents its god gives at bands of piety, `[{ standing, talent }]` in
+file order ("Gifts"); the Mynster's are Lay on hands (favoured), Smite (blessed), and Holy wrath
+(exalted).
+
+Load checks: a gift names a `granted` talent (`Content::check_gifts`, once the talents are
+loaded); unique ids; a `glow` names a light; a faith with no face says how it does not answer (`answers = false` or `listens = "altar"`); every race names
 a known faith of its own and known others, never its own among them nor one twice.
 
 ## The rule
@@ -311,6 +316,23 @@ book, item or altar description, faith name, or line of data says or hints that 
 are one, or that the two powers exist. The wiki states the rule as a rule and gives no reason;
 the in-world reason stays what each people believes. A reviewer refuses text that leaks it.
 
+### Gifts
+
+#3115, slice S1 of `docs/design/class-priest-paladin.md` (§3), `world/faith/gifts.rs`. A faith's
+`gifts` are talents its god gives the player of that faith, open to every class: the smallest
+form, one field and one hook.
+
+- **The hook**: `World::set_piety` (`piety.rs`), on a rise into another band of the player's own
+  faith, and the dev action `piety:N` (`set_piety_dev`, so a replay reaches them) call
+  `World::give_gifts(faith, reached)`: each gift of the band reached or a lower one that the
+  player does not hold is taken as a pick is (`class::hand_out`, then `take_up_skills`) and said
+  with the class's line (`classes.gain_talent`, "You gain Smite.") as a note after the band's.
+- **Kept**: a fall takes no gift back; nothing given is ever taken (`spec/12-character.md`).
+- **Sided**: a gift's talent keeps its `side`; off that side it is held but dormant
+  (`TalentDef::held_for`), and its line is not said.
+- **The talents** are `granted` (no pick list offers them) and in the class tree, named by no
+  class table: the warrior's parked form (`docs/design/class-warrior.md` §5).
+
 ## Shown
 
 No creation step (#2566): the summary's Faith line after Alignment (`ui/chargen_screen.rs`;
@@ -323,7 +345,7 @@ snapshots: `class-screen-goblin`, `character-summary`, `character-screen`.
 
 `content/faith_tests.rs` (the faiths in order with their faces, sides, and glows; a `side` of
 its own; the loader's
-refusals of faiths and races; no faiths, no race may name one), `character.rs`
+refusals of faiths and races; no faiths, no race may name one; `a_gift_names_a_granted_talent`), `world/faith/gifts_tests.rs` (a gift given on a rise and by `piety:N`, kept on a fall), `character.rs`
 (`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`;
 `specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`), the dump

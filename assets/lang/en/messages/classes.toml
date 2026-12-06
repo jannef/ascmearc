@@ -69,7 +69,6 @@ nothing_ready_to_shoot = "You have nothing ready to shoot."
 nothing_to_consecrate = "There is nothing here to consecrate."
 nothing_to_defile = "There is nothing here to defile."
 nothing_to_pray_for = "You have nothing to pray for."
-# The rite took an old altar that still answered: said before the wrath it brings.
 # `missile`: what flew, a shot's or a throw's object or a trap's noun.
 pluck_from_air = "You pluck {missile:the} from the air."
 # `who`: the creature the smite frightened.
@@ -124,4 +123,3 @@ which_way = "Which way?"
 will_holds = "{who:Poss} will holds."
 # `id`: the class active as typed (dev).
 works_on_nothing_carried = "`{id:bare}` works on nothing you carry."
-write_which_spell = "Write which spell? Name one you know: `scribe:fireball`."

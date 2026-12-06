@@ -115,8 +115,7 @@ weapon skills.
   weighs it at `clamp(D, from, to)` and returns `danger::member`: `first + clamp − from`.
 - **First kills**: `World::earn_kill` keys `discovered.kills` by `Content::family_key` (the
   family's id, else the type's own).
-- **Kills and quests**: `World::tally_kill` tallies by `family_key` (so Favoured prey,
-  `ambush.rs`, compares `family_key` too); `KillTarget::has` compares `Content::family`;
+- **Kills and quests**: `World::tally_kill` tallies by `family_key`; `KillTarget::has` compares `Content::family`;
   `QuestDef::members` (a `tag:` objective) and a rolled pick of creatures list a family once
   (`content.family(c) == c`), the pick's target the family's id; `Content::lives_in` asks for
   the family.
