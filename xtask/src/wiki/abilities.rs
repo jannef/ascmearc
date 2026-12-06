@@ -95,6 +95,11 @@ pub(super) fn abilities(content: &Content) -> String {
                 "{} (not while invisible or its cooldown, Invisibility spent, lasts)",
                 table_holders(content, |e| matches!(e, TalentEffect::Stealth(StealthEffect::Fade { .. })))
             ),
+            Ability::Resume => {
+                "everyone in a shape they took themselves, such as Bear shape (never in one \
+                 another forced on them)"
+                    .into()
+            }
             Ability::ShieldBash => "everyone (usable with a shield in hand)".into(),
             Ability::ThrowVoice => {
                 table_holders(content, |e| matches!(e, TalentEffect::Stealth(StealthEffect::ThrowVoice)))
@@ -295,6 +300,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Vigour => super::talents::talent_link(content, "vigour", "Talents"),
         Ability::BloodMagic => super::talents::talent_link(content, "blood_magic", "Talents"),
         Ability::Fade => page("Duergar", "races.md#race-duergar"),
+        Ability::Resume => page("Bear shape", "polymorph.md#bear-shape"),
         Ability::ShieldBash => link(Term::WeaponSkill, "shield_bash", "Weapon skills"),
         Ability::ThrowVoice => page("Throwing your voice", "hearing.md#throwing-your-voice"),
         Ability::Pray => page("Prayer", "prayer.md"),

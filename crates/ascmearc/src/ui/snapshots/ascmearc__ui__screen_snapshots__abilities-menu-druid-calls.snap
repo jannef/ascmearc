@@ -1,5 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
+assertion_line: 212
 expression: shown
 ---
  Wished for: 6 glowcaps (dev).
@@ -12,18 +13,18 @@ expression: shown
         │ Spells                                                                          │
         │   c  Spark VS                2d4 electricity, may arc, conducts, 4 mana, aimed  │
         │   d  Willow's sway VS        4 mana                                             │
-        │   e  Water walking VS        5 mana                                             │
-        │   f  Bramble VS              19 mana, aimed                                     │
-        │ > g  Call of the wild VSM    1 called, 5 mana                                   │
-        │   h  Rime VS                 6d6 cold, numbs, 14 mana, aimed                    │
-        │   i  Call lightning VS       6d6 electricity, may arc, conducts, 20 mana, aimed │
-        │   j  Gale VS                 20 mana, aimed                                     │
-        │   k  Cloudburst VSM          20 mana                                            │
-        │   l  Call of the forest VSM  1 called, 20 mana                                  │
+        │   e  Bear shape VS           4 mana                                             │
+        │   f  Water walking VS        5 mana                                             │
+        │   g  Bramble VS              19 mana, aimed                                     │
+        │ > h  Call of the wild VSM    1 called, 5 mana                                   │
+        │   i  Rime VS                 6d6 cold, numbs, 14 mana, aimed                    │
+        │   j  Call lightning VS       6d6 electricity, may arc, conducts, 20 mana, aimed │
+        │   k  Gale VS                 20 mana, aimed                                     │
+        │   l  Cloudburst VSM          20 mana                                            │
+        │   m  Call of the forest VSM  1 called, 20 mana                                  │
         │ Skills                                                                          │
-        │   m  Alchemy…                                                                   │
-        │   n  Decipher                no unknown scroll                                  │
-        │   o  Tame                    no beast beside you to tame                        │
+        │   n  Alchemy…                                                                   │
+        │   o  Decipher                no unknown scroll                                  │
         │                                                                                 │
         │ Call the wild to your side: a wolf comes out of the dark to fight beside you    │
         │ for a few minutes. Uses up herbs, 1 a cast (you carry enough for 8).            │

@@ -1,8 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+assertion_line: 212
+expression: shown
 ---
- You pick up a glass wand and an ivory wand.
+ You pick up a brass wand and a hazel wand.
  This is a wand of magic missile (12 charges)! This is a wand of fireball (7 charges)!
 
 

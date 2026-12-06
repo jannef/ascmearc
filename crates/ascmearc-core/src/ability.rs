@@ -136,6 +136,10 @@ pub enum Ability {
     /// Invisible, while its cooldown (Invisibility spent) lasts, and while a status blocks casting.
     /// It takes no time.
     Fade,
+    /// Resume your shape: [`Action::Resume`], the form the player took themselves (Bear shape)
+    /// ends (`world/health/form.rs`). Had while such a form shapes them, never in one another
+    /// gave them (a hex); a `wait`'s time. The Racial group's: it gives back their own body.
+    Resume,
     /// Blood magic: [`Action::UseTalent`], the active of the Blood magic
     /// talent (a talent with the `blood_magic` effect): hit points given for mana. Had by
     /// whoever holds it; usable whenever they have it (the rules refuse, taking no time, when
@@ -371,6 +375,9 @@ pub enum Unavailable {
     /// A spell whose material the pack lacks: no gem worth enough, too few herbs (the spell
     /// components design §9, `world/magic/material.rs`).
     NoMaterial(crate::content::SpellMaterial),
+    /// What the body the actor has in a form refuses (a bear casts nothing,
+    /// `World::refuse_in_body`): that body's type.
+    InBody(crate::content::CreatureId),
 }
 
 impl Unavailable {
@@ -423,6 +430,10 @@ impl Unavailable {
                 msg::ability::TOO_FEW_HERBS.into()
             }
             Unavailable::Faithless => msg::ability::FAITHLESS.into(),
+            Unavailable::InBody(body) => Msg::new(msg::ability::IN_BODY).role(
+                "body",
+                crate::lang::Phrase::id(format!("creature:{}", content.creature(body).id)),
+            ),
             // A faith with words for it says them ("the Frogs do not answer").
             Unavailable::Unanswered(faith) => {
                 let def = content.faith(faith);
@@ -456,6 +467,7 @@ impl Unavailable {
             Unavailable::NotSoHeld => "not_so_held".into(),
             Unavailable::NoAllies => "no_allies".into(),
             Unavailable::Faithless => "faithless".into(),
+            Unavailable::InBody(body) => format!("in_body:{}", content.creature(body).id).into(),
             Unavailable::Unanswered(faith) => {
                 format!("unanswered:{}", content.faith(faith).id).into()
             }
@@ -536,10 +548,13 @@ impl Ability {
         let fade = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
             .any(|e| matches!(e, TalentEffect::Stealth(StealthEffect::Fade { .. })));
+        // Resuming one's shape, while some status gives a form.
+        let forms = (content.status_ids()).any(|(_, def)| def.form.is_some());
         let talents = (wind.then_some(Ability::Vigour))
             .into_iter()
             .chain(blood.then_some(Ability::BloodMagic))
-            .chain(fade.then_some(Ability::Fade));
+            .chain(fade.then_some(Ability::Fade))
+            .chain(forms.then_some(Ability::Resume));
         // Classes: the actives some class's table has, in their order.
         let classes = (ClassActive::ALL.iter())
             .filter(|&&a| content.class_active(a).is_some())
@@ -732,6 +747,7 @@ impl Ability {
             Ability::Vigour => actor.talent_mods(content).vigour.vigour.is_some(),
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
+            Ability::Resume => actor.shaped_by_itself(),
             Ability::ThrowVoice => actor.talent_mods(content).stealth.throw_voice,
             Ability::Profession(skill) => actor.skills.get(skill).is_some(),
             Ability::ShieldBash | Ability::Salvage => true,
@@ -772,6 +788,7 @@ impl Ability {
             Ability::Vigour => "vigour",
             Ability::BloodMagic => "blood_magic",
             Ability::Fade => "fade",
+            Ability::Resume => crate::action::RESUME_SHAPE,
             Ability::ShieldBash => "shield_bash",
             Ability::Weapon(_, id) => &content.weapon_ability(id).id,
             Ability::Pray => "pray",
@@ -820,6 +837,7 @@ impl Ability {
             Ability::Vigour => "Vigour",
             Ability::BloodMagic => "Blood magic",
             Ability::Fade => "Invisibility",
+            Ability::Resume => "Resume your shape",
             Ability::ShieldBash => "Shield bash",
             Ability::Pray => "Pray",
             Ability::Drink => "Drink",
@@ -901,6 +919,10 @@ impl Ability {
                 "Fade from sight a while: no eye sees you, but you are heard as ever. Then it \
                  is some minutes before you can again. It takes no time."
             }
+            Ability::Resume => {
+                "Leave the shape you took and stand in your own body again, with all you carried \
+                 back on you. It takes a moment."
+            }
             Ability::ShieldBash => "Strike someone next to you with the shield you hold.",
             Ability::Weapon(_, id) => &content.weapon_ability(id).description,
             Ability::Pray => {
@@ -960,7 +982,7 @@ impl Ability {
             | Ability::Heal => Source::Skill,
             Ability::ThrowVoice => Source::Class,
             Ability::Vigour | Ability::BloodMagic => Source::Talent,
-            Ability::Fade => Source::Race,
+            Ability::Fade | Ability::Resume => Source::Race,
             Ability::ShieldBash | Ability::Weapon(..) => Source::WeaponSkill,
             Ability::Pray => Source::Faith,
             Ability::Drink | Ability::Gather => Source::Place,
@@ -1031,6 +1053,7 @@ impl Ability {
             | Ability::Vigour
             | Ability::BloodMagic
             | Ability::Fade
+            | Ability::Resume
             | Ability::Forage
             | Ability::Pray
             | Ability::Heel
@@ -1078,7 +1101,7 @@ impl Ability {
             Ability::Decipher => Some(ActionKind::Decipher),
             Ability::Heal => Some(ActionKind::Heal),
             Ability::Vigour => Some(ActionKind::HoldBack),
-            Ability::BloodMagic => Some(ActionKind::Wait),
+            Ability::BloodMagic | Ability::Resume => Some(ActionKind::Wait),
             Ability::ShieldBash => Some(ActionKind::Melee),
             // The prayer is a cast's time (an altar's its own, `world/fixtures/pray.rs`).
             Ability::Pray => Some(ActionKind::Cast),
@@ -1164,6 +1187,7 @@ impl Ability {
             (Ability::Vigour, _) => Some(Action::UseTalent(TalentActive::Vigour)),
             (Ability::BloodMagic, _) => Some(Action::UseTalent(TalentActive::BloodMagic)),
             (Ability::Fade, _) => Some(Action::UseTalent(TalentActive::Fade)),
+            (Ability::Resume, _) => Some(Action::Resume),
             (Ability::Disarm, Some(dir)) => Some(Action::Disarm(dir)),
             (Ability::Listen, Some(dir)) => Some(Action::Listen(dir)),
             (Ability::PickLock, Some(dir)) => Some(Action::PickLock(dir)),
@@ -1247,6 +1271,7 @@ impl Ability {
             | Ability::Vigour
             | Ability::BloodMagic
             | Ability::Fade
+            | Ability::Resume
             | Ability::ShieldBash
             | Ability::Pray
             | Ability::Drink
@@ -1338,6 +1363,8 @@ impl Ability {
             | Ability::Intimidate
             | Ability::Forage
             | Ability::BloodMagic
+            // Had only while it can be used.
+            | Ability::Resume
             // The list says what may be salvaged; the rules refuse the rest.
             | Ability::Salvage
             // Whether the pack holds an unknown scroll is the perception's to say.
@@ -1372,7 +1399,11 @@ impl Ability {
             },
         };
         own.or_else(|| {
-            let blocked = actor.effects.blocking(content, self.cost()?);
+            let kind = self.cost()?;
+            if crate::world::body_refuses(content, actor, kind) {
+                return Some(Unavailable::InBody(actor.creature));
+            }
+            let blocked = actor.effects.blocking(content, kind);
             blocked.map(Unavailable::While)
         })
     }

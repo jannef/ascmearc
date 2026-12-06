@@ -13,6 +13,10 @@ start = { text = "Olet tuhkanharmaa ja heikko.", of = "bb5fa6" }
 end = { text = "Huojuntasi tyyntyy.", of = "0f5470" }
 start = { text = "Huojut kuin paju tuulessa.", of = "db05b8" }
 
+[bear_shaped]
+end = { text = "Palaat omaan hahmoosi.", of = "cc80ac" }
+start = { text = "Ruumiisi paksuuntuu ja kasvaa turkin: olet karhu.", of = "3ef3f8" }
+
 [bleeding]
 death = { text = "Vuoti kuoliaaksi", of = "f654e1" }
 dies = { text = "vuotaa kuoliaaksi", of = "00d5c4" }

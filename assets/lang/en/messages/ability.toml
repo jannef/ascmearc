@@ -12,6 +12,8 @@ faithless = "you have no god yet"
 familiar_lives = "your familiar lives"
 fires_by_itself = "fires by itself"
 have_companion = "you already have a companion"
+# What a form's body refuses (`world/health/form.rs`): `body` its creature type ("a bear").
+in_body = "you are {body:a}"
 # `words`: the resource's own words for too little of it.
 lacking = "{words:bare}"
 no_allies = "no allies here"

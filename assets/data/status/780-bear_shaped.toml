@@ -1,0 +1,11 @@
+# Bear shape's (#3034): a bear's body a minute a degree (`form`, world/health/form.rs).
+[[status]]
+id = "bear_shaped"
+name = "Bear-shaped"
+seen = "bear-shaped"
+max = 6
+stacking = "refresh"
+eases = 60
+form = "bear"
+start = "Your body thickens and furs over: you are a bear."
+end = "You take back your own shape."

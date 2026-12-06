@@ -342,6 +342,7 @@ above.
 | Buffs, hexes, and cooldowns | `buffs.md` |
 | A shape, a form, a beast's body, a change of race for good | `polymorph.md`, `polymorph.md#a-beasts-body`, `polymorph.md#a-change-for-good` |
 | Melded gear (what a shape does to what you carry) | `polymorph.md#what-you-carry` |
+| Bear shape, Resume your shape (leaving a shape at will) | `polymorph.md#bear-shape` |
 | Every status effect, who causes it | `status-list.md`, `status-list.md#who-causes-it` |
 | Resisting a status a creature's attack carries (the check, its stat) | `status-list.md#resisting-a-creatures-attack` |
 | Disease, incubation, checks | `diseases.md#how-a-disease-goes`, `diseases.md#checks` |
