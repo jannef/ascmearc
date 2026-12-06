@@ -63,6 +63,7 @@ mod glyphs;
 pub(crate) mod graveyard_screen;
 #[cfg(test)]
 mod grimoire_tests;
+mod ground_tint;
 mod info_tabs;
 mod level_up_screen;
 mod look;
@@ -512,15 +513,21 @@ fn draw_map(
                     (None, Some(o)) => o,
                     (None, None) => (
                         def.glyph_at(p),
-                        band.map(|b| b.fg).or(mark).unwrap_or(def.fg),
+                        band.map(|b| b.fg)
+                            .or(mark)
+                            .unwrap_or_else(|| ground_tint::tinted(def.fg, def.tint, p)),
                     ),
                 };
                 // An object or a trap lies in the blood: only the background takes it.
                 let over = top.is_some() || trap.is_some();
                 // Char first, the blood over it (`scorch.rs`).
                 let wall = !def.transparent;
-                // A feature draws over the ground it stands on.
-                let bg = view.bg(p, t);
+                // A feature draws over the ground it stands on, varied as that ground's.
+                let tint = match def.ground {
+                    Some(_) => view.ground(p).map_or(0.0, |g| content.terrain(g).tint),
+                    None => def.tint,
+                };
+                let bg = ground_tint::tinted(view.bg(p, t), tint, p);
                 let (fg, bg) = match char {
                     Some(char) => scorch::charred((fg, bg), char, wall, over),
                     None => (fg, bg),
