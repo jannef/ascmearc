@@ -195,7 +195,8 @@ yours a creature fails to hear trains your Stealth. Walk softly, and mind the do
 
 ## Throwing your voice
 
-You can make a voice sound somewhere else. [Throw your voice](abilities.md) in the [abilities
+You can make a voice sound somewhere else, if you are trained in [Bluff](skills.md#skill-bluff).
+[Throw your voice](abilities.md) in the [abilities
 menu](abilities.md#the-abilities-menu) (`a`) aims a cursor, as a shot does. The place must be one
 you see, not a wall, and at most 6 cells away (the same disc as missile ranges).
 

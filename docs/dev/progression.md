@@ -56,7 +56,7 @@ criticals, weapon skills, free blows, kicks, favoured prey), `defence` (Defence,
 stances, pain, resistances), `vigour` (hit points, healing, stats and checks, statuses,
 diseases, the escapes from death), `hunger`, `magic` (mana, spells and their hooks, hexes,
 scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak attacks, the
-Pick lock, Steal, Throw your voice), `movement` (burden, travel, terrain,
+Pick lock and Steal abilities), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
 investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,
 skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
@@ -218,7 +218,7 @@ wiki's effect text appends "while raging".
 | `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
-| `pick_lock`, `steal`, `throw_voice` | `Ability::had_by` (and the actions' refusals: `lockpick.rs`, `steal.rs`, `voice.rs` ask it); no talent carries `pick_lock`, `steal`, or `trap_ease` (#684; the kinds stay) |
+| `pick_lock`, `steal` | `Ability::had_by` (and the actions' refusals: `lockpick.rs`, `steal.rs` ask it); no talent carries `pick_lock`, `steal`, or `trap_ease` (#684; the kinds stay) |
 | `lurk { hide }` | `world/classes/thief.rs` (a passive, #2662): `lurk_hide` adds `hide` to stillness in `notice.rs::passive` on a wait turn (`Actor::waited`); `World::lies_in_wait` (the player waiting with it, the mover's set lacking them, no lurk blow yet this turn, `World::lurk_turn`) makes `World::step_up` strike at once, no draw; the mover is unaware, so `resolve` makes it a sneak attack |
 | `stillness { name, statuses }` (Stillness, on the ascetic's Still mind at 25, #850) | `World::stillness` (`world/classes/ascetic.rs`, its own section), from `use_class`: every listed status the player suffers is removed and `World::ended` says its `end` words, `Spent::NoTime`, the stamina its talent's `resource`; `MartialMods::stillness: Option<Vec<StatusId>>`; `Unavailable::Still` (`ability.rs::still`) greys it and refuses it before the spend with none of them to end; `name` is the menu's (`TalentEffect::active_name`), as the talent's own is Still mind; each status id is checked at load |
 | `stunning_strike`, `quivering_palm` | `world/classes/ascetic.rs` (`World::stunning_strike`; `World::palm_blow`, the one body of both blows, Quivering palm's caller in `class_ability.rs`); `use_class` refuses either with a weapon in hand (`ClassActive::bare_handed`) or nobody hostile there before the stamina is spent; `MartialMods::stunning_strike`/`quivering_palm: Option<PalmBlow>` |

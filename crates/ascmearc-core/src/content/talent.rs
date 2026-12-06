@@ -2435,7 +2435,7 @@ systems = ["hit_points"]
         assert!(every.windows(2).all(|w| w[0] != w[1]), "every kind once");
         assert!(kinds.len() > 200, "{} kinds read", kinds.len());
         // An entry's head runs to the first double space: `kind { fields }`, or several kinds
-        // that share their words, `pick_lock, steal, throw_voice`.
+        // that share their words, `pick_lock, steal`.
         let named = |kind: &str| {
             (readme.lines())
                 .filter_map(|l| l.strip_prefix("#   "))

@@ -39,8 +39,8 @@ use std::borrow::Cow;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Ability {
     /// Throw your voice (#235): [`Action::ThrowVoice`] at a cell the player
-    /// sees. The bard's (design §4.8, at level 16): had by whoever holds a talent with the
-    /// `throw_voice` effect.
+    /// sees. Bluff's use (the bard design §2, #3132): had by whoever is trained in a skill with
+    /// the `throw_voice` benefit.
     ThrowVoice,
     /// A birth sign's active gift: [`Action::Gift`], had by whoever's
     /// sign grants its talent; unavailable while its cooldown lasts.
@@ -536,8 +536,6 @@ impl Ability {
         let signs = (SignActive::ALL.iter())
             .filter(|&&a| content.sign_active(a).is_some())
             .map(|&a| Ability::Sign(a));
-        // Class: throwing one's voice.
-        let class = [Ability::ThrowVoice];
         // Talents: the active ones the talent table has.
         let wind = (content.talents().iter())
             .flat_map(|(_, def)| &def.effects)
@@ -587,8 +585,7 @@ impl Ability {
             .then_some(Ability::Pray);
         // The glowing fungus offers Gather, while herbs.toml exists.
         let gather = content.herbs().map(|_| Ability::Gather);
-        let mut all: Vec<Ability> = (signs.chain(class))
-            .chain(classes)
+        let mut all: Vec<Ability> = (signs.chain(classes))
             .chain(faith)
             .chain(spells)
             .chain(talents)
@@ -616,7 +613,8 @@ impl Ability {
     /// Intimidate's (the
     /// `intimidate` benefit, with `data/rules/intimidate.toml`) [`Ability::Intimidate`], Survival's
     /// (the `forage` benefit, with `data/forage.toml`) [`Ability::Forage`], Decipher script's (the
-    /// `decipher` benefit, with `data/rules/decipher.toml`) [`Ability::Decipher`]. `None` for a
+    /// `decipher` benefit, with `data/rules/decipher.toml`) [`Ability::Decipher`], Bluff's (the
+    /// `throw_voice` benefit) [`Ability::ThrowVoice`]. `None` for a
     /// skill whose use is to come, or that has none.
     fn use_of(def: &SkillDef, content: &Content) -> Option<Ability> {
         let gives = |effect| def.benefits.iter().any(|b| b.effect == effect);
@@ -637,6 +635,7 @@ impl Ability {
             .or_else(|| {
                 (gives(Effect::Steal) && content.steal().is_some()).then_some(Ability::Steal)
             })
+            .or_else(|| gives(Effect::ThrowVoice).then_some(Ability::ThrowVoice))
             .or_else(|| {
                 (gives(Effect::Decipher) && content.decipher().is_some())
                     .then_some(Ability::Decipher)
@@ -699,7 +698,8 @@ impl Ability {
     /// (the `steal` effect; it is listed only when stealing is in the game); treating
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
     /// trained in Survival (the forage benefit's); Vigour,
-    /// if they hold the talent; throwing one's voice, if a talent gives it (the bard's); a
+    /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
+    /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
     /// shield bash, everyone.
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
@@ -748,7 +748,7 @@ impl Ability {
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
             Ability::Resume => actor.shaped_by_itself(),
-            Ability::ThrowVoice => actor.talent_mods(content).stealth.throw_voice,
+            Ability::ThrowVoice => actor.skills.trains_effect(content, Effect::ThrowVoice),
             Ability::Profession(skill) => actor.skills.get(skill).is_some(),
             Ability::ShieldBash | Ability::Salvage => true,
             Ability::Weapon(skill, id) => actor.weapon_abilities(content).contains(&(skill, id)),
@@ -979,8 +979,8 @@ impl Ability {
             | Ability::Profession(_)
             | Ability::Salvage
             | Ability::Decipher
+            | Ability::ThrowVoice
             | Ability::Heal => Source::Skill,
-            Ability::ThrowVoice => Source::Class,
             Ability::Vigour | Ability::BloodMagic => Source::Talent,
             Ability::Fade | Ability::Resume => Source::Race,
             Ability::ShieldBash | Ability::Weapon(..) => Source::WeaponSkill,
@@ -1620,8 +1620,6 @@ mod tests {
             Some(&Ability::Sign(SignActive::HornsGrace)),
             "the birth sign's first"
         );
-        let class = every.iter().find(|a| a.source() == Source::Class);
-        assert_eq!(class, Some(&Ability::ThrowVoice), "the class's first");
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
         // disarming and picking locks; Survival, a passive skill, as its use, foraging), then the
         // shield bash.
@@ -1633,6 +1631,7 @@ mod tests {
             skills,
             [
                 "alchemy",
+                "throw_voice",
                 "decipher",
                 "disarm",
                 "enchanting",
@@ -1771,12 +1770,17 @@ mod tests {
     }
 
     #[test]
+    fn throw_your_voice_is_listed_as_a_skill_use() {
+        assert_eq!(Ability::ThrowVoice.source(), Source::Skill);
+    }
+
+    #[test]
     fn throwing_a_voice_aims_at_a_cell() {
         let content = crate::test_support::builtin();
         let voice = Ability::ThrowVoice;
         assert_eq!(
             (voice.aim(&content), voice.source()),
-            (Aim::Cell, Source::Class)
+            (Aim::Cell, Source::Skill)
         );
         assert_eq!(voice.cost(), Some(ActionKind::ThrowVoice));
         assert!(voice.reach(&content).is_some());
