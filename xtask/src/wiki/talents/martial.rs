@@ -100,14 +100,6 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
              refused with no hostile beside you"
                 .to_string()
         }
-        MartialEffect::RapidShot {
-            resource,
-            cost,
-            saving,
-        } => format!(
-            "a shot you loose while you hold {cost} {} spends them and takes {saving} % less time",
-            resource_name(content, &resource).to_lowercase()
-        ),
         MartialEffect::FlurryCost { resource, cost } => format!(
             "each second blow of the flurry spends {cost} {}; with less, there is none",
             resource_name(content, &resource).to_lowercase()

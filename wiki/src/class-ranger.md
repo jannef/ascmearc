@@ -2,7 +2,7 @@
 
 {{#include generated/class-card.md:ranger}}
 
-See also: [Focus](focus.md) and [Companions](companions.md).
+See also: [Companions](companions.md).
 
 ## How to play
 
@@ -18,10 +18,11 @@ after a fight, and make more with your knife ([Fletching](skill-uses.md#fletchin
 
 ## Abilities
 
-The ranger's [rapid shot](#talent-rapid-shot) runs on [focus](focus.md). A
-[volley](fighting-styles.md#style-ability-volley) is no longer the ranger's own: anyone with 80
-[Marksman](fighting-styles.md#style-marksman) can loose one, for 6
-[stamina](resources.md#resource-stamina).
+The ranger has no pool of its own: its abilities run on
+[stamina](resources.md#resource-stamina), like everyone's. A
+[volley](fighting-styles.md#style-ability-volley) is not the ranger's own: anyone with 80
+[Marksman](fighting-styles.md#style-marksman) can loose one, for 6 stamina. Marksman also makes
+every shot quicker as it grows, for anyone.
 
 Your companion's talents, [Pack tactics](talents-exploring.md#talent-pack-tactics) (level 18),
 [Hunter's bond](talents-exploring.md#talent-hunters-bond) (level 25), and
@@ -39,7 +40,3 @@ shots, throws, or spells). Pack tactics adds +2 to that, so +3 in all.
 
 **[Sic 'em](abilities.md#ability-sic)** sets your companion on a creature you see, for 5
 [stamina](resources.md#resource-stamina). It [hunts that creature, savage](companions.md#companions).
-
-**[Rapid shot](#talent-rapid-shot)** gives you focus (10, full). Every shot you loose
-while you have at least 2 focus spends 2 and takes 10 % less [time](turns.md#what-actions-cost).
-With less, it is an ordinary shot.

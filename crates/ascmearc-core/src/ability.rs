@@ -338,7 +338,7 @@ pub enum Unavailable {
     /// abilities bring (Winded: "you are winded"). Only time lifts it.
     While(StatusId),
     /// One that costs an alternative resource the character does not hold, or holds too little
-    /// of: "not enough focus".
+    /// of: "not enough stamina".
     Short(ResourceId),
     /// One that costs more mana than the actor has: time brings it back.
     NoMana,

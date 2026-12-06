@@ -42,7 +42,7 @@ use crate::noise::Act;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::classes::focus::hold;
+use crate::world::classes::class::hold;
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {

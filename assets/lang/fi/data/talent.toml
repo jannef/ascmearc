@@ -875,8 +875,6 @@ description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja luk
 [rapid_reload]
 description = { text = "Lataat varsijousen nopeammin.", of = "92d8bc" }
 
-[rapid_shot]
-description = { text = "Saat keskittyneisyyttä, joka palaa ajan myötä mutta ei levätessä. Laukaus, jonka ammut, kun keskittyneisyyttä on varaa, kuluttaa sitä hieman ja vie vähemmän aikaa.", of = "bedd78" }
 
 [rat_kings_court]
 description = { text = "Rottien kuningas on nyt sinussa: syöpäläiset jättävät sinut rauhaan, kunnes lyöt jotakin niiden lajista, sairaus ja myrkky tarttuvat sinuun heikommin, mutta monta suuta on ruokittava.", of = "4e7c2b" }
@@ -1062,8 +1060,6 @@ description = { text = "Puolustusasento ei vie iskuiltasi mitään tarkkuudesta.
 [steady_breathing]
 description = { text = "Puhtisi palaa nopeammin.", of = "3c7f0f" }
 
-[steady_hand]
-description = { text = "Keskittyneisyytesi palaa nopeammin.", of = "f0e807" }
 
 [step_of_the_wind]
 description = { text = "Ilman haarniskaa ja kilpeä liikut hieman nopeammin; ja yhdellä puhtipisteellä (kyky, joka ei vie aikaa) seuraava toimesi on nopea, puolet tavallisesta ajastaan.", of = "c7c996" }

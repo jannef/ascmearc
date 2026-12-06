@@ -62,7 +62,7 @@ families = [
     "mana", "mana_regeneration", "mana_cost", "spell_power", "spell_to_hit", "spell_reach",
     "spell_duration", "spell_armour", "spell_critical", "wand_rungs", "intelligence", "willpower",
     "cold_damage", "cold_resistance", "electricity_damage", "electricity_resistance", "deflection",
-    "focus", "inspiration", "decipher_script",
+    "inspiration", "decipher_script",
 ]
 
 [[colour]]
@@ -74,7 +74,7 @@ tags = ["priest", "earth", "construct", "duergar"]
 families = [
     "armour", "protection", "shield", "parry", "deflection", "natural_armour", "max_dexterity",
     "durability", "proof", "weight", "light", "force_resistance", "necrotic_resistance", "disease",
-    "heal", "life", "life_regeneration", "willpower", "presence", "spell_armour", "focus",
+    "heal", "life", "life_regeneration", "willpower", "presence", "spell_armour",
 ]
 
 # Never `mana`, `mana_regeneration`, or `mana_cost`.
@@ -206,9 +206,6 @@ word = "fire"
 [[family]]
 category = "fire_resistance"
 word = "the ward against fire"
-[[family]]
-category = "focus"
-word = "focus"
 [[family]]
 category = "force_resistance"
 word = "the ward against force"
