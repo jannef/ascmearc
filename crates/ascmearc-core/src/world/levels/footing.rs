@@ -15,7 +15,7 @@ impl World {
     /// Whether a step onto `to` on the current level is onto rough ground: off the overworld,
     /// onto terrain that slows and is not wading ([`World::wading_step`]).
     pub(in crate::world) fn rough_step(&self, to: &TerrainDef) -> bool {
-        self.state.current().kind != LevelKind::Overworld
+        self.state.current().record.kind != LevelKind::Overworld
             && to.move_cost > 100
             && !self.wading_step(to)
     }

@@ -44,7 +44,7 @@ impl World {
     /// docs): its faction turns on the player, its shops close, and it is said.
     pub(in crate::world) fn outrage_town_here(&mut self) {
         let content = self.content.clone();
-        let Some(town) = content.town_at(&self.state.current().id) else {
+        let Some(town) = content.town_at(&self.state.current().record.id) else {
             return;
         };
         let Some(faction) = content.factions().id(&town.faction) else {

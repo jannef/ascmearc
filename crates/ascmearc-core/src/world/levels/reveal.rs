@@ -101,7 +101,7 @@ fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str
     let location = level.hidden.remove(&at)?;
     level.terrain.set(at, location.terrain);
     level.memory.set(at, Some(location.terrain));
-    level.stairs.push(StairsLink {
+    level.record.stairs.push(StairsLink {
         pos: at,
         dir: (content.terrain(location.terrain).stairs).unwrap_or(StairsDir::Down),
         to: location.to,

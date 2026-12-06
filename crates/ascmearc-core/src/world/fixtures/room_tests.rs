@@ -542,14 +542,14 @@ fn a_pervaded_level_is_told_on_every_arrival_and_saved() {
         "look mode never names it"
     );
     w.travel("other", None).expect("travels");
-    assert!(w.state.current().pervading.is_none());
+    assert!(w.state.current().record.pervading.is_none());
     w.travel("test_room", None).expect("travels back");
     assert_eq!(told(&w), 2, "each time the player arrives");
     let bytes = crate::save::encode(&w);
     let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(back.state(), w.state());
     assert_eq!(back.state_hash(), w.state_hash());
-    assert!(back.state.current().pervading.is_some());
+    assert!(back.state.current().record.pervading.is_some());
 }
 
 #[test]

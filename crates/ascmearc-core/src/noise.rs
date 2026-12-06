@@ -647,11 +647,11 @@ pub(crate) struct Reached {
 /// None on the overworld, which is silent.
 pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Vec<Reached> {
     let level = state.current();
-    if level.kind == crate::content::LevelKind::Overworld {
+    if level.record.kind == crate::content::LevelKind::Overworld {
         return Vec::new();
     }
     let reach = i32::from(noise.loudness / STEP_LOSS);
-    let listeners: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.id))
+    let listeners: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.record.id))
         .filter(|a| Some(a.id) != noise.maker)
         .filter(|a| a.pos.chebyshev(noise.at) <= reach)
         .filter(|a| content.creature(a.creature).ears.is_some())

@@ -169,7 +169,9 @@ impl World {
         let content = &self.content;
         let clear = |to: Pos| from.line_between(to).all(|p| !level.is_opaque(content, p));
         let nearest = (self.state.actors.values())
-            .filter(|a| a.level == level.id && !a.in_retinue() && !spread.struck.contains(&a.id))
+            .filter(|a| {
+                a.level == level.record.id && !a.in_retinue() && !spread.struck.contains(&a.id)
+            })
             .filter(|a| from.chebyshev(a.pos) <= spread.reach && clear(a.pos))
             .map(|a| (from.chebyshev(a.pos), a.id))
             .min();

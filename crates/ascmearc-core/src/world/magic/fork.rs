@@ -47,7 +47,7 @@ impl World {
         let content = &self.content;
         let clear = |to: Pos| from.line_between(to).all(|p| !level.is_opaque(content, p));
         let near: Vec<(i32, ActorId)> = (self.state.actors.values())
-            .filter(|a| a.level == level.id && !a.in_retinue())
+            .filter(|a| a.level == level.record.id && !a.in_retinue())
             .filter(|a| a.id != caster && a.id != first)
             .filter(|a| from.chebyshev(a.pos) <= i32::from(cells) && clear(a.pos))
             .map(|a| (from.chebyshev(a.pos), a.id))

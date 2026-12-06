@@ -359,7 +359,7 @@ impl World {
         turns: u64,
         events: &mut Vec<Event>,
     ) {
-        if self.state.current().kind == crate::content::LevelKind::Overworld {
+        if self.state.current().record.kind == crate::content::LevelKind::Overworld {
             return;
         }
         let cells: Vec<Pos> = self.burst(center, radius).into_iter().collect();

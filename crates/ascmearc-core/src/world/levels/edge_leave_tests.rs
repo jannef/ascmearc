@@ -20,7 +20,7 @@ fn at_the_edge() -> World {
     let mut w = World::new(content(), "forest", None).expect("the forest");
     let level = w.state.current();
     assert!(level.exit.is_some(), "an edge exit");
-    let (content, id) = (w.content().clone(), level.id.clone());
+    let (content, id) = (w.content().clone(), level.record.id.clone());
     let free = (0..level.terrain.height())
         .map(|y| Pos::new(0, y))
         .find(|&p| {
@@ -105,7 +105,10 @@ fn a_peaceful_creature_at_the_players_side_does_not_hold_them() {
         .faction_override = Some(peaceful);
     assert_ne!(w.stance(player, kobold), Stance::Hostile);
     assert_eq!(act(&mut w, "move:W"), [true]);
-    assert_ne!(w.state.current().kind, crate::content::LevelKind::Outdoor);
+    assert_ne!(
+        w.state.current().record.kind,
+        crate::content::LevelKind::Outdoor
+    );
 }
 
 #[test]

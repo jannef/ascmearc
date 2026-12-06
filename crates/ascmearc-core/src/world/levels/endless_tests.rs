@@ -33,7 +33,7 @@ fn ranger(seed: u64) -> World {
 
 /// The way `dir` off the current level.
 fn stairs(world: &World, dir: StairsDir) -> crate::content::StairsLink {
-    (world.state.current().stairs.iter())
+    (world.state.current().record.stairs.iter())
         .find(|s| s.dir == dir)
         .expect("stairs")
         .clone()
@@ -452,14 +452,18 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
         crate::test_support::noticed(w);
         let here = w.state.current_level.clone();
         let level = w.state.levels.get_mut(&here).expect("level");
-        let spawner = level.spawner.as_mut().expect("a spawner on a danger floor");
+        let spawner = level
+            .record
+            .spawner
+            .as_mut()
+            .expect("a spawner on a danger floor");
         spawner.outside.insert(id);
         k = Some(id);
     });
     let k = k.expect("placed");
     assert_eq!(w.state.actors[&k].level, floor(2));
     assert_eq!(floors(&w), vec![&floor(2)]);
-    let spawner = w.state.current().spawner.as_ref().expect("spawner");
+    let spawner = w.state.current().record.spawner.as_ref().expect("spawner");
     assert!(
         !spawner.outside.contains(&k),
         "the new floor's spawner counts it"

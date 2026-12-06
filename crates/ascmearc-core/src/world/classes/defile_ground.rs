@@ -36,7 +36,7 @@ pub(super) enum Curse {
 /// refused. Shared by the rite and its question (`rite.rs`).
 pub(super) fn curse_at(level: &LevelState, content: &Content, here: Pos) -> Option<Curse> {
     let rules = content.prayer()?.rite;
-    if level.kind == LevelKind::Overworld || level.pervading.is_some() {
+    if level.record.kind == LevelKind::Overworld || level.record.pervading.is_some() {
         return None;
     }
     if let Some(room) = level.room_at(here) {
@@ -85,7 +85,7 @@ impl World {
                 msg::classes::GROUND_DEFILED
             }
             Curse::Level => {
-                level.pervading = Some(ground);
+                level.record.pervading = Some(ground);
                 msg::classes::LEVEL_DEFILED
             }
         };

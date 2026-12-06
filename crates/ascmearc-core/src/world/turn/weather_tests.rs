@@ -16,7 +16,7 @@ use crate::world::*;
 /// From the showcase's level up to the courtyard: the player put (`goto:`, no walk) on the stairs
 /// nook's `<`, and up it.
 fn to_courtyard(world: &mut World) {
-    let up = (world.state.current().stairs.iter())
+    let up = (world.state.current().record.stairs.iter())
         .find(|s| s.to.as_deref() == Some("courtyard"))
         .expect("the way up to the courtyard")
         .pos;

@@ -89,8 +89,9 @@ fn put(world: &mut World, target: Pos) {
 fn leave(world: &mut World, dir: Dir) {
     let id = world.perception().level_id().to_string();
     let level = world.state.current();
-    let edge = crate::mapgen::local::arrival(&level.terrain, &world.content, dir)
-        .expect("a way out on every side");
+    let edge =
+        crate::mapgen::local::arrival(level.terrain.dense().expect("dense"), &world.content, dir)
+            .expect("a way out on every side");
     put(world, edge);
     assert!(
         world.apply(&Action::Move(dir)).took_turn,
@@ -229,6 +230,7 @@ fn the_hub_leads_up_to_the_overworld_hall() {
     let up = world
         .state
         .current()
+        .record
         .stairs
         .iter()
         .find(|s| s.to.as_deref() == Some("overworld"))
@@ -266,7 +268,7 @@ fn the_hub_leads_up_to_the_overworld_hall() {
             .filter(|d| {
                 let q = here.step(*d);
                 dist.get(q).is_some_and(|n| *n < dist[here])
-                    && world.state.actor_at(&level.id, q).is_none()
+                    && world.state.actor_at(&level.record.id, q).is_none()
             })
             .min_by_key(|d| dist[here.step(*d)]);
         let action = dir.map_or(Action::Wait, Action::Move);
@@ -323,7 +325,7 @@ fn local_areas_persist_per_overworld_cell() {
     leave(&mut world, Dir::S);
     assert_eq!(world.perception().level_id(), "overworld");
     let remembered = world.state.levels[&id].memory.clone();
-    assert!(remembered.cells().iter().any(Option::is_some));
+    assert!(remembered.iter().any(|(_, m)| m.is_some()));
     // A neighboring cell has its own area; the first one is kept as it was.
     assert!(world.apply(&Action::Move(Dir::W)).took_turn);
     let other = local_area_id(world.player_pos());
@@ -338,7 +340,7 @@ fn local_areas_persist_per_overworld_cell() {
     let level = world.state.current();
     assert_eq!(
         Some(world.player_pos()),
-        crate::mapgen::local::arrival(&level.terrain, &CONTENT, Dir::W),
+        crate::mapgen::local::arrival(level.terrain.dense().expect("dense"), &CONTENT, Dir::W),
         "in from the west"
     );
     // Same area as generated on the first visit, memory included.
@@ -348,10 +350,9 @@ fn local_areas_persist_per_overworld_cell() {
     assert!(
         world.state.levels[&id]
             .memory
-            .cells()
             .iter()
-            .zip(remembered.cells())
-            .all(|(now, then)| then.is_none() || now == then)
+            .zip(remembered.iter())
+            .all(|((_, now), (_, then))| then.is_none() || now == then)
     );
 }
 
@@ -713,7 +714,7 @@ fn the_halls_stairs_nook_is_a_sanctuary_and_says_so() {
 fn a_location_entered_arrives_on_its_stairs_out() {
     for (to, _) in LOCATIONS {
         let world = entered(to);
-        let up = (world.state.current().stairs.iter())
+        let up = (world.state.current().record.stairs.iter())
             .find(|s| s.to.as_deref() == Some("overworld"))
             .expect("stairs back up to the overworld")
             .pos;

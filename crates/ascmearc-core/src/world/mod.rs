@@ -247,6 +247,7 @@ pub use turn::actor::{Actor, ActorId, ActorKind, AttackSkills, Mind, PLAYER_KEY,
 pub use turn::actors::Actors;
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
+pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 
 use crate::action::{Action, Event, Outcome, Rest};
@@ -495,7 +496,7 @@ impl WorldState {
     /// while it lasts): the sun, the moons, and their light through the clouds; `None` on a level
     /// not under the open sky. The player's perception and creature sight both see this sky.
     pub(crate) fn sky(&self, content: &Content) -> Option<Sky> {
-        self.current().kind.is_sky_exposed().then(|| {
+        self.current().record.kind.is_sky_exposed().then(|| {
             let over = self.weather_over(content, &self.current_level);
             let now = weather::conditions(self.seed, self.time, content.climate(), over.as_ref());
             Sky::at(self.time, content.moons(), now)
@@ -1190,7 +1191,7 @@ impl World {
         if let Some(level) = state.levels.values().find(|l| !l.ids_valid_for(&content)) {
             return Err(WorldError::InconsistentState(format!(
                 "level `{}` uses terrain, lights, or objects this content does not have",
-                level.id
+                level.record.id
             )));
         }
         let creatures = content.creature_defs().len();
@@ -1458,7 +1459,7 @@ impl World {
             .state
             .actors
             .values()
-            .filter(move |a| a.level == level.id);
+            .filter(move |a| a.level == level.record.id);
         (level, actors)
     }
 

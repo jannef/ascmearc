@@ -146,10 +146,10 @@ impl World {
     /// Why a portal at `here` on the current level opens no Pit, if it does not.
     pub(in crate::world) fn pit_refused(&self, here: Pos) -> Option<Refused> {
         let level = self.state.current();
-        if self.content.is_portal_floor(&level.id) {
+        if self.content.is_portal_floor(&level.record.id) {
             return Some(Refused::InPit);
         }
-        if level.kind == LevelKind::Overworld || self.pit_mouth(here).is_none() {
+        if level.record.kind == LevelKind::Overworld || self.pit_mouth(here).is_none() {
             return Some(Refused::Ground);
         }
         None
@@ -178,7 +178,7 @@ impl World {
                 && !level.lights.contains_key(&p)
         };
         let reach = self.content.tuning().pit.mouth_reach;
-        self.free_cell_within(&level.id, here, reach, plain)
+        self.free_cell_within(&level.record.id, here, reach, plain)
     }
 
     /// A `portal` miscast by `caster` at `here` (module docs): a Pit opened with `gate` at its
@@ -206,7 +206,7 @@ impl World {
             if let Some(stairs) = self.content.ids().stairs_down {
                 self.set_terrain(at, stairs);
             }
-            self.state.current_mut().stairs.push(StairsLink {
+            self.state.current_mut().record.stairs.push(StairsLink {
                 pos: at,
                 dir: StairsDir::Down,
                 to: Some(to),
@@ -247,13 +247,13 @@ impl World {
         let Some(level) = self.state.levels.get_mut(&from) else {
             return;
         };
-        let Some(i) = (level.stairs.iter()).position(|link| {
+        let Some(i) = (level.record.stairs.iter()).position(|link| {
             link.dir == StairsDir::Down
                 && (link.to.as_deref()).and_then(|to| pit_of(&content, to)) == Some((s, 1))
         }) else {
             return;
         };
-        let at = level.stairs.remove(i).pos;
+        let at = level.record.stairs.remove(i).pos;
         let Some(rubble) = content.ids().rubble else {
             return;
         };
@@ -288,7 +288,7 @@ impl World {
         let levels = &self.state.levels;
         self.state.pits.retain(|&s, pit| {
             levels.get(&pit.from).is_some_and(|level| {
-                (level.stairs.iter()).any(|link| {
+                (level.record.stairs.iter()).any(|link| {
                     link.dir == StairsDir::Down
                         && (link.to.as_deref()).and_then(|to| pit_of(&content, to)) == Some((s, 1))
                 })

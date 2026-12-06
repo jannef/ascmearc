@@ -193,12 +193,12 @@ fn a_player_scaled_level_follows_the_character() {
 #[test]
 fn only_levels_with_a_danger_keep_a_spawner() {
     let w = haunt(1);
-    assert!(w.state.current().spawner.is_some());
+    assert!(w.state.current().record.spawner.is_some());
     // The showcase's hand-made levels have none, so their states are as they were.
     let content = builtin();
     let mut d = World::new(content, "arena", Some(3)).expect("world");
     run(&mut d, "rest:24h spawn");
-    assert!(d.state.levels.values().all(|l| l.spawner.is_none()));
+    assert!(d.state.levels.values().all(|l| l.record.spawner.is_none()));
     assert!(said(&d).last().is_some_and(|m| m.contains("no danger")));
 }
 
@@ -279,7 +279,13 @@ fn an_incorporeal_creature_is_never_placed_inside_a_wall() {
 
 /// When the current level's next attempt is due.
 fn due(w: &World) -> GameTime {
-    w.state.current().spawner.as_ref().expect("a spawner").at
+    w.state
+        .current()
+        .record
+        .spawner
+        .as_ref()
+        .expect("a spawner")
+        .at
 }
 
 #[test]
@@ -342,6 +348,7 @@ fn floors_the_player_left_stay_frozen() {
     let barrow = w
         .state
         .current()
+        .record
         .spawner
         .clone()
         .expect("the barrow has a spawner");
@@ -364,6 +371,7 @@ fn floors_the_player_left_stay_frozen() {
     let haunt = w
         .state
         .current()
+        .record
         .spawner
         .clone()
         .expect("the haunt's spawner");
@@ -435,7 +443,7 @@ fn crowded_run() -> World {
 
 /// The creatures of the floor the cap counts go, and only those; returns those it does not.
 fn thin_to_the_vault(w: &mut World) -> BTreeSet<ActorId> {
-    let outside = (w.state.current().spawner.as_ref())
+    let outside = (w.state.current().record.spawner.as_ref())
         .map(|s| s.outside.clone())
         .expect("a spawner");
     for id in others(w) {

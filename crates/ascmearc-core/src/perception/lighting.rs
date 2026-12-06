@@ -143,7 +143,7 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
         Some(sky) if v.overworld => daylight::overworld_night(sky.sun.sky),
         _ => Light::DARK,
     };
-    let ambient = eye.perceive(level.ambient.saturating_add(night));
+    let ambient = eye.perceive(level.record.ambient.saturating_add(night));
     let (bounce, steady) = match area {
         Some(area) => {
             let tint = |p: Pos| {

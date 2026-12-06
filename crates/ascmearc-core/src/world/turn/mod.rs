@@ -10,6 +10,7 @@ mod hearing;
 pub(in crate::world) mod level;
 mod perceive;
 pub(in crate::world) mod phrase;
+pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
 mod run;
 mod run_stairs;
@@ -34,6 +35,7 @@ cfg_if! {
         mod sun_tests;
         mod tests;
         mod pool_tests;
+        mod record_tests;
         mod tier_tests;
         mod unarmed_die_tests;
         mod time_tests;

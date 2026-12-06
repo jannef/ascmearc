@@ -372,7 +372,7 @@ impl World {
         let me = self.player_pos();
         let mut cells: Vec<Pos> = (Dir::ALL.iter().map(|&d| feature.step(d)))
             .filter(|&p| level.is_walkable(&self.content, p))
-            .filter(|&p| p == me || self.state.actor_at(&level.id, p).is_none())
+            .filter(|&p| p == me || self.state.actor_at(&level.record.id, p).is_none())
             .filter(|&p| p != me)
             .collect();
         cells.sort_by_key(|p| (p.dist2(me), *p));
@@ -612,7 +612,7 @@ impl World {
         let content = &self.content;
         let free = |p: Pos| {
             level.is_walkable(content, p)
-                && self.state.actor_at(&level.id, p).is_none()
+                && self.state.actor_at(&level.record.id, p).is_none()
                 && level.stairs_at(p).is_none()
                 && !level.is_door(content, p)
         };

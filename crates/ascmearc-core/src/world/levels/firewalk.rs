@@ -86,8 +86,8 @@ impl World {
         let level = self.state.current();
         if harm == 0
             || actor.pos == from
-            || actor.level != level.id
-            || level.kind == LevelKind::Overworld
+            || actor.level != level.record.id
+            || level.record.kind == LevelKind::Overworld
         {
             return;
         }

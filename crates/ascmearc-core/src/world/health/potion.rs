@@ -217,7 +217,7 @@ impl World {
     /// teleport trap moves its victim ([`World::teleport`]: no draw). Not on the overworld, a
     /// map of the land.
     fn blink_draught(&mut self, events: &mut Vec<Event>) {
-        if self.state.current().kind == LevelKind::Overworld {
+        if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::health::LAND_LURCHES);
             return;
         }

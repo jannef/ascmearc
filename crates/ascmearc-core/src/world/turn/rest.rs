@@ -278,7 +278,7 @@ impl World {
         let state = &self.state;
         let level = state.current();
         let player = state.player();
-        if level.kind == LevelKind::Overworld
+        if level.record.kind == LevelKind::Overworld
             || !player.talent_mods(&content).senses.scent.is_empty()
             || state.light_blind(&content, player).is_some()
             || (level.zones.iter()).any(|z| z.kind == crate::content::ZoneKind::Smoke)
@@ -286,7 +286,7 @@ impl World {
             return None;
         }
         let viewer = player.pos;
-        let near: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.id))
+        let near: Vec<(ActorId, Pos)> = (state.actors.on_level(&level.record.id))
             .filter(|a| a.pos.chebyshev(viewer) <= self.stop_within())
             .filter(|a| self.disturbs_rest(a))
             .map(|a| (a.id, a.pos))

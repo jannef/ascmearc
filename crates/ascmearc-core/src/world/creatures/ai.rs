@@ -527,7 +527,7 @@ impl World {
     ) -> bool {
         let level = self.state.current();
         let occupied = |p: Pos| {
-            (self.state.actors.on_level(&level.id))
+            (self.state.actors.on_level(&level.record.id))
                 .any(|a| a.pos == p && a.id != shooter && a.id != target)
         };
         from.line_between(to)
@@ -551,7 +551,7 @@ impl World {
         let phases = self.content.incorporeal(me.creature).is_some();
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
-        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.id))
+        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.record.id))
             .filter(|a| a.id != id && !unseen_by(&self.state, &self.content, me, a))
             .map(|a| a.pos)
             .collect();
@@ -682,7 +682,7 @@ impl World {
         if !(self.open_to(id, def) || through) || overloaded {
             return Stepped::Blocked;
         }
-        if self.state.actor_at(&level.id, to).is_some() {
+        if self.state.actor_at(&level.record.id, to).is_some() {
             // One it does not see there, it bumps into (`swing.rs`).
             return self.bumps(id, to).map_or(Stepped::Blocked, Stepped::Bumped);
         }

@@ -86,7 +86,7 @@ impl World {
         let free: Vec<Pos> = (Dir::ALL.iter())
             .map(|d| at.step(*d))
             .filter(|p| level.is_walkable(&self.content, *p))
-            .filter(|p| self.state.actor_at(&level.id, *p).is_none())
+            .filter(|p| self.state.actor_at(&level.record.id, *p).is_none())
             .collect();
         let cell = match free.len() {
             0 => at,

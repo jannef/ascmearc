@@ -64,10 +64,10 @@ pub(crate) fn forage_ground<'a>(
 /// overworld cell; `None` anywhere else (a dungeon, a town). What a forage searches, and where
 /// wood is free for arrows (`world/crafting/fletch.rs`).
 pub(crate) fn landscape_at(content: &Content, level: &LevelState, at: Pos) -> Option<Landscape> {
-    let terrain = match level.kind {
+    let terrain = match level.record.kind {
         LevelKind::Overworld => level.terrain_at(at)?,
         _ => {
-            parse_local_area(&level.id)?;
+            parse_local_area(&level.record.id)?;
             let exit = level.exit.as_ref()?;
             *content.level(&exit.to)?.terrain.get(exit.pos)?
         }

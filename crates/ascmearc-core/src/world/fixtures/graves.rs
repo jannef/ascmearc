@@ -77,7 +77,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
     {
         let stairs = burial.stairs.as_ref().expect("opened").terrain;
         change(level, link.pos, stairs);
-        level.stairs.push(link);
+        level.record.stairs.push(link);
     }
 }
 
@@ -101,7 +101,7 @@ fn unbury(level: &mut LevelState) {
             level.memory.set(p, Some(was));
         }
     }
-    level.stairs.retain(|s| !buried.contains_key(&s.pos));
+    level.record.stairs.retain(|s| !buried.contains_key(&s.pos));
 }
 
 impl LevelState {

@@ -83,7 +83,7 @@ fn wield_gar(w: &mut World, id: ActorId) {
 }
 
 fn at(w: &World, x: i32) -> ActorId {
-    let level = &w.state.current().id;
+    let level = &w.state.current().record.id;
     w.state.actor_at(level, Pos::new(x, 1)).expect("someone").id
 }
 

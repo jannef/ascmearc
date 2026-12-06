@@ -344,7 +344,7 @@ impl World {
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);
         }
-        if level.kind == LevelKind::Overworld {
+        if level.record.kind == LevelKind::Overworld {
             price = shortened(price, actor.skill_effect(&self.content, Effect::Travel));
             // Then its talents (Long strider): a signed percent of the journey's time.
             let percent = talents.movement.travel_percent;
@@ -378,7 +378,7 @@ impl World {
     /// Whether a step onto `to` on the current level is wading: off the overworld, onto wading
     /// terrain, or deep water, that makes the step dearer.
     pub(in crate::world) fn wading_step(&self, to: &TerrainDef) -> bool {
-        self.state.current().kind != LevelKind::Overworld
+        self.state.current().record.kind != LevelKind::Overworld
             && to.move_cost > 100
             && (to.swim || crate::world::character::stars::wading(&self.content, to))
     }
@@ -585,7 +585,7 @@ impl World {
         self.state
             .actors
             .values()
-            .filter(|a| a.level == level.id && self.disturbs_rest(a))
+            .filter(|a| a.level == level.record.id && self.disturbs_rest(a))
             .map(|a| {
                 let steps = i64::from((a.pos.chebyshev(player) - close - 1 - ahead).max(0));
                 let cheapest = cheapest(self.cost_of(a.id, ActionKind::Step));

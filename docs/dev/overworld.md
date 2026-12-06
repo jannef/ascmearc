@@ -265,3 +265,32 @@ local area (`travel.rs::player_moves` records it, `World::apply` rolls it after 
 party may be met; a fight opens in the cell's local area as `>` would open it, the player placed
 by how the encounter went. A rest and a forage on the overworld roll too, each turn (#807,
 `World::watch_roll`).
+
+## Chunks: the continuous world's storage
+
+The storage the continuous world is built on (#3028, design `docs/design/continuous-world.md`
+§3.2, §3.3), not yet used by any level of a run. `crate::chunk`: a **chunk** is a 120 × 120
+square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
+column, the world-coordinate order every iteration across chunks keeps. A level's terrain and
+memory are a `LevelGrid` (`level_grid.rs`): **dense** (every level today, written to a save as a
+`Grid` is) or **chunked** (`LevelGrid::chunked`: a `BTreeMap` of loaded chunks, `load`,
+`unload`, `is_loaded`); a cell of a chunk not loaded reads as `None`, as one off the grid does,
+and `iter` walks the loaded chunks in order, each row-major. `crate::grid::Grid` stays dense, as
+before chunks: map generation, perception, and light use it alone. A `LevelGrid` reads its dense
+`Grid` first and reaches the chunks only when that misses, out of line; one type holding both,
+with a test before each read, made generation 5 to 15 % and an overworld turn up to 15 % slower
+(#3028's measurements).
+
+What a level knows of itself as a whole is its **chunk record** (`world/turn/record.rs`,
+`ChunkRecord`, `LevelState::record`): its id, name, kind, ambient light, floor, seals,
+`no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, and `frozen_at`. A
+dense level has its one record; a world-sized level has its own and one per chunk made
+(`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`). The
+rules still read the level's own record; reading the record of the chunk at a cell comes with
+the design's S2 and S3. The spawner's walkable-cell count is still counted when asked
+(`spawn.rs::walkable_cells`); it moves onto the record with spawning (S2).
+
+Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
+of the campaign's overworld map, only the chunks asked for made and loaded, each grass under a
+record of its own; `world/turn/record_tests.rs`).
+

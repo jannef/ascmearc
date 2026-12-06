@@ -100,7 +100,7 @@ impl World {
             return Spent::Nothing;
         };
         let (level, here, now) = (self.state.current(), self.player_pos(), self.state.time);
-        let refused = if level.kind == LevelKind::Overworld {
+        let refused = if level.record.kind == LevelKind::Overworld {
             Some(msg::classes::CANNOT_HALLOW_OPEN_LAND)
         } else if level.is_open_water(&self.content, here) {
             Some(msg::classes::CANNOT_KNEEL_IN_WATER)

@@ -315,7 +315,7 @@ impl World {
         };
         let player = self.state.player;
         // On the overworld, which has no creatures, they join the retinue at once.
-        let overworld = self.state.current().kind == LevelKind::Overworld;
+        let overworld = self.state.current().record.kind == LevelKind::Overworld;
         let cells = if overworld {
             vec![self.player_pos(); usize::from(count)]
         } else {
@@ -586,9 +586,10 @@ impl World {
         };
         let player = self.state.player;
         let now = self.state.time;
-        let overworld = (self.state.levels.get(to)).is_some_and(|l| l.kind == LevelKind::Overworld);
+        let overworld =
+            (self.state.levels.get(to)).is_some_and(|l| l.record.kind == LevelKind::Overworld);
         let from_overworld =
-            (self.state.levels.get(from)).is_some_and(|l| l.kind == LevelKind::Overworld);
+            (self.state.levels.get(from)).is_some_and(|l| l.record.kind == LevelKind::Overworld);
         let content = self.content.clone();
         // Those who come: the retinue, and the allies beside the player as they left.
         let mut coming: Vec<ActorId> = Vec::new();

@@ -30,7 +30,7 @@ fn jump(w: &mut World, depth: u32) {
 
 /// The player, set on the staircase `dir` of the current floor, takes it.
 fn take(w: &mut World, dir: StairsDir) {
-    let at = (w.state.current().stairs.iter())
+    let at = (w.state.current().record.stairs.iter())
         .find(|s| s.dir == dir)
         .expect("stairs")
         .pos;
@@ -74,7 +74,7 @@ fn kill(w: &mut World, id: ActorId) {
 }
 
 fn has_way_down(w: &World) -> bool {
-    (w.state.current().stairs.iter()).any(|s| s.dir == StairsDir::Down)
+    (w.state.current().record.stairs.iter()).any(|s| s.dir == StairsDir::Down)
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn a_tenth_floor_holds_its_boss_in_its_lair_and_hides_the_way_down() {
     assert_eq!(w.content.terrain(level.terrain[*at]).id, "floor");
     assert!(w.content.terrain(hidden.terrain).stairs == Some(StairsDir::Down));
     // The up staircase is as on any floor: the player can always leave.
-    assert!((level.stairs.iter()).any(|s| s.dir == StairsDir::Up));
+    assert!((level.record.stairs.iter()).any(|s| s.dir == StairsDir::Up));
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn the_bosss_death_opens_the_stairs_where_the_lair_hides_them() {
     kill(&mut w, boss);
     let level = w.state.current();
     assert!(level.hidden.is_empty());
-    let down = (level.stairs.iter()).find(|s| s.dir == StairsDir::Down);
+    let down = (level.record.stairs.iter()).find(|s| s.dir == StairsDir::Down);
     assert_eq!(down.map(|s| s.pos), Some(at));
     assert_eq!(down.and_then(|s| s.to.as_deref()), Some("grundleas:11"));
     assert_eq!(w.content.terrain(level.terrain[at]).id, "stairs_down");
@@ -207,9 +207,9 @@ fn a_boss_slain_away_from_its_lair_opens_nothing_and_stays_slain() {
         status: Vec::new(),
     };
     let boss = super::travel::make_creature(&mut w.state, &CONTENT, &floor(9), &spawn);
-    let stairs = w.state.current().stairs.len();
+    let stairs = w.state.current().record.stairs.len();
     kill(&mut w, boss);
-    assert_eq!(w.state.current().stairs.len(), stairs);
+    assert_eq!(w.state.current().record.stairs.len(), stairs);
     assert!(w.state.actors.contains_key(&player));
     take(&mut w, StairsDir::Down);
     assert!(bosses(&w, "gnaegan").is_empty());
@@ -222,7 +222,7 @@ fn the_boss_keeps_to_its_lair_on_the_stairs() {
     jump(&mut w, 10);
     let boss = bosses(&w, "gnaegan")[0];
     assert!(w.content.is_layer_boss(w.state.actors[&boss].creature));
-    let up = (w.state.current().stairs.iter())
+    let up = (w.state.current().record.stairs.iter())
         .find(|s| s.dir == StairsDir::Up)
         .expect("up")
         .pos;

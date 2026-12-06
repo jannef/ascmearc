@@ -16,7 +16,7 @@ impl World {
     /// Done, it is priced as taking stairs, like walking off the edge.
     pub(super) fn quick_leave(&mut self, events: &mut Vec<Event>) -> Option<bool> {
         let level = self.state.current();
-        if level.kind != LevelKind::Outdoor {
+        if level.record.kind != LevelKind::Outdoor {
             return None;
         }
         let exit = level.exit.clone()?;

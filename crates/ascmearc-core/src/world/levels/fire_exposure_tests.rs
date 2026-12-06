@@ -17,7 +17,7 @@ static HALL: LazyLock<Arc<Content>> =
 /// under `weather`, which lasts the day.
 fn outdoors(weather: Weather) -> World {
     let mut w = start(HALL.clone(), 1);
-    w.state.current_mut().kind = LevelKind::Outdoor;
+    w.state.current_mut().record.kind = LevelKind::Outdoor;
     w.state.weather_override = Some(Override::lasting(weather, w.time(), Duration::hours(24)));
     w
 }
@@ -261,7 +261,7 @@ fn under_a_roof_and_below_ground_it_catches_as_in_clear_weather() {
     assert_eq!(lit(&w, cell(13, 3)), Some(start + Duration::seconds(wet)));
     // Below ground, whatever the sky does.
     let mut w = outdoors(Weather::HeavyRain);
-    w.state.current_mut().kind = LevelKind::Dungeon;
+    w.state.current_mut().record.kind = LevelKind::Dungeon;
     assert_eq!(w.weather_over(cell(13, 3)), Weather::Clear);
 }
 

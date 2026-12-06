@@ -69,7 +69,7 @@ fn cut_off(content: &Content, template: &LevelTemplate) -> Vec<String> {
         // A hidden location may show as ground no one walks on (a hillside) until revealed:
         // it is reached when a cell beside it is.
         let beside = |p: Pos| reached(p) || Dir::ALL.iter().any(|&d| reached(p.step(d)));
-        let mut ways: Vec<(Pos, String, bool)> = (level.stairs.iter())
+        let mut ways: Vec<(Pos, String, bool)> = (level.record.stairs.iter())
             .map(|s| (s.pos, format!("stairs {:?} to {:?}", s.dir, s.to), false))
             .collect();
         ways.extend(level.start.map(|p| (p, "the start".to_string(), false)));

@@ -32,7 +32,7 @@ impl World {
             return false;
         };
         let player = self.state.player();
-        if player.pos != at || player.level != level.id {
+        if player.pos != at || player.level != level.record.id {
             return false;
         }
         // Only a cracked cell gives way, where the room lays a floor of its own.
@@ -73,7 +73,7 @@ impl World {
             from,
             to: below.clone(),
         });
-        let place = self.state.current().name.clone();
+        let place = self.state.current().record.name.clone();
         self.say(Msg::new(msg::fixtures::FALL_TO).role("place", place));
         let id = self.state.player;
         // Dodging softens it (`world/skills/fall.rs`).
@@ -90,7 +90,7 @@ impl World {
 
 /// The level the first way down of `level` leads to, if it leads anywhere.
 fn level_below(level: &LevelState) -> Option<String> {
-    (level.stairs.iter())
+    (level.record.stairs.iter())
         .filter(|s| s.dir == StairsDir::Down)
         .find_map(|s| s.to.clone())
 }
@@ -114,7 +114,7 @@ pub(super) fn landing(
     };
     let reached = super::landing::on_foot(level, start, passable);
     let taken: BTreeSet<Pos> = (state.actors.values())
-        .filter(|a| a.level == level.id)
+        .filter(|a| a.level == level.record.id)
         .map(|a| a.pos)
         .collect();
     let mut cells: Vec<Pos> = (reached.iter())

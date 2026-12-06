@@ -72,7 +72,7 @@ impl World {
         }
         let state = &self.state;
         let me = &state.actors[&id];
-        if state.current().kind == LevelKind::Overworld || self.dialogue_of(me).is_some() {
+        if state.current().record.kind == LevelKind::Overworld || self.dialogue_of(me).is_some() {
             return false;
         }
         // One that means the player no harm may stride beside them.
@@ -132,7 +132,7 @@ impl World {
         let (level, content) = (self.state.current(), &self.content);
         let me = &self.state.actors[&id];
         let radius = self.sight_of(id);
-        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.id))
+        let mut others: Vec<Pos> = (self.state.actors.on_level(&level.record.id))
             .filter(|a| a.id != id)
             .map(|a| a.pos)
             .collect();

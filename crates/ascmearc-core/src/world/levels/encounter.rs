@@ -423,7 +423,9 @@ impl World {
         u64,
     )> {
         let rules = content.meetings()?;
-        if self.state.encounter.is_some() || self.state.current().kind != LevelKind::Overworld {
+        if self.state.encounter.is_some()
+            || self.state.current().record.kind != LevelKind::Overworld
+        {
             return None;
         }
         let campaign = &self.state.campaign;
@@ -553,7 +555,7 @@ impl World {
     pub fn encounter_tables_here(&self) -> Vec<String> {
         let content = self.content.clone();
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().kind == LevelKind::Overworld => (self
+            Some(here) if self.state.current().record.kind == LevelKind::Overworld => (self
                 .matching(&content, &self.state.campaign, &here)
                 .into_iter())
             .map(|t| t.id.clone())
@@ -568,7 +570,7 @@ impl World {
     pub fn encounter_entries_here(&self) -> Vec<String> {
         let content = self.content.clone();
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().kind == LevelKind::Overworld => (self
+            Some(here) if self.state.current().record.kind == LevelKind::Overworld => (self
                 .matching(&content, &self.state.campaign, &here)
                 .into_iter())
             .flat_map(|t| &t.entries)
@@ -588,7 +590,7 @@ impl World {
             .encounter_tables(&self.state.campaign)
             .next()
             .is_some();
-        if !tabled || self.state.current().kind != LevelKind::Overworld {
+        if !tabled || self.state.current().record.kind != LevelKind::Overworld {
             return None;
         }
         let here = self.here(self.player_pos())?;
@@ -1064,7 +1066,7 @@ impl World {
         };
         let cell = self.player_pos();
         let local = content.local_area(&self.state.campaign, &local_area_id(cell));
-        if self.state.current().kind != LevelKind::Overworld || local.is_none() {
+        if self.state.current().record.kind != LevelKind::Overworld || local.is_none() {
             self.say(msg::levels::NO_LOCAL_AREA_DEV);
             return Spent::Nothing;
         }

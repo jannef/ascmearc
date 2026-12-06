@@ -192,7 +192,7 @@ impl World {
         let def = content.trap(kind);
         self.sound_at(def.noise, at);
         // Its damage is its rung's at the level's danger (`TrapGrows`): the base without one.
-        let danger = self.danger(&self.state.current().id);
+        let danger = self.danger(&self.state.current().record.id);
         match &def.effect_at(danger) {
             TrapEffect::Shot { object, attack } => {
                 self.trap_shot(kind, at, victim, *object, Profile::bare(attack), events);
@@ -373,7 +373,7 @@ impl World {
                 break;
             }
             path.push(cell);
-            let someone = self.state.actor_at(&level.id, cell).map(|a| a.id);
+            let someone = self.state.actor_at(&level.record.id, cell).map(|a| a.id);
             if let Some(someone) = someone {
                 let source = (slit, true);
                 let blow = self.trap_strikes(trap, someone, source, &profile, &mut struck_events);
@@ -419,7 +419,7 @@ impl World {
         if level.is_shut_chest(&self.content, at) {
             return at;
         }
-        let mut key = level.id.as_bytes().to_vec();
+        let mut key = level.record.id.as_bytes().to_vec();
         key.extend_from_slice(&at.x.to_le_bytes());
         key.extend_from_slice(&at.y.to_le_bytes());
         let first = (fnv1a(&key) % 8) as usize;
@@ -505,7 +505,7 @@ impl World {
         };
         let level = state.current();
         let taken: BTreeSet<Pos> = (state.actors.values())
-            .filter(|a| a.level == level.id)
+            .filter(|a| a.level == level.record.id)
             .map(|a| a.pos)
             .collect();
         // Only where one could walk from the level's way in (`landing.rs`, #2644).
@@ -518,7 +518,7 @@ impl World {
             return true;
         }
         let mut key = state.seed.to_le_bytes().to_vec();
-        key.extend_from_slice(level.id.as_bytes());
+        key.extend_from_slice(level.record.id.as_bytes());
         key.extend_from_slice(&state.turn.to_le_bytes());
         key.extend_from_slice(&victim.0.to_le_bytes());
         key.extend_from_slice(&at.x.to_le_bytes());

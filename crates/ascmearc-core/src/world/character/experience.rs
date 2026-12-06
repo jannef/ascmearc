@@ -189,7 +189,8 @@ impl World {
     /// branch); a level without a danger, the overworld, and its local areas nothing. Said after
     /// the arrival's own messages, as the turn is perceived.
     pub(in crate::world) fn discover_level(&mut self, id: &str) {
-        let overworld = self.state.levels.get(id).map(|l| l.kind) == Some(LevelKind::Overworld);
+        let overworld =
+            self.state.levels.get(id).map(|l| l.record.kind) == Some(LevelKind::Overworld);
         if overworld || parse_local_area(id).is_some() {
             return;
         }

@@ -14,6 +14,7 @@ fn stairs(world: &World, dir: StairsDir) -> &crate::content::StairsLink {
     world
         .state
         .current()
+        .record
         .stairs
         .iter()
         .find(|s| s.dir == dir)
@@ -166,9 +167,8 @@ fn what_the_player_remembers_of_a_level_left_persists() {
     assert!(
         world.state.levels["depths:1"]
             .memory
-            .cells()
             .iter()
-            .any(Option::is_some)
+            .any(|(_, m)| m.is_some())
     );
 }
 

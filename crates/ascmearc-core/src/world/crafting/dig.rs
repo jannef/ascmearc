@@ -101,7 +101,7 @@ impl World {
             return Spent::Nothing;
         }
         let level = self.state.current();
-        if level.kind == LevelKind::Overworld {
+        if level.record.kind == LevelKind::Overworld {
             self.say(msg::crafting::CANNOT_DIG_HERE);
             return Spent::Nothing;
         }

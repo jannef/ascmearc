@@ -296,7 +296,7 @@ fn a_rod_of_teleport_other_fails_where_teleports_do() {
     let rat = creature(&w, "rat");
     let ogre = creature(&w, "ogre");
     w.state.actors.remove(&ogre);
-    w.state.current_mut().no_teleport = true;
+    w.state.current_mut().record.no_teleport = true;
     run(&mut w, "equip:missile_weapon:c");
     place(&mut w, rat, 5, 3);
     crate::test_support::known(&mut w, rat);
