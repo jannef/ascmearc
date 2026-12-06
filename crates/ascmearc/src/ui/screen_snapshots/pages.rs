@@ -261,6 +261,16 @@ cases! {
         size: (80, 14),
         ..BASE
     },
+    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish,
+    // #3144) goes on under it.
+    magic_screen_witch_narrow: Case {
+        name: "magic-screen-witch-narrow",
+        character: Some("human,female,witch"),
+        actions: "xp:105209 levelup:auto",
+        screen: Some("magic"),
+        size: (80, 30),
+        ..BASE
+    },
     abilities_menu: Case {
         name: "abilities-menu",
         actions: "goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b",
