@@ -542,6 +542,14 @@ impl Ability {
             .then_some(Ability::Scribe);
         // Every profession's: salvage, while its rules exist.
         let salvage = content.salvage().is_some().then_some(Ability::Salvage);
+        // Mending in the field (the material's profession's) and the field forge (Metalcraft's),
+        // while their rules exist (#3126).
+        let mend = (content.mend().into_iter()).flat_map(|_| {
+            [
+                Ability::Class(ClassActive::MakeDo),
+                Ability::Class(ClassActive::FieldForge),
+            ]
+        });
         // Birth sign: the active gifts some sign grants, in their order.
         let signs = (SignActive::ALL.iter())
             .filter(|&&a| content.sign_active(a).is_some())
@@ -605,6 +613,7 @@ impl Ability {
             .chain(mark)
             .chain(scribe)
             .chain(salvage)
+            .chain(mend)
             .chain(weapon_skills)
             .chain(here)
             .chain(gather)
@@ -711,7 +720,9 @@ impl Ability {
     /// (the `steal` effect; it is listed only when stealing is in the game); treating
     /// oneself, if they are trained in a skill with the `heal` effect; foraging, if they are
     /// trained in Survival (the forage benefit's); rigging a trap, if they are trained in the
-    /// rigs' skill (`data/rigs.toml`: Disable device); Vigour,
+    /// rigs' skill (`data/rigs.toml`: Disable device); mending in the field, if they are trained
+    /// in a profession (`data/stock.toml`; the item's own is asked as it is mended); the field
+    /// forge, if they are trained in `data/rules/mend.toml`'s skill (Metalcraft); Vigour,
     /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
     /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
@@ -722,6 +733,15 @@ impl Ability {
             // Rigging is the rigs' skill's: anyone trained in it rigs (#3125).
             Ability::Class(ClassActive::Rig) => {
                 (content.rigs()).is_some_and(|r| actor.skills.get(r.skill).is_some())
+            }
+            // Mending is the professions', each its materials' (#3126).
+            Ability::Class(ClassActive::MakeDo) => {
+                content.mend().is_some()
+                    && (actor.skills.iter()).any(|(s, _)| content.stock().profession(s).is_some())
+            }
+            // The field forge is Metalcraft's (#3126).
+            Ability::Class(ClassActive::FieldForge) => {
+                (content.mend()).is_some_and(|m| actor.skills.get(m.forge_skill).is_some())
             }
             // A power held for a side is had only while the user leans to it (Smite).
             Ability::Class(active) => {
@@ -843,6 +863,8 @@ impl Ability {
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
             Ability::Class(ClassActive::Rig) => "Rig a trap",
+            Ability::Class(ClassActive::MakeDo) => "Make do and mend",
+            Ability::Class(ClassActive::FieldForge) => "Field forge",
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
@@ -887,6 +909,15 @@ impl Ability {
             Ability::Class(ClassActive::Rig) => {
                 "Rig a trap on a cell beside you: a tripwire from arrows, stakes from a billet of \
                  wood, or a pitfall dug with a pick. A creature your trap kills is your kill."
+            }
+            Ability::Class(ClassActive::MakeDo) => {
+                "Mend a damaged thing you carry, anywhere, without an anvil, if you are trained in \
+                 the craft that works its material: it takes a while, and if your hands fail you, \
+                 nothing is spoiled but the time."
+            }
+            Ability::Class(ClassActive::FieldForge) => {
+                "Set an ingot on a heap of stones on open ground beside you, and it is an anvil: \
+                 an hour's work, and the anvil stays."
             }
             Ability::Class(active) => content.class_active(active).map_or("", |a| &a.description),
             Ability::Song(id) => &content.songs().get(id).description,
@@ -1009,8 +1040,11 @@ impl Ability {
             Ability::Sign(_) => Source::Sign,
             // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
             Ability::Class(ClassActive::Sic) => Source::Ally,
-            // Rigging is Disable device's (#3125).
-            Ability::Class(ClassActive::Rig) => Source::Skill,
+            // Rigging is Disable device's (#3125); mending and the field forge are the
+            // professions' (#3126).
+            Ability::Class(ClassActive::MakeDo | ClassActive::FieldForge | ClassActive::Rig) => {
+                Source::Skill
+            }
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -1643,7 +1677,8 @@ mod tests {
         );
         // The skills used as actions, in skill order (Disable device and Open lock as their uses,
         // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
-        // rigging, the rigs' skill's), then the shield bash.
+        // rigging, the rigs' skill's; mending and the field forge after salvage, the
+        // professions'), then the shield bash.
         let skills: Vec<&str> = (every.iter())
             .filter(|a| a.source() == Source::Skill)
             .map(|a| a.id(&content))
@@ -1673,6 +1708,8 @@ mod tests {
                 "mark",
                 "scribe",
                 "salvage",
+                "make_do_and_mend",
+                "field_forge",
             ]
         );
         // Metalcraft and Woodcraft are professions (a recipe directory each), in their skills'
@@ -1811,6 +1848,21 @@ mod tests {
         assert_eq!(voice.action(&content, None), None, "not without a cell");
         let at = Pos::new(3, 4);
         assert_eq!(voice.action_at(&content, at), Some(Action::ThrowVoice(at)));
+    }
+
+    #[test]
+    fn the_trade_actives_are_listed_under_skill() {
+        let content = crate::test_support::builtin();
+        let every = Ability::every(&content);
+        for active in [
+            ClassActive::MakeDo,
+            ClassActive::FieldForge,
+            ClassActive::Rig,
+        ] {
+            let ability = Ability::Class(active);
+            assert!(every.contains(&ability), "{active:?}");
+            assert_eq!(ability.source(), Source::Skill, "{active:?}");
+        }
     }
 
     #[test]

@@ -523,10 +523,11 @@ pub enum ClassActive {
     /// identify would (the merchant's Merchant's eye).
     MerchantsEye,
     /// An ingot set on a heap of stones beside the player in an hour: a makeshift anvil, for
-    /// good (the craftsperson's Field forge, `world/crafting/field_forge.rs`).
+    /// good (Field forge, Metalcraft's since #3126, not a class's: `world/crafting/field_forge.rs`).
     FieldForge,
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
-    /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
+    /// destroys nothing (Make do and mend, the professions' since #3126, not a class's:
+    /// `world/crafting/make_do.rs`).
     MakeDo,
     /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
     /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
@@ -648,7 +649,7 @@ impl ClassActive {
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,
-            // A turn of it; setting the block takes the talent's seconds (`world/crafting/field_forge.rs`).
+            // A turn of it; setting the block takes its `seconds` of them (`world/crafting/field_forge.rs`).
             ClassActive::FieldForge => ActionKind::Craft,
             // A turn of it; a mend takes its `seconds` of them (`world/crafting/make_do.rs`).
             ClassActive::MakeDo => ActionKind::Craft,

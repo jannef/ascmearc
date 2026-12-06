@@ -381,9 +381,6 @@ description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovemp
 [fever_proof]
 description = { text = "Karistat sairauden pikemmin kuin useimmat: tauti tarvitsee yhden hyvän päivän vähemmän peräkkäin jättääkseen sinut, jos se ikinä jättää.", of = "ab46c1" }
 
-[field_forge]
-description = { text = "Missä oletkin, harkko kivikasan päällä on alasin (kyky): tunnin työ avoimella maalla vierelläsi, ja alasin jää paikalleen.", of = "ef8128" }
-
 [fire_breath]
 description = { text = "Draakin henkäys: tulisuihku kohisee sinusta kohti valitsemaasi paikkaa ja polttaa jokaisen tiellään; sitten tulesi on hetken ehtynyt.", of = "c15aa1" }
 
@@ -649,9 +646,6 @@ description = { text = "Voiman suojus ympärilläsi, kun et käytä haarniskaa: 
 
 [magic_missile]
 description = { text = "Voiman tikka, joka kiemurtelee jokaisen tiellään olevan ohi ja iskee olentoon, johon tähtäät (loitsu, maksaa manaa), eikä koskaan osu ohi.", of = "26537b" }
-
-[make_do_and_mend]
-description = { text = "Voit korjata mukanasi kantamasi vahingoittuneen esineen missä tahansa, ilman alasinta (kyky): se vie aikaa, ja jos kätesi pettävät, menetät vain ajan.", of = "f5354e" }
 
 [makers_mark]
 description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat ja korut ovat puolitoista kertaa arvokkaampia, mesenaattisi maksaa niistä enemmän, ja niihin mahtuu yksi lumous lisää.", of = "eb6a3d" }

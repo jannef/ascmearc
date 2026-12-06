@@ -660,20 +660,6 @@
 #                                 `use:merchants_eye:c`): the stack is identified as the scroll
 #                                 of identify would, for the time of a `read`; refused, no
 #                                 time, for one already known
-#   field_forge { seconds }       the active Field forge (aimed in a direction,
-#                                 `use:field_forge:E`): an ingot of any metal carried is set on
-#                                 the open ground there over `seconds` (1 or more), a
-#                                 `makeshift_anvil` for good; refused, no time, on the overworld,
-#                                 without an ingot, where the ground is not open, or where
-#                                 the anvil would cut the level's ways apart (#2671)
-#   make_do { seconds, difficulty }   the active Make do and mend (on a damaged stack carried,
-#                                 `use:make_do_and_mend:c`): after `seconds` of work, anywhere,
-#                                 a check by the stat of the profession that works its main
-#                                 material, plus that profession's craft points, against
-#                                 difficulty plus the material's work: made, the damage is gone
-#                                 (the attempts kept); failed, nothing happens to it; refused, no
-#                                 time, for one worn or wielded, protected, or of a material no
-#                                 profession works
 #   A birth sign's actives (the abilities menu's Birth sign group, the
 #   talent's id the ability's id, `use:horns_grace`):
 #   horns_grace { cures, diseases, cooldown, degrees }   the active Horn's grace: the statuses
