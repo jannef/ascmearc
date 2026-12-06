@@ -126,6 +126,12 @@
 #              Transfixed, Sluggish, Drowsy) are no bonds and take none
 #   light      a light of lights.toml its sufferer sheds while it lasts (Lit); the
 #              brightest of several
+#   form       a creature type (creatures/) whose body its sufferer takes while it lasts
+#              (world/health/form.rs): its glyph, speed, attacks, and size, and that type's
+#              species table in place of the sufferer's own for its scores; its faction and
+#              side stay its own. The form begun last wins; hit points keep their share. A body
+#              whose type is not `sapient` cannot take rules/polymorph.toml's `[beast] blocks`.
+#              Never with `stairs` in `blocks`: every body takes the stairs
 #   rider_check  how a creature's rider of it (an `on_hit` entry of its blows, gaze, breath, or
 #              throw) is resisted when the rider names no `check` and `difficulty` of its own
 #              (#2581): { check = "toughness", difficulty = 15, levels = 6 }, a check of

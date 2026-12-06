@@ -167,6 +167,10 @@ impl World {
                 began: true,
             });
         }
+        // A form gives its body as it begins (`form.rs`).
+        if added == Added::Began && self.content.status(status).form.is_some() {
+            self.reshape(id, Some(status));
+        }
         // Rage brings the frenzy (`frenzy.rs`).
         self.settle_stance(id);
         if kills {

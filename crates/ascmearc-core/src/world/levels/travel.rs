@@ -764,6 +764,7 @@ pub(in crate::world) fn make_creature(
         key,
         kind: ActorKind::Creature,
         creature: spawn.creature,
+        underneath: None,
         level: id.to_string(),
         pos: spawn.pos,
         patrol: (!spawn.route.is_empty()).then(|| Patrol {

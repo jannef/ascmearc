@@ -92,6 +92,9 @@ mod foes;
 mod forage;
 #[cfg(test)]
 mod forge_tests;
+mod form;
+#[cfg(test)]
+mod form_tests;
 #[cfg(test)]
 mod gate_roster_tests;
 mod gaze;
@@ -387,6 +390,7 @@ pub use fletch::{FletchMakes, FletchRules};
 pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
 pub use forage::{ForageGround, ForageRules};
+pub use form::SAPIENT;
 pub use gaze::Gaze;
 pub use gear::{Gear, GearLine, RACIAL_CHANCE};
 pub use gear_condition::{GearConditions, ItemLevelRow, Odds, PER_MILLE, TribeOdds};
@@ -926,6 +930,9 @@ pub struct Content {
     species: Vec<Option<RaceDef>>,
     /// How those tables were derived (`[derive]`), for the wiki; `None` without the file.
     species_rules: Option<SpeciesRules>,
+    /// The actions a beast's body cannot take (`[beast]` of `data/rules/polymorph.toml`,
+    /// `content/form.rs`): none without the file.
+    beast_blocks: Vec<action::ActionKind>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,
@@ -1275,6 +1282,8 @@ impl Content {
         content.mimics = mimic::Mimics::parse(files, &content)?;
         content.load_creatures(files)?;
         spell_type::lay_immunities(&mut content);
+        // A status's form names a creature type.
+        content.resolve_forms()?;
         // A den's own population (an armoury's) names creatures.
         let mut room_effects = std::mem::take(&mut content.room_effects);
         let creature =

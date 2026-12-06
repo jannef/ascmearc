@@ -576,6 +576,7 @@ struct StatusSpec {
     #[serde(default)]
     resist: BTreeMap<String, i32>,
     rider_check: Option<RiderCheck>,
+    form: Option<String>,
 }
 
 /// Dice of a damage type, as a status's `retaliates` and `blows` write them: `{ damage = "1d6",
@@ -748,6 +749,11 @@ pub struct StatusDef {
     pub resist: Vec<(DamageTypeId, i32)>,
     /// How a creature's rider of it is resisted when the rider names no check (#2581).
     pub rider_check: Option<RiderCheck>,
+    /// The body it gives its bearer while it lasts (`form` in data, a creature type's id;
+    /// `world/health/form.rs`): resolved once the creatures are known (`content/form.rs`).
+    pub form: Option<super::CreatureId>,
+    /// `form` as written, until it is resolved.
+    pub form_spec: Option<String>,
 }
 
 impl StatusDef {
@@ -799,6 +805,7 @@ impl StatusDef {
             && !self.ice_holds
             && self.vision.is_none()
             && self.resist.is_empty()
+            && self.form_spec.is_none()
     }
 }
 
@@ -1057,6 +1064,8 @@ fn resolve(
         vision,
         resist,
         rider_check: spec.rider_check,
+        form: None,
+        form_spec: spec.form,
     })
 }
 
@@ -1084,7 +1093,7 @@ fn check_escape(escape: Option<i32>, hold: bool, idle: bool) -> Result<(), Strin
 }
 
 /// The action kinds `ids` names (`["read"]`).
-fn blocks(ids: &[String]) -> Result<Vec<ActionKind>, String> {
+pub(super) fn blocks(ids: &[String]) -> Result<Vec<ActionKind>, String> {
     let mut kinds = Vec::new();
     for id in ids {
         let kind = (ActionKind::ALL.iter().copied())

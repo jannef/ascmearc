@@ -16,9 +16,22 @@
 #
 # Size, eyes, natural armour, and resistances are the type's own; the rest of a race's fields
 # act only when a character is made and keep their defaults.
+#
+# [beast]
+#   blocks        the actions (ids in actions.toml) a beast's body cannot take: a body whose type
+#                 is not `sapient` (a status's `form`, `world/health/form.rs`). Never `stairs`:
+#                 every body takes the stairs
 
 [derive]
 stat_percent = 100
 hp_percent = 25
 mana_percent = 25
 kin = { beast = "kin_beast", vermin = "kin_vermin" }
+
+[beast]
+blocks = [
+    "chat", "cast", "read", "study", "scribe", "decipher", "wield", "wear", "body_armor", "ready",
+    "reload", "shoot", "throw", "light", "hood", "open_chest", "unlock", "pick_lock", "craft",
+    "temper", "whittle", "salvage", "gather", "disarm", "heal", "song", "steal", "tame",
+    "throw_voice", "call_familiar",
+]
