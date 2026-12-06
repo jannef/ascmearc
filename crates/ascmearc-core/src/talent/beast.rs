@@ -39,7 +39,7 @@ pub enum BeastEffect {
 impl BeastEffect {
     /// The `kind`s of the data that are beast effects, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`BeastEffect`]).
-    pub const KINDS: [&'static str; 9] = [
+    pub const KINDS: [&'static str; 8] = [
         "beast_friend",
         "companion",
         "familiar_senses",
@@ -125,6 +125,6 @@ mod tests {
                 | BeastEffect::KinTo { .. } => {}
             }
         }
-        assert_eq!(seen.len(), 9, "one kind a variant");
+        assert_eq!(seen.len(), 8, "one kind a variant");
     }
 }
