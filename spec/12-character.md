@@ -147,6 +147,8 @@ Part of the design document; the index is [`specification.md`](../specification.
   - A forage takes ten minutes and finds food, plus a chance of a herb for a herbalist.
   - Gathering takes herbs from the dungeon's glowing fungus, for the trained in Herbalism only. Each cell of fungus gives one gather, then is picked over for good.
   - Foraging may be tried again at once, and never runs out. Only the outcome is shown, never the chance.
+- **Survival**'s second use is **Mark**, once Survival is high enough (the owner: "like hunters mark in wow"): a hostile creature the player sees is marked, and their attacks at it hit surer and harder, more as Survival grows. With enough Handle animal every ally of theirs (companions, summons, tamed beasts, familiars) gets the same against their marks.
+  - A mark takes a turn at first, less with more Survival, and trains Survival. Only a few are held at once, more with more Survival; a new one past them ends the oldest. A mark lasts until its creature dies, it is replaced, or the player leaves the level. Look mode shows it.
 
 ## Professions and crafting
 

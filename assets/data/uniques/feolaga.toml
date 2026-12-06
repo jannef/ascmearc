@@ -1,8 +1,9 @@
 # Fēolaga (#2118): a Marvellous composite bow for the drop pool (#2103; placed nowhere else but
-# the test world's quarry), item level 28. Its Quarry power was cut with Quarry (#3145); until
-# its new one (#3146) it is a plain bow with its affixes: of Precision 4, Steady 4, Hunter's 4
-# (range), of the Hunt 4 (stamina on a kill, past its ladder), Keen 2. Every value set by hand
-# (docs/dev/magic-items.md "Unique items").
+# the test world's quarry), item level 28. Its power, Mark (#3146): a hostile creature its arrow
+# hits is marked for its wielder at once, for nothing, by Survival's Mark's rules
+# (rules/mark.toml), and its wielder may hold 5 marks more (`world/skills/mark.rs`). Its affixes:
+# of Precision 4, Steady 4, Hunter's 4 (range), of the Hunt 4 (stamina on a kill, past its
+# ladder), Keen 2. Every value set by hand (docs/dev/magic-items.md "Unique items").
 [[unique]]
 id = "feolaga"
 name = "Fēolaga"
@@ -12,4 +13,5 @@ object = "composite_bow"
 affixes = ["of_precision=4", "steady=4", "hunters=4", "of_the_hunt=4", "keen=2"]
 level = 28
 quality = "marvellous"
+power = { mark = { extra = 5 }, phrase = "Whatever its arrows strike is marked for your hunt, and you may hold many marks at once." }
 lore = "One of them chose the target. Nobody has ever been sure which."

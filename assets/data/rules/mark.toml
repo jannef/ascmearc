@@ -1,0 +1,30 @@
+# Marking (#3146; Mark): a foe singled out for the hunt, a use of Survival chosen from the
+# abilities menu (`a`, then a creature you see).
+#
+# Whoever has `skill` at `from` or more marks a hostile creature they see: it carries `status`
+# (shown in look mode) until it dies, the mark is replaced, or the marker leaves the level. Your
+# attacks at a creature you marked (blows, shots, throws) get the `bonus` rung to hit and to
+# damage; with `allies.skill` at `allies.from` or more, so do every ally's (companions, summons,
+# tamed beasts, familiars). Marking takes the `cost` rung of energy (1000 is a turn) and marks
+# Survival (skills/survival.toml, "mark"). You may hold the `count` rung of marks at once: a new
+# one past it ends the oldest. A unique bow with a `mark` power (uniques/feolaga.toml) marks what
+# its arrows hit for nothing, by these rules, and adds its `extra` to the count.
+#
+# Refused, taking no time: below `from`, at nobody you see, or at someone not hostile to you.
+#
+# Each ladder is [skill value, what it gives] rungs, the highest reached, the first at `from`
+# (below it a mark Fēolaga made counts at the first rung, and you hold no marks of your own).
+
+# The skill whose use it is, and the least of it that marks.
+skill = "survival"
+from = 30
+# What a marked creature carries.
+status = "marked"
+# To hit and to damage against your marks: +1 at 30, then +1 at each of 50, 70, and 90.
+bonus = [[30, 1], [50, 2], [70, 3], [90, 4]]
+# The energy a mark takes: a turn at 30, 100 less at each of 50, 70, and 90.
+cost = [[30, 1000], [50, 900], [70, 800], [90, 700]]
+# How many marks you may hold at once.
+count = [[30, 1], [60, 2], [90, 3]]
+# Your allies share the bonus against your marks from this much of this skill.
+allies = { skill = "handle_animal", from = 40 }

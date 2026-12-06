@@ -910,7 +910,10 @@ impl World {
     ) -> Option<Blow> {
         let skills = self.skills_of(attacker, kind, Some(with));
         let made = (kind, Some(with), skills);
-        self.resolve(attacker, target, made, Some(profile), false, events)
+        let blow = self.resolve(attacker, target, made, Some(profile), false, events);
+        // A unique launcher's Mark: what its arrow hit is marked (`mark.rs`).
+        self.mark_struck((attacker, target), kind, blow, events);
+        blow
     }
 
     /// The weapon skill and fighting style actor `id`'s attack of `kind` made `with` a missile,
@@ -969,6 +972,8 @@ impl World {
         let debt = profile.as_ref().and_then(|p| p.keeps) == Some(crate::content::Keeps::Debt);
         // Sworn foe and a sneak attack.
         let profile = profile.map(|p| self.favoured(attacker, target, p));
+        // Survival's Mark: a marked foe (`mark.rs`).
+        let profile = profile.map(|p| self.marked_blow(attacker, target, p));
         // An ally's master's gifts to it (Beast-bond).
         let profile = profile.map(|p| self.ally_blow(attacker, p));
         // Pack tactics: a flanked creature (`pack.rs`).

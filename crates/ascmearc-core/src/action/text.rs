@@ -84,6 +84,7 @@ impl fmt::Display for Action {
             Action::Tame(d) => write!(f, "tame:{d}"),
             Action::Sing(id) => write!(f, "sing:{id}"),
             Action::Intimidate(at) => write!(f, "intimidate:{},{}", at.x, at.y),
+            Action::Mark(at) => write!(f, "mark:{},{}", at.x, at.y),
             Action::ThrowVoice(at) => write!(f, "throw_voice:{},{}", at.x, at.y),
             Action::Order(Command::Heel) => f.write_str("order:follow"),
             Action::Order(Command::Hold) => f.write_str("order:stay"),
@@ -292,6 +293,7 @@ static VERBS: &[(&str, Shape)] = &[
     ("tame", Shape::Dir(Action::Tame)),
     ("sing", Shape::Id(Action::Sing, "a song's id, e.g. `sing:inspire`")),
     ("intimidate", Shape::Cell(Action::Intimidate)),
+    ("mark", Shape::Cell(Action::Mark)),
     ("throw_voice", Shape::Cell(Action::ThrowVoice)),
     ("order", Shape::Own(order)),
     ("eat", Shape::Own(eat)),
@@ -1181,6 +1183,7 @@ mod tests {
             Action::ThrowVoice(Pos::new(12, 5)),
             Action::ThrowVoice(Pos::new(0, 40)),
             Action::Intimidate(Pos::new(12, 5)),
+            Action::Mark(Pos::new(12, 5)),
             Action::Goto(Pos::new(12, 5)),
             Action::Blood(Pos::new(12, 5)),
             Action::SetStance("aggressive".into()),
@@ -1960,9 +1963,10 @@ mod tests {
                 Action::Wedge,
                 Action::Gather,
             ];
-            let by_cell: [fn(Pos) -> Action; 6] = [
+            let by_cell: [fn(Pos) -> Action; 7] = [
                 Action::Fire,
                 Action::Intimidate,
+                Action::Mark,
                 Action::ThrowVoice,
                 Action::Goto,
                 Action::Blood,
