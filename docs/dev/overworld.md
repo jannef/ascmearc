@@ -347,16 +347,21 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
 - **the place at a cell** decides its temperature (`WorldState::temperature_at`, through
   `temperature_of` a record's), whether it is out of the weather and the weather over it for
   fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
-  under its own record's temperature and `ice_until` (`LevelState::advance_ice`, out of line
-  for a chunked level, `ice.rs::update_chunk_ice`); a kill counts for kill quests in the place
-  of the cell it died on (`fight.rs`);
+  under its own record's temperature and `ice_until`, over that chunk's cells in focus alone
+  (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`);
+  a kill counts for kill quests in the place of the cell it died on (`fight.rs`);
 - **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
   says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
   does the same (`World::cross_place`, `world/levels/place.rs`, one test of an empty map per
   step and the rest out of line). Escort and lure quests stay with the level, whose actors they
   look for (the actor index, S4). Music cues no place of a run yet (`docs/dev/music.md`), so
-  nothing of it reads a record. A chunk's `ice_until` is set when it is made (with commit,
-  later slices); the fixtures start it at the epoch.
+  nothing of it reads a record. A chunk's `ice_until` and its spawner start when it is made
+  (with commit, later slices), as a level's do.
+
+**Sight on a chunked level** (#3089): line of sight stops at a cell of a chunk not loaded, as at
+a wall, and that cell is never seen (`Seeing::hide_unloaded` in `perception/seeing.rs`, after
+wall completion and walls by face light), so nothing the perception or the level's memory reads
+lies outside the loaded chunks. On a dense level it is one test and nothing more.
 
 **Light's sources** on a world-sized level (#3069, design §6.1; `light/cache.rs`) never walk its
 cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
@@ -405,7 +410,9 @@ record of its own; `world/turn/record_tests.rs`, light's in `light/chunk_tests.r
 dangers side by side), and a run on it on `test_support::chunked_run` (the showcase's run with
 that level current and the player on it; `world/turn/focus_tests.rs`), or on
 `test_support::on_chunked_world` (a level the test made, its anchor the player's chunk,
-perceived there).
+perceived there). These are made at the epoch; a test that plays turns there makes its level at
+the run's moment with `chunked_world_made`, or the first turn catches up on every ice tick and
+spawn attempt since (`world/levels/place_tests.rs`).
 
 **The client over a chunked level** (#3074, the design's S6a): nothing the client keeps per
 frame is the level's size, so a world-sized level costs it no more than a small one. The map

@@ -573,6 +573,16 @@ pub(crate) fn chunked_world(loaded: &[crate::chunk::Chunk]) -> crate::world::Lev
 /// different places on one level (a branch floor's id has its danger and its spawner, counted
 /// over the chunk's cells when it is made, as a level's is).
 pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate::world::LevelState {
+    chunked_world_made(places, crate::time::GameTime::EPOCH)
+}
+
+/// [`chunked_world_of`] made at `made`: its records' ice and spawners start then, as a level's
+/// made at that moment do (`world/turn/level.rs`). A run's turns there need its own moment, or
+/// they first catch up on every ice tick and spawn attempt since the epoch.
+pub(crate) fn chunked_world_made(
+    places: &[(crate::chunk::Chunk, &str)],
+    made: crate::time::GameTime,
+) -> crate::world::LevelState {
     use crate::chunk::{CHUNK, CHUNK_CELLS};
     use crate::world::Spawner;
     let content = builtin();
@@ -591,11 +601,10 @@ pub(crate) fn chunked_world_of(places: &[(crate::chunk::Chunk, &str)]) -> crate:
         no_teleport: false,
         pervading: None,
         temperature: None,
-        ice_until: crate::time::GameTime::EPOCH,
+        ice_until: crate::ice::tick_floor(made),
         spawner: (content.spawning(id)).map(|(_, _, spawning)| {
             let walkable = Spawner::count(&content, cells.iter());
-            let now = crate::time::GameTime::EPOCH;
-            Spawner::new(0, id, now, spawning.every, walkable)
+            Spawner::new(0, id, made, spawning.every, walkable)
         }),
         stairs: Vec::new(),
         frozen_at: None,
