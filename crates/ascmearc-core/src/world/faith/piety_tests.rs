@@ -457,3 +457,30 @@ fn anointed_leaves_a_loss_whole() {
     assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
     assert_eq!(anointed, plain);
 }
+
+#[test]
+fn a_faith_percent_out_of_its_range_is_refused() {
+    let load = |effect: &str| {
+        let mut files = crate::content::ContentFiles::builtin();
+        files.insert(
+            "data/talents/test_vow.toml",
+            &format!(
+                "[[talent]]\nid = \"test_vow\"\nname = \"Vow\"\ntree = \"class\"\n\
+                 granted = true\ndescription = \"A vow.\"\neffects = [{effect}]\n\
+                 systems = [\"special_rooms\"]\n"
+            ),
+        );
+        Content::load(&files).is_ok()
+    };
+    assert!(
+        load("{ kind = \"prayer_price\", percent = 100 }"),
+        "the file is sound"
+    );
+    assert!(
+        load("{ kind = \"piety_gain\", percent = 1000 }"),
+        "the file is sound"
+    );
+    assert!(!load("{ kind = \"prayer_price\", percent = 0 }"));
+    assert!(!load("{ kind = \"prayer_price\", percent = 101 }"));
+    assert!(!load("{ kind = \"piety_gain\", percent = 1001 }"));
+}

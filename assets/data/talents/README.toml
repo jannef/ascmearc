@@ -279,11 +279,11 @@
 #   favour_percent { value }      shop favour, that many percent more (before the cap)
 #   pilgrim                       temple services cost half (rounded up), and a cure also mends
 #                                 a point of each damaged stat (Pious)
-#   prayer_price { percent }      an answered prayer costs that percent of its price in piety,
+#   prayer_price { percent }      an answered prayer costs that percent (1 to 100) of its price in piety,
 #                                 with the place's share, rounded up once (Ordained;
 #                                 world/faith/pray.rs); several: the lowest
 #   piety_gain { percent }        every gain in piety (deeds, kills, worship, offerings) that
-#                                 percent more, rounded down, then never past
+#                                 percent (0 to 1000) more, rounded down, then never past
 #                                 worship's cap; a loss stays whole (Anointed;
 #                                 world/faith/piety.rs `please_god`); several: summed
 #   gem_worth                     item descriptions show what each gem in them is worth
