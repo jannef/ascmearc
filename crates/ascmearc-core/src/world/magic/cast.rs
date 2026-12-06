@@ -85,6 +85,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::draw;
+use crate::talent::{MagicMods, ManaPrice};
 use crate::world::combat::fight;
 use crate::world::combat::reflect::{Shot, Turned};
 use crate::world::health::fear::Fright;
@@ -107,19 +108,24 @@ pub struct Reach {
 impl Actor {
     /// What `spell` asks of it before its talents cut the price: the cost table's price
     /// ([`crate::content::SpellRules::mana`], with its armour), then the cost hook's percent
-    /// (School focus's, [`Actor::spell_mods`]) and Archmage's, Empower's, and Brimming's
-    /// (`spell_mana_percent`), at least 1. What a cast gives [`World::spend_mana`],
-    /// which takes [`Actor::mana_cost`] (Frugal caster) off it.
-    pub fn spell_base(&self, content: &Content, spell: &SpellData) -> i32 {
+    /// (School focus's and its rank's, [`Actor::spell_mods`]) and Archmage's, Empower's, and
+    /// Brimming's (`spell_mana_percent`), at least 1: what is asked. Its full price is the
+    /// table's with its rank's percent alone (the spell's own, not a talent's or an item's),
+    /// what the cap of every cut is counted from (#3038). What a cast gives
+    /// [`World::spend_mana`], which takes [`Actor::mana_cost`] (Frugal caster) off it.
+    pub fn spell_base(&self, content: &Content, spell: &SpellData) -> ManaPrice {
         let Some(rules) = content.spell_rules() else {
-            return 1;
+            return ManaPrice::from(1);
         };
         let mods = self.talent_mods(content);
         let armour = self.spell_hindrance(content, spell);
         let price = rules.mana(spell, armour);
         let price = u16::try_from(price).unwrap_or(u16::MAX);
-        mods.magic
-            .spell_mana_with(price, self.spell_mods(content, spell).cost)
+        let rank = self.rank_mods(content, spell).cost;
+        ManaPrice {
+            full: MagicMods::default().spell_mana_with(price, rank),
+            asked: (mods.magic).spell_mana_with(price, self.spell_mods(content, spell).cost),
+        }
     }
 
     /// What `spell` costs it (the one hook): [`Actor::spell_base`] through
@@ -1211,7 +1217,7 @@ impl World {
 #[derive(Clone, Copy, Debug)]
 enum Pay {
     /// The caster's mana: what it gives [`World::spend_mana`].
-    Mana(i32),
+    Mana(ManaPrice),
     /// The scroll read from this inventory stack, which casts at these rungs.
     Scroll(usize, u8),
     /// A charge of the wand in this inventory stack, which casts at these rungs.

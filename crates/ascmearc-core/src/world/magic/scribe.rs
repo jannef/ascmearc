@@ -31,6 +31,7 @@ use crate::content::{ActionKind, ClassActive, Content, ObjectId, SpellData, Spel
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::object::{self, Stack};
+use crate::talent::ManaPrice;
 use crate::world::{Actor, Ended, Spent, World};
 use std::cell::Cell;
 
@@ -52,12 +53,13 @@ pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
 impl Actor {
     /// What writing a scroll of `spell` asks of it before Frugal caster: the spell's mana
     /// ([`Actor::spell_base`]) times its Scribe's `mana_times`; `None` without Scribe.
-    pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> Option<i32> {
-        let times = self.talent_mods(content).magic.scribe?;
-        Some(
-            self.spell_base(content, spell)
-                .saturating_mul(i32::from(times)),
-        )
+    pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> Option<ManaPrice> {
+        let times = i32::from(self.talent_mods(content).magic.scribe?);
+        let ManaPrice { full, asked } = self.spell_base(content, spell);
+        Some(ManaPrice {
+            full: full.saturating_mul(times),
+            asked: asked.saturating_mul(times),
+        })
     }
 
     /// What writing a scroll of `spell` costs it in mana: [`Actor::scribe_base`] through

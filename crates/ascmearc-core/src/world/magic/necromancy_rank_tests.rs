@@ -68,6 +68,6 @@ fn identify_grows_cheaper_and_quicker() {
         .player()
         .rank_mods(&content, identify);
     assert_eq!((mods.cost, mods.time), (-40, -50));
-    let base = |w: &World| w.state.player().spell_base(&content, identify);
+    let base = |w: &World| w.state.player().spell_base(&content, identify).asked;
     assert!(base(&at(MAX_SPELL_RANK)) < base(&at(1)));
 }

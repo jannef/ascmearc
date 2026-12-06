@@ -33,6 +33,7 @@ use crate::content::{ActionKind, Content, Rod, RodDoes, RodEffect, RodShape};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
+use crate::talent::ManaPrice;
 use crate::world::combat::fight;
 use crate::world::health::fear::{Fear, Fright};
 use crate::world::{Actor, ActorId, Spent, World};
@@ -51,12 +52,15 @@ impl Actor {
         })
     }
 
-    /// What a use of `rod` costs it before [`World::spend_mana`]'s cut: the rod's `mana` with
-    /// Channeler's (`MagicMods::rod_cost`).
-    pub fn rod_base(&self, content: &Content, rod: &Rod) -> i32 {
-        self.talent_mods(content)
-            .magic
-            .rod_cost(i32::from(rod.mana))
+    /// What a use of `rod` costs it before [`World::spend_mana`]'s cut: the rod's `mana` (its
+    /// full price, which the cap of every cut is counted from) with Channeler's
+    /// (`MagicMods::rod_cost`) asked.
+    pub fn rod_base(&self, content: &Content, rod: &Rod) -> ManaPrice {
+        let full = i32::from(rod.mana);
+        ManaPrice {
+            full,
+            asked: self.talent_mods(content).magic.rod_cost(full),
+        }
     }
 
     /// How far `effect` reaches in its hands: [`RodEffect::reach`] by its effective stats.

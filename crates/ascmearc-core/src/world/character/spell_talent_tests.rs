@@ -221,10 +221,11 @@ fn empower_and_archmage_climb_rungs_to_the_ladders_last_then_the_other_hooks_app
         ("keen_mind", Some("cold")),
     ]);
     assert_eq!(roll(&keen, "ray_of_frost"), "2d9");
-    // And the mana: Archmage half, Empower a tenth off.
+    // And the mana: Archmage half and Empower a tenth off, never more than half together
+    // (#3038).
     let def = BUILTIN.spell(sp("fireball"));
     assert_eq!(base.state.player().spell_cost(&BUILTIN, def), 26);
-    assert_eq!(both.state.player().spell_cost(&BUILTIN, def), 10);
+    assert_eq!(both.state.player().spell_cost(&BUILTIN, def), 13);
 }
 
 #[test]
