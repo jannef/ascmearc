@@ -528,7 +528,8 @@ cast path shares.
     (burst radius 3, fire, no blast). Each has its `scroll_of_<id>` at the README's numbers;
     Acid arrow, Grave spear, Slumber, and Glamour come only from scrolls. Class rows (§8; a row
     is a way to meet a spell, not part of it, Q13): witch 8 Flay, 36 Fear; druid 15 Rime; wizard
-    36 Sunfire; priest 9 Renewal, 12 Silence; bard 16 Mesmerise, 32 Bind; ranger 9 Nightsight;
+    36 Sunfire; priest 9 Renewal, 12 Silence; bard 16 Mesmerise, 32 Bind (both gone since #3135: the bard
+    starts with its race's spell alone); ranger 9 Nightsight;
     paladin 20 Unbinding, each a granted `talents/<id>.toml` of `kind = "spell"`. Rules they
     needed: `spell_def` allows a `degrees` ladder on a damage spell with an `effect.status`
     (Flay), and `World::spell_lands` lays the spell's own status at the cast's degrees
@@ -539,9 +540,8 @@ cast path shares.
     (`data/spell_glow.toml`: `cat_eyed`, `glamoured`, `renewing`, `pinned`, `frightened`,
     `silenced`, `transfixed`), so its bearer's glyph glows whatever laid it (a Trip's Pinned,
     Intimidate's Frightened too). `spell_list_tests`' class check: a full caster three to twelve spells
-    (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: Mend, Mesmerise,
-    Thunderclap, Bind, Sense the quick), of any level or kind: spells are not class-specific
-    (the spell types design's Decisions), so Thunderclap, a damage spell, is the bard's.
+    (Q13), a hybrid (bard, paladin, ranger) up to five (the bard's: one, its race's, #3135), of any
+    level or kind: spells are not class-specific (the spell types design's Decisions).
   - **Sheep** (#3037; the polymorph design §6; tests `world/health/sheep_tests.rs`): 8
     (difficulty 16), transmutation, ray hex, `auto`, verbal and somatic, range 6, Curse of
     sloth's ladders and ranks. Its status `sheeped` is a form (`form = "sheep"`,
@@ -603,7 +603,7 @@ cast path shares.
   - **Choices** (design §14, the defaults): q1, q2, q3, q5, q7 as above (interrupted study
     keeps the grimoire, #1260 (used up since #1742 by a read that teaches, or by chance on a failure); Dexterity aims; no talent lifts a cap (there is none); `force` and `necrotic` stay; Scroll savant
     never keeps a studied scroll); q4: the guaranteed lists as §8, the paladin's and ranger's boons Blessing and Willow's sway at 6, the bard's Mend and
-    Blessing; q6: the mishap table unchanged. Sleep has no level limit (the design's "creatures
+    Blessing (since #3135 the bard has one spell by race instead, below); q6: the mishap table unchanged. Sleep has no level limit (the design's "creatures
     of low level"): it slows rather than stops, so any creature may be caught.
 - **Presentation**: `own_spell_cost(spell)` and
   `own_spell_reach(spell)` (the menu's mana and the description's reach, the aiming mode's
@@ -910,7 +910,11 @@ cast path shares.
   `school_dice` for the spell's school, beside Evocation), and nothing after level 1 (the wizard design §4,
   #3112: Empower, Arcane mastery, and Archmage are gone, and Blink, Shatter, Arcane bolt, Chain
   lightning, and Sunfire are spells it learns as anyone does); its bonus talents from Scholar and
-  Spellcraft. Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler
+  Spellcraft. The bard's one spell is by race too (at 1, the raced rows of
+  `classes/02-bard.toml`, #3135; the bard design §4: Phantasm, Mesmerise, Evil eye, or Blessing),
+  with `school_dice` at its Spellcraft dice (`2d4+4`) for that spell's school alone: no other
+  school and no Evocation, no Mend, and no later spell rows (Thunderclap, Bind, and Sense the
+  quick lost their talents; the spells stay in grimoires, scrolls, and creatures). Frugal caster names `spells` beside `mana`; Scroll savant (#775) is `scrolls` only. Wand mastery is in #398's wands; Channeler
   (`rod_cost_percent`, level 5) is in #399's rods.
 - **Balance** (#401; design §12, run against the data on 2026-10-27; `cargo dev-cli dump
   --character human,male,CLASS --actions "xp:N levelup:auto" --format json`, N the human
@@ -1208,7 +1212,7 @@ Ten spells with one rule each (#1001; the design `docs/design/spell-types-and-ne
 entries 4, 6, 11, 18, 21, 31, 32, 33, 35, 36; §8 for their class rows and scrolls). Every one has
 its scroll (`objects/scroll_of_<id>.toml`) and a class row (`talents/<id>.toml`, granted: wizard 6
 Blink, 9 Shatter; priest 18 Rebuke, 24 Benison; druid 9 Bramble, 20 Gale, 30 Cloudburst; witch 24
-Leech; bard 25 Thunderclap, 40 Sense the quick). The rules live in `world/magic/spell_rule.rs`, each
+Leech; bard 25 Thunderclap, 40 Sense the quick, gone since #3135). The rules live in `world/magic/spell_rule.rs`, each
 behind one line of `cast.rs`; the fields in `[spell.effect]` (`spell_def::effect`, which now takes
 the shape too and refuses each field off its kind and shape).
 
@@ -1312,7 +1316,7 @@ the shape too and refuses each field off its kind and shape).
 - **Shatter**: data only on force's rules, with the `shatter` burst effect (`data/effects.toml`:
   white and brief); Thunderclap's look too.
 - **The class test** (`spell_list_tests.rs`): a full caster's book is three to twelve spells (Q13),
-  and a hybrid has at most four (the bard's Mend, Thunderclap, Sense the quick); it has no
+  and a hybrid has at most five (the bard's one spell by race, #3135); it has no
   "low boons" clause, as a class row is not what a spell is.
 - **Determinism**: Blink's one draw, Benison's one roll, Leech's none (its strike's); the rest draw
   nothing. **Saves**: `weather::Override` gains `since` (when it was given), read by `Override::at`

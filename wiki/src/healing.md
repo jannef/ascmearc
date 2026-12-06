@@ -18,7 +18,7 @@ and disease is in the second section.
   [harm instead](spell-rules.md#healing-harms-the-undead).
 - **Pray.** A [priest](class-priest.md)'s prayer mends [wounds](prayer.md#prayer-wounds) (see
   [Prayer](prayer.md)), and a [paladin](class-paladin.md)'s
-  [Lay on hands](abilities.md#ability-lay-on-hands) heals with zeal.
+  [Lay on hands](abilities.md#ability-lay-on-hands) heals with all the mana held.
 - **Catch your breath.** The [Vigour](abilities.md#ability-vigour) talent gives hit
   points back at once.
 - **Find a place that heals.** A [healing spring](altars-forges-springs.md#healing-springs) may

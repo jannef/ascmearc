@@ -370,8 +370,8 @@ cases! {
         keys: Some("a j"),
         ..BASE
     },
-    // A paladin of some level: the Class group, Lay on hands refused and greyed out short of
-    // zeal (it costs six; the pool was granted at five), Smite ready (three).
+    // A paladin of some level: the Class group, Lay on hands used (all the mana held spent), so
+    // refused and greyed out with none left, as Consecrate and the spells are.
     abilities_menu_class: Case {
         name: "abilities-menu-class",
         character: Some("human,male,paladin"),

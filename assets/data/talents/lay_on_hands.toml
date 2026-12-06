@@ -3,8 +3,7 @@ id = "lay_on_hands"
 name = "Lay on hands"
 tree = "class"
 granted = true
-description = "Your touch heals (an ability, paid in zeal): hit points back by how seasoned you are."
-effects = [{ kind = "lay_on_hands", per_level = 2 }]
-resource = { id = "zeal", cost = 6 }
-systems = ["hit_points", "resources"]
+description = "Your touch heals (an ability): it spends all the mana you hold, and gives back two hit points for each."
+effects = [{ kind = "lay_on_hands", heal_per_mana = 2, shield_seconds = 60 }]
+systems = ["hit_points", "mana"]
 side = "good"

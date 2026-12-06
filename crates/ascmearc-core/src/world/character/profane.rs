@@ -74,7 +74,7 @@ impl World {
             }
         }
         self.player_did(Deed::EatProfane);
-        // The band crossed (and a paladin's zeal), said now, before the hunger news: the meal
+        // The band crossed, said now, before the hunger news: the meal
         // ends after the last turn's perception.
         self.say_news();
     }

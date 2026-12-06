@@ -60,7 +60,7 @@ the packs of those on it, with its stage; `--state`: the raw `died`); food never
 to the player by default (#196 for later reveals), except in words to a trained eye
 (#1031): `Effect::Freshness` on Appraise and Survival, summed, a percent chance per hour and food
 (`world/health/freshness.rs::judged`, a pure function of the seed, the player, the food, and the hour, its own stream
-`freshness/<object>/<made>/<hour>`, so no keyed draw is made and looking is read-only), plus 25 points
+`freshness/<object id>/<made>/<hour>`, so no keyed draw is made and looking is read-only), plus 25 points
 once rotten, at most 95 (`[freshness]` in `data/hunger.toml`); `PerceptionView::judge` gives `fresh`/`old`/`rotten` (gone food as rotten) for
 the eat list's marks and look mode's pile (visible cells only); eating food so told reports `Use::Judged`
 (Appraise, 10 %; `World::train_judged`). Tests: `world/health/freshness_tests.rs`. Joining stacks keep the oldest

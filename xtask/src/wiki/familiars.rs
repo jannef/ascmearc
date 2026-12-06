@@ -149,6 +149,7 @@ pub(super) fn rules(content: &Content) -> String {
                 r.rung_grade, r.graded_rungs
             ),
         ),
+        ("The top rung", top_rung(content, r)),
         (
             "Names",
             format!("one of {}: {}", r.names.len(), r.names.join(", ")),
@@ -159,4 +160,25 @@ pub(super) fn rules(content: &Content) -> String {
         let _ = writeln!(out, "| {name} | {text} |");
     }
     out
+}
+
+/// The top rung's row: the template a familiar called above the graded rungs takes, by its
+/// caster's lean, linked to its row on the races page.
+fn top_rung(content: &Content, r: &ascmearc_core::content::FamiliarRules) -> String {
+    let template = |id: &Option<String>| {
+        let def = (id.as_deref())
+            .and_then(|id| content.talents().id(id))
+            .map(|t| content.talents().get(t));
+        def.map_or("none".to_string(), |d| {
+            format!("[{}](races.md#talent-{})", d.name, d.id.replace('_', "-"))
+        })
+    };
+    format!(
+        "called at rung {} or higher, it takes the template {} if you are good (an alignment \
+         score of 1 or more), {} if you are evil (-1 or less), and none at exactly 0; a body the \
+         template does not fit, such as a fiend's, takes none",
+        r.graded_rungs + 1,
+        template(&r.templates.good),
+        template(&r.templates.evil),
+    )
 }

@@ -23,8 +23,6 @@ use crate::alignment::Alignment;
 use crate::content::{
     Content, CreatureId, Dialogue, DialogueLine, Face, QuestDef, Shifts, Shops, Stance, data_line,
 };
-use crate::lang::Msg;
-use crate::msg;
 use crate::world::{Actor, ActorId, World};
 
 /// What moved a score: the one vocabulary of deeds (`crate::piety`), read by alignment's
@@ -107,24 +105,6 @@ impl World {
         }
         if let Some(line) = news.filter(|_| actor == self.state.player) {
             self.notes.push(line);
-        }
-        if shifted.value() < score.value() && actor == self.state.player {
-            self.sin_empties_zeal();
-        }
-    }
-
-    /// A deed of the player's moved them toward evil: the pool `data/rules/smite.toml` names
-    /// (Zeal), if they hold any of it, is emptied, and they are told. It bars
-    /// nothing: the pool fills again.
-    fn sin_empties_zeal(&mut self) {
-        let Some(pool) = self.content.smite().and_then(|rules| rules.sin_empties) else {
-            return;
-        };
-        let held = self.player_mut().resources.get_mut(pool);
-        if let Some(held) = held.filter(|p| p.value > 0) {
-            held.value = 0;
-            let name = self.content.resource_phrase(pool);
-            (self.notes).push(Msg::new(msg::character::DESERTS_YOU).role("name", name));
         }
     }
 

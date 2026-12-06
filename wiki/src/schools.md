@@ -64,6 +64,10 @@ Each casting class starts with the schools it is made for, with the same dice as
 [Which skills you start with](skills.md#which-skills-you-start-with). Other classes start with
 none.
 
+The [wizard](class-wizard.md#levels) and the [bard](class-bard.md#levels) are different: each starts
+with the school of its first spell, which its race decides. A bard has that one school and no
+other.
+
 ## The Magic page
 
 The **Magic page** is page `5` of the [info pages](the-screen.md#info-pages), between the

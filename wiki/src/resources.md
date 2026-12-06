@@ -32,10 +32,9 @@ Each class's own pool has a page of its own, beside its class:
 
 - [Rage](rage.md): the [berserker](class-berserker.md)'s fury, from the Rage ability.
 - [Inspiration](inspiration.md): for the Inspire song, held by whoever can sing it.
-- [Zeal](zeal.md): the [paladin](class-paladin.md)'s, for smites and laying on hands.
 
 Stamina is no one class's: every character holds it. The [ascetic](class-ascetic.md)'s tricks
-are paid in it too.
+and [Smite](piety.md#talent-smite) are paid in it too.
 
 ## Stamina
 

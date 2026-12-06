@@ -624,6 +624,17 @@ pub(crate) fn chunked_run(loaded: &[crate::chunk::Chunk], at: crate::geom::Pos) 
     put_on(chunked_world(loaded), at)
 }
 
+/// [`chunked_run_of`] made at the run's moment ([`chunked_world_made`]), with no anchor: a test
+/// that plays turns there.
+pub(crate) fn chunked_run_now(
+    places: &[(crate::chunk::Chunk, &str)],
+    at: crate::geom::Pos,
+) -> World {
+    let world = world("showcase");
+    let level = chunked_world_made(places, world.state().time);
+    put_in(world, level, at)
+}
+
 /// [`chunked_run`] on [`chunked_world_of`]'s level: each chunk made under the place given.
 pub(crate) fn chunked_run_of(
     places: &[(crate::chunk::Chunk, &str)],
@@ -645,11 +656,14 @@ pub(crate) fn on_chunked_world(mut level: crate::world::LevelState, at: crate::g
 /// The showcase's run with `level` current, its actors indexed by chunk, and the player on it at
 /// `at`.
 fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
-    let mut world = world("showcase");
+    put_in(world("showcase"), level, at)
+}
+
+/// [`put_on`] in `world`.
+fn put_in(mut world: World, level: crate::world::LevelState, at: crate::geom::Pos) -> World {
     let id = level.record.id.clone();
     let state = world.state_mut();
-    state.levels.insert(id.clone(), level);
-    state.actors.chunk_level(&id);
+    state.insert_level(level);
     let me = state.player;
     state.actors.set_level(me, &id);
     state.actors.set_pos(me, at);

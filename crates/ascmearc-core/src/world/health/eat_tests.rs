@@ -581,17 +581,6 @@ fn the_profane_deed_counts_in_full_against_the_lean_and_less_with_it() {
 }
 
 #[test]
-fn a_paladins_zeal_deserts_them_at_the_meal() {
-    let mut w = eater("pantry", "human,male,paladin", 500);
-    let zeal = w.content().resource_id("zeal").expect("zeal");
-    w.player_mut().resources.set(zeal, 4);
-    eat(&mut w, "gnaegan", 0);
-    let held = w.state.player().resources.get(zeal).map(|p| p.value);
-    assert_eq!(held, Some(0));
-    assert!(said(&w, "Your zeal deserts you."));
-}
-
-#[test]
 fn the_loader_ties_a_profane_corpse_together() {
     let gnaegan = "gives = \"rat_kings_court\", profane = { rolls = 1, tiers = { lesser = 100 } }";
     let refused = |to: &str, says: &str| {

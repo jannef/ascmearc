@@ -1382,6 +1382,14 @@ impl Ability {
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
                     .or_else(|| still(actor, content, active))
                     .or_else(|| wrath_short(actor, content, active))
+                    .or_else(|| {
+                        // Lay on hands spends all the mana held: none is too little.
+                        (active == ClassActive::LayOnHands).then(|| {
+                            (actor.effects.blocking(content, ActionKind::Cast))
+                                .map(Unavailable::While)
+                                .or((actor.mana < 1).then_some(Unavailable::NoMana))
+                        })?
+                    })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
@@ -1509,8 +1517,8 @@ pub(crate) fn class_cooldown(
             .flat_map(|s| [Some(s), content.status(s).follows])
             .flatten()
             .collect(),
-        // The ascetic's tricks cost
-        // stamina, and Smite and Lay on hands Zeal instead
+        // The ascetic's tricks and Smite cost
+        // stamina, and Lay on hands all the mana held instead
         // (their talents' `resource`, [`short_of`]), as War cry Rage.
         ClassActive::LayOnHands
         | ClassActive::Smite

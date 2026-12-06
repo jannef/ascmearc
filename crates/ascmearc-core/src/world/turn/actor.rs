@@ -446,16 +446,24 @@ impl Actor {
     }
 
     /// The eyes it sees with: `base` (its type's profile, or the player's),
-    /// with what a unique item it wears gives (Vision) and what its status effects lend (a
-    /// potion's Owl-eyed), each where it is better: the lower threshold, the
-    /// farther darkvision, ultraviolet if any sees it. Its id and name stay the base's.
+    /// with what a unique item it wears gives (Vision), what its status effects lend (a
+    /// potion's Owl-eyed), and a `vision` talent's (a template's: a celestial familiar's
+    /// darkvision; the player's base already is it), each where it is better: the lower
+    /// threshold, the farther darkvision, ultraviolet if any sees it. Its id and name stay the
+    /// base's.
     pub fn eyes<'c>(
         &self,
         content: &'c Content,
         base: &'c VisionProfile,
     ) -> Cow<'c, VisionProfile> {
         let lent = (self.effects.iter()).filter_map(|e| content.status(e.status).vision);
-        let mut eyes = self.worn_vision(content).into_iter().chain(lent).peekable();
+        let talent = (!self.talents.is_empty())
+            .then(|| self.talent_mods(content).senses.vision)
+            .flatten();
+        let mut eyes = (self.worn_vision(content).into_iter())
+            .chain(lent)
+            .chain(talent)
+            .peekable();
         if eyes.peek().is_none() {
             return Cow::Borrowed(base);
         }

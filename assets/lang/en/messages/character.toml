@@ -58,8 +58,6 @@ clean_warmth ="A clean warmth runs through your blood."
 craving_takes = "The craving takes {talent:bare} from you."
 # `who`: the creature that struck the player.
 cut_by_barbs = "{who:The} {who:is} cut by your barbs."
-# `name`: the pool the deed emptied ("zeal").
-deserts_you = "Your {name:bare} deserts you."
 does_not_meet_gaze = "{who:The} {who:does} not meet your gaze."
 # Drops in a stat (`stat_deeds.rs`, said at a stat check).
 drop_dexterity = "You feel clumsier."

@@ -25,6 +25,14 @@ nose = 6
 rung_grade = 2
 graded_rungs = 2
 
+# The template a familiar called at a rung above the graded ones takes (`World::bestow`;
+# templates/), by its caster's lean (`Actor::leans`): `good` for a score of 1 or more, `evil` for
+# -1 or less, none at exactly 0 or without a score. A template's own `needs` still holds: a body
+# it does not fit (a fiend's, a rat's) takes none.
+[template]
+good = "celestial"
+evil = "infernal"
+
 # The familiar spells' tiers, tier 1 first (`effect = { familiar = { tier = N } }` of a spell;
 # `world/magic/familiar_spell.rs`): what a cast of a tier calls when the familiar its caster
 # remembers is of another tier, or none, from its lists by race (`[tier.by_race]`) or its one

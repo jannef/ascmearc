@@ -21,7 +21,7 @@ grudges = { by = "n.number", one = "Se kantaa {who:all} kaunaa yhdestä iskusta.
 # A craft refused on a unique: Temper, Whittle, setting a gem in it, taking it apart.
 no_craft = { text = "Se on ainutlaatuinen: mikään taitosi ei muuta sitä.", of = "749215" }
 
-# An Oath pays what its wielder's zeal is short in hit points (the Oath, #2117).
+# An Oath pays what its wielder's stamina is short in hit points (the Oath, #2117).
 oath_paid = { text = "Maksat loput valastasi verelläsi.", of = "0a11e0" }
 # A Tally's debt (Wergild, #2109).
 owed_a_fortune = { text = "Sille ollaan velkaa omaisuus.", of = "4c2744" }

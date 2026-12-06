@@ -130,3 +130,40 @@ fn a_familiars_lift_outlasts_its_masters_levels() {
         "grown by its master's level, it keeps its rung's lift"
     );
 }
+
+/// The templates the familiar holds that `spell` brings a witch of alignment score `lean` at the
+/// top rung (Presence 30, above the graded rungs).
+fn top_rung_templates(spell: &str, lean: i32) -> Vec<String> {
+    let mut w = witch_of_presence(30);
+    learn(&mut w, spell);
+    w.player_mut().alignment = Some(crate::alignment::Score::new(lean));
+    run(&mut w, &format!("use:{spell}"));
+    let id = w.familiar().expect("a familiar");
+    let content = w.content().clone();
+    (w.state.actors[&id].boons.iter())
+        .filter(|b| {
+            (content.talents().id(&b.id)).is_some_and(|t| content.templates().template(t).is_some())
+        })
+        .map(|b| b.id.clone())
+        .collect()
+}
+
+#[test]
+fn top_rung_familiar_of_a_good_caster_is_celestial() {
+    assert_eq!(top_rung_templates("call_familiar", 100), ["celestial"]);
+}
+
+#[test]
+fn top_rung_familiar_of_an_evil_caster_is_infernal() {
+    assert_eq!(top_rung_templates("call_familiar", -100), ["infernal"]);
+}
+
+#[test]
+fn top_rung_familiar_of_a_caster_at_zero_has_none() {
+    assert!(top_rung_templates("call_familiar", 0).is_empty());
+}
+
+#[test]
+fn a_fiend_familiar_takes_no_template() {
+    assert!(top_rung_templates("call_fiend_familiar", 100).is_empty());
+}

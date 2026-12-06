@@ -2,6 +2,7 @@
 
 pub(in crate::world) mod actor;
 pub(in crate::world) mod actors;
+mod anchor;
 mod dev;
 mod eyes;
 pub(in crate::world) mod focus;
@@ -20,6 +21,7 @@ pub(in crate::world) mod stride;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
+        mod anchor_tests;
         mod cost_tests;
         mod crowd_tests;
         mod focus_tests;

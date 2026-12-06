@@ -132,7 +132,7 @@ message = { text = "Isku raukeaa tyhjiin rengaspaitaasi vasten.", of = "5a42d8" 
 
 [oath]
 lore = { text = "Kerran vannottu. Siitä asti pidetty, maksoi mitä maksoi.", of = "038086" }
-phrase = { text = "Sen kantaja voi maksaa verellään puuttuvan intonsa, ja sen iskut sytyttävät intoa kaksin verroin.", of = "1e9a8b" }
+phrase = { text = "Sen kantaja voi maksaa verellään puuttuvan puhtinsa, ja sen iskut antavat puhtia takaisin.", of = "a60326" }
 
 [onraes]
 lore = { text = "Rivi piti. Hän ei.", of = "9806da" }

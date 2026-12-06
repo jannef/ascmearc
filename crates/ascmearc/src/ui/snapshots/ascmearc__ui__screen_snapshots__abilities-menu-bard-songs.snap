@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (hag).
- You spend┌─ Abilities ─────────────────────────────────────────────────────── Page 2/2 ─┐
-          │                                                                              │
-          │ Skills                                                                       │
-          │ > a  Intimidate          at a place you see                                  │
-          │   b  Jewelcraft…                                                             │
-          │   c  Metalcraft…                                                             │
-          │   d  Inspire             not enough inspiration                              │
-          │   e  Lullaby             you have too little mana                            │
-          │   f  Pick lock           no lock beside you                                  │
-          │   g  Steal               no one beside you to rob                            │
-          │   h  Forage              not usable here                                     │
-          │   i  Woodcraft…                                                              │
-          │   j  Rig a trap          a trap beside you                                   │
-          │   k  Scribe              a scroll of a spell you know                        │
-          │   l  Salvage             on something you carry                              │
-          │   m  Make do and mend    nothing to mend                                     │
-          │   n  Field forge         in a direction                                      │
-          │ Weapon skills                                                                │
-          │   o  Shield bash         you hold no shield                                  │
-          │                                                                              │
-          │                                                                              │
-          │ Threaten a foe you see nearby: unless it keeps its nerve, it flees from you  │
-          │ a moment, longer the better you intimidate.                                  │
-          │                                                                              │
-          │                                                                              │
-          │                                                                              │
-          │ a-o or Enter use   > < page   Esc close                                      │
-          └──────────────────────────────────────────────────────────────────────────────┘
+ You spend 206 mana ┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
+                    │                                                          │
+                    │ Skills                                                   │
+                    │ > a  Metalcraft…                                         │
+                    │   b  Inspire            not enough inspiration           │
+                    │   c  Lullaby            you have too little mana         │
+                    │   d  Pick lock          no lock beside you               │
+                    │   e  Steal              no one beside you to rob         │
+                    │   f  Forage             not usable here                  │
+                    │   g  Woodcraft…                                          │
+                    │   h  Rig a trap         a trap beside you                │
+                    │   i  Scribe             a scroll of a spell you know     │
+                    │   j  Salvage            on something you carry           │
+                    │   k  Make do and mend   nothing to mend                  │
+                    │   l  Field forge        in a direction                   │
+                    │ Weapon skills                                            │
+                    │   m  Shield bash        you hold no shield               │
+                    │                                                          │
+                    │                                                          │
+                    │ Your recipes as a smith.                                 │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │ a-m or Enter use   > < page   Esc close                  │
+                    └──────────────────────────────────────────────────────────┘

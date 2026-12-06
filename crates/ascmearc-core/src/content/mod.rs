@@ -387,7 +387,7 @@ pub use experience::{
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
-pub use familiar::{FamiliarPowers, FamiliarRules};
+pub use familiar::{FamiliarPowers, FamiliarRules, FamiliarTemplates};
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;

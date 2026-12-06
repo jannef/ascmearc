@@ -6,7 +6,7 @@
 # lowercase inside a sentence as `messages/describe.toml` writes them (suojaus +1, väistö,
 # kimmotus, torjunta, a skill's or a stat's word); another talent is named by its
 # `lexicon/talent.toml` name, capitalized ("Halkaisu-kyvyn"). "(a spell, paid in mana)" is
-# "(loitsu, maksaa manaa)", "(an ability, paid in zeal)" "(kyky, maksaa intoa)", a cantrip
+# "(loitsu, maksaa manaa)", "(an ability, paid in stamina)" "(kyky, maksaa puhtia)", a cantrip
 # "pikkuloitsu", a smite "rankaisu". Months: hämäräkuu (Darkening), sulakuu (Thawmonth),
 # kylvökuu (Seedtide), lehtikuu (Greenleaf), suvikuu (Highsun), hehkukuu (Emberheat),
 # korjuukuu (Harvestide), ruskakuu (Leaffall), usvakuu (Mistmoon).
@@ -89,9 +89,6 @@ description = { text = "Työhön tehdyt kädet lyövät lujaa: teet enemmän vah
 [bile_spitting]
 description = { text = "Toinen, happamampi maha: voit sylkeä polttavaa sappea lyhyen matkan, mutta nälkä tulee aiemmin.", of = "1e8295" }
 
-[bind]
-description = { text = "Sido lähellä näkemäsi vihollinen paikalleen (loitsu, maksaa manaa): se ei pääse astumaan muutamaan toimeen, vaikka voi yhä lyödä.", of = "d117ac" }
-
 [blaze]
 description = { text = "Sinusta leimahtaa liekkejä, jotka polttavat kaikkia vierelläsi seisovia; sen jälkeen olet pitkään loppuun palanut. Tulen kaudella, suvikuusta hehkukuuhun, liekit palavat kuumemmin.", of = "ffb6a9" }
 
@@ -161,6 +158,9 @@ description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, v
 
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
+
+[celestial]
+description = { text = "Taivaan koskettama: se näkee pimeässä, ja happo, kylmä ja salama vahingoittavat sitä vähemmän.", of = "abae1e" }
 
 [champion]
 description = { text = "Kriittiset iskusi lähitaisteluaseilla iskevät vielä kovempaa.", of = "3e1d35" }
@@ -546,6 +546,9 @@ description = { text = "Tiedät, missä valitsemasi ase tekee eniten tuhoa, ja l
 [improved_sneak_attack]
 description = { text = "Iskusi pahaa-aavistamattomaan viholliseen uppoavat vielä syvemmälle.", of = "4e7425" }
 
+[infernal]
+description = { text = "Helvetin koskettama: se näkee pimeässä, ja kylmä ja tuli vahingoittavat sitä vähemmän.", of = "d0aa1e" }
+
 [inner_calm]
 description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nopeammin.", of = "04524c" }
 
@@ -602,7 +605,7 @@ description = { text = "Suvullasi on maata, ja vuokrat juoksevat: apuraha, jonka
 description = { text = "Ruumiisi pitää kiinni siitä, mitä juoma sille antaa: sinua vahvistavat tai silmiäsi terävöittävät juomat kestävät puolitoista kertaa niin kauan.", of = "e33d24" }
 
 [lay_on_hands]
-description = { text = "Kosketuksesi parantaa (kyky, maksaa intoa): osumapisteitä takaisin sen mukaan, kuinka kokenut olet.", of = "9bc596" }
+description = { text = "Kosketuksesi parantaa (kyky): se kuluttaa kaiken manasi ja antaa jokaisesta pisteestä kaksi osumapistettä takaisin.", of = "224b95" }
 
 [lead_footed]
 description = { text = "Raskaat jalat: askeleesi kuuluvat kovempaa.", of = "a8e74c" }
@@ -946,9 +949,6 @@ description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaks
 description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä kerran.", of = "a15934" }
 
 
-[sense_the_quick]
-description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): niiden sydämenlyönnit, suunnilleen paikannettuina.", of = "e018a3" }
-
 [serpent_stance]
 description = { text = "Osaat käärmeasennon, kiertyneen ja tarkan: iskusi osuvat useammin mutta hieman kevyemmin. Sitä taistellaan paljain käsin, ja siinä opit käärmetaistelun.", of = "fb8914" }
 
@@ -1004,7 +1004,7 @@ description = { text = "Hidas veri: haavasi umpeutuvat hitaasti, ja olet hitaamp
 description = { text = "Isojen on vaikea osua: väistö +1 itseäsi suurempia olentoja vastaan.", of = "5a9fc9" }
 
 [smite]
-description = { text = "Pyhän vihan isku yhteen suuntaan (kyky, maksaa intoa): sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän kasvat, ja vielä kovempi epäpyhiä vastaan. Intosi kasvaa, kun annat ja otat iskuja.", of = "5193c3" }
+description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän kasvat, ja vielä kovempi epäpyhiä vastaan.", of = "e3f63b" }
 
 [smith]
 description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }
@@ -1135,9 +1135,6 @@ description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hi
 
 [thunder_throated]
 description = { text = "Myrsky rinnassasi: voit puhaltaa pitkän salamanräsähdyksen, ja salama vaivaa sinua vähemmän.", of = "55eec9" }
-
-[thunderclap]
-description = { text = "Ukkosen jyrähdys ympärilläsi (maksaa manaa): kaikki vierelläsi horjuvat, sinä myös, ja koko taso kuulee sen.", of = "296dbf" }
 
 [tidal]
 description = { text = "Henkesi voima palaa kuin vuorovesi: mana palaa sinulle nopeammin.", of = "338f52" }

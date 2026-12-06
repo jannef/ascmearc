@@ -39,7 +39,8 @@ schools, one step lower (`2d6+10` → `2d4+4` → `2d4`) for the rest; no `affin
 loader refuses; the wizard's two schools by its raced row and `school_dice`, #3113: the school
 of its race's spell by `ClassDef::school`, rolled from the stream `character/school/<spec>`
 after the skill choice and added to the class's `skills`, so its Evocation is rolled twice when
-its spell is Evocation; a level-up roll on that school counts as one of the class's skills),
+its spell is Evocation; the bard's one school the same way, #3135, its `school_dice` its
+Spellcraft dice `2d4+4` and no school in its `skills`; a level-up roll on that school counts as one of the class's skills),
 and the level table's
 `abilities` (`docs/dev/progression.md` "Class tables"; level 1's are given
 in `start_run`); no `hp`, `mana`, `experience`, `rolls`, or `bonus_talents`, which the loader
