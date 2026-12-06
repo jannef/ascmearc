@@ -281,7 +281,7 @@ const UNIQUES: &[Written] = &[
         &[
             ("fleet", 10),
             ("hardened", 2),
-            ("of_steadiness", 4),
+            ("tireless", 4),
             ("of_the_ox", 4),
         ],
     ),

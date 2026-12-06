@@ -876,7 +876,7 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
     let max = |id: &str| mods.resource(Effect::ResourceMax, pool(id));
     assert_eq!(max("stamina"), 5, "two Tireless rings add");
     assert_eq!(max("rage"), 4);
-    assert_eq!(max("focus"), 0);
+    assert_eq!(max("inspiration"), 0);
     assert_eq!(mods.resource(Effect::ResourceRate, pool("stamina")), 0);
     assert_eq!(mods.get(Effect::ResourceMax), 0, "only by a pool");
     assert_eq!(mods.get(Effect::ManaCost), 5);
