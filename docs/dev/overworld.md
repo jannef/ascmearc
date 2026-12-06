@@ -59,7 +59,8 @@ inside a region; a test checks).
 
 Local areas are generated in `mapgen/local/`, each land by its table in `assets/data/lands.toml`
 (`content/lands.rs`, `Content::lands`, #2686): its `generator = { kind = ... }` (which of
-`cover.rs`'s functions grows it), its `levels` of the world fields (canopy, age, height, wetness),
+`cover.rs`'s functions grows it, or `woods` for forest and dense forest, with its numbers,
+below), its `levels` of the world fields (canopy, age, height, wetness),
 its `springs` per thousand cells (#2699), its chances of a pond and ruins, its
 deer, its wild beast (`beast = { creature, count }`: a forest's boar, a dense forest's lynx, the
 hills' badger, none or one, grazed as the deer after them so the land and herd are unchanged), and
@@ -96,7 +97,23 @@ every other rim cell `Rim` and `Land::set` leaves the whole rim alone, so only t
 an edge, and the join and trails never reach it), `water.rs` (river and lake
 bands, ponds, streams, winding courses; a lake's still water more than 3 columns in is `deep_water` where all eight neighbours are still water, so never on the map's edge and the shore stays wadeable; ponds, rivers and streams have none; #1020; `water::streams` lays each stream port's stream, its rim cells and a stub three cells straight in, winding to a meeting place in the middle half, as wide as at its port, `shallow_water` laid `Fixed` and never over a band, so a stream never blocks a way and a road over it is a bridge; a spring rises at the meeting place, and a stream with nowhere lower ends there in a pond of still water), `fall.rs` (the **fall** router, #2699, #2781, design §7.4: water runs downhill; every overworld cell carrying water has an integer elevation, water 0, a land cell in its land's `elevation` range, its place there a slope summed along its breadth-first way over the land to the water (20 to 104 thousandths of the range per square, by the world `elevation` field, octaves of 6 and 3 squares, at its square's middle; a cell the way never reaches at the top), so the land rises smoothly away from the water and only a lower land walled in by a higher one makes a hollow, a mountain or the volcano the `[mountains]` elevation plus `rise` per step into its range, so above every land; land, roads, and mountains carry water, not locations, bridges, fords, or the pass; a priority flood from the water, lowest first, ties by an `rng::lattice` hash, reaches each cell from its lowest neighbour, its water level the higher of its elevation and that neighbour's level (a dip filled to where it spills; a square whose level stands above its elevation, carrying a stream, gets `pond` with its stream out as well, so the stream runs through standing water and is never seen to climb); a cell's down is that neighbour, so no stream ever runs to a higher level, except from land into a mountain, which is none: a valley walled in by mountains ends its streams in a pond, as does a cell the flood never reaches; so mountain water comes down onto the land and never goes back up; made again for every square since generation keeps no cache; a spring where a hash of the cell is under its land's `springs`, a road cell's land the one it is made as; a stream's width on an edge is the springs above it, one to three; a swamp ends every stream that reaches it, and a cell with nowhere lower ends it in a pond; `Fall::at` gives a square its streams in and out, its spring, and its pond), `road.rs`, `cover.rs` (one function per generator kind on the fields: pools and crags, then the land's
 patches of ground cover from world fields, its woods clumped by a fine world field with a hashed
-jitter, then its own scattered trees, bushes, and boulders, and trails, inside the rim only), and
+jitter, then its own scattered trees, bushes, and boulders, inside the rim only), `woods.rs` (the
+`woods` kind, forest and dense forest, #2701, design §6.1: clearings where the canopy is under the
+level, grassy away from the woods' edge; the stand by the age field against the level, young
+above it, middle up to 150 below, old further: a young thicket of bushes (70 % by a hash) and a few
+pines six apart, a middle stand of leafy trees three apart and bushes (20 %), an old stand of
+leafy trees four (five where 250 below) apart on bare floor with bluebells; ground cover, bushes,
+and the rim's trees (a hash against 1393 / gap² per thousand) are field passes; inside the rim
+the trees go by spacing, `cover::scatter`'s rule with the stand's gap, the woods' cells in a
+shuffled order; then one to three boulders; then the **trails**: attractors (the glade, the cell
+inside each way port, a bank of each piece of water nearest the middle, and the middles of the
+largest clearings of 24 cells or more, at most the land's `clearings` per 80 × 40 cells), a
+spanning tree grown from the glade by `connect::cheapest_path` from the trails so far to the
+nearest attractor left, over a cost grid (open ground and old stand 1, middle 2, young 3, a bush
+4 more, a tree 6 more, a boulder 10 more, water 12, never the rim, a crag, or what is laid and
+cannot be walked), each cleared one cell wide to the ground and claimed `Clear`; then up to the
+land's `loops` more, each between the two attractors whose walk along the trails most exceeds
+the straight way between them, if by 40 % of the longest walk along them), and
 `reach.rs` (trails; `close_corners`, which closes a corner nothing could join; joining
 pockets, a pocket on the rim always joined rather than grown over; validation, which asks for a
 walkable rim cell, joined to the start and so to every arrival; **the last attempt cannot fail**
