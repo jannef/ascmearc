@@ -74,6 +74,16 @@ impl Content {
                     )));
                 }
             };
+            if !(0.0..=super::terrain::MAX_TINT).contains(&spec.tint) {
+                return Err(ContentError::new(
+                    file,
+                    format!(
+                        "terrain `{}`: `tint` must be between 0 and {}",
+                        spec.id,
+                        super::terrain::MAX_TINT
+                    ),
+                ));
+            }
             let particles = check_effects(
                 file,
                 "terrain",
@@ -92,6 +102,7 @@ impl Content {
                 noun: spec.noun,
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
+                tint: spec.tint,
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
                 ground: resolve(file, &spec.ground)?,

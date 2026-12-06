@@ -3,28 +3,28 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (construct).
- Your thoughts run keen and clear.
-               ┌─ Abilities ───────────────────────────────────────────────────────┐
+ Your thoughts ┌─ Abilities ───────────────────────────────────────────────────────┐
                │                                                                   │
                │ Class                                                             │
                │   a  Knock             no lock beside you                         │
-               │   b  Scribe            a scroll of a spell you know               │
                │ Faith                                                             │
-               │   c  Pray              you have no god yet                        │
+               │   b  Pray              you have no god yet                        │
                │ Spells                                                            │
-               │   d  Burning hands VS  4d4 fire, burns one in four, 6 mana, aimed │
-               │ > e  Ray of frost VS   2d8 cold, numbs, 4 mana, aimed             │
-               │   f  Glamour VS        8 mana                                     │
+               │   c  Burning hands VS  4d4 fire, burns one in four, 6 mana, aimed │
+               │ > d  Ray of frost VS   2d8 cold, numbs, 4 mana, aimed             │
+               │   e  Glamour VS        8 mana                                     │
                │ Skills                                                            │
-               │   g  Decipher          no unknown scroll                          │
-               │   h  Heal              nothing to treat                           │
-               │   i  Jewelcraft…                                                  │
+               │   f  Decipher          no unknown scroll                          │
+               │   g  Heal              nothing to treat                           │
+               │   h  Jewelcraft…                                                  │
+               │   i  Scribe            a scroll of a spell you know               │
                │   j  Salvage           on something you carry                     │
                │ Weapon skills                                                     │
                │   k  Shield bash       you hold no shield                         │
                │                                                                   │
                │ A thin ray of cold toward a place you aim at: it strikes the      │
                │ first creature in its way, if it hits. Range 6.                   │
+               │                                                                   │
                │                                                                   │
                │                                                                   │
                │                                                                   │

@@ -466,7 +466,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Faith(FaithEffect::Sanctuary { .. }) => A::Sanctuary,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
-            TalentEffect::Magic(MagicEffect::Scribe { .. }) => A::Scribe,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
             TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
@@ -640,6 +639,16 @@ impl TalentEffect {
             TalentEffect::Craft(CraftEffect::CraftTimePercent { value: 0 }) => {
                 Err("`craft_time_percent`: `value` is 0".into())
             }
+            TalentEffect::Faith(FaithEffect::PrayerPrice { percent })
+                if !(1..=100).contains(percent) =>
+            {
+                Err(format!(
+                    "`prayer_price`: `percent` must be 1 to 100, not {percent}"
+                ))
+            }
+            TalentEffect::Faith(FaithEffect::PietyGain { percent }) if *percent > 1000 => Err(
+                format!("`piety_gain`: `percent` must be 0 to 1000, not {percent}"),
+            ),
             TalentEffect::Faith(FaithEffect::Sanctuary { time, lasts, .. }) => {
                 duration(time)?;
                 duration(lasts)

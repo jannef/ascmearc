@@ -7,6 +7,7 @@ stone = true
 glyph = "~"
 fg = "#7aa4c8"
 bg = "#0e1822"
+tint = 0.06
 move_cost = 150
 step_noise = 200
 bounce = "#a8c8ff"

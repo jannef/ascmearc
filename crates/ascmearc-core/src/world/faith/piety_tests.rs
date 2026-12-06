@@ -273,6 +273,10 @@ fn the_dev_action_sets_the_own_faiths_score() {
 fn a_band_crossed_says_its_line_once() {
     let mut w = warrior_of("mynster");
     set(&mut w, "mynster", 245);
+    // The Mynster's gifts held already, so the rise says only its band's line (the gifts' own
+    // line is `gifts_tests.rs`'s).
+    let mynster = faith(&w, "mynster");
+    w.give_gifts(mynster, Standing::Chosen);
     w.notes.clear();
     w.player_did(Deed::Consecrated);
     let english = |w: &World| -> Vec<String> {
@@ -452,4 +456,31 @@ fn anointed_leaves_a_loss_whole() {
     let (anointed, plain, percent) = anointed_after(Deed::Theft);
     assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
     assert_eq!(anointed, plain);
+}
+
+#[test]
+fn a_faith_percent_out_of_its_range_is_refused() {
+    let load = |effect: &str| {
+        let mut files = crate::content::ContentFiles::builtin();
+        files.insert(
+            "data/talents/test_vow.toml",
+            &format!(
+                "[[talent]]\nid = \"test_vow\"\nname = \"Vow\"\ntree = \"class\"\n\
+                 granted = true\ndescription = \"A vow.\"\neffects = [{effect}]\n\
+                 systems = [\"special_rooms\"]\n"
+            ),
+        );
+        Content::load(&files).is_ok()
+    };
+    assert!(
+        load("{ kind = \"prayer_price\", percent = 100 }"),
+        "the file is sound"
+    );
+    assert!(
+        load("{ kind = \"piety_gain\", percent = 1000 }"),
+        "the file is sound"
+    );
+    assert!(!load("{ kind = \"prayer_price\", percent = 0 }"));
+    assert!(!load("{ kind = \"prayer_price\", percent = 101 }"));
+    assert!(!load("{ kind = \"piety_gain\", percent = 1001 }"));
 }
