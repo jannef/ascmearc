@@ -27,7 +27,7 @@ hushed = "No word will come in this silence."
 # A craft refused on a unique: Temper, Whittle, setting a gem in it, taking it apart.
 no_craft = "It is unique: no craft of yours will change it."
 
-# An Oath pays what its wielder's zeal is short in hit points (the Oath, #2117;
+# An Oath pays what its wielder's stamina is short in hit points (the Oath, #2117;
 # `world/classes/oath_paid.rs`), said once the ability is done.
 oath_paid = "You pay the rest of your oath in blood."
 

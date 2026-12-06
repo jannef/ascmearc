@@ -124,29 +124,6 @@ fn steady_hand_brings_focus_back_faster_but_not_while_resting() {
     );
 }
 
-/// The giant rat's bite at a paladin with no zeal, rigged to land, from the fight's own path: the
-/// zeal it built.
-fn bitten() -> Option<u16> {
-    let spec: CharacterSpec = "human,male,paladin".parse().expect("a character");
-    let mut w = World::with_character(CONTENT.clone(), "den", Some(0), Some(&spec)).expect("world");
-    set(&mut w, "zeal", 0);
-    let player = w.state.player;
-    let rat = *(w.state.actors.keys())
-        .find(|&&id| id != player)
-        .expect("the rat");
-    crate::test_support::rig_blow(&mut w, (rat, player), crate::test_support::Rolled::Hit);
-    let profile = w.state.actors[&rat].melee(w.content());
-    let kind = crate::action::AttackKind::Melee;
-    let blow = w.attack_with(rat, player, kind, Some(profile), &mut Vec::new());
-    assert!(blow.expect("a bite").strike.is_hit());
-    held(&w, "zeal")
-}
-
-#[test]
-fn a_bite_in_a_fight_builds_one_zeal() {
-    assert_eq!(bitten(), Some(1));
-}
-
 #[test]
 fn the_resource_talents_need_their_class_and_level() {
     let pick = |spec: &str, level: u8, talent: &str| {

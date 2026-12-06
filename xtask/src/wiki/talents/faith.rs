@@ -13,9 +13,11 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
              damaged stat"
                 .to_string()
         }
-        FaithEffect::LayOnHands { per_level } => {
-            format!("active (the time of a cast): {per_level} hit points per level back at once")
-        }
+        FaithEffect::LayOnHands { heal_per_mana, .. } => format!(
+            "active (the time of a cast): spends all the mana you hold and gives back \
+             {heal_per_mana} hit points for each point spent, by magic (bleeding stops); \
+             refused, taking no time, with no mana; healing past your maximum is lost"
+        ),
         FaithEffect::Smite {
             per_levels,
             sides,
@@ -40,7 +42,7 @@ pub(super) fn text(content: &Content, effect: &FaithEffect) -> String {
         FaithEffect::HolyWrath { dice } => format!(
             "every melee blow, shot, or throw of yours that hits an unholy creature (the undead \
              and the fiends) rolls {dice} more, of the blow's kind of damage, resisted but never \
-             soaked, for no zeal"
+             soaked, at no cost"
         ),
         FaithEffect::Consecrate { mana, time } => format!(
             "active ({time} of prayer, for {mana} mana; interrupted as a rest is, it lifts \

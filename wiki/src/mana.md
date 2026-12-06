@@ -127,6 +127,10 @@ once. It takes as long as a wait. It never takes your last hit point, so with 5 
 It never brings your mana above your maximum, and does nothing while your mana is full. It is not
 a wound: nothing soaks it, and it trains nothing.
 
+[Lay on hands](class-paladin.md#talent-lay-on-hands) spends all the mana you hold at once, with
+none of the cuts above, and heals 2 hit points for each point. It trains as any spending of mana does. With no mana
+it is refused and spends no time.
+
 ## Mana on a kill
 
 [Magic items](magic-items.md) *of Siphoning* give you some mana when you kill something close by,

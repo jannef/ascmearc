@@ -155,8 +155,7 @@ cases! {
     },
     alignment_band_character: Case {
         // A band crossed (the `fall` line) and the Alignment row: seed 9's Basilisk-born warrior
-        // (#272) starts Neutral, so the kick takes him down to Callous. A warrior, as a paladin's
-        // zeal deserting him pushes the line behind the pager (#910, #914).
+        // (#272) starts Neutral, so the kick takes him down to Callous. A warrior (#910, #914).
         name: "alignment-band-character",
         scenario: "courtyard",
         character: Some("human,male,warrior"),

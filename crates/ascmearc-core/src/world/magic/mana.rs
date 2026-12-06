@@ -14,7 +14,7 @@
 //!   [`until_regained`]), so it makes no difference how time is cut up. Burden, temperature, and
 //!   combat stances do nothing to it; a trained Concentration makes it faster
 //!   (`world/magic/concentration.rs`).
-//! - **Spending** ([`World::spend_mana`]): the one way, refused when the actor has too little.
+//! - **Spending** ([`World::spend_mana`], or [`World::pay_mana`] for an exact cost): the one way, refused when the actor has too little.
 //!   What an ability costs passes the actor's talents first ([`Actor::mana_cost`]: Frugal
 //!   caster), and the player's spending is a `cast` use of their stats (it trains Willpower)
 //!   and skills (Spellcraft), and a `mana` use of their skills for each point paid
@@ -98,6 +98,17 @@ impl World {
             return false;
         };
         let cost = actor.mana_cost(&content, base);
+        self.pay_mana(id, cost)
+    }
+
+    /// Actor `id` pays exactly `cost` mana, past its talents' cuts (Lay on hands' all the mana
+    /// held): refused as [`World::spend_mana`] refuses (too little, below 0, a status that blocks
+    /// casting), and trains as it trains. Returns whether it was paid.
+    pub(crate) fn pay_mana(&mut self, id: ActorId, cost: i32) -> bool {
+        let content = self.content.clone();
+        let Some(actor) = self.state.actors.get_mut(&id) else {
+            return false;
+        };
         if cost < 0 || actor.mana < cost {
             return false;
         }

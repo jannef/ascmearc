@@ -62,7 +62,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Resources
 
-- Integer pools beside hit points and mana (Rage, Focus, Inspiration, Zeal, Stamina; Stamina also pays for the ascetic's tricks), held once granted (Stamina by every character from creation); any number at once. Creatures hold none.
+- Integer pools beside hit points and mana (Rage, Focus, Inspiration, Stamina; Stamina also pays for the ascetic's tricks and the smites), held once granted (Stamina by every character from creation); any number at once. Creatures hold none.
 - Mana is separate: nothing converts between them, and nothing is paid in one else the other.
 - A pool regenerates or decays over time, may end at zero, and is built by named events (kills, hits, criticals, being struck).
 - A resource may bring a status that lasts exactly as long as the resource.

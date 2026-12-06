@@ -17,13 +17,17 @@ pub enum FaithEffect {
     /// Temple services cost it half, and a cure also mends a point of each damaged stat
     /// (Pious; `world/people/service.rs`).
     Pilgrim,
-    /// The class active Lay on hands: `per_level` hit points per character level back at once
-    /// (what it costs is the talent's `resource`: Zeal).
-    LayOnHands { per_level: u8 },
+    /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
+    /// points a point spent. `shield_seconds` is how long its overheal's shield is to last (read
+    /// by the shield, #3121).
+    LayOnHands {
+        heal_per_mana: u8,
+        shield_seconds: u16,
+    },
     /// The class active Smite: a melee blow in a direction with one die of `sides` more damage
     /// per `per_levels` character levels (at least one), `unholy` dice more against an unholy
     /// foe (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit (what it
-    /// costs is the talent's `resource`: Zeal; `world/classes/smite.rs`).
+    /// costs is the talent's `resource`: Stamina; `world/classes/smite.rs`).
     Smite {
         per_levels: u8,
         sides: u8,
@@ -95,8 +99,14 @@ impl FaithMods {
     pub(crate) fn add(&mut self, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
-            FaithEffect::LayOnHands { per_level } => {
-                self.lay_on_hands = Some(LayOnHands { per_level });
+            FaithEffect::LayOnHands {
+                heal_per_mana,
+                shield_seconds,
+            } => {
+                self.lay_on_hands = Some(LayOnHands {
+                    heal_per_mana,
+                    shield_seconds,
+                });
             }
             FaithEffect::Smite {
                 per_levels,
@@ -163,15 +173,16 @@ pub struct Sanctuary {
     pub regen: u16,
 }
 
-/// The active Lay on hands: hit points a character level; paid for
-/// by its talent's `resource` (Zeal).
+/// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a
+/// point; its overheal is to be a shield for `shield_seconds` (#3121).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayOnHands {
-    pub per_level: u8,
+    pub heal_per_mana: u8,
+    pub shield_seconds: u16,
 }
 
 /// The active Smite (`world/classes/smite.rs`): paid for by its talent's
-/// `resource` (Zeal).
+/// `resource` (Stamina).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Smite {
     pub per_levels: u8,

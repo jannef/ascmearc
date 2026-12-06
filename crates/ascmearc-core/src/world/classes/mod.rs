@@ -35,6 +35,7 @@ cfg_if! {
         mod defile_ground_tests;
         mod focus_tests;
         mod invest_tests;
+        mod lay_on_hands_tests;
         mod merchants_eye_tests;
         mod oath_paid_tests;
         mod rage_tests;

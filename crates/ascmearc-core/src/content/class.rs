@@ -492,7 +492,7 @@ pub enum ClassActive {
     WarCry,
     /// Hit points back by the level, then a cooldown (the paladin's Lay on hands).
     LayOnHands,
-    /// A blow of holy wrath in a direction with dice more damage, for zeal (`world/classes/smite.rs`).
+    /// A blow of holy wrath in a direction with dice more damage, for stamina (`world/classes/smite.rs`).
     Smite,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).

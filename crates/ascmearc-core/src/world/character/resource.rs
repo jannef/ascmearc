@@ -53,7 +53,7 @@ impl Actor {
 
     /// The most of `resource` it may hold at character `level` before its talents: the `max` in
     /// data, with what its `max_from` adds (stamina: the Toughness modifier, of the scores as
-    /// the rules read them, at least 5; zeal a point per 10 levels besides).
+    /// the rules read them, at least 5).
     fn data_resource_max(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
         let def = content.resource(resource);
         def.max_from.map_or(def.max, |from| {
@@ -212,7 +212,7 @@ impl World {
             .into_owned()
             .resource
             .resource_builds;
-        // A unique it wields builds as a talent does (the Oath's zeal, #2117).
+        // A unique it wields builds as a talent does (the Oath's stamina, #2117).
         talents.extend(
             actor
                 .worn_uniques(&self.content)

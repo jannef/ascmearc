@@ -2,16 +2,13 @@
 
 {{#include generated/class-card.md:paladin}}
 
-See also: [Zeal](zeal.md).
-
 ## How to play
 
-You fight up close with sword and shield, like a [warrior](class-warrior.md), and you hold
-[zeal](zeal.md): every blow of yours that hits, and every blow that hits you, builds a point.
-Spend it from the [abilities menu](abilities.md#the-abilities-menu) (`a`) on
-[Smite](piety.md#talent-smite), a harder blow, hardest against the undead and fiends, or on
-[Lay on hands](piety.md#talent-lay-on-hands), hit points back at once. Your few spells come from level 6.
-A deed that moves you toward evil empties your zeal (see [Alignment](alignment.md)).
+You fight up close with sword and shield, like a [warrior](class-warrior.md). From the
+[abilities menu](abilities.md#the-abilities-menu) (`a`) you use [Smite](piety.md#talent-smite), a
+harder blow for [stamina](stances.md#stamina), hardest against the undead and fiends, and
+[Lay on hands](piety.md#talent-lay-on-hands), which spends all your [mana](mana.md#how-much-mana-you-have)
+to give you hit points back at once. Your few spells come from level 6.
 
 Smite, Lay on hands, and Holy wrath are not the paladin's own. They are the
 [gifts](piety.md#gifts) of the Mynster, given to anyone of its faith, of any class, as its
@@ -28,18 +25,8 @@ the start (see [Which side you are on](#abilities)).
 
 ## Abilities
 
-The paladin fights from one pool, **[zeal](zeal.md)**, for wrath and mercy
-alike. It holds 10, plus your [Presence](stats.md#stat-presence)
-[modifier](stats.md#modifiers), plus a point per 10 [levels](experience.md#levels). It comes with
-Smite, the Mynster's gift at Blessed, holding 5. Until you hold Smite you have no zeal.
-
-You build a point of zeal with every blow, shot, or throw of yours that hits, and with every blow
-that hits you. It also comes back a point a minute, resting too (see
-[Zeal](zeal.md)). Your [mana](mana.md#how-much-mana-you-have) is for your spells; none of
-this spends it.
-
-**A deed that moves you toward evil** empties the pool at once ("Your zeal deserts you."). It fills
-again, and bars nothing (see [Alignment](alignment.md)).
+Smite is paid in **[stamina](stances.md#stamina)**, the pool every character holds. Lay on
+hands is paid in [mana](mana.md#how-much-mana-you-have): all of it.
 
 **The unholy** are the creatures holy wrath falls hardest on: every type tagged undead, fiend,
 demon, devil, or yugoloth. What a creature has done, or which side it is on, plays no part. A
@@ -49,13 +36,16 @@ hostile bear takes your smite as well as a ghoul does; only the ghoul takes the 
 [abilities menu](abilities.md): a melee blow with what you wield at the
 [hostile](creatures.md#factions) in a direction.
 
-- **Cost:** 3 zeal, and the time of the attack. A miss still spends its zeal.
+- **Cost:** 3 stamina, and the time of the attack. A miss still spends its stamina.
 - **Effect:** your [Presence](stats.md#stat-presence) modifier is added to hit, and 1d6 more
   [damage](combat.md) per 10 levels (at least 1d6), with one die more against the unholy.
-- **Refused:** with nobody hostile there, for no time and no zeal.
+- **Refused:** with nobody hostile there, or short of stamina ("You are short of breath."), for
+  no time and no stamina.
 
-**[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends 6 zeal and a spell's time to
-heal 2 hit points a level.
+**[Lay on hands](abilities.md#ability-lay-on-hands)** (the Mynster's gift at Favoured) spends
+all the mana you hold and a spell's time, and heals 2 hit points for each point of mana spent, by
+magic, so bleeding stops. Healing past your maximum is lost. With no mana it is refused, for no
+time ("You have too little mana."), and so it is while you rage. 7 mana heals 14.
 
 **[Holy wrath](piety.md#talent-holy-wrath)** (the Mynster's gift at Exalted) works by itself and costs nothing. Every
 blow, shot, or throw of yours that hits the unholy, smites too, rolls 1d6 more of the blow's own
@@ -66,5 +56,4 @@ and [Consecrate](abilities.md#ability-consecrate) are yours only while your alig
 more (see [Powers of a side](alignment.md#what-it-changes)). Your faith does not matter. At
 exactly 0, or below it, they are gone from the menu, and Holy wrath does nothing.
 Lean good again and they come back. Consecrate needs no god (see
-[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Your
-zeal builds whichever side you are on.
+[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)).
