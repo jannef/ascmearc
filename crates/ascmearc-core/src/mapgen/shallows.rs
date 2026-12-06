@@ -4,17 +4,19 @@
 //! and between the two `knee_deep_water`. The three differ only in colour and name: every rule
 //! treats them alike (the same move cost, noise, freezing, and talents' `terrain_as` lists).
 //!
-//! It reads only the level's own terrain, so it is a pure function of the level; a neighbour off
-//! the map counts for nothing (a square's edge is graded by the cells inside it).
+//! It reads only the level's own terrain, so it is a pure function of the level. The rim (the
+//! outermost row and column) is never graded: a square's rim is made by the world fields alone
+//! (`local/land.rs`, the rim rule), and its neighbour across the edge is out of sight, so a rim
+//! cell stays as it was laid, the same whatever the square holds inside.
 
 use crate::content::{Content, TerrainId};
-use crate::geom::Dir;
+use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 
 /// The shallows from the shore out: the terrain the generators lay first.
 pub(crate) const DEPTHS: [&str; 3] = ["shallow_water", "knee_deep_water", "thigh_deep_water"];
 
-/// Grades every cell of `shallow_water` in `terrain` by its eight neighbours (above). Content
+/// Grades every cell of `shallow_water` off the rim of `terrain` by its eight neighbours (above). Content
 /// without all three depths is left as it is.
 pub(crate) fn grade(terrain: &mut Grid<TerrainId>, content: &Content) {
     let Some([light, mid, dark]) = depths(content) else {
@@ -22,8 +24,10 @@ pub(crate) fn grade(terrain: &mut Grid<TerrainId>, content: &Content) {
     };
     let deep = |t: TerrainId| content.terrain(t).swim;
     let wet = |t: TerrainId| deep(t) || content.terrain(t).freeze.is_some();
+    let (w, h) = (terrain.width(), terrain.height());
+    let inside = |p: Pos| p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1;
     let shallows: Vec<_> = (terrain.iter())
-        .filter(|(_, t)| **t == light)
+        .filter(|(p, t)| **t == light && inside(*p))
         .map(|(p, _)| p)
         .collect();
     for p in shallows {

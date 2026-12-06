@@ -81,8 +81,10 @@ hash joins them with O14, which makes the rock chunk.
 generators lay `shallow_water`, and once a level is made and validated (`local::make` before it
 returns, a branch floor before `Terrain::floor`) `shallows::grade` regrades each cell of it by its
 eight neighbours: beside deep water (`swim`) `thigh_deep_water`, else beside anything that is not
-water (no `swim`, no `freeze`) `shallow_water`, else `knee_deep_water`. A neighbour off the map
-counts for nothing, so the grade reads only the level's own terrain. The three differ only in
+water (no `swim`, no `freeze`) `shallow_water`, else `knee_deep_water`. The rim is never
+graded: a square's rim comes from the world fields alone (the rim rule) and the square across the
+edge is out of sight, so a rim cell keeps the depth it was laid with whatever lies inside, and
+the grade reads only the level's own terrain. The three differ only in
 their look and name (`data/terrain/130-` to `132-`): the same move cost, noise, freezing (ice
 keeps the terrain it covers, `Ice::water`), and the talents' `terrain_as` lists name all three.
 Hand-made levels keep what their maps say; a vault stamped into a generated level is graded with
