@@ -27,7 +27,7 @@ use super::character_screen::fit_joined;
 use super::menu::{HINTS, Nav, Panel, Press};
 use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
-use super::text::{abilities_screen as T, label, ui, ui_msg, ui_with, word};
+use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
@@ -422,11 +422,8 @@ fn wrap(text: &str, width: i32) -> Vec<String> {
 /// rolled again.").
 fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
     let content = view.content();
-    // Pray's is its band of favour's, a line of data in the player's language.
-    let mut text = match (ability, view.pray_description()) {
-        (Ability::Pray, Some(line)) => ui_msg(line),
-        _ => view.ability_description(ability).to_string(),
-    };
+    // Its line in the player's language; Pray's its band of favour's (`ability_description`).
+    let mut text = ui_msg_in(content, view.ability_description(ability));
     // Pray ends with where the player stands with their god, when not heard.
     if let (Ability::Pray, Some(clause)) = (ability, view.pray_clause()) {
         text += &format!(" {}", ui_msg(clause));

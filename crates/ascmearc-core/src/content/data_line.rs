@@ -157,6 +157,12 @@ pub fn profession(skill: &str, fumbled: bool) -> String {
     format!("recipes:profession.{skill}.{field}")
 }
 
+/// Profession `skill`'s `description` (`recipes.toml`'s `[[profession]]`): its abilities-menu
+/// row's line ("Your recipes as a smith.").
+pub fn profession_description(skill: &str) -> String {
+    format!("recipes:profession.{skill}.description")
+}
+
 /// Profession `skill`'s `verb` (`recipes.toml`'s `[[profession]]`): the craft dialog's verb
 /// where no recipe names its own ("Brew").
 pub fn profession_verb(skill: &str) -> String {
@@ -344,7 +350,7 @@ fn describe_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
 // --- What screens and the look line show of the data (#2035) -----------------------------------
 
 /// The data's words the screens and the look line show as written: a race's, a class's, a
-/// faith's, a talent's, a skill's, a song's, a scenario's, and a birth sign animal's and element's `description`, a
+/// faith's, a talent's, a skill's, a song's, a weapon ability's, a scenario's, and a birth sign animal's and element's `description`, a
 /// lucky day's, a terrain's, an altar kind's, a named altar's faith's (`altar_description`), and a
 /// chest band's `description` (the look line and a feature underfoot), an animated body's `moves`, a status's `death` (the death
 /// and graveyard screens: "Bled to death"), and a resource's `short` (the status bar).
@@ -377,6 +383,9 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
     for (_, def) in content.songs().iter() {
         add(description("song", &def.id), &def.description);
+    }
+    for def in content.weapon_abilities() {
+        add(description("weapon_ability", &def.id), &def.description);
     }
     for def in content.terrain_defs() {
         if let Some(text) = &def.description {
@@ -421,8 +430,8 @@ pub fn lucky_description(day: &super::Lucky) -> String {
 }
 
 /// A `description` the screens show: `<kind>:<id>.description` (`race`, `class`, `faith`, `talent`,
-/// `skill`, `terrain`, `altar`, `chest`, `scenario`, `sign_animal`, `sign_element`: the kinds of their
-/// lexicon ids).
+/// `skill`, `song`, `weapon_ability`, `terrain`, `altar`, `chest`, `scenario`, `sign_animal`,
+/// `sign_element`: the kinds of their lexicon ids).
 pub fn description(kind: &str, id: &str) -> String {
     format!("{kind}:{id}.description")
 }
@@ -821,7 +830,8 @@ fn character_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-/// Crafting's lines: the professions' `failed` and `fumbled`, the rigs' `made` and `snaps`.
+/// Crafting's lines: the professions' `description`, `failed`, and `fumbled`, the rigs' `made`
+/// and `snaps`.
 fn crafting_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in &content.recipes().list {
         if let Some(verb) = &def.verb {
@@ -835,6 +845,7 @@ fn crafting_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
     for text in &content.recipes().professions {
         let skill = &content.skill(text.skill).id;
+        add(profession_description(skill), &text.description);
         if let Some(verb) = &text.verb {
             add(profession_verb(skill), verb);
         }

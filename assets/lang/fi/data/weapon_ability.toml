@@ -1,0 +1,125 @@
+# Lines of data: weapon abilities (`weapon_ability:<id>.description`), the abilities menu's line
+# under its row.
+
+[brace]
+description = { text = "Keihään tai sauvan kanssa kohtaat vierellesi astuvan vihollisen iskulla sen tullessa.", of = "e80ba6" }
+
+[cleaving_sweep]
+description = { text = "Suuren aseesi tappava isku jatkaa vierelläsi olevaan seuraavaan viholliseen.", of = "d43c1d" }
+
+[crushing_blow]
+description = { text = "Kirveesi, nuijasi tai varsiaseesi raskas isku jättää vihollisen horjahtaneeksi, hitaaksi toimimaan seuraavaksi.", of = "2cce61" }
+
+[deep_cut]
+description = { text = "Teräsi raskas isku avaa haavan, joka vuotaa enemmän.", of = "5c0fae" }
+
+[deflecting_hand]
+description = { text = "Avoin kätesi kääntää syrjään sen, mikä lentää sinua kohti: torjut nuolia ja heitettyjä esineitä kuten iskuja.", of = "c8cbc7" }
+
+[driving_palm]
+description = { text = "Kämmenisku koko painollasi: jos se osuu, vihollinen työntyy monta askelta taaksepäin ja horjahtaa.", of = "da85ef" }
+
+[false_lead]
+description = { text = "Valehyökkäys ja sitten oikea isku: vihollisen terä ja kilpi eivät ole siellä, missä niiden pitäisi olla.", of = "f67bfb" }
+
+[fang]
+description = { text = "Parhaat iskusi paljain käsin puraisevat syvälle ja jättävät vihollisen heikentyneeksi.", of = "e1fc63" }
+
+[gap_shot]
+description = { text = "Ota aikasi ja etsi rako levyjen välistä: haarniska ei pehmennä laukausta.", of = "b1dc2a" }
+
+[great_cleave]
+description = { text = "Halkaiseva pyyhkäisysi jatkuu vihollisesta toiseen niin kauan kuin sen iskut tappavat.", of = "230644" }
+
+[hip_throw]
+description = { text = "Tartu viholliseen paljain käsin ja heitä se: jos heitto onnistuu, vihollinen lentää askeleen taaksepäin ja horjahtaa.", of = "517d9d" }
+
+[hit_and_run]
+description = { text = "Osuva heittosi jättää sinut keveäksi jaloiltasi: mitä ikinä teet seuraavaksi, se käy nopeasti.", of = "3b2086" }
+
+[hunters_shot]
+description = { text = "Laukaus, joka yllättää vihollisen, naulitsee sen hetkeksi paikalleen.", of = "082361" }
+
+[knife_in_the_dark]
+description = { text = "Tikari, joka yllättää vihollisen, löytää suonen: se vuotaa verta.", of = "fd445f" }
+
+[lunge]
+description = { text = "Pitkä pisto kahden askeleen päässä olevaan viholliseen tyhjän askeleen yli.", of = "c2cafa" }
+
+[measure]
+description = { text = "Teräsi on oppinut etäisyyden: torjut nuolia ja heitettyjä esineitä kuten iskuja.", of = "6daf3d" }
+
+[mighty_swing]
+description = { text = "Suuri, hidas huitaisu koko painollasi: vaikeampi osua, ja se iskee kaksi kertaa kovemmin.", of = "d837d4" }
+
+[mountain_breaker]
+description = { text = "Isku, joka siirtäisi vuoren: jos se osuu, vihollinen sinkoutuu kauas taaksepäin, iskeytyy kovaa siihen, mikä sen pysäyttää, ja horjahtaa.", of = "1efc4f" }
+
+[piercing_shot]
+description = { text = "Niin kovaa ammuttu laukaus, että se menee ensimmäisen osumansa läpi ja jatkaa seuraavaan.", of = "287daf" }
+
+[pinning_shot]
+description = { text = "Parhaat laukauksesi naulitsevat vihollisen hetkeksi paikalleen.", of = "b8a305" }
+
+[point_blank]
+description = { text = "Vierellesi astuva vihollinen saa laukauksen tai heiton sen tullessa, jos sinulla on sellainen valmiina.", of = "00b301" }
+
+[rend]
+description = { text = "Kun molemmat teräsi puraisevat samassa hyökkäyksessä, niiden väliin avautuva haava vuotaa kolmannen iskun verran.", of = "27bc62" }
+
+[riposte]
+description = { text = "Torjumastasi iskusta saat vastaiskun, kun hyökkäys on ohi.", of = "d4d8b0" }
+
+[shield_rush]
+description = { text = "Rynnistä kilpi edellä viholliseen: jos isku osuu, vihollinen lentää askeleen taaksepäin ja horjahtaa.", of = "77370b" }
+
+[shield_wall]
+description = { text = "Aseta kilpesi ja seiso sen takana hetken: sinuun on vaikeampi iskeä, ja isket takaisin hitaammin.", of = "b632df" }
+
+[shove]
+description = { text = "Aseta jalkasi tukevasti ja tönäise vihollista paljain käsin: jos tönäisy osuu, vihollinen työntyy askeleen taaksepäin.", of = "eeed25" }
+
+[spell_guard]
+description = { text = "Osuva loitsusi jättää ympärillesi suojan, kun taistelet haarniskassa, kunnes toimit taas: sinuun on vaikeampi osua.", of = "ee02ec" }
+
+[spell_reflection]
+description = { text = "Sinuun tähdätty loitsu, jonka kilpesi kääntää, palaa loitsijaansa kohti.", of = "8b7d0a" }
+
+[staff_sweep]
+description = { text = "Pyyhkäise sauvallasi ympärilläsi ja iske jokaista vierelläsi olevaa vihollista.", of = "606405" }
+
+[staggering_block]
+description = { text = "Kilvellä tai terällä kääntämäsi isku jättää iskijänsä horjahtaneeksi, hitaaksi toimimaan seuraavaksi.", of = "0e3261" }
+
+[stunning_bash]
+description = { text = "Osuva kilpi-isku jättää vihollisen horjahtaneeksi, hitaaksi toimimaan seuraavaksi.", of = "aa0470" }
+
+[stunning_fist]
+description = { text = "Parhaat iskusi paljain käsin jättävät vihollisen horjahtaneeksi, hitaaksi toimimaan seuraavaksi.", of = "5e9273" }
+
+[sunder]
+description = { text = "Raskas isku, joka halkaisee haarniskan: nahka, kuori ja levy eivät pehmennä sitä.", of = "a2f900" }
+
+[trip]
+description = { text = "Parhaat iskusi sauvalla vievät vihollisen jalat alta: se ei pysty astumaan hetkeen.", of = "624324" }
+
+[vital_point]
+description = { text = "Iske hermoon sormenpäilläsi: jos isku osuu, se on kriittinen.", of = "c6caff" }
+
+[vital_strike]
+description = { text = "Elintärkeään kohtaan tähdätty isku: jos se osuu, se on kriittinen.", of = "de1af2" }
+
+[volley]
+description = { text = "Ammu nuoli toisensa perään paikkaan, johon tähtäät: kolme laukausta yhden ajassa.", of = "b09117" }
+
+[whirl]
+description = { text = "Pyörähdä jokaisen ympärilläsi olevan vihollisen läpi, terät vuorotellen iskien.", of = "13686d" }
+
+[wind_flurry]
+description = { text = "Taistellessasi paljain käsin tuulen asennossa isket kahdesti, toisella iskulla hieman villimmin.", of = "d201f5" }
+
+[wind_roundhouse]
+description = { text = "Pyörähdä yhdellä jalalla kuin pyörretuuli: jokainen ympärilläsi oleva vihollinen saa vuorollaan iskun.", of = "df4fe2" }
+
+[wind_step]
+description = { text = "Kokoa itsesi kuin tuulenpuuska: seuraava tekosi käy nopeasti, puolessa tavallisesta ajasta.", of = "18131c" }
