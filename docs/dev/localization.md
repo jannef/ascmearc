@@ -415,7 +415,9 @@ choice a `weapon_skill:`, `skill:`, `damage_type:`, or `school:` phrase (a kind 
 `word:` one). A weapon skill is `weapon_skill:<id>` (lower case) and how one is skilled in it
 `weapon_skill_phrase:<id>` (its `phrase`, "with long blades", `combat.skill_risen`); a weapon
 ability `weapon_ability:<id>` (lower case, `combat.learned_ability`); an ability
-`ability:<id>`, by `Ability::id` (a weapon ability's `<weapon skill>.<id>`), the abilities menu's name ("Shield bash"); a song `song:<id>`
+`ability:<id>`, by `Ability::id` (a weapon ability's `<weapon skill>.<id>`), the abilities menu's name ("Shield bash"),
+and Pray's there by its band of favour, `prayer_title:<standing>.<face>` (the band's `title` as
+the face gives it, `data/prayer.toml`: "Bede"); a song `song:<id>`
 (its name in `data/rules/songs.toml` in lower case); a birth sign `sign:<element>.<animal>` ("Fire Manticore",
 `Character::sign_arg`); a class and a stance `class:<id>`,
 `stance:<id>` (lower case, as `race:<id>`); a faith `faith:<id>` (#2179, a proper name with its
@@ -461,7 +463,8 @@ classes, and the Characters list and the graveyard's race and class. A character
 rest (#2028): a talent's choices in the level-up list are `Content::choice_phrase` said in
 `Choice::listed_form`, `label` for a weapon skill or a skill ("Long Blades"), `bare` for the rest
 ("fire"); the sign screen's animal and element `sign_animal:<id>` and `sign_element:<id>`; the
-abilities menu's rows their `ability:` phrase (or the prayer's title, text) said `label`, its
+abilities menu's rows their `ability:` phrase (Pray's away from an old altar its band of
+favour's title, `prayer_title:<standing>.<face>`, #3195: `PerceptionView::ability_phrase`) said `label`, its
 headings `Source::name`, a `words.source_*` said `Bare`; a resistance row's damage types each a
 `damage_type:` phrase joined by the character screen's `resistance_kinds`.
 

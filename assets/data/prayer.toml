@@ -71,7 +71,8 @@ release = [
 # standing, `heard` first and rising. A band's `uses` are added to those of every band below it;
 # `answers` (default 1) is how many of the problems that ail the player one prayer answers, in the
 # uses' order; `all` answers every one at once and fills every resource pool; `title` is the
-# prayer's name for each face and `description` what the abilities menu says it does. Below
+# prayer's name for each face (a word of the lexicon, `prayer_title:<standing>.<face>`) and
+# `description` what the abilities menu says it does. Below
 # `heard` the god is silent: Pray is named and described as at `heard`, and what ails the player
 # is judged by `heard`'s uses (nothing among them: refused free; else the `unheard` line).
 [[favour]]

@@ -61,8 +61,8 @@ struct Entry {
     name: String,
     /// A spell's components ("VS"), shown dim after its name; empty for any other ability.
     tag: String,
-    /// Its name as a sentence says it: `ability:<id>`, or the name shown where the menu gives it
-    /// one of its own (the priest's prayer by its tier's title).
+    /// Its name as a sentence says it: `ability:<id>`, or Pray's by its band of favour's title
+    /// (`prayer_title:<standing>.<face>`, `PerceptionView::ability_phrase`).
     said: Arg,
     description: String,
     /// What it asks for if it can be used now ("in a direction"), else why not.
@@ -158,11 +158,7 @@ impl AbilitiesScreen {
                         }
                         _ => state.clone(),
                     };
-                    let shown = view.ability_name(a);
-                    let said: Arg = match shown == a.name(content) {
-                        true => content.ability_phrase(a).into(),
-                        false => Arg::text(shown.as_ref()),
-                    };
+                    let said: Arg = view.ability_phrase(a).into();
                     let entry = Entry {
                         ability: a,
                         name: label(said.clone()),
@@ -692,6 +688,20 @@ mod tests {
             pray.ends_with("Your god has heard much from you of late."),
             "{pray}"
         );
+    }
+
+    #[test]
+    fn the_prayer_is_named_by_its_title_in_the_language_shown() {
+        // #3195: a Mynster thief is heard, so Pray is named by the holy face's lowest title,
+        // which a Finnish menu says in Finnish ("Bede" in English).
+        let world = thief_after("profess:mynster");
+        crate::ui::text::use_language("fi");
+        let screen = AbilitiesScreen::new(Some(&world.perception()), None);
+        crate::ui::text::use_language("en");
+        let pray = (screen.entries.iter())
+            .find(|e| e.ability == Ability::Pray)
+            .expect("Pray is listed");
+        assert_eq!(pray.name, "Anomus");
     }
 
     #[test]

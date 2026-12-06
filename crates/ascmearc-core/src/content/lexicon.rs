@@ -28,6 +28,7 @@
 //! | `weapon_skill_phrase:<id>` | its `phrase`, how one is skilled in it ("with long blades") |
 //! | `weapon_ability:<id>` | its `name` in lower case ("deep cut") |
 //! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Shield bash"; one the data does not name is English's own word, `lang/en/lexicon/ability.toml`) |
+//! | `prayer_title:<standing>.<face>` | Pray's name in the abilities menu away from an old altar: the `title` of the band of favour of `standing`, as `face` gives it (`data/prayer.toml`'s `[[favour]]`: "Bede", "Orison"; [`Content::prayer_title_phrase`], #3195) |
 //! | `song:<id>` | a song's (its talent's) `name` in lower case |
 //! | `sign:<element>.<animal>` | a birth sign as players say it ("Fire Manticore") |
 //! | `sign_animal:<id>`, `sign_element:<id>` | a birth sign's animal's and element's `name` as written ("Manticore", "Fire") |
@@ -164,6 +165,13 @@ impl Lexicon for Content {
             "spell" | "school" | "damage_type" | "recipe" | "slot" | "item_class" | "guild"
             | "sign_noun" => super::magic_word::word(self, kind, key),
             "place" => super::place_word::word(self, key),
+            // A band of favour's title as a face gives it (`heard.holy`: "Bede").
+            "prayer_title" => {
+                let (standing, face) = key.split_once('.')?;
+                let face = super::Face::ALL.into_iter().find(|f| f.id() == face)?;
+                let band = (self.prayer()?.favour.iter()).find(|f| f.standing.id() == standing)?;
+                Some(LexWord::new(band.title.of(face)))
+            }
             "story_word" => self.background()?.word(key).map(LexWord::new),
             "speaker" => (self.dialogues.iter())
                 .find(|d| d.scope == key)
@@ -311,6 +319,12 @@ impl Content {
     /// `ability:<weapon skill>.<id>` (one is listed under each skill that teaches it).
     pub fn ability_phrase(&self, ability: Ability) -> Phrase {
         Phrase::id(format!("ability:{}", self.ability_key(ability)))
+    }
+
+    /// Pray's name in the abilities menu at `standing`, as `face` gives it (the title of its band
+    /// of favour, "Bede"): `prayer_title:<standing>.<face>`.
+    pub fn prayer_title_phrase(&self, standing: super::Standing, face: super::Face) -> Phrase {
+        Phrase::id(format!("prayer_title:{}.{}", standing.id(), face.id()))
     }
 
     /// The key of `ability:<key>`: [`Ability::id`], a weapon ability's after its skill's.
