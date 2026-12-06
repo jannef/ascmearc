@@ -266,8 +266,8 @@ them. Someone owns this.
 - **Each field is closed in** by a [fence](terrain.md#terrain-fence), a
   [drystone wall](terrain.md#terrain-drystone-wall), or a hedge of
   [bushes](terrain.md#terrain-bush). Where farmland meets another land, a hedge runs along the edge.
-- **Every field has a gate** ([closed gate](terrain.md#terrain-gate-closed)), never on the very
-  edge of an area. It opens onto a lane, or onto a field whose own gate leads on to one, so you can
+- **A field no lane runs into has a gate** ([closed gate](terrain.md#terrain-gate-closed)), never on
+  the very edge of an area. It opens onto a lane, or onto a field whose own gate leads on to one, so you can
   always walk from the lanes to every field. A field cut by the edge of an area has a gate on each
   side of it.
 - **Lanes** run between the fields, one cell wide, along the hedges where they can. A lane crosses

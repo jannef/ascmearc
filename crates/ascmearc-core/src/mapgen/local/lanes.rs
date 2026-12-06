@@ -11,6 +11,7 @@ use super::farm::Blocks;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 
 /// How far a lane runs straight in from its port, square to the side.
 const STUB: i32 = 2;
@@ -27,7 +28,16 @@ const ALONG: u32 = 2;
 pub(super) fn lay(land: &mut Land, ports: &[Port], blocks: Option<Blocks>, to: Pos) {
     let (w, h) = (land.width(), land.height());
     let world = land.world;
-    let line = |p: Pos| blocks.is_some_and(|b| b.on_line(world.cell(p)));
+    // The field lines over the square, read once: the cheapest path asks of each cell often.
+    let lines = blocks.map(|b| {
+        let cells = land.cells().map(|p| b.on_line(world.cell(p))).collect();
+        Grid::from_vec(w, h, cells)
+    });
+    let line = |p: Pos| {
+        lines
+            .as_ref()
+            .is_some_and(|g| g.get(p).copied().unwrap_or(false))
+    };
     for port in ports.iter().filter(|p| p.kind == PortKind::Lane) {
         let (ix, iy) = port.side.opposite().delta();
         let mut lane: Vec<Pos> = Vec::new();
@@ -45,7 +55,13 @@ pub(super) fn lay(land: &mut Land, ports: &[Port], blocks: Option<Blocks>, to: P
             Some(match blocks {
                 None => INSIDE,
                 Some(_) if line(p) => ACROSS,
-                Some(_) if Dir::ALL.iter().any(|d| line(p.step(*d))) => BESIDE,
+                Some(_)
+                    if [Dir::N, Dir::E, Dir::S, Dir::W]
+                        .iter()
+                        .any(|d| line(p.step(*d))) =>
+                {
+                    BESIDE
+                }
                 Some(_) => INSIDE,
             })
         };
