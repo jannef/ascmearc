@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Lēof, your boar, pads at your heel.
- You search the land┌─ Abilities ──────────────────────────────────────────────┐.
+ You search the land┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐.
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
@@ -15,13 +15,13 @@ expression: shown
                     │   e  Forage                                              │
                     │   f  Woodcraft…                                          │
                     │   g  Salvage            on something you carry           │
+                    │   h  Make do and mend   nothing to mend                  │
                     │ Weapon skills                                            │
-                    │   h  Shield bash        you hold no shield               │
+                    │   i  Shield bash        you hold no shield               │
                     │ Allies                                                   │
-                    │   i  Come to heel                                        │
-                    │   j  Hold here                                           │
-                    │   k  Set on             at a place you see               │
-                    │   l  Give               on something you carry           │
+                    │   j  Come to heel                                        │
+                    │   k  Hold here                                           │
+                    │   l  Set on             at a place you see               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +29,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-l or Enter use   Esc close                             │
+                    │ a-l or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

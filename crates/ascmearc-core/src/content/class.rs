@@ -494,6 +494,9 @@ pub enum ClassActive {
     LayOnHands,
     /// A blow of holy wrath in a direction with dice more damage, for stamina (`world/classes/smite.rs`).
     Smite,
+    /// Holy wrath on, for a turn's stamina and mana every turn it lasts, or off again, taking no
+    /// time (the Mynster's gift, `world/classes/holy_wrath.rs`).
+    HolyWrath,
     /// A kick at every hostile beside the player for the time of one, for stamina (the ascetic's
     /// Roundhouse, `world/classes/ascetic.rs`).
     Roundhouse,
@@ -530,10 +533,11 @@ pub enum ClassActive {
     /// identify would (the merchant's Merchant's eye).
     MerchantsEye,
     /// An ingot set on a heap of stones beside the player in an hour: a makeshift anvil, for
-    /// good (the craftsperson's Field forge, `world/crafting/field_forge.rs`).
+    /// good (Field forge, Metalcraft's since #3126, not a class's: `world/crafting/field_forge.rs`).
     FieldForge,
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
-    /// destroys nothing (the craftsperson's Make do and mend, `world/crafting/make_do.rs`).
+    /// destroys nothing (Make do and mend, the professions' since #3126, not a class's:
+    /// `world/crafting/make_do.rs`).
     MakeDo,
     /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
     /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
@@ -548,6 +552,7 @@ impl ClassActive {
         ClassActive::Charge,
         ClassActive::LayOnHands,
         ClassActive::Smite,
+        ClassActive::HolyWrath,
         ClassActive::Roundhouse,
         ClassActive::StunningStrike,
         ClassActive::QuiveringPalm,
@@ -572,6 +577,7 @@ impl ClassActive {
             ClassActive::Charge => "charge",
             ClassActive::LayOnHands => "lay_on_hands",
             ClassActive::Smite => "smite",
+            ClassActive::HolyWrath => "holy_wrath",
             ClassActive::Roundhouse => "roundhouse",
             ClassActive::StunningStrike => "stunning_strike",
             ClassActive::QuiveringPalm => "quivering_palm",
@@ -647,7 +653,10 @@ impl ClassActive {
     /// What it costs, as an action of this kind (`data/actions.toml`).
     pub const fn cost(self) -> ActionKind {
         match self {
-            ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic => ActionKind::Wait,
+            // Holy wrath ended takes no time (`World::holy_wrath`).
+            ClassActive::Rage | ClassActive::WarCry | ClassActive::Sic | ClassActive::HolyWrath => {
+                ActionKind::Wait
+            }
             // For one's own sake, striking no foe: what blocks holding back blocks them (Raging).
             // Both take no time (`takes_no_time`).
             ClassActive::StepOfTheWind | ClassActive::Stillness => ActionKind::HoldBack,
@@ -663,7 +672,7 @@ impl ClassActive {
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
             ClassActive::MerchantsEye => ActionKind::Read,
-            // A turn of it; setting the block takes the talent's seconds (`world/crafting/field_forge.rs`).
+            // A turn of it; setting the block takes its `seconds` of them (`world/crafting/field_forge.rs`).
             ClassActive::FieldForge => ActionKind::Craft,
             // A turn of it; a mend takes its `seconds` of them (`world/crafting/make_do.rs`).
             ClassActive::MakeDo => ActionKind::Craft,

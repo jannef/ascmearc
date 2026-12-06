@@ -429,6 +429,7 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Charge { .. }) => A::Charge,
             TalentEffect::Faith(FaithEffect::LayOnHands { .. }) => A::LayOnHands,
             TalentEffect::Faith(FaithEffect::Smite { .. }) => A::Smite,
+            TalentEffect::Faith(FaithEffect::HolyWrath { .. }) => A::HolyWrath,
             TalentEffect::Martial(MartialEffect::Roundhouse) => A::Roundhouse,
             TalentEffect::Martial(MartialEffect::StunningStrike { .. }) => A::StunningStrike,
             TalentEffect::Martial(MartialEffect::QuiveringPalm { .. }) => A::QuiveringPalm,
@@ -439,8 +440,6 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::Defile { .. }) => A::Defile,
             TalentEffect::Magic(MagicEffect::Knock { .. }) => A::Knock,
             TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
-            TalentEffect::Craft(CraftEffect::FieldForge { .. }) => A::FieldForge,
-            TalentEffect::Craft(CraftEffect::MakeDo { .. }) => A::MakeDo,
             _ => return None,
         })
     }
@@ -571,7 +570,8 @@ impl TalentEffect {
             | TalentEffect::Vigour(VigourEffect::NoPenalty { status: id })
             | TalentEffect::Offence(OffenceEffect::CriticalStatus { status: id })
             | TalentEffect::Offence(OffenceEffect::Grip { status: id })
-            | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. }) => status(id),
+            | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. })
+            | TalentEffect::Faith(FaithEffect::HolyWrath { status: id, .. }) => status(id),
             // A song a talent cheapens is checked as the songs load (`content/song.rs`).
             TalentEffect::Song(SongEffect::CheaperSong { by, .. }) => match by {
                 1..=100 => Ok(()),
@@ -598,9 +598,6 @@ impl TalentEffect {
                 to_hit: 0,
                 protection: 0,
             }) => Err("`ally_mod`: `to_hit` or `protection` is not 0".into()),
-            TalentEffect::Craft(CraftEffect::FieldForge { seconds: 0 }) => {
-                Err("`field_forge`: `seconds` is 0".into())
-            }
             TalentEffect::Craft(CraftEffect::MakersMark { worth_percent: 0 }) => {
                 Err("`makers_mark`: `worth_percent` is 0".into())
             }

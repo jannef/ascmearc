@@ -7,6 +7,7 @@ mod class_ability;
 mod consecrate;
 mod defile;
 mod defile_ground;
+pub(in crate::world) mod holy_wrath;
 pub(in crate::world) mod invest;
 mod jack;
 mod merchants_eye;
@@ -30,6 +31,7 @@ cfg_if! {
         mod class_tests;
         mod consecrate_tests;
         mod defile_ground_tests;
+        mod holy_wrath_tests;
         mod invest_tests;
         mod lay_on_hands_tests;
         mod merchants_eye_tests;

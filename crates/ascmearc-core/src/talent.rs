@@ -50,7 +50,7 @@ mod vigour;
 pub use crate::content::SongCost;
 pub use ally::{AllyEffect, AllyMods, Sic};
 pub use beast::{BeastEffect, BeastMods};
-pub use craft::{CraftEffect, CraftMods, Fletcher, MakeDo};
+pub use craft::{CraftEffect, CraftMods, Fletcher};
 pub use defence::{DefenceEffect, DefenceMods, Guard};
 pub use delving::{DelvingEffect, DelvingMods};
 pub use faith::{FaithEffect, FaithMods, LayOnHands, Rite, Smite};
@@ -410,6 +410,7 @@ impl TalentMods {
             A::Charge => self.martial.charge.is_some(),
             A::LayOnHands => self.faith.lay_on_hands.is_some(),
             A::Smite => self.faith.smite.is_some(),
+            A::HolyWrath => self.faith.holy_wrath.is_some(),
             A::Roundhouse => self.martial.roundhouse,
             A::StunningStrike => self.martial.stunning_strike.is_some(),
             A::QuiveringPalm => self.martial.quivering_palm.is_some(),
@@ -417,10 +418,8 @@ impl TalentMods {
             A::Stillness => self.martial.stillness.is_some(),
             A::Sic => self.ally.sic.is_some(),
             A::MerchantsEye => self.fortune.merchants_eye,
-            A::FieldForge => self.craft.field_forge.is_some(),
-            A::MakeDo => self.craft.make_do.is_some(),
-            // No talent gives it: it is the rigs' skill's (#3125, `Ability::had_by`).
-            A::Rig => false,
+            // No talent gives them: they are their skills' (#3125, #3126; `Ability::had_by`).
+            A::FieldForge | A::MakeDo | A::Rig => false,
             A::Consecrate => self.faith.consecrate.is_some(),
             A::Defile => self.faith.defile.is_some(),
             A::Knock => self.magic.knock.is_some(),
@@ -455,7 +454,7 @@ impl TalentMods {
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
             TalentEffect::Craft(effect) => self.craft.add(content, effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(effect),
+            TalentEffect::Faith(effect) => self.faith.add(content, effect),
             TalentEffect::Martial(effect) => self.martial.add(content, effect),
             TalentEffect::Resource(effect) => self.resource.add(content, effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),

@@ -57,7 +57,7 @@ scrolls, potions, Knock, Scribe), `senses`, `stealth` (noise, surprise, sneak at
 Pick lock and Steal abilities), `movement` (burden, travel, terrain,
 speed), `delving` (searching, traps, chests, rooms, doors, digging), `fortune` (stipend,
 investments, prices, gems, loot, what is handed down), `growth` (experience, picks, weapon values,
-skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's actives), `sign`
+skills), `craft` (trades, salvage, tempering, fletching, the craftsperson's passives), `sign`
 (the birth signs' actives), `faith` (altars, temples, Smite, rites, prayer),
 `martial` (the warrior's, berserker's, ascetic's, and ranger's actives), `resource`, `song`,
 `ally` (Beast-bond, the share of an ally's kill, the summon bias, Sic 'em: `AllyMods`, the sum an ally reads), `beast`
@@ -189,7 +189,7 @@ wiki's effect text appends "while raging".
 | `roundhouse` (Roundhouse, the ascetic's at 18, #1733) | `World::roundhouse` (`world/classes/ascetic.rs`), from `use_class`: `World::player_kicks` at each of `World::hostiles_beside` (clockwise from the north; neutral and peaceful ones left out) for one kick's price (`ClassActive::cost`: `Kick`), the ki its talent's `resource`; `World::may_roundhouse` refuses it, no time and no ki, with none beside. Its own unbound key, `KeyCommand::Roundhouse` (`ABILITY_KEYS`) |
 | the actives (`rage`, `lay_on_hands`, `smite`, `quivering_palm`) | `world/classes/class_ability.rs` (Rage: `world/classes/rage.rs`; `rage { resource }`, `MartialMods::rage_status`; `lay_on_hands { heal_per_mana, shield_seconds }`: all the mana held paid through `World::pay_mana`, `heal_per_mana` hit points a point, #3116; `shield_seconds` waits for the shield, #3121); `Ability::Class` in `ability.rs` (`class_cooldown`: Rage's status and what it `follows`; `class_cost`: a talent's `resource`; Lay on hands `Unavailable::NoMana` at none) |
 | `smite { per_levels, sides, aim, unholy }` (the paladin's at 1, #910) | `world/classes/smite.rs`: `World::smite(dir)` and `World::smite_profile` (the melee profile, `Smite::dice_at(level, unholy)` as its extra dice, `Content::unholy` reading `data/rules/smite.toml`'s tags, the `aim` stat's modifier to hit); paid in stamina (its talent's `resource`), no cooldown |
-| `holy_wrath { dice }` (Holy wrath, the paladin's at 40, #913; no bands) | `FaithMods::holy_wrath`; `World::holy_wrathed` (`world/classes/smite.rs`), one line in `World::resolve` after `lore_blow`, so every melee blow, shot, throw, and free blow: on a hit, when `Content::unholy` says so of the target, one draw of the dice, `World::resisted` by the blow's kind, added to the blow's damage after its soak. No line |
+| `holy_wrath { dice, stamina, mana, status }` (Holy wrath, the Mynster's gift at exalted; a toggle, #3123) | `FaithMods::holy_wrath`; `World::holy_wrath` (`world/classes/holy_wrath.rs`), from `use_class`: off while on (`Spent::NoTime`), else its `status` for a wait's time; `ability.rs` (`wrath_short`) refuses it on, free, without a turn's stamina and mana. `World::live` takes `stamina` and `mana` at each tick of the status (a base turn) and ends it, said, when either is short, or when its holder no longer leans good (`holy_wrath::upkeep`). While on, a melee attack on a hostile beside the player with another hostile beside is `World::strike_around` (Whirl's loop, `world/combat/weapon_active.rs`) from the direction attacked (`strike_at`, `world/levels/travel.rs`); and `World::holy_wrathed` (`world/classes/smite.rs`), one line in `World::resolve` after `lore_blow`, so every melee blow, shot, throw, and free blow: on a hit, when `Content::unholy` says so of the target, one draw of the dice, `World::resisted` by the blow's kind, added to the blow's damage after its soak |
 | `catch_missiles` (Diamond soul's catch, the ascetic's at 40, #851) | `World::caught_missile` (`world/classes/ascetic.rs`), from `resolve` (`caught_shot`, a shot or throw) and `trap_strikes` (`caught_trap_shot`, a trap's missile): a hit on one with no weapon and no shield in hand spends its cost (stamina) by itself and is a miss; `World::caught` ends the flight on that cell (`fly`, `trap_shot`), where the missile falls (`MartialMods::catch_missiles`) |
 | `wind_step` (Step of the wind, the ascetic's at 6, #847) | `World::wind_step` (`world/classes/ascetic.rs`), from `use_class`: a degree of its status (Light-footed), `Spent::NoTime`, the stamina its talent's `resource`; `World::may_wind_step` refuses it before the spend while that status lasts |
 | `spell` (`{ kind = "spell", spell = "ID" }`, checked against `data/spells/`) | `MagicMods::spells` → `Ability::Spell`'s `had_by`; `world/magic/cast.rs` |
@@ -502,10 +502,11 @@ Tests: `talent_wits_tests.rs` (each step's limit, penalty, price, and Defence; t
 ## Class tables
 
 The everyday folk (#246: aristocrat, commoner, craftsperson, merchant) have their tables: nine
-abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60 (34 class-tree talents, plus Riposte and
-Vigour, which their tables hand out; the warrior's gives Vigour at 6, #3007); the
-craftsperson's table is its design's (#1415; Time served folded into the trades' dice, #3124;
-Eye for the make given to the professions, #3127). The
+abilities each at 1, 6, 12, 18, 25, 32, 40, 50, 60, but the craftsperson's five (30 class-tree
+talents, plus Riposte and Vigour, which their tables hand out; the warrior's gives Vigour at 6,
+#3007); the craftsperson's table is its design's (#1415; Time served folded into the trades'
+dice, #3124; Eye for the make given to the professions, #3127; rigging, Make do and mend, and
+Field forge their skills', #3125, #3126, so 1, 18, 25, and 32 are empty). The
 warrior, berserker, paladin, and ascetic (I1) have theirs, in `world/classes/class_active_tests.rs`; the
 ranger, thief, and bard (I2, #244) theirs, in `world/classes/class_rogue_tests.rs` (the kill tally, every passive, Sic 'em and Inspire, the abilities the thief's skills give,
 Vanishing act (#684), the thief's table without Trained wind (#1463), its Practised feint at 12, Spot and Listen, and ×7 at 60 (#2652), and a save holding a talent the content dropped); the priest, druid, wizard, and witch (I3, #245) theirs, in `world/magic/caster_tests.rs`. The I2 tables hand out two ordinary talents (Evasion,

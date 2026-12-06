@@ -1,0 +1,11 @@
+# The Mynster's gift Holy wrath (talents/holy_wrath.toml), on until it is used again or a turn of
+# it cannot be paid: its stamina and mana are taken each tick, a base turn (`World::live`,
+# `world/classes/holy_wrath.rs`). It never eases by itself.
+[[status]]
+id = "holy_wrath"
+name = "Holy wrath"
+max = 1
+stacking = "refresh"
+tick = 6
+start = "The Light's wrath fills you!"
+end = "Your holy wrath subsides."

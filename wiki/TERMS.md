@@ -156,7 +156,7 @@ above.
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
 | The rite at an altar (Consecrate, Defile leaving an altar old) | `altars-forges-springs.md#the-rite-at-an-altar` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |
-| Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil`, `class-craftsperson.md#field-forge` |
+| Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil` |
 | Item damage, corroded, rusted, scorched, withstanding | `materials.md#item-damage` |
 | Protected items, of Proof | `materials.md#protected-items` |
 | Healing spring | `altars-forges-springs.md#healing-springs` |
@@ -236,7 +236,7 @@ above.
 | Trade, Crafts, the tools of the trade (Smith, Wright, Gemcutter, Brewster, Pitman, Wortcunner, Spellwright) | `talents-origins.md#crafts-a-craftspersons-trades` (a trade: its row) |
 | The craftsperson's two trades at creation | `class-craftsperson.md#trades` |
 | Reading an item's make | `crafting.md#reading-an-items-make` |
-| Make do and mend, mending in the field | `class-craftsperson.md#make-do-and-mend` |
+| Make do and mend, mending in the field | `crafting.md#mending-in-the-field` |
 | Maker's mark, a marked piece | `class-craftsperson.md#makers-mark` |
 | Master's hand, grades and cuts sooner | `class-craftsperson.md#masters-hand` |
 | Quick hands, every craft in half the time | `class-craftsperson.md#quick-hands` |

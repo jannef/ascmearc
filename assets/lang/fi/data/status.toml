@@ -125,6 +125,10 @@ start = { text = "Olet lujasti kiinni.", of = "89d177" }
 end = { text = "Äänesi on taas omasi.", of = "55b0b7" }
 start = { text = "Ulvonta on raastanut kurkkusi.", of = "e35809" }
 
+[holy_wrath]
+end = { text = "Pyhä vihasi laantuu.", of = "51b4c5" }
+start = { text = "Valon viha täyttää sinut!", of = "5aaf12" }
+
 [ill_wished]
 end = { text = "Noituus raukeaa.", of = "181186" }
 start = { text = "Tunnet olevasi noiduttu.", of = "6b8c6a" }

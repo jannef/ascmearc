@@ -50,8 +50,8 @@ impl World {
     }
 
     /// `blow` by `attacker` on `target` with Holy wrath's die added when it hit an unholy
-    /// target, while its holder leans good (its talent's `side`, [`Actor::leans`]): of the
-    /// blow's kind, resisted but never soaked, as an `extra_damage`'s, and no stamina.
+    /// target, while Holy wrath is on and its holder leans good (its talent's `side`, [`Actor::leans`]): of the
+    /// blow's kind, resisted but never soaked, as an `extra_damage`'s.
     pub(in crate::world) fn holy_wrathed(
         &mut self,
         attacker: ActorId,
@@ -71,7 +71,11 @@ impl World {
             return blow;
         }
         let mods = by.talent_mods(&self.content);
-        let Some(dice) = mods.faith.holy_wrath else {
+        // Only while it is on (`holy_wrath.rs`).
+        let Some(dice) = (mods.faith.holy_wrath)
+            .filter(|w| by.effects.has(w.status))
+            .map(|w| w.dice)
+        else {
             return blow;
         };
         if !self.content.unholy(them.creature) {
@@ -114,14 +118,18 @@ impl World {
     }
 }
 
-fn is_holy_wrath(effect: &TalentEffect) -> bool {
+pub(super) fn is_holy_wrath(effect: &TalentEffect) -> bool {
     matches!(effect, TalentEffect::Faith(FaithEffect::HolyWrath { .. }))
 }
 
 /// Whether `actor` holds a talent with an effect `is` and leans to its side (Holy wrath:
 /// `side = "good"`, [`crate::content::TalentDef::held_for`]): a sided passive does
 /// nothing while its holder leans elsewhere.
-fn holds_good_passive(content: &Content, actor: &Actor, is: fn(&TalentEffect) -> bool) -> bool {
+pub(super) fn holds_good_passive(
+    content: &Content,
+    actor: &Actor,
+    is: fn(&TalentEffect) -> bool,
+) -> bool {
     let book = content.talents();
     (actor.talents.iter())
         .filter_map(|taken| book.id(&taken.id).map(|id| book.get(id)))
