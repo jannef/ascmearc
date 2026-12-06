@@ -108,8 +108,8 @@ the trees go by spacing, `cover::scatter`'s rule with the stand's gap, the woods
 shuffled order; then one to three boulders; then the **trails**: attractors (the glade, the cell
 inside each way port, a bank of each piece of water nearest the middle, and the middles of the
 largest clearings of 24 cells or more, at most the land's `clearings` per 80 × 40 cells), a
-spanning tree grown from the glade by `connect::cheapest_path` from the trails so far to the
-nearest attractor left, over a cost grid (open ground and old stand 1, middle 2, young 3, a bush
+spanning tree grown from the glade by one cheapest-path search carried on from branch to branch
+(`woods::spanning`, 4-way, no bend cost) from the trails so far to the nearest attractor left, over a cost grid (open ground and old stand 1, middle 2, young 3, a bush
 4 more, a tree 6 more, a boulder 10 more, water 12, never the rim, a crag, or what is laid and
 cannot be walked), each cleared one cell wide to the ground and claimed `Clear`; then up to the
 land's `loops` more, each between the two attractors whose walk along the trails most exceeds
