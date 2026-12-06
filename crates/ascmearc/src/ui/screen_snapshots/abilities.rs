@@ -428,12 +428,12 @@ cases! {
         keys: Some(">"),
         ..BASE
     },
-    // A witch past level 6 (#904): Cackle under Class, nothing to aim, listed usable (the rules
-    // refuse it with no hex of hers in sight), beside her hexes in Spells.
+    // A witch past level 6 who picked Cackle (#904, #3103): Cackle under Talents, nothing to aim,
+    // listed usable (the rules refuse it with no hex of hers in sight), beside her hexes in Spells.
     abilities_menu_witch: Case {
         name: "abilities-menu-witch",
         character: Some("human,female,witch"),
-        actions: "xp:13334 levelup:auto",
+        actions: "xp:13334 talent:cackle levelup:auto",
         screen: Some("abilities"),
         ..BASE
     },

@@ -173,8 +173,6 @@ description = { text = "Kutsu erämaa avuksesi (loitsu, maksaa manaa): susi tule
 [call_the_elements]
 description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi elementaaliksi taistelemaan rinnallasi muutamaksi minuutiksi.", of = "642527" }
 
-[cauldron]
-description = { text = "Mahasi on pata: raadot eivät koskaan vahingoita sinua, niiden lahjat ruumiillesi kaksinkertaistuvat, ja tuore raato parantaa sinua.", of = "f31635" }
 
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
@@ -997,8 +995,6 @@ description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaks
 [second_rising]
 description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä kerran.", of = "a15934" }
 
-[second_sight]
-description = { text = "Näet sen, mikä on kätketty: huomaat kätketyt asiat ohimennen ja löydät ne helpommin etsiessäsi.", of = "032b6d" }
 
 [sense_the_quick]
 description = { text = "Tunnet elävät ympärilläsi hetken (maksaa manaa): niiden sydämenlyönnit, suunnilleen paikannettuina.", of = "e018a3" }

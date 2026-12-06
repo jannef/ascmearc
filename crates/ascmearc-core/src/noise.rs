@@ -287,7 +287,7 @@ pub enum Act {
     Dig,
     /// Mutters to itself, where it stands; or speaks a threat aloud (the player's Intimidate).
     Mutter,
-    /// Cackles, where it stands (the witch's Cackle, `world/classes/witch.rs`): a voice, as loud as its
+    /// Cackles, where it stands (Cackle, `world/classes/witch.rs`): a voice, as loud as its
     /// talent's `noise`.
     Cackle,
     /// Throws its voice to this cell: a voice sounds there.

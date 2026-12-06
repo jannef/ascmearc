@@ -1198,7 +1198,7 @@ All in docs/dev/crafting.md unless named.
   wait's time; refused (no time) in their own body or a form another gave them (#3034).
 - `use:rage` uses a class ability (`use:smite:E` one aimed in a
   direction): rage, lay_on_hands, smite, quivering_palm, inspire, lullaby (the bard's song over every hostile that hears it,
-  docs/dev/hearing.md), cackle (the witch's: her hexes in sight a degree longer), knock
+  docs/dev/hearing.md), cackle (the Spellcraft pick's: one's hexes in sight a degree longer), knock
   (`use:knock:E`, a lock), field_forge (`use:field_forge:E`, the craftsperson's: an ingot carried
   set on open ground there in an hour, a makeshift anvil for good, `docs/dev/crafting.md`),
   sanctuary (the priest's
