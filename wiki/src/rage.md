@@ -6,6 +6,9 @@ abilities menu, taking a wait's time) gives them 12 rage. They are
 as they hold any: [Strength](stats.md#stat-strength) +2 and [Toughness](stats.md#stat-toughness)
 +2, [Intelligence](stats.md#stat-intelligence) −2, and some things are beyond them (below).
 
+The [profane gift](profane-gifts.md) [Fury-hearted](profane-gifts.md#talent-fury-hearted) gives
+anyone the same ability, with everything on this page.
+
 ## What you cannot do while raging
 
 While you are Raging you cannot:

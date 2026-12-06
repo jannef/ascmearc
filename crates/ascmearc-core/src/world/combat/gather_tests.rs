@@ -216,11 +216,11 @@ fn full_tilt_pays_for_the_flurry() {
     me.inventory.push(boots);
     let at = me.inventory.len() - 1;
     me.equipment.put(&[feet], at);
-    let ki = w.content().resource_id("ki").expect("ki");
-    w.player_mut().resources.set(ki, 5);
+    let stamina = w.content().resource_id("stamina").expect("stamina");
+    w.player_mut().resources.set(stamina, 5);
     let kobold = beside(&mut w, "kobold", 500);
     let player = w.state.player;
-    let held = |w: &World| w.state.player().resources.get(ki).map(|p| p.value);
+    let held = |w: &World| w.state.player().resources.get(stamina).map(|p| p.value);
     w.player_mut().gathered = Some(Gathered::Momentum(3));
     w.momentum_blow((player, kobold), (AttackKind::Melee, None), hit(1));
     assert!(w.flurry(player, kobold, &mut Vec::new()).is_some());

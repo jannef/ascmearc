@@ -1,4 +1,4 @@
-# The classes (`world/classes/`): the class actives and their refusals, the ascetic's ki tricks,
+# The classes (`world/classes/`): the class actives and their refusals, the ascetic's tricks,
 # Charge, Consecrate, the classes' talents given, and the business partner's stake; the
 # merchant's eye, the prayer, Sanctuary, the smites, the songs, the
 # stipend, Rage, Volley, War cry, and Cackle. Ids alphabetical (`docs/dev/localization.md`
@@ -123,7 +123,7 @@ stop_your_prayer = "You stop your prayer."
 # `who`: the creature the player's palm stunned.
 stun = "You stun {who:the}."
 too_little_mana = "You have too little mana."
-# `name`: the resource the player holds too little of ("ki").
+# `name`: the resource the player holds too little of ("rage").
 too_little_resource = "You have too little {name:bare}."
 too_little_to_sing = "You have too little to sing it."
 # A holy gift used outside its alignment bands.

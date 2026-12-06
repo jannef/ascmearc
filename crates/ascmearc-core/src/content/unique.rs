@@ -88,7 +88,7 @@ pub enum Power {
     Light(LightId),
     /// Each step its wearer takes builds a point of momentum, to `max`, and any other action
     /// empties it; their next bare-handed blow adds a `die`-sided die a point, and at `max` it
-    /// knocks the one struck back a cell and a flurry's blow costs no ki (`{ momentum = 3, die =
+    /// knocks the one struck back a cell and a flurry's blow costs no stamina (`{ momentum = 3, die =
     /// 6 }`, Lēohtfōt's, #2116). The count is the wearer's [`crate::world::Gathered`], kept
     /// where an action ends and read where a blow is resolved (`world/combat/gather.rs`).
     Momentum { max: u8, die: u8 },
@@ -125,7 +125,7 @@ pub enum Power {
     /// (`world/classes/onset.rs`).
     Onset { knockback: u8, noise: u16 },
     /// Every blow that lands on its wearer and does damage pays into this resource of theirs
-    /// (`{ pain = "ki", gain = 1, critical = 2 }`, Hǣrsceorp's, #2115): `gain` for a hit,
+    /// (`{ pain = "stamina", gain = 1, critical = 2 }`, Hǣrsceorp's, #2115): `gain` for a hit,
     /// `critical` for a critical, up to the pool's maximum; nothing to one without the pool.
     /// Read where an attack's blow lands (`world/combat/struck.rs`, `World::resolve`).
     Pain {

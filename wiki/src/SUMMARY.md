@@ -22,7 +22,6 @@
   - [Races](races.md)
   - [Classes](classes.md)
     - [Ascetic](class-ascetic.md)
-      - [Ki](ki.md)
     - [Berserker](class-berserker.md)
       - [Rage](rage.md)
     - [Paladin](class-paladin.md)

@@ -18,8 +18,8 @@ kit = [
     "apple*3",
     "copper_coin*7",
 ]
-# The level table. Martial arts grants the Ki pool Flurry and
-# Quivering palm spend (the ki tricks design); its bare-hand die grows with
+# The level table. Flurry and Quivering palm are paid in stamina (the ki tricks design; Ki
+# removed, #3010); Martial arts' bare-hand die grows with
 # Hardened hands (1d8), Iron hands (1d10), and Adamant hands (1d12).
 abilities = [
     { level = 1, talent = "martial_arts" },

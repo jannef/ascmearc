@@ -432,7 +432,7 @@ impl World {
     }
 
     /// The flurry's second blow of actor `striker` at `target` (Flurry): with nothing in hand, its
-    /// bare hands again at −2 to hit, spending what it costs (a point of Ki, `flurry_cost`; holding
+    /// bare hands again at −2 to hit, spending what it costs (a point of stamina, `flurry_cost`; holding
     /// less, no blow). No draw.
     pub(in crate::world) fn flurry(
         &mut self,

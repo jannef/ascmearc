@@ -59,7 +59,7 @@ pub struct ResourceMods {
     /// hand's +50).
     pub resource_rate: Vec<(ResourceId, i32)>,
     /// The alternative resources its talents grant it, in the order first named (Rapid shot's
-    /// Focus, Martial arts' Ki).
+    /// Focus, Smite's Zeal).
     pub grants: Vec<ResourceId>,
 }
 

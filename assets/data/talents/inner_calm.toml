@@ -2,10 +2,10 @@
 id = "inner_calm"
 name = "Inner calm"
 tree = "finesse"
-description = "Your ki holds 2 more at most and comes back faster."
+description = "Your stamina holds 2 more at most and comes back faster."
 needs = { class = "ascetic", level = 18 }
 effects = [
-    { kind = "resource_max", resource = "ki", value = 2 },
-    { kind = "resource_rate", resource = "ki", value = 50 },
+    { kind = "resource_max", resource = "stamina", value = 2 },
+    { kind = "resource_rate", resource = "stamina", value = 50 },
 ]
 systems = ["resources"]

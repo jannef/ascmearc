@@ -39,6 +39,29 @@ pub(in crate::world) fn world(class: &str) -> World {
     w
 }
 
+/// The stamina pool, which pays for the ascetic's tricks (#3010).
+pub(in crate::world) fn stamina(world: &World) -> crate::content::ResourceId {
+    world.content().resource_id("stamina").expect("stamina")
+}
+
+/// How much stamina the player holds.
+pub(in crate::world) fn held_stamina(world: &World) -> Option<u16> {
+    (world.state.player().resources.get(stamina(world))).map(|p| p.value)
+}
+
+/// Sets the player's stamina to `value`.
+pub(in crate::world) fn set_stamina(world: &mut World, value: u16) {
+    let id = stamina(world);
+    world.player_mut().resources.set(id, value);
+}
+
+/// What using `talent`'s class active costs, by its data, and in which pool.
+pub(in crate::world) fn active_cost(world: &World, talent: &str) -> crate::content::ResourceCost {
+    let talents = world.content().talents();
+    let id = talents.id(talent).expect(talent);
+    talents.get(id).resource.expect("a cost")
+}
+
 /// Grants the XP that takes the player to `level` and spends every choice it brings.
 pub(in crate::world) fn reach(world: &mut World, level: u8) {
     let spec = world.state.character.as_ref().map(|c| &c.spec);

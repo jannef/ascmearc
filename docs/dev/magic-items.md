@@ -567,7 +567,7 @@ id on another rarity than unique, and a unique without its id.
   **Hǣrsceorp** (`haersceorp`, a padded coat, item level 24): Featherweight 50, Nimble 4 (+4
   Dodge), Reinforced −1 (a penalty, `describe.does_armour_less`: the coat's Armour 1 written to
   0), of the Ox 4 (the issue's "`of_the_tortoise` (Toughness)": that affix is Natural armour, so
-  Toughness's own affix stands in), of Vitality 12, of Stillness 4 (ki); its Pain power, and
+  Toughness's own affix stands in), of Vitality 12, of Stillness 4 (stamina); its Pain power, and
   `counts_as_unarmoured`. **The Kettle Hat** (`kettle_hat`, an iron helm, item level 12):
   Featherweight −67 (a penalty, said "67% heavier": 2,505 g, the design's 2.5 kg), Hardened 3,
   of the Ox 4; its Ring power, no ward (the Leaden curse would add the weight too, but would bind
@@ -909,7 +909,7 @@ id on another rarity than unique, and a unique without its id.
   `Cause::Oath` ("Paid an oath in blood"). Only class actives' costs (`ability::class_cost`):
   Retribution's own spend is not one.
   `magic::worn_powers` lists the powers of what an actor has equipped.
-  `Power::Pain { resource, gain, critical }` (`{ pain = "ki", gain = 1, critical = 2 }`, #2115),
+  `Power::Pain { resource, gain, critical }` (`{ pain = "stamina", gain = 1, critical = 2 }`, #2115),
   `Power::Ring { cells, stagger, difficulty }` (`{ ring = 20, stagger = 1, difficulty = 15 }`,
   worn armour only, #2127), and `Power::Scars` (`{ scars = true }`, worn armour only, #2137) are
   read in one place, `world/combat/struck.rs::World::struck`, which `World::resolve` calls for
@@ -965,7 +965,7 @@ id on another rarity than unique, and a unique without its id.
   a count of other boots or none is dropped); `momentum_blow` in `World::resolve` (after Holy
   wrath, before Negate) spends it on a bare-handed melee blow, hit or miss, adding `points`d`die`
   to a hit (`unique/momentum/<wearer>/<target>`), and at `max` marks the tilt: Flurry's second
-  blow skips its ki (`free_blow.rs::flurry`, `World::full_tilt`) and `after_melee` ends with
+  blow skips its stamina (`free_blow.rs::flurry`, `World::full_tilt`) and `after_melee` ends with
   `tilt_knock` (`drive_back`, "is driven back"); any attack ends the attacker's stepping (a
   charge). `gather_on` in `resolve` (after `caught_shot`) adds a point for a miss of a
   melee, shot, or thrown attack on the wearer and empties it on a hit (soaked or resisted too);

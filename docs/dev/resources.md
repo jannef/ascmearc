@@ -7,7 +7,8 @@ Alternative resources (#225) are integer pools beside hit points and mana that a
 once something grants them, several at once. Mana is separate: nothing converts between mana and
 a resource, and nothing is paid in one else the other (a song costs one thing). This is the foundation; the class features of
 `docs/design/progression.md` §4.18 move onto it in R1–R5 (#249–#253): Rage (R1), Focus (R2),
-Ki and Inspiration (R4), and the resource talents (R5) (below).
+Ki and Inspiration (R4; Ki removed since, its tricks paid in stamina, #3010), and the resource
+talents (R5) (below).
 
 - **Granted by talents**: the talent effect `grants_resource { resource }` collects into
   `ResourceMods::grants`; `world/classes/focus.rs::hold` gives the actor each it lacks at its start (one
@@ -45,7 +46,7 @@ statuses; `everyone`, held from creation).
   whose class actives may cost one (`TalentDef::resource: Option<ResourceCost>`, data `resource =
   { id, cost }`, checked: a known id, a talent with a class active, a cost no more than
   `ResourceDef::most`, the data's `max` with what `max_from` adds at the highest level for
-  average stats (ki: 20, so Quivering palm's 5 stands although `max` is 4); the effects'
+  average stats (stamina: 16); the effects'
   `flurry_cost`, `catch_missiles`, and `rapid_shot` costs are checked against it too).
 - **State**: `Actor::resources: Pools` (`resource.rs`): `Pool { resource, value, progress }` in
   resource order (`Pools::set` keeps it sorted), saved and hashed, skipped in the JSON while
@@ -140,50 +141,46 @@ statuses; `everyone`, held from creation).
   pool and Raging begin through `grant_resource_with_status`, free; made, the player is told
   `rage_mastered`. Either way its lines join `World::news`, said after the blow's own line. No check while `class_cooldown` says Rage is unavailable (Raging or
   Exhausted). Tests: `world/classes/rage_tests.rs`.
-- **Ki** (R4, #252; the ki tricks design S2, #846): Martial arts (level 1) grants it
-  (`grants_resource`), full; `max = 4`, `max_from = { stat = "willpower", per_levels = 6,
-  least = 3 }` (no code: stamina's field), `lacking = "your ki is spent"`. Perfect self (60)
-  carries `resource_rate` +100 (read in `World::resource_rate`). Flurry (level 1) carries
-  `MartialEffect::FlurryCost { resource, cost }` (`MartialMods::flurry_cost`), read in one place,
-  `World::flurry` (`free_blow.rs`, from `second_blow` on `Cue::First`, which now takes `events`
-  for the spend): the second blow is decided only once its cost is spent; short, none.
-  Roundhouse (level 18, #1733, in Patient defence's place) costs `resource = { id = "ki", cost =
-  2 }` on its talent (`MartialEffect::Roundhouse`, `MartialMods::roundhouse`):
-  `World::roundhouse` (`world/classes/ascetic.rs`) kicks every hostile beside the player for one
-  kick's price; `World::may_roundhouse` refuses it before the spend with no hostile beside them.
-  Tests: `world/classes/ascetic_tests.rs`.
-  Quivering
-  palm costs `resource = { id = "ki", cost = 5 }` on its talent and lost its cooldown
-  (`MartialEffect::QuiveringPalm { status, severity }`); `use_class` refuses it with a weapon in
-  hand before the spend (`ClassActive::bare_handed`). Stunning strike (12, #848) costs
-  `resource = { id = "ki", cost = 1 }` on its talent (`MartialEffect::StunningStrike { status,
-  severity }`), refused the same way; both blows are `World::palm_blow` (`world/classes/ascetic.rs`).
-  Tests: `world/classes/ki_tests.rs`, `world/combat/stunning_strike_tests.rs`. Step of the wind (level 6, S3, #847) costs `resource = { id = "ki",
-  cost = 1 }` on its talent (`MartialEffect::WindStep { status }`, `MartialMods::wind_step`):
-  `World::wind_step` (`world/classes/ascetic.rs`) gives a degree of Light-footed and returns
-  `Spent::NoTime`; `World::may_wind_step` refuses it before the spend while Light-footed already.
-  The status is taken off `World::fresh` (a status given in a priced action is not eased by it):
-  no time passed, so the next action eases it. Tests: `world/classes/ki_tests.rs`,
-  `world/classes/ascetic_tests.rs`. Stillness (Still mind, level 25, S6, #850) costs `resource = { id =
-  "ki", cost = 2 }` on Still mind (`MartialEffect::Stillness { name, statuses }`,
+- **The ascetic's tricks, on stamina** (the ki tricks design, #846; Ki removed, #3010: the pool
+  is gone and each trick keeps its price, paid in stamina, so `lacking` is stamina's "you are
+  short of breath"). Perfect self (60) and Inner calm (Finesse, 18) carry `resource_rate` on
+  stamina (read in `World::resource_rate`), Inner calm `resource_max` too. Flurry (level 1)
+  carries `MartialEffect::FlurryCost { resource, cost }` (`MartialMods::flurry_cost`), read in
+  one place, `World::flurry` (`free_blow.rs`, from `second_blow` on `Cue::First`, which takes
+  `events` for the spend): the second blow is decided only once its cost is spent; short, none.
+  Roundhouse (level 18, #1733) costs `resource = { id = "stamina", cost = 2 }` on its talent
+  (`MartialEffect::Roundhouse`, `MartialMods::roundhouse`): `World::roundhouse`
+  (`world/classes/ascetic.rs`) kicks every hostile beside the player for one kick's price;
+  `World::may_roundhouse` refuses it before the spend with no hostile beside them. Quivering
+  palm costs 5 on its talent and has no cooldown (`MartialEffect::QuiveringPalm { status,
+  severity }`); `use_class` refuses it with a weapon in hand before the spend
+  (`ClassActive::bare_handed`). Stunning strike (12, #848) costs 1 (`MartialEffect::StunningStrike
+  { status, severity }`), refused the same way; both blows are `World::palm_blow`
+  (`world/classes/ascetic.rs`). Step of the wind (level 6, #847) costs 1
+  (`MartialEffect::WindStep { status }`, `MartialMods::wind_step`): `World::wind_step` gives a
+  degree of Light-footed and returns `Spent::NoTime`; `World::may_wind_step` refuses it before the
+  spend while Light-footed already. The status is taken off `World::fresh` (a status given in a
+  priced action is not eased by it): no time passed, so the next action eases it. Stillness
+  (Still mind, level 25, #850) costs 2 (`MartialEffect::Stillness { name, statuses }`,
   `MartialMods::stillness`): `World::stillness` ends every listed status the ascetic suffers and
   returns `Spent::NoTime`; with none of them to end `Unavailable::Still` refuses it before the
-  spend ("Your mind is already still."), and so does too little ki.
-  Diamond soul (level 40, S7, #851) carries
-  `MartialEffect::CatchMissiles { resource, cost }` (`MartialMods::catch_missiles`), a passive
-  spend like Flurry's: `World::caught_missile` (`world/classes/ascetic.rs`) spends it by itself when a
-  missile (`resolve` for a shot or throw, `trap_strikes` for a trap's) hits a holder with no
-  weapon and no shield in hand, and the hit becomes `Blow::missed(None)`; the transient
-  `World::caught` stops the flight there (`fly`, `trap_shot`) so the missile falls on that
-  cell; the player is told through `news`, after the attack's own words. Tests:
-  `world/classes/ki_tests.rs`, `world/classes/ascetic_tests.rs`.
+  spend ("Your mind is already still."), and so does too little stamina. Diamond soul (level 40,
+  #851) carries `MartialEffect::CatchMissiles { resource, cost }` (`MartialMods::catch_missiles`,
+  1), a passive spend like Flurry's: `World::caught_missile` (`world/classes/ascetic.rs`) spends
+  it by itself when a missile (`resolve` for a shot or throw, `trap_strikes` for a trap's) hits a
+  holder with no weapon and no shield in hand, and the hit becomes `Blow::missed(None)`; the
+  transient `World::caught` stops the flight there (`fly`, `trap_shot`) so the missile falls on
+  that cell; the player is told through `news`, after the attack's own words. Of Ease
+  (`active_stamina`) lowers only the weapon actives' prices, never these. Tests:
+  `world/classes/class_pool_tests.rs`, `world/classes/ascetic_tests.rs`,
+  `world/combat/stunning_strike_tests.rs`.
 - **Inspiration** (R4, #252; #2792): the song Inspire (Music's use, `data/rules/songs.toml`)
   costs `cost` of it and nothing else (`content::SongCost::Resource`; Rousing song makes it a
   point less, Virtuoso's `TalentMods::song` clears it). Whoever may sing Inspire holds the pool
   from then on (`World::hold_song_pools`, `world/skills/song.rs`: after every action and as a run
   begins, at its start), so no talent grants it. `World::sing` spends it (`spend_resource`);
   `Ability::unavailable` greys it out `Unavailable::Short` while short. Tests:
-  `world/classes/ki_tests.rs`, `world/skills/song_tests.rs`, `world/skills/music_tests.rs`.
+  `world/classes/class_pool_tests.rs`, `world/skills/song_tests.rs`, `world/skills/music_tests.rs`.
 - **Zeal** (P1, #910; `docs/design/paladin-smites.md` §4): the last entry of `resources.toml`.
   The paladin's Smite (level 1) grants it (`grants_resource`) at `start = 5`; `max = 10`,
   `max_from = { stat = "presence", per_levels = 10, least = 6 }`, `regenerates = 60` (resting

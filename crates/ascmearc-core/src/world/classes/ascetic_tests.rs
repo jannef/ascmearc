@@ -1,31 +1,20 @@
-//! The ascetic's ki tricks (the ki tricks design §6.2, §9): each
-//! refused before its ki is spent, the spend, and what it gives.
+//! The ascetic's tricks (the ki tricks design §6.2, §9), paid in stamina (#3010): each
+//! refused before its stamina is spent, the spend, and what it gives.
 
-use super::class_active_tests::{at_normal_speed, beside, reach, suffers, world};
+use super::class_active_tests::{
+    active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, stamina, suffers, world,
+};
 use crate::ability::{Ability, Unavailable};
 use crate::action::{AttackKind, parse_actions};
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
-use crate::content::{ClassActive, ContentFiles, ResourceId};
+use crate::content::{ClassActive, ContentFiles};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
 use crate::test_support::spoken;
 use crate::test_support::{Rolled, builtin, last, rig_blow, rig_each, run};
 use crate::world::*;
-
-fn ki(w: &World) -> ResourceId {
-    w.content().resource_id("ki").expect("ki")
-}
-
-fn held_ki(w: &World) -> Option<u16> {
-    (w.state.player().resources.get(ki(w))).map(|p| p.value)
-}
-
-fn set_ki(w: &mut World, value: u16) {
-    let ki = ki(w);
-    w.player_mut().resources.set(ki, value);
-}
 
 /// Why the player cannot use `active` now, as the abilities menu has it; `None` without it.
 fn own(w: &World, active: ClassActive) -> Option<Option<Unavailable>> {
@@ -85,10 +74,10 @@ fn roundhouse_comes_at_level_eighteen() {
 }
 
 #[test]
-fn roundhouse_is_refused_before_the_spend_with_nobody_hostile_beside_or_no_ki() {
+fn roundhouse_is_refused_before_the_spend_with_nobody_hostile_beside() {
     let mut w = ascetic(18);
     let (turn, time) = (w.state.turn, w.state.time);
-    let ki_before = held_ki(&w);
+    let before = held_stamina(&w);
     run(&mut w, "use:roundhouse");
     assert_eq!(last(&w), "There is nobody beside you to kick.");
     // A peaceful creature beside the player is no foe to kick.
@@ -103,15 +92,50 @@ fn roundhouse_is_refused_before_the_spend_with_nobody_hostile_beside_or_no_ki() 
     assert_eq!(last(&w), "There is nobody beside you to kick. (×2)");
     assert_eq!(w.state.actors[&friend].hp, 50, "untouched");
     assert_eq!((w.state.turn, w.state.time), (turn, time), "no time");
-    assert_eq!(held_ki(&w), ki_before, "no ki");
-    // A foe beside, but short of ki.
+    assert_eq!(held_stamina(&w), before, "no stamina");
+}
+
+/// An ascetic with a foe beside, a point short of `talent`'s stamina, using `action`: refused
+/// in the menu and when used, in no time, nothing spent. Before Still mind's Stillness, the
+/// player is stunned, so that it has something to end.
+fn refused_short(level: u8, talent: &str, active: ClassActive, action: &str) {
+    let mut w = ascetic(level);
+    let cost = active_cost(&w, talent);
+    assert_eq!(cost.resource, stamina(&w), "paid in stamina");
     kobold_at(&mut w, Dir::E, 5000);
-    set_ki(&mut w, 1);
-    assert_eq!(own(&w, ROUNDHOUSE), Some(Some(Unavailable::Short(ki(&w)))));
-    run(&mut w, "use:roundhouse");
-    assert_eq!(last(&w), "Your ki is spent.");
+    if active == STILL {
+        run(&mut w, "afflict:stunned");
+    }
+    set_stamina(&mut w, cost.amount - 1);
+    assert_eq!(own(&w, active), Some(Some(Unavailable::Short(stamina(&w)))));
+    let (turn, time) = (w.state.turn, w.state.time);
+    run(&mut w, action);
+    assert_eq!(last(&w), "You are short of breath.");
     assert_eq!((w.state.turn, w.state.time), (turn, time), "no time");
-    assert_eq!(held_ki(&w), Some(1));
+    assert_eq!(held_stamina(&w), Some(cost.amount - 1), "nothing spent");
+}
+
+/// An ascetic with a foe beside and stamina to spare uses `action`: what it spent.
+fn spent(level: u8, setup: &str, action: &str) -> u16 {
+    let mut w = ascetic(level);
+    kobold_at(&mut w, Dir::E, 5000);
+    if !setup.is_empty() {
+        run(&mut w, setup);
+    }
+    set_stamina(&mut w, 10);
+    run(&mut w, action);
+    10 - held_stamina(&w).expect("stamina")
+}
+
+#[test]
+fn roundhouse_is_refused_short_of_stamina() {
+    refused_short(18, "roundhouse", ROUNDHOUSE, "use:roundhouse");
+}
+
+#[test]
+fn roundhouse_spends_its_stamina() {
+    let cost = active_cost(&ascetic(1), "roundhouse").amount;
+    assert_eq!(spent(18, "", "use:roundhouse"), cost);
 }
 
 #[test]
@@ -137,10 +161,8 @@ fn roundhouse_kicks_every_hostile_beside_once_clockwise_from_the_north_for_one_k
             .apply(&parse_actions("kick:E").expect("an action")[0])
             .elapsed
     };
-    let ki_before = held_ki(&w).expect("ki");
     let outcome = w.apply(&parse_actions("use:roundhouse").expect("an action")[0]);
     assert_eq!(outcome.elapsed, kick, "the time of one kick");
-    assert_eq!(held_ki(&w), Some(ki_before - 2), "two ki");
     let kicked: Vec<ActorId> = (strikes(&outcome).into_iter())
         .filter(|&(by, ..)| by == player)
         .map(|(_, at, _)| at)
@@ -268,35 +290,36 @@ fn step_of_the_wind_comes_at_level_six_with_fleets_quicker_steps() {
 }
 
 #[test]
-fn step_of_the_wind_is_refused_before_the_spend() {
+fn step_of_the_wind_is_refused_short_of_stamina() {
+    refused_short(6, "step_of_the_wind", STEP, "use:step_of_the_wind");
+}
+
+#[test]
+fn step_of_the_wind_is_refused_while_light_footed() {
     let mut w = ascetic(6);
     let player = w.state.player;
     let (turn, time) = (w.state.turn, w.state.time);
-    // No ki: greyed in the menu, refused, nothing given.
-    set_ki(&mut w, 0);
-    assert_eq!(own(&w, STEP), Some(Some(Unavailable::Short(ki(&w)))));
-    run(&mut w, "use:step_of_the_wind");
-    assert_eq!(last(&w), "Your ki is spent.");
-    assert!(!suffers(&w, player, "light_footed"));
-    // Light-footed already: refused, the ki kept.
-    set_ki(&mut w, 3);
     run(&mut w, "use:step_of_the_wind");
     assert!(suffers(&w, player, "light_footed"));
-    assert_eq!(held_ki(&w), Some(2));
+    let before = held_stamina(&w);
     run(&mut w, "use:step_of_the_wind");
     assert_eq!(last(&w), "You are already light on your feet.");
-    assert_eq!(held_ki(&w), Some(2), "nothing spent");
+    assert_eq!(held_stamina(&w), before, "nothing spent");
     assert_eq!((w.state.turn, w.state.time), (turn, time), "no time at all");
+}
+
+#[test]
+fn step_of_the_wind_spends_its_stamina() {
+    let cost = active_cost(&ascetic(1), "step_of_the_wind").amount;
+    assert_eq!(spent(6, "", "use:step_of_the_wind"), cost);
 }
 
 #[test]
 fn step_of_the_wind_takes_no_time_and_halves_the_next_action_once() {
     let mut w = ascetic(6);
     let player = w.state.player;
-    let ki_before = held_ki(&w).expect("ki");
     let outcome = w.apply(&parse_actions("use:step_of_the_wind").expect("an action")[0]);
     assert_eq!(outcome.elapsed, crate::time::Duration::ZERO, "no time");
-    assert_eq!(held_ki(&w), Some(ki_before - 1), "a point of ki");
     assert!(suffers(&w, player, "light_footed"));
     // The next action, whatever it is, costs half, and ends it.
     let quick = w.apply(&Action::Wait).elapsed;
@@ -318,8 +341,8 @@ fn step_of_the_wind_replays() {
         replay.push(&action, &w);
     }
     assert!(w.player_level() >= 6, "level {}", w.player_level());
-    let ki_max = (w.state.player()).resource_max(w.content(), ki(&w), w.player_level());
-    assert!(held_ki(&w) < Some(ki_max), "ki spent");
+    let max = (w.state.player()).resource_max(w.content(), stamina(&w), w.player_level());
+    assert!(held_stamina(&w) < Some(max), "stamina spent");
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")
         .run(w.content().clone())
@@ -380,31 +403,34 @@ fn stillness_is_refused_before_the_spend() {
     let mut w = ascetic(25);
     let player = w.state.player;
     let (turn, time) = (w.state.turn, w.state.time);
-    // Nothing to end: refused, the ki kept, no time.
-    set_ki(&mut w, 5);
+    // Nothing to end: refused, the stamina kept, no time.
+    set_stamina(&mut w, 5);
     run(&mut w, "use:stillness");
     assert_eq!(last(&w), "Your mind is already still.");
-    assert_eq!(held_ki(&w), Some(5), "nothing spent");
+    assert_eq!(held_stamina(&w), Some(5), "nothing spent");
     // Suffering only what it does not end (poison) is nothing to end either.
     run(&mut w, "afflict:poisoned use:stillness");
     assert_eq!(last(&w), "Your mind is already still.");
-    assert_eq!(held_ki(&w), Some(5));
-    // One point of ki is not enough for two: greyed and refused, the stun kept.
-    set_ki(&mut w, 1);
-    run(&mut w, "afflict:stunned");
-    assert_eq!(own(&w, STILL), Some(Some(Unavailable::Short(ki(&w)))));
-    run(&mut w, "use:stillness");
-    assert_eq!(last(&w), "Your ki is spent.");
-    assert!(suffers(&w, player, "stunned"));
-    assert_eq!(held_ki(&w), Some(1));
+    assert_eq!(held_stamina(&w), Some(5));
+    assert!(!suffers(&w, player, "stunned"));
     assert_eq!((w.state.turn, w.state.time), (turn, time), "no time at all");
+}
+
+#[test]
+fn stillness_is_refused_short_of_stamina() {
+    refused_short(25, "still_mind", STILL, "use:stillness");
+}
+
+#[test]
+fn stillness_spends_its_stamina() {
+    let cost = active_cost(&ascetic(1), "still_mind").amount;
+    assert_eq!(spent(25, "afflict:stunned", "use:stillness"), cost);
 }
 
 #[test]
 fn stillness_ends_what_holds_and_clouds_at_once_and_no_more() {
     let mut w = ascetic(25);
     let player = w.state.player;
-    set_ki(&mut w, 5);
     run(
         &mut w,
         "afflict:held afflict:stunned afflict:frightened afflict:webbed afflict:poisoned",
@@ -415,7 +441,6 @@ fn stillness_ends_what_holds_and_clouds_at_once_and_no_more() {
     let from = w.messages().len();
     let outcome = w.apply(&parse_actions("use:stillness").expect("an action")[0]);
     assert_eq!(outcome.elapsed, crate::time::Duration::ZERO, "no time");
-    assert_eq!(held_ki(&w), Some(3), "two ki");
     for id in ["held", "stunned", "frightened", "webbed"] {
         assert!(!suffers(&w, player, id), "{id} ended");
     }
@@ -525,11 +550,17 @@ fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
         .expect("the arrow reached the player")
 }
 
-/// A level-40 ascetic, bare-handed with ten ki, shot at once by an arrow rigged to come to
+/// What Diamond soul's catch costs, by its data, and in which pool.
+fn catch_cost(w: &World) -> crate::content::ResourceCost {
+    let mods = w.state.player().talent_mods(w.content());
+    mods.martial.catch_missiles.expect("Diamond soul's catch")
+}
+
+/// A level-40 ascetic, bare-handed with ten stamina, shot at once by an arrow rigged to come to
 /// `rolled`: the world after, the strike, and where they stood.
 fn caught(rolled: Rolled) -> (World, Option<Strike>, Pos) {
     let mut w = ascetic(40);
-    set_ki(&mut w, 10);
+    set_stamina(&mut w, 10);
     let here = w.player_pos();
     let strike = shot_at(&mut w, rolled);
     (w, strike, here)
@@ -543,9 +574,11 @@ fn diamond_soul_brings_the_catch() {
 }
 
 #[test]
-fn a_shot_that_hits_is_caught_for_a_point_of_ki() {
+fn a_shot_that_hits_is_caught_for_its_stamina() {
     let (w, _, _) = caught(Rolled::Hit);
-    assert_eq!(held_ki(&w), Some(9));
+    let cost = catch_cost(&w);
+    assert_eq!(cost.resource, stamina(&w), "paid in stamina");
+    assert_eq!(held_stamina(&w), Some(10 - cost.amount));
 }
 
 #[test]
@@ -557,7 +590,7 @@ fn a_caught_shot_is_a_miss() {
 #[test]
 fn a_caught_shot_does_no_harm() {
     let mut w = ascetic(40);
-    set_ki(&mut w, 10);
+    set_stamina(&mut w, 10);
     let hp = w.state.player().hp;
     shot_at(&mut w, Rolled::Hit);
     assert_eq!(w.state.player().hp, hp);
@@ -579,14 +612,15 @@ fn a_caught_shot_is_told() {
 fn a_shot_that_misses_is_not_caught() {
     let (w, strike, _) = caught(Rolled::Miss);
     assert!(!strike.is_some_and(|s| s.is_hit()), "{strike:?}");
-    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
     assert_eq!(plucked(&w), 0);
 }
 
 #[test]
-fn without_ki_a_hit_stands() {
+fn short_of_stamina_a_hit_stands() {
     let mut w = ascetic(40);
-    set_ki(&mut w, 0);
+    let short = catch_cost(&w).amount - 1;
+    set_stamina(&mut w, short);
     let hp = w.state.player().hp;
     let strike = shot_at(&mut w, Rolled::Hit);
     assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
@@ -595,7 +629,7 @@ fn without_ki_a_hit_stands() {
 }
 
 #[test]
-fn with_a_weapon_in_hand_a_hit_stands_and_the_ki_is_kept() {
+fn with_a_weapon_in_hand_a_hit_stands_and_the_stamina_is_kept() {
     let mut w = ascetic(40);
     let dagger = w.content().object_id("dagger").expect("a dagger");
     w.player_mut()
@@ -604,29 +638,29 @@ fn with_a_weapon_in_hand_a_hit_stands_and_the_ki_is_kept() {
     let item = w.state.player().inventory.len() - 1;
     run(&mut w, &format!("equip:main_hand:{item}"));
     assert!(w.state.player().weapon_item(w.content()).is_some());
-    set_ki(&mut w, 10);
+    set_stamina(&mut w, 10);
     let strike = shot_at(&mut w, Rolled::Hit);
     assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
-    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
 }
 
 #[test]
 fn before_diamond_soul_a_hit_stands() {
     let mut w = ascetic(39);
-    set_ki(&mut w, 10);
+    set_stamina(&mut w, 10);
     let strike = shot_at(&mut w, Rolled::Hit);
     assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
-    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
 }
 
-/// A level-40 ascetic with ten ki springs a known arrow trap where they stand, its attack
+/// A level-40 ascetic with ten stamina springs a known arrow trap where they stand, its attack
 /// rigged to come to `rolled` (`trap/strike/<player>`): the world after, the trap's events, and
 /// the cell.
 fn trap_shot(rolled: Rolled) -> (World, Vec<Event>, Pos) {
     let mut w = ascetic(40);
     let player = w.state.player;
     let here = w.player_pos();
-    set_ki(&mut w, 10);
+    set_stamina(&mut w, 10);
     let trap = w.content().trap_id("arrow").expect("the arrow trap");
     let content = w.content().clone();
     let set = crate::content::Trap::new(trap, content.trap(trap), false, None);
@@ -644,9 +678,9 @@ fn trap_hit(events: &[Event]) -> bool {
 }
 
 #[test]
-fn diamond_soul_catches_a_traps_arrow_that_hits_for_a_point_of_ki() {
+fn diamond_soul_catches_a_traps_arrow_that_hits_for_its_stamina() {
     let (w, events, _) = trap_shot(Rolled::Hit);
-    assert_eq!(held_ki(&w), Some(9));
+    assert_eq!(held_stamina(&w), Some(10 - catch_cost(&w).amount));
     assert!(!trap_hit(&events), "a caught hit is a miss");
 }
 
@@ -672,7 +706,7 @@ fn a_caught_traps_arrow_is_told() {
 fn a_traps_arrow_that_misses_is_not_caught() {
     let (w, events, _) = trap_shot(Rolled::Miss);
     assert!(!trap_hit(&events));
-    assert_eq!(held_ki(&w), Some(10), "nothing spent");
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
     assert_eq!(plucked(&w), 0);
 }
 

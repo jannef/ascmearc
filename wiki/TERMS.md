@@ -42,7 +42,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
-| A resource (Rage, Stamina, Ki, Focus, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `ki.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-ki`, `ki.md` |
+| A resource (Rage, Stamina, Focus, Inspiration, Zeal) | `resources.md#resource-ID`; a class's own pool has a page beside its class: `rage.md`, `focus.md`, `inspiration.md`, `zeal.md` | `resources.md#resource-focus`, `focus.md` |
 | The unholy (what holy wrath falls hardest on) | `class-paladin.md` | |
 | A stance | `stances.md#stance-NAME` | `stances.md#stance-frenzy` |
 | A stat | `stats.md#stat-NAME` | `stats.md#stat-toughness` |
@@ -375,7 +375,7 @@ above.
 | Forgetting a spell, a forgotten spell, ranks lost to a miscast | `miscasts.md#forgotten-spells` |
 | Wand, rod, charges | `wands-and-rods.md#wands`, `wands-and-rods.md#rods` |
 | Spell glow, buff, hex (as seen on a creature) | `spell-glow.md#spell-glow` |
-| Resource (Rage, Ki, Focus, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
+| Resource (Rage, Stamina, Focus, …) | `resources.md` (a resource: its row; Rage: `rage.md`) |
 | **Creatures and people** | |
 | Creature, monster | `creatures.md` (a creature: its row) |
 | Faction, hostile, peaceful, the berserk, the loosed, the gates | `creatures.md#factions` |

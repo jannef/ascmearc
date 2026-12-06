@@ -81,13 +81,13 @@ Each gift is given in full before the next roll, so a roll never draws what the 
 ruled out. The odds in the table below are a tier's odds while none of its gifts is held, lost,
 or barred. As you gather gifts the rest of the tier shares the odds, by the same weights.
 
-For example, the lesser tier's weights add up to 148, and [Hungering](#talent-hungering) weighs
-12: 8.1 % of a lesser roll. Hold [Thick-blooded](#talent-thick-blooded) (weight 10), which also
+For example, the lesser tier's weights add up to 156, and [Hungering](#talent-hungering) weighs
+12: 7.7 % of a lesser roll. Hold [Thick-blooded](#talent-thick-blooded) (weight 10), which also
 rules out [Paper-skinned](#talent-paper-skinned) (weight 8), and the tier's open weights add up to
-130: Hungering is then 12 in 130, 9.2 %.
+138: Hungering is then 12 in 138, 8.7 %.
 
 Every tier holds good, bad, and mixed gifts, so no roll is ever safe. By weight the lesser tier is
-45 % good, 27 % mixed, and 28 % bad; the greater 44 %, 33 %, and 22 %; the dire 35 %, 33 %, and
+42 % good, 31 % mixed, and 27 % bad; the greater 44 %, 33 %, and 22 %; the dire 35 %, 33 %, and
 32 %.
 
 ## Gifts with other gifts
@@ -98,7 +98,9 @@ Some gifts change what happens to the others:
   gift (Wyrm's hunger over Hungering).
 - **Undoes**: if you hold the named gift, the meal takes that gift away and gives you nothing
   else (Withered over Oak-hearted). If you do not hold it, you get this gift as usual.
-- **Never with**: you cannot hold both. While you hold one, the other is never drawn.
+- **Never with**: you cannot hold both. While you hold one, the other is never drawn. A gift can
+  also rule out a talent: [Fury-hearted](#talent-fury-hearted) is never drawn for anyone who has
+  [Rage](class-berserker.md#talent-rage) already.
 
 Every such link in the table:
 
@@ -118,6 +120,7 @@ Every such link in the table:
 | [Prehensile-tailed](#talent-prehensile-tail) | never with [Tailed](#talent-tailed) |
 | [Thick-blooded](#talent-thick-blooded) | never with [Paper-skinned](#talent-paper-skinned) or [Glass-boned](#talent-glass-boned) |
 | [Scaled](#talent-scaled) | never with [Paper-skinned](#talent-paper-skinned), [Glass-boned](#talent-glass-boned), or [Hollowed](#talent-hollowed) |
+| [Fury-hearted](#talent-fury-hearted) | never with the talent [Rage](class-berserker.md#talent-rage) |
 
 [Hill-thewed](#talent-hill-thewed) has nothing that undoes it. A replacing gift you draw while
 holding neither lesser form is simply taken, and the lesser forms can still be drawn after it.
@@ -203,6 +206,10 @@ Some gifts change more than your numbers:
   everyone on the line toward it, as far as its length. Every breath leaves you
   [Drained](status-list.md#status-drained), and while you are you can use none of them, fire
   included.
+- **Rage.** [Fury-hearted](#talent-fury-hearted) gives you the berserker's
+  [Rage](rage.md), used from the abilities menu, listed under Profane: everything it brings comes
+  with it, what you cannot do while raging and the rage a heavy blow can force on you included.
+  Holding it, you may pick the [rage talents](rage.md#the-rage-talents) as a berserker does.
 - **The stare.** [Stone-eyed](#talent-stone-eyed) gives you the Basilisk's
   [Transfixing stare](horoscope.md#talent-transfixing-stare), used from the abilities menu. If
   your sign gave you one already, you keep one stare, the stronger.

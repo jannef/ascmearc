@@ -64,7 +64,7 @@
 #                 in the `racial` tree and named by races.toml's `talents`
 #   flaw          true: a birth sign's flaw (granted too): shown with "but" and dimmed, never
 #                 a prerequisite of another talent
-#   resource      `{ id = "ki", cost = 5 }`: what using its class active costs of an
+#   resource      `{ id = "stamina", cost = 5 }`: what using its class active costs of an
 #                 alternative resource (data/resources.toml; at most its max; 0 asks only that
 #                 it is held): unavailable while short, spent when used
 #   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
@@ -528,21 +528,21 @@
 #                                 avatar, any target) rolls the dice more, of its kind, resisted
 #                                 but never soaked
 #   roundhouse                    the active Roundhouse (`use:roundhouse`, one kick's time; what
-#                                 it costs is the talent's `resource`: two ki): a kick at every
+#                                 it costs is the talent's `resource`: two stamina): a kick at every
 #                                 hostile beside it, clockwise from the north
 #   quivering_palm { status, severity }   the active Quivering palm: a bare-handed blow in a
-#                                 direction (what it costs is the talent's `resource`: five ki)
+#                                 direction (what it costs is the talent's `resource`: five stamina)
 #                                 that leaves the status
 #   stunning_strike { status, severity }  the active Stunning strike: Quivering palm's blow
-#                                 (what it costs is the talent's `resource`: a point of ki) that
+#                                 (what it costs is the talent's `resource`: a point of stamina) that
 #                                 leaves its status (Stunned) where it wounds
 #   stillness { name, statuses }  the active Stillness (Still mind's; `name` the menu's): every
 #                                 status of the list the player suffers ends, for no time (what
-#                                 it costs is the talent's `resource`: two ki); refused with
+#                                 it costs is the talent's `resource`: two stamina); refused with
 #                                 none of them to end. Each id is checked at load
 #   wind_step { status }          the active Step of the wind: a degree of the status
 #                                 (Light-footed) for no time (what it costs is the talent's
-#                                 `resource`: a point of ki); refused while it lasts
+#                                 `resource`: a point of stamina); refused while it lasts
 #   The casters' (the priest's, druid's, wizard's, witch's):
 #   spell_type { arc_chance, when }   the percent its spells of the damage types `when` arc at
 #                                 (`arc` in `[types]`, ../spells.toml; docs/dev/spells.md "Spell

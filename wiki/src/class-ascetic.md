@@ -2,14 +2,13 @@
 
 {{#include generated/class-card.md:ascetic}}
 
-See also: [Ki](ki.md).
-
 ## How to play
 
 You fight with bare hands and kicks, in light clothes. [Martial arts](#talent-martial-arts) makes
 your bare blows roll 1d6, a die that grows with your level (see
-[Unarmed damage](#unarmed-damage)), and gives you [ki](ki.md). [Flurry](#talent-flurry) spends a
-point of it on a second blow with every attack. Ki comes back by itself, a point every 18 seconds. Keep your
+[Unarmed damage](#unarmed-damage)). Your tricks are paid in [stamina](resources.md#stamina), which
+everyone holds: [Flurry](#talent-flurry) spends a point of it on a second blow with every attack.
+Stamina comes back by itself, a point every 12 seconds. Keep your
 hands empty, and wear no body armour or shield: much of what your levels bring works only so.
 You are hard to pin down but not hard to hurt, so do not let a crowd surround you.
 
@@ -41,34 +40,30 @@ A kicking talent adds to this. [Mighty kick](talents-body.md#talent-mighty-kick)
 roll the bigger of its own 1d6 and your die, +2. So at level 12 your kick rolls 1d8+2. Without the
 ascetic's die, Mighty kick's kick rolls 1d6.
 
-[Flurry](#talent-flurry) gives each attack a second blow, so with ki to spend you do about twice
+[Flurry](#talent-flurry) gives each attack a second blow, so with stamina to spend you do about twice
 this a turn. [Roundhouse](abilities.md#ability-roundhouse) kicks every foe beside you at once.
 
 ## Abilities
 
-The ascetic's [flurry](#talent-flurry),
-[stunning strike](abilities.md#ability-stunning-strike), and
-[quivering palm](abilities.md#ability-quivering-palm) run on [ki](ki.md).
+The ascetic's tricks run on [stamina](resources.md#stamina), the same pool that pays for
+everyone's weapon abilities. An ability that costs more than you have is greyed out in the
+[abilities menu](abilities.md) and refused, with no time taken.
 
-**[Martial arts](#talent-martial-arts)** gives you [ki](ki.md) at level
-1, full. You have 5 with [Willpower](stats.md#stat-willpower) 12, and more as your Willpower and
-your [level](experience.md#levels) grow.
-
-**[Flurry](#talent-flurry)** (level 1) spends it. Every attack with nothing in your hands
-strikes a second blow, at −2 [to hit](combat.md#hitting), for a point of ki. With no ki left, the
-attack is a single blow.
+**[Flurry](#talent-flurry)** (level 1): every attack with nothing in your hands
+strikes a second blow, at −2 [to hit](combat.md#hitting), for a point of stamina. With no stamina
+left, the attack is a single blow.
 
 **[Step of the wind](abilities.md#ability-step-of-the-wind)** (level 6) makes your steps 10 %
-quicker while you wear no body armour and carry no shield. For a point of ki, taking no time at
+quicker while you wear no body armour and carry no shield. For a point of stamina, taking no time at
 all, it also leaves you [light-footed](status-list.md#status-light-footed): your next action,
 whatever it is (a step, a blow, a shot), takes half its [time](turns.md#what-actions-cost). It
 cannot be stacked. While you are light-footed already it is refused and costs nothing.
 
-**[Stunning strike](abilities.md#ability-stunning-strike)** (level 12) costs 1 ki. It is a blow of
+**[Stunning strike](abilities.md#ability-stunning-strike)** (level 12) costs 1 stamina. It is a blow of
 your bare hand that leaves a foe it wounds [stunned](status-list.md#status-stunned): caught
 [flat-footed](sneak-attacks.md#stunned) and slow to act. It cannot be used with a weapon in hand.
 
-**[Roundhouse](abilities.md#ability-roundhouse)** (level 18) costs 2 ki and the
+**[Roundhouse](abilities.md#ability-roundhouse)** (level 18) costs 2 stamina and the
 [time](turns.md#what-actions-cost) of one kick. You kick every hostile creature beside you once,
 going round clockwise from the north. Each kick is a normal kick, with your
 [unarmed damage](#unarmed-damage). Creatures that are not hostile are left alone. It works with
@@ -77,20 +72,28 @@ any grip, a staff too. With no foe beside you it is refused and costs nothing.
 **[Still mind](#talent-still-mind)** (level 25) gives you +4
 [Willpower](stats.md#stat-willpower). It also brings **[Stillness](abilities.md#ability-stillness)**:
 
-- **Cost:** 2 ki, and no time at all. Any grip will do.
+- **Cost:** 2 stamina, and no time at all. Any grip will do.
 - **Effect:** it ends at once whichever of these you suffer, so you act this very turn:
   [held](status-list.md#status-held), [pinned](status-list.md#status-pinned),
   [staggered](status-list.md#status-staggered), [stunned](status-list.md#status-stunned),
   [transfixed](status-list.md#status-transfixed),
   [frightened](status-list.md#status-frightened), [drowsy](status-list.md#status-drowsy),
   and [webbed](status-list.md#status-webbed).
-- **Refused:** with none of them on you, for no ki.
+- **Refused:** with none of them on you, for no stamina.
 
 **[Diamond soul](#talent-diamond-soul)** (level 40) adds +2
 [Deflection](combat.md#defence). While you hold no weapon and no shield, it also lets you pluck from
 the air a [shot or a throw](ranged.md) that would hit you, a [trap](traps.md)'s arrow too, for a
-point of ki, spent by itself. The hit becomes a miss, and the missile falls at your feet. With no
-ki left, or a weapon or shield in hand, it hits. Spells and blasts are never caught.
+point of stamina, spent by itself. The hit becomes a miss, and the missile falls at your feet. With
+no stamina left, or a weapon or shield in hand, it hits. Spells and blasts are never caught.
 
-**[Quivering palm](abilities.md#ability-quivering-palm)** (level 50) costs 5 ki and has no other
+**[Quivering palm](abilities.md#ability-quivering-palm)** (level 50) costs 5 stamina and has no other
 wait. It cannot be used with a weapon in hand.
+
+**[Perfect self](#talent-perfect-self)** (level 60) brings your stamina back twice as fast: a point
+every 6 seconds instead of every 12.
+
+**[Inner calm](talents-body.md#talent-inner-calm)**, a Finesse pick for an ascetic from level 18,
+makes your stamina hold 2 more and brings it back half again as fast: a point every 8 seconds.
+With Perfect self as well the two add up, to two and a half times as fast: a point every 4.8
+seconds.
