@@ -440,7 +440,6 @@ impl TalentMods {
             A::Defile => self.faith.defile.is_some(),
             A::Sanctuary => self.faith.sanctuary.is_some(),
             A::Knock => self.magic.knock.is_some(),
-            A::Scribe => self.magic.scribe.is_some(),
         }
     }
 

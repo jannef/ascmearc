@@ -29,22 +29,6 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
                 skill.replace('_', "-")
             )
         }
-        CraftEffect::TradeBonus { value } => {
-            format!(
-                "each trade you take at creation is trained {} more",
-                signed(value)
-            )
-        }
-        CraftEffect::EyeForMake => format!(
-            "an item's description reads its make: what [salvage](salvage.md) would \
-             give of it if every check went well ({}% of each material's weight, a gem whole; \
-             never the odds), how many more improvements \
-             [the anvil](altars-forges-springs.md#forges) or a knife could give it, or that it is \
-             damaged, and how hard its main material is to work (\"very hard\" for a \
-             [work](crafting.md#which-skill-makes-what) of +4 or more, \"hard\" for +1 to +3, \"soft \
-             and easy\" for -2 or less)",
-            content.salvage().map_or(0, |s| s.percent)
-        ),
         CraftEffect::WasteNot { salvage, failed } => format!(
             "[salvage](salvage.md) gives back {salvage}% of each material's weight \
              (everyone else: {}%), and a [failed recipe](crafting.md#how-well-it-comes-out) gives back \

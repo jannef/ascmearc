@@ -5,6 +5,7 @@ name = "still water"
 glyph = "~"
 fg = "#4f8fe0"
 bg = "#0a1a30"
+tint = 0.06
 # Wading takes twice as long as a step on dry ground, and splashes.
 move_cost = 200
 step_noise = 200

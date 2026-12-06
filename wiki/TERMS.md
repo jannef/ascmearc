@@ -38,7 +38,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A status effect (Staggered, Winded, Raging, Hasted, …) | `status-list.md#status-ID` | `status-list.md#status-staggered` |
 | A disease | `diseases.md#disease-ID` | `diseases.md#disease-filth-fever` |
 | A skill (Stealth, Open lock, Spot, …) | `skills.md#skill-ID` | `skills.md#skill-open-lock` |
-| A talent | its tree group's page, `talents-GROUP.md#talent-ID` (`origins`: Heritage, Crafts, Racial; `body`: Vigour, Might, Finesse, Grit; `fighting`: Weaponcraft, Guard; `exploring`: Shadow, Wayfarer, Delver; `mind`: Scholar, Spellcraft); a birth sign's gift `horoscope.md#talent-ID`; a class ability `class-CLASS.md#talent-ID` (its first class's table, on that class's page); a profane gift `profane-gifts.md#talent-ID`; a template `races.md#talent-ID` | `talents-body.md#talent-hardy`, `horoscope.md#talent-fleet-footed`, `class-berserker.md#talent-rage` |
+| A talent | its tree group's page, `talents-GROUP.md#talent-ID` (`origins`: Heritage, Crafts, Racial; `body`: Vigour, Might, Finesse, Grit; `fighting`: Weaponcraft, Guard; `exploring`: Shadow, Wayfarer, Delver; `mind`: Scholar, Spellcraft); a birth sign's gift `horoscope.md#talent-ID`; a class ability `class-CLASS.md#talent-ID` (its first class's table, on that class's page); a profane gift `profane-gifts.md#talent-ID`; a god's gift `piety.md#talent-ID`; a template `races.md#talent-ID` | `talents-body.md#talent-hardy`, `horoscope.md#talent-fleet-footed`, `class-berserker.md#talent-rage` |
 | An ability in the abilities menu (class abilities, sign actives, spells, skill uses) | `abilities.md#ability-ID` | `abilities.md#ability-lay-on-hands` |
 | A spell | `magic.md#spell-ID` | `magic.md#spell-fireball` |
 | A damage type (fire, slashing, …) | `damage-types.md#damage-ID` | `damage-types.md#damage-fire` |
@@ -234,8 +234,8 @@ above.
 | Talent, prerequisites | `talents.md`, `talents.md#choices-and-prerequisites` (a talent: its row) |
 | Racial talents | `talents-origins.md#racial-talents` |
 | Trade, Crafts, the tools of the trade (Smith, Wright, Gemcutter, Brewster, Pitman, Wortcunner, Spellwright) | `talents-origins.md#crafts-a-craftspersons-trades` (a trade: its row) |
-| The craftsperson's two trades at creation, Time served | `class-craftsperson.md#trades` |
-| Eye for the make, reading an item's make | `class-craftsperson.md#eye-for-the-make` |
+| The craftsperson's two trades at creation | `class-craftsperson.md#trades` |
+| Reading an item's make | `crafting.md#reading-an-items-make` |
 | Make do and mend, mending in the field | `class-craftsperson.md#make-do-and-mend` |
 | Maker's mark, a marked piece | `class-craftsperson.md#makers-mark` |
 | Master's hand, grades and cuts sooner | `class-craftsperson.md#masters-hand` |
@@ -252,6 +252,7 @@ above.
 | Who answers a prayer: the holy and the dark powers by faith, a god that scorns you, unheard | `prayer.md#who-answers` |
 | Piety, what your god thinks of you | `piety.md` |
 | Standing (chosen, exalted, blessed, favoured, heard, unheard, shunned) | `piety.md#your-standing` |
+| A god's gifts, talents given at a standing (the Mynster's Smite) | `piety.md#gifts` (a gift: its row) |
 | What pleases a god, the deeds of each faith | `piety.md#what-pleases-your-god` |
 | Where a god's opinion starts; nothing fades with time | `piety.md#where-you-start` |
 | Worship: praying at your own altar with nothing to ask | `piety.md#worship` |

@@ -28,9 +28,6 @@ pub enum BeastEffect {
     /// A creature beside both it and its companion is flanked: its melee blows and the
     /// companion's at it are `to_hit` likelier to hit (Pack tactics; `world/allies/pack.rs`).
     PackTactics { to_hit: i32 },
-    /// Its companion's attacks carry its Favoured prey bonus against its favoured prey (Pack
-    /// tactics; `world/allies/pack.rs`).
-    SharesFavouredPrey,
     /// Creatures of animal factions are neutral to it until it attacks one of that type
     /// (Beast-friend).
     BeastFriend,
@@ -50,7 +47,6 @@ impl BeastEffect {
         "pack_tactics",
         "shared_buffs",
         "shared_sight",
-        "shares_favoured_prey",
         "tame",
     ];
 }
@@ -71,8 +67,6 @@ pub struct BeastMods {
     /// To hit on its melee blows and its companion's at a creature beside them both (Pack
     /// tactics; `world/allies/pack.rs`).
     pub pack_tactics: i32,
-    /// Its companion's attacks carry its Favoured prey (Pack tactics; `world/allies/pack.rs`).
-    pub shares_favoured_prey: bool,
     /// Creatures of animal factions are neutral to it until it attacks one of their type.
     pub beast_friend: bool,
     /// The tags whose creatures are neutral to it until it attacks one of their type (`kin_to`).
@@ -89,7 +83,6 @@ impl BeastMods {
             BeastEffect::FamiliarSenses => self.familiar_senses = true,
             BeastEffect::SharedBuffs => self.shared_buffs = true,
             BeastEffect::PackTactics { to_hit } => self.pack_tactics += *to_hit,
-            BeastEffect::SharesFavouredPrey => self.shares_favoured_prey = true,
             BeastEffect::BeastFriend => self.beast_friend = true,
             BeastEffect::KinTo { tag } => {
                 if !self.kin_tags.contains(tag) {
@@ -128,7 +121,6 @@ mod tests {
                 | BeastEffect::FamiliarSenses
                 | BeastEffect::SharedBuffs
                 | BeastEffect::PackTactics { .. }
-                | BeastEffect::SharesFavouredPrey
                 | BeastEffect::BeastFriend
                 | BeastEffect::KinTo { .. } => {}
             }

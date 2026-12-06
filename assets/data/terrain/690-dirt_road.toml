@@ -4,5 +4,6 @@ name = "dirt road"
 glyph = "."
 fg = "#dcc596"
 bg = "#4a3b20"
+tint = 0.05
 bounce = "#e0c8a0"
 step_noise = 90

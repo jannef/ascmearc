@@ -433,7 +433,7 @@ impl Gameplay<'_> {
             }
             // The rig list asks which trap, then the way (the craftsperson's Trapwright).
             (true, ability::Aim::Rig) => return Some(ScreenAction::Open(ScreenName::Rig)),
-            // The scribe list asks which spell (the wizard's Scribe).
+            // The scribe list asks which spell (Scribe).
             (true, ability::Aim::Spell) => return Some(ScreenAction::Open(ScreenName::Scribe)),
             // A profession's row opens its recipes.
             (true, ability::Aim::Recipes) => {

@@ -1,10 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Your b┌─ Abilities ────────────────────────────────────────────────────────────────────────┐
+ Your b┌─ Abilities ───────────────────────────────────────────────────────────── Page 1/2 ─┐
        │                                                                                    │
        │ Racial                                                                             │
        │ > a  Resume your shape                                                             │
@@ -21,13 +20,13 @@ expression: shown
        │   h  Heal               nothing to treat                                           │
        │   i  Forage             not usable here                                            │
        │   j  Woodcraft…                                                                    │
-       │   k  Salvage            you are a bear                                             │
-       │ Weapon skills                                                                      │
-       │   l  Shield bash        you hold no shield                                         │
+       │   k  Scribe             you are a bear                                             │
+       │   l  Salvage            you are a bear                                             │
        │                                                                                    │
        │ Leave the shape you took and stand in your own body again, with all you carried    │
        │ back on you. It takes a moment.                                                    │
        │                                                                                    │
        │                                                                                    │
-       │ a-l or Enter use   Esc close                                                       │
+       │                                                                                    │
+       │ a-l or Enter use   > < page   Esc close                                            │
        └────────────────────────────────────────────────────────────────────────────────────┘

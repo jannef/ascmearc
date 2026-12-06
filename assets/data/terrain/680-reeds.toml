@@ -5,6 +5,7 @@ name = "reeds"
 glyph = "¦"
 fg = "#9aac5e"
 bg = "#182a19"
+tint = 0.08
 move_cost = 150
 step_noise = 130
 height = 1

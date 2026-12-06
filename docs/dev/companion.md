@@ -230,25 +230,17 @@ stacking).
 ## Pack tactics (C4, #919)
 
 The ranger's level 18 and anyone's pick (`assets/data/talents/pack_tactics.toml`: tree
-`wayfarer`, effects `pack_tactics` with `to_hit = 2` and `shares_favoured_prey`, systems `combat`
-and `allies`).
-`BeastEffect::PackTactics { to_hit }` (checked 1 to 10) → `BeastMods::pack_tactics`;
-`BeastEffect::SharesFavouredPrey` → `BeastMods::shares_favoured_prey`. One hook,
+`wayfarer`, effects `pack_tactics` with `to_hit = 2`, systems `combat` and `allies`).
+`BeastEffect::PackTactics { to_hit }` (checked 1 to 10) → `BeastMods::pack_tactics`. One hook,
 `World::pack_blow` in `world/allies/pack.rs`, called in `fight.rs::resolve` after `ally_blow` (Beast-bond):
-
-- **flanked**: the target stands beside (Chebyshev 1) both the player and `World::companion()`,
-  the companion on the current level and not in the retinue. The player's `Melee` attacks and the
-  companion's at it get `+pack_tactics` to hit; `Ranged`, `Thrown`, and `Spell` never;
-- **the shared prey**: the companion's attacks (any kind) at a creature of `Quests::prey()` (by
-  `family_key`, as `ambush.rs::favoured`) carry the player's `OffenceMods::favoured_prey`, to hit
-  and damage (Favoured prey's +1/+2, Master hunter's adding +1/+2). The player's own prey bonus
-  stays `favoured`'s.
+**flanked**: the target stands beside (Chebyshev 1) both the player and `World::companion()`,
+the companion on the current level and not in the retinue. The player's `Melee` attacks and the
+companion's at it get `+pack_tactics` to hit; `Ranged`, `Thrown`, and `Spell` never.
 
 Only the player's talents are read (a companion is the player's). Nothing is said and nothing is
 saved: the flank is read from where everyone stands at the blow. Tests: `world/allies/pack_tests.rs` (the table's
 row and the mods; flanking both ways, diagonals, not for shots, throws, spells, or the kobold's
-blows; one side only or the retinue, nothing; the shared prey with and without Master hunter,
-flanked too, and another type nothing).
+blows; one side only or the retinue, nothing).
 
 ## Hunter's bond (C5, #920)
 
@@ -325,12 +317,6 @@ the cost a wait's). `Content::sic_range` is `Ability::reach` for the aiming mode
   `combat::strike_with` has for Vital strike: no confirmation roll, and a target with no vitals
   still takes a plain hit. `World::savage_spent`, after the strike, spends a degree for each blow
   that hits (`Strike::is_hit`: soaked or resisted too), the status gone at none.
-
-**Fēolaga** (a unique bow's Quarry power, #2118; `world/allies/quarry.rs`, `docs/dev/magic-items.md`
-"Unique items"): a hit by the player's shot sets the companion on a hostile creature as Sic 'em
-does (the order, then the quarry; the Savage of the Sic talent's data, `quarry::sic_savage`, only
-if it has none), for nothing and without the talent; each melee hit of the companion on its
-quarry pays the player a point of Focus.
 
 **Hunter's bond** never carries Savage to the ranger: its door (`bond.rs::is_buff`) passes only
 what a buff spell or a potion lends, and Savage is neither. It reads only on the companion's blows and is the price of stamina.

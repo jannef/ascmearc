@@ -273,6 +273,10 @@ fn the_dev_action_sets_the_own_faiths_score() {
 fn a_band_crossed_says_its_line_once() {
     let mut w = warrior_of("mynster");
     set(&mut w, "mynster", 245);
+    // The Mynster's gifts held already, so the rise says only its band's line (the gifts' own
+    // line is `gifts_tests.rs`'s).
+    let mynster = faith(&w, "mynster");
+    w.give_gifts(mynster, Standing::Chosen);
     w.notes.clear();
     w.player_did(Deed::Consecrated);
     let english = |w: &World| -> Vec<String> {

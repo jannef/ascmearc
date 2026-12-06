@@ -7,6 +7,12 @@ face = "holy"
 glow = "altar_good"
 altar_description = "It is the Mynster's: a lamp burns before it."
 altar_weight = 1
+# Its god's gifts (docs/dev/faith.md "Gifts"), given at these bands of piety and never taken back.
+gifts = [
+    { standing = "favoured", talent = "lay_on_hands" },
+    { standing = "blessed", talent = "smite" },
+    { standing = "exalted", talent = "holy_wrath" },
+]
 
 [faith.words]
 unheard = "You pray, but the Light does not know you."

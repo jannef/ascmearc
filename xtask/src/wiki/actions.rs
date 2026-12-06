@@ -59,7 +59,7 @@ pub(super) fn action_costs(content: &Content) -> String {
                 "A turn of reading a grimoire to learn its spell (a reading takes many, by the spell's level)"
             }
             ActionKind::Scribe => {
-                "A turn of writing a scroll (the wizard's Scribe: as many as reading its spell's grimoire)"
+                "A turn of writing a scroll (Scribe: as many as reading its spell's grimoire)"
             }
             ActionKind::Dig => "A turn of digging (digging through a wall takes many)",
             ActionKind::Search => {

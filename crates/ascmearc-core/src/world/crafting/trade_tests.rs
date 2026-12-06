@@ -3,7 +3,9 @@
 //! the skill's level-up roll a step up.
 
 use crate::character::CharacterSpec;
+use crate::content::TalentEffect;
 use crate::object::Stack;
+use crate::talent::CraftEffect;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -105,7 +107,7 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         let (id, tools) = trade_of(trade);
         let before = skill(&plain, id).unwrap_or(0);
         let after = skill(&world, id).expect("trained");
-        // `3d6`, and Time served's 6.
+        // `3d6+6`, a served apprenticeship.
         assert!(
             (9..=24).contains(&(after - before)),
             "{trade}: {before} -> {after}"
@@ -319,4 +321,25 @@ fn a_trade_moves_no_other_roll() {
     // The same character and seed learn the same.
     let again = start("elf,female,craftsperson", &["brewster", "smith"], 9).expect("starts");
     assert_eq!(again.state_hash(), brewster.state_hash());
+}
+
+#[test]
+fn a_trade_is_handed_down_at_its_dice_alone() {
+    // An elf has neither skill before: what it holds is the trade's roll, nothing added.
+    let world = start("elf,female,craftsperson", &["brewster", "pitman"], 7).expect("starts");
+    let book = CONTENT.talents();
+    for trade in ["brewster", "pitman"] {
+        let def = book.get(book.id(trade).expect("a trade"));
+        let (skill, dice) = (def.effects.iter())
+            .find_map(|e| match e {
+                TalentEffect::Craft(CraftEffect::Trade { skill, dice, .. }) => Some((skill, dice)),
+                _ => None,
+            })
+            .expect("a trade effect");
+        let stream = format!("character/trade/elf,female,craftsperson/{skill}");
+        let rolled = dice.roll(&mut crate::rng::Rng::stream(7, &stream));
+        let id = CONTENT.skill_id(skill).expect("a skill");
+        let value = world.state().player().skills.value(id).expect("trained");
+        assert_eq!(i32::from(value), rolled, "{trade}");
+    }
 }

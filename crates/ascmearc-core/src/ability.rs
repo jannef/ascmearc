@@ -126,6 +126,12 @@ pub enum Ability {
     /// ([`Unavailable::NoUnknownScroll`], the perception knows) while the pack holds none. It
     /// asks which scroll ([`Aim::Item`]).
     Decipher,
+    /// Write a scroll of a spell one knows on a blank scroll carried (scribing;
+    /// `world/magic/scribe.rs`): [`Action::Scribe`], asked for the spell from the scribe list
+    /// ([`Aim::Spell`]). Listed while the game has blank scrolls and the study rules; had by
+    /// whoever knows a spell a scroll holds, of any class (no talent); unavailable while a status
+    /// blocks casting (Raging), as the writing spends mana.
+    Scribe,
     /// Catch one's breath: [`Action::UseTalent`], the active of the
     /// Vigour talent (a talent with the `vigour` effect). Had by whoever holds it;
     /// unavailable while its cooldown (Winded) lasts.
@@ -303,8 +309,8 @@ pub enum Aim {
     /// A rig, from the list of them with what each takes, then a direction (the craftsperson's
     /// Trapwright: [`crate::perception::PerceptionView::rigs`], `rig:tripwire:E`).
     Rig,
-    /// A spell the player knows, from the list of them with each one's price (the wizard's
-    /// Scribe: [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
+    /// A spell the player knows, from the list of them with each one's price (Scribe:
+    /// [`crate::perception::PerceptionView::scribes`], `scribe:fireball`).
     Spell,
     /// A recipe of the profession, from its screen
     /// ([`crate::perception::PerceptionView::recipes`]).
@@ -522,6 +528,9 @@ impl Ability {
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
             .then_some(Ability::Wedge);
+        // Writing scrolls, while there are blank scrolls and the study rules.
+        let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
+            .then_some(Ability::Scribe);
         // Every profession's: salvage, while its rules exist.
         let salvage = content.salvage().is_some().then_some(Ability::Salvage);
         // Birth sign: the active gifts some sign grants, in their order.
@@ -586,6 +595,7 @@ impl Ability {
             .chain(talents)
             .chain(skills)
             .chain(wedge)
+            .chain(scribe)
             .chain(salvage)
             .chain(weapon_skills)
             .chain(here)
@@ -721,6 +731,9 @@ impl Ability {
             }
             Ability::Forage => actor.skills.trains_effect(content, Effect::Forage),
             Ability::Decipher => actor.skills.trains_effect(content, Effect::Decipher),
+            // Knowing a spell a scroll holds: no talent, no skill.
+            Ability::Scribe => (actor.known_spells(content).into_iter())
+                .any(|spell| content.scroll_of(spell).is_some()),
             Ability::Tame => actor.skills.trains_effect(content, Effect::Tame),
             // Trained in Music, at the song's `least` (0: trained at all).
             Ability::Song(id) => {
@@ -776,6 +789,7 @@ impl Ability {
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
             Ability::Decipher => "decipher",
+            Ability::Scribe => "scribe",
             Ability::Heal => "heal",
             Ability::Vigour => "vigour",
             Ability::BloodMagic => "blood_magic",
@@ -825,6 +839,7 @@ impl Ability {
             Ability::Forage => "Forage",
             Ability::Salvage => "Salvage",
             Ability::Decipher => "Decipher",
+            Ability::Scribe => "Scribe",
             Ability::Heal => "Heal",
             Ability::Vigour => "Vigour",
             Ability::BloodMagic => "Blood magic",
@@ -894,6 +909,12 @@ impl Ability {
                 "Pore over a scroll you carry, of a kind you have not identified, for ten \
                  minutes: if you make out the writing, you learn what it is without reading it. \
                  Failed, the time is gone and you may try again."
+            }
+            Ability::Scribe => {
+                "Write a scroll of a spell you know on a blank scroll you carry. It takes as long \
+                 as reading the spell's grimoire and a few casts' worth of mana; then your skill \
+                 with written magic decides whether the words take. Failed, the mana is gone; \
+                 failed badly, the blank is spoiled too."
             }
             Ability::Heal => {
                 "Tend your own hurts or an ally's beside you: bind a bleeding wound, or try to \
@@ -971,6 +992,7 @@ impl Ability {
             | Ability::Profession(_)
             | Ability::Salvage
             | Ability::Decipher
+            | Ability::Scribe
             | Ability::Heal => Source::Skill,
             Ability::ThrowVoice => Source::Class,
             Ability::Vigour | Ability::BloodMagic => Source::Talent,
@@ -1033,7 +1055,6 @@ impl Ability {
             Ability::Class(ClassActive::MakeDo) => Aim::Item(ItemList::MakeDo),
             Ability::Class(active) if active.aims_item() => Aim::Item(ItemList::Identify),
             Ability::Class(active) if active.aims_rig() => Aim::Rig,
-            Ability::Class(active) if active.aims_spell() => Aim::Spell,
             Ability::Weapon(_, id) => match content.weapon_ability(id).active.map(|a| a.aim) {
                 Some(ActiveAim::Direction) => Aim::Direction,
                 Some(ActiveAim::Cell) => Aim::Cell,
@@ -1054,6 +1075,7 @@ impl Ability {
             Ability::Salvage => Aim::Item(ItemList::Salvage),
             Ability::Give => Aim::Item(ItemList::Give),
             Ability::Decipher => Aim::Item(ItemList::Decipher),
+            Ability::Scribe => Aim::Spell,
             Ability::Profession(_) => Aim::Recipes,
             Ability::ThrowVoice | Ability::SetOn | Ability::Intimidate => Aim::Cell,
             Ability::Heal => Aim::Ailment,
@@ -1091,6 +1113,7 @@ impl Ability {
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
             Ability::Decipher => Some(ActionKind::Decipher),
+            Ability::Scribe => Some(ActionKind::Scribe),
             Ability::Heal => Some(ActionKind::Heal),
             Ability::Vigour => Some(ActionKind::HoldBack),
             Ability::BloodMagic | Ability::Resume => Some(ActionKind::Wait),
@@ -1205,6 +1228,8 @@ impl Ability {
             (Ability::Forage, _) => Some(Action::Forage),
             // It asks for an item ([`Ability::action_on`]).
             (Ability::Salvage | Ability::Decipher, _) => None,
+            // It asks for a spell (the scribe list).
+            (Ability::Scribe, _) => None,
             (Ability::Heel, _) => Some(Action::Order(Command::Heel)),
             (Ability::Hold, _) => Some(Action::Order(Command::Hold)),
             // It asks for a cell ([`Ability::action_at`]).
@@ -1259,6 +1284,7 @@ impl Ability {
             | Ability::Profession(_)
             | Ability::Salvage
             | Ability::Decipher
+            | Ability::Scribe
             | Ability::Heal
             | Ability::Vigour
             | Ability::BloodMagic
@@ -1313,13 +1339,6 @@ impl Ability {
                         (active == ClassActive::Rig && content.rigs().is_none())
                             .then_some(Unavailable::NotYet)
                     })
-                    // Scribe spends mana, which a status that blocks casting keeps (Raging).
-                    .or_else(|| {
-                        (active == ClassActive::Scribe)
-                            .then(|| actor.effects.blocking(content, ActionKind::Cast))
-                            .flatten()
-                            .map(Unavailable::While)
-                    })
             }
             // A status that denies a component it needs (Silenced a spoken one; the spell
             // components design §4), then hands too full to gesture (§8,
@@ -1345,6 +1364,10 @@ impl Ability {
             Ability::Heal => (crate::heal::treatable(actor, content).is_empty())
                 .then_some(Unavailable::NothingToTreat),
             Ability::Gather => crate::world::unskilled(actor, content).map(Unavailable::Untrained),
+            // Writing spends mana, which a status that blocks casting keeps (Raging).
+            Ability::Scribe => (actor.effects)
+                .blocking(content, ActionKind::Cast)
+                .map(Unavailable::While),
             Ability::ThrowVoice
             | Ability::Disarm
             | Ability::Listen
@@ -1461,7 +1484,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::Sanctuary
         | ClassActive::Cackle
         | ClassActive::Knock
-        | ClassActive::Scribe
         | ClassActive::MerchantsEye
         | ClassActive::FieldForge
         | ClassActive::MakeDo
@@ -1639,6 +1661,7 @@ mod tests {
                 "forage",
                 "woodcraft",
                 "wedge",
+                "scribe",
                 "salvage",
             ]
         );

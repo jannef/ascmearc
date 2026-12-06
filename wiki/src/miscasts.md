@@ -11,8 +11,8 @@ than your skill and the spell's [rank](learning-spells.md#spell-ranks) carry. Be
 [protected](#the-protected-half): it can hurt you, but it always leaves you alive.
 
 **What never miscasts.** [Scrolls](scrolls.md) and [wands](wands-and-rods.md#wands): their magic is
-the item's, not yours. That holds for a scroll you wrote yourself with the wizard's
-[Scribe](abilities.md#ability-scribe) too, and writing it makes no check either. You pay
+the item's, not yours. That holds for a scroll you wrote yourself with
+[Scribe](abilities.md#ability-scribe) too, and a failed writing never miscasts. You pay
 [three times the mana](scrolls.md#writing-scrolls) for it, and in return the spell is safe to read
 later, even in the middle of a fight.
 

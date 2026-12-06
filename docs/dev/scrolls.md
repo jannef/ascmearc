@@ -81,9 +81,9 @@ failure saves nothing new; the labels stay as they were, because `say_read` neve
 
 Under this rule **the scroll of identify** still lists and refuses as it did (`cast_identify`'s
 refusals come before `pay_cast`, so a stack with nothing to tell draws nothing); read and failed, it
-is kept and identifies nothing. **Scribe** (`world/magic/scribe.rs`, below) reads nothing and asks no check:
-it needs the spell known, the blank, and the mana, as before, and its scroll is an ordinary scroll,
-which reads by this rule for its writer too (the spell is known, so it reads at once).
+is kept and identifies nothing. **Scribe** (`world/magic/scribe.rs`, below) reads nothing and asks no reading check (its
+check is the study's), and its scroll is an ordinary scroll, which reads by this rule for its
+writer too (the spell is known, so it reads at once).
 The dev `identify` and F8 are not reads. Wands, rods, and spells cast for mana never ask. The file
 is optional (`Content::decipher`): without it every scroll simply reads; fixtures whose tests are
 about what a read does remove it (`files.remove("data/rules/decipher.toml")`) rather than draw a check.
@@ -113,21 +113,27 @@ wand words. `read_tests.rs::the_scroll_of_restoration_mends_and_restores`;
 label) and known on sight; `content/object.rs` lets a scrolls-class object without a `read` be
 loot (`level`, `frequency`: a `frequency` given makes it loot, so the sealed letter, which has
 none, stays out). `World::read` refuses it before anything else ("There is nothing written on
-it."). **Writing scrolls** is `world/magic/scribe.rs`, the
-wizard's Scribe (`scribe` talent at 12, `MagicEffect::Scribe { mana_times }`,
-`MagicMods::scribe`): `Action::Scribe { spell }` (`scribe:fireball`, its own action, as the
-active asks for a spell: `ClassActive::aims_spell`, `Aim::Spell`), `World::start_scribe`
-refusing with no time (`may_use_class`; an unknown id, a spell not known, `Content::scroll_of`
-none, no blank, `scribe_cost` above the mana), then `Spent::Scribe(Writing)` → `World::scribe`
-through `keep_at` (`scribe_turns`: `study_turns` at 0 %, Quick study left out), interrupted as
-a study ("You stop writing.", nothing spent), and `finish_scribe`: `spend_mana(scribe_base)`
-(three times `spell_base`, Frugal caster's cut on the whole), one blank taken (the equipment's
-letters followed), `Stack::one(scroll_of)` added, `learn_scroll`, `StatUse::Scribe`. Nothing
-new is saved (the writing runs inside one action); no draws but the spend's training. The
-scribe list is `ui/scribe_screen.rs` (`ScreenName::Scribe`, `--screen scribe`), from
-`PerceptionView::scribes` (each spell's price and nominal time, `OwnScribe`) and
-`blank_scrolls`. Tests: `world/magic/scribe_tests.rs`; the list's snapshots `scribe-list` and
-`scribe-list-none`.
+it."). **Writing scrolls** (scribing, the wizard design §2, #3109) is `world/magic/scribe.rs`, open
+to anyone who knows the spell (learned or a class row), with no talent or skill:
+`Ability::Scribe` in the abilities menu's Skills group (listed while `blank_scroll` and
+`data/study.toml` exist; had while a spell known has a scroll, `Content::scroll_of`; greyed while
+a status blocks `cast`; `Aim::Spell`), `Action::Scribe { spell }` (`scribe:fireball`, its own
+action), `World::start_scribe` refusing with no time (an unknown id, a spell not known,
+`Ability::Scribe`'s `unavailable`, `Content::scroll_of` none, no blank, `scribe_cost` above the
+mana), then `Spent::Scribe(Writing)` → `World::scribe` through `keep_at` (`scribe_turns`:
+`study_turns` at 0 %, Quick study left out), interrupted as a study ("You stop writing.",
+nothing spent), and `finish_scribe`: `spend_mana(scribe_base)` (`study.toml`'s `[scribe]
+mana_times` times `spell_base`, Frugal caster's cut on the whole), then the check
+(`scribe_odds`: `check::roll` of `study_bonus`, the study's bonus with no rank, against the
+spell's difficulty plus `[scribe] offset`; one draw, `scribe/check/player`), Decipher script's
+`study` marks (`mark_uses(Use::Study)`) and `StatUse::Scribe`. Made: one blank taken (the
+equipment's letters followed), `Stack::one(scroll_of)` added, `learn_scroll`. Failed: "The
+words will not take to the page.", the blank kept; failed by `[scribe] spoil_by` or more, the
+blank used up too ("The ink runs and blots: the blank scroll is spoiled."). No mishap. Nothing
+new is saved (the writing runs inside one action). The scribe list is `ui/scribe_screen.rs`
+(`ScreenName::Scribe`, `--screen scribe`), from `PerceptionView::scribes` (each spell's price and
+nominal time, `OwnScribe`) and `blank_scrolls`. Tests: `world/magic/scribe_tests.rs`; the
+list's snapshots `scribe-list` and `scribe-list-none`.
 
 **Unidentified scrolls** (#393, `scroll_label.rs`): every readable object type (`read`) has a
 label for the run, "a scroll labelled ZUNBAR". `content/scroll_label.rs` reads

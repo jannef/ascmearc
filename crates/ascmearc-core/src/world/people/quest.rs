@@ -116,10 +116,6 @@ pub struct Quests {
     /// The player's kills of every creature type: by level id, then by creature type id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     kills: BTreeMap<String, BTreeMap<String, u32>>,
-    /// The creature type the player has killed most, the first to get there of those tied
-    /// (the ranger's Favoured prey); `None` before the first kill.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    prey: Option<String>,
     /// The unique creature types (named monsters) that have died, at any hand (design §8.4):
     /// a kill quest after one is met by its death.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -134,7 +130,6 @@ impl Quests {
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()
             && self.kills.is_empty()
-            && self.prey.is_none()
             && self.slain.is_empty()
             && self.once.is_empty()
     }
@@ -171,11 +166,6 @@ impl Quests {
         self.kills.values().filter_map(|k| k.get(id)).sum()
     }
 
-    /// The creature type the player has killed most (ties: the first to get there).
-    pub fn prey(&self) -> Option<&str> {
-        self.prey.as_deref()
-    }
-
     /// Where quest `id` stands, if the player has heard of it.
     pub fn record(&self, id: &str) -> Option<&QuestRecord> {
         self.records.get(id)
@@ -206,7 +196,6 @@ impl Quests {
         });
         let creature = (self.kills.values())
             .flat_map(BTreeMap::keys)
-            .chain(self.prey.iter())
             .chain(self.slain.iter())
             .find(|id| content.creature_id(id).is_none())
             .cloned();
@@ -1156,22 +1145,20 @@ impl World {
     }
 
     /// The player killed a creature of type `creature` on level `level`: tallied, whatever the
-    /// type (the design's B6: kill quests and the ranger's Favoured prey read it). The type
-    /// killed most becomes the favoured prey once it is killed more often than the one before.
-    /// A family's members (animated blades) are tallied as one type, by the family's id.
+    /// type (the design's B6: kill quests read it). A family's members (animated blades) are tallied as one type, by the family's id.
     pub(in crate::world) fn tally_kill(
         &mut self,
         creature: crate::content::CreatureId,
         level: &str,
     ) {
         let id = self.content.family_key(creature).to_string();
-        let quests = &mut self.state.quests;
-        let kills = quests.kills.entry(level.to_string()).or_default();
-        *kills.entry(id.clone()).or_default() += 1;
-        let prey = quests.prey.as_deref().map_or(0, |p| quests.killed(p));
-        if quests.killed(&id) > prey {
-            quests.prey = Some(id);
-        }
+        let kills = self
+            .state
+            .quests
+            .kills
+            .entry(level.to_string())
+            .or_default();
+        *kills.entry(id).or_default() += 1;
     }
 
     /// The player arrived on level `level`: active reach quests there are reached.

@@ -2,13 +2,10 @@
 //! ranger's, given, at level 18; Animal companion adds its own +1; docs/design/ranger-companion.md
 //! §11.1; `docs/dev/companion.md`): one hook in `fight.rs::resolve`, [`World::pack_blow`].
 //!
-//! - **Flanking**: a creature beside both the player and their companion (Chebyshev 1, the
-//!   companion on the level and out of the retinue) is flanked: the player's melee blows and
-//!   the companion's at it are `TalentMods::pack_tactics` likelier to hit. Shots, throws, and
-//!   spells are not (flanking is about footing).
-//! - **The shared prey** (`TalentMods::shares_favoured_prey`): the companion's attacks at a
-//!   creature of the player's favoured prey carry the player's `OffenceMods::favoured_prey`
-//!   (Favoured prey's, and Master hunter's added), to hit and damage.
+//! **Flanking**: a creature beside both the player and their companion (Chebyshev 1, the
+//! companion on the level and out of the retinue) is flanked: the player's melee blows and the
+//! companion's at it are `TalentMods::pack_tactics` likelier to hit. Shots, throws, and spells
+//! are not (flanking is about footing).
 //!
 //! Only the player's talents are read: a companion is the player's. Nothing is said: the
 //! bonus is a hidden number, as every to-hit is.
@@ -46,11 +43,6 @@ impl World {
         {
             profile.to_hit += mods.beast.pack_tactics;
         }
-        if attacker == companion && mods.beast.shares_favoured_prey && self.is_prey(target) {
-            let (to_hit, damage) = mods.offence.favoured_prey;
-            profile.to_hit += to_hit;
-            profile.bonus += damage;
-        }
         profile
     }
 
@@ -72,13 +64,5 @@ impl World {
             && foe.id != me.id
             && foe.pos.chebyshev(me.pos) == 1
             && foe.pos.chebyshev(pet.pos) == 1
-    }
-
-    /// Whether `target` is of the player's favoured prey, the type they have killed most.
-    fn is_prey(&self, target: ActorId) -> bool {
-        let prey = self.state.quests.prey();
-        prey.is_some()
-            && (self.state.actors.get(&target))
-                .is_some_and(|a| prey == Some(self.content.family_key(a.creature)))
     }
 }

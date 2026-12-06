@@ -234,16 +234,13 @@
 #                                 identified, wielded in a free main hand, else carried (the
 #                                 stream character/fathers-sword/<character>)
 #   trade { skill, dice, tools }  handed out once, as it is taken (a Crafts trade): the skill
-#                                 trained at `dice` plus the holder's trade_bonus, then `tools`,
+#                                 trained at `dice`, then `tools`,
 #                                 kit lines as ../classes/ write them (`"piece:steel*3"`,
 #                                 `{ wield = "pick_axe" }`), each carried, worn, or wielded, their
 #                                 labelled types known (the stream
 #                                 character/trade/<character>/<skill>); the skill stays a trade
 #                                 of the holder's: a level-up roll on it throws the die one step
 #                                 up, as a class's known-for skill does
-#   trade_bonus { value }         added to the dice of each trade it takes as it is handed down
-#   eye_for_make                  item descriptions read the item's make: what salvage would
-#                                 give, the improvements left, how hard its stuff is to work
 #   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
 #                                 a failed recipe `failed` % of its stock and object inputs, each
 #                                 where more than everyone's (the most held)
@@ -600,8 +597,6 @@
 #                                 (`use:ID`, `use:ID:X,Y`): the spell of ../spells/ of that id
 #                                 (one of the twelve the casters have, each given once), cast and
 #                                 paid in mana as its data says
-#   favoured_prey { to_hit, damage }   against the creature type it has killed most (ties: the
-#                                 first to get there), its attacks gain that to-hit and damage
 #   sworn_foe { to_hit, damage }  against creature types carrying the tag it was taken for (a
 #                                 talent with `choice = "tag"`), that to-hit and damage
 #   sworn_foes { to_hit, damage }   against creature types carrying any tag it holds a
@@ -652,8 +647,6 @@
 #   pack_tactics { to_hit }       a creature beside both it and its companion is flanked: its melee
 #                                 blows and the companion's at it are that much likelier to hit
 #                                 (Pack tactics)
-#   shares_favoured_prey          its companion's attacks carry its favoured_prey bonus against its
-#                                 favoured prey (Pack tactics)
 #   shared_sight                  it sees what its companion sees, by the companion's eyes and nose
 #                                 (Hunter's bond)
 #   shared_buffs                  a buff status that lands on it or its companion lands on the other
@@ -699,11 +692,6 @@
 #                                 that mana (0 to 100) the lock of the locked door or shut
 #                                 chest there springs open; refused, no time, where nothing
 #                                 locked stands
-#   scribe { mana_times }         the active Scribe (a spell known, `scribe:fireball`): on the
-#                                 first blank scroll carried, a scroll of the spell is written
-#                                 for mana_times (1 to 10) its mana and a study's time
-#                                 (study.toml's turns, no Quick study), the mana spent and the
-#                                 blank used up at the end; stopped early, nothing is spent
 #   merchants_eye                 the active Merchant's eye (on a stack carried,
 #                                 `use:merchants_eye:c`): the stack is identified as the scroll
 #                                 of identify would, for the time of a `read`; refused, no

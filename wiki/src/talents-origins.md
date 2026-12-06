@@ -49,8 +49,7 @@ extra class skill, say) does not count.
 
 Taking a trade does three things:
 
-- It **trains the skill** at `3d6` (3 to 18), rolled once as you take it, plus 6 from the
-  craftsperson's [Time served](class-craftsperson.md#talent-time-served). If you have the skill already,
+- It **trains the skill** at `3d6+6` (9 to 24), rolled once as you take it. If you have the skill already,
   the roll adds to it.
 - It gives you the **tools of the trade**, on top of your [starting kit](starting-kit.md). A
   pick-axe is readied in the Tool [slot](equipment.md#what-fits-where) if your kit left it free,

@@ -8,6 +8,18 @@ terrain's glyph in the top object's colour (remembered cells dimmed as any), and
 `view`/`memory` layers (`dump/map.rs::perceived_glyph`) show the stairs' glyph; a known trap still wins
 over both (#983).
 
+**Ground tint** (#3147; `ui/ground_tint.rs`). A terrain with a `tint` in its data (0, the
+default, to `MAX_TINT`, 0.2) has its colours varied faintly from cell to cell so a wide field of it
+(grass, marsh, reeds, water) reads as texture, not flat: `draw_map` lightens or darkens the
+terrain's own `fg` and its `bg` by up to that share and leans them a little warmer or cooler (red
+up and blue down, or the reverse, by half that), by two values at the cell's position, each a smooth
+value noise over patches of 5 cells with 35 % of the cell's own hash. A feature's background is
+varied as its ground's (`PerceptionView::ground`); an object's, trap's, chest band's, or seal
+mark's glyph colour is not. It is a pure function of the level position, which on a world-sized
+level is the world position, so a cell keeps its colours across frames, saves, and chunk edges;
+remembered cells are varied first and dimmed as any. Glyph animation (water's swell and glints)
+runs on the varied colours. Not an effect: no switch turns it off, as `variants` glyphs.
+
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
 *feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
 own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.

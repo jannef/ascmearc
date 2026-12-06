@@ -1,7 +1,7 @@
 # Zeal
 
-The [paladin](class-paladin.md) gets zeal with [Smite](class-paladin.md#talent-smite) at
-level 1, holding 5. The pool holds 10, plus your [Presence](stats.md#stat-presence)
+Zeal comes with [Smite](piety.md#talent-smite), holding 5: a [gift](piety.md#gifts) of the
+Mynster at Blessed, to anyone of its faith, a [paladin](class-paladin.md) or not. The pool holds 10, plus your [Presence](stats.md#stat-presence)
 [modifier](stats.md#modifiers), plus a point per 10 [levels](experience.md#levels), and never less
 than 6. For example, Presence 12 holds 11 at level 1, and Presence 16 holds 16 at level 30.
 
@@ -24,8 +24,8 @@ than 6. For example, Presence 12 holds 11 at level 1, and Presence 16 holds 16 a
 
 ## The talent on it
 
-**[Zealot](talents-body.md#talent-zealot)** (Grit; whoever holds [Smite](class-paladin.md#talent-smite), so
-the [paladin](class-paladin.md), level 6): every blow that hits you builds 2
+**[Zealot](talents-body.md#talent-zealot)** (Grit; whoever holds [Smite](piety.md#talent-smite),
+level 6): every blow that hits you builds 2
 [zeal](resources.md#resource-zeal) instead of 1. A blow you give still builds 1, and the pool holds no more.
 
 See also: [Alignment](alignment.md) and [Abilities](abilities.md).
