@@ -1400,7 +1400,14 @@ impl Ability {
         };
         own.or_else(|| {
             let kind = self.cost()?;
-            if crate::world::body_refuses(content, actor, kind) {
+            // A body refuses by the action's own kind (`World::kind_of`): a prayer is priced as
+            // a cast, and what blocks casting blocks it, but no body refuses it (a bear prays).
+            let body = if self == Ability::Pray {
+                ActionKind::Pray
+            } else {
+                kind
+            };
+            if crate::world::body_refuses(content, actor, body) {
                 return Some(Unavailable::InBody(actor.creature));
             }
             let blocked = actor.effects.blocking(content, kind);

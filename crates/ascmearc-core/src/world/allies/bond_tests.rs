@@ -442,6 +442,18 @@ fn a_buff_is_shared_both_ways_and_a_hex_never() {
     assert_eq!(has(&w, hound, "bleeding"), None);
 }
 
+/// A form is a buff spell's status, but no body crosses: the companion keeps its own (Bear shape,
+/// #3034), and *Resume your shape* ends only the player's.
+#[test]
+fn a_form_is_never_shared() {
+    let mut w = world(false);
+    let hound = w.companion().expect("the companion");
+    let player = w.state.player;
+    bond(&mut w);
+    afflict(&mut w, player, "bear_shaped", 1);
+    assert_eq!(has(&w, hound, "bear_shaped"), None);
+}
+
 #[test]
 fn a_buff_reaches_the_companion_in_the_retinue() {
     let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");

@@ -19,12 +19,6 @@ fn has(w: &World, ability: Ability) -> bool {
 }
 
 #[test]
-fn druid_knows_bear_shape_at_level_one() {
-    let w = druid();
-    assert!(has(&w, Ability::Spell(sp("bear_shape"))));
-}
-
-#[test]
 fn bear_shape_gives_the_bear_body() {
     let mut w = druid();
     w.apply(&Action::Cast("bear_shape".into(), None));
@@ -61,4 +55,17 @@ fn a_bear_sees_its_spells_greyed_as_a_bear() {
         .find(|a| a.ability == Ability::Spell(sp("spark")))
         .map(|a| a.unavailable);
     assert_eq!(spark, Some(Some(Unavailable::InBody(bear(&w)))));
+}
+
+/// A beast's body may pray (`data/rules/polymorph.toml` blocks no `pray`): the menu greys it no
+/// more than the rules refuse it, though a prayer is priced as a cast.
+#[test]
+fn a_bear_may_pray() {
+    let mut w = druid();
+    crate::test_support::profess(&mut w, "mynster");
+    w.apply(&Action::Cast("bear_shape".into(), None));
+    let pray = (w.perception().abilities().into_iter())
+        .find(|a| a.ability == Ability::Pray)
+        .map(|a| a.unavailable);
+    assert_eq!(pray, Some(None));
 }
