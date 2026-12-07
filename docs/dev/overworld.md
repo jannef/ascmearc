@@ -406,7 +406,8 @@ with a test before each read, made generation 5 to 15 % and an overworld turn up
 
 What a level knows of itself as a whole is its **chunk record** (`world/turn/record.rs`,
 `ChunkRecord`, `LevelState::record`): its id, name, kind, ambient light, floor, seals,
-`no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, and `frozen_at`. A
+`no_teleport`, pervading effect, temperature, `ice_until`, spawner, stairs, `frozen_at`, and,
+while the chunk is stored, its cells and layers (`stored`, below). A
 dense level has its one record; a world-sized level has its own and one per chunk made
 (`LevelState::chunks`), and a chunk is unmade, stored, or loaded (`LevelState::residency`).
 **Which place a cell is** is `LevelState::record_at(p)`: a dense level's one record (a test of
@@ -604,9 +605,30 @@ in one destructure that names every field, so a new layer fails to compile until
 its creatures made onto the world moved the same way, `travel::make_creatures`) under its own
 record (its static lights and its spawner's walkable cells counted, its ice pre-rolled as a
 level's is). Water, rock, location squares, and the hand-made levels stay unmade until the
-design's O14 and O16 (unloaded: solid to every query, §6.2), and are never queued. Nothing is
-unloaded yet (eviction is O10b's second part). Stepping back and forth across a chunk line or
-circling a corner makes nothing (`surface_tests.rs`).
+design's O14 and O16 (unloaded: solid to every query, §6.2), and are never queued. Stepping
+back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
+
+**Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
+the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
+chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
+the anchor's move and an arrival), each in world-coordinate order. Storing is the stamp in
+reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain and
+memory grids, and every position-keyed layer's entries in it are taken out by its columns
+(a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
+record (`ChunkRecord::stored`, saved and hashed) in a level of the chunk's size whose grids hold
+nothing, one destructure naming every field. Its terrain is kept as the cells that differ from
+its **base**, the terrain its square's generator makes (a pure function of the seed and the
+place; a chunk that holds no square of the surface keeps all of it), and its memory as the cells
+remembered and what each remembers (the compact form and its size are O13a's). Loading it back
+(`LevelState::unstore`) puts each where it was, and `LevelState::put_layers` (the stamp's own)
+puts back its layers. The level's lists (its special rooms, shops, spell zones, and risings) stay
+in the level, and a stored chunk's actors stay in the one actor map (§7.1). The **cache**
+(`world/levels/chunk_cache.rs`, `World`'s, not state) keeps the base of each chunk loaded (storing
+reads it) and of the 32 most recently evicted (8 on the web), the least recently in the 5 × 5
+first out, so a chunk that comes back soon is loaded without generating; a base not kept (after a
+load, or past the cache) is generated again. A chunk stored and loaded back is the chunk it was
+(the property test in `world/turn/stored_tests.rs`), so a run with the cache and one without hash
+the same, and leaving and coming back restores every chunk exactly (`evict_tests.rs`).
 
 **The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
 to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),

@@ -8,7 +8,9 @@
 //!
 //! A made chunk that comes into focus as the anchor moves has its spawner put off as arrival
 //! puts a level's off ([`World::arrive_spawner`]), so it makes no attempts it missed while away.
-//! Then the new anchor's focus is made and its ring queued (`world/levels/surface.rs`,
+//! The chunks the move leaves outside the 5 × 5 are stored, and the stored ones it brings back
+//! into it loaded, at once (`world/levels/evict.rs`). Then the new anchor's focus is made and
+//! its ring queued (`world/levels/surface.rs`,
 //! [`World::load_around`]). On every action on a world-sized level, the queue's first square is
 //! made then ([`World::commit_queued`]): before any creature acts, so the turn sees it.
 //!
@@ -54,8 +56,10 @@ impl World {
         }
     }
 
-    /// Moves level `id`'s anchor from `was` to `to`: the made chunks that come into focus put
-    /// their spawners off, then `to`'s focus is made and its ring queued ([`World::load_around`]).
+    /// Moves level `id`'s anchor from `was` to `to`: the chunks it leaves outside the 5 × 5 are
+    /// stored and the stored ones inside it loaded ([`World::evict_around`]), the made chunks
+    /// that come into focus put their spawners off, then `to`'s focus is made and its ring
+    /// queued ([`World::load_around`]).
     fn anchor_at(&mut self, id: &str, was: Option<Chunk>, to: Chunk) {
         let Some(level) = self.state.levels.get_mut(id) else {
             return;
@@ -65,6 +69,7 @@ impl World {
             .filter(|c| level.chunks.contains_key(c))
             .collect();
         level.anchor = Some(to);
+        self.evict_around(id);
         for c in coming {
             self.arrive_spawner(id, c.origin());
         }

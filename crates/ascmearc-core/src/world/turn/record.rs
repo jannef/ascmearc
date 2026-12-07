@@ -6,8 +6,9 @@
 //! weather, the temperature and the ice, arrival lines, and reach and kill quests (S3, §13;
 //! `docs/dev/overworld.md` "Chunks").
 //!
-//! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded), or **loaded**
-//! (its cells in the level's grids) ([`LevelState::residency`]).
+//! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded, kept in it:
+//! `world/turn/stored.rs`), or **loaded** (its cells in the level's grids)
+//! ([`LevelState::residency`]).
 
 use super::level::LevelState;
 use crate::chunk::Chunk;
@@ -75,6 +76,10 @@ pub struct ChunkRecord {
     /// dense level.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) frozen_at: Option<GameTime>,
+    /// Its cells and layers while it is stored (`world/turn/stored.rs`): made, its cells out of
+    /// the level's grids. `None` while it is loaded, and always on a dense level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) stored: Option<Box<super::stored::Stored>>,
 }
 
 /// Where a chunk of a level is (§3.3).

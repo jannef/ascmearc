@@ -18,6 +18,7 @@ mod run;
 mod run_stairs;
 mod schedule;
 pub(in crate::world) mod stamp;
+pub(in crate::world) mod stored;
 pub(in crate::world) mod stride;
 mod voice;
 cfg_if! {
@@ -38,6 +39,7 @@ cfg_if! {
         mod shield_slow_tests;
         mod speed_tests;
         mod stamina_tests;
+        mod stored_tests;
         mod stride_tests;
         mod sun_tests;
         mod tests;

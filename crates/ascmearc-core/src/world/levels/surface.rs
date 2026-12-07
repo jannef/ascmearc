@@ -18,7 +18,8 @@
 //! the next id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own
 //! record (its static lights and its spawner's walkable cells counted). Water, rock, location
 //! squares, and the stamped levels stay unmade (solid, §6.2) until O14 and O16, and are never
-//! queued. Nothing is unloaded (eviction is O10b's second part).
+//! queued. A made square the anchor leaves outside the 5 × 5 is stored, and loaded back when it
+//! comes into it again (`evict.rs`).
 
 use super::travel::{made_level, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
@@ -56,6 +57,7 @@ pub(in crate::world) fn surface(
         spawner: None,
         stairs: Vec::new(),
         frozen_at: None,
+        stored: None,
     };
     let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
     Some(LevelState::world(record, width, height))
@@ -137,6 +139,8 @@ impl World {
         let id = content.surface_square(&self.state.campaign, c)?;
         let at = (self.state.campaign.as_str(), self.state.seed);
         let terrain = crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK)).ok()?;
+        // Its base, kept while it is loaded: what storing it reads (`evict.rs`).
+        let base = (on == SURFACE).then(|| terrain.template().terrain.cells().into());
         let template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
@@ -152,6 +156,7 @@ impl World {
             .collect();
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
+        self.chunk_cache.loaded((on, c), base);
         template.player_start.map(|p| shifted(p, by))
     }
 }
