@@ -525,7 +525,11 @@ turns.
 Who is on a level (#1507): `WorldState::actors` is `Actors` (`world/turn/actors.rs`), the run's
 actors by id (every level the run visited keeps its own; only Grundlēas forgets them) with an
 index of the ids on each level, and on a chunked level on each chunk (#3072; `docs/dev/overworld.md`
-"Chunks"). Reading is the map's (`Deref`); `insert`, `remove`, `retain`, `set_level` (the one way
+"Chunks"). The actors are a slab, actor `id` at index `id.0` (#3262): ids are dense and never
+reused, so `get`, `get_mut`, and `contains_key` are one index, a removed actor leaves its slot
+`None`, and every walk (`values`, `keys`, `iter`, `values_mut`, `retain`, the save, the hash) goes in
+id order; the save is a map by id, the bytes a `BTreeMap` of them wrote. Reading is `get` and
+the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and
 `values_mut` must not change `level`, `pos`, `ally`, or `npc` (a debug assertion after every

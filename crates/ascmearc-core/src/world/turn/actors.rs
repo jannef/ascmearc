@@ -6,11 +6,14 @@
 //! (#3254): a named character is found by its id ([`Actors::named`]), never by a search of the
 //! whole map that would take the first of two.
 //!
-//! Reading is the map's own (`Deref`); what changes the map goes through the methods here,
-//! which keep the index. An actor's level changes only in [`Actors::set_level`], its position
-//! on a chunked level only in [`Actors::set_pos`] (every move goes through it), its ally
-//! only in [`Actors::set_ally`], and its npc id only in [`Actors::set_npc`]. The index is
-//! derived: never saved or hashed (the map serializes as before), rebuilt on load.
+//! The actors are a slab, actor `id` at index `id.0` (#3262): ids are dense and never reused
+//! (`WorldState::next_actor_id`), so a lookup is one bounds-checked index, and a walk in index
+//! order is id order. Reading is [`Actors::get`] and the walks; what changes the actors goes
+//! through the methods here, which keep the index. An actor's level changes only in
+//! [`Actors::set_level`], its position on a chunked level only in [`Actors::set_pos`] (every
+//! move goes through it), its ally only in [`Actors::set_ally`], and its npc id only in
+//! [`Actors::set_npc`]. The index is derived: never saved or hashed (the actors serialize as a
+//! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load.
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
@@ -19,14 +22,20 @@ use crate::world::{Actor, ActorId, Ally, LevelState};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::ops::Deref;
+use std::iter::FusedIterator;
+use std::ops::Index;
 
 /// The ids on each chunk of a chunked level.
 type ByChunk = BTreeMap<Chunk, BTreeSet<ActorId>>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Actors {
-    map: BTreeMap<ActorId, Actor>,
+    /// Actor `id` at index `id.0`, `None` where no actor has that id (not yet, or no longer):
+    /// never ends in `None` ([`Actors::remove`] trims), so two stores of the same actors are
+    /// equal.
+    slots: Vec<Option<Actor>>,
+    /// How many slots hold an actor.
+    len: usize,
     /// The ids on each level, by the level's id (an actor in the retinue too: it keeps the
     /// level it left).
     by_level: BTreeMap<String, BTreeSet<ActorId>>,
@@ -45,53 +54,140 @@ pub struct Actors {
     by_npc: BTreeMap<String, BTreeSet<ActorId>>,
 }
 
-impl Deref for Actors {
-    type Target = BTreeMap<ActorId, Actor>;
+impl Index<&ActorId> for Actors {
+    type Output = Actor;
 
-    fn deref(&self) -> &Self::Target {
-        &self.map
+    /// Actor `id`, which must be here.
+    fn index(&self, id: &ActorId) -> &Actor {
+        self.get(id).expect("no actor with this id")
     }
 }
 
 impl<'a> IntoIterator for &'a Actors {
     type Item = (&'a ActorId, &'a Actor);
-    type IntoIter = std::collections::btree_map::Iter<'a, ActorId, Actor>;
+    type IntoIter = Iter<'a>;
 
-    fn into_iter(self) -> Self::IntoIter {
-        self.map.iter()
+    fn into_iter(self) -> Iter<'a> {
+        self.iter()
     }
 }
 
+/// Saved as a map of the actors by id, in id order: the bytes a `BTreeMap` of them writes.
 impl Serialize for Actors {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.map.serialize(s)
+        s.collect_map(self.iter())
     }
 }
 
 impl<'de> Deserialize<'de> for Actors {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        BTreeMap::deserialize(d).map(Self::from_map)
+        let map = BTreeMap::<ActorId, Actor>::deserialize(d)?;
+        if let Some((id, actor)) = map.iter().find(|(id, a)| a.id != **id) {
+            let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
+            return Err(serde::de::Error::custom(msg));
+        }
+        Ok(Self::from_map(map))
     }
 }
 
+/// Every actor with its id, in id order ([`Actors::iter`]).
+#[derive(Clone, Debug)]
+pub struct Iter<'a> {
+    slots: std::slice::Iter<'a, Option<Actor>>,
+    /// How many actors are still to come.
+    left: usize,
+}
+
+impl<'a> Iterator for Iter<'a> {
+    type Item = (&'a ActorId, &'a Actor);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.left == 0 {
+            return None;
+        }
+        let actor = self.slots.find_map(Option::as_ref)?;
+        self.left -= 1;
+        Some((&actor.id, actor))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.left, Some(self.left))
+    }
+}
+
+impl DoubleEndedIterator for Iter<'_> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        if self.left == 0 {
+            return None;
+        }
+        let actor = self.slots.rfind(|s| s.is_some())?.as_ref()?;
+        self.left -= 1;
+        Some((&actor.id, actor))
+    }
+}
+
+impl ExactSizeIterator for Iter<'_> {}
+
+impl FusedIterator for Iter<'_> {}
+
 impl Actors {
     fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
-        let by_level = index(&map);
-        let allied = allied(&map);
-        let by_npc = by_npc(&map);
-        Self {
-            map,
-            by_level,
-            by_chunk: BTreeMap::new(),
-            allied,
-            by_npc,
+        let len = map.len();
+        let mut slots = Vec::new();
+        for (id, actor) in map {
+            let i = slot(id);
+            slots.resize_with(i, || None);
+            slots.push(Some(actor));
         }
+        Self {
+            by_level: index(&slots),
+            allied: allied(&slots),
+            by_npc: by_npc(&slots),
+            slots,
+            len,
+            by_chunk: BTreeMap::new(),
+        }
+    }
+
+    /// Actor `id`, if it is here: one index (#3262).
+    #[inline]
+    pub fn get(&self, id: &ActorId) -> Option<&Actor> {
+        self.slots.get(slot(*id))?.as_ref()
+    }
+
+    /// Whether actor `id` is here.
+    #[inline]
+    pub fn contains_key(&self, id: &ActorId) -> bool {
+        self.get(id).is_some()
+    }
+
+    /// How many actors there are.
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Whether there are none.
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// Every actor with its id, in id order: as [`Actors::values`].
+    pub fn iter(&self) -> Iter<'_> {
+        Iter {
+            slots: self.slots.iter(),
+            left: self.len,
+        }
+    }
+
+    /// Every actor's id, in id order: as [`Actors::values`].
+    pub fn keys(&self) -> impl DoubleEndedIterator<Item = &ActorId> + ExactSizeIterator + Clone {
+        self.iter().map(|(id, _)| id)
     }
 
     /// Level `level` is chunked: its actors are indexed by chunk too, from now on (a world-sized
     /// level as it is made or loaded, `World::assemble`).
     pub(crate) fn chunk_level(&mut self, level: &str) {
-        let chunks = chunk_index(&self.map, level);
+        let chunks = chunk_index(&self.slots, level);
         self.by_chunk.insert(level.to_string(), chunks);
     }
 
@@ -105,7 +201,7 @@ impl Actors {
     /// retinue, needs the whole map (§6.1); a rule about who is near reads
     /// [`Actors::in_focus`] or [`Actors::at_cell`].
     pub fn values(&self) -> impl DoubleEndedIterator<Item = &Actor> + ExactSizeIterator + Clone {
-        self.map.values().inspect(|a| probe::read(a.id))
+        self.iter().map(|(_, a)| a).inspect(|a| probe::read(a.id))
     }
 
     /// The ids of the actors on level `level` whose chunk is in `focus` (the level's
@@ -166,13 +262,13 @@ impl Actors {
     /// Actor `id` of the index, handed to a reader (the probe's one door, [`probe`]).
     fn read(&self, id: &ActorId) -> &Actor {
         probe::read(*id);
-        &self.map[id]
+        &self[id]
     }
 
     /// The key of actor `id` for keyed draws ([`Actor::key`]; `rng.rs`, "Actor keys"), or
     /// `#<id>` for one no longer here (a fallen actor's last draws).
     pub fn key(&self, id: ActorId) -> std::borrow::Cow<'_, str> {
-        match self.map.get(&id) {
+        match self.get(&id) {
             Some(actor) => std::borrow::Cow::Borrowed(actor.key.as_str()),
             None => std::borrow::Cow::Owned(format!("#{}", id.0)),
         }
@@ -204,7 +300,7 @@ impl Actors {
 
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
     pub fn set_npc(&mut self, id: ActorId, npc: Option<String>) -> Option<String> {
-        let actor = self.map.get_mut(&id)?;
+        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
         let old = std::mem::replace(&mut actor.npc, npc.clone());
         unname(&mut self.by_npc, id, old.as_deref());
         if let Some(npc) = npc {
@@ -215,7 +311,7 @@ impl Actors {
 
     /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was.
     pub fn set_ally(&mut self, id: ActorId, ally: Option<Ally>) -> Option<Ally> {
-        let actor = self.map.get_mut(&id)?;
+        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
         match ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
@@ -226,19 +322,23 @@ impl Actors {
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
     /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`]; nor its npc id:
     /// [`Actors::set_npc`].
+    #[inline]
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
-        self.map.get_mut(id)
+        self.slots.get_mut(slot(*id))?.as_mut()
     }
 
     /// Every actor, to change. Never their levels, positions, allies, or npc ids:
     /// [`Actors::set_level`], [`Actors::set_pos`], [`Actors::set_ally`], and
     /// [`Actors::set_npc`] change them.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
-        self.map.values_mut().inspect(|a| probe::read(a.id))
+        (self.slots.iter_mut().flatten()).inspect(|a| probe::read(a.id))
     }
 
-    /// Adds actor `actor` under `id`, replacing any there; returns the one replaced.
+    /// Adds actor `actor` under `id`, its own id, replacing any there; returns the one replaced.
+    /// A new id is past every other ([`WorldState::next_actor_id`](crate::world::WorldState)),
+    /// so the slab grows at its end.
     pub fn insert(&mut self, id: ActorId, actor: Actor) -> Option<Actor> {
+        debug_assert_eq!(actor.id, id, "an actor is kept under its own id");
         let (level, pos) = (actor.level.clone(), actor.pos);
         match actor.ally.is_some() {
             true => self.allied.insert(id),
@@ -247,10 +347,17 @@ impl Actors {
         if let Some(npc) = &actor.npc {
             self.by_npc.entry(npc.clone()).or_default().insert(id);
         }
-        let old = self.map.insert(id, actor);
+        let i = slot(id);
+        if i >= self.slots.len() {
+            self.slots.resize_with(i + 1, || None);
+        }
+        let old = self.slots[i].replace(actor);
+        if old.is_none() {
+            self.len += 1;
+        }
         if let Some(old) = &old {
             self.unindex(id, &old.level, old.pos);
-            if old.npc != self.map[&id].npc {
+            if Some(&old.npc) != self.slots[i].as_ref().map(|a| &a.npc) {
                 unname(&mut self.by_npc, id, old.npc.as_deref());
             }
         }
@@ -261,7 +368,9 @@ impl Actors {
 
     /// Takes actor `id` out of the run.
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
-        let actor = self.map.remove(id)?;
+        let actor = self.slots.get_mut(slot(*id))?.take()?;
+        self.len -= 1;
+        self.trim();
         self.allied.remove(id);
         unname(&mut self.by_npc, *id, actor.npc.as_deref());
         self.unindex(*id, &actor.level, actor.pos);
@@ -270,19 +379,34 @@ impl Actors {
 
     /// Keeps only the actors `keep` says to.
     pub fn retain(&mut self, mut keep: impl FnMut(&ActorId, &mut Actor) -> bool) {
-        self.map.retain(|id, a| keep(id, a));
-        self.by_level = index(&self.map);
-        self.allied = allied(&self.map);
-        self.by_npc = by_npc(&self.map);
+        for s in &mut self.slots {
+            if let Some(a) = s
+                && !keep(&{ a.id }, a)
+            {
+                *s = None;
+                self.len -= 1;
+            }
+        }
+        self.trim();
+        self.by_level = index(&self.slots);
+        self.allied = allied(&self.slots);
+        self.by_npc = by_npc(&self.slots);
         for (level, chunks) in &mut self.by_chunk {
-            *chunks = chunk_index(&self.map, level);
+            *chunks = chunk_index(&self.slots, level);
+        }
+    }
+
+    /// Drops the empty slots at the end, past the last actor.
+    fn trim(&mut self) {
+        while let Some(None) = self.slots.last() {
+            self.slots.pop();
         }
     }
 
     /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
     /// returns the level it was on.
     pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<String> {
-        let actor = self.map.get_mut(&id)?;
+        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
         let pos = actor.pos;
         let from = std::mem::replace(&mut actor.level, to.to_string());
         self.unindex(id, &from, pos);
@@ -294,7 +418,7 @@ impl Actors {
     /// Moves actor `id` to `to` on its level, and on a chunked level to `to`'s chunk in the
     /// index, at once (§7.2); returns where it stood. Every move of an actor in the rules is this.
     pub fn set_pos(&mut self, id: ActorId, to: Pos) -> Option<Pos> {
-        let actor = self.map.get_mut(&id)?;
+        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
         let from = std::mem::replace(&mut actor.pos, to);
         // On a run of dense levels the index has no chunks to keep: one test, no lookup.
         if !self.by_chunk.is_empty() {
@@ -307,7 +431,10 @@ impl Actors {
     /// chunked and the step crossed a chunk's line (reached only on a run with a chunked level:
     /// [`Actors::set_pos`] tests that first).
     fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) {
-        let level = &self.map[&id].level;
+        let Some(Some(actor)) = self.slots.get(slot(id)) else {
+            return;
+        };
+        let level = &actor.level;
         let (was, is) = (Chunk::of(from), Chunk::of(to));
         let Some(chunks) = self.by_chunk.get_mut(level).filter(|_| was != is) else {
             return;
@@ -338,11 +465,15 @@ impl Actors {
     /// Whether the index says what the actors' own levels, positions, allies, and npc ids say
     /// (`WorldState::check`, and after every action in debug builds).
     pub(in crate::world) fn indexed(&self) -> bool {
-        self.by_level == index(&self.map)
-            && self.allied == allied(&self.map)
-            && self.by_npc == by_npc(&self.map)
+        self.len == self.slots.iter().flatten().count()
+            && !matches!(self.slots.last(), Some(None))
+            && (self.slots.iter().enumerate())
+                .all(|(i, s)| s.as_ref().is_none_or(|a| slot(a.id) == i))
+            && self.by_level == index(&self.slots)
+            && self.allied == allied(&self.slots)
+            && self.by_npc == by_npc(&self.slots)
             && (self.by_chunk.iter())
-                .all(|(level, chunks)| *chunks == chunk_index(&self.map, level))
+                .all(|(level, chunks)| *chunks == chunk_index(&self.slots, level))
     }
 }
 
@@ -403,28 +534,31 @@ fn unchunk(chunks: &mut ByChunk, id: ActorId, c: Chunk) {
 }
 
 /// The ids on each chunk of level `level`.
-fn chunk_index(map: &BTreeMap<ActorId, Actor>, level: &str) -> ByChunk {
+fn chunk_index(slots: &[Option<Actor>], level: &str) -> ByChunk {
     let mut chunks = ByChunk::new();
-    for (id, actor) in map.iter().filter(|(_, a)| a.level == level) {
-        chunks.entry(Chunk::of(actor.pos)).or_default().insert(*id);
+    for actor in slots.iter().flatten().filter(|a| a.level == level) {
+        chunks
+            .entry(Chunk::of(actor.pos))
+            .or_default()
+            .insert(actor.id);
     }
     chunks
 }
 
 /// The ids of the actors who are someone's ally.
-fn allied(map: &BTreeMap<ActorId, Actor>) -> BTreeSet<ActorId> {
-    (map.iter())
-        .filter(|(_, a)| a.ally.is_some())
-        .map(|(id, _)| *id)
+fn allied(slots: &[Option<Actor>]) -> BTreeSet<ActorId> {
+    (slots.iter().flatten())
+        .filter(|a| a.ally.is_some())
+        .map(|a| a.id)
         .collect()
 }
 
 /// The ids of the actors carrying each npc id.
-fn by_npc(map: &BTreeMap<ActorId, Actor>) -> BTreeMap<String, BTreeSet<ActorId>> {
+fn by_npc(slots: &[Option<Actor>]) -> BTreeMap<String, BTreeSet<ActorId>> {
     let mut by_npc: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
-    for (id, actor) in map {
+    for actor in slots.iter().flatten() {
         if let Some(npc) = &actor.npc {
-            by_npc.entry(npc.clone()).or_default().insert(*id);
+            by_npc.entry(npc.clone()).or_default().insert(actor.id);
         }
     }
     by_npc
@@ -444,12 +578,21 @@ fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Op
 }
 
 /// The ids on each level.
-fn index(map: &BTreeMap<ActorId, Actor>) -> BTreeMap<String, BTreeSet<ActorId>> {
+fn index(slots: &[Option<Actor>]) -> BTreeMap<String, BTreeSet<ActorId>> {
     let mut by_level: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
-    for (id, actor) in map {
-        by_level.entry(actor.level.clone()).or_default().insert(*id);
+    for actor in slots.iter().flatten() {
+        by_level
+            .entry(actor.level.clone())
+            .or_default()
+            .insert(actor.id);
     }
     by_level
+}
+
+/// The index of actor `id`'s slot.
+#[inline]
+fn slot(id: ActorId) -> usize {
+    id.0 as usize
 }
 
 #[cfg(test)]
@@ -525,14 +668,93 @@ mod tests {
         assert!(actors.indexed());
     }
 
-    /// Saved (and hashed) as the map alone, and loaded with its index.
+    /// Saved (and hashed) as a map of the actors by id alone, the bytes a `BTreeMap` of them
+    /// writes (#3262), and loaded with its index.
     #[test]
     fn saves_the_map_alone() {
-        let actors = actors();
+        let mut actors = actors();
+        // A gap in the ids and a removed last one: neither shows in the bytes.
+        let ids: Vec<ActorId> = actors.keys().copied().collect();
+        actors.remove(&ids[1]);
+        actors.remove(ids.last().expect("actors"));
+        let map: BTreeMap<ActorId, Actor> =
+            (actors.iter()).map(|(id, a)| (*id, a.clone())).collect();
         let json = serde_json::to_string(&actors).expect("serializes");
-        assert_eq!(json, serde_json::to_string(&*actors).expect("serializes"));
+        assert_eq!(json, serde_json::to_string(&map).expect("serializes"));
         let loaded: Actors = serde_json::from_str(&json).expect("loads");
         assert_eq!(loaded, actors);
         agrees(&loaded);
+    }
+
+    /// One actor of the showcase, to be given any id.
+    fn model() -> &'static Actor {
+        static MODEL: std::sync::OnceLock<Actor> = std::sync::OnceLock::new();
+        MODEL.get_or_init(|| actors().values().next().expect("an actor").clone())
+    }
+
+    #[derive(Clone, Debug)]
+    enum Op {
+        Insert(u32, bool),
+        Remove(u32),
+        Retain(u32),
+    }
+
+    fn op() -> impl proptest::strategy::Strategy<Value = Op> {
+        use proptest::prelude::*;
+        prop_oneof![
+            3 => (0u32..48, any::<bool>()).prop_map(|(id, l)| Op::Insert(id, l)),
+            2 => (0u32..48).prop_map(Op::Remove),
+            1 => (1u32..5).prop_map(Op::Retain),
+        ]
+    }
+
+    proptest::proptest! {
+        /// The store answers every lookup, walk, and save as a `BTreeMap` of the same actors
+        /// does, in the same order, through any inserts, replacements, and removals (#3262).
+        #[test]
+        fn behaves_as_a_map(ops in proptest::collection::vec(op(), 0..80)) {
+            use proptest::prelude::*;
+            let mut actors = Actors::default();
+            let mut map: BTreeMap<ActorId, Actor> = BTreeMap::new();
+            for op in ops {
+                match op {
+                    Op::Insert(n, elsewhere) => {
+                        let (id, mut actor) = (ActorId(n), model().clone());
+                        actor.id = id;
+                        actor.key = format!("k{n}/{elsewhere}");
+                        if elsewhere {
+                            actor.level = "elsewhere".into();
+                        }
+                        prop_assert_eq!(actors.insert(id, actor.clone()), map.insert(id, actor));
+                    }
+                    Op::Remove(n) => {
+                        prop_assert_eq!(actors.remove(&ActorId(n)), map.remove(&ActorId(n)));
+                    }
+                    Op::Retain(k) => {
+                        actors.retain(|id, _| id.0 % k != 0);
+                        map.retain(|id, _| id.0 % k != 0);
+                    }
+                }
+                prop_assert_eq!(actors.len(), map.len());
+                prop_assert_eq!(actors.is_empty(), map.is_empty());
+                for n in 0..50 {
+                    let id = ActorId(n);
+                    prop_assert_eq!(actors.get(&id), map.get(&id));
+                    prop_assert_eq!(actors.contains_key(&id), map.contains_key(&id));
+                    prop_assert_eq!(actors.get_mut(&id).is_some(), map.contains_key(&id));
+                }
+                prop_assert!(actors.keys().eq(map.keys()));
+                prop_assert!(actors.values().eq(map.values()));
+                prop_assert!(actors.values().rev().eq(map.values().rev()));
+                prop_assert!(actors.iter().eq(map.iter()));
+                prop_assert_eq!(actors.values().len(), map.len());
+                prop_assert!(actors.values_mut().map(|a| a.id).eq(map.keys().copied()));
+                prop_assert!(actors.indexed());
+            }
+            let json = serde_json::to_string(&actors).expect("serializes");
+            prop_assert_eq!(&json, &serde_json::to_string(&map).expect("serializes"));
+            let loaded: Actors = serde_json::from_str(&json).expect("loads");
+            prop_assert_eq!(loaded, actors);
+        }
     }
 }

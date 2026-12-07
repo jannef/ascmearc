@@ -498,7 +498,7 @@ fn creatures_on_other_levels_stay_frozen() {
     run(&mut w, "descend");
     assert_eq!(w.perception().level_id(), "cellar");
     run(&mut w, &"wait ".repeat(30));
-    let others = |a: &BTreeMap<ActorId, Actor>| -> Vec<Actor> {
+    let others = |a: &crate::world::Actors| -> Vec<Actor> {
         a.values()
             .filter(|a| a.kind == ActorKind::Creature)
             .cloned()
