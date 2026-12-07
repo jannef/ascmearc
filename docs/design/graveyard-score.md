@@ -16,33 +16,53 @@ anything, so the score needs no anti-farming limit:
 
 | Term | Reads | Why it cannot be farmed |
 |---|---|---|
-| **Danger reached** | the highest danger of any level the player arrived on, × `danger` | a maximum, not a sum |
-| **Uniques slain** | each unique creature type the player killed: its `level` × `unique` | a unique dies once a run |
-| **Creature types first slain** | each creature type whose first kill has paid discovery XP: its `level` × `first_kill` | a set of types, each counted once |
+| **Danger reached** | the highest danger of any place the player arrived on, at most `danger_cap`, × `danger` | a capped maximum, not a sum |
+| **Uniques slain** | each unique creature type whose death was credited to the player: its `level` × `unique` | a unique dies once a run |
+| **Creature types first slain** | each creature type (or family) whose first credited kill paid discovery XP: its `level` × `first_kill` | a set of types, each counted once |
 | **Quests done** | each quest done at least once × `quest` | a repeatable quest counts once |
 | **The ending** | the ending row's `score`; a death has none | one ending a run |
 
-The score is computed in the core when the run ends, written into the graveyard record beside
-`xp`, and ranks the Graveyard screen in place of experience. Records written before it have no
-score: they are shown as unknown and ranked after every scored one (§6, owner's choice 1).
+The score is computed when the run ends, written into the graveyard record beside `xp`, and ranks
+the Graveyard screen in place of experience. Records written before it have no score: they are
+shown as unknown and ranked after every scored one (§6, choice 1). The statues keep the order the
+owner approved on #2678 (§6, choice 2).
 
 ## 2. What earns score, and what does not
 
-Every input already exists in the run's state but one, the danger reached:
+**Credited kills.** A death is credited to the player when they killed it, when their ally did
+(its `master`), or when they saw it under a Credit power (`glory`, `world/character/credit.rs`):
+the `credited` branch of `world/combat/fight.rs:1449-1468`. Both kill terms read only credited
+kills, the same set discovery XP and kill quests read. An ally's kill counts as the player's, as it
+does everywhere else. Offspring and halves (`offspring_share`, `counts`) are left out of the tally.
+
+Every input already exists in the run's state but one:
 
 | Input | Where it is today |
 |---|---|
-| Uniques the player killed | `Quests::kills` (`world/people/quest.rs:118`, tallied by `tally_kill`, `:1149`, the player's own kills only): the player's kills by level and creature type. A type with `unique = true` (`assets/campaigns/ascmearc/data/creatures/ordgar.toml:15`) and a tally of 1 or more. `Quests::slain` is not used: it holds uniques dead **at any hand** (`:122`), and the score is the player's own |
-| Creature types first slain | `Discovered::kills` (`world/character/experience.rs:125`), the types whose first kill has paid its discovery XP (`earn_kill_at`, `:165`; the player's kill or an ally's, as discovery XP counts it) |
-| Quests done | `Quests::records` (`world/people/quest.rs:115`): a `QuestRecord` with `completed >= 1` (`:71`; raised by `quest_done.rs:26`). `Failed` counts nothing. The `[errand]` is no quest (`assets/data/endings.toml`), and the ending pays for it |
+| Uniques credited to the player | `Quests::kills` (`world/people/quest.rs:118`), tallied by `tally_kill` (`:1149`) inside the `credited` branch: a type with `unique = true` (`assets/campaigns/ascmearc/data/creatures/ordgar.toml:15`) and a tally of 1 or more. `Quests::slain` (`:122`) is not used: it holds uniques dead **at any hand**, credited or not |
+| Creature types first slain | `Discovered::kills` (`world/character/experience.rs:125`), filled by `earn_kill_at` (`:165`, called at `fight.rs:1462`) under the same condition |
+| Quests done | `Quests::records` (`world/people/quest.rs:115`): a `QuestRecord` with `completed >= 1` (`:71`), raised when the quest is handed in (`:1001`). `Failed` counts nothing. The `[errand]` is no quest (`assets/data/endings.toml`), and the ending pays for it |
 | The ending | `World::ending()`, the row taken (`content/ending.rs:44`, `EndingDef`) |
-| Each type's `level` | the creature file's `level` (`ordgar.toml:11`, 10; the last duke 40, `last_duke.toml`) |
-| **Danger reached** | **not stored**. `discover_level` (`world/character/experience.rs:191`) reads `Content::floor_danger` on each first arrival to pay arrival XP, then forgets it. A visited level's danger cannot be read again at the end: a player-scaled area's moves with the player's level (`content/danger.rs:58`, `PlayerScale`), and an endless floor is gone when left (`Content::is_endless_floor`). So `discover_level` keeps the highest in one new field (§5) |
+| A type's `level` | the creature file's `level` (`ordgar.toml:11`, 10; the last duke 40, `last_duke.toml`) |
+| **A family's `level`** | kills and first kills are kept by `Content::family_key` (`content/animated.rs:702`): an animated tier or the mimics under the family's id, not a member's. Such an entry is worth the family's **least** level (`Content::family_levels`, `:712`), so killing a stronger member later adds nothing |
+| **Danger reached** | **not stored** (§5, `peak_danger`) |
 
-Danger reached reads **danger, never depth**: the same `floor_danger` that arrival XP reads, so
-the levels without a danger (the towns, the crypts, the overworld and its local areas) add nothing.
-A player-scaled area adds at most its `max` (`PlayerScale::max`), so levelling up does not raise
-it without end.
+**Why `peak_danger` is stored.** Most of what the player reached can be read back at the end: every
+level but an endless floor stays in `state.levels` (`world/levels/endless.rs:146` is the only
+`levels.remove`), and an endless branch's deepest floor is kept (`EndlessFloors::deepest`,
+`endless.rs:61`), whose danger, `rule.rising(depth)`, does not read the player's level
+(`content/access_world.rs:212-219`). What is lost is a **player-scaled area's** danger at arrival:
+read again at the end, it comes out at the player's final level. Hellegeat is the one such area
+today (`assets/data/dungeons/hellegeat.toml:34`, `max = 30`). Keeping the highest danger as
+`discover_level` (`experience.rs:191`) pays arrival XP is one field and one line, and it reads
+exactly the danger that arrival XP already reads: by the place (`World::place_at`, a chunk on a
+world-sized level). Computing it at the end instead would walk the visited levels and the endless
+branches and still be wrong for Hellegeat. So the field stays.
+
+Danger reached reads **danger, never depth**: the levels without one (the towns, the crypts, the
+overworld and its local areas) add nothing. It is **capped** (`danger_cap`, §3; choice 3): an
+endless branch's danger rises without end (Grundlēas, `assets/campaigns/ascmearc/data/dungeons/grundleas.toml:24`,
+1 more a floor), and uncapped a deep dive would outscore carrying the ring out.
 
 **Deliberately ignored**:
 
@@ -67,17 +87,21 @@ Proposed numbers, for the build PR to check with `cargo dev-cli` runs:
 | Number | Proposed | Where |
 |---|---|---|
 | `danger`, per point of the highest danger reached | 20 | `[score]` |
-| `unique`, per level of each unique the player slew | 10 | `[score]` |
+| `danger_cap`, the most danger that counts | 60 (choice 3) | `[score]` |
+| `unique`, per level of each unique credited to the player | 10 | `[score]` |
 | `first_kill`, per level of each creature type first slain | 1 | `[score]` |
 | `quest`, per quest done | 50 | `[score]` |
 | `the_road_home` (loss) | 100 | `beorggeat.toml` |
 | `the_ring_in_exile` (victory, rank 1) | 2000 | `beorggeat.toml` |
 | `over_beorggeat` (victory, rank 2) | 3000 | `beorggeat.toml` |
 
+With the cap at 60, the danger term is at most 1200, below either victory's points alone.
+
 For scale: a character who reached danger 20, slew Ordgar (level 10), killed 40 types of average
 level 8, and did 3 quests scores 20 × 20 + 10 × 10 + 320 + 3 × 50 = 970. One who carried the ring
-out with the duke slain (level 40) after reaching danger 40 scores at least 800 + 400 + 3000 =
-4200.
+out with the duke slain after reaching danger 40 scores at least 800 + 3000 = 3800, and 4200 if
+the duke's death was credited to them (`over_beorggeat` asks only that he is slain at any hand,
+`beorggeat.toml:39`).
 
 **Shown plainly, stated exactly.** The score is a number about a finished run, so the end screens
 and the Graveyard screen show it (the issue: "the game may show it plainly"). It is never shown
@@ -92,43 +116,43 @@ and every ending row's `score`.
 | **Graveyard screen** (`ui/graveyard_screen.rs`) | sorted by `xp`, then `level`, then `when` (`:240`; `graveyard::by_experience`, `graveyard.rs:312`); a level and an XP column | sorted by score, then `when`, most recent first; unknown scores after all known ones, among themselves as today (`xp`, `level`, `when`). The XP column (`XP_W`) becomes the score column; an unknown score reads "—" |
 | **Death screen** (`ui/death_screen.rs`) | the level reached (`:104`) | one more line: "Score: 970." |
 | **End screen** (`ui/ending_screen.rs`) | the level reached (`:111`) | the same line |
-| **Statues** (Līctūn's mausoleum; Cēaptūn's square and cellars, `docs/design/winners-statues.md`) | placed by time: the departed oldest first (`world/fixtures/graves.rs`, `bury` step 4); the winners the first ever pinned, then the newest | owner's choice 2 (§6) |
+| **Statues** (Līctūn's mausoleum; Cēaptūn's square and cellars, `docs/design/winners-statues.md`) | by time: the departed oldest first (`world/fixtures/graves.rs`, `bury` step 4); the winners the first ever pinned, then the newest | unchanged (choice 2) |
 
 The number is never cut into a statue's words: in the world, the game stays vague.
 
 ## 5. What changes
 
-**Data**: the `[score]` table (4 numbers); `score` on the three Ascmearc ending rows; the field's
+**Data**: the `[score]` table (5 numbers); `score` on the three Ascmearc ending rows; the field's
 line in `endings.toml`'s reference; the score line and the "—" in `assets/lang/en` and `fi`.
 
 **Code**, counted:
 
 | Change | Size |
 |---|---|
-| `Progress::peak_danger: u32` (`world/character/experience.rs:33`), saved and hashed, left out while 0; `discover_level` keeps the highest `floor_danger` before it returns on no gain | 1 field, 1 line |
-| `[score]` read into the experience rules; `EndingDef::score: u32`, default 0 | 4 numbers, 1 field |
-| `World::score() -> u32`, the five terms of §1, in a new `world/character/score.rs` | 1 function |
-| `PerceptionView::own_score() -> Option<u32>`: the score once the run has ended (death or ending), `None` while it goes on. The end screens read it as they read `own_experience` (`perception/view.rs:253`) | 1 accessor |
+| `Progress::peak_danger: u32` (`world/character/experience.rs:33`), saved and hashed, left out while 0; `discover_level` keeps the highest `floor_danger` before it returns on no gain (§2, why) | 1 field, 1 line |
+| `[score]` read into the experience rules; `EndingDef::score: u32`, default 0 | 5 numbers, 1 field |
+| `PerceptionView::own_score() -> Option<u32>`, in a new `perception/score.rs`: the five terms of §1, once the run has ended (death or ending), `None` while it goes on. The view already holds the content, the progress, the quests and the ending (`perception/view.rs:23-51`), so this is the one function; there is no `World::score`. The end screens read it as they read `own_experience` (`:253`) | 1 function |
 | `graveyard::Fallen` and `Departed` (`crates/ascmearc/src/graveyard.rs:43`, `:159`) gain `score: Option<u32>`, written by `of_death` and `of_ending` from `own_score`, absent when unknown. The lenient reader already defaults a missing field (`docs/dev/saves.md` "The graveyard") | 2 fields |
 | `graveyard::by_score` replaces `by_experience`; `GraveyardScreen::new` sorts the same way | 1 sort, renamed |
-| Only with choice 2 (a): `world::Departed` (`world/fixtures/graveyard.rs:53`) gains `score: Option<u32>`, and `bury` step 4 orders by it | 1 field, 1 sort |
 
 No new system, file, or store. The graveyard file stays the one deliberate exception to version
-pinning: `score` is a new field, never renamed or re-meant.
+pinning: `score` is a new field, never renamed or re-meant. The statues and `bury` are untouched.
 
 **Determinism**: the score is a pure function of the run's state, and `peak_danger` is set by the
-same arrival that pays arrival XP, so replays verify. The graveyard lists and what `bury` does with
-them stay out of the state hash (`docs/dev/graves.md` "Out of the state hash"), so ordering the
-statues by score changes no hash.
+same arrival that pays arrival XP, so replays verify.
 
-**Tests**, written before the code, one behaviour each (`world/character/score_tests.rs`, reaching
-the state with dev actions):
+**Tests**, written before the code, one behaviour each (`perception/score_tests.rs`, reaching the
+state with dev actions, reading `world.perception().own_score()`):
 
-- a fresh character scores 0;
-- arriving on a level of danger D adds D × `danger`, and a lower level after it adds nothing;
-- killing a unique adds its level × `unique`; a unique slain by someone else adds nothing;
+- a fresh character, dead at once, scores 0;
+- arriving on a place of danger D adds D × `danger`, and a lower place after it adds nothing;
+- a danger above `danger_cap` counts as the cap;
+- a player-scaled area counts at the danger it had on arrival, not at the final level;
+- a unique the player kills adds its level × `unique`, and so does one their ally kills;
+- a unique killed by a creature that is not the player's ally, unseen by a Credit power, adds nothing;
 - the first kill of a type adds its level × `first_kill`, and the second kill nothing;
-- a quest done adds `quest`, and doing a repeatable quest again adds nothing;
+- a family's first kill adds its least level, and a stronger member after it nothing;
+- a quest handed in adds `quest`, and handing in a repeatable quest again adds nothing;
 - an ending adds its row's `score`, and a death nothing;
 - `own_score` is `None` while the run goes on.
 
@@ -137,10 +161,9 @@ In `graveyard.rs`: a record with `score` reads back; an older record reads `None
 snapshots `graveyard-screen*`, `death-screen-graveyard` and `ending-screen-loss` change.
 
 **Homes to edit in the build PR**: `spec/06-content.md` "Saves, permadeath, the graveyard" (the
-score, and that it ranks the graveyard); `docs/dev/saves.md` "The graveyard" (`score`,
-`by_score`); `docs/dev/screens.md` (the Graveyard screen's order and column); `docs/dev/graves.md`
-(the statues' order, with choice 2 (a)); the wiki's `saving.md` "Your characters and the
-graveyard" (what the score counts, its generated table).
+score, and that it ranks the Graveyard screen); `docs/dev/saves.md` "The graveyard" (`score`,
+`by_score`); `docs/dev/screens.md` (the Graveyard screen's order and column); the wiki's
+`saving.md` "Your characters and the graveyard" (what the score counts, its generated table).
 
 One PR: the change is small and every part needs the others to be seen.
 
@@ -156,15 +179,43 @@ id, but none of the other terms.
 
 (a) is honest: an old record holds no score. (b) puts a made-up number on the screen.
 
-**2. The statues' order.** The issue asks to rank "the departed / winners" by the score too.
-Today they are placed by time.
+**2. The statues' order.** The issue (2026-12-03) asks to rank "the departed / winners" by the
+score too. Later, on #2678 (2026-12-07), the owner approved `docs/design/winners-statues.md`, which
+places the winners by time.
 
-| Option | Līctūn's mausoleum (the departed) | Cēaptūn's square and cellars (the winners) |
-|---|---|---|
-| **(a) By score** (recommended) | the highest score on the first plinth, in row order | the first winner ever still on the head pedestal (the owner, #2678); the 20 other square pedestals hold the 20 highest scores, the cellars the rest by score |
-| (b) By time, as approved | oldest first (unchanged) | the first winner pinned, then the newest (unchanged, `winners-statues.md` §4) |
+| Option | What |
+|---|---|
+| **(b) By time, as approved** (recommended) | the score ranks only the Graveyard screen. The statues stay as built and approved: Līctūn's departed oldest first, the first winner pinned, then the newest |
+| (a) By score | the statues placed by score, the first winner still pinned. A **reversal** of the owner's later decision, see below |
 
-(a) is what the issue asks, and it costs one field and one sort (§5). Under (a), a new winner
-whose score is not among the 20 best stands in a cellar, not on the square. Ties go to the most
-recent. A statue keeps its words as it moves, because its line is still counted from the oldest
-(`winners-statues.md` §5).
+(b) is the owner's latest word. (a) would undo these parts of `winners-statues.md`:
+
+- **§4, the order table**: "the newest 20 winners, the most recent first" become the 20 highest
+  scores.
+- **§4, "A new winner always sees their statue in town."**: under (a), a winner outside the top 20
+  goes straight to a cellar. This breaks a stated promise.
+- **§4 "Past five full cellars", and §1**: those not shown past 171 are "always the oldest"; under
+  (a), the lowest scores.
+- **§7, the owner's answer** to "What does that pin?": "The other 20 pedestals hold the newest, and
+  older ones go down into the cellars".
+- **§5, `bury` step 4's row**: "the rest **most recent first**".
+- **§0, "This design changes nothing there"**: (a) would also reorder **Līctūn's mausoleum**,
+  built in #2712, whose departed stand oldest first (`world/fixtures/graves.rs:60-67`). That
+  changes built behaviour, not only a plan.
+
+Only the first winner's pin and the words counted from the oldest would survive. Under (a), the
+build PR adds `score: Option<u32>` to `world::Departed` (`world/fixtures/graveyard.rs:53`) and a
+sort in `bury` step 4, and its homes to edit gain `winners-statues.md` §1, §4, §5 and §7,
+`docs/dev/graves.md` (the plinths' order) and its tests (`lictun_mausoleum_tests.rs`, "oldest
+first").
+
+**3. The cap on danger reached.** Grundlēas's danger rises 1 a floor without end, so an uncapped
+term lets a deep dive outrank the story's victories: with `danger = 20`, floor 100 is worth 2000
+(the exile) and floor 150 worth 3000 (the duke slain). This cannot be farmed (each floor is harder
+and pays once), but it can rank diving above winning.
+
+| Option | What |
+|---|---|
+| **(a) `danger_cap = 60` in `[score]`** (recommended) | at most 1200, below either victory's points. 60 lies above the story's own levels (the last duke is level 40) and Hellegeat's highest (30 in all, its `max`, `content/danger.rs:79`), so it touches only an endless dive |
+| (b) The cap at `MAX_DANGER`, 99 (`content/danger.rs:32`) | at most 1980, just under the exile's 2000: a deep dive plus a few uniques can outscore the exile |
+| (c) No cap | a deep enough dive outscores any victory |
