@@ -7,6 +7,8 @@
 
 use super::App;
 use super::pump::Pump;
+#[cfg(feature = "audio-device")]
+use crate::audio::Line;
 use crate::frontend::Frame;
 
 /// The host's sound, if it has any.
@@ -51,7 +53,10 @@ impl Sound {
         #[cfg(feature = "audio-device")]
         if let Some(output) = &mut self.output {
             let mut events = Vec::new();
-            output.news(&mut events, |line| tracing::info!("{line}"));
+            output.news(&mut events, |line| match line {
+                Line::Info(line) => tracing::info!("{line}"),
+                Line::Error(line) => tracing::error!("{line}"),
+            });
             for event in events {
                 pump.event(event);
             }

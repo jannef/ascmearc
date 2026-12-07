@@ -25,6 +25,16 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+/// A line for the host's log, and its level.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Line {
+    Info(String),
+    /// The sound has failed: the set-up thread's or the mixer's panic, and the sound stopped
+    /// for the rest of the run (#3251). The panic's message is the panic hook's line, logged
+    /// just before.
+    Error(String),
+}
+
 /// The desktop's output, as the host holds it.
 #[derive(Debug)]
 pub struct Output {
@@ -58,7 +68,7 @@ impl Output {
                 // The panic's message and backtrace are the panic hook's (the client's log).
                 catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| {
                     let line = "the audio set-up thread panicked".to_string();
-                    let _ = stopped.send(News::Log(line));
+                    let _ = stopped.send(News::Error(line));
                     let _ = stopped.send(News::Stopped);
                     Made::default()
                 })
@@ -100,9 +110,8 @@ impl Output {
     }
 
     /// The set-up thread's news since the last call: a device opened or closed, or the sound
-    /// stopped, as the
-    /// client's input events; `log` gets each line for the log.
-    pub fn news(&mut self, events: &mut Vec<InputEvent>, mut log: impl FnMut(String)) {
+    /// stopped, as the client's input events; `log` gets each line for the log.
+    pub fn news(&mut self, events: &mut Vec<InputEvent>, mut log: impl FnMut(Line)) {
         while let Ok(news) = self.news.try_recv() {
             match news {
                 News::Opened {
@@ -112,22 +121,25 @@ impl Output {
                 } => {
                     self.commands = Some(commands);
                     self.feed.reopened();
-                    log(format!(
+                    log(Line::Info(format!(
                         "audio device open: {rate} Hz, {channels} channel(s)"
-                    ));
+                    )));
                     events.push(InputEvent::AudioOpened { rate });
                 }
                 News::Closed => {
                     self.commands = None;
-                    log("audio device closed".into());
+                    log(Line::Info("audio device closed".into()));
                     events.push(InputEvent::AudioClosed);
                 }
                 News::Stopped => {
                     self.commands = None;
-                    log("the sound has stopped for the rest of the run".into());
+                    log(Line::Error(
+                        "the sound has stopped for the rest of the run".into(),
+                    ));
                     events.push(InputEvent::AudioStopped);
                 }
-                News::Log(line) => log(line),
+                News::Log(line) => log(Line::Info(line)),
+                News::Error(line) => log(Line::Error(line)),
             }
         }
     }

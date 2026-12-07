@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ascmearc_core::content::{SoundLimits, SoundMix};
-use ascmearc_engine::audio::Output;
 use ascmearc_engine::audio::device::Cpal;
+use ascmearc_engine::audio::{Line, Output};
 use ascmearc_engine::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
     BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
@@ -103,7 +103,10 @@ pub fn play(sounds: &[GameSound], mix: &SoundMix, limits: &SoundLimits) -> Resul
     let sounds: Vec<Sound> = placed.iter().map(|sound| sound.sound.clone()).collect();
     let mut output = Output::start(Cpal::new(), Box::new(Maker::default()), Vec::new())?;
     let mut news = Vec::new();
-    let mut log = |line: String| println!("audio: {line}");
+    let mut log = |line: Line| match line {
+        Line::Info(line) => println!("audio: {line}"),
+        Line::Error(line) => println!("audio: error: {line}"),
+    };
     output.frame(
         &Audio {
             params: levels(),

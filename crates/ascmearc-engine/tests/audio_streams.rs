@@ -26,7 +26,7 @@
 use ascmearc_engine::audio::callback::{Callback, Samples, Streamed};
 use ascmearc_engine::audio::layout::Speaker;
 use ascmearc_engine::audio::system::{Config, Default, Listed, OnError, System, nearest};
-use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Output, Supply};
+use ascmearc_engine::audio::{Command, Garbage, Left, Line, Mixer, Output, Supply};
 use ascmearc_engine::frontend::{
     Audio, AudioParams, BUS_MUSIC, BUS_WORLD, BUSES, Buffer, BufferMaker, InputEvent, Mark,
     MixParams, Play, RenderAhead, SoundSet, Speakers, Step, StreamCommand, StreamMaker,
@@ -342,7 +342,7 @@ fn all_on_the_set_up_thread(record: &Record) {
 
 /// #3242: a stream that panics on the audio thread is caught in the callback, whose block is
 /// silence; the set-up thread sees the mixer lost at its next wake, closes the device, and
-/// tells the host the sound has stopped. The panicking block is mixed without
+/// tells the host the sound has stopped, with error lines for the log. The panicking block is mixed without
 /// `assert_no_alloc`: a panic allocates.
 #[test]
 fn a_panic_in_the_mixer_tells_the_host_the_sound_has_stopped() {
@@ -359,6 +359,14 @@ fn a_panic_in_the_mixer_tells_the_host_the_sound_has_stopped() {
         host.events.contains(&InputEvent::AudioStopped)
     });
     assert!(fake.pull(256).is_none(), "the device is closed");
+    // #3251: both lines stand out in the log, at the error level.
+    for line in ["mixer panicked", "sound has stopped"] {
+        assert!(
+            host.errors.iter().any(|error| error.contains(line)),
+            "{line:?} in {:?}",
+            host.errors
+        );
+    }
 }
 
 /// §15.4 "The game's thread is not needed".
