@@ -43,6 +43,23 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The actor store: a `HashMap` and a plain slab, against the sparse set (#3262), 2026-12-07
+
+- **Context:** the run's actors were a `BTreeMap` by id. Three stores were built behind the same
+  `Actors` methods and timed against it: a `HashMap` with a fixed Fx hasher (every whole-map
+  walk sorted by id), a plain slab (`Vec<Option<Actor>>` by id), and a sparse set (an id-to-place
+  `index`, the actors packed). The sparse set shipped; the other two did not.
+- **Measured** on Linux, release, the four rotated, 4 processes each, under the measurement
+  lock (medians, change against the `BTreeMap`): walk turn `HashMap` −8.9 to −10.7 %, slab −6.4
+  to −8.5 %, sparse set −5.1 to −7.4 %; night's rest `HashMap` −11.2 to −16.0 %, slab −16.5 to
+  −20.7 %, sparse set −16.1 to −18.9 %; a crowd of 1,008 deer, turn `HashMap` −39.0 %, slab
+  −51.6 %, sparse set −49.8 %, rest −32.6 %, −43.6 %, −41.3 %. Peak memory at 3,958 squares:
+  `BTreeMap` 5,194 MB, `HashMap` +30 MB, slab +11 MB, sparse set +14 MB.
+- **Why not:** the `HashMap` is about 2 to 3 points faster on a walking turn but slower on every
+  rest and the crowd, and its whole-map walks sort each time (an unordered-iteration trap if one
+  forgets). The plain slab is as fast as the sparse set but keeps a whole dead actor (1,016
+  bytes) per id ever used, where the sparse set keeps 4; the owner found that leak unacceptable.
+
 ### Sight as bitmaps and line masks; creatures' looks from the player's field of view (#3256), 2026-12-07
 
 - **Context:** the owner asked whether vision could be done with bitmaps: a bit per cell for what
