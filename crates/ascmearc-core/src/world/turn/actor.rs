@@ -440,7 +440,7 @@ impl Actor {
     /// The key of what it is told when a unique item it wears wards off `status` (Ward), if one
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
-        (self.equipment.items().into_iter()).find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             match content.unique(id)?.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
@@ -806,7 +806,7 @@ impl Actor {
         let parry_skill = self.benefit(content, self.melee_skill(content)).parry + style.parry;
         // The style's Shield bonus, or a grown hand's shield's (`extra_limbs.rs`).
         let block = self.block(content);
-        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment.items().into_iter())
+        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment.items())
             .filter_map(|(slot, item)| {
                 Some((item, content.slot(slot).hand, self.inventory.get(item)?))
             })
@@ -932,7 +932,7 @@ impl Actor {
         race: Option<&RaceDef>,
         more: i32,
     ) -> Protection {
-        let worn: Vec<&Stack> = (self.equipment.items().into_iter())
+        let worn: Vec<&Stack> = (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
         let base: i32 = worn.iter().map(|s| s.protection(content)).sum();
@@ -957,7 +957,7 @@ impl Actor {
     /// a tunic: none of those, #1173) is no armour, nor is a unique that counts as none
     /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Step of the wind asks for none.
     pub fn wears_body_armour(&self, content: &Content) -> bool {
-        (self.equipment.items().into_iter()).any(|(slot, item)| {
+        self.equipment.items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
                 let unique =
@@ -1002,7 +1002,7 @@ impl Actor {
         &'c self,
         content: &'c Content,
     ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
-        (self.equipment.items().into_iter()).filter_map(move |(_, item)| {
+        self.equipment.items().filter_map(move |(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             content.unique(id)
         })
@@ -1018,7 +1018,7 @@ impl Actor {
         let born = race.map_or(&[][..], |r| r.resist.as_slice());
         let def = content.creature(self.creature);
         let innate = (def.resist.iter()).chain(born).copied();
-        let worn = (self.equipment.items().into_iter())
+        let worn = (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .flat_map(|s| s.resists(content).iter().copied());
         let magic = self.mods(content);
@@ -1535,7 +1535,7 @@ impl Actor {
     /// The digging tool it has ready: the first thing it wears or wields, in
     /// slot order, that digs (a pick-axe in the Tool slot), and its power.
     pub fn dig_tool(&self, content: &Content) -> Option<(ObjectId, u16)> {
-        self.equipment.items().into_iter().find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).dig).map(|power| (stack.object, power))
         })
@@ -1545,7 +1545,7 @@ impl Actor {
     /// wields, in slot order, that gives light carried (a lantern in the Tool slot), and where in
     /// its inventory it is. Lit or not.
     pub fn ready_light(&self, content: &Content) -> Option<usize> {
-        self.equipment.items().into_iter().find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).carried_light).map(|_| item)
         })

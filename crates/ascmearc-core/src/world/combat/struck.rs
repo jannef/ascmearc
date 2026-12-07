@@ -45,7 +45,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&target) else {
             return;
         };
-        let powers: Vec<(usize, Power)> = (actor.equipment.items().into_iter())
+        let powers: Vec<(usize, Power)> = (actor.equipment.items())
             .filter_map(|(_, item)| {
                 let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
                 let power = self.content.unique(id)?.power.clone()?;

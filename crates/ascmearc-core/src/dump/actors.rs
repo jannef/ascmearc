@@ -81,7 +81,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             } else {
                 carried.join(", ")
             };
-            let equipped: Vec<String> = (a.equipment.items().into_iter())
+            let equipped: Vec<String> = a.equipment.items()
                 .filter_map(|(slot, item)| {
                     let stack = a.inventory.get(item)?;
                     Some(format!(

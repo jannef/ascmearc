@@ -1356,7 +1356,9 @@ fn spellcasting_a_paladins_kit() {
         ("small_shield", "small shield"),
     ] {
         let id = content.object_id(object).expect(object);
-        let worn = (view.equipment().items().into_iter())
+        let worn = view
+            .equipment()
+            .items()
             .map(|(_, i)| &view.inventory()[i])
             .find(|s| s.object == id)
             .unwrap_or_else(|| panic!("the paladin wears a {object}"));

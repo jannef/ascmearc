@@ -124,7 +124,7 @@ pub(super) fn allies_of(state: &WorldState, content: &Content) -> Vec<AllyView> 
                 retinue: ally.retinue,
                 rooted: ally.rooted,
                 here: a.level == state.current_level && !ally.retinue,
-                wears: (a.equipment.items().into_iter())
+                wears: (a.equipment.items())
                     .filter_map(|(_, item)| a.inventory.get(item).cloned())
                     .collect(),
             })

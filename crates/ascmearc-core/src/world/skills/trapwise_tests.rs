@@ -146,7 +146,7 @@ fn a_creature_wearing_tiptoe_springs_nothing() {
     // Barefoot without Hushfoot: the trap springs.
     let other = (w.state.actors.values())
         .find(|a| a.id == kobold)
-        .map(|a| a.equipment.items())
+        .map(|a| a.equipment.items().collect::<Vec<_>>())
         .expect("kobold");
     for (_, item) in other {
         w.state

@@ -16,7 +16,7 @@ impl Actor {
     /// The chance in a hundred that a hit on it comes to nothing, and the key of what it is told
     /// then, if a unique item it wears has the Negate power.
     fn negates(&self, content: &Content) -> Option<(u8, String)> {
-        (self.equipment.items().into_iter()).find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             match content.unique(id)?.power.as_ref()? {
                 Power::Negate { chance, .. } => Some((*chance, data_line::ward(id))),
