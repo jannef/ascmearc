@@ -155,13 +155,13 @@ fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
 
 #[test]
 fn stat_gifts_raise_score_and_potential_once() {
-    let mut w = world("berserker");
+    let mut w = world("commoner");
     let before = w.state.player().stats;
-    reach(&mut w, 32);
+    reach(&mut w, 12);
     let after = w.state.player().stats;
-    // Mighty thews: Strength +2, score and potential (stat training may add more of its own).
-    assert!(after.score(Stat::Strength) >= before.score(Stat::Strength) + 2);
-    assert!(after.potential(Stat::Strength) >= before.potential(Stat::Strength) + 2);
+    // Stubborn: Toughness +2, score and potential (stat training may add more of its own).
+    assert!(after.score(Stat::Toughness) >= before.score(Stat::Toughness) + 2);
+    assert!(after.potential(Stat::Toughness) >= before.potential(Stat::Toughness) + 2);
     // A restore gives nothing twice.
     let state = w.state.as_ref().clone();
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");

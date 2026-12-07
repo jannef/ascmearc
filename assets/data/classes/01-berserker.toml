@@ -22,8 +22,4 @@ kit = [
 # picks that need it (the rage design, #2999).
 abilities = [
     { level = 1, talent = "rage" },
-    { level = 6, talent = "battle_scarred" },
-    { level = 18, talent = "brutal_critical" },
-    { level = 32, talent = "mighty_thews" },
-    { level = 50, talent = "hardened" },
 ]

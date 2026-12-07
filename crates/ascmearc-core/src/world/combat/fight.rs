@@ -1134,7 +1134,7 @@ impl World {
         }
         // Resources built by blows: a hit and a critical that do harm
         // build the attacker's; being hit at all, soaked or resisted to nothing too, the
-        // target's (the berserker's rage: hits taken before mitigation).
+        // target's (rage: hits taken before mitigation).
         if let Some(Strike::Hit { critical }) = blow.map(|b| b.strike) {
             self.gain_resource(attacker, Build::Hit);
             if kind == AttackKind::Melee {
