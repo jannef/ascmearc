@@ -130,6 +130,7 @@ impl Generator {
                     "a branching cave's `cover` is at most {MAX_BRANCHING_COVER}: the growth never fills more"
                 ))
             }
+            Generator::Caves(p) if p.outline.check().is_err() => p.outline.check(),
             Generator::Castle(p) => p.spec.check(),
             _ => self.hidden_caves().map_or(Ok(()), HiddenCaves::check),
         }
@@ -454,6 +455,43 @@ params! {
         max_tunnel: usize,
         /// Its hidden caves (`mapgen/hidden_cave.rs`).
         hidden_caves: HiddenCaves,
+        /// The shape each floor grows inside (`mapgen/outline.rs`).
+        outline: Outline,
+    }
+}
+
+/// The shapes a caves floor grows inside and their weights (`mapgen/outline.rs`,
+/// docs/design/generator-recipes.md §3): `outline = { box = 70, round = 15, ring = 15, hole = 40
+/// }`, one drawn per floor; a branch that gives the table gives all of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outline {
+    /// The weight of the floor's box: today's floor, every inner cell.
+    #[serde(rename = "box")]
+    pub boxed: u32,
+    /// The weight of the round: the ellipse filling the box.
+    pub round: u32,
+    /// The weight of the ring: the round less a core of rock round its middle.
+    pub ring: u32,
+    /// A ring's core's half-axes, in percent of the round's: [`Outline::HOLE`].
+    pub hole: i32,
+}
+
+impl Outline {
+    /// The least and most a ring's `hole` may be.
+    pub const HOLE: (i32, i32) = (20, 60);
+
+    /// What its numbers must agree on.
+    fn check(&self) -> Result<(), String> {
+        let (least, most) = Self::HOLE;
+        let total = u64::from(self.boxed) + u64::from(self.round) + u64::from(self.ring);
+        if total == 0 || total > u64::from(u32::MAX) {
+            Err("`outline`: the weights of `box`, `round`, and `ring` sum to 1 at least".into())
+        } else if !(least..=most).contains(&self.hole) {
+            Err(format!("`outline`: `hole` is {least} to {most}"))
+        } else {
+            Ok(())
+        }
     }
 }
 

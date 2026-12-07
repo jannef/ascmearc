@@ -7,6 +7,20 @@ town, the Skeul Hir and Meyn Bew open only for a quest, and the four lairs each 
 dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page of its own:
 [Hellegeat, the Pits](pits.md).
 
+## Cave floors
+
+A cave floor is not always the same shape. As each one is made, it is drawn by chance in one of
+three shapes:
+
+- **Whole floor**: the cave may spread anywhere on the floor.
+- **Oval**: the cave stays inside an oval that fills the floor, so its four corners are solid rock.
+- **Ring**: the same oval, round a core of solid rock in the middle.
+
+Outside the shape is plain rock, which you can [dig](digging.md#digging) like any other. The chances,
+for each place with cave floors:
+
+{{#include generated/cave-outlines.md}}
+
 ## Grundlēas
 
 **Grundlēas**, the groundless, has no last floor, and it forgets. Anyone may walk there and go

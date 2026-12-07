@@ -66,6 +66,11 @@ max_tunnel = 40
 # `[creature, weight]`, swaps the hidden cave's own dwellers (room_effects/300-hidden_cave.toml)
 # on a branch that gives it; a branch that gives `hidden_caves` gives the whole table.
 hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }
+# The shape each floor grows inside, drawn per floor by these weights (`mapgen/outline.rs`);
+# outside it is plain rock. `box` (the floor's box), `round` (the ellipse filling it), `ring` (the
+# round round a core of rock whose half-axes are `hole` percent of its own, 20 to 60). A branch
+# that gives `outline` gives the whole table.
+outline = { box = 70, round = 15, ring = 15, hole = 40 }
 
 # Natural caverns of varied size joined by narrow winding tunnels (`mapgen/tunnels/mod.rs`).
 [tunnels]

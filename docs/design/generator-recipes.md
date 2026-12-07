@@ -1,5 +1,7 @@
 # Ascmearc — Generator recipes: what #2640 asked, what answers it, and outlines
 
+**Built; this file is history.** Current behaviour is in spec §7 (`spec/07-generation.md`, the cave level bullet) and `docs/dev/mapgen.md` "Level outlines".
+
 Design for #2640, second round, written against `origin/main` at afad83a31 (`MAPGEN_VERSION`
 9). The first round, `docs/design/level-generators.md` (#2642), is built: its issues S0–S6,
 D1–D9, and O1–O10 are all closed. This document checks each of the issue's asks against what was

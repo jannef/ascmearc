@@ -56,6 +56,7 @@ mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
+mod outline;
 mod place;
 mod population;
 mod room_loot;
@@ -97,7 +98,7 @@ pub use contents::{Shape, Terrain, contents};
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 9;
+pub const MAPGEN_VERSION: u32 = 10;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -287,6 +288,9 @@ pub(crate) struct Canvas<'a> {
     /// Its room graph, as a kind that keeps one made it (`graph.rs`; `ascmearc-cli gen` prints
     /// it).
     pub plan: Option<graph::Plan>,
+    /// The shape a caves floor grows inside (`outline.rs`): the cells [`Canvas::is_inner`]
+    /// accepts besides the map's edge; `None`, every inner cell (a `box`).
+    pub outline: Option<Grid<bool>>,
 }
 
 impl<'a> Canvas<'a> {
@@ -333,6 +337,7 @@ impl<'a> Canvas<'a> {
             lodes: Vec::new(),
             seals: Seals::default(),
             plan: None,
+            outline: None,
         }
     }
 
@@ -344,9 +349,22 @@ impl<'a> Canvas<'a> {
         self.terrain.height()
     }
 
-    /// Inside the map and not on its outer edge (which always stays solid).
+    /// Inside the map, not on its outer edge (which always stays solid), and inside the floor's
+    /// outline (`outline.rs`).
     pub fn is_inner(&self, p: Pos) -> bool {
-        p.x > 0 && p.y > 0 && p.x < self.width() - 1 && p.y < self.height() - 1
+        p.x > 0
+            && p.y > 0
+            && p.x < self.width() - 1
+            && p.y < self.height() - 1
+            && self.outline.as_ref().is_none_or(|o| o[p])
+    }
+
+    /// How many cells [`Canvas::is_inner`] accepts.
+    pub fn inner_area(&self) -> i32 {
+        match &self.outline {
+            Some(o) => o.cells().iter().filter(|c| **c).count() as i32,
+            None => (self.width() - 2) * (self.height() - 2),
+        }
     }
 
     /// Terrain at `p`; rock outside the map.
@@ -732,12 +750,22 @@ fn terrain_counting(
         Generator::Castle(_) => castle::site::castle_site(content, seed, def),
         _ => None,
     };
+    // The shape a caves floor grows inside, drawn once for every attempt (`outline.rs`).
+    let outline = match &plan.generator {
+        Generator::Caves(p) => outline::mask(
+            outline::draw(&p.outline, seed, id),
+            p.outline.hole,
+            (plan.width, plan.height),
+        ),
+        _ => None,
+    };
     for attempt in 0..MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let mut rng = Rng::map(seed, id, attempt);
         let vaults = spaced_vaults(content, seed, (def, depth), danger);
         let size = (plan.width, plan.height);
         let mut canvas = Canvas::new(content, pal, odds, vaults, size);
+        canvas.outline = outline.clone();
         canvas.item_level = content.item_level(id);
         canvas.least = content
             .spawning(id)
@@ -1349,6 +1377,8 @@ mod mines_tests;
 mod minster_tests;
 #[cfg(test)]
 mod neutral_share_tests;
+#[cfg(test)]
+mod outline_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]

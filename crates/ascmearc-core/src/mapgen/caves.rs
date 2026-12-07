@@ -94,7 +94,7 @@ fn branch(canvas: &mut Canvas, rng: &mut Rng, p: &CavesParams) {
     let mut open = Grid::new(w, h, false);
     let inner = |q: Pos| canvas.is_inner(q);
     // Rounded up, so the grown cave passes `keep_largest_cave`'s share.
-    let cells = (((w - 2) * (h - 2) * p.cover + 99) / 100) as usize;
+    let cells = ((canvas.inner_area() * p.cover + 99) / 100) as usize;
     let seeded = growth::seed(&mut open, inner, p.seeds, |n| rng.below(n));
     let how = Branching { tip: p.tip_weight };
     growth::grow(&mut open, inner, cells - seeded.min(cells), how, |n| {
@@ -170,11 +170,10 @@ fn smooth(canvas: &mut Canvas) {
 /// Fills every cave but the largest; `None` if even that one covers less than `min` percent of
 /// the inner area.
 pub(super) fn keep_largest_cave(canvas: &mut Canvas, min: i32) -> Option<()> {
-    let (w, h) = (canvas.width(), canvas.height());
     let floor = canvas.pal.floor;
     let mut pieces = pieces(canvas);
     let (size, keep) = pieces.swap_remove(largest(&pieces)?);
-    if (size as i32) * 100 < (w - 2) * (h - 2) * min {
+    if (size as i32) * 100 < canvas.inner_area() * min {
         return None;
     }
     for p in canvas.cells() {
@@ -215,8 +214,9 @@ fn largest(pieces: &[(usize, Grid<bool>)]) -> Option<usize> {
 
 /// Makes room for a vault the level names when no rock is left big enough to hold it (#582): fills
 /// the spot that takes the least of the cave (a random one of those) with rock, the vault and its
-/// ring, then keeps the largest cave again, as the fill may cut a corner of it off. `None` if
-/// every spot touches a stamped cell, or the cave left covers less than `min` percent.
+/// ring, then keeps the largest cave again, as the fill may cut a corner of it off. Only a
+/// spot whose ring lies inside the floor's outline is taken (`Canvas::is_inner`). `None` if every
+/// spot touches a stamped cell, or the cave left covers less than `min` percent.
 pub(super) fn make_room(canvas: &mut Canvas, rng: &mut Rng, v: &Vault, min: i32) -> Option<()> {
     let (w, h) = (v.width(), v.height());
     let ring = |at: Pos| {
@@ -227,7 +227,8 @@ pub(super) fn make_room(canvas: &mut Canvas, rng: &mut Rng, v: &Vault, min: i32)
     for y in 2..=canvas.height() - 2 - h {
         for x in 2..=canvas.width() - 2 - w {
             let at = Pos::new(x, y);
-            if ring(at).any(|p| canvas.is_stamped(p)) {
+            // Outside the floor's outline is no room to make (`vault::fits` refuses it).
+            if ring(at).any(|p| canvas.is_stamped(p) || !canvas.is_inner(p)) {
                 continue;
             }
             let open = ring(at)
