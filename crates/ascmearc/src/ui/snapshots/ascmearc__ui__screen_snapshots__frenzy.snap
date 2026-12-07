@@ -3,9 +3,7 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You fight in a frenzy.
- Your rage holds you in the frenzy.
-
-          ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
+ Your rage┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
           │                                                                                                 │
           │ Garrick                                                                                         │
           │                                                                                                 │
@@ -24,13 +22,17 @@ expression: shown
           │                                                                                                 │
           │ Lv  Level         1                                                                             │
           │ XP  Experience    0 / 128                                                                       │
-          │     Talents       9                                                                             │
+          │     Talents       10                                                                            │
           │ HP  Hit points    18/20   MP  Mana       4/4                                                    │
           │ Dv  Defence        4      Pv  Protection  1                                                     │
           │     Stance        Frenzy                                                                        │
           │     Rage          11/20                                                                         │
           │     Stamina       11/12                                                                         │
           │     Alignment     Neutral                                                                       │
+          │     Faith         the Howl                                                                      │
+          │                   The orcs' Wrath, the fury that fills a body and spends it: strength,          │
+          │                   fearlessness, and a quick death unregretted.                                  │
+          │     Standing      Heard                                                                         │
           │     Status        Raging                                                                        │
           │     Resistant to  cold                                                                          │
           │                                                                                                 │
@@ -39,6 +41,4 @@ expression: shown
           │                                                                                                 │
           │ @ or Esc close   A skills                                                                       │
           └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
-
-
  The Hub  HP 18/20  MP 4/4  Rage 11  Sta 11/12  Raging  Lv 1  Frenzy  08:00                                  ? controls

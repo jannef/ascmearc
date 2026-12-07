@@ -18,8 +18,6 @@ kit = [
     "dried_meat*3",
     "gold_coin*4",
 ]
-# The level table. Rage is the berserker's at level 1; the talents that build on it are Might
-# picks that need it (the rage design, #2999).
-abilities = [
-    { level = 1, talent = "rage" },
-]
+# It starts in the Howl's faith, whose `heard` gift is Rage (the stages design §3.4); the talents
+# that build on it are Might picks that need it (the rage design, #2999).
+faith = "howl"

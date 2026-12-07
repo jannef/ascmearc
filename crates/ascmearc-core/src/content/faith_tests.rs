@@ -86,13 +86,16 @@ fn the_races_name_faiths() {
             "race `dwarf`: unknown faith `lamp`",
         ),
         (
-            races.replace("faiths = [\"glimmering\"]", "faiths = [\"spark\"]"),
+            races.replace(
+                "faiths = [\"glimmering\", \"howl\"]",
+                "faiths = [\"spark\", \"howl\"]",
+            ),
             "race `dwarf`: `faiths` names its own `spark`",
         ),
         (
             races.replace(
-                "faiths = [\"glimmering\"]",
-                "faiths = [\"glimmering\", \"glimmering\"]",
+                "faiths = [\"glimmering\", \"howl\"]",
+                "faiths = [\"glimmering\", \"glimmering\", \"howl\"]",
             ),
             "`faiths` names `glimmering` twice",
         ),

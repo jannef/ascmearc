@@ -199,7 +199,7 @@ prayer.
 Every character starts with no faith. To take one up, stand on or beside a living altar of a
 faith open to you and [pray](abilities.md#ability-pray). The faith of your people is always
 open to you, and some peoples have others besides (see [Your faith](character.md#your-faith)).
-Your class plays no part.
+Your class plays no part. A [berserker](class-berserker.md) starts in the Howl's faith already.
 
 Beside a living altar, Pray in the menu tells you whether its god will take you: "To pray here
 is to take up this god's faith." or "This god will not take you in."
@@ -207,7 +207,8 @@ is to take up this god's faith." or "This god will not take you in."
 - **If it will**, the prayer takes the time of a spell, and the faith is yours from then on
   ("The Light takes you in. You are the Mynster's now."). It costs nothing else: no piety, no
   [strain](prayer.md#strain), no [divine wrath](prayer.md#divine-wrath). It mends nothing.
-  Your new god's opinion of you, your [piety](piety.md#where-you-start), starts at 0.
+  Your new god's opinion of you, your [piety](piety.md#where-you-start), starts at 0, and you
+  gain its [gifts](piety.md#gifts) for that standing (the Howl's Rage).
 - **If it won't**, nothing happens and it costs nothing.
 
 Choose with care. Once you have a faith, you can change it only by

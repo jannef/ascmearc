@@ -40,7 +40,8 @@ the one that counts.
 
 Some gods give gifts. When your [standing](#your-standing) with your own god rises to a band
 that holds a gift, you gain it at once ("You gain Smite."), whatever your class. Reach a band
-by a leap and you gain the gifts of the bands below it too.
+by a leap and you gain the gifts of the bands below it too. When you take up a faith, you gain
+the gifts of the band you stand at: the Howl gives [Rage](rage.md) to everyone it takes in.
 
 A gift is yours to keep. If your god's opinion falls again, you lose nothing. A goodly gift
 works only while your [alignment](alignment.md#what-it-changes) is good: it stays yours, but
@@ -80,7 +81,8 @@ The Howl counts only kills made while [Raging](status-list.md#status-raging).
 ## Where you start
 
 You start with no [faith](character.md#your-faith), so no god has an opinion of you yet. When
-you take up a faith, your new god's opinion starts at 0, for a priest or a paladin too:
+you take up a faith, your new god's opinion starts at 0, for a priest or a paladin too. A
+berserker starts in the Howl's faith, and at 0:
 
 {{#include generated/piety-start.md}}
 

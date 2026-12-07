@@ -447,9 +447,25 @@ impl Content {
         Ok(())
     }
 
-    /// Resolves the races' faiths, once both are loaded.
+    /// Resolves the races' faiths, once both are loaded, then each class's starting faith, which
+    /// must be known.
     pub(super) fn resolve_faiths(&mut self) -> Result<(), ContentError> {
-        resolve_races(&mut self.races, &self.faiths)
+        resolve_races(&mut self.races, &self.faiths)?;
+        let mut classes = std::mem::take(&mut self.classes);
+        let resolved = (classes.iter_mut()).try_for_each(|class| self.resolve_class_faith(class));
+        self.classes = classes;
+        resolved
+    }
+
+    /// Resolves `class`'s `faith` (`data/classes/README.toml`).
+    fn resolve_class_faith(&self, class: &mut super::ClassDef) -> Result<(), ContentError> {
+        let Some(name) = &class.faith_spec else {
+            return Ok(());
+        };
+        let err = |m: String| ContentError::new(&class.file, format!("class `{}`: {m}", class.id));
+        let faith = (self.faiths.id(name)).ok_or_else(|| err(format!("unknown faith `{name}`")))?;
+        class.faith = Some(faith);
+        Ok(())
     }
 
     /// Checks the faiths' gifts once the talents are loaded: each names a `granted` talent. A

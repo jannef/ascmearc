@@ -60,11 +60,11 @@ fn darks() -> String {
     "{ terrain = \"altar\", faith = \"dark\" }".into()
 }
 
-/// An altar of the side `side` of a church no human may hold (the Howl's, the Spark's): it takes
+/// An altar of the side `side` of a church no human may hold (the Weaver's, the Spark's): it takes
 /// nobody in, so each prayer shows the hit alone. Every hallowed and unhallowed altar is a
 /// church's (#2808).
 fn closed(side: &str) -> String {
-    let faith = if side == "evil" { "howl" } else { "spark" };
+    let faith = if side == "evil" { "weaver" } else { "spark" };
     format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
 }
 
@@ -100,7 +100,7 @@ fn rested(w: &mut World) {
 
 #[test]
 fn the_regard_is_torn_by_300_down_to_0_and_never_below() {
-    // At the Howl's altar nobody takes her in, so each prayer shows the hit alone.
+    // At the Weaver's altar nobody takes her in, so each prayer shows the hit alone.
     for (from, to) in [
         (1000, 700),
         (650, 350),
@@ -267,7 +267,10 @@ fn a_closed_church_is_never_taken_in_but_pays_the_hit_and_the_roll() {
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("mynster"));
     assert_eq!((w.strain_now(), w.state.progress.wrath), (200, 1));
-    assert!(said_text(&w, "Something here growls, and wants you gone."));
+    assert!(said_text(
+        &w,
+        "The webbes here stiren, and wolde thee gone."
+    ));
 }
 
 #[test]

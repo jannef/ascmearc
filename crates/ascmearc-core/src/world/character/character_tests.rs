@@ -214,3 +214,13 @@ fn the_dev_vision_switch_still_works() {
     assert_eq!(w.perception().vision().id, "uv_sight");
     assert_eq!(chosen(&w), Some(&spec("half_orc,male,berserker")));
 }
+
+#[test]
+fn a_berserker_starts_in_the_howl_with_rage() {
+    // The class's starting faith (`faith` in its file; the stages design §3.4, #3214): professed
+    // from the start, its `heard` gift, Rage, given.
+    let w = start("human,male,berserker", 1);
+    let howl = w.content().faiths().id("howl").expect("the Howl");
+    assert_eq!(w.state.player().faith, Some(howl));
+    assert!(w.state.player().talents.holds("rage", None));
+}

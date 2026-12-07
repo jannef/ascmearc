@@ -2,7 +2,8 @@
 
 What a character professes (#2179, slice S1 of `docs/design/prayer.md` §11.1; the lore is
 `docs/design/religions.md`). A new character starts with no faith (#2810, the priest and the
-paladin too; #2566: creation has no faith step) and takes one up by praying at a living altar of
+paladin too; #2566: creation has no faith step), but for a class's starting faith (the
+berserker's Howl, #3214), and takes one up by praying at a living altar of
 a faith open to them ("Taking up a faith"); it is kept on the character. Prayer
 reads it (S2, `docs/dev/prayer.md`): who answers is the faith's face, whether the god hears
 anywhere is its `answers` and `listens`, and it may say the prayer's lines its own way. Every
@@ -46,26 +47,33 @@ no one has a faith and a race may not name one.
 
 `races.toml`: `faith` (the faith of their people, required when there are faiths) and `faiths`
 (the other churches open to them, which may take in a heretic of the race); the lore's §7
-table. No class has a `faith` (#2927).
+table. The Howl is open to every race (`docs/design/rage-degrees.md` §3.1). A class's `faith`
+is only its starting faith (#3214; "At creation").
 
 `gifts` (optional): the talents its god gives at bands of piety, `[{ standing, talent }]` in
 file order ("Gifts"); the Mynster's are Lay on hands (favoured), Smite (blessed), and Holy wrath
-(exalted).
+(exalted); the Howl's are Rage (heard), then a stage of it each at favoured, blessed and exalted
+(Howl-kindled, Howl-fed, Howl-ridden; `docs/dev/resources.md` "Rage").
 
 Load checks: a gift names a `granted` talent (`Content::check_gifts`, once the talents are
 loaded); unique ids; a `glow` names a light; a faith with no face says how it does not answer (`answers = false` or `listens = "altar"`); every race names
-a known faith of its own and known others, never its own among them nor one twice.
+a known faith of its own and known others, never its own among them nor one twice; a class's
+`faith` is a known faith (`resolve_class_faith`).
 
 ## The rule
 
 - **At creation** (#2810, the owner, 2026-12-04: every new character starts with no faith, "the
   priest and the paladin start faithless too, for now"; how those classes should start is #2811):
-  no step chooses a faith, nothing sets one (`World::begin` writes `Actor::faith: None`), and the
-  spec carries none (`--character` takes none). The race's `faith` is the faith of their people,
-  open to them ("Open").
-- **No class decides faith** (#2927, `docs/design/faithless-priest-paladin.md`): a class has no
-  `faith`, and no faith closes a class to a race (a goblin or lizardfolk priest is possible).
-  Entry requirements per faith are a later design (#2922).
+  no step chooses a faith, and the spec carries none (`--character` takes none). The race's
+  `faith` is the faith of their people, open to them ("Open").
+- **Only a class's starting faith** (#3214, `docs/design/rage-degrees.md` §3.4): a class's
+  `faith` (the berserker's `"howl"`) is professed from the start: `World::begin` calls
+  `World::profess` (piety 0) and `give_gifts` at that standing, unannounced as the class's own
+  level 1 is (the berserker's Rage is the Howl's `heard` gift). It is then theirs as if taken up
+  at an altar. Otherwise no class decides faith (#2927, `docs/design/faithless-priest-paladin.md`):
+  no faith closes a class to a race (a goblin or lizardfolk priest is possible), and a class's
+  starting faith is professed whatever the race (the Howl is open to every race). Entry requirements per faith are a
+  later design (#2922).
 - **Open** (`Content::faiths_open(race)`): the race's own and its others, in faith order: the
   faiths the faithless may take up and the churches that may take in a heretic (below). A human
   of any class: the Mynster, the Hearth, the Dark.
@@ -171,9 +179,10 @@ heresy at any of the other side's altars of a church open to them converts ("Her
 (`Relation::Convert`; refused first only by a status that blocks casting). `takes_in(content,
 character, altar)` is the altar's faith if `Content::faiths_open(race)` holds it: the faith of
 their people or another of the race's (the class plays no part). Open: a cast's time, then `World::convert` (shared with heresy): the
-faith's score written as it stands (0, never a class start: there is none), `Actor::faith` set,
-and its `taken` line (the faith's own, else its side's face's, else the altar's `face`: the Big
-Ones' crude altar answers "Something hums in you now, and does not stop."). No price, strain, deed, wrath, draw, or
+faith's score written as it stands (0 for a god never served; `World::profess`), `Actor::faith`
+set, its `taken` line (the faith's own, else its side's face's, else the altar's `face`: the Big
+Ones' crude altar answers "Something hums in you now, and does not stop."), then `give_gifts` at the standing it
+stands at (the Howl's Rage at `heard`, #3214). No price, strain, deed, wrath, draw, or
 mending. Closed: refused, no time, "This god will not take you in." (`fixtures.altar_closed`).
 Pray's description beside the altar (`pray_place`) says which: `fixtures.altar_take_up` ("To
 pray here is to take up this god's faith.") or `altar_closed`; Pray is not greyed there.
@@ -325,9 +334,10 @@ the in-world reason stays what each people believes. A reviewer refuses text tha
 `gifts` are talents its god gives the player of that faith, open to every class: the smallest
 form, one field and one hook.
 
-- **The hook**: `World::set_piety` (`piety.rs`), on a rise into another band of the player's own
-  faith, and the dev action `piety:N` (`set_piety_dev`, so a replay reaches them) call
-  `World::give_gifts(faith, reached)`: each gift of the band reached or a lower one that the
+- **The hooks**: `World::set_piety` (`piety.rs`), on a rise into another band of the player's own
+  faith, the dev action `piety:N` (`set_piety_dev`, so a replay reaches them), taking up a faith
+  (`World::convert`, so a gift at `heard` comes on acceptance), and a class's starting faith
+  (`World::begin`, unannounced) call `World::give_gifts(faith, reached)`: each gift of the band reached or a lower one that the
   player does not hold is taken as a pick is (`class::hand_out`, then `take_up_skills`) and said
   with the class's line (`classes.gain_talent`, "You gain Smite.") as a note after the band's.
 - **Kept**: a fall takes no gift back; nothing given is ever taken (`spec/12-character.md`).
@@ -348,7 +358,9 @@ snapshots: `class-screen-goblin`, `character-summary`, `character-screen`.
 
 `content/faith_tests.rs` (the faiths in order with their faces, sides, and glows; a `side` of
 its own; the loader's
-refusals of faiths and races; no faiths, no race may name one; `a_gift_names_a_granted_talent`), `world/faith/gifts_tests.rs` (a gift given on a rise and by `piety:N`, kept on a fall), `character.rs`
+refusals of faiths and races; no faiths, no race may name one; `a_gift_names_a_granted_talent`), `world/faith/gifts_tests.rs` (a gift given on a rise and by `piety:N`, kept on a fall; the
+Howl's Rage on taking it up, its favoured stage, an elf taken in), `world/character/character_tests.rs`
+(`a_berserker_starts_in_the_howl_with_rage`), `character.rs`
 (`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`;
 `specs_parse_and_print_as_race_gender_class`: a fourth word refused), `ui/chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`), the dump
@@ -363,7 +375,7 @@ another faith's altar of one's side refused free, the Big Ones only at their own
 plain price, the Frogs refused at their own, the Frogs refused at a living altar and the Frogs
 and the faithless gambling at an old one, the standing at one's own altar (worship, not silence), a
 spent altar, the menu's name and `pray_place`),
-`world/faith/convert_tests.rs` (#2810: no faith and no piety at the start for any class, the
+`world/faith/convert_tests.rs` (#2810: no faith and no piety at the start for a class without a starting faith, the
 faithless prayer refused free, taking up an open faith at its altar for a cast's time and
 nothing else, then the faithful's prayer; no head start; a closed faith refused free; the crude
 altar's face; the faith-bound gifts refused free until a faith; the replay),

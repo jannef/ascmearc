@@ -818,9 +818,11 @@ fn class_actives_survive_a_save() {
 
 #[test]
 fn a_loaded_save_dumps_its_class_actives() {
+    // The berserker's Rage is the Howl's gift since #3214, not a class row: its talent row.
     let (w, _) = raged_run();
     let loaded = crate::save::decode(&crate::save::encode(&w), BUILTIN.clone()).expect("loads");
-    assert_eq!(class_rows(&loaded), ["Rage"]);
+    let rows = dump::layer_rows(&loaded, Layer::Talents);
+    assert!(rows.iter().any(|r| r == "Rage"), "{rows:?}");
 }
 
 #[test]

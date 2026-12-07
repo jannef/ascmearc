@@ -119,7 +119,10 @@ statuses; `everyone`, held from creation).
   (`docs/dev/blood.md`). Tests: `world/classes/rage_tests.rs` (the stages). The pool's own `builds` (#842) are `struck` 1, `critical` 2,
   and `kill` 3, and its `lacking` is "you have not the rage for it"; Exhausted `eases = 150`.
   The talents that build on it are Might picks that need Rage (`needs.active`, #2999;
-  `docs/dev/progression.md`, the rage talents), not rows of the berserker's table. Wild guard's
+  `docs/dev/progression.md`, the rage talents). Rage itself is the Howl's `heard` gift, and its
+  three other gifts (Howl-kindled, Howl-fed, Howl-ridden) are a stage each (#3214,
+  `docs/dev/faith.md` "Gifts"); the berserker gets it by starting in the Howl, not by a row of
+  its table. Wild guard's
   Protection, Headlong, and Blood
   frenzy's attack price read the rage through the talents' `while = "raging"` (#843,
   `docs/dev/progression.md` "The hooks"). Blood frenzy is also a `resource_build`, Unstoppable `unstoppable {

@@ -100,7 +100,7 @@ Some gifts change what happens to the others:
   else (Withered over Oak-hearted). If you do not hold it, you get this gift as usual.
 - **Never with**: you cannot hold both. While you hold one, the other is never drawn. A gift can
   also rule out a talent: [Fury-hearted](#talent-fury-hearted) is never drawn for anyone who has
-  [Rage](class-berserker.md#talent-rage) already.
+  [Rage](piety.md#talent-rage) already.
 
 Every such link in the table:
 
@@ -120,7 +120,7 @@ Every such link in the table:
 | [Prehensile-tailed](#talent-prehensile-tail) | never with [Tailed](#talent-tailed) |
 | [Thick-blooded](#talent-thick-blooded) | never with [Paper-skinned](#talent-paper-skinned) or [Glass-boned](#talent-glass-boned) |
 | [Scaled](#talent-scaled) | never with [Paper-skinned](#talent-paper-skinned), [Glass-boned](#talent-glass-boned), or [Hollowed](#talent-hollowed) |
-| [Fury-hearted](#talent-fury-hearted) | never with the talent [Rage](class-berserker.md#talent-rage) |
+| [Fury-hearted](#talent-fury-hearted) | never with the talent [Rage](piety.md#talent-rage) |
 
 [Hill-thewed](#talent-hill-thewed) has nothing that undoes it. A replacing gift you draw while
 holding neither lesser form is simply taken, and the lesser forms can still be drawn after it.

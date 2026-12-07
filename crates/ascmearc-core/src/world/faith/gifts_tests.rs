@@ -1,9 +1,10 @@
 //! The gods' gifts (`world/faith/gifts.rs`; the priest and paladin design §3): a band of piety
 //! reached with the player's own faith gives its gifts, and nothing given is taken back.
 
+use crate::alignment::Alignment;
 use crate::alignment::Score;
 use crate::character::CharacterSpec;
-use crate::content::{FaithId, Standing};
+use crate::content::{Altar, FaithId, Standing};
 use crate::piety::Piety;
 use crate::test_support::{CONTENT as BUILTIN, run};
 use crate::world::*;
@@ -60,4 +61,67 @@ fn a_gift_is_kept_when_piety_falls() {
     assert!(holds(&w, "smite"));
     w.pay_piety(mynster, blessed + 100);
     assert!(holds(&w, "smite"));
+}
+
+// The Howl (the stages design §3.1, #3214): Rage when taken up, then a stage of it at favoured,
+// blessed and exalted; open to every race.
+
+/// A faithless `race` warrior, as they start.
+fn faithless(race: &str) -> World {
+    let spec: CharacterSpec = format!("{race},male,warrior").parse().expect("a character");
+    World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world")
+}
+
+fn howl(w: &World) -> FaithId {
+    w.content().faiths().id("howl").expect("the Howl")
+}
+
+/// The Howl's altar.
+fn howls_altar(w: &World) -> Altar {
+    Altar {
+        faith: Some(howl(w)),
+        ..Altar::of(Alignment::Evil)
+    }
+}
+
+/// The player's stages of the rage.
+fn stages(w: &World) -> u16 {
+    let rage = w.content().resource_id("rage").expect("rage");
+    w.state.player().rage_stages(w.content(), rage)
+}
+
+#[test]
+fn taking_up_the_howl_gives_rage() {
+    let mut w = faithless("half_orc");
+    assert!(!holds(&w, "rage"));
+    let altar = howls_altar(&w);
+    w.convert(howl(&w), &altar);
+    assert!(holds(&w, "rage"));
+}
+
+#[test]
+fn the_howls_favoured_gift_adds_a_stage() {
+    let mut w = faithless("half_orc");
+    let (howl, altar) = (howl(&w), howls_altar(&w));
+    w.convert(howl, &altar);
+    assert_eq!(stages(&w), 1);
+    let below = from(&w, Standing::Favoured) - 1;
+    w.state.progress.piety.insert(howl, Piety::new(below));
+    w.please_god(howl, |_| 1, None);
+    assert_eq!(stages(&w), 2);
+}
+
+#[test]
+fn the_howl_takes_an_elf() {
+    let mut w = faithless("elf");
+    let altar = howls_altar(&w);
+    w.take_up(altar);
+    assert_eq!(w.state.player().faith, Some(howl(&w)));
+}
+
+#[test]
+fn the_rage_ability_is_rages_own_talent() {
+    // The Howl's stages carry the Rage effect too; the ability's name, words and cost stay Rage's.
+    let active = BUILTIN.class_active(crate::content::ClassActive::Rage);
+    assert_eq!(active.map(|d| d.id.as_str()), Some("rage"));
 }

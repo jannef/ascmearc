@@ -19,7 +19,9 @@ fights that matter, and [rest](resting.md) after.
 
 ## Abilities
 
-The berserker's [rage](abilities.md#ability-rage) runs on a pool of its
-own, [Rage](rage.md). The talents that build on it (Headlong, War cry, Blood frenzy, and the
+A berserker starts in the Howl's [faith](character.md#your-faith), and its
+[rage](abilities.md#ability-rage) is the Howl's first [gift](piety.md#gifts), not a class
+ability. The Howl gives a stage more of it at Favoured, Blessed and Exalted
+([Stages](rage.md#stages)). The rage runs on a pool of its own, [Rage](rage.md). The talents that build on it (Headlong, War cry, Blood frenzy, and the
 rest) are not on the table above: they are Might talents you pick, each from the level it needs
 ([the rage talents](rage.md#the-rage-talents)).

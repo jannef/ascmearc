@@ -1,0 +1,8 @@
+[[talent]]
+id = "howl_fed"
+name = "Howl-fed"
+tree = "class"
+granted = true
+description = "The Howl's gift to those it blesses: your rage goes deeper again, stronger and tougher still, and duller of wit."
+effects = [{ kind = "rage", resource = "rage", stages = 1 }]
+systems = ["status", "combat", "resources"]

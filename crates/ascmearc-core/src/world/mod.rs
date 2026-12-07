@@ -1067,7 +1067,8 @@ impl World {
             risen: None,
             alignment: content.alignment().map(|_| alignment),
             alignment_override: None,
-            // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`).
+            // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`),
+            // or is the class's own, professed below.
             faith: None,
             npc: None,
             talk: Talk::default(),
@@ -1146,6 +1147,16 @@ impl World {
         }
         if let Some(lineage) = lineage {
             world.be_born_of(&lineage.template);
+        }
+        // The class's starting faith (the berserker's Howl; the stages design §3.4): professed
+        // at piety 0, with the gifts of its standing, as unannounced as the class's own level 1.
+        let faith = (world.state.character.as_ref())
+            .and_then(|c| world.content.class(&c.spec.class)?.faith);
+        if let Some(faith) = faith {
+            let said = world.notes.len();
+            world.profess(faith);
+            world.give_gifts(faith, world.standing(faith));
+            world.notes.truncate(said);
         }
         // What the class's level-1 talents hand down (the aristocrat's Family wealth: its gold
         // and gems, on top of the kit), as a creation pick's would be (`heirloom.rs`).

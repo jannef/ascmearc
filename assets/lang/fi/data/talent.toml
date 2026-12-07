@@ -519,6 +519,15 @@ description = { text = "Hornanhurtan ulvonta: sen kuulevat heikommat viholliset 
 [hounds_nose]
 description = { text = "Haistat veren lähellä olevista vuotavista olennoista pimeässäkin, ja tunnet hajusta, kuinka tuoretta ruoka on.", of = "85ac1f" }
 
+[howl_fed]
+description = { text = "Ulvonnan lahja niille, jotka se siunaa: raivosi syvenee yhä, vahvempana ja sitkeämpänä, ja ajatus hidastuu.", of = "a79bcc" }
+
+[howl_kindled]
+description = { text = "Ulvonnan lahja niille, joita se suosii: raivosi syvenee, vahvempana ja sitkeämpänä, ja ajatus hidastuu.", of = "2ef8cc" }
+
+[howl_ridden]
+description = { text = "Ulvonnan lahja niille, jotka se korottaa: jumala ratsastaa raivollasi, yhä syvemmällä, vahvempana ja sitkeämpänä, ja ajatus hidastuu.", of = "0d76a2" }
+
 [hungering]
 description = { text = "Nälkä tulee sinulle aiemmin kuin pitäisi.", of = "ee53bc" }
 
