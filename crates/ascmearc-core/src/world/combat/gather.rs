@@ -188,12 +188,15 @@ impl World {
         let Some(dir) = tilt.dir.filter(|_| tilt.hit) else {
             return;
         };
-        if let Some(from) = self.drive_back(tilt.at, dir, events)
-            && self.perception.sees_actors_at(from)
-        {
+        let Some(from) = self.drive_back(tilt.at, dir, events) else {
+            return;
+        };
+        if self.perception.sees_actors_at(from) {
             let who = self.end_of(tilt.at, true);
             self.say(super::fight::driven_message(&who));
         }
+        // Raging with Kinbane, the striker may step into the cell left (`trample.rs`).
+        self.trample_after_drive(tilt.by, from, events);
     }
 
     /// `blow`, an attack of `kind` at `target`: a miss gathers its Dodge, a hit empties it, if

@@ -180,6 +180,7 @@ impl World {
     /// The free blows the end of actor `attacker`'s melee attack on `target` brings, `parried`
     /// if one of its blows missed by the target's Parry: a cleave if it killed the target (and
     /// with great cleave another after each cleave that kills), else the target's riposte.
+    /// Each kill may first carry the player into the fallen's cell (`trample.rs`).
     pub(in crate::world) fn after_attack(
         &mut self,
         attacker: ActorId,
@@ -187,13 +188,18 @@ impl World {
         parried: bool,
         events: &mut Vec<Event>,
     ) {
+        self.begin_chain(attacker);
+        self.trample_on(attacker, target, events);
         let cue = Cue::Attacked { parried };
         let mut next = self.second_blow(attacker, target, cue, events);
         while let Some(blow) = next {
             let (by, at, kind) = (blow.by, blow.at, blow.kind);
             self.strike_free(blow, events);
             next = match kind {
-                Free::Cleave => self.second_blow(by, at, Cue::Cleaved, events),
+                Free::Cleave => {
+                    self.trample_on(by, at, events);
+                    self.second_blow(by, at, Cue::Cleaved, events)
+                }
                 _ => None,
             };
         }
@@ -361,7 +367,8 @@ impl World {
 
     /// A cleave by actor `striker` after its blow killed `fallen`, `again` after a cleave (which
     /// takes great cleave): a blow with what it wields at the next hostile beside it clockwise
-    /// from where `fallen` stood. No draw: it is the striker's to give.
+    /// from where `fallen` stood, or, trampled into that cell, from the way of the step
+    /// (`trample.rs`). No draw: it is the striker's to give.
     pub(super) fn cleave(
         &self,
         striker: ActorId,
@@ -378,10 +385,13 @@ impl World {
         }
         let turn =
             |p: Pos| Dir::toward(me.pos, p).and_then(|d| Dir::ALL.iter().position(|&a| a == d));
-        let start = self
-            .actor_or_fallen(fallen)
-            .and_then(|a| turn(a.pos))
-            .unwrap_or(0);
+        let onward = |d: Dir| Dir::ALL.iter().position(|&a| a == d);
+        let start = match self.actor_or_fallen(fallen) {
+            Some(a) if a.pos == me.pos => self.chain.onward.and_then(onward),
+            Some(a) => turn(a.pos),
+            None => None,
+        }
+        .unwrap_or(0);
         let near = self.state.in_focus(&me.level);
         let (_, at) = (self.state.actors.of(&near))
             .filter(|other| other.id != striker)

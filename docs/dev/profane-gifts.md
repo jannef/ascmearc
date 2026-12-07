@@ -155,7 +155,9 @@ id stays; mixed, 8: the `rage` effect with `stages = 1`, the Rage ability with i
 its involuntary rage, or a stage more for one who has Rage already, so it excludes nothing; and
 `rage_unbidden`, the fury unbidden: a smaller blow sets the rage off and it is harder to master,
 `docs/dev/resources.md` "Rage"; and `blind_fury`, `while = "raging"`: no action of its holder
-spares a friend, a neutral, or an ally, `docs/dev/combat.md` "Whom an action may strike"). A
+spares a friend, a neutral, or an ally, `docs/dev/combat.md` "Whom an action may strike"; and
+`trample`, `while = "raging"`: a melee kill or a drive beside its holder may carry them into the
+cell left, and a cleave goes on from there, `docs/dev/combat.md` "Trample and the chain"). A
 gift's effect may say `while`, as a talent's does (`GiftEffectSpec::under`, into
 `TalentDef::effects_while`; never with `needs`). Its Rage is
 listed under Profane in the abilities menu (`Ability::source_for`: a class active that only a

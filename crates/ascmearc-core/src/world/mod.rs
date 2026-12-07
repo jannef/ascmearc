@@ -744,6 +744,8 @@ pub struct World {
     lurk_turn: Option<u64>,
     /// What the action under way did toward a unique's momentum (not saved: `gather.rs`).
     footwork: combat::gather::Underway,
+    /// The trample chain of the player's attack under way (not saved: `trample.rs`).
+    chain: combat::trample::Chain,
     /// What an overworld encounter has under way within the action (not saved:
     /// `encounter.rs`).
     encounter: levels::encounter::Underway,
@@ -1369,6 +1371,7 @@ impl World {
             technique: combat::weapon_active::Technique::default(),
             lurk_turn: None,
             footwork: combat::gather::Underway::default(),
+            chain: combat::trample::Chain::default(),
             encounter: Default::default(),
         }
     }

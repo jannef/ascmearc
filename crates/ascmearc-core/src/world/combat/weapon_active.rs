@@ -27,6 +27,7 @@ use crate::ability::Ability;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile, Target};
 use crate::content::Effect as ItemEffect;
+use crate::content::Trap;
 use crate::content::{
     ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, WeaponAbilityId, WeaponDoes,
     percent_of,
@@ -402,19 +403,8 @@ impl World {
             return Err(Stopped::Held);
         }
         let to = from.step(dir);
-        let level = self.state.current();
-        // A body or anything solid stops it hard (a wall, a closed door, a fixture, the level's
-        // edge); deep water, lava, or open air stops it at the brink, as a trap or ice does.
-        if self.state.actor_at(&level.record.id, to).is_some() {
-            return Err(Stopped::Hard);
-        }
-        if !level.is_walkable(&self.content, to) {
-            let soft =
-                (level.terrain.get(to)).is_some_and(|t| self.content.terrain(*t).is_soft_stop());
-            return Err(if soft { Stopped::Soft } else { Stopped::Hard });
-        }
-        if level.traps.contains_key(&to) || level.ice_at(to).is_some() {
-            return Err(Stopped::Soft);
+        if let Some(why) = self.stops_at(to, |_| true) {
+            return Err(why);
         }
         self.state.actors.set_pos(target, to);
         events.push(Event::ActorMoved {
@@ -423,6 +413,26 @@ impl World {
             to,
         });
         Ok(from)
+    }
+
+    /// What stops a drive (or a trample, `trample.rs`) at `to` on the current level, if
+    /// anything: a body or anything solid stops it hard (a wall, a closed door, a fixture, the
+    /// level's edge); deep water, lava, or open air stops it at the brink, as ice does, and a
+    /// trap there that `trap_stops`.
+    pub(super) fn stops_at(&self, to: Pos, trap_stops: impl Fn(&Trap) -> bool) -> Option<Stopped> {
+        let level = self.state.current();
+        if self.state.actor_at(&level.record.id, to).is_some() {
+            return Some(Stopped::Hard);
+        }
+        if !level.is_walkable(&self.content, to) {
+            let soft =
+                (level.terrain.get(to)).is_some_and(|t| self.content.terrain(*t).is_soft_stop());
+            return Some(if soft { Stopped::Soft } else { Stopped::Hard });
+        }
+        if level.traps.get(&to).is_some_and(trap_stops) || level.ice_at(to).is_some() {
+            return Some(Stopped::Soft);
+        }
+        None
     }
 
     /// Whirl and Staff sweep: a blow at every hostile beside the player, clockwise from `from`,
@@ -480,7 +490,9 @@ impl World {
             if self.state.death.is_some() {
                 break;
             }
-            if !self.state.actors.contains_key(&target) {
+            // Gone, or left behind by a trample step (`trample.rs`).
+            let here = self.player_pos();
+            if !(self.state.actors.get(&target)).is_some_and(|a| a.pos.chebyshev(here) == 1) {
                 continue;
             }
             let me = self.state.player();

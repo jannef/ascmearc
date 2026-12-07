@@ -192,7 +192,8 @@ Callers: `World::attack` (creatures) and
 `player_attacks` run the first and second blows, then `World::after_attack(attacker, target,
 parried)`, which strikes the cleave or riposte and follows cleaves while `Cleaved` gives more;
 `player_kicks` and `bash` call `after_attack` after their one blow (Breaker's kick then drives
-the foe back, `World::knock_back`); `World::step_away(id, to)`
+the foe back, `World::knock_back`); each kill in it may first carry the player on (trample,
+below); `World::step_away(id, to)`
 runs before a step in `travel.rs::player_moves` and `ai.rs::creature_steps` (after the step is
 decided, before `tread`: the mover may die, and then never steps), using `World::leaves` (the
 flee geometry `World::flees` also uses). `World::strike_free` strikes one: `resolve` for a
@@ -234,6 +235,27 @@ hunts by its own stance) keep reading it. A blow at a non-hostile costs what any
 attack by the player does (`World::provoke`: a keeper outraged, a court provoked, a truce
 broken). Tests: `world/combat/blind_fury_tests.rs`, `world/levels/beside_tests.rs`
 (`blind_fury_offers_an_ally_beside`).
+
+**Trample and the chain** (`world/combat/trample.rs`, #3217; the stages design
+`docs/design/rage-degrees.md` §4.3–§4.6): Kinbane's `trample { chance, steps }` effect, held
+`while = "raging"` (`MartialMods::trample`), carries the player into the cell a creature left.
+**A link** is the end of an attack whose target fell beside the player and the end of each cleave
+that killed (`World::trample_on`, called by `World::after_attack` before the next free blow is
+chosen), and a drive that moved its creature (`World::trample_after_drive`, from `tilt_knock` and
+`knock_back`, which kill nothing and so end the chain). The step is taken only into a cell that
+would not stop a drive (`World::stops_at`, which `drive_step` reads too: nobody there,
+walkable, no brink, no ice), where a trap stops it only when the player knows of it; not when
+they stand fast, could not move under their load there, or owe a shop they would leave
+(`World::owing_exit`). Then one draw against `chance`, `fury/trample/<player>`; made, the step
+goes through `enter.rs`'s `Entry`, unwilling (a hidden trap goes off) and at no price (a pit's
+climb out still costs its energy), with `step_away` before and `step_up` after, as any step.
+`Chain` (on `World`, not saved) counts the steps of one attack against `steps` (begun anew by
+`after_attack`, so a drive after it counts toward it) and keeps the last step's way:
+**`World::cleave` from the fallen's own cell (the player trampled into it) turns from that way**,
+onward first, else from where the fallen stood, as ever. So with Cleave the chain is at most two
+kills, with Great cleave it runs while the cleaves kill, and without either a kill is one step.
+A sweep (`strike_around`) skips a foe a trample step left out of reach. Tests:
+`world/combat/trample_tests.rs`.
 
 Combat stances (`content/stance.rs`, data `data/stances.toml`; rules in spec/10-combat.md
 "Stances"): `CombatStance` is the five fixed stances and `Martial(n)`, the `n`th row of any other

@@ -58,7 +58,9 @@ pub use fortune::{FortuneEffect, FortuneMods};
 pub use growth::{GrowthEffect, GrowthMods};
 pub use hunger::{HungerEffect, HungerMods};
 pub use magic::{BloodMagic, Cackle, MagicEffect, MagicMods, ManaPrice, frees_a_hand};
-pub use martial::{MartialEffect, MartialMods, PalmBlow, RageUnbidden, Unstoppable, WarCry};
+pub use martial::{
+    MartialEffect, MartialMods, PalmBlow, RageUnbidden, Trample, Unstoppable, WarCry,
+};
 pub use movement::{MovementEffect, MovementMods, StepBonus, WarmthBand};
 pub use offence::{OffenceEffect, OffenceMods, Way, WayAttacks, WeaponBonus};
 pub use resource::{ResourceEffect, ResourceMods};

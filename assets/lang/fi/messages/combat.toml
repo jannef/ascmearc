@@ -98,6 +98,7 @@ stance_only_rage = { text = "vain raivo tuo sen", of = "9dc54f" }
 stance_raging = { text = "raivosi pitää sinua otteessaan", of = "e280cd" }
 status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 status_from = { text = "{from:Nom_si} jättää {who:acc} {status:tra}.", of = "2e1e72" }
+surge_into_the_gap = { text = "Ryntäät aukkoon.", of = "d03d8d" }
 takes_no_rust = { by = "what.number", one = "{what:Nom} ei ruostu.", other = "{what:Nom} eivät ruostu.", of = "9eeb6e" }
 throws = { text = "{actor:Nom} {verb:bare} {what:counted_acc}.", of = "1cd694" }
 throws_flask = { text = "{actor:Nom} {verb:bare} pullon.", of = "ef2b5e" }

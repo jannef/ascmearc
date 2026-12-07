@@ -218,6 +218,15 @@ Some gifts change more than your numbers:
   ally. Moving into anyone attacks them instead of trading places, and every bash, sweep, cleave,
   and war cry that picks out foes takes them as foes. Striking them costs what any attack does: a
   shopkeeper you strike turns on you. When the rage ends, you tell friend from foe again.
+  Its upside is **trample**: while you rage, when your melee blow kills a creature beside you, or
+  drives it back, you have a 75% chance to step into the cell it left, at no cost in time. With
+  [Cleave](talents-body.md#talent-cleave), your free blow is then chosen from your new cell, starting
+  with the creature straight ahead, so one kill can carry you into the next. With Cleave that is
+  at most two kills and two steps; with [Great cleave](talents-body.md#talent-great-cleave) you go on while your blows kill. You take at
+  most 4 such steps in one attack. A creature in the way, a wall, deep water, lava, ice, or a trap
+  you know of stops the step; a hidden trap goes off under you. Blind fury picks no favourites:
+  the chain runs through your friends as readily as your foes. A drive kills nothing, so after a
+  drive the chain stops.
 - **The stare.** [Stone-eyed](#talent-stone-eyed) gives you the Basilisk's
   [Transfixing stare](horoscope.md#talent-transfixing-stare), used from the abilities menu. If
   your sign gave you one already, you keep one stare, the stronger.

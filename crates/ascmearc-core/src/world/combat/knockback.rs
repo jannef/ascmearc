@@ -121,6 +121,10 @@ impl World {
         {
             self.afflict(target, status, 1, Some(self.state.player), events);
         }
+        // Raging with Kinbane, the player may step into the first cell left (`trample.rs`).
+        if let Some(from) = first {
+            self.trample_after_drive(self.state.player, from, events);
+        }
     }
 
     /// The slam (module docs): `dice` rolled once for each of `cells`, doubled on a `critical`,

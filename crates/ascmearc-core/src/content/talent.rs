@@ -548,6 +548,11 @@ impl TalentEffect {
                 .ok_or_else(|| {
                     "`rage_unbidden`: `big_share` is at least 1, `difficulty` at least 0".into()
                 }),
+            TalentEffect::Martial(MartialEffect::Trample { chance, steps }) => {
+                ((1..=100).contains(chance) && (1..=10).contains(steps))
+                    .then_some(())
+                    .ok_or_else(|| "`trample`: `chance` is 1 to 100, `steps` 1 to 10".into())
+            }
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })

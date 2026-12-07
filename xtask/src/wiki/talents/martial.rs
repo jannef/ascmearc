@@ -65,6 +65,13 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
              moving into anyone attacks them, and every attack, sweep, cleave, and cry that \
              picks out foes takes them as foes"
             .into(),
+        MartialEffect::Trample { chance, steps } => format!(
+            "when your melee blow kills a creature beside you, or drives it back, you have a \
+             {chance}% chance to step into the cell it left, at no cost in time; with Cleave, \
+             your next blow is chosen from your new cell, starting straight ahead. At most \
+             {steps} such steps in one attack. A creature in the way, a wall, deep water, lava, \
+             ice, or a trap you know of stops the step"
+        ),
         MartialEffect::Unstoppable { statuses, cost } => {
             let names: Vec<String> = statuses.iter().map(|s| status(s)).collect();
             format!(
