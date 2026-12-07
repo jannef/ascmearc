@@ -392,7 +392,7 @@ fn losing_the_gift_drops_what_the_limb_held() {
     }
     assert!(said(&w, "Your third arm withers, and is gone."));
     let me = w.state.player();
-    assert!(me.equipment.items().is_empty());
+    assert!(me.equipment.is_empty());
     assert_eq!(me.stats.score(Stat::Presence), presence + 2);
 }
 

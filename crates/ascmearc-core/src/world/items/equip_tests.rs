@@ -259,7 +259,7 @@ fn an_aristocrat_alone_has_three_extra_ring_slots() {
     );
     // What is worn there counts as worn: magic read through the equipment reads it.
     let player = w.state().player();
-    let items: Vec<usize> = player.equipment.items().iter().map(|&(_, i)| i).collect();
+    let items: Vec<usize> = player.equipment.items().map(|(_, i)| i).collect();
     assert_eq!(items, [f, g]);
     // A ring nobody names a slot for goes to the hands' rings, never an extra one.
     let mut hands = equipment::Equipment::default();
@@ -442,7 +442,11 @@ fn creatures_wear_and_wield_what_they_carry_and_are_seen_doing_it() {
         .filter(|a| a.kind == ActorKind::Creature && a.id != kobold_in_sight.id)
         .collect::<Vec<_>>();
     assert_eq!(behind.len(), 1);
-    assert_eq!(behind[0].equipment.items().len(), 2, "a spear and a jerkin");
+    assert_eq!(
+        behind[0].equipment.items().count(),
+        2,
+        "a spear and a jerkin"
+    );
     assert_eq!(view.gear(behind[0].id).count(), 0);
     // The dev dump shows what every creature wears and wields.
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Actors).join("\n");
