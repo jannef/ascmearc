@@ -494,6 +494,10 @@
 #                                 and suffers the status it brings while it lasts; `stages` (1
 #                                 or more) are its stages of the rage: that status begins at as
 #                                 many degrees as its holder has stages from every source
+#   rage_unbidden { big_share, difficulty }   involuntary rage (rules/rage.toml) comes from a
+#                                 harm of 1/`big_share` of the maximum hit points (1 or more;
+#                                 the largest share held, the rules' when that is larger), and
+#                                 its Willpower check is `difficulty` (0 or more) harder (Kinbane's)
 #   resource_build { resource, on, amount }   event `on` (a resource's `builds` events) builds
 #                                 that resource that much more while it is held
 #   resource_max { resource, value }   that resource holds that much more at most

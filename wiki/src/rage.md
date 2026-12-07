@@ -7,7 +7,7 @@ as they hold any: [Strength](stats.md#stat-strength) +2 and [Toughness](stats.md
 +2, [Intelligence](stats.md#stat-intelligence) −2 for each [stage](#stages) of their rage, and
 some things are beyond them (below).
 
-The [profane gift](profane-gifts.md) [Fury-hearted](profane-gifts.md#talent-fury-hearted) gives
+The [profane gift](profane-gifts.md) [Kinbane](profane-gifts.md#talent-fury-hearted) gives
 anyone the same ability, with everything on this page.
 
 ## Stages
@@ -19,7 +19,8 @@ same at every stage.
 Stages add up from everything that gives them:
 
 - the Rage ability gives 1, whether it is a berserker's or
-  [Fury-hearted](profane-gifts.md#talent-fury-hearted)'s;
+  [Kinbane](profane-gifts.md#talent-fury-hearted)'s, and Kinbane gives 1 more to one who has
+  the ability already;
 - Beornhama, a [unique item](magic-items.md#unique-items), gives 1 more while you wear it. Its bear
   rages for you when you are near death, and then its stage is the only one if the Rage ability is
   not yours.
@@ -83,6 +84,10 @@ The harm counts if it is a blow, a shot, a throw, a spell, or a trap someone set
 [statuses](status-effects.md) such as bleeding or poison, falls, fire on the ground, and starving
 never call for the check. The third counts what you actually lose, after
 [Protection](combat.md#protection) and [resistance](damage-types.md#armour-and-resistance).
+
+[Kinbane](profane-gifts.md#talent-fury-hearted) brings **the fury unbidden**: a single harm of
+a fifth of your maximum hit points is enough to call for the check, and the check is against 20
+instead of 12. With a Willpower modifier of 0 you master it only 15 times in 144 (10.4%).
 
 While you are already [Raging](status-list.md#status-raging), or
 [Exhausted](status-list.md#status-exhausted) after a rage, there is no check at all. A rage that

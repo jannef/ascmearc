@@ -17,6 +17,10 @@ pub enum MartialEffect {
     /// into lasts. It gives `stages` stages of the rage: Raging begins at as many degrees as its
     /// holder has stages from every source (`Actor::rage_stages`, `world/classes/rage.rs`).
     Rage { resource: String, stages: u16 },
+    /// The fury unbidden (Kinbane's, the stages design §4.2): involuntary rage comes from a
+    /// harm of a `big_share`th of the maximum hit points (when that is less than the rules'
+    /// share), and its Willpower check is `difficulty` harder (`World::rage_provoked`).
+    RageUnbidden { big_share: i32, difficulty: i32 },
     /// The class active War cry: a roar as loud as a howl; every hostile that hears it, sees the
     /// player, and has vitals rolls Willpower against `difficulty` + the player's Strength
     /// modifier + their Intimidate; failed, it suffers `severity` degrees of `status` (one that
@@ -69,12 +73,13 @@ pub enum MartialEffect {
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 12] = [
+    pub const KINDS: [&'static str; 13] = [
         "catch_missiles",
         "charge",
         "flurry_cost",
         "quivering_palm",
         "rage",
+        "rage_unbidden",
         "roundhouse",
         "stillness",
         "stunning_strike",
@@ -95,6 +100,8 @@ pub struct MartialMods {
     /// The stages of the rage its talents give, summed (a worn Wakes power adds its own:
     /// `Actor::rage_stages`).
     pub rage_stages: u16,
+    /// The fury unbidden, if held: involuntary rage's share and the check's added difficulty.
+    pub rage_unbidden: Option<RageUnbidden>,
     /// The active War cry, if it has it.
     pub war_cry: Option<WarCry>,
     /// While raging, the statuses that tick nothing, and what of the rage holding on to the
@@ -129,6 +136,14 @@ impl MartialMods {
             MartialEffect::Rage { resource, stages } => {
                 self.rage = content.resource_id(&resource).or(self.rage);
                 self.rage_stages += stages;
+            }
+            MartialEffect::RageUnbidden {
+                big_share,
+                difficulty,
+            } => {
+                let held = self.rage_unbidden.get_or_insert_with(RageUnbidden::default);
+                held.big_share = held.big_share.max(big_share);
+                held.difficulty += difficulty;
             }
             MartialEffect::WarCry {
                 status,
@@ -196,6 +211,15 @@ impl MartialMods {
     pub fn rage_status(&self, content: &Content) -> Option<StatusId> {
         content.resource(self.rage?).status
     }
+}
+
+/// The fury unbidden: involuntary rage comes from a harm of a `big_share`th of the maximum hit
+/// points (the largest share held; the rules' own when that is larger), and its check is
+/// `difficulty` harder (summed over the holders).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RageUnbidden {
+    pub big_share: i32,
+    pub difficulty: i32,
 }
 
 /// The active War cry: the status a roar leaves on the hostiles who
