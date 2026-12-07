@@ -53,7 +53,9 @@ const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"
 /// Rows whose rest is shown but not judged. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
 /// interrupt it, and only a hostile within five steps stops it (#1216). `l-1`'s and `long`'s
 /// run the whole night among 75 creatures too (about 0.1 ms a turn): shown to compare the two.
-const UNJUDGED_REST: [&str; 3] = ["d-pet", "l-1", "long"];
+/// `walk`'s rest takes about 500 ms, and where its walk ends moves with when squares are made
+/// (#3207): shown, not judged, until the continuous world's O10c.
+const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", "walk"];
 
 /// Rows whose turn is shown but not judged: `walk`, whose turn that makes a square (one an action
 /// since the design's O10b, #3205) takes about 18 ms on Linux, until O10c makes the squares'
