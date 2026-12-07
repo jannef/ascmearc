@@ -1,0 +1,19 @@
+# Lexicon: Pray's name in the abilities menu by the band of favour the player stands at, as their
+# faith's face gives it (`prayer_title:<standing>.<face>`, `data/prayer.toml`'s `[[favour]]`
+# `title`): the holy face's in the church's words, the dark face's whispered, the alien one's a
+# sound (its altar "hurisee", `data/prayer.toml`). Capitalized as an ability's name.
+"heard.holy" = "Anomus/39"
+"heard.dark" = "Mutina/12"
+"heard.alien" = "Hurina/12"
+"favoured.holy" = "Hartaus/40"
+"favoured.dark" = "Kuiskaus/39"
+"favoured.alien" = "Surina/12"
+"blessed.holy" = "Rukous/39"
+"blessed.dark" = "Manaus/39"
+"blessed.alien" = "Jyske/48"
+"exalted.holy" = "Litania/12"
+"exalted.dark" = "Riitti/5*C"
+"exalted.alien" = "Kuoro/1"
+"chosen.holy" = "Ihme/48"
+"chosen.dark" = "Ihme/48"
+"chosen.alien" = "Ihme/48"

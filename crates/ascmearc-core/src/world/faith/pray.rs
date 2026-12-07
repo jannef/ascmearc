@@ -100,15 +100,15 @@ pub(crate) fn held_prayer(
     content.prayer()?.held(standing)
 }
 
-/// `actor`'s prayer's name in the abilities menu and the band of favour of its standing (the
-/// scores `piety`), whose description the menu shows: the band's title as its face gives it
-/// ("Bede", "Orison", "Whisper"). `None` without a faith whose god hears it anywhere, or without
-/// the rules.
+/// The face of `actor`'s prayer and the band of favour of its standing (the scores `piety`):
+/// the abilities menu names Pray by the band's title as the face gives it ("Bede", "Orison",
+/// "Whisper"; `prayer_title:<standing>.<face>`, [`Content::prayer_title_phrase`]) and shows the
+/// band's description. `None` without a faith whose god hears it anywhere, or without the rules.
 pub(crate) fn prayer_title<'c>(
     content: &'c Content,
     actor: &Actor,
     piety: &BTreeMap<FaithId, Piety>,
-) -> Option<(&'c str, &'c Favour)> {
+) -> Option<(Face, &'c Favour)> {
     let faith = actor.faith?;
     if !content.faith(faith).hears_anywhere() {
         return None;
@@ -116,7 +116,7 @@ pub(crate) fn prayer_title<'c>(
     let face = actor.prayer_face(content)?;
     let standing = super::piety::standing_of(content, piety, faith);
     let band = content.prayer()?.band(standing)?;
-    Some((band.title.of(face), band))
+    Some((face, band))
 }
 
 /// Who hears a prayer, and what the place takes of its price: the player's own god anywhere, or

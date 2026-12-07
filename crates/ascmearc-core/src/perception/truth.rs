@@ -977,18 +977,37 @@ impl<'a> PerceptionView<'a> {
         )
     }
 
-    /// The name the abilities menu gives `ability`: its own, but Pray away from an old altar by
-    /// the band of favour of the player's standing with their god, as their faith's face gives
-    /// it ("Bede", "Orison", "Whisper"; they know their faith and feel their standing).
+    /// The name the abilities menu gives `ability`, in English (the dump's): its own, but Pray
+    /// away from an old altar by its band of favour's title ([`PerceptionView::ability_phrase`]).
     pub fn ability_name(&self, ability: Ability) -> std::borrow::Cow<'a, str> {
+        match self.prayer_title(ability) {
+            Some((face, band)) => band.title.of(face).into(),
+            None => ability.name(self.content),
+        }
+    }
+
+    /// The name the abilities menu gives `ability`, as a phrase in any language: its own
+    /// (`ability:<id>`), but Pray away from an old altar by the band of favour of the player's
+    /// standing with their god, as their faith's face gives it (`prayer_title:<standing>.<face>`:
+    /// "Bede", "Orison", "Whisper"; they know their faith and feel their standing).
+    pub fn ability_phrase(&self, ability: Ability) -> crate::lang::Phrase {
+        match self.prayer_title(ability) {
+            Some((face, band)) => self.content.prayer_title_phrase(band.standing, face),
+            None => self.content.ability_phrase(ability),
+        }
+    }
+
+    /// The face and the band of favour that name `ability` in the abilities menu: Pray's away
+    /// from an old altar, for a faith whose god hears it ([`crate::world::prayer_title`]).
+    fn prayer_title(
+        &self,
+        ability: Ability,
+    ) -> Option<(crate::content::Face, &'a crate::content::Favour)> {
         match ability {
             Ability::Pray if self.prayer_altar() != Some(AltarPrayer::Gamble) => {
-                match crate::world::prayer_title(self.content, self.player, &self.progress.piety) {
-                    Some((name, _)) => name.into(),
-                    None => ability.name(self.content),
-                }
+                crate::world::prayer_title(self.content, self.player, &self.progress.piety)
             }
-            _ => ability.name(self.content),
+            _ => None,
         }
     }
 

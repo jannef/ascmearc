@@ -96,6 +96,14 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
     if let Some(seals) = content.seals() {
         (seals.marks.iter()).for_each(|m| add("seal_mark", &m.id));
     }
+    for band in content.prayer().map_or(&[][..], |p| &p.favour[..]) {
+        for face in ascmearc_core::content::Face::ALL {
+            add(
+                "prayer_title",
+                &format!("{}.{}", band.standing.id(), face.id()),
+            );
+        }
+    }
     content
         .dialogues()
         .iter()
