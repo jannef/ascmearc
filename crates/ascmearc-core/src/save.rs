@@ -10,16 +10,20 @@ use crate::world::{World, WorldState};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
-use std::io::{Read, Write};
+use std::io::{BufReader, BufWriter, Read};
 use std::sync::Arc;
 
 /// Marker identifying a save of the game inside the envelope. It keeps the game's old name
 /// (Warlock, until 0.18; #1680), so a save from before the rename still reads as one made by
 /// another version rather than as no save at all.
 const MAGIC: &str = "WARLOCK-SAVE";
-/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory.
-const MAX_JSON_BYTES: u64 = 256 * 1024 * 1024;
+/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory. The text is
+/// streamed, never held whole, and the state read from it takes about two thirds of its size
+/// (#3268: 124 MB for a text of 185 MB, a run of 3,958 squares), so this allows runs of about
+/// 11,000 squares at a peak near 0.4 GB.
+const MAX_JSON_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Why a save could not be read. Messages are meant for the player.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -43,6 +47,10 @@ pub enum SaveError {
     GeneratorMismatch,
     #[error("the save file is damaged: {0}")]
     Corrupt(String),
+    /// Its text is longer than the decoder reads ([`MAX_JSON_BYTES`]): refused unread, so a
+    /// hostile file cannot exhaust memory (#3268).
+    #[error("this save is larger than the game reads (over {} MiB)", MAX_JSON_BYTES >> 20)]
+    TooLarge,
     /// The state could not be turned into bytes (#1580): nothing is written, so the save
     /// already there is kept.
     #[error("the game could not be written to a save: {0}")]
@@ -71,9 +79,11 @@ struct EnvelopeOut<'a> {
     state: &'a WorldState,
 }
 
-/// The envelope with the payload still undecoded, so the header is checked before the state.
+/// The envelope as read, its state read as `S`: straight into a [`WorldState`], or for the
+/// refusals of a save whose state does not read, into a [`StateHead`]. No `serde_json::Value`
+/// stands between the text and the state (#3268: a run of 4,000 squares took 5 GB that way).
 #[derive(Deserialize)]
-struct EnvelopeIn {
+struct EnvelopeIn<S> {
     magic: String,
     #[serde(default)]
     game_version: String,
@@ -83,7 +93,75 @@ struct EnvelopeIn {
     mapgen_version: u32,
     #[serde(default)]
     mods: Vec<ModStamp>,
-    state: serde_json::Value,
+    state: S,
+}
+
+/// What the envelope's checks read of a state, its campaign and scenario (each only when a
+/// string), from any JSON value; the rest is skipped unread.
+#[derive(Default)]
+struct StateHead {
+    campaign: Option<String>,
+    scenario: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for StateHead {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        d.deserialize_any(StateHeadVisitor)
+    }
+}
+
+struct StateHeadVisitor;
+
+impl<'de> serde::de::Visitor<'de> for StateHeadVisitor {
+    type Value = StateHead;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("any JSON value")
+    }
+
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<StateHead, A::Error> {
+        let text = |v: serde_json::Value| v.as_str().map(str::to_owned);
+        let mut head = StateHead::default();
+        while let Some(key) = map.next_key::<String>()? {
+            match key.as_str() {
+                "campaign" => head.campaign = text(map.next_value()?),
+                "scenario" => head.scenario = text(map.next_value()?),
+                _ => {
+                    map.next_value::<IgnoredAny>()?;
+                }
+            }
+        }
+        Ok(head)
+    }
+
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<StateHead, A::Error> {
+        while seq.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(StateHead::default())
+    }
+
+    fn visit_unit<E>(self) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
+
+    fn visit_i64<E>(self, _: i64) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
+
+    fn visit_u64<E>(self, _: u64) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
+
+    fn visit_f64<E>(self, _: f64) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
+
+    fn visit_str<E>(self, _: &str) -> Result<StateHead, E> {
+        Ok(StateHead::default())
+    }
 }
 
 /// Serializes the world's state into save bytes.
@@ -125,49 +203,65 @@ pub fn encode_state(state: &WorldState, content_fingerprint: u64) -> Vec<u8> {
     try_encode_state(state, content_fingerprint, &[]).expect("the state serializes")
 }
 
-/// `value` as gzip-compressed JSON.
+/// `value` as gzip-compressed JSON, the text streamed into the compressor (never held whole).
 fn compress(value: &impl Serialize) -> Result<Vec<u8>, SaveError> {
     let unwritable = |e: &dyn std::fmt::Display| SaveError::Unwritable(e.to_string());
-    let json = serde_json::to_vec(value).map_err(|e| unwritable(&e))?;
-    let mut gz = GzEncoder::new(Vec::new(), Compression::default());
-    gz.write_all(&json).map_err(|e| unwritable(&e))?;
+    let mut text = BufWriter::new(GzEncoder::new(Vec::new(), Compression::default()));
+    serde_json::to_writer(&mut text, value).map_err(|e| unwritable(&e))?;
+    let gz = text.into_inner().map_err(|e| unwritable(e.error()))?;
     gz.finish().map_err(|e| unwritable(&e))
 }
 
-/// The campaign of a saved state: its own, or for a state without one its scenario's.
-fn campaign_of(state: &serde_json::Value, content: &Content) -> String {
-    let field = |name: &str| state.get(name).and_then(serde_json::Value::as_str);
-    match field("campaign").filter(|c| !c.is_empty()) {
+/// The envelope in `bytes` (gzip-compressed JSON) with its state read as `S`, streamed from the
+/// decompressor: no text of the whole save is held. A text longer than [`MAX_JSON_BYTES`] is
+/// [`Unread::TooLarge`], even when what lies past the limit is only blank.
+fn read<S: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<EnvelopeIn<S>, Unread> {
+    let mut text = BufReader::new(GzDecoder::new(bytes).take(MAX_JSON_BYTES + 1));
+    let mut de = serde_json::Deserializer::from_reader(&mut text);
+    let read = EnvelopeIn::deserialize(&mut de).and_then(|envelope| de.end().map(|()| envelope));
+    if text.get_ref().limit() == 0 {
+        return Err(Unread::TooLarge);
+    }
+    read.map_err(Unread::Json)
+}
+
+/// Why [`read`] read no envelope.
+enum Unread {
+    TooLarge,
+    Json(serde_json::Error),
+}
+
+impl From<Unread> for SaveError {
+    /// A text that is not an envelope is not a save; one that breaks off or is not JSON is
+    /// damaged.
+    fn from(unread: Unread) -> Self {
+        match unread {
+            Unread::TooLarge => SaveError::TooLarge,
+            Unread::Json(e) if e.is_data() => SaveError::NotASave,
+            Unread::Json(e) => SaveError::Corrupt(e.to_string()),
+        }
+    }
+}
+
+/// The campaign of a saved state with `campaign` and `scenario`: its own, or for a state without
+/// one its scenario's.
+fn campaign_of(campaign: Option<&str>, scenario: Option<&str>, content: &Content) -> String {
+    match campaign.filter(|c| !c.is_empty()) {
         Some(campaign) => campaign.to_string(),
-        None => (field("scenario").and_then(|s| content.scenario(s)))
+        None => (scenario.and_then(|s| content.scenario(s)))
             .and_then(|s| s.campaign.clone())
             .unwrap_or_default(),
     }
 }
 
-/// Restores a world from save bytes, validating it against `content`.
-pub fn decode(bytes: &[u8], content: Arc<Content>) -> Result<World, SaveError> {
-    if !bytes.starts_with(&[0x1f, 0x8b]) {
-        return Err(SaveError::NotASave);
-    }
-    let mut json = Vec::new();
-    GzDecoder::new(bytes)
-        .take(MAX_JSON_BYTES)
-        .read_to_end(&mut json)
-        .map_err(|e| SaveError::Corrupt(e.to_string()))?;
-    let envelope: EnvelopeIn = serde_json::from_slice(&json).map_err(|e| {
-        if e.is_syntax() || e.is_eof() {
-            SaveError::Corrupt(e.to_string())
-        } else {
-            SaveError::NotASave
-        }
-    })?;
+/// The envelope's checks, in order, for a state of `campaign` (its [`campaign_of`]).
+fn check<S>(envelope: &EnvelopeIn<S>, campaign: &str, content: &Content) -> Result<(), SaveError> {
     if envelope.magic != MAGIC {
         return Err(SaveError::NotASave);
     }
     if envelope.game_version != crate::GAME_VERSION {
         return Err(SaveError::OtherVersion {
-            found: envelope.game_version,
+            found: envelope.game_version.clone(),
         });
     }
     if envelope.mods != content.content_mods() {
@@ -176,23 +270,50 @@ pub fn decode(bytes: &[u8], content: Arc<Content>) -> Result<World, SaveError> {
             active: describe_mods(content.content_mods()),
         });
     }
-    if envelope.content_fingerprint
-        != content.fingerprint_for(&campaign_of(&envelope.state, &content))
-    {
+    if envelope.content_fingerprint != content.fingerprint_for(campaign) {
         return Err(SaveError::ContentMismatch);
     }
     if envelope.mapgen_version != crate::mapgen::MAPGEN_VERSION {
         return Err(SaveError::GeneratorMismatch);
     }
-    let state: WorldState =
-        serde_json::from_value(envelope.state).map_err(|e| SaveError::Corrupt(e.to_string()))?;
-    World::from_state(content, state).map_err(|e| SaveError::Corrupt(e.to_string()))
+    Ok(())
+}
+
+/// Restores a world from save bytes, validating it against `content`.
+///
+/// The state is read straight into its type with the envelope, in one pass, and the envelope's
+/// checks then decide. A save whose state does not read is read again for its header alone, so
+/// it gets the refusal its header gives (another version, other mods, ...) before `Corrupt`.
+pub fn decode(bytes: &[u8], content: Arc<Content>) -> Result<World, SaveError> {
+    if !bytes.starts_with(&[0x1f, 0x8b]) {
+        return Err(SaveError::NotASave);
+    }
+    let envelope = match read::<WorldState>(bytes) {
+        Ok(envelope) => envelope,
+        Err(Unread::TooLarge) => return Err(SaveError::TooLarge),
+        Err(Unread::Json(e)) => {
+            let head = read::<StateHead>(bytes)?;
+            let state = &head.state;
+            let campaign = campaign_of(
+                state.campaign.as_deref(),
+                state.scenario.as_deref(),
+                &content,
+            );
+            check(&head, &campaign, &content)?;
+            return Err(SaveError::Corrupt(e.to_string()));
+        }
+    };
+    let state = &envelope.state;
+    let campaign = campaign_of(Some(&state.campaign), Some(&state.scenario), &content);
+    check(&envelope, &campaign, &content)?;
+    World::from_state(content, envelope.state).map_err(|e| SaveError::Corrupt(e.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Action, Dir, GAME_VERSION};
+    use std::io::Write;
 
     fn content() -> Arc<Content> {
         crate::test_support::builtin()
@@ -219,6 +340,66 @@ mod tests {
         let mut e = GzEncoder::new(Vec::new(), Compression::default());
         e.write_all(json.as_bytes()).expect("write");
         e.finish().expect("finish")
+    }
+
+    /// `bytes` gunzipped.
+    fn text_of(bytes: &[u8]) -> Vec<u8> {
+        let mut json = Vec::new();
+        GzDecoder::new(bytes)
+            .read_to_end(&mut json)
+            .expect("gunzip");
+        json
+    }
+
+    /// A save reads exactly as it did through a `serde_json::Value` (before #3268): the same
+    /// world, the same state hash.
+    #[test]
+    fn a_save_reads_as_it_did_through_a_value() {
+        let bytes = encode(&world());
+        let envelope: serde_json::Value = serde_json::from_slice(&text_of(&bytes)).expect("json");
+        let state = serde_json::from_value(envelope["state"].clone()).expect("state");
+        let by_value = World::from_state(content(), state).expect("world");
+        let restored = decode(&bytes, content()).expect("decode");
+        assert_eq!(restored.state(), by_value.state());
+        assert_eq!(restored.state_hash(), by_value.state_hash());
+    }
+
+    /// A save's bytes are its envelope's JSON text gzipped whole at the default level, however
+    /// the writer hands the text to the compressor (#3268).
+    #[test]
+    fn a_save_is_its_text_gzipped_whole() {
+        let w = world();
+        let text = serde_json::to_vec(&EnvelopeOut {
+            magic: MAGIC,
+            game_version: GAME_VERSION,
+            content_fingerprint: w.fingerprint(),
+            mapgen_version: crate::mapgen::MAPGEN_VERSION,
+            mods: &[],
+            state: w.state(),
+        })
+        .expect("text");
+        let mut whole = GzEncoder::new(Vec::new(), Compression::default());
+        whole.write_all(&text).expect("write");
+        assert_eq!(encode(&w), whole.finish().expect("finish"));
+    }
+
+    /// A save whose text runs past [`MAX_JSON_BYTES`] is refused as too large, even when what
+    /// lies past the limit is only blank (#3268).
+    #[test]
+    fn an_oversize_save_is_refused() {
+        let w = world();
+        let text = text_of(&encode(&w));
+        let mut gz = GzEncoder::new(Vec::new(), Compression::fast());
+        gz.write_all(&text).expect("write");
+        let blank = vec![b' '; 1 << 20];
+        for _ in 0..(MAX_JSON_BYTES >> 20) {
+            gz.write_all(&blank).expect("write");
+        }
+        let oversize = gz.finish().expect("finish");
+        assert_eq!(
+            decode(&oversize, content()).err(),
+            Some(SaveError::TooLarge)
+        );
     }
 
     #[test]
