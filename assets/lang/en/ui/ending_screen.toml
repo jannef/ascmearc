@@ -39,6 +39,10 @@ text = "Remembered in the graveyard."
 [run_over]
 text = "Your run is over; its save is gone."
 
+# `score`, the run's score.
+[score]
+text = "Score: {score:bare}."
+
 # Footer, scrolling (a console too short for the screen): `up_down`, the keys.
 [scroll]
 text = "{up_down:bare} scroll"

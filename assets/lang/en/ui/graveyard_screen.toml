@@ -97,13 +97,17 @@ text = "No one lies here yet."
 [page]
 text = "Page {page:bare}/{pages:bare}"
 
+# `n`, the run's score.
+[score]
+text = "score {n:bare}"
+
+# A score not known: the entry was written before the score was.
+[score_unknown]
+text = "score —"
+
 # A fallen character without a name.
 [someone]
 text = "Someone"
 
 [title]
 text = "Graveyard"
-
-# `n`, the experience.
-[xp]
-text = "{n:bare} xp"

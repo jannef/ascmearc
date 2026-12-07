@@ -110,6 +110,7 @@ pub(crate) use lighting::{FLASH_LAYER, STEADY_PASSES};
 mod make_tests;
 mod own;
 mod played;
+mod score;
 mod seeing;
 mod seen;
 pub(crate) mod sensed;

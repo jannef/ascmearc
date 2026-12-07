@@ -41,6 +41,12 @@ pub struct Progress {
     /// but not its choices, which were made the first time. 0: none lost.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) peak: u8,
+    /// The highest danger of any place the player arrived on, as arrival paid for it
+    /// ([`World::discover_level`]): the score's danger term (`perception/score.rs`). A
+    /// player-scaled area's danger at arrival is kept here, since read again at the end it
+    /// would follow the player's final level. 0: none.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub(crate) peak_danger: u32,
     /// The creature types (by id) of animal factions a Beast-friend has attacked, which stand
     /// toward them as their faction does again (`world/allies/beast_friend.rs`).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -93,6 +99,7 @@ impl Progress {
         self.discovered.is_empty()
             && self.due.is_empty()
             && self.peak == 0
+            && self.peak_danger == 0
             && self.empathy_broken.is_empty()
             && self.once.is_empty()
             && self.uniques.is_empty()
@@ -195,6 +202,9 @@ impl World {
             return;
         }
         let danger = self.content.floor_danger(id, self.player_level());
+        // The score's danger reached (`perception/score.rs`): the danger as arrival read it.
+        let peak = &mut self.state.progress.peak_danger;
+        *peak = (*peak).max(danger);
         let gain = (self.content.experience()).arrival_xp(danger);
         if gain == 0 {
             return;

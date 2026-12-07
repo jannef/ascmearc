@@ -36,6 +36,10 @@ text = "Muistetaan hautausmaalla."
 of = "681ef7"
 text = "Seikkailusi on ohi; sen tallennus on poissa."
 
+[score]
+of = "d9b2b0"
+text = "Pisteet: {score:bare}."
+
 [scroll]
 of = "4401ee"
 text = "{up_down:bare} vieritä"

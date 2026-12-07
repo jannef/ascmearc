@@ -17,7 +17,7 @@ text = "Died of {status:bare}"
 text = "{confirm:bare} or Esc  main menu"
 
 # The epitaph's lines: `name`, the titled name; `class`, the class (`class:<id>`); `by`, the
-# cause; `place`; `date` and `time`; `n`, turns; `level`.
+# cause; `place`; `date` and `time`; `n`, turns; `level`; `score`, the run's score.
 [epitaph_by]
 text = "{by:bare},"
 
@@ -32,6 +32,9 @@ text = "You had reached level {level:bare}."
 
 [epitaph_place]
 text = "in {place:the},"
+
+[epitaph_score]
+text = "Score: {score:bare}."
 
 [epitaph_turns]
 by = "n.number"

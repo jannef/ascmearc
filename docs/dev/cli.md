@@ -634,9 +634,10 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   named from the petrified, the rest laid in Līctūn's graves and crypts; out of the state hash;
   docs/dev/saves.md "The graveyard", docs/dev/graves.md), and `--departed
   Osk:halfling:rogue:the_cart_road` (those who left by an ending, the most recent first,
-  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, those
-  whose row is a victory on Cēaptūn's pedestals (`Ealdred:human:warrior:over_beorggeat`,
-  `--scenario ceaptun`), with the row's `record` in English; out of the state hash).
+  `NAME:RACE:CLASS:ENDING[:SCORE]`: those whose row is a loss stand on burial grounds' plinths,
+  those whose row is a victory on Cēaptūn's pedestals by their score, none below every score
+  (`Ealdred:human:warrior:over_beorggeat:4200`, `--scenario ceaptun`), with the row's `record`
+  in English; out of the state hash).
 - `dump --lang CODE` says the logged words (the `messages` layer, the `quests` layer, and the
   JSON's `messages`, `quests`, and `parting`'s `who`) in that language, English for what it
   lacks; English by default, so the snapshots are English. A code the content lacks is an error.
@@ -901,7 +902,8 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
 - `ending`: how the run ended by an ending, `{id, outcome, turn, time, place, told}` (`told`: the
   epilogue's ids, `crossing/empty_handed`), or null (`death`
   is the other way it ends); `departure`: the ending offered where the player stands,
-  `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings").
+  `{id, outcome, title}`, or null (`docs/dev/campaign.md` "Endings"); `score`: the run's score
+  once it has ended (by death or an ending), else null (`docs/dev/saves.md` "The graveyard").
 - `encounter`: the overworld encounter pending: `entry`, `name`, `outcome`, `text`, `choices`
   (`id`), or null; with `--state` also the dev `encounter_tables`, those
   matching the player's cell.

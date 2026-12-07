@@ -66,6 +66,10 @@ pub struct Departed {
     /// empty-handed."); empty when not given, and the row's line is said instead.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub record: String,
+    /// The run's score (`PerceptionView::own_score`), by which the winners stand
+    /// (`world/fixtures/graves.rs`); `None` for a record written before the score.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score: Option<u32>,
 }
 
 impl Departed {

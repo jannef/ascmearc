@@ -129,9 +129,9 @@ struct RunArgs {
     #[arg(long)]
     fallen: Option<String>,
     /// Those who left by an ending, as the game's graveyard file gives a run them, the most
-    /// recent first: NAME:RACE:CLASS:ENDING separated by commas
+    /// recent first: NAME:RACE:CLASS:ENDING[:SCORE] separated by commas
     /// (`Osk:halfling:rogue:the_cart_road`). A loss stands on burial grounds' plinths, a victory
-    /// on Cēaptūn's pedestals; out of the state hash.
+    /// on Cēaptūn's pedestals (by SCORE, none below every score); out of the state hash.
     #[arg(long)]
     departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab
@@ -369,7 +369,7 @@ fn fallen(args: &RunArgs) -> Vec<Fallen> {
         .collect()
 }
 
-/// `--departed`'s, the most recent first: `Osk:halfling:rogue:the_cart_road` each, with the
+/// `--departed`'s, the most recent first: `Osk:halfling:rogue:the_cart_road[:970]` each, with the
 /// ending row's `record` in English, as the game gives it in the language shown.
 fn departed(args: &RunArgs, content: &Content) -> Vec<Departed> {
     let text = args.departed.as_deref().unwrap_or("");
@@ -386,6 +386,7 @@ fn departed(args: &RunArgs, content: &Content) -> Vec<Departed> {
                 class: part(2),
                 ending: part(3),
                 record,
+                score: part(4).parse().ok(),
             }
         })
         .collect()

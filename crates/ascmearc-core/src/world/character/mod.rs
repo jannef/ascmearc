@@ -60,6 +60,7 @@ cfg_if! {
         mod racial_way_tests;
         mod resource_talent_tests;
         mod resource_tests;
+        mod score_tests;
         mod sign_pick_tests;
         mod skill_roll_tests;
         mod skills_tests;

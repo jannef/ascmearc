@@ -19,9 +19,10 @@
 //! is a victory, stands on no plinth.
 //!
 //! The winners (those whose row is a victory) stand on the pedestals (`holds = "victors"`): the
-//! first winner ever on the chain's `first` pedestal for good, the rest the most recent first
-//! down the chain, each keeping the line its place among the winners (the oldest first) gives
-//! it. They open a victors' level's way down when they outnumber its pedestals and those above,
+//! first winner ever on the chain's `first` pedestal for good, the rest by their score down the
+//! chain (the highest first, a winner without one below every score, ties the oldest first; past
+//! the last pedestal the lowest are not shown), each keeping the line its place among the
+//! winners (the oldest first) gives it. They open a victors' level's way down when they outnumber its pedestals and those above,
 //! so a level below opens only when someone will stand in it. No draw: the
 //! same graveyard always lays the same dead in the same places. What is cut is kept by its key,
 //! a line of data (`data_line::grave`, `burial_epitaph`) or `fixtures.epitaph`, so a save's
@@ -94,8 +95,8 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
 }
 
 /// Stands the winners of `departed` (the graveyard's, the most recent first) on level `id`'s
-/// pedestals (module docs): the first winner ever on the chain's first pedestal, the rest the
-/// most recent first; each cut with the level's `departed_epitaphs` line n, n counted from the
+/// pedestals (module docs): the first winner ever on the chain's first pedestal, the rest by
+/// score; each cut with the level's `departed_epitaphs` line n, n counted from the
 /// oldest winner, so a statue keeps its words as newer winners push it down the chain. Returns
 /// how many winners there are.
 fn stand_victors(
@@ -130,8 +131,10 @@ fn stand_victors(
         stand(level, p, first);
     }
     let mut rest: Vec<_> = rest.iter().collect();
-    // The one place the order of the pedestals is decided: the most recent first.
-    rest.sort_by_key(|&&(n, _)| std::cmp::Reverse(n));
+    // The one place the order of the pedestals is decided: the highest score first, a winner
+    // without one below every score, ties the oldest first (n counts from the oldest; a stable
+    // sort keeps that order).
+    rest.sort_by_key(|&&(_, (who, _))| (who.score.is_none(), std::cmp::Reverse(who.score)));
     for (&p, winner) in burial
         .victor_plinths
         .iter()

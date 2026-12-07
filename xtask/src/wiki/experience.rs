@@ -16,6 +16,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("experience-scaling.md", experience_scaling),
     ("experience-example.md", experience_example),
     ("experience-creatures.md", experience_creatures),
+    ("score.md", score),
 ];
 
 /// The slowest and the quickest race: the characters whose thresholds are the highest and the
@@ -90,6 +91,49 @@ pub(super) fn experience_factors(content: &Content) -> String {
             words(r.experience)
         );
     }
+    out
+}
+
+/// What a finished run's score counts (`[score]`), and each ending's points.
+pub(super) fn score(content: &Content) -> String {
+    let rules = content.experience().score();
+    let mut out = String::from("| What counts | Points |\n|---|---|\n");
+    let rows = [
+        (
+            "The highest danger of any place you reached".to_string(),
+            format!(
+                "{} × its danger, counted up to danger {} (at most {})",
+                rules.danger,
+                rules.danger_cap,
+                rules.danger * rules.danger_cap
+            ),
+        ),
+        (
+            "Each unique monster whose death counts as yours".into(),
+            format!("{} × its level", rules.unique),
+        ),
+        (
+            "Each kind of monster you killed for the first time".into(),
+            format!(
+                "{} × its level (a family of animated things or mimics once, at its lowest level)",
+                rules.first_kill
+            ),
+        ),
+        ("Each quest you finished".into(), format!("{}", rules.quest)),
+    ];
+    for (what, points) in rows {
+        let _ = writeln!(out, "| {what} | {points} |");
+    }
+    for e in content.endings().iter().filter(|e| e.score > 0) {
+        let _ = writeln!(
+            out,
+            "| Leaving by [{}](ascmearc.md#ending-{}) | {} |",
+            e.title,
+            e.id.replace('_', "-"),
+            thousands(e.score)
+        );
+    }
+    let _ = writeln!(out, "| Dying | nothing |");
     out
 }
 

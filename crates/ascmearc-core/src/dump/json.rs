@@ -354,6 +354,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             // The epilogue's lines by id (its text in `epilogue`).
             "told": e.told.iter().map(|t| t.id()).collect::<Vec<_>>(),
         })),
+        // The run's score once it has ended, or null (`perception/score.rs`).
+        "score": view.own_score(),
         // The ending offered where the player stands, or null: what `depart` would take.
         "departure": view.departure().map(|e| json!({
             "id": e.id,

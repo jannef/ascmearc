@@ -1,8 +1,8 @@
 //! The Graveyard screen (#1252), from the main menu
 //! once anyone has died: every fallen character of `graveyard.toml` (`crate::graveyard`), and
 //! among them every departed one whose ending was a loss (`graveyard::losses`; winners are not
-//! listed here, #2678), the most experienced first (`graveyard::by_experience`). Each takes a
-//! few lines: the name, race and class, level, and experience; then what killed them and
+//! listed here, #2678), the highest score first (`graveyard::by_score`). Each takes a
+//! few lines: the name, race and class, level, and score ("—" for an entry written before it); then what killed them and
 //! where, or the ending's `record` line; then when, by the wall clock, and at what age.
 //!
 //! Read-only: nothing is chosen. The list is shown a page at a time, as many entries as fit
@@ -31,8 +31,8 @@ const WIDTH: i32 = 80;
 const EXTRA: i32 = 5;
 /// Where the race and class column begins (from the panel's inner edge).
 const RACE_X: i32 = 20;
-/// How wide the experience column is, with the gap before it.
-const XP_W: i32 = 12;
+/// How wide the score column is, with the gap before it.
+const SCORE_W: i32 = 14;
 /// How far an entry's further lines are indented.
 const INDENT: i32 = 2;
 
@@ -44,6 +44,8 @@ struct Entry {
     what: String,
     level: u32,
     xp: u32,
+    /// The run's score; `None` for an entry written before it.
+    score: Option<u32>,
     /// What killed them and where: `Killed by a kobold in Fyrdelf 3, The Ascmearc.`
     death: String,
     age: u32,
@@ -69,6 +71,7 @@ impl Entry {
             what: what(content, &fallen.race, &fallen.class),
             level: fallen.level,
             xp: fallen.xp,
+            score: fallen.score,
             death,
             age: fallen.age,
             when: fallen.when,
@@ -92,6 +95,7 @@ impl Entry {
             what: what(content, &departed.race, &departed.class),
             level: departed.level,
             xp: departed.xp,
+            score: departed.score,
             death,
             age: departed.age,
             when: departed.when,
@@ -230,14 +234,14 @@ pub struct GraveyardScreen {
 }
 
 impl GraveyardScreen {
-    /// The list of `fallen`, in the order given (`graveyard::by_experience`), with `departed`
-    /// (`graveyard::losses`) sorted in among them the same way: the most experience first, then
-    /// the highest level, then the most recent; ties keep the order given, the fallen first.
+    /// The list of `fallen`, in the order given (`graveyard::by_score`), with `departed`
+    /// (`graveyard::losses`) sorted in among them the same way (`graveyard::rank`); ties keep
+    /// the order given, the fallen first.
     pub fn new(fallen: &[Fallen], departed: &[Departed], content: &Content) -> Self {
         let mut entries: Vec<Entry> = (fallen.iter().map(|f| Entry::new(f, content)))
             .chain(departed.iter().map(|d| Entry::departed(d, content)))
             .collect();
-        entries.sort_by_key(|e| std::cmp::Reverse((e.xp, e.level, e.when)));
+        entries.sort_by_key(|e| crate::graveyard::rank(e.score, e.xp, e.level, e.when));
         Self {
             entries,
             page: 0,
@@ -315,10 +319,13 @@ impl GraveyardScreen {
             console.print(x, y, &entry.name, TEXT);
             console.print(x + RACE_X, y, &entry.what, TEXT);
             let level = ui_with(T::LEVEL, &[("n", Arg::Number(i64::from(entry.level)))]);
-            let xp = ui_with(T::XP, &[("n", Arg::Number(i64::from(entry.xp)))]);
-            let level_x = right - XP_W - level.chars().count() as i32;
+            let score = match entry.score {
+                Some(n) => ui_with(T::SCORE, &[("n", Arg::Number(i64::from(n)))]),
+                None => ui(T::SCORE_UNKNOWN),
+            };
+            let level_x = right - SCORE_W - level.chars().count() as i32;
             console.print(level_x, y, &level, TEXT);
-            console.print(right - xp.chars().count() as i32, y, &xp, TEXT);
+            console.print(right - score.chars().count() as i32, y, &score, TEXT);
             for line in entry.more(width, clock) {
                 y += 1;
                 console.print(x + INDENT, y, &line, TEXT_DIM);
@@ -343,7 +350,7 @@ impl GraveyardScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::graveyard::{by_experience, parse};
+    use crate::graveyard::{by_score, parse};
 
     fn content() -> Content {
         ascmearc_assets::content().expect("content")
@@ -378,6 +385,7 @@ class = "thief"
 level = 2
 xp = 140
 cause = "bleeding"
+score = 300
 "#;
 
     fn drawn(screen: &GraveyardScreen, cols: u32, rows: u32) -> String {
@@ -395,15 +403,16 @@ cause = "bleeding"
     }
 
     fn screen() -> GraveyardScreen {
-        GraveyardScreen::new(&by_experience(parse(FALLEN)), &[], &content())
+        GraveyardScreen::new(&by_score(parse(FALLEN)), &[], &content())
     }
 
     #[test]
-    fn the_fallen_are_listed_most_experienced_first_with_their_deaths() {
+    fn the_fallen_are_listed_by_score_the_unscored_after_with_their_deaths() {
         let text = drawn(&screen(), 100, 30);
         let at = |s: &str| text.find(s).unwrap_or_else(|| panic!("{s}: {text}"));
+        // Wynn has a score; Brakka and Tamsin, without one, go by experience.
         assert!(
-            at("Brakka") < at("Wynn") && at("Wynn") < at("Tamsin"),
+            at("Wynn") < at("Brakka") && at("Brakka") < at("Tamsin"),
             "{text}"
         );
         assert!(text.contains("Dwarf Warrior"), "{text}");
@@ -413,7 +422,7 @@ cause = "bleeding"
             "an old entry's prestige class is passed over: {text}"
         );
         assert!(
-            text.contains("level 7") && text.contains("2900 xp"),
+            text.contains("level 7") && text.contains("score —") && text.contains("score 300"),
             "{text}"
         );
         assert!(
@@ -440,7 +449,7 @@ cause = "bleeding"
         let mut s = screen();
         let text = drawn(&s, 100, 9);
         assert!(text.contains("Page 1/3"), "{text}");
-        assert!(text.contains("Brakka") && !text.contains("Wynn"), "{text}");
+        assert!(text.contains("Wynn") && !text.contains("Brakka"), "{text}");
         assert_eq!(s.handle(&Press::nav(Nav::NextPage)), ScreenAction::Stay);
         s.handle(&Press::nav(Nav::Down));
         s.handle(&Press::nav(Nav::Down));
@@ -450,7 +459,7 @@ cause = "bleeding"
             "{text}"
         );
         s.handle(&Press::nav(Nav::PrevPage));
-        assert!(drawn(&s, 100, 9).contains("Wynn"));
+        assert!(drawn(&s, 100, 9).contains("Brakka"));
         assert_eq!(s.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 

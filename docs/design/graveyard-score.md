@@ -1,5 +1,7 @@
 # Ascmearc — A score per character for the graveyard
 
+**Built; this file is history.** Current behaviour is in spec §6 "Saves, permadeath, the graveyard", `docs/dev/saves.md` "The graveyard", and `docs/dev/graves.md`.
+
 Design document (2026-12-07) for #2679, **approved by the owner** (2026-12-07, on #3231: "looks
 good to me."; §6 records the choices taken). Written against `origin/main` at afad83a31. Nothing here is built.
 

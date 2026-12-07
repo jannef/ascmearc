@@ -14,7 +14,7 @@ use std::ops::RangeInclusive;
 pub const MAX_LEVEL: u8 = 100;
 /// The most XP a creature type may give.
 pub const MAX_XP: u32 = 100_000;
-/// The largest number a field of `[kills]` or `[discovery]` may hold.
+/// The largest number a field of `[kills]`, `[discovery]`, or `[score]` may hold.
 const MAX_PARAM: u32 = 100_000;
 /// What a race's `experience` may be, in percent of the XP a level needs.
 pub const FACTORS: RangeInclusive<u16> = 50..=200;
@@ -40,6 +40,8 @@ struct ExperienceFile {
     levels: Levels,
     #[serde(default)]
     spell: SpellXp,
+    #[serde(default)]
+    score: Score,
     zero_difference: Vec<Band>,
 }
 
@@ -134,6 +136,28 @@ pub struct Discovery {
     pub arrival: u32,
 }
 
+/// A finished run's score (`[score]`; `perception/score.rs`): each term a milestone or a first,
+/// none growing by repeating anything. Every number defaults to 0 (no table: every run scores 0).
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Score {
+    /// Per point of the highest danger of any place the player arrived on.
+    #[serde(default)]
+    pub danger: u32,
+    /// The most danger that counts: an endless branch's rises without end.
+    #[serde(default)]
+    pub danger_cap: u32,
+    /// Per level of each unique creature type whose death was credited to the player.
+    #[serde(default)]
+    pub unique: u32,
+    /// Per level of each creature type (a family at its least level) whose first kill paid.
+    #[serde(default)]
+    pub first_kill: u32,
+    /// Per quest done at least once.
+    #[serde(default)]
+    pub quest: u32,
+}
+
 /// The reward for learning a spell by one's own effort (`[spell]`).
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -212,6 +236,7 @@ pub struct Experience {
     discovery: Discovery,
     levels: Levels,
     spell: SpellXp,
+    score: Score,
     /// `(from player level, zero difference)`, ascending, the first from level 1.
     zero_difference: Vec<(u8, u8)>,
     /// The XP total needed to reach each level at a factor of 100 %: index 0 is level 1 (0),
@@ -233,6 +258,7 @@ impl Default for Experience {
             discovery: Discovery::default(),
             levels: Levels::default(),
             spell: SpellXp::default(),
+            score: Score::default(),
             zero_difference: vec![(1, 5)],
             thresholds: vec![0],
         }
@@ -296,10 +322,15 @@ impl Experience {
             k.scale.over,
             p.discovery.first_kill,
             p.discovery.arrival,
+            p.score.danger,
+            p.score.danger_cap,
+            p.score.unique,
+            p.score.first_kill,
+            p.score.quest,
         ];
         if params.iter().any(|&v| v > MAX_PARAM) {
             return Err(err(format!(
-                "every number in [kills] and [discovery] must be at most {MAX_PARAM}"
+                "every number in [kills], [discovery], and [score] must be at most {MAX_PARAM}"
             )));
         }
         if k.scale.times == 0 || k.scale.over == 0 {
@@ -334,6 +365,7 @@ impl Experience {
             discovery: p.discovery,
             levels: p.levels,
             spell: p.spell,
+            score: p.score,
             zero_difference: p.zero_difference.iter().map(|b| (b.from, b.zd)).collect(),
             thresholds,
         })
@@ -373,6 +405,11 @@ impl Experience {
     /// The rewards for discovery.
     pub fn discovery(&self) -> Discovery {
         self.discovery
+    }
+
+    /// What a finished run's score counts (`[score]`).
+    pub fn score(&self) -> Score {
+        self.score
     }
 
     /// Every this many levels brings a talent pick; 0: never.

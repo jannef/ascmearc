@@ -1,6 +1,7 @@
 //! The winners' statues on Cēaptūn's square (#3224; `docs/design/winners-statues.md` §3 to §6):
 //! twenty-one pedestals, the head one on the square's axis; the first winner ever on the head
-//! pedestal whatever came after, the newest of the rest on the others; each statue keeping its
+//! pedestal whatever came after, the rest by score on the others (the highest first, a winner
+//! without a score below every scored one, ties the oldest first); each statue keeping its
 //! words; only winners; a victors' way down that opens only when the winners outnumber the
 //! pedestals; and all of it out of the state hash and kept by a save.
 
@@ -49,7 +50,27 @@ fn departed(name: &str, (ending, record): (&str, &str)) -> Departed {
         class: "warrior".into(),
         ending: ending.into(),
         record: record.into(),
+        score: None,
     }
+}
+
+/// Winners `Victor0` (the first) to `Victor{n-1}` (the last), the most recent first as the
+/// graveyard gives them, `Victor{k}` scoring `score(k)`.
+fn scored(n: usize, score: impl Fn(usize) -> Option<u32>) -> Vec<Departed> {
+    (0..n)
+        .rev()
+        .map(|k| Departed {
+            score: score(k),
+            ..departed(&format!("Victor{k}"), OVER)
+        })
+        .collect()
+}
+
+/// The winners' numbers on the first `n` other pedestals, in row order.
+fn standing(w: &World, n: usize) -> Vec<Option<usize>> {
+    (burial().victor_plinths.iter().take(n))
+        .map(|p| words(w, *p).as_deref().and_then(winner))
+        .collect()
 }
 
 /// `n` winners, the most recent first: `Victor0` won first, `Victor{n-1}` last.
@@ -117,22 +138,31 @@ fn the_first_winner_stands_on_the_head_pedestal_however_many_came_after() {
 }
 
 #[test]
-fn the_newest_winner_stands_on_the_first_other_pedestal() {
+fn the_highest_score_stands_on_the_first_other_pedestal_and_the_first_winner_on_the_head() {
+    // The first winner scores least of all, and keeps the head pedestal.
+    let scores = [1, 10, 40, 20, 30];
+    let w = town(scored(5, |k| Some(scores[k])));
+    assert!(words(&w, HEAD).expect("words").contains("Victor0 "));
+    assert_eq!(standing(&w, 5), [Some(2), Some(4), Some(3), Some(1), None]);
+}
+
+#[test]
+fn a_winner_without_a_score_stands_below_every_scored_one_and_ties_go_oldest_first() {
+    let scores = [Some(9), None, Some(5), Some(5), None];
+    let w = town(scored(5, |k| scores[k]));
+    assert_eq!(standing(&w, 5), [Some(2), Some(3), Some(1), Some(4), None]);
+}
+
+#[test]
+fn with_the_square_full_the_lowest_score_has_no_place_on_it() {
+    // Twenty-two winners, each later one scoring less: the last has no place on the square.
+    let w = town(scored(22, |k| Some(1000 - k as u32)));
     let others = &burial().victor_plinths;
-    let w = town(winners(5));
-    let names: Vec<Option<usize>> = (others.iter().take(5))
-        .map(|p| words(&w, *p).as_deref().and_then(winner))
-        .collect();
-    assert_eq!(names[..4], [Some(4), Some(3), Some(2), Some(1)]);
-    assert_eq!(names[4], None, "the first stands on the head pedestal");
-    assert_eq!(terrain(&w, others[4]), "empty_pedestal");
-    // Twenty-two: the twentieth other pedestal holds the third oldest; the second oldest
-    // has no place on the square.
-    let w = town(winners(22));
-    assert_eq!(words(&w, others[19]).as_deref().and_then(winner), Some(2));
+    assert_eq!(words(&w, others[0]).as_deref().and_then(winner), Some(1));
+    assert_eq!(words(&w, others[19]).as_deref().and_then(winner), Some(20));
     let shown =
         (others.iter().chain([&HEAD])).filter_map(|p| words(&w, *p).as_deref().and_then(winner));
-    assert!(!shown.into_iter().any(|k| k == 1));
+    assert!(!shown.into_iter().any(|k| k == 21));
 }
 
 #[test]

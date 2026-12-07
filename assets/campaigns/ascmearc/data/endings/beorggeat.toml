@@ -6,6 +6,7 @@
 # Over the pass without the ring: the errand failed, the run over. Always met here.
 [[ending]]
 id = "the_road_home"
+score = 100
 rank = 0
 outcome = "loss"
 level = "ascmearc"
@@ -18,6 +19,7 @@ record = "Left the Ascmearc over Beorggeat without the ring."
 # below the duke slain (the owner, 2026-12-03), though it is the rarer.
 [[ending]]
 id = "the_ring_in_exile"
+score = 2000
 rank = 1
 outcome = "victory"
 level = "ascmearc"
@@ -31,6 +33,7 @@ record = "Left the Ascmearc with the ducal ring, the last duke still behind it."
 # With the ring and the duke slain, at any hand.
 [[ending]]
 id = "over_beorggeat"
+score = 3000
 rank = 2
 outcome = "victory"
 level = "ascmearc"

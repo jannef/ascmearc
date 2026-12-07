@@ -13,7 +13,7 @@
 //!   defaults those it misses, and an entry it cannot read is skipped, not the file; a field once
 //!   written is never renamed or given another meaning. No format number, no migration. The
 //!   test `a_fixture_written_by_0_11_reads` pins it.
-//! - **Read** for the main menu's Graveyard row and screen ([`by_experience`], and the departed
+//! - **Read** for the main menu's Graveyard row and screen ([`by_score`], and the departed
 //!   whose ending was a loss, [`losses`]; winners are not listed there), the Characters
 //!   screen's count, and, as a run begins, for the run's dead ([`GraveyardStore::dead`], the
 //!   most recent first, the petrified, `cause = "stone"`, marked), which the core keeps with
@@ -76,6 +76,9 @@ pub struct Fallen {
     /// entries written before it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gifts: Vec<String>,
+    /// The run's score (`PerceptionView::own_score`); `None` in entries written before it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score: Option<u32>,
 }
 
 impl Fallen {
@@ -133,6 +136,7 @@ impl Fallen {
             when,
             version: ascmearc_core::GAME_VERSION.to_string(),
             gifts,
+            score: view.own_score(),
         })
     }
 
@@ -183,6 +187,9 @@ pub struct Departed {
     /// The ending row taken, by id (`Content::ending`; its words are the lines of data
     /// `ending:<id>.<field>`).
     pub ending: String,
+    /// The run's score (`PerceptionView::own_score`); `None` in entries written before it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score: Option<u32>,
 }
 
 impl Departed {
@@ -192,7 +199,8 @@ impl Departed {
         let ending = world.ending()?;
         let character = world.character()?;
         let content = world.content();
-        let progress = world.perception().own_experience();
+        let view = world.perception();
+        let progress = view.own_experience();
         let campaign = (content.campaign(world.campaign())).map(|c| c.name.clone());
         let level = crate::ui::text::label_in(content, ending.place.clone());
         let place = match campaign {
@@ -219,6 +227,7 @@ impl Departed {
             when,
             version: ascmearc_core::GAME_VERSION.to_string(),
             ending: ending.id.clone(),
+            score: view.own_score(),
         })
     }
 
@@ -308,12 +317,24 @@ pub fn losses(all: Vec<Departed>, content: &Content) -> Vec<Departed> {
 }
 
 /// `all` (as [`parse`] reads them, the oldest first) as the Graveyard screen lists them: the
-/// most experience at death first, then (entries written before `xp` was, which read 0) the
-/// highest level, then the most recent; ties keep the most recently written first.
-pub fn by_experience(mut all: Vec<Fallen>) -> Vec<Fallen> {
+/// highest score first, then the most recent; the entries without a score (written before it)
+/// after every scored one, among themselves the most experience first, then (entries written
+/// before `xp` was, which read 0) the highest level, then the most recent. Ties keep the most
+/// recently written first.
+pub fn by_score(mut all: Vec<Fallen>) -> Vec<Fallen> {
     all.reverse();
-    all.sort_by_key(|f| std::cmp::Reverse((f.xp, f.level, f.when)));
+    all.sort_by_key(|f| rank(f.score, f.xp, f.level, f.when));
     all
+}
+
+/// The Graveyard screen's order as a key to sort by, ascending ([`by_score`]): a known score
+/// before an unknown one; then the highest score, or (unknown) the most experience and the
+/// highest level; then the most recent.
+pub fn rank(score: Option<u32>, xp: u32, level: u32, when: u64) -> impl Ord {
+    match score {
+        Some(score) => (false, std::cmp::Reverse((score, 0, 0, when))),
+        None => (true, std::cmp::Reverse((0, xp, level, when))),
+    }
 }
 
 /// Where the graveyard lives; `None` keeps none (captures and replays, no config folder).
@@ -399,6 +420,7 @@ impl GraveyardStore {
                 race: d.race,
                 class: d.class,
                 ending: d.ending,
+                score: d.score,
             })
             .collect()
     }
@@ -534,14 +556,53 @@ version = "0.14.0"
         );
     }
 
+    /// An entry as this version writes it, with its score.
+    const FIXTURE_SCORED: &str = r#"
+[[fallen]]
+name = "Ead"
+level = 2
+xp = 200
+when = 1795000000
+score = 970
+"#;
+
     #[test]
-    fn the_most_experienced_come_first_then_the_highest_level_then_the_most_recent() {
-        let all = parse(&format!("{FIXTURE_0_11}{FIXTURE_0_14}"));
-        let names = |all: Vec<Fallen>| -> Vec<String> {
-            by_experience(all).into_iter().map(|f| f.name).collect()
+    fn the_score_field_reads_and_an_older_entry_has_none() {
+        let all = parse(&format!("{FIXTURE_0_14}{FIXTURE_SCORED}"));
+        let scores: Vec<(&str, Option<u32>)> =
+            all.iter().map(|f| (f.name.as_str(), f.score)).collect();
+        assert_eq!(scores, [("Hild", None), ("Ead", Some(970))]);
+    }
+
+    /// The names of `all` in the Graveyard screen's order.
+    fn ranked(all: Vec<Fallen>) -> Vec<String> {
+        by_score(all).into_iter().map(|f| f.name).collect()
+    }
+
+    #[test]
+    fn the_highest_score_comes_first_then_the_most_recent() {
+        let at = |name: &str, score, when| Fallen {
+            name: name.into(),
+            score: Some(score),
+            when,
+            ..Fallen::default()
         };
+        let all = vec![at("Low", 10, 30), at("High", 50, 10), at("Old", 10, 5)];
+        assert_eq!(ranked(all), ["High", "Low", "Old"]);
+    }
+
+    #[test]
+    fn a_scored_entry_comes_before_every_unscored_one() {
+        let all = parse(&format!("{FIXTURE_0_14}{FIXTURE_SCORED}"));
+        // Hild has far more experience, but no score.
+        assert_eq!(ranked(all), ["Ead", "Hild"]);
+    }
+
+    #[test]
+    fn unscored_entries_go_by_experience_then_level_then_the_most_recent() {
+        let all = parse(&format!("{FIXTURE_0_11}{FIXTURE_0_14}"));
         // Hild has experience; the rest read 0 and go by level: Tamsin 31, Brakka 7, Wynn 0.
-        assert_eq!(names(all.clone()), ["Hild", "Tamsin", "Brakka", "Wynn"]);
+        assert_eq!(ranked(all.clone()), ["Hild", "Tamsin", "Brakka", "Wynn"]);
         // Equal level: the most recent first; equal in all, the last written first.
         let at = |name: &str, when| Fallen {
             name: name.into(),
@@ -550,7 +611,7 @@ version = "0.14.0"
             ..Fallen::default()
         };
         let all = vec![at("Old", 10), at("New", 20), at("Twin", 10)];
-        assert_eq!(names(all), ["New", "Twin", "Old"]);
+        assert_eq!(ranked(all), ["New", "Twin", "Old"]);
     }
 
     #[test]

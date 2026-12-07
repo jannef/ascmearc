@@ -69,6 +69,24 @@ percent = [25, 30, 35, 40, 50, 60, 70, 80, 90, 95]
 first_kill = 100
 arrival = 5
 
+# A finished run's score (the [score] table; optional, every run 0 without it): it ranks the
+# Graveyard screen and the winners' statues, and is shown only once the run has ended. Five
+# terms, each a milestone or a first, so none grows by repeating anything:
+#   danger      per point of the highest danger of any place the player arrived on, at most
+#               danger_cap (an endless branch's danger rises without end)
+#   unique      per level of each unique creature type whose death was credited to the player
+#               (their kill, their ally's, or one seen under a Credit power)
+#   first_kill  per level of each creature type whose first kill paid discovery (a family, the
+#               animated blades or the mimics, once, at its least level)
+#   quest       per quest done, once however often it was done
+# and the ending row's own `score` (endings.toml); a death adds nothing.
+[score]
+danger = 20
+danger_cap = 60
+unique = 10
+first_kill = 1
+quest = 50
+
 [levels]
 talent_every = 3
 creation_talents = 2

@@ -516,7 +516,16 @@ fn the_first_arrival_on_a_level_is_worth_its_item_level() {
     take_stairs(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, "depths:2");
     assert_eq!(w.player_xp(), 10, "known levels give nothing");
-    assert!(w.state.progress.is_empty(), "arrivals need no memory");
+    // Arrivals remember only the highest danger reached, for the score (`perception/score.rs`).
+    let danger = w.content().floor_danger("depths:2", w.player_level());
+    let rest = Progress {
+        peak_danger: 0,
+        ..w.state.progress.clone()
+    };
+    assert_eq!(
+        (w.state.progress.peak_danger, rest),
+        (danger, Progress::default())
+    );
 }
 
 #[test]
