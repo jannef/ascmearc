@@ -153,7 +153,9 @@ impl Client {
     /// `--keys`. Then the warnings held since the start are logged.
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
-        let font = Font::load().expect("the bundled font is valid");
+        // The atlas's characters, so that the font holds what it draws (the content's glyphs).
+        let chars = crate::render::atlas::glyph_set(start.content.glyphs());
+        let font = Font::of(&chars).expect("the bundled font is valid");
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
