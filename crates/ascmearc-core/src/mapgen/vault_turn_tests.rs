@@ -13,7 +13,8 @@ fn shared(id: &str) -> &'static Vault {
         .expect("the vault")
 }
 
-/// Every way `vault` lies stamped on `level`, by the top-left corner.
+/// Every way `vault` lies stamped on `level`, by the top-left corner: its terrain as laid, so
+/// shallows the floor graded deeper (`shallows.rs`) still match its `shallow_water`.
 pub(super) fn stamps(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
     let (lw, lh) = (level.terrain.width(), level.terrain.height());
     let mut found = Vec::new();
@@ -23,9 +24,10 @@ pub(super) fn stamps(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
         for y in 0..=lh - v.height() {
             for x in 0..=lw - v.width() {
                 let at = Pos::new(x, y);
-                let same = v
-                    .iter()
-                    .all(|(p, t)| level.terrain.get(Pos::new(at.x + p.x, at.y + p.y)) == Some(t));
+                let same = v.iter().all(|(p, t)| {
+                    let here = level.terrain.get(Pos::new(at.x + p.x, at.y + p.y));
+                    here.map(|h| shallows::laid(*h)) == Some(*t)
+                });
                 if same {
                     found.push((at, turn));
                 }
@@ -177,4 +179,20 @@ fn a_pinned_vault_keeps_its_orientation() {
             .expect("its guardian");
         assert_eq!(guardian.route[0], Dir::E, "seed {seed}");
     }
+}
+
+/// A vault whose shallows the floor graded deeper (`shallows.rs`, #3148) is still found where it
+/// lies: the Drowned Stair's shallow hall runs along its water, so it is graded thigh-deep (#3260).
+#[test]
+fn a_vault_is_found_with_its_shallows_graded() {
+    let vault = shared("drowned_stair");
+    let mut level = generate(&CONTENT, ("ascmearc", 1), "banfeld:1", None).expect("a floor");
+    let at = Pos::new(2, 2);
+    for (p, t) in vault.template.terrain.iter() {
+        level.terrain.set(Pos::new(at.x + p.x, at.y + p.y), *t);
+    }
+    let laid = level.terrain.clone();
+    shallows::grade(&mut level.terrain, &CONTENT);
+    assert_ne!(level.terrain, laid, "the grade deepens its hall");
+    assert!(stamps(&level, vault).contains(&(at, Turn::NONE)));
 }

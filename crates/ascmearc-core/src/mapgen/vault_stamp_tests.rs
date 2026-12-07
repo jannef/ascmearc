@@ -1,17 +1,18 @@
-//! Every shared dungeon vault stamps on real floors of a rooms branch and of a cave branch, and
-//! its doors lead out (#1072). A vault added to `assets/vaults/` joins the test by being there.
-//! A vault stamps only on a floor whose danger its `danger` holds (#1073); one whose `danger`
-//! keeps it off some of those floors is also looked for on deeper ones (#1077). What its monster
-//! pools give is checked as stamped: sleepers asleep, every carried key opening its lock and
-//! reachable without it, and patrols walking their route turned with the vault.
+//! Every shared dungeon vault stamps soundly: its doors lead out, and what its monster pools give
+//! is checked as stamped (sleepers asleep, every carried key opening its lock and reachable
+//! without it, and patrols walking their route turned with the vault). A vault added to
+//! `assets/vaults/` joins the tests by being there.
 //!
-//! The default run checks every stamp on a few dozen seeds; that every vault stamps at all, and
-//! every patrol turns, takes hundreds (the rarest stamp first near seed 360), so the full sweep
-//! is `#[ignore]`d and run weekly (the `Ignored tests` workflow, #1514).
+//! [`every_shared_vault_stamps_on_every_generator_that_hosts_it`] forces each vault, alone, onto
+//! every kind of floor that stamps random vaults (#3260); the sweep checks the stamps real
+//! branches make on a few dozen seeds, turned as the draw turns them, and asks nothing of which
+//! vaults it meets (the owner, 2026-12-07: a "met in N seeds" bound is statistical, and dropped).
+//! That every turn of every vault, its patrols' routes included, is a valid vault:
+//! `content/vault_turn_tests.rs`.
 
 use super::vault_turn_tests::{reached, stamps};
 use super::*;
-use crate::content::{Stance, Turn};
+use crate::content::{ContentFiles, GeneratorKind, Growth, Outline, Stance, Turn};
 use crate::test_support::CONTENT;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::RangeInclusive;
@@ -20,61 +21,42 @@ use std::ops::RangeInclusive;
 /// dangers 6 to 9.
 const BRANCHES: [&str; 2] = ["banfeld", "wulfeshol"];
 const DANGERS: RangeInclusive<u8> = 6..=9;
-const SEEDS: u64 = 600;
-/// The default run's seeds: every stamp they make is checked, not that every vault stamps.
-const SHORT_SEEDS: u64 = 40;
+/// The sweep's seeds.
+const SEEDS: u64 = 40;
 /// Deeper floors for a vault whose `danger` keeps it off some of [`BRANCHES`]': the endless
 /// branch's rooms floors (its danger is its depth) and Fyrdelf's mines floors, each of dangers 9 to 16.
 const DEEP: [(&str, RangeInclusive<u32>); 2] = [("grundleas", 9..=16), ("fyrdelf", 5..=12)];
 /// Fewer seeds there: eight floors a seed, and only the deep vaults looked for.
-const DEEP_SEEDS: u64 = 100;
-const SHORT_DEEP_SEEDS: u64 = 8;
+const DEEP_SEEDS: u64 = 8;
 
-#[test]
-fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
-    sweep(SHORT_SEEDS, SHORT_DEEP_SEEDS, false);
-}
-
-#[test]
-#[ignore = "the full sweep, minutes long: run weekly and by hand (#1514)"]
-fn every_shared_dungeon_vault_stamps_on_rooms_and_caves_floors() {
-    sweep(SEEDS, DEEP_SEEDS, true);
-}
-
-/// Stamps every shared vault on [`BRANCHES`]' floors for `seeds` seeds and on [`DEEP`]'s for
-/// `deep_seeds`, checking each stamp found; `whole`: also that every vault looked for stamps
-/// somewhere and every patrol walks more than one way.
-fn sweep(seeds: u64, deep_seeds: u64, whole: bool) {
+/// The vaults these tests stamp: every dungeon vault of no campaign that a floor may draw at
+/// random (a lair, the Pits' warden's hall, is stamped only where its branch names it).
+fn shared() -> Vec<&'static Vault> {
     let shared: Vec<&Vault> = (CONTENT.vaults().iter())
-        // A lair (the Pits' warden's hall) is stamped only where its branch names it.
         .filter(|v| !v.is_outdoor() && v.campaign.is_none() && !v.pinned)
         .collect();
     assert!(shared.len() >= 25, "{}", shared.len());
-    // Some floor of the test suits every vault: a shallow one (the Tithe-barn, to danger 6)
-    // [`BRANCHES`]' first floors, a deep one the deeper floors.
-    for vault in &shared {
-        assert!(
-            DANGERS.clone().chain(9..=16).any(|d| vault.suits(d)),
-            "{}: no floor of the test suits it",
-            vault.id()
-        );
-    }
+    shared
+}
+
+/// Stamps every shared vault on [`BRANCHES`]' floors for [`SEEDS`] seeds and the deep ones on
+/// [`DEEP`]'s for [`DEEP_SEEDS`], checking each stamp found.
+#[test]
+fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
+    let shared = shared();
     let deep: Vec<&Vault> = (shared.iter().copied())
         .filter(|v| !DANGERS.clone().all(|d| v.suits(d)) && (9..=16).any(|d| v.suits(d)))
         .collect();
-    let mut routes: BTreeMap<&str, BTreeSet<Vec<Dir>>> = BTreeMap::new();
     let floors = (BRANCHES.iter()).map(|b| {
         (
             *b,
             1..=CONTENT.dungeon(b).expect("branch").depth,
-            seeds,
+            SEEDS,
             &shared,
         )
     });
-    let deeper = (DEEP.iter()).map(|(b, d)| (*b, d.clone(), deep_seeds, &deep));
+    let deeper = (DEEP.iter()).map(|(b, d)| (*b, d.clone(), DEEP_SEEDS, &deep));
     for (branch, depths, seeds, vaults) in floors.chain(deeper) {
-        let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
-        let mut dangers: BTreeSet<u8> = BTreeSet::new();
         for seed in 1..=seeds {
             for depth in depths.clone() {
                 let level_id = format!("{branch}:{depth}");
@@ -85,67 +67,264 @@ fn sweep(seeds: u64, deep_seeds: u64, whole: bool) {
                 let danger = (CONTENT.spawning(&level_id)).map_or(0, |(rule, at, _)| {
                     rule.at(at, Visit::default().player_level)
                 });
-                dangers.insert(danger);
-                let reach = reached(&level);
                 for vault in vaults.iter() {
-                    let found: Vec<(Pos, Turn)> = (stamps(&level, vault).into_iter())
-                        .filter(|(at, turn)| piles_hold(&level, vault, *at, *turn))
-                        .collect();
-                    if found.is_empty() {
+                    if lies(&level, vault).is_empty() {
                         continue;
                     }
-                    let id = vault.id();
-                    let what = format!("{id} {level_id} seed {seed}");
+                    let what = format!("{} {level_id} seed {seed}", vault.id());
                     assert!(vault.suits(danger), "{what} at danger {danger}");
-                    *seen.entry(id).or_default() += 1;
-                    let at_cells: BTreeSet<Pos> = found.iter().map(|(at, _)| *at).collect();
-                    for (at, turn) in &found {
-                        check_doors_and_traps(&level, &reach, vault, *at, *turn);
-                    }
-                    // Of the ways round that match the terrain (a symmetric map matches more than
-                    // one), one is the way it was stamped, and what it placed and its pools gave
-                    // hold for it.
-                    for at in at_cells {
-                        let turns = found.iter().filter(|(a, _)| *a == at).map(|(_, t)| *t);
-                        let checked: Vec<_> = turns
-                            .map(|t| {
-                                check_finds(&level, vault, at, t)?;
-                                check_pools(&level, vault, at, t)
-                            })
-                            .collect();
-                        let Some(walked) = checked.iter().find_map(|c| c.as_ref().ok()) else {
-                            panic!("{what}: {checked:?}");
-                        };
-                        routes.entry(id).or_default().extend(walked.iter().cloned());
+                    if let Err(e) = check_stamps(&level, vault) {
+                        panic!("{what}: {e}");
                     }
                 }
             }
         }
-        // Every vault looked for here that some floor of it suits stamps at least once.
-        if !whole {
+    }
+}
+
+/// The depth of the one floor of each [`hosts`] branch that stamps a random vault: the deal puts
+/// a branch's only random vault in the phase of every fourth floor (`spaced_vaults`).
+const HOST_DEPTH: u32 = 4;
+/// The seeds tried for a floor that stamps the vault, as many as `test_support::rig_level` tries:
+/// the vault is the floor's only one and its chance is forced, so only where it lands is drawn.
+/// A rooms floor's first spot always fits; a cave's eight tries need rock the cave left, which a
+/// ring's narrow band seldom keeps for the largest vaults (#3261: those take tens of seeds, most
+/// cases none to three; [`CANNOT_HOST`] for the one left out).
+const HOST_SEEDS: u64 = 500;
+
+/// Every shared vault on every kind of generated floor that stamps random vaults ([`hosts`]),
+/// at the least and the most danger of 1 to 16 it suits: each case a branch of its own in
+/// content where that vault is the only one and the floor must stamp one. It stamps, its doors
+/// lead out, and its finds and pools hold.
+#[test]
+fn every_shared_vault_stamps_on_every_generator_that_hosts_it() {
+    let hosts = hosts();
+    let mut failed = Vec::new();
+    for vault in shared() {
+        let suited: Vec<u8> = (1..=16).filter(|d| vault.suits(*d)).collect();
+        let dangers: BTreeSet<u8> = (suited.first().into_iter().chain(suited.last()))
+            .copied()
+            .collect();
+        assert!(
+            !dangers.is_empty(),
+            "{}: suits no danger of 1 to 16",
+            vault.id()
+        );
+        let cases: Vec<(&Host, u8)> = (hosts.iter())
+            .filter(|h| h.takes(vault))
+            .flat_map(|h| dangers.iter().map(move |d| (h, *d)))
+            .collect();
+        let content = alone(vault, &cases);
+        let mine = (content.vaults().iter())
+            .find(|v| v.id() == vault.id())
+            .expect("the vault");
+        for (host, danger) in &cases {
+            let level_id = format!("{}:{HOST_DEPTH}", host.branch(*danger));
+            let found = (content.spawning(&level_id)).map(|(rule, at, _)| rule.at(at, 0));
+            assert_eq!(found, Some(*danger), "{level_id}");
+            if let Err(e) = stamped_soundly(&content, mine, &level_id) {
+                let generator = &host.generator;
+                failed.push(format!(
+                    "`{}` on {{ {generator} }} at danger {danger}: {e}",
+                    vault.id()
+                ));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+/// A kind of floor that stamps random vaults: its `generator` table with the vault forced, and
+/// the size of a real floor of its kind.
+struct Host {
+    /// Its place in [`hosts`], which names its branches.
+    n: usize,
+    generator: String,
+    size: (i32, i32),
+}
+
+impl Host {
+    /// The id of its branch of `danger`: the same whichever cases a vault leaves out, so no
+    /// other case's floor moves.
+    fn branch(&self, danger: u8) -> String {
+        format!("host_{}_{danger}", self.n)
+    }
+
+    /// Whether this floor may draw `vault`: a passage stamps only vaults with one entrance (two
+    /// would open a second route; `tunnels/passage.rs`); and not a pair of [`CANNOT_HOST`].
+    fn takes(&self, vault: &Vault) -> bool {
+        let known = (CANNOT_HOST.iter()).any(|(id, floor, _)| {
+            *id == vault.id() && floor.iter().all(|f| self.generator.contains(f))
+        });
+        !known && (!self.generator.starts_with("kind = \"passage\"") || vault.entrances.len() == 1)
+    }
+}
+
+/// The pairs left out, each with its issue: `(vault, what its floor's generator table says,
+/// issue)`. A cave in a ring takes the rock of the ring's band, so it all but never keeps an
+/// untouched box for the Watchmen (20 × 8) with its ring of rock (#3261).
+const CANNOT_HOST: [(&str, &[&str], &str); 1] = [("watchmen", &["ring = 100"], "#3261")];
+
+/// Every kind of floor that stamps random vaults, read from `data/generators.toml`: each kind
+/// whose table gives `vault_chance` (forced to 100, a second vault to none) or `random_vaults`
+/// (forced to one), a caves floor in each way it grows and each outline it may grow inside. A new
+/// kind that stamps random vaults joins by its table; a new way of growing or a new outline does
+/// not compile here until it is listed.
+fn hosts() -> Vec<Host> {
+    let text = include_str!("../../../../assets/data/generators.toml");
+    let table: toml::Table = toml::from_str(text).expect("generators.toml");
+    let mut hosts = Vec::new();
+    for (kind, params) in &table {
+        let Some(params) = params.as_table() else {
+            continue;
+        };
+        let forced = if params.contains_key("vault_chance") {
+            let none = params.contains_key("second_vault_chance");
+            let second = if none {
+                ", second_vault_chance = 0"
+            } else {
+                ""
+            };
+            format!("vault_chance = 100{second}")
+        } else if params.contains_key("random_vaults") {
+            "random_vaults = [1, 1]".to_string()
+        } else {
+            continue;
+        };
+        let size = (CONTENT.dungeons().flat_map(|d| d.plans()))
+            .find(|p| kind_name(p.generator.kind()) == *kind)
+            .map(|p| (p.width, p.height))
+            .unwrap_or_else(|| panic!("no branch's floor is a {kind} floor"));
+        let growths: Vec<String> = match params.get("growth") {
+            Some(_) => (GROWTHS.iter())
+                .map(|g| format!(", growth = \"{}\"", growth_name(*g)))
+                .collect(),
+            None => vec![String::new()],
+        };
+        let outlines: Vec<String> = match params.get("outline") {
+            Some(o) => outlines(o.clone().try_into().expect("an outline")),
+            None => vec![String::new()],
+        };
+        for growth in &growths {
+            for outline in &outlines {
+                let generator = format!("kind = \"{kind}\", {forced}{growth}{outline}");
+                let n = hosts.len();
+                hosts.push(Host { n, generator, size });
+            }
+        }
+    }
+    hosts
+}
+
+/// The ways a cave grows ([`Growth`]).
+const GROWTHS: [Growth; 2] = [Growth::Automata, Growth::Branching];
+
+fn growth_name(growth: Growth) -> &'static str {
+    match growth {
+        Growth::Automata => "automata",
+        Growth::Branching => "branching",
+    }
+}
+
+/// `outline` with each of its shapes forced in turn (box, round, ring), as a branch gives the
+/// table (whole).
+fn outlines(outline: Outline) -> Vec<String> {
+    let Outline {
+        boxed: _,
+        round: _,
+        ring: _,
+        hole,
+    } = outline;
+    [(100, 0, 0), (0, 100, 0), (0, 0, 100)]
+        .iter()
+        .map(|(b, r, g)| {
+            format!(", outline = {{ box = {b}, round = {r}, ring = {g}, hole = {hole} }}")
+        })
+        .collect()
+}
+
+/// A generator kind as `generators.toml` names its table.
+fn kind_name(kind: GeneratorKind) -> String {
+    format!("{kind:?}").to_lowercase()
+}
+
+/// The builtin content with `vault` its only shared vault, and a branch ([`Host::branch`]) for
+/// each case of `cases`: [`HOST_DEPTH`] floors of the host's generator and size, of the case's danger.
+fn alone(vault: &Vault, cases: &[(&Host, u8)]) -> Content {
+    let mut files = ContentFiles::builtin();
+    let others: Vec<String> = (files.paths())
+        .filter(|p| p.starts_with("vaults/") && p.ends_with(".toml"))
+        .filter(|p| !p.ends_with(&format!("/{}.toml", vault.id())))
+        .map(str::to_string)
+        .collect();
+    for path in others {
+        // A lair stays where its branch names it.
+        let named = (CONTENT.vaults().iter())
+            .any(|v| v.pinned && path.ends_with(&format!("/{}.toml", v.id())));
+        if !named {
+            files.remove(&path);
+        }
+    }
+    let mut dungeons = include_str!("../../../../assets/data/dungeons.toml").to_string();
+    for (host, danger) in cases {
+        let (w, h) = host.size;
+        dungeons += &format!(
+            "\n[[dungeon]]\nid = \"{}\"\nname = \"Host\"\ndepth = {HOST_DEPTH}\n[dungeon.level]\n\
+             generator = {{ {} }}\nsize = [{w}, {h}]\ndanger = {{ base = {danger}, per_depth = 0 }}\n\
+             population = [\"kobold\", \"rat\"]\npopulation_count = 10\n",
+            host.branch(*danger),
+            host.generator
+        );
+    }
+    files.insert("data/dungeons.toml", &dungeons);
+    Content::load(&files).unwrap_or_else(|e| panic!("{}: {}", vault.id(), e.message))
+}
+
+/// The first of [`HOST_SEEDS`] seeds whose floor `level_id` stamps `vault`, checked; or why
+/// none did. A floor that fails to generate fails the case (as in `rig_level`): a later seed
+/// that stamps must not hide it.
+fn stamped_soundly(content: &Content, vault: &Vault, level_id: &str) -> Result<(), String> {
+    for seed in 0..HOST_SEEDS {
+        let level = generate(content, ("ascmearc", seed), level_id, None)
+            .map_err(|e| format!("seed {seed}: {e:?}"))?;
+        if lies(&level, vault).is_empty() {
             continue;
         }
-        for vault in vaults
-            .iter()
-            .filter(|v| dangers.iter().any(|d| v.suits(*d)))
-        {
-            assert!(
-                seen.contains_key(vault.id()),
-                "`{}` never stamped on {branch} in {seeds} seeds: {seen:?}",
-                vault.id()
-            );
+        return check_stamps(&level, vault).map_err(|e| format!("seed {seed}: {e}"));
+    }
+    Err(format!("never stamped in {HOST_SEEDS} seeds"))
+}
+
+/// Checks every place `vault` lies stamped on `level`: its doors lead out and its known traps are
+/// known; and of the ways round that match the terrain there (a symmetric map matches more than
+/// one), one, the way it was stamped, has what it placed and its pools gave hold for it.
+fn check_stamps(level: &LevelTemplate, vault: &Vault) -> Result<(), String> {
+    let found = lies(level, vault);
+    let reach = reached(level);
+    for (at, turn) in &found {
+        check_doors_and_traps(level, &reach, vault, *at, *turn);
+    }
+    let at_cells: BTreeSet<Pos> = found.iter().map(|(at, _)| *at).collect();
+    for at in at_cells {
+        let turns = found.iter().filter(|(a, _)| *a == at).map(|(_, t)| *t);
+        let checked: Vec<_> = turns
+            .map(|t| {
+                check_finds(level, vault, at, t)?;
+                check_pools(level, vault, at, t)
+            })
+            .collect();
+        if !checked.iter().any(Result::is_ok) {
+            return Err(format!("{at}: {checked:?}"));
         }
     }
-    // Even the short run meets most of them (30 of 42 in its 40 seeds when it was cut, #1514).
-    let met = routes.len();
-    assert!(met * 2 >= shared.len(), "{met} of {} stamped", shared.len());
-    // A patrol turns with its vault: over the stamps it walks more than one way.
-    for vault in shared.iter().filter(|_| whole) {
-        if vault.template.monsters.iter().any(|m| !m.route.is_empty()) {
-            let ways = routes.get(vault.id()).map_or(0, BTreeSet::len);
-            assert!(ways > 1, "{}: its patrols walked {ways} way(s)", vault.id());
-        }
-    }
+    Ok(())
+}
+
+/// Every way `vault` lies stamped on `level` ([`stamps`]) with its placed piles ([`piles_hold`]).
+fn lies(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
+    (stamps(level, vault).into_iter())
+        .filter(|(at, turn)| piles_hold(level, vault, *at, *turn))
+        .collect()
 }
 
 /// Whether the vault's placed piles lie where it puts them, stamped `turn` round at `at`: with
