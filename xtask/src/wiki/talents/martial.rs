@@ -53,6 +53,14 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
                 status(&id),
             )
         }
+        MartialEffect::RageUnbidden {
+            big_share,
+            difficulty,
+        } => format!(
+            "a harm by someone else that takes 1/{big_share} of your maximum hit points is \
+             enough to [set you raging](rage.md#when-rage-takes-you), and the Willpower check \
+             to master it is {difficulty} harder"
+        ),
         MartialEffect::Unstoppable { statuses, cost } => {
             let names: Vec<String> = statuses.iter().map(|s| status(s)).collect();
             format!(

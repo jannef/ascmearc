@@ -15,12 +15,14 @@
 //! and loses at least 1/`big_share` of their maximum hit points to one harm by another makes a
 //! Willpower check against `difficulty` (`data/rules/rage.toml`), on one keyed draw. Failed, the
 //! rage begins as the ability begins it, free; made, "Your blood rises, but you master it." No
-//! check while the Rage ability is unavailable (raging, or Exhausted: `class_cooldown`).
+//! check while the Rage ability is unavailable (raging, or Exhausted: `class_cooldown`). The
+//! fury unbidden (Kinbane's `rage_unbidden`, the stages design §4.2, #3215) makes a
+//! 1/`big_share` of its own a big hit when that share is smaller, and adds its `difficulty`.
 
 use crate::ability::class_cooldown;
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, ClassActive, Content, ResourceId};
+use crate::content::{ActionKind, ClassActive, Content, RageRules, ResourceId};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
@@ -75,8 +77,15 @@ impl World {
         let (Some(rules), Some(actor)) = (content.rage_rules(), self.state.actors.get(&id)) else {
             return;
         };
-        let Some(resource) = actor.talent_mods(&content).martial.rage else {
+        let martial = &actor.talent_mods(&content).martial;
+        let Some(resource) = martial.rage else {
             return;
+        };
+        // The fury unbidden: a smaller share is a big hit, and the check is harder.
+        let unbidden = martial.rage_unbidden.unwrap_or_default();
+        let rules = RageRules {
+            big_share: rules.big_share.max(unbidden.big_share),
+            difficulty: rules.difficulty + unbidden.difficulty,
         };
         if by == id
             || !rules.big(damage, actor.max_hp(&content))

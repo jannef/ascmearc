@@ -38,8 +38,7 @@ effect passes the talent effects' own check and is none of the forbidden ones (�
 business: `max_hp_per_levels`, `weapon_ranks`, `extra_pick`, `starting_gold`, a trade,
 `companion`, `xp_percent`, `immune` (no gift makes the player immune; the ratfolk craving is the
 one way, docs/dev/craving.md), ...; `stat` is the one hand-out allowed); `not_for` names known races;
-every relation names another gift, but `excludes`, which may name any talent (Fury-hearted
-excludes `rage`); `excludes` is made symmetric between gifts (written once, on either gift:
+every relation names another gift, but `excludes`, which may name any talent; `excludes` is made symmetric between gifts (written once, on either gift:
 the phases write it on the gift that lands later, so a partial table loads), and a talent that is
 no gift keeps no list of its own; `undoes` asks for an
 `instead` line and every gift a `replaces` or `undoes` names for an `undone` line; `replaces` and
@@ -150,9 +149,12 @@ degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'
 `bile_spit`, `rot_breath` (Fire breath's gout in their colours, dimmer) and Thunder breath's
 `lightning_bolt`.
 
-**Fury-hearted** (#3000; the rage design, `docs/design/rage.md` §6): lesser `fury_hearted`
-(mixed, 8: the `rage` effect, the Rage ability with its refusals and its involuntary rage;
-excludes the `rage` talent, so it is never drawn for one who has Rage already). Its Rage is
+**Kinbane** (#3000, renamed from Fury-hearted, #3215; the rage design, `docs/design/rage.md`
+§6, and the stages design, `docs/design/rage-degrees.md` §3.2, §4): lesser `fury_hearted` (the
+id stays; mixed, 8: the `rage` effect with `stages = 1`, the Rage ability with its refusals and
+its involuntary rage, or a stage more for one who has Rage already, so it excludes nothing; and
+`rage_unbidden`, the fury unbidden: a smaller blow sets the rage off and it is harder to master,
+`docs/dev/resources.md` "Rage"). Its Rage is
 listed under Profane in the abilities menu (`Ability::source_for`: a class active that only a
 gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 greater, 18 dire.
 
