@@ -25,6 +25,11 @@ pub enum MartialEffect {
     /// its holder spares a friend, a neutral, or an ally (`World::may_strike`,
     /// `PerceptionView::may_strike`: every guard on whom an action may strike reads it).
     BlindFury,
+    /// Trample (Kinbane's, the stages design §4.3–§4.6; written `while = "raging"`): when a melee
+    /// blow of its holder kills the creature beside it, or drives it back, it steps into the cell
+    /// left, `chance` percent a step (1 to 100), at most `steps` steps an attack (1 to 10); a
+    /// cleave then turns from the step's way (`world/combat/trample.rs`).
+    Trample { chance: u32, steps: u16 },
     /// The class active War cry: a roar as loud as a howl; every hostile that hears it, sees the
     /// player, and has vitals rolls Willpower against `difficulty` + the player's Strength
     /// modifier + their Intimidate; failed, it suffers `severity` degrees of `status` (one that
@@ -77,7 +82,7 @@ pub enum MartialEffect {
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 14] = [
+    pub const KINDS: [&'static str; 15] = [
         "blind_fury",
         "catch_missiles",
         "charge",
@@ -88,6 +93,7 @@ impl MartialEffect {
         "roundhouse",
         "stillness",
         "stunning_strike",
+        "trample",
         "unstoppable",
         "war_cry",
         "whirling_charge",
@@ -110,6 +116,9 @@ pub struct MartialMods {
     /// Blind fury: every guard on whom an action may strike lets anyone through
     /// (`World::may_strike`).
     pub blind_fury: bool,
+    /// Trample, if held: the chance of each step and the most steps an attack
+    /// (`world/combat/trample.rs`).
+    pub trample: Option<Trample>,
     /// The active War cry, if it has it.
     pub war_cry: Option<WarCry>,
     /// While raging, the statuses that tick nothing, and what of the rage holding on to the
@@ -154,6 +163,11 @@ impl MartialMods {
                 held.difficulty += difficulty;
             }
             MartialEffect::BlindFury => self.blind_fury = true,
+            MartialEffect::Trample { chance, steps } => {
+                let held = self.trample.get_or_insert(Trample { chance, steps });
+                held.chance = held.chance.max(chance);
+                held.steps = held.steps.max(steps);
+            }
             MartialEffect::WarCry {
                 status,
                 severity,
@@ -229,6 +243,14 @@ impl MartialMods {
 pub struct RageUnbidden {
     pub big_share: i32,
     pub difficulty: i32,
+}
+
+/// Trample: the chance, in percent, of each step, and the most steps one attack takes (the
+/// largest held of each).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Trample {
+    pub chance: u32,
+    pub steps: u16,
 }
 
 /// The active War cry: the status a roar leaves on the hostiles who

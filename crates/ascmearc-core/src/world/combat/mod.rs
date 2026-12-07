@@ -44,6 +44,7 @@ mod struck;
 pub(crate) mod surprise;
 pub(crate) mod tally;
 mod thrust;
+pub(in crate::world) mod trample;
 mod two_shields;
 mod two_weapons;
 mod unique_spell;
@@ -102,6 +103,7 @@ cfg_if! {
         mod surprise_words_tests;
         mod tally_tests;
         mod thrust_tests;
+        mod trample_tests;
         mod two_shield_tests;
         mod two_weapons_tests;
         mod unique_spell_tests;

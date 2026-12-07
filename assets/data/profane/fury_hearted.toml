@@ -4,14 +4,16 @@ name = "Kinbane"
 kind = "mixed"
 tier = "lesser"
 weight = 8
-description = "A fury that knows no kin lives in you now: you can fly into a rage, and one who rages already rages deeper; raging, you spare no one, friend or foe; even a lesser blow may set it loose, and you can scarcely hold it back."
+description = "A fury that knows no kin lives in you now: you can fly into a rage, and one who rages already rages deeper; raging, you spare no one, friend or foe, and when one falls before you the fury may carry you on into the gap; even a lesser blow may set it loose, and you can scarcely hold it back."
 line = "Something hot and red wakes behind your eyes."
 # Blind fury (the stages design §4.1, #3216): while raging, no action of its holder spares a
 # friend, a neutral, or an ally. The fury unbidden (§4.2, #3215): involuntary rage comes from a
 # `big_share`th of the maximum hit points (not the rules' share), and its check is `difficulty`
-# harder.
+# harder. Trample (§4.3–§4.6, #3217): while raging, a melee kill (or a drive) beside the holder
+# carries them into the cell left, `chance` percent a step, at most `steps` steps an attack.
 effects = [
     { kind = "rage", resource = "rage", stages = 1 },
     { kind = "blind_fury", while = "raging" },
     { kind = "rage_unbidden", big_share = 5, difficulty = 8 },
+    { kind = "trample", while = "raging", chance = 75, steps = 4 },
 ]

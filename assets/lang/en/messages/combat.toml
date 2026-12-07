@@ -135,6 +135,7 @@ stance_raging = "your rage holds you"
 status = "{who:The} {who:is} {status:bare}."
 status_from = "{who:The} {who:is} {status:bare} from your {from:bare}."
 strikes_wall = "{weapon:The} strike{weapon:s} stone where {target:the} hide{target:s} in the wall."
+surge_into_the_gap = "You surge into the gap."
 takes_no_rust = "{what:The} takes no rust."
 # `actor`: the thrower; `verb`: its throw's verb ("hurls"); `what`: what it throws.
 throws = "{actor:The} {verb:bare} {what:a}."

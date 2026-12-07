@@ -501,6 +501,11 @@
 #   blind_fury                    no action of its holder spares a friend, a neutral, or an
 #                                 ally: whom an action may strike is anyone (Kinbane's, written
 #                                 `while = "raging"`)
+#   trample { chance, steps }     a melee blow that kills the creature beside its holder, or
+#                                 drives it back, carries the holder into the cell left,
+#                                 `chance` percent a step (1 to 100), at most `steps` (1 to 10)
+#                                 steps an attack; a cleave turns from the step (Kinbane's,
+#                                 written `while = "raging"`)
 #   resource_build { resource, on, amount }   event `on` (a resource's `builds` events) builds
 #                                 that resource that much more while it is held
 #   resource_max { resource, value }   that resource holds that much more at most
