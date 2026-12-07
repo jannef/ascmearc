@@ -18,7 +18,7 @@
 //! - [`Terrain::remember`]: the player sees or learns what is at a cell.
 
 use super::level::by_pos;
-use crate::chunk::{CHUNK_CELLS, Chunk};
+use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::content::TerrainId;
 use crate::geom::Pos;
 use crate::level_grid::LevelGrid;
@@ -170,10 +170,22 @@ impl Terrain {
     pub(super) fn store(&mut self, c: Chunk) -> Option<ChunkCells> {
         let cells = self.grid.unload(c)?;
         let words = self.seen.unload(c).unwrap_or_default();
+        // Its column of entries at a time: cells are ordered by x, then y.
+        let o = c.origin();
+        let mut outdated = Vec::new();
+        for x in o.x..o.x + CHUNK {
+            let column = Pos::new(x, o.y)..Pos::new(x, o.y + CHUNK);
+            let taken: Vec<_> = self.outdated.range(column).map(|(&p, &t)| (p, t)).collect();
+            for (p, t) in taken {
+                self.outdated.remove(&p);
+                outdated.push((((p.y - o.y) * CHUNK + p.x - o.x) as u16, t));
+            }
+        }
+        outdated.sort_unstable();
         Some(ChunkCells {
             cells,
             seen: seen::runs(&words, CHUNK_CELLS),
-            outdated: Vec::new(),
+            outdated,
         })
     }
 
@@ -182,6 +194,14 @@ impl Terrain {
         let words = seen::from_runs(&chunk.seen, CHUNK_CELLS).unwrap_or_default();
         self.grid.load(c, chunk.cells);
         self.seen.load(c, words);
+        let o = c.origin();
+        for (i, t) in chunk.outdated {
+            let i = i32::from(i);
+            let p = Pos::new(o.x + i % CHUNK, o.y + i / CHUNK);
+            if i < CHUNK * CHUNK && self.seen.get(p) {
+                self.outdated.insert(p, t);
+            }
+        }
     }
 
     /// Every terrain the player remembers other than the terrain now (a guard for loaded saves).

@@ -301,6 +301,8 @@ fn a_run_saved_with_a_stored_square_remembered_as_it_was_reloads_to_the_same_has
     run(&mut w, WINTER);
     remembered_as_they_are(&mut w, &cells);
     go(&mut w, east(home));
+    // A turn there, so the player has seen where they stand (a run loaded looks around it).
+    run(&mut w, "wait");
     assert_eq!(w.state.current().residency(home), Residency::Stored);
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
