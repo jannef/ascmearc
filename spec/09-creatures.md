@@ -82,7 +82,7 @@ Only enemies have these; the player never does.
 - Services (cure, mend, identify, freedom from a curse, training) cost gold and are refused at no cost when there is nothing to do. A town's goodwill, earned by its quests, lowers their price.
 - A rumour marks the way on the overworld map. It never reveals a hidden location: quests stay the only key.
 - A muttering creature is heard only when its voice reaches the player.
-- Moving into a hostile creature attacks it. Moving into any other creature swaps places with it. A shopkeeper refuses, and so does any creature set as unmovable by hand; refusals take no time. An Escape artist may wriggle past a creature that refuses, never a shopkeeper (the owner).
+- Moving into a hostile creature attacks it. Moving into any other creature swaps places with it, unless the player is in blind fury (`spec/12-character.md`, Rage), which attacks it too. A shopkeeper refuses, and so does any creature set as unmovable by hand; refusals take no time. An Escape artist may wriggle past a creature that refuses, never a shopkeeper (the owner).
 
 ## Quests
 

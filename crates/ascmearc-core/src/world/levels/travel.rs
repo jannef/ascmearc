@@ -11,7 +11,7 @@ use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, CombatStance, Content, CreatureSpawn, EdgeExit, LevelKind, LevelTemplate,
-    StairsDir, Stance, TerrainId, local_area_id, place_word,
+    StairsDir, TerrainId, local_area_id, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -151,7 +151,7 @@ impl World {
         if !def.walkable
             && let Some(other) = self.state.actor_at(&level.record.id, to)
             && self.perception.sees_actors_at(to)
-            && self.stance(self.state.player, other.id) == Stance::Hostile
+            && self.may_strike(self.state.player, other.id)
         {
             return self.strike_at(other.id, true, events);
         }
@@ -188,7 +188,7 @@ impl World {
             let seen = self.perception.sees_actors_at(to);
             let player = self.state.player;
             // A target dummy is struck too (`dummy.rs`).
-            if self.stance(player, target) == Stance::Hostile || self.dummy(target).is_some() {
+            if self.may_strike(player, target) || self.dummy(target).is_some() {
                 return self.strike_at(target, seen, events);
             }
             // One that swims may take the swimmer's place in the water (`swim.rs`).

@@ -213,6 +213,26 @@ but cleave after cleave; noise only for the opportunist's and the gatekeeper's. 
 riposte, opportunists both ways, in the dark, no draws while triggers do not fire, saves).
 
 
+**Whom an action may strike** (`world/combat/blind_fury.rs`, #3216; the stages design
+`docs/design/rage-degrees.md` §4.1): every guard on whom an actor's own action may strike asks
+`World::may_strike(by, target)`, "hostile, or `by` is in blind fury" (`MartialMods::blind_fury`,
+Kinbane's `blind_fury` effect, held `while = "raging"`), and what the player knows asks
+`PerceptionView::may_strike(seen)`, the same rule on the snapshot (`beside.rs`'s foes, the
+client's auto-targeting, `ui/target.rs::targets`). **A new guard on an action uses the
+predicate**, never `stance(..) == Stance::Hostile` itself. The guards: moving into someone
+(`travel.rs::player_moves`, the incorporeal struck in its wall, `seal.rs`'s gate) and its price
+(`buff.rs::move_kind`), the shield bash, `weapon_active.rs::hostile_at`,
+`class_ability.rs::hostiles_beside` and `hostile_toward` (the sweeps and the aimed class blows),
+`World::cleave`, Charge and Whirling charge, Feint, Mark and a bow's mark, Intimidate, War cry,
+a worn roar (`roar.rs`), Hound's bay, the stare (`gifts.rs`), a song on its hearers, a hex
+(`cast.rs`), Fork, and a backfire's foes. `World::stance` itself is unchanged, so the stairs'
+followers, talk, parley, taming, theft, and what others do (the opportunist's, gatekeeper's, and
+lurker's free blows, `free_blow.rs::step_up` and `leaves`; a creature's target; Sic 'em's quarry,
+which its beast hunts by its own stance) keep reading it. A blow at a non-hostile costs what any
+attack by the player does (`World::provoke`: a keeper outraged, a court provoked, a truce
+broken). Tests: `world/combat/blind_fury_tests.rs`, `world/levels/beside_tests.rs`
+(`blind_fury_offers_an_ally_beside`).
+
 Combat stances (`content/stance.rs`, data `data/stances.toml`; rules in spec/10-combat.md
 "Stances"): `CombatStance` is the five fixed stances and `Martial(n)`, the `n`th row of any other
 id in file order (#3012). `Stances` holds the fixed rows in `CombatStance::ALL` order, then the

@@ -35,7 +35,7 @@
 use crate::ability::Ability;
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, SongCost, SongId, SongOn, Stance, StatUse, StatusId};
+use crate::content::{ActionKind, SongCost, SongId, SongOn, StatUse, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
@@ -116,7 +116,7 @@ impl World {
             }
             (SongOn::Hearers, Some((stat, difficulty))) => {
                 for id in heard {
-                    if self.stance(player, id) == Stance::Hostile {
+                    if self.may_strike(player, id) {
                         let against = difficulty + craft;
                         self.lull(id, stat, against, song.status, degrees, events);
                     }

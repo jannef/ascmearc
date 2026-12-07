@@ -188,13 +188,16 @@ struct GiftSpec {
     only: Option<String>,
 }
 
-/// One gift effect as written: a talent effect and what of the body it needs, if anything
+/// One gift effect as written: a talent effect, what of the body it needs, if anything
 /// (`needs = "slots"`, the default for the slot effects: dormant in a body without slots, a
-/// beast's; `TalentDef::needs_slots`).
+/// beast's; `TalentDef::needs_slots`), and the status it counts only under, if any (`while =
+/// "raging"`, as a talent's: `TalentDef::effects_while`).
 #[derive(Deserialize)]
 struct GiftEffectSpec {
     #[serde(default)]
     needs: Option<BodyNeed>,
+    #[serde(rename = "while", default)]
+    under: Option<String>,
     #[serde(flatten)]
     effect: TalentEffect,
 }
@@ -275,15 +278,31 @@ pub(super) fn parse<'a>(
             }
             (None, _) => {}
         }
-        let effects: Vec<TalentEffect> = spec.effects.iter().map(|e| e.effect.clone()).collect();
-        let needs_slots = (spec.effects.iter().enumerate())
-            .filter(|(_, e)| e.needs == Some(BodyNeed::Slots) || e.effect.needs_slots())
-            .map(|(i, _)| i)
-            .collect();
-        for effect in &effects {
+        let (mut effects, mut effects_while, mut needs_slots) =
+            (Vec::new(), Vec::new(), Vec::new());
+        for e in &spec.effects {
+            let effect = &e.effect;
             effect.check(content, None).map_err(err)?;
             if forbidden(effect) {
                 return Err(err(format!("a gift may not carry {effect:?}")));
+            }
+            let Some(name) = &e.under else {
+                if e.needs == Some(BodyNeed::Slots) || effect.needs_slots() {
+                    needs_slots.push(effects.len());
+                }
+                effects.push(effect.clone());
+                continue;
+            };
+            if e.needs.is_some() || !effect.may_be_conditional() {
+                return Err(err(format!(
+                    "`while = \"{name}\"` may not go with {effect:?}"
+                )));
+            }
+            match content.status_id(name) {
+                Some(status) => effects_while.push((status, effect.clone())),
+                // Content without statuses has nothing to check it by: it does nothing.
+                None if content.status_ids().next().is_none() => {}
+                None => return Err(err(format!("`while` names an unknown status `{name}`"))),
             }
         }
         if let Some(race) = (spec.not_for.iter())
@@ -299,7 +318,7 @@ pub(super) fn parse<'a>(
             description: spec.description.clone(),
             needs: Needs::default(),
             effects,
-            effects_while: Vec::new(),
+            effects_while,
             needs_slots,
             systems: Vec::new(),
             granted: true,

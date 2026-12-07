@@ -29,7 +29,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{BASE_TURN, Power, Stance, price};
+use crate::content::{BASE_TURN, Power, price};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -52,7 +52,7 @@ impl World {
         };
         let who = self.called_phrase(&self.state.actors[&foe]);
         let about = |id| Msg::new(id).role("who", who.clone());
-        if self.stance(player, foe) != Stance::Hostile {
+        if !self.may_strike(player, foe) {
             self.say(about(msg::skills::NO_FOE));
             return Spent::Nothing;
         }
@@ -193,7 +193,7 @@ impl World {
         let Some(foe) = self.state.actors.get(&target) else {
             return;
         };
-        if foe.effects.has(status) || self.stance(player, target) != Stance::Hostile {
+        if foe.effects.has(status) || !self.may_strike(player, target) {
             return;
         }
         // Said only of a creature the player sees: an unseen one is marked in silence.

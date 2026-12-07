@@ -145,6 +145,16 @@ fn an_ally_is_someone_to_rob_and_no_beast_to_tame() {
     assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)), []);
 }
 
+/// Raging with Kinbane (blind fury, `world/combat/blind_fury.rs`), an ally beside is one to bash
+/// as a foe is.
+#[test]
+fn blind_fury_offers_an_ally_beside() {
+    let mut w = world("berserker");
+    w.player_mut().talents.take("fury_hearted", None);
+    run(&mut w, "ally:panther use:rage");
+    assert_eq!(ways(&w, Beside::Use(Ability::ShieldBash)).len(), 1);
+}
+
 #[test]
 fn a_lunge_reaches_a_foe_two_paces_off() {
     let mut w = world("thief");

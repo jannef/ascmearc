@@ -61,6 +61,10 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
              enough to [set you raging](rage.md#when-rage-takes-you), and the Willpower check \
              to master it is {difficulty} harder"
         ),
+        MartialEffect::BlindFury => "nothing you do spares a friend, a neutral, or an ally: \
+             moving into anyone attacks them, and every attack, sweep, cleave, and cry that \
+             picks out foes takes them as foes"
+            .into(),
         MartialEffect::Unstoppable { statuses, cost } => {
             let names: Vec<String> = statuses.iter().map(|s| status(s)).collect();
             format!(

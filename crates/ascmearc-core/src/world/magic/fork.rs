@@ -21,7 +21,7 @@
 
 use super::super::combat::reflect::Shot;
 use crate::action::{Event, SpellShape};
-use crate::content::{Content, Power, Shape, Stance};
+use crate::content::{Content, Power, Shape};
 use crate::geom::Pos;
 use crate::world::{Actor, ActorId, World};
 
@@ -54,7 +54,7 @@ impl World {
             .map(|a| (from.chebyshev(a.pos), a.id))
             .collect();
         let Some((_, second)) = (near.into_iter())
-            .filter(|&(_, id)| self.stance(caster, id) == Stance::Hostile)
+            .filter(|&(_, id)| self.may_strike(caster, id))
             .min()
         else {
             return;

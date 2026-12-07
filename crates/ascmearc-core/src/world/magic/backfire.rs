@@ -28,7 +28,7 @@
 
 use super::cast::Cast;
 use crate::action::Event;
-use crate::content::{CreatureId, CreatureSpawn, LevelKind, SpellPurpose, Stance};
+use crate::content::{CreatureId, CreatureSpawn, LevelKind, SpellPurpose};
 use crate::damage::Damage;
 use crate::dice::Dice;
 use crate::lang::{Arg, Msg, Phrase};
@@ -110,7 +110,7 @@ impl World {
             .collect();
         near.sort();
         for (_, id) in near {
-            if self.stance(caster, id) != Stance::Hostile {
+            if !self.may_strike(caster, id) {
                 continue;
             }
             let seen = if caster == player {

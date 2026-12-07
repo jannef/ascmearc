@@ -34,7 +34,7 @@
 
 use crate::ability::Ability;
 use crate::action::{AttackKind, Event};
-use crate::content::{SignActive, Stance};
+use crate::content::SignActive;
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -120,9 +120,7 @@ impl World {
             let Some(them) = self.state.actors.get(&id) else {
                 continue;
             };
-            if self.stance(player, id) != Stance::Hostile
-                || content.creature(them.creature).level >= mine
-            {
+            if !self.may_strike(player, id) || content.creature(them.creature).level >= mine {
                 continue;
             }
             let seen = self

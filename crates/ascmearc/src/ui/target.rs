@@ -39,9 +39,7 @@ use crate::settings::fixed;
 use crate::settings::{Role, Settings};
 use ascmearc_core::ability::Ability;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
-    ActionKind, ClassActive, Shape, SpellData, SpellId, SpellPurpose, Stance,
-};
+use ascmearc_core::content::{ActionKind, ClassActive, Shape, SpellData, SpellId, SpellPurpose};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::lang::{Arg, Phrase};
 use ascmearc_core::perception::{CellView, PerceptionView};
@@ -117,12 +115,14 @@ impl LastTarget {
 }
 
 /// The creatures in view but the player and their allies (their own side is
-/// no one's target), nearest first (ties: the lower id): what Tab cycles.
-fn targets(view: &PerceptionView<'_>) -> Vec<(Pos, Stance)> {
+/// no one's target, unless the player is in blind fury), nearest first (ties: the lower id): what
+/// Tab cycles, each with whether the player may strike it (`PerceptionView::may_strike`: a
+/// hostile, or anyone in blind fury).
+fn targets(view: &PerceptionView<'_>) -> Vec<(Pos, bool)> {
     let me = view.viewer();
     let mut seen: Vec<_> = (view.actors().iter())
-        .filter(|a| a.pos != me && !a.ally)
-        .map(|a| (a.pos.dist2(me), a.id, a.pos, view.stance(a)))
+        .filter(|a| a.pos != me && (!a.ally || view.may_strike(a)))
+        .map(|a| (a.pos.dist2(me), a.id, a.pos, view.may_strike(a)))
         .collect();
     seen.sort_by_key(|&(d2, id, ..)| (d2, id));
     seen.into_iter().map(|(_, _, p, s)| (p, s)).collect()
@@ -173,7 +173,7 @@ impl Aim {
             return Self { kind, at };
         }
         let hostile = (targets(view).into_iter())
-            .filter(|(_, stance)| *stance == Stance::Hostile)
+            .filter(|&(_, strike)| strike)
             .map(|(p, _)| p)
             .find(in_range);
         let at = (last.now(view).filter(in_range)).or(hostile).unwrap_or(me);
@@ -624,7 +624,7 @@ mod tests {
         let w = arena();
         let view = w.perception();
         let nearest = (targets(&view).into_iter())
-            .find(|(_, s)| *s == Stance::Hostile)
+            .find(|&(_, strike)| strike)
             .expect("a hostile creature in view")
             .0;
         let aim = Aim::start(AimKind::Fire, &view, &LastTarget::default());
@@ -680,7 +680,7 @@ mod tests {
         let aim = Aim { kind, at: me };
         let reach = radius2(aim.range(&view).expect("a range"));
         let hostiles: Vec<Pos> = (targets(&view).into_iter())
-            .filter(|(_, s)| *s == Stance::Hostile)
+            .filter(|&(_, strike)| strike)
             .map(|(p, _)| p)
             .collect();
         let (near, far) = (hostiles[0], *hostiles.last().expect("hostiles"));

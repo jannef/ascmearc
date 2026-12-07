@@ -356,7 +356,7 @@ impl World {
         let level = &self.state.current().record.id;
         let (target, creature) = (self.state.actor_at(level, cell)).map(|a| (a.id, a.creature))?;
         let seen = self.perception.sees_actors_at(cell);
-        if self.stance(self.state.player, target) != crate::content::Stance::Hostile {
+        if !self.may_strike(self.state.player, target) {
             self.say(if seen {
                 let them = super::fight::creature(self.content.creature(creature));
                 Msg::new(msg::combat::NO_QUARREL).role("target", them)

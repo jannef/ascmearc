@@ -378,7 +378,7 @@ impl World {
         let (_, at) = (self.state.actors.of(&near))
             .filter(|other| other.id != striker)
             .filter(|other| other.pos.chebyshev(me.pos) == 1)
-            .filter(|other| self.stance(striker, other.id) == Stance::Hostile)
+            .filter(|other| self.may_strike(striker, other.id))
             .filter_map(|other| Some(((turn(other.pos)? + 8 - start) % 8, other.id)))
             .min()?;
         Some(FreeBlow {

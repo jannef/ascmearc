@@ -25,7 +25,7 @@
 //!   lifts.
 
 use crate::action::{Action, Event};
-use crate::content::{ActionKind, Stance, TalentActive};
+use crate::content::{ActionKind, TalentActive};
 use crate::geom::Dir;
 use crate::lang::Msg;
 use crate::msg;
@@ -175,9 +175,7 @@ impl World {
             return ActionKind::OpenDoor;
         }
         match self.state.actor_at(&level.record.id, to) {
-            Some(other) if self.stance(self.state.player, other.id) == Stance::Hostile => {
-                ActionKind::Melee
-            }
+            Some(other) if self.may_strike(self.state.player, other.id) => ActionKind::Melee,
             _ => ActionKind::Step,
         }
     }

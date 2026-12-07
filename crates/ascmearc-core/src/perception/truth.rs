@@ -1683,6 +1683,16 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
+    /// Whether an action of the player's may strike a seen creature: it is hostile
+    /// ([`PerceptionView::stance`]), or the player is in blind fury, which they know of
+    /// themselves (`World::may_strike`, the same rule on the truth: `world/combat/blind_fury.rs`).
+    pub fn may_strike(&self, actor: &SeenActor) -> bool {
+        actor.kind != ActorKind::Player
+            && (self.stance(actor) == Stance::Hostile
+                || (!self.player.talents.is_empty()
+                    && self.player.talent_mods(self.content).martial.blind_fury))
+    }
+
     /// Perceived light at a visible cell (wall-face rule applied); `None` for cells not in view.
     pub fn light(&self, p: Pos) -> Option<PerceivedLight> {
         if !self.snapshot.is_visible(p) {

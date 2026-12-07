@@ -498,6 +498,9 @@
 #                                 harm of 1/`big_share` of the maximum hit points (1 or more;
 #                                 the largest share held, the rules' when that is larger), and
 #                                 its Willpower check is `difficulty` (0 or more) harder (Kinbane's)
+#   blind_fury                    no action of its holder spares a friend, a neutral, or an
+#                                 ally: whom an action may strike is anyone (Kinbane's, written
+#                                 `while = "raging"`)
 #   resource_build { resource, on, amount }   event `on` (a resource's `builds` events) builds
 #                                 that resource that much more while it is held
 #   resource_max { resource, value }   that resource holds that much more at most
