@@ -137,3 +137,25 @@ fn a_hostile_creature_struck_changes_nothing() {
     assert_eq!(actor.faction_override, None);
     assert!(w.state.progress.turned_factions.is_empty());
 }
+
+#[test]
+fn a_struck_summons_still_fades_at_its_time() {
+    let mut w = world("warrior");
+    alone(&mut w);
+    run(&mut w, "ally:wolf:1:1m");
+    let wolf = (w.state.actors.values())
+        .find(|a| a.ally.is_some())
+        .map(|a| a.id)
+        .expect("the wolf");
+    let until = (w.state.actors[&wolf].ally.as_ref())
+        .and_then(|a| a.until)
+        .expect("its time");
+    w.state.actors.get_mut(&wolf).expect("the wolf").hp = 10_000;
+    let at = w.state.actors[&wolf].pos;
+    let dir = Dir::toward(w.player_pos(), at).expect("beside");
+    run(&mut w, &format!("kick:{dir}"));
+    assert!(hostile(&w, wolf));
+    w.state.time = until;
+    run(&mut w, "wait");
+    assert!(!w.state.actors.contains_key(&wolf), "gone at its time");
+}

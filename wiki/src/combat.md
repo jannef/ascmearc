@@ -279,7 +279,8 @@ blow in [blind fury](rage.md). A miss counts too, and so does a kill.
 
 - **One of a town's folk:** the whole town turns on you at the first blow, and never forgives (see
   [The town turns on you](altars-forges-springs.md#the-town-turns-on-you)).
-- **Your own [ally](allies.md):** it leaves your side and turns on you.
+- **Your own [ally](allies.md):** it leaves your side and turns on you. One you summoned still
+  fades away when its time runs out.
 - **A [shopkeeper](shops.md#theft):** it turns on you, and its shop stops trading.
 - **Anyone else who was not hostile** (a deer, a hermit): that one creature turns on you, for
   good. Others of its kind do not care.

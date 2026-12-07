@@ -11,7 +11,8 @@
 //!   befriended kind is theirs to fight from now on (`beast_friend.rs`);
 //! - one of a **town's folk** (its faction a town's, `data/towns/`'s `faction`) turns the town
 //!   ([`World::outrage_town`]): never forgiven, said once;
-//! - the player's own **ally** leaves their side (`Actors::set_ally`), said when seen;
+//! - the player's own **ally** leaves their side (`Actors::set_ally`), said when seen; a
+//!   summoned one keeps its time as `Actor::risen`, departing then and leaving nothing;
 //! - and any creature still not hostile to the player after all that (a deer, a hermit, the ally
 //!   just gone) turns on them alone: it joins the faction marked `struck` in `data/factions/`
 //!   (the outraged) as its `faction_override`, as a robbed shopkeeper or one who caught the
@@ -25,7 +26,7 @@
 use crate::content::Stance;
 use crate::lang::Msg;
 use crate::msg;
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, Ally, AllySource, World};
 
 impl World {
     /// The player attacked actor `target`, by any means (see the module docs). Its own messages
@@ -59,7 +60,18 @@ impl World {
         };
         if ally {
             let who = self.phrase_of(target);
-            self.state.actors.set_ally(target, None);
+            let was = self.state.actors.set_ally(target, None);
+            // A called one keeps its time: it departs then, and leaves nothing when it falls,
+            // as a risen one serving no one does (`Actor::risen`).
+            if let Some(Ally {
+                source: AllySource::Summoned { .. },
+                until: Some(until),
+                ..
+            }) = was
+                && let Some(actor) = self.state.actors.get_mut(&target)
+            {
+                actor.risen = Some(until);
+            }
             if self.perception.sees_actors_at(pos) {
                 self.news
                     .push(Msg::new(msg::allies::TURNS_ON_YOU).role("who", who));

@@ -250,7 +250,8 @@ with `provoked` takes its creature (`provoke_court`), a Beast-friend's befriende
   data `faction`) turns the town: `World::outrage_town` (`town_outrage.rs`), its message in
   `news`, said after the attack's own;
 - the player's ally (`Actor::master`) leaves their side (`Actors::set_ally(id, None)`),
-  `allies.turns_on_you` when seen;
+  `allies.turns_on_you` when seen; a summoned one keeps its `until` as `Actor::risen`, so it
+  still departs at its time and leaves nothing when it falls (`allies_lapse`, `leaves_nothing`);
 - any creature still not hostile to the player (`World::stance`) takes the `struck` faction
   (`data/factions/`, the outraged; `Factions::struck`) as its `faction_override`: the per-creature
   hostility a robbed keeper and a thief-catcher already have, so the AI, the perception
