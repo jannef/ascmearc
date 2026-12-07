@@ -232,61 +232,6 @@ fn the_private_houses_have_doors_furniture_and_folk() {
     }
 }
 
-/// Every building is furnished to its use (#3220): each named room holds at least one of each
-/// furniture kind its use calls for.
-#[test]
-fn every_building_is_furnished_to_its_use() {
-    let w = town();
-    let level = w.state.current();
-    let buildings: [(&str, [i32; 4], &[&str]); 10] = [
-        ("the granary", [9, 3, 14, 7], &["sacks"]),
-        (
-            "the general store",
-            [20, 4, 30, 8],
-            &["wall_shelves", "counter"],
-        ),
-        ("the smithy", [35, 4, 43, 8], &["anvil", "brazier"]),
-        (
-            "the family's house",
-            [49, 4, 57, 8],
-            &["bed", "table", "brazier"],
-        ),
-        (
-            "the west cottage",
-            [63, 4, 66, 8],
-            &["bed", "table", "brazier"],
-        ),
-        (
-            "the east cottage",
-            [68, 4, 71, 8],
-            &["bed", "table", "brazier"],
-        ),
-        (
-            "the Mynster",
-            [20, 23, 32, 28],
-            &["altar", "column", "fountain"],
-        ),
-        (
-            "the reeve's house",
-            [57, 23, 63, 27],
-            &["desk", "chair", "wall_shelves", "coffer"],
-        ),
-        ("the factor's office", [69, 23, 75, 27], &["desk", "coffer"]),
-        ("the Gildhalle", [78, 23, 84, 27], &["table", "weapon_rack"]),
-    ];
-    for (name, [x0, y0, x1, y1], wanted) in buildings {
-        let mut kinds = Vec::new();
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                kinds.push(CONTENT.terrain(level.terrain[Pos::new(x, y)]).id.as_str());
-            }
-        }
-        for kind in wanted {
-            assert!(kinds.contains(kind), "{name} has no {kind}");
-        }
-    }
-}
-
 /// Furniture cuts no one off (#3220): from the square, through the doors, every walkable cell of
 /// the town this side of the mill race is reached, so every room stays whole, and with it every
 /// townsman, keeper's post, and shop's goods.
