@@ -37,6 +37,24 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The surface's night's rest: forms of the ice's water scan (#3203), 2026-12-07
+
+- **Context:** the `walk` row's dusk-to-dawn rest took about 1,000 ms against its 500 ms budget.
+  A sampled profile (gdb, the rest repeated) put half of it in the chunk-by-chunk ice update
+  (`ice.rs`, 35 chunks, some 18,000 iced cells, a tick every 100 turns) and most of the rest in
+  creatures' looks round reading every actor in focus. Merged: the ice read and written per chunk
+  (its columns of the ice map, its own cells, only what changed), `WorldState::in_focus_near` for
+  the readers within a reach: 469 to 483 ms against main's 973 to 990 (the gate, 5 runs each).
+- **Tried and dropped:** picking the chunk's freezing water out first in the open-water scan,
+  through the `froze` set's `iter().any` per cell, in a boxed iterator (790 to 900 ms) and in a
+  plain collected one (730 to 830 ms), against 620 to 660 ms for the same work with the focus
+  test first. The same idea through a table indexed by terrain id was the fastest (about 560 ms
+  at that step) and is what was merged.
+- **Measured** on Linux, release, `bench-turns walk` with its rest repeated 12 times, main and
+  the branch alternately, 3 runs each; the first four rests' times quoted.
+- **Left:** loosening holds and the turn order still build the whole focus set every turn
+  (about 15 % of the rest), and creatures' own turns (`live`, sight's sky) the rest.
+
 ### Chunks inside the level grid (#3028, PR #3066), 2026-12-06
 
 - **Tried:** four ways to hold a chunked world-sized level next to every dense one, for the
