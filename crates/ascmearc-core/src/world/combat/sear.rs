@@ -77,10 +77,7 @@ impl World {
             return;
         }
         for burn in scorch::area(shares, wall, |p| level.is_opaque(content, p), seed) {
-            // Nothing chars a frozen chunk (`docs/design/continuous-world.md` §5.4).
-            if level.in_focus(burn.at) {
-                level.char(content, burn, colors, now);
-            }
+            level.char(content, burn, colors, now);
         }
     }
 
@@ -123,9 +120,7 @@ impl World {
         };
         let burns = scorch::burn_out(p, own, beside, amounts, seed);
         for burn in burns {
-            if level.in_focus(burn.at) {
-                level.char(content, burn, colors, when);
-            }
+            level.char(content, burn, colors, when);
         }
     }
 

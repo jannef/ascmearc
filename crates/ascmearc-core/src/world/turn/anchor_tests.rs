@@ -108,8 +108,9 @@ fn a_frozen_chunk_coming_into_focus_resumes_its_spawners_wait_where_it_froze() {
     let comes = Chunk::new(3, 1);
     let mut w = row_with(comes, "lytelscraef:1", cell(ANCHOR, CHUNK - 1 + MARGIN, 60));
     let wait = crate::time::Duration::seconds(30);
+    let at = w.state.time + wait;
     let record = (w.state.current_mut().chunks.get_mut(&comes)).expect("a made chunk");
-    record.spawner.as_mut().expect("a spawner").at = w.state.time + wait;
+    record.spawner.as_mut().expect("a spawner").at = at;
     w.freeze_chunk("world:0", comes);
     w.state.time += crate::time::Duration::hours(24);
     let thaw = w.state.time;

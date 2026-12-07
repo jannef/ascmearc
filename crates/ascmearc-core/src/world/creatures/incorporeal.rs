@@ -81,7 +81,8 @@ impl World {
         let Some(level) = self.state.levels.get(level) else {
             return p;
         };
-        let walkable = |q: Pos| level.is_walkable(&self.content, q);
+        // Never onto a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        let walkable = |q: Pos| level.in_focus(q) && level.is_walkable(&self.content, q);
         if walkable(p) {
             return p;
         }

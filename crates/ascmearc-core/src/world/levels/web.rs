@@ -95,7 +95,8 @@ impl World {
         by: Option<ActorId>,
         events: &mut Vec<Event>,
     ) -> bool {
-        if !self.holds_web(p) {
+        // None on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !self.state.current().in_focus(p) || !self.holds_web(p) {
             return false;
         }
         let content = self.content.clone();

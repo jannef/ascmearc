@@ -58,6 +58,12 @@ impl World {
     /// stays only on a closed door or a shut chest, a door's trap goes with the door (kicked in), and a secret
     /// door is gone with the wall it looked like.
     pub(in crate::world) fn set_terrain(&mut self, p: Pos, terrain: TerrainId) {
+        // A frozen chunk of a world is not changed (`docs/design/continuous-world.md` §5.4,
+        // `world/turn/freeze.rs`): a burst, a blast, a douse, a web, or a creature at the line
+        // leaves the frozen side as it was.
+        if !self.state.current().in_focus(p) {
+            return;
+        }
         let def = self.content.terrain(terrain);
         // A lock stays on a closed door or a shut chest.
         let (closed_door, door) = (def.is_closed_door() || def.is_shut_chest(), def.is_door());
@@ -582,8 +588,10 @@ impl World {
         allowed: impl Fn(Pos) -> bool,
     ) -> Option<Pos> {
         let level = &self.state.levels[level_id];
+        // Never a cell of a frozen chunk: what is put there by a rule is put in focus (§5.2).
         let free = |q: Pos| {
-            level.is_walkable(&self.content, q)
+            level.in_focus(q)
+                && level.is_walkable(&self.content, q)
                 && self.state.actor_at(level_id, q).is_none()
                 && allowed(q)
         };

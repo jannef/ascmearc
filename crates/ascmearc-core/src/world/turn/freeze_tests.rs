@@ -333,3 +333,33 @@ fn a_run_saved_with_a_frozen_chunk_goes_on_as_the_run_not_saved() {
     }
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
+
+/// The fixture anchored a chunk west, so [`FROZEN`] is out of focus and frozen; the cell on the
+/// edge of focus beside it, its western neighbour's.
+fn at_the_line() -> (World, Pos) {
+    let mut w = row();
+    w.state.current_mut().anchor = Some(Chunk::new(1, 1));
+    w.freeze_chunk("world:0", FROZEN);
+    (w, cell(ANCHOR, CHUNK - 1, 60))
+}
+
+#[test]
+fn a_bolt_stops_at_a_frozen_chunks_line() {
+    let (w, edge) = at_the_line();
+    let from = Pos::new(edge.x - 3, edge.y);
+    let path = w.bolt_line(from, Pos::new(edge.x + 5, edge.y), 10);
+    assert_eq!(path.last(), Some(&edge), "{path:?}");
+}
+
+#[test]
+fn a_fire_zone_at_the_focus_edge_leaves_the_frozen_side_as_it_was() {
+    let (mut w, edge) = at_the_line();
+    run(&mut w, &format!("zone:fire@{},{},3", edge.x, edge.y));
+    let level = w.state.current();
+    let inside = |p: &Pos| Chunk::of(*p) == FROZEN;
+    assert!(level.burning.keys().any(|p| !inside(p)), "it burns in focus");
+    assert!(!level.burning.keys().any(inside));
+    assert!(!level.catching.keys().any(inside));
+    assert!(!level.scorch.keys().any(inside));
+    assert!(!level.zones.iter().any(|z| z.cells.iter().any(inside)));
+}

@@ -434,7 +434,8 @@ impl World {
         let mut dummy = None;
         for cell in from.ray(at) {
             let level = self.state.current();
-            if cell.dist2(from) > reach {
+            // A frozen chunk of a world stops it, falling before it (§5.4).
+            if cell.dist2(from) > reach || !level.in_focus(cell) {
                 break;
             }
             if level.is_opaque(&content, cell) {

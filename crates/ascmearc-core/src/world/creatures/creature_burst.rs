@@ -209,7 +209,9 @@ impl World {
                     p.x + (p.x - center.x).signum(),
                     p.y + (p.y - center.y).signum(),
                 );
-                level.is_walkable(&content, to).then_some((p, to))
+                // Nothing is blown onto or off a frozen chunk of a world (§5.4).
+                let both = level.in_focus(p) && level.in_focus(to);
+                (both && level.is_walkable(&content, to)).then_some((p, to))
             })
             .collect();
         let lifted: Vec<(Pos, Vec<object::Stack>)> = (moves.iter())
