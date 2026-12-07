@@ -191,3 +191,46 @@ fn a_lent_rage_is_one_stage() {
     assert!(!w.hurt(player, max - 1, Harm::Starving(now), &mut Vec::new()));
     assert_eq!(raging_degree(&w), 1);
 }
+
+// The fury unbidden (the stages design §4.2, #3215): Kinbane's `rage_unbidden` makes a smaller
+// harm a big hit and the check against it harder.
+
+/// A berserker who holds Kinbane (`fury_hearted`), and its fury unbidden.
+fn kinbane() -> (World, crate::talent::RageUnbidden) {
+    let mut w = world("berserker");
+    w.player_mut().talents.take("fury_hearted", None);
+    let unbidden = (w
+        .state
+        .player()
+        .talent_mods(w.content())
+        .martial
+        .rage_unbidden)
+        .expect("Kinbane brings the fury unbidden");
+    (w, unbidden)
+}
+
+#[test]
+fn a_fifth_is_a_big_hit_for_the_unbidden() {
+    let (mut w, unbidden) = kinbane();
+    let max = w.state.player().max_hp(w.content());
+    let share = unbidden.big_share;
+    let damage = (max + share - 1) / share;
+    assert!(damage < big(&w), "less than the rules' big hit");
+    let (by, before) = (other(&w), draws(&w));
+    hurt(&mut w, damage, Harm::Actor(by));
+    assert_ne!(draws(&w), before, "the check is drawn");
+}
+
+#[test]
+fn the_unbidden_check_is_against_twenty() {
+    let (mut w, unbidden) = kinbane();
+    let player = w.state.player();
+    let will = player.check_modifier(w.content(), Stat::Willpower);
+    let label = format!("rage/provoked/{}", player.key);
+    let rules = w.content().rage_rules().expect("the file ships").difficulty;
+    // Failed by one against the harder check: made against the rules' own.
+    rig_check(&mut w, &label, will, rules + unbidden.difficulty, false);
+    let (by, damage) = (other(&w), big(&w));
+    hurt(&mut w, damage, Harm::Actor(by));
+    assert!(raging(&w));
+}

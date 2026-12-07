@@ -98,9 +98,7 @@ Some gifts change what happens to the others:
   gift (Wyrm's hunger over Hungering).
 - **Undoes**: if you hold the named gift, the meal takes that gift away and gives you nothing
   else (Withered over Oak-hearted). If you do not hold it, you get this gift as usual.
-- **Never with**: you cannot hold both. While you hold one, the other is never drawn. A gift can
-  also rule out a talent: [Fury-hearted](#talent-fury-hearted) is never drawn for anyone who has
-  [Rage](piety.md#talent-rage) already.
+- **Never with**: you cannot hold both. While you hold one, the other is never drawn.
 
 Every such link in the table:
 
@@ -120,7 +118,6 @@ Every such link in the table:
 | [Prehensile-tailed](#talent-prehensile-tail) | never with [Tailed](#talent-tailed) |
 | [Thick-blooded](#talent-thick-blooded) | never with [Paper-skinned](#talent-paper-skinned) or [Glass-boned](#talent-glass-boned) |
 | [Scaled](#talent-scaled) | never with [Paper-skinned](#talent-paper-skinned), [Glass-boned](#talent-glass-boned), or [Hollowed](#talent-hollowed) |
-| [Fury-hearted](#talent-fury-hearted) | never with the talent [Rage](piety.md#talent-rage) |
 
 [Hill-thewed](#talent-hill-thewed) has nothing that undoes it. A replacing gift you draw while
 holding neither lesser form is simply taken, and the lesser forms can still be drawn after it.
@@ -209,10 +206,14 @@ Some gifts change more than your numbers:
   everyone on the line toward it, as far as its length. Every breath leaves you
   [Drained](status-list.md#status-drained), and while you are you can use none of them, fire
   included.
-- **Rage.** [Fury-hearted](#talent-fury-hearted) gives you the berserker's
+- **Rage.** [Kinbane](#talent-fury-hearted) gives you the berserker's
   [Rage](rage.md), used from the abilities menu, listed under Profane: everything it brings comes
   with it, what you cannot do while raging and the rage a heavy blow can force on you included.
-  Holding it, you may pick the [rage talents](rage.md#the-rage-talents) as a berserker does.
+  Holding it, you may pick the [rage talents](rage.md#the-rage-talents) as a berserker does. If
+  you can rage already, it adds a [stage](rage.md#stages) to your rage instead.
+  It also brings **the fury unbidden**: a blow of a fifth of your hit points is enough to
+  [set you raging against your will](rage.md#when-rage-takes-you), not a third, and the check to
+  master it is 8 harder, against 20 instead of 12.
 - **The stare.** [Stone-eyed](#talent-stone-eyed) gives you the Basilisk's
   [Transfixing stare](horoscope.md#talent-transfixing-stare), used from the abilities menu. If
   your sign gave you one already, you keep one stare, the stronger.

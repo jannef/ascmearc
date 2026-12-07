@@ -85,7 +85,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior made Fury-hearted (#3000): Rage, which only the gift gives, under Profane.
+    // A warrior made Kinbane (#3000): Rage, which only the gift gives, under Profane.
     abilities_menu_fury_hearted: Case {
         name: "abilities-menu-fury-hearted",
         character: Some("human,male,warrior"),

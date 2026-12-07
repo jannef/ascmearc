@@ -1,10 +1,14 @@
 [[gift]]
 id = "fury_hearted"
-name = "Fury-hearted"
+name = "Kinbane"
 kind = "mixed"
 tier = "lesser"
 weight = 8
-description = "A fury lives in you now: you can fly into a rage, and a heavy blow may set it loose whether you will or no."
+description = "A fury that knows no kin lives in you now: you can fly into a rage, and one who rages already rages deeper; even a lesser blow may set it loose, and you can scarcely hold it back."
 line = "Something hot and red wakes behind your eyes."
-excludes = ["rage"]
-effects = [{ kind = "rage", resource = "rage", stages = 1 }]
+# The fury unbidden (the stages design §4.2, #3215): involuntary rage comes from a `big_share`th
+# of the maximum hit points (not the rules' share), and its check is `difficulty` harder.
+effects = [
+    { kind = "rage", resource = "rage", stages = 1 },
+    { kind = "rage_unbidden", big_share = 5, difficulty = 8 },
+]

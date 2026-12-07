@@ -227,12 +227,33 @@ fn excluded_gifts_are_out_of_the_pool_both_ways() {
 #[test]
 fn a_gift_excluding_a_held_talent_is_not_drawn() {
     let w = world("human,male,berserker");
+    let mut files = crate::content::ContentFiles::builtin();
+    files.insert(
+        "data/profane/test_calm.toml",
+        "[[gift]]\nid = \"test_calm\"\nname = \"Test calm\"\nkind = \"boon\"\n\
+         tier = \"lesser\"\nweight = 1\ndescription = \"Calm.\"\nline = \"Calm.\"\n\
+         excludes = [\"rage\"]\neffects = []\n",
+    );
+    let content = std::sync::Arc::new(crate::content::Content::load(&files).expect("valid"));
+    let w = World::from_state(content.clone(), w.state().clone()).expect("restores");
+    let calm = (content.profane())
+        .gift(gift(&w, "test_calm"))
+        .expect("a gift");
+    assert!(w.state.player().talents.has("rage"));
+    assert!(!w.may_take_gift(calm));
+}
+
+/// Kinbane (`fury_hearted`) adds a stage to a rage already held (the stages design §3.2), so it
+/// is drawn for one who rages.
+#[test]
+fn fury_hearted_is_drawn_for_one_who_rages() {
+    let w = world("human,male,berserker");
     let content = w.content.clone();
     let fury = (content.profane())
         .gift(gift(&w, "fury_hearted"))
         .expect("a gift");
     assert!(w.state.player().talents.has("rage"));
-    assert!(!w.may_take_gift(fury));
+    assert!(w.may_take_gift(fury));
 }
 
 #[test]

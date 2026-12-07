@@ -1000,7 +1000,7 @@ impl Ability {
 
     /// Where it comes from for `actor`: [`Ability::source`], but a sign's or a class's active
     /// that only a profane gift of theirs gives is [`Source::Profane`] (a talent of theirs that
-    /// gives it too keeps it its own: Hate-wyrm's heart's Fire breath, Fury-hearted's Rage), and
+    /// gives it too keeps it its own: Hate-wyrm's heart's Fire breath, Kinbane's Rage), and
     /// a class active picked as a talent, no class's table giving it (War cry, #2999), is
     /// [`Source::Talent`].
     pub fn source_for(self, actor: &Actor, content: &Content) -> Source {
@@ -1878,7 +1878,7 @@ mod tests {
     }
 
     /// A class active that only a profane gift gives is listed under Profane (the rage design
-    /// §6): a warrior made Fury-hearted.
+    /// §6): a warrior made Kinbane.
     #[test]
     fn rage_from_a_gift_lists_under_profane() {
         let content = crate::test_support::builtin();

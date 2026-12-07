@@ -326,7 +326,7 @@ pub(super) fn parse<'a>(
         });
     }
     // The relations, each naming another gift; `excludes` may name any talent (the rage design
-    // §6: Fury-hearted is never drawn for one who has Rage).
+    // §6: a gift may be kept from one who holds a talent).
     for (i, (file, spec)) in specs.iter().enumerate() {
         let err = |m: String| ContentError::new(file, format!("gift `{}`: {m}", spec.id));
         let resolve = |field: &str, ids: &[String]| -> Result<Vec<TalentId>, ContentError> {
@@ -606,7 +606,7 @@ mod tests {
         );
     }
 
-    /// The whole table (P6, #1629; the limbs, #1808; #1828; Fury-hearted, #3000): 51 drawn gifts,
+    /// The whole table (P6, #1629; the limbs, #1808; #1828; Kinbane, #3000): 51 drawn gifts,
     /// 18 lesser, 15 greater, 18 dire, every tier holding each kind, the excludes symmetric between
     /// gifts, and the signatures never drawn.
     #[test]

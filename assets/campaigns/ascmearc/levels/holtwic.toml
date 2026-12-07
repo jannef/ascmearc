@@ -37,15 +37,15 @@ map = '''
 .............WWWWWW.....*.............*.........**.WpppppWTFFTFFFTPTTFFP
 ...................................................WWWWWWW.TTTTFTPTFTPFF
 ...................,,,,,,,,,,,,,,2,,,,,,,,..................TTPFFFFTTFTT
-..""""""""""".b...............,............WW'WWW.fffffff.....FTTTTPTFTT
-..""""""""""".b.....WWW'WWW...,...WWW'WWW..WppppW.f,c,,,f...T.PFPTPFFFFT
-..""""""""""".b.....WpppppW...,...WpppppW..WppppW.f,,h,,f.TT.TTTFFFTFFTF
-..""""""""""".b.....WpppppW...,...WpppppW..WWWWWW.f,,,,kf.T..PFFTPPTTTFT
-..""""""""""".b.....WWWWWWW...,...WWWWWWW.........fffgfff.....PTFTFTFTTF
-..""""""""""".................,.D........................T.FFTTFFFTTFPTF
-..............b...............,.........................T.TFPTFFTTPTTTTT
-..............................@............................TPFTFFTTPFPTP
-..............................,..............................FTTTTFFTFFF
+..""""""""""".b...............,,...........WW'WWW.fffffff.....FTTTTPTFTT
+..""""""""""".b.....WWW'WWW...,,..WWW'WWW..WppppW.f,c,,,f...T.PFPTPFFFFT
+..""""""""""".b.....WpppppW...,,..WpppppW..WppppW.f,,h,,f.TT.TTTFFFTFFTF
+..""""""""""".b.....WpppppW...,,..WpppppW..WWWWWW.f,,,,kf.T..PFFTPPTTTFT
+..""""""""""".b.....WWWWWWW...,,..WWWWWWW.........fffgfff.....PTFTFTFTTF
+..""""""""""".................,,D........................T.FFTTFFFTTFPTF
+..............b...............,,........................T.TFPTFFTTPTTTTT
+..............................@,...........................TPFTFFTTPFPTP
+..............................,,.............................FTTTTFFTFFF
 '''
 
 [legend]

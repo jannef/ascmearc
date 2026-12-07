@@ -144,7 +144,11 @@ statuses; `everyone`, held from creation).
   (`data/rules/rage.toml`, `content/rage.rs`; optional: without it no hit provokes). Failed, the
   pool and Raging begin through `grant_resource_with_status`, free; made, the player is told
   `rage_mastered`. Either way its lines join `World::news`, said after the blow's own line. No check while `class_cooldown` says Rage is unavailable (Raging or
-  Exhausted). Tests: `world/classes/rage_tests.rs`.
+  Exhausted). **The fury unbidden** (the stages design §4.2, #3215): a `rage_unbidden` effect
+  (`MartialEffect::RageUnbidden { big_share, difficulty }`, summed in
+  `MartialMods::rage_unbidden`: the largest share, the difficulties added; Kinbane's, `big_share
+  = 5`, `difficulty = 8`) makes the big hit 1/`big_share` when that share is the larger, and adds
+  `difficulty` to the check's. Tests: `world/classes/rage_tests.rs`.
 - **The ascetic's tricks, on stamina** (the ki tricks design, #846; Ki removed, #3010: the pool
   is gone and each trick keeps its price, paid in stamina, so `lacking` is stamina's "you are
   short of breath"). Perfect self (60) and Inner calm (Finesse, 18) carry `resource_rate` on

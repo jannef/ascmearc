@@ -540,6 +540,14 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::Rage { stages: 0, .. }) => {
                 Err("`rage`: `stages` is at least 1".into())
             }
+            TalentEffect::Martial(MartialEffect::RageUnbidden {
+                big_share,
+                difficulty,
+            }) => (*big_share >= 1 && *difficulty >= 0)
+                .then_some(())
+                .ok_or_else(|| {
+                    "`rage_unbidden`: `big_share` is at least 1, `difficulty` at least 0".into()
+                }),
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
