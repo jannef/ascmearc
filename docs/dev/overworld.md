@@ -475,7 +475,13 @@ chunk index is empty and a move pays one test of that, and a dense level is neve
 Focus is the level's own (`LevelState::focus` around `LevelState::anchor`, `world/turn/focus.rs`);
 `LevelState::focus_bound` is it on a level with an anchor and `None` on a dense one, all of which
 is in focus. `Actors::in_focus` gives the ids of the chunks under that bound in id order (a dense
-level's own set, borrowed). The schedule (`World::turn_order` in
+level's own set, borrowed). On a chunked level the set is kept, not built per reader (#3267):
+`WorldState::keep_focus` makes it as each turn begins, after the anchor's rule (`anchor.rs`), and
+the same calls that move an actor between chunks in the index (`Actors::set_pos`, `set_level`,
+`insert`, `remove`, `retain`) move it in or out of the kept set (`world/turn/actors/kept.rs`). A
+reader is handed the kept set, borrowed, only when it asks for the same chunks it was made for, so
+a focus moved since (an arrival, a test that sets the anchor) is built afresh as before; the debug
+check after every action (`Actors::indexed`) compares it with one built from the actors. The schedule (`World::turn_order` in
 `world/turn/schedule.rs`: the player, then the creatures in focus by ascending id) and AI targeting
 (`world/creatures/ai.rs`: sight's hostiles, routes, clear shots) read it.
 

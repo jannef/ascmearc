@@ -127,7 +127,8 @@ branch on GitHub so the code can be found again.
 - **Measured** on Linux, release, `bench-turns walk` with its rest repeated 12 times, main and
   the branch alternately, 3 runs each; the first four rests' times quoted.
 - **Left:** loosening holds and the turn order still build the whole focus set every turn
-  (about 15 % of the rest), and creatures' own turns (`live`, sight's sky) the rest.
+  (about 15 % of the rest; since #3267 it is kept once a turn, `world/turn/actors/kept.rs`), and
+  creatures' own turns (`live`, sight's sky) the rest.
 
 ### Chunks inside the level grid (#3028, PR #3066), 2026-12-06
 

@@ -12,7 +12,8 @@
 //! - **A place** ([`LevelState::place_area`]): a cell's chunk, where its spawner draws a cell
 //!   (each chunk in focus spawns in itself, S4b).
 //! - **Who is in focus, and who is loaded** ([`WorldState::in_focus`], [`WorldState::loaded`]):
-//!   the actors that act, notice, or hear, and those that are seen or light (§6.1).
+//!   the actors that act, notice, or hear, and those that are seen or light (§6.1). Who is in
+//!   focus is kept from the start of each turn ([`WorldState::keep_focus`]), not built per reader.
 //!
 //! A dense level has no anchor: each bound is the whole level, so every rule there walks what it
 //! walked before. A world-sized level's anchor follows the player (`anchor.rs`, the design's
@@ -138,6 +139,14 @@ impl WorldState {
     pub(crate) fn in_focus(&self, level: &str) -> Cow<'_, BTreeSet<ActorId>> {
         let focus = self.levels.get(level).and_then(LevelState::focus_bound);
         self.actors.in_focus(level, focus)
+    }
+
+    /// Keeps the ids in level `level`'s focus for [`WorldState::in_focus`] to hand to every reader
+    /// while focus stays where it is (`actors.rs`'s `Actors::keep_focus`, #3267): as each turn
+    /// begins, after the anchor's rule (`anchor.rs`). A focus moved since is read afresh.
+    pub(crate) fn keep_focus(&mut self, level: &str) {
+        let focus = self.levels.get(level).and_then(LevelState::focus_bound);
+        self.actors.keep_focus(level, focus);
     }
 
     /// [`WorldState::in_focus`] for a reader that wants only those within `p` ± `reach`

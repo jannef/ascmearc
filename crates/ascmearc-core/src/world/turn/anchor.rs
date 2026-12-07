@@ -45,6 +45,8 @@ impl World {
         }
         self.commit_queued(&id);
         self.ask_ahead(&id, Chunk::of(at));
+        // Who is in focus, kept for the turn's readers (`focus.rs`).
+        self.state.keep_focus(&id);
     }
 
     /// An arrival on level `id` at cell `at` (stairs, a fall, a portal: `travel.rs`): on a
