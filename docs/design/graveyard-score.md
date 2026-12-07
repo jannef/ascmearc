@@ -1,7 +1,7 @@
 # Ascmearc — A score per character for the graveyard
 
-Design document (2026-12-07) for #2679, pending the owner's approval (merging this PR approves
-it). Written against `origin/main` at afad83a31. Nothing here is built.
+Design document (2026-12-07) for #2679, **approved by the owner** (2026-12-07, on #3231: "looks
+good to me."; §6 records the choices taken). Written against `origin/main` at afad83a31. Nothing here is built.
 
 The owner (2026-12-03): "generate a **score per character** and use it to rank the graveyard (and
 the departed / winners, #2678, #2665), instead of listing characters by experience."
@@ -167,7 +167,17 @@ score, and that it ranks the Graveyard screen); `docs/dev/saves.md` "The graveya
 
 One PR: the change is small and every part needs the others to be seen.
 
-## 6. Choices for the owner
+## 6. The owner's choices
+
+The owner approved the recommendations (2026-12-07, on #3231): "looks good to me."
+
+| Question | Decided |
+|---|---|
+| 1. Records written before the score | (a): shown as "—", ranked after every scored entry |
+| 2. The statues' order | (b): by time, as approved in #2678; the score ranks only the Graveyard screen |
+| 3. The cap on danger reached | (a): `danger_cap = 60` in `[score]` |
+
+The options as they were put:
 
 **1. Records written before the score.** They keep `level`, `xp`, and (the departed) the ending's
 id, but none of the other terms.
