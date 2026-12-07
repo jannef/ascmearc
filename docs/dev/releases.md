@@ -149,7 +149,8 @@ start names it, `crates/ascmearc/src/page.rs`).
 **Logs and crash reports** (desktop only): each run writes `ascmearc-<UTC>.log` (last 5 kept) in
 `<data dir>/ascmearc/logs` (macOS `~/Library/Application Support/ascmearc/logs`, Linux
 `~/.local/share/ascmearc/logs`, Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes
-`crash-<UTC>.txt` (version, OS, backtrace, last log lines; last 10 kept) next to them and prints
+`crash-<UTC>.txt` (version, OS, backtrace, last log lines; last 10 kept; a second one in the same
+second is `crash-<UTC>-2.txt`) next to them and prints
 its path. Every panic is also an error line in the log, with its message and its thread. A panic
 on a thread that catches its own and goes on (the surface's terrain worker, the music's helpers;
 #3232) is only that line. The sound's panics (the set-up thread's, the mixer's on the audio

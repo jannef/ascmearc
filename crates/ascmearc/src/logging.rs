@@ -228,9 +228,30 @@ mod desktop {
     }
 
     fn write_report(dir: &Path, report: &str) -> std::io::Result<PathBuf> {
-        let path = dir.join(format!("crash-{}.txt", timestamp()));
-        fs::write(&path, report)?;
-        Ok(path)
+        write_report_at(dir, &timestamp(), report)
+    }
+
+    /// `crash-<stamp>.txt`, or `crash-<stamp>-<n>.txt` when a report of that second exists:
+    /// a second panic never overwrites the first's report.
+    fn write_report_at(dir: &Path, stamp: &str, report: &str) -> std::io::Result<PathBuf> {
+        use std::io::{ErrorKind, Write};
+        for n in 1.. {
+            let name = match n {
+                1 => format!("crash-{stamp}.txt"),
+                n => format!("crash-{stamp}-{n}.txt"),
+            };
+            let path = dir.join(name);
+            match fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(mut file) => return file.write_all(report.as_bytes()).map(|()| path),
+                Err(err) if err.kind() == ErrorKind::AlreadyExists => {}
+                Err(err) => return Err(err),
+            }
+        }
+        unreachable!("a free name")
     }
 
     fn read_tail(path: &Path, lines: usize) -> String {
@@ -375,6 +396,20 @@ mod desktop {
                 .unwrap();
             assert!(fs::read_to_string(report).unwrap().contains("boom"));
             fs::remove_dir_all(&paths.dir).unwrap();
+        }
+
+        /// Two panics in the same second (two threads, or a survived one and then a crash)
+        /// keep two reports: the second never overwrites the first.
+        #[test]
+        fn two_reports_with_one_timestamp_are_both_kept() {
+            let dir = std::env::temp_dir().join(format!("ascmearc-twice-{}", std::process::id()));
+            fs::create_dir_all(&dir).unwrap();
+            let first = write_report_at(&dir, "20261207-120000", "first").unwrap();
+            let second = write_report_at(&dir, "20261207-120000", "second").unwrap();
+            assert_ne!(first, second);
+            assert_eq!(fs::read_to_string(first).unwrap(), "first");
+            assert_eq!(fs::read_to_string(second).unwrap(), "second");
+            fs::remove_dir_all(&dir).unwrap();
         }
 
         #[test]
