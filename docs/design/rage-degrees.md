@@ -31,9 +31,16 @@ game keeps them hidden; the wiki states them exactly.
 - Answers on the second draft (2026-12-07): the three Howl carrier talents, *"sure"*; the races,
   *"Dark rage of Howl takes all with fury and hatred in their hearths. Itäs very inclusive :)"*;
   the fury unbidden's numbers, *"sure"*; the name, *"sure, Kinbane sounds fine"*; the cap, *"i
-  guess the cap is 6"*; Mighty rage, *"sure"*. The upside is still open (Q4).
+  guess the cap is 6"*; Mighty rage, *"sure"*. The upside was answered last (Q4, below).
 - Also that day: *"get rid of battle scarred, brutal criticals, toughened, mighty thews"*. That is
   #2794's build, not this design.
+- On the upside (Q4), the last question: *"I think Trample sounds fun. Make sure to test how this
+  happens if they have the dungeons and dragons type cleave ability (free hit after a kill). I
+  think it might be fun that the character 'unpredictably' steps forward and kills more -
+  creating an unpredictable (but ofc deterministic) chain"*. Trample is chosen (§4.3), and §4.6
+  defines the chain with Cleave and Great cleave.
+- And a look: *"I want a small visual addition to the rage: each stage/step of rage should increase
+  the amounth of blood it splatters when hitting enemies"*. §2.1.
 
 ## 1. Summary
 
@@ -42,10 +49,10 @@ game keeps them hidden; the wiki states them exactly.
 | What a stage is | A degree of severity of the Raging status. Statuses already have degrees. Each stage adds Strength +2, Toughness +2 and Intelligence −2: today's Raging, counted once per stage. The refusals are the same at every stage. §2 |
 | Where stages come from | **The Howl: 4.** Rage itself when you are accepted into the faith, then one each at favoured, blessed and exalted. **Fury-hearted: 1**, and something special (§4). **Each unique that grants rage: 1** (Beornhama is the only one). The **berserker** starts in the Howl's faith and gets its Rage from there, not from a class row. §3 |
 | Stacking | All sources add up. The cap is Raging's `max`, set to 6, the sum of every source. §5 |
-| Fury-hearted's stage | Two banes: **blind fury**, so that while raging no action of yours spares a friend, a neutral or an ally (one predicate that every action guard reads), and **the fury unbidden**, so that involuntary rage comes from a fifth of your hit points and is mastered at 2d12 + Willpower against 20, not 12. An upside, from five candidates; recommended: **the fury's cleave**, a free blow at another creature beside you after every melee hit. Renamed **Kinbane** (the owner's choice). §4 |
+| Fury-hearted's stage | Two banes: **blind fury**, so that while raging no action of yours spares a friend, a neutral or an ally (one predicate that every action guard reads), and **the fury unbidden**, so that involuntary rage comes from a fifth of your hit points and is mastered at 2d12 + Willpower against 20, not 12. An upside, **trample** (the owner's choice): a melee kill or drive carries you into the cell it left, so a cleave strikes on from there and kills can chain. Renamed **Kinbane** (the owner's choice). §4 |
 | The rage talents | Six stay Might picks. **Mighty rage goes**, folded into the stages. §6 |
 | Involuntary rage, the frenzy | Neither changes. A forced rage comes at all your stages. §7 |
-| Machinery | Added: a `stages` number on the `rage` effect and on the Wakes power, and their sum; a class `faith` (start professed); gifts at acceptance; Fury-hearted's two banes (one predicate, one effect) and upside. Removed: `raise_percent` (Mighty rage's alone), Fury-hearted's `excludes`, the berserker's Rage row. |
+| Machinery | Added: a `stages` number on the `rage` effect and on the Wakes power, and their sum; a class `faith` (start professed); gifts at acceptance; Kinbane's two banes (one predicate, one effect) and its `trample` effect. Removed: `raise_percent` (Mighty rage's alone), Fury-hearted's `excludes`, the berserker's Rage row. |
 
 ## 2. What a stage is
 
@@ -80,6 +87,30 @@ penalty = { from = 1, strength = 2, toughness = 2, intelligence = -2, per_degree
 - **What it is not:** stages do not lengthen the pool, change what starting a rage costs, or
   worsen the exhaustion after it. Exhausted still follows at one degree. How long a rage lasts is
   a separate axis, and Battle trance buys it (§6).
+
+### 2.1 The look: more blood a stage
+
+The owner: *"each stage/step of rage should increase the amounth of blood it splatters when
+hitting enemies"*. **A raging attacker's melee hit spills more blood, a little more for each
+stage.**
+
+- **Where blood comes from today** (`blood.rs`, `world/combat/bleed.rs`, `rules/blood.toml`,
+  `docs/dev/blood.md`): a kill or a big hit leaves a stain, its amount from
+  `Wound::volume` (size, overkill, a critical, a missile), and its spray reaches farther the
+  more there is (`Wound::reach`). Lesser blows spill nothing. The client only draws the stains it
+  reads in the perception snapshot (`PerceptionView::blood`, `crates/ascmearc/src/ui/blood.rs`).
+- **The change, in data:** `rage_stage = 10` in `rules/blood.toml`: a melee blow by a raging
+  striker spills that many percent more for each stage of its Raging (the status's severity,
+  read in core where the stain is made), after the other factors. Six stages spill 60 % more, and
+  the spray reaches a cell farther once the volume crosses the next step. A blow that spills
+  nothing still spills nothing: rage deepens the blood, it does not make every scratch bleed.
+  10 % a stage keeps it subtle; the number is data.
+- **Visual only.** Stains are kept in core but **no rule reads them** (`blood.rs`), and where they
+  land comes from a hash of the blow, never the gameplay stream, so a bigger spill shifts no roll
+  and changes no outcome. It is the same for any raging striker, player or creature.
+- **Perception.** Nothing new is read by the client: the stage is applied in core when the stain
+  is made, and the client draws the stain it sees as it does today. The striker's stages never
+  reach the client through anything but the stains themselves.
 
 ## 3. Where stages come from
 
@@ -169,9 +200,9 @@ a berserker of any race may start in it, and no race exception is needed.
 aligned berserkers"*), and classes have no allowed alignments to bar it with: a class's
 `alignment` is only its part of the starting score (`classes/README.toml`), so nothing changes.
 
-## 4. Fury-hearted: blind fury, the fury unbidden, and an upside
+## 4. Kinbane: blind fury, the fury unbidden, and trample
 
-Fury-hearted's stage is a little special. It brings two banes and an upside of its own. They are
+Fury-hearted's stage (Kinbane, §4.5) is a little special. It brings two banes and an upside of its own, trample. They are
 effects of the gift alone, not part of every stage. §4.5 proposes a darker name. The id
 `fury_hearted` stays, because renaming it would touch its lines, tests and docs for nothing the
 player sees.
@@ -252,39 +283,41 @@ Fury-hearted gets an effect that moves both numbers, in data on the gift:
 So nearly every hard blow sets the holder raging, and with blind fury that rage turns on whoever
 stands near. Several holders' numbers would add up, but only one gift carries them.
 
-### 4.3 The upside: five candidates, weighed against the universal bane
+### 4.3 The upside: trample, chosen from five
 
-The owner: *"the cleave was more of an example ... we need to brainstorm that"*. Each candidate
-is a different kind of effect.
+**Chosen by the owner: D, Trample** (*"I think Trample sounds fun"*), as a chain with the cleave
+(§4.6). The five candidates, for the record. The owner: *"the cleave was more of an example ...
+we need to brainstorm that"*. Each candidate is a different kind of effect.
 
 | # | Upside, while raging | Kind | With the universal bane | Machinery |
 |---|---|---|---|---|
 | A | **The fury's cleave**: every melee blow that hits carries a free blow at another creature beside you, once per attack (a free blow brings no further cleave) | An extra blow | It takes the next creature clockwise, friend or foe. In a crowd it hits your companion as readily as the orc. The more you are surrounded, the more it pays and the more it costs | A `fury` trigger on the existing free blow (`World::cleave`'s target choice, on a hit, not only a kill) |
 | B | **Blood-fed**: a kill gives back a share of your maximum hit points | Sustain | A kill is a kill: a neutral or an ally cut down feeds you as well as a foe. The bane tempts you; it does not only punish | A new effect, a heal on `kill`; the share in data |
 | C | **Dread**: a melee blow that hits frightens its target unless it keeps its nerve (Frightened and the check, as War cry gives them) | Control | It mostly repeats the bane: War cry already frightens allies under it (guard 9). A frightened companion is out of the fight | The `war_cry` effect's status and check, on a hit |
-| D | **Trample**: when a creature you move into is knocked back or falls, you take its cell | Momentum | Every step into a crowd is already a blow (guard 1); trample carves a lane through friend and foe alike | A new rule in `player_moves` after the strike; a chance in data |
+| D | **Trample** (chosen): when a creature you strike in melee falls or is driven back, you take its cell, and a cleave strikes on from there (§4.6) | Momentum | Every step into a crowd is already a blow (guard 1); trample carves a lane through friend and foe alike | A step at the end of an attack (`after_attack`), the cleave's start turned to the step; a chance and a cap in data |
 | E | **Fed by any blood**: the rage pool builds from blood spilled beside you; a rage in a fight does not burn out | Duration | Friends' blood feeds it like foes'. A rage among townsfolk you are cutting down never ends on its own | A new `builds` event on the rage resource; its amount in data |
 
-**Recommendation: A, the fury's cleave.** With the bane universal, an upside should pay off in
-the same place the bane bites: in a crowd. A is the one that does: every hit is a second blow, and
-in the press that second blow is as likely to land on your companion. It is the least new
-machinery (the cleave's free blow, one trigger), and it overlaps no rage talent (Unstoppable
-keeps you standing, Blood frenzy speeds blows and feeds the pool, War cry frightens, Battle trance
-lengthens the rage). C now mostly repeats the bane, and E overlaps Battle trance and Blood
-frenzy. B is the strongest second: it makes the bane a temptation, not only a cost.
+The draft recommended A; the owner chose D. Trample pays off in the crowd where the bane bites,
+as A would have, and it does so with the cleave the character may already hold rather than a
+second cleave of its own. It overlaps no rage talent: Headlong makes steps cheaper, but a trample
+step costs nothing at all (§4.6).
 
-### 4.4 The gift's effects, with A
+### 4.4 The gift's effects
 
 ```toml
 effects = [
     { kind = "rage", resource = "rage", stages = 1 },
     { kind = "blind_fury", while = "raging" },
     { kind = "rage_unbidden", big_share = 5, difficulty = 8 },
-    { kind = "free_blow", trigger = "fury", while = "raging" },
+    { kind = "trample", while = "raging", chance = 75, steps = 4 },
 ]
 ```
 
-Its description says the downsides in words, never in numbers (the game is vague).
+- `chance`: percent, the chance of each trample step (§4.6, "the draw"). 1 to 100.
+- `steps`: the most trample steps one attack takes, its chain's cap. 1 to 10.
+
+Its description says the downsides and the trample in words, never in numbers (the game is
+vague): it tells that the fury carries you on into the gap a foe leaves.
 
 ### 4.5 A darker name: Kinbane
 
@@ -311,6 +344,126 @@ lexicon entries with their Kotus class. Each one is to be checked with
 own, rather than the anger. It reads as an old word, as the other gifts do. In Finnish *Sukusurma*
 ("the death of one's kin") carries the same weight. The other names are adjectives like most
 gifts. Kinbane is a noun, as Devourer's belly and Wyrm's hunger are.
+
+### 4.6 Trample and the chain
+
+The owner: *"Make sure to test how this happens if they have the dungeons and dragons type cleave
+ability (free hit after a kill). I think it might be fun that the character 'unpredictably' steps
+forward and kills more - creating an unpredictable (but ofc deterministic) chain"*.
+
+**The cleave that exists.** Cleave (`talents/cleave.toml`, a Might talent) and Great cleave
+(`talents/great_cleave.toml`, and the great weapons' style ability
+`weapon_abilities/great_cleave.toml`) turn on the free blow `World::cleave`
+(`world/combat/free_blow.rs`). When an attack kills its target, the striker strikes the next
+hostile beside it, clockwise from where the fallen stood, with what it wields; no draw. Cleave
+gives one such blow an attack; Great cleave gives another after every cleave that kills
+(`after_attack`'s loop, `Cue::Cleaved`). Cleave is not changed.
+
+**The rule.** While you rage and hold Kinbane, when a melee blow of yours **kills** the creature
+it struck (it falls), or **drives it back** (a knockback: Shield rush, Hip throw, Breaker's kick, a
+full-tilt blow), you may step into the cell it left. If you hold Cleave, its free blow is then
+chosen from your **new** cell, so a kill carries you forward into the next kill.
+
+**The order**, within one attack of yours:
+
+1. **The blows.** Your attack strikes its blows as today (`fight.rs`: the first, the second, grown
+   hands, natural attacks).
+2. **The fall.** The attack is over (`World::after_attack`). If its target is dead and stood
+   beside you, this is a **link**.
+3. **The step.** For a link, while the attack has trample steps left (`steps`): one draw against
+   `chance`; made, and the cell free (below), you step into the cell the fallen stood on.
+4. **The cleave's choice.** `World::cleave` chooses from where you now stand. Having stepped, it
+   starts **from the direction of your step** (onward) and turns clockwise, so the chain reads as
+   a charge through the press; not having stepped, it starts from where the fallen stood, as today.
+5. **The next blow.** The cleave strikes. If it kills, that is a link again: back to 3 for the
+   step, then the next cleave only as the cleave's own rule allows (step 4, `Cue::Cleaved`).
+6. **The drive.** A drive happens where it does today: a full-tilt blow's at the end of the
+   attack's free blows (`tilt_knock`), a knockback active's after its blow (`knock_back`). If it
+   moved its creature, you step into the cell it was driven from (3's draw and checks, a step of
+   the same cap). A drive kills nothing by itself, so no cleave follows it: **a drive ends the
+   chain**. (A slam that kills is a kill at the end of the drive, two or more cells off; you take
+   only the first cell, and no cleave comes of it.)
+
+**A cleave's kill tramples, and cleaves again only by the cleave's rule.** Every kill by your
+blow is a link, a cleave's too. But trample gives no free blow of its own: with **Cleave** the
+chain is at most two kills and two steps (the attack's kill, the step, the cleave's kill, the
+step); with **Great cleave** it goes on while the cleaves kill. **Without either**, a kill gives
+one step and nothing more: no chain.
+
+**What ends the chain** (whichever comes first):
+
+- **No kill.** The blow misses, or the creature lives (and is not driven).
+- **The draw.** The step's `chance` (75 %) fails: you stay where you stand, and the cleave, if
+  any, chooses from there as today. This is the owner's *"unpredictably"*: the same kills may
+  carry you through a line of foes or leave you in place.
+- **The cell.** The step is not taken into a cell that would stop a drive
+  (`World::drive_step`, `world/combat/weapon_active.rs`): someone in it, not walkable (a wall, a
+  closed door, a fixture), deep water, lava or open air (`TerrainDef::is_soft_stop`), or ice.
+  You are not moved if you are rooted or planted (`is_rooted`, `stands_fast`). **Traps:** a
+  trap **you know of** stops the step (`PerceptionView::known_traps`); a hidden trap does not,
+  so stopping never gives one away, and you spring it as any step onto it would. A step the
+  shopkeeper would turn back (`turned_back`, owing) is not taken.
+- **The cap.** At most `steps` (4) trample steps in one attack.
+- **No one to cleave.** No creature beside your new cell (with blind fury, no creature at all
+  beside it), or the cleave spent (Cleave's one, or a Great cleave blow that did not kill).
+- **You fall,** or the rage ends, or the run ends (`stands`).
+
+**It ends.** Every link of the chain is a kill, and every kill removes a creature, so a chain can
+never be longer than the creatures within reach of it. The `steps` cap bounds it below that.
+
+**The step itself** is a step onto a cell like any other (`world/levels/enter.rs`'s `Entry`),
+taken **unwillingly** (`willing = false`, as when a shopkeeper turns you back: no sidestepping a
+trap) and **at no price**: the attack's price paid for the whole of it, as it pays for the
+cleave's free blows. It makes a step's noise. Leaving the reach of a hostile opportunist draws its
+blow (`step_away`) and stepping up beside a gatekeeper draws theirs (`step_up`), as any step
+does: a chain into a crowd may cost you. If you fall to one, the chain ends there.
+
+**The bane mid-chain.** With blind fury, the cleave's choice (guard 6, §4.1) takes the next
+creature clockwise **whoever it is**: a companion, a neutral, a townsperson. Its kill is a link
+like any other, and you step into your companion's cell. Their faction's anger and the loss come
+from the world's own rules, as in §4.1. A step never swaps places with anyone: the cell must be
+empty.
+
+**Determinism.** One new draw: each step's `chance`, one draw per step on the run's keyed
+streams, `draw!(self, "fury/trample/{}", me.key)` (`rng.rs`). The cleave's choice has no draw (it
+turns clockwise from the step's direction). The kills come from the blows' own draws, as today.
+So the chain is unpredictable to the player and the same in every replay of the run.
+
+**Said and seen.** The step is an `ActorMoved` event, drawn as any step. One line, when you
+trample: *"You surge into the gap."* (en, in `assets/lang/`; fi in the same PR). The client reads
+the step from the snapshot as any move.
+
+**Where it is built.** `World::after_attack` (`free_blow.rs`) takes the step after the attack's
+kill and after each cleave's kill, before the next `second_blow`; `World::cleave` starts from the
+step's direction when the striker stands on the fallen's cell; `tilt_knock` and `knock_back` take
+the drive's step. The effect is `MartialEffect::Trample { chance, steps }` with `while =
+"raging"`, read like the other gift effects. The player only: Kinbane is a profane gift.
+
+**Tests**, one behaviour each, each world set up directly (foes placed in a line or ring, the
+talents given by `talent:`, the rage begun, the draws rigged where a chance is drawn), in
+`world/combat/trample_tests.rs`:
+
+- `a_kill_tramples_into_the_fallens_cell`: one kill, one step.
+- `the_chain_goes_through_three_foes_with_great_cleave`: three foes in a line ahead, Great cleave:
+  three kills, three steps, you stand where the third stood.
+- `with_cleave_the_chain_is_two_kills`: the same line, Cleave only: two kills, two steps, the
+  third foe untouched.
+- `without_a_cleave_a_kill_is_one_step`: the same line, no cleave: one kill, one step, no chain.
+- `the_cleave_after_a_trample_turns_from_the_step`: two foes beside the new cell; the one onward
+  is struck first.
+- `the_chain_ends_at_the_cap`: a line longer than `steps` with Great cleave: the steps stop at
+  the cap (the cleaves may still kill, but you step no farther).
+- `a_failed_draw_stays_put`: the chance rigged to fail: no step, the cleave chooses from where you
+  stand.
+- `a_blocked_cell_stops_the_step` (the fallen stood in deep water), and
+  `a_known_trap_stops_the_step` with `a_hidden_trap_is_stepped_on`.
+- `a_drive_tramples_and_ends_the_chain`: a full-tilt drive, one step, no cleave.
+- `blind_fury_chains_into_an_ally`: an ally beside the new cell is the cleave's next target, and
+  its death is a link.
+- `no_trample_when_calm` and `no_trample_without_kinbane`.
+- `the_chain_is_the_same_on_replay`: two worlds from one seed and the same actions end the chain
+  on the same cell with the same kills; and `replay --create` then `--verify` on a scenario with a
+  line of foes.
 
 ## 5. Stacking and the cap
 
@@ -352,58 +505,66 @@ The level-50 Might slot loses one pick. Nothing replaces it: agents add no talen
 
 ## 8. Build
 
-Two PRs, test first. Each test checks one behaviour and reaches its state by direct setup
-(`talent:`, `piety:N`, `profess:`, a world built in Rust).
+Five PRs, in this order, each test first: its tests are written red before the code. Each test
+checks one behaviour and reaches its state by direct setup (`talent:`, `piety:N`, `profess:`, a
+world built in Rust). Each PR updates the docs, wiki and lines its part touches (below).
 
-1. **Stages and their sources.**
-   - **Data:** Raging `max = 6` and `per_degree`; `stages = 1` on `talents/rage.toml`,
-     `profane/fury_hearted.toml` and Beornhama's power; Fury-hearted's `excludes` removed; the
-     three Howl talents and the four `gifts`; `"howl"` in every race's `faiths` (`races.toml`);
-     the berserker's `faith = "howl"` and its Rage row removed; `talents/mighty_rage.toml`
+1. **Stages** (§2, §2.1, §3.3, §6).
+   - **Data:** Raging `max = 6` and `per_degree`; `stages = 1` on `talents/rage.toml` and
+     Beornhama's power; `rage_stage = 10` in `rules/blood.toml`; `talents/mighty_rage.toml`
      removed.
    - **Code:** `MartialEffect::Rage { resource, stages }`, `MartialMods::rage_stages`, the Wakes
      power's `stages`, and `Actor::rage_stages` summing them; `grant_resource_with_status`
-     afflicts at `max(1, stages)`; `convert` and `World::begin` call `give_gifts`; the class
-     `faith` field; `raise_percent` removed (`talent/vigour.rs`, `content/talent.rs:554`,
+     afflicts at `max(1, stages)`; `Wound::volume` scales a raging striker's melee spill by its
+     Raging degree; `raise_percent` removed (`talent/vigour.rs`, `content/talent.rs:554`,
      `data/talents/README.toml`).
    - **Tests:** `world/classes/rage_tests.rs`: `one_stage_rages_at_one_degree`,
      `two_sources_rage_at_two_stages`, `beornhama_adds_a_stage_to_ones_own_rage`,
-     `a_lent_rage_is_one_stage`; `world/faith/gifts_tests.rs`:
-     `taking_up_the_howl_gives_rage`, `the_howls_favoured_gift_adds_a_stage`;
-     `world/character/character.rs` tests: `a_berserker_starts_in_the_howl_with_rage`;
-     `world/character/profane_tests.rs`: `fury_hearted_is_drawn_for_one_who_rages`. Mighty
-     rage's two tests in `world/classes/class_active_tests.rs` go with it.
-2. **The gift's banes and upside.** `World::may_strike` and `PerceptionView::may_strike`, and
-   guards 1 to 13 of §4.1 reading them; `blind_fury`; `rage_unbidden` read in
-   `World::rage_provoked`; the upside the owner chooses (with A, the `fury` free-blow trigger); the
-   new name, Kinbane (fi *Sukusurma*, `Suku|surma/10`), and description, en and fi. Tests, one behaviour each:
-   `blind_fury_strikes_a_neutral_it_walks_into`, `calm_it_swaps_places_with_an_ally`,
-   `blind_fury_bashes_an_ally`, `blind_fury_cleaves_an_ally`, `blind_fury_sweeps_an_ally`,
-   `blind_fury_war_cry_frightens_an_ally`, `blind_fury_ends_with_the_rage`; perception:
-   `blind_fury_offers_an_ally_beside` (`beside.rs`); `a_fifth_is_a_big_hit_for_the_unbidden`,
-   `the_unbidden_check_is_against_twenty` (`rage_tests.rs`, `rig_check`); with A,
-   `the_fury_cleaves_on_a_hit`, `the_fury_cleaves_once_per_attack`,
-   `the_fury_cleaves_nothing_when_calm`.
+     `a_lent_rage_is_one_stage`; `world/combat/blood_tests.rs`:
+     `a_raging_hit_spills_more_by_stage`, `a_calm_hit_spills_as_before`,
+     `rage_makes_no_scratch_bleed`. Mighty rage's two tests in
+     `world/classes/class_active_tests.rs` go with it.
+2. **The Howl's gifts and the berserker's faith** (§3.1, §3.4).
+   - **Data:** the three Howl talents and the four `gifts`; `"howl"` in every race's `faiths`
+     (`races.toml`); the berserker's `faith = "howl"` and its Rage row removed.
+   - **Code:** `convert` and `World::begin` call `give_gifts`; the class `faith` field.
+   - **Tests:** `world/faith/gifts_tests.rs`: `taking_up_the_howl_gives_rage`,
+     `the_howls_favoured_gift_adds_a_stage`, `the_howl_takes_an_elf`; `world/character/character.rs`
+     tests: `a_berserker_starts_in_the_howl_with_rage`.
+3. **Kinbane: the gift's stage, the fury unbidden and the name** (§3.2, §4.2, §4.5).
+   - **Data:** `profane/fury_hearted.toml`: `excludes` removed, `stages = 1`, `rage_unbidden`,
+     the name Kinbane and its description (fi *Sukusurma*, `Suku|surma/10`).
+   - **Code:** `rage_unbidden` read in `World::rage_provoked`.
+   - **Tests:** `world/character/profane_tests.rs`: `fury_hearted_is_drawn_for_one_who_rages`;
+     `rage_tests.rs` (`rig_check`): `a_fifth_is_a_big_hit_for_the_unbidden`,
+     `the_unbidden_check_is_against_twenty`.
+4. **Blind fury** (§4.1).
+   - **Code:** `World::may_strike` and `PerceptionView::may_strike`, guards 1 to 13 reading them;
+     `blind_fury` on the gift.
+   - **Tests:** `blind_fury_strikes_a_neutral_it_walks_into`, `calm_it_swaps_places_with_an_ally`,
+     `blind_fury_bashes_an_ally`, `blind_fury_cleaves_an_ally`, `blind_fury_sweeps_an_ally`,
+     `blind_fury_war_cry_frightens_an_ally`, `blind_fury_ends_with_the_rage`; perception:
+     `blind_fury_offers_an_ally_beside` (`beside.rs`).
+5. **Trample and the chain** (§4.4, §4.6).
+   - **Data:** the `trample` effect on the gift; its line.
+   - **Code:** `MartialEffect::Trample`; the step in `after_attack`, `tilt_knock` and
+     `knock_back`; `World::cleave`'s start from the step.
+   - **Tests:** §4.6's list, `world/combat/trample_tests.rs`, and a replay check.
 
-Docs and wiki in the same PRs: `docs/dev/resources.md` "Rage", `docs/dev/faith.md` (at creation,
-gifts), `docs/dev/profane-gifts.md`, `docs/dev/progression.md` (the hooks table, the Might list),
+Docs and wiki, each in the PR that changes its fact: `docs/dev/resources.md` "Rage",
+`docs/dev/blood.md` (1), `docs/dev/faith.md` (at creation, gifts; 2), `docs/dev/profane-gifts.md`
+(3, 5), `docs/dev/combat.md` (the predicate, 4; trample and the cleave, 5),
+`docs/dev/progression.md` (the hooks table, the Might list),
 `docs/dev/character-creation.md`; `spec/12-character.md` (faith at creation, Rage);
 `wiki/src/rage.md` (a "Stages" section with a tested `> **Example:**` box: a berserker at
-blessed rages at 3 stages, Strength +6), `wiki/src/profane-gifts.md`, the faith and class pages,
-and the generated tables. Lines: the three Howl talents and Fury-hearted's new description, en
+blessed rages at 3 stages, Strength +6), `wiki/src/profane-gifts.md` (Kinbane, and
+trample with the cleave), the faith and class pages, and the generated tables. Lines: the three Howl talents and Fury-hearted's new description, en
 in data, fi in `fi/data/talent.toml`, `fi/lexicon/talent.toml` and `fi/data/profane.toml`;
 Mighty rage's lines removed. Saves are pinned to the version, so there is nothing to carry.
 
 ## 9. Questions for the owner
 
-**Open:**
-
-4. **The gift's upside** (§4.3): the fury's cleave, Blood-fed, Dread, Trample, or Fed by any
-   blood?
-   **Recommendation: A, the fury's cleave**: it pays off in the crowd where the universal bane
-   bites hardest, it is the least machinery, and it overlaps no rage talent.
-
-**Answered** by the owner, 2026-12-07:
+**All answered** by the owner, 2026-12-07:
 
 1. **The Howl's three carrier talents** (§3.1): *"sure"*. They are approved.
 2. **The races** (§3.1, §3.4): *"Dark rage of Howl takes all with fury and hatred in their hearths.
@@ -412,9 +573,16 @@ Mighty rage's lines removed. Saves are pinned to the version, so there is nothin
 3. **A good-aligned berserker; leaving the Howl**: *"fuck good aligned berserkers"* (no rule;
    classes have no allowed alignments to bar it, §3.4), and *"I don't think leaving or shunned by
    Howl changes anything. the rage remains."* (§3.1).
+4. **The gift's upside** (§4.3): *"I think Trample sounds fun. Make sure to test how this happens
+   if they have the dungeons and dragons type cleave ability (free hit after a kill). I think it
+   might be fun that the character 'unpredictably' steps forward and kills more - creating an
+   unpredictable (but ofc deterministic) chain"*. Trample, as a chain with the cleave (§4.6).
 5. **The fury unbidden's numbers** (§4.2): *"sure"*. A fifth of your hit points, and difficulty +8.
 6. **The name** (§4.5): *"sure, Kinbane sounds fine"*. Kinbane, *Sukusurma*; the id stays
    `fury_hearted`.
 7. **The cap** (§5): *"i guess the cap is 6"*. Raging's `max` is 6.
 8. **Mighty rage** (§6): *"sure"*. It goes, with its larger pool, its shorter exhaustion and
    `raise_percent`.
+
+Added by the owner the same day: more blood a stage (§2.1), *"each stage/step of rage should
+increase the amounth of blood it splatters when hitting enemies"*.
