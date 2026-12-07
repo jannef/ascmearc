@@ -28,6 +28,10 @@ game keeps them hidden; the wiki states them exactly.
 - Later the same day: *"the friend-or-foe bane needs to be universal. all actions for the
   character lose any 'trigger guards'"*; *"let's give it an additional bane: it should make way
   harder to resist the involuntary rage."*; *"the name should also be much darker"*.
+- Answers on the second draft (2026-12-07): the three Howl carrier talents, *"sure"*; the races,
+  *"Dark rage of Howl takes all with fury and hatred in their hearths. Itäs very inclusive :)"*;
+  the fury unbidden's numbers, *"sure"*; the name, *"sure, Kinbane sounds fine"*; the cap, *"i
+  guess the cap is 6"*; Mighty rage, *"sure"*. The upside is still open (Q4).
 - Also that day: *"get rid of battle scarred, brutal criticals, toughened, mighty thews"*. That is
   #2794's build, not this design.
 
@@ -38,7 +42,7 @@ game keeps them hidden; the wiki states them exactly.
 | What a stage is | A degree of severity of the Raging status. Statuses already have degrees. Each stage adds Strength +2, Toughness +2 and Intelligence −2: today's Raging, counted once per stage. The refusals are the same at every stage. §2 |
 | Where stages come from | **The Howl: 4.** Rage itself when you are accepted into the faith, then one each at favoured, blessed and exalted. **Fury-hearted: 1**, and something special (§4). **Each unique that grants rage: 1** (Beornhama is the only one). The **berserker** starts in the Howl's faith and gets its Rage from there, not from a class row. §3 |
 | Stacking | All sources add up. The cap is Raging's `max`, set to 6, the sum of every source. §5 |
-| Fury-hearted's stage | Two banes: **blind fury**, so that while raging no action of yours spares a friend, a neutral or an ally (one predicate that every action guard reads), and **the fury unbidden**, so that involuntary rage comes from a fifth of your hit points and is mastered at 2d12 + Willpower against 20, not 12. An upside, from five candidates; recommended: **the fury's cleave**, a free blow at another creature beside you after every melee hit. A darker name; recommended: **Kinbane**. §4 |
+| Fury-hearted's stage | Two banes: **blind fury**, so that while raging no action of yours spares a friend, a neutral or an ally (one predicate that every action guard reads), and **the fury unbidden**, so that involuntary rage comes from a fifth of your hit points and is mastered at 2d12 + Willpower against 20, not 12. An upside, from five candidates; recommended: **the fury's cleave**, a free blow at another creature beside you after every melee hit. Renamed **Kinbane** (the owner's choice). §4 |
 | The rage talents | Six stay Might picks. **Mighty rage goes**, folded into the stages. §6 |
 | Involuntary rage, the frenzy | Neither changes. A forced rage comes at all your stages. §7 |
 | Machinery | Added: a `stages` number on the `rage` effect and on the Wakes power, and their sum; a class `faith` (start professed); gifts at acceptance; Fury-hearted's two banes (one predicate, one effect) and upside. Removed: `raise_percent` (Mighty rage's alone), Fury-hearted's `excludes`, the berserker's Rage row. |
@@ -107,12 +111,20 @@ gifts = [
 - **Favoured, blessed, exalted: three more.** A gift must name a `granted` talent
   (`Content::check_gifts`), and `give_gifts` skips a talent already held (`gifts.rs:35`). So these
   must be **three different talents**, each a granted class-tree talent with one effect,
-  `{ kind = "rage", resource = "rage", stages = 1 }`, and no `side`. The names are placeholders.
-  These are new talent files, so Q1 asks you.
+  `{ kind = "rage", resource = "rage", stages = 1 }`, and no `side`. The owner approved the three
+  new talent files (*"sure"*). Their ids and names are placeholders, for the build or #378's register
+  to settle.
 - **Kept**: a stage once given is never taken back, as no god's gift is (`spec/12-character.md`).
   A fall to shunned, or leaving the Howl by heresy, changes nothing: *"the rage remains"* (the
   owner). The stages not yet given are what leaving costs.
-- The Howl is open to half-orcs, goblins and kobolds (`races.toml:335,373,441`). Its kill piety
+- **The Howl is open to every race.** The owner: *"Dark rage of Howl takes all with fury and hatred
+  in their hearths. Itäs very inclusive :)"*. Today only half-orcs, goblins and kobolds list it
+  (`races.toml:335,373,441`). A faith is open to a race through the race's own `faiths` list
+  (`Content::faiths_open`, `content/faith.rs:494`), so this is a data change: `"howl"` joins the
+  `faiths` of each of the other ten races (elf, half-elf, human, dwarf, halfling, gnome, drow,
+  lizardfolk, duergar, ratfolk), and the race gets the field where it has none. No code changes,
+  and no "open to all" switch is added. Those lists also say which churches take in a heretic
+  of the race, so the Howl takes in heretics of any race too. Its kill piety
   `while = { raging = 1 }` (`070-howl.toml:20`) is the worth of a kill, not a stage. It does not
   change.
 
@@ -150,7 +162,8 @@ faith but gives no gifts and is dev only.
 the character profess that faith at piety 0 and calls `give_gifts` (so Rage comes from the
 `heard` gift). The faith is then theirs as if taken up at an altar. The rule in
 `spec/12-character.md` and `docs/dev/faith.md` "At creation" changes with it ("No class decides
-faith" becomes "only a class's starting faith"). Q2 asks how this meets the race rule.
+faith" becomes "only a class's starting faith"). Since the Howl is open to every race (§3.1),
+a berserker of any race may start in it, and no race exception is needed.
 
 **Alignment:** no rule. A good-aligned berserker is not designed for (the owner: *"fuck good
 aligned berserkers"*), and classes have no allowed alignments to bar it with: a class's
@@ -273,7 +286,13 @@ effects = [
 
 Its description says the downsides in words, never in numbers (the game is vague).
 
-### 4.5 A darker name
+### 4.5 A darker name: Kinbane
+
+**Chosen by the owner: Kinbane** (*"sure, Kinbane sounds fine"*). The id `fury_hearted` stays.
+Finnish: *Sukusurma*, lexicon `Suku|surma/10`. *Surma* is Kotus class 10, the class the lexicon
+already gives it in the bane affixes (`fi/lexicon/affix.toml`, `pedon|surma/10`), so it bends
+*Sukusurman*, *Sukusurmaa*. Confirm with `cargo xtask lang --forms fi` before stamping. The
+candidates, for the record:
 
 The owner: *"the name should also be much darker"*. The profane gifts are compound epithets in an
 old register (Craven-hearted, Fell-minded, Wyrm-blooded, Midden-gut). Finnish forms are given as
@@ -282,13 +301,13 @@ lexicon entries with their Kotus class. Each one is to be checked with
 
 | Name | Says | Finnish (lexicon) |
 |---|---|---|
-| **Kinbane** | The slayer of one's own kin (Old English *bana*, slayer): the blind fury, named | *Sukusurma* (`Suku|surma/9`) |
+| **Kinbane** | The slayer of one's own kin (Old English *bana*, slayer): the blind fury, named | *Sukusurma* (`Suku|surma/10`) |
 | Murder-hearted | A heart for killing, not for war | *Murhasydäminen* (`Murha|sydäminen/38`) |
 | Blood-blind | Blind with blood to friend and foe | *Verisokea* (`Veri|sokea/15`) |
 | Gore-hearted | A heart that runs with gore | *Hurmesydäminen* (`Hurme|sydäminen/38`; *hurme*, old poetic blood) |
 | Red-mawed | A mouth red from what it tore | *Punakitainen* (`Puna|kitainen/38`) |
 
-**Recommendation: Kinbane.** It is the darkest, because it names the bane itself, turning on your
+**Recommended, and chosen: Kinbane.** It is the darkest, because it names the bane itself, turning on your
 own, rather than the anger. It reads as an old word, as the other gifts do. In Finnish *Sukusurma*
 ("the death of one's kin") carries the same weight. The other names are adjectives like most
 gifts. Kinbane is a noun, as Devourer's belly and Wyrm's hunger are.
@@ -297,7 +316,7 @@ gifts. Kinbane is a noun, as Devourer's belly and Wyrm's hunger are.
 
 - **Sources add up**: the Howl's four, Fury-hearted's one, Beornhama's one while worn.
 - **The cap is Raging's `max`**, which `afflict` already clamps to. Set it to **6, the sum of
-  every source**, so no source is dead weight. A later source raises `max` in the same change
+  every source**, so no source is dead weight. The owner: *"i guess the cap is 6"*. A later source raises `max` in the same change
   (Q7).
 - Who reaches how many: anyone of the Howl, the berserker too, 1 when accepted and 4 at exalted.
   With Fury-hearted 5, with Beornhama 6. One outside the Howl can have Fury-hearted's 1 and
@@ -339,8 +358,9 @@ Two PRs, test first. Each test checks one behaviour and reaches its state by dir
 1. **Stages and their sources.**
    - **Data:** Raging `max = 6` and `per_degree`; `stages = 1` on `talents/rage.toml`,
      `profane/fury_hearted.toml` and Beornhama's power; Fury-hearted's `excludes` removed; the
-     three Howl talents and the four `gifts`; the berserker's `faith = "howl"` and its Rage row
-     removed; `talents/mighty_rage.toml` removed.
+     three Howl talents and the four `gifts`; `"howl"` in every race's `faiths` (`races.toml`);
+     the berserker's `faith = "howl"` and its Rage row removed; `talents/mighty_rage.toml`
+     removed.
    - **Code:** `MartialEffect::Rage { resource, stages }`, `MartialMods::rage_stages`, the Wakes
      power's `stages`, and `Actor::rage_stages` summing them; `grant_resource_with_status`
      afflicts at `max(1, stages)`; `convert` and `World::begin` call `give_gifts`; the class
@@ -356,7 +376,7 @@ Two PRs, test first. Each test checks one behaviour and reaches its state by dir
 2. **The gift's banes and upside.** `World::may_strike` and `PerceptionView::may_strike`, and
    guards 1 to 13 of §4.1 reading them; `blind_fury`; `rage_unbidden` read in
    `World::rage_provoked`; the upside the owner chooses (with A, the `fury` free-blow trigger); the
-   new name and description, en and fi. Tests, one behaviour each:
+   new name, Kinbane (fi *Sukusurma*, `Suku|surma/10`), and description, en and fi. Tests, one behaviour each:
    `blind_fury_strikes_a_neutral_it_walks_into`, `calm_it_swaps_places_with_an_ally`,
    `blind_fury_bashes_an_ally`, `blind_fury_cleaves_an_ally`, `blind_fury_sweeps_an_ally`,
    `blind_fury_war_cry_frightens_an_ally`, `blind_fury_ends_with_the_rage`; perception:
@@ -376,40 +396,25 @@ Mighty rage's lines removed. Saves are pinned to the version, so there is nothin
 
 ## 9. Questions for the owner
 
-1. **The Howl's favoured, blessed and exalted gifts are three new granted talents.** A gift names
-   a talent, and a talent already held is skipped, so three stages from one god need three
-   talents. They are never picks: each one is a stage and nothing else.
-   **Recommendation: approve the three** (placeholder ids `howl_kindled`, `howl_fed` and
-   `howl_ridden`; you or #378's register settle the names).
+**Open:**
 
-2. **A berserker of a race the Howl is not open to** (a human, an elf, a dwarf ...). The Howl is
-   open only to half-orcs, goblins and kobolds.
-   **Recommendation: the class's faith counts as open to the berserker, of any race.** The
-   berserker is raised in the Howl, whatever its blood, and #2927 ruled that no faith closes a
-   class to a race. The alternatives are to refuse the berserker to those races, or to start them
-   faithless with no Rage until they find a way in. The second leaves a berserker with no rage.
-
-3. **A good-aligned berserker; leaving the Howl.** **Answered** by the owner, 2026-12-07: *"fuck
-   good aligned berserkers"* (no rule; classes have no allowed alignments to bar it, §3.4), and
-   *"I don't think leaving or shunned by Howl changes anything. the rage remains."* (§3.1).
-
-4. **Fury-hearted's upside** (§4.3): the fury's cleave, Blood-fed, Dread, Trample, or Fed by any
+4. **The gift's upside** (§4.3): the fury's cleave, Blood-fed, Dread, Trample, or Fed by any
    blood?
    **Recommendation: A, the fury's cleave**: it pays off in the crowd where the universal bane
    bites hardest, it is the least machinery, and it overlaps no rage talent.
 
-5. **The fury unbidden's numbers** (§4.2): a fifth of your hit points, and difficulty +8 (mastered
-   10 % of the time at Willpower modifier 0, against 62 % today)?
-   **Recommendation: yes.** "Way harder" is a big shift, and both numbers are data on the gift.
+**Answered** by the owner, 2026-12-07:
 
-6. **The darker name** (§4.5): Kinbane, Murder-hearted, Blood-blind, Gore-hearted or Red-mawed?
-   **Recommendation: Kinbane** (*Sukusurma*), keeping the id `fury_hearted`.
-
-7. **A cap below the sum of the sources?**
-   **Recommendation: no.** Raging's `max` is 6, the sum, so every source counts. A lower cap
-   would make the last source taken give nothing.
-
-8. **Mighty rage goes, its larger pool and shorter exhaustion too.**
-   **Recommendation: yes** (§6). Doubling the raise is what a stage now is, and multiplying stages
-   runs away. The alternative is a Mighty rage at 50 with only its two smaller parts: a weaker
-   talent whose name no longer fits.
+1. **The Howl's three carrier talents** (§3.1): *"sure"*. They are approved.
+2. **The races** (§3.1, §3.4): *"Dark rage of Howl takes all with fury and hatred in their hearths.
+   Itäs very inclusive :)"*. The Howl is open to every race, so the berserker needs no race
+   exception.
+3. **A good-aligned berserker; leaving the Howl**: *"fuck good aligned berserkers"* (no rule;
+   classes have no allowed alignments to bar it, §3.4), and *"I don't think leaving or shunned by
+   Howl changes anything. the rage remains."* (§3.1).
+5. **The fury unbidden's numbers** (§4.2): *"sure"*. A fifth of your hit points, and difficulty +8.
+6. **The name** (§4.5): *"sure, Kinbane sounds fine"*. Kinbane, *Sukusurma*; the id stays
+   `fury_hearted`.
+7. **The cap** (§5): *"i guess the cap is 6"*. Raging's `max` is 6.
+8. **Mighty rage** (§6): *"sure"*. It goes, with its larger pool, its shorter exhaustion and
+   `raise_percent`.
