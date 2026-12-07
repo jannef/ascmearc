@@ -677,7 +677,13 @@ and as the chunk thaws each burnable cell beside fire across its lines starts it
 (`World::fire_across`); a fire, a burning object, a zone, a rising, or rotting food there waits
 (`fires_burn` never sees its events, `burn_out`, `zones_fade`, `rise_tick`, `rot_away`); a burst,
 a cone (a breath), a blast, a zone laid, char, and ice's frost and shock touch only cells in
-focus. The spawner keeps one rule: its wait is shifted as its chunk thaws, and an arrival puts
+focus. The guards sit at the writers every rule goes through: `LevelState::stain` and
+`LevelState::char`, `World::set_terrain`, `World::free_cell_within`, `World::lands_on`,
+`World::flash`, `World::ruin_items`, `World::lay_web`, and a spell type's fire cell; a missile
+falls, and a bolt or a ray stops, at a frozen chunk's line as at a wall, and a rule's choice of
+cell (a summon's, a trap's, an escort's) skips frozen cells. A creature stepping in is O12's
+(§7.3); a write beside the player needs no guard, for the player stands 100 cells or more from
+the edge of focus. The spawner keeps one rule: its wait is shifted as its chunk thaws, and an arrival puts
 off only a dense level's (`World::arrive_spawner`). Dense levels and the levels outside the world
 keep today's rule: what came due while the player was away happens on their return. The freeze
 and the thaw run on the anchor's move, an arrival, a departure, and a square made in the ring,

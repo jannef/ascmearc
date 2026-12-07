@@ -180,9 +180,9 @@ fn a_run_saved_with_chunks_stored_goes_on_as_the_run_not_saved() {
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
-/// The walk settled, a rat's corpse and its rising due in a second at a cell of a made chunk
-/// two west of the anchor, then the anchor moved a chunk east, so that chunk is stored, and five
-/// seconds waited there.
+/// The walk settled, a rat's corpse and its rising due by its chunk's clock at a cell of a made
+/// chunk two west of the anchor (in the ring, frozen), then the anchor moved a chunk east, so
+/// that chunk is stored, and five turns waited there.
 fn rising_stored() -> (World, Chunk, Pos) {
     let mut w = walk(true);
     let home = anchor(&w);
@@ -195,9 +195,11 @@ fn rising_stored() -> (World, Chunk, Pos) {
     let corpse = w.content().corpse_of(rat).expect("a corpse");
     let now = w.state.time;
     let level = w.state.current_mut();
+    // The ring is frozen (`world/turn/freeze.rs`): its clock stands at the moment it froze.
+    let frozen = level.chunks[&west].frozen_at.expect("the ring is frozen");
     level.set_pile(at, vec![crate::object::Stack::corpse(corpse, now)]);
     level.risings.push(crate::world::Rising {
-        at: now + crate::time::Duration::seconds(1),
+        at: frozen,
         pos: at,
         from: rat,
         into: rat,

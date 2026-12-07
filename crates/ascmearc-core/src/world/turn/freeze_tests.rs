@@ -324,6 +324,8 @@ fn a_run_saved_with_a_frozen_chunk_goes_on_as_the_run_not_saved() {
     fill(&mut w);
     w.freeze_chunk("world:0", FROZEN);
     w.state.time += DAY;
+    // The fixture, made by hand, has not looked yet; a load looks (and remembers what it sees).
+    w.look_again();
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
