@@ -225,3 +225,17 @@ fn a_run_saved_while_its_square_is_stored_goes_on_as_the_run_not_saved() {
     let again = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(again.state_hash(), w.state_hash());
 }
+
+#[test]
+fn a_square_kept_loaded_has_the_ice_it_would_get_loaded_again() {
+    // The curve a square loaded gets (`ice_curve.rs`) and the ticking a loaded square has
+    // (`advance_ice`) agree: a pond kept loaded through sixty days of frost, and the same pond
+    // stored at once and loaded again then.
+    let mut w = walk();
+    let home = anchor(&w);
+    water(&mut w, &pond(home));
+    run(&mut w, WINTER);
+    let kept: Vec<u32> = pond(home).iter().map(|&p| um(&w, p)).collect();
+    assert!(kept.iter().all(|&um| um > 0), "{kept:?}");
+    assert_eq!(kept, pond_loaded_after("", WINTER));
+}
