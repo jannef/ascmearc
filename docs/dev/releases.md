@@ -150,7 +150,8 @@ start names it, `crates/ascmearc/src/page.rs`).
 `<data dir>/ascmearc/logs` (macOS `~/Library/Application Support/ascmearc/logs`, Linux
 `~/.local/share/ascmearc/logs`, Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes
 `crash-<UTC>.txt` (version, OS, backtrace, last log lines; last 10 kept) next to them and prints
-its path. `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc` triggers a deliberate panic to test this.
+its path; a panic on a thread that catches its own and goes on (the surface's terrain worker, the
+music's helpers; #3232) is only an error line in the log. `ASCMEARC_CRASH_TEST=1 cargo run -p ascmearc` triggers a deliberate panic to test this.
 Code: `crates/ascmearc/src/logging.rs` (the files, the crash report); the lines are written with
 `tracing` and put into the file by the host (`crates/ascmearc-engine/src/host/log.rs`;
 `docs/dev/client.md` "The client's life").
