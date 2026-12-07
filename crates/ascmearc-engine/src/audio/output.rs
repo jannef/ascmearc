@@ -6,6 +6,10 @@
 //! device opened (a new mixer's ring, so the feed sends everything again) or closed, and lines
 //! for the log. It renders nothing, holds no buffer, and frees none.
 //!
+//! A panic on the set-up thread is caught around its run (#3242): the thread ends with
+//! [`News::Stopped`], as it does when the mixer panicked, and the host is told
+//! [`InputEvent::AudioStopped`]; nothing starts again.
+//!
 //! At exit it asks the set-up thread to stop and waits for it one wake at the most; a set-up
 //! thread that has not answered by then (a call into the system's audio that hangs) is left
 //! behind, and the process ends without it.
@@ -16,6 +20,7 @@ use super::setup::{Made, News, Setup, ToSetup, WAKE};
 use super::system::System;
 use crate::frontend::{Audio, BufferMaker, InputEvent, StreamMaker};
 use rtrb::Producer;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -45,9 +50,19 @@ impl Output {
         let (to_setup, inbox) = mpsc::channel();
         let (news_out, news) = mpsc::channel();
         let me = to_setup.clone();
+        let stopped = news_out.clone();
+        let run = move || Setup::new(system, maker, streams, inbox, me, news_out).run();
         let thread = std::thread::Builder::new()
             .name("audio-setup".into())
-            .spawn(move || Setup::new(system, maker, streams, inbox, me, news_out).run())
+            .spawn(move || {
+                // The panic's message and backtrace are the panic hook's (the client's log).
+                catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| {
+                    let line = "the audio set-up thread panicked".to_string();
+                    let _ = stopped.send(News::Log(line));
+                    let _ = stopped.send(News::Stopped);
+                    Made::default()
+                })
+            })
             .map_err(|error| format!("no audio set-up thread: {error}"))?;
         Ok(Output {
             to_setup,
@@ -84,7 +99,8 @@ impl Output {
         }
     }
 
-    /// The set-up thread's news since the last call: a device opened or closed, as the
+    /// The set-up thread's news since the last call: a device opened or closed, or the sound
+    /// stopped, as the
     /// client's input events; `log` gets each line for the log.
     pub fn news(&mut self, events: &mut Vec<InputEvent>, mut log: impl FnMut(String)) {
         while let Ok(news) = self.news.try_recv() {
@@ -105,6 +121,11 @@ impl Output {
                     self.commands = None;
                     log("audio device closed".into());
                     events.push(InputEvent::AudioClosed);
+                }
+                News::Stopped => {
+                    self.commands = None;
+                    log("the sound has stopped for the rest of the run".into());
+                    events.push(InputEvent::AudioStopped);
                 }
                 News::Log(line) => log(line),
             }

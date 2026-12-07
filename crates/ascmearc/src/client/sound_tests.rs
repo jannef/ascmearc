@@ -292,3 +292,33 @@ fn leaving_the_death_screen_brings_the_vorspiel_back() {
     assert!(client.run.is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The lines of the run's message log.
+fn said(client: &Client) -> usize {
+    client.run.as_ref().expect("a run").world.messages().len()
+}
+
+/// #3242: the host's word that the sound has stopped (its set-up thread or mixer panicked) is
+/// told once on the message line, and the game goes on.
+#[test]
+fn a_stopped_sound_is_told_once_on_the_message_line() {
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
+    let before = said(&client);
+    client.frame(&[InputEvent::AudioStopped], DT);
+    client.frame(&[], DT);
+    assert_eq!(said(&client), before + 1);
+}
+
+/// #3242: a sound that stopped while no run was there is told at the first frame of one.
+#[test]
+fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
+    let mut client = client(&[], None);
+    client.frame(&[InputEvent::AudioStopped], DT);
+    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+    let before = said(&client);
+    client.frame(&[], DT);
+    client.frame(&[], DT);
+    assert_eq!(said(&client), before + 1);
+}

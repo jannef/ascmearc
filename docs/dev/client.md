@@ -50,8 +50,9 @@ macro (`key_codes!`) is `#[macro_export]`ed, so it is also `ascmearc_engine::key
 host has its graphics, and again after it made them anew), `FillMeasured(Option<f32>)` (the
 answer to `Frame::measure_fill`; both are the graphics quality's, `docs/dev/settings.md` "The
 graphics quality"), `ExposureEasing(bool)` (eye adaptation's exposure started or stopped easing
-on the GPU, for the frame pace: `wait` below, "Eye adaptation"), or the sound's news, `AudioOpened { rate }` and `AudioClosed` ("The
-desktop's output": news, not requests; the client ignores them until it makes sound).
+on the GPU, for the frame pace: `wait` below, "Eye adaptation"), or the sound's news, `AudioOpened { rate }`, `AudioClosed`, and `AudioStopped` ("The
+desktop's output": news, not requests; the client ignores them until it makes sound, but for
+`AudioStopped`, which it tells the player once).
 `KeyInput` has the physical key (`KeyCode`), the logical key (`Key`: the character typed, or
 one of the named keys the client tells apart), pressed or released, the text typed, and whether
 it is a repeat. The game reads the keyboard only, so there is no pointer event; one is added
@@ -1054,7 +1055,7 @@ all.
   (the rate, and the new mixer's command ring: the feed is `reopened`) becomes
   `InputEvent::AudioOpened { rate }`, `News::Closed` `InputEvent::AudioClosed` (each also a
   line for the host's log: "audio device open: 48000 Hz, 2 channel(s)", "audio device
-  closed"), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
+  closed"), `News::Stopped` `InputEvent::AudioStopped` ("A panic" below), and a log line goes to the host's log. `Output::stop` (and its `Drop`) sends `Stop` and waits for the
   thread one wake at the most; one that has not answered (a system call that hangs) is left
   behind.
 - **The window host** (`host/sound.rs`): with `audio-device`, `host::App::sound` (default
@@ -1104,6 +1105,20 @@ all.
   supply ring, and a reference to every buffer the mixer held are kept as a `Closing` until
   the audio side's end of the garbage ring is gone and empty; then they are dropped, here. At
   the thread's end a `Closing` whose audio side has not let go is leaked, never freed there.
+- **A panic** ends the sound for the run, and the game goes on (#3242). The mixer's is caught
+  in `Callback::fill` (and `fill_with`): that block and every one after are silence, the mixer
+  is asked nothing more, the callback's `Drop` hands nothing back, and `Callback::lost` is set;
+  the set-up thread sees it at its next wake, closes the device, logs a line, and ends with
+  `News::Stopped`. The set-up thread's own is caught around `Setup::run` (`Output::start`),
+  which sends a line and `News::Stopped`. Caught in the callback, a mixer's panic no longer
+  aborts the process on macOS (CoreAudio's callback is a C frame that a panic must not cross).
+  Nothing restarts: a panic that came once would come again, and the maker and the stream
+  makers went with the thread. The client tells the player once on the message line, in the
+  first frame with a run (`ui/sound.toml`'s `stopped`; `Sound::tell_stopped`). The panic hook
+  still writes a crash report for each (`docs/dev/releases.md`). The tests: the callback's in
+  `tests/audio_output.rs` (a stream that panics), the set-up thread's there (a maker that
+  panics), the mixer's to `AudioStopped` in `tests/audio_streams.rs`, and the client's in
+  `client/sound_tests.rs`.
 - **The streams** (`audio/streaming.rs`, `Streaming`; `docs/design/music.md` §11.2, §11.6).
   `Load` gives a piece's bytes to the maker of its `kind`, `Forget` lets it go. A piece is
   built for the open rate a `StreamMaker::build` step at a time, one piece to its end, before

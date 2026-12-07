@@ -59,6 +59,9 @@ pub struct Sound {
     off: bool,
     /// Whether the host has said a device is open (`AudioOpened`), and not closed since.
     open: bool,
+    /// The host said the sound has stopped for the run (`AudioStopped`), and the player has not
+    /// been told yet.
+    untold: bool,
     /// The content the numbers and the set are of; another (the Mods screen's Apply) sends
     /// them again.
     content: Option<Arc<Content>>,
@@ -101,6 +104,7 @@ impl Sound {
         Sound {
             off: no_audio,
             open: false,
+            untold: false,
             content: None,
             mix: None,
             packed: None,
@@ -176,13 +180,20 @@ impl Sound {
         )]
     }
 
-    /// The host's news: a device opened or closed.
+    /// The host's news: a device opened or closed, or the sound stopped for the run.
     pub fn event(&mut self, event: &InputEvent) {
         match event {
             InputEvent::AudioOpened { .. } => self.open = true,
             InputEvent::AudioClosed => self.open = false,
+            InputEvent::AudioStopped => (self.open, self.untold) = (false, true),
             _ => {}
         }
+    }
+
+    /// Whether the player is to be told now that the sound has stopped: `true` once, the first
+    /// time it is asked after the host said so (#3242).
+    pub fn tell_stopped(&mut self) -> bool {
+        std::mem::take(&mut self.untold)
     }
 
     /// Whether a play asked for starts in a later frame: it is sent in the frame before it

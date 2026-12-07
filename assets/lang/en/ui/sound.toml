@@ -1,0 +1,6 @@
+# What the message log says of the sound itself (`crates/ascmearc/src/client.rs`).
+# Ids alphabetical.
+
+# The sound stopped for the rest of the run: the audio side failed (#3242). Said once.
+[stopped]
+text = "The sound has stopped. Restart the game to hear it again."

@@ -9,12 +9,21 @@
 //! drops it. By the ring's size everything fits; if something did not, a buffer's reference
 //! is simply dropped, which frees nothing, since the set-up thread keeps its own until the
 //! ring says the audio side's end is gone, and a stream is forgotten, never freed there.
+//!
+//! **A panic in the mixer stays here** (#3242): it is caught in the block, which is silence, as
+//! is every block after it; the mixer is asked nothing more, and [`Callback::lost`] tells the
+//! set-up thread, which ends the sound for the run. Uncaught, it would end the system's audio
+//! thread (Linux, Windows) or, through CoreAudio's C frame, abort the process (macOS). Its
+//! `Drop` then hands nothing back: the mixer's state is not to be trusted, and what it holds is
+//! dropped with it.
 
 use super::mix::{Command, Garbage, Mixer, Supply};
 use super::slots::Left;
 use crate::frontend::Stream;
 use rtrb::{Consumer, Producer};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A buffer as the desktop holds it: by reference, the set-up thread keeping the other.
 pub type Samples = Arc<[f32]>;
@@ -36,6 +45,8 @@ pub struct Callback {
     /// What [`Callback::fill`] produced last, in `f32` frames, for a device of another sample
     /// format: made with the callback, never grown.
     scratch: Box<[f32]>,
+    /// The mixer panicked: shared with the set-up thread, which reads it at its wake.
+    lost: Arc<AtomicBool>,
 }
 
 impl Callback {
@@ -58,7 +69,17 @@ impl Callback {
             garbage,
             misses,
             scratch: vec![0.0; scratch.max(1) * channels].into_boxed_slice(),
+            lost: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    /// Set once the mixer has panicked: for the set-up thread to read.
+    pub fn lost(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.lost)
+    }
+
+    fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
     }
 
     pub fn mixer(&self) -> &Mixer<Samples, Streamed> {
@@ -68,24 +89,47 @@ impl Callback {
     /// Takes what the rings hold, then mixes `out`'s frames (interleaved, the device's
     /// channels): one block.
     pub fn fill(&mut self, out: &mut [f32]) {
-        self.take();
-        self.mixer.process(out);
-        self.give();
+        let mixed = !self.is_lost()
+            && catch_unwind(AssertUnwindSafe(|| {
+                self.take();
+                self.mixer.process(out);
+                self.give();
+            }))
+            .is_ok();
+        if !mixed {
+            self.lose();
+            out.fill(0.0);
+        }
     }
 
     /// [`Callback::fill`] for a device of another sample format: the block is mixed in `f32`
     /// in pieces of the scratch's size, and each sample written by `put`.
     pub fn fill_with<T>(&mut self, out: &mut [T], put: impl Fn(f32) -> T) {
-        self.take();
-        let piece = self.scratch.len();
-        for chunk in out.chunks_mut(piece) {
-            let scratch = &mut self.scratch[..chunk.len()];
-            self.mixer.process(scratch);
-            for (sample, &value) in chunk.iter_mut().zip(scratch.iter()) {
-                *sample = put(value);
+        let mixed = !self.is_lost()
+            && catch_unwind(AssertUnwindSafe(|| {
+                self.take();
+                let piece = self.scratch.len();
+                for chunk in out.chunks_mut(piece) {
+                    let scratch = &mut self.scratch[..chunk.len()];
+                    self.mixer.process(scratch);
+                    for (sample, &value) in chunk.iter_mut().zip(scratch.iter()) {
+                        *sample = put(value);
+                    }
+                }
+                self.give();
+            }))
+            .is_ok();
+        if !mixed {
+            self.lose();
+            for sample in out {
+                *sample = put(0.0);
             }
         }
-        self.give();
+    }
+
+    /// The mixer panicked (or had): it is not asked again.
+    fn lose(&self) {
+        self.lost.store(true, Ordering::Relaxed);
     }
 
     /// The supplies first, then the commands, so that a play whose buffer came in the same
@@ -136,6 +180,9 @@ impl Callback {
 
 impl Drop for Callback {
     fn drop(&mut self) {
+        if self.is_lost() {
+            return;
+        }
         // What the rings still held for it, first (a refused buffer comes back with the rest).
         while let Ok(command) = self.commands.pop() {
             self.mixer.command(command);

@@ -104,6 +104,8 @@ struct Maker {
     /// For the long rendering: every buffer this many seconds.
     seconds: Option<u32>,
     current: Option<(Buffer, usize)>,
+    /// Its every step panics (#3242).
+    boom: bool,
 }
 
 impl Maker {
@@ -115,6 +117,7 @@ impl Maker {
             pause: Duration::ZERO,
             seconds: None,
             current: None,
+            boom: false,
         }
     }
 
@@ -155,6 +158,7 @@ impl BufferMaker for Maker {
     fn step(&mut self) -> Step<Buffer> {
         self.here();
         self.asked.steps.fetch_add(1, Ordering::SeqCst);
+        assert!(!self.boom, "the maker broke");
         std::thread::sleep(self.pause);
         let Some((buffer, done)) = &mut self.current else {
             return Step::Failed("nothing begun".into());
@@ -197,7 +201,8 @@ fn device(name: &str, rate: u32, channels: u16) -> Device {
 }
 
 enum ToAudio {
-    Pull(usize),
+    /// Mix a block of these frames; without `assert_no_alloc` if loose.
+    Pull(usize, bool),
     Close(Sender<Callback>),
 }
 
@@ -222,6 +227,9 @@ struct World {
     /// has not let go when the set-up thread ends).
     keep: bool,
     kept: Vec<Callback>,
+    /// Mix the blocks without `assert_no_alloc`: for a panic on the audio thread, which
+    /// allocates (#3242).
+    loose: bool,
 }
 
 #[derive(Clone, Default)]
@@ -288,7 +296,7 @@ impl Fake {
     fn pull(&self, frames: usize) -> Option<Vec<f32>> {
         let world = self.world();
         let (to, from, _) = world.audio.as_ref()?;
-        to.send(ToAudio::Pull(frames)).ok()?;
+        to.send(ToAudio::Pull(frames, world.loose)).ok()?;
         from.recv_timeout(Duration::from_secs(5)).ok()
     }
 
@@ -368,9 +376,13 @@ impl System for Fake {
             .spawn(move || {
                 while let Ok(message) = inbox.recv() {
                     match message {
-                        ToAudio::Pull(frames) => {
+                        ToAudio::Pull(frames, loose) => {
                             let mut out = vec![0.0; frames * channels];
-                            assert_no_alloc(|| callback.fill(&mut out));
+                            if loose {
+                                callback.fill(&mut out);
+                            } else {
+                                assert_no_alloc(|| callback.fill(&mut out));
+                            }
                             if blocks.send(out).is_err() {
                                 return;
                             }
