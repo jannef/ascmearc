@@ -6,9 +6,8 @@
 //! (#3254): a named character is found by its id ([`Actors::named`]), never by a search of the
 //! whole map that would take the first of two.
 //!
-//! The actors are a slab, actor `id` at index `id.0` (#3262): ids are dense and never reused
-//! (`WorldState::next_actor_id`), so a lookup is one bounds-checked index, and a walk in index
-//! order is id order. Reading is [`Actors::get`] and the walks; what changes the actors goes
+//! The actors themselves are kept in a [`Store`] (#3262): a lookup by id is cheap, and every
+//! walk goes in id order. Reading is [`Actors::get`] and the walks; what changes the actors goes
 //! through the methods here, which keep the index. An actor's level changes only in
 //! [`Actors::set_level`], its position on a chunked level only in [`Actors::set_pos`] (every
 //! move goes through it), its ally only in [`Actors::set_ally`], and its npc id only in
@@ -22,20 +21,18 @@ use crate::world::{Actor, ActorId, Ally, LevelState};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::iter::FusedIterator;
 use std::ops::Index;
+use store::Store;
+
+mod store;
 
 /// The ids on each chunk of a chunked level.
 type ByChunk = BTreeMap<Chunk, BTreeSet<ActorId>>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Actors {
-    /// Actor `id` at index `id.0`, `None` where no actor has that id (not yet, or no longer):
-    /// never ends in `None` ([`Actors::remove`] trims), so two stores of the same actors are
-    /// equal.
-    slots: Vec<Option<Actor>>,
-    /// How many slots hold an actor.
-    len: usize,
+    /// The actors, by id.
+    store: Store,
     /// The ids on each level, by the level's id (an actor in the retinue too: it keeps the
     /// level it left).
     by_level: BTreeMap<String, BTreeSet<ActorId>>,
@@ -91,68 +88,27 @@ impl<'de> Deserialize<'de> for Actors {
 }
 
 /// Every actor with its id, in id order ([`Actors::iter`]).
-#[derive(Clone, Debug)]
-pub struct Iter<'a> {
-    slots: std::slice::Iter<'a, Option<Actor>>,
-    /// How many actors are still to come.
-    left: usize,
-}
-
-impl<'a> Iterator for Iter<'a> {
-    type Item = (&'a ActorId, &'a Actor);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.left == 0 {
-            return None;
-        }
-        let actor = self.slots.find_map(Option::as_ref)?;
-        self.left -= 1;
-        Some((&actor.id, actor))
-    }
-
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        (self.left, Some(self.left))
-    }
-}
-
-impl DoubleEndedIterator for Iter<'_> {
-    fn next_back(&mut self) -> Option<Self::Item> {
-        if self.left == 0 {
-            return None;
-        }
-        let actor = self.slots.rfind(|s| s.is_some())?.as_ref()?;
-        self.left -= 1;
-        Some((&actor.id, actor))
-    }
-}
-
-impl ExactSizeIterator for Iter<'_> {}
-
-impl FusedIterator for Iter<'_> {}
+pub type Iter<'a> = std::iter::Map<store::Iter<'a>, fn(&'a Actor) -> (&'a ActorId, &'a Actor)>;
 
 impl Actors {
     fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
-        let len = map.len();
-        let mut slots = Vec::new();
+        let mut store = Store::default();
         for (id, actor) in map {
-            let i = slot(id);
-            slots.resize_with(i, || None);
-            slots.push(Some(actor));
+            store.insert(id, actor);
         }
         Self {
-            by_level: index(&slots),
-            allied: allied(&slots),
-            by_npc: by_npc(&slots),
-            slots,
-            len,
+            by_level: index(&store),
+            allied: allied(&store),
+            by_npc: by_npc(&store),
+            store,
             by_chunk: BTreeMap::new(),
         }
     }
 
-    /// Actor `id`, if it is here: one index (#3262).
+    /// Actor `id`, if it is here.
     #[inline]
     pub fn get(&self, id: &ActorId) -> Option<&Actor> {
-        self.slots.get(slot(*id))?.as_ref()
+        self.store.get(*id)
     }
 
     /// Whether actor `id` is here.
@@ -163,20 +119,19 @@ impl Actors {
 
     /// How many actors there are.
     pub fn len(&self) -> usize {
-        self.len
+        self.store.len()
     }
 
     /// Whether there are none.
     pub fn is_empty(&self) -> bool {
-        self.len == 0
+        self.store.len() == 0
     }
 
     /// Every actor with its id, in id order: as [`Actors::values`].
     pub fn iter(&self) -> Iter<'_> {
-        Iter {
-            slots: self.slots.iter(),
-            left: self.len,
-        }
+        self.store
+            .iter()
+            .map(with_id as fn(&Actor) -> (&ActorId, &Actor))
     }
 
     /// Every actor's id, in id order: as [`Actors::values`].
@@ -187,7 +142,7 @@ impl Actors {
     /// Level `level` is chunked: its actors are indexed by chunk too, from now on (a world-sized
     /// level as it is made or loaded, `World::assemble`).
     pub(crate) fn chunk_level(&mut self, level: &str) {
-        let chunks = chunk_index(&self.slots, level);
+        let chunks = chunk_index(&self.store, level);
         self.by_chunk.insert(level.to_string(), chunks);
     }
 
@@ -300,7 +255,7 @@ impl Actors {
 
     /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
     pub fn set_npc(&mut self, id: ActorId, npc: Option<String>) -> Option<String> {
-        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
+        let actor = self.store.get_mut(id)?;
         let old = std::mem::replace(&mut actor.npc, npc.clone());
         unname(&mut self.by_npc, id, old.as_deref());
         if let Some(npc) = npc {
@@ -311,7 +266,7 @@ impl Actors {
 
     /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was.
     pub fn set_ally(&mut self, id: ActorId, ally: Option<Ally>) -> Option<Ally> {
-        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
+        let actor = self.store.get_mut(id)?;
         match ally.is_some() {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
@@ -324,14 +279,14 @@ impl Actors {
     /// [`Actors::set_npc`].
     #[inline]
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
-        self.slots.get_mut(slot(*id))?.as_mut()
+        self.store.get_mut(*id)
     }
 
     /// Every actor, to change. Never their levels, positions, allies, or npc ids:
     /// [`Actors::set_level`], [`Actors::set_pos`], [`Actors::set_ally`], and
     /// [`Actors::set_npc`] change them.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
-        (self.slots.iter_mut().flatten()).inspect(|a| probe::read(a.id))
+        self.store.values_mut().inspect(|a| probe::read(a.id))
     }
 
     /// Adds actor `actor` under `id`, its own id, replacing any there; returns the one replaced.
@@ -347,17 +302,10 @@ impl Actors {
         if let Some(npc) = &actor.npc {
             self.by_npc.entry(npc.clone()).or_default().insert(id);
         }
-        let i = slot(id);
-        if i >= self.slots.len() {
-            self.slots.resize_with(i + 1, || None);
-        }
-        let old = self.slots[i].replace(actor);
-        if old.is_none() {
-            self.len += 1;
-        }
+        let old = self.store.insert(id, actor);
         if let Some(old) = &old {
             self.unindex(id, &old.level, old.pos);
-            if Some(&old.npc) != self.slots[i].as_ref().map(|a| &a.npc) {
+            if Some(&old.npc) != self.store.get(id).map(|a| &a.npc) {
                 unname(&mut self.by_npc, id, old.npc.as_deref());
             }
         }
@@ -368,9 +316,7 @@ impl Actors {
 
     /// Takes actor `id` out of the run.
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
-        let actor = self.slots.get_mut(slot(*id))?.take()?;
-        self.len -= 1;
-        self.trim();
+        let actor = self.store.remove(*id)?;
         self.allied.remove(id);
         unname(&mut self.by_npc, *id, actor.npc.as_deref());
         self.unindex(*id, &actor.level, actor.pos);
@@ -379,34 +325,24 @@ impl Actors {
 
     /// Keeps only the actors `keep` says to.
     pub fn retain(&mut self, mut keep: impl FnMut(&ActorId, &mut Actor) -> bool) {
-        for s in &mut self.slots {
-            if let Some(a) = s
-                && !keep(&{ a.id }, a)
-            {
-                *s = None;
-                self.len -= 1;
-            }
+        let gone: Vec<ActorId> = (self.store.values_mut())
+            .filter_map(|a| (!keep(&{ a.id }, a)).then_some(a.id))
+            .collect();
+        for id in gone {
+            self.store.remove(id);
         }
-        self.trim();
-        self.by_level = index(&self.slots);
-        self.allied = allied(&self.slots);
-        self.by_npc = by_npc(&self.slots);
+        self.by_level = index(&self.store);
+        self.allied = allied(&self.store);
+        self.by_npc = by_npc(&self.store);
         for (level, chunks) in &mut self.by_chunk {
-            *chunks = chunk_index(&self.slots, level);
-        }
-    }
-
-    /// Drops the empty slots at the end, past the last actor.
-    fn trim(&mut self) {
-        while let Some(None) = self.slots.last() {
-            self.slots.pop();
+            *chunks = chunk_index(&self.store, level);
         }
     }
 
     /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
     /// returns the level it was on.
     pub fn set_level(&mut self, id: ActorId, to: &str) -> Option<String> {
-        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
+        let actor = self.store.get_mut(id)?;
         let pos = actor.pos;
         let from = std::mem::replace(&mut actor.level, to.to_string());
         self.unindex(id, &from, pos);
@@ -418,7 +354,7 @@ impl Actors {
     /// Moves actor `id` to `to` on its level, and on a chunked level to `to`'s chunk in the
     /// index, at once (§7.2); returns where it stood. Every move of an actor in the rules is this.
     pub fn set_pos(&mut self, id: ActorId, to: Pos) -> Option<Pos> {
-        let actor = self.slots.get_mut(slot(id))?.as_mut()?;
+        let actor = self.store.get_mut(id)?;
         let from = std::mem::replace(&mut actor.pos, to);
         // On a run of dense levels the index has no chunks to keep: one test, no lookup.
         if !self.by_chunk.is_empty() {
@@ -431,7 +367,7 @@ impl Actors {
     /// chunked and the step crossed a chunk's line (reached only on a run with a chunked level:
     /// [`Actors::set_pos`] tests that first).
     fn rechunk(&mut self, id: ActorId, from: Pos, to: Pos) {
-        let Some(Some(actor)) = self.slots.get(slot(id)) else {
+        let Some(actor) = self.store.get(id) else {
             return;
         };
         let level = &actor.level;
@@ -465,15 +401,12 @@ impl Actors {
     /// Whether the index says what the actors' own levels, positions, allies, and npc ids say
     /// (`WorldState::check`, and after every action in debug builds).
     pub(in crate::world) fn indexed(&self) -> bool {
-        self.len == self.slots.iter().flatten().count()
-            && !matches!(self.slots.last(), Some(None))
-            && (self.slots.iter().enumerate())
-                .all(|(i, s)| s.as_ref().is_none_or(|a| slot(a.id) == i))
-            && self.by_level == index(&self.slots)
-            && self.allied == allied(&self.slots)
-            && self.by_npc == by_npc(&self.slots)
+        self.store.sound()
+            && self.by_level == index(&self.store)
+            && self.allied == allied(&self.store)
+            && self.by_npc == by_npc(&self.store)
             && (self.by_chunk.iter())
-                .all(|(level, chunks)| *chunks == chunk_index(&self.slots, level))
+                .all(|(level, chunks)| *chunks == chunk_index(&self.store, level))
     }
 }
 
@@ -523,6 +456,11 @@ pub(crate) mod probe {
     }
 }
 
+/// Actor `actor` with its id, as the walks over pairs hand it ([`Actors::iter`]).
+fn with_id(actor: &Actor) -> (&ActorId, &Actor) {
+    (&actor.id, actor)
+}
+
 /// Takes `id` out of chunk `c`'s ids (none left: the chunk's entry goes).
 fn unchunk(chunks: &mut ByChunk, id: ActorId, c: Chunk) {
     if let Some(ids) = chunks.get_mut(&c) {
@@ -534,9 +472,9 @@ fn unchunk(chunks: &mut ByChunk, id: ActorId, c: Chunk) {
 }
 
 /// The ids on each chunk of level `level`.
-fn chunk_index(slots: &[Option<Actor>], level: &str) -> ByChunk {
+fn chunk_index(store: &Store, level: &str) -> ByChunk {
     let mut chunks = ByChunk::new();
-    for actor in slots.iter().flatten().filter(|a| a.level == level) {
+    for actor in store.iter().filter(|a| a.level == level) {
         chunks
             .entry(Chunk::of(actor.pos))
             .or_default()
@@ -546,17 +484,17 @@ fn chunk_index(slots: &[Option<Actor>], level: &str) -> ByChunk {
 }
 
 /// The ids of the actors who are someone's ally.
-fn allied(slots: &[Option<Actor>]) -> BTreeSet<ActorId> {
-    (slots.iter().flatten())
+fn allied(store: &Store) -> BTreeSet<ActorId> {
+    (store.iter())
         .filter(|a| a.ally.is_some())
         .map(|a| a.id)
         .collect()
 }
 
 /// The ids of the actors carrying each npc id.
-fn by_npc(slots: &[Option<Actor>]) -> BTreeMap<String, BTreeSet<ActorId>> {
+fn by_npc(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
     let mut by_npc: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
-    for actor in slots.iter().flatten() {
+    for actor in store.iter() {
         if let Some(npc) = &actor.npc {
             by_npc.entry(npc.clone()).or_default().insert(actor.id);
         }
@@ -578,21 +516,15 @@ fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Op
 }
 
 /// The ids on each level.
-fn index(slots: &[Option<Actor>]) -> BTreeMap<String, BTreeSet<ActorId>> {
+fn index(store: &Store) -> BTreeMap<String, BTreeSet<ActorId>> {
     let mut by_level: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
-    for actor in slots.iter().flatten() {
+    for actor in store.iter() {
         by_level
             .entry(actor.level.clone())
             .or_default()
             .insert(actor.id);
     }
     by_level
-}
-
-/// The index of actor `id`'s slot.
-#[inline]
-fn slot(id: ActorId) -> usize {
-    id.0 as usize
 }
 
 #[cfg(test)]
