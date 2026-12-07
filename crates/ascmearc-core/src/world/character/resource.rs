@@ -36,7 +36,7 @@ use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
     /// The most of `resource` it may hold at character `level`: its maximum by data
-    /// ([`Actor::data_resource_max`]), what its talents add (Mighty rage's 10 more rage), and
+    /// ([`Actor::data_resource_max`]), what its talents add (Deep lungs' 4 more stamina), and
     /// what it wears adds for that pool (Tireless's `resource_max`, of Fury's), never below 0. The
     /// one place that decides it; the player is shown it. An affix never grants the pool: one who
     /// does not hold it gets nothing of this.
