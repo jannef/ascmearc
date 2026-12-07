@@ -70,6 +70,7 @@ pub mod save;
 pub mod scorch;
 pub mod scrap;
 pub mod scroll_label;
+pub mod seen;
 mod sight;
 pub mod skills;
 pub mod stats;

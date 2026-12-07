@@ -53,7 +53,7 @@ impl LevelState {
             record: _,
             chunks: _,
             anchor: _,
-            memory: _,
+            seen: _,
             start: _,
             exit: _,
             below: _,
@@ -61,6 +61,7 @@ impl LevelState {
             terrain: _,
             ground,
             ground_memory,
+            outdated,
             lights,
             altars,
             flow,
@@ -98,6 +99,7 @@ impl LevelState {
         } = part;
         put(&mut self.ground, ground, by);
         put(&mut self.ground_memory, ground_memory, by);
+        put(&mut self.outdated, outdated, by);
         put(&mut self.lights, lights, by);
         put(&mut self.altars, altars, by);
         put(&mut self.flow, flow, by);

@@ -68,10 +68,10 @@ proptest! {
                     level.terrain.set(p, TerrainId(t));
                 }
                 Change::Remembered(t) => {
-                    level.memory.set(p, Some(TerrainId(t)));
+                    level.remember(p, TerrainId(t));
                 }
                 Change::Forgotten => {
-                    level.memory.set(p, None);
+                    level.forget(p);
                 }
                 Change::Dug(work) => {
                     level.dug.insert(p, work);

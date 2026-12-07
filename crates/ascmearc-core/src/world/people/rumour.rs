@@ -51,8 +51,8 @@ impl World {
             let Some(&terrain) = level.terrain.get(p) else {
                 continue;
             };
-            if level.memory.get(p) != Some(&Some(terrain)) {
-                level.memory.set(p, Some(terrain));
+            if level.remembered(p) != Some(terrain) {
+                level.remember(p, terrain);
                 marked = true;
             }
         }

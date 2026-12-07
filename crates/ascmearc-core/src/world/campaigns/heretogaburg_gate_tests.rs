@@ -72,7 +72,7 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
         for x in 0..level.terrain.width() {
             let p = Pos::new(x, y);
             let t = level.terrain[p];
-            level.memory.set(p, Some(t));
+            level.remember(p, t);
         }
     }
     put_player(&mut w, out);

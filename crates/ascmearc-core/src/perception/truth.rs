@@ -197,9 +197,9 @@ impl<'a> PerceptionView<'a> {
             let shown = self.snapshot.disguise_at(p).map(|d| d.terrain);
             CellView::Visible(shown.unwrap_or(self.level.terrain[p]))
         } else {
-            match self.level.memory.get(p) {
-                Some(Some(t)) => CellView::Remembered(*t),
-                _ => CellView::Unknown,
+            match self.level.remembered(p) {
+                Some(t) => CellView::Remembered(t),
+                None => CellView::Unknown,
             }
         }
     }
@@ -269,10 +269,10 @@ impl<'a> PerceptionView<'a> {
         if let Some(cell) = below.cells.get(&p) {
             return Some(BelowView::Visible(cell));
         }
-        if self.level.memory.get(p) != Some(&Some(below.air)) {
+        if self.level.remembered(p) != Some(below.air) {
             return None;
         }
-        (self.below?.memory.get(p)?).map(BelowView::Remembered)
+        self.below?.remembered(p).map(BelowView::Remembered)
     }
 
     /// The level this one's air cells show and how many storeys above it the player stands

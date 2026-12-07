@@ -324,15 +324,15 @@ fn local_areas_persist_per_overworld_cell() {
     }
     leave(&mut world, Dir::S);
     assert_eq!(world.perception().level_id(), "overworld");
-    let remembered = world.state.levels[&id].memory.clone();
-    assert!(remembered.iter().any(|(_, m)| m.is_some()));
+    let remembered = world.state.levels[&id].memory_cells();
+    assert!(remembered.iter().any(Option::is_some));
     // A neighboring cell has its own area; the first one is kept as it was.
     assert!(world.apply(&Action::Move(Dir::W)).took_turn);
     let other = local_area_id(world.player_pos());
     assert!(world.apply(&Action::Descend).took_turn);
     assert_eq!(world.perception().level_id(), other);
     assert_ne!(other, id);
-    assert_eq!(world.state.levels[&id].memory, remembered);
+    assert_eq!(world.state.levels[&id].memory_cells(), remembered);
     leave(&mut world, Dir::N);
     assert!(world.apply(&Action::Move(Dir::E)).took_turn);
     assert!(world.apply(&Action::Descend).took_turn);
@@ -349,10 +349,10 @@ fn local_areas_persist_per_overworld_cell() {
     assert_eq!(world.state.current().terrain, generated.terrain);
     assert!(
         world.state.levels[&id]
-            .memory
+            .memory_cells()
             .iter()
             .zip(remembered.iter())
-            .all(|((_, now), (_, then))| then.is_none() || now == then)
+            .all(|(now, then)| then.is_none() || now == then)
     );
 }
 

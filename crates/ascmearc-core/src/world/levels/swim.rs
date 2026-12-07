@@ -124,9 +124,9 @@ impl World {
         if self.content.terrain(level.terrain[from]).swim {
             return None;
         }
-        if level.memory.get(to).is_none_or(Option::is_none) {
+        if level.remembered(to).is_none() {
             let terrain = level.terrain[to];
-            self.state.current_mut().memory.set(to, Some(terrain));
+            self.state.current_mut().remember(to, terrain);
             self.say(msg::levels::FOOT_FINDS_NO_BOTTOM);
             return Some(Spent::NoTime);
         }

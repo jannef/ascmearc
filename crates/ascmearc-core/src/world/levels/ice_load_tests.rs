@@ -239,3 +239,24 @@ fn a_square_kept_loaded_has_the_ice_it_would_get_loaded_again() {
     assert!(kept.iter().all(|&um| um > 0), "{kept:?}");
     assert_eq!(kept, pond_loaded_after("", WINTER));
 }
+
+#[test]
+fn water_frozen_while_its_square_was_stored_is_remembered_open() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let cells = pond(home);
+    water(&mut w, &cells);
+    let open = w.state.current().terrain[cells[0]];
+    for &p in &cells {
+        w.state.current_mut().remember(p, open);
+    }
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    run(&mut w, WINTER);
+    go(&mut w, home);
+    let level = w.state.current();
+    for p in cells {
+        assert_ne!(level.terrain[p], open, "frozen as the square loaded");
+        assert_eq!(level.remembered(p), Some(open));
+    }
+}

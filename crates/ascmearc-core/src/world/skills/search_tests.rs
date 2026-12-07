@@ -90,7 +90,7 @@ fn a_secret_door_is_a_wall_until_it_is_found() {
     );
     let level = w.state.current();
     assert_eq!(
-        (level.terrain[DOOR], level.memory[DOOR]),
+        (level.terrain[DOOR], level.remembered(DOOR)),
         (door, Some(door))
     );
     assert!(level.secrets.is_empty());

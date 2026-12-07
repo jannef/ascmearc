@@ -60,8 +60,14 @@ pub struct LevelState {
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground: BTreeMap<Pos, TerrainId>,
-    /// Terrain as last seen by the player; `None` where never seen.
-    pub(crate) memory: LevelGrid<Option<TerrainId>>,
+    /// The cells the player has seen (`world/turn/memory.rs`): what they remember there is the
+    /// terrain now, unless `outdated` holds what they remember instead.
+    pub(crate) seen: crate::seen::Seen,
+    /// The cells seen whose terrain changed since, each with the terrain remembered there
+    /// (`world/turn/memory.rs`): kept by the one terrain write, `put_terrain`, and gone as the
+    /// cell is seen again.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    pub(crate) outdated: BTreeMap<Pos, TerrainId>,
     /// The ground under each feature as last seen by the player, by position.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
@@ -234,7 +240,7 @@ impl LevelState {
         (campaign, now): (&str, GameTime),
     ) -> Self {
         let terrain = LevelGrid::from(template.terrain.clone());
-        let memory = terrain.like(None);
+        let seen = crate::seen::Seen::like(&terrain);
         let ice = (template.ice.iter())
             .map(|(&p, &um)| {
                 let water = terrain[p];
@@ -267,7 +273,8 @@ impl LevelState {
             anchor: None,
             terrain,
             ground: template.ground.clone(),
-            memory,
+            seen,
+            outdated: BTreeMap::new(),
             ground_memory: BTreeMap::new(),
             start: template.player_start,
             exit: template.exit.clone(),
@@ -627,13 +634,9 @@ impl LevelState {
         let mut trap_kinds =
             (self.traps.values().map(|t| t.kind)).chain(self.trap_memory.values().copied());
         let water = |t: &TerrainId| known(t) && content.terrain(*t).freeze.is_some();
-        self.memory.same_shape(&self.terrain)
+        self.seen.same_shape(&self.terrain)
             && self.terrain.iter().all(|(_, t)| known(t))
-            && self
-                .memory
-                .iter()
-                .filter_map(|(_, t)| t.as_ref())
-                .all(known)
+            && self.outdated.values().all(known)
             && self.lights.values().all(|l| usize::from(l.0) < lights)
             && self.fires.values().all(|f| usize::from(f.light.0) < lights)
             && piles.flatten().all(|s| s.is_valid_for(content))

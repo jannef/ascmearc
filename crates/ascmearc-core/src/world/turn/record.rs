@@ -134,11 +134,13 @@ impl LevelState {
     /// Puts `terrain` at `p`, keeping the walkable-cell count of the record there
     /// ([`Spawner::walkable`]) as it was counted; `false` (and nothing done) where `p` is off the
     /// level or its chunk is not loaded. Every change of terrain after a level is made comes here
-    /// or through [`crate::world::World::set_terrain`], which does.
+    /// or through [`crate::world::World::set_terrain`], which does: a cell the player has seen
+    /// keeps what they remembered there first (`memory.rs`, the one rule).
     pub(crate) fn put_terrain(&mut self, content: &Content, p: Pos, terrain: TerrainId) -> bool {
         let Some(&was) = self.terrain.get(p) else {
             return false;
         };
+        self.outdate(p, was, terrain);
         self.terrain.set(p, terrain);
         let walkable = content.terrain(terrain).walkable;
         if content.terrain(was).walkable != walkable {
@@ -179,7 +181,8 @@ impl LevelState {
             chunks: BTreeMap::new(),
             anchor: None,
             terrain: crate::level_grid::LevelGrid::chunked(width, height),
-            memory: crate::level_grid::LevelGrid::chunked(width, height),
+            seen: crate::seen::Seen::chunked(width, height),
+            outdated: Default::default(),
             ground: Default::default(),
             ground_memory: Default::default(),
             start: Default::default(),
@@ -227,7 +230,7 @@ impl LevelState {
     /// (row-major), and nothing remembered of it.
     pub(crate) fn load_chunk(&mut self, c: Chunk, record: ChunkRecord, terrain: Vec<TerrainId>) {
         self.terrain.load(c, terrain);
-        (self.memory).load(c, vec![None; crate::chunk::CHUNK_CELLS]);
+        (self.seen).load(c, vec![0; crate::seen::CHUNK_WORDS]);
         self.chunks.insert(c, record);
     }
 }
@@ -237,6 +240,6 @@ impl LevelState {
     /// Unloads chunk `c` of a world-sized level: its record stays (stored).
     pub(crate) fn unload_chunk(&mut self, c: Chunk) {
         self.terrain.unload(c);
-        self.memory.unload(c);
+        self.seen.unload(c);
     }
 }

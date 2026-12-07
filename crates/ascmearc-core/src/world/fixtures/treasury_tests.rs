@@ -217,7 +217,7 @@ fn the_breach_found_is_remembered_as_the_wall_it_is() {
     // Only look mode's word and the memory know it.
     let w = found();
     assert_eq!(
-        w.state.current().memory[BREACH],
+        w.state.current().remembered(BREACH),
         Some(w.state.current().terrain[BREACH])
     );
 }

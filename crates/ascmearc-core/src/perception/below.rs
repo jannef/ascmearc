@@ -134,7 +134,7 @@ impl Below {
     /// from the window is what they know of the ground.
     pub(super) fn remember(&self, under: &mut LevelState) {
         for (&p, cell) in &self.cells {
-            under.memory.set(p, Some(cell.terrain));
+            under.remember(p, cell.terrain);
             match cell.ground {
                 Some(ground) => under.ground_memory.insert(p, ground),
                 None => under.ground_memory.remove(&p),

@@ -139,8 +139,7 @@ fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
     let remembered = id(&w, "wall");
     w.state_mut()
         .current_mut()
-        .memory
-        .set(south, Some(remembered));
+        .remember(south, remembered);
     assert!(
         !w.perception().is_visible(south),
         "the inside is out of sight"
