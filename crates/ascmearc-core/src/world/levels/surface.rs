@@ -4,15 +4,21 @@
 //! goes live (O17b).
 //!
 //! **Loading**: on arrival and each time the anchor moves (`world/turn/anchor.rs`), every unmade
-//! chunk of the 5 × 5 around the anchor (focus and the frozen ring) is made, in world-coordinate
-//! order. A land square ([`Content::surface_square`]) is made at 120 × 120 by the square
+//! land square of the anchor's focus (its 3 × 3) is made at once ([`World::load_around`]). Those
+//! of the frozen ring around it (the 16 around focus) wait: right after each player action, the
+//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]), so
+//! an action makes one square at the most but on an arrival (`docs/design/continuous-world.md`
+//! §8.3: the player is 159 actions from reading a square of the ring, and a move leaves 9 of
+//! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
+//! made: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
+//! back), and a save goes on as the run would. A
+//! land square ([`Content::surface_square`]) is made at 120 × 120 by the square
 //! generator ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the
 //! run as it stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from
 //! the next id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own
 //! record (its static lights and its spawner's walkable cells counted). Water, rock, location
-//! squares, and the stamped levels stay unmade (solid, §6.2) until O14 and O16. Nothing is
-//! unloaded (eviction is O10b), and a move makes its chunks all at once (O10b queues them one an
-//! action).
+//! squares, and the stamped levels stay unmade (solid, §6.2) until O14 and O16, and are never
+//! queued. Nothing is unloaded (eviction is O10b's second part).
 
 use super::travel::{made_level, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
@@ -66,7 +72,7 @@ impl World {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
         };
         self.state.current_mut().anchor = Some(at);
-        let starts = self.load_ring(SURFACE);
+        let starts = self.load_around(SURFACE);
         let Some(&cell) = starts.get(&at) else {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
         };
@@ -80,29 +86,48 @@ impl World {
         Ok(())
     }
 
-    /// Makes every unmade land square of the 5 × 5 around world-sized level `id`'s anchor, in
-    /// world-coordinate order (module docs). Returns where each square made puts a player who
-    /// arrives in it (its generator's start), by chunk.
-    pub(in crate::world) fn load_ring(&mut self, id: &str) -> BTreeMap<Chunk, Pos> {
+    /// Makes every unmade land square of world-sized level `id`'s focus, in world-coordinate
+    /// order (module docs). Returns where each square made puts a player who arrives in it (its
+    /// generator's start), by chunk.
+    pub(in crate::world) fn load_around(&mut self, id: &str) -> BTreeMap<Chunk, Pos> {
         let mut starts = BTreeMap::new();
-        let Some(level) = self.state.levels.get(id) else {
-            return starts;
-        };
-        let Some(anchor) = level.anchor else {
-            return starts;
-        };
-        let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
-        let unmade: Vec<Chunk> = (anchor.y - RING..=anchor.y + RING)
-            .flat_map(|y| (anchor.x - RING..=anchor.x + RING).map(move |x| Chunk::new(x, y)))
-            .filter(|c| (0..wide).contains(&c.x) && (0..high).contains(&c.y))
-            .filter(|&c| level.residency(c) == Residency::Unmade)
-            .collect();
-        for c in unmade {
+        for c in self.unmade_squares(id, true) {
             if let Some(start) = self.make_square(id, c) {
                 starts.insert(c, start);
             }
         }
         starts
+    }
+
+    /// Makes the first unmade land square of world-sized level `id`'s ring, if it has one: one
+    /// square an action (module docs).
+    pub(in crate::world) fn commit_queued(&mut self, id: &str) {
+        if let Some(&c) = self.unmade_squares(id, false).first() {
+            self.make_square(id, c);
+        }
+    }
+
+    /// The unmade land squares around world-sized level `id`'s anchor, in world-coordinate order:
+    /// of its focus, or of the ring around it.
+    fn unmade_squares(&self, id: &str, focus: bool) -> Vec<Chunk> {
+        let Some(level) = self.state.levels.get(id) else {
+            return Vec::new();
+        };
+        let Some(a) = level.anchor else {
+            return Vec::new();
+        };
+        let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
+        (a.y - RING..=a.y + RING)
+            .flat_map(|y| (a.x - RING..=a.x + RING).map(move |x| Chunk::new(x, y)))
+            .filter(|c| ((c.x - a.x).abs() <= 1 && (c.y - a.y).abs() <= 1) == focus)
+            .filter(|c| (0..wide).contains(&c.x) && (0..high).contains(&c.y))
+            .filter(|&c| level.residency(c) == Residency::Unmade)
+            .filter(|&c| {
+                (self.content)
+                    .surface_square(&self.state.campaign, c)
+                    .is_some()
+            })
+            .collect()
     }
 
     /// Makes the land square chunk `c` of the surface holds, if it holds one, and stamps it into

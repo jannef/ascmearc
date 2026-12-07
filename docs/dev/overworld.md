@@ -587,8 +587,15 @@ campaign's overworld map in chunks (`content::SURFACE`); in a run only the `walk
 (the showcase's Wildlands, behind the `showcase` feature) is on it yet: its scenario names
 `start_level = "world:0"`, and its run starts in the square of the map's player start, anchored
 there, at that square's own start. On that arrival and each time the anchor moves, every unmade
-chunk of the 5 × 5 around the anchor is made, in world-coordinate order, before any creature
-acts (`World::load_ring`). A **land square** (`Content::surface_square`: the map's square with a
+land square of the anchor's **focus** is made at once, in world-coordinate order
+(`World::load_around`); those of the **ring** around it (the 16 around focus) wait, and right
+after each player action, before any creature acts, the first of them still unmade in
+world-coordinate order is made (`World::commit_queued`, #3205, the design's O10b, §8.3): one
+square an action, so a turn that moves the anchor makes one, not five. The player is 159 actions
+at the least from reading a square of the ring, and a move leaves 9 of them unmade at the most
+(§8.3). The queue is no field of its own: it is the state as it stands (the anchor and the chunks
+made), so it is saved and hashed with them, and a square that leaves the 5 × 5 before its turn is
+no longer queued (made when it comes back). A **land square** (`Content::surface_square`: the map's square with a
 local area, not a location's or a hand-made level's) is made at 120 × 120 by the square
 generator (`mapgen::square_terrain`), its contents drawn as it is committed from the run as it
 stands (`World::as_now`), its actors numbered from the next id, then stamped at its chunk's
@@ -597,9 +604,9 @@ in one destructure that names every field, so a new layer fails to compile until
 its creatures made onto the world moved the same way, `travel::make_creatures`) under its own
 record (its static lights and its spawner's walkable cells counted, its ice pre-rolled as a
 level's is). Water, rock, location squares, and the hand-made levels stay unmade until the
-design's O14 and O16 (unloaded: solid to every query, §6.2). Nothing is unloaded yet (eviction is
-O10b), and a move makes its chunks all at once (O10b queues them, one an action). Stepping back
-and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
+design's O14 and O16 (unloaded: solid to every query, §6.2), and are never queued. Nothing is
+unloaded yet (eviction is O10b's second part). Stepping back and forth across a chunk line or
+circling a corner makes nothing (`surface_tests.rs`).
 
 **The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
 to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),

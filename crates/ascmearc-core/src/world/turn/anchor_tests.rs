@@ -120,8 +120,15 @@ fn a_chunk_coming_into_focus_puts_its_overdue_spawner_off() {
 }
 
 /// Stands the player on each of `path` in turn, the anchor's rule applied after each (no time
-/// passes), and checks the anchor and the chunks made and loaded never change.
+/// passes), and checks the anchor and the chunks made and loaded never change. The fixture's
+/// anchor is set by hand, so the land squares of its ring wait to be made, one an action
+/// (`world/levels/surface.rs`): they are made first, where the player stands.
 fn holds_along(w: &mut World, path: impl Iterator<Item = Pos>) {
+    let mut made = usize::MAX;
+    while w.state.current().chunks.len() != made {
+        made = w.state.current().chunks.len();
+        w.refocus();
+    }
     let level = w.state.current();
     let made: Vec<Chunk> = level.chunks.keys().copied().collect();
     let loaded: Vec<Chunk> = level.terrain.loaded().collect();

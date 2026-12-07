@@ -34,6 +34,12 @@ branch on GitHub so the code can be found again.
   On #3089 a new generic method on `LevelGrid` (`chunk_iter`, called only by the ice
   update) read generation +4 to +10 % in two builds of two forms; reading the same cells through
   `LevelGrid::get` instead, no new method, was within ±3 %.
+  On #3205 a new field on the state read the dense rows' turns +5 to +7 % (`hub`, `world`,
+  `forest`, averages) whether it was an empty `BTreeSet` on `LevelState` or an empty map on
+  `WorldState`, with no code reading it on those levels; the same queue derived from the state,
+  no field, was within ±2 % on every row (and its first form read generation +5 to +10 %, gone
+  after one change of form). A no-op control, one `#[inline(never)]` on code the rows never run,
+  was within ±1 % but for one worst turn. Before adding a state field, measure it alone.
 
 ## Rejected
 
