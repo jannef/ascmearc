@@ -208,7 +208,8 @@ conflict every time; two that insert at different places merge cleanly. So:
   the `spec/` bullet that states it (next to the related ones; a new creature, object, or spell
   edits nothing there); `docs/dev/cli.md` for a new
   flag, `--screen` name, scenario, dump layer, or action (by its group); CLAUDE.md only for a new
-  command; the wiki gets its page and tables; `README.md` is not touched by feature work.
+  command; the wiki gets its page and tables; `README.md` only when the PR changes a feature it
+  names or a look it pictures.
 
 ## One home per fact
 
