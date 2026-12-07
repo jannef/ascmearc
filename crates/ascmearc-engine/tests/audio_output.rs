@@ -15,7 +15,9 @@
 //! - no device is silence and one line; a rate outside the range opens the nearest listed one;
 //! - the set-up thread takes a message within a step of a long rendering, and a hung one holds
 //!   the host one wake at the most (timed: `--ignored`, local only);
-//! - the callback's state dropped on a third thread hands everything back by the garbage ring.
+//! - the callback's state dropped on a third thread hands everything back by the garbage ring;
+//! - a panic in the mixer stays in the callback, and silence follows; a panic on the set-up
+//!   thread tells the host the sound has stopped (#3242).
 //!
 //! A test waits on what the threads did (the fake's looks at the default output, a buffer
 //! begun), never on the clock: a wait's five seconds only end a test that would hang.
@@ -608,4 +610,81 @@ fn a_start_waiting_for_its_slot_keeps_its_place_and_comes_back_when_the_callback
     // The buffer never taken goes with the ring, here.
     drop(supplies);
     assert_eq!(Arc::strong_count(&samples), 1);
+}
+
+/// A stream that panics whenever it is asked for frames, counting the asks.
+struct Boom(Arc<AtomicU32>);
+
+impl ascmearc_engine::frontend::Stream for Boom {
+    fn render(&mut self, _out: &mut [f32]) -> bool {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        panic!("the stream broke");
+    }
+
+    fn set(&mut self, _control: u16, _value: f32) {}
+
+    fn mark(&self) -> Mark {
+        Mark([0, 0])
+    }
+}
+
+/// #3242: a panic in the mixer stays in the callback (through cpal's thread on macOS it would
+/// abort the process): that block and every one after are silence, and the mixer is asked
+/// nothing more. Not under `assert_no_alloc`: a panic allocates.
+#[test]
+fn a_panic_in_the_mixer_stays_in_the_callback_and_silence_follows() {
+    let mixer: Mixer<Samples> = Mixer::new(48000, 2).expect("a mixer");
+    let (mut commands, commands_out) = rtrb::RingBuffer::new(64);
+    let (mut supplies, supplies_out) = rtrb::RingBuffer::new(64);
+    let (garbage_in, _garbage) = rtrb::RingBuffer::<Garbage<Samples>>::new(64);
+    let (misses_in, _misses) = rtrb::RingBuffer::new(64);
+    let mut callback = Callback::new(mixer, commands_out, supplies_out, garbage_in, misses_in, 64);
+    let asks = Arc::new(AtomicU32::new(0));
+    assert!(commands.push(Command::Mix(params())).is_ok());
+    let start = Supply::Start {
+        slot: 0,
+        serial: 1,
+        stream: Box::new(Boom(Arc::clone(&asks))) as Streamed,
+        bus: BUS_MUSIC,
+        gain: 1.0,
+        fade: 0.0,
+    };
+    assert!(supplies.push(start).is_ok());
+    for _ in 0..2 {
+        let mut out = vec![1.0; 128];
+        callback.fill(&mut out);
+        assert!(out.iter().all(|&sample| sample == 0.0), "silence");
+    }
+    assert_eq!(
+        asks.load(Ordering::SeqCst),
+        1,
+        "asked once, then never again"
+    );
+}
+
+/// #3242: a panic on the set-up thread (here its maker's, rendering a buffer) is caught there:
+/// the host is told the sound has stopped, with a line for the log, and the thread has ended.
+#[test]
+fn a_panic_on_the_set_up_thread_tells_the_host_the_sound_has_stopped() {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let asked = Arc::new(Asked::default());
+    let mut maker = Maker::new(&asked);
+    maker.boom = true;
+    let mut host = Host::start(&fake, maker);
+    host.begin(2);
+    eventually("the sound stopped", || {
+        host.frame(Audio {
+            params: levels(),
+            ..Audio::default()
+        });
+        host.events.contains(&InputEvent::AudioStopped)
+    });
+    assert!(
+        host.logs
+            .iter()
+            .any(|line| line.contains("sound has stopped")),
+        "{:?}",
+        host.logs
+    );
+    assert!(host.output.stop().is_some(), "the thread has ended");
 }

@@ -201,6 +201,9 @@ and its audio thread mixes (docs/dev/client.md "The engine's mixer", "The deskto
 - **Sound off** (`[audio].sound = false`): the mixer's numbers are never sent, so no device is
   opened and nothing is rendered, and no play is sent; turned off later, the master is 0, the
   music is stopped, and nothing more is sent.
+- **Sound stopped** (`InputEvent::AudioStopped`: the host's set-up thread or mixer panicked,
+  docs/dev/client.md "The desktop's output"): as a device closed, and the player is told once
+  on the message line, in the first frame with a run (`ui/sound.toml`'s `stopped`).
 - **The music** (`audio/music.rs`, `MusicMaker`): stream commands for the piece the place cues
   (docs/dev/music.md "The title's music"), and for a performer's piece the player hears in the
   world, placed at its instrument by the same law as a turn's sounds (`audio/world.rs`'s

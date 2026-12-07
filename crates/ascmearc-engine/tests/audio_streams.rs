@@ -14,7 +14,9 @@
 //! - a start the audio thread never took is dropped on the set-up thread, and its slot resumes
 //!   from the piece's start;
 //! - at the set-up thread's end, a start still on the supply ring of an audio side that has
-//!   not let go, or a stream its mixer still holds, is never freed by that side.
+//!   not let go, or a stream its mixer still holds, is never freed by that side;
+//! - a stream that panics on the audio thread ends the sound for the run: the device is closed
+//!   and the host told (#3242).
 //!
 //! Every stream, and every timed score, is dropped on the set-up thread (a drop probe records
 //! the thread); a drop on the fake audio thread would allocate under `assert_no_alloc`.
@@ -80,6 +82,8 @@ struct Live {
     /// The last control set, and its value's bits.
     control: AtomicU32,
     set: AtomicU32,
+    /// Its next render panics (#3242).
+    boom: AtomicBool,
 }
 
 /// A `play`: the piece, the rate, the mark, and how many of the set's buffers had begun at that
@@ -136,6 +140,7 @@ struct Tone {
 
 impl ascmearc_engine::frontend::Stream for Tone {
     fn render(&mut self, out: &mut [f32]) -> bool {
+        assert!(!self.live.boom.load(Ordering::SeqCst), "the stream broke");
         let mut more = true;
         for pair in out.as_chunks_mut::<2>().0 {
             if self.end.is_some_and(|end| self.at >= end) {
@@ -334,6 +339,27 @@ fn all_on_the_set_up_thread(record: &Record) {
 }
 
 // ---------------------------------------------------------------------------------------------
+
+/// #3242: a stream that panics on the audio thread is caught in the callback, whose block is
+/// silence; the set-up thread sees the mixer lost at its next wake, closes the device, and
+/// tells the host the sound has stopped. The panicking block is mixed without
+/// `assert_no_alloc`: a panic allocates.
+#[test]
+fn a_panic_in_the_mixer_tells_the_host_the_sound_has_stopped() {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let (mut host, record, _) = music_host(&fake, 48000, 0);
+    host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    until_sounding(&fake, &record, 0);
+    fake.world().loose = true;
+    record.stream(0).boom.store(true, Ordering::SeqCst);
+    let block = fake.pull(256).expect("a block from the open device");
+    assert!(block.iter().all(|&sample| sample == 0.0), "silence");
+    eventually("the sound stopped", || {
+        host.streams(Vec::new());
+        host.events.contains(&InputEvent::AudioStopped)
+    });
+    assert!(fake.pull(256).is_none(), "the device is closed");
+}
 
 /// §15.4 "The game's thread is not needed".
 #[test]

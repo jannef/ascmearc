@@ -114,6 +114,7 @@ impl Held {
                 | InputEvent::CloseRequested
                 | InputEvent::AudioOpened { .. }
                 | InputEvent::AudioClosed
+                | InputEvent::AudioStopped
                 | InputEvent::Gpu(_)
                 | InputEvent::FillMeasured(_)
                 | InputEvent::ExposureEasing(_) => {}

@@ -117,8 +117,10 @@ mod desktop {
 
     /// The threads that catch their own panics and go on: the surface's terrain worker
     /// (`ascmearc_core`'s `world/levels/worker.rs`; #3232) and the music's helpers
-    /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else is a crash: on the
-    /// game's thread, and on the audio device's (on macOS the mixer's panic aborts the game).
+    /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else writes a report: on
+    /// the game's thread, and on the sound's (`audio-setup`, and the audio device's, where the
+    /// engine catches the mixer's): those are caught too (#3242), but the sound is gone for the
+    /// rest of the run, so the report is kept for the bug.
     fn catches_its_own(thread: &str) -> bool {
         thread == "squares" || thread.starts_with("music-")
     }
@@ -307,8 +309,8 @@ mod desktop {
             fs::remove_dir_all(&paths.dir).unwrap();
         }
 
-        /// The mixer's panic on the audio device's thread (cpal's, unnamed on macOS) aborts
-        /// the process there: it is a crash.
+        /// The sound's panics (on the audio device's thread, cpal's and unnamed, and on
+        /// `audio-setup`) end the sound for the run: each writes a report.
         #[test]
         fn a_panic_on_another_thread_writes_a_crash_report() {
             let paths = paths_here("audio-panic");

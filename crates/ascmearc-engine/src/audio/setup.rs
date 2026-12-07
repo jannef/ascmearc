@@ -26,6 +26,10 @@
 //!   emptied and the set rendered again. The game's thread takes no part.
 //! - **No device is not an error**: one line for the log, silence, and the next wake looks
 //!   again.
+//! - **A panic ends the sound for the run** (#3242): the mixer's, caught in the callback, is
+//!   seen at the next wake ([`Callback::lost`]): the device is closed and the thread ends with
+//!   [`News::Stopped`]. Its own, caught around [`Setup::run`] (`output.rs`), ends it the same
+//!   way. Nothing is opened again: the same panic would most likely come back.
 
 use super::callback::{Callback, Samples};
 use super::mix::{Command, Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes};
@@ -35,6 +39,8 @@ use super::system::{Config, System};
 use crate::frontend::{BufferMaker, MixParams, SoundSet, Step, StreamCommand, StreamMaker};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
@@ -86,6 +92,9 @@ pub enum News {
     },
     /// The device is closed, and there is none (yet).
     Closed,
+    /// The sound has stopped for the rest of the run: the mixer or the set-up thread panicked,
+    /// and the thread has ended.
+    Stopped,
     /// A line for the log.
     Log(String),
 }
@@ -122,6 +131,8 @@ struct Device<St> {
     supplies: Producer<Supply<Samples>>,
     garbage: Consumer<Garbage<Samples>>,
     misses: Consumer<u32>,
+    /// The callback's mixer panicked ([`Callback::lost`]).
+    lost: Arc<AtomicBool>,
 }
 
 /// A closed device's rings, until the audio side's end of the garbage ring is gone: what it
@@ -238,9 +249,15 @@ impl<S: System> Setup<S> {
     /// The thread: until [`ToSetup::Stop`] (or the host's end of the channel is gone).
     /// Returns what the maker was asked for.
     pub fn run(mut self) -> Made {
+        let mut lost = false;
         while !self.stop {
             self.take_messages();
             if self.stop {
+                break;
+            }
+            if self.mixer_lost() {
+                self.report("the audio thread's mixer panicked".into());
+                lost = true;
                 break;
             }
             self.tend();
@@ -248,7 +265,15 @@ impl<S: System> Setup<S> {
             self.stream_lines();
         }
         self.finish();
+        if lost {
+            self.news(News::Stopped);
+        }
         self.made
+    }
+
+    /// The open device's mixer panicked.
+    fn mixer_lost(&self) -> bool {
+        (self.device.as_ref()).is_some_and(|device| device.lost.load(Ordering::Relaxed))
     }
 
     /// Whether there is work to do now, so the channel is looked at without waiting.
@@ -496,6 +521,7 @@ impl<S: System> Setup<S> {
             misses_in,
             SCRATCH,
         );
+        let lost = callback.lost();
         self.generation += 1;
         let generation = self.generation;
         let me = self.me.clone();
@@ -545,6 +571,7 @@ impl<S: System> Setup<S> {
             supplies,
             garbage,
             misses,
+            lost,
         });
     }
 

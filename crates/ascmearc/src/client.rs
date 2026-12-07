@@ -224,7 +224,9 @@ impl Client {
             match event {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
-                InputEvent::AudioOpened { .. } | InputEvent::AudioClosed => self.sound.event(event),
+                InputEvent::AudioOpened { .. }
+                | InputEvent::AudioClosed
+                | InputEvent::AudioStopped => self.sound.event(event),
                 // The host's graphics are new: their exposure eases from nothing.
                 InputEvent::SurfaceLost => (self.resend, self.motion.exposure) = (true, false),
                 InputEvent::CloseRequested => closing = true,
@@ -264,6 +266,11 @@ impl Client {
         crate::settings::apply_language(&mut self.language, &self.settings);
         let mut quit = closing || chosen.quit;
         if let Some(run) = &mut self.run {
+            // The sound stopped for the run (a panic on the host's audio side): told once, in
+            // the first frame with a run.
+            if self.sound.tell_stopped() {
+                run.world.notice(crate::ui::text::sound::STOPPED);
+            }
             crate::game::apply_queued(self.actions.read(), run);
             quit |= (self.saving).commands(&self.save_commands, &self.saves, run);
             self.saving.autosave(&self.saves, run);

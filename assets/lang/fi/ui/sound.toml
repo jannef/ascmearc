@@ -1,0 +1,5 @@
+# What the message log says of the sound itself (`crates/ascmearc/src/client.rs`).
+
+[stopped]
+of = "deb5d8"
+text = "Äänet katkesivat. Käynnistä peli uudelleen, niin ne palaavat."

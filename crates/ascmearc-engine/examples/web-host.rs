@@ -57,7 +57,8 @@ mod page {
                     | InputEvent::FillMeasured(_)
                     | InputEvent::ExposureEasing(_)
                     | InputEvent::AudioOpened { .. }
-                    | InputEvent::AudioClosed => {}
+                    | InputEvent::AudioClosed
+                    | InputEvent::AudioStopped => {}
                     InputEvent::CloseRequested => quit = true,
                 }
             }
