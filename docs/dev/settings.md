@@ -124,7 +124,11 @@ browser's WebGPU has only 1 and 4). Its row, Multisampling, sits on the Graphics
 Graphics quality, outside the preset: Left and Right step through what the adapter offers alone,
 wrapping, Enter steps on (`settings_screen.rs::step_multisampling`, `multisampling::next`; the
 screens keep the offered list, `ScreenStack::offer`, every one until the host has said), and the
-row shows the value drawn; fixed keys, no `KeyCommand`. A choice the adapter lacks (a file from
+row shows the value drawn; fixed keys, no `KeyCommand`. What it costs is the samples' texture
+(8 bytes a sample in the HDR format with bloom): with bloom at 2560×1440, 120.6 MB at 4×, 62.9 MB
+at 2×, none Off (measured, wgpu's allocation report, #3296); what it shows is only the edges of
+quads that lie off the pixel grid (a lightning bolt's turns, rain): the map's glyphs and the
+particles are the same to the pixel, or within a few pixels, at every count (#3296's captures). A choice the adapter lacks (a file from
 another machine) is kept, and drawn as the most below it.
 
 It is picked as the graphics quality is, by the same detection and the same rules
