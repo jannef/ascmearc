@@ -281,23 +281,18 @@ fn alone(vault: &Vault, cases: &[(&Host, u8)]) -> Content {
 }
 
 /// The first of [`HOST_SEEDS`] seeds whose floor `level_id` stamps `vault`, checked; or why
-/// none did.
+/// none did. A floor that fails to generate fails the case (as in `rig_level`): a later seed
+/// that stamps must not hide it.
 fn stamped_soundly(content: &Content, vault: &Vault, level_id: &str) -> Result<(), String> {
-    let mut last = String::from("never stamped");
     for seed in 0..HOST_SEEDS {
-        let level = match generate(content, ("ascmearc", seed), level_id, None) {
-            Ok(level) => level,
-            Err(e) => {
-                last = format!("seed {seed}: {e:?}");
-                continue;
-            }
-        };
+        let level = generate(content, ("ascmearc", seed), level_id, None)
+            .map_err(|e| format!("seed {seed}: {e:?}"))?;
         if lies(&level, vault).is_empty() {
             continue;
         }
         return check_stamps(&level, vault).map_err(|e| format!("seed {seed}: {e}"));
     }
-    Err(format!("{last} in {HOST_SEEDS} seeds"))
+    Err(format!("never stamped in {HOST_SEEDS} seeds"))
 }
 
 /// Checks every place `vault` lies stamped on `level`: its doors lead out and its known traps are
