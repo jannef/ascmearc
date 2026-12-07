@@ -78,7 +78,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.""""""""...#pplpIpppIplpp#..,,WpsΠΠsppppsΠspW...Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
 ....T.#.""""""""T..#pppppppHppppp#.*,,WBplppppΠΠΠlppW.T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
 ......#.""""""""...#ppppppfpppppp#.*,,WpppppppGpppppW...WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
-......#.""""""""...#pplpIp_pIplpp#..,,WpppppppppsΠspW...W⊟ppppppW...Wpp╤╤p⊟⊟WWpppMpp‡W↓↓T.
+......#.""""""""...#pplpIp_pIplpp#..,,WpppppppppsΠspW...W▣ppppppW...Wpp╤╤p▣▣WWpppMpp‡W↓↓T.
 .T....#.""""""""T..#pppppp{pppppp#..,,WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############..,,WWWWWWWWWWWWWWW..T..............................↓↓..
 ......#.............................,,..c.............................................↓↓..
@@ -153,7 +153,7 @@ departed_epitaphs = [
 "{" = "fountain"
 "╤" = "desk"
 "╓" = "chair"
-"⊟" = "coffer"
+"▣" = "coffer"
 "‡" = "weapon_rack"
 # The Gæsthūs's ale barrels, behind Godgifu's counter (#2394).
 "○" = "barrel"
