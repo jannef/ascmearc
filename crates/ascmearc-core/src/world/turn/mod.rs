@@ -24,6 +24,7 @@ pub(in crate::world) mod stride;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
+        mod actor_save_tests;
         mod anchor_tests;
         mod cost_tests;
         mod crowd_tests;
