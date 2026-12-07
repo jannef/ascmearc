@@ -208,8 +208,7 @@ impl World {
             crate::mapgen::contents(&content, terrain, visit)
         });
         let state = &mut self.state;
-        let mut part = made_level(state, &content, &template);
-        state.pre_roll_made(&content, &mut part);
+        let part = made_level(state, &content, &template);
         let by = c.origin();
         let mut record = part.record.clone();
         let statics = crate::light::statics_of(&part, &content);
@@ -220,6 +219,8 @@ impl World {
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
         self.chunk_cache.loaded((on, c), base);
+        // Its water as the weather left it (`ice_curve.rs`).
+        self.ice_as_weather_left_it(on, c);
         template.player_start.map(|p| shifted(p, by))
     }
 }

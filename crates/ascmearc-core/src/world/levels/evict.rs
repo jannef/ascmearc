@@ -35,6 +35,8 @@ impl World {
             .filter(|&c| level.residency(c) == Residency::Stored)
             .collect();
         for c in leaving {
+            // A stored chunk keeps no ice: it gets the weather's as it is loaded (`ice_curve.rs`).
+            self.let_ice_go(id, c);
             let base = (self.chunk_cache.of_loaded((id, c))).or_else(|| self.base(id, c));
             let level = self.state.levels.get_mut(id).expect("the level");
             if level.store(c, base.as_deref()) {
@@ -46,6 +48,7 @@ impl World {
             let level = self.state.levels.get_mut(id).expect("the level");
             if level.unstore(c, base.as_deref()) {
                 self.chunk_cache.loaded((id, c), base);
+                self.ice_as_weather_left_it(id, c);
             }
         }
     }

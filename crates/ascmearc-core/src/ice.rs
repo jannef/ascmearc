@@ -19,18 +19,26 @@
 //! tick by tick from where it was left: the ticks fall on fixed moments (every ten minutes of
 //! the clock, each at the temperature of its middle), so the ice at a moment is the same however
 //! the time passed, by turns, rests, journeys, or a skip. Cells that start alike stay alike, so
-//! catching up works through the thicknesses there are, not the cells. A level under the open
-//! sky visited for the first time has had [`PRE_ROLL`] of weather already: a pond is frozen when
-//! one first comes upon it in deep winter.
+//! catching up works through the thicknesses there are, not the cells. A level (not a square of
+//! the world, below) under the open sky visited for the first time has had [`PRE_ROLL`] of
+//! weather already: a pond is frozen when one first comes upon it in deep winter.
+//!
+//! **A square of the world** (`docs/design/continuous-world.md`) keeps no ice while it is
+//! stored: when it is made or loaded again, each cell of its water gets the ice the weather
+//! alone gives it then (`world/levels/ice_curve.rs`), whatever was done to it before. That ice is
+//! reckoned from open water at the last warm spell: under the open sky the middle of the
+//! year's warmest month ([`season_start`]), when every summer has melted the winter's ice; where
+//! the temperature is fixed there is no warm spell, and the water is as a temperature held
+//! forever leaves it ([`settled`]).
 //!
 //! **What it holds**: like real lake ice, the square of the thickness: [`HOLDS`] grams per mm²,
 //! so 5 cm holds 87.5 kg (a person with a pack) and 15 cm three quarters of a tonne. An actor
 //! whose weight (its own and everything it carries) is more than that may break through: the
 //! chance rises from nothing at what the ice holds to certain at twice that ([`gives_way`]).
 
-use crate::content::{Freeze, TerrainId};
+use crate::content::{Climate, Freeze, TerrainId};
 use crate::temperature::Temperature;
-use crate::time::{DAY, Duration, GameTime};
+use crate::time::{DAY, Duration, GameTime, MONTH, MONTHS_PER_YEAR, YEAR};
 use serde::{Deserialize, Serialize};
 
 /// The ice grows or melts in steps of this many seconds of the clock, at fixed moments.
@@ -104,6 +112,34 @@ pub fn tick(um: u32, t: Temperature, freeze: &Freeze) -> u32 {
         um.saturating_sub(MELT.saturating_mul(tenths.unsigned_abs()))
     } else {
         um
+    }
+}
+
+/// Ice on water that freezes by `freeze` where the temperature has always been `t`: as thick as
+/// ice grows where it is colder than the water freezes at, none elsewhere (from open water,
+/// [`tick`] keeps none between that and 0 °C, and melts any above).
+pub fn settled(t: Temperature, freeze: &Freeze) -> u32 {
+    if t.tenths() < i32::from(freeze.below) * 10 {
+        MAX
+    } else {
+        0
+    }
+}
+
+/// The moment at or before `time` (seconds since the epoch) from which the ice under the open
+/// sky is reckoned, open water then: the middle of the year's warmest month by `climate`'s
+/// means (the first of two alike), the last one there was; the epoch before the first.
+pub fn season_start(time: u64, climate: &Climate) -> u64 {
+    let months = MONTHS_PER_YEAR as usize;
+    let warmest = (0..months)
+        .max_by_key(|&m| (climate.temperature(m), std::cmp::Reverse(m)))
+        .unwrap_or(0) as u64;
+    let middle = warmest * MONTH + MONTH / 2;
+    let this_year = time / YEAR * YEAR + middle;
+    if this_year <= time {
+        this_year
+    } else {
+        this_year.saturating_sub(YEAR)
     }
 }
 

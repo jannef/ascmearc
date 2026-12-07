@@ -18,6 +18,7 @@ mod footing;
 pub(in crate::world) mod forgotten;
 mod goto_dev;
 pub(in crate::world) mod ice;
+pub(in crate::world) mod ice_curve;
 mod layer_boss;
 pub(in crate::world) mod pit;
 mod place;
@@ -54,6 +55,7 @@ cfg_if! {
         mod gate_tests;
         mod goto_dev_tests;
         mod ground_tests;
+        mod ice_load_tests;
         mod ice_tests;
         mod layer_boss_tests;
         mod overworld_tests;

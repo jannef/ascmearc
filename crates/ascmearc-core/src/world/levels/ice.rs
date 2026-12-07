@@ -377,13 +377,6 @@ impl WorldState {
         };
         pre_roll(level, content, (now, seed), over.as_ref());
     }
-
-    /// [`WorldState::pre_roll_ice`] for `level`, made and not yet in the run (a square of the
-    /// surface before it is stamped into its chunk, `world/levels/surface.rs`).
-    pub(crate) fn pre_roll_made(&self, content: &Content, level: &mut LevelState) {
-        let over = self.weather_over(content, level.id());
-        pre_roll(level, content, (self.time, self.seed), over.as_ref());
-    }
 }
 
 /// [`WorldState::pre_roll_ice`] on `level` at `now` in the run with `seed`.
