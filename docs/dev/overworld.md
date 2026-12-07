@@ -427,7 +427,10 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
   `temperature_of` a record's), whether it is out of the weather and the weather over it for
   fire (`fire.rs`), and whether rain reaches it; each chunk's ice is brought up to the clock
   under its own record's temperature and `ice_until`, over that chunk's cells in focus alone
-  (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`);
+  (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`): only
+  a chunk with a tick due is asked its weather, its ice read from that chunk's columns of the ice
+  map and its water from the chunk's own row-major cells (`LevelGrid::chunk`), and a cell whose
+  ice keeps its look is not written again (#3203);
   a kill counts for kill quests in the place of the cell it died on (`fight.rs`);
 - **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
   says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
@@ -500,7 +503,11 @@ The rules' other readers of the actor map (#3097, S4c: allies, combat, auras, su
 holds, strides, the rest's watch, quests' people, and the rest outside the senses, which are
 S4b's) read `WorldState::in_focus(level)`, the level's own `focus_bound` handed to
 `Actors::in_focus`: what acts, is struck, or is near someone is in focus, and an area, a burst, or
-an aura leaves an actor outside it untouched (§5.4). Who stands on a cell (`WorldState::actor_at`,
+an aura leaves an actor outside it untouched (§5.4). A reader that looks only within a reach of
+one cell (a stride's way and the foes it keeps clear of, `world/turn/stride.rs`; the hearers of a
+noise, `noise.rs`; the mimics a search finds, `world/skills/search.rs`) asks
+`WorldState::in_focus_near` instead: the ids of the focus chunks that reach there, so on the
+surface a creature's look round reads a few chunks, not all 25 (#3203). Who stands on a cell (`WorldState::actor_at`,
 a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an

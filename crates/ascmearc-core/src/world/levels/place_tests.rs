@@ -106,6 +106,41 @@ fn open_water_freezes_in_the_cold_place_alone() {
     );
 }
 
+/// The showcase's two places with ice `um` thick on water at the cold place's cell west of its
+/// edge, the place's air at `degrees`; returns the cell.
+fn iced_at(w: &mut World, um: u32, degrees: i32) -> Pos {
+    record(w, WEST).temperature = Some(Temperature::degrees(degrees));
+    let content = w.content.clone();
+    let water = content.terrain_id("water").expect("water");
+    let cold = west_edge().step(Dir::W);
+    (w.state.current_mut()).set_ice(&content, cold, water, um);
+    cold
+}
+
+#[test]
+fn a_chunks_ice_thickens_in_the_cold_and_shows_its_thickness() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    let cold = iced_at(&mut w, 1, -20);
+    run(&mut w, "skip:6h");
+    let level = w.state.current();
+    let um = level.ice_at(cold).expect("ice").um;
+    let look = w
+        .content
+        .ice_look(um)
+        .expect("ice thick enough to look like ice");
+    assert_eq!((um > 1, level.terrain[cold]), (true, look));
+}
+
+#[test]
+fn a_chunks_ice_melts_to_open_water_in_the_warmth() {
+    let mut w = two_places("local:14,27", "local:15,27");
+    let cold = iced_at(&mut w, crate::ice::FROST, 20);
+    run(&mut w, "skip:24h");
+    let level = w.state.current();
+    let water = w.content.terrain_id("water").expect("water");
+    assert_eq!((level.ice_at(cold), level.terrain[cold]), (None, water));
+}
+
 #[test]
 fn the_players_chunk_decides_whether_there_is_sky() {
     let mut w = two_places("local:14,27", "local:15,27");

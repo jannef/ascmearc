@@ -140,6 +140,26 @@ impl WorldState {
         self.actors.in_focus(level, focus)
     }
 
+    /// [`WorldState::in_focus`] for a reader that wants only those within `p` ± `reach`
+    /// (Chebyshev): the ids of the focus's chunks that reach there, so every one in focus within
+    /// it, in id order, and perhaps more (all of a dense level's, borrowed). On a level of many
+    /// chunks a creature's look round reads a few chunks, not every one (#3203).
+    pub(crate) fn in_focus_near(
+        &self,
+        level: &str,
+        p: Pos,
+        reach: i32,
+    ) -> Cow<'_, BTreeSet<ActorId>> {
+        let focus = self.levels.get(level).and_then(LevelState::focus_bound);
+        // A chunk's place is monotonic in a cell's, so the chunks of the overlap of the two
+        // areas are the overlap of their chunks.
+        let near = focus.map(|f| Area {
+            min: Pos::new(f.min.x.max(p.x - reach), f.min.y.max(p.y - reach)),
+            max: Pos::new(f.max.x.min(p.x + reach), f.max.y.min(p.y + reach)),
+        });
+        self.actors.in_focus(level, near)
+    }
+
     /// The ids of the actors on level `level` whose chunk is loaded
     /// ([`crate::world::turn::actors::Actors::loaded`]): who is seen or lights (§6.1). Every
     /// actor of a dense level; none of a level the run does not hold.

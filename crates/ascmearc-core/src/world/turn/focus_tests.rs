@@ -110,3 +110,16 @@ fn a_chunked_level_put_in_the_run_is_keyed_by_chunk_at_once() {
     let ids = w.state.actors.in_focus("world:0", Some(only_here));
     assert!(!ids.contains(&rat));
 }
+
+#[test]
+fn a_look_round_reads_the_focus_chunks_within_reach_and_everyone_in_focus_there() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    let (from, reach) = (Pos::new(CHUNK - 3, 60), 10);
+    // Across the chunk line, within reach; and in focus, but chunks beyond it.
+    let near = rat_at(&mut w, Pos::new(CHUNK + 5, 60));
+    let far = rat_at(&mut w, Pos::new(2 * CHUNK + 60, 60));
+    anchor_at(&mut w, Chunk::new(1, 0));
+    let ids = w.state.in_focus_near("world:0", from, reach);
+    assert_eq!((ids.contains(&near), ids.contains(&far)), (true, false));
+}
