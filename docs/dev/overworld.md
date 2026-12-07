@@ -11,7 +11,8 @@ Its locations are stairs-down terrain (`hall`, `cave_mouth`, `dungeon_entrance`)
 names the level; the level's `<` with `to = "overworld"` leads back to the location (`World::travel`
 arrives on the stairs leading back). `>` on any other cell enters the local area `local:x,y`
 (`content/overworld.rs`: `local_area_id`, `parse_local_area`, `Content::local_area(campaign, id)`, valid where
-the terrain has a `local` ground and a land or road `landscape`), generated on the first visit by
+the terrain has a `local` ground and a land or road `landscape`; a location only where its terrain
+has a `local` ground, a **steading**, below), generated on the first visit by
 the outdoor generator (`mapgen/local/`, below); the edge exit (`exit` in `LevelState`) makes
 walking off any edge return to the cell. `>` arrives on the side the player walked onto the cell
 from: `WorldState::overworld_step` (the last overworld step, cleared by any level change) picks
@@ -178,7 +179,34 @@ way out, and a block across an edge has a gate on each side; `farm_tests.rs`), `
 (**lanes**, design §7.3: each lane port's rim cell and two cells straight in, then the cheapest
 way to the road's junction, else the middle, in farmland cheapest beside a field line, dear across
 one, laid as one cell of `dirt_road`, `Fixed`, with the other courses before the rim is sealed;
-streams and roads it meets stay as they are; it draws nothing), and
+streams and roads it meets stay as they are; it draws nothing), `steading.rs` (**the steading**,
+#2706, design §6.6: a lone farm, a location whose way in is its own square. Its terrain,
+`steading`, has stairs down, a `local` ground, and the `road` landscape, so its square is made as
+a road cell's, of the land of most of its neighbours, and its neighbours give it a road port where
+they are road and a lane where they are farmland, as towards any location; `link_steadings`
+(`content/overworld.rs`, after the levels load) sets its stairs' `to` to its own `local:x,y`,
+refusing a legend's `to`, and `Content::local_area_at` admits such a location; the square goes by
+the location's name (`said_level_name`). `build` lays the farm after the streams from the stream
+`steading/<id>`, the same in every attempt: **the plan**, a house and one or two outbuildings
+(outdoor vaults by their `steading = "house"` or `"outbuilding"`, by id) round a yard of
+`dirt_road`, a fenced garden (beds of `crop` and `plough`) and orchard (`tree` in rows on `grass`)
+either side of the house, the outbuildings across the yard, turned upside down (house south) or
+mirrored by a draw; **the site**, the place the plan fits with a ring of free, dry ground,
+`steading::MARGIN` (5) off the rim, the least on `Fields::rock` or `wet` above their levels, then
+nearest water beyond `NEAR_WATER` (14), nearest a road port's stub (else a way port), with room
+for fields either side, and nearest the middle; if the whole plan fits nowhere clear, the plan
+without outbuildings, then only the house and its yard where it fits best; a pond dug beside it when
+no water lies within `NEAR_WATER` of the yard; **fields**, two to four on the drawn sides round
+it, `GAP` (2) off, each the deepest, then the longest, that fits on free dry ground, centred on
+its side of the farm or slid along it, arable in strips (70 %) or
+pasture, every plot `fence` with one `gate_closed` on its side nearest the yard, laid `Fixed`;
+**the road**, `road::stubs` (the road's port stubs and corner cells, as `road::lay` paves them)
+then a track of `dirt_road` from each by `connect::cheapest_path` round the farm to the yard
+(bridging a stream), else one track from the nearest way port; the lanes run to the yard. No
+ruins, no dead-end trail; after `cover::grow`, `steading::graze` turns `bush` and `tall_grass`
+within `GRAZED` (8) of the farm to `grass`; the square's start is the yard's middle, where the
+stairs arrive. `steading_tests.rs`: the snapshot, the house off the rim near water, the yard on a
+track, every plot gated and joined, the ports round each square meeting), and
 `reach.rs` (trails; `dry_way`, the cheapest path from a port to the middle with water dear and
 obstacles cleared, deep water forded, leaving a cell of the area's ground (any deep water beside
 it made shallow) where it would wade more than its limit in a row; `close_corners`, which closes a corner nothing could join; joining
@@ -228,7 +256,10 @@ the corners, mountains), and `mapgen/seeds_tests.rs`'s ignored
 seeds. Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
 Drowned Mill, Fairy Ring, Hermit's Hut, Hoar-stone, Old Battle, Ruined chapel, Ruined tower, Stone
-circle; `docs/design/generic-vaults.md` §4). The generator joins what it cannot walk to, so a ruin
+circle; `docs/design/generic-vaults.md` §4; and farmland's Barn and Byre, and the steading's
+Farmhouse). A vault's `steading` (`"house"`, `"outbuilding"`) makes it a part a steading builds
+with (the Burnt Steading a house, the Barn and the Byre outbuildings); `ruin = false`, only on
+such a part, keeps it out of the ruins (the Farmhouse). The generator joins what it cannot walk to, so a ruin
 cannot hold a shut door (a closed door is not walkable: the Hermit's Hut's stands open), and a
 ruin's own water is laid for good (`cover::shores` leaves it, so a mill-pond keeps its shape).
 Tune by eye:
@@ -340,7 +371,12 @@ Steorratorr (103, 40, plains → `tower`, `to = "steorratorr"`) is Master Sigeri
 Ēastmearc by the shore of Grægsæ, revealed with it (#1787; `world/campaigns/steorratorr_tests.rs`). `g` Līctūn (`graveyard`, (19, 32),
 #1258) is Cēaptūn's churchyard beside the south road, four cells out of town, leading into
 `lictun` (`docs/dev/campaign.md` "Līctūn"): with the starter cave, the one location closer than
-six cells to another (`ascmearc_tests`: four from the town, at least five from every other).
+six cells to another (`ascmearc_tests`: four from the town, at least five from every other). The
+four steadings (#2706, `steading`, no `to`: each leads into its own square, `steading.rs` above)
+are on the design's reserved farm sites, with houses and no people: `H` Hwætestede (12, 19, by the
+fields west of the north road), `A` Æppelstede (30, 36, on the grass south-east of the town), `B`
+Berewīc (52, 29, beside the east road), `J` Ēastede (46, 44, beside the south road past
+Beorhtburna), each at least six cells from every other location (`ascmearc_tests`).
 
 Rumoured ways (`docs/dev/npcs.md`): a dialogue topic's `route` marks the
 overworld's memory as day sight along it would (`world/people/rumour.rs`), reading only the terrain

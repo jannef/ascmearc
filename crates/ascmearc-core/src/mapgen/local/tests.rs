@@ -78,6 +78,15 @@ fn debug_map(level: &LevelTemplate) -> String {
         ("fence", 'F'),
         ("drystone_wall", 'W'),
         ("gate_closed", 'G'),
+        // Outdoor vaults' houses (`steading.rs`, ruins).
+        ("timber_wall", 'X'),
+        ("plank_floor", 'n'),
+        ("door_closed", 'D'),
+        ("door_open", 'd'),
+        ("bed", 'B'),
+        ("table", 'm'),
+        ("stool", 'k'),
+        ("barrel", 'r'),
     ];
     let mut out = String::new();
     for y in 0..level.terrain.height() {
@@ -530,7 +539,14 @@ fn a_retry_never_changes_the_rim() {
                 let mut rng = crate::rng::Rng::map(seed, &id, k);
                 let draws = (&mut courses(seed, &id), &mut rng);
                 let course = (&ports[..], (streams.spring, streams.pond));
-                let made = build(&CONTENT, kit, (&setting, def, None), course, (draws, false));
+                let made = build(
+                    &CONTENT,
+                    kit,
+                    (&setting, def, None),
+                    course,
+                    (draws, false),
+                    None,
+                );
                 made.map(|(l, _)| l.terrain)
             };
             let Some(first) = attempt(0) else { continue };
@@ -582,7 +598,7 @@ fn around(seed: u64, at: Pos) -> String {
 
 /// What a port's rim cell must be in `level`: a road (or its bridge) for a road, the area's open
 /// ground for a way, shallow water for a stream (or a band's water, where it runs into one).
-fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
+pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     let t = level.terrain[p];
     match port.kind {
         PortKind::Road => t == id("dirt_road") || t == id("bridge"),

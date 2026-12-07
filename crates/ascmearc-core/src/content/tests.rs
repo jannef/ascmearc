@@ -932,6 +932,7 @@ fn vaults_are_validated() {
             "drowned_stair",
             "drunken_hall",
             "fairy_ring",
+            "farmhouse",
             "flooded_cell",
             "four_fonts",
             "gallows_yard",
@@ -1001,7 +1002,7 @@ fn vaults_are_validated() {
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");
     assert_eq!(shrine.expect("the shrine").entrances.len(), 3);
     let outdoor: Vec<_> = content.vaults().iter().filter(|v| v.is_outdoor()).collect();
-    assert_eq!(outdoor.len(), 11);
+    assert_eq!(outdoor.len(), 12);
 }
 
 #[test]

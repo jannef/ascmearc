@@ -113,6 +113,7 @@ above.
 | Location, hidden location | `overworld.md#locations`, `overworld.md#hidden-locations` |
 | Local area | `overworld.md#local-areas` |
 | Stream, spring (in local areas) | `overworld.md#streams-and-springs` |
+| Steading, a lone farm | `overworld.md#steadings` |
 | Encounter, meeting someone on the way, its chance | `encounters.md`, `encounters.md#the-chance-of-meeting-someone` |
 | Lookout, stalk, having the drop, ambushed, passing each other by | `encounters.md#who-sees-whom` |
 | Lying in wait, slipping past, giving them the slip, hailing, hunting | `encounters.md#deciding-what-to-do` |

@@ -69,6 +69,12 @@ pub struct Vault {
     /// names no vault of its own): a land some vault names stamps only those (farmland's barns
     /// and byres; `mapgen/local/mod.rs`'s `ruins_of`).
     pub lands: Vec<super::Landscape>,
+    /// The part of a steading an outdoor vault may be (a file's `steading`; default none):
+    /// `mapgen/local/steading.rs` builds its farms of them.
+    pub steading: Option<SteadingPart>,
+    /// Whether it is stamped as ruins in the lands (a file's `ruin`, default true): `false` keeps
+    /// a steading's intact farmhouse to the steadings.
+    pub ruin: bool,
     /// A lair's hidden way down: the cell of its one `>`, with the stairs' terrain (a layer
     /// boss's vault only, checked by `Content::load_dungeons`).
     pub down: Option<(Pos, TerrainId)>,
@@ -95,6 +101,16 @@ impl DangerRange {
     }
 }
 
+/// What part of a steading (a lone farm, `mapgen/local/steading.rs`) an outdoor vault may be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SteadingPart {
+    /// The farmhouse, on one side of the yard.
+    House,
+    /// A barn, a byre, a shed: across the yard from the house.
+    Outbuilding,
+}
+
 /// The vault-only fields of a vault file (the level-file parser reads the rest and ignores them).
 #[derive(Deserialize)]
 struct VaultFields {
@@ -102,6 +118,8 @@ struct VaultFields {
     dungeons: Vec<String>,
     #[serde(default)]
     lands: Vec<super::Landscape>,
+    steading: Option<SteadingPart>,
+    ruin: Option<bool>,
     turns: Option<bool>,
     /// A vault's `{ from, to }`, or a level's danger rule (the level parser reads that one).
     danger: Option<toml::Value>,
@@ -115,6 +133,16 @@ pub(super) fn parse_dungeons(path: &str, text: &str) -> Result<Vec<String>, Cont
 /// The `lands` a vault file (or a level file, which may not give it) names.
 pub(super) fn parse_lands(path: &str, text: &str) -> Result<Vec<super::Landscape>, ContentError> {
     Ok(parse_fields(path, text)?.lands)
+}
+
+/// The `steading` part and the `ruin` a vault file (or a level file, which may give neither)
+/// says.
+pub(super) fn parse_steading(
+    path: &str,
+    text: &str,
+) -> Result<(Option<SteadingPart>, Option<bool>), ContentError> {
+    let fields = parse_fields(path, text)?;
+    Ok((fields.steading, fields.ruin))
 }
 
 /// The `turns` a vault file (or a level file, which may not give it) says.
@@ -240,6 +268,8 @@ impl Vault {
             turns: true,
             danger: DangerRange::default(),
             lands: Vec::new(),
+            steading: None,
+            ruin: true,
             down,
         })
     }
@@ -279,6 +309,12 @@ impl Vault {
             .find(|l| content.lands().get(**l).is_none())
         {
             return Err(format!("`lands`: `{}` is not a land", not.id()));
+        }
+        if !self.is_outdoor() && self.steading.is_some() {
+            return Err("`steading`: only an outdoor vault is part of a steading".into());
+        }
+        if !self.ruin && self.steading.is_none() {
+            return Err("`ruin = false`: only a steading's part is kept out of the ruins".into());
         }
         if self.is_outdoor() && self.danger.is_given() {
             return Err("an outdoor vault has no `danger`: a local area has none".into());

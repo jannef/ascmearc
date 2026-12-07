@@ -589,7 +589,7 @@ pub use unique::{
 pub use unique_parley::Parley;
 pub(crate) use unseen::fading;
 pub use unseen::{Fading, Invisible};
-pub use vault::{DangerRange, Vault};
+pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
 pub use vision::VisionProfile;
 pub use wand::Wand;
@@ -1520,6 +1520,12 @@ impl Content {
             if vault::parse_turns(path, text)?.is_some() {
                 return Err(ContentError::new(path, "`turns`: only a vault turns"));
             }
+            if vault::parse_steading(path, text)? != (None, None) {
+                return Err(ContentError::new(
+                    path,
+                    "`steading` and `ruin`: only a vault is part of a steading",
+                ));
+            }
             if vault::parse_danger(path, text)?.is_some() {
                 return Err(ContentError::new(
                     path,
@@ -1546,6 +1552,9 @@ impl Content {
             content.levels.insert(id.to_string(), level);
         }
         overworld::link_edge_exits(&mut content.levels);
+        if let Err((id, why)) = overworld::link_steadings(&mut content.levels, &content.terrain) {
+            return Err(ContentError::new(&content.level_file(&id), why));
+        }
         let paths: BTreeMap<String, String> = (content.levels.keys())
             .map(|id| (id.clone(), content.level_file(id)))
             .collect();
@@ -1610,6 +1619,8 @@ impl Content {
             vault.dungeons = vault::parse_dungeons(path, text)?;
             vault.turns = vault::parse_turns(path, text)?.unwrap_or(true);
             vault.lands = vault::parse_lands(path, text)?;
+            let (steading, ruin) = vault::parse_steading(path, text)?;
+            (vault.steading, vault.ruin) = (steading, ruin.unwrap_or(true));
             vault.danger = danger;
             content.vaults.push(vault);
         }

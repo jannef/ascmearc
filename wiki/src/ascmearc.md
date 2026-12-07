@@ -232,6 +232,13 @@ like plain floor until Headman Peran gives you the moot's answer to carry up
 good: stairs up in Gimmwīc, stairs down on Lytelscræf's second floor, both into the stair.
 Nothing else ever uses it while it is shut, and searching will not find it.
 
+### The steadings
+
+Four lone farms, [steadings](overworld.md#steadings), stand on their own in the march:
+**Hwætestede** by the fields west of the north road, **Æppelstede** on the grass south-east of the
+town, **Berewīc** beside the east road, and **Ēastede** beside the south road past the river. Each
+has its house, outbuildings, garden, orchard, and fields, but the farms stand empty for now.
+
 ### The dungeons
 
 A little cave, **[Lytelscræf](dungeons.md#the-dungeons)**, opens two cells from the pass where you

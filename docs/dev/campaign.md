@@ -322,6 +322,17 @@ quest. No dev scenario: tests and captures walk from the Ascmearc's start (`move
 move:E descend`). Tests: `world/campaigns/lictun_tests.rs` and `lictun_mausoleum_tests.rs` (`docs/dev/graves.md` "Tests"), `ui/look.rs`
 (`a_gravestone_reads_its_inscription`).
 
+## The steadings, the Ascmearc's lone farms (#2706)
+
+Four of the design's reserved "farms and hamlets" (`campaign.md` §5.5) are steadings
+(`docs/dev/overworld.md`, `mapgen/local/steading.rs`): Hwætestede (12, 19), Æppelstede (30, 36),
+Berewīc (52, 29), and Ēastede (46, 44), legend `H`, `A`, `B`, `J` (terrain `steading`, `⌂`).
+Each leads into its own square, generated with a farm: a house, one or two outbuildings, a yard,
+a garden, an orchard, and fields. They have **no people**: who lives at each is later campaign
+content (a level's people, `npc`s, are not generated). Their names follow the naming rule (§5.8:
+wheat, apple, barley, and river steadings put into Old English); Finnish keeps them as names
+(`lexicon/place.toml`, `level.ascmearc.legend.<char>`).
+
 ## Endings (`content/ending.rs`, `world/levels/depart.rs`; design `first-victory.md` §5, §6)
 
 A run ends by death or by an **ending**: a row of a campaign's `data/endings/` (one file a

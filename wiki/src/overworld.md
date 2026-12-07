@@ -279,6 +279,28 @@ How often a field has each use and each boundary:
 
 {{#include generated/overworld-farmland.md}}
 
+## Steadings
+
+A **steading** is a lone farm. It is a [location](#locations), drawn `⌂` on the map, and `>` on it
+takes you into the farm. You arrive in its yard. The farm fills its own area: the land around it
+is like the land next to it, and you leave it by any edge, as you leave a
+[local area](#leaving-an-area).
+
+- **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
+  earth. Beside the house are a fenced garden, in beds of [barley](terrain.md#terrain-crop) and
+  [ploughland](terrain.md#terrain-plough), and a fenced orchard of trees in rows. Sometimes the
+  house has burnt down.
+- **Two to four fields** lie round the farm, each closed in by a [fence](terrain.md#terrain-fence),
+  ploughed in strips or left as pasture. Every garden, orchard, and field has one
+  [gate](terrain.md#terrain-gate-closed), on its side towards the yard.
+- **The farm stands on dry, level ground**, never near the edge of its area, and near water: a
+  stream if one runs close, else a pond dug beside it.
+- **A road that leads to a steading ends in its yard**, and a track runs on from the road round the
+  fields to it. With no road, a track runs from the yard to the nearest way out of the area.
+- **The land round the farm is grazed**: for 8 cells all round, no bushes or tall grass grow.
+
+The Ascmearc has four steadings ([The places](ascmearc.md#the-places)). Nobody lives at them yet.
+
 ## Leaving an area
 
 Every outdoor place you reach from the overworld is left the same way: a
