@@ -351,7 +351,7 @@ to open, read keys for, or draw one:
   details the graveyard's count, "Twelve characters have died.", while any has (`Launch::fallen`,
   read as the screen opens; `CharactersScreen::died`), `ui/graveyard_screen.rs` (`GraveyardScreen`,
   `ScreenName::Graveyard`, `--screen graveyard`, reading the graveyard from `--config-dir` under
-  `--capture`: the fallen, `graveyard::by_experience`, and among them the departed whose ending
+  `--capture`: the fallen, `graveyard::by_score`, and among them the departed whose ending
   was a loss (`Launch::departed`, `graveyard::losses`; the row's `record` line in place of a
   death, "Left ..." for "Died ..."; winners are not listed, #2678), offered on the main menu after
   Characters only while either has any (`MainMenu::graveyard`; the Characters screen counts only

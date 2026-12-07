@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, and Rage; #1578, #1669, #1825) are hand-written. These tests rebuild
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, Rage, and Saving (the score); #1578, #1669, #1825) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
 //! number the box states is the number the game computes: each check is a phrase the box must
@@ -1202,6 +1202,30 @@ fn fire_a_tree_in_the_rain() {
         &block,
         &format!("only those {} seconds, short of its {wait}", grass.burns),
     );
+}
+
+#[test]
+fn saving_a_score() {
+    let content = content();
+    let block = example("saving.md", "a score");
+    let rules = content.experience().score();
+    let ordgar = content.creature_id("ordgar").expect("Ordgar");
+    let level = u32::from(content.creature(ordgar).level);
+    let (danger, kinds, average, quests) = (20, 40, 8, 3);
+    assert!(danger <= rules.danger_cap, "the story holds");
+    says(&block, &format!("Ordgar (level {level}) among them"));
+    let total = danger * rules.danger
+        + level * rules.unique
+        + kinds * average * rules.first_kill
+        + quests * rules.quest;
+    says(
+        &block,
+        &format!(
+            "{danger} × {} + {level} × {} + {kinds} × {average} + {quests} × {} = {total}.",
+            rules.danger, rules.unique, rules.quest
+        ),
+    );
+    assert_eq!(rules.first_kill, 1, "the box leaves out a first kill's × 1");
 }
 
 #[test]

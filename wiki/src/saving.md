@@ -33,14 +33,37 @@ asks first). A character saved by another version of the game is listed as made 
 It cannot be continued, and Continue skips it, but you can still delete it.
 
 **Graveyard** appears once any character has died. It lists every fallen character, the one with
-the most experience at the moment of death first: name, race and class,
-level, and experience, then what killed them, where, when (in UTC), and how old they were.
-Characters who died before the game began keeping their experience count as 0 and come last, the
-highest level first. Those who [left the march](ascmearc.md#leaving-the-march) without the ring are
+the highest [score](#your-score) first: name, race and class,
+level, and score, then what killed them, where, when (in UTC), and how old they were.
+Characters who died before the game began keeping scores show "—" and come last, the one with
+the most experience first. Those who [left the march](ascmearc.md#leaving-the-march) without the ring are
 listed among the fallen too, though they live, and stand as statues in
 [Līctūn's mausoleum](lictun.md#the-mausoleum); those who left with it are not listed, and stand
 as bronze statues on [Cēaptūn's square](ascmearc.md#cēaptūn) instead. If the list is longer than the screen, the arrow keys or `>` and `<` turn the
 page; `Esc` goes back.
+
+### Your score
+
+When a run ends, by death or by leaving the march, the death or end screen shows its score. The
+game never shows it while you play. The score counts what the character achieved, each thing
+once, so doing something again never raises it:
+
+- the most [dangerous](dungeons.md) place they reached (a deep dive counts only up to a limit, so it never
+  outscores a victory);
+- each unique monster whose death counts as theirs: their kill, their ally's, or one they saw die
+  with a power that credits them;
+- each kind of monster they killed for the first time;
+- each [quest](quests.md) they finished (a repeated quest counts once);
+- how they left the march, if they did. A death adds nothing.
+
+Experience, gold, depth, and time count for nothing.
+
+{{#include generated/score.md}}
+
+> **Example: a score.** A character reached a place of danger 20, killed 40 kinds of monster for
+> the first time, of average level 8, Ordgar (level 10) among them, and finished 3 quests. They
+> score 20 × 20 + 10 × 10 + 40 × 8 + 3 × 50 = 970. Ordgar counts twice, as a unique and as a
+> first kill.
 
 **New run** lets you [create a character](character.md) for [the Ascmearc](ascmearc.md) and starts
 a fresh run with a save of its own. It never touches your other characters.

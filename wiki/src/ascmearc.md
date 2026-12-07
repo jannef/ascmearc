@@ -40,8 +40,9 @@ between the houses.
 
 Along the square's north and south edges stand 21 stone pedestals. Each one who
 [leaves the march with the ring](#leaving-the-march) gets a bronze statue there: the very first
-winner on the pedestal in the middle of the north row, behind the well, for good, and the 20 most
-recent winners on the others. Older winners make room for newer ones. Until someone wins, the
+winner on the pedestal in the middle of the north row, behind the well, for good, and the 20
+winners with the highest [score](saving.md#your-score) on the others, the highest first. A new
+winner with a lower score than all 20 gets no place on the square. Until someone wins, the
 pedestals stand bare.
 
 You arrive on the square. The town has no [stairs](terrain.md#stairs). As in any outdoor area,

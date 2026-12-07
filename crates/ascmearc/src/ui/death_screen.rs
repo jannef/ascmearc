@@ -104,6 +104,10 @@ impl DeathScreen {
                 &[("level", Arg::Number(i64::from(view.own_experience().level)))],
             ),
         ]);
+        if let Some(score) = view.own_score() {
+            let score = Arg::Number(i64::from(score));
+            lines.push(ui_with(T::EPITAPH_SCORE, &[("score", score)]));
+        }
         Self {
             lines,
             when: Some(death.time),

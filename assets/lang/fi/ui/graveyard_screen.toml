@@ -113,6 +113,14 @@ text = "Täällä ei vielä lepää ketään."
 of = "35f38a"
 text = "Sivu {page:bare}/{pages:bare}"
 
+[score]
+of = "bc344b"
+text = "pisteet {n:bare}"
+
+[score_unknown]
+of = "c3c12c"
+text = "pisteet —"
+
 [someone]
 of = "b7b927"
 text = "Joku"
@@ -120,7 +128,3 @@ text = "Joku"
 [title]
 of = "88d921"
 text = "Hautausmaa"
-
-[xp]
-of = "a0210d"
-text = "{n:bare} KP"

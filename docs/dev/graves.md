@@ -13,7 +13,7 @@ burial ground's plinths (#2712, design `docs/design/first-victory.md` §5.6; the
 |---|---|
 | `content/burial.rs` | `[burial]` and the legend's marks parsed into `LevelTemplate::burial` (`Burial`), the terrain check, the chains linked (`link_chains`), `Content::burial_chain`, `Content::burial_of` |
 | `world/fixtures/graves.rs` | `bury`: a level's places, plinths, and pedestals filled and its way down opened as the level is made and again on `World::set_graveyard`; `LevelState::unburied`, the level as the state hash sees it |
-| `world/fixtures/graveyard.rs` | `Graveyard` (`WorldState::graveyard`): the fallen and the `Departed` (name, race, class, the ending's id, its `record` in the app's words), each the most recent first; `World::set_graveyard` |
+| `world/fixtures/graveyard.rs` | `Graveyard` (`WorldState::graveyard`): the fallen and the `Departed` (name, race, class, the ending's id, its `record` in the app's words, its `score`), each the most recent first; `World::set_graveyard` |
 | `world/turn/hash.rs::levels` | serializes `WorldState::levels` through `unburied` while hashing |
 | `statue.rs::Fallen` | one of the dead: `name`, `race`, `class`, `petrified`, `death`; `grave_words` ("Brakka the dwarf warrior") |
 | `perception/truth.rs::epitaph` | what look mode reads on a grave the player sees or remembers |
@@ -126,11 +126,12 @@ Cēaptūn's chain: `ceaptun` alone, its square's 21 pedestals (20 and the head o
    terrain and the n-th departed epitaph (n counted over the chain).
 5. The victors (`stand_victors`): the departed whose ending row is a victory, the oldest
    first. Where the chain's head has a `first` pedestal, the oldest winner stands there, and the
-   rest, **the most recent first**, over the chain's other pedestals in row order; the level's
-   share is those after the pedestals of the levels above. Each takes the line n of its level's
-   `departed_epitaphs`, n counted from the oldest winner, so a statue keeps its words as newer
-   winners push it down the chain; those past the last pedestal (the oldest, never the first) are
-   not shown.
+   rest **by score** (`world::Departed::score`, the record's), the highest first, a winner
+   without one below every score, ties the oldest first, over the chain's other pedestals in
+   row order; the level's share is those after the pedestals of the levels above. Each takes the
+   line n of its level's `departed_epitaphs`, n counted from the oldest winner, so a statue keeps
+   its words as it moves down the chain; those past the last pedestal (the lowest scores, never
+   the first) are not shown.
 6. When the dead fill every place (as many or more), the way down becomes its stairs and its
    link is pushed. The departed never open it. On a victors' level the winners open it when they
    **outnumber** the pedestals down to this level (`>`), so a level below opens only when someone
@@ -154,8 +155,9 @@ cycling and those past the last plinth unshown; down the chain, never opening th
 hash; a save. `content/burial_tests.rs`: the plinths' and pedestals' load checks (one kind a level, `first`,
 the roofed way down).
 `world/campaigns/ceaptun_statues_tests.rs`: the square's 21 pedestals (the head one at (45, 11)),
-the first winner there with 1, 22, and 200 winners, the newest on the first other pedestal, the
-words kept as the statues move, only winners, the hash and a replay under any graveyard, a save,
+the first winner there with 1, 22, and 200 winners, the highest score on the first other
+pedestal, no score below every score and ties the oldest first, the lowest score unshown on a
+full square, the words kept as the statues move, only winners, the hash and a replay under any graveyard, a save,
 and the victors' way down (on a test cellar) shut at 21 winners, open at 22, and never opened by
 the dead. `world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
 `goto:`), the sexton, the chain and the crypts' shape (quiet, 10 to 40 places, statue places,
@@ -171,5 +173,6 @@ save, and the departed given late and taken away. `content/tests.rs`: the loader
 
 Dev: `cargo dev-cli dump --fallen Name:race:class,...` (docs/dev/cli.md) lays a long list, and
 `--departed Name:race:class:ending,...` stands the departed (`--scenario mausoleum`; a winner,
-`Ealdred:human:warrior:over_beorggeat`, on Cēaptūn's square, `--scenario ceaptun`); the `truth`
+`Ealdred:human:warrior:over_beorggeat:4200`, on Cēaptūn's square by its score, `--scenario
+ceaptun`); the `truth`
 layer lists every grave's and statue's words.

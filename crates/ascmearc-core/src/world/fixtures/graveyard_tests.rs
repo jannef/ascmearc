@@ -160,6 +160,7 @@ fn departed(name: &str, ending: &str) -> Departed {
             "the_cart_road" => "Left the showcase by the cart road, empty-handed.".into(),
             _ => String::new(),
         },
+        score: None,
     }
 }
 

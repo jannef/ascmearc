@@ -32,6 +32,10 @@ text = "Olit ehtinyt tasolle {level:bare}."
 of = "213a85"
 text = "{place:ine},"
 
+[epitaph_score]
+of = "d9b2b0"
+text = "Pisteet: {score:bare}."
+
 [epitaph_turns]
 of = "08fd48"
 by = "n.number"

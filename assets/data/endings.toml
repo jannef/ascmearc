@@ -15,6 +15,8 @@
 #   ask        what the player is asked before leaving
 #   coda       (optional) a line told after the epilogue
 #   record     what the record of the run says of it
+#   score      (optional) what leaving by it adds to the run's score (experience.toml [score]);
+#              0 when not given
 # and its conditions, each optional; a row with none is always met:
 #   carries    a unique item, "unique:ID", in the player's pack or worn
 #   slain      unique creature types, every one slain (at any hand, whenever)

@@ -383,7 +383,8 @@ pub use encounter::{
 pub use ending::{EndingDef, EndingOutcome};
 pub use errand::{ERRAND_TEXTS, ErrandDef};
 pub use experience::{
-    Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace, pace,
+    Discovery, Experience, FACTORS, Factor, Guideline, Kills, Levels, MAX_LEVEL, MAX_XP, Pace,
+    Score, pace,
 };
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};

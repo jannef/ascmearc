@@ -50,6 +50,7 @@ fn departed(name: &str, (ending, record): (&str, &str)) -> Departed {
         class: "warrior".into(),
         ending: ending.into(),
         record: record.into(),
+        score: None,
     }
 }
 

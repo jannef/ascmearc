@@ -3,7 +3,7 @@
 //! panel over the world as the player left it, with no burning): a heading by the row's
 //! `outcome` ("Victory", "Your road ends"), the row's `title`, the epilogue's paragraphs (§7, set
 //! as the story screen sets them), its `coda` if it has one, and the facts of the epitaph in the
-//! death screen's form (name, race and class, age, the date, the turns, the level); the
+//! death screen's form (name, race and class, age, the date, the turns, the level, the score); the
 //! character's save is already gone.
 //!
 //! It opens by itself when the run ends so (`screens::on_ending`), and takes every key press:
@@ -111,6 +111,10 @@ impl EndingScreen {
                 &[("level", Arg::Number(i64::from(view.own_experience().level)))],
             ),
         ]);
+        if let Some(score) = view.own_score() {
+            let score = Arg::Number(i64::from(score));
+            lines.push(ui_with(T::SCORE, &[("score", score)]));
+        }
         Self {
             heading,
             title: data_line(row.line("title")),

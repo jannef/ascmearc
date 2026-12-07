@@ -166,11 +166,11 @@ follow) deletes that character's files as `on_death` does and opens the end scre
 folder; portable mode's `ascmearc-data/config`; the web's `localStorage` key
 `ascmearc/graveyard.toml`), one `[[fallen]]` table each (`name`, `race`, `gender`, `class`,
 `level`, `xp` (the experience total at death, #1252; 0 in older entries), `cause` (`stone`, a status id, `starved`, a trap's id, a creature's id, ...),
-`killer`, `place`, `turn`, `age`, `when`, `version`, `gifts` (the profane gifts held at death by talent id, #1809; left out when none; `cause = "profane"` is a character the thirteenth gift took)), through `Backend::append`: the file is
+`killer`, `place`, `turn`, `age`, `when`, `version`, `gifts` (the profane gifts held at death by talent id, #1809; left out when none; `cause = "profane"` is a character the thirteenth gift took), `score` (the run's score, `PerceptionView::own_score`, #3238; left out in older entries, which read `None`)), through `Backend::append`: the file is
 never rewritten, and the death screen says "Remembered in the graveyard." when the entry went in.
 An ending (`on_ending`) appends a **`[[departed]]`** table instead (`graveyard::Departed`: the
 `[[fallen]]` fields that apply, `name`, `race`, `gender`, `class`, `level`, `xp`, `place`,
-`turn`, `age`, `when`, `version`, and `ending`, the row's id), for a victory and a loss alike
+`turn`, `age`, `when`, `version`, `ending`, the row's id, and `score`), for a victory and a loss alike
 (design `first-victory.md` §5.5): **the departed are never buried** (`GraveyardStore::dead` reads
 only the fallen) nor named on a petrified statue: those whose row is a loss stand on burial
 grounds' plinths instead (`GraveyardStore::departed`, the losses the most recent first with the
@@ -188,9 +188,22 @@ ignores unknown fields, defaults missing ones, and skips an entry it cannot read
 `graveyard::parse` and `parse_departed`; so half an entry a crashed append left costs only that entry,
 #1573; `a_torn_append_skips_only_its_own_entry`); a field is
 never renamed or re-meant; no format number, no migration. `a_fixture_written_by_0_11_reads`
-pins it, and `the_experience_field_reads_and_defaults` pins `xp` beside it. The main menu's
-Graveyard screen reads it whole, ordered by `graveyard::by_experience` (`xp`, then `level`, then
-`when`, all most first; ties the last written first; `docs/dev/screens.md`). The core never reads it: as a run begins (`Game::start`, New run) the app gives the run
+pins it, and `the_experience_field_reads_and_defaults` and
+`the_score_field_reads_and_an_older_entry_has_none` pin `xp` and `score` beside it. The main
+menu's Graveyard screen reads it whole, ordered by `graveyard::by_score` (`graveyard::rank`: the
+entries with a `score` first, by it, then `when`; then those without, by `xp`, then `level`,
+then `when`; all most first; ties the last written first; `docs/dev/screens.md`).
+
+**The score** (`ascmearc-core/src/perception/score.rs`, design `graveyard-score.md`):
+`PerceptionView::own_score` is `None` while the run goes on and, once it has ended, the sum of
+five terms whose numbers are `[score]` in `assets/data/experience.toml` and the ending row's
+`score` (`endings.toml`'s field reference): `Progress::peak_danger` (the highest
+`Content::floor_danger` of an arrival, kept by `World::discover_level`, so a player-scaled area
+counts at its danger on arrival) up to `danger_cap`, times `danger`; each unique type in the kill
+tally (`Quests::kills`, credited kills only), its level times `unique`; each key of
+`Discovered::kills`, its level (a family's least, `Content::family_levels`) times `first_kill`;
+each quest record with `completed >= 1`, times `quest`; and the ending row's `score`. A pure
+function of the run's state: replays verify. Tests: `world/character/score_tests.rs`. The core never reads it: as a run begins (`Game::start`, New run) the app gives the run
 every entry, most recent first (`GraveyardStore::dead` → `World::set_graveyard`), each a
 `world::Fallen` with its name, race, class, `petrified` (`cause = "stone"`), and `death`, how and
 where they died in the Graveyard screen's words (`graveyard_screen::death_words`, "Killed by a

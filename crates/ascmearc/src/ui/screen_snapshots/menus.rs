@@ -38,8 +38,9 @@ when = 1794000000
 ending = "stonebiters_road"
 "#;
 
-/// A few of the fallen as the file keeps them, the oldest first: one written before experience
-/// was kept (it reads 0 and sorts last), and causes of each kind.
+/// A few of the fallen as the file keeps them, the oldest first: two with a score, which sort
+/// first; two without, written before the score was (they show "—" and go by experience), one
+/// of them before experience was kept too (it reads 0 and sorts last); and causes of each kind.
 const GRAVEYARD_XP: &str = r#"
 [[fallen]]
 name = "Wynn"
@@ -60,6 +61,7 @@ cause = "stone"
 place = "Fyrdelf 3, The Ascmearc"
 age = 31
 when = 1793318400
+score = 970
 [[fallen]]
 name = "Tamsin"
 race = "elf"
@@ -81,6 +83,7 @@ cause = "bleeding"
 place = "Holtwīc, The Ascmearc"
 age = 22
 when = 1794000000
+score = 120
 "#;
 
 cases! {
@@ -111,7 +114,7 @@ cases! {
         ..BASE
     },
     // The main menu offers the Graveyard once anyone has died, and it lists the fallen, the
-    // most experienced first (#1252).
+    // highest score first, those without one after (#3238).
     main_menu_graveyard: Case {
         name: "main-menu-graveyard",
         screen: Some("main"),

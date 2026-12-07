@@ -977,7 +977,7 @@ impl<'a> Screens<'a> {
         };
         let (fallen, departed) = match name {
             ScreenName::Main | ScreenName::Characters | ScreenName::Graveyard => (
-                graveyard::by_experience(self.graveyard.read()),
+                graveyard::by_score(self.graveyard.read()),
                 graveyard::losses(self.graveyard.read_departed(), &self.content.0),
             ),
             _ => (Vec::new(), Vec::new()),

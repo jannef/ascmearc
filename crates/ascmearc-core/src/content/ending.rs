@@ -9,6 +9,7 @@
 //! worn), `slain` and `lives` (unique creature types slain at any hand, or not yet,
 //! [`crate::world::Quests::slain`]). A row with no condition is always met, and at every place
 //! the lowest-ranked rows have none, so leaving there always ends the run, never strands it.
+//! Its optional `score` is what leaving by it adds to the run's score (`perception/score.rs`).
 //! A file may also hold its campaign's `[errand]` (`errand.rs`), the quest log's first entry.
 //! No Rust names an ending: [`crate::world::World::ending_here`] finds the rows met where the
 //! player stands, and `Action::Depart` ends the run with the best.
@@ -70,6 +71,8 @@ pub struct EndingDef {
     pub slain: Vec<String>,
     /// Unique creature types that must not have been slain yet.
     pub lives: Vec<String>,
+    /// What leaving by it adds to the run's score (`perception/score.rs`); 0 when not given.
+    pub score: u32,
 }
 
 impl EndingDef {
@@ -114,6 +117,8 @@ struct EndingSpec {
     slain: Vec<String>,
     #[serde(default)]
     lives: Vec<String>,
+    #[serde(default)]
+    score: u32,
 }
 
 impl Content {
@@ -255,5 +260,6 @@ fn resolve(
         carries,
         slain: spec.slain,
         lives: spec.lives,
+        score: spec.score,
     })
 }
