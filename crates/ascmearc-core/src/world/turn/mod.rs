@@ -6,6 +6,7 @@ mod anchor;
 mod dev;
 mod eyes;
 pub(in crate::world) mod focus;
+mod freeze;
 mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
@@ -27,6 +28,7 @@ cfg_if! {
         mod cost_tests;
         mod crowd_tests;
         mod focus_tests;
+        mod freeze_tests;
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;

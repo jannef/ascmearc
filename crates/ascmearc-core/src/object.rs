@@ -172,6 +172,27 @@ impl Stack {
         }
     }
 
+    /// Moves its moments on by `by`, as its chunk of a world thaws (`world/turn/freeze.rs`): when
+    /// it died, so it rots from where it froze. One destructure names every field, so a field
+    /// added here does not compile until it is shifted or named as untimed.
+    pub(crate) fn shift(&mut self, by: crate::time::Duration) {
+        let Self {
+            object: _,
+            count: _,
+            magic: _,
+            parts: _,
+            died,
+            charges: _,
+            wand_rung: _,
+            light: _,
+            worked: _,
+            scars: _,
+        } = self;
+        if let Some(died) = died {
+            *died = *died + by;
+        }
+    }
+
     /// `count` of `object` that rolled `magic`.
     pub(crate) fn with_magic(object: ObjectId, count: u32, magic: Magic) -> Self {
         Self {
