@@ -630,6 +630,9 @@ pub struct World {
     perception: Box<Perception>,
     /// Cached light masks; derived, never saved.
     lights: LightCache,
+    /// The generated terrain of a world's chunks loaded and recently evicted
+    /// (`world/levels/chunk_cache.rs`); derived, never saved.
+    chunk_cache: levels::chunk_cache::ChunkCache,
     /// The unidentified scrolls' labels of the run; derived from the seed, never saved.
     labels: Labels,
     /// Messages logged since this world was created or loaded (not saved): resting stops when it
@@ -1310,6 +1313,7 @@ impl World {
             state: Box::new(state),
             perception,
             lights,
+            chunk_cache: Default::default(),
             labels,
             said: 0,
             working: false,

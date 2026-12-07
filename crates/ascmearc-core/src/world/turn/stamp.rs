@@ -2,7 +2,8 @@
 //! (`docs/design/continuous-world.md` §3.2, §13 O10a): every layer of the made level shifted to
 //! the chunk's origin, in one destructure that names every field, so a layer added to
 //! [`LevelState`] does not compile until it is shifted here. The made level's actors are made
-//! onto the world by its maker (`world/levels/surface.rs`), shifted the same way.
+//! onto the world by its maker (`world/levels/surface.rs`), shifted the same way. A stored
+//! chunk's layers are put back the same way as it is loaded (`stored.rs`, the stamp in reverse).
 
 use super::level::LevelState;
 use super::record::ChunkRecord;
@@ -31,10 +32,24 @@ impl LevelState {
     /// its terrain, and every layer of it moved to the chunk's origin. Nothing of it is
     /// remembered yet: what the player remembers of a world is the world's.
     pub(crate) fn stamp(&mut self, c: Chunk, part: LevelState, record: ChunkRecord) {
-        let by = c.origin();
+        debug_assert_eq!(
+            (part.terrain.width(), part.terrain.height()),
+            (CHUNK, CHUNK)
+        );
+        let cells = part.terrain.iter().map(|(_, t)| *t).collect();
+        self.load_chunk(c, record, cells);
+        self.put_layers(c.origin(), part);
+    }
+
+    /// Puts every layer of `part` (the position-keyed ones, and the lists) into this level,
+    /// moved by `by`: a level made apart as it is stamped, or a stored chunk's layers as it is
+    /// loaded back (`stored.rs`). One destructure names every field, so a layer added to
+    /// [`LevelState`] does not compile until it is shifted here.
+    pub(super) fn put_layers(&mut self, by: Pos, part: LevelState) {
         let LevelState {
-            // Its record is the chunk's (`record`, from it); a made level has no chunks, no
-            // anchor, no memory, and on the surface no start, edge, or level below.
+            // Its record is the chunk's; a made level has no chunks, no anchor, nothing
+            // remembered, and on the surface no start, edge, or level below. Its grids are
+            // loaded by the caller.
             record: _,
             chunks: _,
             anchor: _,
@@ -43,7 +58,7 @@ impl LevelState {
             exit: _,
             below: _,
             storey: _,
-            terrain,
+            terrain: _,
             ground,
             ground_memory,
             lights,
@@ -81,9 +96,6 @@ impl LevelState {
             ice,
             shops,
         } = part;
-        debug_assert_eq!((terrain.width(), terrain.height()), (CHUNK, CHUNK));
-        let cells = terrain.iter().map(|(_, t)| *t).collect();
-        self.load_chunk(c, record, cells);
         put(&mut self.ground, ground, by);
         put(&mut self.ground_memory, ground_memory, by);
         put(&mut self.lights, lights, by);

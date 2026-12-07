@@ -11,6 +11,7 @@
 //! is not cursed again. Levels the player is not on stay frozen, so what was due while they
 //! were away rises on their first turn back. Old delver: what the player kills never rises.
 
+use crate::chunk::Chunk;
 use crate::content::{Content, CreatureId, CreatureSpawn, FactionId};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -20,6 +21,7 @@ use crate::rng::Rng;
 use crate::rng::draw;
 use crate::time::GameTime;
 use crate::world::combat::fight;
+use crate::world::turn::record::Residency;
 use crate::world::{World, levels::travel};
 use serde::{Deserialize, Serialize};
 
@@ -154,14 +156,18 @@ impl World {
     }
 
     /// The end of a turn: every rising due on the current level rises, in the order they died.
+    /// One on a stored chunk of a world (its corpse out of the level with the chunk's cells,
+    /// `world/turn/stored.rs`) waits until the chunk is loaded back.
     pub(in crate::world) fn rise_tick(&mut self) {
         let now = self.state.time;
         let level = self.state.current_mut();
         if level.risings.is_empty() {
             return;
         }
-        let (due, waiting): (Vec<Rising>, Vec<Rising>) =
-            level.risings.drain(..).partition(|r| r.at <= now);
+        let risings = std::mem::take(&mut level.risings);
+        let (due, waiting): (Vec<Rising>, Vec<Rising>) = risings
+            .into_iter()
+            .partition(|r| r.at <= now && level.residency(Chunk::of(r.pos)) != Residency::Stored);
         level.risings = waiting;
         for rising in due {
             if self.state.death.is_some() {

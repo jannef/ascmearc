@@ -261,6 +261,7 @@ impl LevelState {
                 ice_until: crate::ice::tick_floor(now),
                 spawner: None,
                 frozen_at: None,
+                stored: None,
             },
             chunks: BTreeMap::new(),
             anchor: None,

@@ -608,6 +608,7 @@ pub(crate) fn chunked_world_made(
         }),
         stairs: Vec::new(),
         frozen_at: None,
+        stored: None,
     };
     let mut level = crate::world::LevelState::world(record("world:0"), width, height);
     for &(c, id) in places {

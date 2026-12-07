@@ -2,6 +2,7 @@
 //! temperature.md, fire.md, webs.md).
 
 mod blood_dev;
+pub(in crate::world) mod chunk_cache;
 mod commit;
 pub(in crate::world) mod depart;
 mod edge_exit;
@@ -10,6 +11,7 @@ pub(in crate::world) mod encounter;
 mod encounter_area;
 pub(in crate::world) mod endless;
 pub(in crate::world) mod enter;
+mod evict;
 pub(in crate::world) mod fire;
 mod firewalk;
 mod footing;
@@ -42,6 +44,7 @@ cfg_if! {
         mod endless_tests;
         mod escape_tests;
         mod everlasting_tests;
+        mod evict_tests;
         mod fire_exposure_tests;
         mod fire_tests;
         mod forgotten_tests;
