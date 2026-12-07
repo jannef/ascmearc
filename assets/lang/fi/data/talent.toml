@@ -692,9 +692,6 @@ description = { text = "Vatsasi ottaa mitä tahansa: mätä liha ei tee sinulle 
 [mighty_kick]
 description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enemmän (ja vielä enemmän harjoitetuin käsin), ja ovet antavat periksi pikemmin.", of = "0792e5" }
 
-[mighty_rage]
-description = { text = "Raivosi tekee sinusta yhä mahtavamman ja voi kasvaa suuremmaksi, ja sen jälkeinen uupumus menee ohi pikemmin.", of = "7c5532" }
-
 [mighty_thews]
 description = { text = "Ruumiisi voimistuu: sinusta tulee pysyvästi vahvempi ja sitkeämpi.", of = "4b22cf" }
 

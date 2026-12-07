@@ -350,30 +350,6 @@ fn exhaustion_refuses_a_rage() {
     assert_eq!(last(&w), "You are still exhausted.");
 }
 
-#[test]
-fn mighty_rage_gives_room_for_ten_more_rage() {
-    let mut w = world("berserker");
-    let content = w.content().clone();
-    let rage_id = content.resource_id("rage").expect("rage");
-    let before = w.state.player().resource_max(&content, rage_id, 1);
-    reach(&mut w, 50);
-    w.player_mut().talents.take("mighty_rage", None);
-    assert_eq!(
-        w.state.player().resource_max(&content, rage_id, 1),
-        before + 10
-    );
-}
-
-#[test]
-fn mighty_rage_doubles_the_strength_a_rage_gives() {
-    let (low, calm) = raged(1);
-    let mut high = world("berserker");
-    high.player_mut().talents.take("mighty_rage", None);
-    let calm_high = strength(&high);
-    run(&mut high, "use:rage");
-    assert_eq!(strength(&high) - calm_high, 2 * (strength(&low) - calm));
-}
-
 /// The player's rage (the Rage resource), if they hold it.
 fn rage(w: &World) -> Option<u16> {
     let rage = w.content().resource_id("rage").expect("rage");
@@ -591,7 +567,7 @@ fn a_kill_builds_the_rage_pools_own_amount() {
     assert_eq!(rage(&w), Some(before + rage_per_kill(&w)));
 }
 
-/// A level-60 berserker (Blood frenzy, Unstoppable, Mighty rage) who has flown into a rage.
+/// A level-60 berserker (Blood frenzy, Unstoppable) who has flown into a rage.
 fn frenzied() -> World {
     let mut w = world("berserker");
     reach(&mut w, 60);

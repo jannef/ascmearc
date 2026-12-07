@@ -34,9 +34,26 @@ impl Actor {
                 below,
                 every,
                 resource,
+                ..
             } => Some((below, every, resource)),
             _ => None,
         })
+    }
+
+    /// The stages of the rage of pool `resource` the Wakes powers it wears add
+    /// (`Actor::rage_stages`).
+    pub(in crate::world) fn wakes_stages(&self, content: &Content, resource: ResourceId) -> u16 {
+        let powers = crate::magic::worn_powers(&self.inventory, &self.equipment, content);
+        powers
+            .filter_map(|p| match *p {
+                Power::Wakes {
+                    resource: r,
+                    stages,
+                    ..
+                } if r == resource => Some(stages),
+                _ => None,
+            })
+            .sum()
     }
 
     /// Whether its pool of `resource` is one a Wakes power it wears lent it, not its own Rage's:

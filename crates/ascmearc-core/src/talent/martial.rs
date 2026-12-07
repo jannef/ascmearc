@@ -14,8 +14,9 @@ use serde::Deserialize;
 pub enum MartialEffect {
     /// The class active Rage: the player is granted `resource` (Rage) and
     /// suffers its status (Raging) while it lasts; no rage while that or the status it `follows`
-    /// into lasts.
-    Rage { resource: String },
+    /// into lasts. It gives `stages` stages of the rage: Raging begins at as many degrees as its
+    /// holder has stages from every source (`Actor::rage_stages`, `world/classes/rage.rs`).
+    Rage { resource: String, stages: u16 },
     /// The class active War cry: a roar as loud as a howl; every hostile that hears it, sees the
     /// player, and has vitals rolls Willpower against `difficulty` + the player's Strength
     /// modifier + their Intimidate; failed, it suffers `severity` degrees of `status` (one that
@@ -91,6 +92,9 @@ pub struct MartialMods {
     /// The active Rage: the resource it grants (Rage, which brings the Raging status), if it
     /// has it.
     pub rage: Option<ResourceId>,
+    /// The stages of the rage its talents give, summed (a worn Wakes power adds its own:
+    /// `Actor::rage_stages`).
+    pub rage_stages: u16,
     /// The active War cry, if it has it.
     pub war_cry: Option<WarCry>,
     /// While raging, the statuses that tick nothing, and what of the rage holding on to the
@@ -122,8 +126,9 @@ impl MartialMods {
     /// Adds what `effect` does.
     pub(crate) fn add(&mut self, content: &Content, effect: MartialEffect) {
         match effect {
-            MartialEffect::Rage { resource } => {
+            MartialEffect::Rage { resource, stages } => {
                 self.rage = content.resource_id(&resource).or(self.rage);
+                self.rage_stages += stages;
             }
             MartialEffect::WarCry {
                 status,

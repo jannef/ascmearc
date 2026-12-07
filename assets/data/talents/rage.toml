@@ -4,5 +4,5 @@ name = "Rage"
 tree = "class"
 granted = true
 description = "Fly into a rage (an ability): stronger and tougher, too wild to read, eat, drink, shoot, or cast (a throw is fine), and fighting keeps the fire fed; exhausted after, and no rage till then."
-effects = [{ kind = "rage", resource = "rage" }]
+effects = [{ kind = "rage", resource = "rage", stages = 1 }]
 systems = ["status", "combat", "resources"]

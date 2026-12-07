@@ -188,7 +188,6 @@ mend = "Lievitys/39"
 merchants_eye = "Kauppiaan silmä/10"
 mesmerise = "Lumo|katse/48"
 mighty_kick = "Mahtava/10 potku/1"
-mighty_rage = "Mahtava/10 raivo/1"
 mighty_thews = { word = "Mahtava/10 jänne/48*J", plural_only = true }
 natures_ward = "Luonnon suoja/10"
 night_eyes = { word = "Yö|silmä/10", plural_only = true }

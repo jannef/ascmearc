@@ -78,7 +78,7 @@ statuses; `everyone`, held from creation).
     is nowhere to go (full, or empty) and kept at a standstill (a rest that stops it).
 - **Hooks for R1–R5**: `Actor::resource_max(content, resource, level)` (the data's maximum, with
   what `max_from` adds from the effective stats and the character level, plus the talents'
-  `resource_max`: Mighty rage's 30, Inner calm's +2, Deep lungs' +4; `World::holder_level` gives
+  `resource_max`: Inner calm's +2, Deep lungs' +4; `World::holder_level` gives
   the level, the player's own or a creature's type's), `Actor::resource_start(content, resource,
   level)` (the data's start, or the maximum by data for one that `starts_full`, plus the talents'
   `resource_start`, at most the maximum: Battle trance's 18 rage; read by
@@ -106,17 +106,23 @@ statuses; `everyone`, held from creation).
   that an affix names gains its sum, up to its maximum, when the holder's own blow, shot, or
   spell kills within the `[siphon]` range of `data/rules/tuning.toml` (3) cells. `gain_resource(by, Build::Kill)` stays in
   `dies` for the data's `builds` and the talents' (any kill). Tests: `world/items/siphon_tests.rs`.
-- **Rage** (R1, #249; `world/classes/rage.rs`): the talent effect `rage { resource = "rage" }`
-  (`MartialMods::rage: Option<ResourceId>`, `rage_status` its resource's status) makes the Rage
-  ability grant the pool with Raging (`World::rage`); the cooldown is Raging and what it `follows`
-  (`ability.rs::class_cooldown`). The pool's own `builds` (#842) are `struck` 1, `critical` 2,
+- **Rage** (R1, #249; `world/classes/rage.rs`): the talent effect `rage { resource = "rage",
+  stages }` (`MartialMods::rage: Option<ResourceId>`, `rage_status` its resource's status) makes
+  the Rage ability grant the pool with Raging (`World::rage`); the cooldown is Raging and what it
+  `follows` (`ability.rs::class_cooldown`). **Stages** (#3213): each `rage` effect held adds its
+  `stages` (`MartialMods::rage_stages`), and each worn Wakes power of the same pool its own
+  (`Actor::wakes_stages`, `world/health/wakes.rs`); `Actor::rage_stages(content, resource)` sums
+  them, and `World::grant_resource_with_status` afflicts the pool's status at that many degrees
+  (at least 1; `afflict` clamps to Raging's `max`). Raging's penalty is `per_degree`, so each
+  stage is the whole raise again; its `blocks` are the same at every degree. A stage gained
+  mid-rage counts from the next. A raging striker's melee blow spills more blood a degree
+  (`docs/dev/blood.md`). Tests: `world/classes/rage_tests.rs` (the stages). The pool's own `builds` (#842) are `struck` 1, `critical` 2,
   and `kill` 3, and its `lacking` is "you have not the rage for it"; Exhausted `eases = 150`.
   The talents that build on it are Might picks that need Rage (`needs.active`, #2999;
   `docs/dev/progression.md`, the rage talents), not rows of the berserker's table. Wild guard's
   Protection, Headlong, and Blood
   frenzy's attack price read the rage through the talents' `while = "raging"` (#843,
-  `docs/dev/progression.md` "The hooks"). Blood frenzy is also a `resource_build`, Mighty rage a
-  `resource_max` beside its `raise_percent` and `status_eases`, Unstoppable `unstoppable {
+  `docs/dev/progression.md` "The hooks"). Blood frenzy is also a `resource_build`, Unstoppable `unstoppable {
   statuses, cost }`: `World::unstoppable` spends `cost` rage for the last hit point
   (`spend_resource`, so the rage ends at 0), and `World::live` numbs the statuses while Raging
   lasts. Raging `blocks` `cast`, so `World::spend_mana` refuses while it lasts. While the
@@ -208,13 +214,12 @@ statuses; `everyone`, held from creation).
   `actors` layer's `resources rage 11/20 (progress)`. Never a creature's, never a pace.
 - **Talents**: system `resources` in `data/talents/systems/`, named
   since R5 (#253) by Battle trance and Inner calm (the only class-limited pick),
-  and the class abilities Rage, Blood frenzy, Mighty rage, Unstoppable,
+  and the class abilities Rage, Blood frenzy, Unstoppable,
   and Smite. Tests:
   `world/character/resource_talent_tests.rs`.
 - **Wiki**: `xtask/src/wiki/resources.rs` (the table) for `wiki/src/resources.md`.
 - **Tests**: `content/resource.rs` (parsing, refusals, a resource's status, a followed status
-  that never ends), `world/classes/class_active_tests.rs` (Rage's course on the pool, Mighty rage's
-  maximum, Blood frenzy's builds, Unstoppable's cost and the end it brings, Raging ended
+  that never ends), `world/classes/class_active_tests.rs` (Rage's course on the pool, Blood frenzy's builds, Unstoppable's cost and the end it brings, Raging ended
   otherwise, no mana while raging), `world/health/buff_tests.rs` (Raging's scores and end), `world/character/resource_tests.rs` (granting,
   decay to the end and the bar going, time cut differently and resting, regeneration, spending,
   several at once, builds from events and from a real fight, a class active's cost, content

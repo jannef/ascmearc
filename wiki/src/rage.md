@@ -4,10 +4,36 @@ A [berserker](class-berserker.md)'s **Rage** [ability](abilities.md#ability-rage
 abilities menu, taking a wait's time) gives them 12 rage. They are
 **[Raging](status-list.md#status-raging)** (see [Status effects](status-effects.md)) for as long
 as they hold any: [Strength](stats.md#stat-strength) +2 and [Toughness](stats.md#stat-toughness)
-+2, [Intelligence](stats.md#stat-intelligence) −2, and some things are beyond them (below).
++2, [Intelligence](stats.md#stat-intelligence) −2 for each [stage](#stages) of their rage, and
+some things are beyond them (below).
 
 The [profane gift](profane-gifts.md) [Fury-hearted](profane-gifts.md#talent-fury-hearted) gives
 anyone the same ability, with everything on this page.
+
+## Stages
+
+A rage comes in stages. Each stage gives the whole raise again: Strength +2, Toughness +2 and
+Intelligence −2 for every stage. What you [cannot do](#what-you-cannot-do-while-raging) is the
+same at every stage.
+
+Stages add up from everything that gives them:
+
+- the Rage ability gives 1, whether it is a berserker's or
+  [Fury-hearted](profane-gifts.md#talent-fury-hearted)'s;
+- Beornhama, a [unique item](magic-items.md#unique-items), gives 1 more while you wear it. Its bear
+  rages for you when you are near death, and then its stage is the only one if the Rage ability is
+  not yours.
+
+A rage begins with every stage you have at that moment. A stage you gain while raging counts from
+your next rage. A rage has 6 stages at most.
+
+The deeper the rage, the more blood flies. Each stage makes your melee blows spill a tenth more
+blood (10%), so a deep rage paints the walls farther off. A blow that spills no blood still spills
+none. This is only how it looks: blood changes nothing in a fight.
+
+> **Example: a berserker in the bear-shirt.** A berserker who wears Beornhama flies into a rage
+> with 2 stages: Strength +4, Toughness +4 and Intelligence −4. A big hit or a kill of hers in
+> melee spills 20% more blood than the same blow would if she were calm.
 
 ## What you cannot do while raging
 
@@ -69,7 +95,7 @@ takes you cannot be ended early, any more than one you choose.
 
 ## The rage talents
 
-Seven [talents](talents.md) of the Might tree build on the rage. Anyone who has the Rage ability
+Six [talents](talents.md) of the Might tree build on the rage. Anyone who has the Rage ability
 may pick them, with an ordinary talent pick, once they reach the level each needs:
 
 - **[Battle trance](talents-body.md#talent-battle-trance)** (level 6): your rage starts at 18
@@ -84,8 +110,6 @@ may pick them, with an ordinary talent pick, once they reach the level each need
   foes who hear and see you (see [abilities](abilities.md#ability-war-cry)).
 - **[Blood frenzy](talents-body.md#talent-blood-frenzy)** (level 40): while raging, every melee attack
   costs a fifth less time, and every kill builds 5 more rage (8 in all).
-- **[Mighty rage](talents-body.md#talent-mighty-rage)** (level 50): Raging gives Strength +4 and
-  Toughness +4, rage holds up to 30, and the exhaustion lasts 75 seconds.
 - **[Unstoppable](talents-body.md#talent-unstoppable)** (level 60): while raging,
   [bleeding](status-list.md#status-bleeding) and [poison](status-list.md#status-poisoned) cost
   no hit points. A blow that would take your last [hit point](hit-points.md#hit-points) leaves it to

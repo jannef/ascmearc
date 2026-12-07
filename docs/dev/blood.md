@@ -5,7 +5,7 @@ rules it implements are in spec/11-magic.md. Keep it current with the code, as C
 
 Blood (M17): the pure pattern is `ascmearc-core/src/blood.rs` (`Wound`:
 `volume` by kill or big hit (a `big_share`th of the maximum, or a critical), size `blood` percent,
-overkill, critical, missile; `spatter`: pool, fan away from the attacker (±45° melee, ±30°
+overkill, critical, missile, then a melee blow's `rage`; `spatter`: pool, fan away from the attacker (±45° melee, ±30°
 missiles), kill flecks, stopped by opaque cells, walls next to the victim stained on their face;
 `Stain`: amount to `CAP` 100, colour and spill time mixed by amount, `faces` bits; `seed` hashes
 turn, time, and actor ids with SplitMix: **no keyed draw**). `world/combat/bleed.rs`
@@ -14,12 +14,21 @@ turn, time, and actor ids with SplitMix: **no keyed draw**). `world/combat/bleed
 `blood_tests.rs` checks a fight is identical with and without it. Perception: `PerceptionView::blood`
 (open cells in sight; walls only from a stained face; else `blood_memory` as last seen, updated
 in `Perception::remember`). Data: `data/rules/blood.toml` (`content/blood.rs`, `BloodRules`,
-`Content::blood()`, carried on `Wound::amounts`: `kill`, `big_hit`, `big_share`, range-checked at
-load; optional: without it nothing bleeds), creature `blood` (`"#rrggbb"` or `"none"`, default
+`Content::blood()`, carried on `Wound::amounts`: `kill`, `big_hit`, `big_share`, `rage_stage`,
+range-checked at load; optional: without it nothing bleeds), creature `blood` (`"#rrggbb"` or `"none"`, default
 `blood::RED`), size `blood`, terrain `stains`. App: `ui/blood.rs::stained` shifts a cell's fg/bg
 toward the blood (dried by age) in `draw_map` before the shader lights it, so darkvision, memory
 dimming, and palettes apply as for terrain; look mode prefixes the terrain with `Stain::word`.
 The `blood` switch hides both.
+
+**A raging striker** (#3213, the stages of rage): `World::bleed` sets `Wound::rage` to a melee
+attacker's rage degree (`Actor::rage_degree`: the most severe status a resource brings, Raging,
+one degree a stage of the rage; `docs/dev/resources.md` "Rage"), and `Wound::volume` adds
+`rage_stage` percent a degree after every other factor, so the spray reaches farther as the
+volume crosses `Wound::reach`'s steps. A blow that spills nothing still spills nothing; a missile,
+a trap's or a spell's blow (`World::spill` with 0) is never scaled, and the char a blow sears
+reads the calm volume. Any raging striker, player or creature. Tests: `blood_tests.rs`
+(`a_raging_hit_spills_more_by_stage` and its neighbours).
 
 **By damage type** (#1255): `data/damage_types.toml` `blood` (default true) says whether a blow of
 the kind spills any; `World::spill` checks `Blow::kind` (the kind that struck, the better of a

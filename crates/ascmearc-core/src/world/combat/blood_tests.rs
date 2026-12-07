@@ -320,3 +320,88 @@ fn the_blood_layer_shows_what_the_player_knows() {
     );
     assert_eq!("blood".parse::<Layer>(), Ok(Layer::Blood));
 }
+
+// A raging striker's melee blow spills more, a little more each stage (the stages design §2.1,
+// #3213): `rage_stage` percent of the blow's blood a degree of its Raging.
+
+/// The player rages at `degree` degrees.
+fn rage_at(w: &mut World, degree: u16) {
+    let raging = w.content().status_id("raging").expect("raging");
+    let player = w.state().player;
+    w.afflict(player, raging, degree, None, &mut Vec::new());
+    assert_eq!(
+        w.state().player().effects.get(raging).map(|e| e.severity),
+        Some(degree)
+    );
+}
+
+/// The blood a calm melee blow of `damage` by the player on the rat spills, by the blood rules.
+fn calm_volume(w: &World, rat: ActorId, damage: i32) -> u32 {
+    let victim = &w.state().actors[&rat];
+    let size = w.state().size_of(w.content(), victim);
+    crate::blood::Wound {
+        from: w.player_pos(),
+        at: victim.pos,
+        missile: false,
+        damage,
+        hp: victim.hp,
+        max_hp: victim.max_hp(w.content()),
+        critical: false,
+        size: w.content().size(size).blood,
+        seed: 0,
+        rage: 0,
+        amounts: *w.content().blood().expect("the file ships"),
+    }
+    .volume()
+}
+
+/// The blood on the rat's cell: a kill's pool, half its volume.
+fn pool(w: &World, rat: ActorId) -> u8 {
+    blood(w)[&w.state().actors[&rat].pos].amount
+}
+
+#[test]
+fn a_raging_hit_spills_more_by_stage() {
+    let mut w = world();
+    let rat = actor_of(&w, "rat");
+    rage_at(&mut w, 3);
+    let calm = calm_volume(&w, rat, 10);
+    strike(&mut w, rat, hit(10, false), 1);
+    let stage = w.content().blood().expect("the file ships").rage_stage;
+    let raging = calm * (100 + 3 * stage) / 100;
+    assert!(raging > calm);
+    assert_eq!(u32::from(pool(&w, rat)), raging / 2);
+}
+
+#[test]
+fn a_calm_hit_spills_as_before() {
+    let mut w = world();
+    let rat = actor_of(&w, "rat");
+    let calm = calm_volume(&w, rat, 10);
+    strike(&mut w, rat, hit(10, false), 1);
+    assert_eq!(u32::from(pool(&w, rat)), calm / 2);
+}
+
+#[test]
+fn a_raging_shot_spills_as_a_calm_one() {
+    let shot = |degree: u16| {
+        let mut w = world();
+        let rat = actor_of(&w, "rat");
+        if degree > 0 {
+            rage_at(&mut w, degree);
+        }
+        let (player, from) = (w.state().player, w.player_pos());
+        w.bleed((player, rat), from, AttackKind::Thrown, hit(10, false));
+        blood(&w).clone()
+    };
+    assert_eq!(shot(6), shot(0));
+}
+
+#[test]
+fn rage_makes_no_scratch_bleed() {
+    let mut w = world();
+    let rat = actor_of(&w, "rat");
+    rage_at(&mut w, 6);
+    strike(&mut w, rat, hit(1, false), 1);
+    assert!(blood(&w).is_empty());
+}

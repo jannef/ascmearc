@@ -116,3 +116,78 @@ fn harm_not_by_another_draws_nothing() {
     hurt(&mut w, damage, Harm::Actor(player));
     assert_eq!(draws(&w), before);
 }
+
+// Stages of rage (the stages design §2, §3.3, #3213): Raging begins at as many degrees as the
+// rager has stages, one a `rage` effect held and one a worn Wakes power of the same pool.
+
+/// The degree of the player's Raging, 0 when calm.
+fn raging_degree(w: &World) -> u16 {
+    let raging = w.content().status_id("raging").expect("raging");
+    w.state
+        .player()
+        .effects
+        .get(raging)
+        .map_or(0, |e| e.severity)
+}
+
+/// A talent besides Rage that gives a stage of the rage, in content of its own.
+const STAGE: &str = "[[talent]]\nid = \"test_stage\"\nname = \"Test stage\"\ntree = \"vigour\"\n\
+    description = \"A stage.\"\neffects = [{ kind = \"rage\", resource = \"rage\", stages = 1 }]\n\
+    systems = [\"status\"]\n";
+
+/// Wears Beornhama, identified, in the cloak slot.
+fn wear_beornhama(w: &mut World) {
+    let content = w.content().clone();
+    let mut stack = content
+        .unique("beornhama")
+        .expect("the cloak")
+        .stack
+        .clone();
+    stack.identify();
+    let me = w.player_mut();
+    me.inventory.push(stack);
+    let item = me.inventory.len() - 1;
+    let slot = content.slot_id("cloak").expect("slot");
+    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
+    me.equipment.put(&taken, item);
+}
+
+#[test]
+fn one_stage_rages_at_one_degree() {
+    let mut w = world("berserker");
+    crate::test_support::run(&mut w, "use:rage");
+    assert_eq!(raging_degree(&w), 1);
+}
+
+#[test]
+fn two_sources_rage_at_two_stages() {
+    let w = world("berserker");
+    let mut files = crate::content::ContentFiles::builtin();
+    files.insert("data/talents/test_stage.toml", STAGE);
+    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let mut w = World::from_state(content, w.state().clone()).expect("restores");
+    w.player_mut().talents.take("test_stage", None);
+    crate::test_support::run(&mut w, "use:rage");
+    assert_eq!(raging_degree(&w), 2);
+}
+
+#[test]
+fn beornhama_adds_a_stage_to_ones_own_rage() {
+    let mut w = world("berserker");
+    wear_beornhama(&mut w);
+    crate::test_support::run(&mut w, "use:rage");
+    assert_eq!(raging_degree(&w), 2);
+}
+
+#[test]
+fn a_lent_rage_is_one_stage() {
+    let mut w = world("warrior");
+    wear_beornhama(&mut w);
+    // At full health with the cloak's hit points, then down to a point: the bear wakes and
+    // lends its rage (`wakes.rs`).
+    let max = w.state.player().max_hp(w.content());
+    w.player_mut().hp = max;
+    let (player, now) = (w.state.player, w.state.time);
+    assert!(!w.hurt(player, max - 1, Harm::Starving(now), &mut Vec::new()));
+    assert_eq!(raging_degree(&w), 1);
+}

@@ -48,8 +48,7 @@
 # resting too, and ends at zero, taking the Raging status with it (whose end is what the player
 # is told; then Exhausted follows). Blood feeds it: a blow that hits the holder (soaked or
 # resisted too), a critical of theirs, and a kill; so a rage lasts the fight and burns out
-# after. Blood frenzy feeds it more by kills, Mighty rage raises its maximum, and Unstoppable
-# spends it (talents/).
+# after. Blood frenzy feeds it more by kills, and Unstoppable spends it (talents/).
 [[resource]]
 id = "rage"
 name = "Rage"

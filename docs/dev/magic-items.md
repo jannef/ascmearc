@@ -483,7 +483,7 @@ id on another rarity than unique, and a unique without its id.
   `data/uniques/`, of the drop pool (`pool = true`), placed nowhere but the quarry (its arrival
   room's north wall). **Beornhama**, a fur cloak, item level 28: of Warmth 45, of Vitality 20 (a
   weapon's affix, set on a cloak by hand), Hardened 2, of Mending 100 (past its ladder), and the
-  Wakes power `{ wakes = 25, every = 1000, resource = "rage" }`. **Gorthak**, a Fine great axe,
+  Wakes power `{ wakes = 25, every = 1000, resource = "rage", stages = 1 }`. **Gorthak**, a Fine great axe,
   item level 40: Sharp 6, Heavy 2d10, Brutal 1, of the Bear 6, Featherweight −20 (the design's
   Leaden −20 %: 20% heavier, a penalty that does not bind, as the Eorðfæst's), and the Roar
   power `{ roar = 6, status = "frightened", turns = "2d4", noise = 40 }`. **The Dōmgeorn**, a gold amulet, item
@@ -743,8 +743,9 @@ id on another rarity than unique, and a unique without its id.
   `World::creature_spell_does`, the spell's own code for any caster (a cone from the bearer's
   cell, never holding it), its lines held into the news so they follow the blow's ("Flames leap
   from your shield!", `uniques.flames_from_*`). The spell's data is untouched.
-  `Power::Wakes { below, every, resource }` (`{ wakes = 25, every = 1000, resource = "rage" }`,
-  #2110; the resource must bring a status): `World::rage_wakes` (`world/health/wakes.rs`), from
+  `Power::Wakes { below, every, resource, stages }` (`{ wakes = 25, every = 1000, resource =
+  "rage", stages = 1 }`, #2110; the resource must bring a status; `stages`, 1 or more, are the
+  stages of that rage it adds while worn, `Actor::wakes_stages`, `docs/dev/resources.md` "Rage"): `World::rage_wakes` (`world/health/wakes.rs`), from
   `World::hurt` once the hit points are down and the actor still lives (before a sleeper wakes):
   below `below` % of its maximum, not in the pool's status (Raging), and past
   `Actor::rage_sleeps` (saved, left out while `None`), the status's `follows` (Exhausted) is

@@ -491,11 +491,12 @@
 #                                 every resistance's cap), as a creature's `immune`; never on a
 #                                 profane gift (the ratfolk craving's)
 #   no_penalty_to { stat }        no status lowers its score in that stat
-#   raise_percent { status, value }   what that status raises its scores by, that percent more
 #   hardened { bonus }            each level past `hp_level` adds a level's hit points again, and
 #                                 bonus more
-#   rage { resource }             the active Rage: it is granted that resource (resources.toml)
-#                                 and suffers the status it brings while it lasts
+#   rage { resource, stages }     the active Rage: it is granted that resource (resources.toml)
+#                                 and suffers the status it brings while it lasts; `stages` (1
+#                                 or more) are its stages of the rage: that status begins at as
+#                                 many degrees as its holder has stages from every source
 #   resource_build { resource, on, amount }   event `on` (a resource's `builds` events) builds
 #                                 that resource that much more while it is held
 #   resource_max { resource, value }   that resource holds that much more at most

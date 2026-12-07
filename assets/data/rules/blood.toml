@@ -17,3 +17,7 @@ big_hit = 10
 # A blow is a big hit when it takes at least 1/big_share of its target's maximum hit points
 # (3: a third), or is a confirmed critical. 1 to 100.
 big_share = 3
+# A raging striker's melee blow spills this many percent more for each degree of its Raging (a
+# stage of the rage), after the other factors. A blow that spills nothing still spills nothing.
+# 0 to 100.
+rage_stage = 10

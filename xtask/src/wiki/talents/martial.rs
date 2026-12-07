@@ -11,7 +11,10 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
         (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
     };
     match effect.clone() {
-        MartialEffect::Rage { resource: id } => {
+        MartialEffect::Rage {
+            resource: id,
+            stages,
+        } => {
             let rage = content.resource_id(&id).map(|r| content.resource(r));
             let gain = rage.map_or(id.clone(), |r| {
                 format!("{} {}", r.start, r.name.to_lowercase())
@@ -22,9 +25,13 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
                     content.status(s).name
                 )
             });
+            let stages = match stages {
+                1 => "a stage".to_string(),
+                n => format!("{n} stages"),
+            };
             format!(
                 "active (the time of a wait): you gain {gain} (see [Resources](resources.md)){brings}; no rage \
-                 while it or what follows it lasts"
+                 while it or what follows it lasts. Gives {stages} of [rage](rage.md#stages)"
             )
         }
         MartialEffect::WarCry {

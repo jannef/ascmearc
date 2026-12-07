@@ -16,8 +16,9 @@ use crate::world::{ActorId, World};
 
 impl World {
     /// Actor `target` is about to take `blow`, an attack of `kind` that `attacker` made from
-    /// `from`: if it is a big hit or kills, the target's blood (if it bleeds) lands around it. Not
-    /// on the overworld, a map of the land.
+    /// `from`: if it is a big hit or kills, the target's blood (if it bleeds) lands around it,
+    /// more for each degree of a raging attacker's rage in melee ([`Wound::rage`]). Not on the
+    /// overworld, a map of the land.
     pub(super) fn bleed(
         &mut self,
         (attacker, target): (ActorId, ActorId),
@@ -25,7 +26,11 @@ impl World {
         kind: AttackKind,
         blow: Blow,
     ) {
-        self.spill(attacker.0, target, (from, kind != AttackKind::Melee), blow);
+        let melee = kind == AttackKind::Melee;
+        let rage = (self.state.actors.get(&attacker))
+            .filter(|_| melee)
+            .map_or(0, |a| a.rage_degree(&self.content));
+        self.spill(attacker.0, target, (from, !melee), blow, rage);
     }
 
     /// A corpse of `creature` at `at` bursts, the blast from `from` (`corpse_spell.rs`): its
@@ -45,6 +50,7 @@ impl World {
             critical: false,
             size: self.content.size(def.size).blood,
             seed: blood::seed(self.state.turn, self.state.time, 0, u32::from(creature.0)),
+            rage: 0,
             amounts,
         };
         let now = self.state.time;
@@ -60,13 +66,14 @@ impl World {
 
     /// [`World::bleed`] for any blow: `source` only seeds where the blood lands (the attacker's
     /// id; a trap's kind for a trap's blow), and the blow came from `from`,
-    /// along a missile's flight or not.
+    /// along a missile's flight or not, struck in a rage of `rage` degrees (0: calm).
     pub(in crate::world) fn spill(
         &mut self,
         source: u32,
         target: ActorId,
         (from, missile): (Pos, bool),
         blow: Blow,
+        rage: u16,
     ) {
         let Some(victim) = self.state.actors.get(&target) else {
             return;
@@ -89,13 +96,16 @@ impl World {
             critical: blow.strike == Strike::Hit { critical: true },
             size: self.content.size(size).blood,
             seed: blood::seed(self.state.turn, self.state.time, source, target.0),
+            rage,
             amounts,
         };
         let color = self.content.creature(victim.creature).blood;
         let level = victim.level.clone();
         // Fire sears where it strikes (`sear.rs`); a kind that draws no blood stops here (a blow of
         // two kinds draws it if the kind that struck does).
-        self.sear_blow(blow.kind, (&level, wound.at), wound.volume());
+        // Rage deepens the blood, not the char.
+        let calm = Wound { rage: 0, ..wound };
+        self.sear_blow(blow.kind, (&level, wound.at), calm.volume());
         let draws = blow.kind.is_none_or(|k| self.content.damage_type(k).blood);
         let Some(color) = color.filter(|_| draws) else {
             return;
