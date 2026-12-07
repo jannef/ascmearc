@@ -164,12 +164,7 @@ fn visited_branch_levels_persist() {
 fn what_the_player_remembers_of_a_level_left_persists() {
     let mut world = depths(8);
     take(&mut world, StairsDir::Down, &mut Vec::new());
-    assert!(
-        world.state.levels["depths:1"]
-            .terrain
-            .remembered_cells()
-            > 0
-    );
+    assert!(world.state.levels["depths:1"].terrain.remembered_cells() > 0);
 }
 
 #[test]

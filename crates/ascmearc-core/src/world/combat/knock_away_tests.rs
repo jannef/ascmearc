@@ -230,7 +230,9 @@ fn with_no_open_cell_beside_the_player_the_weapon_stays_in_hand() {
     let content = w.content().clone();
     for dir in Dir::ALL {
         if dir != Dir::E {
-            w.state.current_mut().put_terrain(&content, me.step(dir), wall);
+            w.state
+                .current_mut()
+                .put_terrain(&content, me.step(dir), wall);
         }
     }
     w.perceive(&mut Vec::new());

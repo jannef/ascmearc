@@ -8,6 +8,18 @@ terrain's glyph in the top object's colour (remembered cells dimmed as any), and
 `view`/`memory` layers (`dump/map.rs::perceived_glyph`) show the stairs' glyph; a known trap still wins
 over both (#983).
 
+**Terrain memory** (#3269; `world/turn/terrain.rs`). A level's terrain and what the player
+remembers of it are one type, `Terrain`, whose fields nothing outside that file reaches: the
+cells are read through its read-only `Deref` to the grid, and changed only through its named
+writers. The memory is a bit per cell seen (`seen.rs`, saved as run lengths) and the cells seen
+whose terrain changed since, each with what is remembered there; elsewhere the player remembers
+the terrain as it is. Every rule's change goes through `LevelState::put_terrain`, whose
+`Terrain::change` keeps what a seen cell was remembered as (a door opened out of sight stays
+shut on the map) until the cell is seen again. Terrain as it is made (`Terrain::generated`,
+`world`, `load_made`) is unseen; a chunk stored takes its memory with it (`store`, `unstore`);
+the graves alone write decoration the memory follows (`decorate`). `PerceptionView::cell` reads
+`Terrain::remembered` for a cell out of sight.
+
 **Ground tint** (#3147; `ui/ground_tint.rs`). A terrain with a `tint` in its data (0, the
 default, to `MAX_TINT`, 0.2) has its colours varied faintly from cell to cell so a wide field of it
 (grass, marsh, reeds, water) reads as texture, not flat: `draw_map` lightens or darkens the
@@ -46,7 +58,8 @@ A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
   level (`ground::stamp`).
 - **What the player knows.** The view never reads it from the level for a cell out of sight:
   `Perception::remember` writes the ground of each feature seen into
-  `LevelState::ground_memory` (as terrain goes into `memory`), and `PerceptionView::ground`
+  `LevelState::ground_memory` (as terrain goes into the level's terrain memory,
+`world/turn/terrain.rs`), and `PerceptionView::ground`
   gives the ground now for a cell in sight, the remembered one otherwise.
   `PerceptionView::bg(p, terrain)` is the cell's background, the one thing `draw_map` asks:
   the terrain's `bg`, or under a feature its ground's; remembered cells dim it as any. A solid

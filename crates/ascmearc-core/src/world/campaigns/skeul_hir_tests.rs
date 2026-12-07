@@ -75,7 +75,11 @@ fn both_ends_are_floor_until_peran_gives_the_moots_answer() {
     let end = hidden_end(&w);
     assert_eq!(terrain_at(&w, FLOOR, end), "floor");
     assert!(link(&w, FLOOR, end).is_none());
-    assert_eq!(w.state.levels[FLOOR].terrain.remembered(end), None, "not on the map");
+    assert_eq!(
+        w.state.levels[FLOOR].terrain.remembered(end),
+        None,
+        "not on the map"
+    );
 
     // Peran gives the answer: both ends open, the far one on a level made already.
     w.travel("gimmwic", None).expect("back down");

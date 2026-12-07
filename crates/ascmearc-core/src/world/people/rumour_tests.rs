@@ -52,8 +52,7 @@ fn remembered(world: &World, p: Pos) -> Option<TerrainId> {
 }
 
 fn remembered_count(world: &World) -> usize {
-    (world.state.levels.get(OVERWORLD))
-        .map_or(0, |l| l.terrain.remembered_cells())
+    (world.state.levels.get(OVERWORLD)).map_or(0, |l| l.terrain.remembered_cells())
 }
 
 #[test]

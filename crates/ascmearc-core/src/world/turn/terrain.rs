@@ -228,11 +228,15 @@ impl Terrain {
 
     /// How many loaded cells the player remembers.
     pub(crate) fn remembered_cells(&self) -> usize {
-        (self.grid.iter()).filter(|(p, _)| self.seen.get(*p)).count()
+        (self.grid.iter())
+            .filter(|(p, _)| self.seen.get(*p))
+            .count()
     }
 
     /// What the player remembers at each loaded cell, in the grid's order.
     pub(crate) fn memory_cells(&self) -> Vec<Option<TerrainId>> {
-        (self.grid.iter()).map(|(p, _)| self.remembered(p)).collect()
+        (self.grid.iter())
+            .map(|(p, _)| self.remembered(p))
+            .collect()
     }
 }

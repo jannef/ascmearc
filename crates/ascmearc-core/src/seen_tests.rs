@@ -28,7 +28,12 @@ fn read_back(seen: &Seen) -> Seen {
 #[test]
 fn a_dense_grid_read_back_from_its_runs_is_the_grid() {
     let mut seen = Seen::dense(13, 7);
-    for p in [Pos::new(0, 0), Pos::new(12, 0), Pos::new(5, 3), Pos::new(12, 6)] {
+    for p in [
+        Pos::new(0, 0),
+        Pos::new(12, 0),
+        Pos::new(5, 3),
+        Pos::new(12, 6),
+    ] {
         assert!(seen.set(p, true));
     }
     assert_eq!(read_back(&seen), seen);

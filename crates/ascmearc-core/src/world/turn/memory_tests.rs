@@ -98,7 +98,12 @@ fn grass_burning_out_of_sight_is_remembered_unburnt() {
 fn a_secret_door_found_by_someone_else_is_remembered_as_its_wall() {
     let mut w = world();
     let wall = remembered_as_it_is(&mut w, SECRET);
-    let door = w.state.current().secret_at(SECRET).expect("a secret door").door;
+    let door = w
+        .state
+        .current()
+        .secret_at(SECRET)
+        .expect("a secret door")
+        .door;
     w.set_terrain(SECRET, door);
     run(&mut w, "wait");
     assert_eq!(now(&w, SECRET), door);
@@ -125,7 +130,9 @@ fn walled_in(w: &mut World) {
     let content = w.content().clone();
     let (wall, me) = (terrain(w, "wall"), w.player_pos());
     for dir in crate::geom::Dir::ALL {
-        w.state.current_mut().put_terrain(&content, me.step(dir), wall);
+        w.state
+            .current_mut()
+            .put_terrain(&content, me.step(dir), wall);
     }
     run(w, "wait");
 }
@@ -135,7 +142,11 @@ fn walled_in(w: &mut World) {
 #[test]
 fn a_grave_dug_out_of_sight_is_remembered_dug() {
     let mut w = crate::test_support::world("mausoleum");
-    let burial = (w.content().level("mausoleum").and_then(|l| l.burial.clone())).expect("burial");
+    let burial = (w
+        .content()
+        .level("mausoleum")
+        .and_then(|l| l.burial.clone()))
+    .expect("burial");
     let plot = burial.places[0];
     walled_in(&mut w);
     remembered_as_it_is(&mut w, plot);

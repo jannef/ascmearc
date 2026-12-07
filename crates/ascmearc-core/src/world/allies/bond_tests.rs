@@ -298,7 +298,10 @@ fn a_greater_familiar_shares_its_sight() {
     w.set_familiar_tier(2);
     assert!(compute(&mut w).in_sight(far), "the room behind the wall");
     run(&mut w, "wait");
-    assert!(w.state.current().terrain.remembered(far).is_some(), "and remembered");
+    assert!(
+        w.state.current().terrain.remembered(far).is_some(),
+        "and remembered"
+    );
 }
 
 #[test]

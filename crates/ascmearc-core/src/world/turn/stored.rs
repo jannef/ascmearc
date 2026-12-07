@@ -52,7 +52,10 @@ impl LevelState {
             cells,
             seen,
             outdated,
-        } = self.terrain.store(c).unwrap_or_else(|| unreachable!("loaded"));
+        } = self
+            .terrain
+            .store(c)
+            .unwrap_or_else(|| unreachable!("loaded"));
         debug_assert!(base.is_none_or(|b| b.len() == CHUNK_CELLS));
         let terrain = (cells.into_iter().enumerate())
             .filter(|&(i, t)| base.is_none_or(|b| b[i] != t))

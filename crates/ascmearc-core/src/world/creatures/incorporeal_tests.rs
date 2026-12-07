@@ -288,7 +288,9 @@ fn the_wall_shelters_it_and_only_while_it_is_inside() {
     // A dig or blast that opens the wall around it leaves it on open ground, unsheltered.
     let content = w.content().clone();
     let floor = content.terrain_id("floor").expect("floor");
-    w.state.current_mut().put_terrain(&content, Pos::new(3, 1), floor);
+    w.state
+        .current_mut()
+        .put_terrain(&content, Pos::new(3, 1), floor);
     assert!(!w.in_wall(inside));
     assert_eq!(w.defence_of(inside).bonus(Category::Wall), 0);
 }
