@@ -157,7 +157,9 @@ impl Terrain {
     /// `terrain`. Only the graves (`graves.rs`): the run's dead laid in a level's burial places
     /// and taken out for the state hash, as if the level had been made with them.
     pub(in crate::world) fn decorate(&mut self, p: Pos, terrain: TerrainId) {
-        self.change(p, terrain);
+        if self.grid.set(p, terrain) && !self.outdated.is_empty() {
+            self.outdated.remove(&p);
+        }
     }
 
     /// Loads chunk `c` of a world just made: its terrain (row-major), nothing of it seen.
