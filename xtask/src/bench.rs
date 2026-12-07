@@ -309,9 +309,8 @@ pub fn run(rows: &[String]) -> Result<(), String> {
             .then_some(walk)
             .flatten()
             .map(|(avg, rest)| (s.avg_ms / avg, s.rest_ms / rest));
-        let ok = s.max_ms <= budget
-            && rest_ok
-            && slack.is_none_or(|(turn, _)| turn <= WALK_LONG_SLACK);
+        let ok =
+            s.max_ms <= budget && rest_ok && slack.is_none_or(|(turn, _)| turn <= WALK_LONG_SLACK);
         failed |= !ok;
         println!(
             "{label:<9} {:>6} {:>10.3} {:>10.3} {budget:>10.1}  {:>11} {:>8.1}  {}{}",
