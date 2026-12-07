@@ -123,3 +123,47 @@ fn a_look_round_reads_the_focus_chunks_within_reach_and_everyone_in_focus_there(
     let ids = w.state.in_focus_near("world:0", from, reach);
     assert_eq!((ids.contains(&near), ids.contains(&far)), (true, false));
 }
+
+/// Who is in focus on the fixture's level, if it is the kept set (`WorldState::keep_focus`).
+fn kept(w: &World) -> Option<Vec<ActorId>> {
+    match w.state.in_focus("world:0") {
+        std::borrow::Cow::Borrowed(ids) => Some(ids.iter().copied().collect()),
+        std::borrow::Cow::Owned(_) => None,
+    }
+}
+
+/// Focus kept as a turn begins is the one set every reader borrows, never built per reader
+/// (#3267), and it follows each actor that crosses its edge or leaves the run.
+#[test]
+fn focus_kept_is_borrowed_and_follows_each_move_in_and_out() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    // Focus is chunks -1 to 1 across: (2, 0) is outside it.
+    anchor_at(&mut w, Chunk::new(0, 0));
+    w.state.keep_focus("world:0");
+    let (inside, outside) = (Pos::new(2 * CHUNK - 1, 60), Pos::new(2 * CHUNK, 60));
+    let rat = rat_at(&mut w, inside);
+    assert!(kept(&w).expect("kept").contains(&rat));
+    w.state.actors.set_pos(rat, outside);
+    assert!(!kept(&w).expect("kept").contains(&rat));
+    w.state.actors.set_pos(rat, inside);
+    assert!(kept(&w).expect("kept").contains(&rat));
+    w.state.actors.remove(&rat);
+    assert!(!kept(&w).expect("kept").contains(&rat));
+    assert!(w.state.actors.indexed());
+}
+
+/// A focus moved since it was kept is never read from the kept set: its readers get the ids
+/// under the focus they ask for.
+#[test]
+fn a_focus_moved_since_it_was_kept_is_read_afresh() {
+    let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
+    let mut w = chunked_run(&loaded, Pos::new(10, 10));
+    let far = rat_at(&mut w, Pos::new(2 * CHUNK + 5, 60));
+    anchor_at(&mut w, Chunk::new(0, 0));
+    w.state.keep_focus("world:0");
+    assert!(!kept(&w).expect("kept").contains(&far));
+    anchor_at(&mut w, Chunk::new(1, 0));
+    assert_eq!(kept(&w), None);
+    assert!(w.state.in_focus("world:0").contains(&far));
+}

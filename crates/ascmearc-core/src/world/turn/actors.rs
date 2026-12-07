@@ -12,18 +12,22 @@
 //! [`Actors::set_level`], its position on a chunked level only in [`Actors::set_pos`] (every
 //! move goes through it), its ally only in [`Actors::set_ally`], and its npc id only in
 //! [`Actors::set_npc`]. The index is derived: never saved or hashed (the actors serialize as a
-//! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load.
+//! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load. So are the ids in focus
+//! kept for each chunked level as a turn begins ([`Actors::keep_focus`], `kept.rs`, #3267),
+//! which the same methods keep in step.
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
 use crate::light::Area;
 use crate::world::{Actor, ActorId, Ally, LevelState};
+use kept::{Kept, KeptFocus};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Index;
 use store::Store;
 
+mod kept;
 mod store;
 
 /// The ids on each chunk of a chunked level.
@@ -49,6 +53,9 @@ pub struct Actors {
     /// `travel::make_creature`), any number for an encounter party's voice
     /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
     by_npc: BTreeMap<String, BTreeSet<ActorId>>,
+    /// The ids in focus on each chunked level, kept as a turn begins ([`Actors::keep_focus`]):
+    /// a chunk entered or left in `by_chunk` is entered or left here in the same call.
+    kept: KeptFocus,
 }
 
 impl Index<&ActorId> for Actors {
@@ -102,6 +109,7 @@ impl Actors {
             by_npc: by_npc(&store),
             store,
             by_chunk: BTreeMap::new(),
+            kept: KeptFocus::default(),
         }
     }
 
@@ -144,6 +152,37 @@ impl Actors {
     pub(crate) fn chunk_level(&mut self, level: &str) {
         let chunks = chunk_index(&self.store, level);
         self.by_chunk.insert(level.to_string(), chunks);
+        self.rekeep();
+    }
+
+    /// Keeps the ids of level `level` whose chunk is in `focus` (the level's
+    /// [`LevelState::focus_bound`](crate::world::LevelState::focus_bound)), for
+    /// [`Actors::in_focus`] to hand out while focus stays there; with no focus, or on a level
+    /// not keyed by chunk, keeps none.
+    pub(crate) fn keep_focus(&mut self, level: &str, focus: Option<Area>) {
+        let span = focus.map(|f| (Chunk::of(f.min), Chunk::of(f.max)));
+        match (span, self.by_chunk.get(level)) {
+            (Some((lo, hi)), Some(chunks)) => {
+                let kept = self.kept.0.get(level);
+                if !kept.is_some_and(|k| (k.lo, k.hi) == (lo, hi)) {
+                    let kept = Kept::of(chunks, lo, hi);
+                    self.kept.0.insert(level.to_string(), kept);
+                }
+            }
+            _ => {
+                self.kept.0.remove(level);
+            }
+        }
+    }
+
+    /// Every kept set made again from the chunk index (after a change to the whole index).
+    fn rekeep(&mut self) {
+        for (level, kept) in &mut self.kept.0 {
+            *kept = match self.by_chunk.get(level) {
+                Some(chunks) => Kept::of(chunks, kept.lo, kept.hi),
+                None => Kept::of(&ByChunk::new(), kept.lo, kept.hi),
+            };
+        }
     }
 
     /// The actors on level `level`, in id order (the order of the whole map, filtered), an
@@ -162,15 +201,19 @@ impl Actors {
     /// The ids of the actors on level `level` whose chunk is in `focus` (the level's
     /// [`LevelState::focus_bound`](crate::world::LevelState::focus_bound)), in id order: all of
     /// the level's ([`Actors::on_level`]) on a dense level or with no focus. Read it with
-    /// [`Actors::of`]; the dense level's borrowed, so its readers pay nothing per actor.
+    /// [`Actors::of`]; the dense level's borrowed, so its readers pay nothing per actor, and so
+    /// is a chunked level's kept set when `focus` covers the chunks kept ([`Actors::keep_focus`]).
     pub(crate) fn in_focus(&self, level: &str, focus: Option<Area>) -> Cow<'_, BTreeSet<ActorId>> {
         if let Some(focus) = focus
             && let Some(chunks) = self.by_chunk.get(level)
         {
             let (lo, hi) = (Chunk::of(focus.min), Chunk::of(focus.max));
-            let all = (lo.y..=hi.y).flat_map(|y| (lo.x..=hi.x).map(move |x| Chunk::new(x, y)));
-            let ids = all.filter_map(|c| chunks.get(&c));
-            return Cow::Owned(ids.flatten().copied().collect());
+            if let Some(kept) = self.kept.0.get(level)
+                && (kept.lo, kept.hi) == (lo, hi)
+            {
+                return Cow::Borrowed(&kept.ids);
+            }
+            return Cow::Owned(Kept::of(chunks, lo, hi).ids);
         }
         match self.by_level.get(level) {
             Some(ids) => Cow::Borrowed(ids),
@@ -337,6 +380,7 @@ impl Actors {
         for (level, chunks) in &mut self.by_chunk {
             *chunks = chunk_index(&self.store, level);
         }
+        self.rekeep();
     }
 
     /// Moves actor `id` to level `to` (where it stands stays: [`Actors::set_pos`] places it);
@@ -377,12 +421,15 @@ impl Actors {
         };
         unchunk(chunks, id, was);
         chunks.entry(is).or_default().insert(id);
+        self.kept.leave(level, was, id);
+        self.kept.enter(level, is, id);
     }
 
     /// Actor `id`, now on `level` at `pos`, in its chunk's ids if `level` is chunked.
     fn index_chunk(&mut self, id: ActorId, level: &str, pos: Pos) {
         if let Some(chunks) = self.by_chunk.get_mut(level) {
             chunks.entry(Chunk::of(pos)).or_default().insert(id);
+            self.kept.enter(level, Chunk::of(pos), id);
         }
     }
 
@@ -395,11 +442,13 @@ impl Actors {
         }
         if let Some(chunks) = self.by_chunk.get_mut(level) {
             unchunk(chunks, id, Chunk::of(pos));
+            self.kept.leave(level, Chunk::of(pos), id);
         }
     }
 
-    /// Whether the index says what the actors' own levels, positions, allies, and npc ids say
-    /// (`WorldState::check`, and after every action in debug builds).
+    /// Whether the index says what the actors' own levels, positions, allies, and npc ids say,
+    /// the kept sets in focus included (`WorldState::check`, and after every action in debug
+    /// builds).
     pub(in crate::world) fn indexed(&self) -> bool {
         self.store.sound()
             && self.by_level == index(&self.store)
@@ -407,6 +456,9 @@ impl Actors {
             && self.by_npc == by_npc(&self.store)
             && (self.by_chunk.iter())
                 .all(|(level, chunks)| *chunks == chunk_index(&self.store, level))
+            && (self.kept.0.iter()).all(|(level, kept)| {
+                *kept == Kept::of(&chunk_index(&self.store, level), kept.lo, kept.hi)
+            })
     }
 }
 
