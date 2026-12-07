@@ -39,6 +39,8 @@ mod fill_probe;
 mod frost;
 mod gpu;
 #[cfg(test)]
+mod lit_glyph_tests;
+#[cfg(test)]
 mod particle_tests;
 mod particles;
 mod pipelines;
@@ -444,8 +446,8 @@ impl Renderer {
             };
             self.dynamic = matches!(light, Light::Sources(_));
             if values || flags || reach {
-                // The glow reads the map's flags too, the particles its light, and the free
-                // glyphs both (shape light).
+                // The glow reads the map's flags too, and the particles and the free glyphs
+                // all of it (their light, and shape light).
                 (self.map.group, self.glow_groups, self.glyph_group) = (None, None, None);
                 self.particles.group = None;
             }
@@ -595,6 +597,8 @@ impl Renderer {
                     (5, view(&self.sdf)),
                     (9, view(&self.map.light)),
                     (10, view(&self.map.light_flags)),
+                    (12, self.map.light_sources.binding()),
+                    (13, view(&self.map.light_reach)),
                 ],
             )
         });
@@ -716,16 +720,17 @@ impl Renderer {
             let pipelines = &self.pipelines;
             let glow = pipelines.glow.get(hdr);
             let (glow_quads, indices) = (&self.glow_quads, &self.indices);
-            let (map_console, particles) = if self.dynamic {
-                (&pipelines.console_dynamic, &pipelines.particles_dynamic)
+            let (map_console, free_glyphs, particles) = if self.dynamic {
+                let p = pipelines;
+                (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic)
             } else {
-                (&pipelines.console, &pipelines.particles)
+                (&pipelines.console, &pipelines.glyphs, &pipelines.particles)
             };
             cover(&mut pass, map_console.get(hdr), map);
             quads(&mut pass, glow, &glows[0], glow_quads, indices);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
-            let (glyph, particle) = (pipelines.glyphs.get(hdr), particles.get(hdr));
+            let (glyph, particle) = (free_glyphs.get(hdr), particles.get(hdr));
             let (instances, split) = (&self.glyph_instances, self.glyph_split);
             self.particles.draw(&mut pass, particle, false);
             some_glyphs(&mut pass, glyph, glyphs, instances, 0..split);

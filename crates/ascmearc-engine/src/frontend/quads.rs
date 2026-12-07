@@ -51,6 +51,23 @@ pub const GLYPH_MORPH: u32 = 4;
 /// alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
+/// Glyph flag: lit by the map's light ([`Frame::light`](super::Frame::light)) in the vertex
+/// shader, as the console lights a map glyph (`lighting.wgsl::light_at` and `shade`): the
+/// light at [`GlyphInstance::light`]'s point, or where that cell is not lit at its home, with
+/// [`GlyphInstance::shade`]'s floor times [`FreeGlyphParams::keep`]; where neither is lit, the
+/// colour times `keep`. The colour and the bands are the glyph's unlit ones, so its instance
+/// stays the same while the light under it changes.
+pub const GLYPH_LIT: u32 = 16;
+
+/// Glyph flag: light itself (a burning missile): its colour and bands times
+/// [`FreeGlyphParams::keep`] alone, whatever the light under it.
+pub const GLYPH_LIGHT: u32 = 32;
+
+/// Glyph flag: after the light ([`GLYPH_LIT`], [`GLYPH_LIGHT`]), its colour and bands kept at
+/// most 1 (bright light alone never blooms) and then multiplied by [`GlyphInstance::shade`]'s
+/// gain (a glowing glyph's, past 1, for bloom).
+pub const GLYPH_GLOW: u32 = 64;
+
 /// A glyph's curve ([`GlyphInstance::curve`]`[0]`): none, the glyph stays where its rectangle is.
 pub const CURVE_STILL: u32 = 0;
 
@@ -92,7 +109,8 @@ pub struct GlyphInstance {
     pub turn: [f32; 2],
     /// Linear RGBA; alpha fades the glyph. With bands, the first band's colour.
     pub color: [f32; 4],
-    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`], [`GLYPH_SHAPED`]), the number of colour bands
+    /// The atlas slot, the flags ([`GLYPH_CRISP`], [`GLYPH_SKY`], [`GLYPH_MORPH`],
+    /// [`GLYPH_SHAPED`], [`GLYPH_LIT`], [`GLYPH_LIGHT`], [`GLYPH_GLOW`]), the number of colour bands
     /// (fewer than 2: one colour), and the bands' drift in band heights (an `f32`'s bits).
     pub glyph: [u32; 4],
     /// The second, third, and fourth bands' colours (linear RGB).
@@ -107,6 +125,12 @@ pub struct GlyphInstance {
     /// The curve the host animates the glyph by: its kind ([`CURVE_STILL`], [`CURVE_WAVE`],
     /// [`CURVE_PULSE`]), and its rate, amount, and phase (each an `f32`'s bits).
     pub curve: [u32; 4],
+    /// With [`GLYPH_LIT`]: the point whose light it takes, then its home's, in the map
+    /// console's cells (cell `c` spans `c` to `c + 1`; the light grid's margin is the
+    /// shader's).
+    pub light: [f32; 4],
+    /// With [`GLYPH_LIT`], the readability floor; with [`GLYPH_GLOW`], the gain.
+    pub shade: [f32; 2],
 }
 
 /// The free-glyph shader's parameters (its uniform).
@@ -140,6 +164,10 @@ pub struct FreeGlyphParams {
     /// Shape light's share at which a side lights its half fully
     /// ([`ConsoleParams::shape_lean`](super::ConsoleParams::shape_lean)).
     pub shape_lean: f32,
+    /// The share of light and of the readability floor kept while spell effects or slow eyes
+    /// darken the view, for the glyphs flagged [`GLYPH_LIT`] or [`GLYPH_LIGHT`]; 1 when they
+    /// do not.
+    pub keep: f32,
 }
 
 /// The glow layer, drawn twice from the same quads: under the free glyphs (the halos) and over

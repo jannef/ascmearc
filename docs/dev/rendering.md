@@ -393,7 +393,8 @@ feature is the map console's burn mask (`Frame::burn`, below).
 - **The sheet** (`render/death.rs`, pure): for `settle` seconds the run is presented as it is;
   then its last frame is copied, `Sheet::take`: the map grid's cells in the viewport, the
   visual light at each (`VisualLight::sample`, the readability floor baked in, a cell the run
-  did not light fully lit), and the free glyphs over them, placed on the title's grid (the run's
+  did not light fully lit), and the free glyphs over them, lit as the host lit them
+(`FreeGlyph::resolved`), placed on the title's grid (the run's
   map cells are the UI's). The sheet is the whole of the title's grid: its cells off the
   viewport (where the message line and the status bar were) are blank, so they turn to bare
   parchment and only the fire shows the night. Only what the map showed, so only the
@@ -712,7 +713,7 @@ two modes agree at every open cell's centre (`light_sources_tests.rs`) and what 
 light per cell carries over: creature shadows, a shadowed room's keep, light easing in, the
 game's integer falloff. What scales a light everywhere is in its colour: the flicker's hue and its
 intensity (folded into the light, not a gain after shading), the spells' darkening (but for their
-own light), and slow eyes. `VisualLight::sample` (the free glyphs) mirrors the shader. Basic
+own light), and slow eyes. `VisualLight::sample` (the death scene's sheet) mirrors the shader. Basic
 light is untouched, pixel for pixel: its frame and its pipeline are as before. Two textures on the map material:
 `light` (`Rgba32Float`: rgb light, 1.0 = fully lit, and saturation) and `light_flags`
 (`Rgba8Uint`: lit/opaque/occupied flags, intensity gain byte; the glow layer reads the flags
@@ -720,8 +721,11 @@ too). The shader
 interpolates light per pixel between cell centers, never across opaque, unseen, or remembered
 cells (walls are lit flat by their wall-face light); then exposure (readability floor, soft
 overbright knee plus a faint glow in the light's hue), desaturation, gain. Unlit cells (remembered
-terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are lit on the CPU by
-`VisualLight::sample` + `lighting::shade`, which mirror the shader — change both together.
+terrain, the UI console's 1×1 textures) are drawn as they are. Free glyphs are lit by the same
+functions in `free_glyph.wgsl`'s vertex shader (`GLYPH_LIT`, `docs/dev/client.md` "The quad
+layers"; #2544), so a creature's glyph is pushed the same while the torches flicker; the death
+scene's sheet lights them on the CPU (`FreeGlyph::resolved`: `VisualLight::sample` +
+`lighting::shade`), which mirror the shader — change both together.
 Constants copied between Rust and a `.wgsl` file (the grid animation kinds and table size, the
 water's glint and flow, the light flags and floors, the glow's glints, `CRISP`, the
 depth blur's `BLUR_MAX`) are
@@ -803,7 +807,7 @@ draws on the map's layers; the death scene's paper map marks no cell). Particles
 missiles, and the spell effects' glyphs take none. With a scene's tilt 0, nothing of it is
 computed: the console and the free glyphs draw exactly as without it. Tests:
 `renderer/shape_tests.rs` (the half toward the light, a surface untouched, a wall lit on its
-faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `ui/title_scene.rs` (the shaped dabs the same under another light).
+faces to open space only, a wall showing each side its own light, two lights, even light, a free glyph lit as its cell, a free glyph between cells), `renderer/lit_glyph_tests.rs` (a free glyph lit at its point, at home, darkened, glowing, banded, by dynamic light's sources), `ui/title_scene.rs` (the shaped dabs the same under another light).
 
 Effects, each off with its own switch (`particles`, `glow`, `distortion`,
 `screen_fades`, `screen_shake`, `weather`) and all off with reduced effects (but `blood` and
@@ -1022,8 +1026,8 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
   visible cell of it, its heat flickering with visual time (still with `motion` off), just
   before the spells. **Darkening** happens where the light is made: `VisualLight` scales
   everything but spell light by `SpellLights::keep()` (`(1 − dim)^2.2`, so `darken.amount` is how
-  much darker it looks), free glyphs scale their floor (`glyphs::lit`) and
-  burning missiles their color (`glyphs::darkened`) by `VisualLight::keep()`, the particle shader does the same from `ParticleParams::dim`, and the map shader
+  much darker it looks), free glyphs scale their floor and burning missiles their color by
+  `VisualLight::keep()` (`FreeGlyphParams::keep`, in `free_glyph.wgsl`), the particle shader does the same from `ParticleParams::dim`, and the map shader
   gets `ConsoleParams::dim` for its floor and unlit (remembered) cells. **Shake**:
   `Spells::shake` (whole physical pixels) is added to the camera in `draw_map_layer` before
   `camera_split`, so the grid, free glyphs, and light move together and the viewport edges never

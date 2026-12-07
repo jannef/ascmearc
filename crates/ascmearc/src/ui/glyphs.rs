@@ -1,9 +1,10 @@
 //! Map content on the free-glyph layer: creatures at their sliding positions, and
 //! visible terrain whose animation outgrows its cell (`pulse`). Rebuilt every frame.
 //!
-//! Each glyph is lit by sampling the visual light at its center (`VisualLight::sample`), the
-//! same interpolated light the grid shader uses there, so a sliding creature's light changes
-//! smoothly and flickers with the torches around it.
+//! Each glyph is lit by the map's light at its center ([`FreeGlyph::lit`]: the host samples the
+//! same interpolated light the grid shader uses there, in `free_glyph.wgsl`), so a sliding
+//! creature's light changes smoothly and flickers with the torches around it, while the glyph
+//! pushed stays the same.
 //!
 //! The unaware mark (Stalker's eye): a creature the snapshot says has not noticed
 //! the player (`SeenActor::unaware`) is drawn a shade cooler, its colour mixed toward
@@ -25,14 +26,13 @@ use crate::render::anim::{self, AnimFrame, Curve};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{self, ACTOR_FLOOR, TERRAIN_FLOOR, VisualLight};
-use crate::render::post::{emissive, in_range};
+use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::world::ActorId;
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 pub(super) fn emit(
     game: &Tracked<Game>,
@@ -41,7 +41,6 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    light: &VisualLight,
     free: &mut FreeGlyphs,
 ) {
     let view = game.world.perception();
@@ -64,7 +63,7 @@ pub(super) fn emit(
         let mut g = glyph(grid, at, def.glyph, palette(def.fg), frame);
         // Its pulse is the shader's, so the glyph is the same every frame.
         g.curve = def.anim.as_ref().and_then(|a| Curve::of(a, phase));
-        g.color = lit(g.color, light, at, at, TERRAIN_FLOOR);
+        let g = g.lit(at, at, TERRAIN_FLOOR);
         // Only a feature is one object in its cell: a surface's glyphs take no tilt.
         let tilt = if def.ground.is_some() { tilt } else { 0.0 };
         free.push(glow(g, def.glow, effects).shaped(tilt));
@@ -99,20 +98,14 @@ pub(super) fn emit(
         if actor.ally {
             let mut mark = ally_mark(grid, at, palette(ALLY_MARK));
             mark.pos += lean;
-            mark.color = lit(mark.color, light, at, home, ACTOR_FLOOR);
-            free.push(mark);
+            free.push(mark.lit(at, home, ACTOR_FLOOR));
         }
         let mut g = glyph(grid, at, actor.glyph(content), colour(fg), frame);
         g.pos += lean;
         g.curve = curve;
-        let mut g = g.shaped(tilt);
         // Each band is lit and glows as the glyph does: they share its light.
-        let finish = |color| {
-            let color = lit(color, light, at, home, ACTOR_FLOOR);
-            glow(FreeGlyph { color, ..g }, def.glow, effects).color
-        };
+        let g = glow(g.shaped(tilt).lit(at, home, ACTOR_FLOOR), def.glow, effects);
         if colours.len() < 2 {
-            g.color = finish(g.color);
             free.push(g);
             continue;
         }
@@ -122,9 +115,8 @@ pub(super) fn emit(
             ..Bands::NONE
         };
         for (band, &c) in bands.more.iter_mut().zip(&colours[1..]) {
-            *band = finish(glyph(grid, at, ' ', colour(c), frame).color);
+            *band = glyph(grid, at, ' ', colour(c), frame).color;
         }
-        g.color = finish(g.color);
         free.push(FreeGlyph { bands, ..g });
     }
 }
@@ -207,48 +199,13 @@ fn through_palette(mut frame: AnimFrame, settings: &Settings) -> AnimFrame {
     frame
 }
 
-/// `color` lit by the visual light at the center of the cell-sized glyph at `at` (level cells).
-/// Where that point is not lit (a creature sliding in from the dark), the light at the center of
-/// `home`, the cell the glyph belongs to, is used; with neither, the color is left as it is.
-/// While a spell effect darkens the view, the readability floor (or the unlit color) darkens
-/// with it, as on the map.
-pub(super) fn lit(
-    color: LinearRgba,
-    light: &VisualLight,
-    at: Vec2,
-    home: Vec2,
-    floor: f32,
-) -> LinearRgba {
-    let center = Vec2::splat(0.5);
-    let Some(cell) = light
-        .sample(at + center)
-        .or_else(|| light.sample(home + center))
-    else {
-        return darkened(color, light.keep());
-    };
-    let floor = floor * light.keep();
-    let rgb = lighting::shade(Vec3::new(color.red, color.green, color.blue), cell, floor);
-    LinearRgba::new(rgb.x, rgb.y, rgb.z, color.alpha)
-}
-
-/// `color` with its red, green, and blue scaled by `keep` (a spell effect's darkening), alpha
-/// kept: for glyphs that are light themselves (sparks, a burning missile) or unlit.
-pub(super) fn darkened(color: LinearRgba, keep: f32) -> LinearRgba {
-    LinearRgba::new(
-        color.red * keep,
-        color.green * keep,
-        color.blue * keep,
-        color.alpha,
-    )
-}
-
 /// With effects on, keeps a lit glyph within display range (bright light alone never blooms) and
-/// makes it glow (bloom) by `amount`, as the grid shader does.
-fn glow(mut g: FreeGlyph, amount: f32, effects: &Effects) -> FreeGlyph {
-    if effects.glow {
-        g.color = emissive(in_range(g.color), amount);
+/// makes it glow (bloom) by `amount`, as the grid shader does ([`FreeGlyph::glow`]).
+fn glow(g: FreeGlyph, amount: f32, effects: &Effects) -> FreeGlyph {
+    FreeGlyph {
+        glow: effects.glow.then_some(amount),
+        ..g
     }
-    g
 }
 
 /// A creature's animation phase, keyed by identity rather than position so it does not jump
@@ -278,7 +235,8 @@ fn glyph(grid: &MapGrid, at: Vec2, ch: char, fg: Rgb, frame: AnimFrame) -> FreeG
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::{IVec2, UVec2};
+    use crate::render::free_glyph::GlyphLight;
+    use glam::IVec2;
 
     #[test]
     fn still_glyphs_sit_on_the_grid() {
@@ -337,10 +295,9 @@ mod tests {
                 seconds,
                 frozen: false,
             };
-            let light = VisualLight::default();
             let motion = Motion::default();
             emit(
-                &game, &grid, &motion, &visual, &effects, &settings, &light, &mut free,
+                &game, &grid, &motion, &visual, &effects, &settings, &mut free,
             );
             free.glyphs()[0]
         };
@@ -456,23 +413,52 @@ mod tests {
         assert!(mark.color.alpha < 1.0 && mark.color.alpha > 0.3);
     }
 
+    // #2544: a creature's glyph is pushed in its unlit colour with the point whose light it
+    // takes, its cell, and its glow, so the host lights it and its instance stays the same
+    // while the light flickers.
     #[test]
-    fn glyphs_are_lit_where_they_are_or_at_home() {
+    fn a_creature_is_pushed_unlit_with_its_light_point_and_glow() {
         let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
         let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
-        let view = world.perception();
-        let mut light = VisualLight::default();
-        let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.composite(&view, &Default::default(), IVec2::ZERO, size, None);
-
-        let color = LinearRgba::new(0.5, 0.5, 0.5, 0.8);
-        let home = Vec2::new(7.0, 15.0);
-        let at_home = lit(color, &light, home, home, ACTOR_FLOOR);
-        assert_ne!(at_home, color, "lit by the start room's torches");
-        assert_eq!(at_home.alpha, 0.8);
-        // Halfway in from an unseen cell: lit as at home. Nowhere lit: unchanged.
-        let outside = Vec2::new(5.0, 10.0);
-        assert_eq!(lit(color, &light, outside, home, ACTOR_FLOOR), at_home);
-        assert_eq!(lit(color, &light, outside, outside, ACTOR_FLOOR), color);
+        let game = Tracked::new(Game::from_world(world, "test-1".into()));
+        let view = game.world.perception();
+        let player = view.viewer();
+        let actor = view.actor_at(player).expect("the player");
+        let def = view.content().creature(actor.creature);
+        let grid = MapGrid {
+            cell: Vec2::new(11.0, 22.0),
+            ..Default::default()
+        };
+        let settings = Tracked::new(Settings::default());
+        let effects = Effects::default();
+        let mut free = FreeGlyphs::default();
+        let visual = VisualTime {
+            seconds: 0.0,
+            frozen: true,
+        };
+        emit(
+            &game,
+            &grid,
+            &Motion::default(),
+            &visual,
+            &effects,
+            &settings,
+            &mut free,
+        );
+        let at = Vec2::new(player.x as f32, player.y as f32);
+        let g = (free.glyphs().iter())
+            .find(|g| g.pos == grid.to_screen(at))
+            .expect("the player's glyph");
+        let fg = settings.palette.apply(actor.fg(view.content()), Role::Fg);
+        assert_eq!(g.color, linear(fg), "unlit");
+        assert_eq!(
+            g.light,
+            GlyphLight::Lit {
+                at,
+                home: at,
+                floor: ACTOR_FLOOR
+            }
+        );
+        assert_eq!(g.glow, effects.glow.then_some(def.glow));
     }
 }

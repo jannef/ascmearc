@@ -111,7 +111,7 @@ before. It has now:
 | `burn` | the map console's burn mask (`Burn`, #2400, #2421; `renderer/burn.wgsl`): its parameters every frame (`BurnParams`: on or off, the field's place and texel size in pixels, the time, the front's noise `fray` and `grain`, the stages' seconds `scorch`, `flame`, `cooling`, and `ash`, and their colours: up to `BURN_TINTS` scorching `tints`, `heat`, `charcoal`, `glow`, `embers`), and **when it changed** the field (`BurnField`: `Rgba32Float` texels, the colour shown once burnt away and the moment the place catches). A map pixel reads the moment between the texels' centres (bilinear, by hand), puts it off either way by up to `fray` seconds by a value noise of pieces about `grain` pixels across, and picks its own stage from the time since: before `scorch` the cell as it is; then the cell's lit colours tinted (its glyph sinking in); then, in place of the cell and unlit, flames, char, and ash crumbling away (a second noise) into the field's colour. Outside the field, with the mask off (the default; the shader branches on it first, so every other scene draws as without it), and on the UI console it draws nothing. A moment must be finite. That is its scene mode (`BurnMode::Scene`), the death scene's (`docs/dev/rendering.md` "The death scene"). Its map mode (`BurnMode::Map`, a run's fire on the ground: `docs/dev/rendering.md` "Fire transitions") takes a field of `MapTexel`s, a texel a map console cell (`BurnField::map`: the moments it catches and burns out, its look plus 1, 0 far from the fire, -1 beside it, and its span), a table of `BURN_LOOKS` `BurnLook`s (the char light and heavy, a soot share, the paint, the hot colour, the flame, the glow), the noise's anchor `level`, and `settle`, `flare`, `warmth`, `edge`; a pixel of a cell far from the fire returns after one texture load, one in it is drawn toward the look's colours before the light and gives off light after it. The client sends one or the other: the death scene's under it, the run's fire otherwise; GPU tests in `renderer/burn_tests.rs` |
 | `glow` | the glow layer (`Glow`): the shader parameters every frame (`GlowParams`), and **when they changed** the quads (`GlowVertex`, four a glowing glyph: the instance as packed for the shader, its colour with it) and the glowing glyphs' atlas (`GlowAtlas`: `Rgba8Unorm` texels). Drawn twice from the same quads, the halos under the free glyphs and the glints over them |
 | `particles` | the particle layer (`Particles`, "Particles" below): the shader parameters every frame (`ParticleParams`), and **when they changed** the kinds table (`KindRow`), the emitter list (`EmitterRow`), and the cell mask (`CellMask`). The client packs them in `render/particles.rs` (`MapPresentation::pack_particles`; `docs/dev/rendering.md` "Particles") |
-| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many glyphs are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the glyphs (`GlyphInstance`, one a glyph: its quad's unturned rectangle, its turn as a cosine and sine, what it draws, and its curve; 124 bytes, #2535, #2543, #2554) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
+| `glyphs` | the free-glyph layer (`FreeGlyphs`): the shader parameters every frame (`FreeGlyphParams`), `split` (how many glyphs are of the first part: the particles of the layer `over` are drawn after them), and **when they changed** the glyphs (`GlyphInstance`, one a glyph: its quad's unturned rectangle, its turn as a cosine and sine, what it draws, its curve, and the point whose light it takes; 148 bytes, #2535, #2543, #2554, #2544) and the sky mask (a `Bitmap`: the cells a glyph pushed under the sky may show in; the title scene's clouds, cut by the land's silhouette in a mask of a cell a pixel, `docs/dev/rendering.md` "The title scene") |
 | `post.bloom` | bloom: the scene is drawn into an HDR texture that bloom brings to the screen and so to the output (`renderer/bloom.rs`, `renderer/screen.rs`) |
 | `post.tints` | the tint overlays over the map, drawn in order (later over earlier): each its clip, its colour, and its `falloff`, `None` for the same opacity everywhere, or a shape (`Falloff`: the opacity times `mix(ends[0], ends[1], s)`, `s` rising smoothly from 0 at the ellipse `inner × radius` about `center` to 1 at the ellipse `radius`; a vignette, the side a blow came from, a flash about a blast). `Tint::opacity` is the CPU reference `tint.wgsl` keeps to. Each is one blended triangle with its own uniform. The client sends one flat tint, the running fades merged (`render/post.rs::compose`), or none |
 | `post.frosts` | frosted glass over rectangles, drawn in order over the tints and under the UI console (`Frost`: its `clip`; its `sigma`, the blur in cell heights of the map, as bloom's sigmas; its `tint`, linear RGB over the blur, the alpha how much). Everything below the UI under the clip is shown blurred, the tints included; the UI over it stays crisp ("Frosted glass" below). The client sends one under each glass panel over the title scene (`ui/frosted.rs`, #2299; `docs/dev/rendering.md` "The title scene") |
@@ -143,6 +143,16 @@ scales its cell as the client did and drops `GLYPH_CRISP` while the curve has it
 its instance is the same while it only animates, so the client sends no glyphs for an altar
 that pulses or a creature that bobs in place (`renderer/curve_tests.rs` holds the drawing to
 the glyph placed by hand).
+A glyph **lit by the map's light** (`GLYPH_LIT`; #2544) carries its unlit colour and bands,
+the point whose light it takes and its home (`GlyphInstance::light`, in the map console's
+cells), and its readability floor (`GlyphInstance::shade`); the vertex shader lights them there
+as the console lights a map glyph (`free_glyph.wgsl::lit_colours`: `lighting.wgsl::light_at`
+and `shade`, the home's light where the point is not lit, the floor times
+`FreeGlyphParams::keep`, the darkened view's share). `GLYPH_LIGHT` (a burning missile) is only
+darkened by `keep`; `GLYPH_GLOW` then keeps the colours at most 1 and multiplies them by the
+glow's gain (`post::emissive`). So a creature's instance is the same while the light under it
+flickers (`renderer/lit_glyph_tests.rs`); the client's `FreeGlyph::resolved` is the same on
+the CPU, for the death scene's sheet.
 The glow crosses as a list of vertices, four a quad (corners clockwise from the top left; the
 host makes the indices), as one interleaved buffer the renderer uploads as it is. An empty
 list draws nothing. The client's producers
@@ -221,8 +231,9 @@ from the one glyph into the other. The colour is the vertex's: the client blends
   the light flags it already binds (`is_wall`: `LIT`, `OPAQUE`, and `BLOCKS`; a neighbour with
   `BLOCKS` is solid): no new data. A free glyph flagged
   `frontend::GLYPH_SHAPED` carries only its tilt and its turn in its instance
-  (`GlyphInstance::tilt`); the free-glyph pipeline binds the map's light and its flags too
-  (bindings 9 and 10, `lighting.wgsl` joined before `free_glyph.wgsl`), and its vertex shader
+  (`GlyphInstance::tilt`); the free-glyph pipeline binds the map's light, its flags, the point
+  sources, and their reach too (bindings 9, 10, 12, and 13, `lighting.wgsl` joined before
+  `free_glyph.wgsl`), and its vertex shader
   reads the sides at the centre of the glyph's rectangle at rest, before its curve moves it
   (`lighting.wgsl::light_sides_at`: the cells' `light_sides` weighed bilinearly between their
   centres), from where `FreeGlyphParams::grid_origin` and `grid_cell` put the glyph on the
@@ -524,12 +535,12 @@ host").
   the crate has no `unsafe` but the Dock icon's one AppKit call, `host/dock.rs`, so nothing is
   cast), and a test holds each one's size against its
   struct in the shader.
-- **The pipelines are built once**, twenty-two of them: the five layers' (console, glow,
+- **The pipelines are built once**, twenty-four of them: the five layers' (console, glow,
   particles, free glyphs, tint), each for the output's format and for the HDR one, and the lit
-  two (the map's console, the particles) again with `lighting.wgsl`'s pipeline constant
-  `REAL_LIGHTS` set, for dynamic light (`Pipelines::console_dynamic`,
-  `Pipelines::particles_dynamic`: switching the mode is choosing the other pipeline, nothing is
-  compiled); bloom's six (`bright`;
+  three (the map's console, the free glyphs, the particles) again with `lighting.wgsl`'s
+  pipeline constant `REAL_LIGHTS` set, for dynamic light (`Pipelines::console_dynamic`,
+  `Pipelines::glyphs_dynamic`, `Pipelines::particles_dynamic`: switching the mode is choosing
+  the other pipeline, nothing is compiled); bloom's six (`bright`;
   `blur`, run five times: across and down for each halo, and once of no reach to take the
   overbright part to a quarter of the size; the exposure's `reduce` and `adapt`, this one
   into a full-float texel (`pipelines::EXPOSURE_FORMAT`); the screen

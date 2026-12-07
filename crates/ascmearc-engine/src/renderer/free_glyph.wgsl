@@ -21,6 +21,15 @@
 // bilinear), and its tilt and turn come with it; the fragment shader turns the pixel's place
 // into the screen's directions, where the sides are.
 //
+// A glyph flagged `IN_LIGHT` is lit by the map's light as the console lights a map glyph
+// (`light_at`, `shade`), in the vertex shader: at the point the instance names, or where that
+// cell is not lit at its home, with its readability floor times `keep`; where neither is lit,
+// its colour times `keep`. One flagged `IS_LIGHT` (a burning missile) is only darkened by
+// `keep`. Then one flagged `GLOWS` is kept at most 1 and multiplied by its gain, for bloom.
+// The colour and the bands all take the one light. So the instance carries the unlit colour
+// and stays the same while the light under it flickers (the client's `FreeGlyph::resolved` is
+// this on the CPU, for the death scene's sheet).
+//
 // A glyph on a curve (`CURVE_WAVE`, `CURVE_PULSE`: a creature's bob, an altar's heartbeat) is
 // animated here from the frame's visual time, so its instance stays the same frame after frame
 // while it only animates. Its rectangle is its cell at rest; the vertex shader moves and
@@ -50,6 +59,9 @@ struct FreeGlyphParams {
     grid_cell: vec2<f32>,
     // Shape light's share at which a side lights its half fully (`light_sides`).
     shape_lean: f32,
+    // The share of light and of the readability floor kept while spell effects or slow eyes
+    // darken the view (`IN_LIGHT`, `IS_LIGHT`).
+    keep: f32,
 }
 
 // Glyph flag: whole-pixel position at scale 1, so read the 1:1 atlas.
@@ -62,6 +74,12 @@ const SKY: u32 = 2u;
 const MORPH: u32 = 4u;
 // Glyph flag: lit by its shape (`shape`), the seam's `GLYPH_SHAPED`.
 const SHAPED: u32 = 8u;
+// Glyph flag: lit by the map's light, the seam's `GLYPH_LIT`.
+const IN_LIGHT: u32 = 16u;
+// Glyph flag: light itself, only darkened, the seam's `GLYPH_LIGHT`.
+const IS_LIGHT: u32 = 32u;
+// Glyph flag: kept in range, then multiplied by its gain, the seam's `GLYPH_GLOW`.
+const GLOWS: u32 = 64u;
 
 // A glyph's curve (`Instance::curve`'s kind), the seam's `CURVE_WAVE` and `CURVE_PULSE`; 0 is
 // none.
@@ -107,6 +125,10 @@ struct Instance {
     @location(9) tilt: vec2<f32>,
     // The curve: its kind, and its rate, amount, and phase (f32 bits).
     @location(10) curve: vec4<u32>,
+    // `IN_LIGHT`: the point whose light it takes, then its home, in map console cells.
+    @location(11) light: vec4<f32>,
+    // The readability floor (`IN_LIGHT`) and the gain (`GLOWS`).
+    @location(12) shade: vec2<f32>,
 };
 
 struct VertexOutput {
@@ -166,11 +188,12 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     out.position = clip_from_pixels(centre + turned);
     // The corner's place in the glyph's cell, whatever its scale.
     out.local = vec2(select(0.0, params.cell_size.x, right), select(0.0, params.cell_size.y, down));
-    out.color = glyph.color;
+    let lit = lit_colours(glyph, flags);
+    out.color = vec4(lit[0], glyph.color.a);
     out.glyph = vec4(glyph.glyph.x, flags, glyph.glyph.zw);
-    out.band1 = glyph.band1;
-    out.band2 = glyph.band2;
-    out.band3 = glyph.band3;
+    out.band1 = lit[1];
+    out.band2 = lit[2];
+    out.band3 = lit[3];
     out.morph = glyph.morph;
     // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
     // rest: read once a corner, the same for all six.
@@ -182,6 +205,38 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     }
     out.tilt = glyph.tilt;
     return out;
+}
+
+// The glyph's colour and its three bands' as the light makes them (`IN_LIGHT`, `IS_LIGHT`,
+// `GLOWS`); as they are without those flags. The client's `FreeGlyph::resolved`.
+fn lit_colours(glyph: Instance, flags: u32) -> array<vec3<f32>, 4> {
+    var c = array<vec3<f32>, 4>(glyph.color.rgb, glyph.band1, glyph.band2, glyph.band3);
+    let keep = params.keep;
+    if (flags & (IN_LIGHT | IS_LIGHT)) != 0u {
+        var light = CellLight(vec3(0.0), 1.0, 1.0, false);
+        if (flags & IN_LIGHT) != 0u {
+            let at = glyph.light.xy;
+            light = light_at(vec2<i32>(floor(at)), fract(at));
+            if !light.lit {
+                let home = glyph.light.zw;
+                light = light_at(vec2<i32>(floor(home)), fract(home));
+            }
+        }
+        let lowest = glyph.shade.x * keep;
+        for (var i = 0; i < 4; i++) {
+            if light.lit {
+                c[i] = shade(c[i], light, lowest);
+            } else {
+                c[i] = c[i] * keep;
+            }
+        }
+    }
+    if (flags & GLOWS) != 0u {
+        for (var i = 0; i < 4; i++) {
+            c[i] = min(c[i], vec3(1.0)) * glyph.shade.y;
+        }
+    }
+    return c;
 }
 
 // Band `i` of a banded glyph (0 is the glyph's own colour).

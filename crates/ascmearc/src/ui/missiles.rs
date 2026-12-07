@@ -20,16 +20,14 @@
 //! is there at once; the embers and the puff run with `particles`. With frozen visual time a
 //! missile is shown halfway, and new input completes every flight.
 
-use super::glyphs;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
 use crate::render::color::LinearRgba;
-use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
+use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, GlyphLight};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients, VisualLight};
+use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients};
 use crate::render::particles::{self, Emitters, Placer, Row, key};
-use crate::render::post::{emissive, in_range};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
@@ -301,7 +299,6 @@ pub(super) fn emit(
     visual: &VisualTime,
     effects: &Effects,
     settings: &Tracked<Settings>,
-    light: &VisualLight,
     missiles: &Missiles,
     free: &mut FreeGlyphs,
     placer: Placer,
@@ -352,28 +349,34 @@ pub(super) fn emit(
         let x = (time - f.start) / f.seconds;
         let alpha = particles::fade(x, FADE);
         let base = particles::linear(paint(def.fg));
-        // A burning missile is light; anything else is lit where it flies.
-        let shade = |color: LinearRgba, at: Vec2| {
-            let lit = match def.burning {
-                Some(_) => glyphs::darkened(color, light.keep()),
-                None => glyphs::lit(color, light, at, at, ACTOR_FLOOR),
+        // A burning missile is light; anything else is lit where it flies. Either is kept in
+        // display range, and a burning one glows.
+        let shade = |g: FreeGlyph, at: Vec2| {
+            let g = match def.burning {
+                Some(_) => FreeGlyph {
+                    light: GlyphLight::Light,
+                    ..g
+                },
+                None => g.lit(at, at, ACTOR_FLOOR),
             };
-            let lit = in_range(lit);
-            if def.burning.is_some() && effects.glow {
-                emissive(lit, def.glow)
-            } else {
-                lit
+            let glows = def.burning.is_some() && effects.glow;
+            FreeGlyph {
+                glow: Some(if glows { def.glow } else { 0.0 }),
+                ..g
             }
+        };
+        let faded = |opacity: f32| LinearRgba {
+            alpha: alpha * opacity,
+            ..base
         };
         for &(back, opacity) in &TRAIL {
             let behind = at - f.way * back;
             if f.way != Vec2::ZERO && shows(cell_under(behind)) {
-                let mut color = shade(base, behind);
-                color.alpha = alpha * opacity;
-                free.push(FreeGlyph {
+                let g = FreeGlyph {
                     scale: 0.8,
-                    ..FreeGlyph::upright(grid.to_screen(behind), TRAIL_GLYPH, color)
-                });
+                    ..FreeGlyph::upright(grid.to_screen(behind), TRAIL_GLYPH, faded(opacity))
+                };
+                free.push(shade(g, behind));
             }
         }
         if !shows(cell_under(at)) {
@@ -387,13 +390,12 @@ pub(super) fn emit(
         } else {
             0.0
         };
-        let mut color = shade(base, at);
-        color.alpha = alpha;
         let ch = def.missile.unwrap_or(def.glyph);
-        free.push(FreeGlyph {
+        let g = FreeGlyph {
             turn,
-            ..FreeGlyph::upright(grid.to_screen(at), ch, color)
-        });
+            ..FreeGlyph::upright(grid.to_screen(at), ch, faded(1.0))
+        };
+        free.push(shade(g, at));
     }
 }
 
