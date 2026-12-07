@@ -7,10 +7,13 @@
 //!   lidded sarcophagus) when one of the run's dead is laid there (`world/fixtures/graves.rs`);
 //!   a place whose terrain `holds = "departed"` (an empty plinth) is instead for one who left
 //!   by an ending that was a loss, and becomes their statue, cut with one of the level's
-//!   `departed_epitaphs`;
+//!   `departed_epitaphs`; one whose terrain `holds = "victors"` (an empty pedestal) is for one
+//!   who left by a victory, the legend's `first = true` marking the first winner's (a level's
+//!   plinths hold one kind, and a victors' level has no places for the fallen);
 //! - its fixed graves: a `grave` terrain cell with an `epitaph` (one of the town's own dead);
 //! - its **way down**: one cell with `burial_stairs = "stairs_down"`, its own terrain until the
-//!   level is full, then those stairs to the next level of the chain;
+//!   level is full, then those stairs to the next level of the chain (as roofed and as high as
+//!   its cell, so a way down indoors opens no hole in the roof);
 //! - its **statue places**: cells with `statue_place = true`, kept free for statues (none placed
 //!   yet).
 //!
@@ -40,6 +43,8 @@ pub enum Holds {
     Fallen,
     /// Those who left by an ending that was a loss: a statue.
     Departed,
+    /// Those who left by an ending that was a victory: a statue.
+    Victors,
 }
 
 /// A level file's `[burial]` table.
@@ -69,6 +74,8 @@ pub(super) struct Marks {
     pub statue_places: Vec<Pos>,
     /// The way down: its cell and the stairs it becomes.
     pub stairs: Vec<(Pos, TerrainId)>,
+    /// The cells marked `first`: the first winner's pedestal.
+    pub first: Vec<Pos>,
 }
 
 /// A level's burial ground (module docs).
@@ -86,6 +93,12 @@ pub struct Burial {
     /// The places for the departed (`Holds::Departed`), in row order: the order they are
     /// filled in. They never open the way down.
     pub plinths: Vec<Pos>,
+    /// The pedestals for the winners (`Holds::Victors`) but the first's, in row order: the
+    /// newest winner stands on the first of them.
+    pub victor_plinths: Vec<Pos>,
+    /// The pedestal of the first winner ever (the legend's `first = true`): only at the head of
+    /// a chain.
+    pub first_plinth: Option<Pos>,
     /// The words for the departed (`{name}`, `{ending}`), each said by its key
     /// (`data_line::departed_epitaph`); not empty where there are plinths.
     pub departed_epitaphs: Vec<String>,
@@ -129,7 +142,7 @@ pub(super) fn resolve(
     content: &Content,
 ) -> Result<Option<Burial>, String> {
     let def = |p: Pos| content.terrain(terrain[p]);
-    let (mut places, mut plinths) = (Vec::new(), Vec::new());
+    let (mut places, mut plinths, mut victors) = (Vec::new(), Vec::new(), Vec::new());
     for y in 0..terrain.height() {
         for x in 0..terrain.width() {
             let p = Pos::new(x, y);
@@ -137,6 +150,7 @@ pub(super) fn resolve(
                 match def(p).holds {
                     Holds::Fallen => places.push(p),
                     Holds::Departed => plinths.push(p),
+                    Holds::Victors => victors.push(p),
                 }
             } else if def(p).grave && !marks.epitaphs.contains_key(&p) {
                 return Err(format!(
@@ -150,27 +164,62 @@ pub(super) fn resolve(
         let marked = !marks.epitaphs.is_empty()
             || !marks.statue_places.is_empty()
             || !marks.stairs.is_empty()
+            || !marks.first.is_empty()
             || !places.is_empty()
-            || !plinths.is_empty();
+            || !plinths.is_empty()
+            || !victors.is_empty();
         if marked {
             return Err(
-                "places, `epitaph`, `statue_place`, and `burial_stairs` need a \
+                "places, `epitaph`, `statue_place`, `burial_stairs`, and `first` need a \
                         `[burial]` table"
                     .into(),
             );
         }
         return Ok(None);
     };
-    if places.is_empty() && plinths.is_empty() {
+    if places.is_empty() && plinths.is_empty() && victors.is_empty() {
         return Err("`[burial]`: no place for the dead (a terrain with `burial`)".into());
     }
+    if !victors.is_empty() && !plinths.is_empty() {
+        return Err(format!(
+            "`[burial]`: a place for the departed at {} and one for the victors at {}: a level's \
+             plinths hold one kind",
+            plinths[0], victors[0]
+        ));
+    }
+    if !victors.is_empty() && !places.is_empty() {
+        return Err(format!(
+            "`[burial]`: a grave at {} beside the victors' pedestals: a level of victors has no \
+             place for the fallen",
+            places[0]
+        ));
+    }
+    if let Some(p) = (marks.first.iter()).find(|p| !victors.contains(p)) {
+        return Err(format!(
+            "`first` at {p} on terrain `{}`: only on a victors' pedestal (`holds = \"victors\"`)",
+            def(*p).id
+        ));
+    }
+    let first_plinth = match marks.first[..] {
+        [] => None,
+        [p] if spec.depth == 0 => Some(p),
+        [p] => {
+            return Err(format!(
+                "`first` at {p} at depth {}: only at the head of a chain (depth 0)",
+                spec.depth
+            ));
+        }
+        [_, p, ..] => return Err(format!("a second `first` at {p}")),
+    };
+    victors.retain(|p| Some(*p) != first_plinth);
     if let Some(epitaph) = &spec.epitaph {
         check_line("epitaph", epitaph, &EPITAPH_ROLES)?;
     }
-    if !plinths.is_empty() && spec.departed_epitaphs.is_empty() {
+    if let Some(p) = (plinths.iter().chain(&victors).chain(&first_plinth)).next()
+        && spec.departed_epitaphs.is_empty()
+    {
         return Err(format!(
-            "`[burial]`: a place for the departed at {} but no `departed_epitaphs`",
-            plinths[0]
+            "`[burial]`: a place for the departed at {p} but no `departed_epitaphs`"
         ));
     }
     for line in &spec.departed_epitaphs {
@@ -205,6 +254,13 @@ pub(super) fn resolve(
                     closed.id
                 ));
             }
+            if closed.roofed != open.roofed || closed.height != open.height {
+                return Err(format!(
+                    "`burial_stairs` at {pos}: `{}` and `{}` differ in their roof or height, so \
+                     the way down would open or close the sky",
+                    closed.id, open.id
+                ));
+            }
             Some(BurialStairs {
                 pos,
                 terrain: to,
@@ -219,6 +275,8 @@ pub(super) fn resolve(
         epitaph: spec.epitaph,
         places,
         plinths,
+        victor_plinths: victors,
+        first_plinth,
         departed_epitaphs: spec.departed_epitaphs,
         epitaphs: marks.epitaphs,
         statue_places: marks.statue_places,
@@ -370,10 +428,11 @@ impl Content {
         self.burial_chains.get(chain).map_or(&[], Vec::as_slice)
     }
 
-    /// How many of the run's dead, and of the departed, lie on the levels of level `id`'s
-    /// chain above it (the places and plinths filled before its own), and its own burial
-    /// ground; `None` for a level with none.
-    pub fn burial_of(&self, id: &str) -> Option<((usize, usize), &Burial)> {
+    /// How many of the run's dead, of the departed, and of the victors (the first winner's
+    /// pedestal left out) lie on the levels of level `id`'s chain above it (the places, plinths,
+    /// and pedestals filled before its own), and its own burial ground; `None` for a level with
+    /// none.
+    pub fn burial_of(&self, id: &str) -> Option<((usize, usize, usize), &Burial)> {
         let burial = self.level(id)?.burial.as_ref()?;
         let above: Vec<&Burial> = (self.burial_chain(&burial.chain).iter())
             .take(usize::from(burial.depth))
@@ -381,6 +440,7 @@ impl Content {
             .collect();
         let fallen = above.iter().map(|b| b.places.len()).sum();
         let departed = above.iter().map(|b| b.plinths.len()).sum();
-        Some(((fallen, departed), burial))
+        let victors = above.iter().map(|b| b.victor_plinths.len()).sum();
+        Some(((fallen, departed, victors), burial))
     }
 }

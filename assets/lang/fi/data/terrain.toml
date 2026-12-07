@@ -39,6 +39,9 @@ description = { text = "Laudat ja palkit mustuvat ja halkeilevat liekeissä.", o
 [candles]
 description = { text = "Loppuun palavia kynttilöitä rautaisessa jalassa.", of = "b76946" }
 
+[cellar_stairs]
+description = { text = "Lattialuukku on auki, ja puiset portaat vievät alas pimeään.", of = "612b6c" }
+
 [chair]
 description = { text = "Korkeaselkäinen tuoli veistettyä tammea, sen istuin vuosien istumisesta kiiltäväksi kulunut.", of = "bd71b7" }
 
@@ -65,6 +68,9 @@ description = { text = "Laastitta ladottua peltokiveä, noin vyötärön korkuin
 
 [empty_niche]
 description = { text = "Seinään hakattu syvennys, ruumiin mittainen. Se on tyhjä.", of = "54ac0d" }
+
+[empty_pedestal]
+description = { text = "Rinnan korkuinen jalusta hakattua kiveä, yläpinta paljas. Kaupunki pitää sen sille, joka kantaa herttuan sormuksen pois rajamaalta.", of = "7ba6ea" }
 
 [empty_plinth]
 description = { text = "Vyötärön korkuinen hakattu kivilohkare, yläpinta paljas ja lakaistu. Se odottaa patsasta.", of = "96b583" }

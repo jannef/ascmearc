@@ -128,10 +128,10 @@ struct RunArgs {
     /// petrified, Līctūn's graves from the rest; out of the state hash.
     #[arg(long)]
     fallen: Option<String>,
-    /// Those who left by an ending, as the game's graveyard file gives a run those whose ending
-    /// was a loss, the most recent first: NAME:RACE:CLASS:ENDING separated by commas
-    /// (`Osk:halfling:rogue:the_cart_road`). They stand on burial grounds' plinths; out of the
-    /// state hash.
+    /// Those who left by an ending, as the game's graveyard file gives a run them, the most
+    /// recent first: NAME:RACE:CLASS:ENDING separated by commas
+    /// (`Osk:halfling:rogue:the_cart_road`). A loss stands on burial grounds' plinths, a victory
+    /// on Cēaptūn's pedestals; out of the state hash.
     #[arg(long)]
     departed: Option<String>,
     /// Actions as text, e.g. "move:E move:SE wait open:E close:W kick:N descend ascend pickup:ab

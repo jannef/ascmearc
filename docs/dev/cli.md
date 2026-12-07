@@ -634,8 +634,9 @@ mods/pride_month ...`; `replay --create` records the mods, and `replay --verify`
   named from the petrified, the rest laid in Līctūn's graves and crypts; out of the state hash;
   docs/dev/saves.md "The graveyard", docs/dev/graves.md), and `--departed
   Osk:halfling:rogue:the_cart_road` (those who left by an ending, the most recent first,
-  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, with the
-  row's `record` in English; out of the state hash).
+  `NAME:RACE:CLASS:ENDING`: those whose row is a loss stand on burial grounds' plinths, those
+  whose row is a victory on Cēaptūn's pedestals (`Ealdred:human:warrior:over_beorggeat`,
+  `--scenario ceaptun`), with the row's `record` in English; out of the state hash).
 - `dump --lang CODE` says the logged words (the `messages` layer, the `quests` layer, and the
   JSON's `messages`, `quests`, and `parting`'s `who`) in that language, English for what it
   lacks; English by default, so the snapshots are English. A code the content lacks is an error.

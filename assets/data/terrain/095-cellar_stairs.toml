@@ -1,0 +1,16 @@
+# A roofed way down (#3224, the reeve's cellars under Cēaptūn): wooden steps under a trapdoor,
+# indoors. Roofed and as high as the plank floor around it, so a way down opened in a house
+# (`burial_stairs`, `content/burial.rs`) opens no hole in the roof to the sky and the rain;
+# `stairs_down` is neither.
+[[terrain]]
+id = "cellar_stairs"
+name = "cellar stairs"
+description = "A trapdoor stands open on wooden steps going down into the dark."
+glyph = ">"
+fg = "#f0e6c8"
+ground = "plank_floor"
+stairs = "down"
+roofed = true
+height = 2
+bounce = "#e0c098"
+step_noise = 120

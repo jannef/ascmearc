@@ -5,6 +5,7 @@ cfg_if! {
         mod ascmearc_encounter_tests;
         mod ascmearc_tests;
         mod ceaptun_quest_tests;
+        mod ceaptun_statues_tests;
         mod ceaptun_tests;
         mod crystal_guardian_tests;
         mod deep_gnome_tests;

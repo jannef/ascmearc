@@ -1,0 +1,13 @@
+# A winner's statue on a pedestal (#3224): one who left the campaign by an ending that was a
+# victory, cast in bronze where an empty pedestal stood (`world/fixtures/graves.rs`). Not the
+# petrified `statue`: nothing in it, nothing breaks it. The words on its pedestal are a grave's,
+# which look mode reads (no description, so the words are read whole).
+[[terrain]]
+id = "victor_statue"
+name = "bronze statue"
+stone = true
+grave = true
+walkable = false
+glyph = "Ω"
+fg = "#c8964a"
+ground = "flagstones"

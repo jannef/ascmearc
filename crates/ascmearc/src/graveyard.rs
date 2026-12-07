@@ -18,7 +18,8 @@
 //!   screen's count, and, as a run begins, for the run's dead ([`GraveyardStore::dead`], the
 //!   most recent first, the petrified, `cause = "stone"`, marked), which the core keeps with
 //!   the run and names statues (the petrified) and Līctūn's graves (the rest) from
-//!   (`ascmearc_core::world::Fallen`).
+//!   (`ascmearc_core::world::Fallen`), and every departed ([`GraveyardStore::departed`]),
+//!   whom the core stands on Līctūn's plinths (a loss) or Cēaptūn's pedestals (a victory).
 
 use crate::cli::Args;
 use crate::storage::{self, Backend, Folder};
@@ -385,11 +386,11 @@ impl GraveyardStore {
             .collect()
     }
 
-    /// The departed whose ending was a loss ([`losses`]), the most recent first, as the core
-    /// stands them on a burial ground's plinths (`World::set_graveyard`), each with the row's
-    /// `record` in the language shown.
+    /// Every departed, the most recent first, as the core stands them on a burial ground's
+    /// plinths and pedestals by their ending's outcome (`World::set_graveyard`), each with the
+    /// row's `record` in the language shown.
     pub fn departed(&self, content: &Content) -> Vec<ascmearc_core::world::Departed> {
-        (losses(self.read_departed(), content).into_iter())
+        (self.read_departed().into_iter().rev())
             .map(|d| ascmearc_core::world::Departed {
                 record: (content.ending(&d.ending))
                     .map(|row| crate::ui::text::data_line(row.line("record")))
@@ -640,6 +641,25 @@ cause = "starved"
             ..Departed::default()
         };
         assert!(!unknown.loss(&content));
+    }
+
+    /// The run is given the winners too, to stand on Cēaptūn's pedestals (#3224): every
+    /// departed, the most recent first, each with the row's record.
+    #[test]
+    fn the_run_is_given_every_departed_winners_too() {
+        let dir = std::env::temp_dir().join(format!(
+            "ascmearc-graveyard-departed-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        std::fs::write(dir.join(FILE_NAME), MIXED).expect("the file");
+        let content = ascmearc_assets::content().expect("content");
+        let departed = GraveyardStore::at(dir.clone()).departed(&content);
+        let _ = std::fs::remove_dir_all(&dir);
+        let names: Vec<&str> = departed.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["Hild", "Bram"]);
+        assert!(departed.iter().all(|d| !d.record.is_empty()));
     }
 
     #[test]

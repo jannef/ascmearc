@@ -29,8 +29,9 @@ static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
     Arc::new(Content::load(&files).expect("builtin content"))
 });
 
-/// The walk from the square into the Gæsthūs, to Godgifu's north-west, and a chat with her.
-const TO_THE_INN: &str = "move:S*4 open:SW move:SW move:S*3 chat:SE";
+/// The walk from the square into the Gæsthūs (past the winners' pedestal at (46, 20), on the
+/// square's axis), to Godgifu's north-west, and a chat with her.
+const TO_THE_INN: &str = "move:S*2 move:SW move:S open:S move:S*4 chat:SE";
 
 /// A run in Cēaptūn with the player beside Godgifu, talking to her.
 fn at_the_inn() -> World {

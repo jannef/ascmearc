@@ -4,14 +4,15 @@ The run's dead (the graveyard, `docs/dev/saves.md` "The graveyard") laid to rest
 hand-made levels: Līctūn, Cēaptūn's churchyard, then crypt after crypt below it (#1258, #1682). The petrified are statues instead (`world/fixtures/graveyard.rs`).
 Those who left by an ending that was a loss (the graveyard's `[[departed]]`) stand as statues on a
 burial ground's plinths (#2712, design `docs/design/first-victory.md` §5.6; the showcase's
-`mausoleum`).
+`mausoleum`). Those who left by a victory stand on Cēaptūn's pedestals (#3224, design
+`docs/design/winners-statues.md`): the chain `ceaptun`.
 
 ## Modules
 
 | Module | What it does |
 |---|---|
 | `content/burial.rs` | `[burial]` and the legend's marks parsed into `LevelTemplate::burial` (`Burial`), the terrain check, the chains linked (`link_chains`), `Content::burial_chain`, `Content::burial_of` |
-| `world/fixtures/graves.rs` | `bury`: a level's places and plinths filled and its way down opened as the level is made and again on `World::set_graveyard`; `LevelState::unburied`, the level as the state hash sees it |
+| `world/fixtures/graves.rs` | `bury`: a level's places, plinths, and pedestals filled and its way down opened as the level is made and again on `World::set_graveyard`; `LevelState::unburied`, the level as the state hash sees it |
 | `world/fixtures/graveyard.rs` | `Graveyard` (`WorldState::graveyard`): the fallen and the `Departed` (name, race, class, the ending's id, its `record` in the app's words), each the most recent first; `World::set_graveyard` |
 | `world/turn/hash.rs::levels` | serializes `WorldState::levels` through `unburied` while hashing |
 | `statue.rs::Fallen` | one of the dead: `name`, `race`, `class`, `petrified`, `death`; `grave_words` ("Brakka the dwarf warrior") |
@@ -28,7 +29,7 @@ chain is found from the files, so a new crypt is one new file.
 chain = "lictun"        # the chain's id: the id of its depth-0 level, the churchyard
 depth = 3               # its place: 0 the churchyard, 1 the first crypt, 2 the second, ...
 epitaph = "Here lies {name}, {death}."   # optional; the default is `fixtures.epitaph`
-departed_epitaphs = [                     # needed where there are plinths
+departed_epitaphs = [                     # needed where there are plinths or pedestals
     "Here stands {name}, firm as stone at last.",
     "{name}, who {ending}",
 ]
@@ -48,19 +49,22 @@ stay the graveyard's text.
 the app rendered it ("left the showcase by the cart road, empty-handed."; the row's own line when
 the app gave none); no other role. The n-th of the departed over the chain (the oldest first)
 takes line n modulo the list's length. Each is a line of data,
-`level:<id>.burial.departed_epitaphs.<n>`.
+`level:<id>.burial.departed_epitaphs.<n>`. The lines serve whichever kind the level's plinths
+hold (one kind a level): on a victors' level, n counts the winners from the oldest.
 
 | Mark | Legend entry | Rules |
 |---|---|---|
 | A **place** for one of the dead | any cell of a terrain with `burial`: `grave_plot` (yard: a kerb of stones, becomes a `gravestone`), `empty_niche` (in a wall, opaque, becomes `sealed_niche`), `open_sarcophagus` (free-standing, becomes `sarcophagus`) | at least one place or plinth per level; filled in **row order** (top row first, left to right) |
 | A **plinth** for one of the departed | any cell of a terrain with `burial` and `holds = "departed"`: `empty_plinth` (free-standing, becomes `departed_statue`, drawn as a statue) | filled in row order; needs `departed_epitaphs`; never opens the way down |
+| A **pedestal** for one of the winners | any cell of a terrain with `burial` and `holds = "victors"`: `empty_pedestal` (free-standing, becomes `victor_statue`, bronze) | the newest winner first, in row order; needs `departed_epitaphs`; a level of victors has no places for the fallen |
+| The **first winner's pedestal** | `{ terrain = "empty_pedestal", first = true }` | one, only on a victors' pedestal of a chain's depth-0 level: the first winner ever stands there for good (`Burial::first_plinth`, not among `Burial::victor_plinths`) |
 | A **fixed grave** (the town's own dead) | `{ terrain = "gravestone", epitaph = "Here lies ..." }` (or `sarcophagus`, `sealed_niche`: any `grave` terrain), one legend character each | its words exactly as written; no place for the run's dead. A `grave` terrain cell without `epitaph` is refused |
-| The **way down** | `{ terrain = "floor", burial_stairs = "stairs_down" }` | one per level; its cell's own terrain (walkable, seen past, plain ground: no stairs, door, chest, or light) until every place is filled, then those stairs to the next level of the chain. Required on every level but the chain's deepest |
+| The **way down** | `{ terrain = "floor", burial_stairs = "stairs_down" }` | one per level; its cell's own terrain (walkable, seen past, plain ground: no stairs, door, chest, or light; as roofed and as high as the stairs, so indoors `cellar_stairs`) until every place is filled (on a victors' level: until the winners outnumber the pedestals down to it), then those stairs to the next level of the chain. Required on every level but the chain's deepest |
 | The **stairs up** | `{ terrain = "stairs_up", to = "<the level above>" }` | required on every level but the churchyard, `to` the level at `depth - 1` |
 | A **statue place** | `{ terrain = "floor", statue_place = true }` | plain ground; kept free for statues, nothing placed yet (`Burial::statue_places`) |
 
-A place's terrain says whom it holds: `holds = "fallen"` (the default) or `"departed"`, only on
-a terrain with `burial`. The departed's statue is not the petrified `statue` fixture: no
+A place's terrain says whom it holds: `holds = "fallen"` (the default), `"departed"`, or
+`"victors"`, only on a terrain with `burial`; a level's plinths hold one kind. The departed's statue is not the petrified `statue` fixture: no
 `Statue` on the cell, nothing held, not kicked to rubble; a grave (`grave = true`), whose words
 look mode reads.
 
@@ -71,7 +75,10 @@ breakable: a place filled changes only what is drawn and read. A new pair needs 
 
 Content checks (`ContentError` at load): places, `epitaph`, `statue_place`, or `burial_stairs`
 without `[burial]`; `[burial]` in a vault; no place or plinth; an epitaph without `{name}`; a
-plinth without `departed_epitaphs`; a departed epitaph without `{name}` or naming a role but
+plinth or pedestal without `departed_epitaphs`; plinths for the departed and pedestals for the
+victors on one level; places for the fallen beside the victors' pedestals; `first` off a victors'
+pedestal, twice on a level, or below depth 0; a `burial_stairs` whose cell and stairs differ in
+`roofed` or `height`; a departed epitaph without `{name}` or naming a role but
 `name` and `ending`; `holds` on a terrain without `burial`; two levels at
 one depth of a chain, a gap in the depths, or a depth-0 level whose id is not the chain's; a
 missing way down (but on the deepest) or stairs up.
@@ -98,6 +105,8 @@ vault, 26), `_05` (the sexton's store, 26), `_06` (flooded, 25),
 barrow, 36), `_18` (the bone cave, 27), `_19` (the river cave, 24), `_20` (the first grave, 24,
 the deepest); the levels are named "Līctūn crypt N" (N the file's number),
 and each file's header says what it is.
+Cēaptūn's chain: `ceaptun` alone, its square's 21 pedestals (20 and the head one, `first`, at
+(45, 11)) and no way down; the reeve's cellars below it are #3225's.
 
 ## Burial
 
@@ -115,8 +124,17 @@ and each file's header says what it is.
    this content lacks or is a victory left out: the **oldest first**. The level's share is those
    after the plinths of the levels above it, up to its own plinths; each plinth takes its statue
    terrain and the n-th departed epitaph (n counted over the chain).
-5. When the dead fill every place (as many or more), the way down becomes its stairs and its
-   link is pushed. The departed never open it.
+5. The victors (`stand_victors`): the departed whose ending row is a victory, the oldest
+   first. Where the chain's head has a `first` pedestal, the oldest winner stands there, and the
+   rest, **the most recent first**, over the chain's other pedestals in row order; the level's
+   share is those after the pedestals of the levels above. Each takes the line n of its level's
+   `departed_epitaphs`, n counted from the oldest winner, so a statue keeps its words as newer
+   winners push it down the chain; those past the last pedestal (the oldest, never the first) are
+   not shown.
+6. When the dead fill every place (as many or more), the way down becomes its stairs and its
+   link is pushed. The departed never open it. On a victors' level the winners open it when they
+   **outnumber** the pedestals down to this level (`>`), so a level below opens only when someone
+   will stand in it; the dead never do.
 
 No draw: the same graveyard lays the same dead in the same places, whenever it is given.
 
@@ -133,8 +151,13 @@ it steps on an opened way down (the message log says so) or takes it. Saves keep
 `world/fixtures/graveyard_tests.rs` (the departed, on the showcase `mausoleum`): oldest first on
 the plinths, never the dead, the petrified, a victory, or a row this content lacks; the epitaphs
 cycling and those past the last plinth unshown; down the chain, never opening the way down; the
-hash; a save. `content/burial_tests.rs`: the plinths' load checks.
-`world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
+hash; a save. `content/burial_tests.rs`: the plinths' and pedestals' load checks (one kind a level, `first`,
+the roofed way down).
+`world/campaigns/ceaptun_statues_tests.rs`: the square's 21 pedestals (the head one at (45, 11)),
+the first winner there with 1, 22, and 200 winners, the newest on the first other pedestal, the
+words kept as the statues move, only winners, the hash and a replay under any graveyard, a save,
+and the victors' way down (on a test cellar) shut at 21 winners, open at 22, and never opened by
+the dead. `world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
 `goto:`), the sexton, the chain and the crypts' shape (quiet, 10 to 40 places, statue places,
 stairs up), the ten fixed graves and forty plots, the dead laid oldest first without the
 petrified, the way down opening when full (not one short), each crypt filled in turn (reached by
@@ -147,5 +170,6 @@ save, and the departed given late and taken away. `content/tests.rs`: the loader
 `a_gravestone_reads_its_inscription`.
 
 Dev: `cargo dev-cli dump --fallen Name:race:class,...` (docs/dev/cli.md) lays a long list, and
-`--departed Name:race:class:ending,...` stands the departed (`--scenario mausoleum`); the `truth`
+`--departed Name:race:class:ending,...` stands the departed (`--scenario mausoleum`; a winner,
+`Ealdred:human:warrior:over_beorggeat`, on Cēaptūn's square, `--scenario ceaptun`); the `truth`
 layer lists every grave's and statue's words.

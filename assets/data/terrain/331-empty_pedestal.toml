@@ -1,0 +1,14 @@
+# A pedestal standing bare (#3224, Cēaptūn's square): dressed stone, solid, seen past, kept for
+# the statue of one who carried the ducal ring out of the march (`burial`, `holds = "victors"`),
+# the same in every rule (`content/burial.rs`).
+[[terrain]]
+id = "empty_pedestal"
+name = "empty pedestal"
+description = "A pedestal of dressed stone, chest high, its top bare. The town keeps it for one who carries the ducal ring out of the march."
+stone = true
+walkable = false
+glyph = "▫"
+fg = "#a8a090"
+ground = "flagstones"
+burial = "victor_statue"
+holds = "victors"
