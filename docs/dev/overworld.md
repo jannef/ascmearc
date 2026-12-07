@@ -671,5 +671,9 @@ The surface is `world:0`, and every square of the campaign's overworld map is it
 
 The load checks (`world_data_tests.rs`): a placed level is a hand-made level of the campaign's
 own that fits one chunk (at most 120 × 120), on the map, one level to a chunk and one chunk to a
-level, and in the square of the map's location that leads into it. A campaign with the file
-needs an overworld. Later slices add the world's other facts to the same file.
+level, and in the square of the map's location that leads into it. A placed level meets the
+roads (docs/design/ceaptun-chunks.md §3.2, `Content::check_road_ends`): a run of `dirt_road` on
+its map's edge is one cell (a **track end**: the towers' clearings) or two (a **road end**), and a
+level whose square has a road among its eight neighbours on the overworld has a road end
+(Cēaptūn one on each side, Holtwīc on its south edge, Līctūn at its north-west and south-west
+corners). A campaign with the file needs an overworld. Later slices add the world's other facts to the same file.
