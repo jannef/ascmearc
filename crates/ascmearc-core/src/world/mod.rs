@@ -633,6 +633,9 @@ pub struct World {
     /// The generated terrain of a world's chunks loaded and recently evicted
     /// (`world/levels/chunk_cache.rs`); derived, never saved.
     chunk_cache: levels::chunk_cache::ChunkCache,
+    /// The thread that makes a world's squares' terrain ahead (`world/levels/worker.rs`); not
+    /// state, never saved.
+    worker: levels::worker::Worker,
     /// The unidentified scrolls' labels of the run; derived from the seed, never saved.
     labels: Labels,
     /// Messages logged since this world was created or loaded (not saved): resting stops when it
@@ -1314,6 +1317,7 @@ impl World {
             perception,
             lights,
             chunk_cache: Default::default(),
+            worker: Default::default(),
             labels,
             said: 0,
             working: false,

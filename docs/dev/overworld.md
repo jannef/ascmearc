@@ -631,6 +631,20 @@ load, or past the cache) is generated again. A chunk stored and loaded back is t
 (the property test in `world/turn/stored_tests.rs`), so a run with the cache and one without hash
 the same, and leaving and coming back restores every chunk exactly (`evict_tests.rs`).
 
+**The worker** (#3209, the design's O10c, §8.3; `world/levels/worker.rs`). Natively, a thread
+of the `World`'s own (not state: never saved or hashed, a fresh one for a world cloned or loaded,
+started on the first square asked for) makes the squares' **terrain** ahead of the action that
+commits them: after each action on a world-sized level, the queue's, first first, then those a
+move of the anchor to the player's chunk would queue (the player is 21 actions at the least from
+that move), asked again only when the anchor, the player's chunk, or the chunks made change
+(`World::ask_ahead`); on an arrival and the walk's start, the ring's before focus is made, so it
+is made meanwhile. The commit is unchanged, one square an action in queue order: it takes the
+terrain the worker made, waits for the one it is making, or makes it itself, then draws the
+contents from the run as it stands. The terrain is a pure function of the seed and the place and
+the worker never makes contents, so its timing changes how long an action takes, never what it
+does: a run with the worker and one without hash the same (`worker_tests.rs`). **The web** has no
+threads: there the thread is compiled out and the action makes the terrain itself, as before.
+
 **The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
 to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),
 so it never holds more than focus's cells; the known leavings (`PerceptionView::known_leavings`)
