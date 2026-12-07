@@ -53,6 +53,15 @@ impl<T> Chunks<T> {
         (c.y * self.wide + c.x) as usize
     }
 
+    /// The slot of the chunk holding `p`, which must be on the grid, and `p`'s index in its
+    /// cells: as [`Chunk::split`], in unsigned arithmetic, as `p` is never negative.
+    #[inline]
+    fn place(&self, p: Pos) -> (usize, usize) {
+        let (x, y, side) = (p.x as u32, p.y as u32, CHUNK as u32);
+        let slot = (y / side) * self.wide as u32 + x / side;
+        (slot as usize, ((y % side) * side + x % side) as usize)
+    }
+
     /// The loaded chunks with their cells, in world-coordinate order.
     fn iter(&self) -> impl Iterator<Item = (Chunk, &Vec<T>)> {
         (self.loaded.iter()).map(|&c| (c, &self.slots[self.slot(c)]))
@@ -310,17 +319,19 @@ impl<T> LevelGrid<T> {
     #[cold]
     #[inline(never)]
     fn chunk_cell(&self, p: Pos) -> Option<&T> {
-        let (c, i) = Chunk::split(self.in_bounds(p).then_some(p)?);
-        let chunks = self.chunks.as_ref()?;
-        chunks.slots[chunks.slot(c)].get(i)
+        let chunks = self.chunks.as_ref().filter(|_| self.in_bounds(p))?;
+        let (slot, i) = chunks.place(p);
+        chunks.slots[slot].get(i)
     }
 
     #[cold]
     #[inline(never)]
     fn chunk_cell_mut(&mut self, p: Pos) -> Option<&mut T> {
-        let (c, i) = Chunk::split(self.in_bounds(p).then_some(p)?);
+        if !self.in_bounds(p) {
+            return None;
+        }
         let chunks = self.chunks.as_mut()?;
-        let slot = chunks.slot(c);
+        let (slot, i) = chunks.place(p);
         chunks.slots[slot].get_mut(i)
     }
 
