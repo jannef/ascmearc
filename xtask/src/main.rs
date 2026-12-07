@@ -130,6 +130,7 @@ fn main() -> ExitCode {
         Some("sfx") => sfx::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
+        Some("probe") => bench::probe(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(

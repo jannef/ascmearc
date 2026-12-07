@@ -208,7 +208,7 @@ fn measure(
             }
         }
         if label == WALK_LONG {
-            walk_far(&mut world)?;
+            walk_far(&mut world, WALK_LONG_SQUARES)?;
         }
         Ok(world)
     };
@@ -401,7 +401,7 @@ fn arrive(content: &Arc<Content>) -> Result<(f64, f64), String> {
 /// run has made [`WALK_LONG_SQUARES`]; then back by the same jumps to the start's cell, at the
 /// time of day the walk starts, a day on. The squares left behind are stored, their creatures
 /// still in the actor map.
-fn walk_far(world: &mut World) -> Result<(), String> {
+fn walk_far(world: &mut World, limit: usize) -> Result<(), String> {
     let start = world.player_pos();
     let clock = world.time();
     let (wide, high) = {
@@ -414,14 +414,14 @@ fn walk_far(world: &mut World) -> Result<(), String> {
             xs.reverse();
         }
         for x in xs {
-            if made(world) >= WALK_LONG_SQUARES {
+            if made(world) >= limit {
                 break 'sweep;
             }
             go(world, Chunk::new(x, y))?;
         }
     }
     let squares = made(world);
-    if squares < WALK_LONG_SQUARES {
+    if squares < limit.min(WALK_LONG_SQUARES) {
         return Err(format!(
             "{WALK_LONG}: the sweep made only {squares} squares"
         ));
@@ -730,4 +730,65 @@ pub fn frames(window: &str) -> Result<(), String> {
     } else {
         Ok(())
     }
+}
+
+/// A process's `/proc/self/status` field `key`, in kB.
+fn status_kb(key: &str) -> u64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    status
+        .lines()
+        .find(|l| l.starts_with(key))
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Throwaway probe (#3269 POC, not merged): `make OUT` sweeps the whole surface as `walk_far`
+/// does, with no square limit, and saves to OUT; `load FILE [keep]` decodes it, timed, with
+/// RSS before and after, re-encodes it, and with `keep` leaks the world (for heaptrack).
+pub fn probe(args: &[String]) -> Result<(), String> {
+    let content = Arc::new(content()?);
+    let e = |e: ascmearc_core::save::SaveError| e.to_string();
+    match args.first().map(String::as_str) {
+        Some("make") => {
+            let mut world =
+                World::new(content.clone(), "walk", None).map_err(|e| e.to_string())?;
+            let t = Instant::now();
+            walk_far(&mut world, usize::MAX)?;
+            let secs = t.elapsed().as_secs_f64();
+            let bytes = ascmearc_core::save::try_encode(&world).map_err(e)?;
+            std::fs::write(&args[1], &bytes).map_err(|e| e.to_string())?;
+            println!(
+                "make squares {} actors {} sweep_s {secs:.2} bytes {} hash {:016x}",
+                made(&world),
+                world.ground_truth().1.count(),
+                bytes.len(),
+                world.state_hash()
+            );
+        }
+        Some("load") => {
+            let bytes = std::fs::read(&args[1]).map_err(|e| e.to_string())?;
+            let _ = std::fs::write("/proc/self/clear_refs", "5");
+            let before = status_kb("VmRSS:");
+            let t = Instant::now();
+            let world = ascmearc_core::save::decode(&bytes, content.clone()).map_err(e)?;
+            let load_ms = t.elapsed().as_secs_f64() * 1000.0;
+            let (after, hwm) = (status_kb("VmRSS:"), status_kb("VmHWM:"));
+            let t = Instant::now();
+            let again = ascmearc_core::save::try_encode(&world).map_err(e)?;
+            let save_ms = t.elapsed().as_secs_f64() * 1000.0;
+            println!(
+                "load_ms {load_ms:.1} save_ms {save_ms:.1} rss_before_kb {before} rss_after_kb {after} state_kb {} hwm_kb {hwm} same {} hash {:016x}",
+                after - before,
+                again == bytes,
+                world.state_hash()
+            );
+            if args.get(2).map(String::as_str) == Some("keep") {
+                std::mem::forget(world);
+            }
+        }
+        Some("content") => std::mem::forget(content),
+        _ => return Err("probe make OUT | probe load FILE [keep]".into()),
+    }
+    Ok(())
 }
