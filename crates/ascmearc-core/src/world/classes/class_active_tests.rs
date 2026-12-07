@@ -520,6 +520,23 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
     }
 }
 
+/// The owner's ruling (#2794): the berserker's four small steps are gone, so a level-60
+/// berserker holds none of them.
+#[test]
+fn a_level_60_berserker_holds_none_of_the_removed_steps() {
+    let mut w = world("berserker");
+    reach(&mut w, 60);
+    let talents = &w.state.player().talents;
+    for id in [
+        "battle_scarred",
+        "brutal_critical",
+        "mighty_thews",
+        "hardened",
+    ] {
+        assert!(!talents.has(id), "{id}");
+    }
+}
+
 #[test]
 fn a_kill_builds_the_rage_pools_own_amount() {
     let mut w = world("berserker");
