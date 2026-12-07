@@ -10,11 +10,10 @@ dead. Hellegeat, the fiends' own dungeon that a miscast tears open, has a page o
 ## Cave floors
 
 A cave floor is not always the same shape. As each one is made, it is drawn by chance in one of
-three shapes:
+two shapes:
 
 - **Whole floor**: the cave may spread anywhere on the floor.
 - **Oval**: the cave stays inside an oval that fills the floor, so its four corners are solid rock.
-- **Ring**: the same oval, round a core of solid rock in the middle.
 
 Outside the shape is plain rock, which you can [dig](digging.md#digging) like any other. The chances,
 for each place with cave floors:

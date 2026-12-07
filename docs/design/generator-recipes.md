@@ -2,6 +2,8 @@
 
 **Built; this file is history.** Current behaviour is in spec §7 (`spec/07-generation.md`, the cave level bullet) and `docs/dev/mapgen.md` "Level outlines".
 
+**Ring removed by the owner, 2026-12-07** ("remove ring dungeons"; #3261): caves floors draw `box` or `round` only, and the ring outline, its `hole`, and its weight are gone. The ring below is history.
+
 Design for #2640, second round, written against `origin/main` at afad83a31 (`MAPGEN_VERSION`
 9). The first round, `docs/design/level-generators.md` (#2642), is built: its issues S0–S6,
 D1–D9, and O1–O10 are all closed. This document checks each of the issue's asks against what was
