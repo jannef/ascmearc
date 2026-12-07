@@ -225,10 +225,12 @@ predicate**, never `stance(..) == Stance::Hostile` itself. The guards: moving in
 `class_ability.rs::hostiles_beside` and `hostile_toward` (the sweeps and the aimed class blows),
 `World::cleave`, Charge and Whirling charge, Feint, Mark and a bow's mark, Intimidate, War cry,
 a worn roar (`roar.rs`), Hound's bay, the stare (`gifts.rs`), a song on its hearers, a hex
-(`cast.rs`), Fork, and a backfire's foes. `World::stance` itself is unchanged, so the stairs'
-followers, talk, parley, taming, theft, and what others do (the opportunist's, gatekeeper's, and
-lurker's free blows, `free_blow.rs::step_up` and `leaves`; a creature's target; Sic 'em's quarry,
-which its beast hunts by its own stance) keep reading it. A blow at a non-hostile costs what any
+(`cast.rs`), Fork, a backfire's foes, and the free blows struck in another's move by whoever
+holds them (the opportunist's, gatekeeper's, and lurker's, `free_blow.rs::step_away` and
+`step_up`; Point-blank's shot, `weapon_ability.rs::approached`). `World::stance` itself is
+unchanged, so the stairs' followers, talk, parley, taming, theft, whether a step flees
+(`World::leaves`), and what others do (a creature's target; Sic 'em's quarry, which its beast
+hunts by its own stance) keep reading it. A blow at a non-hostile costs what any
 attack by the player does (`World::provoke`: a keeper outraged, a court provoked, a truce
 broken). Tests: `world/combat/blind_fury_tests.rs`, `world/levels/beside_tests.rs`
 (`blind_fury_offers_an_ally_beside`).

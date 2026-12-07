@@ -6,13 +6,16 @@
 //! the shield bash, the weapon actives aimed at a cell and the sweeps of the foes beside, the
 //! blows a class active aims in a direction, cleave and great cleave, Charge and Whirling
 //! charge, Feint and Mark (and a bow's mark), Intimidate, War cry, a worn roar, Hound's bay,
-//! the stare, the songs on hearers, a hex, Fork, and a backfire's choice of foes.
+//! the stare, the songs on hearers, a hex, Fork, a backfire's choice of foes, and the free
+//! blows struck in another's move by whoever holds them (the opportunist's, the gatekeeper's,
+//! the lurker's, and Point-blank's shot: `World::step_away`, `World::step_up`,
+//! `World::approached`).
 //! `PerceptionView::may_strike` is the same rule on what the player knows (what a command
 //! beside them may act on, `beside.rs`; the client's auto-targeting).
 //!
 //! [`World::stance`] does not change: it also decides who follows down the stairs, whether
-//! talk, parley, taming and theft open, and what others do (an opportunist's or gatekeeper's
-//! blow, a creature's choice of target). What a blow at a friend costs is the world's own
+//! talk, parley, taming and theft open, whether a step flees (`World::leaves`), and what others
+//! do (a creature's choice of target). What a blow at a friend costs is the world's own
 //! rules for any attack by the player (`World::provoke`: a shop's keeper outraged, a court
 //! provoked, a truce broken). Nothing here draws.
 

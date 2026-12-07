@@ -158,3 +158,73 @@ fn blind_fury_ends_with_the_rage() {
     w.player_mut().effects.remove(raging);
     assert!(!w.may_strike(player, deer), "the rage over, it sees again");
 }
+
+/// An open cell two paces from the player, `dir` and on, with the cell between open: where an ally
+/// stands before it steps up beside them.
+fn two_off(w: &World) -> (Pos, Pos) {
+    let here = w.player_pos();
+    let level = w.state.current();
+    (Dir::ALL.into_iter())
+        .map(|d| (here.step(d), here.step(d).step(d)))
+        .find(|&(near, far)| {
+            [near, far].iter().all(|&p| {
+                level.is_walkable(w.content(), p) && w.state.actor_at(&level.record.id, p).is_none()
+            })
+        })
+        .expect("two open cells in a line")
+}
+
+#[test]
+fn blind_fury_gatekeeper_strikes_an_ally_stepping_up() {
+    // The player's own free blow at one stepping up beside them (Gatekeeper, and Lurk's on the
+    // same path, `World::step_up`).
+    let mut w = kinbane(true);
+    w.player_mut().free_blows.gatekeeper = true;
+    let (ally, _) = ally_beside(&mut w);
+    let (near, far) = two_off(&w);
+    w.state.actors.get_mut(&ally).expect("the ally").pos = near;
+    let mut events = Vec::new();
+    w.step_up(ally, far, &mut events);
+    let player = w.state.player;
+    assert!(
+        (events.iter()).any(|e| matches!(e, Event::Attacked { attacker, target, .. }
+            if *attacker == player && *target == ally)),
+        "struck as it came"
+    );
+}
+
+#[test]
+fn blind_fury_opportunist_strikes_an_ally_stepping_away() {
+    let mut w = kinbane(true);
+    w.player_mut().free_blows.opportunist = true;
+    let (ally, _) = ally_beside(&mut w);
+    let (_, far) = two_off(&w);
+    let mut events = Vec::new();
+    w.step_away(ally, far, &mut events);
+    let player = w.state.player;
+    assert!(
+        (events.iter()).any(|e| matches!(e, Event::Attacked { attacker, target, .. }
+            if *attacker == player && *target == ally)),
+        "struck as it left"
+    );
+}
+
+#[test]
+fn blind_fury_point_blank_shoots_an_ally_stepping_up() {
+    let mut w = kinbane(true);
+    let player = w.state.player;
+    w.player_mut().equipment = Default::default();
+    super::weapon_ability_tests::give(&mut w, player, "short_bow");
+    super::weapon_ability_tests::give(&mut w, player, "arrow");
+    super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);
+    let (ally, _) = ally_beside(&mut w);
+    let (near, far) = two_off(&w);
+    w.state.actors.get_mut(&ally).expect("the ally").pos = near;
+    let mut events = Vec::new();
+    w.approached(ally, far, &mut events);
+    assert!(
+        (events.iter()).any(|e| matches!(e, Event::Attacked { attacker, target, .. }
+            if *attacker == player && *target == ally)),
+        "shot as it came: {events:?}"
+    );
+}

@@ -31,7 +31,7 @@ use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
-    Content, ExtraDice, FreeBlowKind, LevelKind, On, Stance, StatusId, Trigger, WeaponAbilityId,
+    Content, ExtraDice, FreeBlowKind, LevelKind, On, StatusId, Trigger, WeaponAbilityId,
     WeaponDoes, WeaponSkillId,
 };
 use crate::damage::Damage;
@@ -446,7 +446,8 @@ impl World {
             // Flat-footed (Stunned), it fires nothing out of its turn
             // (`surprise.rs`).
             .filter(|other| !self.off_guard(other.id))
-            .filter(|other| self.stance(mover, other.id) == Stance::Hostile)
+            // Whom the keeper may strike: a hostile, or anyone in its blind fury (`blind_fury.rs`).
+            .filter(|other| self.may_strike(other.id, mover))
             .map(|other| other.id)
             .collect();
         for keeper in near {
