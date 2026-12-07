@@ -271,5 +271,21 @@ mail turns a blade well and a point badly. [Fire](damage-types.md#damage-fire), 
 In the game you never see a creature's Protection, only how its armour turns your blows. The
 numbers are on [Creatures in numbers](creature-numbers.md#hit-points-defence-and-resistances).
 
+## Attacking someone who is not your enemy
+
+Moving into a creature that is not hostile does not attack it. But any attack that reaches one
+counts, whatever you use: a kick, an arrow, a thrown dagger, a spell, a rod, a cloud you made, or a
+blow in [blind fury](rage.md). A miss counts too, and so does a kill.
+
+- **One of a town's folk:** the whole town turns on you at the first blow, and never forgives (see
+  [The town turns on you](altars-forges-springs.md#the-town-turns-on-you)).
+- **Your own [ally](allies.md):** it leaves your side and turns on you.
+- **A [shopkeeper](shops.md#theft):** it turns on you, and its shop stops trading.
+- **Anyone else who was not hostile** (a deer, a hermit): that one creature turns on you, for
+  good. Others of its kind do not care.
+- **A creature that was already hostile:** nothing changes.
+
+A training dummy is the one exception: strike it as you like.
+
 See also: [Stances and stamina](stances.md), [Ranged combat](ranged.md), and
 [Sneak attacks](sneak-attacks.md).

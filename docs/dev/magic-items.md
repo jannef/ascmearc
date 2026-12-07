@@ -978,7 +978,7 @@ id on another rarity than unique, and a unique without its id.
   `Effect::TalkPast` (`unique/parley/<creature>`); failed, it holds (`uniques.holds_back` if seen,
   `Deed::MadePeace`, `[shift] make_peace`). `holds_hand` makes it neutral to the player and their
   allies in `world::stance_between` and `ai.rs::nearest_hostile_in_sight`. `break_truce`
-  (`resolve`, for the player or an ally striking; `shop.rs::provoke`, the player's spells and
+  (`resolve`, for the player or an ally striking; `World::provoke`, the player's spells and
   shoves; `steal.rs`, a try) refuses it for good; `parley_put_on` (`equip.rs`) refuses every
   creature already aware of the player as it is put on.
   `Power::Pilfer(Pilfer)` (`{ pilfer = 30, disarm = 10 }`, Snaffle's, #2138, on a weapon; `{

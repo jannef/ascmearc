@@ -72,6 +72,14 @@ fn blind_fury_strikes_a_neutral_it_walks_into() {
 }
 
 #[test]
+fn a_neutral_struck_in_blind_fury_turns_hostile() {
+    let mut w = kinbane(true);
+    let (deer, dir) = deer_beside(&mut w);
+    w.apply(&Action::Move(dir));
+    assert_eq!(w.stance(w.state.player, deer), Stance::Hostile);
+}
+
+#[test]
 fn calm_it_swaps_places_with_an_ally() {
     let mut w = kinbane(false);
     let (ally, dir) = ally_beside(&mut w);

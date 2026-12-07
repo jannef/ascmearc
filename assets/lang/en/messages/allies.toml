@@ -77,6 +77,8 @@ something_comes = "Something comes out of the dark and sits at your feet."
 tame_broken_by = "{came:bare}; you stop taming {who:the}."
 tame_stopped = "You stop taming {who:the}."
 tame_untrained = "You do not know how to tame beasts."
+# `who`: an ally the player attacked, which leaves their side.
+turns_on_you = "{who:The} turn{who:s} on you!"
 yours_already = "{who:The} {who:is} yours already."
 
 # `what`: the creature, with its count.

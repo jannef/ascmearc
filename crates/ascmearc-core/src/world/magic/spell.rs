@@ -590,11 +590,13 @@ impl World {
             natural: None,
             caught: None,
         });
-        if by == self.state.player && target != by {
-            self.provoke(target);
-            self.provoke_court(target);
-        }
+        // Whoever the player's spell reaches minds it, once the blow is dealt: a kill is
+        // minded as one (`provoke.rs`).
+        let provokes = by == self.state.player && target != by;
         if taken <= 0 {
+            if provokes {
+                self.provoke(target);
+            }
             return 0;
         }
         self.spill(by.0, target, source, blow, 0);
@@ -606,6 +608,9 @@ impl World {
             if shoves {
                 self.spell_type_shove(target, (source.0, from), &blow, events);
             }
+        }
+        if provokes {
+            self.provoke(target);
         }
         taken
     }

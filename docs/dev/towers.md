@@ -358,7 +358,7 @@ The data is `content/quarrel.rs` (`QuestDef::quarrel`, a `Quarrel`; the fields i
   `Allied` and every other wizard `Hostile` (the giver, one offered or allied) or `Turned` (one
   not met), says the `join` (the screen reopens) and "<name> is with you now. <others> will have
   heard." (the living ones turned); refuse makes them `Hostile` and says the `refuse` (no screen).
-- **Attacking** (`wizard_attacked`, called from `shop.rs::provoke`, where every attack of the
+- **Attacking** (`wizard_attacked`, called from `World::provoke`, where every attack of the
   player's on a creature lands): a wizard of a quarrel the player has heard of who is not
   `Hostile` becomes so, and a parting they pend is dropped as answered. A peaceful wizard is
   never struck by walking into them (making way), only by a missile, a throw, or a spell.

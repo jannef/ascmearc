@@ -170,9 +170,8 @@ impl World {
         for id in caught {
             let moved = self.driven(id, here, push, events);
             if self.state.actors.contains_key(&id) {
-                // A keeper or a court's own turns on the caster, as one a blow lands on does.
+                // An attack, as a blow is (`provoke.rs`).
                 self.provoke(id);
-                self.provoke_court(id);
             }
             self.spell_landed(cast, id, moved);
         }

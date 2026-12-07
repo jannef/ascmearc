@@ -206,10 +206,8 @@ impl World {
         let who = self.called_phrase(&self.state.actors[&target]);
         // Where teleports fail (`fixtures/seal.rs`), the failure is said and it stays.
         let moved = self.teleport(target, pos, events);
-        // An attack, as a blow is: a shopkeeper or a court turns on the user.
+        // An attack, as a blow is (`provoke.rs`).
         self.provoke(target);
-        self.provoke_court(target);
-        self.break_empathy(target);
         if seen && self.is_rooted(target) {
             // A rooted one is never moved (`rooted.rs`).
             self.say(Msg::new(msg::magic::HOLDS_FAST).role("who", who));
