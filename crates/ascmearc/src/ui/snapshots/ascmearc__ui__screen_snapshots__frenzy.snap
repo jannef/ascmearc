@@ -3,7 +3,9 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You fight in a frenzy.
- Your rage┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
+ Your rage holds you in the frenzy.
+
+          ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
           │                                                                                                 │
           │ Garrick                                                                                         │
           │                                                                                                 │
@@ -41,4 +43,6 @@ expression: shown
           │                                                                                                 │
           │ @ or Esc close   A skills                                                                       │
           └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
+
+
  The Hub  HP 18/20  MP 4/4  Rage 11  Sta 11/12  Raging  Lv 1  Frenzy  08:00                                  ? controls
