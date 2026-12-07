@@ -1,0 +1,14 @@
+# Sacks of grain (#3220, Cēaptūn's granary): scenery the player cannot pass but sees over.
+[[terrain]]
+id = "sacks"
+name = "sacks"
+description = "Sacks of grain stacked against the wall, dusty with chaff, one of them gnawed at the corner."
+walkable = false
+glyph = "δ"
+fg = "#c8b080"
+ground = "plank_floor"
+
+[terrain.burn]
+burns = 60
+catch = { clear = 20, overcast = 27, rain = 60, heavy_rain = 160 }
+burning = "burning_wood"

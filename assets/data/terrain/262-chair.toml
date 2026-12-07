@@ -1,0 +1,14 @@
+# A chair with a back (#3220, Cēaptūn's reeve): scenery the player cannot pass but sees over.
+[[terrain]]
+id = "chair"
+name = "chair"
+description = "A high-backed chair of carved oak, its seat polished by years of sitting."
+walkable = false
+glyph = "╓"
+fg = "#a8845a"
+ground = "plank_floor"
+
+[terrain.burn]
+burns = 36
+catch = { clear = 18, overcast = 24, rain = 54, heavy_rain = 144 }
+burning = "burning_wood"

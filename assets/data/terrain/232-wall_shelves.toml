@@ -1,0 +1,15 @@
+# A house's shelves against its wall (#3220, Cēaptūn's shops and the reeve's house): scenery the
+# player cannot pass but sees over. Not the scriptorium's `shelves` of rotting scrolls.
+[[terrain]]
+id = "wall_shelves"
+name = "shelves"
+description = "Plain board shelves on iron brackets, stacked with jars, boxes, and bundles tied with string."
+walkable = false
+glyph = "≡"
+fg = "#b89468"
+ground = "plank_floor"
+
+[terrain.burn]
+burns = 72
+catch = { clear = 24, overcast = 32, rain = 72, heavy_rain = 192 }
+burning = "burning_wood"

@@ -12,11 +12,16 @@ burning_grass = "palava/10 ruoho/1"
 burning_wood = "palava/10 hirsi/28"
 bush = { word = "pensas/41", forms = { loc = "ine" } }
 cave_mouth = "luolan|suu/18"
+chair = "tuoli/5"
 chest = { word = "arkku/1*A", forms = { loc = "ine" } }
 chest_open = { word = "avoin/33 arkku/1*A", forms = { loc = "ine" } }
 chest_smashed = { word = "rikottu/1*C arkku/1*A", forms = { loc = "ine" } }
+coffer = { word = "kirstu/1", forms = { loc = "ine" } }
+column = "pylväs/41"
+counter = "tiski/5"
 cracked_floor = "halkeillut/47 lattia/12"
 dead_tree = { word = "kuollut/47 puu/18", forms = { loc = "ine" } }
+desk = "kirjoitus|pulpetti/5*C"
 dirt_road = "hiekka|tie/19"
 door_closed = "suljettu/1*C ovi/7"
 door_open = "avoin/33 ovi/7"
@@ -36,6 +41,7 @@ portative_organ = "portatiivi/5"
 rocky_ground = { word = "kivikko/4*A", forms = { loc = "ine" } }
 rubble = { word = "kivi|murska/10", forms = { loc = "ine" } }
 running_water = { word = "virtaava/10 vesi/27", forms = { loc = "ine" } }
+sacks = { word = "säkki/5*A", many = true }
 sconce = "soihtu|teline/48"
 scorched_earth = "kärventynyt/47 maa/18"
 shallow_water = { word = "matala/10 vesi/27", forms = { loc = "ine" } }
@@ -55,6 +61,7 @@ vein_tin = "tina|malmi|suoni/26"
 void = "kallio/3"
 wall = "kivi|seinä/10"
 wall_sconce = "seinä|soihtu/1*F"
+wall_shelves = { word = "hylly/1", many = true }
 water = { word = "seisova/10 vesi/27", forms = { loc = "ine" } }
 # The rest of the game: the overworld, the dungeons' fixtures, and the towers.
 acid_pit = "hapon syövyttämä/10 lattia/12"

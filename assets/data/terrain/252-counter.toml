@@ -1,0 +1,14 @@
+# A shop's counter (#3220, Cēaptūn's general store): scenery the player cannot pass but sees over.
+[[terrain]]
+id = "counter"
+name = "counter"
+description = "A long counter of oak boards, its top worn pale where coins and goods have slid across it."
+walkable = false
+glyph = "═"
+fg = "#b88c5c"
+ground = "plank_floor"
+
+[terrain.burn]
+burns = 72
+catch = { clear = 24, overcast = 32, rain = 72, heavy_rain = 192 }
+burning = "burning_wood"
