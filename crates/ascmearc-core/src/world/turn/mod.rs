@@ -30,6 +30,7 @@ cfg_if! {
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;
+        mod memory_tests;
         mod moon_tests;
         mod npc_tests;
         mod numbers_tests;
