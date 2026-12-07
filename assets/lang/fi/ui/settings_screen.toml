@@ -319,7 +319,7 @@ text = "4×"
 
 [multisampling_help]
 of = "a5be02"
-text = "Pehmentää vinot reunat; vähempi säästää näytönohjainta."
+text = "Pehmentää vinot reunat; pienempi säästää näytönohjainta."
 
 [off]
 of = "b07ab6"
