@@ -71,8 +71,8 @@ gets:
 - **2d12**,
 - **+ 5 for each point** you missed the check by,
 - **− what Spellcraft takes off** (the second table above: 10 at 100, 20 at 200),
-- **± your [stance](stances.md#stances)**: Defensive takes 5 off, Aggressive adds 5, and the
-  frenzy of a rage adds 10.
+- **± your [stance](stances.md#stances)**: Defensive takes 5 off, Aggressive adds 5, and a
+  berserker's Frenzy adds 10.
 
 The total is never below 1. How far you missed matters far more than the dice: a near miss lands in
 the first rows, and a spell twenty points of difficulty beyond you lands at the bottom of the table. Some near

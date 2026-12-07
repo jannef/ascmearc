@@ -16,7 +16,7 @@ the curve updates it), the curve's `[kills] scale` (an exact fraction `times ÷ 
 pays `percent[0]` % of its curve XP, level 3 `percent[1]`, and so on, levels past the list 100 %;
 folded into `kills_fraction`, so `xp_for`, `threshold`, and `kills_for` all see it; the test
 `early_levels_are_discounted` pins the owner's totals and checks that levels 12 and up cost what
-they would undiscounted), `hp_level` (50, #557: levels 51 to 60 add no hit points; a level's are the race's `hp` ÷ 2 plus the Toughness modifier, `World::level_hp`), `mana_level` (mana per level: `World::level_up_mana`,
+they would undiscounted), `hp_level` (50, #557: levels 51 to 60 add no hit points but Hardened's; a level's are the race's `hp` ÷ 2 plus the Toughness modifier, `World::level_hp`), `mana_level` (mana per level: `World::level_up_mana`,
 `docs/dev/mana.md`), the WoW-style `kill_xp` scaling with its zero difference
 bands, and `[discovery]` (`first_kill_xp`, `arrival_xp`). A character's thresholds are scaled
 by their race's `experience` percent alone (`Factor`, `threshold_for`,

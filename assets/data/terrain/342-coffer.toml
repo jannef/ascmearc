@@ -1,0 +1,9 @@
+# A locked coffer (#3220, Cēaptūn's reeve and factor): scenery, not a chest (chests.toml) to open.
+[[terrain]]
+id = "coffer"
+name = "coffer"
+description = "An iron-bound coffer, its lock heavy and its key nowhere to be seen."
+walkable = false
+glyph = "⊟"
+fg = "#8a7a60"
+ground = "plank_floor"

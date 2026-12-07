@@ -56,6 +56,9 @@ pub enum VigourEffect {
     SecondRising,
     /// Its hit points come back while it is Starving too (Another head).
     StarvingHeals,
+    /// Every level past `hp_level` (data/experience.toml) adds hit points again, as the levels
+    /// up to it do, and `bonus` more (Hardened). Handed out as the levels come.
+    Hardened { bonus: i32 },
     /// Status `status` eases this percent faster (100: twice as fast).
     StatusEases { status: String, value: i32 },
     /// Status `status` lasts this percent longer: each degree takes that much more time to
@@ -109,7 +112,7 @@ pub enum VigourEffect {
 impl VigourEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`VigourEffect`]).
-    pub const KINDS: [&'static str; 26] = [
+    pub const KINDS: [&'static str; 27] = [
         "checks",
         "clotting",
         "disease_checks",
@@ -117,6 +120,7 @@ impl VigourEffect {
         "disease_interval_percent",
         "disease_recovery",
         "drain_checks",
+        "hardened",
         "healing_percent",
         "immune",
         "max_hp_per_levels",
@@ -187,6 +191,8 @@ pub struct VigourMods {
     pub no_penalty_to: Vec<Stat>,
     /// Percent more of what a status raises its scores by: `(status, percent)`.
     pub raise_percent: Vec<(StatusId, i32)>,
+    /// Hit points every level past `hp_level` adds beyond a level's own, if it has Hardened.
+    pub hardened: Option<i32>,
     /// Percent more maximum hit points (negative: fewer).
     pub max_hp_percent: i32,
     /// Rise from the ashes, if it has it.
@@ -307,6 +313,9 @@ impl VigourMods {
                 if let Some(status) = content.status_id(&status) {
                     self.raise_percent.push((status, value));
                 }
+            }
+            VigourEffect::Hardened { bonus } => {
+                self.hardened = Some(self.hardened.unwrap_or(0) + bonus);
             }
         }
     }

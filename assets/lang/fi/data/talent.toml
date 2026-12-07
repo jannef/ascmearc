@@ -56,6 +56,9 @@ description = { text = "Tahto, joka kesti kauemmin kuin valtakunta: tahtosi on v
 [battle_rhythm]
 description = { text = "Taistelu itse pitää hengityksesi yllä: jokainen lähitaistelussa osuva iskusi palauttaa yhden pisteen puhtia, ja vihollisen kaatava isku kaksi.", of = "425802" }
 
+[battle_scarred]
+description = { text = "Arpesi ovat opettaneet ruumiisi kestämään iskun: suojaus +1.", of = "a33f1b" }
+
 [battle_trance]
 description = { text = "Raivosi alkaa 6 korkeammalta ja palaa hitaammin loppuun.", of = "ae2bd0" }
 
@@ -124,6 +127,9 @@ description = { text = "Olit oluenpanijan oppipoikana: aloitat alkemiaan koulute
 
 [brimming]
 description = { text = "Vuodatat jokaiseen loitsuun enemmän kuin se pyytää: vahinko- ja parannusloitsusi heittävät yhden nopan enemmän ja maksavat kymmenesosan enemmän.", of = "483bee" }
+
+[brutal_critical]
+description = { text = "Kriittiset iskusi kaksikätisellä aseella iskevät kovempaa.", of = "fe97ef" }
 
 [bulwark]
 description = { text = "Seisot kuin muuri: suojaus +2.", of = "f9274b" }
@@ -456,6 +462,9 @@ description = { text = "Kerran elämässäsi kuolema ohittaa sinut hintaa vastaa
 [hags_bargain.effects.reprieve]
 message = { text = "Jokin vanha ottaa hintansa, etkä kuole.", of = "1ca3d7" }
 
+[hardened]
+description = { text = "Tästä lähtien jokainen taso lisää taas osumapisteitäsi, ja vähän enemmän.", of = "c08b67" }
+
 [hardy]
 description = { text = "Sitkeämpi kuin useimmat: enemmän osumapisteitä, ja yhä enemmän tasojen myötä.", of = "582a0f" }
 
@@ -685,6 +694,9 @@ description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enem
 
 [mighty_rage]
 description = { text = "Raivosi tekee sinusta yhä mahtavamman ja voi kasvaa suuremmaksi, ja sen jälkeinen uupumus menee ohi pikemmin.", of = "7c5532" }
+
+[mighty_thews]
+description = { text = "Ruumiisi voimistuu: sinusta tulee pysyvästi vahvempi ja sitkeämpi.", of = "4b22cf" }
 
 [natures_ward]
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }

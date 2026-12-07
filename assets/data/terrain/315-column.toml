@@ -1,0 +1,11 @@
+# A stone column (#3220, Cēaptūn's Mynster): it stands in the way, but slender enough that sight
+# and light pass round it (a cell's worth of shadow in a small nave reads as a wall).
+[[terrain]]
+id = "column"
+name = "column"
+description = "A round column of dressed stone, its foot worn smooth where people lean against it."
+stone = true
+walkable = false
+glyph = "○"
+fg = "#c4bcac"
+ground = "floor"

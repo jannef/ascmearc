@@ -39,11 +39,26 @@ description = { text = "Laudat ja palkit mustuvat ja halkeilevat liekeissä.", o
 [candles]
 description = { text = "Loppuun palavia kynttilöitä rautaisessa jalassa.", of = "b76946" }
 
+[chair]
+description = { text = "Korkeaselkäinen tuoli veistettyä tammea, sen istuin vuosien istumisesta kiiltäväksi kulunut.", of = "bd71b7" }
+
+[coffer]
+description = { text = "Rautahelainen kirstu, lukko raskas eikä avainta näy missään.", of = "95764b" }
+
+[column]
+description = { text = "Pyöreä pylväs hakattua kiveä, juurestaan sileäksi kulunut siitä, mihin ihmiset nojaavat.", of = "2bfa4b" }
+
+[counter]
+description = { text = "Pitkä tammilankuista tehty tiski, sen pinta kulunut vaaleaksi siitä, mistä kolikot ja tavarat ovat liukuneet yli.", of = "aa49b8" }
+
 [crop]
 description = { text = "Vyötärön korkuista ohraa, joka kahisee tuulen käydessä sen yli.", of = "f4e603" }
 
 [crystal_portal]
 description = { text = "Kalliossa riippuu hyrisevä kristallikehä; kivi sen sisällä ei ole aivan tässä.", of = "45a49b" }
+
+[desk]
+description = { text = "Viisto kirjoituspulpetti, kansi musteen tahrima, päällä sulkakynä, veitsi ja pino pykäläpuita.", of = "e9594d" }
 
 [drystone_wall]
 description = { text = "Laastitta ladottua peltokiveä, noin vyötärön korkuinen ja sammaloitunut.", of = "1ad0c1" }
@@ -80,6 +95,9 @@ description = { text = "Pitkiin vakoihin käännettyä multaa, raskasta jalan al
 
 [portative_organ]
 description = { text = "Pienet urut, tinapillit tammiarkun päällä, palkeet takana ja rivi kuluneita koskettimia edessä.", of = "016fd3" }
+
+[sacks]
+description = { text = "Viljasäkkejä pinottuina seinää vasten, akanoiden pölyttäminä, yhden kulma jyrsitty puhki.", of = "208d5f" }
 
 [seal_gate]
 description = { text = "Mustista rautatangoista taottu ristikko, upotettu syvälle kiveen ylhäällä ja alhaalla. Siinä ei ole lukkoa, saranaa eikä kahvaa.", of = "b5ca7d" }
@@ -134,6 +152,9 @@ description = { text = "Kallion halki kulkee tinamalmin suoni.", of = "0356cc" }
 
 [vein_zinc]
 description = { text = "Kallion halki kulkee sinkkimalmin suoni.", of = "5ce1a5" }
+
+[wall_shelves]
+description = { text = "Pelkistä laudoista tehtyjä hyllyjä rautakannattimilla, täynnä purkkeja, laatikoita ja narulla sidottuja nyyttejä.", of = "54b74e" }
 
 [weapon_rack]
 description = { text = "Puinen teline keihäille ja terille. Useimmat sen tapeista ovat tyhjiä.", of = "234c60" }

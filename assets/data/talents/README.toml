@@ -470,6 +470,8 @@
 #   weapon_marks { role, value }  the marks its attacks earn in that role's weapon skills, that
 #                                 percent more, rounded to the nearest; without `role`, in every
 #                                 weapon skill and style
+#   two_handed_crit { value }     a confirmed critical's multiplier with a two-handed weapon, that
+#                                 much more (1 to 3, at most x5)
 #   unarmed_die { sides }         blows with nothing in hand and kicks roll at least one die of
 #                                 that many sides: a floor under the Unarmed `die` curve
 #   unarmed_on_hit { status, chance, severity }   a blow with nothing in hand (not a kick)
@@ -490,6 +492,8 @@
 #                                 profane gift (the ratfolk craving's)
 #   no_penalty_to { stat }        no status lowers its score in that stat
 #   raise_percent { status, value }   what that status raises its scores by, that percent more
+#   hardened { bonus }            each level past `hp_level` adds a level's hit points again, and
+#                                 bonus more
 #   rage { resource }             the active Rage: it is granted that resource (resources.toml)
 #                                 and suffers the status it brings while it lasts
 #   resource_build { resource, on, amount }   event `on` (a resource's `builds` events) builds

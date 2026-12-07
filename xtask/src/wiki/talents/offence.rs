@@ -139,6 +139,9 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
                 percent(value)
             )
         }
+        OffenceEffect::TwoHandedCrit { value } => {
+            format!("critical multiplier +{value} with a two-handed weapon (at most \u{d7}5)")
+        }
         OffenceEffect::UnarmedDie { sides } => {
             format!(
                 "blows with nothing in hand and kicks roll at least 1d{sides} (the \

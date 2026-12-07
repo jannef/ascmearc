@@ -19,7 +19,8 @@
 #
 # Hit points: each level gained up to hp_level (inclusive) adds max(1, race hp ÷ 2 + the
 # Toughness modifier) to the maximum, and the same to the current hit points. No runaway pools:
-# 50, not the 60 of max_level.
+# 50, not the 60 of max_level, leaves the last ten levels to Hardened (the
+# berserker's talent).
 #
 # Mana: each level gained up to mana_level (inclusive; default 0, none) adds max(0, race mana ÷ 2
 # + the better of the Intelligence and Willpower modifiers) to the maximum, and the same to the

@@ -232,6 +232,104 @@ fn the_private_houses_have_doors_furniture_and_folk() {
     }
 }
 
+/// Every building is furnished to its use (#3220): each named room holds at least one of each
+/// furniture kind its use calls for.
+#[test]
+fn every_building_is_furnished_to_its_use() {
+    let w = town();
+    let level = w.state.current();
+    let buildings: [(&str, [i32; 4], &[&str]); 10] = [
+        ("the granary", [9, 3, 14, 7], &["sacks"]),
+        (
+            "the general store",
+            [20, 4, 30, 8],
+            &["wall_shelves", "counter"],
+        ),
+        ("the smithy", [35, 4, 43, 8], &["anvil", "brazier"]),
+        (
+            "the family's house",
+            [49, 4, 57, 8],
+            &["bed", "table", "brazier"],
+        ),
+        (
+            "the west cottage",
+            [63, 4, 66, 8],
+            &["bed", "table", "brazier"],
+        ),
+        (
+            "the east cottage",
+            [68, 4, 71, 8],
+            &["bed", "table", "brazier"],
+        ),
+        (
+            "the Mynster",
+            [20, 23, 32, 28],
+            &["altar", "column", "fountain"],
+        ),
+        (
+            "the reeve's house",
+            [57, 23, 63, 27],
+            &["desk", "chair", "wall_shelves", "coffer"],
+        ),
+        ("the factor's office", [69, 23, 75, 27], &["desk", "coffer"]),
+        ("the Gildhalle", [78, 23, 84, 27], &["table", "weapon_rack"]),
+    ];
+    for (name, [x0, y0, x1, y1], wanted) in buildings {
+        let mut kinds = Vec::new();
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                kinds.push(CONTENT.terrain(level.terrain[Pos::new(x, y)]).id.as_str());
+            }
+        }
+        for kind in wanted {
+            assert!(kinds.contains(kind), "{name} has no {kind}");
+        }
+    }
+}
+
+/// Furniture cuts no one off (#3220): from the square, through the doors, every walkable cell of
+/// the town this side of the mill race is reached, so every room stays whole, and with it every
+/// townsman, keeper's post, and shop's goods.
+#[test]
+fn furniture_cuts_no_room_in_two() {
+    let w = town();
+    let level = w.state.current();
+    let passable = |p: Pos| {
+        level.terrain.get(p).is_some_and(|t| {
+            let t = CONTENT.terrain(*t);
+            t.walkable || t.opens_to.is_some()
+        })
+    };
+    let mut reached = std::collections::BTreeSet::from([START]);
+    let mut todo = vec![START];
+    while let Some(p) = todo.pop() {
+        for dir in Dir::ALL {
+            let q = p.step(dir);
+            if passable(q) && reached.insert(q) {
+                todo.push(q);
+            }
+        }
+    }
+    let race = 86;
+    for y in 0..level.terrain.height() {
+        for x in 0..race {
+            let p = Pos::new(x, y);
+            if passable(p) {
+                assert!(reached.contains(&p), "{p:?} is cut off from the square");
+            }
+        }
+    }
+    for actor in w.state.actors.values().filter(|a| a.level == "ceaptun") {
+        assert!(reached.contains(&actor.pos), "{:?} is cut off", actor.pos);
+    }
+    for shop in &level.shops {
+        assert!(reached.contains(&shop.post), "{:?} is cut off", shop.post);
+    }
+    for p in level.objects.keys() {
+        assert!(reached.contains(p), "the goods on {p:?} are cut off");
+    }
+}
+
 /// The dogs and cats of Cēaptūn and Holtwīc and Holtwīc's hens (#1248) are at peace with the
 /// player, and no quest of any campaign, fixed or rolled (with every branch open), ever has
 /// them killed.

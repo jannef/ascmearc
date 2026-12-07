@@ -1,5 +1,5 @@
 # Buffs and cooldowns (a class's abilities give them; the dev action `afflict:raging` too).
-# A rage: stronger and tougher, too wild to read, eat or drink, shoot, cast, or hold
+# A berserker's rage: stronger and tougher, too wild to read, eat or drink, shoot, cast, or hold
 # back (throwing stays free); it lasts while their Rage lasts (resources.toml: the status of the
 # rage resource, so it never eases by itself); then exhausted for two and a half minutes, and no
 # rage until that passes.

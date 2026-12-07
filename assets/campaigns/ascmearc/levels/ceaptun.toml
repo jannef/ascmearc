@@ -13,28 +13,30 @@
 # North of the square, two shops (#1248), each a timber house with its door
 # open on the lane and its goods on the plank floor (the [[shop]] and [[pile]] tables at the
 # end): the general store (west; everything but arms and armour: food for the road, angelica
-# root, light, tools, potions, scrolls, and cloaks) and the smithy (arms, missiles, and armour; a
+# root, light, tools, potions, scrolls, and cloaks; shelves on its walls and a counter) and the smithy (arms, missiles, and armour; a
 # fire and an anvil in the smith's corner, Temper works at the anvil). Their keepers are the
 # shopkeepers of data/shops.toml, named here. East of them, private houses behind closed doors:
-# a family's house with its hearth, beds, and table, and two cottages under one roof, a
-# townsman at home in two of them.
+# a family's house with its hearth, beds, and table, and two cottages under one roof, each
+# with its hearth, a townsman at home in two of them.
 #
 # The town's animals (#1248), wildlife at peace with everyone and in no population, so no quest
 # draws them: a dog along the lane north of the shops (e), another on the green east of the
 # square (d), a cat on the strip south of the Mynster and the inn (c), and the granary's mouser
 # (C).
 #
-# South of the square: the Mynster (stone), the temple, a sanctuary (the [[room]] table: wounds
+# South of the square: the Mynster (stone), the temple, its columns flanking the nave and a fountain
+# behind the altar, a sanctuary (the [[room]] table: wounds
 # heal faster and nothing hostile steps in) where Sister Hild (H) cures and mends for gold; the
 # Gæsthūs (the inn), where Godgifu (G) has news of the march and bread by her counter for
 # travellers, her ale barrels behind her, a hearth, tables and stools for her guests, and in the
-# north-west corner the organist (o) at his portative organ (#2394); Reeve Leofric's house (L); Factor Wulfrun's office (F); and in the south-east corner
+# north-west corner the organist (o) at his portative organ (#2394); Reeve Leofric's house (L), at his desk among his
+# shelves and coffer; Factor Wulfrun's office (F), its desk, shelves, and coffers; and in the south-east corner
 # the Gildhalle, the hall of the Weyfarers' Gilde (docs/design/adventurers-guild.md §4), where
-# Wat One-Eye (M) gives the guild's work, its bounty board (N) beside the door; across the lane
+# Wat One-Eye (M) gives the guild's work by its table and weapon racks, its bounty board (N) beside the door; across the lane
 # its yard, where training dummies (Y) stand to be struck and shot at. A shrine stone
 # stands by the Mynster's door.
 #
-# Texture: the granary by the wall, fields inside the wall, the pond north-east, and outside
+# Texture: the granary by the wall, its sacks of grain, fields inside the wall, the pond north-east, and outside
 # the gate the gallows hill (a dead tree on rocky ground) beside the road from the pass.
 name = "Cēaptūn"
 kind = "outdoor"
@@ -46,12 +48,12 @@ map = '''
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 ......#.............e.................................................................↓↓..
 ......#.WWWWWWWW...............................................................*......↓↓..
-.rrrr.#.WppppppW...WWWWWWWWWWWWW..WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
-.rxrr.#.WppppppW...WpppppppppppW..WBPpppppppW...W=p=pppppBW...W=pp=W=pppW....~~~~~~~.T↓↓..
-.rrrr.#.WpppCppW...WppppplpppppW..WAppppppppW...WppppplpppW...WplppWpplpW....~~~~~~~..↓↓.T
-.rrrr.#.WppppppW...WpppppppppppW..WpppplppppW...WpppsΠΠsppW...WpΠspWpppsW.....~~~~~...↓↓..
-......#.WppppppW...WpppppppppppW..WpppppppppW...WpppppppppW...WppppWpΠ8pW........6....↓↓..
-......#.WWW+WWWW...WpppppppppppW..WpppppppppW...W=pppppp7pW...WppppW=pppW...T...**....↓↓..
+.rrrr.#.WSSpppSW...WWWWWWWWWWWWW..WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
+.rxrr.#.WpppppSW...W≡ppppppppp≡W..WBPpppppppW...W=p=pppppBW...W=pp=W=ppBW....~~~~~~~.T↓↓..
+.rrrr.#.WpppCppW...W≡pppplpppp≡W..WAppppppppW...WppppplpppW...WplppWpplpW....~~~~~~~..↓↓.T
+.rrrr.#.WppppppW...W≡ppp═══ppppW..WpppplppppW...WpppsΠΠsppW...WpΠspWpppsW.....~~~~~...↓↓..
+......#.WSpppppW...WpppppppppppW..WpppppppppW...WpppppppppW...WppppWpΠ8pW........6....↓↓..
+......#.WWW+WWWW...WpppppppppppW..WpppppppppW...W=pppppp7pW...WBpppW=pppW...T...**....↓↓..
 .T....#............WWWWWŧ'ŧWWWWW..WWWWŧ'ŧWWWW...WWWWW+WWWWW...WWW+WWWW+WW.............↓↓..
 ......#..........:3::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.........↓↓..
 ...T..#."""""""..:................:::::::::::::::::::::::.............................↓↓..
@@ -66,12 +68,12 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#."""""""".:................:::::::::::::::::::::::................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
 ......#.""T"""""...######ŧ+ŧ######....WWWWWWŧ+ŧWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
-......#.""""""""...#ppppppppppppp#.O..W♫opppppppppppW...WpppppppW...WpppppppWWpppppppW↓↓..
-......#.""""""""...#pplppppppplpp#....WpsΠΠsppppsΠspW...WpppppppW...WpppppppWWplpppplW↓↓..
-....T.#.""""""""T..#pppppppHppppp#.**.WBplppppΠΠΠlppW.T.WplpppppW.T.WppppplpWWpppppppW↓↓..
-......#.""""""""...#ppppppfpppppp#.*..WpppppppGpppppW...WpppLpppW...WpppFpppWWpppppppW↓↓..
-......#.""""""""...#pplppp_ppplpp#....WpppppppppsΠspW...WpppppppW...WpppppppWWpppMpppW↓↓T.
-.T....#.""""""""T..#ppppppppppppp#....WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
+......#.""""""""...#ppppppppppppp#.O..W♫opppppppppppW...W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
+......#.""""""""...#pplpIpppIplpp#....WpsΠΠsppppsΠspW...Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
+....T.#.""""""""T..#pppppppHppppp#.**.WBplppppΠΠΠlppW.T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
+......#.""""""""...#ppppppfpppppp#.*..WpppppppGpppppW...WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
+......#.""""""""...#pplpIp_pIplpp#....WpppppppppsΠspW...W⊟ppppppW...Wpp╤╤p⊟⊟WWpppMpp‡W↓↓T.
+.T....#.""""""""T..#pppppp{pppppp#....WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############..T.WWWWWWWWWWWWWWW..T..............................↓↓..
 ......#.................................c.............................................↓↓..
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
@@ -115,6 +117,19 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "=" = "bed"
 "Π" = "table"
 "s" = "stool"
+# Each building furnished to its use (#3220): the granary's sacks, the shelves of the general
+# store, the reeve's house, and the factor's office, the store's counter, the Mynster's columns and
+# its fountain, the writing desks, the reeve's chair, and the coffers of the reeve and the
+# factor, and the Gildhalle's weapon racks. The cottages' hearths are braziers ("B").
+"S" = "sacks"
+"≡" = "wall_shelves"
+"═" = "counter"
+"I" = "column"
+"{" = "fountain"
+"╤" = "desk"
+"╓" = "chair"
+"⊟" = "coffer"
+"‡" = "weapon_rack"
 # The Gæsthūs's ale barrels, behind Godgifu's counter (#2394).
 "○" = "barrel"
 # The Gæsthūs's portative organ in its north-west corner (#2394): the hook for the tavern's music.

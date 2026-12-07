@@ -74,8 +74,8 @@ A **cooldown** is a status effect that only waits to wear off. While you are, sa
 [winded](status-list.md#status-winded), the ability that winded you cannot be used again
 (`you are winded`). Nothing counts how often you use an ability.
 
-**Raging** comes with [Rage](rage.md), the [berserker's](class-berserker.md) from the first
-level and [Fury-hearted's](profane-gifts.md#talent-fury-hearted). While the rage lasts you are stronger and tougher but
+**Raging** comes with the berserker's rage, one of the
+[class abilities](class-berserker.md). While the rage lasts you are stronger and tougher but
 less clever, and cannot read or spend [mana](mana.md#spending-it). When it runs out you are
 **Exhausted** for two and a half minutes: a little weaker, and with no rage
 until it passes.

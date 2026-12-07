@@ -464,11 +464,12 @@ fn soak_step_blow(w: &World) -> (i32, i64, i64) {
     )
 }
 
-/// Wild guard, Headlong, and Blood frenzy (#843; picks since #2999) read the rage through the
-/// talents' `while`, in any armour. A level-40 berserker holding them, bare and in plate,
-/// measured calm and raging, against the same berserker without the three.
+/// Battle-scarred, and Wild guard, Headlong, and Blood frenzy (#843; picks since #2999): the
+/// last three read the rage through the talents' `while`, in any armour. A level-40 berserker
+/// holding them, bare and in plate, measured calm and raging, against the same berserker without
+/// the four.
 #[test]
-fn the_rage_talents_count_while_raging_in_any_armour() {
+fn battle_scarred_and_the_rage_talents_count_while_raging_in_any_armour() {
     for plate in [false, true] {
         let mut w = world("berserker");
         reach(&mut w, 40);
@@ -491,7 +492,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         }
         let without = |w: &World| {
             let mut plain = w.clone();
-            for id in ["wild_guard", "headlong", "blood_frenzy"] {
+            for id in ["battle_scarred", "wild_guard", "headlong", "blood_frenzy"] {
                 plain.player_mut().talents.forget(id);
             }
             soak_step_blow(&plain)
@@ -499,7 +500,11 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         let (soak, step, blow) = soak_step_blow(&w);
         let (soak0, step0, blow0) = without(&w);
         let shown = w.perception().own_protection();
-        assert_eq!(soak, soak0, "calm, no Protection (plate {plate})");
+        assert_eq!(
+            soak,
+            soak0 + 1,
+            "calm, Battle-scarred's one point (plate {plate})"
+        );
         assert_eq!(
             (step, blow),
             (step0, blow0),
@@ -509,7 +514,7 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
         assert!(suffers(&w, w.state.player, "raging"));
         let (soak, step, blow) = soak_step_blow(&w);
         let (soak0, step0, blow0) = without(&w);
-        assert_eq!(soak, soak0 + 2, "raging, Wild guard's two (plate {plate})");
+        assert_eq!(soak, soak0 + 3, "raging, three in all (plate {plate})");
         assert_eq!(
             w.perception().own_protection(),
             shown + 2,
@@ -520,21 +525,60 @@ fn the_rage_talents_count_while_raging_in_any_armour() {
     }
 }
 
-/// The owner's ruling (#2794): the berserker's four small steps are gone, so a level-60
-/// berserker holds none of them.
-#[test]
-fn a_level_60_berserker_holds_none_of_the_removed_steps() {
+/// A berserker of scores 14 and potentials 20 before and after level 32 (Mighty thews).
+fn thewed() -> (Stats, Stats) {
     let mut w = world("berserker");
-    reach(&mut w, 60);
-    let talents = &w.state.player().talents;
-    for id in [
-        "battle_scarred",
-        "brutal_critical",
-        "mighty_thews",
-        "hardened",
-    ] {
-        assert!(!talents.has(id), "{id}");
+    w.player_mut().stats = Stats::new(PerStat::splat(14), PerStat::splat(20));
+    let before = w.state.player().stats;
+    reach(&mut w, 32);
+    (before, w.state.player().stats)
+}
+
+#[test]
+fn mighty_thews_raises_strength_and_toughness() {
+    // Stat training may add more of its own.
+    let (before, after) = thewed();
+    for stat in [Stat::Strength, Stat::Toughness] {
+        assert!(after.score(stat) >= before.score(stat) + 2, "{stat:?}");
     }
+}
+
+#[test]
+fn mighty_thews_raises_their_potentials_too() {
+    let (before, after) = thewed();
+    for stat in [Stat::Strength, Stat::Toughness] {
+        assert!(
+            after.potential(stat) >= before.potential(stat) + 2,
+            "{stat:?}"
+        );
+    }
+}
+
+#[test]
+fn hardened_is_not_had_before_level_fifty() {
+    let mut w = world("berserker");
+    reach(&mut w, 49);
+    assert!(!w.state.player().talents.has("hardened"));
+}
+
+#[test]
+fn hardened_comes_at_level_fifty() {
+    let mut w = world("berserker");
+    reach(&mut w, 50);
+    assert!(w.state.player().talents.has("hardened"));
+}
+
+#[test]
+fn past_level_fifty_hardened_adds_its_hit_points_a_level() {
+    let mut w = world("berserker");
+    let content = w.content().clone();
+    reach(&mut w, 50);
+    let at_50 = w.state.player().max_hp(&content);
+    reach(&mut w, 51);
+    let per_level = w.level_hp(&content);
+    let bonus = own_mods(&content, "hardened").vigour.hardened;
+    let bonus = bonus.expect("Hardened's bonus");
+    assert_eq!(w.state.player().max_hp(&content), at_50 + per_level + bonus);
 }
 
 #[test]

@@ -1115,7 +1115,7 @@ pub struct TalentDef {
     /// What it adds.
     pub effects: Vec<TalentEffect>,
     /// What it adds only while the holder suffers a status (`while = "raging"`:
-    /// Wild guard's Protection), apart from the plain effects: only the one sum reads them.
+    /// Battle-scarred's rage half), apart from the plain effects: only the one sum reads them.
     pub effects_while: Vec<(StatusId, TalentEffect)>,
     /// The places in `effects` of those that need a body with equipment slots (a gift's `needs =
     /// "slots"`, the default for the slot effects): dormant in a body without (a beast's,
