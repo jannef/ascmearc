@@ -288,5 +288,11 @@ blow in [blind fury](rage.md). A miss counts too, and so does a kill.
 
 A training dummy is the one exception: strike it as you like.
 
+Turning someone against you this way does not make them your enemy when you kill them. Killing
+them is judged as if they had never turned: a villager is still a peaceful kill, and a deer is
+still a hunt (see [Alignment](alignment.md#what-moves-you)). A god who is pleased by the
+deaths of foes, such as the Howl, does not count it as a foe's death either (see
+[What pleases your god](piety.md#what-pleases-your-god)).
+
 See also: [Stances and stamina](stances.md), [Ranged combat](ranged.md), and
 [Sneak attacks](sneak-attacks.md).

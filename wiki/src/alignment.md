@@ -60,6 +60,10 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
   not, such as the peaceful folk of the hall, means you no harm. Beasts that do not talk
   ([deer](creatures.md#creature-deer), [rats](creatures.md#creature-rat), bats) may be hunted
   without a stain. Only your own kills count, and those of a wound you dealt.
+  One who turned on you only because of what you did still counts as meaning you no harm: a
+  villager you struck, a shopkeeper you robbed, the folk of a town you turned, or a deer you
+  shot (see [Attacking someone who is not your enemy](combat.md#attacking-someone-who-is-not-your-enemy)).
+  Striking first does not make a murder a fair fight.
 - **[Shops](shops.md).** Attacking a shopkeeper who trades with you is evil, and so is walking out
   with what you have not paid for. So is lifting something from anyone and getting away with it
   (see [Stealing](skill-uses.md#stealing)). Paying what you owe is a little good.

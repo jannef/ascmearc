@@ -18,10 +18,13 @@
 //!   (the outraged) as its `faction_override`, as a robbed shopkeeper or one who caught the
 //!   player stealing does. Never a faction's stance: a group turns only as a town does.
 //!
-//! Each caller calls it once the blow is dealt. A creature already hostile changes nothing; one
-//! that died of the blow can still turn its town, and an ally killed dies the player's (a
-//! summon leaves no corpse). A target dummy is struck in peace (`dummy.rs`). Nothing here
-//! draws.
+//! `resolve` and a foul cloud call it before the harm lands, the others once it is dealt. A
+//! creature already hostile changes nothing; one that died of the blow can still turn its town,
+//! and a summon leaves no corpse either way.
+//! The order never changes how a kill is judged: one hostile only for the player's own deed
+//! (joined the struck faction, or of a town they turned) is judged as it stood before
+//! (`alignment.rs` `World::foe_of_itself`), so a peaceful one struck and then killed is still a
+//! peaceful kill. A target dummy is struck in peace (`dummy.rs`). Nothing here draws.
 
 use crate::content::Stance;
 use crate::lang::Msg;

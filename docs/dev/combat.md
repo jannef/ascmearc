@@ -238,7 +238,7 @@ attack by the player does ("Who minds a blow" below). Tests: `world/combat/blind
 
 `World::provoke` (`world/people/provoke.rs`, #3249) is the one entry point for every attack of
 the player's on a creature, hit or miss, and a kill too (the fallen are read through
-`actor_or_fallen`; each caller calls it once the blow is dealt, so an ally killed dies the player's and a summon leaves no corpse): `resolve` calls it for every blow, shot, throw, kick, bash, and blind fury's
+`actor_or_fallen`; `resolve` and `zone_fouls` call it before the harm lands, the others once it is dealt): `resolve` calls it for every blow, shot, throw, kick, bash, and blind fury's
 (never a target dummy: it is struck in peace), `spell_strikes` for every spell's strike (and so a fire zone's and a
 retaliating gift's), `spell_rule.rs::cast_gale` for its shove, `rod.rs::rod_teleport`, and
 `zone.rs::zone_fouls`. In order: a Parley's truce is broken (`break_truce`), a quarrel's wizard
@@ -258,7 +258,15 @@ with `provoked` takes its creature (`provoke_court`), a Beast-friend's befriende
   (`SeenActor::faction`), and the save need nothing new. A group never turns this way: only a
   town, by its faction's stance (`Progress::turned_factions`).
 
-A creature already hostile changes nothing. Nothing here draws. Tests:
+A creature already hostile changes nothing. Nothing here draws.
+
+**A kill is judged by the victim's own stance** (`World::judge_kill`, `world/character/alignment.rs`):
+a creature hostile only for the player's own deed counts as not hostile, so the order of
+`provoke` and the harm never matters. `World::foe_of_itself` judges one with the `struck` faction
+as its override (struck, a robbed or attacked keeper, a thief-catcher) by its own kind's faction,
+and one of a town in `turned_factions` (every turned town was turned by the player: the rite,
+Defile, a blow) by the data's stance (`Content::stance_of`). Killing a provoked villager stays
+`KilledPeaceful`, a struck deer `Hunted`, and neither is a foe's kill to the Howl. Tests:
 `world/people/provoke_tests.rs`, `world/combat/blind_fury_tests.rs`
 (`a_neutral_struck_in_blind_fury_turns_hostile`).
 
