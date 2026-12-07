@@ -132,7 +132,8 @@ impl World {
         let (level, content) = (self.state.current(), &self.content);
         let me = &self.state.actors[&id];
         let radius = self.sight_of(id);
-        let near = self.state.in_focus(&level.record.id);
+        // Only who stands within a stride's steps can be in its way.
+        let near = (self.state).in_focus_near(&level.record.id, me.pos, STRIDE);
         let mut others: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != id)
             .map(|a| a.pos)
@@ -208,7 +209,7 @@ impl World {
             return None;
         }
         let radius = self.sight_of(id);
-        let near = state.in_focus(&me.level);
+        let near = state.in_focus_near(&me.level, me.pos, radius + STRIDE);
         let foes: Vec<(i32, Pos)> = (state.actors.of(&near))
             .filter(|a| a.id != id)
             .map(|a| (a.pos.chebyshev(me.pos), a))
