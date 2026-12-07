@@ -228,7 +228,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let mut state = w.state.as_ref().clone();
     let player = state.player;
     let picked: Vec<_> = (state.actors[&player].talents.iter())
-        .filter(|t| !["haggler", "pack_mule", "merchants_eye"].contains(&t.id.as_str()))
+        .filter(|t| !["haggler", "pack_mule"].contains(&t.id.as_str()))
         .cloned()
         .collect();
     let actor = state.actors.get_mut(&player).expect("player");
@@ -237,10 +237,28 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         actor.talents.take(&t.id, t.choice.as_deref());
     }
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    for id in ["haggler", "pack_mule", "merchants_eye"] {
+    for id in ["haggler", "pack_mule"] {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
+}
+
+/// Appraise is the merchant's (#2806): the thief, the craftsperson, the wizard, and the
+/// aristocrat start without it, and the bard only by chance.
+#[test]
+fn appraise_comes_with_the_bard_only_by_chance_and_not_with_the_four() {
+    let appraise = BUILTIN.skill_id("appraise").expect("appraise");
+    let starts = |id: &str| {
+        let def = BUILTIN.class(id).expect("a class");
+        let sure = def.skills.iter().any(|&(s, _)| s == appraise)
+            || (def.skill_choice.as_ref()).is_some_and(|c| c.skills.contains(&appraise));
+        let by_chance = def.optional_skills.iter().any(|o| o.skill == appraise);
+        (sure, by_chance)
+    };
+    for id in ["thief", "craftsperson", "wizard", "aristocrat"] {
+        assert_eq!(starts(id), (false, false), "{id}");
+    }
+    assert_eq!(starts("bard"), (false, true));
 }
 
 #[test]

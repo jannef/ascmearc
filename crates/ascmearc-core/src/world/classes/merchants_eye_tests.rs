@@ -1,6 +1,6 @@
-//! Merchant's eye (#816): the merchant's class active, used on a
-//! stack the player carries (`use:merchants_eye:c`), identifies it as the scroll of identify
-//! would, for the time of a reading, with nothing else spent.
+//! Merchant's eye (#816, #2806): Appraise's use, had by anyone whose Appraise counts the
+//! tuning's `from`; used on a stack the player carries (`use:merchants_eye:c`), it identifies it
+//! as the scroll of identify would, for the time of a reading, with nothing else spent.
 
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
@@ -51,20 +51,32 @@ fn ring(w: &mut World) -> usize {
     pack.len() - 1
 }
 
-#[test]
-fn the_merchant_gains_it_at_level_twelve() {
-    let w = world();
-    let def = w.content.class("merchant").expect("merchant");
-    let at = (def.abilities.iter()).find(|(_, t)| t == "merchants_eye");
-    assert_eq!(at.map(|(level, _)| *level), Some(12));
-    let talents = w.content.talents();
-    let id = talents.id("merchants_eye").expect("the talent");
-    assert!(talents.get(id).granted, "a class ability, never picked");
+/// The player holds no talent, and Appraise at the tuning's `from` plus `above` (trained).
+fn appraise_at_from(w: &mut World, above: i32) {
+    let bar = w.content.tuning().merchants_eye.expect("the look's tuning");
+    let value = u16::try_from(i32::from(bar.from) + above).expect("a value");
+    let me = w.player_mut();
+    me.talents = crate::talent::Talents::default();
+    let others: Vec<_> = me.skills.iter().filter(|&(s, _)| s != bar.skill).collect();
+    me.skills = (others.into_iter())
+        .chain([(bar.skill, crate::skills::Trained { value, marks: 0 })])
+        .collect();
 }
 
 #[test]
-fn without_it_the_eye_is_refused_with_no_time() {
+fn anyone_with_appraise_at_from_looks_things_over() {
     let mut w = world();
+    appraise_at_from(&mut w, 0);
+    let on = ring(&mut w);
+    let out = run(&mut w, &Action::UseOn(EYE, on).to_string());
+    assert!(out[0].took_turn, "{}", last(&w));
+    assert!(w.state.player().inventory[on].is_identified());
+}
+
+#[test]
+fn below_from_it_is_refused_with_no_time() {
+    let mut w = world();
+    appraise_at_from(&mut w, -1);
     let on = ring(&mut w);
     let before = w.state.time;
     let out = run(&mut w, &Action::UseOn(EYE, on).to_string());
@@ -77,7 +89,7 @@ fn without_it_the_eye_is_refused_with_no_time() {
 #[test]
 fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     let mut w = world();
-    w.player_mut().talents.take("merchants_eye", None);
+    appraise_at_from(&mut w, 0);
     assert_eq!(
         Ability::Class(EYE).aim(&w.content),
         Aim::Item(ItemList::Identify)
@@ -85,7 +97,7 @@ fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
     let rows = crate::dump::layer_rows(&w, layer);
     assert!(
-        rows.contains(&"Merchant's eye (class): an item you carry".to_string()),
+        rows.contains(&"Merchant's eye (skill): an item you carry".to_string()),
         "{rows:?}"
     );
     let on = ring(&mut w);

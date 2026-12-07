@@ -203,9 +203,10 @@
 #                                 widen a potential, that percent more (never above certain)
 #   xp_percent { value }          experience gained, that percent more
 #   skill_rolls { value }         skill rolls every level, that many more
-#   school_marks { value }        the training marks of a school's skill (one with the `school`
+#   school_marks { value, skill }   the training marks of a school's skill (one with the `school`
 #                                 benefit, ../skills/), that percent more, added to the race's
-#                                 `skill_marks_percent` (Arcane training)
+#                                 `skill_marks_percent` (Arcane training); with `skill`, that one
+#                                 skill's instead (Haggler's Appraise)
 #   extra_pick { level }          one more talent pick at that character level (1: at creation)
 #   free_pick { talent, levels }  a free pick of that talent (one that may be picked, taken for
 #                                 a choice the holder makes) at each character level of
@@ -652,10 +653,6 @@
 #                                 that loud (1 to 300); every hex of its own on a creature it
 #                                 sees grows that many degrees (1 to 6) to its max and starts
 #                                 afresh; refused, no time, with no hex of its own in sight
-#   merchants_eye                 the active Merchant's eye (on a stack carried,
-#                                 `use:merchants_eye:c`): the stack is identified as the scroll
-#                                 of identify would, for the time of a `read`; refused, no
-#                                 time, for one already known
 #   A birth sign's actives (the abilities menu's Birth sign group, the
 #   talent's id the ability's id, `use:horns_grace`):
 #   horns_grace { cures, diseases, cooldown, degrees }   the active Horn's grace: the statuses

@@ -79,15 +79,12 @@ pub enum FortuneEffect {
     },
     /// No one makes way for it (Trusted by none), whatever else would have them.
     Distrusted,
-    /// The class active Merchant's eye: a stack the player carries is identified, for the time of
-    /// a reading (`world/classes/merchants_eye.rs`).
-    MerchantsEye,
 }
 
 impl FortuneEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`FortuneEffect`]).
-    pub const KINDS: [&'static str; 18] = [
+    pub const KINDS: [&'static str; 17] = [
         "coin_find_percent",
         "distrusted",
         "favour_percent",
@@ -99,7 +96,6 @@ impl FortuneEffect {
         "loot_magic_percent",
         "loot_quantity_percent",
         "loot_unique_percent",
-        "merchants_eye",
         "patron",
         "quest_gold_percent",
         "starting_gems",
@@ -147,8 +143,6 @@ pub struct FortuneMods {
     pub gem_find_percent: i32,
     /// No one makes way for it.
     pub distrusted: bool,
-    /// The active Merchant's eye: a stack it carries identified, for the time of a reading.
-    pub merchants_eye: bool,
 }
 
 impl FortuneMods {
@@ -183,7 +177,6 @@ impl FortuneMods {
             FortuneEffect::CoinFindPercent { value } => self.coin_find_percent += value,
             FortuneEffect::GemFindPercent { value } => self.gem_find_percent += value,
             FortuneEffect::Distrusted => self.distrusted = true,
-            FortuneEffect::MerchantsEye => self.merchants_eye = true,
         }
     }
 }

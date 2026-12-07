@@ -1,6 +1,7 @@
-//! Merchant's eye (#816): the merchant's class active,
-//! `use:merchants_eye:c` ([`crate::action::Action::UseOn`]), from the abilities menu's Class group
-//! through the identify list. It tells one stack the player carries for what it is, as the
+//! Merchant's eye (#816, #2806): Appraise's use, had from `rules/tuning.toml`'s
+//! `[merchants_eye] from` (`Ability::had_by`), `use:merchants_eye:c`
+//! ([`crate::action::Action::UseOn`]), from the abilities menu's Skill group through the identify
+//! list. It tells one stack the player carries for what it is, as the
 //! scroll of identify and the Identify spell do ([`World::identify`]: its magic, a labelled
 //! scroll's or wand's type, a wand's charges), for the time of a reading (`read`; a status that
 //! blocks reading blocks it too). It costs nothing else: no mana, no cooldown, no check, and no

@@ -1,9 +1,11 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You see here a dagger (unique).
  You pick up a dagger (unique).
+
+
 
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
@@ -21,9 +23,6 @@ expression: "render(case, content.clone())"
                   │                                                              │
                   │ Unidentified: what its magic does is unknown, though it      │
                   │ works all the same.                                          │
-                  │                                                              │
-                  │ It can bear two enchantments.                                │
-                  │                                                              │
                   │ It would not come apart.                                     │
                   │                                                              │
                   │ Esc close                                                    │

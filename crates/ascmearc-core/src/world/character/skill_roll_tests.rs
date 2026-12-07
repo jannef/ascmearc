@@ -500,3 +500,26 @@ fn school_marks_leave_other_skills_alone() {
         wizard_one_mark("stealth", false)
     );
 }
+
+/// The Appraise marks four marks give an elf (a plain race) of `class`, trained in it from
+/// none, the training stream's first chance of a quarter won and its next three lost.
+fn four_appraise_marks(class: &str) -> u32 {
+    let mut w = world(&format!("elf,male,{class}"));
+    set(&mut w, "appraise", 20, 0);
+    w.state.training = crate::test_support::rigged_stream("training", |r| {
+        r.chance(25) && !r.chance(25) && !r.chance(25) && !r.chance(25)
+    });
+    assert!(w.mark_skill(skill(&w, "appraise"), 4));
+    trained(&w, "appraise").expect("trained").marks
+}
+
+/// A merchant counts a quarter more Appraise marks than anyone else, from level 1 (#2806):
+/// Haggler's `school_marks` named for Appraise.
+#[test]
+fn a_merchants_appraise_marks_are_a_quarter_more() {
+    let (merchant, warrior) = (
+        four_appraise_marks("merchant"),
+        four_appraise_marks("warrior"),
+    );
+    assert_eq!(merchant * 4, warrior * 5, "{merchant} against {warrior}");
+}

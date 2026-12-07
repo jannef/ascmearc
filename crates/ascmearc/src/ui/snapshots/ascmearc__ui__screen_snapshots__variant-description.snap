@@ -9,6 +9,7 @@ expression: shown
 
 
 
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ ) Bronze great sword                                         │
@@ -20,7 +21,6 @@ expression: shown
                   │ Slashing damage                                              │
                   │ Slow to strike                                               │
                   │ To hit +0, damage 2d6-1                                      │
-                  │ It can bear two enchantments.                                │
                   │                                                              │
                   │ Esc close                                                    │
                   └──────────────────────────────────────────────────────────────┘

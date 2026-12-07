@@ -134,7 +134,8 @@ Only skills you are trained in earn marks. [Humans](races.md#race-human) and
 [half-orcs](races.md#race-half-orc) learn quickly: each mark they earn has a 25% chance to count
 as two (see [How races grow](races.md#how-races-grow)). A wizard's
 [Arcane training](class-wizard.md#talent-arcane-training) does the same for the
-[school skills](schools.md#school-skills), on top of the race's. Marks gather until a roll on the
+[school skills](schools.md#school-skills), on top of the race's, and a merchant's
+[Haggler](class-merchant.md#talent-haggler) for Appraise. Marks gather until a roll on the
 skill spends them. The
 Skills screen's meter shows how practised a skill is (the step its marks have reached on the ladder
 below), never the marks.

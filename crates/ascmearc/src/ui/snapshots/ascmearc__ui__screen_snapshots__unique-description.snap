@@ -1,9 +1,10 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  You pick up a dagger (unique).
  This is Stonebiter, a dagger!
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ ) Stonebiter                                                 │
@@ -20,9 +21,6 @@ expression: "render(case, content.clone())"
                   │                                                              │
                   │ Prefix  Sharp: +2 damage                                     │
                   │ Suffix  of the Ox: +2 to Toughness                           │
-                  │                                                              │
-                  │ It bears all it can.                                         │
-                  │                                                              │
                   │ It would not come apart.                                     │
                   │ Power   Its bearer sees in the gloom.                        │
                   │                                                              │
