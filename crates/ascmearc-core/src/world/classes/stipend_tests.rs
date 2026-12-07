@@ -231,3 +231,19 @@ fn a_run_with_a_stipend_handed_over_replays() {
         .expect("the replay verifies");
     assert_eq!(verified.state_hash(), w.state_hash());
 }
+
+/// The servant in the run already, placing it again reads no other actor: it is found by its npc
+/// id (#3254), never in the whole map.
+#[test]
+fn a_servant_in_the_run_is_found_by_its_npc_id_alone() {
+    let mut w = run("human,male,aristocrat", &[]);
+    let servant = servant(&w).expect("a servant").id;
+    let others = (w.state.actors.keys().copied()).filter(|&id| id != servant);
+    let book = CONTENT.talents();
+    let given: Vec<_> = (CONTENT.towns().iter().flat_map(|t| &t.servants))
+        .filter_map(|s| book.id(&s.talent))
+        .collect();
+    crate::world::turn::actors::probe::watch(others.collect());
+    super::stipend::place_given(&mut w.state, &CONTENT, &given);
+    assert_eq!(crate::world::turn::actors::probe::touched(), 0);
+}

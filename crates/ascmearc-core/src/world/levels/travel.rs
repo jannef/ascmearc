@@ -792,6 +792,16 @@ pub(in crate::world) fn make_creature(
     id: &str,
     spawn: &CreatureSpawn,
 ) -> ActorId {
+    // A named character is one actor a run (#3254): its placers ask first (`stipend.rs`,
+    // `escort_waits.rs`), and a level places its own once; a second is a bug, never a choice.
+    if let Some(npc) = spawn.npc.as_deref().filter(|n| !content.is_voice(n))
+        && let Some(there) = state.actors.named(npc)
+    {
+        panic!(
+            "npc `{npc}` is actor {} already: a named character is one actor a run",
+            there.id
+        );
+    }
     let actor_id = ActorId(state.next_actor_id);
     state.next_actor_id += 1;
     // Its key for keyed draws: where and when it was made (`rng.rs`, "Actor keys").

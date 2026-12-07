@@ -138,6 +138,51 @@ fn said(w: &World, text: &str) -> bool {
     texts(w).iter().any(|m| m.contains(text))
 }
 
+/// Watches every actor of the run but `seen` (`actors.rs`'s probe).
+fn watch_all_but(w: &World, seen: &[ActorId]) {
+    let others = (w.state.actors.keys().copied()).filter(|id| !seen.contains(id));
+    crate::world::turn::actors::probe::watch(others.collect());
+}
+
+/// The wizards' sides are set on them by npc id (#3254), never by reading the whole map.
+#[test]
+fn the_wizards_are_found_by_their_npc_ids_alone() {
+    let mut w = given();
+    let scholar = wizard(&w, "scholar").expect("the scholar");
+    watch_all_but(&w, &[scholar]);
+    w.sync_wizards();
+    assert_eq!(crate::world::turn::actors::probe::touched(), 0);
+}
+
+/// A rival met on her top is found by her npc id (#3254), never among everyone in focus: a rat
+/// beside the player there is not read (her offer sets every wizard's side, the scholar's too,
+/// by their ids).
+#[test]
+fn a_rival_arrived_at_is_found_by_her_npc_id_alone() {
+    let mut w = given();
+    w.travel("quarrel_storm", None).expect("up");
+    let rat = crate::content::CreatureSpawn {
+        creature: w.content().creature_id("rat").expect("a rat"),
+        faction: None,
+        alignment: None,
+        npc: None,
+        pos: w.player_pos(),
+        route: Vec::new(),
+        carry: Vec::new(),
+        equipment: Default::default(),
+        rolls_gear: false,
+        asleep: true,
+        status: Vec::new(),
+    };
+    let (content, level) = (w.content.clone(), w.state.current_level.clone());
+    let rat = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &rat);
+    crate::world::turn::actors::probe::watch([rat].into());
+    let mut events = Vec::new();
+    w.quarrel_arrives(&mut events);
+    assert!(offered(&events), "{:?}", texts(&w));
+    assert_eq!(crate::world::turn::actors::probe::touched(), 0);
+}
+
 #[test]
 fn a_rival_offers_her_side_on_the_first_arrival_only() {
     let mut w = given();

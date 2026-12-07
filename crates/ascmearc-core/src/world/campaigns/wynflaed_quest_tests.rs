@@ -107,6 +107,19 @@ fn a_bottom_made_before_the_asking_gets_her_as_it_is_given() {
     );
 }
 
+/// Ælfrun in the run already, the bottom's escorts placed again read no other actor: she is
+/// found by her npc id (#3254), never in the whole map.
+#[test]
+fn the_girl_in_the_run_is_found_by_her_npc_id_alone() {
+    let mut w = given();
+    w.travel(BOTTOM, None).expect("down");
+    let girl = aelfruns(&w)[0].id;
+    let others = (w.state.actors.keys().copied()).filter(|&id| id != girl);
+    crate::world::turn::actors::probe::watch(others.collect());
+    crate::world::people::escort_waits::place_waiting(&mut w.state, &CONTENT, BOTTOM);
+    assert_eq!(crate::world::turn::actors::probe::touched(), 0);
+}
+
 /// The quest given, and the player beside Ælfrun on her moss bed, having spoken with her.
 fn spoken_with() -> World {
     let mut w = given();

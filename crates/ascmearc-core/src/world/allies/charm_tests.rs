@@ -244,14 +244,14 @@ fn it_is_refused_on_the_mindless_a_named_one_and_an_ally() {
     assert_eq!(last_said(&w), "The skeleton has no mind to charm.");
     // A kobold with a name and a trade.
     let near = at(&w, 5, 1).expect("the near kobold");
-    w.state.actors.get_mut(&near).expect("there").npc = Some("someone".into());
+    w.state.actors.set_npc(near, Some("someone".into()));
     run(&mut w, "use:beguile:5,1");
     assert!(
         last_said(&w).ends_with("is no one's fool."),
         "{}",
         last_said(&w)
     );
-    w.state.actors.get_mut(&near).expect("there").npc = None;
+    w.state.actors.set_npc(near, None);
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana));
     // One already at someone's side.
     run(&mut w, "use:beguile:5,1");

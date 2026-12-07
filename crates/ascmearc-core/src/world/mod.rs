@@ -1288,6 +1288,15 @@ impl World {
                 actor.id
             )));
         }
+        // A named character is one actor a run, so no quest picks between two (#3254); an
+        // encounter's voice is many actors'.
+        if let Some((npc, ids)) = (state.actors.voices()).find(|(npc, _)| !content.is_voice(npc)) {
+            let ids: Vec<String> = ids.iter().map(ToString::to_string).collect();
+            return Err(WorldError::InconsistentState(format!(
+                "npc `{npc}` is actors {}: a named character is one actor",
+                ids.join(", ")
+            )));
+        }
         // What the class gives up to the player's level, if its table grew since; a birth sign's
         // gifts first.
         if let Some(player) = state.actors.get_mut(&state.player) {
@@ -1532,12 +1541,7 @@ impl World {
     /// dumps). Gameplay presentation must use [`World::perception`].
     pub fn ground_truth(&self) -> (&LevelState, impl Iterator<Item = &Actor>) {
         let level = self.state.current();
-        let actors = self
-            .state
-            .actors
-            .values()
-            .filter(move |a| a.level == level.record.id);
-        (level, actors)
+        (level, self.state.actors.on_level(&level.record.id))
     }
 
     /// What the special rooms do at `pos` on level `level`: the effect

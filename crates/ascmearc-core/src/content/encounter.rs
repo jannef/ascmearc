@@ -802,6 +802,14 @@ impl Content {
         (self.encounter_tables.iter()).filter(move |t| t.campaign == campaign)
     }
 
+    /// Whether npc id `npc` is an encounter party's voice ([`EncounterEntry::npc`]), which every
+    /// member of the lead's type speaks, party after party: many actors of a run carry it. Every
+    /// other npc id names one character, one actor a run (`Actors::named`, #3254).
+    pub fn is_voice(&self, npc: &str) -> bool {
+        (self.encounter_tables.iter().flat_map(|t| &t.entries))
+            .any(|e| e.npc.as_deref() == Some(npc))
+    }
+
     /// Entry `id` of campaign `campaign`'s tables, with its table.
     pub fn encounter_entry(
         &self,
