@@ -11,7 +11,9 @@
 //! §8.3: the player is 159 actions from reading a square of the ring, and a move leaves 9 of
 //! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
 //! made: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
-//! back), and a save goes on as the run would. A
+//! back), and a save goes on as the run would. Natively, a worker thread makes the queued
+//! squares' terrain ahead, and those a move of the anchor would queue next, so the action that
+//! commits a square only draws its contents (`worker.rs`, [`World::ask_ahead`]). A
 //! land square ([`Content::surface_square`]) is made at 120 × 120 by the square
 //! generator ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the
 //! run as it stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from
@@ -74,6 +76,7 @@ impl World {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
         };
         self.state.current_mut().anchor = Some(at);
+        self.ask_ahead(SURFACE, at);
         let starts = self.load_around(SURFACE);
         let Some(&cell) = starts.get(&at) else {
             return Err(WorldError::NoPlayerStart(SURFACE.to_owned()));
@@ -109,19 +112,53 @@ impl World {
         }
     }
 
+    /// Asks the worker (`worker.rs`) for the terrain of the squares the next actions on
+    /// world-sized level `id` commit, the player in chunk `p`: the queue, first first, then
+    /// those a move of the anchor to `p` would queue (the player is 21 actions from that move at
+    /// the least). Asked again only when the anchor, `p`, or the chunks made change.
+    pub(in crate::world) fn ask_ahead(&mut self, id: &str, p: Chunk) {
+        let Some(level) = self.state.levels.get(id) else {
+            return;
+        };
+        let Some(a) = level.anchor else {
+            return;
+        };
+        if !self.worker.moved((id, a, p, level.chunks.len())) {
+            return;
+        }
+        let mut wanted = self.unmade_squares(id, false);
+        if p != a {
+            let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
+            wanted.extend(self.unmade_in(id, p, |c| !near(c)));
+        }
+        let (campaign, seed) = (&self.state.campaign, self.state.seed);
+        let keys = (wanted.into_iter())
+            .filter_map(|c| self.content.surface_square(campaign, c))
+            .map(|square| (campaign.clone(), seed, square))
+            .collect();
+        self.worker.ask(&self.content, keys);
+    }
+
     /// The unmade land squares around world-sized level `id`'s anchor, in world-coordinate order:
     /// of its focus, or of the ring around it.
     fn unmade_squares(&self, id: &str, focus: bool) -> Vec<Chunk> {
-        let Some(level) = self.state.levels.get(id) else {
+        let Some(a) = self.state.levels.get(id).and_then(|level| level.anchor) else {
             return Vec::new();
         };
-        let Some(a) = level.anchor else {
+        let in_focus = |c: Chunk| (c.x - a.x).abs() <= 1 && (c.y - a.y).abs() <= 1;
+        self.unmade_in(id, a, |c| in_focus(c) == focus)
+    }
+
+    /// The unmade land squares of world-sized level `id` in the 5 × 5 around chunk `a` that
+    /// `keep` keeps, in world-coordinate order.
+    fn unmade_in(&self, id: &str, a: Chunk, keep: impl Fn(Chunk) -> bool) -> Vec<Chunk> {
+        let Some(level) = self.state.levels.get(id) else {
             return Vec::new();
         };
         let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
         (a.y - RING..=a.y + RING)
             .flat_map(|y| (a.x - RING..=a.x + RING).map(move |x| Chunk::new(x, y)))
-            .filter(|c| ((c.x - a.x).abs() <= 1 && (c.y - a.y).abs() <= 1) == focus)
+            .filter(|&c| keep(c))
             .filter(|c| (0..wide).contains(&c.x) && (0..high).contains(&c.y))
             .filter(|&c| level.residency(c) == Residency::Unmade)
             .filter(|&c| {
@@ -138,7 +175,12 @@ impl World {
         let content = self.content.clone();
         let id = content.surface_square(&self.state.campaign, c)?;
         let at = (self.state.campaign.as_str(), self.state.seed);
-        let terrain = crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK)).ok()?;
+        // Made ahead by the worker, or now (`worker.rs`): the same terrain either way.
+        let key = (at.0.to_owned(), at.1, id.clone());
+        let terrain = match self.worker.take(&key) {
+            Some(made) => made,
+            None => crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK)).ok()?,
+        };
         // Its base, kept while it is loaded: what storing it reads (`evict.rs`).
         let base = (on == SURFACE).then(|| terrain.template().terrain.cells().into());
         let template = self.as_now(&id, |visit| {

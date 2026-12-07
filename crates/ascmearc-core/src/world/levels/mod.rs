@@ -30,6 +30,7 @@ pub(in crate::world) mod talk_past;
 pub(in crate::world) mod travel;
 mod travel_dev;
 pub(in crate::world) mod web;
+pub(in crate::world) mod worker;
 mod wriggle;
 cfg_if! {
     if #[cfg(test)] {
@@ -69,6 +70,7 @@ cfg_if! {
         mod tower_tests;
         mod way_out_tests;
         mod web_tests;
+        mod worker_tests;
         mod wriggle_tests;
     }
 }

@@ -12,7 +12,8 @@
 //! into it loaded, at once (`world/levels/evict.rs`). Then the new anchor's focus is made and
 //! its ring queued (`world/levels/surface.rs`,
 //! [`World::load_around`]). On every action on a world-sized level, the queue's first square is
-//! made then ([`World::commit_queued`]): before any creature acts, so the turn sees it.
+//! made then ([`World::commit_queued`]): before any creature acts, so the turn sees it; then the
+//! worker is asked for the terrain the next actions commit ([`World::ask_ahead`]).
 //!
 //! An arrival on a world-sized level (`World::travel`) anchors it at the arrival's chunk
 //! whatever its anchor was, makes its focus at once, and queues its ring
@@ -43,6 +44,7 @@ impl World {
             self.anchor_at(&id, was, Chunk::of(at));
         }
         self.commit_queued(&id);
+        self.ask_ahead(&id, Chunk::of(at));
     }
 
     /// An arrival on level `id` at cell `at` (stairs, a fall, a portal: `travel.rs`): on a
@@ -73,6 +75,8 @@ impl World {
         for c in coming {
             self.arrive_spawner(id, c.origin());
         }
+        // The ring's terrain asked for first: the worker makes it while focus is made.
+        self.ask_ahead(id, to);
         self.load_around(id);
     }
 }
