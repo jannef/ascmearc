@@ -87,9 +87,7 @@ fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
 const HOST_DEPTH: u32 = 4;
 /// The seeds tried for a floor that stamps the vault, as many as `test_support::rig_level` tries:
 /// the vault is the floor's only one and its chance is forced, so only where it lands is drawn.
-/// A rooms floor's first spot always fits; a cave's eight tries need rock the cave left, which a
-/// ring's narrow band seldom keeps for the largest vaults (#3261: those take tens of seeds, most
-/// cases none to three; [`CANNOT_HOST`] for the one left out).
+/// A rooms floor's first spot always fits; a cave's eight tries need rock the cave left.
 const HOST_SEEDS: u64 = 500;
 
 /// Every shared vault on every kind of generated floor that stamps random vaults ([`hosts`]),
@@ -151,19 +149,11 @@ impl Host {
     }
 
     /// Whether this floor may draw `vault`: a passage stamps only vaults with one entrance (two
-    /// would open a second route; `tunnels/passage.rs`); and not a pair of [`CANNOT_HOST`].
+    /// would open a second route; `tunnels/passage.rs`).
     fn takes(&self, vault: &Vault) -> bool {
-        let known = (CANNOT_HOST.iter()).any(|(id, floor, _)| {
-            *id == vault.id() && floor.iter().all(|f| self.generator.contains(f))
-        });
-        !known && (!self.generator.starts_with("kind = \"passage\"") || vault.entrances.len() == 1)
+        !self.generator.starts_with("kind = \"passage\"") || vault.entrances.len() == 1
     }
 }
-
-/// The pairs left out, each with its issue: `(vault, what its floor's generator table says,
-/// issue)`. A cave in a ring takes the rock of the ring's band, so it all but never keeps an
-/// untouched box for the Watchmen (20 × 8) with its ring of rock (#3261).
-const CANNOT_HOST: [(&str, &[&str], &str); 1] = [("watchmen", &["ring = 100"], "#3261")];
 
 /// Every kind of floor that stamps random vaults, read from `data/generators.toml`: each kind
 /// whose table gives `vault_chance` (forced to 100, a second vault to none) or `random_vaults`
@@ -226,20 +216,13 @@ fn growth_name(growth: Growth) -> &'static str {
     }
 }
 
-/// `outline` with each of its shapes forced in turn (box, round, ring), as a branch gives the
-/// table (whole).
+/// `outline` with each of its shapes forced in turn (box, round), as a branch gives the table
+/// (whole).
 fn outlines(outline: Outline) -> Vec<String> {
-    let Outline {
-        boxed: _,
-        round: _,
-        ring: _,
-        hole,
-    } = outline;
-    [(100, 0, 0), (0, 100, 0), (0, 0, 100)]
+    let Outline { boxed: _, round: _ } = outline;
+    [(100, 0), (0, 100)]
         .iter()
-        .map(|(b, r, g)| {
-            format!(", outline = {{ box = {b}, round = {r}, ring = {g}, hole = {hole} }}")
-        })
+        .map(|(b, r)| format!(", outline = {{ box = {b}, round = {r} }}"))
         .collect()
 }
 

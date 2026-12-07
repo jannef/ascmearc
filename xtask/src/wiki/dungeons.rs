@@ -222,12 +222,10 @@ pub(super) fn endless_branches(content: &Content) -> String {
 }
 
 /// The shapes a cave floor is drawn in (`outline` of `data/generators.toml`'s caves): each
-/// branch with cave floors, by id, and its chances of each shape and the size of a ring's core.
-/// A branch whose cave floors draw by different weights has a row for each.
+/// branch with cave floors, by id, and its chances of each shape. A branch whose cave floors draw
+/// by different weights has a row for each.
 pub(super) fn cave_outlines(content: &Content) -> String {
-    let mut out = String::from(
-        "| Place | Whole floor | Oval | Ring | Ring's core |\n|---|:---:|:---:|:---:|:---:|\n",
-    );
+    let mut out = String::from("| Place | Whole floor | Oval |\n|---|:---:|:---:|\n");
     let mut branches: Vec<_> = content.dungeons().collect();
     branches.sort_by(|a, b| a.id.cmp(&b.id));
     for d in branches {
@@ -240,15 +238,13 @@ pub(super) fn cave_outlines(content: &Content) -> String {
             }
         }
         for o in outlines {
-            let total = o.boxed + o.round + o.ring;
+            let total = o.boxed + o.round;
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {} | {}% as wide and tall |",
+                "| {} | {} | {} |",
                 d.name,
                 percent_of(o.boxed, total),
-                percent_of(o.round, total),
-                percent_of(o.ring, total),
-                o.hole
+                percent_of(o.round, total)
             );
         }
     }
