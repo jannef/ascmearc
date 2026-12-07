@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 /// How many chunks out from the anchor light gathers its sources on a world-sized level: the
 /// anchor's 3 × 3 (focus) and the 16 around it (the ring; `docs/design/continuous-world.md`
 /// §5.1, §6.1). On such a level with no anchor yet, around the chunk of the cell asked about.
-const RING: i32 = 2;
+pub(crate) const RING: i32 = 2;
 
 /// Key tag for lights carried by actors (creature lights).
 const CARRIED: u64 = 1 << 63;
@@ -266,11 +266,7 @@ impl LevelLights {
         let mut statics = BTreeMap::new();
         // A world-sized level's chunks count theirs onto their records.
         if level.terrain.dense().is_some() {
-            statics = (level.terrain.iter())
-                .filter_map(|(p, t)| content.terrain(*t).light.map(|id| (p, id)))
-                .collect();
-            // Placed lights override terrain lights on the same cell.
-            statics.extend(level.lights.iter().map(|(p, id)| (*p, *id)));
+            statics = statics_of(level, content);
         }
         Self {
             statics,
@@ -475,6 +471,17 @@ impl LevelLights {
 fn static_light(level: &LevelState, content: &Content, p: Pos) -> Option<LightId> {
     let placed = level.lights.get(&p).copied();
     placed.or_else(|| level.terrain.get(p).and_then(|t| content.terrain(*t).light))
+}
+
+/// The static lights of `level` by cell: its terrain's own, and the lights placed on it, which
+/// override a terrain's on the same cell. A dense level's light cache holds them; a chunk made
+/// from a level made apart has them on its record ([`crate::world::ChunkRecord::statics`]).
+pub(crate) fn statics_of(level: &LevelState, content: &Content) -> BTreeMap<Pos, LightId> {
+    let mut statics: BTreeMap<Pos, LightId> = (level.terrain.iter())
+        .filter_map(|(p, t)| content.terrain(*t).light.map(|id| (p, id)))
+        .collect();
+    statics.extend(level.lights.iter().map(|(p, id)| (*p, *id)));
+    statics
 }
 
 /// Sets the static light at `p` in `statics`: `light`, or none.

@@ -356,7 +356,7 @@ by how the encounter went. A rest and a forage on the overworld roll too, each t
 ## Chunks: the continuous world's storage
 
 The storage the continuous world is built on (#3028, design `docs/design/continuous-world.md`
-§3.2, §3.3), not yet used by any level of a run. `crate::chunk`: a **chunk** is a 120 × 120
+§3.2, §3.3), used in a run only by the `walk` dev scenario's surface (below). `crate::chunk`: a **chunk** is a 120 × 120
 square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
 column, the world-coordinate order every iteration across chunks keeps. A level's terrain and
 memory are a `LevelGrid` (`level_grid.rs`): **dense** (every level today, written to a save as a
@@ -399,7 +399,7 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
   step and the rest out of line). Escort and lure quests stay with the level, whose actors they
   look for (the actor index, S4). Music cues no place of a run yet (`docs/dev/music.md`), so
   nothing of it reads a record. A chunk's `ice_until` and its spawner start when it is made
-  (with commit, later slices), as a level's do.
+  (the surface's loading, below), as a level's do.
 
 **Sight on a chunked level** (#3089): line of sight stops at a cell of a chunk not loaded, as at
 a wall, and that cell is never seen (`Seeing::hide_unloaded` in `perception/seeing.rs`, after
@@ -408,8 +408,8 @@ lies outside the loaded chunks. On a dense level it is one test and nothing more
 
 **Light's sources** on a world-sized level (#3069, design §6.1; `light/cache.rs`) never walk its
 cells. A chunk's static lights (placed by the legend, else its terrain's own) are on its record
-(`ChunkRecord::statics`), to be counted by whatever makes the chunk (only the fixture does yet, and
-its grass has none) and kept by `LightCache::terrain_changed` as its terrain changes. The light at
+(`ChunkRecord::statics`), counted when the chunk is made (`light::statics_of` over the square
+made apart, below; the fixture's grass has none) and kept by `LightCache::terrain_changed` as its terrain changes. The light at
 a cell takes its sources only from the loaded chunks of the 5 × 5 around the level's anchor
 (`RING`: focus and its ring), or, on a level with no anchor yet, around that cell's chunk (any
 5 × 5 around a cell holds every source that can light it): statics from those chunks' records alone; fires, fire zones, flashes, and actors' lights
@@ -533,8 +533,30 @@ stays put; moving it back after a move takes 42 steps at the least. Every move t
 keeps to the margin (above), so only a step moves it. A made chunk that comes into focus as the
 anchor moves has its spawner put off as an arrival puts a level's off (`World::arrive_spawner`):
 its next attempt is a spawn interval from then, never the attempts it missed. On a dense level the
-rule is one test of the level's kind per action. Loading the ring around the anchor is the
-design's O10a's second part (#3188): until then the chunks a level holds are those its maker made.
+rule is one test of the level's kind per action. Then the 5 × 5 around the new anchor is loaded
+(below). An arrival on a world-sized level (stairs, a fall, a portal: `World::travel`) anchors it
+at the arrival's chunk at once, whatever its anchor was (`World::anchor_arrival`), before the
+arrival's free cell is sought, so the turn of the arrival already sees its focus.
+
+**The surface, loaded around the anchor** (#3188, the design's O10a, §5.1, §8.3;
+`world/levels/surface.rs`). The surface is `world:0`, a world-sized level as large as its
+campaign's overworld map in chunks (`content::SURFACE`); in a run only the `walk` dev scenario
+(the showcase's Wildlands, behind the `showcase` feature) is on it yet: its scenario names
+`start_level = "world:0"`, and its run starts in the square of the map's player start, anchored
+there, at that square's own start. On that arrival and each time the anchor moves, every unmade
+chunk of the 5 × 5 around the anchor is made, in world-coordinate order, before any creature
+acts (`World::load_ring`). A **land square** (`Content::surface_square`: the map's square with a
+local area, not a location's or a hand-made level's) is made at 120 × 120 by the square
+generator (`mapgen::square_terrain`), its contents drawn as it is committed from the run as it
+stands (`World::as_now`), its actors numbered from the next id, then stamped at its chunk's
+origin (`LevelState::stamp`, `world/turn/stamp.rs`: every layer of the square made apart moved
+in one destructure that names every field, so a new layer fails to compile until it is moved;
+its creatures made onto the world moved the same way, `travel::make_creatures`) under its own
+record (its static lights and its spawner's walkable cells counted, its ice pre-rolled as a
+level's is). Water, rock, location squares, and the hand-made levels stay unmade until the
+design's O14 and O16 (unloaded: solid to every query, §6.2). Nothing is unloaded yet (eviction is
+O10b), and a move makes its chunks all at once (O10b queues them, one an action). Stepping back
+and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
 
 **The run to the stairs, the known leavings, and the dumps** (#3073, the design's S5). The run
 to the stairs searches focus only (`PerceptionView::focus`, the level's; `world/turn/run_stairs.rs`),
@@ -546,7 +568,9 @@ walk the loaded chunks; and the dumps print focus, a chunked level's as a window
 
 A campaign's world as one place (design `docs/design/continuous-world.md` §4) is its
 `data/world.toml` (`content/world_data.rs`, `Content::world_of(campaign)`, a `WorldDef`; the
-Ascmearc's alone has one). Nothing in a run reads it yet: the surface goes live with the walk.
+Ascmearc's alone has one). Only the `walk` dev scenario reads it in a run, which squares to make
+(`Content::surface_square`; a campaign without the file, the test world, has none of its levels
+stamped there); the surface goes live with the walk.
 The surface is `world:0`, and every square of the campaign's overworld map is its chunk
 (x, y, 0); `WorldDef::surface(chunk)` says what one holds (`SurfaceChunk`), `None` off the map:
 

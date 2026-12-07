@@ -168,3 +168,19 @@ fn circling_a_four_chunk_corner_never_moves_the_anchor() {
     };
     holds_along(&mut w, (0..100).flat_map(lap));
 }
+
+#[test]
+fn arriving_on_a_world_level_anchors_it_at_the_arrivals_chunk() {
+    // The run on the showcase's hub; the world level left with its anchor three chunks east.
+    let mut w = crate::test_support::world("showcase");
+    let places: Vec<(Chunk, String)> = (ROW.iter())
+        .map(|c| (*c, format!("local:{},{}", c.x, c.y)))
+        .collect();
+    let places: Vec<(Chunk, &str)> = places.iter().map(|(c, id)| (*c, id.as_str())).collect();
+    let mut level = crate::test_support::chunked_world_made(&places, w.state.time);
+    level.anchor = Some(Chunk::new(4, 1));
+    w.state.insert_level(level);
+    w.travel("world:0", Some(cell(ANCHOR, 60, 60)))
+        .expect("the travel");
+    assert_eq!(anchor(&w), Some(Chunk::of(w.player_pos())));
+}

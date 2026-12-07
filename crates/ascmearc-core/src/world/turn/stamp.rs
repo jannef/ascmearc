@@ -1,0 +1,139 @@
+//! A level made apart, stamped into its chunk of a world-sized level
+//! (`docs/design/continuous-world.md` §3.2, §13 O10a): every layer of the made level shifted to
+//! the chunk's origin, in one destructure that names every field, so a layer added to
+//! [`LevelState`] does not compile until it is shifted here. The made level's actors are made
+//! onto the world by its maker (`world/levels/surface.rs`), shifted the same way.
+
+use super::level::LevelState;
+use super::record::ChunkRecord;
+use crate::chunk::{CHUNK, Chunk};
+use crate::geom::Pos;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Cell `p` of a level made apart, moved by `by` (a chunk's origin).
+pub(crate) fn shifted(p: Pos, by: Pos) -> Pos {
+    Pos::new(p.x + by.x, p.y + by.y)
+}
+
+/// `layer`'s entries moved by `by` into `into`.
+fn put<T>(into: &mut BTreeMap<Pos, T>, layer: BTreeMap<Pos, T>, by: Pos) {
+    into.extend(layer.into_iter().map(|(p, v)| (shifted(p, by), v)));
+}
+
+/// `cells` moved by `by`.
+fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Iterator<Item = Pos> {
+    cells.into_iter().map(move |p| shifted(p, by))
+}
+
+impl LevelState {
+    /// Stamps `part`, a level of [`CHUNK`] × [`CHUNK`] cells made apart (a square of the
+    /// surface), into chunk `c` of this world-sized level under `record`, and loads the chunk:
+    /// its terrain, and every layer of it moved to the chunk's origin. Nothing of it is
+    /// remembered yet: what the player remembers of a world is the world's.
+    pub(crate) fn stamp(&mut self, c: Chunk, part: LevelState, record: ChunkRecord) {
+        let by = c.origin();
+        let LevelState {
+            // Its record is the chunk's (`record`, from it); a made level has no chunks, no
+            // anchor, no memory, and on the surface no start, edge, or level below.
+            record: _,
+            chunks: _,
+            anchor: _,
+            memory: _,
+            start: _,
+            exit: _,
+            below: _,
+            storey: _,
+            terrain,
+            ground,
+            ground_memory,
+            lights,
+            altars,
+            flow,
+            objects,
+            object_memory,
+            fires,
+            flashes,
+            locks,
+            wedged,
+            chests,
+            statues,
+            graves,
+            buried,
+            secrets,
+            hidden,
+            places,
+            hollows,
+            blood,
+            blood_memory,
+            scorch,
+            scorch_memory,
+            dug,
+            rooms,
+            risings,
+            zones,
+            zone_memory,
+            webs,
+            burning,
+            catching,
+            burn_due,
+            traps,
+            trap_memory,
+            ice,
+            shops,
+        } = part;
+        debug_assert_eq!((terrain.width(), terrain.height()), (CHUNK, CHUNK));
+        let cells = terrain.iter().map(|(_, t)| *t).collect();
+        self.load_chunk(c, record, cells);
+        put(&mut self.ground, ground, by);
+        put(&mut self.ground_memory, ground_memory, by);
+        put(&mut self.lights, lights, by);
+        put(&mut self.altars, altars, by);
+        put(&mut self.flow, flow, by);
+        put(&mut self.objects, objects, by);
+        put(&mut self.object_memory, object_memory, by);
+        put(&mut self.fires, fires, by);
+        put(&mut self.flashes, flashes, by);
+        put(&mut self.locks, locks, by);
+        put(&mut self.wedged, wedged, by);
+        put(&mut self.chests, chests, by);
+        put(&mut self.statues, statues, by);
+        put(&mut self.graves, graves, by);
+        put(&mut self.buried, buried, by);
+        put(&mut self.secrets, secrets, by);
+        put(&mut self.hidden, hidden, by);
+        put(&mut self.places, places, by);
+        self.hollows.extend(moved(hollows, by));
+        put(&mut self.blood, blood, by);
+        put(&mut self.blood_memory, blood_memory, by);
+        put(&mut self.scorch, scorch, by);
+        put(&mut self.scorch_memory, scorch_memory, by);
+        put(&mut self.dug, dug, by);
+        self.rooms.extend(rooms.into_iter().map(|mut room| {
+            room.shift(by);
+            room
+        }));
+        self.risings.extend(risings.into_iter().map(|mut rising| {
+            rising.pos = shifted(rising.pos, by);
+            rising
+        }));
+        self.zones.extend(zones.into_iter().map(|mut zone| {
+            zone.cells = moved(zone.cells, by).collect::<BTreeSet<Pos>>();
+            zone
+        }));
+        put(&mut self.zone_memory, zone_memory, by);
+        put(&mut self.webs, webs, by);
+        put(&mut self.burning, burning, by);
+        put(&mut self.catching, catching, by);
+        (self.burn_due).extend(burn_due.into_iter().map(|(t, p)| (t, shifted(p, by))));
+        put(&mut self.traps, traps, by);
+        put(&mut self.trap_memory, trap_memory, by);
+        put(&mut self.ice, ice, by);
+        self.shops.extend(shops.into_iter().map(|mut shop| {
+            shop.min = shifted(shop.min, by);
+            shop.max = shifted(shop.max, by);
+            shop.post = shifted(shop.post, by);
+            shop.exits = moved(shop.exits, by).collect();
+            shop
+        }));
+    }
+}

@@ -944,18 +944,27 @@ impl World {
         let campaign = def.campaign.clone().unwrap_or_default();
         // A run that starts on a Pit's floor (a dev scenario) climbs out to its campaign's start.
         let pit_from = levels::pit::start_from(&content, &campaign, &def.start_level);
-        let start = level_template(
-            &content,
-            (
-                &campaign,
-                levels::endless::floor_seed(&content, seed, &def.start_level, 0),
-            ),
-            &def.start_level,
-            (pit_from.as_deref(), &Default::default()),
-        )?;
-        let player_pos = start
-            .player_start
-            .ok_or_else(|| WorldError::NoPlayerStart(start.id.clone()))?;
+        // A run on the surface (the `walk` dev scenario) makes it as it arrives, below.
+        let on_surface = def.start_level == crate::content::SURFACE;
+        let start = match on_surface {
+            true => None,
+            false => Some(level_template(
+                &content,
+                (
+                    &campaign,
+                    levels::endless::floor_seed(&content, seed, &def.start_level, 0),
+                ),
+                &def.start_level,
+                (pit_from.as_deref(), &Default::default()),
+            )?),
+        };
+        let start_id = def.start_level.clone();
+        let player_pos = match &start {
+            Some(start) => {
+                (start.player_start).ok_or_else(|| WorldError::NoPlayerStart(start.id.clone()))?
+            }
+            None => Pos::new(0, 0),
+        };
         let player_creature = content
             .ids()
             .player
@@ -972,7 +981,7 @@ impl World {
             next_stat_check: None,
             turn: 0,
             time: def.start,
-            current_level: start.id.clone(),
+            current_level: start_id.clone(),
             levels: BTreeMap::new(),
             actors: Actors::default(),
             player: ActorId(0),
@@ -1020,7 +1029,7 @@ impl World {
             kind: ActorKind::Player,
             creature: player_creature,
             underneath: None,
-            level: start.id.clone(),
+            level: start_id.clone(),
             pos: player_pos,
             patrol: None,
             energy: 0,
@@ -1090,10 +1099,17 @@ impl World {
         player.mana = player.max_mana(&content);
         crate::rot::made_at(&mut player.inventory, &content, def.start);
         state.actors.insert(ActorId(0), player);
-        if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start.id)) {
+        if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
             state.pits.insert(s, levels::pit::Pit::new(from));
         }
-        instantiate_level(&mut state, &content, &start);
+        match &start {
+            Some(start) => instantiate_level(&mut state, &content, start),
+            None => {
+                let surface = levels::surface::surface(&content, (&state.campaign, def.start))
+                    .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
+                state.insert_level(surface);
+            }
+        }
         drop(start); // It may borrow `content`, which `assemble` takes.
         let name = crate::lang::Arg::from(crate::content::place_word::scenario(&def.id));
         let welcome = Msg::new(crate::msg::world::WELCOME).role("place", name);
@@ -1119,6 +1135,9 @@ impl World {
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let mut world = Self::assemble(content, state);
+        if on_surface {
+            world.arrive_on_surface()?;
+        }
         if let Some(lineage) = lineage {
             world.be_born_of(&lineage.template);
         }

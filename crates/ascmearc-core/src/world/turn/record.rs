@@ -38,7 +38,11 @@ pub struct ChunkRecord {
     /// terrain's own; counted when the chunk is made and kept as its terrain changes, so light
     /// reads them per chunk and never walks the level. Empty on a dense level's record: the light
     /// cache gathers a dense level's statics itself.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        with = "super::level::by_pos"
+    )]
     pub(crate) statics: BTreeMap<Pos, LightId>,
     /// Its floor, the ground of every other feature and door on it; `None`: each feature's own
     /// default (`TerrainDef::ground`).
@@ -161,7 +165,6 @@ impl LevelState {
     }
 }
 
-#[cfg(test)]
 impl LevelState {
     /// A world-sized level of `width × height` cells (whole chunks) with its own `record` and
     /// no chunk made: everything on it empty.
@@ -222,7 +225,10 @@ impl LevelState {
         (self.memory).load(c, vec![None; crate::chunk::CHUNK_CELLS]);
         self.chunks.insert(c, record);
     }
+}
 
+#[cfg(test)]
+impl LevelState {
     /// Unloads chunk `c` of a world-sized level: its record stays (stored).
     pub(crate) fn unload_chunk(&mut self, c: Chunk) {
         self.terrain.unload(c);

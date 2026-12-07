@@ -1158,6 +1158,16 @@ impl SpecialRoom {
         }
     }
 
+    /// Moves it by `by`: a level's room, stamped into its chunk of a world
+    /// (`world/turn/stamp.rs`).
+    pub(crate) fn shift(&mut self, by: Pos) {
+        let moved = |p: Pos| Pos::new(p.x + by.x, p.y + by.y);
+        self.min = moved(self.min);
+        self.max = moved(self.max);
+        self.cells.iter_mut().for_each(|p| *p = moved(*p));
+        self.breach = self.breach.map(moved);
+    }
+
     /// The cells `cells` (at least one).
     pub fn blob(effect: RoomEffectId, mut cells: Vec<Pos>) -> Self {
         cells.sort();

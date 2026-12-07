@@ -8,6 +8,11 @@
 //!
 //! A made chunk that comes into focus as the anchor moves has its spawner put off as arrival
 //! puts a level's off ([`World::arrive_spawner`]), so it makes no attempts it missed while away.
+//! Then every unmade chunk of the 5 × 5 around the new anchor is made (`world/levels/surface.rs`,
+//! [`World::load_ring`]): before any creature acts, so the turn sees them.
+//!
+//! An arrival on a world-sized level (`World::travel`) anchors it at the arrival's chunk
+//! whatever its anchor was, and makes its 5 × 5 at once ([`World::anchor_arrival`]).
 //!
 //! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
 
@@ -28,21 +33,40 @@ impl World {
     #[inline(never)]
     fn refocus_world(&mut self) {
         let at = self.player_pos();
-        let level = self.state.current();
-        let was = level.anchor;
+        let was = self.state.current().anchor;
         if was.is_some_and(|a| outside(a, at) <= MARGIN) {
             return;
         }
-        let to = Chunk::of(at);
+        let id = self.state.current_level.clone();
+        self.anchor_at(&id, was, Chunk::of(at));
+    }
+
+    /// An arrival on level `id` at cell `at` (stairs, a fall, a portal: `travel.rs`): on a
+    /// world-sized level the anchor becomes the arrival's chunk whatever it was (§5.2: only an
+    /// arrival re-anchors), every made chunk of its focus puts its spawner off, the level having
+    /// been left, and the 5 × 5 around it is made. A dense level has no anchor.
+    pub(in crate::world) fn anchor_arrival(&mut self, id: &str, at: Pos) {
+        let chunked = (self.state.levels.get(id)).is_some_and(|l| l.terrain.dense().is_none());
+        if chunked {
+            self.anchor_at(id, None, Chunk::of(at));
+        }
+    }
+
+    /// Moves level `id`'s anchor from `was` to `to`: the made chunks that come into focus put
+    /// their spawners off, then the 5 × 5 around `to` is made ([`World::load_ring`]).
+    fn anchor_at(&mut self, id: &str, was: Option<Chunk>, to: Chunk) {
+        let Some(level) = self.state.levels.get_mut(id) else {
+            return;
+        };
         let coming: Vec<Chunk> = (focus_of(to))
             .filter(|c| !was.is_some_and(|a| focus_of(a).any(|f| f == *c)))
             .filter(|c| level.chunks.contains_key(c))
             .collect();
-        let id = self.state.current_level.clone();
-        self.state.current_mut().anchor = Some(to);
+        level.anchor = Some(to);
         for c in coming {
-            self.arrive_spawner(&id, c.origin());
+            self.arrive_spawner(id, c.origin());
         }
+        self.load_ring(id);
     }
 }
 

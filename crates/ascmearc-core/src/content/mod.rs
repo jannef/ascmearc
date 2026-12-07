@@ -603,7 +603,7 @@ pub use weapon_skill::{
 };
 pub use weather::{Climate, MILD, MILD_SWING, WeatherDef};
 pub use webs::WebRules;
-pub use world_data::{SurfaceChunk, WorldDef};
+pub use world_data::{SURFACE, SurfaceChunk, WorldDef};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
