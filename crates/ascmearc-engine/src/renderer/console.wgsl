@@ -142,17 +142,9 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     return textureSampleLevel(smooth_atlas, smooth_sampler, (slot + p) / size, 0.0).r;
 }
 
-// `shimmer_mix` in anim.rs.
-fn shimmer_mix(t: f32, speed: f32, phase: f32) -> f32 {
-    return 0.5 - 0.5 * cos(TAU * (t * speed + phase));
-}
-
 // `cycle_frame` in anim.rs, returning the frame's atlas slot.
 fn cycle_glyph(anim: GridAnim, t: f32, phase: f32) -> u32 {
-    let n = i32(max(anim.frame_count, 1u));
-    let step = i32(floor(t * anim.speed + phase * f32(n)));
-    let i = u32(((step % n) + n) % n);
-    return (anim.frames[i / 2u] >> ((i % 2u) * 16u)) & 0xffffu;
+    return cycle_slot(anim.frames, cycle_frame(t, anim.speed, phase, anim.frame_count));
 }
 
 // --- Water -------------------------------------------------------------------------

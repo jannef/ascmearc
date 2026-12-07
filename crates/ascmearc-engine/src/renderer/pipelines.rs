@@ -207,8 +207,8 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
 ];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field; `lighting.wgsl`: the map's light and its flags (shape light, read by the
-/// vertex stage).
+/// distance field, the glyphs' looks (read by the vertex stage); `lighting.wgsl`: the map's
+/// light and its flags (shape light, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -216,6 +216,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     sampler(3, F),
     texels(4, F),
     filtered(5, F),
+    rows(6, V),
     texels(9, V),
     uints(10, V),
 ];

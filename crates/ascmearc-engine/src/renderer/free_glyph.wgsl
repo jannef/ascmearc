@@ -26,6 +26,14 @@
 // while it only animates. Its rectangle is its cell at rest; the vertex shader moves and
 // scales it as the client's `glyph_instances` would (the curves are `anim.wgsl`'s), and draws
 // it from the smooth atlas while it is off its rest.
+//
+// A glyph with a look (`BREATH`, `SWAY`, `SHIMMER`, `CYCLE`: a creature's unaware mark, its
+// bands' sway, a `shimmer` or a `cycle`) names a row of `looks`, and the vertex shader makes its
+// colours, its bands' drift, and its atlas slot from the row and the frame's visual time, as
+// the client's `ui/glyphs.rs` did before (#2587): so the instance and the row stay the same
+// frame after frame while the glyph only animates. Its colours are lit already: the breath goes
+// from the instance's colours to the row's far ones in linear light, and a shimmer moves them
+// toward the row's tint.
 
 
 struct FreeGlyphParams {
@@ -63,6 +71,21 @@ const MORPH: u32 = 4u;
 // Glyph flag: lit by its shape (`shape`), the seam's `GLYPH_SHAPED`.
 const SHAPED: u32 = 8u;
 
+// Glyph flags of a look (the seam's `GLYPH_BREATH`, `GLYPH_SWAY`, `GLYPH_SHIMMER`,
+// `GLYPH_CYCLE`), and all of them.
+const BREATH: u32 = 16u;
+const SWAY: u32 = 32u;
+const SHIMMER: u32 = 64u;
+const CYCLE: u32 = 128u;
+const LOOKS: u32 = 240u;
+
+// Seconds for one breath of the unaware mark (`UNAWARE_PERIOD` in the client's `ui/glyphs.rs`).
+const BREATH_PERIOD: f32 = 6.0;
+// The most a composite's band borders sway either way, in band heights, and the seconds for one
+// sway down and back (`band_drift` in `ui/glyphs.rs`).
+const SWAY_AMOUNT: f32 = 0.3;
+const SWAY_PERIOD: f32 = 7.0;
+
 // A glyph's curve (`Instance::curve`'s kind), the seam's `CURVE_WAVE` and `CURVE_PULSE`; 0 is
 // none.
 const CURVE_WAVE: u32 = 1u;
@@ -87,6 +110,23 @@ const SEAM: f32 = 0.35;
 // The atlas's distance field: the smooth atlas's slots, `sdf_cell` texels each.
 @group(1) @binding(5) var sdf: texture_2d<f32>;
 
+// A glyph's look (the seam's `GlyphLook`): each field read only under its flag.
+struct Look {
+    // `BREATH`: the glyph's colour and its second, third, and fourth bands' at the breath's far
+    // end (linear RGB; `w` unused).
+    far: array<vec4<f32>, 4>,
+    // `SHIMMER`: the colour it moves toward (linear RGB; `w` unused).
+    tint: vec4<f32>,
+    // `CYCLE`: its frames' atlas slots, two to a word, the first in the low half.
+    frames: vec4<u32>,
+    // Its phase in cycles; a shimmer's speed or a cycle's frames a second; a cycle's frames.
+    phase: f32,
+    rate: f32,
+    count: u32,
+}
+
+@group(1) @binding(6) var<storage, read> looks: array<Look>;
+
 struct Instance {
     // The unturned quad's top-left and bottom-right corners, in framebuffer pixels.
     @location(0) min: vec2<f32>,
@@ -95,7 +135,8 @@ struct Instance {
     @location(2) turn: vec2<f32>,
     // Linear RGB and alpha.
     @location(3) color: vec4<f32>,
-    // Atlas slot, flags, band count, and band drift (f32 bits).
+    // Atlas slot, flags, band count (low 8 bits) and look row (above them), and band drift
+    // (f32 bits).
     @location(4) glyph: vec4<u32>,
     // A banded glyph's second, third, and fourth colours (linear RGB).
     @location(5) band1: vec3<f32>,
@@ -167,10 +208,36 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     // The corner's place in the glyph's cell, whatever its scale.
     out.local = vec2(select(0.0, params.cell_size.x, right), select(0.0, params.cell_size.y, down));
     out.color = glyph.color;
-    out.glyph = vec4(glyph.glyph.x, flags, glyph.glyph.zw);
+    out.glyph = vec4(glyph.glyph.x, flags, glyph.glyph.z & 0xffu, glyph.glyph.w);
     out.band1 = glyph.band1;
     out.band2 = glyph.band2;
     out.band3 = glyph.band3;
+    if (flags & LOOKS) != 0u {
+        let look = looks[glyph.glyph.z >> 8u];
+        let t = frame.time;
+        // The breath, then the shimmer: in the order the client lit them in, before (#2587).
+        if (flags & BREATH) != 0u {
+            let b = breathe(t, BREATH_PERIOD, look.phase);
+            out.color = vec4(mix(out.color.rgb, look.far[0].rgb, b), out.color.a);
+            out.band1 = mix(out.band1, look.far[1].rgb, b);
+            out.band2 = mix(out.band2, look.far[2].rgb, b);
+            out.band3 = mix(out.band3, look.far[3].rgb, b);
+        }
+        if (flags & SHIMMER) != 0u {
+            let s = shimmer_mix(t, look.rate, look.phase);
+            out.color = vec4(mix(out.color.rgb, look.tint.rgb, s), out.color.a);
+            out.band1 = mix(out.band1, look.tint.rgb, s);
+            out.band2 = mix(out.band2, look.tint.rgb, s);
+            out.band3 = mix(out.band3, look.tint.rgb, s);
+        }
+        if (flags & CYCLE) != 0u {
+            out.glyph.x = cycle_slot(look.frames, cycle_frame(t, look.rate, look.phase, look.count));
+        }
+        if (flags & SWAY) != 0u {
+            let sway = SWAY_AMOUNT * sin(TAU * (t / SWAY_PERIOD + look.phase));
+            out.glyph.w = bitcast<u32>(bitcast<f32>(glyph.glyph.w) + sway);
+        }
+    }
     out.morph = glyph.morph;
     // Shape light's sides (left, right, up, down, the screen's) at the glyph's centre at
     // rest: read once a corner, the same for all six.

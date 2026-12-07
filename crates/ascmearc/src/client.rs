@@ -789,8 +789,8 @@ mod tests {
 
     // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
     // glyphs pushed by the client's own steps, and a frame in which nothing
-    // moved carries none of it again (every skip is where it was) but the free glyphs, pushed
-    // anew every frame of a run, so sent again whole (#2536).
+    // moved carries none of it again (every skip is where it was), the free glyphs too: the
+    // run's producers keep the ones that are the same (#2587).
     #[test]
     fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
         let mut client = client();
@@ -808,7 +808,7 @@ mod tests {
 
         let still = client.frame(&[], 0.0);
         assert!(still.map.cells.is_none() && still.light.is_none());
-        assert_eq!(still.glyphs.instances, Some(quads));
+        assert_eq!(still.glyphs.instances, None, "{quads:?} kept");
         assert_eq!(still.map.params, first.map.params);
     }
 
@@ -1262,11 +1262,10 @@ mod tests {
             waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
             waits
         };
-        // A frame after one that moved takes the free glyphs as new (`pace.rs`): one more at
-        // `frames`, then `still`.
+        // Nothing moves: the run's producers keep their glyphs (#2587), so nothing is sent and
+        // the very next frame is at `still`.
         let standing = waits(&[]);
-        assert_eq!(standing[0], frames, "{standing:?}");
-        assert!(standing[1..].iter().all(|&w| w == still), "{standing:?}");
+        assert!(standing.iter().all(|&w| w == still), "{standing:?}");
         let step = waits(&[press(KeyCode::ArrowLeft, "")]);
         let slid = step.iter().take_while(|&&w| w == frames).count();
         assert!(slid > 2, "{step:?}");

@@ -174,3 +174,58 @@ impl Growing {
         Some(buffer.slice(..self.len))
     }
 }
+
+/// A table of rows in a storage buffer that grows to hold what it is given (never shrinks).
+#[derive(Debug)]
+pub(super) struct Rows {
+    label: &'static str,
+    pub(super) buffer: wgpu::Buffer,
+    /// Bytes of one row.
+    row: usize,
+}
+
+impl Rows {
+    /// A table of one row of zeros: a buffer must have something to bind.
+    pub(super) fn new(device: &wgpu::Device, label: &'static str, row: usize) -> Self {
+        Self {
+            label,
+            buffer: Self::create(device, label, row as u64),
+            row,
+        }
+    }
+
+    fn create(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(label),
+            size,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        })
+    }
+
+    /// The most rows a table may have on this device.
+    pub(super) fn most(&self, gpu: &Gpu) -> usize {
+        let limit = gpu.device.limits().max_storage_buffer_binding_size;
+        (limit / self.row as u64) as usize
+    }
+
+    /// Replaces the rows (at most [`Rows::most`] of them). True when the buffer is another
+    /// one, so the bind group that names it must be made again.
+    #[must_use]
+    pub(super) fn set(&mut self, gpu: &Gpu, bytes: &[u8]) -> bool {
+        let len = bytes.len() as u64;
+        let made = self.buffer.size() < len;
+        if made {
+            // Room to grow into, in whole rows, and never past what the device binds.
+            let rows = (bytes.len() / self.row)
+                .next_power_of_two()
+                .min(self.most(gpu));
+            let size = (rows * self.row) as u64;
+            self.buffer = Self::create(&gpu.device, self.label, size.max(len));
+        }
+        if !bytes.is_empty() {
+            gpu.queue.write_buffer(&self.buffer, 0, bytes);
+        }
+        made
+    }
+}

@@ -33,7 +33,7 @@ use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::console::Console;
 use crate::render::death::{Brushwork, Sheet};
-use crate::render::free_glyph::{self, FreeGlyphs};
+use crate::render::free_glyph::{self, FreeGlyphs, Own};
 use crate::render::glow::{self, Glows};
 use crate::render::glyph_glow::GlyphGlow;
 use crate::render::grid::MapGrid;
@@ -155,6 +155,11 @@ struct Memory {
     sources: effects::Sources,
     effects: Seen,
     burning: flames::Burning,
+    /// The glyphs of the creatures and the terrain on the free-glyph layer, of the sensed
+    /// marks, and of the line of fire, as last pushed (`FreeGlyphs::renew`).
+    creatures: Own,
+    sensed: Own,
+    path: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
     fire: fire_burn::Fire,
     /// The cells running spell effects and burning missiles were seen over, this frame.
@@ -196,6 +201,9 @@ impl MapPresentation {
             m.title.forget();
             m.death.forget();
             m.mask = particle_mask::Mask::default();
+            for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
+                own.forget();
+            }
             self.light.invalidate();
             self.free.sky = Default::default();
         }
@@ -222,6 +230,10 @@ impl MapPresentation {
         self.memory.death = death_scene::Memory::default();
         self.memory.burn = death_burn::Memory::default();
         self.memory.fire = fire_burn::Fire::default();
+        let m = &mut self.memory;
+        for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
+            own.forget();
+        }
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -470,7 +482,7 @@ impl MapPresentation {
         rain::emit(game, effects, placer, m.mask.sight(), emitters);
         fields::emit(game, effects, placer, m.mask.sight(), emitters);
         sounds::emit(game, grid, visual, effects, settings, &self.sounds, free);
-        sensed::emit(game, grid, settings, free);
+        sensed::emit(game, grid, settings, (&mut m.sensed, free));
         // The dead fading, under the living.
         let shape = game.world.content().shape_light();
         dying::emit(grid, visual, settings, (light, shape), &self.dying, free);
@@ -482,7 +494,7 @@ impl MapPresentation {
             effects,
             settings,
             light,
-            free,
+            (&mut m.creatures, free),
         );
         missiles::emit(
             game,
@@ -497,7 +509,7 @@ impl MapPresentation {
             emitters,
             &mut m.marks,
         );
-        target::emit_path(game, mode, grid, settings, free);
+        target::emit_path(game, mode, grid, settings, (&mut m.path, free));
         // The particles of the layer `over` go between what is pushed above and below here.
         free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
