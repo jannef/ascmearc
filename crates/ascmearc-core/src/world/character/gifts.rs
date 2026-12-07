@@ -152,7 +152,7 @@ impl World {
             return Spent::Nothing;
         };
         let who = self.called_phrase(&self.state.actors[&target]);
-        if self.stance(player, target) != Stance::Hostile {
+        if !self.may_strike(player, target) {
             self.say(Msg::new(msg::character::MEANS_NO_HARM).role("who", who));
             return Spent::Nothing;
         }

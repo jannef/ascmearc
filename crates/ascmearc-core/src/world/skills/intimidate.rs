@@ -24,7 +24,7 @@
 //! limits trying again.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Stance};
+use crate::content::ActionKind;
 use crate::fov::radius2;
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -60,7 +60,7 @@ impl World {
         };
         let who = self.called_phrase(&self.state.actors[&foe]);
         let about = |id| Msg::new(id).role("who", who.clone());
-        if self.stance(player, foe) != Stance::Hostile {
+        if !self.may_strike(player, foe) {
             self.say(about(msg::skills::NO_FOE));
             return Spent::Nothing;
         }

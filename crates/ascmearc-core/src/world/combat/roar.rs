@@ -21,7 +21,7 @@
 //! [`Power::Roar`]: crate::content::Power::Roar
 
 use crate::action::{AttackKind, Event};
-use crate::content::{Power, RoarPower, Stance};
+use crate::content::{Power, RoarPower};
 use crate::fov::radius2;
 use crate::lang::Msg;
 use crate::msg;
@@ -86,7 +86,7 @@ impl World {
             .collect();
         for id in near {
             let heard = (self.state.actors.get(&id)).is_none_or(|a| a.mind.heard_roar);
-            if self.stance(wielder, id) != Stance::Hostile || heard || !self.sees_now(id, wielder) {
+            if !self.may_strike(wielder, id) || heard || !self.sees_now(id, wielder) {
                 continue;
             }
             self.quail(id, wielder, (power, difficulty), events);

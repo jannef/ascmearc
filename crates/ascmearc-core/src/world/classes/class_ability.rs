@@ -20,7 +20,7 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::Event;
-use crate::content::{ActionKind, ClassActive, Stance, data_line};
+use crate::content::{ActionKind, ClassActive, data_line};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -227,7 +227,7 @@ impl World {
         let level = &self.state.current().record.id;
         (Dir::ALL.iter())
             .filter_map(|&d| self.state.actor_at(level, here.step(d)))
-            .filter(|a| self.stance(player, a.id) == Stance::Hostile)
+            .filter(|a| self.may_strike(player, a.id))
             .map(|a| (a.id, self.perception.sees_actors_at(a.pos)))
             .collect()
     }
@@ -243,7 +243,7 @@ impl World {
             return None;
         };
         let seen = self.perception.sees_actors_at(to);
-        if self.stance(self.state.player, target) != Stance::Hostile {
+        if !self.may_strike(self.state.player, target) {
             self.say(if seen {
                 let who = fight::creature(self.content.creature(creature));
                 Msg::new(msg::classes::NO_QUARREL_WITH).role("who", who)

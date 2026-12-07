@@ -25,7 +25,7 @@
 //! Nothing here draws at random.
 
 use crate::action::Event;
-use crate::content::{ActionKind, SealScope, Stance};
+use crate::content::{ActionKind, SealScope};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -49,7 +49,7 @@ impl World {
         // solid terrain (`travel.rs`).
         if let Some(other) = self.state.actor_at(&level.record.id, to)
             && self.perception.sees_actors_at(to)
-            && self.stance(self.state.player, other.id) == Stance::Hostile
+            && self.may_strike(self.state.player, other.id)
         {
             return None;
         }

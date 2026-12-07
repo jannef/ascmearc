@@ -75,8 +75,8 @@ use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::data_line;
 use crate::content::{
-    Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, Stance,
-    StatusId, merge_rider,
+    Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId,
+    merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
@@ -776,7 +776,7 @@ impl World {
             self.say(msg::magic::NO_ONE_TO_HEX);
             return None;
         };
-        if self.stance(self.state.player, target) != Stance::Hostile {
+        if !self.may_strike(self.state.player, target) {
             let who = self.called_phrase(&self.state.actors[&target]);
             self.say(Msg::new(msg::magic::MEANS_NO_HARM).role("who", who));
             return None;

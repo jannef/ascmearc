@@ -61,7 +61,7 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
     ActionKind, Build, Content, CreatureDef, CreatureId, DamageTypeId, Grip, ObjectDef, ObjectId,
-    Role, SpellData, Stance, StatusId, TrapId, WeaponSkillId,
+    Role, SpellData, StatusId, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
 use crate::geom::Dir;
@@ -1710,7 +1710,7 @@ impl World {
             return Spent::Nothing;
         };
         let seen = self.perception.sees_actors_at(to);
-        if self.stance(player, target) != Stance::Hostile {
+        if !self.may_strike(player, target) {
             self.say(if seen {
                 let them = self::creature(content.creature(creature));
                 Msg::new(msg::combat::NO_QUARREL).role("target", them)

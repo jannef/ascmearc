@@ -38,7 +38,7 @@
 //! Nothing is drawn deciding; the trap and the blows draw as theirs always do.
 
 use crate::action::Event;
-use crate::content::{ActionKind, ClassActive, LevelKind, Stance};
+use crate::content::{ActionKind, ClassActive, LevelKind};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -149,7 +149,7 @@ impl World {
             if foe == target || foe == player || struck.contains(&foe) {
                 continue;
             }
-            if self.stance(player, foe) != Stance::Hostile {
+            if !self.may_strike(player, foe) {
                 continue;
             }
             struck.push(foe);
@@ -191,7 +191,7 @@ impl World {
             self.say(msg::classes::NOBODY_THERE_TO_CHARGE);
             return None;
         };
-        if self.stance(player, target) != Stance::Hostile {
+        if !self.may_strike(player, target) {
             self.say(msg::classes::NO_QUARREL_THERE);
             return None;
         }

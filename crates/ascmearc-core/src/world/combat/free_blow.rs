@@ -216,7 +216,10 @@ impl World {
         let near = self.state.in_focus(&me.level);
         let behind: Vec<ActorId> = (self.state.actors.of(&near))
             // Who it leaves first: its talents are dear to read.
-            .filter(|other| self.leaves(me, other, to) && self.free_blows_of(other).opportunist)
+            // Whom the opportunist may strike: a hostile, or anyone in its blind fury
+            // (`blind_fury.rs`).
+            .filter(|other| self.out_of_reach(me, other, to) && self.may_strike(other.id, id))
+            .filter(|other| self.free_blows_of(other).opportunist)
             .map(|other| other.id)
             .collect();
         for other in behind {
@@ -240,7 +243,8 @@ impl World {
             .filter(|other| other.id != id)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
             .filter(|other| self.gatekeeper_odds(other).is_some() || self.lies_in_wait(other, me))
-            .filter(|other| self.stance(id, other.id) == Stance::Hostile)
+            // Whom the keeper may strike: a hostile, or anyone in its blind fury (`blind_fury.rs`).
+            .filter(|other| self.may_strike(other.id, id))
             .map(|other| other.id)
             .collect();
         for keeper in keepers {
@@ -344,11 +348,15 @@ impl World {
     /// Whether `me` stepping to `to` takes it out of the reach of `other`, a hostile beside it
     /// now (the coward's flight; "Free blows": the opportunist's blow).
     pub(in crate::world) fn leaves(&self, me: &Actor, other: &Actor, to: Pos) -> bool {
+        self.out_of_reach(me, other, to) && self.stance(me.id, other.id) == Stance::Hostile
+    }
+
+    /// Whether `me` stepping to `to` takes it out of the reach of `other`, beside it now.
+    fn out_of_reach(&self, me: &Actor, other: &Actor, to: Pos) -> bool {
         other.id != me.id
             && other.level == me.level
             && other.pos.chebyshev(me.pos) == 1
             && other.pos.chebyshev(to) > 1
-            && self.stance(me.id, other.id) == Stance::Hostile
     }
 
     /// A cleave by actor `striker` after its blow killed `fallen`, `again` after a cleave (which
@@ -378,7 +386,7 @@ impl World {
         let (_, at) = (self.state.actors.of(&near))
             .filter(|other| other.id != striker)
             .filter(|other| other.pos.chebyshev(me.pos) == 1)
-            .filter(|other| self.stance(striker, other.id) == Stance::Hostile)
+            .filter(|other| self.may_strike(striker, other.id))
             .filter_map(|other| Some(((turn(other.pos)? + 8 - start) % 8, other.id)))
             .min()?;
         Some(FreeBlow {

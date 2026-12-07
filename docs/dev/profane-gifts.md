@@ -154,7 +154,10 @@ degrees; electricity resistance 50). The breaths' looks are `data/effects.toml`'
 id stays; mixed, 8: the `rage` effect with `stages = 1`, the Rage ability with its refusals and
 its involuntary rage, or a stage more for one who has Rage already, so it excludes nothing; and
 `rage_unbidden`, the fury unbidden: a smaller blow sets the rage off and it is harder to master,
-`docs/dev/resources.md` "Rage"). Its Rage is
+`docs/dev/resources.md` "Rage"; and `blind_fury`, `while = "raging"`: no action of its holder
+spares a friend, a neutral, or an ally, `docs/dev/combat.md` "Whom an action may strike"). A
+gift's effect may say `while`, as a talent's does (`GiftEffectSpec::under`, into
+`TalentDef::effects_while`; never with `needs`). Its Rage is
 listed under Profane in the abilities menu (`Ability::source_for`: a class active that only a
 gift gives, as a sign active). So the table holds 51 drawn gifts, 18 lesser, 15 greater, 18 dire.
 

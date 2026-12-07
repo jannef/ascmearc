@@ -467,7 +467,7 @@ impl TalentEffect {
     /// Whether it may carry a `while` condition: only a kind the one sum reads
     /// ([`crate::talent::Talents::mods`]), never one read off the talent's effects directly (an
     /// active, a spell given, what is rolled or handed down once when it is taken).
-    fn may_be_conditional(&self) -> bool {
+    pub(super) fn may_be_conditional(&self) -> bool {
         self.active().is_none()
             && !matches!(
                 self,

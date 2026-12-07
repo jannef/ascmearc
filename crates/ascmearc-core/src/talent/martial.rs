@@ -21,6 +21,10 @@ pub enum MartialEffect {
     /// harm of a `big_share`th of the maximum hit points (when that is less than the rules'
     /// share), and its Willpower check is `difficulty` harder (`World::rage_provoked`).
     RageUnbidden { big_share: i32, difficulty: i32 },
+    /// Blind fury (Kinbane's, the stages design §4.1; written `while = "raging"`): no action of
+    /// its holder spares a friend, a neutral, or an ally (`World::may_strike`,
+    /// `PerceptionView::may_strike`: every guard on whom an action may strike reads it).
+    BlindFury,
     /// The class active War cry: a roar as loud as a howl; every hostile that hears it, sees the
     /// player, and has vitals rolls Willpower against `difficulty` + the player's Strength
     /// modifier + their Intimidate; failed, it suffers `severity` degrees of `status` (one that
@@ -73,7 +77,8 @@ pub enum MartialEffect {
 impl MartialEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 13] = [
+    pub const KINDS: [&'static str; 14] = [
+        "blind_fury",
         "catch_missiles",
         "charge",
         "flurry_cost",
@@ -102,6 +107,9 @@ pub struct MartialMods {
     pub rage_stages: u16,
     /// The fury unbidden, if held: involuntary rage's share and the check's added difficulty.
     pub rage_unbidden: Option<RageUnbidden>,
+    /// Blind fury: every guard on whom an action may strike lets anyone through
+    /// (`World::may_strike`).
+    pub blind_fury: bool,
     /// The active War cry, if it has it.
     pub war_cry: Option<WarCry>,
     /// While raging, the statuses that tick nothing, and what of the rage holding on to the
@@ -145,6 +153,7 @@ impl MartialMods {
                 held.big_share = held.big_share.max(big_share);
                 held.difficulty += difficulty;
             }
+            MartialEffect::BlindFury => self.blind_fury = true,
             MartialEffect::WarCry {
                 status,
                 severity,

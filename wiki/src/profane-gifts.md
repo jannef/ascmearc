@@ -214,6 +214,10 @@ Some gifts change more than your numbers:
   It also brings **the fury unbidden**: a blow of a fifth of your hit points is enough to
   [set you raging against your will](rage.md#when-rage-takes-you), not a third, and the check to
   master it is 8 harder, against 20 instead of 12.
+  And it brings **blind fury**: while you rage, nothing you do spares a friend, a neutral, or an
+  ally. Moving into anyone attacks them instead of trading places, and every bash, sweep, cleave,
+  and war cry that picks out foes takes them as foes. Striking them costs what any attack does: a
+  shopkeeper you strike turns on you. When the rage ends, you tell friend from foe again.
 - **The stare.** [Stone-eyed](#talent-stone-eyed) gives you the Basilisk's
   [Transfixing stare](horoscope.md#talent-transfixing-stare), used from the abilities menu. If
   your sign gave you one already, you keep one stare, the stronger.

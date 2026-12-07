@@ -7,6 +7,7 @@ mod armour_skill;
 pub(in crate::world) mod attacks;
 mod bane;
 mod bleed;
+mod blind_fury;
 mod corrode;
 mod devour;
 mod dummy;
@@ -55,6 +56,7 @@ cfg_if! {
         mod armour_skill_tests;
         mod attacks_tests;
         mod bane_tests;
+        mod blind_fury_tests;
         mod blood_tests;
         mod corrode_tests;
         mod damage_tests;

@@ -22,7 +22,7 @@
 //! single-target use (`intimidate.rs`, #868).
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, Stance, StatusId};
+use crate::content::{ActionKind, Content, StatusId};
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::{self, Act};
@@ -50,7 +50,7 @@ impl World {
             self.train(Use::Intimidate);
         }
         for id in heard {
-            if self.stance(player, id) != Stance::Hostile || !self.sees_now(id, player) {
+            if !self.may_strike(player, id) || !self.sees_now(id, player) {
                 continue;
             }
             self.cow(id, difficulty, cry.status, cry.severity, events);

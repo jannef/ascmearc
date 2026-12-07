@@ -24,7 +24,6 @@
 
 use crate::action::Event;
 use crate::check;
-use crate::content::Stance;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
@@ -55,7 +54,7 @@ impl World {
             return;
         };
         if !me.skills.trains_effect(&content, Effect::Feint)
-            || self.stance(attacker, target) != Stance::Hostile
+            || !self.may_strike(attacker, target)
             || !self.has_mind(target)
         {
             return;

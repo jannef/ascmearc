@@ -16,7 +16,9 @@
 #                 `starting_gold`, `companion`, ...): `stat` is the one hand-out allowed. An
 #                 effect may say `needs = "slots"`: it lies dormant in a body without equipment
 #                 slots (a beast's form, ../rules/polymorph.toml); `bars_slot` and `opens_slot`
-#                 need them without saying so
+#                 need them without saying so. An effect the talents' sum reads may say
+#                 `while = "raging"`, as a talent's may: it counts only while its holder
+#                 suffers that status (never with `needs`)
 # and may define:
 #   undone        said when another gift's `replaces` or `undoes` takes it (required then)
 #   instead       said in place of its own line when its `undoes` takes a gift held (required

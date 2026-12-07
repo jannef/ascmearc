@@ -51,8 +51,9 @@ pub enum Target {
     Someone,
     /// A creature in view not hostile, that has pockets (Steal).
     Mark,
-    /// A hostile creature in view within reach (a shield bash, the aimed class blows, the weapon
-    /// actives aimed in a direction).
+    /// A creature in view within reach that the player may strike (a hostile, or anyone in
+    /// blind fury: [`PerceptionView::may_strike`]): a shield bash, the aimed class blows, the
+    /// weapon actives aimed in a direction.
     Foe,
     /// A beast in view that may be tamed, no ally already (Tame).
     Beast,
@@ -245,14 +246,15 @@ impl PerceptionView<'_> {
         self.actor_at(p).filter(|a| a.kind == ActorKind::Creature)
     }
 
-    /// Whether a hostile the player sees stands within `reach` cells `dir` of them, with nobody
+    /// Whether a creature the player sees and may strike ([`PerceptionView::may_strike`]: a
+    /// hostile, or anyone in blind fury) stands within `reach` cells `dir` of them, with nobody
     /// and no known wall before it (a lunge reaches on over floor).
     fn foe_toward(&self, dir: Dir, reach: u8) -> bool {
         let mut cell = self.viewer();
         for _ in 0..reach {
             cell = cell.step(dir);
             if let Some(actor) = self.actor_at(cell) {
-                return actor.kind == ActorKind::Creature && self.stance(actor) == Stance::Hostile;
+                return actor.kind == ActorKind::Creature && self.may_strike(actor);
             }
             let open = self
                 .known(cell)
@@ -297,9 +299,7 @@ impl PerceptionView<'_> {
             Target::Wall => {
                 def.is_some_and(|d| !d.walkable && d.breaks.is_some()) && !self.level.on_edge(p)
             }
-            Target::Foe => {
-                (self.seen_creature(p)).is_some_and(|a| self.stance(a) == Stance::Hostile)
-            }
+            Target::Foe => (self.seen_creature(p)).is_some_and(|a| self.may_strike(a)),
             Target::Fungus => false,
             Target::Ground => {
                 self.known(p)
