@@ -90,6 +90,23 @@ fn a_stored_chunk_that_comes_back_into_the_5x5_is_loaded_at_once() {
     }
 }
 
+#[test]
+fn a_stored_chunks_ice_clock_keeps_up_with_the_run_while_it_is_stored() {
+    // Its cells and ice are out of the level: bringing the ice up moves its clock alone, as a
+    // loaded chunk's moves with its ice.
+    let mut w = walk(true);
+    let a = anchor(&w);
+    go(&mut w, Chunk::new(a.x + 3, a.y));
+    let (stored, loaded) = (Chunk::new(a.x, a.y), Chunk::new(a.x + 3, a.y));
+    assert_eq!(w.state.current().residency(stored), Residency::Stored);
+    w.state.time += crate::time::Duration::hours(5);
+    let content = w.content.clone();
+    w.state.update_ice(&content);
+    let clock = |c: Chunk| w.state.current().chunks[&c].ice_until;
+    assert_eq!(clock(stored), crate::ice::tick_floor(w.state.time));
+    assert_eq!(clock(stored), clock(loaded));
+}
+
 /// Goes three chunks east and back twice (no time passing): the first trip makes what the
 /// far 5 × 5 holds; the second only stores and loads what was made, so it ends in the state
 /// the first ended in.

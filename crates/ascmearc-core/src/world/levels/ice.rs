@@ -336,7 +336,9 @@ impl WorldState {
     }
 
     /// [`WorldState::update_ice`] on a chunked level: each made chunk under its own record,
-    /// in chunk order.
+    /// in chunk order. A stored chunk keeps no cells or ice in the level (`stored.rs`), so
+    /// bringing it up moves its record's clock alone, as [`LevelState::advance_ice`] would,
+    /// without the weather that would ask (a long run stores thousands, #3209).
     #[cold]
     #[inline(never)]
     fn update_chunk_ice(&mut self, content: &Content) {
@@ -346,13 +348,21 @@ impl WorldState {
         let due = |record: &ChunkRecord| {
             !ice::ticks(record.ice_until.seconds(), now.seconds()).is_empty()
         };
-        let places: Vec<(Chunk, Option<crate::weather::Override>)> = (level.chunks.iter())
-            .filter(|(_, record)| due(record))
-            .map(|(&c, record)| (c, self.weather_over(content, &record.id)))
-            .collect();
+        let (mut places, mut stored) = (Vec::new(), Vec::new());
+        for (&c, record) in level.chunks.iter().filter(|(_, record)| due(record)) {
+            match level.terrain.is_loaded(c) {
+                true => places.push((c, self.weather_over(content, &record.id))),
+                false => stored.push(c),
+            }
+        }
         if let Some(level) = self.levels.get_mut(&self.current_level) {
             for (c, over) in places {
                 advance(level, content, now, seed, (Some(c), over.as_ref()));
+            }
+            for c in stored {
+                if let Some(record) = level.chunks.get_mut(&c) {
+                    record.ice_until = ice::tick_floor(now);
+                }
             }
         }
     }
@@ -421,9 +431,19 @@ impl World {
     }
 
     /// Brings the ice on the player's level up to the clock: as the clock moves, so the rules
-    /// always meet the ice of the moment.
+    /// always meet the ice of the moment. On a chunked level each update brings every chunk's
+    /// record to the clock's tick, and a chunk made or loaded since is at its own: none has a
+    /// tick due until the clock reaches the next, so its thousands of records are not read on
+    /// every turn of a long run (#3209). A world new or loaded reads them all first.
     pub(in crate::world) fn update_ice(&mut self) {
+        let tick = self.state.time.seconds() / crate::ice::TICK;
+        let level = &self.state.current_level;
+        if (self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
+            return;
+        }
         self.state.update_ice(&self.content);
+        let chunked = self.state.current().terrain.dense().is_none();
+        self.ice_ticked = chunked.then(|| (self.state.current_level.clone(), tick));
     }
 
     /// Actor `id` steps from `from` onto `to` on the player's level: decides whether ice there

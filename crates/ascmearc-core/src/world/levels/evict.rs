@@ -3,7 +3,8 @@
 //! is stored (`world/turn/stored.rs`), and every stored chunk inside it is loaded back, then and
 //! there, not by the queue of squares to make (`surface.rs`): its cells and layers come from its
 //! record, its terrain against its base, from the cache of recently evicted chunks
-//! (`chunk_cache.rs`, not state) or generated again. Each in world-coordinate order; neither
+//! (`chunk_cache.rs`, not state), else made ahead by the worker (`worker.rs`), else generated
+//! again. Each in world-coordinate order; neither
 //! draws from a random stream nor numbers anything, so a run with the cache and one without
 //! hash the same (`evict_tests.rs`).
 
@@ -56,14 +57,21 @@ impl World {
     }
 
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
-    /// surface's square it holds (`surface.rs`), row-major; `None` for a chunk that holds no
-    /// square of the surface (all its terrain is stored).
-    fn base(&self, id: &str, c: Chunk) -> Option<Base> {
+    /// surface's square it holds (`surface.rs`), row-major, taken from the worker if it made it
+    /// ahead (`worker.rs`), else made now; `None` for a chunk that holds no square of the
+    /// surface (all its terrain is stored).
+    fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
         let square = (self.content.surface_square(&self.state.campaign, c))
             .filter(|square| id == SURFACE && *square == record.id)?;
-        let at = (self.state.campaign.as_str(), self.state.seed);
-        let made = crate::mapgen::square_terrain(&self.content, at, &square, (CHUNK, CHUNK));
-        Some(made.ok()?.template().terrain.cells().into())
+        let key = (self.state.campaign.clone(), self.state.seed, square);
+        let made = match self.worker.take(&key) {
+            Some(made) => made,
+            None => {
+                let at = (key.0.as_str(), key.1);
+                crate::mapgen::square_terrain(&self.content, at, &key.2, (CHUNK, CHUNK)).ok()?
+            }
+        };
+        Some(made.template().terrain.cells().into())
     }
 }
