@@ -113,6 +113,8 @@ mod desktop {
     struct Paths {
         dir: PathBuf,
         log: PathBuf,
+        /// The game's thread, the one that installs the hook: only its panic is a crash.
+        game: std::thread::ThreadId,
     }
 
     static PATHS: OnceLock<Paths> = OnceLock::new();
@@ -126,7 +128,8 @@ mod desktop {
         let log = dir.join(format!("ascmearc-{}.log", timestamp()));
         prune(&dir, "ascmearc-", ".log", KEEP_LOGS.saturating_sub(1));
         prune(&dir, "crash-", ".txt", KEEP_CRASHES);
-        let _ = PATHS.set(Paths { dir, log });
+        let game = std::thread::current().id();
+        let _ = PATHS.set(Paths { dir, log, game });
         install_panic_hook();
     }
 
@@ -140,20 +143,35 @@ mod desktop {
         std::panic::set_hook(Box::new(move |info| {
             previous(info);
             let Some(paths) = PATHS.get() else { return };
-            let tail = read_tail(&paths.log, TAIL_LINES);
-            let backtrace = std::backtrace::Backtrace::force_capture();
-            let report = build_report(&info.to_string(), &backtrace.to_string(), &tail);
-            match write_report(&paths.dir, &report) {
-                Ok(path) => eprintln!(
+            match on_panic(paths, &info.to_string()) {
+                None => {}
+                Some(Ok(path)) => eprintln!(
                     "\nAscmearc crashed. A crash report was saved to:\n  {}\nThe log is at:\n  {}",
                     path.display(),
                     paths.log.display()
                 ),
-                Err(err) => {
+                Some(Err(err)) => {
                     eprintln!("\nAscmearc crashed; the crash report could not be saved: {err}");
                 }
             }
         }));
+    }
+
+    /// A panic on the game's thread is a crash: it writes the crash report and gives its path
+    /// (`Some`). A panic on another thread is one its owner catches and goes on from (the
+    /// surface's terrain worker, `ascmearc_core`'s `world/levels/worker.rs`; #3232), or one
+    /// that ends only that thread: it is logged as an error, with no report (`None`).
+    fn on_panic(paths: &Paths, panic: &str) -> Option<std::io::Result<PathBuf>> {
+        let thread = std::thread::current();
+        if thread.id() != paths.game {
+            let name = thread.name().unwrap_or("unnamed");
+            tracing::error!("a panic on the thread {name:?}, not the game's: {panic}");
+            return None;
+        }
+        let tail = read_tail(&paths.log, TAIL_LINES);
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        let report = build_report(panic, &backtrace.to_string(), &tail);
+        Some(write_report(&paths.dir, &report))
     }
 
     fn build_report(panic: &str, backtrace: &str, log_tail: &str) -> String {
@@ -241,6 +259,52 @@ mod desktop {
             assert!(dir.join("ascmearc-3.log").exists());
             assert!(dir.join("other.txt").exists());
             fs::remove_dir_all(&dir).unwrap();
+        }
+
+        /// Paths in a folder of the test's own, with the test's thread as the game's.
+        fn paths_here(name: &str) -> Paths {
+            let dir = std::env::temp_dir().join(format!("ascmearc-{name}-{}", std::process::id()));
+            fs::create_dir_all(&dir).unwrap();
+            let log = dir.join("ascmearc-test.log");
+            fs::write(&log, "a\n").unwrap();
+            let game = std::thread::current().id();
+            Paths { dir, log, game }
+        }
+
+        fn crash_reports(dir: &Path) -> usize {
+            fs::read_dir(dir)
+                .unwrap()
+                .filter(|e| {
+                    let name = e.as_ref().unwrap().file_name();
+                    name.to_string_lossy().starts_with("crash-")
+                })
+                .count()
+        }
+
+        #[test]
+        fn a_panic_off_the_game_thread_writes_no_crash_report() {
+            let paths = paths_here("worker-panic");
+            let made = std::thread::scope(|s| {
+                std::thread::Builder::new()
+                    .name("squares".into())
+                    .spawn_scoped(s, || on_panic(&paths, "panicked at x.rs:1: boom").is_some())
+                    .unwrap()
+                    .join()
+                    .unwrap()
+            });
+            assert!(!made);
+            assert_eq!(crash_reports(&paths.dir), 0);
+            fs::remove_dir_all(&paths.dir).unwrap();
+        }
+
+        #[test]
+        fn a_panic_on_the_game_thread_writes_a_crash_report() {
+            let paths = paths_here("game-panic");
+            let path = on_panic(&paths, "panicked at x.rs:1: boom")
+                .unwrap()
+                .unwrap();
+            assert!(fs::read_to_string(path).unwrap().contains("boom"));
+            fs::remove_dir_all(&paths.dir).unwrap();
         }
 
         #[test]
