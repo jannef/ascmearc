@@ -352,6 +352,18 @@ tunnels pass `is_open_area`). The grid is the growth's own, so the hidden caves'
 with it on a small grid round their start. Shown on the showcase's Depths 5; no branch of the
 game uses it yet.
 
+**Level outlines** (#3237, docs/design/generator-recipes.md §3; `mapgen/outline.rs`, tests
+`mapgen/outline_tests.rs`): a `caves` floor grows inside a shape drawn once per level, before the
+first attempt, from `Rng::stream(seed, "outline/<level id>")` by the caves' `outline = { box,
+round, ring, hole }` weights (`content::Outline`; the loader refuses weights summing to 0 and a
+`hole` outside 20 to 60). `box` is the floor's box (no mask: today's floor, cell for cell);
+`round` the ellipse filling the inner box (`dx²·ry² + dy²·rx² ≤ rx²·ry²` in half cells, `i128`);
+`ring` the round less a core ellipse whose half-axes are `hole` percent of its own. The mask is
+`Canvas::outline`, which `Canvas::is_inner` also asks, so the noise, smoothing, branching growth,
+joins, vault spots (`vault::fits`) and tunnels stay inside it; `Canvas::inner_area` (the mask's
+count) is what `branch`'s target and `keep_largest_cave`'s least share are percents of;
+`caves::make_room` takes only a spot whose ring is all inner. Only the caves kind draws one.
+
 **Hidden caves** (#2688, D2 of docs/design/level-generators.md §4; `mapgen/hidden_cave.rs`, tests
 `mapgen/hidden_cave_tests.rs`): small caves sealed in the rock of a `caves`, `tunnels`, or `mines`
 floor, each a sealed special room of the effect with a `cave` (`hidden_cave`,
