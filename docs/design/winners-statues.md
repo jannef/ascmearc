@@ -32,7 +32,8 @@ and south edges.
 
 Older winners are pushed down into **the reeve's cellars**, under Reeve Leofric's house. There are
 up to **five cellar levels**, one under the other, each with **30 pedestals**. That makes **171
-statues** in all. Past that, the oldest are not shown, but the first winner always is.
+statues** in all. Past that, the lowest scores are not shown (§4 "Past five full cellars"), but
+the first winner always is.
 
 The **burial chain** places all of this. Līctūn's churchyard and crypts already use it
 (`docs/dev/graves.md`), and the mausoleum's plinths too (#2712). It reads the graveyard file the
@@ -167,11 +168,24 @@ machinery, and this design does not add it.
 | Cellar 1, then 2, ... 5, in row order | the next older winners, 30 a level |
 
 Each new win pushes the oldest statue on the square down into cellar 1, and so on down the chain.
-A new winner always sees their statue in town.
+A new winner always sees their statue in town, unless all 171 places are full and theirs is the
+lowest score (below).
 
-**Past five full cellars** (171 winners): the fifth cellar has no way down. The winners past its
-last pedestal are not shown, as in any burial chain ("those past the last plinth unshown",
-`docs/dev/graves.md`). They are always the oldest, **never the first**, who keeps the head pedestal.
+**Past five full cellars** (171 winners; the owner, 2026-12-07: "for the winner statues: highest
+scores survice, and the first winner -- in case space runs out"): the fifth cellar has no way down,
+so not every winner can stand. **The statues lost are the lowest scores'** (the score of
+`docs/design/graveyard-score.md`, built by #3238), never the first winner's, who keeps the head
+pedestal. Before this ruling the oldest were lost.
+
+- **Only who drops off the end changes.** Placement is as above: the first winner pinned, the
+  newest 20 on the square, the next older down the cellars, most recent first. Of all the winners
+  but the first, the 170 highest scores are kept; those are then placed by time, exactly as before.
+- **A record with no score** (written before the score; "—" in `graveyard-score.md` §6) counts as
+  the lowest, so such statues go first.
+- **Ties** (equal scores, or no score): the **oldest goes first**, as every statue went before
+  this ruling.
+
+Below 171 winners nothing is lost and the score plays no part.
 
 **Only the first is pinned** (the owner: "the first winnder is special."). Plain first come,
 first placed, where the first 21 would keep the square forever, was the other reading, and it
@@ -216,8 +230,9 @@ duke still behind it".
 | Load checks, widened: "`[burial]`: no place for the dead" and the "needs a `[burial]` table" branch count `victor_plinths` (today they count only `places` and `plinths`, `content/burial.rs:150-165`); "a plinth needs `departed_epitaphs`" covers victor pedestals | 3 conditions |
 | The `burial_stairs` check (`content/burial.rs:201`, today `plain` and `transparent`) also compares `roofed` and `height`, so an indoor way down can never open the roof | 1 condition |
 | `Content::burial_of` also gives the victor pedestals of the levels above (it gives the places and plinths above today) | 1 count |
-| `bury` step 4 runs a second time for the victors. It keeps the rows whose `outcome == Victory` (step 4 keeps `Loss` today). It puts the oldest on `first_plinth`, and the rest **most recent first** over the other pedestals of the chain (§4). It says the level's `departed_epitaphs` line n, **n counted from the oldest winner**, so a statue keeps its words as it moves down | one filter, one order |
+| `bury` step 4 runs a second time for the victors. It keeps the rows whose `outcome == Victory` (step 4 keeps `Loss` today). It puts the oldest on `first_plinth`; of the rest, past the chain's last pedestal, it leaves out the lowest scores (no score lowest, ties the oldest first), and puts those kept **most recent first** over the other pedestals of the chain (§4). It says the level's `departed_epitaphs` line n, **n counted from the oldest winner**, so a statue keeps its words as it moves down | one filter, one order |
 | `bury` step 5 on a victors' level: the way down opens when the winners **outnumber** the pedestals down to this level (`>`). The fallen open it when they fill their places (`>=`, unchanged). With `>`, a cellar opens only when someone will stand in it (§4) | one condition |
+| `world::Departed` (`world/fixtures/graveyard.rs:53`) gains `score: Option<u32>`, given from the record's `score` (#3238) by `GraveyardStore::departed`; out of the hash as the rest of the graveyard is | 1 field |
 | `GraveyardStore::departed` (`graveyard.rs:391`) gives every departed, not only `losses`. The core already sorts them by the row's outcome. The Graveyard screen keeps `losses` | one line |
 
 **Determinism and I/O**: unchanged from the mausoleum and the crypts. The app reads
@@ -250,7 +265,9 @@ behaviour, and the winners are given through `World::set_graveyard`, as
 - a loss, one of the dead, or an unknown row never stands there, and a winner never stands in Līctūn's mausoleum;
 - the way down shut at exactly 21 winners and open at 22, the same for each cellar, and roofed when open;
 - the 22nd winner in cellar 1, reached by `travel`;
-- past the fifth cellar the oldest are not shown (never the first), and its way down never opens;
+- past the fifth cellar the lowest scores are not shown, never the first, and its way down never opens;
+- past the fifth cellar a winner with no score goes before any scored one, and of equal scores the oldest goes first;
+- past the fifth cellar those kept still stand most recent first;
 - the hash under any graveyard;
 - a save.
 
@@ -279,6 +296,7 @@ The snapshot `ceaptun_start` changes (21 `▫`).
   (it never opens while the chain has one level), and the tests above for the square and the
   load checks.
 - **W2, the five cellars**: the level files, their words in en and fi, and the overflow tests.
+  It needs the score (#3238) merged first, for the rule past 171.
 
 ## 7. The owner's answers
 
@@ -291,3 +309,4 @@ All answered on this PR (2026-12-07); none is left open:
 | What does that pin? | "the first winnder is special." | Only the first winner ever. The other 20 pedestals hold the newest, and older ones go down into the cellars. Past 171, only the oldest are lost, never the first (§4) |
 | How many pedestals on the square? | "21 is fine" | 21: the head pedestal and 20 more (§3) |
 | Bare pedestals on a fresh install? | "sure, pedestals are fine" | 21 bare pedestals until the first win |
+| Who is lost when all 171 are full? (later, 2026-12-07) | "for the winner statues: highest scores survice, and the first winner -- in case space runs out" | The lowest scores, never the first; no score lowest, ties the oldest first. Placement unchanged. This replaces "Past 171, only the oldest are lost" in the row "What does that pin?" (§4) |
