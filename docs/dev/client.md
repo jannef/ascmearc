@@ -568,10 +568,14 @@ host").
   (blended into the 8-bit output instead, it was 1 in 255 off at its antialiased edges).
   Without bloom or frosts, everything goes straight into the output in the one pass, as before
   (no screen is made: this path is the one reduced effects take, to the byte). No
-  tonemapping and no depth buffer. The scene's pass has four samples a pixel
-  (`pipelines::SAMPLES`): the shaders still run once a
-  pixel, but a quad off the pixel grid (a lightning bolt's turned segments, a rain drop sheared along its fall) gets
-  its edge pixels in part, and without it the bolt's segments showed gaps where they meet.
+  tonemapping and no depth buffer. The scene's pass has the samples a pixel the frame's
+  `Multisampling` asks (four by default; the setting, `docs/dev/settings.md` "Multisampling"),
+  the most the adapter offers that is no more (`Renderer::info`, `Gpu::multisampling`); a change
+  builds the scene's pipelines again (`Pipelines::resample`, their layouts and shaders kept) and
+  its target at the next draw, and with one sample the pass draws straight into its target: the
+  shaders still run once a pixel, but a quad off the pixel grid (a lightning bolt's turned
+  segments, a rain drop sheared along its fall) gets its edge pixels in part, and without it the
+  bolt's segments showed gaps where they meet.
 - **Particles** (`renderer/particles.rs`, `particles.wgsl`). The kinds and the emitters are
   two read-only storage buffers, the mask an `Rg8Uint` texture; there is **no vertex buffer
   and no instance buffer**. A particle is an instance of one quad (a strip of four vertices):
@@ -598,7 +602,8 @@ host").
   client's first graphics quality. A frame with `measure_fill` starts it (`Renderer::take`), and
   a host steps it once a tick, drawn or not (`Renderer::fill_measured`, handed to
   `Pump::fill_measured`); it answers within 3 s, never holding a frame back. It draws the real
-  particle pipeline offscreen at 1280 by 720 in the scene's format at four samples a pixel,
+  particle pipeline offscreen at 1280 by 720 in the scene's format at the scene's samples a pixel
+  (started again when they change),
   batches of `k` layers each covering the target once, timed by the clock as the CPU sees the GPU
   finish each (the queue's `on_submitted_work_done`: on the desktop a thread of the probe's
   polls the device every 250 µs without waiting in it, since a waiting poll holds the lock a

@@ -47,8 +47,9 @@ pub enum InputEvent {
     /// and again whenever it made them anew (a lost device).
     Gpu(GpuInfo),
     /// The answer to [`Frame::measure_fill`](super::Frame::measure_fill): nanoseconds the GPU
-    /// takes to blend one pixel of particle as the renderer draws particles (four samples a
-    /// pixel, the scene's format), measured by [`FILL_PROBE`]; `None` when it could not be
+    /// takes to blend one pixel of particle as the renderer draws particles (the scene's
+    /// samples a pixel, [`Frame::multisampling`](super::Frame::multisampling), and its format),
+    /// measured by [`FILL_PROBE`]; `None` when it could not be
     /// measured (no GPU timer, an error, or no answer in time).
     FillMeasured(Option<f32>),
     /// The exposure (eye adaptation, with [`Post::bloom`](super::Post::bloom)) started
@@ -69,6 +70,10 @@ pub struct GpuInfo {
     /// The adapter's name (empty where it is hidden, as in a browser).
     pub name: String,
     pub kind: GpuKind,
+    /// The multisampling the renderer can draw the scene with on this adapter, fewest samples
+    /// first, [`Multisampling::Off`](super::Multisampling) always among them: what a client
+    /// offers. Empty when nobody asked the adapter (a host's own device).
+    pub multisampling: Vec<super::Multisampling>,
 }
 
 /// What sort of adapter it is. A browser says [`GpuKind::Other`] (or [`GpuKind::Cpu`] for a

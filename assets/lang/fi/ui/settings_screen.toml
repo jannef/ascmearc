@@ -305,6 +305,22 @@ text = "Dynaaminen"
 of = "ac6a61"
 text = "Perus: valo ruuduittain, pehmennettynä. Dynaaminen: valot pikseleittäin."
 
+[multisampling]
+of = "50a3ab"
+text = "Moninäytteistys"
+
+[multisampling_2x]
+of = "b507b0"
+text = "2×"
+
+[multisampling_4x]
+of = "76f85c"
+text = "4×"
+
+[multisampling_help]
+of = "a5be02"
+text = "Pehmentää vinot reunat; vähempi säästää näytönohjainta."
+
 [off]
 of = "b07ab6"
 text = "Pois"
