@@ -276,7 +276,9 @@ impl<T> LevelGrid<T> {
 
     /// The loaded chunks of a chunked grid, in world-coordinate order; none on a dense one.
     pub fn loaded(&self) -> impl Iterator<Item = Chunk> + '_ {
-        self.chunks.iter().flat_map(|chunks| chunks.iter().map(|(c, _)| c))
+        self.chunks
+            .iter()
+            .flat_map(|chunks| chunks.iter().map(|(c, _)| c))
     }
 
     /// Chunk `c`'s cells, row-major, if it is loaded; `None` on a dense grid.
