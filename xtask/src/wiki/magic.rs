@@ -419,7 +419,6 @@ fn talents_beside(content: &Content, a: &AffixDef) -> &'static [&'static str] {
         (E::ToHit, _) => &["weapon_focus"],
         (E::Damage, _) => &["brawn"],
         (E::Threat, _) => &["improved_critical"],
-        (E::Crit, _) => &["brutal_critical"],
         (E::Range, _) => &["far_shot"],
         (E::Resistance, _) => &["elemental_ward"],
         (E::Protection, _) => &["bulwark"],

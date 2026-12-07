@@ -1662,13 +1662,6 @@ impl Actor {
         profile.riders.extend(self.effects.blows(content));
         profile.bonus += talents.offence.melee_damage;
         profile.penetration += talents.offence.penetration_for(&profile.kinds);
-        // Brutal critical: a two-handed weapon's criticals hit harder.
-        if talents.offence.two_handed_crit > 0
-            && weapon.is_some_and(|s| content.object(s.object).two_handed)
-        {
-            profile.crit = (profile.crit.saturating_add(talents.offence.two_handed_crit))
-                .min(*crate::combat::CRITS.end());
-        }
         self.stanced(content, profile)
     }
 

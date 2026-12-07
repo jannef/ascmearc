@@ -90,9 +90,6 @@ pub enum OffenceEffect {
         role: Option<Role>,
         value: i32,
     },
-    /// A confirmed critical's multiplier with a two-handed weapon, this much more (never past
-    /// ×5; Brutal critical).
-    TwoHandedCrit { value: u8 },
     /// Its blows with no weapon in hand (and its kicks) roll at least one die of this many sides:
     /// a floor under the Unarmed `die` curve (Clawed; `Actor::fist_sides`); the biggest counts.
     UnarmedDie { sides: u8 },
@@ -210,7 +207,7 @@ impl WayAttacks {
 impl OffenceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`OffenceEffect`]).
-    pub const KINDS: [&'static str; 32] = [
+    pub const KINDS: [&'static str; 31] = [
         "ability_value",
         "attack_price_percent",
         "best_skill_threat",
@@ -234,7 +231,6 @@ impl OffenceEffect {
         "sworn_foes",
         "threat",
         "throw_range",
-        "two_handed_crit",
         "two_handed_price",
         "unarmed_die",
         "unarmed_on_hit",
@@ -312,8 +308,6 @@ pub struct OffenceMods {
     /// Percent more marks its attacks earn in a role's weapon skills, by role (`None`: every
     /// weapon skill and style).
     pub weapon_marks: Vec<(Option<Role>, i32)>,
-    /// Added to a confirmed critical's multiplier with a two-handed weapon.
-    pub two_handed_crit: u8,
     /// The sides of the one die its blows with nothing in hand and its kicks roll, if any.
     pub unarmed_die: Option<u8>,
     /// What its blows with nothing in hand may cause besides their damage, one entry each.
@@ -454,9 +448,6 @@ impl OffenceMods {
                 }
             }
             OffenceEffect::WeaponMarks { role, value } => self.weapon_marks.push((role, value)),
-            OffenceEffect::TwoHandedCrit { value } => {
-                self.two_handed_crit = self.two_handed_crit.saturating_add(value);
-            }
             OffenceEffect::UnarmedDie { sides } => {
                 self.unarmed_die = Some(self.unarmed_die.map_or(sides, |s| s.max(sides)));
             }

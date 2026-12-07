@@ -472,7 +472,7 @@ purse table's `feature` row, `docs/dev/wealth.md`: the altar's two `any` loot bo
 `stars::grant`, which passes its ids to `Talents::regrant` beside the race's and the sign's
 (the flaws, being granted, are dropped and put back there) and `Talents::take`s the rest.
 `World::lose_level` takes the experience to `threshold_for(level - 1)`, the level's
-`level_hp` (up to `hp_level`), the talents' `hp_at`/`mana_at` growth, Hardened's, and
+`level_hp` (up to `hp_level`), the talents' `hp_at`/`mana_at` growth, and
 `level_mana` (up to `mana_level`) off the bases (hit points never below 1), drops `Due`s of
 that level and above, and raises `Progress::peak` (saved, left out at 0): `level_up` gives a
 level up to `peak` its hit points and mana again but no `Due`, no stat checks, and no class

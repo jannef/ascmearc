@@ -55,8 +55,8 @@ fn rage_holds_the_stance_and_nothing_else_gives_it() {
 }
 
 #[test]
-fn only_a_berserkers_own_rage_brings_the_frenzy() {
-    // A warrior granted rage (the dev grant: Raging with it) is not a berserker.
+fn only_ones_own_rage_brings_the_frenzy() {
+    // A warrior granted rage (the dev grant: Raging with it) holds no Rage.
     let mut w = world("warrior");
     run(&mut w, "stance:defensive resource:rage");
     assert!(raging(&w));
