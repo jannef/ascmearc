@@ -100,3 +100,56 @@ fn checksum(table: &[u8]) -> u32 {
         sum.wrapping_add(u32::from_be_bytes(word))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every character the whole font maps, from all of its `cmap` subtables.
+    fn mapped(font: &[u8]) -> Vec<char> {
+        let cmap = char_map(font).unwrap();
+        let mut chars: Vec<char> = (0..cmap.encoding_records().len() as u16)
+            .filter_map(|i| cmap.subtable(i).ok())
+            .flat_map(|table| table.iter().map(|(c, _)| c))
+            .filter_map(char::from_u32)
+            .collect();
+        chars.sort_unstable();
+        chars.dedup();
+        chars
+    }
+
+    /// The rewritten file maps every character it was made for to the same glyph as the
+    /// original, for read-fonts and for fontdue alike, and maps nothing else (characters above
+    /// U+FFFF included: the map is format 12).
+    #[test]
+    fn the_new_map_gives_each_character_its_glyph() {
+        let font = ascmearc_assets::FULL_FONT;
+        let all = mapped(font);
+        assert!(all.iter().any(|&c| u32::from(c) > 0xFFFF));
+        let chars: Vec<char> = all.iter().copied().step_by(2).collect();
+        let out = mapping_only(font, &chars).unwrap();
+        let (before, after) = (char_map(font).unwrap(), char_map(&out).unwrap());
+        let loaded = fontdue::Font::from_bytes(out.as_slice(), Default::default()).unwrap();
+        for (i, &c) in all.iter().enumerate() {
+            let wanted = (i % 2 == 0).then(|| glyph(&before, c)).flatten();
+            assert_eq!(glyph(&after, c), wanted, "{c:?}");
+            assert_eq!(loaded.lookup_glyph_index(c), wanted.unwrap_or(0), "{c:?}");
+        }
+    }
+
+    /// The table directory points at the new map: one subtable, at a 4-byte boundary, with its
+    /// length and checksum, and the file stays padded to 4 bytes.
+    #[test]
+    fn the_directory_points_at_the_new_map() {
+        let font = ascmearc_assets::FULL_FONT;
+        let out = mapping_only(font, &['@', 'a']).unwrap();
+        let at = cmap_record(&out).unwrap();
+        let word = |i: usize| u32::from_be_bytes(out[i..i + 4].try_into().unwrap());
+        let (sum, offset, length) = (word(at + 4), word(at + 8) as usize, word(at + 12) as usize);
+        assert_eq!((offset % 4, out.len() % 4), (0, 0));
+        assert!(offset >= font.len());
+        let table = &out[offset..offset + length];
+        assert_eq!(checksum(table), sum);
+        assert_eq!(char_map(&out).unwrap().encoding_records().len(), 1);
+    }
+}
