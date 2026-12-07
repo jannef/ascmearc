@@ -129,7 +129,7 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
     let def = content.creature(creature);
     let actor = Actor {
         id,
-        key: format!("test/{}", id.0),
+        key: format!("test/{}", id.0).into(),
         creature,
         pos: at,
         patrol: None,
@@ -149,7 +149,7 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
         effects: Default::default(),
         hp_base: hp,
         hp,
-        level: world.state.current_level.clone(),
+        level: world.state.current_level.as_str().into(),
         ..template
     };
     world.state.actors.insert(id, actor);

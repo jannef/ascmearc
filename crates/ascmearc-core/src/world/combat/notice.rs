@@ -39,7 +39,7 @@ use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::allies::beast_friend;
 use crate::world::creatures::parley;
-use crate::world::{Actor, ActorId, ActorKind, World, WorldState};
+use crate::world::{Actor, ActorId, ActorKey, ActorKind, World, WorldState};
 
 /// The noticing rules, if anyone hides from anyone.
 pub(in crate::world) fn rules(content: &Content) -> Option<NoticeRules> {
@@ -98,7 +98,7 @@ pub(in crate::world) fn looks_at(
     };
     let turn = state.turn;
     if me.noticed.contains_key(&them.key) {
-        let key = them.key.clone();
+        let key = them.key;
         if let Some(me) = state.actors.get_mut(&id) {
             me.noticed.insert(key, turn);
         }
@@ -107,7 +107,7 @@ pub(in crate::world) fn looks_at(
     if !hostile(state, content, me, them) {
         return Look::Seen;
     }
-    let key = them.key.clone();
+    let key = them.key;
     if !notices(state, content, lights, &rules, (id, eye), other, p) {
         return Look::Missed;
     }
@@ -174,7 +174,7 @@ pub(in crate::world) fn passive(
         sight::light_but(state, content, lights, p, eye, true, Some(other))
     };
     let brightness = i32::from(eye.perceive(cell).brightness());
-    let busy = busy(state, content, rules, me, Some(&them.key));
+    let busy = busy(state, content, rules, me, Some(them.key));
     them.effective_stats(content).modifier(Stat::Dexterity)
         + them.hiding(content)
         + rules.distance(me.pos.chebyshev(p), beacon.is_some())
@@ -196,11 +196,11 @@ pub(in crate::world) fn busy(
     content: &Content,
     rules: &NoticeRules,
     me: &Actor,
-    but: Option<&str>,
+    but: Option<ActorKey>,
 ) -> bool {
     let near = state.in_focus(&me.level);
     (me.noticed.iter()).any(|(key, &seen)| {
-        Some(key.as_str()) != but
+        Some(*key) != but
             && state.turn.saturating_sub(seen) <= rules.busy_turns
             && (state.actors.of(&near))
                 .find(|a| a.key == *key)
@@ -219,10 +219,10 @@ pub(in crate::world) fn forget(state: &mut WorldState, content: &Content, id: Ac
     };
     let turn = state.turn;
     let near = state.in_focus(&me.level);
-    let here = |key: &str| state.actors.of(&near).any(|a| a.key == key);
-    let gone: Vec<String> = (me.noticed.iter())
+    let here = |key: &ActorKey| state.actors.of(&near).any(|a| a.key == *key);
+    let gone: Vec<ActorKey> = (me.noticed.iter())
         .filter(|&(key, &seen)| turn.saturating_sub(seen) > rules.memory_turns || !here(key))
-        .map(|(key, _)| key.clone())
+        .map(|(key, _)| *key)
         .collect();
     if let Some(me) = state.actors.get_mut(&id) {
         for key in gone {
@@ -243,7 +243,7 @@ impl World {
             return false;
         };
         let player = self.state.player;
-        let before: Vec<String> = self.state.player().noticed.keys().cloned().collect();
+        let before: Vec<ActorKey> = self.state.player().noticed.keys().copied().collect();
         forget(&mut self.state, &self.content, player);
         let (turn, eye) = (self.state.turn, self.state.eyes(&self.content));
         if self.player_missed.0 != turn {
@@ -259,7 +259,7 @@ impl World {
             let Some(them) = state.actors.get(&other) else {
                 continue;
             };
-            let (key, p) = (them.key.clone(), them.pos);
+            let (key, p) = (them.key, them.pos);
             // One not hostile is noticed with no check: should it turn on them, it is in view.
             let foe = hostile(state, content, state.player(), them);
             if foe && !state.player().noticed.contains_key(&key) {
@@ -309,7 +309,7 @@ impl World {
         let Some(them) = self.state.actors.get(&attacker) else {
             return;
         };
-        let (key, level, at) = (them.key.clone(), them.level.clone(), them.pos);
+        let (key, level, at) = (them.key, them.level, them.pos);
         let turn = self.state.turn;
         let (state, content) = (&self.state, &self.content);
         let near = state.in_focus(&level);
@@ -324,7 +324,7 @@ impl World {
             if (id == target || self.sight_reaches(id, attacker))
                 && let Some(me) = self.state.actors.get_mut(&id)
             {
-                me.noticed.insert(key.clone(), turn);
+                me.noticed.insert(key, turn);
             }
         }
     }
@@ -348,7 +348,7 @@ impl World {
         if other == player || !hostile(state, content, state.player(), them) {
             return;
         }
-        let (key, turn) = (them.key.clone(), state.turn);
+        let (key, turn) = (them.key, state.turn);
         let fresh = self.player_mut().noticed.insert(key, turn).is_none();
         if fresh && target == player {
             self.struck_unnoticed.push(attacker);

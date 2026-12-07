@@ -35,6 +35,7 @@
 //! fast creature comes at its own speed. No draws at all, so replays stay deterministic.
 
 use crate::content::{ActionKind, Budge, CreatureId, LevelKind, StairsDir, Stance};
+use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::world::combat::fight;
@@ -104,7 +105,7 @@ impl World {
                     post: None,
                     ..a.mind
                 };
-                a.home.get_or_insert_with(|| from.to_string());
+                a.home.get_or_insert_with(|| Ident::new(from));
             }
             if self.perception.shows(id) {
                 seen.push(id);

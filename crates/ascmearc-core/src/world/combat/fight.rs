@@ -1415,8 +1415,8 @@ impl World {
         }
         // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
         // its death throes are its body's.
-        let Some((at, creature, body, level)) = (self.state.actors.get(&id))
-            .map(|a| (a.pos, a.true_type(), a.creature, a.level.clone()))
+        let Some((at, creature, body, level)) =
+            (self.state.actors.get(&id)).map(|a| (a.pos, a.true_type(), a.creature, a.level))
         else {
             return;
         };
@@ -1459,9 +1459,9 @@ impl World {
                 let (percent, counts) = self.offspring_share(id, percent);
                 self.earn_kill_at(creature, percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
-                let home = self.actor_or_fallen(id).and_then(|a| a.home.clone());
+                let home = self.actor_or_fallen(id).and_then(|a| a.home);
                 // Else in the place of the cell it died on (`LevelState::record_at`).
-                let level = home.unwrap_or_else(|| self.place_at(at).to_owned());
+                let level = home.map_or_else(|| self.place_at(at).to_owned(), String::from);
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).
@@ -1545,7 +1545,7 @@ impl World {
             self.lay_statue(&actor, &mut dropped);
         }
         if !dropped.is_empty()
-            && let Some(level) = self.state.levels.get_mut(&actor.level)
+            && let Some(level) = self.state.levels.get_mut(actor.level.as_str())
         {
             let mut pile = level.objects_at(actor.pos).to_vec();
             object::add_to_pile(&mut pile, &dropped, &self.content);

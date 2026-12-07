@@ -59,7 +59,7 @@ impl World {
             return;
         };
         let difficulty = crate::world::classes::war_cry::threat(me, &content, rules.difficulty);
-        let (pos, level) = (me.pos, me.level.clone());
+        let (pos, level) = (me.pos, me.level);
         // Said after the blow's own lines, as a kill's news is.
         let outer = self.held.replace(Vec::new());
         if wielder == self.state.player {

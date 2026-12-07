@@ -306,7 +306,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let talk = if a.noticed.is_empty() {
                 talk
             } else {
-                let seen: Vec<String> = (a.noticed.iter())
+                let seen: Vec<String> = (crate::world::noticed_by_text(&a.noticed).iter())
                     .map(|(key, turn)| format!("{key} turn {turn}"))
                     .collect();
                 format!("{talk}; noticed {}", seen.join(", "))

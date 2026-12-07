@@ -101,7 +101,7 @@ impl World {
     /// Chebyshev distance, then actor id.
     pub(super) fn nearest_hostile(&mut self, caster: ActorId) -> Option<ActorId> {
         let me = self.state.actors.get(&caster)?;
-        let (level, here) = (me.level.clone(), me.pos);
+        let (level, here) = (me.level, me.pos);
         let player = self.state.player;
         let ids = self.state.in_focus(&level);
         let mut near: Vec<(i32, ActorId)> = (self.state.actors.of(&ids))

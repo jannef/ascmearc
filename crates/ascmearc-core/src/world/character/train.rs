@@ -55,7 +55,7 @@ impl World {
     /// (`World::train_school`).
     pub(in crate::world) fn mark_uses(&mut self, used: Use, only: Option<SkillId>) {
         let content = self.content.clone();
-        let (level, at) = (self.state.player().level.clone(), self.state.player().pos);
+        let (level, at) = (self.state.player().level, self.state.player().pos);
         let school =
             |id: SkillId| (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
         let trained: Vec<_> = (self.state.player().skills.iter())

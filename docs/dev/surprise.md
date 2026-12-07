@@ -55,8 +55,9 @@ Keep it current with the code, as CLAUDE.md says.
   sufferer pays it; Staggered's extra eased by Balance's `steady_ease`, every other status's as
   its data says.
 - `world/combat/notice.rs`, noticing (#2656; the design `docs/design/stealth.md` §4): the
-  check every actor makes for every other, per pair. `Actor::noticed` (`BTreeMap<String, u64>`:
-  the keys of the actors it noticed, the turn it last saw each; saved, left out while empty) and
+  check every actor makes for every other, per pair. `Actor::noticed` (`Noticed`, a `BTreeMap<ActorKey, u64>`:
+  the keys of the actors it noticed, the turn it last saw each; saved in the keys' texts' order,
+  left out while empty) and
   `Actor::waited` (its last action a wait: set by `World::apply` for the player, `Spent::Search`
   and `Spent::Rest` still, any other action that took time not; by `ai.rs::creature_turn` for a
   creature, `Plan::Wait`). `rules` (`[notice]`), `hostile` (faction stance, Beast friend, Parley:

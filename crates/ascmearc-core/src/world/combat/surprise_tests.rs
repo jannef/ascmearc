@@ -102,7 +102,7 @@ fn the_player_is_unaware_of_what_they_have_not_noticed() {
     for id in [goblin(&w, 2), far] {
         lull(&mut w, id);
     }
-    let key = w.state.actors[&far].key.clone();
+    let key = w.state.actors[&far].key;
     assert!(w.unaware(player, far), "behind the wall, never seen");
     assert!(
         !w.unaware(player, goblin(&w, 2)),
@@ -313,7 +313,7 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     };
     assert!(shoot(&mut w), "the first shot out of the dark");
     let turn = w.state.turn;
-    let key = w.state.actors[&archer].key.clone();
+    let key = w.state.actors[&archer].key;
     assert_eq!(
         w.state.player().noticed.get(&key),
         Some(&turn),
