@@ -616,7 +616,7 @@ impl World {
         };
         let died = self.state.time;
         let content = self.content.clone();
-        let Some(level) = self.state.levels.get_mut(&actor.level) else {
+        let Some(level) = self.state.levels.get_mut(actor.level.as_str()) else {
             return;
         };
         let mut pile = level.objects_at(actor.pos).to_vec();

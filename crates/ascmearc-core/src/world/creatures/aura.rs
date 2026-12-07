@@ -65,7 +65,7 @@ impl World {
         if me.ally.is_some() || me.effects.get(aura.cooldown).is_some() {
             return;
         }
-        let (pos, level) = (me.pos, me.level.clone());
+        let (pos, level) = (me.pos, me.level);
         let reach2 = radius2(aura.radius);
         let ids = self.state.in_focus(&level);
         let near: Vec<ActorId> = (self.state.actors.of(&ids))
@@ -126,7 +126,7 @@ impl World {
             return;
         }
         if let Some((stat, difficulty)) = aura.check {
-            let (mine, theirs) = (me.key.clone(), them.key.clone());
+            let (mine, theirs) = (me.key, them.key);
             let modifier = (them.check_modifier(&content, stat))
                 .saturating_add(self.resisting(target, Some(id)));
             let mut rng = draw!(self, "aura/resist/{theirs}/{mine}");

@@ -531,7 +531,11 @@ index, `ids` maps a place back to its id, and a removal swaps the last actor int
 leaves only the id's 4-byte `index` entry behind. `get`, `get_mut`, and `contains_key` are two
 indexes; every walk (`values`, `keys`, `iter`, `values_mut`, `retain`, the save, the hash) goes
 through `index`, in id order, and the save is a map by id, the bytes a `BTreeMap` of them wrote.
-`index` is derived, built on load. Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
+`index` is derived, built on load. An actor keeps no text of its own (#3271): its `level`, `npc`, and
+`home` are interned ids (`ident.rs`'s `Ident`: one pointer to the text's one copy, ordered,
+printed, and saved as the text), and its `key` is `ActorKey` (`world/turn/actor_key.rs`): the
+player's, or the parts of a made key (level, cell, second, counter), printed and saved as the
+key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and
 `values_mut` must not change `level`, `pos`, `ally`, or `npc` (a debug assertion after every

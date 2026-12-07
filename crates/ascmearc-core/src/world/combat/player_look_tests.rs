@@ -325,7 +325,7 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     let at = w.state.actors[&k].pos;
     assert!(compute(&mut w).in_sight(at), "the cat sees its cell");
     assert!(!compute(&mut w).shows(k), "but has not noticed it");
-    let (key, turn) = (w.state.actors[&k].key.clone(), w.state.turn);
+    let (key, turn) = (w.state.actors[&k].key, w.state.turn);
     w.state
         .actors
         .get_mut(&cat)

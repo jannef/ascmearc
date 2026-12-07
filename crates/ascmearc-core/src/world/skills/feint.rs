@@ -62,7 +62,7 @@ impl World {
         let bonus =
             me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
         let difficulty = rules.difficulty + them.check_modifier(&content, Stat::Willpower);
-        let (mine, theirs) = (me.key.clone(), them.key.clone());
+        let (mine, theirs) = (me.key, them.key);
         let made = check::check(
             &mut draw!(self, "feint/{}/{}", mine, theirs),
             bonus,

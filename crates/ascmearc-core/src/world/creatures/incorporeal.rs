@@ -55,7 +55,7 @@ impl World {
     /// Whether actor `id` stands inside solid terrain (an incorporeal creature in a wall).
     pub(crate) fn in_wall(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| {
-            (self.state.levels.get(&a.level)).is_some_and(|level| {
+            (self.state.levels.get(a.level.as_str())).is_some_and(|level| {
                 (level.terrain.get(a.pos)).is_some_and(|t| !self.content.terrain(*t).walkable)
             })
         })

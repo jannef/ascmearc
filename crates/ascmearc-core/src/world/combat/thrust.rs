@@ -53,7 +53,7 @@ impl World {
         if self.state.death.is_some() || from.chebyshev(to) != 1 {
             return;
         }
-        let Some(level) = self.state.actors.get(&attacker).map(|a| a.level.clone()) else {
+        let Some(level) = self.state.actors.get(&attacker).map(|a| a.level) else {
             return;
         };
         let behind = Pos::new(2 * to.x - from.x, 2 * to.y - from.y);
