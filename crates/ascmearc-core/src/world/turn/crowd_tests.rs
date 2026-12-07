@@ -72,6 +72,14 @@ fn the_rest_watch_reads_none_of_the_actors_in_stored_chunks() {
 }
 
 #[test]
+fn how_long_no_one_can_come_near_a_rest_reads_none_of_the_actors_in_stored_chunks() {
+    // Frozen out of focus, they cannot come; the rat in focus is the one that can.
+    let (w, _) = crowded(Pos::new(200, 200));
+    assert!(w.out_of_view_for() < crate::time::Duration::seconds(u64::MAX));
+    assert_eq!(probe::touched(), 0);
+}
+
+#[test]
 fn the_player_companion_is_found_among_the_allies_alone() {
     let (mut w, rat) = crowded(Pos::new(61, 60));
     let companion = AllySource::Companion(CompanionData {

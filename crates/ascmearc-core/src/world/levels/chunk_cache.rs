@@ -78,6 +78,12 @@ impl ChunkCache {
         }
     }
 
+    /// Whether the base of evicted chunk `c` of level `id` is kept: if not, loading it back
+    /// generates it again, so the worker makes it ahead (`surface.rs`, `World::ask_ahead`).
+    pub(in crate::world) fn keeps_evicted(&self, (id, c): (&str, Chunk)) -> bool {
+        (self.evicted.iter()).any(|(key, _)| key.0 == id && key.1 == c)
+    }
+
     /// The base of evicted chunk `c` of level `id`, taken out, if it is kept.
     pub(in crate::world) fn take_evicted(&mut self, (id, c): (&str, Chunk)) -> Option<Base> {
         let at = (self.evicted.iter()).position(|(key, _)| key.0 == id && key.1 == c)?;

@@ -13,7 +13,8 @@
 //! made: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
 //! squares' terrain ahead, and those a move of the anchor would queue next, so the action that
-//! commits a square only draws its contents (`worker.rs`, [`World::ask_ahead`]). A
+//! commits a square only draws its contents (`worker.rs`, [`World::ask_ahead`]); and the bases
+//! of the stored squares that move would load back, when the cache no longer keeps them. A
 //! land square ([`Content::surface_square`]) is made at 120 × 120 by the square
 //! generator ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the
 //! run as it stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from
@@ -114,8 +115,10 @@ impl World {
 
     /// Asks the worker (`worker.rs`) for the terrain of the squares the next actions on
     /// world-sized level `id` commit, the player in chunk `p`: the queue, first first, then
-    /// those a move of the anchor to `p` would queue (the player is 21 actions from that move at
-    /// the least). Asked again only when the anchor, `p`, or the chunks made change.
+    /// those a move of the anchor to `p` would make or load back (the player is 21 actions from
+    /// that move at the least): the unmade ones, and the stored ones whose base the cache no
+    /// longer keeps (`evict.rs`), in world-coordinate order. Asked again only when the anchor,
+    /// `p`, or the chunks made change (the cache changes only as the anchor moves).
     pub(in crate::world) fn ask_ahead(&mut self, id: &str, p: Chunk) {
         let Some(level) = self.state.levels.get(id) else {
             return;
@@ -129,7 +132,15 @@ impl World {
         let mut wanted = self.unmade_squares(id, false);
         if p != a {
             let near = |c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
-            wanted.extend(self.unmade_in(id, p, |c| !near(c)));
+            let cache = &self.chunk_cache;
+            wanted.extend(self.squares_in(id, p, |c, made| {
+                !near(c)
+                    && match made {
+                        Residency::Unmade => true,
+                        Residency::Stored => !cache.keeps_evicted((id, c)),
+                        Residency::Loaded => false,
+                    }
+            }));
         }
         let (campaign, seed) = (&self.state.campaign, self.state.seed);
         let keys = (wanted.into_iter())
@@ -152,15 +163,25 @@ impl World {
     /// The unmade land squares of world-sized level `id` in the 5 × 5 around chunk `a` that
     /// `keep` keeps, in world-coordinate order.
     fn unmade_in(&self, id: &str, a: Chunk, keep: impl Fn(Chunk) -> bool) -> Vec<Chunk> {
+        self.squares_in(id, a, |c, made| made == Residency::Unmade && keep(c))
+    }
+
+    /// The land squares of world-sized level `id` in the 5 × 5 around chunk `a` that `keep`
+    /// keeps, given where each is, in world-coordinate order.
+    fn squares_in(
+        &self,
+        id: &str,
+        a: Chunk,
+        keep: impl Fn(Chunk, Residency) -> bool,
+    ) -> Vec<Chunk> {
         let Some(level) = self.state.levels.get(id) else {
             return Vec::new();
         };
         let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
         (a.y - RING..=a.y + RING)
             .flat_map(|y| (a.x - RING..=a.x + RING).map(move |x| Chunk::new(x, y)))
-            .filter(|&c| keep(c))
             .filter(|c| (0..wide).contains(&c.x) && (0..high).contains(&c.y))
-            .filter(|&c| level.residency(c) == Residency::Unmade)
+            .filter(|&c| keep(c, level.residency(c)))
             .filter(|&c| {
                 (self.content)
                     .surface_square(&self.state.campaign, c)

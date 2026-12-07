@@ -43,6 +43,21 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### The surface's arrival: its 9 squares made in parallel (#3209), 2026-12-07
+
+- **Context:** the `arrive` row (an arrival on the surface, its 9 focus squares made at once,
+  150 ms native) was feared to need the 9 squares made in parallel, at about 10 ms of terrain
+  and 2.5 ms of contents and stamping each.
+- **Measured first, not built:** the walk's start (the whole `World::new`, 9 squares made, the
+  worker making the ring meanwhile) took 119.7 to 122.5 ms on average and 133 ms at the worst
+  (the gate, `bench-turns arrive`, 5 runs of 5 arrivals) on Linux, release: under its 150 ms
+  with one thread for the squares. A pool would add threads, their order of finishing, and a
+  wait per arrival for nothing the budget asks.
+- **Left:** the web makes the 9 in its one thread (about 1.7 × native, design §8.3); and
+  `walk-long`'s rest is 8 to 11 % over `walk`'s with no reader of the whole run left, spread
+  over the turn: the design's remedy, if O13's budget calls for it, is §7.1's fallback (a stored
+  chunk's ordinary creatures out of the actor map).
+
 ### The surface's night's rest: forms of the ice's water scan (#3203), 2026-12-07
 
 - **Context:** the `walk` row's dusk-to-dawn rest took about 1,000 ms against its 500 ms budget.

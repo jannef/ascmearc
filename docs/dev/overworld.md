@@ -431,7 +431,12 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
   (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`): only
   a chunk with a tick due is asked its weather, its ice read from that chunk's columns of the ice
   map and its water from the chunk's own row-major cells (`LevelGrid::chunk`), and a cell whose
-  ice keeps its look is not written again (#3203);
+  ice keeps its look is not written again (#3203); a stored chunk, whose cells and ice are out of
+  the level, has its record's clock moved alone, no weather asked, and as every chunk's clock
+  is brought to the same tick, and a chunk made or loaded since starts at its own, the records
+  are read again only when the clock reaches the next tick (`World::update_ice`: on 2,000 stored
+  chunks the weather asked at each tick and the records read each turn took the `walk-long`
+  row's rest from about 480 to 850 ms, #3209);
   a kill counts for kill quests in the place of the cell it died on (`fight.rs`);
 - **arriving in a place**: on a level, the arrival cell's place is reached by reach quests and
   says its arrival line (`travel.rs`); on a chunked level a step into a chunk of another place
@@ -513,9 +518,12 @@ a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Ac
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
 ally's master, a summoner, a holder, a grudge, a named person once a run) and the state's load
-checks, each said in a comment; none runs every turn. `world/turn/crowd_tests.rs` checks it: on the
+checks, each said in a comment; none runs every turn. How long no creature can come near a rest
+(`World::out_of_view_for`, `schedule.rs`, read by every stretch of a rest or a wait) reads those
+in focus, the others being frozen (#3209: it read every actor of the run, 10,000 on the
+`walk-long` row). `world/turn/crowd_tests.rs` checks it: on the
 fixture with 10,000 actors in stored chunks (`test_support::stored_crowd`), a blow, a creature's
-step, and the rest's watch read none of them, as the actor map's probe sees (`actors.rs`, `probe`:
+step, the rest's watch, and how long a rest goes unwatched read none of them, as the actor map's probe sees (`actors.rs`, `probe`:
 `cfg(test)` only, the ids a reader is handed).
 
 Tests of the continuous world build on `test_support::chunked_world` (a chunk for each square
@@ -627,7 +635,8 @@ in the level (a rising due on a stored chunk waits until it is loaded back,
 (`world/levels/chunk_cache.rs`, `World`'s, not state) keeps the base of each chunk loaded (storing
 reads it) and of the 32 most recently evicted (8 on the web), the least recently in the 5 × 5
 first out, so a chunk that comes back soon is loaded without generating; a base not kept (after a
-load, or past the cache) is generated again. A chunk stored and loaded back is the chunk it was
+load, or past the cache) is made ahead by the worker as the player heads its way (below), else
+generated again in the action. A chunk stored and loaded back is the chunk it was
 (the property test in `world/turn/stored_tests.rs`), so a run with the cache and one without hash
 the same, and leaving and coming back restores every chunk exactly (`evict_tests.rs`).
 
@@ -635,12 +644,15 @@ the same, and leaving and coming back restores every chunk exactly (`evict_tests
 of the `World`'s own (not state: never saved or hashed, a fresh one for a world cloned or loaded,
 started on the first square asked for) makes the squares' **terrain** ahead of the action that
 commits them: after each action on a world-sized level, the queue's, first first, then those a
-move of the anchor to the player's chunk would queue (the player is 21 actions at the least from
-that move), asked again only when the anchor, the player's chunk, or the chunks made change
-(`World::ask_ahead`); on an arrival and the walk's start, the ring's before focus is made, so it
+move of the anchor to the player's chunk would queue, and the **bases** of the stored ones it
+would load back that the cache no longer keeps (a long run coming back to squares it left: five
+bases made in the action took the `walk-long` row's worst turn to 52 ms), all in world-coordinate
+order (the player is 21 actions at the least from that move), asked again only when the anchor,
+the player's chunk, or the chunks made change (`World::ask_ahead`); on an arrival and the walk's start, the ring's before focus is made, so it
 is made meanwhile. The commit is unchanged, one square an action in queue order: it takes the
 terrain the worker made, waits for the one it is making, or makes it itself, then draws the
-contents from the run as it stands. The terrain is a pure function of the seed and the place and
+contents from the run as it stands; loading a stored chunk back takes its base from the worker
+the same way (`evict.rs`). The terrain is a pure function of the seed and the place and
 the worker never makes contents, so its timing changes how long an action takes, never what it
 does: a run with the worker and one without hash the same (`worker_tests.rs`). **The web** has no
 threads: there the thread is compiled out and the action makes the terrain itself, as before.

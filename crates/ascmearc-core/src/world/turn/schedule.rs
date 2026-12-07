@@ -558,7 +558,8 @@ impl World {
         }
     }
 
-    /// How long from now no creature on the current level that disturbs a rest
+    /// How long from now no creature in the current level's focus (all of a dense level; one
+    /// out of focus is frozen, `docs/design/continuous-world.md` §5.3) that disturbs a rest
     /// ([`World::disturbs_rest`], one hostile to the player) could come within
     /// [`World::stop_within`] of them, so a rest need not look after turns that end by then and
     /// in which the player heard nothing and nothing happened but creatures moving. Only one that
@@ -590,10 +591,11 @@ impl World {
         } else {
             0
         };
-        self.state
-            .actors
-            .values()
-            .filter(|a| a.level == level.record.id && self.disturbs_rest(a))
+        // Only those in focus can come: the others are frozen (§5.3; every one of a dense
+        // level's).
+        let ids = self.state.in_focus(&level.record.id);
+        (self.state.actors.of(&ids))
+            .filter(|a| self.disturbs_rest(a))
             .map(|a| {
                 let steps = i64::from((a.pos.chebyshev(player) - close - 1 - ahead).max(0));
                 let cheapest = cheapest(self.cost_of(a.id, ActionKind::Step));

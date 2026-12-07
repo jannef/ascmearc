@@ -636,6 +636,9 @@ pub struct World {
     /// The thread that makes a world's squares' terrain ahead (`world/levels/worker.rs`); not
     /// state, never saved.
     worker: levels::worker::Worker,
+    /// The chunked level whose every chunk's ice was last brought up to the clock, and the
+    /// ice's tick then (`world/levels/ice.rs`, [`World::update_ice`]); not state, never saved.
+    ice_ticked: Option<(String, u64)>,
     /// The unidentified scrolls' labels of the run; derived from the seed, never saved.
     labels: Labels,
     /// Messages logged since this world was created or loaded (not saved): resting stops when it
@@ -1318,6 +1321,7 @@ impl World {
             lights,
             chunk_cache: Default::default(),
             worker: Default::default(),
+            ice_ticked: None,
             labels,
             said: 0,
             working: false,

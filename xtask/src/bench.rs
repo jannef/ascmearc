@@ -4,14 +4,18 @@
 //! full moon, the arena, where a dozen creatures fight, a generated 120×60 cave floor at
 //! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
 //! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors, #1507), the
-//! surface (`walk`: its squares made around the player as they go), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
+//! surface (`walk`: its squares made around the player as they go; `walk-long`, the same after
+//! 2,000 squares made elsewhere; `arrive`, an arrival there, its 9 squares made at once), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
 //! level, the courtyard, the 100×50 overworld, an 80×40 local area, and the 72×21 arena get the
 //! hub's), and the time a night's rest takes on each (dusk to dawn: 7200 turns of six seconds,
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
 //! the scenario's start, untimed.
 
+use ascmearc_core::chunk::{CHUNK, Chunk};
 use ascmearc_core::content::Content;
+use ascmearc_core::geom::Pos;
 use ascmearc_core::time::{DAWN, DUSK, Duration};
+use ascmearc_core::world::Residency;
 use ascmearc_core::{Action, Dir, Rest, World};
 use std::sync::Arc;
 use std::time::Instant;
@@ -50,10 +54,12 @@ const DELF_SCENARIO: &str = "name = \"Bench delf\"\nstart_level = \"bench_delf:1
 const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"\nseed = 1\n\
                             character = { race = \"human\", gender = \"male\", class = \"ranger\" }\n";
 
-/// Rows whose rest is shown but not judged. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
+/// Rows whose rest is shown but not judged by [`REST_BUDGET_MS`]. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
 /// interrupt it, and only a hostile within five steps stops it (#1216). `l-1`'s and `long`'s
 /// run the whole night among 75 creatures too (about 0.1 ms a turn): shown to compare the two.
-const UNJUDGED_REST: [&str; 3] = ["d-pet", "l-1", "long"];
+/// So is `walk-long`'s, the world's `long`, beside `walk`'s: 8 to 11 % more with no reader
+/// walking the whole run (#3209), spread over the turn (a map of 10,000 actors to look up in).
+const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", WALK_LONG];
 
 /// The same cave floor at danger 40, all of it animated panoplies:
 /// each wears and wields its pieces, whose magic every rule reads through `Mods::worn`, the
@@ -94,8 +100,19 @@ const LONG_DEPTH: u32 = 40;
 /// deepest: against `l-1`, the same floor walked fresh, what the run's other levels cost a turn.
 const LONG: &str = "long";
 
+/// The `walk` after the run has made [`WALK_LONG_SQUARES`] squares of the surface elsewhere
+/// (untimed, `walk_far`), so the actor map holds every creature they made (design §8.6): its
+/// turn within [`WALK_LONG_SLACK`] of `walk`'s, the turn not growing with the actors made.
+const WALK_LONG: &str = "walk-long";
+/// The squares `walk-long` has made before its walk.
+const WALK_LONG_SQUARES: usize = 2_000;
+/// How much slower `walk-long`'s average turn may be than `walk`'s, run in the same table
+/// (design §8.6): what a run's thousands of creatures and stored squares may add, no reader
+/// walking them all.
+const WALK_LONG_SLACK: f64 = 1.10;
+
 /// (scenario, level label, budget in ms, minutes skipped before the walk)
-const CASES: [(&str, &str, f64, u64); 15] = [
+const CASES: [(&str, &str, f64, u64); 16] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
@@ -123,6 +140,8 @@ const CASES: [(&str, &str, f64, u64); 15] = [
     // The surface, `world:0`: the 5 × 5 around the anchor made, more made as the walk moves it,
     // one square an action, their terrain made ahead on the worker (`world/levels/worker.rs`).
     ("walk", "walk", 16.0, 0),
+    // The same walk after 2,000 squares made (`WALK_LONG`).
+    ("walk", WALK_LONG, 16.0, 0),
 ];
 
 /// The builtin content with the bench's cave branch and its scenario.
@@ -187,6 +206,9 @@ fn measure(
             for _ in 0..4 {
                 world.apply(&Action::LevelUpAuto);
             }
+        }
+        if label == WALK_LONG {
+            walk_far(&mut world)?;
         }
         Ok(world)
     };
@@ -266,26 +288,56 @@ pub fn run(rows: &[String]) -> Result<(), String> {
     }
     let content = Arc::new(content()?);
     println!(
-        "{:<6} {:>6} {:>10} {:>10} {:>10}  {:>11} {:>8}  verdict (rest budget {REST_BUDGET_MS} ms)",
+        "{:<9} {:>6} {:>10} {:>10} {:>10}  {:>11} {:>8}  verdict (rest budget {REST_BUDGET_MS} ms)",
         "level", "turns", "avg ms", "max ms", "budget ms", "rest turns", "rest ms"
     );
     let mut failed = false;
+    // `walk`'s average turn, which `walk-long`'s is judged against when both run, and its rest,
+    // which `walk-long`'s is shown beside.
+    let mut walk = None;
     for (scenario, label, budget, skip) in CASES {
         if !wanted(label) {
             continue;
         }
         let s = measure(&content, scenario, label, skip)?;
         let rest_ok = s.rest_ms <= REST_BUDGET_MS || UNJUDGED_REST.contains(&label);
-        let ok = s.max_ms <= budget && rest_ok;
+        if label == "walk" {
+            walk = Some((s.avg_ms, s.rest_ms));
+        }
+        // `walk-long` against `walk`: the turn does not grow with the actors made.
+        let slack = (label == WALK_LONG)
+            .then_some(walk)
+            .flatten()
+            .map(|(avg, rest)| (s.avg_ms / avg, s.rest_ms / rest));
+        let ok = s.max_ms <= budget
+            && rest_ok
+            && slack.is_none_or(|(turn, _)| turn <= WALK_LONG_SLACK);
         failed |= !ok;
         println!(
-            "{label:<6} {:>6} {:>10.3} {:>10.3} {budget:>10.1}  {:>11} {:>8.1}  {}",
+            "{label:<9} {:>6} {:>10.3} {:>10.3} {budget:>10.1}  {:>11} {:>8.1}  {}{}",
             s.turns,
             s.avg_ms,
             s.max_ms,
             s.rest_turns,
             s.rest_ms,
             if ok { "ok" } else { "OVER BUDGET" },
+            slack.map_or(String::new(), |(turn, rest)| format!(
+                "  (on walk's: avg {:+.1} %, at most {:+.0} %; rest {:+.1} %)",
+                (turn - 1.0) * 100.0,
+                (WALK_LONG_SLACK - 1.0) * 100.0,
+                (rest - 1.0) * 100.0
+            )),
+        );
+    }
+    if wanted(ARRIVE) {
+        let (avg, max) = arrive(&content)?;
+        let ok = max <= ARRIVE_BUDGET_MS;
+        failed |= !ok;
+        println!(
+            "{ARRIVE:<9} {ARRIVALS:>6} {avg:>10.3} {max:>10.3} {ARRIVE_BUDGET_MS:>10.1}  {:>11} {:>8}  {}  (the walk's start: 9 squares made)",
+            "-",
+            "-",
+            if ok { "ok" } else { "OVER BUDGET" }
         );
     }
     if !wanted("fight") {
@@ -301,7 +353,7 @@ pub fn run(rows: &[String]) -> Result<(), String> {
     let ok = ms <= REST_BUDGET_MS;
     failed |= !ok;
     println!(
-        "{:<6} {:>6} {:>10} {:>10} {:>10}  {turns:>11} {ms:>8.1}  {}  (arena camp, fight out of sight)",
+        "{:<9} {:>6} {:>10} {:>10} {:>10}  {turns:>11} {ms:>8.1}  {}  (arena camp, fight out of sight)",
         "fight",
         "-",
         "-",
@@ -314,6 +366,177 @@ pub fn run(rows: &[String]) -> Result<(), String> {
     } else {
         Ok(())
     }
+}
+
+/// The surface's arrivals the `arrive` row times.
+const ARRIVALS: usize = 5;
+/// Longest an arrival on the surface may take, its 9 focus squares made at once, in ms (design
+/// §8.6, native).
+const ARRIVE_BUDGET_MS: f64 = 150.0;
+/// The row that times an arrival on the surface.
+const ARRIVE: &str = "arrive";
+
+/// An arrival on the surface (design §8.3): its anchor set, its ring asked of the worker, and its
+/// 9 focus squares made at once, terrain and contents, in the arrival's own time. Until `>` comes
+/// down from the map onto the walk (the design's O17a), the one arrival a run makes there is the
+/// `walk` scenario's start, so each is a whole `World::new` on it: the run assembled around the
+/// arrival too, so an upper bound on the arrival alone. One untimed first, then
+/// [`ARRIVALS`]; returns their average and longest in ms.
+fn arrive(content: &Arc<Content>) -> Result<(f64, f64), String> {
+    let new = || World::new(content.clone(), "walk", None).map_err(|e| e.to_string());
+    drop(new()?);
+    let mut times = Vec::with_capacity(ARRIVALS);
+    for _ in 0..ARRIVALS {
+        let start = Instant::now();
+        let world = new()?;
+        times.push(start.elapsed().as_secs_f64() * 1000.0);
+        drop(world);
+    }
+    let avg = times.iter().sum::<f64>() / times.len() as f64;
+    Ok((avg, times.iter().copied().fold(0.0, f64::max)))
+}
+
+/// `walk-long`'s setup, untimed (design §8.6: the walk after 2,000 squares): from the walk's
+/// start, the player jumps (`goto:`) up to two squares at a time over the surface, in rows five
+/// squares apart, each jump followed by waits until the 5 × 5 around them is made, until the
+/// run has made [`WALK_LONG_SQUARES`]; then back by the same jumps to the start's cell, at the
+/// time of day the walk starts, a day on. The squares left behind are stored, their creatures
+/// still in the actor map.
+fn walk_far(world: &mut World) -> Result<(), String> {
+    let start = world.player_pos();
+    let clock = world.time();
+    let (wide, high) = {
+        let level = world.ground_truth().0;
+        (level.width() / CHUNK, level.height() / CHUNK)
+    };
+    'sweep: for (row, y) in (2..high).step_by(5).enumerate() {
+        let mut xs: Vec<i32> = (2..wide).step_by(2).collect();
+        if row % 2 == 1 {
+            xs.reverse();
+        }
+        for x in xs {
+            if made(world) >= WALK_LONG_SQUARES {
+                break 'sweep;
+            }
+            go(world, Chunk::new(x, y))?;
+        }
+    }
+    let squares = made(world);
+    if squares < WALK_LONG_SQUARES {
+        return Err(format!(
+            "{WALK_LONG}: the sweep made only {squares} squares"
+        ));
+    }
+    go(world, Chunk::of(start))?;
+    if !put(world, start, 0) && !put(world, start, 20) {
+        return Err(format!("{WALK_LONG}: no way back to the walk's start"));
+    }
+    settle(world)?;
+    let later = world.time().next_at(u64::from(clock.second_of_day()));
+    world.apply(&Action::SkipTime(later.since(world.time())));
+    eprintln!(
+        "{WALK_LONG}: {} squares made, {} actors on the surface",
+        made(world),
+        world.ground_truth().1.count()
+    );
+    Ok(())
+}
+
+/// The squares of the current (world-sized) level made, stored or loaded.
+fn made(world: &World) -> usize {
+    let level = world.ground_truth().0;
+    let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
+    (0..high)
+        .flat_map(|y| (0..wide).map(move |x| Chunk::new(x, y)))
+        .filter(|&c| level.residency(c) != Residency::Unmade)
+        .count()
+}
+
+/// Jumps the player toward chunk `to`, up to two squares at a time, over loaded squares only,
+/// settling after each (`settle`), until they stand in it or no jump brings them nearer: then
+/// `to` is left out (water, mountains, a location's square, or none reached by such jumps).
+fn go(world: &mut World, to: Chunk) -> Result<(), String> {
+    let far = |c: Chunk| (c.x - to.x).abs().max((c.y - to.y).abs());
+    let near = |c: Chunk| (c.x - to.x).pow(2) + (c.y - to.y).pow(2);
+    loop {
+        let here = Chunk::of(world.player_pos());
+        if here == to {
+            return Ok(());
+        }
+        let level = world.ground_truth().0;
+        let mut ways: Vec<Chunk> = (-2..=2)
+            .flat_map(|dy| (-2..=2).map(move |dx| Chunk::new(here.x + dx, here.y + dy)))
+            .filter(|&c| far(c) < far(here) && level.residency(c) == Residency::Loaded)
+            .collect();
+        ways.sort_by_key(|&c| (far(c), near(c), c));
+        let mut moved = false;
+        for c in ways {
+            let o = c.origin();
+            let mid = Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2);
+            if put(world, mid, CHUNK / 2 - 3) {
+                settle(world)?;
+                moved = true;
+                break;
+            }
+        }
+        if !moved {
+            return Ok(());
+        }
+    }
+}
+
+/// Puts the player (`goto:`) on the first free walkable cell at most `reach` cells from `at`,
+/// nearest rings first, every third cell; false if none takes them.
+fn put(world: &mut World, at: Pos, reach: i32) -> bool {
+    let content = world.content().clone();
+    for r in (0..=reach).step_by(3) {
+        for dy in (-r..=r).step_by(3) {
+            for dx in (-r..=r).step_by(3) {
+                if dx.abs().max(dy.abs()) != r {
+                    continue;
+                }
+                let p = Pos::new(at.x + dx, at.y + dy);
+                let level = world.ground_truth().0;
+                let walkable = level
+                    .terrain_at(p)
+                    .is_some_and(|t| content.terrain(t).walkable);
+                if !walkable {
+                    continue;
+                }
+                world.apply(&Action::Goto(p));
+                if world.player_pos() == p {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Waits until every land square of the 5 × 5 around the player's square is made: the anchor
+/// moves to it on the first wait, its focus made then, and its ring one square a wait.
+fn settle(world: &mut World) -> Result<(), String> {
+    let content = world.content().clone();
+    let campaign = world.campaign().to_owned();
+    for _ in 0..40 {
+        world.apply(&Action::Wait);
+        if world.death().is_some() {
+            return Err(format!("{WALK_LONG}: killed while the squares were made"));
+        }
+        let here = Chunk::of(world.player_pos());
+        let level = world.ground_truth().0;
+        let unmade = (-2..=2)
+            .flat_map(|dy| (-2..=2).map(move |dx| Chunk::new(here.x + dx, here.y + dy)))
+            .filter(|&c| level.residency(c) == Residency::Unmade)
+            .any(|c| content.surface_square(&campaign, c).is_some());
+        if !unmade {
+            return Ok(());
+        }
+    }
+    Err(format!(
+        "{WALK_LONG}: the squares around {here:?} are not made",
+        here = Chunk::of(world.player_pos())
+    ))
 }
 
 /// A night's rest in the arena's camp, its door shut: the fight in the pit goes on unseen and
