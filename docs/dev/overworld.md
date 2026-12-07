@@ -622,7 +622,8 @@ place; a chunk that holds no square of the surface keeps all of it), and its mem
 remembered and what each remembers (the compact form and its size are O13a's). Loading it back
 (`LevelState::unstore`) puts each where it was, and `LevelState::put_layers` (the stamp's own)
 puts back its layers. The level's lists (its special rooms, shops, spell zones, and risings) stay
-in the level, and a stored chunk's actors stay in the one actor map (§7.1). The **cache**
+in the level (a rising due on a stored chunk waits until it is loaded back,
+`World::rise_tick`), and a stored chunk's actors stay in the one actor map (§7.1). The **cache**
 (`world/levels/chunk_cache.rs`, `World`'s, not state) keeps the base of each chunk loaded (storing
 reads it) and of the 32 most recently evicted (8 on the web), the least recently in the 5 × 5
 first out, so a chunk that comes back soon is loaded without generating; a base not kept (after a

@@ -162,3 +162,52 @@ fn a_run_saved_with_chunks_stored_goes_on_as_the_run_not_saved() {
     go(&mut loaded, home);
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
+
+/// The walk settled, a rat's corpse and its rising due in a second at a cell of a made chunk
+/// two west of the anchor, then the anchor moved a chunk east, so that chunk is stored, and five
+/// seconds waited there.
+fn rising_stored() -> (World, Chunk, Pos) {
+    let mut w = walk(true);
+    let home = anchor(&w);
+    let west = (made(&w).into_iter())
+        .map(|(c, _)| c)
+        .find(|c| c.x == home.x - 2)
+        .expect("a made chunk two west");
+    let at = cell(west, 60, 60);
+    let rat = w.content().creature_id("rat").expect("rat");
+    let corpse = w.content().corpse_of(rat).expect("a corpse");
+    let now = w.state.time;
+    let level = w.state.current_mut();
+    level.set_pile(at, vec![crate::object::Stack::corpse(corpse, now)]);
+    level.risings.push(crate::world::Rising {
+        at: now + crate::time::Duration::seconds(1),
+        pos: at,
+        from: rat,
+        into: rat,
+    });
+    go(&mut w, Chunk::new(home.x + 1, home.y));
+    assert_eq!(
+        w.state.current().residency(Chunk::of(at)),
+        Residency::Stored
+    );
+    run(&mut w, "wait*5");
+    (w, home, at)
+}
+
+#[test]
+fn a_rising_due_on_a_stored_chunk_waits_for_it() {
+    let (w, _, _) = rising_stored();
+    assert_eq!(w.risings().len(), 1);
+}
+
+#[test]
+fn a_rising_that_waited_rises_once_its_chunk_is_loaded_back() {
+    let (mut w, home, at) = rising_stored();
+    go(&mut w, home);
+    run(&mut w, "wait");
+    assert!(w.risings().is_empty());
+    assert!(
+        w.state.current().objects_at(at).is_empty(),
+        "the corpse rose"
+    );
+}

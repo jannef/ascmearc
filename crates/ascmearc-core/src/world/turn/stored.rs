@@ -10,7 +10,8 @@
 //!
 //! The level's lists (its special rooms, shops, spell zones, and risings) stay in the level:
 //! they are few, kept in an order of their own, and no rule that reads them reads the cells of a
-//! chunk not loaded. A stored chunk's actors stay in the one actor map (§7.1).
+//! chunk not loaded (a rising there waits until it is loaded back, `world/fixtures/curse.rs`). A
+//! stored chunk's actors stay in the one actor map (§7.1).
 
 use super::level::LevelState;
 use super::record::ChunkRecord;
