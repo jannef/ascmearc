@@ -2,6 +2,7 @@
 //! what a level author gets wrong is refused with the file named.
 
 use super::*;
+use crate::geom::Pos;
 
 const CRYPT_1: &str = "campaigns/ascmearc/levels/lictun_crypt_01.toml";
 
@@ -91,7 +92,7 @@ fn a_new_crypt_is_one_file_and_the_one_above_leads_down_to_it() {
     let above = content.level(&BELOW.up).and_then(|l| l.burial.as_ref());
     let way = above.and_then(|b| b.stairs.as_ref()).expect("a way down");
     assert_eq!(way.to.as_deref(), Some(id.as_str()));
-    let ((before, departed), burial) = content.burial_of(&id).expect("a burial ground");
+    let ((before, departed, _), burial) = content.burial_of(&id).expect("a burial ground");
     assert_eq!(before, BELOW.places);
     assert_eq!(departed, BELOW.plinths);
     assert_eq!(burial.places.len(), 2);
@@ -202,4 +203,93 @@ fn only_a_place_says_whom_it_holds() {
         "grave = true\nholds = \"departed\"\n",
     ));
     assert!(err.contains("`holds` is for a place"), "{err}");
+}
+
+/// A small square of pedestals for the winners, `square` at the head of its own chain, its
+/// legend `extra` added.
+fn square(extra: &str) -> ContentFiles {
+    with(
+        "campaigns/ascmearc/levels/square.toml",
+        &format!(
+            "name = \"Test square\"\nmap = '''\n#####\n#VFV#\n#...#\n#####\n'''\n\n[burial]\n\
+             chain = \"square\"\ndepth = 0\ndeparted_epitaphs = [\"{{name}}, who {{ending}}\"]\n\n\
+             [legend]\n\"V\" = \"empty_pedestal\"\n\
+             \"F\" = {{ terrain = \"empty_pedestal\", first = true }}\n{extra}"
+        ),
+    )
+}
+
+#[test]
+fn a_level_of_victors_pedestals_alone_is_accepted() {
+    let content = Content::load(&square("")).expect("loads");
+    let burial = (content.level("square").and_then(|l| l.burial.as_ref())).expect("a burial");
+    assert_eq!(burial.first_plinth, Some(Pos::new(2, 1)));
+    assert_eq!(burial.victor_plinths, vec![Pos::new(1, 1), Pos::new(3, 1)]);
+    let ((_, _, victors), _) = content.burial_of("square").expect("its burial");
+    assert_eq!(victors, 0, "nothing above it");
+}
+
+#[test]
+fn a_level_holds_one_kind_of_plinth_and_no_graves_beside_the_victors() {
+    let mixed = square("\"P\" = \"empty_plinth\"\n");
+    let mixed = {
+        let mut files = mixed;
+        let path = "campaigns/ascmearc/levels/square.toml";
+        let text = files
+            .get(path)
+            .expect("the square")
+            .replace("#...#", "#.P.#");
+        files.insert(path, &text);
+        files
+    };
+    let err = refused(&mixed);
+    assert!(err.contains("one kind"), "{err}");
+    let mut graves = square("\"N\" = \"grave_plot\"\n");
+    let path = "campaigns/ascmearc/levels/square.toml";
+    let text = graves
+        .get(path)
+        .expect("the square")
+        .replace("#...#", "#.N.#");
+    graves.insert(path, &text);
+    let err = refused(&graves);
+    assert!(err.contains("no place for the fallen"), "{err}");
+}
+
+#[test]
+fn the_first_mark_is_one_victors_pedestal_at_the_head_of_a_chain() {
+    let path = "campaigns/ascmearc/levels/square.toml";
+    let mut two = square("");
+    let text = two.get(path).expect("the square").replace("#VFV#", "#FFV#");
+    two.insert(path, &text);
+    let err = refused(&two);
+    assert!(err.contains("a second `first`"), "{err}");
+    let off = refused(&square("\".\" = { terrain = \"floor\", first = true }\n"));
+    assert!(off.contains("`first` at"), "{off}");
+    let deep = refused(&new_crypt_edited(|t| {
+        t.replace(
+            "\"N\" = \"empty_niche\"",
+            "\"N\" = { terrain = \"empty_pedestal\", first = true }",
+        )
+        .replace("\"O\" = \"open_sarcophagus\"", "\"O\" = \"empty_pedestal\"")
+        .replace("[legend]", "departed_epitaphs = [\"{name}\"]\n[legend]")
+    }));
+    assert!(deep.contains("only at the head of a chain"), "{deep}");
+}
+
+#[test]
+fn a_way_down_under_a_roof_opens_to_roofed_stairs() {
+    let err = refused(&new_crypt_edited(|t| {
+        t.replace(
+            "\"v\" = { terrain = \"floor\", burial_stairs = \"stairs_down\" }",
+            "\"v\" = { terrain = \"plank_floor\", burial_stairs = \"stairs_down\" }",
+        )
+    }));
+    assert!(err.contains("roof"), "{err}");
+    let roofed = new_crypt_edited(|t| {
+        t.replace(
+            "\"v\" = { terrain = \"floor\", burial_stairs = \"stairs_down\" }",
+            "\"v\" = { terrain = \"plank_floor\", burial_stairs = \"cellar_stairs\" }",
+        )
+    });
+    Content::load(&roofed).expect("roofed stairs under a roof");
 }

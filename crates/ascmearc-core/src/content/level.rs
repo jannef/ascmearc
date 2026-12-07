@@ -427,6 +427,9 @@ pub(super) struct LegendDetail {
     /// This cell is the burial ground's way down: the stairs terrain it becomes once every
     /// place is filled (`burial_stairs = "stairs_down"`).
     burial_stairs: Option<String>,
+    /// This cell is the pedestal of the first winner ever (`first = true`): a victors'
+    /// pedestal at the head of a burial chain.
+    first: Option<bool>,
     /// The mark of the run the seal gate or seal-stone on this cell bears (`mark = "crown"`, a
     /// `run` mark of `data/seals.toml`; `seal_run.rs`).
     mark: Option<String>,
@@ -908,6 +911,9 @@ pub(super) fn parse_level(
             }
             if detail.statue_place == Some(true) {
                 marks.statue_places.push(pos);
+            }
+            if detail.first == Some(true) {
+                marks.first.push(pos);
             }
             if let Some(stairs) = &detail.burial_stairs {
                 let to = content

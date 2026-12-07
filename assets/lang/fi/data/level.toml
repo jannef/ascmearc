@@ -4,6 +4,13 @@
 [ceaptun]
 arrival = { text = "Cēaptūnissa on markkinapäivä, ja torilla käy kova häly.", of = "c1bfe8" }
 
+[ceaptun.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Cēaptūn muistaa.", of = "23c0ab" },
+    { text = "Kaupungin pystyttämä: {name:bare}, joka teki sen, mihin vouti ei pystynyt.", of = "091435" },
+    { text = "{name:bare}. Rajamaa vie monta; tämän se antoi takaisin.", of = "659437" },
+]
+
 [ceaptun.legend.f]
 note = { text = "Sisar Hild sanoo, että kadonneet tavarat löytävät tiensä tänne, eikä kukaan kysy, miten.", of = "c92d6f" }
 

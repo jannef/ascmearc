@@ -12,6 +12,7 @@ burning_grass = "palava/10 ruoho/1"
 burning_wood = "palava/10 hirsi/28"
 bush = { word = "pensas/41", forms = { loc = "ine" } }
 cave_mouth = "luolan|suu/18"
+cellar_stairs = { word = "kellari|porras/41*K", plural_only = true }
 chair = "tuoli/5"
 chest = { word = "arkku/1*A", forms = { loc = "ine" } }
 chest_open = { word = "avoin/33 arkku/1*A", forms = { loc = "ine" } }
@@ -26,6 +27,7 @@ dirt_road = "hiekka|tie/19"
 door_closed = "suljettu/1*C ovi/7"
 door_open = "avoin/33 ovi/7"
 dusty_floor = "pölyinen/38 lattia/12"
+empty_pedestal = "tyhjä/10 patsas|jalusta/13"
 fence = "aita/9*F"
 flagged_floor = "laatta|lattia/12"
 flagstones = "kivetty/1*C polku/1*D"
@@ -58,6 +60,7 @@ tree = { word = "puu/18", forms = { loc = "ine" } }
 vein_copper = "kupari|malmi|suoni/26"
 vein_iron = "rauta|malmi|suoni/26"
 vein_tin = "tina|malmi|suoni/26"
+victor_statue = "pronssi|patsas/41"
 void = "kallio/3"
 wall = "kivi|seinä/10"
 wall_sconce = "seinä|soihtu/1*F"

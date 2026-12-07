@@ -16,7 +16,13 @@
 //! plinth filled becomes its statue terrain, cut with one of the level's `departed_epitaphs`
 //! (the n-th over the chain, the oldest first, takes line n modulo their count). A plinth never
 //! opens the way down: only the dead do. A departed whose row this content lacks, or whose row
-//! is a victory, stands nowhere. No draw: the
+//! is a victory, stands on no plinth.
+//!
+//! The winners (those whose row is a victory) stand on the pedestals (`holds = "victors"`): the
+//! first winner ever on the chain's `first` pedestal for good, the rest the most recent first
+//! down the chain, each keeping the line its place among the winners (the oldest first) gives
+//! it. They open a victors' level's way down when they outnumber its pedestals and those above,
+//! so a level below opens only when someone will stand in it. No draw: the
 //! same graveyard always lays the same dead in the same places. What is cut is kept by its key,
 //! a line of data (`data_line::grave`, `burial_epitaph`) or `fixtures.epitaph`, so a save's
 //! graves read in any language; who the dead were and how they died are the graveyard's text.
@@ -35,7 +41,7 @@ use std::borrow::Cow;
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say; a level without
 /// one is left as it is.
 pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str) {
-    let Some(((above, departed_above), burial)) = content.burial_of(id) else {
+    let Some(((above, departed_above, victors_above), burial)) = content.burial_of(id) else {
         return;
     };
     let Some(level) = state.levels.get_mut(id) else {
@@ -72,13 +78,76 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
         let words = departed_words(content, (id, burial), n, departed, row);
         level.graves.insert(p, words);
     }
-    if dead.len() >= above + burial.places.len()
-        && let Some(link) = burial.opened()
-    {
+    let winners = stand_victors(level, content, (id, burial), &state.graveyard.departed);
+    let full = if burial.victor_plinths.is_empty() && burial.first_plinth.is_none() {
+        dead.len() >= above + burial.places.len()
+    } else {
+        // The victors open it only when someone will stand below (`>`).
+        let pedestals = victors_above + burial.victor_plinths.len();
+        winners > pedestals + usize::from(first_of_chain(content, burial))
+    };
+    if full && let Some(link) = burial.opened() {
         let stairs = burial.stairs.as_ref().expect("opened").terrain;
         change(level, link.pos, stairs);
         level.record.stairs.push(link);
     }
+}
+
+/// Stands the winners of `departed` (the graveyard's, the most recent first) on level `id`'s
+/// pedestals (module docs): the first winner ever on the chain's first pedestal, the rest the
+/// most recent first; each cut with the level's `departed_epitaphs` line n, n counted from the
+/// oldest winner, so a statue keeps its words as newer winners push it down the chain. Returns
+/// how many winners there are.
+fn stand_victors(
+    level: &mut LevelState,
+    content: &Content,
+    (id, burial): (&str, &Burial),
+    departed: &[Departed],
+) -> usize {
+    let Some(((_, _, above), _)) = content.burial_of(id) else {
+        return 0;
+    };
+    // The oldest first, each with its n.
+    let winners: Vec<(usize, (&Departed, &EndingDef))> = (departed.iter().rev())
+        .filter_map(|d| Some((d, content.ending(&d.ending)?)))
+        .filter(|(_, row)| row.outcome == EndingOutcome::Victory)
+        .enumerate()
+        .collect();
+    let pinned = first_of_chain(content, burial);
+    let (first, rest) = match winners.split_first() {
+        Some((first, rest)) if pinned => (Some(first), rest),
+        _ => (None, &winners[..]),
+    };
+    let stand = |level: &mut LevelState, p, &(n, (who, row)): &(usize, (&Departed, &EndingDef))| {
+        let Some(statue) = content.terrain(level.terrain[p]).burial else {
+            return;
+        };
+        change(level, p, statue);
+        let words = departed_words(content, (id, burial), n, who, row);
+        level.graves.insert(p, words);
+    };
+    if let (Some(p), Some(first)) = (burial.first_plinth, first) {
+        stand(level, p, first);
+    }
+    let mut rest: Vec<_> = rest.iter().collect();
+    // The one place the order of the pedestals is decided: the most recent first.
+    rest.sort_by_key(|&&(n, _)| std::cmp::Reverse(n));
+    for (&p, winner) in burial
+        .victor_plinths
+        .iter()
+        .zip(rest.into_iter().skip(above))
+    {
+        stand(level, p, winner);
+    }
+    winners.len()
+}
+
+/// Whether `burial`'s chain pins its first winner to a pedestal of its own (its head level's
+/// `first`).
+fn first_of_chain(content: &Content, burial: &Burial) -> bool {
+    (content.burial_chain(&burial.chain).first())
+        .and_then(|head| content.level(head)?.burial.as_ref())
+        .is_some_and(|head| head.first_plinth.is_some())
 }
 
 /// Sets cell `p` of `level` to `terrain` as burial does, keeping what it was. The spawner's

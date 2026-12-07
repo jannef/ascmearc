@@ -12,8 +12,9 @@
 # east over the race on a bridge, north between the general store and the smithy, and south
 # between the Mynster and the inn, past the shrine stone.
 #
-# The square: the well, two braziers, and the townsfolk (villagers, 1-6) on their rounds of the
-# square, the lanes, and the main street.
+# The square: the well, two braziers, the winners' 21 pedestals along its north and south edges
+# (the [burial] table below), and the townsfolk (villagers, 1-6) on their rounds of the square,
+# the lanes, and the main street.
 #
 # North of the square, two shops (#1248), each a timber house with its door
 # open on the lane and its goods on the plank floor (the [[shop]] and [[pile]] tables at the
@@ -61,7 +62,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.WWW+WWWW...WpppppppppppW,,WpppppppppW...W=pppppp7pW...WBpppW=pppW...T...**....↓↓..
 .T....#............WWWWWŧ'ŧWWWWW,,WWWWŧ'ŧWWWW...WWWWW+WWWWW...WWW+WWWW+WW.............↓↓..
 ......#..........:3::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.........↓↓..
-...T..#."""""""..:..............:::::::::::::::::::::::::.............................↓↓..
+...T..#."""""""..:..............:::V:V:V:V:V:Q:V:V:V:V:V:.............................↓↓..
 ......#."""""""..:..............::::1::::::::::::::::::::.Td..........T...............↓↓T.
 ......#."""""""..:.............*:::::::::::::~:::::::::::..*...T..............T.......↓↓..
 ......#..........:.............*:::::::::::::::::::::::::..*..........................↓↓..
@@ -70,7 +71,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#..........:................::::::::::::@::::::::::................Y,,,,,,,,,,,,↓↓..
 .bbb..#..........:...............T:::::R:::::::::::R:::::...T............,,,,,,,,,,,,,↓↓..
 .bbb..#."""""""".:................:2:::::::::::::::::::::**..............,,,,Y,,Y,,Y,,↓↓..
-......#."""""""".:................:::::::::::::::::::::::................,,,,,,,,,,,,,↓↓..
+......#."""""""".:................::V:V:V:V:V:V:V:V:V:V::................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
 ......#.""T"""""...######ŧ+ŧ######..,,WWWWWWŧ+ŧWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
 ......#.""""""""...#ppppppppppppp#.O,,W♫opppppppppppW...W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
@@ -83,6 +84,20 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.............................,,..c.............................................↓↓..
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 '''
+
+# The winners' statues (#3224, docs/dev/graves.md): the square is the head of the burial chain
+# `ceaptun`. Its 21 pedestals stand on every other cell of its north and south edges, clear of
+# the patrols (rows 10, 12, 19, and 21) and the lanes; the head one (Q), where the square's axis
+# (the inn's door, the well) meets its north edge, holds the first winner ever, the other twenty
+# (V) the newest winners. The n-th winner (the oldest first) takes line n modulo three.
+[burial]
+chain = "ceaptun"
+depth = 0
+departed_epitaphs = [
+    "{name}, who {ending} Cēaptūn remembers.",
+    "Raised by the town for {name}, who did what the reeve could not.",
+    "{name}. The march takes many; this one it gave back.",
+]
 
 [legend]
 # The Mynster's own altar, its church's home.
@@ -104,6 +119,9 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 "B" = "brazier"
 # The square's two braziers, on its flagstones.
 "R" = { terrain = "brazier", ground = "flagstones" }
+# The winners' pedestals on the square (the [burial] table above); Q the first winner's.
+"V" = { terrain = "empty_pedestal", ground = "flagstones" }
+"Q" = { terrain = "empty_pedestal", ground = "flagstones", first = true }
 # The smith's anvil, beside the Forge's fire: Temper is offered here (data/room_effects/, the forge's feature).
 "A" = "anvil"
 "↓" = { terrain = "running_water", flow = "S" }
