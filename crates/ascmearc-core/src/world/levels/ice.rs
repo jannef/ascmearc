@@ -34,7 +34,6 @@ use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
 use crate::lang::Msg;
-use crate::light::Area;
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
@@ -46,6 +45,7 @@ use crate::world::combat::fight::Harm;
 use crate::world::items::stacks_arg;
 use crate::world::{ActorId, ChunkRecord, LevelState, Spent, World, WorldState};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 
 /// What stepping onto a cell did to the ice there ([`World::tread`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,12 +169,24 @@ impl LevelState {
                 }
             }
         }
-        let iced: Vec<(Pos, Ice, i32)> = (self.ice.iter())
+        // A chunk's ice lies in its columns (cells are ordered by x, then y).
+        let columns = match place {
+            Some(c) => {
+                let o = c.origin();
+                let first = Pos::new(o.x, i32::MIN);
+                (
+                    Bound::Included(first),
+                    Bound::Excluded(Pos::new(o.x + CHUNK, i32::MIN)),
+                )
+            }
+            None => (Bound::Unbounded, Bound::Unbounded),
+        };
+        let iced: Vec<(Pos, Ice, i32)> = (self.ice.range(columns))
             .filter(|(p, _)| within(**p))
             .map(|(p, i)| (*p, *i, self.warmth_at(content, *p).tenths()))
             .collect();
         for &(_, ice, w) in &iced {
-            groups.insert((ice.water, ice.um, w), ice.um);
+            groups.entry((ice.water, ice.um, w)).or_insert(ice.um);
         }
         let warmed = |t: Temperature, w: i32| Temperature::from_tenths(t.tenths() + w);
         // Underground the air keeps one temperature: nothing to do if no ice would change in it.
@@ -208,13 +220,25 @@ impl LevelState {
             let cells: Box<dyn Iterator<Item = (Pos, &TerrainId)>> = match place {
                 None => Box::new(self.terrain_in_focus()),
                 Some(c) => {
+                    // The chunk's cells read row by row, its water that froze picked out first.
+                    let mut froze_water = vec![false; content.terrain_defs().len()];
+                    for &(water, _) in &froze {
+                        froze_water[usize::from(water.0)] = true;
+                    }
                     let (o, focus) = (c.origin(), self.focus());
-                    let far = Pos::new(o.x + CHUNK - 1, o.y + CHUNK - 1);
-                    let chunk = Area { min: o, max: far }.cells();
-                    Box::new(
-                        (chunk.filter(move |p| focus.contains(*p)))
-                            .filter_map(|p| self.terrain.get(p).map(|t| (p, t))),
-                    )
+                    let chunk = self.terrain.chunk(c).unwrap_or_default();
+                    let mut water = Vec::new();
+                    for (i, t) in chunk.iter().enumerate() {
+                        if !froze_water[usize::from(t.0)] {
+                            continue;
+                        }
+                        let i = i as i32;
+                        let p = Pos::new(o.x + i % CHUNK, o.y + i / CHUNK);
+                        if focus.contains(p) {
+                            water.push((p, t));
+                        }
+                    }
+                    Box::new(water.into_iter())
                 }
             };
             cells
@@ -225,9 +249,38 @@ impl LevelState {
                 .filter(|(_, t, w)| froze.contains(&(*t, *w)))
                 .collect()
         };
-        for (p, ice, w) in iced {
-            let um = groups[&(ice.water, ice.um, w)];
-            self.set_ice(content, p, ice.water, um);
+        // As `set_ice` would for each cell, in order, touching only what changed: the thickness
+        // in place (read in the same order as `iced`), then the terrain where its look changed.
+        let mut shown: Vec<(Pos, TerrainId, bool)> = Vec::new();
+        // A chunk's terrain read from its own cells; neighbours mostly share a group.
+        let chunk = place.and_then(|c| self.terrain.chunk(c));
+        let mut last = None;
+        let cells = (self.ice.range_mut(columns)).filter(|(p, _)| within(**p));
+        for ((&p, cell), &(_, ice, w)) in cells.zip(&iced) {
+            let group = (ice.water, ice.um, w);
+            let (um, look) = match last {
+                Some((g, shown)) if g == group => shown,
+                _ => {
+                    let um = groups[&group];
+                    let look = content.ice_look(um).filter(|_| um > 0).unwrap_or(ice.water);
+                    last = Some((group, (um, look)));
+                    (um, look)
+                }
+            };
+            cell.um = um;
+            let now = match chunk {
+                Some(cells) => cells.get(Chunk::split(p).1),
+                None => self.terrain.get(p),
+            };
+            if um == 0 || now != Some(&look) {
+                shown.push((p, look, um == 0));
+            }
+        }
+        for (p, look, melted) in shown {
+            if melted {
+                self.ice.remove(&p);
+            }
+            self.put_terrain(content, p, look);
         }
         for (p, water, w) in open {
             self.set_ice(content, p, water, groups[&(water, 0, w)]);
@@ -288,10 +341,15 @@ impl WorldState {
     #[inline(never)]
     fn update_chunk_ice(&mut self, content: &Content) {
         let level = &self.levels[&self.current_level];
+        let (seed, now) = (self.seed, self.time);
+        // Most turns no chunk's ice has a tick due: nothing to bring up, no weather to ask.
+        let due = |record: &ChunkRecord| {
+            !ice::ticks(record.ice_until.seconds(), now.seconds()).is_empty()
+        };
         let places: Vec<(Chunk, Option<crate::weather::Override>)> = (level.chunks.iter())
+            .filter(|(_, record)| due(record))
             .map(|(&c, record)| (c, self.weather_over(content, &record.id)))
             .collect();
-        let (seed, now) = (self.seed, self.time);
         if let Some(level) = self.levels.get_mut(&self.current_level) {
             for (c, over) in places {
                 advance(level, content, now, seed, (Some(c), over.as_ref()));

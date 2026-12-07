@@ -219,6 +219,11 @@ impl<T> LevelGrid<T> {
         self.chunks.iter().flat_map(|chunks| chunks.keys().copied())
     }
 
+    /// Chunk `c`'s cells, row-major, if it is loaded; `None` on a dense grid.
+    pub fn chunk(&self, c: Chunk) -> Option<&[T]> {
+        self.chunks.as_ref()?.get(&c).map(Vec::as_slice)
+    }
+
     /// Whether `other` has this grid's shape: as large, and, chunked, the same chunks loaded.
     pub fn same_shape<U>(&self, other: &LevelGrid<U>) -> bool {
         let chunks = match (&self.chunks, &other.chunks) {
