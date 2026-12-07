@@ -1213,7 +1213,7 @@ fn saving_a_score() {
     let level = u32::from(content.creature(ordgar).level);
     let (danger, kinds, average, quests) = (20, 40, 8, 3);
     assert!(danger <= rules.danger_cap, "the story holds");
-    says(&block, &format!("killed Ordgar (level {level})"));
+    says(&block, &format!("Ordgar (level {level}) among them"));
     let total = danger * rules.danger
         + level * rules.unique
         + kinds * average * rules.first_kill

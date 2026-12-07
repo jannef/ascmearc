@@ -60,9 +60,10 @@ Experience, gold, depth, and time count for nothing.
 
 {{#include generated/score.md}}
 
-> **Example: a score.** A character reached a place of danger 20, killed Ordgar (level 10) and
-> 40 kinds of monster for the first time, of average level 8, and finished 3 quests. They score
-> 20 × 20 + 10 × 10 + 40 × 8 + 3 × 50 = 970.
+> **Example: a score.** A character reached a place of danger 20, killed 40 kinds of monster for
+> the first time, of average level 8, Ordgar (level 10) among them, and finished 3 quests. They
+> score 20 × 20 + 10 × 10 + 40 × 8 + 3 × 50 = 970. Ordgar counts twice, as a unique and as a
+> first kill.
 
 **New run** lets you [create a character](character.md) for [the Ascmearc](ascmearc.md) and starts
 a fresh run with a save of its own. It never touches your other characters.
