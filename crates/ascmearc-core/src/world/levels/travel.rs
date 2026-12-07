@@ -456,8 +456,9 @@ impl World {
             .or(target.start)
             .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
-        // On a world-sized level the arrival anchors it, its 5 × 5 made (`anchor.rs`).
-        self.anchor_arrival(to, arrival);
+        // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
+        // (`anchor.rs`, `world/turn/freeze.rs`).
+        let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
@@ -465,6 +466,8 @@ impl World {
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        // Fire across the lines of the chunks that thawed, now the level is the player's.
+        self.fire_across(&thawed);
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
@@ -481,6 +484,10 @@ impl World {
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
+        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`).
+        if from != to {
+            self.freeze_focus(&from);
+        }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
         // A lure quest's creature waits on its level, formed anew if it was killed (`lure.rs`).

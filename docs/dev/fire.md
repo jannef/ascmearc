@@ -86,6 +86,12 @@ refuses the overworld besides.
 - **Douse**: a spell that douses fire (`spell_type.rs::douse`, Gale's line in `spell_rule.rs`)
   calls `World::douse_fires`: the cell is the terrain it was before it caught, and its event is
   dropped.
+- **A frozen chunk** of a world (#3303; `docs/dev/overworld.md` "Freezing"): nothing catches
+  there, and a cell there is given no catch moment by a fire in focus beside it. Its own fires
+  and waiting cells keep their moments while their events leave the queue
+  (`LevelState::pause_fires`); as it thaws their moments are shifted, their events go back
+  (`LevelState::resume_fires`), and each burnable cell beside fire across its lines starts its
+  wait then (`World::fire_across`).
 
 ## What the player sees
 

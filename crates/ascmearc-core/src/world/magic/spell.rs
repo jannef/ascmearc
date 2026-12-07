@@ -329,7 +329,10 @@ impl World {
         let radius = burst.radius;
         // Its own cell never stops it: a trap's on a shut door bursts out on both sides.
         let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
-        let cells = burst_cells(center, radius, opaque);
+        // It touches only cells in focus: a frozen chunk is unchanged (§5.4).
+        let cells: Vec<Pos> = (burst_cells(center, radius, opaque).into_iter())
+            .filter(|&p| level.in_focus(p))
+            .collect();
         self.flash(burst.kind, origin, &cells);
         // A spell that shows no effect (`data/spells/` without one) is drawn as nothing.
         if !burst.spell.is_empty() {
@@ -459,7 +462,10 @@ impl World {
     ) -> i32 {
         let level = self.state.current();
         let opaque = |p: Pos| level.is_opaque(&self.content, p);
-        let cells = cone_cells(here, at, length, opaque);
+        // It touches only cells in focus: a frozen chunk is unchanged (§5.4).
+        let cells: Vec<Pos> = (cone_cells(here, at, length, opaque).into_iter())
+            .filter(|&p| level.in_focus(p))
+            .collect();
         self.flash(kind, here, &cells);
         if !effect.is_empty() {
             events.push(Event::Spell {

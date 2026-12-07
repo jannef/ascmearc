@@ -6,7 +6,7 @@ mod anchor;
 mod dev;
 mod eyes;
 pub(in crate::world) mod focus;
-mod freeze;
+pub(in crate::world) mod freeze;
 mod glare;
 pub(in crate::world) mod hash;
 mod hearing;
