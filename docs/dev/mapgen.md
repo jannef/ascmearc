@@ -355,10 +355,10 @@ game uses it yet.
 **Level outlines** (#3237, docs/design/generator-recipes.md §3; `mapgen/outline.rs`, tests
 `mapgen/outline_tests.rs`): a `caves` floor grows inside a shape drawn once per level, before the
 first attempt, from `Rng::stream(seed, "outline/<level id>")` by the caves' `outline = { box,
-round, ring, hole }` weights (`content::Outline`; the loader refuses weights summing to 0 and a
-`hole` outside 20 to 60). `box` is the floor's box (no mask: today's floor, cell for cell);
-`round` the ellipse filling the inner box (`dx²·ry² + dy²·rx² ≤ rx²·ry²` in half cells, `i128`);
-`ring` the round less a core ellipse whose half-axes are `hole` percent of its own. The mask is
+round }` weights (`content::Outline`; the loader refuses weights summing to 0). `box` is the
+floor's box (no mask: today's floor, cell for cell); `round` the ellipse filling the inner box
+(`dx²·ry² + dy²·rx² ≤ rx²·ry²` in half cells, `i128`). The ring outline (the round less a core of
+rock) was removed by the owner, 2026-12-07 (#3261). The mask is
 `Canvas::outline`, which `Canvas::is_inner` also asks, so the noise, smoothing, branching growth,
 joins, vault spots (`vault::fits`) and tunnels stay inside it; `Canvas::inner_area` (the mask's
 count) is what `branch`'s target and `keep_largest_cave`'s least share are percents of;
@@ -816,14 +816,22 @@ direction of its own (a stair's `<`/`>` means up or down, a door or wall none). 
 row order too. Tests: `content/vault_turn_tests.rs` (a quarter turn against the same vault drawn by
 hand; every turn of every vault passes `Vault::new` again), `mapgen/vault_turn_tests.rs` (Flooded
 cell and Guard post on real floors, pinned vaults, the draw), `ruins_are_outdoor_vaults_stamped_some_way_round`,
-and `mapgen/vault_stamp_tests.rs` (#1072; the full sweep `#[ignore]`d and run weekly, the
-default run checking every stamp of 40 seeds and 8 deep ones, #1514): every shared dungeon vault
-stamps at least once in 600 seeds of a rooms branch (Bānfeld) and a cave branch (Wulfeshol), some way round, only on a floor
-whose danger its `danger` holds (both branches run 6 to 9, so a vault of danger 8 and deeper
-meets only their bottom floors); a vault whose `danger` leaves out any of 6 to 9 is also looked
-for, in 100 seeds, on Grundlēas's rooms floors and Fyrdelf's mines floors of dangers 9 to 16 (#1077), if
-any of those suits it (one kept shallow, the Tithe-barn to danger 6, meets only the branches'
-first floors; every shared vault must suit some floor of the test).
+and `mapgen/vault_stamp_tests.rs` (#1072, #3260). Its
+`every_shared_vault_stamps_on_every_generator_that_hosts_it` takes every shared dungeon vault
+alone (the builtin content with no other shared vault) onto every kind of floor that stamps
+random vaults: each kind whose table in `data/generators.toml` gives `vault_chance` (forced to
+100, a second to none) or `random_vaults` (forced to one; a passage takes only one-entrance
+vaults), the caves in each `growth` and each outline shape forced, at the size of a real floor of
+that kind, on a branch of its own at the least and the most danger of 1 to 16 the vault suits.
+Only where the vault lands is drawn, so it takes the first of 500 seeds that stamps it (as
+`rig_level` does): most cases stamp on the first few. The sweep,
+`shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds`, checks every stamp of 40 seeds of a
+rooms branch (Bānfeld) and a cave branch (Wulfeshol), turned as the draw turns them, and of 8 of
+Grundlēas's rooms and Fyrdelf's mines floors for the vaults kept off some of dangers 6 to 9 (#1077),
+each only on a floor whose danger its `danger` holds. Neither asks which vaults a number of seeds
+meets: the old weekly "every vault stamps in 600 seeds" was a statistical bound, dropped (the
+owner, 2026-12-07). A stamp is found by its terrain as laid, so shallows the floor graded deeper
+still match (`shallows::laid`; the Drowned Stair's hall, #3260).
 Each stamp has its entrances reached from the up stairs (secret doors count as passable), its
 known traps known (a chest's too: the Spiteful Coffer's fireball), the Reliquary's lightning rune
 with its find on it, the Delving's pick-axe, the Counting-house's tripwire under its coin, the
@@ -832,8 +840,8 @@ doors), every draw of a pool with the pool's `status` and
 `route` (the route walkable and looping), every locked door with a key that opens it lying or
 carried inside the vault, reached from an entrance without passing a lock (the Sealed Barrow's
 lead key, One of Them Has It's copper key on one of the crowd, the Guard post's brass key), and
-every pool's `carry` opening a lock of its vault; a vault with patrols is seen walking them more
-than one way (they turn with it). A stamp is found by the vault's terrain and its placed piles
+every pool's `carry` opening a lock of its vault (that patrols turn with the vault:
+`content/vault_turn_tests.rs`). A stamp is found by the vault's terrain and its placed piles
 (`piles_hold`: the Wyrm's Bed, a plain room in a plain shape, is told from an ordinary room by
 its bones); a symmetric map matches more than one way round, and a stamp passes if any matching
 turn holds. A new shared vault joins the test by being in `assets/vaults/`. Its

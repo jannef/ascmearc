@@ -1,0 +1,58 @@
+# The reeve's cellar 1, "the reeve's stores" (#3225; docs/design/winners-statues.md §4): the
+# first of the cellars under Reeve Leofric's house in Cēaptūn, the second level of the burial chain
+# `ceaptun` (docs/dev/graves.md), reached by the trapdoor in his house's south-east corner, which
+# opens once the winners outnumber the square's 21 pedestals. Its stairs up (<) lead back to the
+# reeve's house. No danger, nobody here.
+#
+# Under the trapdoor, a landing with shelves; a passage east into the reeve's store, sacks along
+# its north wall and barrels along its south, its floor cleared for the town's pedestals (P) in
+# three rows of ten. A nook off its east wall holds the way down to the next cellar (v), shut
+# until the winners outnumber every pedestal down to here.
+#
+# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+name = "The reeve's cellar 1"
+arrival = "The reeve's stores: sacks and barrels, and between them rows of stone pedestals."
+temperature = 8
+ambient = [6, 6, 8, 0]
+item_level = 1
+map = '''
+################################################
+################################################
+################################################
+###≡≡≡≡≡########ıδδδδδδδδδδδδδδδδδδδδδδδı#######
+###.....#######ŧ.........................ŧ######
+###..<..########...P.P.P.P.PtP.P.P.P.P...#######
+###.....########.........................#######
+###......................................#######
+###.....########...P.P.P.P.P.P.P.P.P.P...#######
+###ı....########.........................###.≡##
+################.............................v##
+###############ŧ...P.P.P.P.PtP.P.P.P.P...###.≡##
+################.........................#######
+################.........................ŧ######
+################ı○○○○○○○○○○○○○○○○○○○○○○○ı#######
+################################################
+################################################
+################################################
+'''
+
+# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# takes line n modulo the list's length.
+[burial]
+chain = "ceaptun"
+depth = 1
+departed_epitaphs = [
+    "{name}, who {ending} The town keeps this one under its roof.",
+    "{name}: the reeve's own stores hold no better treasure.",
+]
+
+[legend]
+"≡" = "wall_shelves"
+"δ" = "sacks"
+"○" = "barrel"
+"ı" = "candles"
+"t" = "sconce"
+"ŧ" = "wall_sconce"
+"P" = { terrain = "empty_pedestal", ground = "floor" }
+"<" = { terrain = "stairs_up", to = "ceaptun" }
+"v" = { terrain = "floor", burial_stairs = "stairs_down" }

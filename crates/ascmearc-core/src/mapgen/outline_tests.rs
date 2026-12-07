@@ -1,7 +1,6 @@
-//! Level outlines (`outline.rs`, #3237; docs/design/generator-recipes.md §4): a ring's and a
-//! round's floors stay inside their shapes, a box's floor is today's, the named vaults find room
-//! on every shape, the masks, the loader's checks, the draw, and the campaign's caves floors all
-//! made. Every whole-floor fixture sets `hidden_caves.chance = 0`: hidden caves are dug later and
+//! Level outlines (`outline.rs`, #3237; docs/design/generator-recipes.md §4): a round's floor
+//! stays inside its shape, a box's floor is today's, the named vaults find room on every shape,
+//! the masks, the loader's checks, the draw, and the campaign's caves floors all made. Every whole-floor fixture sets `hidden_caves.chance = 0`: hidden caves are dug later and
 //! never ask the outline.
 
 use super::outline::{self, Shape};
@@ -51,12 +50,8 @@ fn fixture(outline: &str) -> Content {
     Content::load(&files).expect("fixture content")
 }
 
-static BOXED: LazyLock<Content> =
-    LazyLock::new(|| fixture(", outline = { box = 1, round = 0, ring = 0, hole = 40 }"));
-static ROUND: LazyLock<Content> =
-    LazyLock::new(|| fixture(", outline = { box = 0, round = 1, ring = 0, hole = 40 }"));
-static RING: LazyLock<Content> =
-    LazyLock::new(|| fixture(", outline = { box = 0, round = 0, ring = 1, hole = 40 }"));
+static BOXED: LazyLock<Content> = LazyLock::new(|| fixture(", outline = { box = 1, round = 0 }"));
+static ROUND: LazyLock<Content> = LazyLock::new(|| fixture(", outline = { box = 0, round = 1 }"));
 
 /// FNV-1a over the terrain's size and its cells' terrain ids by name, row by row.
 fn terrain_hash(content: &Content, level: &LevelTemplate) -> u64 {
@@ -68,43 +63,27 @@ fn terrain_hash(content: &Content, level: &LevelTemplate) -> u64 {
     h
 }
 
-/// Seeds 1 to 20 of the fixture's floor pinned to `shape`: every cell the player can stand on
-/// or open lies inside the shape's mask, and the floor validates. Returns the attempts each
-/// took.
-fn stays_inside(content: &Content, shape: Shape) -> Vec<u32> {
-    let mask = outline::mask(shape, 40, (100, 40)).expect("a mask");
-    (1..=20)
-        .map(|seed| {
-            let (made, effort) =
-                generate_measured(content, ("ascmearc", seed), FLOOR, Finder::NONE);
-            let level = made.unwrap_or_else(|e| panic!("seed {seed}: {e}"));
-            for (p, t) in level.terrain.iter() {
-                let def = content.terrain(*t);
-                assert!(
-                    !(def.walkable || def.is_closed_door()) || mask[p],
-                    "{shape:?} seed {seed}: {} at {p} lies outside",
-                    def.id
-                );
-            }
-            assert!(
-                connect::validate(&level, content).is_ok(),
-                "{shape:?} seed {seed}: invalid"
-            );
-            effort.attempts
-        })
-        .collect()
-}
-
-#[test]
-fn a_ring_floor_stays_inside_its_ring() {
-    let attempts = stays_inside(&RING, Shape::Ring);
-    // A floor made on a later attempt kept the shape drawn before the first.
-    assert!(attempts.iter().any(|a| *a > 1), "{attempts:?}");
-}
-
+/// Seeds 1 to 20 of the fixture's floor pinned to `round`: every cell the player can stand on or
+/// open lies inside the round's mask, and the floor validates.
 #[test]
 fn a_round_floor_stays_inside_its_round() {
-    stays_inside(&ROUND, Shape::Round);
+    let mask = outline::mask(Shape::Round, (100, 40)).expect("a mask");
+    for seed in 1..=20 {
+        let level = generate(&ROUND, ("ascmearc", seed), FLOOR, None)
+            .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+        for (p, t) in level.terrain.iter() {
+            let def = ROUND.terrain(*t);
+            assert!(
+                !(def.walkable || def.is_closed_door()) || mask[p],
+                "seed {seed}: {} at {p} lies outside",
+                def.id
+            );
+        }
+        assert!(
+            connect::validate(&level, &ROUND).is_ok(),
+            "seed {seed}: invalid"
+        );
+    }
 }
 
 /// The fixture's floor pinned to `box`, seeds 1 to 20, hashed as made before outlines (#3237).
@@ -144,17 +123,17 @@ const BEFORE_OUTLINES: [u64; 20] = [
     12262060070623947919,
 ];
 
-/// A ring floor whose cave has filled all its rock: Ælfhām's named vault, the moss bower, still
-/// finds a spot after `caves::make_room` (inside the ring: outside it is no room to make).
+/// A round floor whose cave has filled all its rock: Ælfhām's named vault, the moss bower, still
+/// finds a spot after `caves::make_room` (inside the round: outside it is no room to make).
 #[test]
-fn a_named_vault_finds_room_on_a_filled_ring() {
+fn a_named_vault_finds_room_on_a_filled_round() {
     let aelfham = CONTENT.dungeon("aelfham").expect("aelfham");
     let plan = aelfham.plan(3).expect("a floor");
     let size = (plan.width, plan.height);
     let pal = Palette::resolve(&CONTENT).expect("palette");
     let odds = aelfham.room_odds(3).expect("odds");
     let mut canvas = Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), size);
-    canvas.outline = outline::mask(Shape::Ring, 40, size);
+    canvas.outline = outline::mask(Shape::Round, size);
     for p in canvas.cells().collect::<Vec<_>>() {
         if canvas.is_inner(p) {
             canvas.set(p, pal.floor);
@@ -174,9 +153,8 @@ fn a_named_vault_finds_room_on_a_filled_ring() {
 #[test]
 fn the_named_vaults_place_on_every_outline() {
     let pinned = [
-        "outline = { box = 1, round = 0, ring = 0, hole = 40 }",
-        "outline = { box = 0, round = 1, ring = 0, hole = 40 }",
-        "outline = { box = 0, round = 0, ring = 1, hole = 40 }",
+        "outline = { box = 1, round = 0 }",
+        "outline = { box = 0, round = 1 }",
     ];
     for line in pinned {
         let content = Content::load(&outline_files(line)).expect("content");
@@ -197,29 +175,19 @@ fn the_named_vaults_place_on_every_outline() {
 }
 
 #[test]
-fn a_round_holds_the_middle_and_no_corner_a_ring_neither() {
+fn a_round_holds_the_middle_and_no_corner() {
     let (w, h) = (100, 40);
     let middle = Pos::new(w / 2, h / 2);
     let corners = [(1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)].map(|(x, y)| Pos::new(x, y));
-    let round = outline::mask(Shape::Round, 40, (w, h)).expect("a mask");
+    let round = outline::mask(Shape::Round, (w, h)).expect("a mask");
     assert!(round[middle]);
     assert!(corners.iter().all(|c| !round[*c]));
-    let ring = outline::mask(Shape::Ring, 40, (w, h)).expect("a mask");
-    assert!(!ring[middle]);
-    assert!(corners.iter().all(|c| !ring[*c]));
-    assert!(outline::mask(Shape::Box, 40, (w, h)).is_none());
-}
-
-#[test]
-fn the_loader_refuses_a_hole_of_70() {
-    let files = outline_files("outline = { box = 70, round = 15, ring = 15, hole = 70 }");
-    let err = Content::load(&files).expect_err("refused");
-    assert!(err.to_string().contains("hole"), "{err}");
+    assert!(outline::mask(Shape::Box, (w, h)).is_none());
 }
 
 #[test]
 fn the_loader_refuses_weights_of_nothing() {
-    let files = outline_files("outline = { box = 0, round = 0, ring = 0, hole = 40 }");
+    let files = outline_files("outline = { box = 0, round = 0 }");
     let err = Content::load(&files).expect_err("refused");
     assert!(err.to_string().contains("outline"), "{err}");
 }
@@ -239,7 +207,7 @@ fn the_data_s_weights_draw_every_shape() {
     let drawn: Vec<Shape> = (1..=50)
         .map(|seed| outline::draw(&p.outline, seed, "wyrtholm:1"))
         .collect();
-    for shape in [Shape::Box, Shape::Round, Shape::Ring] {
+    for shape in [Shape::Box, Shape::Round] {
         assert!(drawn.contains(&shape), "{shape:?}");
     }
 }
@@ -268,4 +236,13 @@ fn every_caves_floor_is_made() {
         }
     }
     assert!(made > 0);
+}
+
+/// A caves floor grows in a box or a round only (#3261: the owner removed ring outlines,
+/// 2026-12-07): a table that still weighs a `ring` is refused.
+#[test]
+fn the_loader_refuses_a_ring_outline() {
+    let files = outline_files("outline = { box = 70, round = 15, ring = 15 }");
+    let err = Content::load(&files).expect_err("refused");
+    assert!(err.to_string().contains("ring"), "{err}");
 }

@@ -1,0 +1,61 @@
+# The reeve's cellar 3, "the old well" (#3225): below the undercroft, a round cellar dug about the
+# town's first well, still holding water (~). Its stairs up (<) lead back to the reeve's cellar 2.
+# No danger, nobody here.
+#
+# A stair comes down from the north into the round chamber; its thirty pedestals (P) stand in a
+# ring about the well, two candle stands beside it. A stair goes on south to the way down to the
+# next cellar (v), shut until the winners outnumber every pedestal down to here.
+#
+# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+name = "The reeve's cellar 3"
+arrival = "A round cellar about an old well, and a ring of pedestals about the water."
+temperature = 8
+ambient = [6, 6, 8, 0]
+item_level = 1
+map = '''
+##############################################
+######################<#######################
+######################.#######################
+######################.#######################
+#################...........##################
+##############.................###############
+############.....P..P.P.P..P.....#############
+##########.....P.............P.....###########
+#########....P.................P....##########
+########....P.........t.........P....#########
+########...P.....................P...#########
+########...P.........~~~.........P...#########
+######ŧ..........ı...~~~...ı..........ŧ#######
+########...P.........~~~.........P...#########
+########...P.....................P...#########
+########....P.........t.........P....#########
+#########....P.................P....##########
+##########.....P.............P.....###########
+############.....P..P.P.P..P.....#############
+##############.................###############
+#################...........##################
+######################.#######################
+######################.#######################
+######################.#######################
+######################v#######################
+##############################################
+'''
+
+# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# takes line n modulo the list's length.
+[burial]
+chain = "ceaptun"
+depth = 3
+departed_epitaphs = [
+    "{name}, who {ending} The town drank here first.",
+    "{name}, standing by the first well, as deep as the town goes.",
+]
+
+[legend]
+"~" = "water"
+"ı" = "candles"
+"t" = "sconce"
+"ŧ" = "wall_sconce"
+"P" = { terrain = "empty_pedestal", ground = "floor" }
+"<" = { terrain = "stairs_up", to = "ceaptun_cellar_02" }
+"v" = { terrain = "floor", burial_stairs = "stairs_down" }

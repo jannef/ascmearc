@@ -396,8 +396,9 @@ The storage the continuous world is built on (#3028, design `docs/design/continu
 square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
 column, the world-coordinate order every iteration across chunks keeps. A level's terrain and
 memory are a `LevelGrid` (`level_grid.rs`): **dense** (every level today, written to a save as a
-`Grid` is) or **chunked** (`LevelGrid::chunked`: a `BTreeMap` of loaded chunks, `load`,
-`unload`, `is_loaded`); a cell of a chunk not loaded reads as `None`, as one off the grid does,
+`Grid` is) or **chunked** (`LevelGrid::chunked`: a slot for every chunk on the grid, row-major,
+empty until it is loaded, so a cell's chunk is found by its index and never searched for, #3256;
+`load`, `unload`, `is_loaded`); a cell of a chunk not loaded reads as `None`, as one off the grid does,
 and `iter` walks the loaded chunks in order, each row-major. `crate::grid::Grid` stays dense, as
 before chunks: map generation, perception, and light use it alone. A `LevelGrid` reads its dense
 `Grid` first and reaches the chunks only when that misses, out of line; one type holding both,

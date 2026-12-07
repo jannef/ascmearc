@@ -293,6 +293,11 @@ anything else.
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
   concurrency limit).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
+- **Agents never sign commits, and push with `~/.ssh/id_rsa`** (the owner, 2026-12-07: GitHub does
+  not trust `id_rsa` as a signing key; the owner's Secretive key is hardware-backed and his alone).
+  Commit with `git -c commit.gpgsign=false commit …`; fetch and push with `GIT_SSH_COMMAND="ssh -i
+  $HOME/.ssh/id_rsa -o IdentitiesOnly=yes -o IdentityAgent=none -o BatchMode=yes"`. The squash merge
+  onto `main` is signed by GitHub.
 - **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a fresh
   branch from the new `origin/main` with your files copied in): the files main changed meanwhile come
   back old, and the commit reverts other PRs (#3227, #3229). To take a newer main, `git merge

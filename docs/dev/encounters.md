@@ -71,8 +71,9 @@ pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as C
 1. `player_moves` (`travel.rs`) records an overworld step's price (`World::encounter_step`).
 2. `World::apply` calls `encounter_tick` after the action's turn has run: the step's time has
    passed on the overworld. `encounter_roll`: nothing without the meetings, while one is
-   pending, off a cell with a local area (`Content::local_area`), or in a campaign without
-   tables. The matching tables (`when` holds; less those a kept one `replaces`), the chance
+   pending, off a cell with a local area (`Content::local_area`), on a location's cell (its
+   terrain has `stairs`, `World::location`: a steading has a local area but rolls nothing, as a
+   town has none, #3274), or in a campaign without tables. The matching tables (`when` holds; less those a kept one `replaces`), the chance
    `rate × seconds × phase% × Π rate_percent / (3600 × 100)` basis points, one `below(10_000)`
    of the `encounters` stream (`WorldState::encounters`, made on the first draw; none drawn when
    the chance is 0), then the merged entries whose own `when` holds by weight (one `below`), then
@@ -124,7 +125,7 @@ The design's §14 Q3 default, which the owner widened to foraging (§15 Q3).
 - **The roll**: each turn of a rest (`rest.rs::rest_until`) and of a forage (`forage.rs::forage`)
   calls `World::watch_roll(Watch, price)` from its `keep_at` turn, before the turn runs, for the
   turn's time (`price` / the player's speed). Where it rolls and what it draws is the step's roll
-  (`World::odds`: the rules, the overworld, a cell with a local area, a campaign with tables,
+  (`World::odds`: the rules, the overworld, a cell with a local area and no location, a campaign with tables,
   nothing pending; and nothing while an area is to open), but drawn exactly: one
   `below(10_000 × 3600 × 100)` of the `encounters` stream against rate (bp an hour) × seconds ×
   the percent (phase × tables) × the share, so turns of a few seconds add up to the rate an hour.

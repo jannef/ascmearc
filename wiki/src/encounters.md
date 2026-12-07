@@ -8,8 +8,10 @@ day, and what has happened in your story so far.
 
 ## The chance of meeting someone
 
-Every step onto an overworld cell with a [local area](overworld.md#local-areas) may meet someone;
-towns, dungeon entrances, and water are safe. The chance is a rate **per hour of travel**, set by
+Every step onto an overworld cell with a [local area](overworld.md#local-areas) may meet someone.
+Water and every [location](overworld.md#locations) are safe: towns, dungeon entrances, and
+[steadings](overworld.md#steadings) too, though a steading's farm fills a local area of its own.
+Resting or foraging there is safe as well. The chance is a rate **per hour of travel**, set by
 the land you step onto, times the hours the step takes. A longer step leaves you exposed for
 longer.
 
