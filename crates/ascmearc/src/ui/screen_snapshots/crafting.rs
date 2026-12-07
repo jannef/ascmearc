@@ -12,7 +12,7 @@ const GEMCUTTER: &str = "gemcutter,smith,hardy,healthy,lean";
 /// [`GEM_CLOSET`] by a [`GEMCUTTER`] craftsperson (Jewelcraft 16 at fate 8: Set's 10 and more),
 /// the hand axe out of the hand: ready to Set.
 const SET_READY: &str = "goto:17,18 pickup remove:main_hand";
-/// A wizard's creation picks with Father's sword (an identified Masterwork rare, carried).
+/// A wizard's creation picks with Father's sword (an identified Masterwork magic sword, carried).
 const ENCHANTER: &str = "family_wealth,fathers_sword,hardy";
 
 cases! {
@@ -183,9 +183,9 @@ cases! {
         ..BASE
     },
     // Enchanting (#1430) by a wizard trained in it at this fate (10), with Father's sword, a
-    // Masterwork rare, in the pack: the six works (#1431) greyed by skill or "nothing to
-    // enchant" (no plain item free), Quicken "it holds all it can" (the rare at its capacity,
-    // #1432), Unbind ready;
+    // Masterwork magic sword of two affixes, in the pack: the six works (#1431) greyed by skill
+    // or "nothing to enchant" (no plain item free), Quicken "it holds all it can" (a magic item's
+    // two already, #1432), Unbind ready;
     profession_enchanting: Case {
         name: "profession-enchanting",
         seed: Some(96),
