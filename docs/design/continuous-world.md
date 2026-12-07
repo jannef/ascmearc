@@ -226,6 +226,7 @@ level fits one chunk" would change.
 | Cēaptūn, Holtwīc, Līctūn, three tower clearings | 90 × 32 at most | their square, z = 0 | stamped, the rest land (§9.4) |
 | A branch's floor n | 60 × 30 to 120 × 60 | (entrance x, y, n) | straight under the entrance |
 | Līctūn's twenty crypts, a chain | 70 × 29 at most | (19, 32, 1..20) | under the churchyard |
+| The reeve's five cellars, a chain | 52 × 26 at most | (18, 28, 1..5) | under the town (`docs/design/winners-statues.md` §4) |
 | Gimmwīc, Dēopgang's bottom | 72 × 26 | (18, 57, 12) | |
 | Ūtgang's three floors | 80 × 21 | (103, 18, 3), (101, 19, 6), (99, 20, 9) | data overrides (§10.3) |
 | The Skeul Hir | 120 × 30 | (18, 56, 11) | beside Dēopgang 11; its top a portal (§10.4) |

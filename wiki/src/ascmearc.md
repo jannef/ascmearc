@@ -41,11 +41,16 @@ between the houses.
 Along the square's north and south edges stand 21 stone pedestals. Each one who
 [leaves the march with the ring](#leaving-the-march) gets a bronze statue there: the very first
 winner on the pedestal in the middle of the north row, behind the well, for good, and the 20
-winners with the highest [score](saving.md#your-score) on the others, the highest first. A new
-winner with a lower score than all 20 gets no place on the square. Until someone wins, the
-pedestals stand bare.
+winners with the highest [score](saving.md#your-score) on the others, the highest first. Until
+someone wins, the pedestals stand bare.
 
-You arrive on the square. The town has no [stairs](terrain.md#stairs). As in any outdoor area,
+A winner whose score is lower than all 20 stands below, in the reeve's cellars. Once the square
+is full, a trapdoor in the south-east corner of Reeve Leofric's house opens on steps going down.
+There are five cellars, one under the other, with 30 pedestals each, the highest scores first:
+171 statues in all. When every pedestal is taken, the lowest scores are not shown. The first
+winner always keeps the place on the square.
+
+You arrive on the square. Apart from the reeve's trapdoor, the town has no [stairs](terrain.md#stairs). As in any outdoor area,
 walk off its edge to return to its cell on the [overworld](overworld.md), or press `<` when no
 enemy is about ([Leaving an area](overworld.md#leaving-an-area)).
 

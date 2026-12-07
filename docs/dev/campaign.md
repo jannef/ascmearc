@@ -214,7 +214,11 @@ dialogue screen through `SeenActor::dialogue`). Their quests are below ("CÄ“aptÅ
 done makes their services 5% cheaper (`data/towns/ceaptun.toml`, docs/dev/npcs.md "Goodwill"). The square's 21
 pedestals are the head of the burial chain `ceaptun`, the winners' statues (docs/dev/graves.md,
 #3224): every other cell of its rows 11 and 20, clear of the patrols, the head one (the legend's
-`Q`, `first = true`) at (45, 11) on the square's axis. The dev
+`Q`, `first = true`) at (45, 11) on the square's axis. Below them, the reeve's five cellars
+(`ceaptun_cellar_01` to `_05`, #3225), 30 pedestals each, reached by the way down at (63, 27) in
+Leofric's house (the legend's `v`, plank floor until the winners outnumber the square's
+pedestals, then a roofed `cellar_stairs`); each cellar's own way down opens the same way, and
+the fifth has none. The dev
 scenario `ceaptun` starts on the square (seed 2, a warrior, 60 gold). Tests:
 `world/campaigns/ceaptun_tests.rs` (the way in and out, the shops' goods, everyone at peace, names, the
 sanctuary and the services, Godgifu's topics, the view snapshot `ceaptun_start`, a replay),

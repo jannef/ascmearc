@@ -39,7 +39,7 @@ Characters who died before the game began keeping scores show "—" and come las
 the most experience first. Those who [left the march](ascmearc.md#leaving-the-march) without the ring are
 listed among the fallen too, though they live, and stand as statues in
 [Līctūn's mausoleum](lictun.md#the-mausoleum); those who left with it are not listed, and stand
-as bronze statues on [Cēaptūn's square](ascmearc.md#cēaptūn) instead. If the list is longer than the screen, the arrow keys or `>` and `<` turn the
+as bronze statues on [Cēaptūn's square](ascmearc.md#cēaptūn) and in the cellars below it instead. If the list is longer than the screen, the arrow keys or `>` and `<` turn the
 page; `Esc` goes back.
 
 ### Your score

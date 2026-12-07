@@ -1,18 +1,32 @@
-//! The winners' statues on Cēaptūn's square (#3224; `docs/design/winners-statues.md` §3 to §6):
-//! twenty-one pedestals, the head one on the square's axis; the first winner ever on the head
-//! pedestal whatever came after, the rest by score on the others (the highest first, a winner
-//! without a score below every scored one, ties the oldest first); each statue keeping its
-//! words; only winners; a victors' way down that opens only when the winners outnumber the
-//! pedestals; and all of it out of the state hash and kept by a save.
+//! The winners' statues on Cēaptūn's square (#3224) and in the reeve's five cellars below it
+//! (#3225; `docs/design/winners-statues.md` §3 to §6): twenty-one pedestals, the head one on the
+//! square's axis; the first winner ever on the head pedestal whatever came after, the rest by
+//! score on the others (the highest first, a winner without a score below every scored one, ties
+//! the oldest first) and on down the cellars, thirty a cellar; each statue keeping its words;
+//! only winners; a way down that opens only when the winners outnumber the pedestals down to it,
+//! none below the fifth cellar, so past it the lowest scores are not shown; and all of it out of
+//! the state hash and kept by a save.
 
 use crate::action::parse_actions;
 use crate::content::{Burial, ContentFiles};
 use crate::replay::Replay;
+use crate::test_support::run as act;
 use crate::world::*;
 use std::sync::LazyLock;
 
 /// The head pedestal, where the square's axis meets its north edge.
 const HEAD: Pos = Pos::new(45, 11);
+/// The way down to the cellars, in the south-east corner of the reeve's house.
+const TRAPDOOR: Pos = Pos::new(63, 27);
+/// The chain: the square, then the reeve's cellars, the deepest last.
+const CHAIN: [&str; 6] = [
+    "ceaptun",
+    "ceaptun_cellar_01",
+    "ceaptun_cellar_02",
+    "ceaptun_cellar_03",
+    "ceaptun_cellar_04",
+    "ceaptun_cellar_05",
+];
 /// The win over Beorggeat, and its record as the app gives it in English.
 const OVER: (&str, &str) = (
     "over_beorggeat",
@@ -82,13 +96,29 @@ fn winners(n: usize) -> Vec<Departed> {
 }
 
 fn burial() -> &'static Burial {
-    (CONTENT.level("ceaptun").and_then(|l| l.burial.as_ref())).expect("a burial ground")
+    burial_of("ceaptun")
+}
+
+fn burial_of(level: &str) -> &'static Burial {
+    (CONTENT.level(level).and_then(|l| l.burial.as_ref())).expect("a burial ground")
 }
 
 /// The words cut on the pedestal at `p`, in English.
 fn words(w: &World, p: Pos) -> Option<String> {
-    let arg = w.state.levels["ceaptun"].graves.get(&p)?;
+    words_in(w, "ceaptun", p)
+}
+
+/// The words cut on the pedestal at `p` of level `level`, in English.
+fn words_in(w: &World, level: &str, p: Pos) -> Option<String> {
+    let arg = w.state.levels[level].graves.get(&p)?;
     Some(crate::messages::english_arg(w.content(), arg, "bare"))
+}
+
+/// The winners' numbers on level `level`'s pedestals, in row order.
+fn standing_in(w: &World, level: &str) -> Vec<Option<usize>> {
+    (burial_of(level).victor_plinths.iter())
+        .map(|p| words_in(w, level, *p).as_deref().and_then(winner))
+        .collect()
 }
 
 /// The number of the winner whose words these are: `k` for `Victor{k}`.
@@ -247,58 +277,83 @@ fn a_save_keeps_the_statues() {
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
-/// The town with a way down in the reeve's house and a cellar of two pedestals below it (the
-/// cellars themselves are #3225's).
-static WITH_CELLAR: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    const TOWN: &str = "campaigns/ascmearc/levels/ceaptun.toml";
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ceaptun.toml");
-    let (head, rest) = text.split_once("map = '''\n").expect("a map");
-    let (map, tail) = rest.split_once("'''").expect("its end");
-    let mut rows: Vec<Vec<char>> = map.lines().map(|r| r.chars().collect()).collect();
-    assert_eq!(rows[27][63], 'p', "plank floor in the reeve's house");
-    rows[27][63] = 'v';
-    let map: String = rows
-        .iter()
-        .map(|r| r.iter().collect::<String>() + "\n")
-        .collect();
-    let tail = tail.replacen(
-        "[legend]\n",
-        "[legend]\n\"v\" = { terrain = \"plank_floor\", burial_stairs = \"cellar_stairs\" }\n",
-        1,
-    );
-    files.insert(TOWN, &format!("{head}map = '''\n{map}'''{tail}"));
-    files.insert(
-        "campaigns/ascmearc/levels/ceaptun_cellar_01.toml",
-        "name = \"Test cellar\"\nmap = '''\n#####\n#<VV#\n#####\n'''\n\n[burial]\n\
-         chain = \"ceaptun\"\ndepth = 1\ndeparted_epitaphs = [\"{name}, who {ending}\"]\n\n\
-         [legend]\n\"V\" = \"empty_pedestal\"\n\
-         \"<\" = { terrain = \"stairs_up\", to = \"ceaptun\" }\n",
-    );
-    Arc::new(Content::load(&files).expect("the town with a cellar"))
-});
+/// Where level `level`'s open way down leads: its stairs and their link (`None` while shut).
+fn way_down_of<'w>(w: &'w World, level: &str) -> Option<&'w str> {
+    let at = burial_of(level).stairs.as_ref().expect("a way down").pos;
+    let state = &w.state.levels[level];
+    let link = (state.record.stairs.iter()).find(|s| s.pos == at)?;
+    assert!(w.content().terrain(state.terrain[at]).stairs.is_some());
+    link.to.as_deref()
+}
 
-/// Whether the reeve's way down is open: its stairs, and a link to the cellar.
+/// Whether the reeve's way down is open: its roofed stairs, and a link to the first cellar.
 fn way_down(w: &World) -> Option<&str> {
-    let at = Pos::new(63, 27);
+    let to = way_down_of(w, "ceaptun")?;
     let level = &w.state.levels["ceaptun"];
-    let link = (level.record.stairs.iter()).find(|s| s.pos == at)?;
-    assert_eq!(terrain(w, at), "cellar_stairs");
+    assert_eq!(terrain(w, TRAPDOOR), "cellar_stairs");
     assert!(
-        w.content().terrain(level.terrain[at]).roofed,
+        w.content().terrain(level.terrain[TRAPDOOR]).roofed,
         "under the roof"
     );
-    link.to.as_deref()
+    Some(to)
+}
+
+/// The run in Cēaptūn given `departed`, gone to level `level` of the chain.
+fn in_level(departed: Vec<Departed>, level: &str) -> World {
+    let mut w = town(departed);
+    if level != "ceaptun" {
+        w.travel(level, None).expect("the cellar");
+    }
+    w
+}
+
+#[test]
+fn below_the_square_are_five_quiet_cellars_of_thirty_pedestals() {
+    assert_eq!(CONTENT.burial_chain("ceaptun"), CHAIN);
+    let square = burial().stairs.as_ref().expect("the reeve's way down");
+    assert_eq!(
+        (square.pos, square.to.as_deref()),
+        (TRAPDOOR, Some(CHAIN[1]))
+    );
+    for (depth, id) in CHAIN.iter().enumerate().skip(1) {
+        let b = burial_of(id);
+        assert_eq!(usize::from(b.depth), depth, "{id}");
+        assert_eq!(b.victor_plinths.len(), 30, "{id}");
+        assert!(
+            b.places.is_empty() && b.plinths.is_empty(),
+            "{id}: winners only"
+        );
+        assert_eq!(b.first_plinth, None, "{id}");
+        let level = CONTENT.level(id).expect("the level");
+        assert!(level.spawning.is_none(), "{id}: no danger");
+        assert!(level.creatures.is_empty(), "{id}: nobody");
+        let up = (level.stairs.iter()).find(|s| s.to.as_deref() == Some(CHAIN[depth - 1]));
+        assert!(up.is_some(), "{id}: stairs up to the level above");
+        let down = b.stairs.as_ref().map(|s| s.to.as_deref());
+        match CHAIN.get(depth + 1) {
+            Some(next) => assert_eq!(down, Some(Some(*next)), "{id}"),
+            None => assert_eq!(down, None, "{id}: the deepest has no way down"),
+        }
+    }
 }
 
 #[test]
 fn the_victors_way_down_opens_only_when_the_winners_outnumber_the_pedestals() {
-    let at = |n| town_with(&WITH_CELLAR, Vec::new(), winners(n));
-    let full = at(21);
+    let full = town(winners(21));
     assert_eq!(way_down(&full), None, "21 winners fill the square");
-    assert_eq!(terrain(&full, Pos::new(63, 27)), "plank_floor");
-    assert_eq!(way_down(&at(22)), Some("ceaptun_cellar_01"));
+    assert_eq!(terrain(&full, TRAPDOOR), "plank_floor");
+    assert_eq!(way_down(&town(winners(22))), Some(CHAIN[1]));
+}
+
+#[test]
+fn each_cellars_way_down_opens_one_winner_past_its_last_pedestal() {
+    for depth in 1..CHAIN.len() - 1 {
+        let id = CHAIN[depth];
+        let full = 21 + 30 * depth;
+        assert_eq!(way_down_of(&in_level(winners(full), id), id), None, "{id}");
+        let past = in_level(winners(full + 1), id);
+        assert_eq!(way_down_of(&past, id), Some(CHAIN[depth + 1]), "{id}");
+    }
 }
 
 #[test]
@@ -312,6 +367,87 @@ fn the_dead_never_open_the_victors_way_down() {
             death: String::new(),
         })
         .collect();
-    let w = town_with(&WITH_CELLAR, dead, Vec::new());
+    let w = town_with(&CONTENT, dead, Vec::new());
     assert_eq!(way_down(&w), None);
+}
+
+#[test]
+fn the_twenty_second_winner_stands_in_the_first_cellar_down_the_reeves_trapdoor() {
+    // Each later winner scores less: the last has no place on the square.
+    let mut w = town(scored(22, |k| Some(1000 - k as u32)));
+    let player = w.state.player;
+    w.state.actors.get_mut(&player).expect("player").pos = TRAPDOOR;
+    act(&mut w, "descend");
+    assert_eq!(w.state.current_level, CHAIN[1]);
+    let mut first = vec![Some(21)];
+    first.resize(30, None);
+    assert_eq!(standing_in(&w, CHAIN[1]), first);
+}
+
+#[test]
+fn the_cellars_hold_the_next_scores_after_the_square_the_highest_first() {
+    // Each later winner scores more, the first least: the square holds the twenty newest, the
+    // first cellar the thirty before them, the second the rest down to the second winner.
+    let mut w = town(scored(80, |k| Some(k as u32)));
+    assert!(words(&w, HEAD).expect("words").contains("Victor0 "));
+    w.travel(CHAIN[1], None).expect("the first cellar");
+    let first: Vec<_> = (30..=59).rev().map(Some).collect();
+    assert_eq!(standing_in(&w, CHAIN[1]), first);
+    w.travel(CHAIN[2], None).expect("the second cellar");
+    let mut second: Vec<_> = (1..=29).rev().map(Some).collect();
+    second.push(None);
+    assert_eq!(standing_in(&w, CHAIN[2]), second);
+}
+
+#[test]
+fn a_statue_in_the_cellars_keeps_its_line_as_newer_winners_push_it_down() {
+    for n in [60, 90] {
+        let mut w = town(winners(n));
+        for id in &CHAIN[1..4] {
+            w.travel(id, None).expect("the cellar");
+            let lines = &burial_of(id).departed_epitaphs;
+            for p in &burial_of(id).victor_plinths {
+                let Some(text) = words_in(&w, id, *p) else {
+                    continue;
+                };
+                let k = winner(&text).expect("a winner's number");
+                let line = (lines[k % lines.len()]
+                    .replace("{name}", &format!("Victor{k} the human warrior")))
+                .replace(
+                    "{ending}",
+                    "left the Ascmearc over Beorggeat with the ducal ring.",
+                );
+                assert_eq!(text, line, "{n}, {id}, {k}");
+            }
+        }
+    }
+}
+
+#[test]
+fn past_the_fifth_cellar_the_lowest_scores_are_not_shown_and_never_the_first() {
+    // The first winner scores least of all; every later one less than the one before.
+    let mut w = town(scored(200, |k| {
+        Some(if k == 0 { 0 } else { 1000 - k as u32 })
+    }));
+    let mut shown: Vec<usize> = (burial().victor_plinths.iter().chain([&HEAD]))
+        .filter_map(|p| words(&w, *p).as_deref().and_then(winner))
+        .collect();
+    for id in &CHAIN[1..] {
+        w.travel(id, None).expect("the cellar");
+        shown.extend(standing_in(&w, id).into_iter().flatten());
+    }
+    shown.sort_unstable();
+    assert_eq!(shown, (0..=170).collect::<Vec<_>>());
+    let deepest = &w.state.levels[CHAIN[5]].record.stairs;
+    assert!(
+        deepest.iter().all(|s| s.to.as_deref() == Some(CHAIN[4])),
+        "the fifth cellar leads only up: {deepest:?}"
+    );
+}
+
+#[test]
+fn the_cellars_statues_are_out_of_the_hash() {
+    let bare = in_level(Vec::new(), CHAIN[3]);
+    let full = in_level(winners(200), CHAIN[3]);
+    assert_eq!(full.state_hash(), bare.state_hash());
 }
