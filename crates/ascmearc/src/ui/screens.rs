@@ -75,7 +75,7 @@ use crate::input::{Bindings, InputMode, dev_keys};
 use crate::render::console::Console;
 use crate::save::{Resume, SaveCommand, SaveStore, SavedCharacter};
 use crate::settings::keymap::KeymapFile;
-use crate::settings::{Settings, SettingsStore};
+use crate::settings::{Multisampling, Settings, SettingsStore};
 use ascmearc_core::Action;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::character::CharacterSpec;
@@ -622,11 +622,19 @@ pub struct ScreenStack {
     /// The ability used last in this run, which the abilities menu opens on and the quick
     /// repeat uses again.
     last_ability: Option<Ability>,
+    /// The multisampling the host's adapter offers, which the settings row steps through
+    /// (empty until the host names it: every one).
+    multisampling: Vec<Multisampling>,
 }
 
 impl ScreenStack {
     pub fn is_empty(&self) -> bool {
         self.screens.is_empty()
+    }
+
+    /// The host named its adapter, which offers `multisampling`.
+    pub fn offer(&mut self, multisampling: &[Multisampling]) {
+        self.multisampling = multisampling.to_vec();
     }
 
     /// The UI console's size the screens lay out for (the input router keeps it current).
@@ -818,9 +826,14 @@ impl ScreenStack {
         if let Some((cols, rows)) = self.console {
             screen.modal().fit(cols, rows);
         }
-        let action = screen
-            .modal_mut()
-            .handle(press, &mut Keys { settings, bindings });
+        let action = screen.modal_mut().handle(
+            press,
+            &mut Keys {
+                settings,
+                bindings,
+                multisampling: &self.multisampling,
+            },
+        );
         // Character creation remembers the choices made on a step left forward (or back, for
         // the talents), preselected when it opens again.
         match screen {
@@ -881,6 +894,7 @@ impl ScreenStack {
             let show = Show {
                 settings,
                 bindings,
+                multisampling: &self.multisampling,
                 clock: settings.clock,
                 notice: self.notice.as_deref(),
             };
