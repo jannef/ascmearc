@@ -19,7 +19,7 @@ pub enum ResourceEffect {
         on: Build,
         amount: u16,
     },
-    /// `resource` holds this much more at most (Mighty rage: 10 more rage).
+    /// `resource` holds this much more at most (Deep lungs: 4 more stamina).
     ResourceMax { resource: String, value: u16 },
     /// `resource` is granted holding this much more (Battle trance: rage starts 6 higher).
     ResourceStart { resource: String, value: u16 },
@@ -51,7 +51,7 @@ pub struct ResourceMods {
     /// What events build resources beyond the resources' own `builds`: `(resource, on,
     /// amount)` (Blood frenzy's rage a kill).
     pub resource_builds: Vec<(ResourceId, Build, u16)>,
-    /// How much more of a resource it may hold: `(resource, more)` (Mighty rage).
+    /// How much more of a resource it may hold: `(resource, more)` (Deep lungs, Inner calm).
     pub resource_max: Vec<(ResourceId, u16)>,
     /// How much more of a resource it holds when granted: `(resource, more)` (Battle trance).
     pub resource_start: Vec<(ResourceId, u16)>,

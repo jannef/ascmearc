@@ -537,10 +537,13 @@ impl TalentEffect {
                 .ok_or_else(|| format!("`{kind}`: {field} is at least 1"))
         };
         match self {
+            TalentEffect::Martial(MartialEffect::Rage { stages: 0, .. }) => {
+                Err("`rage`: `stages` is at least 1".into())
+            }
             TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
             | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
             | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
-            | TalentEffect::Martial(MartialEffect::Rage { resource: id })
+            | TalentEffect::Martial(MartialEffect::Rage { resource: id, .. })
             | TalentEffect::Resource(ResourceEffect::ResourceBuild { resource: id, .. })
             | TalentEffect::Resource(ResourceEffect::ResourceMax { resource: id, .. })
             | TalentEffect::Resource(ResourceEffect::ResourceStart { resource: id, .. })
@@ -550,7 +553,6 @@ impl TalentEffect {
             TalentEffect::Ally(AllyEffect::Sic { status: id, .. })
             | TalentEffect::Song(SongEffect::Virtuoso { status: id })
             | TalentEffect::Delving(DelvingEffect::RoomStatusImmune { status: id })
-            | TalentEffect::Vigour(VigourEffect::RaisePercent { status: id, .. })
             | TalentEffect::Vigour(VigourEffect::Vigour { cooldown: id, .. })
             | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
             | TalentEffect::Martial(MartialEffect::WindStep { status: id })
@@ -1922,7 +1924,7 @@ id = "fury"
 name = "Fury"
 tree = "vigour"
 description = "Rage."
-effects = [{ kind = "rage", resource = "rage" }]
+effects = [{ kind = "rage", resource = "rage", stages = 1 }]
 systems = ["hit_points"]
 "#;
 
@@ -2048,7 +2050,7 @@ systems = ["hit_points"]
         // An active is used, not summed: no condition on it.
         assert!(
             err(with(
-                "{ kind = \"rage\", resource = \"rage\", while = \"raging\" }"
+                "{ kind = \"rage\", resource = \"rage\", stages = 1, while = \"raging\" }"
             ))
             .contains("only for an effect the talents' sum reads")
         );

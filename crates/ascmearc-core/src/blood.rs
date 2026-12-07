@@ -12,7 +12,8 @@
 //! - **How much**: `kill` or `big_hit` (`data/rules/blood.toml`, [`BloodRules`]) scaled by the
 //!   victim's size (`blood` in `data/sizes.toml`, percent of a medium one's), then overkill (damage past 0 hit points, up
 //!   to twice as much for a whole second life's worth), a confirmed critical (half again), and a
-//!   missile (half: it pierces rather than cleaves).
+//!   missile (half: it pierces rather than cleaves); a melee blow struck in a rage, `rage_stage`
+//!   percent more a degree of the striker's Raging ([`Wound::rage`]: a stage of the rage).
 //! - **Where** ([`Wound::spatter`]): a share on the victim's cell; the rest sprays away from
 //!   whoever struck, in a fan along the blow (±45° in melee, ±30° along a missile's flight), up
 //!   to [`Wound::reach`] cells: always on the cells right behind the victim, sparser and fainter
@@ -155,6 +156,9 @@ pub struct Wound {
     pub size: u16,
     /// [`seed`].
     pub seed: u64,
+    /// The degree of the striker's rage (its Raging), 0 when calm: a melee blow spills
+    /// `rage_stage` percent more a degree.
+    pub rage: u16,
     /// How much a kill and a big hit spill, and what a big hit is (`data/rules/blood.toml`).
     pub amounts: BloodRules,
 }
@@ -198,6 +202,9 @@ impl Wound {
         }
         if self.missile {
             volume /= 2;
+        } else {
+            let more = self.amounts.rage_stage * u32::from(self.rage);
+            volume = volume * (100 + more) / 100;
         }
         volume
     }
@@ -308,6 +315,7 @@ mod tests {
         kill: KILL,
         big_hit: BIG_HIT,
         big_share: 3,
+        rage_stage: 10,
     };
 
     /// A blow from the west on (10, 10) of `damage` on a victim with `hp` of `max`.
@@ -322,6 +330,7 @@ mod tests {
             critical: false,
             size: 100,
             seed: seed(7, GameTime::from_seconds(1000), 1, 2),
+            rage: 0,
             amounts: AMOUNTS,
         }
     }

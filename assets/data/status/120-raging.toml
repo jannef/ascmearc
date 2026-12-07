@@ -2,14 +2,15 @@
 # A rage: stronger and tougher, too wild to read, eat or drink, shoot, cast, or hold
 # back (throwing stays free); it lasts while their Rage lasts (resources.toml: the status of the
 # rage resource, so it never eases by itself); then exhausted for two and a half minutes, and no
-# rage until that passes.
+# rage until that passes. Each stage of the rage its holder has is a degree (from every source,
+# up to `max`: `Actor::rage_stages`), and the penalty counts once a degree.
 [[status]]
 id = "raging"
 name = "Raging"
 seen = "raging"
-max = 1
+max = 6
 stacking = "refresh"
-penalty = { from = 1, strength = 2, toughness = 2, intelligence = -2 }
+penalty = { from = 1, strength = 2, toughness = 2, intelligence = -2, per_degree = true }
 blocks = ["read", "study", "decipher", "eat", "drink", "shoot", "cast", "hold_back"]
 follows = "exhausted"
 start = "You fly into a rage!"

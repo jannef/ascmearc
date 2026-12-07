@@ -89,9 +89,6 @@ pub enum VigourEffect {
     Immune { to: String },
     /// No status lowers its score in `stat` (Still mind).
     NoPenaltyTo { stat: Stat },
-    /// What status `status` raises its scores by, this percent more (Mighty rage: Raging's
-    /// Strength and Toughness doubled); lowerings are untouched.
-    RaisePercent { status: String, value: i32 },
     /// Once in its life (`once` names it), what would kill it does not (not starving or
     /// choking): it is left at 1 hit point, suffers `status`, and `stat` is `by` lower for good;
     /// `message` is said (Miracle, Hag's bargain).
@@ -109,7 +106,7 @@ pub enum VigourEffect {
 impl VigourEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`VigourEffect`]).
-    pub const KINDS: [&'static str; 26] = [
+    pub const KINDS: [&'static str; 25] = [
         "checks",
         "clotting",
         "disease_checks",
@@ -124,7 +121,6 @@ impl VigourEffect {
         "no_penalty",
         "no_penalty_to",
         "penalty_percent",
-        "raise_percent",
         "reborn_whole",
         "reprieve",
         "resting_percent",
@@ -185,8 +181,6 @@ pub struct VigourMods {
     pub immune_statuses: Vec<StatusId>,
     /// The stats no status lowers.
     pub no_penalty_to: Vec<Stat>,
-    /// Percent more of what a status raises its scores by: `(status, percent)`.
-    pub raise_percent: Vec<(StatusId, i32)>,
     /// Percent more maximum hit points (negative: fewer).
     pub max_hp_percent: i32,
     /// Rise from the ashes, if it has it.
@@ -303,11 +297,6 @@ impl VigourMods {
                 }
             }
             VigourEffect::NoPenaltyTo { stat } => self.no_penalty_to.push(stat),
-            VigourEffect::RaisePercent { status, value } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.raise_percent.push((status, value));
-                }
-            }
         }
     }
 
@@ -316,12 +305,7 @@ impl VigourMods {
     /// raise stays as it is).
     pub fn penalty(&self, status: StatusId, stat: Stat, by: i32) -> i32 {
         if by >= 0 {
-            // Mighty rage: a raise grows by its percent.
-            let more: i32 = (self.raise_percent.iter())
-                .filter(|(s, _)| *s == status)
-                .map(|(_, p)| p)
-                .sum();
-            return by * (100 + more).max(0) / 100;
+            return by;
         }
         if self.no_penalty.contains(&status) || self.no_penalty_to.contains(&stat) {
             return 0;

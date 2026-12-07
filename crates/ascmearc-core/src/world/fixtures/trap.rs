@@ -347,7 +347,7 @@ impl World {
             let scaled = TalentMods::scaled(u64::try_from(blow.damage).unwrap_or(0), percent);
             blow.damage = i32::try_from(scaled).unwrap_or(i32::MAX).max(1);
         }
-        self.spill(u32::from(trap.0), target, source, blow);
+        self.spill(u32::from(trap.0), target, source, blow, 0);
         let by = self.rigger.filter(|&rigger| rigger != target);
         let harm = by.map_or(Harm::Trap(trap), Harm::Actor);
         if !self.hurt(target, blow.damage, harm, events) {

@@ -3,8 +3,13 @@
 //! Raging status (its benefits and what it blocks) for as long as it lasts. Rage decays a point a
 //! base turn and ends at zero, taking Raging with it, and Exhausted follows (`World::live`,
 //! `World::end_resource`). The talents on it read their one place each: Blood frenzy's rage a
-//! kill is a resource build (`World::gain_resource`), Mighty rage's maximum is
-//! `Actor::resource_max`, and Unstoppable is here and in `World::live`'s numb statuses.
+//! kill is a resource build (`World::gain_resource`), and Unstoppable is here and in
+//! `World::live`'s numb statuses.
+//!
+//! **Stages** (the stages design §2, #3213; [`Actor::rage_stages`]): each `rage` talent effect
+//! held gives its `stages`, and each worn Wakes power of the same pool its own; Raging begins at
+//! that many degrees (at least 1, at most its `max`) and its penalty counts once a degree. A
+//! stage gained mid-rage counts from the next.
 //!
 //! **Involuntary rage** (the rage design §4, #2998; [`World::rage_provoked`]): whoever can rage
 //! and loses at least 1/`big_share` of their maximum hit points to one harm by another makes a
@@ -15,11 +20,35 @@
 use crate::ability::class_cooldown;
 use crate::action::Event;
 use crate::check;
-use crate::content::{ActionKind, ClassActive};
+use crate::content::{ActionKind, ClassActive, Content, ResourceId};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::world::{ActorId, Spent, World};
+use crate::world::{Actor, ActorId, Spent, World};
+
+impl Actor {
+    /// Its stages of the rage of pool `resource` (module docs): what its talents give when that
+    /// is their Rage's pool, and what the Wakes powers it wears add. 0 for any other pool.
+    pub fn rage_stages(&self, content: &Content, resource: ResourceId) -> u16 {
+        let mods = self.talent_mods(content);
+        let talents = if mods.martial.rage == Some(resource) {
+            mods.martial.rage_stages
+        } else {
+            0
+        };
+        talents + self.wakes_stages(content, resource)
+    }
+
+    /// The degree of the rage it suffers: the most severe status a resource brings (Raging),
+    /// 0 when calm.
+    pub(in crate::world) fn rage_degree(&self, content: &Content) -> u16 {
+        (content.resources().iter())
+            .filter_map(|r| self.effects.get(r.status?))
+            .map(|e| e.severity)
+            .max()
+            .unwrap_or(0)
+    }
+}
 
 impl World {
     /// Rage: the player is granted the rage's resource (Rage) and suffers its status (Raging),

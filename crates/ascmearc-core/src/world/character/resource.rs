@@ -36,7 +36,7 @@ use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
     /// The most of `resource` it may hold at character `level`: its maximum by data
-    /// ([`Actor::data_resource_max`]), what its talents add (Mighty rage's 10 more rage), and
+    /// ([`Actor::data_resource_max`]), what its talents add (Deep lungs' 4 more stamina), and
     /// what it wears adds for that pool (Tireless's `resource_max`, of Fury's), never below 0. The
     /// one place that decides it; the player is shown it. An affix never grants the pool: one who
     /// does not hold it gets nothing of this.
@@ -164,8 +164,9 @@ impl World {
     }
 
     /// Actor `id` is granted `resource` ([`World::grant_resource`]), and the status it brings
-    /// (its `status`: Raging) begins, said as it begins. What grants a resource with a status
-    /// calls this.
+    /// (its `status`: Raging) begins at as many degrees as it has stages of that rage (at least
+    /// 1: [`Actor::rage_stages`]), said as it begins. What grants a resource with a status calls
+    /// this.
     pub(crate) fn grant_resource_with_status(
         &mut self,
         id: ActorId,
@@ -174,9 +175,12 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         self.grant_resource(id, resource);
-        if let Some(status) = self.content.resource(resource).status {
-            self.afflict(id, status, 1, by, events);
-        }
+        let Some(status) = self.content.resource(resource).status else {
+            return;
+        };
+        let stages =
+            (self.state.actors.get(&id)).map_or(0, |a| a.rage_stages(&self.content, resource));
+        self.afflict(id, status, stages.max(1), by, events);
     }
 
     /// Actor `id` is granted `resource`: it holds it from now on, at its start

@@ -42,13 +42,6 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::NoPenaltyTo { stat } => {
             format!("no status lowers your {}", stat_name(stat))
         }
-        VigourEffect::RaisePercent { status: id, value } => {
-            format!(
-                "what {} raises your scores by {}",
-                status(&id),
-                percent(value)
-            )
-        }
         VigourEffect::WoundMore { value } => {
             format!("a big hit that wounds you wounds {value} degree more")
         }

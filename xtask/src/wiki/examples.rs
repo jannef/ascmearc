@@ -1242,6 +1242,43 @@ fn rage_a_berserker_takes_a_heavy_blow() {
 }
 
 #[test]
+fn rage_a_berserker_in_the_bear_shirt() {
+    use ascmearc_core::content::{Power, TalentEffect};
+    use ascmearc_core::talent::MartialEffect;
+    let content = content();
+    let block = example("rage.md", "a berserker in the bear-shirt");
+    let talents = content.talents();
+    let rage = talents.get(talents.id("rage").expect("the Rage talent"));
+    let own: u16 = (rage.effects.iter())
+        .filter_map(|e| match e {
+            TalentEffect::Martial(MartialEffect::Rage { stages, .. }) => Some(*stages),
+            _ => None,
+        })
+        .sum();
+    let cloak = match content.unique("beornhama").and_then(|u| u.power.as_ref()) {
+        Some(Power::Wakes { stages, .. }) => *stages,
+        _ => panic!("Beornhama's Wakes power"),
+    };
+    let stages = own + cloak;
+    says(&block, &format!("flies into a rage with {stages} stages"));
+    let raging = content.status(content.status_id("raging").expect("Raging"));
+    let by = raging.penalty_at(1).expect("Raging raises");
+    let times = raging.penalty_times(stages);
+    let at = |stat: Stat| i32::from(by[stat]) * times;
+    says(
+        &block,
+        &format!(
+            "Strength {}, Toughness {} and Intelligence {}",
+            signed(at(Stat::Strength)),
+            signed(at(Stat::Toughness)),
+            signed(at(Stat::Intelligence))
+        ),
+    );
+    let more = content.blood().expect("blood").rage_stage * u32::from(stages);
+    says(&block, &format!("spills {more}% more blood"));
+}
+
+#[test]
 fn spellcasting_a_paladins_kit() {
     let content = content();
     let block = example("spellcasting.md", "a paladin's kit");

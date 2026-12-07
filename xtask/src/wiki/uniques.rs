@@ -380,17 +380,23 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             below,
             every,
             resource,
+            stages,
         }) => {
             let def = content.resource(*resource);
             let rage = def
                 .status
                 .map_or("-".to_string(), |s| content.status(s).name.clone());
+            let stages = match *stages {
+                1 => "a stage".to_string(),
+                n => format!("{n} stages"),
+            };
             format!(
                 "when a harm leaves its wearer alive below {below}% of their hit points and they \
                  are not {rage}, they become {rage} at once, free, even while Exhausted (which \
                  ends): one with the {} ability gets their {} filled to its maximum; anyone else \
                  a pool of {} that only decays (nothing builds it, no frenzy). The rage ends as \
-                 any does, in Exhausted. It then sleeps for {every} turns",
+                 any does, in Exhausted. It then sleeps for {every} turns. While worn it adds \
+                 {stages} of [rage](rage.md#stages), to its wearer's own or alone",
                 def.name, def.name, def.start
             )
         }

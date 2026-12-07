@@ -269,11 +269,13 @@ pub enum Power {
     /// 25, every = 1000, resource = "rage" }`, Beornhama's, #2110): read where hit points go
     /// down (`World::hurt`, `world/health/wakes.rs`). `resource` is the rage's pool (its status
     /// the Raging): filled to its maximum for one whose Rage it is, else lent at its start, and
-    /// then it only decays.
+    /// then it only decays. `stages` are the stages of the rage it adds while worn, to its
+    /// wearer's own or alone (`Actor::rage_stages`).
     Wakes {
         below: u8,
         every: u32,
         resource: ResourceId,
+        stages: u16,
     },
     /// Its wielder's every kill with it is a roar that frightens the foes who see it (`{ roar =
     /// 6, status = "frightened", turns = "2d4", noise = 40 }`, Gorthak's, #2136): read where a
@@ -721,6 +723,8 @@ struct PowerSpec {
     every: Option<u32>,
     /// How many levels each +1 to hit of `grows` takes.
     to_hit_every: Option<u8>,
+    /// The stages of the rage a `wakes` power adds while worn (1 or more).
+    stages: Option<u16>,
     /// Its hits on a foe at full health are sure criticals.
     first_blood: Option<bool>,
     /// The Protection each turn planted adds.
@@ -1647,8 +1651,8 @@ fn pilfer(p: &PowerSpec, chance: u8, def: &ObjectDef, content: &Content) -> Resu
     })
 }
 
-/// A `wakes` power below `below` percent (1 to 99): `every` (1 or more base turns) and the
-/// `resource` of a rage (one that brings a status).
+/// A `wakes` power below `below` percent (1 to 99): `every` (1 or more base turns), the
+/// `resource` of a rage (one that brings a status), and the `stages` of it it adds (1 or more).
 fn wakes(p: &PowerSpec, below: u8, content: &Content) -> Result<Power, String> {
     if !(1..=99).contains(&below) {
         return Err("power: `wakes` is a percent of hit points, 1 to 99".into());
@@ -1662,10 +1666,14 @@ fn wakes(p: &PowerSpec, below: u8, content: &Content) -> Result<Power, String> {
     if content.resource(resource).status.is_none() {
         return Err(format!("power: `{name}` brings no status to rage with"));
     }
+    let stages = (p.stages)
+        .filter(|&s| s > 0)
+        .ok_or("power: `wakes` needs `stages` (of the rage it adds, 1 or more)")?;
     Ok(Power::Wakes {
         below,
         every,
         resource,
+        stages,
     })
 }
 

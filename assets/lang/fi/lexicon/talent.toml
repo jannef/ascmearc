@@ -184,7 +184,6 @@ meditation = "Mietiskely/2"
 mend = "Lievitys/39"
 mesmerise = "Lumo|katse/48"
 mighty_kick = "Mahtava/10 potku/1"
-mighty_rage = "Mahtava/10 raivo/1"
 natures_ward = "Luonnon suoja/10"
 night_eyes = { word = "Yö|silmä/10", plural_only = true }
 nightsight = "Yö|näkö/1*D"
