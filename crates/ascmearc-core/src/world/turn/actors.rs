@@ -2,13 +2,15 @@
 //! which level (#1507), on a chunked level in which chunk (`docs/design/continuous-world.md`
 //! §7.1), and who is someone's ally (#3097): a run keeps the actors of every level it visited,
 //! and the rules that ask who is on one level or in focus (each creature, each turn), or who a
-//! master's allies are, read the index instead of all of them.
+//! master's allies are, read the index instead of all of them; and who carries which npc id
+//! (#3254): a named character is found by its id ([`Actors::named`]), never by a search of the
+//! whole map that would take the first of two.
 //!
 //! Reading is the map's own (`Deref`); what changes the map goes through the methods here,
 //! which keep the index. An actor's level changes only in [`Actors::set_level`], its position
-//! on a chunked level only in [`Actors::set_pos`] (every move goes through it), and its ally
-//! only in [`Actors::set_ally`]. The index is derived: never saved or hashed (the map serializes
-//! as before), rebuilt on load.
+//! on a chunked level only in [`Actors::set_pos`] (every move goes through it), its ally
+//! only in [`Actors::set_ally`], and its npc id only in [`Actors::set_npc`]. The index is
+//! derived: never saved or hashed (the map serializes as before), rebuilt on load.
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
@@ -36,6 +38,11 @@ pub struct Actors {
     /// master's allies are found among them, never in the whole map (#3097). An actor's ally
     /// changes only in [`Actors::set_ally`].
     allied: BTreeSet<ActorId>,
+    /// The ids of the actors carrying each npc id (`Actor::npc`), by the npc id: one for a named
+    /// character (the load and placement refuse a second: `World::from_state`,
+    /// `travel::make_creature`), any number for an encounter party's voice
+    /// (`Content::is_voice`). An actor's npc id changes only in [`Actors::set_npc`].
+    by_npc: BTreeMap<String, BTreeSet<ActorId>>,
 }
 
 impl Deref for Actors {
@@ -71,11 +78,13 @@ impl Actors {
     fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
         let by_level = index(&map);
         let allied = allied(&map);
+        let by_npc = by_npc(&map);
         Self {
             map,
             by_level,
             by_chunk: BTreeMap::new(),
             allied,
+            by_npc,
         }
     }
 
@@ -175,6 +184,35 @@ impl Actors {
         self.allied.iter().map(|id| self.read(id))
     }
 
+    /// The named character `npc` (an npc id a level, a town, or a quest gives one actor), wherever
+    /// it is in the run, read through the index alone: one actor a run, which the load and
+    /// placement keep (`World::from_state`, `travel::make_creature`). Never asked of an
+    /// encounter's voice, which many carry ([`Actors::voices`]).
+    pub fn named(&self, npc: &str) -> Option<&Actor> {
+        let ids = self.by_npc.get(npc)?;
+        debug_assert!(ids.len() == 1, "npc `{npc}` is {} actors", ids.len());
+        ids.first().map(|id| self.read(id))
+    }
+
+    /// Each npc id more than one actor carries, with their ids, in id order: none but an
+    /// encounter's voices in a sound run (`World::from_state` refuses the rest).
+    pub(crate) fn voices(&self) -> impl Iterator<Item = (&str, &BTreeSet<ActorId>)> {
+        (self.by_npc.iter())
+            .filter(|(_, ids)| ids.len() > 1)
+            .map(|(npc, ids)| (npc.as_str(), ids))
+    }
+
+    /// Gives actor `id` npc id `npc` (`None`: none); returns the one it had.
+    pub fn set_npc(&mut self, id: ActorId, npc: Option<String>) -> Option<String> {
+        let actor = self.map.get_mut(&id)?;
+        let old = std::mem::replace(&mut actor.npc, npc.clone());
+        unname(&mut self.by_npc, id, old.as_deref());
+        if let Some(npc) = npc {
+            self.by_npc.entry(npc).or_default().insert(id);
+        }
+        old
+    }
+
     /// Makes actor `id` the ally `ally` says (`None`: no one's); returns the ally it was.
     pub fn set_ally(&mut self, id: ActorId, ally: Option<Ally>) -> Option<Ally> {
         let actor = self.map.get_mut(&id)?;
@@ -186,13 +224,15 @@ impl Actors {
     }
 
     /// Actor `id`, to change. Never its level, nor its position: [`Actors::set_level`] and
-    /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`].
+    /// [`Actors::set_pos`] move it; nor its ally: [`Actors::set_ally`]; nor its npc id:
+    /// [`Actors::set_npc`].
     pub fn get_mut(&mut self, id: &ActorId) -> Option<&mut Actor> {
         self.map.get_mut(id)
     }
 
-    /// Every actor, to change. Never their levels, positions, or allies: [`Actors::set_level`],
-    /// [`Actors::set_pos`], and [`Actors::set_ally`] change them.
+    /// Every actor, to change. Never their levels, positions, allies, or npc ids:
+    /// [`Actors::set_level`], [`Actors::set_pos`], [`Actors::set_ally`], and
+    /// [`Actors::set_npc`] change them.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Actor> {
         self.map.values_mut().inspect(|a| probe::read(a.id))
     }
@@ -204,9 +244,15 @@ impl Actors {
             true => self.allied.insert(id),
             false => self.allied.remove(&id),
         };
+        if let Some(npc) = &actor.npc {
+            self.by_npc.entry(npc.clone()).or_default().insert(id);
+        }
         let old = self.map.insert(id, actor);
         if let Some(old) = &old {
             self.unindex(id, &old.level, old.pos);
+            if old.npc != self.map[&id].npc {
+                unname(&mut self.by_npc, id, old.npc.as_deref());
+            }
         }
         self.index_chunk(id, &level, pos);
         self.by_level.entry(level).or_default().insert(id);
@@ -217,6 +263,7 @@ impl Actors {
     pub fn remove(&mut self, id: &ActorId) -> Option<Actor> {
         let actor = self.map.remove(id)?;
         self.allied.remove(id);
+        unname(&mut self.by_npc, *id, actor.npc.as_deref());
         self.unindex(*id, &actor.level, actor.pos);
         Some(actor)
     }
@@ -226,6 +273,7 @@ impl Actors {
         self.map.retain(|id, a| keep(id, a));
         self.by_level = index(&self.map);
         self.allied = allied(&self.map);
+        self.by_npc = by_npc(&self.map);
         for (level, chunks) in &mut self.by_chunk {
             *chunks = chunk_index(&self.map, level);
         }
@@ -287,11 +335,12 @@ impl Actors {
         }
     }
 
-    /// Whether the index says what the actors' own levels and positions say
+    /// Whether the index says what the actors' own levels, positions, allies, and npc ids say
     /// (`WorldState::check`, and after every action in debug builds).
     pub(in crate::world) fn indexed(&self) -> bool {
         self.by_level == index(&self.map)
             && self.allied == allied(&self.map)
+            && self.by_npc == by_npc(&self.map)
             && (self.by_chunk.iter())
                 .all(|(level, chunks)| *chunks == chunk_index(&self.map, level))
     }
@@ -370,6 +419,30 @@ fn allied(map: &BTreeMap<ActorId, Actor>) -> BTreeSet<ActorId> {
         .collect()
 }
 
+/// The ids of the actors carrying each npc id.
+fn by_npc(map: &BTreeMap<ActorId, Actor>) -> BTreeMap<String, BTreeSet<ActorId>> {
+    let mut by_npc: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
+    for (id, actor) in map {
+        if let Some(npc) = &actor.npc {
+            by_npc.entry(npc.clone()).or_default().insert(*id);
+        }
+    }
+    by_npc
+}
+
+/// Takes `id` out of npc id `npc`'s ids (none left: the npc id's entry goes).
+fn unname(by_npc: &mut BTreeMap<String, BTreeSet<ActorId>>, id: ActorId, npc: Option<&str>) {
+    let Some(npc) = npc else {
+        return;
+    };
+    if let Some(ids) = by_npc.get_mut(npc) {
+        ids.remove(&id);
+        if ids.is_empty() {
+            by_npc.remove(npc);
+        }
+    }
+}
+
 /// The ids on each level.
 fn index(map: &BTreeMap<ActorId, Actor>) -> BTreeMap<String, BTreeSet<ActorId>> {
     let mut by_level: BTreeMap<String, BTreeSet<ActorId>> = BTreeMap::new();
@@ -432,6 +505,24 @@ mod tests {
         assert_eq!(actors.on_level("elsewhere").count(), 1);
         actors.retain(|id, _| *id != ids[2]);
         agrees(&actors);
+    }
+
+    /// A named character is found by its npc id through every change (#3254).
+    #[test]
+    fn the_npc_index_follows_every_change() {
+        let mut actors = actors();
+        let ids: Vec<ActorId> = actors.keys().copied().collect();
+        let named = |actors: &Actors| actors.named("someone").map(|a| a.id);
+        assert_eq!(actors.set_npc(ids[1], Some("someone".into())), None);
+        assert_eq!(named(&actors), Some(ids[1]));
+        let gone = actors.remove(&ids[1]).expect("there");
+        assert_eq!(named(&actors), None);
+        actors.insert(ids[1], gone);
+        assert_eq!(named(&actors), Some(ids[1]));
+        assert!(actors.indexed());
+        actors.retain(|id, _| *id != ids[1]);
+        assert_eq!(named(&actors), None);
+        assert!(actors.indexed());
     }
 
     /// Saved (and hashed) as the map alone, and loaded with its index.

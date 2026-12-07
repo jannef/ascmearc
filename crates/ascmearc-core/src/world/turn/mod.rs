@@ -31,6 +31,7 @@ cfg_if! {
         mod hearing_tests;
         pub(in crate::world) mod light_tests;
         mod moon_tests;
+        mod npc_tests;
         mod numbers_tests;
         mod rest_close_tests;
         mod run_stairs_tests;

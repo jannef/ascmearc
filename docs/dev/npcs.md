@@ -51,6 +51,18 @@ the name. An escort quest's character, chatted with while the quest is active, j
 greeting them (`World::escort_joins`, the one line in `chat`; `docs/dev/quests.md`). Creatures that talk and fight no one
 never stop a rest by coming into view (`World::disturbs_rest`).
 
+**A named character is one actor a run** (#3254): an npc id a level legend, a shop's keeper, a
+town's servant (`world/classes/stipend.rs`), or a quest's escort (`world/people/escort_waits.rs`)
+gives names one person, found by its id through the actor index (`Actors::named`,
+`world/turn/actors.rs`), never by a search of the whole map that would quietly take the first of
+two. A second actor of one such id is refused: a save holding two fails to load
+(`World::from_state`), and placing a second panics in `travel::make_creature` (its placers ask
+first). The one exception is an encounter party's voice (`EncounterEntry::npc`, the road's
+villagers' `road_folk`), which every member of the lead's type speaks, party after party
+(`Content::is_voice`); nothing looks a voice up by its id. Tests: `world/turn/npc_tests.rs`, and
+each lookup's own (`stipend_tests.rs`, `wynflaed_quest_tests.rs`, `quarrel_tests.rs`) checks it
+reads no other actor.
+
 **Services** (#329, the campaign design §6.1): `world/people/service.rs`.
 `World::ask` hands a topic id it is not a quest's to `World::ask_service` before the dialogue's
 topics; it checks there is something to do (`prayer_cures`: a status or disease, showing or not,

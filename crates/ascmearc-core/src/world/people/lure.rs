@@ -53,7 +53,10 @@ impl World {
             if waits.level != level || !self.state.quests.is_active(def) {
                 continue;
             }
-            // The whole map: the lured creature once a run, wherever it is (§6.1).
+            // The whole map: the lured creature once a run, wherever it is (§6.1), by its unique
+            // type: it carries no npc id, which would keep it off the stairs it must follow the
+            // player up (`stair_followers.rs`), so `Actors::named` cannot find it (#3254). Once
+            // an arrival, never a turn.
             if (self.state.actors.values()).any(|a| a.creature == creature) {
                 continue;
             }
@@ -147,7 +150,8 @@ impl World {
             self.say(msg::people::NO_ROOM_BESIDE_YOU);
             return Spent::Nothing;
         };
-        // The whole map: the lured creature wherever it is (§6.1).
+        // The whole map: the lured creature wherever it is (§6.1), by its unique type, as in
+        // `lure_places` (a dev action).
         let found = (self.state.actors.values())
             .find(|a| a.creature == creature)
             .map(|a| a.id);

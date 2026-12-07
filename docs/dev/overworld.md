@@ -500,7 +500,9 @@ actor of the level or the run:
 - **the cell's chunk** for who stands on a cell (`WorldState::actor_at` through `Actors::at_cell`,
   which perception reads too);
 - **the allied index** (`Actors::allied`) for the player's own allies, wherever they are
-  (`perception/seen.rs`).
+  (`perception/seen.rs`);
+- **the npc index** (`Actors::named`) for a named character by its npc id, wherever it is (a
+  town's servant, a quest's escort, a quarrel's wizards; #3254, `docs/dev/npcs.md`).
 
 On a dense level each query hands back the level's own set, borrowed, so those readers decide as
 before.
@@ -517,7 +519,7 @@ surface a creature's look round reads a few chunks, not all 25 (#3203). Who stan
 a sacrifice's victim, ice's shock) reads only the chunk that holds the cell (`Actors::at_cell`), in
 focus or frozen. A level other than the current one (a forgotten or endless floor) is read through
 its own `on_level`. The whole map (`Actors::values`) is read only for an id or identity link (an
-ally's master, a summoner, a holder, a grudge, a named person once a run) and the state's load
+ally's master, a summoner, a holder, a grudge, a lure quest's unique by its type) and the state's load
 checks, each said in a comment; none runs every turn. How long no creature can come near a rest
 (`World::out_of_view_for`, `schedule.rs`, read by every stretch of a rest or a wait) reads those
 in focus, the others being frozen (#3209: it read every actor of the run, 10,000 on the
