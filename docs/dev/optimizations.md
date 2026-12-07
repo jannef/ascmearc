@@ -43,6 +43,47 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### Core memory: the flyweight's small steps (#3271 survey), 2026-12-07
+
+- **Context:** a survey of core's state for the flyweight pattern (strings to ids, shared
+  prototype blocks, rare-fields blocks) and smaller allocations, on actors, items, and the rest
+  (#3271's measurement comments). On Linux, release, main `7906e28bd`: a 3,872-square surface
+  save, where core's state is 49.6 MB (measured), and a 40-floor dungeon, 8.48 MB (measured).
+  Nothing was built: every saving below is computed from measured parts. The owner took the
+  survey's recommendations; these steps were left out.
+- **Chosen instead**, for contrast: the actor flyweight (#3271), the stored squares without their
+  `LevelState` shell (#3298), the chunk records (#3299), the terrain memory bitmap (#3269 part 2),
+  and exact capacity for the item `Vec`s (#3292, 1.75 MB alone). All ten of the survey's steps
+  save about 30.5 MB of the surface's 49.6 MB, or 33.9 MB with the actors' wider cold block
+  (computed); the chosen ones take about 27–31 MB of that.
+- **Items beyond exact capacity:** items are 3.78 MB of the surface (computed from measured
+  parts), and they are already a flyweight: a `Stack` keeps a 2-byte definition id, and 78.5 % of
+  surface stacks (42.6 % in the dungeon) equal a fresh `Stack::new` (measured). Exact capacity
+  alone saves 1.75 MB (0.33 MB dungeon). The rest, each alone (computed, surface · dungeon):
+  - strings to ids (`Affix.id`, the rare name, `ItemPart`'s strings): 0.17 MB · 0.12 MB;
+  - shared `parts` (254 different values among 1,018 surface stacks with parts): 0.13 ·
+    0.13 MB;
+  - a rare-fields block for `Stack` (a 16-byte stack): 1.87 · 0.32 MB, most of it the smaller
+    `Vec` buffers that exact capacity already gets.
+
+  With exact capacity in, the three add only about 0.66 MB together on the surface (computed:
+  2.41 − 1.75).
+- **The loaded memory grid at 2 B a cell instead of 4** (a `TerrainId` with a niche for "none"):
+  0.85 MB surface, 0.66 MB dungeon (computed). Superseded by the terrain memory bitmap
+  (#3269 part 2), which replaces the grid.
+- **The tail, each under 0.6 MB on the surface** (computed): the stored squares' pile maps as
+  sorted `Vec`s 0.60 MB; the records' `id` and `name` strings as ids 0.49 MB (0.25 MB once #3298
+  drops the stored copy); stored water flow as a sorted `Vec` 0.37 MB; the actor indexes
+  (`by_chunk`, `by_level`) as sorted `Vec<ActorId>`s about 0.3 MB (rough: from the actor count).
+- **Why not:** each adds code to maintain for a few hundred KB, while the chosen steps take about
+  27–31 MB of the 30–34 MB possible.
+- **Actors' shared blocks (`Arc`):** the #3271 measurement found no creature ever writes its
+  definition blocks today: 16,123 of 16,123 stored-square creatures equal a fresh spawn, and over
+  9.2 M creature-turns only the player wrote them (measured). Sharing saves 18–21 % of a bulk
+  creature (computed), most of it `Talents`' 80 inline bytes, which the cold block gets without
+  an `Arc`. Sharing is #3271's third step, built only if it still pays after the first two:
+  measure it then.
+
 ### The actor store: a `HashMap` and a plain slab, against the sparse set (#3262), 2026-12-07
 
 - **Context:** the run's actors were a `BTreeMap` by id. Three stores were built behind the same
