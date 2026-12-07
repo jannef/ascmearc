@@ -27,11 +27,18 @@ most `AUTOSAVE_TURNS` (50) turns, or the last change of level (#1591). Only the 
 version"), `mods` (the content mods
 the run was played with, `[{id, version}]` in load order, left out without any; #1731,
 docs/dev/mods.md; text mods are never listed, #1892, docs/dev/mods.md "Text mods"), and the state; `save::decode` refuses a save whose `game_version` is not this
-build's (`SaveError::OtherVersion`, before the state is read; a save that names none, from before
+build's (`SaveError::OtherVersion`; a save that names none, from before
 the pin, is "an older version"), then one made with other mods (`OtherMods`, saying both sets),
 then one whose fingerprint differs (`ContentMismatch`), then one made by other generators
 (`GeneratorMismatch`; a save that names none, from before #3075, too: a stored chunk is kept as
-its differences from regenerated terrain), then one that does not read (`Corrupt`). The client
+its differences from regenerated terrain), then one that does not read (`Corrupt`). The state is
+read straight into `WorldState`, streamed from the decompressor in the one pass with the envelope
+(no `serde_json::Value` and no whole text in memory, #3268); the checks then decide, and a save
+whose state does not read is read again for its header alone (`save::StateHead`: the state's
+`campaign` and `scenario`, the rest skipped), so its header's refusal still comes before
+`Corrupt`. A save whose text runs past `MAX_JSON_BYTES` is `TooLarge`, refused unread, so a
+hostile file cannot exhaust memory. The writer streams the text into the compressor the same way;
+the bytes are those of the whole text gzipped (`save::tests::a_save_is_its_text_gzipped_whole`). The client
 says `GeneratorMismatch` in the player's words (`save.other_generator` in `assets/lang/`), the
 other refusals in the error's own.
 Nothing carries a save across versions: no format number, no id maps, no lenient reads.
