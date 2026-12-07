@@ -27,7 +27,7 @@
 use ascmearc_engine::audio::callback::{Callback, Samples, Streamed};
 use ascmearc_engine::audio::layout::Speaker;
 use ascmearc_engine::audio::system::{Config, Default, Listed, OnError, System, nearest};
-use ascmearc_engine::audio::{Command, Garbage, Left, Mixer, Output, Supply};
+use ascmearc_engine::audio::{Command, Garbage, Left, Line, Mixer, Output, Supply};
 use ascmearc_engine::frontend::{
     Audio, AudioParams, BUS_MUSIC, BUS_WORLD, BUSES, Buffer, BufferMaker, InputEvent, Mark,
     MixParams, Play, SoundSet, Speakers, Step,
@@ -663,7 +663,8 @@ fn a_panic_in_the_mixer_stays_in_the_callback_and_silence_follows() {
 }
 
 /// #3242: a panic on the set-up thread (here its maker's, rendering a buffer) is caught there:
-/// the host is told the sound has stopped, with a line for the log, and the thread has ended.
+/// the host is told the sound has stopped, with error lines for the log, and the thread has
+/// ended.
 #[test]
 fn a_panic_on_the_set_up_thread_tells_the_host_the_sound_has_stopped() {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
@@ -679,12 +680,13 @@ fn a_panic_on_the_set_up_thread_tells_the_host_the_sound_has_stopped() {
         });
         host.events.contains(&InputEvent::AudioStopped)
     });
-    assert!(
-        host.logs
-            .iter()
-            .any(|line| line.contains("sound has stopped")),
-        "{:?}",
-        host.logs
-    );
+    // #3251: both lines stand out in the log, at the error level.
+    for line in ["set-up thread panicked", "sound has stopped"] {
+        assert!(
+            host.errors.iter().any(|error| error.contains(line)),
+            "{line:?} in {:?}",
+            host.errors
+        );
+    }
     assert!(host.output.stop().is_some(), "the thread has ended");
 }

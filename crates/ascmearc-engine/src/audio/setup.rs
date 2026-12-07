@@ -97,6 +97,8 @@ pub enum News {
     Stopped,
     /// A line for the log.
     Log(String),
+    /// A line for the log at the error level: the sound has failed.
+    Error(String),
 }
 
 /// One place of the cache.
@@ -256,7 +258,7 @@ impl<S: System> Setup<S> {
                 break;
             }
             if self.mixer_lost() {
-                self.report("the audio thread's mixer panicked".into());
+                self.news(News::Error("the audio thread's mixer panicked".into()));
                 lost = true;
                 break;
             }

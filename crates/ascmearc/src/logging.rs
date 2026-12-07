@@ -117,12 +117,22 @@ mod desktop {
 
     /// The threads that catch their own panics and go on: the surface's terrain worker
     /// (`ascmearc_core`'s `world/levels/worker.rs`; #3232) and the music's helpers
-    /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else writes a report: on
-    /// the game's thread, and on the sound's (`audio-setup`, and the audio device's, where the
-    /// engine catches the mixer's): those are caught too (#3242), but the sound is gone for the
-    /// rest of the run, so the report is kept for the bug.
+    /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else writes a report.
     fn catches_its_own(thread: &str) -> bool {
         thread == "squares" || thread.starts_with("music-")
+    }
+
+    /// The sound's threads, whose panics the engine catches (#3242): the game goes on without
+    /// sound, so the report is kept for the bug, but the player is told a problem was reported,
+    /// not that the game crashed (#3251). They are the set-up thread (`audio-setup`) and the
+    /// audio device's, where the mixer runs: cpal's `cpal_alsa_out` (Linux) and
+    /// `cpal_wasapi_out` (Windows), and CoreAudio's own on macOS, which has no name. Any other
+    /// unnamed thread is taken for it: the report is written either way.
+    fn survives_with_report(thread: Option<&str>) -> bool {
+        matches!(
+            thread,
+            None | Some("audio-setup" | "cpal_alsa_out" | "cpal_wasapi_out")
+        )
     }
 
     static PATHS: OnceLock<Paths> = OnceLock::new();
@@ -150,38 +160,60 @@ mod desktop {
         std::panic::set_hook(Box::new(move |info| {
             previous(info);
             let Some(paths) = PATHS.get() else { return };
-            match on_panic(paths, &info.to_string()) {
-                None => {}
-                Some(Ok(path)) => eprintln!(
-                    "\nAscmearc crashed. A crash report was saved to:\n  {}\nThe log is at:\n  {}",
-                    path.display(),
-                    paths.log.display()
-                ),
-                Some(Err(err)) => {
-                    eprintln!("\nAscmearc crashed; the crash report could not be saved: {err}");
-                }
+            if let Some(text) = on_panic(paths, &info.to_string()) {
+                eprintln!("{text}");
             }
         }));
     }
 
-    /// A panic is a crash: it writes the crash report and gives its path (`Some`). One on a
-    /// thread that [`catches_its_own`] is logged as an error, with no report (`None`).
-    fn on_panic(paths: &Paths, panic: &str) -> Option<std::io::Result<PathBuf>> {
-        if let Some(name) = std::thread::current().name()
-            && catches_its_own(name)
-        {
-            tracing::error!("a panic on the thread {name:?}, which goes on: {panic}");
+    /// Every panic is an error line in the log, with its message. One on a thread that
+    /// [`catches_its_own`] stops there (`None`). Any other writes a report and gives what to
+    /// tell the player: that a problem was reported, on a thread the game
+    /// [`survives_with_report`], else that the game crashed.
+    fn on_panic(paths: &Paths, panic: &str) -> Option<String> {
+        let thread = std::thread::current();
+        let name = thread.name();
+        tracing::error!(
+            "a panic on the thread {:?}: {panic}",
+            name.unwrap_or("<unnamed>")
+        );
+        if name.is_some_and(catches_its_own) {
             return None;
         }
+        let survived = survives_with_report(name);
         let tail = read_tail(&paths.log, TAIL_LINES);
         let backtrace = std::backtrace::Backtrace::force_capture();
-        let report = build_report(panic, &backtrace.to_string(), &tail);
-        Some(write_report(&paths.dir, &report))
+        let report = build_report(survived, panic, &backtrace.to_string(), &tail);
+        let log = paths.log.display();
+        Some(match (write_report(&paths.dir, &report), survived) {
+            (Ok(path), true) => format!(
+                "\nA problem was reported, and Ascmearc goes on. The report was saved to:\n  {}\n\
+                 The log is at:\n  {log}",
+                path.display()
+            ),
+            (Ok(path), false) => format!(
+                "\nAscmearc crashed. A crash report was saved to:\n  {}\nThe log is at:\n  {log}",
+                path.display()
+            ),
+            (Err(err), true) => format!(
+                "\nA problem was reported, and Ascmearc goes on; the report could not be saved: \
+                 {err}\nThe log is at:\n  {log}"
+            ),
+            (Err(err), false) => {
+                format!("\nAscmearc crashed; the crash report could not be saved: {err}")
+            }
+        })
     }
 
-    fn build_report(panic: &str, backtrace: &str, log_tail: &str) -> String {
+    /// The report: a crash's, or a problem's the game `survived`.
+    fn build_report(survived: bool, panic: &str, backtrace: &str, log_tail: &str) -> String {
+        let title = if survived {
+            "Ascmearc problem report (the game went on)"
+        } else {
+            "Ascmearc crash report"
+        };
         format!(
-            "Ascmearc crash report\n\
+            "{title}\n\
              version: {}\n\
              os: {} {}\n\
              time (UTC): {}\n\n\
@@ -285,15 +317,16 @@ mod desktop {
                 .count()
         }
 
-        /// Whether a panic on a thread named `name` (`None`: unnamed) writes a crash report.
-        fn reports_on(paths: &Paths, name: Option<&str>) -> bool {
+        /// What a panic on a thread named `name` (`None`: unnamed) tells the player: `None`,
+        /// nothing (and no report).
+        fn told_on(paths: &Paths, name: Option<&str>) -> Option<String> {
             std::thread::scope(|s| {
                 let mut thread = std::thread::Builder::new();
                 if let Some(name) = name {
                     thread = thread.name(name.into());
                 }
                 thread
-                    .spawn_scoped(s, || on_panic(paths, "panicked at x.rs:1: boom").is_some())
+                    .spawn_scoped(s, || on_panic(paths, "panicked at x.rs:1: boom"))
                     .unwrap()
                     .join()
                     .unwrap()
@@ -303,29 +336,44 @@ mod desktop {
         #[test]
         fn a_panic_on_a_thread_that_catches_its_own_writes_no_crash_report() {
             let paths = paths_here("worker-panic");
-            assert!(!reports_on(&paths, Some("squares")));
-            assert!(!reports_on(&paths, Some("music-1")));
+            assert_eq!(told_on(&paths, Some("squares")), None);
+            assert_eq!(told_on(&paths, Some("music-1")), None);
             assert_eq!(crash_reports(&paths.dir), 0);
             fs::remove_dir_all(&paths.dir).unwrap();
         }
 
-        /// The sound's panics (on the audio device's thread, cpal's and unnamed, and on
-        /// `audio-setup`) end the sound for the run: each writes a report.
+        /// The sound's panics (#3242: on `audio-setup`, and in the mixer on the audio device's
+        /// thread: cpal's on Linux and Windows, CoreAudio's, unnamed, on macOS) are caught and
+        /// the game goes on: each writes a report, and the player is told a problem was
+        /// reported, not that the game crashed (#3251).
         #[test]
-        fn a_panic_on_another_thread_writes_a_crash_report() {
+        fn a_panic_the_game_survives_writes_a_report_and_says_a_problem_was_reported() {
             let paths = paths_here("audio-panic");
-            assert!(reports_on(&paths, None));
-            assert!(reports_on(&paths, Some("audio-setup")));
+            for name in [
+                Some("audio-setup"),
+                Some("cpal_alsa_out"),
+                Some("cpal_wasapi_out"),
+                None,
+            ] {
+                let told = told_on(&paths, name).expect("a report");
+                assert!(told.contains("A problem was reported"), "{name:?}: {told}");
+                assert!(!told.contains("crashed"), "{name:?}: {told}");
+            }
+            assert!(crash_reports(&paths.dir) > 0);
             fs::remove_dir_all(&paths.dir).unwrap();
         }
 
         #[test]
-        fn a_panic_on_the_game_thread_writes_a_crash_report() {
+        fn a_panic_on_the_game_thread_writes_a_crash_report_and_says_it_crashed() {
             let paths = paths_here("game-panic");
-            let path = on_panic(&paths, "panicked at x.rs:1: boom")
+            let told = told_on(&paths, Some("main")).expect("a report");
+            assert!(told.contains("Ascmearc crashed"), "{told}");
+            let report = fs::read_dir(&paths.dir)
                 .unwrap()
+                .map(|e| e.unwrap().path())
+                .find(|p| p.to_string_lossy().contains("crash-"))
                 .unwrap();
-            assert!(fs::read_to_string(path).unwrap().contains("boom"));
+            assert!(fs::read_to_string(report).unwrap().contains("boom"));
             fs::remove_dir_all(&paths.dir).unwrap();
         }
 
@@ -337,7 +385,7 @@ mod desktop {
             fs::write(&log, "a\nb\nc\nd\n").unwrap();
             let tail = read_tail(&log, 2);
             assert_eq!(tail, "c\nd");
-            let report = build_report("panicked at x.rs:1: boom", "frame 0", &tail);
+            let report = build_report(false, "panicked at x.rs:1: boom", "frame 0", &tail);
             let path = write_report(&dir, &report).unwrap();
             let text = fs::read_to_string(path).unwrap();
             assert!(text.contains("version: "));

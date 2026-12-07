@@ -68,7 +68,7 @@ pub use mix::{
     Supply, TABLE, VOICES_MAX, cache_bytes,
 };
 #[cfg(feature = "audio-output")]
-pub use output::Output;
+pub use output::{Line, Output};
 pub use slots::{Left, STREAMS};
 
 #[cfg(test)]

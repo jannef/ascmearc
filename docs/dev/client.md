@@ -1108,14 +1108,17 @@ all.
 - **A panic** ends the sound for the run, and the game goes on (#3242). The mixer's is caught
   in `Callback::fill` (and `fill_with`): that block and every one after are silence, the mixer
   is asked nothing more, the callback's `Drop` hands nothing back, and `Callback::lost` is set;
-  the set-up thread sees it at its next wake, closes the device, logs a line, and ends with
-  `News::Stopped`. The set-up thread's own is caught around `Setup::run` (`Output::start`),
-  which sends a line and `News::Stopped`. Caught in the callback, a mixer's panic no longer
+  the set-up thread sees it at its next wake, closes the device, logs an error line, and ends
+  with `News::Stopped`. The set-up thread's own is caught around `Setup::run` (`Output::start`),
+  which sends an error line and `News::Stopped`. Those lines and "the sound has stopped" reach
+  the host as `Line::Error` and the log at the error level (#3251), just after the panic hook's
+  own error line with the panic's message. Caught in the callback, a mixer's panic no longer
   aborts the process on macOS (CoreAudio's callback is a C frame that a panic must not cross).
   Nothing restarts: a panic that came once would come again, and the maker and the stream
   makers went with the thread. The client tells the player once on the message line, in the
   first frame with a run (`ui/sound.toml`'s `stopped`; `Sound::tell_stopped`). The panic hook
-  still writes a crash report for each (`docs/dev/releases.md`). The tests: the callback's in
+  still writes a report for each, and tells the player a problem was reported
+  (`docs/dev/releases.md`). The tests: the callback's in
   `tests/audio_output.rs` (a stream that panics), the set-up thread's there (a maker that
   panics), the mixer's to `AudioStopped` in `tests/audio_streams.rs`, and the client's in
   `client/sound_tests.rs`.

@@ -420,7 +420,10 @@ impl System for Fake {
 struct Host {
     output: Output,
     events: Vec<InputEvent>,
+    /// Every line for the log.
     logs: Vec<String>,
+    /// The lines for the log at the error level.
+    errors: Vec<String>,
 }
 
 impl Host {
@@ -440,13 +443,20 @@ impl Host {
             output,
             events: Vec::new(),
             logs: Vec::new(),
+            errors: Vec::new(),
         }
     }
 
     fn frame(&mut self, audio: Audio) {
         self.output.frame(&audio, true);
-        let logs = &mut self.logs;
-        self.output.news(&mut self.events, |line| logs.push(line));
+        let (logs, errors) = (&mut self.logs, &mut self.errors);
+        self.output.news(&mut self.events, |line| match line {
+            Line::Info(line) => logs.push(line),
+            Line::Error(line) => {
+                errors.push(line.clone());
+                logs.push(line);
+            }
+        });
     }
 
     /// The first frame: the numbers, the levels, and a set of `count` buffers.
