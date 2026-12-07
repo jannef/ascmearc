@@ -77,3 +77,40 @@ fn every_square_of_the_map_is_a_surface_chunk_and_nothing_beyond() {
         assert_eq!(world.surface(outside), None, "{outside:?}");
     }
 }
+
+const HOLTWIC: &str = "campaigns/ascmearc/levels/holtwic.toml";
+
+/// Holtwīc's level file with `edit` made to its map's last row (its south edge).
+fn holtwic_south_edge(edit: impl FnOnce(&mut Vec<char>)) -> String {
+    let text = ContentFiles::builtin()
+        .get(HOLTWIC)
+        .expect(HOLTWIC)
+        .to_string();
+    let end = text.find("\n'''").expect("the map's end");
+    let start = text[..end].rfind('\n').expect("the last row") + 1;
+    let mut row: Vec<char> = text[start..end].chars().collect();
+    edit(&mut row);
+    let row: String = row.into_iter().collect();
+    format!("{}{row}{}", &text[..start], &text[end..])
+}
+
+#[test]
+fn a_placed_level_on_a_road_square_with_no_road_end_is_refused() {
+    // Holtwīc's square has a road to the south; its south edge loses its road.
+    let level = holtwic_south_edge(|row| {
+        for c in row.iter_mut().filter(|c| **c == ',') {
+            *c = '.';
+        }
+    });
+    let err = edited(|t| t.to_string(), &[(HOLTWIC, &level)]).expect_err("no road end");
+    assert!(err.contains("`holtwic`"), "{err}");
+    assert!(err.contains("no road end"), "{err}");
+}
+
+#[test]
+fn a_run_of_three_dirt_road_cells_on_a_placed_maps_edge_is_refused() {
+    let level = holtwic_south_edge(|row| row[29..32].fill(','));
+    let err = edited(|t| t.to_string(), &[(HOLTWIC, &level)]).expect_err("a three-cell run");
+    assert!(err.contains("`holtwic`"), "{err}");
+    assert!(err.contains("3 cells of `dirt_road`"), "{err}");
+}

@@ -7,6 +7,11 @@
 # (east, Beorhtburna's mill race). Everyone here is peaceful (the townsfolk, the people, and the
 # merchants), so the town is safe unless the player steals.
 #
+# The crossroads (#3221): four roads leave the town, each two cells of dirt road where it meets
+# the map's edge (a road end, `content/world_data.rs`): west out of the gate towards the pass,
+# east over the race on a bridge, north between the general store and the smithy, and south
+# between the Mynster and the inn, past the shrine stone.
+#
 # The square: the well, two braziers, and the townsfolk (villagers, 1-6) on their rounds of the
 # square, the lanes, and the main street.
 #
@@ -45,38 +50,38 @@ item_level = 1
 # The houses' doors, sconces, hearths, and furniture, and the Mynster's altar, stand on planks.
 ground = "plank_floor"
 map = '''
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
-......#.............e.................................................................↓↓..
-......#.WWWWWWWW...............................................................*......↓↓..
-.rrrr.#.WSSpppSW...WWWWWWWWWWWWW..WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
-.rxrr.#.WpppppSW...W≡ppppppppp≡W..WBPpppppppW...W=p=pppppBW...W=pp=W=ppBW....~~~~~~~.T↓↓..
-.rrrr.#.WpppCppW...W≡pppplpppp≡W..WAppppppppW...WppppplpppW...WplppWpplpW....~~~~~~~..↓↓.T
-.rrrr.#.WppppppW...W≡ppp═══ppppW..WpppplppppW...WpppsΠΠsppW...WpΠspWpppsW.....~~~~~...↓↓..
-......#.WSpppppW...WpppppppppppW..WpppppppppW...WpppppppppW...WppppWpΠ8pW........6....↓↓..
-......#.WWW+WWWW...WpppppppppppW..WpppppppppW...W=pppppp7pW...WBpppW=pppW...T...**....↓↓..
-.T....#............WWWWWŧ'ŧWWWWW..WWWWŧ'ŧWWWW...WWWWW+WWWWW...WWW+WWWW+WW.............↓↓..
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
+......#.............e...........,,....................................................↓↓..
+......#.WWWWWWWW................,,.............................................*......↓↓..
+.rrrr.#.WSSpppSW...WWWWWWWWWWWWW,,WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
+.rxrr.#.WpppppSW...W≡ppppppppp≡W,,WBPpppppppW...W=p=pppppBW...W=pp=W=ppBW....~~~~~~~.T↓↓..
+.rrrr.#.WpppCppW...W≡pppplpppp≡W,,WAppppppppW...WppppplpppW...WplppWpplpW....~~~~~~~..↓↓.T
+.rrrr.#.WppppppW...W≡ppp═══ppppW,,WpppplppppW...WpppsΠΠsppW...WpΠspWpppsW.....~~~~~...↓↓..
+......#.WSpppppW...WpppppppppppW,,WpppppppppW...WpppppppppW...WppppWpΠ8pW........6....↓↓..
+......#.WWW+WWWW...WpppppppppppW,,WpppppppppW...W=pppppp7pW...WBpppW=pppW...T...**....↓↓..
+.T....#............WWWWWŧ'ŧWWWWW,,WWWWŧ'ŧWWWW...WWWWW+WWWWW...WWW+WWWW+WW.............↓↓..
 ......#..........:3::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.........↓↓..
-...T..#."""""""..:................:::::::::::::::::::::::.............................↓↓..
-......#."""""""..:..............T.::1::::::::::::::::::::.Td..........T...............↓↓T.
-......#."""""""..:.............*..:::::::::::~:::::::::::..*...T..............T.......↓↓..
-......#..........:.............*..:::::::::::::::::::::::..*..........................↓↓..
-::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::↓↓..
-:::::::::4::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::↓↓..
+...T..#."""""""..:..............:::::::::::::::::::::::::.............................↓↓..
+......#."""""""..:..............::::1::::::::::::::::::::.Td..........T...............↓↓T.
+......#."""""""..:.............*:::::::::::::~:::::::::::..*...T..............T.......↓↓..
+......#..........:.............*:::::::::::::::::::::::::..*..........................↓↓..
+,,,,,,::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::hh,,
+,,,,,,:::4::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::hh,,
 ......#..........:................::::::::::::@::::::::::................Y,,,,,,,,,,,,↓↓..
 .bbb..#..........:...............T:::::R:::::::::::R:::::...T............,,,,,,,,,,,,,↓↓..
 .bbb..#."""""""".:................:2:::::::::::::::::::::**..............,,,,Y,,Y,,Y,,↓↓..
 ......#."""""""".:................:::::::::::::::::::::::................,,,,,,,,,,,,,↓↓..
 ..T...#."""""""".:::5:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::....↓↓..
-......#.""T"""""...######ŧ+ŧ######....WWWWWWŧ+ŧWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
-......#.""""""""...#ppppppppppppp#.O..W♫opppppppppppW...W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
-......#.""""""""...#pplpIpppIplpp#....WpsΠΠsppppsΠspW...Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
-....T.#.""""""""T..#pppppppHppppp#.**.WBplppppΠΠΠlppW.T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
-......#.""""""""...#ppppppfpppppp#.*..WpppppppGpppppW...WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
-......#.""""""""...#pplpIp_pIplpp#....WpppppppppsΠspW...W⊟ppppppW...Wpp╤╤p⊟⊟WWpppMpp‡W↓↓T.
-.T....#.""""""""T..#pppppp{pppppp#....WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
-......#.""""""""...###############..T.WWWWWWWWWWWWWWW..T..............................↓↓..
-......#.................................c.............................................↓↓..
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
+......#.""T"""""...######ŧ+ŧ######..,,WWWWWWŧ+ŧWWWWWW...WWWW+WWWW...WWWW+WWWWWWWW+WNWW↓↓.T
+......#.""""""""...#ppppppppppppp#.O,,W♫opppppppppppW...W≡≡pppp≡W...W≡ppppppWWpppppppW↓↓..
+......#.""""""""...#pplpIpppIplpp#..,,WpsΠΠsppppsΠspW...Wpppppp≡W...W≡ppppppWWplpppplW↓↓..
+....T.#.""""""""T..#pppppppHppppp#.*,,WBplppppΠΠΠlppW.T.Wplp╤╤ppW.T.WppppplpWWpppppppW↓↓..
+......#.""""""""...#ppppppfpppppp#.*,,WpppppppGpppppW...WpppL╓ppW...WpppFpppWWsΠΠppp‡W↓↓..
+......#.""""""""...#pplpIp_pIplpp#..,,WpppppppppsΠspW...W⊟ppppppW...Wpp╤╤p⊟⊟WWpppMpp‡W↓↓T.
+.T....#.""""""""T..#pppppp{pppppp#..,,WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
+......#.""""""""...###############..,,WWWWWWWWWWWWWWW..T..............................↓↓..
+......#.............................,,..c.............................................↓↓..
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 '''
 
 [legend]
@@ -102,6 +107,8 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 # The smith's anvil, beside the Forge's fire: Temper is offered here (data/room_effects/, the forge's feature).
 "A" = "anvil"
 "↓" = { terrain = "running_water", flow = "S" }
+# The street's bridge over the race, on the road east (#3221).
+"h" = "bridge"
 "@" = { terrain = "flagstones", spawn = "player" }
 # The townsfolk on their rounds.
 "1" = { terrain = "flagstones", creature = "villager", route = "E18 W18", faction = "ceaptun" }

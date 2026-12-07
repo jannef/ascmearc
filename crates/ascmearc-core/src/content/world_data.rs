@@ -5,9 +5,9 @@
 //! the level its location leads to. Only the `walk` dev scenario plays the surface yet
 //! (`world/levels/surface.rs`); it goes live for the campaign with the walk (the design's O17b).
 
-use super::{Content, ContentError, ContentFiles, LevelTemplate, StairsDir, campaign};
+use super::{Content, ContentError, ContentFiles, Landscape, LevelTemplate, StairsDir, campaign};
 use crate::chunk::{CHUNK, Chunk};
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -104,8 +104,8 @@ impl Content {
 
     /// Each campaign's `data/world.toml`, in campaign order, checked: every level it places is
     /// a hand-made level of the campaign's own that fits one chunk, on the map, one level to a
-    /// chunk, and in the square of the map's location that leads into it. After the levels' own
-    /// checks.
+    /// chunk, and in the square of the map's location that leads into it, with its road ends
+    /// ([`Content::check_road_ends`]). After the levels' own checks.
     pub(super) fn load_worlds(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         for id in files.campaign_order() {
             let path = format!("{}/{id}/data/world.toml", campaign::CAMPAIGNS);
@@ -174,6 +174,8 @@ impl Content {
                 };
                 return Err(err(format!("level `{id}` at chunk ({x}, {y}): {at}")));
             }
+            self.check_road_ends(map, id, level, Pos::new(x, y))
+                .map_err(err)?;
             levels.insert(chunk, id.to_string());
         }
         Ok(WorldDef {
@@ -183,5 +185,62 @@ impl Content {
             levels,
             locations,
         })
+    }
+
+    /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads
+    /// (docs/design/ceaptun-chunks.md §3.2): every run of `dirt_road` along an edge of its map
+    /// is one cell (a track end) or two (a **road end**), and a level whose square has a road
+    /// beside it on the overworld (any of the eight neighbours) has at least one road end.
+    fn check_road_ends(
+        &self,
+        map: &LevelTemplate,
+        id: &str,
+        level: &LevelTemplate,
+        at: Pos,
+    ) -> Result<(), String> {
+        let Some(road) = self.terrain_id("dirt_road") else {
+            return Ok(());
+        };
+        let (w, h) = (level.terrain.width(), level.terrain.height());
+        let sides: [(Dir, Vec<Pos>); 4] = [
+            (Dir::N, (0..w).map(|x| Pos::new(x, 0)).collect()),
+            (Dir::E, (0..h).map(|y| Pos::new(w - 1, y)).collect()),
+            (Dir::S, (0..w).map(|x| Pos::new(x, h - 1)).collect()),
+            (Dir::W, (0..h).map(|y| Pos::new(0, y)).collect()),
+        ];
+        let mut road_end = false;
+        for (side, cells) in &sides {
+            let mut run: Vec<Pos> = Vec::new();
+            // A sentinel past the side's end closes the last run.
+            for p in cells.iter().map(Some).chain([None]) {
+                if let Some(p) = p.filter(|p| level.terrain.get(**p) == Some(&road)) {
+                    run.push(*p);
+                    continue;
+                }
+                match run.len() {
+                    0 | 1 => {}
+                    2 => road_end = true,
+                    n => {
+                        return Err(format!(
+                            "level `{id}`: a run of {n} cells of `dirt_road` on its {side:?} \
+                             edge from {}: a road end is two cells, a track end one",
+                            run[0]
+                        ));
+                    }
+                }
+                run.clear();
+            }
+        }
+        let on_road = Dir::ALL.into_iter().any(|d| {
+            (map.terrain.get(at.step(d)))
+                .is_some_and(|t| self.terrain(*t).landscape == Some(Landscape::Road))
+        });
+        if on_road && !road_end {
+            return Err(format!(
+                "level `{id}`: its square {at} has a road beside it, but its map has no road end \
+                 (two cells of `dirt_road` on its edge)"
+            ));
+        }
+        Ok(())
     }
 }

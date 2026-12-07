@@ -34,7 +34,9 @@ cats wander its lanes; the Mynster, the temple, where you may
 [gold](shops.md#money); the Gæsthūs, the inn, where Godgifu has news of the march and an
 organist plays in the corner; and the Gildhalle of the [Weyfarers' Gilde](guild.md), where Wat One-Eye gives out work, with its
 [yard of training dummies](guild.md#the-yard) across the lane (see
-[Shops](shops.md) and [People and talk](npcs.md)).
+[Shops](shops.md) and [People and talk](npcs.md)). It stands at a crossroads: a road leaves the town on each of its four
+sides, west through the gate towards the pass, east over the mill race, and north and south
+between the houses.
 
 You arrive on the square. The town has no [stairs](terrain.md#stairs). As in any outdoor area,
 walk off its edge to return to its cell on the [overworld](overworld.md), or press `<` when no
