@@ -7,6 +7,9 @@ a clear site; the road-end check moves into #3221; §5 corrected; the S road's g
 margin's assumptions said; the cost table recounted (`[[outskirts]]`, `pinned`); the record-id
 work named.
 
+**Approved by the owner, 2026-12-07** ("go with recommendations for the 3226"): Q1 a, Q2 b,
+Q3 a, Q4 a (§7).
+
 **The owner (2026-12-07, verbatim):** "the caeptun rebuild is quite big i think, and needed to be
 done with the seamless world. If the main chuk runs out, you can push private house to
 neighbouring chunks (so the town can be 1-9 chunks big, dependin what we need)"; and "caeptun
@@ -226,9 +229,12 @@ Holtwīc's and Līctūn's widening goes in #3221, since its load check refuses t
 | **O16** (as the epic plans it) | §3.1's margin and the edges' water (Cēaptūn's race, Steorratorr's lake), §3.2's ports and joins, the stamp moving stairs and seals, the per-level steps on commit, the restock note | O16's own: "Cēaptūn's chunk: its border joins the land on all four sides", plus: on a fixture, a stamped level's road port lines up with its road end, and a placed level with water on its edge is refused |
 | Outskirts (only when a town first needs one, after O17b) | §3.3: `[[outskirts]]`, its checks, `pinned`, siting on a clear site, the town's record, the two readers | on a fixture, an `[[outskirts]]` vault is placed in its chunk on a clear site, a step from the core's chunk into it says no arrival line, and an outrage started there turns the town's faction |
 
-## 7. Questions for the owner
+## 7. The owner's decisions
 
-| # | Question | Options | Recommendation |
+The owner, 2026-12-07: "go with recommendations for the 3226". Each question is decided as
+recommended: **Q1 a, Q2 b, Q3 a, Q4 a**.
+
+| # | Question | Options | Recommendation (decided) |
 |---|---|---|---|
 | Q1 | How big is "the rebuild"? | **a.** Today's town plus the crossroads and furniture: one chunk, outskirts only when a later issue adds houses. **b.** Grow the core now toward 104 × 104 with more streets and houses: still one chunk. **c.** b, plus outlying houses in some neighbouring chunks once the walk is live | **a**: it answers #3221 and #3222 with no new content. b and c are content issues, filed when wanted |
 | Q2 | How does an overworld road meet the town? | **a.** The port stays where the router's hash puts it, and the road bends through the margin to the road end by `cheapest_path`. No router change. **b.** The port is placed in line with the road end, and the road runs straight from the rim into the town (§3.2) | **b**: a real crossroads, which is what #3221 asks for. It is one rule in `ports::place`, and it needs no path round the town on the straight sides |
