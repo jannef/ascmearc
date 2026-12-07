@@ -57,9 +57,9 @@ const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"
 /// §8.6): its night is a second (#3188's first numbers).
 const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", "walk"];
 
-/// Rows whose turn is shown but not judged: `walk`, whose anchor move makes its squares all in
-/// that turn (about 60 ms) until the design's O10b queues them one an action and O10c makes them
-/// ahead on a worker.
+/// Rows whose turn is shown but not judged: `walk`, whose turn that makes a square (one an action
+/// since the design's O10b, #3205) takes about 18 ms on Linux, until O10c makes the squares'
+/// terrain ahead on a worker.
 const UNJUDGED_TURN: [&str; 1] = ["walk"];
 
 /// The same cave floor at danger 40, all of it animated panoplies:

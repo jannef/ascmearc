@@ -1,6 +1,7 @@
-//! The surface made around the anchor (`docs/design/continuous-world.md` §5.1, §8.3, §13 O10a):
-//! the `walk` dev scenario's run on `world:0`, its 5 × 5 made on arrival and as the anchor moves,
-//! and nothing made while the player keeps to the anchor's margin.
+//! The surface made around the anchor (`docs/design/continuous-world.md` §5.1, §8.3, §13 O10a,
+//! O10b): the `walk` dev scenario's run on `world:0`, its focus made on arrival and as the
+//! anchor moves, its ring queued and made one square an action, and nothing made while the
+//! player keeps to the anchor's margin.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{SURFACE, StairsDir};
@@ -12,6 +13,29 @@ use crate::world::turn::record::Residency;
 
 fn walk() -> World {
     world("walk")
+}
+
+/// The walk once its queue is empty: the whole 5 × 5 around its anchor made, one square an
+/// action (no time passes).
+fn settled() -> World {
+    let mut w = walk();
+    while !queue(&w).is_empty() {
+        w.refocus();
+    }
+    w
+}
+
+/// The squares waiting to be made: the unmade land squares of the ring around the anchor.
+fn queue(w: &World) -> Vec<Chunk> {
+    let a = anchor(w);
+    (five(a).filter(|c| focus(a).all(|f| f != *c)))
+        .filter(|&c| land(w, c) && w.state.current().residency(c) == Residency::Unmade)
+        .collect()
+}
+
+/// The chunks in focus around `a`: it and its eight neighbours, in world-coordinate order.
+fn focus(a: Chunk) -> impl Iterator<Item = Chunk> {
+    (a.y - 1..=a.y + 1).flat_map(move |y| (a.x - 1..=a.x + 1).map(move |x| Chunk::new(x, y)))
 }
 
 fn anchor(w: &World) -> Chunk {
@@ -39,19 +63,30 @@ fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
 }
 
 #[test]
-fn the_walk_starts_anchored_on_the_surface_with_every_land_square_of_the_5x5_made() {
+fn the_walk_starts_anchored_with_its_focus_made_and_its_ring_waiting() {
     let w = walk();
     assert_eq!(w.state.current_level, SURFACE);
     let a = anchor(&w);
     assert_eq!(a, Chunk::of(w.player_pos()));
-    let land: Vec<Chunk> = five(a).filter(|c| land(&w, *c)).collect();
+    let near: Vec<Chunk> = focus(a).filter(|c| land(&w, *c)).collect();
+    let ring: Vec<Chunk> = (five(a))
+        .filter(|c| land(&w, *c) && focus(a).all(|f| f != *c))
+        .collect();
+    assert!(!ring.is_empty());
+    assert_eq!(made(&w), near);
+    assert!(w.state.current().terrain.loaded().eq(near.iter().copied()));
+}
+
+#[test]
+fn settled_the_walk_has_every_land_square_of_its_5x5_made() {
+    let w = settled();
+    let land: Vec<Chunk> = five(anchor(&w)).filter(|c| land(&w, *c)).collect();
     assert_eq!(made(&w), land);
-    assert!(w.state.current().terrain.loaded().eq(land.iter().copied()));
 }
 
 #[test]
 fn a_locations_square_in_the_5x5_stays_unmade() {
-    let w = walk();
+    let w = settled();
     let a = anchor(&w);
     let map = (w.content.overworld_of(&w.state.campaign)).expect("an overworld");
     let location = (map.stairs.iter())
@@ -92,22 +127,76 @@ fn a_made_square_holds_its_generated_terrain_and_creatures_at_its_chunks_origin(
 }
 
 #[test]
-fn an_anchor_move_east_makes_the_land_squares_of_the_new_east_column_and_only_those() {
-    let mut w = walk();
+fn an_anchor_move_east_makes_the_new_east_columns_land_squares_one_an_action_in_order() {
+    let mut w = settled();
     let a = anchor(&w);
     let before = made(&w);
     stand_at(&mut w, cell(a, CHUNK + MARGIN, 60));
-    w.refocus();
-    assert_eq!(anchor(&w), Chunk::new(a.x + 1, a.y));
-    let new: Vec<Chunk> = (made(&w).into_iter())
-        .filter(|c| !before.contains(c))
-        .collect();
     let column: Vec<Chunk> = (a.y - 2..=a.y + 2)
         .map(|y| Chunk::new(a.x + 3, y))
         .filter(|c| land(&w, *c))
         .collect();
-    assert!(!column.is_empty());
-    assert_eq!(new, column);
+    assert!(column.len() > 1);
+    for n in 1..=column.len() + 1 {
+        w.refocus();
+        assert_eq!(anchor(&w), Chunk::new(a.x + 1, a.y));
+        let new: Vec<Chunk> = (made(&w).into_iter())
+            .filter(|c| !before.contains(c))
+            .collect();
+        assert_eq!(new, column[..n.min(column.len())], "after {n} actions");
+    }
+}
+
+/// The walk, its queue full, with the player stood two chunks east of its anchor and the
+/// anchor's rule applied: the anchor jumps there (only a test moves a player that far at once).
+fn jumped() -> (World, Chunk) {
+    let mut w = walk();
+    let a = anchor(&w);
+    stand_at(&mut w, cell(a, 2 * CHUNK + 60, 60));
+    w.refocus();
+    assert_eq!(anchor(&w), Chunk::new(a.x + 2, a.y));
+    (w, a)
+}
+
+#[test]
+fn a_queued_square_that_leaves_the_5x5_is_never_made_while_it_is_out() {
+    let w = walk();
+    let a = anchor(&w);
+    let left: Vec<Chunk> = (queue(&w).into_iter()).filter(|c| c.x < a.x).collect();
+    assert!(!left.is_empty());
+    let (mut w, _) = jumped();
+    for _ in 0..30 {
+        w.refocus();
+    }
+    for c in left {
+        assert_eq!(w.state.current().residency(c), Residency::Unmade, "{c:?}");
+    }
+}
+
+#[test]
+fn a_land_square_that_enters_focus_unmade_is_made_at_once() {
+    let (w, a) = jumped();
+    let near: Vec<Chunk> = (focus(Chunk::new(a.x + 2, a.y)))
+        .filter(|c| land(&w, *c))
+        .collect();
+    assert!(near.iter().any(|c| c.x == a.x + 3));
+    for c in near {
+        assert_eq!(w.state.current().residency(c), Residency::Loaded, "{c:?}");
+    }
+}
+
+#[test]
+fn a_run_saved_with_squares_waiting_goes_on_as_the_run_not_saved() {
+    let mut w = walk();
+    assert!(!queue(&w).is_empty());
+    let bytes = crate::save::encode(&w);
+    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    for _ in 0..3 {
+        w.refocus();
+        loaded.refocus();
+    }
+    assert_eq!(made(&loaded), made(&w));
+    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 /// Stands the player on each of `path` in turn, the anchor's rule applied after each (no time
@@ -125,7 +214,7 @@ fn changes_nothing_along(w: &mut World, path: impl Iterator<Item = Pos>) {
 
 #[test]
 fn stepping_back_and_forth_across_an_edge_makes_and_changes_nothing() {
-    let mut w = walk();
+    let mut w = settled();
     let west = cell(anchor(&w), CHUNK - 1, 60);
     stand_at(&mut w, west);
     let east = west.step(Dir::E);
@@ -134,7 +223,7 @@ fn stepping_back_and_forth_across_an_edge_makes_and_changes_nothing() {
 
 #[test]
 fn circling_a_four_chunk_corner_makes_and_changes_nothing() {
-    let mut w = walk();
+    let mut w = settled();
     let corner = cell(anchor(&w), CHUNK, CHUNK);
     let (lo, hi) = (-MARGIN, MARGIN - 1);
     let side = |from: Pos, dir: Dir| {
