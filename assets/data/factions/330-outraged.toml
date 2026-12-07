@@ -1,7 +1,10 @@
 # ...until wronged: a shopkeeper robbed or attacked joins the outraged (shops.toml `outraged`),
 # hostile to the player, and comes after them. So does anyone who catches the player stealing
-# from them (rules/steal.toml `caught`).
+# from them (rules/steal.toml `caught`), and any creature the player attacks that would not
+# fight them otherwise (`struck`: a deer, a hermit, an ally of theirs; one of a town's folk
+# turns the whole town instead, towns/ `faction`).
 [[faction]]
 id = "outraged"
-name = "outraged shopkeepers"
+name = "the outraged"
 hostile = ["player"]
+struck = true

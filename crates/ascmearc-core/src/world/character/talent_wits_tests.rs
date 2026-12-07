@@ -36,7 +36,8 @@ fn hall(map: &str, pack: &str) -> World {
     files.insert(
         "data/creatures/dummy.toml",
         "[[creature]]\nid = \"dummy\"\nname = \"training dummy\"\nglyph = \"D\"\n\
-         fg = \"#806040\"\nweight = 30000\nfaction = \"peaceful\"\nbase_hp = 1000\n",
+         fg = \"#806040\"\nweight = 30000\nfaction = \"peaceful\"\nbase_hp = 1000\n\
+         training = { percent = 50, melee = 20, ranged = 40, breaks = 25 }\n",
     );
     files.insert(
         "levels/wits_hall.toml",

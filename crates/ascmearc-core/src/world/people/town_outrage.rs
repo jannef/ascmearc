@@ -2,7 +2,9 @@
 //! `docs/design/faithless-priest-paladin.md` §1): the rite making an altar old on a town's level
 //! (`world/classes/rite.rs`), or Defile cursing its ground (`world/classes/defile_ground.rs`),
 //! turns the town
-//! ([`World::outrage_town_here`]), a town being its data's `levels` (`Content::town_at`).
+//! ([`World::outrage_town_here`]), a town being its data's `levels` (`Content::town_at`); so
+//! does any attack of the player's on one of its folk, the first blow enough, a kill too
+//! ([`World::outrage_town`], from `World::provoke`, #3249).
 //!
 //! The town's folk are its own faction (its data's `faction`: `ceaptun`, `gimmwic`; placed there
 //! by its level's legend and shops), so turning it is one fact: the faction goes into
@@ -13,7 +15,7 @@
 //! more), and it is said: "Cēaptūn will not forgive this." (the town's first level's name). A
 //! town already turned is not turned again, and nothing is said. Nothing here draws at random.
 
-use crate::content::{Content, FactionId, PLAYER_FACTION, Stance};
+use crate::content::{Content, FactionId, PLAYER_FACTION, Stance, TownDef};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::world::people::shop::ShopStatus;
@@ -47,11 +49,18 @@ impl World {
         let Some(town) = content.town_at(&self.state.current().record.id) else {
             return;
         };
-        let Some(faction) = content.factions().id(&town.faction) else {
-            return;
-        };
+        if let Some(said) = self.outrage_town(town) {
+            self.say(said);
+        }
+    }
+
+    /// Turns `town` (see the module docs): its faction turns on the player and its shops
+    /// close. What to say of it; nothing for a town already turned, or one without a faction.
+    pub(in crate::world) fn outrage_town(&mut self, town: &TownDef) -> Option<Msg> {
+        let content = self.content.clone();
+        let faction = content.factions().id(&town.faction)?;
         if !self.state.progress.turned_factions.insert(faction) {
-            return;
+            return None;
         }
         for level in &town.levels {
             let shops = (self.state.levels.get_mut(level)).map_or(&mut [][..], |l| &mut l.shops);
@@ -63,6 +72,6 @@ impl World {
         let name = (town.levels.first())
             .and_then(|l| content.level_name_arg(l))
             .unwrap_or_else(|| Phrase::literal(&town.name).into());
-        self.say(Msg::new(msg::people::TOWN_OUTRAGED).role("town", name));
+        Some(Msg::new(msg::people::TOWN_OUTRAGED).role("town", name))
     }
 }

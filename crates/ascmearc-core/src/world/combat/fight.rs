@@ -1101,11 +1101,9 @@ impl World {
         if noisy && !dummy && !silent {
             self.make_noise(attacker, Act::Attack(kind));
         }
-        // A shopkeeper the player attacks turns on them.
-        if attacker == self.state.player && !dummy {
+        // Whoever the player attacks minds it (`provoke.rs`).
+        if attacker == self.state.player {
             self.provoke(target);
-            self.provoke_court(target);
-            self.break_empathy(target);
         }
         // An attack the player dodged (Dexterity or Dodge made it miss) trains Dodging.
         let dodged = blow.is_some_and(|b| {

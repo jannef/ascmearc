@@ -50,6 +50,10 @@ pub(super) struct FactionSpec {
     /// wrath); none: it stays.
     #[serde(default)]
     pub provoked: Option<String>,
+    /// The faction a creature joins when the player strikes it and it would not fight them
+    /// otherwise (`World::provoke`); one at most.
+    #[serde(default)]
+    pub struck: bool,
     /// Hostile to every faction, itself too.
     #[serde(default)]
     pub hostile_to_all: bool,
@@ -110,6 +114,9 @@ impl FactionDef {
 pub struct Factions {
     defs: Vec<FactionDef>,
     ids: BTreeMap<String, FactionId>,
+    /// The faction with `struck`, if any: the one a creature the player strikes joins when it
+    /// would not fight them otherwise (`World::provoke`).
+    struck: Option<FactionId>,
     /// Row-major `defs.len()²` matrix, symmetric, false on the diagonal but a `hostile_to_all`
     /// faction's; a `hostile_to_all` or `hostile_to_others` faction's row and column all true
     /// (but the latter's own diagonal cell, and a `friendly_to_all` faction's cells).
@@ -139,6 +146,11 @@ impl Factions {
                 "faction `{}`: `friendly_to_all` goes with neither `hostile_to_all` nor `hostile_to_others`",
                 spec.id
             ));
+        }
+        let mut marked = (specs.iter()).filter(|s| s.struck).map(|s| ids[&s.id]);
+        let struck = marked.next();
+        if marked.next().is_some() {
+            return Err("one faction at most is `struck`".to_string());
         }
         let n = specs.len();
         let mut hostile = vec![false; n * n];
@@ -186,7 +198,12 @@ impl Factions {
                 gear_names: s.gear,
             });
         }
-        Ok(Self { defs, ids, hostile })
+        Ok(Self {
+            defs,
+            ids,
+            struck,
+            hostile,
+        })
     }
 
     /// Resolves each faction's `gear` by `material` (a material's id and whether it has a
@@ -229,6 +246,12 @@ impl Factions {
 
     pub fn def(&self, id: FactionId) -> &FactionDef {
         &self.defs[usize::from(id.0)]
+    }
+
+    /// The faction a creature the player strikes joins when it would not fight them otherwise
+    /// (the one with `struck`; `World::provoke`); none without one.
+    pub fn struck(&self) -> Option<FactionId> {
+        self.struck
     }
 
     /// Every faction in file order.
@@ -424,6 +447,16 @@ name = "wildlife"
     }
 
     #[test]
+    fn the_struck_faction_is_the_one_marked() {
+        let f = resolve(&format!(
+            "{FILE}\n[[faction]]\nid = \"wronged\"\nname = \"w\"\nstruck = true\n"
+        ))
+        .unwrap();
+        assert_eq!(f.struck(), f.id("wronged"));
+        assert_eq!(resolve(FILE).unwrap().struck(), None);
+    }
+
+    #[test]
     fn friendly_to_all_keeps_its_own_quarrels_alone() {
         let f = resolve(
             r#"
@@ -497,6 +530,11 @@ friendly_to_all = true
             (
                 "[[faction]]\nid = \"player\"\nname = \"p\"\nprovoked = \"wrath\"\n",
                 "provoked into unknown faction `wrath`",
+            ),
+            (
+                "[[faction]]\nid = \"player\"\nname = \"p\"\nstruck = true\n\
+                 [[faction]]\nid = \"q\"\nname = \"q\"\nstruck = true\n",
+                "one faction at most is `struck`",
             ),
         ];
         for (text, expected) in cases {

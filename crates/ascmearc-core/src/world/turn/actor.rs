@@ -258,7 +258,8 @@ pub struct Actor {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ally: Option<Ally>,
     /// When a risen creature that serves no one departs (`world/magic/corpse_spell.rs`: Rouse the
-    /// dead's berserk): it leaves nothing when it falls again. `None` for every other actor, and
+    /// dead's berserk), or a summoned one the player struck (its ally's `until`,
+    /// `world/people/provoke.rs`): it leaves nothing when it falls again. `None` for every other actor, and
     /// left out of saves and hashes then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub risen: Option<GameTime>,

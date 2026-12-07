@@ -299,8 +299,10 @@ hostile, every shop there stops trading, and anyone of the town who comes there 
 hostile too. Your own stay yours (your allies, what you summoned, a servant of yours), and the
 town's dogs and cats do not care. The town never forgives: it stays hostile for the rest of the
 run. Defile cursing the town's ground turns it the same way (see
-[Defiled ground](cursed-and-hallowed.md#defiled-ground)). Consecrate lifting a curse there turns
-no one.
+[Defiled ground](cursed-and-hallowed.md#defiled-ground)). So does any attack of yours on one of
+the town's folk, a miss or a kill too (see
+[Attacking someone who is not your enemy](combat.md#attacking-someone-who-is-not-your-enemy)).
+Consecrate lifting a curse there turns no one.
 
 ## Forges
 

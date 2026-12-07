@@ -878,7 +878,7 @@ cast path shares.
     `Actor::rod_reach`: `rod_dig` (`from.ray(at)` for the reach: `break_wall(p, Breach::Dug)`
     where the terrain breaks below `power` and `breaks_at`; stops at anything else opaque or off
     the map), `rod_teleport` (`bolt_line`, the first actor; `World::teleport`, the teleport
-    trap's hash; then `provoke`, `provoke_court`, `break_empathy`; "The bolt strikes nothing."
+    trap's hash; then `provoke`, as a blow; "The bolt strikes nothing."
     when empty, still paid), `rod_status` (`burst_center` and `burst_cells` as an area hex;
     `afflict` with the user as the giver; a creature above the effect's `up_to_level` "shrugs
     it off"). Priced as one `cast`. No draws.
@@ -1271,7 +1271,7 @@ the shape too and refuses each field off its kind and shape).
   path order first, then each driven once, nearest first, `push` times `drive_back` straight away
   from the caster (`Dir::toward`): one with another behind it stays, one a status roots
   (`World::rooted`, shared with force's shove) stays. Each is provoked (`provoke`,
-  `provoke_court`), said "driven back" where seen. Then its fires go out (`put_out`), and the zones of
+  as a blow), said "driven back" where seen. Then its fires go out (`put_out`), and the zones of
   the kinds in `clears` (a line hex's only) lose the line's cells (`clear_zone_cells`). The line
   stops at an opaque cell, so a shut door stands.
 - **`blink = { cells, ends }`** (Blink; a utility on `self`, `cells` 1 to 10): `cast_blink`. The free

@@ -390,6 +390,7 @@ above.
 | Creature, monster | `creatures.md` (a creature: its row) |
 | Faction, hostile, peaceful, the berserk, the loosed, the gates | `creatures.md#factions` |
 | What creatures do, lurking | `creature-behaviour.md#what-they-do` |
+| Attacking a non-hostile creature, an ally, a town's folk | `combat.md#attacking-someone-who-is-not-your-enemy` |
 | Peaceful folk, the fey courts | `creatures.md#factions` |
 | Incorporeal | `creature-bodies.md#incorporeal-creatures` |
 | Elementals | `creature-bodies.md#elementals` |

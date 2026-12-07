@@ -101,7 +101,7 @@ for untyped harm). `resolve`
 and `trap_strikes` pass it; `trap_hurts` (blasts, bolts, falls), status ticks, and diseases do
 not. Everything a blow does to its target is gated on `blow.damage > 0` in `resolve` (bleed,
 `hurt`, `after_blow`) and `trap_deals`, so a soaked hit has no side effects; marks
-(`practise`, by `is_hit`), the provoked shopkeeper, noise, the second blow, and a missile's
+(`practise`, by `is_hit`), `World::provoke`, noise, the second blow, and a missile's
 breaking still happen. Messages go through `fight::Guard` (`Guard::of(target, content)`: the
 hide's name for a Natural miss, `Actor::soaked_by` for a soak: the worn piece with the most
 Protection, else the hide) into `attack_message`: "Your sword glances off the cave beetle's
@@ -232,9 +232,44 @@ holds them (the opportunist's, gatekeeper's, and lurker's, `free_blow.rs::step_a
 unchanged, so the stairs' followers, talk, parley, taming, theft, whether a step flees
 (`World::leaves`), and what others do (a creature's target; Sic 'em's quarry, which its beast
 hunts by its own stance) keep reading it. A blow at a non-hostile costs what any
-attack by the player does (`World::provoke`: a keeper outraged, a court provoked, a truce
-broken). Tests: `world/combat/blind_fury_tests.rs`, `world/levels/beside_tests.rs`
-(`blind_fury_offers_an_ally_beside`).
+attack by the player does ("Who minds a blow" below). Tests: `world/combat/blind_fury_tests.rs`,
+`world/levels/beside_tests.rs` (`blind_fury_offers_an_ally_beside`).
+
+### Who minds a blow
+
+`World::provoke` (`world/people/provoke.rs`, #3249) is the one entry point for every attack of
+the player's on a creature, hit or miss, and a kill too (the fallen are read through
+`actor_or_fallen`; `resolve` and `zone_fouls` call it before the harm lands, the others once it is dealt): `resolve` calls it for every blow, shot, throw, kick, bash, and blind fury's
+(never a target dummy: it is struck in peace), `spell_strikes` for every spell's strike (and so a fire zone's and a
+retaliating gift's), `spell_rule.rs::cast_gale` for its shove, `rod.rs::rod_teleport`, and
+`zone.rs::zone_fouls`. In order: a Parley's truce is broken (`break_truce`), a quarrel's wizard
+turns (`wizard_attacked`), an open shop's keeper is outraged (`shop.rs::shop_provoked`), a court
+with `provoked` takes its creature (`provoke_court`), a Beast-friend's befriended kind is broken
+(`break_empathy`); then:
+
+- one of a town's folk (its faction, read before the keeper's or the court's change, is a town's
+  data `faction`) turns the town: `World::outrage_town` (`town_outrage.rs`), its message in
+  `news`, said after the attack's own;
+- the player's ally (`Actor::master`) leaves their side (`Actors::set_ally(id, None)`),
+  `allies.turns_on_you` when seen; a summoned one keeps its `until` as `Actor::risen`, so it
+  still departs at its time and leaves nothing when it falls (`allies_lapse`, `leaves_nothing`);
+- any creature still not hostile to the player (`World::stance`) takes the `struck` faction
+  (`data/factions/`, the outraged; `Factions::struck`) as its `faction_override`: the per-creature
+  hostility a robbed keeper and a thief-catcher already have, so the AI, the perception
+  (`SeenActor::faction`), and the save need nothing new. A group never turns this way: only a
+  town, by its faction's stance (`Progress::turned_factions`).
+
+A creature already hostile changes nothing. Nothing here draws.
+
+**A kill is judged by the victim's own stance** (`World::judge_kill`, `world/character/alignment.rs`):
+a creature hostile only for the player's own deed counts as not hostile, so the order of
+`provoke` and the harm never matters. `World::foe_of_itself` judges one with the `struck` faction
+as its override (struck, a robbed or attacked keeper, a thief-catcher) by its own kind's faction,
+and one of a town in `turned_factions` (every turned town was turned by the player: the rite,
+Defile, a blow) by the data's stance (`Content::stance_of`). Killing a provoked villager stays
+`KilledPeaceful`, a struck deer `Hunted`, and neither is a foe's kill to the Howl. Tests:
+`world/people/provoke_tests.rs`, `world/combat/blind_fury_tests.rs`
+(`a_neutral_struck_in_blind_fury_turns_hostile`).
 
 **Trample and the chain** (`world/combat/trample.rs`, #3217; the stages design
 `docs/design/rage-degrees.md` §4.3–§4.6): Kinbane's `trample { chance, steps }` effect, held

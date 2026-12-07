@@ -55,6 +55,7 @@ something_comes = { text = "Jokin tulee pimeydestä ja istuutuu jalkojesi juuree
 tame_broken_by = { text = "{came:bare}; lopetat {who:gen} kesyttämisen.", of = "eb6fa7" }
 tame_stopped = { text = "Lopetat {who:gen} kesyttämisen.", of = "40037a" }
 tame_untrained = { text = "Et osaa kesyttää eläimiä.", of = "a0fcc1" }
+turns_on_you = { text = "{who:Nom} kääntyy sinua vastaan!", of = "b673dc" }
 yours_already = { text = "{who:Nom} on jo sinun.", of = "c5348d" }
 
 # `what`: the creature, with its count; a numeral subject takes the singular verb.

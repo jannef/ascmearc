@@ -128,11 +128,11 @@ impl World {
         }
     }
 
-    /// The player killed `victim`, still in the world: killing someone hostile is worth what
-    /// their alignment says (an evil one: a little good); killing someone not hostile is evil,
-    /// the more so if they are good, but a beast (a neutral creature that does not talk) may be
-    /// hunted. Their god notices the kill by its kind and the victim's tags
-    /// ([`World::please_kill`]).
+    /// The player killed `victim`, still in the world: killing someone hostile of itself
+    /// ([`World::foe_of_itself`]) is worth what their alignment says (an evil one: a little
+    /// good); killing someone not hostile is evil, the more so if they are good, but a beast (a
+    /// neutral creature that does not talk) may be hunted. Their god notices the kill by its
+    /// kind and the victim's tags ([`World::please_kill`]).
     pub(in crate::world) fn judge_kill(&mut self, victim: ActorId) {
         let Some(actor) = self.state.actors.get(&victim) else {
             return;
@@ -143,7 +143,7 @@ impl World {
         let talks = (self.content)
             .dialogue_of(creature, actor.npc.as_deref())
             .is_some();
-        let deed = if self.stance(self.state.player, victim) == Stance::Hostile {
+        let deed = if self.foe_of_itself(actor) {
             Deed::KilledHostile
         } else if nature == Alignment::Neutral && !talks {
             Deed::Hunted
@@ -160,6 +160,26 @@ impl World {
             self.shift_alignment(self.state.player, amount, deed);
         }
         self.please_kill(creature, deed);
+    }
+
+    /// Whether `victim` is the player's foe of itself, as a kill is judged: hostile to them now,
+    /// and not only for their own deed. One that joined the faction marked `struck` (struck by
+    /// them, `provoke.rs`; robbed or attacked, `shop.rs`; one that caught them stealing,
+    /// `steal.rs`) is judged by its own kind's faction, and a town they turned, by whatever deed
+    /// (`town_outrage.rs`), as it stood before: so a peaceful one provoked first and then killed
+    /// is still a peaceful kill.
+    fn foe_of_itself(&self, victim: &Actor) -> bool {
+        if self.stance(self.state.player, victim.id) != Stance::Hostile {
+            return false;
+        }
+        let struck = self.content.factions().struck();
+        let faction = match victim.faction_override {
+            Some(f) if Some(f) == struck => self.content.creature(victim.true_type()).faction,
+            _ => victim.faction(&self.content),
+        };
+        let player = self.state.player().faction(&self.content);
+        // The data's stance, without the run's turned towns (`Progress::stance_of`).
+        self.content.stance_of(player, faction) == Stance::Hostile
     }
 
     /// The player ate a corpse of `creature`: eating one of their own race (the creature's

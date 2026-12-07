@@ -272,7 +272,9 @@ standing, strain, draw, or wrath enters it.
   `faction`, `ceaptun` and `gimmwic` in the campaign's `data/factions/`, placed there by its
   level's legend `faction` and its `[[shop]]`s' `faction`; the town's dogs and cats stay
   `wildlife`). An altar made old on a town's level, or ground Defile curses there, calls
-  `outrage_town_here`: on a level of `Content::town_at` it inserts that faction into
+  `outrage_town_here` (and any attack of the player's on one of its folk, a kill too,
+  `World::outrage_town` from `World::provoke`, `docs/dev/combat.md` "Who minds a blow"): on a
+  level of `Content::town_at` it inserts that faction into
   `Progress::turned_factions`, outrages every open shop on the town's levels, and says
   `people.town_outraged`; a faction already there is not turned again (nothing said).
   `Progress::stance_of`, which `stance_between`, the AI, the stride, and the perception read in
