@@ -10,10 +10,11 @@
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
 //! built twice: for
 //! the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom is on;
-//! both with [`SAMPLES`] samples a pixel. The lit ones (the map's console, the particles) are
-//! built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
-//! ([`Pipelines::console_dynamic`], [`Pipelines::particles_dynamic`]): either mode of light is
-//! a pipeline ready when the renderer is made.
+//! both with [`SAMPLES`] samples a pixel. The lit ones (the map's console, the free glyphs, the
+//! particles) are built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
+//! ([`Pipelines::console_dynamic`], [`Pipelines::glyphs_dynamic`],
+//! [`Pipelines::particles_dynamic`]): either mode of light is a pipeline ready when the renderer
+//! is made.
 
 use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
@@ -23,10 +24,12 @@ use wgpu::{
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
 /// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt,
-/// and the curve, as `bytes.rs::glyph_instances` writes them.
-pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 11] = wgpu::vertex_attr_array![
+/// the curve, the light's point and home, and the floor and gain, as
+/// `bytes.rs::glyph_instances` writes them.
+pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
     5 => Float32x3, 6 => Float32x3, 7 => Float32x3, 8 => Uint32x2, 9 => Float32x2, 10 => Uint32x4,
+    11 => Float32x4, 12 => Float32x2,
 ];
 
 /// The scene's format when bloom is on: linear colour, with room past 1.
@@ -70,6 +73,8 @@ pub(super) struct Pipelines {
     /// The map's console with dynamic light.
     pub console_dynamic: Scene,
     pub glyphs: Scene,
+    /// The free glyphs with dynamic light.
+    pub glyphs_dynamic: Scene,
     pub glow: Scene,
     pub particles: Scene,
     /// The particles with dynamic light.
@@ -207,8 +212,8 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
 ];
 
 /// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field; `lighting.wgsl`: the map's light and its flags (shape light, read by the
-/// vertex stage).
+/// distance field; `lighting.wgsl`: the map's light, its flags, the point sources, and their
+/// reach (a glyph's light and shape light, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -218,6 +223,8 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     filtered(5, F),
     texels(9, V),
     uints(10, V),
+    uniform(12, V),
+    uints(13, V),
 ];
 
 /// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its
@@ -457,6 +464,15 @@ impl Pipelines {
                 // A glyph an instance: the shader makes its quad's six corners.
                 &vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES),
                 LIST,
+            ),
+            glyphs_dynamic: scene_with(
+                "free glyphs, dynamic light",
+                &glyphs_layout,
+                &glyphs_module,
+                quads,
+                &vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES),
+                LIST,
+                true,
             ),
             glow: scene(
                 "glow",

@@ -269,8 +269,9 @@ impl MapPresentation {
             let origin = layout.origin - layout.cell.as_vec2();
             // A picture: a glyph on a curve (an altar's pulse) is held where it was.
             let (seconds, cell) = (shared.visual.seconds, self.grid.cell);
+            // Lit as the host lit it: the sheet keeps its colours.
             let glyphs: Vec<_> = (self.free.glyphs().iter())
-                .map(|g| g.held(seconds, cell))
+                .map(|g| g.held(seconds, cell).resolved(&self.light))
                 .collect();
             // The title's grid: the UI console's cells and one more on every side.
             let (cols, rows) = (shared.console.cols(), shared.console.rows());
@@ -473,24 +474,14 @@ impl MapPresentation {
         sensed::emit(game, grid, settings, free);
         // The dead fading, under the living.
         let shape = game.world.content().shape_light();
-        dying::emit(grid, visual, settings, (light, shape), &self.dying, free);
-        glyphs::emit(
-            game,
-            grid,
-            &self.motion,
-            visual,
-            effects,
-            settings,
-            light,
-            free,
-        );
+        dying::emit(grid, visual, settings, shape, &self.dying, free);
+        glyphs::emit(game, grid, &self.motion, visual, effects, settings, free);
         missiles::emit(
             game,
             grid,
             visual,
             effects,
             settings,
-            light,
             &self.missiles,
             free,
             placer,
@@ -604,14 +595,14 @@ impl MapPresentation {
     }
 
     /// The free-glyph layer for the frame (`Frame::glyphs`), the shaped glyphs lit at shape
-    /// light's `lean` by the map's light.
+    /// light's `lean` by the map's light, and the lit ones as its darkening keeps it.
     pub(crate) fn pack_glyphs(
         &mut self,
         resend: bool,
         shared: Shared,
         lean: f32,
     ) -> frontend::FreeGlyphs {
-        let grid = (&self.grid, lean);
+        let grid = (&self.grid, lean, self.light.keep());
         free_glyph::compose(resend, &self.free, grid, shared.atlas, &mut self.free_sent)
     }
 

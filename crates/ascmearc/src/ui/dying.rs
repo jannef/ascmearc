@@ -21,14 +21,14 @@
 //! time (`--freeze-time T`) the last turn's began at visual time 0, so a capture shows the moment
 //! `T` seconds in (past [`MORPH_SECONDS`], nothing).
 
+use super::blows;
 use super::motion::ease_out;
-use super::{blows, glyphs};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Morph};
 use crate::render::grid::MapGrid;
-use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR, VisualLight};
+use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
@@ -313,7 +313,7 @@ pub(super) fn emit(
     grid: &MapGrid,
     visual: &VisualTime,
     settings: &Settings,
-    (light, shape): (&VisualLight, &ShapeLight),
+    shape: &ShapeLight,
     dying: &Dying,
     free: &mut FreeGlyphs,
 ) {
@@ -334,14 +334,13 @@ pub(super) fn emit(
             color = LinearRgba::rgb(mix(0), mix(1), mix(2));
         }
         let floor = ACTOR_FLOOR + (TERRAIN_FLOOR - ACTOR_FLOOR) * look.t;
-        let mut color = glyphs::lit(color, light, at + look.offset, at, floor);
         color.alpha *= look.alpha;
         let glyph = FreeGlyph {
             turn: look.turn,
             morph: fade.into.map(|(into, _)| Morph { into, t: look.t }),
             ..FreeGlyph::upright(grid.to_screen(at + look.offset), fade.glyph, color)
         };
-        free.push(glyph.shaped(shape.map));
+        free.push(glyph.shaped(shape.map).lit(at + look.offset, at, floor));
     }
 }
 

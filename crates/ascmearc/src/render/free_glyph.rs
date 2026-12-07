@@ -16,17 +16,25 @@
 //! map glyph's, reading the way the light falls across it from the map's light at its centre
 //! (`free_glyph.wgsl`), so a creature on the move is lit as it is standing in its cell. The
 //! instance carries the tilt alone, so it stays the same while the light under it changes.
+//!
+//! A glyph may be **lit by the map's light** ([`FreeGlyph::light`], [`GlyphLight`]; #2544): it
+//! carries its unlit colours and the point whose light it takes, and the host lights it there
+//! as the console lights a map glyph (`free_glyph.wgsl`), so its instance stays the same while
+//! the light flickers. [`FreeGlyph::resolved`] is the same on the CPU, for a picture of the map
+//! (the death scene's sheet).
 
 use super::anim::Curve;
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
+use super::lighting::{self, VisualLight};
+use super::post::{GLOW_GAIN, emissive, in_range};
 use crate::frontend::{
-    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY,
-    GlyphInstance,
+    self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_CRISP, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
+    GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SKY, GlyphInstance,
 };
 use crate::render::Rect;
 use crate::render::color::LinearRgba;
-use glam::{UVec2, Vec2};
+use glam::{UVec2, Vec2, Vec3};
 
 /// One glyph on the free-glyph layer. [`FreeGlyph::upright`] makes the plain one; a caller
 /// writes only the fields that differ (`FreeGlyph { scale, ..FreeGlyph::upright(pos, ch, color) }`).
@@ -57,6 +65,27 @@ pub struct FreeGlyph {
     /// frame to frame while it only animates. On a curve the glyph is cell-sized at `pos`:
     /// `scale` is not read.
     pub curve: Option<Curve>,
+    /// How the map's light lights it and its bands.
+    pub light: GlyphLight,
+    /// After the light, its colour and bands kept within display range (bright light alone
+    /// never blooms) and made to glow (bloom) by this amount (`post::emissive`; 0 glows not);
+    /// `None` for neither.
+    pub glow: Option<f32>,
+}
+
+/// How the map's light lights a free glyph ([`FreeGlyph::light`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GlyphLight {
+    /// Drawn in its own colours.
+    None,
+    /// Lit as the console lights a map glyph, by the visual light at the centre of the
+    /// cell-sized glyph at `at` (level cells, fractional: where it is, sliding or not); where
+    /// that point is not lit (a creature sliding in from the dark), at the centre of `home`,
+    /// the cell it belongs to; with neither, darkened as the view is. `floor` is its
+    /// readability floor, darkened with the view while a spell effect darkens it.
+    Lit { at: Vec2, home: Vec2, floor: f32 },
+    /// Light itself (a burning missile): darkened as the view is, whatever the light.
+    Light,
 }
 
 impl FreeGlyph {
@@ -74,6 +103,54 @@ impl FreeGlyph {
             morph: None,
             shape_tilt: 0.0,
             curve: None,
+            light: GlyphLight::None,
+            glow: None,
+        }
+    }
+
+    /// The glyph lit by the map's light where it is, `at`, or at its `home` ([`GlyphLight::Lit`]).
+    pub fn lit(self, at: Vec2, home: Vec2, floor: f32) -> Self {
+        Self {
+            light: GlyphLight::Lit { at, home, floor },
+            ..self
+        }
+    }
+
+    /// The glyph as it is under `light` on the CPU, as the host draws it ([`GlyphLight`],
+    /// [`FreeGlyph::glow`]; `free_glyph.wgsl::lit_colours`): its colours lit, with no light
+    /// left to apply. For a picture of the map that keeps it (the death scene's sheet).
+    pub fn resolved(self, light: &VisualLight) -> Self {
+        let keep = light.keep();
+        let lit = |c: LinearRgba| {
+            let c = match self.light {
+                GlyphLight::None => c,
+                GlyphLight::Light => darkened(c, keep),
+                GlyphLight::Lit { at, home, floor } => {
+                    let center = Vec2::splat(0.5);
+                    match light
+                        .sample(at + center)
+                        .or_else(|| light.sample(home + center))
+                    {
+                        Some(cell) => {
+                            let rgb = Vec3::new(c.red, c.green, c.blue);
+                            let rgb = lighting::shade(rgb, cell, floor * keep);
+                            LinearRgba::new(rgb.x, rgb.y, rgb.z, c.alpha)
+                        }
+                        None => darkened(c, keep),
+                    }
+                }
+            };
+            self.glow.map_or(c, |glow| emissive(in_range(c), glow))
+        };
+        Self {
+            color: lit(self.color),
+            bands: Bands {
+                more: self.bands.more.map(lit),
+                ..self.bands
+            },
+            light: GlyphLight::None,
+            glow: None,
+            ..self
         }
     }
 
@@ -109,6 +186,17 @@ impl FreeGlyph {
             && self.turn == 0.0
             && self.pos == self.pos.round()
     }
+}
+
+/// `color` with its red, green, and blue scaled by `keep` (a spell effect's darkening), alpha
+/// kept.
+fn darkened(color: LinearRgba, keep: f32) -> LinearRgba {
+    LinearRgba::new(
+        color.red * keep,
+        color.green * keep,
+        color.blue * keep,
+        color.alpha,
+    )
 }
 
 /// A glyph drawn in horizontal colour bands, top first (a composite animated thing): the glyph's
@@ -229,12 +317,13 @@ pub(crate) struct Sent {
 /// differ, and the host writes them whole: nothing compares them (#2536). The glyphs cross
 /// again when the atlas was rebuilt too, whatever its cell size: they name its slots (#2237).
 /// `grid` is where the map's light lies (its console's cells, the light's
-/// margin about them) and `lean` shape light's lean, for the shaped glyphs. A step of
+/// margin about them), `lean` shape light's lean, for the shaped glyphs, and `keep` the share
+/// of light the darkened view keeps ([`VisualLight::keep`]), for the lit ones. A step of
 /// `Client::frame`, after the map's presentation has pushed its glyphs.
 pub(crate) fn compose(
     resend: bool,
     free: &FreeGlyphs,
-    (grid, lean): (&MapGrid, f32),
+    (grid, lean, keep): (&MapGrid, f32, f32),
     atlas: &GlyphAtlas,
     sent: &mut Sent,
 ) -> frontend::FreeGlyphs {
@@ -252,6 +341,7 @@ pub(crate) fn compose(
         grid_origin: grid.origin.to_array(),
         grid_cell: grid.cell.max(Vec2::ONE).to_array(),
         shape_lean: lean,
+        keep,
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
@@ -272,7 +362,10 @@ pub(crate) fn compose(
     );
     let instances = (resend || !kept).then(|| {
         sent.glyphs = now;
-        glyph_instances(&free.glyphs, atlas.cell.as_vec2(), |c| atlas.glyph(c))
+        let origin = grid.level_origin.as_vec2();
+        glyph_instances(&free.glyphs, (atlas.cell.as_vec2(), origin), |c| {
+            atlas.glyph(c)
+        })
     });
     frontend::FreeGlyphs {
         params,
@@ -283,11 +376,12 @@ pub(crate) fn compose(
 }
 
 /// One instance per glyph: its unturned rectangle (`cell` scaled about the cell's centre), its
-/// turn, and what it draws. The shader makes the quad's corners from them
+/// turn, and what it draws; a lit one's points in the map console's cells, the level's
+/// `origin` its cell (0, 0). The shader makes the quad's corners from them
 /// (`frontend::GlyphInstance`).
 fn glyph_instances(
     glyphs: &[FreeGlyph],
-    cell: Vec2,
+    (cell, origin): (Vec2, Vec2),
     slot: impl Fn(char) -> u16,
 ) -> Vec<GlyphInstance> {
     glyphs
@@ -314,7 +408,23 @@ fn glyph_instances(
             let flags = if g.is_crisp() { GLYPH_CRISP } else { 0 }
                 | if g.under_sky { GLYPH_SKY } else { 0 }
                 | if morph.is_some() { GLYPH_MORPH } else { 0 }
-                | if g.shape_tilt > 0.0 { GLYPH_SHAPED } else { 0 };
+                | if g.shape_tilt > 0.0 { GLYPH_SHAPED } else { 0 }
+                | match g.light {
+                    GlyphLight::None => 0,
+                    GlyphLight::Lit { .. } => GLYPH_LIT,
+                    GlyphLight::Light => GLYPH_LIGHT,
+                }
+                | if g.glow.is_some() { GLYPH_GLOW } else { 0 };
+            // A lit glyph's points: the centres of its cell where it is and at home.
+            let (light, floor) = match g.light {
+                GlyphLight::Lit { at, home, floor } => {
+                    let [a, h] = [at, home].map(|p| p + Vec2::splat(0.5) - origin);
+                    ([a.x, a.y, h.x, h.y], floor)
+                }
+                _ => ([0.0; 4], 0.0),
+            };
+            // The gain as `post::emissive` makes it.
+            let gain = g.glow.map_or(0.0, |glow| 1.0 + glow.max(0.0) * GLOW_GAIN);
             // The sides are the screen's; the turn lets the shader find them in the glyph.
             let tilt = if g.shape_tilt > 0.0 {
                 [g.shape_tilt, g.turn]
@@ -332,6 +442,8 @@ fn glyph_instances(
                 morph: morph.map_or([0; 2], |m| [u32::from(slot(m.into)), m.t.to_bits()]),
                 tilt,
                 curve: g.curve.map_or([CURVE_STILL, 0, 0, 0], curve),
+                light,
+                shade: [floor, gain],
             }
         })
         .collect()
@@ -370,6 +482,15 @@ mod tests {
             crate::render::shader_const(src, "SHAPED"),
             GLYPH_SHAPED as f32
         );
+        assert_eq!(
+            crate::render::shader_const(src, "IN_LIGHT"),
+            GLYPH_LIT as f32
+        );
+        assert_eq!(
+            crate::render::shader_const(src, "IS_LIGHT"),
+            GLYPH_LIGHT as f32
+        );
+        assert_eq!(crate::render::shader_const(src, "GLOWS"), GLYPH_GLOW as f32);
         // The distance field's encoding, as `render/sdf.rs` writes it (the engine's `sdf.wgsl`,
         // which the free glyphs and the console share).
         let sdf = crate::render::shader_source!("sdf");
@@ -391,7 +512,7 @@ mod tests {
                 morph: Some(Morph { into: '%', t }),
                 ..glyph(Vec2::ZERO, 1.0)
             };
-            let v = glyph_instances(&[pushed], Vec2::new(10.0, 20.0), slot);
+            let v = glyph_instances(&[pushed], (Vec2::new(10.0, 20.0), Vec2::ZERO), slot);
             (v[0].glyph, v[0].morph)
         };
         let flags = GLYPH_CRISP | GLYPH_MORPH;
@@ -402,7 +523,7 @@ mod tests {
         assert_eq!(quad(1.0), ([7, GLYPH_CRISP, 0, 0], [0, 0]));
         assert_eq!(quad(f32::NAN), ([3, GLYPH_CRISP, 0, 0], [0, 0]));
         assert_eq!(
-            glyph_instances(&[glyph(Vec2::ZERO, 1.0)], Vec2::ONE, slot)[0].morph,
+            glyph_instances(&[glyph(Vec2::ZERO, 1.0)], (Vec2::ONE, Vec2::ZERO), slot)[0].morph,
             [0; 2]
         );
     }
@@ -447,14 +568,18 @@ mod tests {
             turn: std::f32::consts::FRAC_PI_2,
             ..glyph(Vec2::new(100.0, 40.0), 1.0)
         };
-        let v = glyph_instances(&[g], cell, |_| 3);
+        let v = glyph_instances(&[g], (cell, Vec2::ZERO), |_| 3);
         assert_eq!(v[0].turn, Vec2::from_angle(g.turn).to_array());
         // A quarter turn clockwise (y down): the top-left corner swings to the top right.
         let near = |a: Vec2, b: [f32; 2]| a.abs_diff_eq(Vec2::from(b), 1e-3);
         assert!(near(corner(&v[0], 0), [115.0, 45.0]), "{:?}", v[0]);
         assert!(near(corner(&v[0], 2), [95.0, 55.0]), "{:?}", v[0]);
         // Upright, the corners are the rectangle's own, to the bit.
-        let upright = glyph_instances(&[glyph(Vec2::new(100.3, 40.7), 0.4)], cell, |_| 3);
+        let upright = glyph_instances(
+            &[glyph(Vec2::new(100.3, 40.7), 0.4)],
+            (cell, Vec2::ZERO),
+            |_| 3,
+        );
         assert_eq!(upright[0].turn, [1.0, 0.0]);
         assert_eq!(corner(&upright[0], 0).to_array(), upright[0].min);
         assert_eq!(corner(&upright[0], 2).to_array(), upright[0].max);
@@ -516,7 +641,7 @@ mod tests {
                 curve: Some(curve),
                 ..glyph(at, 1.0)
             };
-            let sent = glyph_instances(&[g], cell, |_| 3)[0];
+            let sent = glyph_instances(&[g], (cell, Vec2::ZERO), |_| 3)[0];
             assert_eq!(
                 (sent.min, sent.max),
                 (at.to_array(), (at + cell).to_array())
@@ -525,7 +650,7 @@ mod tests {
             let mut rested = false;
             for i in 0..400 {
                 let time = i as f32 * 0.0173;
-                let before = glyph_instances(&[g.held(time, cell)], cell, |_| 3)[0];
+                let before = glyph_instances(&[g.held(time, cell)], (cell, Vec2::ZERO), |_| 3)[0];
                 let drawn = shader_rect(&sent, cell, time);
                 assert_eq!(drawn, (before.min, before.max, before.glyph[1]), "{time}");
                 rested |= drawn.2 == GLYPH_CRISP;
@@ -537,7 +662,7 @@ mod tests {
             );
         }
         // Without a curve the glyph is as it was.
-        let plain = glyph_instances(&[glyph(at, 1.5)], cell, |_| 3)[0];
+        let plain = glyph_instances(&[glyph(at, 1.5)], (cell, Vec2::ZERO), |_| 3)[0];
         assert_eq!(plain.curve, [CURVE_STILL, 0, 0, 0]);
         assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
     }
@@ -566,7 +691,11 @@ mod tests {
     #[test]
     fn scaled_quads_grow_about_the_cell_center() {
         let cell = Vec2::new(10.0, 20.0);
-        let v = glyph_instances(&[glyph(Vec2::new(100.0, 40.0), 1.5)], cell, |_| 3);
+        let v = glyph_instances(
+            &[glyph(Vec2::new(100.0, 40.0), 1.5)],
+            (cell, Vec2::ZERO),
+            |_| 3,
+        );
         assert_eq!(v.len(), 1);
         assert_eq!((v[0].min, v[0].max), ([97.5, 35.0], [112.5, 65.0]));
         assert_eq!(v[0].glyph, [3, 0, 0, 0]);
@@ -590,7 +719,7 @@ mod tests {
                     ..plain
                 },
             ],
-            Vec2::new(10.0, 20.0),
+            (Vec2::new(10.0, 20.0), Vec2::ZERO),
             |_| 3,
         );
         assert_eq!(v.len(), 2);
@@ -628,10 +757,87 @@ mod tests {
         compose(
             resend,
             &layer.free,
-            (&grid, 0.5),
+            (&grid, 0.5, 1.0),
             &layer.atlas,
             &mut layer.sent,
         )
+    }
+
+    // #2544: a lit glyph carries its unlit colour, the centres of its cell where it is and at
+    // home in the map console's cells, and its floor; a glowing one the gain `emissive` makes;
+    // light itself is flagged alone.
+    #[test]
+    fn a_lit_glyph_carries_its_points_floor_and_gain() {
+        let color = LinearRgba::new(0.25, 0.5, 0.75, 0.5);
+        let g = FreeGlyph {
+            glow: Some(0.5),
+            ..FreeGlyph::upright(Vec2::ZERO, '@', color).lit(
+                Vec2::new(12.25, 7.0),
+                Vec2::new(12.0, 7.0),
+                0.3,
+            )
+        };
+        let origin = Vec2::new(10.0, 5.0);
+        let v = glyph_instances(&[g], (Vec2::new(10.0, 20.0), origin), |_| 3)[0];
+        assert_eq!(v.glyph[1] & (GLYPH_LIT | GLYPH_LIGHT), GLYPH_LIT);
+        assert_eq!(v.glyph[1] & GLYPH_GLOW, GLYPH_GLOW);
+        assert_eq!(v.color, color.to_f32_array(), "unlit");
+        assert_eq!(v.light, [2.75, 2.5, 2.5, 2.5]);
+        assert_eq!(v.shade, [0.3, emissive(LinearRgba::WHITE, 0.5).red]);
+        let light = FreeGlyph {
+            light: GlyphLight::Light,
+            ..FreeGlyph::upright(Vec2::ZERO, '@', color)
+        };
+        let v = glyph_instances(&[light], (Vec2::ONE, origin), |_| 3)[0];
+        assert_eq!(
+            v.glyph[1] & (GLYPH_LIT | GLYPH_LIGHT | GLYPH_GLOW),
+            GLYPH_LIGHT
+        );
+    }
+
+    /// The light a glyph's colours and bands take on the CPU (the death scene's sheet): the
+    /// visual light where it is, or at home, or none; then the glow.
+    #[test]
+    fn a_glyph_resolved_is_lit_where_it_is_or_at_home() {
+        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
+        let view = world.perception();
+        let mut light = VisualLight::default();
+        let size = UVec2::new(view.width() as u32, view.height() as u32);
+        light.composite(&view, &Default::default(), glam::IVec2::ZERO, size, None);
+
+        let color = LinearRgba::new(0.5, 0.5, 0.5, 0.8);
+        let band = LinearRgba::rgb(0.2, 0.4, 0.1);
+        let glyph = FreeGlyph {
+            bands: Bands {
+                more: [band; 3],
+                count: 2,
+                drift: 0.0,
+            },
+            ..FreeGlyph::upright(Vec2::ZERO, '@', color)
+        };
+        let resolved = |at: Vec2, home: Vec2| glyph.lit(at, home, 0.1).resolved(&light);
+        let home = Vec2::new(7.0, 15.0);
+        let at_home = resolved(home, home);
+        assert_ne!(at_home.color, color, "lit by the start room's torches");
+        assert_ne!(at_home.bands.more[0], band, "and its bands");
+        assert_eq!(at_home.color.alpha, 0.8);
+        assert_eq!((at_home.light, at_home.glow), (GlyphLight::None, None));
+        // Halfway in from an unseen cell: lit as at home. Nowhere lit: unchanged.
+        let outside = Vec2::new(5.0, 10.0);
+        assert_eq!(resolved(outside, home), at_home);
+        assert_eq!(resolved(outside, outside).color, color);
+        // A glow keeps it in range, then brightens it.
+        let bright = LinearRgba::rgb(2.0, 0.5, 0.0);
+        let glowing = FreeGlyph {
+            color: bright,
+            glow: Some(1.0),
+            ..FreeGlyph::upright(Vec2::ZERO, '@', bright)
+        };
+        assert_eq!(
+            glowing.resolved(&light).color,
+            emissive(LinearRgba::rgb(1.0, 0.5, 0.0), 1.0)
+        );
     }
 
     /// A shaped glyph carries its tilt and its turn and is flagged; the sides are the host's,
@@ -644,12 +850,16 @@ mod tests {
             turn: 0.5,
             ..plain.shaped(0.3)
         };
-        let v = glyph_instances(&[shaped, plain.shaped(0.0)], Vec2::new(10.0, 20.0), |_| 3);
+        let v = glyph_instances(
+            &[shaped, plain.shaped(0.0)],
+            (Vec2::new(10.0, 20.0), Vec2::ZERO),
+            |_| 3,
+        );
         assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
         assert_eq!(v[0].tilt, [0.3, 0.5]);
         assert_eq!(
             v[1],
-            glyph_instances(&[plain], Vec2::new(10.0, 20.0), |_| 3)[0]
+            glyph_instances(&[plain], (Vec2::new(10.0, 20.0), Vec2::ZERO), |_| 3)[0]
         );
     }
 
