@@ -454,3 +454,36 @@ fn a_month_in_the_orcs_come_down_into_burnadenu() {
             .contains(&"orcs_come_down".to_string())
     );
 }
+
+/// A steading's square is a location, as a town's is: a step onto it rolls nothing, so no draw
+/// of the encounters stream can start one (#3274).
+#[test]
+fn a_step_onto_a_steading_rolls_no_encounter() {
+    let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
+    let steading = CONTENT
+        .terrain_id("steading")
+        .expect("the steading terrain");
+    let farm = (0..map.terrain.height())
+        .flat_map(|y| (0..map.terrain.width()).map(move |x| Pos::new(x, y)))
+        .find(|&p| map.terrain.get(p) == Some(&steading))
+        .expect("a steading on the overworld");
+    assert!(
+        CONTENT
+            .local_area("ascmearc", &local_area_id(farm))
+            .is_some(),
+        "the steading has a local area, so the local-area rule alone would roll"
+    );
+    let dir = (Dir::ALL.into_iter())
+        .find(|&d| {
+            let from = farm.step(d.opposite());
+            (map.terrain.get(from)).is_some_and(|&t| CONTENT.terrain(t).walkable)
+        })
+        .expect("a way onto the steading");
+    let mut w = on_the_road();
+    put_player(&mut w, farm.step(dir.opposite()));
+    let encounters = w.state.encounters.clone();
+    w.apply(&crate::action::Action::Move(dir));
+    assert_eq!(w.player_pos(), farm, "the step was taken");
+    assert_eq!(w.state.encounters, encounters, "no roll is drawn");
+    assert!(w.state.encounter.is_none() && party(&w).is_empty());
+}

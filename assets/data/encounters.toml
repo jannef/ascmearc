@@ -13,7 +13,8 @@ edge_reach = 3
 # anybody); who is met is each campaign's (`campaigns/<id>/data/encounters/*.toml`), and a
 # campaign without tables meets nobody.
 #
-# After every overworld step onto a cell with a local area, the chance of an encounter is the
+# After every overworld step onto a cell with a local area that is no location (a terrain with
+# `stairs`: a steading's square rolls nothing, as a town's), the chance of an encounter is the
 # destination's rate per hour x the step's time x the phase of the day's percent (x each matching
 # table's `rate_percent`). Then two lookout checks, 2d12 + modifier against a difficulty: the
 # player's (Willpower modifier + Spot's and Survival's `lookout` + Alert's notice) against

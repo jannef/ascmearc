@@ -5,7 +5,8 @@
 //! when a fight opens is `encounter_area.rs`.
 //!
 //! - **The roll** ([`World::encounter_roll`]): after a step onto an overworld cell with a local
-//!   area, in a campaign with tables, with nothing pending: the destination landscape's rate
+//!   area that is no location (no `stairs`: a steading's square rolls nothing, as a town's), in a
+//!   campaign with tables, with nothing pending: the destination landscape's rate
 //!   (basis points an hour) × the step's seconds × the phase's percent × each matching table's
 //!   `rate_percent`, one `below(10_000)` of the `encounters` stream (made on the first roll);
 //!   then the matching tables' entries by weight (one `below`), and each group row's dice.
@@ -353,8 +354,8 @@ impl World {
     }
 
     /// The roll after an overworld step whose energy price was `step` (module docs). Draws
-    /// nothing without the rules or the campaign's tables, off a cell with a local area, or
-    /// while an encounter is pending.
+    /// nothing without the rules or the campaign's tables, off a cell with a local area, on a
+    /// location's cell, or while an encounter is pending.
     fn encounter_roll(&mut self, step: i64) {
         let content = self.content.clone();
         let Some((rules, cell, here, tables, percent)) = self.odds(&content) else {
@@ -431,7 +432,7 @@ impl World {
         let campaign = &self.state.campaign;
         content.encounter_tables(campaign).next()?;
         let cell = self.player_pos();
-        let here = self.here(cell)?;
+        let here = self.here(cell).filter(|h| !self.location(h))?;
         let tables = self.matching(content, campaign, &here);
         let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
             p * u64::from(t.rate_percent) / 100
@@ -500,6 +501,12 @@ impl World {
             level: self.player_level(),
             days: u32::try_from(days).unwrap_or(u32::MAX),
         })
+    }
+
+    /// Whether the cell is a location (its terrain has a way in, `stairs`: a town, a dungeon's
+    /// mouth, a steading), where nothing is rolled even when it has a local area (#3274).
+    fn location(&self, here: &Here) -> bool {
+        self.content.terrain(here.terrain).stairs.is_some()
     }
 
     /// The campaign's tables whose `when` holds here, less those a kept one `replaces`.
@@ -593,7 +600,7 @@ impl World {
         if !tabled || self.state.current().record.kind != LevelKind::Overworld {
             return None;
         }
-        let here = self.here(self.player_pos())?;
+        let here = (self.here(self.player_pos())).filter(|h| !self.location(h))?;
         let tables = self.matching(&content, &self.state.campaign, &here);
         let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
             p * u64::from(t.rate_percent) / 100
