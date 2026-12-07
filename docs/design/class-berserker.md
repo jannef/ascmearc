@@ -16,19 +16,29 @@ rest of the class against the epic's rule (*"a class only enhances them a little
 to answer what `rage.md` §5 left to this design: *"The levels these five rows leave empty in the
 berserker table are for the berserker's own design."*
 
+## The owner's ruling (2026-12-07)
+
+*"get rid of battle scarred, brutal criticals, toughened, mighty thews"*
+
+So the berserker's rows at 6 (Battle-scarred), 18 (Brutal critical), 32 (Mighty thews) and 50
+(Toughened) go, with their talents, and nothing replaces them (the owner's standing rule: remove
+rules, never replace them). The two effect kinds only they used, `two_handed_crit` (Brutal
+critical) and `hardened` (Toughened), go with them, code and all: no other talent, item or unique
+holds either (`git grep` over `assets/`; the affix also named `hardened`, +Protection on armour,
+is a different thing and stays). This answers Q1. The rest of this document is updated to match.
+
 ## 1. Summary
 
 - **No Berserker-only mechanic is left.** No rule reads the class id: `git grep '"berserker"'
   crates/*/src xtask/src` finds only test modules (`character.rs:971`, `kit.rs:330`, both under
   `#[cfg(test)]`), a chargen test, and the wiki's class guide (`xtask/src/wiki/class_guide.rs:48`).
   No talent needs the class (`git grep 'class = "berserker"' assets` finds nothing).
-- **Every row of the berserker's table is an enhancer of a shared system** (§2). The thief keeps
-  its own sneak-attack steps the same way (`talents/improved_sneak_attack.toml`,
-  `master_thief.toml`, both `granted`, effect `sneak_step`, on the table at
-  `classes/08-thief.toml:40,43`).
-- **Machinery added: none. Removed: none.** The one change proposed is text: comments, a test
-  name and wiki lines that still say "the berserker's rage" where any rager is meant (§4).
-- **The empty levels stay empty** (12, 25, 40, 60): recommended in Q2.
+- **The berserker's table keeps one row: Rage at level 1** (§2). The four other steps it had
+  (Battle-scarred, Brutal critical, Mighty thews, Toughened) are removed by the owner's ruling.
+- **Machinery added: none. Removed: the effect kinds `two_handed_crit` and `hardened`**, with the
+  four talents. The text slice (§4) is folded into the same build: comments, a test name and wiki
+  lines that still say "the berserker's rage" where any rager is meant.
+- **The empty levels stay empty** (12, 25, 40, 60, and now 6, 18, 32, 50): recommended in Q2.
 
 ## 2. Each mechanic: the shared system, and the berserker's step
 
@@ -41,38 +51,38 @@ berserker table are for the berserker's own design."*
 | **The rage talents** (Battle trance, Wild guard, Headlong, War cry, Blood frenzy, Mighty rage, Unstoppable) | Might picks, `needs = { active = "rage", level = N }` (`talents/battle_trance.toml`, `wild_guard.toml`, `headlong.toml`, `war_cry.toml`, `blood_frenzy.toml`, `mighty_rage.toml`, `unstoppable.toml`), met by Rage from any source | None beyond holding Rage from level 1, so it may take them from the first level each allows |
 | **War cry and Intimidate** | Intimidate is a skill: being trained in it gives the Intimidate ability, a threat (`skills/intimidate.toml`, `ability.rs` `Ability::Intimidate`). War cry (a rage pick) adds Intimidate's benefit to its difficulty | Starts trained in Intimidate, `2d4+4` (`classes/01-berserker.toml:6`), as the warrior, witch and aristocrat do |
 | **Skills** | Athletics, Survival, Listen, Swim: shared skills | Starting ranks: Athletics and Survival `2d6+10`, the others `2d4+4` (`01-berserker.toml:6`) |
-| **Battle-scarred** (6) | Protection, effect `protection` (also Stone hide, Bulwark, Wild guard, ...) | Protection +1, free (`talents/battle_scarred.toml:7`) |
-| **Brutal critical** (18) | Critical hits. Great Weapon, a style anyone can train, already raises a two-hander's critical multiplier: +1 at 80, +2 at 100 (`weapon_skills.toml:433`) | One more step with any two-handed weapon (`talents/brutal_critical.toml:7`, effect `two_handed_crit`, read at `world/turn/actor.rs:1665-1670`). The thief's `sneak_step` pattern: a class-only step on a shared system |
-| **Mighty thews** (32) | Stats, effect `stat` (also Iron will, Stubborn, the oaths) | Strength +2, Toughness +2 (`talents/mighty_thews.toml`) |
-| **Toughened** (50) | Hit points by level, up to `hp_level = 50` (`experience.toml:48`); Hardy adds more as you level, for anyone with Toughness 11 (`talents/hardy.toml`) | Levels 51 to 60 add hit points again, +3 each (`talents/hardened.toml`, effect `hardened`, read at `world/character/talent.rs:155-161`). Again a class-only step on a shared system |
 
-`two_handed_crit` and `hardened` are the two effect kinds only the berserker holds. Neither
-opens a system: each is one more step on one everyone has, exactly as `sneak_step` is for the
-thief. They stay (Q1).
+Battle-scarred (6), Brutal critical (18), Mighty thews (32) and Toughened (50) were rows here;
+the owner's ruling removed them, and with them the effect kinds `two_handed_crit` and `hardened`,
+which nothing else used.
 
 ## 3. What each player gains
 
-Nothing moves for anyone in this design. Since the rage design:
+Nothing moves for anyone but the berserker, who loses its four steps (the ruling). Since the rage design:
 
 - **Anyone** may come to rage through Fury-hearted, then pick every rage talent from its level;
   anyone may train Great Weapon to 80 and 100 for heavier criticals, take Hardy, and threaten with
   Intimidate.
-- **The berserker** has Rage from level 1, the best start in Athletics and Survival, and four
-  small steps: Protection +1, a heavier critical with a two-hander, +2 Strength and Toughness,
-  and hit points past level 50.
+- **The berserker** has Rage from level 1 and the best start in Athletics and Survival. The four
+  small steps it had (Protection +1, a heavier critical with a two-hander, +2 Strength and
+  Toughness, hit points past level 50) are gone by the owner's ruling.
 
-## 4. The one slice: text that still says "the berserker's rage"
+## 4. The build: the ruling, and text that still says "the berserker's rage"
 
-Docs, comments and one test name only, so not test-first (`ops/agents/rules.md` "Test first":
-docs are exempt). No data value, no rule, no player string in `assets/lang/` changes, so no en or
-fi line moves.
+One PR (Part of #2794). Test first: a berserker at level 60 holds none of the four talents (red
+before the rows go). It removes the four talents (their files, rows, en and fi lines, wiki rows
+and generated tables) and the effect kinds `two_handed_crit` and `hardened` with their code and
+tests. Level-up picks may shift; saves are pinned to the version, so no shim.
+
+Folded in, since it touches the same files: the wording pass below. Docs, comments and one test
+name only.
 
 | Where | Today | After |
 |---|---|---|
 | `resources.toml:47` | "The berserker's rage (the Rage ability)" | "Rage (the Rage ability, the berserker's at level 1 or Fury-hearted's)" |
 | `status/120-raging.toml:2` | "A berserker's rage" | "A rage" |
 | `skills/intimidate.toml:6` | "War cry's (#844, the berserker's at 25)" | "War cry's (#844, a Might pick needing Rage, level 25)" |
-| `experience.toml:22-23` | "Hardened (the berserker's talent)" | "Toughened (`hardened`, the berserker's at 50)": the talent's name is Toughened |
+| `experience.toml:22-23` | "Hardened (the berserker's talent)" | goes with Toughened: the comment no longer explains why `hp_level` is 50 |
 | `content/resource.rs:88` | "a berserker's rage" | "a rage" |
 | `world/classes/rage.rs:1` | "The berserker's rage in the world" | "Rage in the world" |
 | `world/combat/fight.rs:1137` | "the berserker's rage" | "rage" |
@@ -95,15 +105,11 @@ Checks: `cargo xtask docs-check`, `cargo xtask hygiene`, `cargo xtask wiki --che
 
 ## 5. Questions for the owner
 
-1. **Brutal critical and Toughened: keep them as the berserker's own steps?** They are the only
-   effect kinds the class alone holds (`two_handed_crit`, `hardened`), but each adds a step to a
-   shared system, as the thief's `sneak_step` does. The other way is to make them Might and Vigour
-   picks (Great Weapon 50 at level 18; Hardy at level 48), as #2973 proposed.
-   **Recommendation: keep them.** Great Weapon's ladder already gives anyone heavier criticals,
-   and Hardy more hit points; turning the class's steps into picks is the method the owner
-   rejected on #2973, and it would leave the berserker its Rage and two rows.
+1. **Brutal critical and Toughened: keep them as the berserker's own steps?** **Answered** by the
+   owner, 2026-12-07: *"get rid of battle scarred, brutal criticals, toughened, mighty thews"*.
+   All four go, and nothing replaces them.
 
-2. **The empty levels 12, 25, 40 and 60: leave them empty?** `rage.md` §5 left them to this
+2. **The empty levels 12, 25, 40 and 60 (and now 6, 18, 32 and 50): leave them empty?** `rage.md` §5 left them to this
    design. Filling them means either granting rage picks free on the table again (Battle trance at
    1 would be the issue's "higher start") or new talents. The first reverses the owner's
    *"stripping the rage enhancement talents out from the berserker class, and into pickable
