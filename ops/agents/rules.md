@@ -253,6 +253,11 @@ must show what it claims (the owner, 2026-12-03).
 - **Look before building, log after closing**: `docs/dev/optimizations.md` lists what was tried
   and rejected, with the numbers. Check it first; a performance change closed as not worth it
   gets an entry.
+- **Profile with real tools on caccy**: `perf record -g` / `perf report` (release builds with
+  line tables: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`), `samply record` for a flame graph,
+  `heaptrack` for memory and allocations, `valgrind --tool=callgrind` for exact instruction counts
+  in a before/after. `perf_event_paranoid` is 1 there, so no root is needed. gdb sampling is a last
+  resort.
 - A gate a design or issue sets (a benchmark set and the most it may move) is measured the same
   way, and its table goes in the PR.
 
