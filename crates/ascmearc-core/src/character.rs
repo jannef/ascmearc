@@ -1377,6 +1377,9 @@ mod tests {
         files.remove("data/rigs.toml");
         // The field forge names its skill (Metalcraft, #3126).
         files.remove("data/rules/mend.toml");
+        // So does the identification look (Appraise, #2806): its table goes.
+        let look = "[merchants_eye]\nskill = \"appraise\"\nfrom = 50\n";
+        files.replace_in_table("rules/tuning", look, "");
         // Skill affixes go with the skills, and the uniques that have them.
         files.remove("campaigns/ascmearc/data/uniques");
         // And the endings and errand after the Ascmearc's ring (#2715).

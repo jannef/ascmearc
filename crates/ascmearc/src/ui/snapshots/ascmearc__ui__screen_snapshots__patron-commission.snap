@@ -1,6 +1,5 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-assertion_line: 212
 expression: shown
 ---
  Your patron says: "The Gæsthūs keeps a tolerable table, I find. The stock I gave you was for a
@@ -15,7 +14,7 @@ expression: shown
 │ Welcome to level 12.                                                                             │
 │ You gain Waste not.                                                                              │
 │ You gain Patron.                                                                                 │
-│ Your appraise improves. (×33)                                                                    │
+│ Your athletics improves. (×33)                                                                   │
 │ You learn Deep lungs.                                                                            │
 │ You learn Hardy.                                                                                 │
 │ You learn Brawn.                                                                                 │

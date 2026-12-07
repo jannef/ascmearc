@@ -4,15 +4,15 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│   Escape artist       10  ────                                                                  ↑
+│   Escape artist       12  ────                                                                  ↑
 │   Herbalism            6  ────                                                                  │
-│   Listen              16  ────                                                                  │
-│   Negotiation          8  ────                                                                  │
-│   Open lock           15  ────                                                                  │
-│   Search              11  ────                                                                  │
-│   Spot                22  ────                                                                  │
-│   Steal               15  ────                                                                  │
-│   Stealth             27  ────                                                                  │
+│   Listen              20  ────                                                                  │
+│   Negotiation          6  ────                                                                  │
+│   Open lock           16  ────                                                                  │
+│   Search               9  ────                                                                  │
+│   Spot                17  ────                                                                  │
+│   Steal               22  ────                                                                  │
+│   Stealth             24  ────                                                                  │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │ > Daggers and knives  20  ────                                                                  │

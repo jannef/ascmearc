@@ -436,7 +436,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             _ => return None,
         })
     }
@@ -632,6 +631,9 @@ impl TalentEffect {
                 except.iter().try_for_each(|id| skill(id))
             }
             TalentEffect::Growth(GrowthEffect::Trains { skill: name, .. }) => skill(name),
+            TalentEffect::Growth(GrowthEffect::SchoolMarks {
+                skill: Some(name), ..
+            }) => skill(name),
             TalentEffect::Offence(OffenceEffect::UnarmedDie { sides }) => {
                 nonzero("unarmed_die", "sides", u32::from(*sides))
             }

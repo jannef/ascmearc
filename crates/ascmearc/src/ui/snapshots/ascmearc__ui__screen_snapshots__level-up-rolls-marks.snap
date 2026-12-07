@@ -5,24 +5,24 @@ expression: shown
  Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/2 ─┐
  Y│                                                                          │
   │ Skills                                                                   │
-  │ > a  Appraise             11  ────  1d2+1                                │
-  │   b  Bluff                 7  ────  1d2+1                                │
-  │   c  Detect traps         14  ━───  1d5                                  │
-  │   d  Disable device       18  ────  1d3                                  │
-  │   e  Dodging              18  ────  1d3                                  │
-  │   f  Escape artist        10  ────  1d2+1                                │
-  │   g  Listen                9  ────  1d2+1                                │
-  │   h  Negotiation           9  ────  1d2+1                                │
-  │   i  Open lock            29  ────  1d3                                  │
-  │   j  Search               11  ━───  1d3+1                                │
-  │   k  Spot                 12  ━───  2d4                                  │
-  │   l  Steal                16  ────  1d3                                  │
+  │ > a  Bluff                11  ────  1d2+1                                │
+  │   b  Detect traps         14  ━───  1d5                                  │
+  │   c  Disable device       14  ────  1d3                                  │
+  │   d  Dodging              27  ────  1d3                                  │
+  │   e  Escape artist         9  ────  1d2+1                                │
+  │   f  Listen               10  ────  1d2+1                                │
+  │   g  Negotiation           9  ────  1d2+1                                │
+  │   h  Open lock            20  ────  1d3                                  │
+  │   i  Search               10  ━───  1d3+1                                │
+  │   j  Spot                 17  ━───  2d4                                  │
+  │   k  Steal                12  ────  1d3                                  │
+  │   l  Stealth              16  ────  1d3                                  │
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
   │ Rolls 1d2+1: practice (no marks) gives 1d2, +1 as your class trains it.  │
-  │ Judging what a thing is worth and what it is made of.                    │
-  │                                                                          │
+  │ Lying with a straight face, feinting, throwing your voice, and talking   │
+  │ your way past.                                                           │
   │                                                                          │
   │                                                                          │
   │ a-l or Enter roll   > < page   Level 3 next                              │

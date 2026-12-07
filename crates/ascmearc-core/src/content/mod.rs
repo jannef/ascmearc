@@ -581,7 +581,7 @@ pub use title::{
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
-pub use tuning::{BodyRule, BodyRules, Tuning};
+pub use tuning::{BodyRule, BodyRules, SkillBar, Tuning};
 pub use unique::{
     Barefoot, CastPower, Firewalk, Keeps, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef,
     Uniques, WeaponGrowth,

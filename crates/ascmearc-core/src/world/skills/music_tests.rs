@@ -186,12 +186,12 @@ fn a_bard_sings_from_level_1_and_its_talents_enhance_the_songs() {
 
 #[test]
 fn an_aristocrats_song_replays_and_restores() {
-    // Seed 2's aristocrat starts with a little Music (an optional skill), spends a career's skill
+    // Seed 4's aristocrat starts with a little Music (an optional skill), spends a career's skill
     // rolls on it, and sings the Lullaby twice.
     let content = builtin();
     let spec: CharacterSpec = "human,female,aristocrat".parse().expect("a character");
     let mut w =
-        World::start_run(content, "showcase", Some(2), Some(&spec), None, true).expect("world");
+        World::start_run(content, "showcase", Some(4), Some(&spec), None, true).expect("world");
     let music = w.content().skill_id("music").expect("music");
     assert!(
         w.state.player().skills.value(music).is_some(),

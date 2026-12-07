@@ -17,7 +17,7 @@ expression: shown
            │                                                                            │
            │ Food                                                                       │
            │ > a - % 4 food rations (lying here)                                  2 kg  │
-           │   b - % 6 strips of dried meat (looks fresh)                        900 g  │
+           │   b - % 6 strips of dried meat                                      900 g  │
            │                                                                            │
            │ a-b or Enter consume   Esc cancel                                          │
            └────────────────────────────────────────────────────────────────────────────┘

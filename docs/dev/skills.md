@@ -34,7 +34,9 @@ level ...`, `roll dice athletics 1d3, ...`). `levelup:auto` spends rolls on the 
 `World::teach_skills` with a quest reward's `marks` at once, after its words). It counts `by` by
 the race's `skill_marks_percent` first (`World::counted_marks`, `world/character/stat_training.rs`:
 each whole hundred sure, the rest a chance per mark on the `training` stream, no draw at a whole
-hundred; humans' and half-orcs' 125; tests `world/character/race_growth_tests.rs`). Once the skill's marks reach `RollRules::auto_at` (`[rolls]
+hundred; humans' and half-orcs' 125; tests `world/character/race_growth_tests.rs`), plus the
+talents' `school_marks` percent (`GrowthMods::marks_percent`: Arcane training's on a school's
+skill, and one naming a skill on that skill, Haggler's Appraise, #2806). Once the skill's marks reach `RollRules::auto_at` (`[rolls]
 auto_at`, 100; 0 turns it off) it rolls at once through `World::roll_skill`, the one path
 `advance_skill` uses too: the same dice, `levels_rng`, words, and spend, again while the spent
 marks are still at the threshold (a big gift). No `Due` is touched, and a pending level-up does

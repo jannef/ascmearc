@@ -451,7 +451,7 @@ description = { text = "Ime vierelläsi olevasta ruumiista se elämä, mitä sii
 description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerran kutakin vierelläsi olevaa vihollista kohti vuorossa.", of = "e0bc6c" }
 
 [haggler]
-description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }
+description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja, ja opit arvioimaan tavaraa muita nopeammin.", of = "76eab7" }
 
 [half_elf]
 description = { text = "Haltiaveri: näet hyvin vähässäkin valossa ja huomaat kätketyn, osaat käyttää jousta, syöt hieman vähemmän ja opit hieman hitaammin kuin ihminen, olet näppärä ja hurmaava, ja manasi kasvaa hieman joka tasolla.", of = "e92959" }
@@ -673,9 +673,6 @@ description = { text = "Lepäät hiljaisuudessa: lepo palauttaa manasi puolitois
 
 [mend]
 description = { text = "Kosketus, joka sulkee naarmun (pikkuloitsu, maksaa manaa): muutama osumapiste takaisin, sinulle tai jollekulle vierelläsi.", of = "9a6a7d" }
-
-[merchants_eye]
-description = { text = "Tunnet tavaran, kun sen näet (kyky): huolellinen katse kertoo, mikä kantamasi esine on, kuten tunnistuksen käärö kertoisi, siinä ajassa, joka käärön lukemiseen kuluu.", of = "37130a" }
 
 [mere_eyed]
 description = { text = "Kalpeat, suuret silmät: näet vähemmässä valossa, mutta et yhtä kauas avoimen taivaan alla.", of = "3184aa" }

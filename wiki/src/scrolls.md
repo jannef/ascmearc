@@ -68,9 +68,9 @@ You learn what a kind of scroll is, for good, in any of these ways:
   too.
 - **Read the [scroll of identify](#the-scroll-of-identify) on it** (below). You know the scroll
   of identify itself once you have read your first one.
-- **A [merchant](class-merchant.md)'s [Merchant's eye](class-merchant.md#talent-merchants-eye)**
-  (from level 12), used on it from the abilities menu, tells the scroll for what it is, as the
-  scroll of identify would.
+- **[Merchant's eye](skill-uses.md#looking-things-over)**, once your
+  [Appraise](skills.md#skill-appraise) is 50, used on it from the abilities menu, tells the scroll
+  for what it is, as the scroll of identify would.
 - **An appraisal.** Factor Wulfrun in Cēaptūn identifies everything you carry for 100
   [gold](shops.md#money) per [unidentified](magic-items.md#unidentified-items)
   [stack](objects.md#piles) (see [Services](npcs.md#services)).

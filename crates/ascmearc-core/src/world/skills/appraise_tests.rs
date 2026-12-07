@@ -65,7 +65,7 @@ fn the_skills_split_appraise_identifies_and_negotiation_bargains() {
         .filter(|c| c.skills.iter().any(|&(id, _)| id == skill("appraise")))
         .map(|c| c.id.as_str())
         .collect();
-    assert_eq!(with_appraise, ["bard", "thief", "craftsperson", "merchant"]);
+    assert_eq!(with_appraise, ["merchant"]);
     for class in BUILTIN
         .classes()
         .iter()

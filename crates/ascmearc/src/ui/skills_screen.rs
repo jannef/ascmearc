@@ -349,21 +349,19 @@ mod tests {
         // name column is as wide as the longest name and a space ("Daggers and knives").
         for expected in [
             " Skills ",
-            "> Appraise            11  ────",
-            "  Bluff                7  ────",
+            "> Bluff               11  ────",
             "  Detect traps        14  ────",
-            "  Disable device      18  ────",
-            "  Dodging             18  ────",
-            "  Escape artist       10  ────",
-            "  Listen               9  ────",
+            "  Disable device      14  ────",
+            "  Dodging             27  ────",
+            "  Escape artist        9  ────",
+            "  Listen              10  ────",
             "  Negotiation          9  ────",
-            "  Open lock           25  ────",
-            "  Search              11  ────",
-            "  Spot                12  ────",
-            "  Steal               16  ────",
-            "  Stealth             15  ────",
-            "Judging what a thing is worth and what it is",
-            "made of.",
+            "  Open lock           16  ────",
+            "  Search              10  ────",
+            "  Spot                17  ────",
+            "  Steal               12  ────",
+            "  Stealth             16  ────",
+            "Lying with a straight face",
             "↑↓ choose   A or Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
@@ -387,7 +385,7 @@ mod tests {
         let world = showcase();
         let b = Bindings::default();
         let mut screen = SkillsScreen::new(Some(&world.perception()));
-        for _ in 0..12 {
+        for _ in 0..11 {
             assert_eq!(
                 screen.handle(&Press::nav(Nav::Down), &b),
                 ScreenAction::Stay
@@ -424,7 +422,7 @@ mod tests {
         }
         // In a short console the list scrolls to keep the selection in view.
         let b = Bindings::default();
-        for _ in 0..12 {
+        for _ in 0..11 {
             screen.handle(&Press::nav(Nav::Down), &b);
         }
         let text = drawn(&screen, 60, 13).join("\n");

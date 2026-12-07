@@ -282,7 +282,8 @@ impl World {
     /// added (`World::train`, and any other gift of marks), counted by the race's
     /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
     /// counting twice one time in four), with a school's skill its talents' `school_marks`
-    /// percent added (Arcane training). A skill whose marks reach `[rolls]
+    /// percent added (Arcane training), and a skill a `school_marks` names its percent (Haggler's
+    /// Appraise). A skill whose marks reach `[rolls]
     /// auto_at` rolls at once, by itself ([`crate::skills::RollRules::auto_at`]), the same
     /// roll a level-up's
     /// would be, and again while its spent marks are still at the threshold. Whatever level-up
@@ -293,19 +294,9 @@ impl World {
         }
         let content = self.content.clone();
         let race = self.player_race().map_or(100, |r| r.skill_marks_percent);
-        let percent = match (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School)
-        {
-            true => {
-                let more = self
-                    .state
-                    .player()
-                    .talent_mods(&content)
-                    .growth
-                    .school_marks;
-                u16::try_from((i32::from(race) + more).max(0)).unwrap_or(u16::MAX)
-            }
-            false => race,
-        };
+        let school = (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
+        let more = (self.state.player().talent_mods(&content).growth).marks_percent(id, school);
+        let percent = u16::try_from((i32::from(race) + more).max(0)).unwrap_or(u16::MAX);
         let by = self.counted_marks(percent, by);
         self.player_mut().skills.add_marks(id, by);
         let rules = content.skill_rolls();

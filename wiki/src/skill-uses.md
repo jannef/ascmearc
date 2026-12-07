@@ -2,7 +2,7 @@
 
 Some [skills](skills.md) do more than add to a roll: they let you do something. This page explains those
 uses: staying unnoticed, stealing, feinting, threatening, treating wounds and
-poison, making arrows, whittling a better bow, and foraging for food. Music's songs are on
+poison, making arrows, whittling a better bow, foraging for food, looking things over, and marking a foe. Music's songs are on
 [Songs](abilities.md#songs), and taming a beast with Handle animal on [Companions](companions.md#taming). Most are used from the
 [abilities menu](abilities.md) (`a`); a feint comes with your attacks. Where a section says "the benefits table", it means the table under
 [What skills give](skill-benefits.md).
@@ -325,6 +325,22 @@ gives none. A forage trains Herbalism one time in four, whatever it finds.
 What you find is ordinary [food](food.md) (see [Hunger](hunger.md)). Berries and mushrooms spoil within days, hazelnuts
 keep for months, and an angelica root cures [diseases](diseases.md#how-a-disease-goes). Foraging
 never runs out: forage as often as you like, in the same spot too.
+
+## Looking things over
+
+Once your **[Appraise](skills.md#skill-appraise)** is 50 or more, **[Merchant's eye](abilities.md#ability-merchants-eye)** is in your
+[abilities menu](abilities.md). Items of Appraisal count toward the 50. Choose it, then
+something you carry, and you look it over: it is [identified](magic-items.md#unidentified-items) just as a
+[scroll of identify](scrolls.md#scroll-of-identify) would identify it. A [scroll](scrolls.md#unknown-scrolls) or a [wand](wands-and-rods.md#wands) of a kind
+you did not know shows that kind by name from then on, and a wand's charges are known.
+
+A look takes as long as reading a scroll. It costs no mana, needs no roll, and you can look as
+often as you like. A thing you already know is refused, and no time passes. Each thing you learn
+this way may train your [Intelligence](stats.md#stat-intelligence), as a scroll of identify does.
+
+Few start with Appraise: [merchants](class-merchant.md) always do, and learn it a quarter faster
+([Haggler](class-merchant.md#talent-haggler)); [bards](class-bard.md) sometimes do. Anyone can
+train it.
 
 ## Marking a foe
 

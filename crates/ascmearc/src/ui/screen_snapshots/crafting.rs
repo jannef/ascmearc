@@ -182,13 +182,13 @@ cases! {
         keys: Some("b a a"),
         ..BASE
     },
-    // Enchanting (#1430) by a wizard trained in it at this fate (11), with Father's sword, a
+    // Enchanting (#1430) by a wizard trained in it at this fate (10), with Father's sword, a
     // Masterwork rare, in the pack: the six works (#1431) greyed by skill or "nothing to
     // enchant" (no plain item free), Quicken "it holds all it can" (the rare at its capacity,
     // #1432), Unbind ready;
     profession_enchanting: Case {
         name: "profession-enchanting",
-        seed: Some(13),
+        seed: Some(96),
         character: Some("human,female,wizard"),
         talents: Some(ENCHANTER),
         run: true,
@@ -198,7 +198,7 @@ cases! {
     // Unbind's item step lists the sword alone (never the wielded staff),
     enchant_pick_item: Case {
         name: "enchant-pick-item",
-        seed: Some(13),
+        seed: Some(96),
         character: Some("human,female,wizard"),
         talents: Some(ENCHANTER),
         run: true,
@@ -209,7 +209,7 @@ cases! {
     // and the dialog, with nothing used up, says only the time.
     enchant_dialog: Case {
         name: "enchant-dialog",
-        seed: Some(13),
+        seed: Some(96),
         character: Some("human,female,wizard"),
         talents: Some(ENCHANTER),
         run: true,
@@ -223,7 +223,7 @@ cases! {
     profession_woodcraft_no_knife: Case {
         name: "profession-woodcraft-no-knife",
         character: Some("human,male,craftsperson"),
-        talents: Some("wright,smith,healthy,lean,skill_focus:appraise"),
+        talents: Some("wright,smith,healthy,lean,skill_focus:negotiation"),
         actions: "drop:b",
         screen: Some("abilities"),
         keys: Some("d"),
@@ -245,7 +245,7 @@ cases! {
     profession_metalcraft_no_anvil: Case {
         name: "profession-metalcraft-no-anvil",
         character: Some("human,male,craftsperson"),
-        talents: Some("smith,wright,healthy,lean,skill_focus:appraise"),
+        talents: Some("smith,wright,healthy,lean,skill_focus:negotiation"),
         run: true,
         screen: Some("profession"),
         ..BASE

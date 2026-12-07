@@ -23,6 +23,13 @@ difficulty = 11
 [throw_voice]
 range = 6
 
+# The identification look (Merchant's eye, `use:merchants_eye:c`; #2806): anyone whose `skill`
+# counts `from` or more, what lifts it counted, identifies a thing they carry, for the time of a
+# reading. 1 to 200.
+[merchants_eye]
+skill = "appraise"
+from = 50
+
 # The on-kill affixes (mana or a resource on a kill): the slain within `range` of the slayer.
 # 1 to 40.
 [siphon]

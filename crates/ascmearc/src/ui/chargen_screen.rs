@@ -1239,14 +1239,14 @@ mod tests {
         }
         // More than six skills take two columns; a narrow panel lists them below the scores.
         let thief = drawn(&summary("halfling,male,thief", 2));
-        for expected in ["Appraise", "Dodging", "Listen"] {
+        for expected in ["Bluff", "Dodging", "Listen"] {
             assert!(thief.contains(expected), "{expected:?} in\n{thief}");
         }
         let mut console = Console::default();
         console.resize(44, 40);
         summary("halfling,male,thief", 2).draw(&mut console);
         let narrow = super::tests::text(&console);
-        assert!(narrow.contains("Appraise "), "{narrow}");
+        assert!(narrow.contains("Bluff "), "{narrow}");
         assert!(narrow.contains(" · "), "{narrow}");
         // Final scores only: no dice, no breakdown, never a potential or a modifier.
         for hidden in ["1d", "d2", "d3", "otential", "odifier", "+"] {

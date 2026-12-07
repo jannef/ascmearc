@@ -91,7 +91,20 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
         GrowthEffect::TrainedSkills { value } => {
             format!("every trained skill counts {}", signed(value))
         }
-        GrowthEffect::SchoolMarks { value } => format!(
+        GrowthEffect::SchoolMarks {
+            skill: Some(skill),
+            value,
+        } => {
+            let name = (content.skill_id(&skill)).map_or(skill.clone(), |id| {
+                let name = &content.skill(id).name;
+                format!("[{name}](skills.md#skill-{})", skill.replace('_', "-"))
+            });
+            format!(
+                "training [marks](skills.md#improving-a-skill) in {name} {}",
+                percent(value)
+            )
+        }
+        GrowthEffect::SchoolMarks { skill: None, value } => format!(
             "training [marks](skills.md#improving-a-skill) in every \
              [school's skill](schools.md#school-skills) {}",
             percent(value)
