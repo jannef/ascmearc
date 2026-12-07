@@ -43,6 +43,10 @@ pub enum SaveError {
     GeneratorMismatch,
     #[error("the save file is damaged: {0}")]
     Corrupt(String),
+    /// Its text is longer than the decoder reads ([`MAX_JSON_BYTES`]): refused unread, so a
+    /// hostile file cannot exhaust memory (#3268).
+    #[error("this save is larger than the game reads (over {} MiB)", MAX_JSON_BYTES >> 20)]
+    TooLarge,
     /// The state could not be turned into bytes (#1580): nothing is written, so the save
     /// already there is kept.
     #[error("the game could not be written to a save: {0}")]
@@ -219,6 +223,61 @@ mod tests {
         let mut e = GzEncoder::new(Vec::new(), Compression::default());
         e.write_all(json.as_bytes()).expect("write");
         e.finish().expect("finish")
+    }
+
+    /// `bytes` gunzipped.
+    fn text_of(bytes: &[u8]) -> Vec<u8> {
+        let mut json = Vec::new();
+        GzDecoder::new(bytes).read_to_end(&mut json).expect("gunzip");
+        json
+    }
+
+    /// A save reads exactly as it did through a `serde_json::Value` (before #3268): the same
+    /// world, the same state hash.
+    #[test]
+    fn a_save_reads_as_it_did_through_a_value() {
+        let bytes = encode(&world());
+        let envelope: serde_json::Value = serde_json::from_slice(&text_of(&bytes)).expect("json");
+        let state = serde_json::from_value(envelope["state"].clone()).expect("state");
+        let by_value = World::from_state(content(), state).expect("world");
+        let restored = decode(&bytes, content()).expect("decode");
+        assert_eq!(restored.state(), by_value.state());
+        assert_eq!(restored.state_hash(), by_value.state_hash());
+    }
+
+    /// A save's bytes are its envelope's JSON text gzipped whole at the default level, however
+    /// the writer hands the text to the compressor (#3268).
+    #[test]
+    fn a_save_is_its_text_gzipped_whole() {
+        let w = world();
+        let text = serde_json::to_vec(&EnvelopeOut {
+            magic: MAGIC,
+            game_version: GAME_VERSION,
+            content_fingerprint: w.fingerprint(),
+            mapgen_version: crate::mapgen::MAPGEN_VERSION,
+            mods: &[],
+            state: w.state(),
+        })
+        .expect("text");
+        let mut whole = GzEncoder::new(Vec::new(), Compression::default());
+        whole.write_all(&text).expect("write");
+        assert_eq!(encode(&w), whole.finish().expect("finish"));
+    }
+
+    /// A save whose text runs past [`MAX_JSON_BYTES`] is refused as too large, even when what
+    /// lies past the limit is only blank (#3268).
+    #[test]
+    fn an_oversize_save_is_refused() {
+        let w = world();
+        let text = text_of(&encode(&w));
+        let mut gz = GzEncoder::new(Vec::new(), Compression::fast());
+        gz.write_all(&text).expect("write");
+        let blank = vec![b' '; 1 << 20];
+        for _ in 0..(MAX_JSON_BYTES >> 20) {
+            gz.write_all(&blank).expect("write");
+        }
+        let oversize = gz.finish().expect("finish");
+        assert_eq!(decode(&oversize, content()).err(), Some(SaveError::TooLarge));
     }
 
     #[test]
