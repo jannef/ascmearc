@@ -138,8 +138,17 @@ impl Terrain {
 
     /// Puts `terrain` at `p`, giving back what was there; `None` (and nothing done) where `p` is
     /// off the level or its chunk is not loaded. Only `LevelState::put_terrain` calls this.
+    ///
+    /// The one rule: a cell seen keeps what was remembered there (in `outdated`), unless that
+    /// is what it becomes. The player sees the change when they see the cell again.
     pub(super) fn change(&mut self, p: Pos, terrain: TerrainId) -> Option<TerrainId> {
         let was = *self.grid.get(p)?;
+        if was != terrain && self.seen.get(p) {
+            let kept = *self.outdated.entry(p).or_insert(was);
+            if kept == terrain {
+                self.outdated.remove(&p);
+            }
+        }
         self.grid.set(p, terrain);
         Some(was)
     }

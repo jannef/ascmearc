@@ -120,6 +120,16 @@ fn a_cell_seen_again_is_remembered_as_it_is_now() {
     assert_eq!(w.perception().cell(DOOR), CellView::Remembered(open));
 }
 
+/// The player walled in where they stand, so that nothing else is in sight.
+fn walled_in(w: &mut World) {
+    let content = w.content().clone();
+    let (wall, me) = (terrain(w, "wall"), w.player_pos());
+    for dir in crate::geom::Dir::ALL {
+        w.state.current_mut().put_terrain(&content, me.step(dir), wall);
+    }
+    run(w, "wait");
+}
+
 /// The dead laid in a grave are decoration (`graves.rs`): a place the player remembers is
 /// remembered with its grave, as a level made with the grave would be.
 #[test]
@@ -127,6 +137,7 @@ fn a_grave_dug_out_of_sight_is_remembered_dug() {
     let mut w = crate::test_support::world("mausoleum");
     let burial = (w.content().level("mausoleum").and_then(|l| l.burial.clone())).expect("burial");
     let plot = burial.places[0];
+    walled_in(&mut w);
     remembered_as_it_is(&mut w, plot);
     let dead = Fallen {
         name: "Osk".into(),
