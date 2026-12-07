@@ -1,7 +1,7 @@
 # Ascmearc — The winners' statues on Cēaptūn's square, and the reeve's cellars
 
-Design document (2026-12-07) for #2678, **pending the owner's approval** (merging this PR
-approves it). Written against `origin/main` at 8935459ec. Nothing here is built.
+Design document (2026-12-07) for #2678, **approved by the owner** (merging this PR approves
+it). Written against `origin/main` at 8935459ec. Nothing here is built.
 
 The owner's direction (2026-12-07), in their words:
 
@@ -11,7 +11,8 @@ The owner's direction (2026-12-07), in their words:
   the city chunk). Put overflwo there. Then if the overflow fills, make more cellar levels under
   the city much like mausoleum. Perhaps up to 5 levels or something."
 - On this PR: "statues of departed stay in the graveayrd."; "first winner should stay on the most
-  prestigeous location forever"; "sure, pedestals are fine".
+  prestigeous location forever"; "sure, pedestals are fine"; "the first winnder is special. 21 is
+  fine".
 
 This file answers those and nothing more: where the statues stand, what fills them, where the
 overflow goes, and the check that keeps the town's walkers clear.
@@ -172,15 +173,9 @@ A new winner always sees their statue in town.
 last pedestal are not shown, as in any burial chain ("those past the last plinth unshown",
 `docs/dev/graves.md`). They are always the oldest, **never the first**, who keeps the head pedestal.
 
-**The other reading** (Q1, the one open question). "Stay forever" can also be read as plain first
-come, first placed, as the mausoleum does it:
-
-- the first 21 winners keep the square forever;
-- later winners go into the cellars;
-- past 171 winners, a new win shows nowhere.
-
-The recommended reading pins only the first winner, as the owner's words name only them, and
-keeps the square for the newest.
+**Only the first is pinned** (the owner: "the first winnder is special."). Plain first come,
+first placed, where the first 21 would keep the square forever, was the other reading, and it
+was not chosen.
 
 ## 5. What changes
 
@@ -285,12 +280,14 @@ The snapshot `ceaptun_start` changes (21 `▫`).
   load checks.
 - **W2, the five cellars**: the level files, their words in en and fi, and the overflow tests.
 
-## 7. Questions for the owner
+## 7. The owner's answers
 
-Answered on this PR (2026-12-07): the departed stay in the graveyard (§0); the first winner stays
-on the most prestigious place forever (§3, §4); "sure, pedestals are fine", so a fresh install
-shows 21 bare pedestals.
+All answered on this PR (2026-12-07); none is left open:
 
-| | Question | Options | Recommendation |
-|---|---|---|---|
-| Q1 | What does "first winner should stay on the most prestigeous location forever" pin? | **a.** Only the first winner ever, on the head pedestal (45, 11); the other 20 pedestals hold the newest, older ones go down into the cellars, and past 171 only the oldest are lost, never the first. **b.** Plain first come, first placed: the first 21 keep the square forever, later winners go below, and past 171 a new win shows nowhere | **a** |
+| Question | The owner | Decided |
+|---|---|---|
+| Are the departed in scope? | "statues of departed stay in the graveayrd." | No: they stay in Līctūn's mausoleum and the graveyard (§0) |
+| Where does the first winner stand? | "first winner should stay on the most prestigeous location forever" | The head pedestal, (45, 11), forever (§3) |
+| What does that pin? | "the first winnder is special." | Only the first winner ever. The other 20 pedestals hold the newest, and older ones go down into the cellars. Past 171, only the oldest are lost, never the first (§4) |
+| How many pedestals on the square? | "21 is fine" | 21: the head pedestal and 20 more (§3) |
+| Bare pedestals on a fresh install? | "sure, pedestals are fine" | 21 bare pedestals until the first win |
