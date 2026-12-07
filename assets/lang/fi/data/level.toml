@@ -17,6 +17,52 @@ note = { text = "Sisar Hild sanoo, että kadonneet tavarat löytävät tiensä t
 [ceaptun.legend.N]
 note = { text = "Ilmoituksia on naulattu kolmeen kerrokseen, ja useimmat niistä ovat vuosia vanhoja.", of = "cd27a7" }
 
+# The reeve's cellars under Cēaptūn.
+[ceaptun_cellar_01]
+arrival = { text = "Voudin varastot: säkkejä ja tynnyreitä, ja niiden välissä rivittäin kivijalustoja.", of = "1ee820" }
+
+[ceaptun_cellar_01.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Kaupunki pitää hänet kattonsa alla.", of = "aa56f4" },
+    { text = "{name:bare}: voudin omissa varastoissa ei ole arvokkaampaa aarretta.", of = "250911" },
+]
+
+[ceaptun_cellar_02]
+arrival = { text = "Kymmenysaitan holvikellari: pitkä keskilaiva pylväineen, ja sen seinien vierellä jalustoja.", of = "d267c9" }
+
+[ceaptun_cellar_02.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Pystytetty tänne, missä kymmenykset laskettiin.", of = "c66d3e" },
+    { text = "Tässä seisoo {name:bare}, arvokkaampi kuin mikään kymmenys.", of = "f8f641" },
+]
+
+[ceaptun_cellar_03]
+arrival = { text = "Pyöreä kellari vanhan kaivon ympärillä, ja veden ympärillä jalustojen kehä.", of = "64777a" }
+
+[ceaptun_cellar_03.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Tästä kaivosta kaupunki joi ensimmäisenä.", of = "24ec0c" },
+    { text = "{name:bare} seisoo ensimmäisen kaivon äärellä, niin syvällä kuin kaupunki ulottuu.", of = "7f1bf4" },
+]
+
+[ceaptun_cellar_04]
+arrival = { text = "Panijoiden holvit: tynnyreitä pitkissä riveissä, ja jokaisen holvin keskellä rivi jalustoja.", of = "60ecc0" }
+
+[ceaptun_cellar_04.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Pidetty viileässä, kuten hyvä olut.", of = "421fb4" },
+    { text = "{name:bare}: kaupunki juo yhä hänen maljansa.", of = "af3ca0" },
+]
+
+[ceaptun_cellar_05]
+arrival = { text = "Vanhin kellari, kallioon hakattu: kolme matalaa kammiota, ja jokaisessa jalustoja.", of = "09f27c" }
+
+[ceaptun_cellar_05.burial]
+departed_epitaphs = [
+    { text = "{name:bare}, joka {ending:bare} Syvimmällä, eikä unohdettu.", of = "5895f9" },
+    { text = "{name:bare}. Kallio muistaa sen, minkä kaupunki unohtaa.", of = "077e87" },
+]
+
 # Gimmwīc.
 [gimmwic]
 arrival = { text = "Lampunvaloa ja pienten alasinten kalke: Gimmwīc, syvämaahisten kaupunki.", of = "8cdb93" }

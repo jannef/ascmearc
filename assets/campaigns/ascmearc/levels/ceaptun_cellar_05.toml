@@ -1,0 +1,56 @@
+# The reeve's cellar 5, "the oldest cellar" (#3225): the deepest of the reeve's cellars, the last
+# level of the burial chain `ceaptun`, three chambers cut in the rock before there was a town above.
+# Its stairs up (<) lead back to the reeve's cellar 4. No danger, nobody here. No way down: once
+# its pedestals are full, the lowest scores among the winners are not shown (docs/dev/graves.md).
+#
+# A passage from the stairs reaches three chambers, ten pedestals (P) in each, in two rows of five.
+#
+# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+name = "The reeve's cellar 5"
+arrival = "The oldest cellar, cut in the rock: three low chambers, and pedestals in each."
+temperature = 8
+ambient = [6, 6, 8, 0]
+item_level = 1
+map = '''
+##################################################
+##################################################
+#########################ı,,,,,,,,,###############
+#########################,P,P,P,P,P,##############
+#######################,,,,,,,,,,,,,,,,###########
+#######################,,,,,,,,,,,,t,,,,,#########
+#######################,,,P,P,P,P,P,##,,,#########
+#######################,,#,,,,,,,,,###,,,#########
+##########ı,,,,,,,,,###,,#############,,,#########
+###,,,,###,P,P,P,P,P,##,,#############,,ı#########
+###,<,,,,,,,,,,,,,,,,,,,,#########################
+###,,,,,,,,,,,,,,,,,t,,,,#########################
+###,,,,###,P,P,P,P,P,##,,#########################
+###########,,,,,,,,,###,,#########################
+#######################,,#########################
+#######################,,ı,,,,,,,,,###############
+#######################,,,P,P,P,P,P,##############
+#######################,,,,,,,,,,,,,##############
+#########################,,,,,,,,,,t##############
+#########################,P,P,P,P,P,##############
+##########################,,,,,,,,,###############
+##################################################
+##################################################
+##################################################
+'''
+
+# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# takes line n modulo the list's length.
+[burial]
+chain = "ceaptun"
+depth = 5
+departed_epitaphs = [
+    "{name}, who {ending} Deepest down, and not forgotten.",
+    "{name}. The rock remembers what the town forgets.",
+]
+
+[legend]
+"," = "dusty_floor"
+"ı" = "candles"
+"t" = "sconce"
+"P" = { terrain = "empty_pedestal", ground = "dusty_floor" }
+"<" = { terrain = "stairs_up", to = "ceaptun_cellar_04" }
