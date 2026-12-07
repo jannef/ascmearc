@@ -122,17 +122,5 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
         FortuneEffect::Distrusted => {
             "no one makes way for you, whatever else would have them (Noblesse too)".to_string()
         }
-        FortuneEffect::MerchantsEye => format!(
-            "active (on a thing you carry, for the time of reading a scroll, {} at normal pace; \
-             no mana, cooldown, or check, as often as you like): the thing is identified as a \
-             scroll of identify would identify it. On a thing you already know it is refused, \
-             with no time spent",
-            crate::wiki::util::at_normal_pace(ascmearc_core::content::price(
-                content
-                    .action_costs()
-                    .cost(ascmearc_core::content::ActionKind::Read),
-                ascmearc_core::content::BASE_TURN
-            ))
-        ),
     }
 }

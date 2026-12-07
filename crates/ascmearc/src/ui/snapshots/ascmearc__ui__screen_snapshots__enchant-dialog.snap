@@ -12,13 +12,13 @@ expression: shown
 
 
 
-                            ┌─ Unbind ─────────────────────────────────┐
-                            │                                          │
-                            │ Unbind the Ghoul Edge? It takes about 30 │
-                            │                 minutes.                 │
-                            │                                          │
-                            │             Unbind  (y)                  │
-                            │           > Not now  (n, Esc)            │
-                            │                                          │
-                            │ ↑/↓ choose  Enter select                 │
-                            └──────────────────────────────────────────┘
+                            ┌─ Unbind ────────────────────────────────┐
+                            │                                         │
+                            │ Unbind the Masterwork Mystic long sword │
+                            │ of the Bear? It takes about 30 minutes. │
+                            │                                         │
+                            │             Unbind  (y)                 │
+                            │           > Not now  (n, Esc)           │
+                            │                                         │
+                            │ ↑/↓ choose  Enter select                │
+                            └─────────────────────────────────────────┘

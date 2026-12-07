@@ -63,8 +63,13 @@ pub enum GrowthEffect {
     TrainedSkills { value: i32 },
     /// The training marks of a school's skill (one with the `school` benefit), this percent
     /// more, added to the race's `skill_marks_percent` in `World::mark_skill` (Arcane training;
-    /// the skills' twin of the weapon skills' `weapon_marks`).
-    SchoolMarks { value: i32 },
+    /// the skills' twin of the weapon skills' `weapon_marks`); with `skill`, that one skill's
+    /// instead (Haggler's Appraise, #2806).
+    SchoolMarks {
+        #[serde(default)]
+        skill: Option<String>,
+        value: i32,
+    },
 }
 
 impl GrowthEffect {
@@ -102,6 +107,8 @@ pub struct GrowthMods {
     pub trained_skills: i32,
     /// Percent more training marks in a school's skill (Arcane training).
     pub school_marks: i32,
+    /// Percent more training marks in some skills, by skill (Haggler's Appraise).
+    pub skill_marks: Vec<(SkillId, i32)>,
     /// The skills its `trains` effects teach: a level-up roll on one adds 1, as on a race's.
     pub trains: Vec<SkillId>,
 }
@@ -131,7 +138,18 @@ impl GrowthMods {
                 }
             }
             GrowthEffect::TrainedSkills { value } => self.trained_skills += value,
-            GrowthEffect::SchoolMarks { value } => self.school_marks += value,
+            GrowthEffect::SchoolMarks { skill: None, value } => self.school_marks += value,
+            GrowthEffect::SchoolMarks {
+                skill: Some(skill),
+                value,
+            } => {
+                if let Some(id) = content.skill_id(&skill) {
+                    match self.skill_marks.iter_mut().find(|(s, _)| *s == id) {
+                        Some((_, v)) => *v += value,
+                        None => self.skill_marks.push((id, value)),
+                    }
+                }
+            }
             // Its value is handed out as it is given (`World::train_skills`); the skill stays
             // taught.
             GrowthEffect::Trains { skill, .. } => {
@@ -143,6 +161,13 @@ impl GrowthMods {
                 }
             }
         }
+    }
+
+    /// Percent more training marks in skill `id`, a school's skill being `school`: Arcane
+    /// training's for a school's, and those its talents name it for.
+    pub fn marks_percent(&self, id: SkillId, school: bool) -> i32 {
+        let named = self.skill_marks.iter().filter(|(s, _)| *s == id);
+        named.map(|(_, v)| v).sum::<i32>() + if school { self.school_marks } else { 0 }
     }
 
     /// The talent picks more that character `level` brings (Versatile's; 1: at creation).

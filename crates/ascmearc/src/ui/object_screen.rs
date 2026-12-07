@@ -103,7 +103,7 @@ pub enum IdentifyBy {
     Scroll(usize),
     /// A spell cast on a stack the player carries (Identify), paid in mana.
     Spell(SpellId),
-    /// A class active used on a stack the player carries (the merchant's Merchant's eye).
+    /// A class active used on a stack the player carries (Merchant's eye).
     Class(ClassActive),
 }
 

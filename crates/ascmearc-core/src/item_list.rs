@@ -21,7 +21,7 @@ pub enum ItemList {
     /// The scrolls and grimoires carried.
     Read,
     /// The stacks carried whose kind is not known (the scroll of identify, the Identify spell,
-    /// the merchant's Merchant's eye).
+    /// Merchant's eye).
     Identify,
     /// The metal arms and armour carried that can be made finer (Temper, at an anvil).
     Temper,

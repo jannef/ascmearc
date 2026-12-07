@@ -115,9 +115,6 @@ may pick them, with an ordinary talent pick, once they reach the level each need
   no hit points. A blow that would take your last [hit point](hit-points.md#hit-points) leaves it to
   you for 10 rage, as often as you have that much. Spending the last of the rage this way ends it.
 
-The berserker's own [Battle-scarred](class-berserker.md#talent-battle-scarred) (level 6) is not
-one of them: it gives Protection +1 at all times, raging or not.
-
 ## No holding back
 
 While [Raging](status-list.md#status-raging) you cannot hold back. A fighting ability that strikes

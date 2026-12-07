@@ -289,6 +289,7 @@ above.
 | Masterwork (crafted), a crafted item's grade, margin | `crafting.md#how-well-it-comes-out` |
 | Brewing, potion recipes, Alchemy's recipes, a failed brew (murky draught, brewer's blunder) | `recipes-alchemy.md`, `recipes-alchemy.md#how-a-brew-goes` (a recipe: its row, `brew-ID`) |
 | Foraging | `skill-uses.md#foraging` |
+| Looking things over, Merchant's eye (Appraise's use) | `skill-uses.md#looking-things-over` |
 | Crafting, a craft skill, craft points, who works which material, a material's work | `crafting.md`, `crafting.md#which-skill-makes-what` |
 | Salvage, taking an item apart, a gem chipped or shattered | `salvage.md` |
 | Scrap, salvaging small things in batches (coins, arrowheads) | `salvage.md#scrap`, `salvage.md#small-things-and-stacks` |

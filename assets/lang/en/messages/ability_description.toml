@@ -20,6 +20,7 @@ intimidate = "Threaten a foe you see nearby: unless it keeps its nerve, it flees
 listen = "Press an ear to a closed door next to you for a turn, and hear what moves beyond it."
 make_do_and_mend = "Mend a damaged thing you carry, anywhere, without an anvil, if you are trained in the craft that works its material: it takes a while, and if your hands fail you, nothing is spoiled but the time."
 mark = "Single out a foe you see for the hunt: your attacks at it hit surer and harder until it dies or you leave, and with skill with animals your allies' do too. Marking another when you hold all you can ends your oldest mark."
+merchants_eye = "Look over a thing you carry with an eye for goods: it tells you what the thing is, as a scroll of identify would, in the time it takes to read one. It takes a good grasp of Appraise."
 pick_lock = "Open a locked door next to you without its key."
 pray = "Pray to your god. Beside an old altar, kneel at it for a minute instead: something may answer, for good or ill."
 resume_shape = "Leave the shape you took and stand in your own body again, with all you carried back on you. It takes a moment."

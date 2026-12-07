@@ -10,12 +10,11 @@ expression: shown
                     │                                                          │
                     │ Birth sign                                               │
                     │ > a  Transfixing stare  at a place you see               │
-                    │ Class                                                    │
-                    │   b  Merchant's eye     on something you carry           │
                     │ Faith                                                    │
-                    │   c  Pray               you have no god yet              │
+                    │   b  Pray               you have no god yet              │
                     │ Skills                                                   │
-                    │   d  Intimidate         at a place you see               │
+                    │   c  Intimidate         at a place you see               │
+                    │   d  Merchant's eye     on something you carry           │
                     │   e  Salvage            on something you carry           │
                     │ Weapon skills                                            │
                     │   f  Shield bash        you hold no shield               │

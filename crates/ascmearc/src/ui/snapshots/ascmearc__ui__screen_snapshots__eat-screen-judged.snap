@@ -1,6 +1,6 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
@@ -16,7 +16,8 @@ expression: "render(case, content.clone())"
            ┌─ Consume what? ────────────────────────────────────────────────────────────┐
            │                                                                            │
            │ Food                                                                       │
-           │ > a - % 3 loaves of bread (looks fresh)                            1.2 kg  │
+           │ > a - % 4 strips of dried meat (looks fresh)                        600 g  │
+           │   b - % 2 loaves of bread                                           800 g  │
            │                                                                            │
-           │ a or Enter consume   Esc cancel                                            │
+           │ a-b or Enter consume   Esc cancel                                          │
            └────────────────────────────────────────────────────────────────────────────┘

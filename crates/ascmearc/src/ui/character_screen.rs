@@ -854,10 +854,10 @@ mod tests {
             "Wi  Willpower     12",
             "Pr  Presence       9",
             // Toughness 10 and a human's 5 (a class adds none, #2807); Defence 10 and
-            // Dexterity's share, and no Protection beside it.
+            // Dexterity's and Dodging's shares, and no Protection beside it.
             // Beside them a human's 5 mana, and the mental stats' +1, +1, and -1.
             "HP  Hit points    15/15   MP  Mana       6/6",
-            "Dv  Defence       11      Pv  Protection  0",
+            "Dv  Defence       12      Pv  Protection  0",
             "Lv  Level         1",
             // A human thief's level 2: 128 × a human's 100 %.
             "XP  Experience    0 / 128",

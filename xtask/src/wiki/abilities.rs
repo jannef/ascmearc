@@ -55,6 +55,16 @@ pub(super) fn abilities(content: &Content) -> String {
                     format!("everyone trained in {}", content.skill(m.forge_skill).name)
                 })
             }
+            // The identification look is Appraise's (#2806), not a class's.
+            Ability::Class(ClassActive::MerchantsEye) => {
+                content.tuning().merchants_eye.map_or(String::new(), |bar| {
+                    format!(
+                        "everyone with {} at {} or more (what raises it counts)",
+                        content.skill(bar.skill).name,
+                        bar.from
+                    )
+                })
+            }
             Ability::Class(active) => class_holders(content, active),
             Ability::Spell(spell) => {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
@@ -276,6 +286,9 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Class(ClassActive::Rig) => page("Rigging traps", "traps.md#rigging-traps"),
         Ability::Class(ClassActive::MakeDo) => {
             page("Mending in the field", "crafting.md#mending-in-the-field")
+        }
+        Ability::Class(ClassActive::MerchantsEye) => {
+            page("Looking things over", "skill-uses.md#looking-things-over")
         }
         Ability::Class(active) => class_of(content, active),
         Ability::Spell(spell) => content.spell_of(spell).map_or_else(

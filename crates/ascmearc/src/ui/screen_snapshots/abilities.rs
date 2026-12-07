@@ -100,10 +100,10 @@ cases! {
         name: "abilities-menu-sic",
         character: Some("human,male,ranger"),
         kit: true,
-        actions: "xp:60000000 advance:appraise*177 talent:petrifying_gaze talent:undertow \
+        actions: "xp:60000000 advance:swim*177 talent:petrifying_gaze talent:undertow \
                   talent:hardy talent:healthy talent:unbowed talent:brawn talent:mighty_kick \
                   talent:light_step talent:opportunist talent:early_mastery talent:far_shot \
-                  talent:treasure_hunter talent:sworn_foe:beast talent:sworn_foe:construct \
+                  talent:lean talent:sworn_foe:beast talent:sworn_foe:construct \
                   talent:sworn_foe:dragon talent:sworn_foe:drow talent:sworn_foe:duergar \
                   talent:sworn_foe:elemental talent:sworn_foe:fey talent:sworn_foe:fiend \
                   talent:sworn_foe:giant",
@@ -111,8 +111,8 @@ cases! {
         keys: Some(">"),
         ..BASE
     },
-    // A merchant past level 12 (#816): Merchant's eye among the class abilities, asking for
-    // something carried.
+    // A merchant whose Appraise is past 50 (#816, #2806): Merchant's eye among the skill uses,
+    // asking for something carried.
     abilities_menu_merchants_eye: Case {
         name: "abilities-menu-merchants-eye",
         character: Some("human,male,merchant"),
@@ -390,7 +390,7 @@ cases! {
         name: "abilities-menu-thief",
         character: Some("human,female,thief"),
         kit: true,
-        actions: "xp:66667 advance:appraise*42 talent:petrifying_gaze talent:undertow \
+        actions: "xp:66667 advance:dodging*42 talent:petrifying_gaze talent:undertow \
                   talent:deep_lungs talent:healthy talent:mighty_kick",
         screen: Some("abilities"),
         ..BASE
@@ -446,7 +446,7 @@ cases! {
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:appraise*150 talent:petrifying_gaze talent:undertow \
+        actions: "xp:1300000 advance:knowledge*150 talent:petrifying_gaze talent:undertow \
                   talent:healthy talent:mighty_kick talent:light_step talent:opportunist \
                   talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \
@@ -461,7 +461,7 @@ cases! {
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,female,bard"),
-        actions: "xp:1300000 advance:music*60 advance:appraise*90 talent:petrifying_gaze \
+        actions: "xp:1300000 advance:music*60 advance:knowledge*90 talent:petrifying_gaze \
                   talent:undertow talent:healthy talent:mighty_kick talent:light_step \
                   talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
                   talent:sworn_foe:construct talent:sworn_foe:dragon talent:sworn_foe:duergar \

@@ -49,7 +49,7 @@ const GUIDES: &[Guide] = &[
         kind: Kind::Fighter,
         role: "Fighter",
         difficulty: "Easy",
-        plays: "The most hit points of any class; rages for harder blows and wades in.",
+        plays: "As tough as the warrior; rages for harder blows and wades in.",
     },
     Guide {
         id: "paladin",

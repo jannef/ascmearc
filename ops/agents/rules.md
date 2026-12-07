@@ -288,6 +288,10 @@ anything else.
   experiment runs, or close-and-reopen to retrigger CI (the owner, 2026-12-04: CI is at its
   concurrency limit).
 - Commit messages end with the `Co-Authored-By:` line for the model you run on.
+- **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a fresh
+  branch from the new `origin/main` with your files copied in): the files main changed meanwhile come
+  back old, and the commit reverts other PRs (#3227, #3229). To take a newer main, `git merge
+  origin/main` and resolve; otherwise stay on the base you started from.
 - In PRs and comments, say where checks ran as "On Linux" or "On Mac" only.
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
 - Report briefly: decisions you made that the input left open, anything you were unsure of or

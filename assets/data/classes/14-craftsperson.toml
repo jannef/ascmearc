@@ -5,7 +5,7 @@ description = "A smith, carpenter, or weaver who knows a trade inside out: sure 
 stats = { strength = 1, dexterity = "1d3", intelligence = 1 }
 # No profession of its own: the two trades it takes at creation are the choice (the Crafts tree,
 # `creation_bonus`), each a trade of theirs, so a roll on one is a step up.
-skills = { appraise = "2d4+4", negotiation = "2d4+4" }
+skills = { negotiation = "2d4+4" }
 optional_skills = { athletics = { chance = 25, dice = "2d4" }, search = { chance = 20, dice = "2d4" } }
 weapon_skills = { axes = 10 }
 # Two bonus picks at creation, of the Crafts tree: the character's two trades.

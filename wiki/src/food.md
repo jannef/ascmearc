@@ -126,7 +126,7 @@ step toward evil: see the deeds table on the [alignment](alignment.md#what-moves
 then the defensive one at 200, and from 300 the aggressive stance is the only one left: `+` and
 `-` only tell you so. If you hold a stance you have just lost, you move up to the calmest one
 left. And from 50 every stance fights as the next more aggressive one: defensive fights as
-neutral, neutral as aggressive. Aggressive stays aggressive, and a berserker's frenzy stays a
+neutral, neutral as aggressive. Aggressive stays aggressive, and the frenzy of a rage stays a
 frenzy. The status bar still names the stance you chose.
 
 **Hunger, from 100.** [Hunger](hunger.md#how-hungry-you-are) hurts you twice as hard. Being Weak

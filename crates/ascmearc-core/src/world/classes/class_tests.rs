@@ -155,13 +155,13 @@ fn a_talent_not_picked_early_is_given_with_nothing_to_choose() {
 
 #[test]
 fn stat_gifts_raise_score_and_potential_once() {
-    let mut w = world("berserker");
+    let mut w = world("commoner");
     let before = w.state.player().stats;
-    reach(&mut w, 32);
+    reach(&mut w, 12);
     let after = w.state.player().stats;
-    // Mighty thews: Strength +2, score and potential (stat training may add more of its own).
-    assert!(after.score(Stat::Strength) >= before.score(Stat::Strength) + 2);
-    assert!(after.potential(Stat::Strength) >= before.potential(Stat::Strength) + 2);
+    // Stubborn: Toughness +2, score and potential (stat training may add more of its own).
+    assert!(after.score(Stat::Toughness) >= before.score(Stat::Toughness) + 2);
+    assert!(after.potential(Stat::Toughness) >= before.potential(Stat::Toughness) + 2);
     // A restore gives nothing twice.
     let state = w.state.as_ref().clone();
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
@@ -228,7 +228,7 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
     let mut state = w.state.as_ref().clone();
     let player = state.player;
     let picked: Vec<_> = (state.actors[&player].talents.iter())
-        .filter(|t| !["haggler", "pack_mule", "merchants_eye"].contains(&t.id.as_str()))
+        .filter(|t| !["haggler", "pack_mule"].contains(&t.id.as_str()))
         .cloned()
         .collect();
     let actor = state.actors.get_mut(&player).expect("player");
@@ -237,10 +237,28 @@ fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
         actor.talents.take(&t.id, t.choice.as_deref());
     }
     let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    for id in ["haggler", "pack_mule", "merchants_eye"] {
+    for id in ["haggler", "pack_mule"] {
         assert!(holds(&back, id), "{id}");
     }
     let _ = hash;
+}
+
+/// Appraise is the merchant's (#2806): the thief, the craftsperson, the wizard, and the
+/// aristocrat start without it, and the bard only by chance.
+#[test]
+fn appraise_comes_with_the_bard_only_by_chance_and_not_with_the_four() {
+    let appraise = BUILTIN.skill_id("appraise").expect("appraise");
+    let starts = |id: &str| {
+        let def = BUILTIN.class(id).expect("a class");
+        let sure = def.skills.iter().any(|&(s, _)| s == appraise)
+            || (def.skill_choice.as_ref()).is_some_and(|c| c.skills.contains(&appraise));
+        let by_chance = def.optional_skills.iter().any(|o| o.skill == appraise);
+        (sure, by_chance)
+    };
+    for id in ["thief", "craftsperson", "wizard", "aristocrat"] {
+        assert_eq!(starts(id), (false, false), "{id}");
+    }
+    assert_eq!(starts("bard"), (false, true));
 }
 
 #[test]

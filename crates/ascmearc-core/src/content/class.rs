@@ -597,7 +597,7 @@ pub enum ClassActive {
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
     /// A careful look that tells a thing the player carries for what it is, as the scroll of
-    /// identify would (the merchant's Merchant's eye).
+    /// identify would (Merchant's eye, Appraise's use).
     MerchantsEye,
     /// An ingot set on a heap of stones beside the player in an hour: a makeshift anvil, for
     /// good (Field forge, Metalcraft's since #3126, not a class's: `world/crafting/field_forge.rs`).

@@ -1,8 +1,0 @@
-[[talent]]
-id = "battle_scarred"
-name = "Battle-scarred"
-tree = "class"
-granted = true
-description = "Your scars have taught your body to take a blow: Protection +1."
-effects = [{ kind = "protection", value = 1 }]
-systems = ["protection"]

@@ -42,9 +42,6 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::NoPenaltyTo { stat } => {
             format!("no status lowers your {}", stat_name(stat))
         }
-        VigourEffect::Hardened { bonus } => format!(
-            "every level past the last that adds hit points adds them again, and {bonus} more"
-        ),
         VigourEffect::WoundMore { value } => {
             format!("a big hit that wounds you wounds {value} degree more")
         }

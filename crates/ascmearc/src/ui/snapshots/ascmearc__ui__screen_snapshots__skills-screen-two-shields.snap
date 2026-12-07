@@ -5,19 +5,18 @@ expression: shown
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Skills                                                                                          │
-│ > Appraise            11  ────                                                                  │
-│   Bluff                7  ────                                                                  │
+│ > Bluff               11  ────                                                                  │
 │   Detect traps        14  ────                                                                  │
-│   Disable device      18  ────                                                                  │
-│   Dodging             18  ────                                                                  │
-│   Escape artist       10  ────                                                                  │
-│   Listen               9  ────                                                                  │
+│   Disable device      14  ────                                                                  │
+│   Dodging             27  ────                                                                  │
+│   Escape artist        9  ────                                                                  │
+│   Listen              10  ────                                                                  │
 │   Negotiation          9  ────                                                                  │
-│   Open lock           25  ────                                                                  │
-│   Search              11  ────                                                                  │
-│   Spot                12  ────                                                                  │
-│   Steal               16  ────                                                                  │
-│   Stealth             15  ────                                                                  │
+│   Open lock           16  ────                                                                  │
+│   Search              10  ────                                                                  │
+│   Spot                17  ────                                                                  │
+│   Steal               12  ────                                                                  │
+│   Stealth             16  ────                                                                  │
 │                                                                                                 │
 │ Weapons                                                                                         │
 │   Daggers and knives  20  ────                                                                  │
@@ -25,9 +24,10 @@ expression: shown
 │                                                                                                 │
 │ Armour                                                                                          │
 │   Light armour        10  ────                                                                  │
-│                                                                                                 ↓
 │                                                                                                 │
-│ Judging what a thing is worth and what it is made of.                                           │
+│ Fighting styles                                                                                 ↓
+│                                                                                                 │
+│ Lying with a straight face, feinting, throwing your voice, and talking your way past.           │
 │                                                                                                 │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │

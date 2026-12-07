@@ -436,7 +436,6 @@ impl TalentEffect {
             TalentEffect::Martial(MartialEffect::WindStep { .. }) => A::StepOfTheWind,
             TalentEffect::Martial(MartialEffect::Stillness { .. }) => A::Stillness,
             TalentEffect::Ally(AllyEffect::Sic { .. }) => A::Sic,
-            TalentEffect::Fortune(FortuneEffect::MerchantsEye) => A::MerchantsEye,
             _ => return None,
         })
     }
@@ -634,6 +633,9 @@ impl TalentEffect {
                 except.iter().try_for_each(|id| skill(id))
             }
             TalentEffect::Growth(GrowthEffect::Trains { skill: name, .. }) => skill(name),
+            TalentEffect::Growth(GrowthEffect::SchoolMarks {
+                skill: Some(name), ..
+            }) => skill(name),
             TalentEffect::Offence(OffenceEffect::UnarmedDie { sides }) => {
                 nonzero("unarmed_die", "sides", u32::from(*sides))
             }
@@ -1117,7 +1119,7 @@ pub struct TalentDef {
     /// What it adds.
     pub effects: Vec<TalentEffect>,
     /// What it adds only while the holder suffers a status (`while = "raging"`:
-    /// Battle-scarred's rage half), apart from the plain effects: only the one sum reads them.
+    /// Wild guard's Protection), apart from the plain effects: only the one sum reads them.
     pub effects_while: Vec<(StatusId, TalentEffect)>,
     /// The places in `effects` of those that need a body with equipment slots (a gift's `needs =
     /// "slots"`, the default for the slot effects): dormant in a body without (a beast's,

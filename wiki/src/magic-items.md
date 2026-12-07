@@ -192,8 +192,8 @@ Their magic works all the same while you wear or wield them. An unknown
 that glows lights your way. Wearing it for a while does not tell you what it is. These do:
 
 - a [scroll of identify](scrolls.md#the-scroll-of-identify);
-- a [merchant](class-merchant.md)'s [Merchant's eye](class-merchant.md#talent-merchants-eye), from
-  level 12: a careful look that takes as long as reading a scroll;
+- [Merchant's eye](skill-uses.md#looking-things-over), once your
+  [Appraise](skills.md#skill-appraise) is 50: a careful look that takes as long as reading a scroll;
 - carrying the item for a day, if you were born to [Old lore](horoscope.md#talent-old-lore);
 - Factor Wulfrun in Cēaptūn, for 100 [gold](shops.md#money) per unidentified
   [stack](objects.md#piles) you carry (see [Services](npcs.md#services)).

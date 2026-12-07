@@ -538,6 +538,9 @@ impl Ability {
             .then_some(Ability::Wedge);
         // Survival's second use: marking a foe, while its rules exist.
         let mark = content.mark().map(|_| Ability::Mark);
+        // Appraise's use: the identification look, while the tuning names its skill (#2806).
+        let eye =
+            (content.tuning().merchants_eye).map(|_| Ability::Class(ClassActive::MerchantsEye));
         // Writing scrolls, while there are blank scrolls and the study rules.
         let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
             .then_some(Ability::Scribe);
@@ -612,6 +615,7 @@ impl Ability {
             .chain(rig)
             .chain(wedge)
             .chain(mark)
+            .chain(eye)
             .chain(scribe)
             .chain(salvage)
             .chain(mend)
@@ -723,7 +727,8 @@ impl Ability {
     /// trained in Survival (the forage benefit's); rigging a trap, if they are trained in the
     /// rigs' skill (`data/rigs.toml`: Disable device); mending in the field, if they are trained
     /// in a profession (`data/stock.toml`; the item's own is asked as it is mended); the field
-    /// forge, if they are trained in `data/rules/mend.toml`'s skill (Metalcraft); Vigour,
+    /// forge, if they are trained in `data/rules/mend.toml`'s skill (Metalcraft); Merchant's
+    /// eye, if their Appraise counts `[merchants_eye] from` (`data/rules/tuning.toml`); Vigour,
     /// if they hold the talent; throwing one's voice, if they are trained in Bluff (the
     /// `throw_voice` benefit's); a
     /// profession, if they are trained in its skill; the
@@ -744,6 +749,10 @@ impl Ability {
             Ability::Class(ClassActive::FieldForge) => {
                 (content.mend()).is_some_and(|m| actor.skills.get(m.forge_skill).is_some())
             }
+            // The identification look is Appraise's from the tuning's `from`, what lifts the
+            // skill counted (#2806).
+            Ability::Class(ClassActive::MerchantsEye) => (content.tuning().merchants_eye)
+                .is_some_and(|bar| actor.skill_value_of(content, bar.skill) >= bar.from),
             // A power held for a side is had only while the user leans to it (Smite).
             Ability::Class(active) => {
                 actor.talent_mods(content).has_active(active)
@@ -865,9 +874,12 @@ impl Ability {
                 // A gift's breath is named apart from its gift (Frost breath, Frost-breathed).
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
-            Ability::Class(ClassActive::Rig | ClassActive::MakeDo | ClassActive::FieldForge) => {
-                return own_word(content, self);
-            }
+            Ability::Class(
+                ClassActive::Rig
+                | ClassActive::MakeDo
+                | ClassActive::FieldForge
+                | ClassActive::MerchantsEye,
+            ) => return own_word(content, self),
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
@@ -893,6 +905,7 @@ impl Ability {
             Ability::Class(ClassActive::Rig) => msg::ability_description::RIG,
             Ability::Class(ClassActive::MakeDo) => msg::ability_description::MAKE_DO_AND_MEND,
             Ability::Class(ClassActive::FieldForge) => msg::ability_description::FIELD_FORGE,
+            Ability::Class(ClassActive::MerchantsEye) => msg::ability_description::MERCHANTS_EYE,
             Ability::Class(active) => return talent(content.class_active(active)),
             Ability::Song(id) => return said(description("song", &content.songs().get(id).id)),
             Ability::Spell(spell) => {
@@ -950,10 +963,13 @@ impl Ability {
             // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
             Ability::Class(ClassActive::Sic) => Source::Ally,
             // Rigging is Disable device's (#3125); mending and the field forge are the
-            // professions' (#3126).
-            Ability::Class(ClassActive::MakeDo | ClassActive::FieldForge | ClassActive::Rig) => {
-                Source::Skill
-            }
+            // professions' (#3126); the identification look is Appraise's (#2806).
+            Ability::Class(
+                ClassActive::MakeDo
+                | ClassActive::FieldForge
+                | ClassActive::Rig
+                | ClassActive::MerchantsEye,
+            ) => Source::Skill,
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -1635,6 +1651,7 @@ mod tests {
                 "rig",
                 "wedge",
                 "mark",
+                "merchants_eye",
                 "scribe",
                 "salvage",
                 "make_do_and_mend",

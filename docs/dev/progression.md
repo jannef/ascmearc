@@ -25,11 +25,11 @@ hit points a level gives) is `docs/dev/experience.md`.
 | `content/class.rs` (#243) | `ClassActive`, the actives (id = the ability's id, aim, cost); `strip_tables` (tests that load talents of their own). |
 | `world/magic/caster.rs` | `cast_spell` (`Action::Cast`, `use:blessing`, `use:arcane_bolt:12,5`), `Actor::spell_cost`, the strike on the scrolls' shared code, `reprieve` (Hag's bargain, from `hurt`), `lore_blow` (Poison lore; from `resolve` and `spell_strikes`). |
 | `world/character/racial.rs` | The racial talents (#241): `grants` (a race's `talents`, `data/races.toml`, put in by `stars::grant` before the sign's gifts, through `Talents::regrant`, which now replaces every granted talent outside a class tree), `World::small_target` (Small target's Dodge, from `resolve` after `target_against`, when the attacker's `size_of` is larger), `World::fade_from_sight` (the duergar's Invisibility, `use:fade`). `content/race.rs::check_talents` (at load): a race grants only talents that exist, none of a class tree (`regrant` would drop it). |
-| `world/classes/class_ability.rs` | `use_class` (`Action::Use`, `use:rage`, `use:smite:E`), `may_use_class`, `use_class_at` (`Action::UseAt`, a class active aimed at a cell: `use:sic:12,5`, `use:charge:12,5`), and the actives but Rage (the songs are Music's uses, `world/skills/song.rs`, #2792; Smite is `world/classes/smite.rs`, #910); Hardened's hit points are `level_up`'s. |
-| `world/classes/rage.rs` | The berserker's Rage on the Rage resource (R1, #249): `World::rage` (`grant_resource_with_status`), `World::unstoppable` (from `hurt`). |
+| `world/classes/class_ability.rs` | `use_class` (`Action::Use`, `use:rage`, `use:smite:E`), `may_use_class`, `use_class_at` (`Action::UseAt`, a class active aimed at a cell: `use:sic:12,5`, `use:charge:12,5`), and the actives but Rage (the songs are Music's uses, `world/skills/song.rs`, #2792; Smite is `world/classes/smite.rs`, #910). |
+| `world/classes/rage.rs` | Rage (any source) on the Rage resource (R1, #249): `World::rage` (`grant_resource_with_status`), `World::unstoppable` (from `hurt`). |
 | `world/classes/charge.rs` | Charge (#1466, `use:charge:12,5`; a Weaponcraft pick for Strength and Toughness 13, the warrior's at 1, #3008): the way to a hostile the player sees checked whole before a step (`charge_path`: walkable, no deep water, ice, known trap, or seen creature; at least a cell; no way out of a shop's door owing, `World::owing_exit`, the test `turned_back` makes, #1488), then the steps without `step_away`/`step_up` (no free blows provoked), each priced by `step_price` and entered through `World::enter_cell` (`world/levels/enter.rs`, #1615: what every step does on arriving, shared with `player_moves`), an unknown trap or someone unseen stopping it short, then `player_attacks`, free; 1 stamina (the talent's `resource`) + `per_cell` × 1, 2, 3, ... for the cells (#2108: `charge_price`, `1 + n(n+1)/2` with the shipped `per_cell` 1), checked and spent by the charge itself (`Content::charge_cost` for the menu row, which says "1 stamina + 1, 2, 3… a pace"). Onrǣs' onset (#2123, `world/classes/onset.rs`, `Actor::onset`): free (no `class_cost`, the menu says "no stamina", `PerceptionView::own_charge_free`), its steps' noise the power's percent (`Entry::noise`, `enter.rs`), and a blow whose first strike hits (`player_attacks` returns it) drives the foe back `knockback` cells (`World::drive_back`), Staggered where it cannot be moved. Whirling charge (`whirling_charge`, a pick for a holder of Charge, the warrior's at 50, #1467, #3008; `MartialMods::whirling_charge`): `World::whirl` after each step strikes every hostile beside the new cell but the target, each once a charge (`strike_free` with `Free::Cleave`: no time, no exertion, the mark untouched). Tests: `world/classes/charge_tests.rs`. |
 | `world/magic/scribe.rs` | `start_scribe` (`Action::Scribe`, `scribe:fireball`, its own action on a spell known) and scribing, anyone's (#906, #3109; `Ability::Scribe` in the Skills group): `Actor::scribe_base`/`scribe_cost` (`spell_base` × `study.toml`'s `[scribe] mana_times`, then `mana_cost`), `scribe_turns` (a study's, no Quick study), `World::scribe` through `keep_at` (`Spent::Scribe(Writing)`), `finish_scribe` (the mana through `spend_mana`, the check `scribe_odds`, then one blank used up, `Content::scroll_of` made and `learn_scroll`, or the blank kept or spoiled; Decipher's `study` marks and the `scribe` stat use); `docs/dev/scrolls.md` "Writing scrolls". |
-| `world/classes/merchants_eye.rs` | `use_class_on` (`Action::UseOn`, a class active on a stack carried: `use:merchants_eye:c`) and the merchant's Merchant's eye (#816): `World::identify` on the stack for the time of a `read`; no mana, cooldown, check, or limit; refused, no time, for a stack not carried or already known. |
+| `world/classes/merchants_eye.rs` | `use_class_on` (`Action::UseOn`, a class active on a stack carried: `use:merchants_eye:c`) and Merchant's eye (#816, #2806), Appraise's use: had by anyone whose Appraise counts `rules/tuning.toml` `[merchants_eye] from` or more, what lifts it counted (`Ability::had_by`, `Actor::skill_value_of`; no talent gives it; listed under Skill); `World::identify` on the stack for the time of a `read`; no mana, cooldown, check, or limit; refused, no time, for a stack not carried or already known. |
 | `world/people/quest.rs` | `tally_kill` (every kill of the player's, by level and type; `Quests::killed`): the design's B6. |
 
 ## The hooks
@@ -81,7 +81,7 @@ adds the effect while `effects` (the holder's statuses; `Actor::talent_mods` pas
 every reader of a talent's effects other than the sum see only the plain ones, so a kind they
 read is refused a condition (`TalentEffect::may_be_conditional`: actives, Vigour, Blood
 magic, `spell`, `spell_mod`, `weapon_stamina`, what is rolled or handed down when taken,
-`terrain_as`, and the gifts' `scent` and `night_sight`). Battle-scarred (`protection 2`), Headlong
+`terrain_as`, and the gifts' `scent` and `night_sight`). Wild guard (`protection 2`), Headlong
 (`step_percent −20`), and Blood frenzy (`attack_price_percent −20`) use it with `raging`; the
 wiki's effect text appends "while raging".
 
@@ -173,7 +173,7 @@ wiki's effect text appends "while raging".
 | `weapon` `crit`, `at_value` | `OffenceMods::weapon_benefit` (the held value passed in) |
 | `weapon_marks` | `World::practise` (`OffenceMods::marks`, rounded to the nearest by `TalentMods::scaled_nearest`: a blow's 1 to 3 marks; no `role`: every skill, Forge-born) |
 | `blaze` | `world/character/element_gifts.rs` (`Action::Gift`, `Ability::Sign` under `Source::Sign`): the burst, the fires, then its `cooldown` status |
-| `two_handed_crit`, `unarmed_die` | `Actor::melee` (and `kick` for the die); `unarmed_die` is a floor under the Unarmed skill's `die` curve (`Actor::fist_sides`, the bigger counting; Clawed's 1d8, #3011) |
+| `unarmed_die` | `Actor::melee` and `kick`: a floor under the Unarmed skill's `die` curve (`Actor::fist_sides`, the bigger counting; Clawed's 1d8, #3011) |
 | `unarmed_on_hit` | `Actor::melee`: a bare-handed profile carries them as its `on_hit` (a natural attack's place), applied in `World::after_blow`'s rider loop; never a kick's (Clawed's bleeding) |
 | `stance_dodge` (Wild guard) | `Actor::defence`, the stance's Dodge (`DefenceMods::stance_dodge`) |
 | `step_percent` | `World::step_price` (`MovementMods::step_percent`: body armour, burden, shield) |
@@ -181,7 +181,6 @@ wiki's effect text appends "while raging".
 | `no_penalty_to` | `VigourMods::penalty(status, stat, by)` in `Effects::penalty_for` |
 | `free_blow` `flurry` | `World::second_blow` on `Cue::First` (`World::flurry`), after the off hand and the bash; two `cleave` sources make `great_cleave` |
 | `flurry_cost` | `World::flurry`: the second blow spends its cost (stamina) first, else none (`MartialMods::flurry_cost`; `docs/dev/resources.md`) |
-| `hardened` | `World::level_up`, as the level comes (a level's hit points again, and `bonus` more, past `hp_level`) |
 | `resource_build` (Blood frenzy, Battle rhythm: `melee_hit` and `melee_kill`, raised in `fight.rs::resolve` for a melee blow), `resource_max` (Inner calm), `resource_start` (Battle trance), `resource_rate` (Battle trance, Inner calm) | `World::gain_resource` (beside the resource's own `builds`), `Actor::resource_max`, `Actor::resource_start` (`World::grant_resource`, `class::hold`), `World::resource_rate` |
 | `unstoppable` | `World::unstoppable` (`hurt`, `Harm::Actor`: `cost` of the rage via `spend_resource`), `World::live` (the numb statuses tick nothing while Raging lasts) |
 | `inner_light` | `LightCache::sources` (a carried source, `INNER` tag, always: the player and the creatures see by it alike) |
@@ -203,7 +202,6 @@ wiki's effect text appends "while raging".
 | `cackle` | `world/classes/witch.rs` (`World::cackle`, from `use_class`: the time of a cast; `World::own_hexes_in_sight`, the player's hexes, `Content::hex_statuses()` with `Effect::by` the player, on the creatures `perception` sees; each re-`afflict`ed at its severity plus `degrees`; refused, no time, with none; `Act::Cackle` at the talent's `noise`) |
 | `charge` | `world/classes/charge.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; `ClassActive::cost` is `Step`, so what blocks a step blocks it; the UI aims it on the line to the foe, `ui/target.rs`, and the menu row says its stamina, `Content::charge_cost`) |
 | `sic` | `world/allies/sic.rs` (`Action::UseAt`, `World::use_class_at`; `ClassActive::aims_cell`, `Aim::Cell`; `Content::sic_range` the aiming mode's reach; `docs/dev/companion.md`) |
-| `merchants_eye` | `world/classes/merchants_eye.rs` (`Action::UseOn`, `World::use_class_on`; `ClassActive::aims_item`, `Aim::Item`, `Ability::action_on`; the UI opens the identify list, `IdentifyBy::Class`) |
 | `sneak_step` (summed), `ambush_threat` | `World::resolve` → `World::sneaks` (before the strike), `sneak_profile` (`sneak_multiplier`, `sneak_threat`) |
 | `silent_unburdened`, `attack_noise_percent` | `noise::noise` (steps while Unburdened; attacks) |
 | `trap_ease` | `search.rs::finding` (searching and in passing; `difficulty_of`, which disarming reads, is unchanged) |
@@ -574,12 +572,13 @@ prerequisites. A talent of a resource the class has not been granted yet holds t
 it is (Inner calm's stamina is everyone's, #3010). Wild guard (Might, needs Rage and level 6; #680) halves
 the frenzy stance's Dodge penalty (`stance_dodge`), the stance one's own rage holds them
 in (`world/combat/frenzy.rs`; `world/combat/frenzy_tests.rs` covers it), and gives Protection +2
-`while = "raging"` (Battle-scarred's raging part until #2999; Battle-scarred keeps its +1).
+`while = "raging"`.
 **The rage talents** (the rage design §5, #2999) are Might picks with `needs = { active =
 "rage", level = N }` at the level the berserker's table once gave them: Battle trance and Wild
 guard 6, Headlong 12, War cry 25, Blood frenzy 40, Unstoppable 60. How strong a rage is comes
 from its stages, not a talent of the tree (`docs/dev/resources.md` "Rage"). The
-berserker's table keeps Rage at 1 and no rage row besides; `content/talent.rs`'s
+berserker's table keeps Rage at 1 and nothing else (the owner removed Battle-scarred, Brutal
+critical, Mighty thews and Toughened, #2794); `content/talent.rs`'s
 `needs_active_is_met_by_the_class_active` and `needs_active_unmet_without_it` cover the need.
 
 The damage-type talents (#248), Elemental ward (H2) and Crusher (H1), are the `damage_types`

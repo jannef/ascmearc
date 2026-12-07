@@ -17,6 +17,7 @@ intimidate = { text = "Uhkaa näkemääsi vihollista lähelläsi: ellei se pidä
 listen = { text = "Paina korvasi vieressäsi olevaa suljettua ovea vasten vuoron ajaksi ja kuule, mikä liikkuu sen takana.", of = "3fb7e1" }
 make_do_and_mend = { text = "Korjaa kantamasi vaurioitunut esine missä tahansa ilman alasinta, jos olet harjaantunut sen materiaalia työstävässä taidossa: se vie aikansa, ja jos kätesi pettävät, vain aika menee hukkaan.", of = "fb16aa" }
 mark = { text = "Valitse näkemäsi vihollinen saaliiksesi: hyökkäyksesi sitä vastaan osuvat varmemmin ja kovemmin, kunnes se kuolee tai lähdet, ja eläinten käsittelyn taidolla myös liittolaistesi. Kun merkitset uuden ja sinulla on jo niin monta kuin voit pitää, vanhin merkkisi päättyy.", of = "3a2125" }
+merchants_eye = { text = "Tarkastele kantamaasi esinettä tavaran tuntijan silmin: se kertoo, mikä esine on, kuten tunnistuksen käärö kertoisi, siinä ajassa, joka käärön lukemiseen kuluu. Siihen tarvitaan hyvä arviointitaito.", of = "9321e4" }
 pick_lock = { text = "Avaa vieressäsi oleva lukittu ovi ilman sen avainta.", of = "471a5a" }
 pray = { text = "Rukoile jumalaasi. Vanhan alttarin vierellä polvistu sen ääreen minuutiksi sen sijaan: jokin saattaa vastata, hyvässä tai pahassa.", of = "4ca123" }
 resume_shape = { text = "Luovu ottamastasi hahmosta ja seiso jälleen omassa ruumiissasi, kaikki kantamasi taas mukanasi. Se vie hetken.", of = "2cc282" }

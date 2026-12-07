@@ -7,9 +7,11 @@
 //!
 //! The file is optional: without it (a test's bare content) every rule reads
 //! [`Tuning::default`], the numbers the file held when they moved into it. The file is what the
-//! game plays by: tune it, not the default.
+//! game plays by: tune it, not the default. One table names a skill (`[merchants_eye]`), which
+//! the default cannot know: without the file or the table, no one has that use.
 
 use super::{BodyKind, ContentError};
+use crate::skills::SkillId;
 use serde::Deserialize;
 
 /// The tuning numbers, one field per table of the file.
@@ -52,6 +54,28 @@ pub struct Tuning {
     pub listen: ListenRules,
     /// The chance a potion drunk is kept (`world/health/potion.rs`).
     pub potion_kept: PotionKept,
+    /// The identification look, Merchant's eye (`world/classes/merchants_eye.rs`, #2806): read
+    /// from the file's `[merchants_eye]` apart, its skill named; none without the file or the
+    /// table (content without the skill).
+    #[serde(skip)]
+    pub merchants_eye: Option<SkillBar>,
+}
+
+/// A skill's use had from a value of it on (the identification look).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SkillBar {
+    /// The skill whose use it is (Appraise).
+    pub skill: SkillId,
+    /// The least value of it, what lifts it counted.
+    pub from: u16,
+}
+
+/// A [`SkillBar`] as the file writes it, the skill by id.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SkillBarFile {
+    skill: String,
+    from: u16,
 }
 
 /// A check's difficulty.
@@ -235,6 +259,7 @@ impl Default for Tuning {
             weapon_active: Floor { least_percent: 50 },
             listen: ListenRules { keener: 1 },
             potion_kept: PotionKept { most: 50 },
+            merchants_eye: None,
         }
     }
 }
@@ -243,10 +268,20 @@ impl Default for Tuning {
 const MOST_CELLS: i32 = 40;
 
 impl Tuning {
-    /// Parses `data/rules/tuning.toml`, each number within its bounds.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
+    /// Parses `data/rules/tuning.toml`, each number within its bounds, a skill it names by
+    /// `skill_id`.
+    pub(super) fn parse(
+        file: &str,
+        text: &str,
+        skill_id: impl Fn(&str) -> Option<SkillId>,
+    ) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let t: Tuning = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let mut table: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let look: Option<SkillBarFile> = (table.remove("merchants_eye"))
+            .map(|look| look.try_into())
+            .transpose()
+            .map_err(|e| err(format!("`merchants_eye`: {e}")))?;
+        let mut t: Tuning = table.try_into().map_err(|e| err(e.to_string()))?;
         let within = |name: &str, v: i32, lo: i32, hi: i32| {
             if (lo..=hi).contains(&v) {
                 Ok(())
@@ -254,6 +289,19 @@ impl Tuning {
                 Err(err(format!("`{name}` must be {lo} to {hi}, not {v}")))
             }
         };
+        if let Some(look) = &look {
+            let skill = skill_id(&look.skill).ok_or_else(|| {
+                err(format!(
+                    "`merchants_eye.skill`: unknown skill `{}`",
+                    look.skill
+                ))
+            })?;
+            within("merchants_eye.from", i32::from(look.from), 1, 200)?;
+            t.merchants_eye = Some(SkillBar {
+                skill,
+                from: look.from,
+            });
+        }
         for (name, d) in [
             ("wriggle.difficulty", t.wriggle),
             ("slick.difficulty", t.slick),
@@ -304,8 +352,8 @@ impl Tuning {
 impl super::RulesFile for Tuning {
     const PATH: &'static str = "data/rules/tuning.toml";
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
+        Self::parse(path, text, |id| content.skill_id(id))
     }
 }
 
@@ -323,6 +371,12 @@ mod tests {
         for (from, to, says) in [
             ("range = 6", "range = 0", "throw_voice.range"),
             ("to_hit = -2", "to_hit = 3", "flurry.to_hit"),
+            ("from = 50", "from = 0", "merchants_eye.from"),
+            (
+                "skill = \"appraise\"",
+                "skill = \"haggling\"",
+                "merchants_eye.skill",
+            ),
             (
                 "least_percent = 25",
                 "least_percent = 0",

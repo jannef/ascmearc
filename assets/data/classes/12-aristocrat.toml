@@ -5,7 +5,7 @@ description = "Born to wealth and command and never asked to lift anything heavi
 stats = { intelligence = 1, presence = "1d3+1" }
 skills = { knowledge = "2d6+10", bluff = "2d4+4", intimidate = "2d4+4" }
 known_for = ["knowledge"]
-optional_skills = { appraise = { chance = 20, dice = "2d4" }, decipher_script = { chance = 35, dice = "2d4+4" }, enchanting = { chance = 15, dice = "2d4" }, handle_animal = { chance = 30, dice = "2d4" }, music = { chance = 25, dice = "2d4" }, spellcraft = { chance = 35, dice = "2d4+4" } }
+optional_skills = { decipher_script = { chance = 35, dice = "2d4+4" }, enchanting = { chance = 15, dice = "2d4" }, handle_animal = { chance = 30, dice = "2d4" }, music = { chance = 25, dice = "2d4" }, spellcraft = { chance = 35, dice = "2d4+4" } }
 weapon_skills = { long_blades = 10 }
 styles = { duelist = 10 }
 # The level table: their family's name and money, from the start and nothing more (#3040).
