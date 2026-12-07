@@ -21,7 +21,7 @@ fn loaded_with(npc: &str) -> Result<World, crate::world::WorldError> {
     let w = world("showcase");
     let mut state = (*w.state).clone();
     for id in two_others(&w) {
-        state.actors.get_mut(&id).expect("there").npc = Some(npc.to_string());
+        state.actors.get_mut(&id).expect("there").npc = Some(npc.into());
     }
     // Through a save, as a player's would come: the index is rebuilt as it loads.
     let saved = serde_json::to_string(&state).expect("saves");

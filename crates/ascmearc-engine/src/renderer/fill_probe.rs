@@ -3,7 +3,8 @@
 //! `docs/dev/settings.md`, "The graphics quality").
 //!
 //! **What it draws is the real particle draw**: `particles.wgsl`'s pipeline in the scene's
-//! format (HDR with bloom) at four samples a pixel, over the smooth atlas, offscreen at
+//! format (HDR with bloom) at the scene's samples a pixel (the frame's multisampling; started
+//! again when that changes), over the smooth atlas, offscreen at
 //! [`SIZE`]. One **layer** covers the whole target once with cell-sized quads ([`CELLS`] of
 //! [`CELL`] pixels, every particle alive and still), and a batch is one render pass of `k`
 //! layers, submitted on its own.
@@ -31,7 +32,7 @@
 use super::bytes;
 use super::gpu::Gpu;
 use super::particles::ParticleLayer;
-use super::pipelines::{HDR_FORMAT, SAMPLES};
+use super::pipelines::HDR_FORMAT;
 use super::store::{Texels, Uniform};
 use crate::frontend::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
@@ -214,6 +215,8 @@ pub(super) struct Inputs<'a> {
     pub params: ParticleParams,
     pub hdr: bool,
     pub output: TextureFormat,
+    /// The scene's samples a pixel, which the particles' pipeline is built for.
+    pub samples: u32,
 }
 
 /// The probe while it runs.
@@ -222,8 +225,8 @@ pub(super) struct FillProbe {
     layer: ParticleLayer,
     _frame_params: Uniform,
     frame_group: BindGroup,
-    /// The multisampled target and what it resolves into.
-    samples: wgpu::TextureView,
+    /// The multisampled target, unless there is one sample a pixel, and what it resolves into.
+    samples: Option<wgpu::TextureView>,
     target: wgpu::TextureView,
     hdr: bool,
     /// The desktop's polling thread, which ends when this is dropped (`None`: it could not
@@ -290,7 +293,7 @@ impl FillProbe {
             layer,
             _frame_params: frame_params,
             frame_group,
-            samples: texture("fill probe samples", SAMPLES),
+            samples: (inputs.samples > 1).then(|| texture("fill probe samples", inputs.samples)),
             target: texture("fill probe", 1),
             hdr: inputs.hdr,
             #[cfg(not(target_arch = "wasm32"))]
@@ -362,9 +365,12 @@ impl FillProbe {
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("fill probe"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    resolve_target: Some(&self.target),
-                    ..super::attachment(&self.samples)
+                color_attachments: &[Some(match &self.samples {
+                    Some(samples) => wgpu::RenderPassColorAttachment {
+                        resolve_target: Some(&self.target),
+                        ..super::attachment(samples)
+                    },
+                    None => super::attachment(&self.target),
                 })],
                 ..Default::default()
             });

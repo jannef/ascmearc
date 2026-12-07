@@ -67,7 +67,7 @@ fn a_legend_places_its_body_of_its_material() {
     let body = candlestick.inventory.first().expect("a body");
     assert_eq!(body.object, object);
     assert_eq!(candlestick.inventory.len(), 1, "nothing else");
-    assert!(candlestick.equipment.items().is_empty(), "in no slot");
+    assert!(candlestick.equipment.is_empty(), "in no slot");
     let silver = content.material_id("silver").expect("silver");
     assert_eq!(body.parts(content)[0].material, silver);
     // Seen by what it is made of: the candlestick's glyph in silver's colour.

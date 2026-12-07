@@ -108,7 +108,7 @@ impl World {
         if !rng.chance(u32::from(chance)) {
             return Vec::new();
         }
-        let place = (self.state.levels.get(&actor.level))
+        let place = (self.state.levels.get(actor.level.as_str()))
             .map_or(actor.level.as_str(), |l| l.record_at(actor.pos).id.as_str());
         let level = drop_level(&self.content, place, actor);
         let wearer = self.content.creature(actor.true_type()).level;

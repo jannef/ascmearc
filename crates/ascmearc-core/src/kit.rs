@@ -528,7 +528,7 @@ mod tests {
                                 assert_eq!(free, None, "{character}: {pack:?}");
                             }
                         }
-                        assert!(!pack.equipment.items().is_empty(), "{character}");
+                        assert!(!pack.equipment.is_empty(), "{character}");
                     }
                 }
             }

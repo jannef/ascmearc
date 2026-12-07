@@ -159,7 +159,7 @@ pub fn kit(
         return (carry, equipment);
     }
     if let Some(stack) = compose(content, rng, creature) {
-        if equipment.items().is_empty() {
+        if equipment.is_empty() {
             carry.insert(0, stack);
         } else {
             carry.push(stack);

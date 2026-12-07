@@ -1,5 +1,6 @@
-//! The bind group layouts and the render pipelines, all built once when the renderer is made:
-//! nothing is compiled while frames are drawn, and there is no shader cache of our own.
+//! The bind group layouts and the render pipelines, all built when the renderer is made:
+//! nothing is compiled while frames are drawn but the scene's pipelines when the multisampling
+//! changes, and there is no shader cache of our own.
 //!
 //! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
 //! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
@@ -10,10 +11,11 @@
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
 //! built twice: for
 //! the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom is on;
-//! both with [`SAMPLES`] samples a pixel. The lit ones (the map's console, the free glyphs, the
+//! both at the frame's multisampling's samples a pixel (built again when it changes:
+//! [`Pipelines::resample`]). The lit ones (the map's console, the free glyphs, the
 //! particles) are built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
-//! ([`Pipelines::console_dynamic`], [`Pipelines::glyphs_dynamic`],
-//! [`Pipelines::particles_dynamic`]): either mode of light is a pipeline ready when the renderer
+//! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`],
+//! [`Scenes::particles_dynamic`]): either mode of light is a pipeline ready when the renderer
 //! is made.
 
 use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
@@ -39,12 +41,6 @@ pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 /// near 1 (a fraction of 0.0005) rounds to no step, and the exposure stuck short of 1.
 pub(super) const EXPOSURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 
-/// Samples a pixel of the scene's pass: 4. The layers' shaders run once a pixel either way;
-/// what it buys is the edge of a quad that lies off the pixel grid (a lightning bolt's turned
-/// segments, slanting rain): a pixel a quad partly covers gets that part of it, so two segments
-/// that meet between pixel centres leave no gap.
-pub(super) const SAMPLES: u32 = 4;
-
 /// A scene pipeline for each of the two targets it may draw into.
 #[derive(Debug)]
 pub(super) struct Scene {
@@ -58,16 +54,10 @@ impl Scene {
     }
 }
 
+/// The scene's pipelines, built when the renderer is made and again when the multisampling
+/// changes ([`Pipelines::resample`]).
 #[derive(Debug)]
-pub(super) struct Pipelines {
-    pub frame_layout: BindGroupLayout,
-    pub console_layout: BindGroupLayout,
-    pub glyphs_layout: BindGroupLayout,
-    pub glow_layout: BindGroupLayout,
-    pub particles_layout: BindGroupLayout,
-    pub tint_layout: BindGroupLayout,
-    pub bloom_layout: BindGroupLayout,
-    pub frost_layout: BindGroupLayout,
+pub(super) struct Scenes {
     /// The console with basic light: the map in basic light, and the UI.
     pub console: Scene,
     /// The map's console with dynamic light.
@@ -80,6 +70,22 @@ pub(super) struct Pipelines {
     /// The particles with dynamic light.
     pub particles_dynamic: Scene,
     pub tint: Scene,
+}
+
+#[derive(Debug)]
+pub(super) struct Pipelines {
+    pub frame_layout: BindGroupLayout,
+    pub console_layout: BindGroupLayout,
+    pub glyphs_layout: BindGroupLayout,
+    pub glow_layout: BindGroupLayout,
+    pub particles_layout: BindGroupLayout,
+    pub tint_layout: BindGroupLayout,
+    pub bloom_layout: BindGroupLayout,
+    pub frost_layout: BindGroupLayout,
+    /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
+    /// shaders.
+    pub scenes: Scenes,
+    modules: SceneModules,
     /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
     /// last into the output.
     pub bright: RenderPipeline,
@@ -267,105 +273,115 @@ pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
 pub(super) const FROST_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
-impl Pipelines {
-    /// Compiles the shaders and builds every pipeline, for an output of format `output`.
-    pub(super) fn new(device: &wgpu::Device, output: TextureFormat) -> Self {
-        let layout = |label: &str, entries: &[BindGroupLayoutEntry]| {
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some(label),
-                entries,
-            })
-        };
-        let frame_layout = layout("frame", FRAME_ENTRIES);
-        let console_layout = layout("console", CONSOLE_ENTRIES);
-        let glyphs_layout = layout("free glyphs", GLYPHS_ENTRIES);
-        let glow_layout = layout("glow", GLOW_ENTRIES);
-        let particles_layout = layout("particles", PARTICLES_ENTRIES);
-        let tint_layout = layout("tint", TINT_ENTRIES);
-        let bloom_layout = layout("bloom", BLOOM_ENTRIES);
-        let frost_layout = layout("frost", FROST_ENTRIES);
+/// What a pipeline draws, apart from its target: its layer's layout, its shader and the shader's
+/// two entry points (vertex, fragment), its vertices, and the shader's constants.
+struct Recipe<'a> {
+    label: &'a str,
+    layer: &'a BindGroupLayout,
+    module: &'a wgpu::ShaderModule,
+    entries: [&'a str; 2],
+    buffers: &'a [Option<wgpu::VertexBufferLayout<'a>>],
+    topology: wgpu::PrimitiveTopology,
+    constants: &'a [(&'a str, f64)],
+}
 
-        let module = |label: &str, source: String| {
-            device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some(label),
-                source: wgpu::ShaderSource::Wgsl(source.into()),
-            })
-        };
-        let build_with = |label: &str,
-                          layer: &BindGroupLayout,
-                          module: &wgpu::ShaderModule,
-                          entries: [&str; 2],
-                          buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
-                          format: TextureFormat,
-                          blend: Option<wgpu::BlendState>,
-                          count: u32,
-                          topology: wgpu::PrimitiveTopology,
-                          constants: &[(&str, f64)]| {
-            let options = || wgpu::PipelineCompilationOptions {
-                constants,
-                ..Default::default()
-            };
-            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some(label),
-                bind_group_layouts: &[Some(&frame_layout), Some(layer)],
-                immediate_size: 0,
-            });
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&layout),
-                vertex: wgpu::VertexState {
-                    module,
-                    entry_point: Some(entries[0]),
-                    compilation_options: options(),
-                    buffers,
-                },
-                // The layers are flat and drawn in order: no culling, no depth.
-                primitive: wgpu::PrimitiveState {
-                    topology,
-                    ..Default::default()
-                },
-                depth_stencil: None,
-                multisample: wgpu::MultisampleState {
-                    count,
-                    ..Default::default()
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module,
-                    entry_point: Some(entries[1]),
-                    compilation_options: options(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format,
-                        blend,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-        let build = |label: &str,
-                     layer: &BindGroupLayout,
-                     module: &wgpu::ShaderModule,
-                     entries: [&str; 2],
-                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
-                     format: TextureFormat,
-                     blend: Option<wgpu::BlendState>,
-                     count: u32,
-                     topology: wgpu::PrimitiveTopology| {
-            build_with(
-                label,
-                layer,
-                module,
-                entries,
-                buffers,
+/// A pipeline of `recipe` into a target of `format`, blended by `blend`, at `count` samples a
+/// pixel.
+fn pipeline(
+    device: &wgpu::Device,
+    frame_layout: &BindGroupLayout,
+    recipe: &Recipe<'_>,
+    format: TextureFormat,
+    blend: Option<wgpu::BlendState>,
+    count: u32,
+) -> RenderPipeline {
+    let Recipe {
+        label,
+        layer,
+        module,
+        entries,
+        buffers,
+        topology,
+        constants,
+    } = *recipe;
+    let options = || wgpu::PipelineCompilationOptions {
+        constants,
+        ..Default::default()
+    };
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some(label),
+        bind_group_layouts: &[Some(frame_layout), Some(layer)],
+        immediate_size: 0,
+    });
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(&layout),
+        vertex: wgpu::VertexState {
+            module,
+            entry_point: Some(entries[0]),
+            compilation_options: options(),
+            buffers,
+        },
+        // The layers are flat and drawn in order: no culling, no depth.
+        primitive: wgpu::PrimitiveState {
+            topology,
+            ..Default::default()
+        },
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState {
+            count,
+            ..Default::default()
+        },
+        fragment: Some(wgpu::FragmentState {
+            module,
+            entry_point: Some(entries[1]),
+            compilation_options: options(),
+            targets: &[Some(wgpu::ColorTargetState {
                 format,
                 blend,
-                count,
-                topology,
-                &[],
-            )
-        };
-        // A layer over what is below it: straight alpha; `dynamic` sets `REAL_LIGHTS`.
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+        }),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+const LIST: wgpu::PrimitiveTopology = wgpu::PrimitiveTopology::TriangleList;
+/// The entry points of a layer that covers the screen, and of one of quads.
+const SCREEN: [&str; 2] = ["fullscreen", "fragment"];
+const QUADS: [&str; 2] = ["vertex", "fragment"];
+
+/// The scene's shaders, compiled once.
+#[derive(Debug)]
+pub(super) struct SceneModules {
+    console: wgpu::ShaderModule,
+    glyphs: wgpu::ShaderModule,
+    glow: wgpu::ShaderModule,
+    particles: wgpu::ShaderModule,
+    tint: wgpu::ShaderModule,
+}
+
+/// The layouts the scene's pipelines are built on.
+struct SceneLayouts<'a> {
+    frame: &'a BindGroupLayout,
+    console: &'a BindGroupLayout,
+    glyphs: &'a BindGroupLayout,
+    glow: &'a BindGroupLayout,
+    particles: &'a BindGroupLayout,
+    tint: &'a BindGroupLayout,
+}
+
+impl Scenes {
+    /// Builds the scene's pipelines at `samples` a pixel, for an output of format `output` and
+    /// for [`HDR_FORMAT`].
+    fn new(
+        device: &wgpu::Device,
+        (layouts, modules): (&SceneLayouts<'_>, &SceneModules),
+        output: TextureFormat,
+        samples: u32,
+    ) -> Self {
+        // A layer over what is below it, in straight alpha; `dynamic` sets `REAL_LIGHTS`.
         let scene_with = |label: &str,
                           layer: &BindGroupLayout,
                           module: &wgpu::ShaderModule,
@@ -379,12 +395,16 @@ impl Pipelines {
             } else {
                 &[]
             };
-            let one = |format| {
-                build_with(
-                    label, layer, module, entries, buffers, format, over, SAMPLES, topology,
-                    constants,
-                )
+            let recipe = Recipe {
+                label,
+                layer,
+                module,
+                entries,
+                buffers,
+                topology,
+                constants,
             };
+            let one = |format| pipeline(device, layouts.frame, &recipe, format, over, samples);
             Scene {
                 plain: one(output),
                 hdr: one(HDR_FORMAT),
@@ -411,74 +431,51 @@ impl Pipelines {
         };
         let (each_vertex, each_instance) =
             (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
+        let glyph_vertices = vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES);
 
-        let console_module = module("console", shaders::console());
-        let glyphs_module = module("free glyphs", shaders::free_glyph());
-        let glow_module = module("glow", shaders::glow());
-        let particles_module = module("particles", shaders::particles());
-        let tint_module = module("tint", shaders::tint());
-        let bloom_module = module("bloom", shaders::bloom());
-        let frost_module = module("frost", shaders::frost());
-        const LIST: wgpu::PrimitiveTopology = wgpu::PrimitiveTopology::TriangleList;
-        let screen = ["fullscreen", "fragment"];
-        let quads = ["vertex", "fragment"];
-        let pass = |label: &str, fragment: &str, format: TextureFormat| {
-            let entries = ["fullscreen", fragment];
-            // No blending: each pass replaces its target (the exposure's full floats blend not).
-            let replace = None;
-            build(
-                label,
-                &bloom_layout,
-                &bloom_module,
-                entries,
-                &[],
-                format,
-                replace,
-                1,
-                LIST,
-            )
-        };
+        let SceneModules {
+            console: console_module,
+            glyphs: glyphs_module,
+            glow: glow_module,
+            particles: particles_module,
+            tint: tint_module,
+        } = modules;
+        let console = layouts.console;
+        let strip = wgpu::PrimitiveTopology::TriangleStrip;
         Self {
-            console: scene(
-                "console",
-                &console_layout,
-                &console_module,
-                screen,
-                &[],
-                LIST,
-            ),
+            console: scene("console", console, console_module, SCREEN, &[], LIST),
             console_dynamic: scene_with(
                 "console, dynamic light",
-                &console_layout,
-                &console_module,
-                screen,
+                console,
+                console_module,
+                SCREEN,
                 &[],
                 LIST,
                 true,
             ),
+            // A glyph an instance: the shader makes its quad's six corners.
             glyphs: scene(
                 "free glyphs",
-                &glyphs_layout,
-                &glyphs_module,
-                quads,
-                // A glyph an instance: the shader makes its quad's six corners.
-                &vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES),
+                layouts.glyphs,
+                glyphs_module,
+                QUADS,
+                &glyph_vertices,
                 LIST,
             ),
             glyphs_dynamic: scene_with(
                 "free glyphs, dynamic light",
-                &glyphs_layout,
-                &glyphs_module,
-                quads,
-                &vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES),
+                layouts.glyphs,
+                glyphs_module,
+                QUADS,
+                &glyph_vertices,
                 LIST,
                 true,
             ),
             glow: scene(
                 "glow",
-                &glow_layout,
-                &glow_module,
-                quads,
+                layouts.glow,
+                glow_module,
+                QUADS,
                 &vertices(GLOW_VERTEX, each_vertex, &glow_attributes),
                 LIST,
             ),
@@ -487,50 +484,107 @@ impl Pipelines {
             // their vertices alone).
             particles: scene(
                 "particles",
-                &particles_layout,
-                &particles_module,
-                quads,
+                layouts.particles,
+                particles_module,
+                QUADS,
                 &[],
-                wgpu::PrimitiveTopology::TriangleStrip,
+                strip,
             ),
             particles_dynamic: scene_with(
                 "particles, dynamic light",
-                &particles_layout,
-                &particles_module,
-                quads,
+                layouts.particles,
+                particles_module,
+                QUADS,
                 &[],
-                wgpu::PrimitiveTopology::TriangleStrip,
+                strip,
                 true,
             ),
-            tint: scene("tint", &tint_layout, &tint_module, screen, &[], LIST),
+            tint: scene("tint", layouts.tint, tint_module, SCREEN, &[], LIST),
+        }
+    }
+}
+
+impl Pipelines {
+    /// Compiles the shaders and builds every pipeline, for an output of format `output`, the
+    /// scene's at `samples` a pixel.
+    pub(super) fn new(device: &wgpu::Device, output: TextureFormat, samples: u32) -> Self {
+        let layout = |label: &str, entries: &[BindGroupLayoutEntry]| {
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some(label),
+                entries,
+            })
+        };
+        let frame_layout = layout("frame", FRAME_ENTRIES);
+        let console_layout = layout("console", CONSOLE_ENTRIES);
+        let glyphs_layout = layout("free glyphs", GLYPHS_ENTRIES);
+        let glow_layout = layout("glow", GLOW_ENTRIES);
+        let particles_layout = layout("particles", PARTICLES_ENTRIES);
+        let tint_layout = layout("tint", TINT_ENTRIES);
+        let bloom_layout = layout("bloom", BLOOM_ENTRIES);
+        let frost_layout = layout("frost", FROST_ENTRIES);
+
+        let module = |label: &str, source: String| {
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some(label),
+                source: wgpu::ShaderSource::Wgsl(source.into()),
+            })
+        };
+        let modules = SceneModules {
+            console: module("console", shaders::console()),
+            glyphs: module("free glyphs", shaders::free_glyph()),
+            glow: module("glow", shaders::glow()),
+            particles: module("particles", shaders::particles()),
+            tint: module("tint", shaders::tint()),
+        };
+        let bloom_module = module("bloom", shaders::bloom());
+        let frost_module = module("frost", shaders::frost());
+        let pass = |label: &str, fragment: &str, format: TextureFormat| {
+            let recipe = Recipe {
+                label,
+                layer: &bloom_layout,
+                module: &bloom_module,
+                entries: ["fullscreen", fragment],
+                buffers: &[],
+                topology: LIST,
+                constants: &[],
+            };
+            // No blending: each pass replaces its target (the exposure's full floats blend not).
+            pipeline(device, &frame_layout, &recipe, format, None, 1)
+        };
+        // Over the screen pass's result, at one sample a pixel.
+        let screen = |label: &str, layer: &BindGroupLayout, module: &wgpu::ShaderModule| {
+            let recipe = Recipe {
+                label,
+                layer,
+                module,
+                entries: SCREEN,
+                buffers: &[],
+                topology: LIST,
+                constants: &[],
+            };
+            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
+            pipeline(device, &frame_layout, &recipe, HDR_FORMAT, over, 1)
+        };
+        let layouts = SceneLayouts {
+            frame: &frame_layout,
+            console: &console_layout,
+            glyphs: &glyphs_layout,
+            glow: &glow_layout,
+            particles: &particles_layout,
+            tint: &tint_layout,
+        };
+        let scenes = Scenes::new(device, (&layouts, &modules), output, samples);
+        Self {
+            scenes,
             bright: pass("bloom bright", "bright", HDR_FORMAT),
             blur: pass("bloom blur", "blur", HDR_FORMAT),
             reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
             adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
             composite: pass("bloom composite", "composite", HDR_FORMAT),
             present: pass("bloom present", "present", output),
-            ui: build(
-                "ui console",
-                &console_layout,
-                &console_module,
-                screen,
-                &[],
-                HDR_FORMAT,
-                Some(wgpu::BlendState::ALPHA_BLENDING),
-                1,
-                LIST,
-            ),
-            frost: build(
-                "frost",
-                &frost_layout,
-                &frost_module,
-                screen,
-                &[],
-                HDR_FORMAT,
-                Some(wgpu::BlendState::ALPHA_BLENDING),
-                1,
-                LIST,
-            ),
+            ui: screen("ui console", &console_layout, &modules.console),
+            frost: screen("frost", &frost_layout, &frost_module),
+            modules,
             frame_layout,
             console_layout,
             glyphs_layout,
@@ -540,5 +594,19 @@ impl Pipelines {
             bloom_layout,
             frost_layout,
         }
+    }
+
+    /// Builds the scene's pipelines again at `samples` a pixel, for an output of format
+    /// `output`; the layouts, and everything bound with them, stay.
+    pub(super) fn resample(&mut self, device: &wgpu::Device, output: TextureFormat, samples: u32) {
+        let layouts = SceneLayouts {
+            frame: &self.frame_layout,
+            console: &self.console_layout,
+            glyphs: &self.glyphs_layout,
+            glow: &self.glow_layout,
+            particles: &self.particles_layout,
+            tint: &self.tint_layout,
+        };
+        self.scenes = Scenes::new(device, (&layouts, &self.modules), output, samples);
     }
 }

@@ -345,7 +345,10 @@ impl World {
         let reach2 = radius2(radius);
         let from = me.pos;
         // Only those in focus are anyone to it (`LevelState::focus_bound`).
-        let focus = state.levels.get(&me.level).and_then(|l| l.focus_bound());
+        let focus = state
+            .levels
+            .get(me.level.as_str())
+            .and_then(|l| l.focus_bound());
         let near = state.actors.in_focus(&me.level, focus);
         let mut hostiles: Vec<(i32, ActorId, Pos)> = (state.actors.of(&near))
             .filter(|a| a.id != id && a.pos.dist2(me.pos) <= reach2)

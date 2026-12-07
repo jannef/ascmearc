@@ -45,7 +45,7 @@ impl World {
         let Some(actor) = self.state.actors.get(&target) else {
             return;
         };
-        let powers: Vec<(usize, Power)> = (actor.equipment.items().into_iter())
+        let powers: Vec<(usize, Power)> = (actor.equipment.items())
             .filter_map(|(_, item)| {
                 let id = actor.inventory.get(item)?.magic()?.unique.as_deref()?;
                 let power = self.content.unique(id)?.power.clone()?;
@@ -106,7 +106,7 @@ impl World {
         let Some(me) = self.state.actors.get(&wearer) else {
             return;
         };
-        let (pos, level) = (me.pos, me.level.clone());
+        let (pos, level) = (me.pos, me.level);
         let times: u16 = if critical { 2 } else { 1 };
         let loudness = (u16::from(cells) * STEP_LOSS * times).min(MAX_LOUDNESS);
         if wearer == self.state.player {

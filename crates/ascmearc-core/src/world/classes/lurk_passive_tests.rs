@@ -103,7 +103,7 @@ fn struck(blows: &[(ActorId, ActorId, bool)], by: ActorId, at: ActorId) -> bool 
 
 /// Whether actor `id` has noticed the player.
 fn noticed_player(w: &World, id: ActorId) -> bool {
-    w.state.actors[&id].noticed.contains_key(PLAYER_KEY)
+    w.state.actors[&id].noticed.contains_key(&ActorKey::Player)
 }
 
 /// The player's passive against creature `id`, where they stand.
@@ -180,7 +180,7 @@ fn none_at_a_hostile_that_noticed_the_thief_none_when_not_waiting_none_without_l
     let a = kobolds(&w)[0];
     // Noticed: none.
     run_and_reset(&mut w, "wait");
-    let key = PLAYER_KEY.to_string();
+    let key = ActorKey::Player;
     let turn = w.state.turn;
     w.state
         .actors
@@ -228,7 +228,10 @@ fn the_blow_ends_a_search_of_several_turns() {
     assert!(!outcomes.is_empty());
     let k = &w.state.actors[&a];
     assert_eq!(k.pos.chebyshev(w.player_pos()), 1, "it came up beside");
-    assert!(k.noticed.contains_key(PLAYER_KEY), "struck, it noticed");
+    assert!(
+        k.noticed.contains_key(&ActorKey::Player),
+        "struck, it noticed"
+    );
     assert!(
         w.sneak_log.contains(&(player, a, true)),
         "the lurk's sneak attack"

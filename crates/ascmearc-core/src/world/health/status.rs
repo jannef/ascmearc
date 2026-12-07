@@ -430,7 +430,7 @@ impl World {
             let resting = resting * u32::try_from((100 + faster).max(0)).unwrap_or(0) / 100;
             rate = rate * resting / 100;
         }
-        let room = (self.state.levels.get(&actor.level)).map_or(100, |level| {
+        let room = (self.state.levels.get(actor.level.as_str())).map_or(100, |level| {
             level.effects_at(&self.content, actor.pos).regen()
         });
         let room = room * self.shrine_pace(actor) / 100;

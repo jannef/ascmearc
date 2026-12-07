@@ -191,7 +191,7 @@ impl World {
         let modifier = (of(Stat::Strength).max(of(Stat::Dexterity)))
             .saturating_add(actor.skill_effect(&content, SkillEffect::Escape))
             .saturating_add(size);
-        let key = actor.key.clone();
+        let key = actor.key;
         if check(
             &mut draw!(self, "web/catch/{}", key),
             modifier,

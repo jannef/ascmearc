@@ -91,7 +91,7 @@ impl World {
         if !unseen_by(state, content, me, them) {
             return None;
         }
-        let (them, their_key, my_key) = (them.id, them.key.clone(), me.key.clone());
+        let (them, their_key, my_key) = (them.id, them.key, me.key);
         let onto = content.terrain(state.current().terrain[to]);
         let price = self.step_price(id, onto, false);
         let shown = self.perception.shows(id);

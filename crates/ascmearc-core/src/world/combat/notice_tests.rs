@@ -179,7 +179,7 @@ fn rig(w: &mut World, id: ActorId, other: ActorId, made: bool) {
 /// Whether actor `id` has noticed actor `other` (its set holds it), whether or not it sees it.
 fn noticed(w: &World, id: ActorId, other: ActorId) -> bool {
     let actors = &w.state.actors;
-    (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(actors.key(other).as_ref()))
+    (actors.get(&id)).is_some_and(|me| me.noticed.contains_key(&actors[&other].key))
 }
 
 #[test]
@@ -332,13 +332,13 @@ fn a_busy_watcher_reads_its_set() {
     let (base, rules) = (passive(&mut w, k, player), rules(&w));
     let turn = w.state.turn + 10;
     w.state.turn = turn;
-    let other = "elsewhere/1,1@0#0".to_string();
+    let other = ActorKey::parse("elsewhere/1,1@0#0");
     w.state
         .actors
         .get_mut(&k)
         .expect("kobold")
         .noticed
-        .insert(other.clone(), turn - 5);
+        .insert(other, turn - 5);
     assert_eq!(
         passive(&mut w, k, player),
         base + rules.busy,
@@ -352,7 +352,7 @@ fn a_busy_watcher_reads_its_set() {
         .insert(other, turn - 6);
     assert_eq!(passive(&mut w, k, player), base, "6 turns ago: not busy");
     // Its own entry for the hider makes it no busier.
-    let key = w.state.actors[&player].key.clone();
+    let key = w.state.actors[&player].key;
     w.state
         .actors
         .get_mut(&k)
@@ -389,7 +389,7 @@ fn per_pair_and_creatures_hide_from_creatures_alike() {
     let id = ActorId(w.state.next_actor_id);
     w.state.next_actor_id += 1;
     let mut other = w.state.actors[&k].clone();
-    (other.id, other.key, other.pos) = (id, format!("test/{}", id.0), Pos::new(12, 2));
+    (other.id, other.key, other.pos) = (id, format!("test/{}", id.0).into(), Pos::new(12, 2));
     w.state.actors.insert(id, other);
     rig(&mut w, k, player, true);
     assert_eq!(look(&mut w, k, player), Look::Seen);
@@ -430,7 +430,7 @@ fn an_entry_lapses_after_its_turns_and_the_gone_are_forgotten() {
     let mut w = world(0);
     let (player, k) = (w.state.player, kobold(&w));
     let memory = rules(&w).memory_turns;
-    let key = w.state.actors[&player].key.clone();
+    let key = w.state.actors[&player].key;
     let turn = w.state.turn;
     let set = &mut w.state.actors.get_mut(&k).expect("kobold").noticed;
     set.insert(key, turn);
@@ -458,7 +458,7 @@ fn being_hurt_reveals_no_one_but_an_attack_does() {
         let id = ActorId(w.state.next_actor_id);
         w.state.next_actor_id += 1;
         let mut other = w.state.actors[&k].clone();
-        (other.id, other.key, other.pos) = (id, format!("test/{}", id.0), Pos::new(x, 2));
+        (other.id, other.key, other.pos) = (id, format!("test/{}", id.0).into(), Pos::new(x, 2));
         w.state.actors.insert(id, other);
         id
     };
@@ -479,7 +479,7 @@ fn an_attack_on_a_third_in_view_is_noticed() {
     let id = ActorId(w.state.next_actor_id);
     w.state.next_actor_id += 1;
     let mut other = w.state.actors[&k].clone();
-    (other.id, other.key, other.pos) = (id, format!("test/{}", id.0), Pos::new(9, 2));
+    (other.id, other.key, other.pos) = (id, format!("test/{}", id.0).into(), Pos::new(9, 2));
     w.state.actors.insert(id, other);
     assert!(w.sight_reaches(k, player));
     w.attack_noticed(player, id);
@@ -494,7 +494,7 @@ fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     let mut w = world_with(0, true, "normal");
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 11);
-    let key = w.state.actors[&player].key.clone();
+    let key = w.state.actors[&player].key;
     let turn = w.state.turn;
     let me = w.state.actors.get_mut(&k).expect("kobold");
     me.noticed.insert(key, turn);
@@ -509,7 +509,7 @@ fn the_unseen_blow_finds_one_that_lost_sight_unaware() {
     let mut w = world_with(120, true, "normal");
     let (player, k) = (w.state.player, kobold(&w));
     put(&mut w, player, 11);
-    let key = w.state.actors[&player].key.clone();
+    let key = w.state.actors[&player].key;
     let turn = w.state.turn;
     w.state
         .actors
@@ -547,7 +547,7 @@ fn unnoticed_it_is_unaware_and_stalkers_eye_says_so() {
             .map(|a| a.unaware)
     };
     assert_eq!(seen(&mut w), Some(true));
-    let key = w.state.actors[&player].key.clone();
+    let key = w.state.actors[&player].key;
     let turn = w.state.turn;
     w.state
         .actors

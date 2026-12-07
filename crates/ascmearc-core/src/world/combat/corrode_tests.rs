@@ -139,10 +139,7 @@ fn a_hezrous_hit_on_damaged_mail_eats_it_away() {
     hits(&mut w, (hezrou, player), 1);
     assert_eq!(last(&w), "The acid eats your chain mail shirt away.");
     assert!(w.state.player().inventory.is_empty());
-    assert!(
-        w.state.player().equipment.items().is_empty(),
-        "nothing worn"
-    );
+    assert!(w.state.player().equipment.is_empty(), "nothing worn");
 }
 
 #[test]

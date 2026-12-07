@@ -21,8 +21,10 @@
 //! screen pass without halos or exposure (`warp.rs`); with frosts alone the pass goes into the
 //! screen itself. The
 //! frosts (`frost.rs`) are drawn over the screen, the UI over them, untouched, and the whole
-//! goes to the output. No tonemapping and no depth. The scene's pass has four samples a pixel
-//! (`pipelines.rs`, `SAMPLES`).
+//! goes to the output. No tonemapping and no depth. The scene's pass has the samples a pixel the
+//! frame's [`Multisampling`] asks (four by default), the most the adapter offers that is no more
+//! ([`Renderer::info`]); its target and pipelines are made anew when that changes
+//! (`pipelines.rs`, `Pipelines::resample`).
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
@@ -59,7 +61,9 @@ mod warp_tests;
 
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
-use crate::frontend::{Frame, GRID_ANIMS, GridAnim, Light, ParticleParams, Post};
+use crate::frontend::{
+    Frame, GRID_ANIMS, GpuInfo, GridAnim, Light, Multisampling, ParticleParams, Post,
+};
 use bloom::Bloom;
 use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
@@ -177,9 +181,13 @@ pub struct Renderer {
     /// The warp's scene and screen pass without bloom, made when a frame first has a warp and
     /// no bloom, and again when the size changes.
     warped: Option<Warped>,
-    /// The output's format, and what the scene's pass draws into.
+    /// The output's format, and what the scene's pass draws into when it has more than one
+    /// sample a pixel.
     output: TextureFormat,
     samples: Option<Multisampled>,
+    /// The multisampling this adapter can draw the scene with, and the one it is drawn with.
+    offered: Vec<Multisampling>,
+    multisampling: Multisampling,
 }
 
 /// A colour attachment that starts from black.
@@ -195,9 +203,9 @@ fn attachment(view: &wgpu::TextureView) -> wgpu::RenderPassColorAttachment<'_> {
     }
 }
 
-/// The texture the scene's pass draws into, of several samples a pixel
-/// ([`pipelines::SAMPLES`]); the pass resolves it into its target. One for a size and a format,
-/// made again when either changes.
+/// The texture the scene's pass draws into, of several samples a pixel (the frame's
+/// [`Multisampling`]); the pass resolves it into its target. One for a size and a format, made
+/// again when either changes, and dropped when the multisampling does.
 #[derive(Debug)]
 struct Multisampled {
     size: [u32; 2],
@@ -206,7 +214,12 @@ struct Multisampled {
 }
 
 impl Multisampled {
-    fn new(device: &wgpu::Device, [width, height]: [u32; 2], format: TextureFormat) -> Self {
+    fn new(
+        device: &wgpu::Device,
+        [width, height]: [u32; 2],
+        format: TextureFormat,
+        samples: u32,
+    ) -> Self {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("scene samples"),
             size: wgpu::Extent3d {
@@ -215,7 +228,7 @@ impl Multisampled {
                 depth_or_array_layers: 1,
             },
             mip_level_count: 1,
-            sample_count: pipelines::SAMPLES,
+            sample_count: samples,
             dimension: wgpu::TextureDimension::D2,
             format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -339,7 +352,9 @@ impl Renderer {
     /// until a frame is taken.
     pub fn new(gpu: &Gpu, output: TextureFormat) -> Self {
         let device = &gpu.device;
-        let pipelines = Pipelines::new(device, output);
+        let offered = gpu.multisampling(&[pipelines::HDR_FORMAT, output]);
+        let multisampling = Multisampling::default().within(&offered);
+        let pipelines = Pipelines::new(device, output, multisampling.samples());
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("linear"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -387,8 +402,19 @@ impl Renderer {
             warped: None,
             output,
             samples: None,
+            offered,
+            multisampling,
             sampler,
             pipelines,
+        }
+    }
+
+    /// The adapter, with the multisampling the renderer can draw the scene with on it: what a
+    /// host tells the client ([`InputEvent::Gpu`](crate::frontend::InputEvent::Gpu)).
+    pub fn info(&self) -> GpuInfo {
+        GpuInfo {
+            multisampling: self.offered.clone(),
+            ..self.gpu.info.clone()
         }
     }
 
@@ -511,7 +537,23 @@ impl Renderer {
         }
         self.time = frame.map.params.time;
         self.cell_height = frame.map.params.cell_size[1];
+        let multisampling = frame.multisampling.within(&self.offered);
+        if multisampling != self.multisampling {
+            self.resample(multisampling);
+        }
         if frame.measure_fill {
+            self.measure_fill();
+        }
+    }
+
+    /// Builds the scene's pipelines for `multisampling`, its target made anew at the next draw;
+    /// a fill probe that runs starts again with them.
+    fn resample(&mut self, multisampling: Multisampling) {
+        self.multisampling = multisampling;
+        let samples = multisampling.samples();
+        (self.pipelines).resample(&self.gpu.device, self.output, samples);
+        self.samples = None;
+        if self.probe.is_some() {
             self.measure_fill();
         }
     }
@@ -529,6 +571,7 @@ impl Renderer {
             params: self.particle_params,
             hdr: self.post.bloom,
             output: self.output,
+            samples: self.multisampling.samples(),
         };
         self.probe = Some(FillProbe::new(&self.gpu, inputs));
     }
@@ -538,7 +581,7 @@ impl Renderer {
     /// ([`InputEvent::FillMeasured`](crate::frontend::InputEvent::FillMeasured)).
     pub fn fill_measured(&mut self, dt: std::time::Duration) -> Option<Option<f32>> {
         let probe = self.probe.as_mut()?;
-        let pipeline = self.pipelines.particles.get(probe.hdr());
+        let pipeline = self.pipelines.scenes.particles.get(probe.hdr());
         let answer = probe.step(&self.gpu, pipeline, dt);
         if answer.is_some() {
             self.probe = None;
@@ -685,10 +728,14 @@ impl Renderer {
         } else {
             self.output
         };
-        let samples = match &mut self.samples {
-            Some(samples) if samples.size == size && samples.format == format => samples,
-            samples => samples.insert(Multisampled::new(&self.gpu.device, size, format)),
-        };
+        let count = self.multisampling.samples();
+        if count == 1 {
+            self.samples = None;
+        } else if (self.samples.as_ref()).is_none_or(|s| s.size != size || s.format != format) {
+            let made = Multisampled::new(&self.gpu.device, size, format, count);
+            self.samples = Some(made);
+        }
+        let samples = self.samples.as_ref();
         let (Some(map), Some(ui), Some(glyphs), Some(glows)) = (
             &self.map.group,
             &self.ui.group,
@@ -708,16 +755,21 @@ impl Renderer {
                 (None, None, Some(screen)) => &screen.view,
                 (None, None, None) => target,
             };
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("scene"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+            // With one sample a pixel, straight into the scene's target.
+            let color = match samples {
+                Some(samples) => wgpu::RenderPassColorAttachment {
                     resolve_target: Some(scene),
                     ..attachment(&samples.view)
-                })],
+                },
+                None => attachment(scene),
+            };
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("scene"),
+                color_attachments: &[Some(color)],
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.frame_group, &[]);
-            let pipelines = &self.pipelines;
+            let pipelines = &self.pipelines.scenes;
             let glow = pipelines.glow.get(hdr);
             let (glow_quads, indices) = (&self.glow_quads, &self.indices);
             let (map_console, free_glyphs, particles) = if self.dynamic {

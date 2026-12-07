@@ -34,7 +34,7 @@ impl World {
         let Some(fallen) = self.actor_or_fallen(victim) else {
             return;
         };
-        let (level, at) = (fallen.level.clone(), fallen.pos);
+        let (level, at) = (fallen.level, fallen.pos);
         let Some(corpse) = self.content.corpse_of(fallen.creature) else {
             return;
         };

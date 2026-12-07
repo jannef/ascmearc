@@ -54,7 +54,7 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
     let def = content.creature(creature);
     let actor = Actor {
         id,
-        key: format!("test/{}", id.0),
+        key: format!("test/{}", id.0).into(),
         creature,
         pos: at,
         patrol: None,
@@ -73,7 +73,7 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
         effects: Default::default(),
         hp_base: hp,
         hp,
-        level: world.state.current_level.clone(),
+        level: world.state.current_level.as_str().into(),
         ..template
     };
     world.state.actors.insert(id, actor);

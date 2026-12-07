@@ -359,7 +359,7 @@ impl World {
     /// The player attacked actor `target`: a wizard of a quarrel the player has heard of who is
     /// not hostile yet turns on them, as refusing would (a parting they paid is answered).
     pub(in crate::world) fn wizard_attacked(&mut self, target: ActorId) {
-        let Some(npc) = self.state.actors.get(&target).and_then(|a| a.npc.clone()) else {
+        let Some(npc) = self.state.actors.get(&target).and_then(|a| a.npc) else {
             return;
         };
         let content = self.content.clone();
@@ -370,7 +370,7 @@ impl World {
             if !def.quarrel.wizards().any(|w| w == npc) {
                 continue;
             }
-            if record.sides.get(&npc) == Some(&Side::Hostile) {
+            if record.sides.get(npc.as_str()) == Some(&Side::Hostile) {
                 continue;
             }
             if self.state.parting.as_ref().is_some_and(|p| p.npc == npc) {
@@ -386,7 +386,12 @@ impl World {
     /// Creature `id` took quest `def` in and paid: with a hoard, it goes into their pack; with a
     /// parting, the parting pends.
     pub(super) fn quarrel_won(&mut self, id: ActorId, def: &QuestDef) {
-        let Some(npc) = self.state.actors.get(&id).and_then(|a| a.npc.clone()) else {
+        let Some(npc) = self
+            .state
+            .actors
+            .get(&id)
+            .and_then(|a| a.npc.map(String::from))
+        else {
             return;
         };
         if def.quarrel.taker_npc(&npc).is_none() {

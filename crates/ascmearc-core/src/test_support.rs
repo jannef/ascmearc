@@ -441,14 +441,14 @@ pub(crate) fn noticing(mut world: World) -> World {
 pub(crate) fn noticed(world: &mut World) {
     let state = world.state_mut();
     let (player, turn) = (state.player, state.turn);
-    let key = state.actors[&player].key.clone();
-    let others: Vec<String> = (state.actors.values())
+    let key = state.actors[&player].key;
+    let others: Vec<crate::world::ActorKey> = (state.actors.values())
         .filter(|a| a.id != player)
-        .map(|a| a.key.clone())
+        .map(|a| a.key)
         .collect();
     for actor in state.actors.values_mut() {
         if actor.id != player {
-            actor.noticed.insert(key.clone(), turn);
+            actor.noticed.insert(key, turn);
         }
     }
     let me = state.actors.get_mut(&player).expect("the player");
@@ -459,7 +459,7 @@ pub(crate) fn noticed(world: &mut World) {
 /// it: a test that places a foe the player should know is there. Its own set is left alone.
 pub(crate) fn known(world: &mut World, id: ActorId) {
     let state = world.state_mut();
-    let (player, turn, key) = (state.player, state.turn, state.actors[&id].key.clone());
+    let (player, turn, key) = (state.player, state.turn, state.actors[&id].key);
     let me = state.actors.get_mut(&player).expect("the player");
     me.noticed.insert(key, turn);
 }
@@ -693,7 +693,7 @@ pub(crate) fn stored_crowd(
         state.next_actor_id += 1;
         let mut actor = model.clone();
         actor.id = id;
-        actor.key = format!("crowd/{i}");
+        actor.key = format!("crowd/{i}").into();
         actor.pos = crate::geom::Pos::new(origin.x + at % 100, origin.y + at / 100);
         state.actors.insert(id, actor);
         ids.insert(id);
