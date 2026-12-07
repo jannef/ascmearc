@@ -67,8 +67,11 @@ impl Gpu {
 
     /// A device on an adapter a host chose ([`Gpu::adapter`]).
     pub async fn request(adapter: &wgpu::Adapter) -> Result<Self, String> {
+        // Smaller memory blocks: less resident and GPU memory on Vulkan at no frame-time cost
+        // (#3291); Metal ignores it.
         let descriptor = wgpu::DeviceDescriptor {
             label: Some("ascmearc"),
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         };
         let (device, queue) = (adapter.request_device(&descriptor).await)
