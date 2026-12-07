@@ -19,8 +19,11 @@ use std::sync::Arc;
 /// (Warlock, until 0.18; #1680), so a save from before the rename still reads as one made by
 /// another version rather than as no save at all.
 const MAGIC: &str = "WARLOCK-SAVE";
-/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory.
-const MAX_JSON_BYTES: u64 = 256 * 1024 * 1024;
+/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory. The text is
+/// streamed, never held whole, and the state read from it takes about two thirds of its size
+/// (#3268: 124 MB for a text of 185 MB, a run of 3,958 squares), so this allows runs of about
+/// 11,000 squares at a peak near 0.4 GB.
+const MAX_JSON_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Why a save could not be read. Messages are meant for the player.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

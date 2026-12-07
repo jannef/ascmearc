@@ -33,10 +33,10 @@ then one whose fingerprint differs (`ContentMismatch`), then one made by other g
 (`GeneratorMismatch`; a save that names none, from before #3075, too: a stored chunk is kept as
 its differences from regenerated terrain), then one that does not read (`Corrupt`). The state is
 read straight into `WorldState`, streamed from the decompressor in the one pass with the envelope
-(no `serde_json::Value` and no whole text in memory, #3268); the checks then decide, and a save
+(no JSON value tree and no whole text in memory, #3268); the checks then decide, and a save
 whose state does not read is read again for its header alone (`save::StateHead`: the state's
 `campaign` and `scenario`, the rest skipped), so its header's refusal still comes before
-`Corrupt`. A save whose text runs past `MAX_JSON_BYTES` is `TooLarge`, refused unread, so a
+`Corrupt`. A save whose text runs past `MAX_JSON_BYTES` (512 MiB) is `TooLarge`, refused unread, so a
 hostile file cannot exhaust memory. The writer streams the text into the compressor the same way;
 the bytes are those of the whole text gzipped (`save::tests::a_save_is_its_text_gzipped_whole`). The client
 says `GeneratorMismatch` in the player's words (`save.other_generator` in `assets/lang/`), the
