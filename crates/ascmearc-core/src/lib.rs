@@ -32,6 +32,7 @@ pub mod disease;
 pub mod door;
 pub mod dump;
 pub mod equipment;
+mod exact;
 pub mod fov;
 pub mod gear;
 pub mod gem;

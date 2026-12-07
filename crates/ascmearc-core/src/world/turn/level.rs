@@ -80,11 +80,11 @@ pub struct LevelState {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) flow: BTreeMap<Pos, Flow>,
     /// Piles of objects lying on cells, by position, each top first and never empty.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
     pub(crate) objects: BTreeMap<Pos, Vec<Stack>>,
     /// Piles as the player last saw them, by position: a pile seen taken
     /// away is forgotten, one that changed out of sight is remembered as it was.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
     pub(crate) object_memory: BTreeMap<Pos, Vec<Stack>>,
     /// Burning objects lying on cells, by position: light sources until they burn out. The
     /// burning objects themselves lie in the pile there.
@@ -698,5 +698,22 @@ pub(in crate::world) mod by_pos {
     ) -> Result<BTreeMap<Pos, V>, D::Error> {
         let pairs: Vec<(Pos, V)> = Vec::deserialize(d)?;
         Ok(pairs.into_iter().collect())
+    }
+}
+
+/// Serde adapter: piles by position, written and read as [`by_pos`] does, each pile then given
+/// room for its stacks and no more (#3292, `crate::exact`).
+mod piles {
+    use super::*;
+    use serde::Deserializer;
+
+    pub use super::by_pos::serialize;
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<BTreeMap<Pos, Vec<Stack>>, D::Error> {
+        let mut piles = super::by_pos::deserialize(d)?;
+        piles.values_mut().for_each(Vec::shrink_to_fit);
+        Ok(piles)
     }
 }

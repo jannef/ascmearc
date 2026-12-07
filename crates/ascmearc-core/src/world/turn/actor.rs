@@ -165,7 +165,11 @@ pub struct Actor {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub waited: bool,
     /// What it carries, lettered `a` on (see [`crate::object`]).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::exact::vec"
+    )]
     pub inventory: Vec<Stack>,
     /// What of its inventory it wears and wields, by slot ([`crate::equipment`]). Others see
     /// what a creature wears and wields; never what else it carries.

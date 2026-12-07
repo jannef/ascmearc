@@ -26,8 +26,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stored {
     /// Its cells whose terrain differs from the base, by index in its row-major cells.
+    #[serde(deserialize_with = "crate::exact::vec")]
     terrain: Vec<(u16, TerrainId)>,
     /// Its cells the player remembers, by index, each with the terrain remembered there.
+    #[serde(deserialize_with = "crate::exact::vec")]
     memory: Vec<(u16, TerrainId)>,
     /// Its layers' entries at its own cells: a level of its size, its grids empty, under the
     /// chunk's record as it was stored.
@@ -215,4 +217,26 @@ fn take<V>(layer: &mut BTreeMap<Pos, V>, c: Chunk) -> BTreeMap<Pos, V> {
         .filter_map(|p| layer.remove_entry(&p))
         .map(|(p, v)| (shifted(p, back(c)), v))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stored chunk read back from a save holds room for its cells and no more (#3292): the
+    /// decode reads a list with no length ahead of it, so a list kept as it grew keeps the room
+    /// it grew to.
+    #[test]
+    fn a_stored_chunk_read_back_has_room_for_its_cells_only() {
+        let w = crate::test_support::world("walk");
+        let mut level = w.state.current().clone();
+        let c = level.anchor.expect("an anchor");
+        assert!(level.store(c, None), "the anchor's chunk is stored");
+        let stored = level.chunks[&c].stored.as_deref().expect("stored");
+        let text = serde_json::to_string(stored).expect("text");
+        let read: Stored = serde_json::from_str(&text).expect("read");
+        assert!(!read.memory.is_empty(), "the player remembers some of it");
+        assert_eq!(read.terrain.capacity(), read.terrain.len());
+        assert_eq!(read.memory.capacity(), read.memory.len());
+    }
 }
