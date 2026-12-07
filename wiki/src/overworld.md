@@ -284,7 +284,8 @@ How often a field has each use and each boundary:
 A **steading** is a lone farm. It is a [location](#locations), drawn `⌂` on the map, and `>` on it
 takes you into the farm. You arrive in its yard. The farm fills its own area: the land around it
 is like the land next to it, and you leave it by any edge, as you leave a
-[local area](#leaving-an-area).
+[local area](#leaving-an-area). Like every location, its square is safe: nobody is
+[met on the way](encounters.md#the-chance-of-meeting-someone) when you step onto it.
 
 - **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
   earth. Beside the house are a fenced garden, in beds of [barley](terrain.md#terrain-crop) and
