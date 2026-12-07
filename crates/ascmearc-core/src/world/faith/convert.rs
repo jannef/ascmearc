@@ -66,18 +66,26 @@ impl World {
     }
 
     /// The player's faith becomes `church`, taken up at `altar`: its score kept as it is (0 for a
-    /// god they never served), its `taken` line said.
+    /// god they never served), its `taken` line said, then the gifts of the standing it stands
+    /// at (`gifts.rs`; the Howl's Rage at `heard`).
     pub(super) fn convert(&mut self, church: FaithId, altar: &Altar) {
         let content = self.content.clone();
+        self.profess(church);
+        if let Some(face) = own_face(&content, church).or_else(|| content.altar_face(altar)) {
+            self.say(self.prayer_line(Some(church), face, "taken"));
+        }
+        self.give_gifts(church, self.standing(church));
+    }
+
+    /// The player's faith becomes `church`, their score with it kept as it is (0 for a god they
+    /// never served): a conversion's, and a class's starting faith's (`World::begin`).
+    pub(in crate::world) fn profess(&mut self, church: FaithId) {
         let score = self.state.progress.piety.get(&church).copied();
-        let noticed = (content.piety()).is_some_and(|r| r.table(church).is_some());
+        let noticed = (self.content.piety()).is_some_and(|r| r.table(church).is_some());
         if noticed {
             (self.state.progress.piety).insert(church, score.unwrap_or(Piety::new(0)));
         }
         self.player_mut().faith = Some(church);
-        if let Some(face) = own_face(&content, church).or_else(|| content.altar_face(altar)) {
-            self.say(self.prayer_line(Some(church), face, "taken"));
-        }
     }
 }
 

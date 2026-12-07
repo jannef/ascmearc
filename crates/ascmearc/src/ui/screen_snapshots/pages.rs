@@ -162,7 +162,7 @@ cases! {
         character: Some("human,male,berserker"),
         actions: "stance:coward use:rage stance:neutral",
         screen: Some("character"),
-        size: (120, 40),
+        size: (120, 44),
         ..BASE
     },
     alignment_band_character: Case {

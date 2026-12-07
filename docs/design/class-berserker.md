@@ -36,7 +36,8 @@ Howl's gifts, Kinbane (the renamed Fury-hearted), and Mighty rage's removal. For
 means one thing: **the berserker starts professing the Howl, and its Rage is the Howl's gift at
 acceptance**, one stage at level 1, up to four by the god's favour (`rage-degrees.md` §3.1,
 §3.4). The class's `{ level = 1, talent = "rage" }` row goes, so after the ruling above its
-table is empty. That answers Q3.
+table is empty. That answers Q3. **Built** (#3214): the class's `faith = "howl"` and the row's
+removal (`docs/dev/faith.md` "At creation").
 
 ## 1. Summary
 
@@ -89,7 +90,7 @@ before the rows go). It removes the four talents (their files, rows, en and fi l
 and generated tables) and the effect kinds `two_handed_crit` and `hardened` with their code and
 tests. Level-up picks may shift; saves are pinned to the version, so no shim.
 The Rage row and the start in the Howl are not this build's: they come with `rage-degrees.md`'s
-second slice (its §8), which removes the row when it gives the berserker its faith.
+second slice (its §8), which removes the row when it gives the berserker its faith (built, #3214).
 
 Folded in, since it touches the same files: the wording pass below. Docs, comments and one test
 name only.

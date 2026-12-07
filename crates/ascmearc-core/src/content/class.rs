@@ -76,6 +76,7 @@ struct ClassSpec {
     only: Vec<OnlySpec>,
     #[serde(default)]
     hidden: bool,
+    faith: Option<String>,
 }
 
 /// `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`: one of the skills, picked at
@@ -229,6 +230,11 @@ pub struct ClassDef {
     /// Never offered at character creation (the everyday folk, for now); still taken by
     /// `--character` and a scenario's own character.
     pub hidden: bool,
+    /// The faith its character starts professing, at piety 0 with the gifts of `heard` (the
+    /// berserker's Howl; the stages design §3.4), as written; resolved into `faith`.
+    pub(super) faith_spec: Option<String>,
+    /// That faith, once the faiths are resolved (`content/faith.rs`); `None`: faithless.
+    pub faith: Option<super::FaithId>,
     /// The file it was read from, for the errors of [`ClassDef::check_table`].
     pub(super) file: String,
 }
@@ -388,6 +394,8 @@ impl ClassDef {
             races_not: spec.races_not,
             only: spec.only,
             hidden: spec.hidden,
+            faith_spec: spec.faith,
+            faith: None,
             file: file.to_string(),
         })
     }

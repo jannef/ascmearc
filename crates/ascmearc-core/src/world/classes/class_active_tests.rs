@@ -818,9 +818,11 @@ fn class_actives_survive_a_save() {
 
 #[test]
 fn a_loaded_save_dumps_its_class_actives() {
-    let (w, _) = raged_run();
+    // The warrior's Charge, its level-1 row (the berserker's Rage is the Howl's gift since #3214).
+    let w = world("warrior");
     let loaded = crate::save::decode(&crate::save::encode(&w), BUILTIN.clone()).expect("loads");
-    assert_eq!(class_rows(&loaded), ["Rage"]);
+    let rows = class_rows(&loaded);
+    assert!(rows.iter().any(|r| r == "Charge"), "{rows:?}");
 }
 
 #[test]

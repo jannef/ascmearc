@@ -70,11 +70,17 @@ impl Content {
     }
 
     /// The class ability that is active `active`: the talent of the class tree with its effect
-    /// (shared by the classes that have it; its name and description are the menu's).
+    /// (shared by the classes that have it; its name and description are the menu's). Where
+    /// several talents carry it (Rage and the Howl's stages of it, #3214), the one of its id.
     pub fn class_active(&self, active: ClassActive) -> Option<&TalentDef> {
-        (self.talents.iter())
-            .map(|(_, def)| def)
-            .find(|def| def.effects.iter().any(|e| e.active() == Some(active)))
+        let carries = |def: &&TalentDef| def.effects.iter().any(|e| e.active() == Some(active));
+        let mut carriers = (self.talents.iter()).map(|(_, def)| def).filter(carries);
+        let first = carriers.next()?;
+        Some(
+            (std::iter::once(first).chain(carriers))
+                .find(|d| d.id == active.id())
+                .unwrap_or(first),
+        )
     }
 
     /// What the warrior's Charge costs (`world/classes/charge.rs`), as its talent says: the stamina

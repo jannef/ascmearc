@@ -99,12 +99,15 @@ a replay, and a save are never checked. Tests: `character.rs`
 and `class-screen-dwarf`; the wiki's `class-limits.md` (`xtask/src/wiki/character.rs`).
 
 **Faith** (#2179, #2566, #2810, `docs/dev/faith.md`): no step chooses it, and every character
-starts with none (`Actor::faith` is `None` when the run begins; the faith is taken up at an
-altar, `docs/dev/faith.md` "Taking up a faith"). The race's `faith` in `races.toml` is the faith
-of their people. No class decides faith (#2927): the race alone says which faiths are open, and
-no faith closes a class, so a goblin or lizardfolk may be a priest. The summary shows no faith;
+starts with none (the faith is taken up at an altar, `docs/dev/faith.md` "Taking up a faith"),
+but for a class's starting faith: a class's `faith` (the berserker's Howl, #3214) is professed
+from the start at piety 0 with its `heard` gifts (`World::begin`; the berserker's Rage). The
+race's `faith` in `races.toml` is the faith of their people. Otherwise no class decides faith
+(#2927): the race alone says which faiths are open, and no faith closes a class, so a goblin or
+lizardfolk may be a priest. The summary shows no faith;
 the character screen shows one after Alignment once it is held. Tests: `character.rs`
-(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`), `chargen_screen.rs`
+(`a_goblin_may_be_a_priest`, `a_start_carries_no_faith`), `world/character/character_tests.rs`
+(`a_berserker_starts_in_the_howl_with_rage`), `chargen_screen.rs`
 (`goblins_and_lizardfolk_are_offered_the_priest`, `the_summary_names_no_faith`), the text
 snapshot `class-screen-goblin`.
 

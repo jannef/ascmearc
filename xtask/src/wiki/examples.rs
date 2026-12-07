@@ -1242,6 +1242,41 @@ fn rage_a_berserker_takes_a_heavy_blow() {
 }
 
 #[test]
+fn rage_a_berserker_the_howl_has_blessed() {
+    use ascmearc_core::content::{PietyRules, Standing, TalentEffect};
+    use ascmearc_core::talent::MartialEffect;
+    let content = content();
+    let block = example("rage.md", "a berserker the Howl has blessed");
+    let talents = content.talents();
+    let howl = content.faiths().id("howl").expect("the Howl");
+    // Every Howl gift of Blessed or below, each by the stages of rage it carries.
+    let stages: u16 = (content.faith(howl).gifts.iter())
+        .filter(|g| !PietyRules::rises(Standing::Blessed, g.standing))
+        .flat_map(|g| {
+            let def = talents.get(talents.id(&g.talent).expect("a gift's talent"));
+            def.effects.iter().filter_map(|e| match e {
+                TalentEffect::Martial(MartialEffect::Rage { stages, .. }) => Some(*stages),
+                _ => None,
+            })
+        })
+        .sum();
+    says(&block, &format!("rages with {stages} stages"));
+    let raging = content.status(content.status_id("raging").expect("Raging"));
+    let by = raging.penalty_at(1).expect("Raging raises");
+    let times = raging.penalty_times(stages);
+    let at = |stat: Stat| i32::from(by[stat]) * times;
+    says(
+        &block,
+        &format!(
+            "Strength {}, Toughness {} and Intelligence {}",
+            signed(at(Stat::Strength)),
+            signed(at(Stat::Toughness)),
+            signed(at(Stat::Intelligence))
+        ),
+    );
+}
+
+#[test]
 fn rage_a_berserker_in_the_bear_shirt() {
     use ascmearc_core::content::{Power, TalentEffect};
     use ascmearc_core::talent::MartialEffect;

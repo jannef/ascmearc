@@ -118,6 +118,10 @@
 #                 those races (the wizard's first spell by race, #3113). A class with raced rows
 #                 names each race it allows (all but `races_not`) in exactly one of them, or it
 #                 is refused
+#   faith         the faith the class's characters start in, by id in ../faiths/ (default none:
+#                 faithless, as everyone else starts): professed at piety 0, with its god's
+#                 `heard` gifts given (the berserker's Howl, whose first gift is Rage), whatever
+#                 the race (the Howl is open to every race, ../races.toml `faiths`)
 #   school_dice   with raced rows: the dice by which a raced row that gives a spell trains that
 #                 spell's school, rolled when the character is made and added to `skills`'s (a
 #                 school `skills` names too is rolled twice and summed: the wizard whose spell is

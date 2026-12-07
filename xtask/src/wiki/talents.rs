@@ -372,13 +372,16 @@ pub(super) fn class_levels(content: &Content) -> String {
 /// One class's table (its page has its own heading, and its card says what the class is): its
 /// creation bonus picks, then each row's ability with what it does, between mdBook
 /// anchors named by its id, so a page can include one class's section
-/// (`{{#include generated/class-levels.md:paladin}}`) and follow it with prose.
+/// (`{{#include generated/class-levels.md:paladin}}`) and follow it with prose. A class with no
+/// rows (the berserker, #3214) says so in a line.
 fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
     let book = content.talents();
+    let _ = writeln!(out, "<!-- ANCHOR: {} -->\n", class.id);
     if class.abilities.is_empty() {
+        out.push_str("No class abilities come with its levels.\n\n");
+        let _ = writeln!(out, "<!-- ANCHOR_END: {} -->\n", class.id);
         return;
     }
-    let _ = writeln!(out, "<!-- ANCHOR: {} -->\n", class.id);
     let creation = (class.creation_bonus.as_ref()).zip(class.creation_trees(book));
     if let Some((bonus, trees)) = creation {
         let trees: Vec<String> = (trees.iter()).map(|&t| book.tree(t).name.clone()).collect();

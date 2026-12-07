@@ -84,7 +84,9 @@ short-lived ones level quickly. Your race also sets your hit points and mana; yo
 
 ## Your faith
 
-Every new character starts with no faith, priests and paladins too. To take one up, find a
+Every new character starts with no faith, priests and paladins too. Only the
+[berserker](class-berserker.md) starts with one: the Howl's, holding its first gift,
+[Rage](rage.md). To take one up, find a
 living [altar](altars-forges-springs.md#altars) of a faith open to you and
 [pray](abilities.md#ability-pray) there (see
 [Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). The faith of your people is
@@ -96,8 +98,9 @@ Until you have a faith, no god hears you. Pray away from an altar does nothing a
 nothing ("You cannot: you have no god yet."). A priest's or a paladin's powers do not wait for a
 faith: see [the paladin](class-paladin.md) and [the priest](class-priest.md).
 
-Your class plays no part in your faith. Any class may take up any faith open to its people: a
-human paladin may take up the Dark, and a goblin or a lizardfolk may be a priest.
+Your class plays no part in your faith, but for the berserker's start in the Howl. Any class may
+take up any faith open to its people: a human paladin may take up the Dark, and a goblin or a
+lizardfolk may be a priest. The Howl is open to every people.
 
 Your faith changes none of your stats, skills, or rolls. It decides who hears your
 [prayers](prayer.md#who-answers): the Light, the dark powers, or nothing at all. A faith that
