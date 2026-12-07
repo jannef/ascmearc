@@ -520,7 +520,8 @@ fn call_lightning_wants_the_open_sky() {
     assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
     w.state.current_mut().record.kind = LevelKind::Outdoor;
     let floor = w.content().terrain_id("floor").expect("floor");
-    w.state.current_mut().terrain.set(here, floor);
+    let content = w.content().clone();
+    w.state.current_mut().put_terrain(&content, here, floor);
     w.apply(&Action::Cast("call_lightning".into(), Some(at)));
     let hurt = 500 - w.state.actors[&target].hp;
     assert!(hurt >= 1, "2d6, less what it resists: {hurt}");

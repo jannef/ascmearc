@@ -1231,7 +1231,7 @@ fn walls_bounding_far_floor_seen_through_a_gap_are_visible() {
     }
     assert!(view.actor_at(Pos::new(30, 3)).is_none());
     // Completed walls are remembered like any seen terrain.
-    assert!(w.state().current().memory[Pos::new(20, 1)].is_some());
+    assert!(w.state().current().terrain.remembered(Pos::new(20, 1)).is_some());
     check_wall_completion(&w).expect("wall completion");
     check_invariants(&w).expect("light invariants");
 }

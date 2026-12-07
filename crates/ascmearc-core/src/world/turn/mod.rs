@@ -20,6 +20,7 @@ mod schedule;
 pub(in crate::world) mod stamp;
 pub(in crate::world) mod stored;
 pub(in crate::world) mod stride;
+pub(in crate::world) mod terrain;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {

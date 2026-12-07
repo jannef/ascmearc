@@ -102,7 +102,7 @@ fn a_bolt_lights_its_path_for_that_turn_and_not_the_next() {
         !w.perception().is_visible(Pos::new(15, 3)),
         "past its end and radius it is dark"
     );
-    let memory = w.state.current().memory.get(far).copied().flatten();
+    let memory = w.state.current().terrain.remembered(far);
     assert!(memory.is_some(), "what it showed is remembered");
     run(&mut w, "wait");
     assert!(w.state.current().flashes.is_empty());
@@ -199,7 +199,7 @@ fn flash_while_waiting(at: Pos) -> (crate::world::turn::rest::Ended, u8, bool) {
             wait
         },
     );
-    let remembered = w.state.current().memory.get(at).copied().flatten();
+    let remembered = w.state.current().terrain.remembered(at);
     (ended, done.get(), remembered.is_some())
 }
 

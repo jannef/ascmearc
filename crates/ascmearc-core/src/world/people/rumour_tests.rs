@@ -48,12 +48,12 @@ fn at_the_inn() -> World {
 /// What the player remembers of overworld cell `p`, if the overworld has been made.
 fn remembered(world: &World, p: Pos) -> Option<TerrainId> {
     let level = world.state.levels.get(OVERWORLD)?;
-    level.memory.get(p).copied().flatten()
+    level.terrain.remembered(p)
 }
 
 fn remembered_count(world: &World) -> usize {
     (world.state.levels.get(OVERWORLD))
-        .map_or(0, |l| l.memory.iter().filter(|(_, m)| m.is_some()).count())
+        .map_or(0, |l| l.terrain.remembered_cells())
 }
 
 #[test]
@@ -202,7 +202,8 @@ fn a_rumour_replays_exactly() {
     assert_eq!(verified.state_hash(), w.state_hash());
     // The marks are the overworld's memory, which the save keeps.
     let level = &verified.state.levels[OVERWORLD];
-    assert_eq!(level.memory, w.state.levels[OVERWORLD].memory);
+    let then = &w.state.levels[OVERWORLD].terrain;
+    assert_eq!(level.terrain.memory_cells(), then.memory_cells());
 }
 
 #[test]

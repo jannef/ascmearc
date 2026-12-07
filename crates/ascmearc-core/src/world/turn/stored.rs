@@ -4,8 +4,8 @@
 //! entries in the chunk are taken out by its columns (cells are ordered by x, then y), moved to
 //! the chunk's own cells, and kept in a level of the chunk's size whose grids hold nothing; its
 //! terrain is kept as the cells that differ from the terrain its square's generator makes (the
-//! base, a pure function of the seed and the place), its memory as the cells remembered and
-//! what each remembers. Loading it back ([`LevelState::unstore`]) puts each back where it was,
+//! base, a pure function of the seed and the place), its memory as the runs of cells seen and
+//! not (`crate::seen`) and the cells seen whose terrain changed since (`terrain.rs`). Loading it back ([`LevelState::unstore`]) puts each back where it was,
 //! so a chunk stored and loaded against the same base is the chunk it was (`stored_tests.rs`).
 //!
 //! The level's lists (its special rooms, shops, spell zones, and risings) stay in the level:
@@ -16,6 +16,7 @@
 use super::level::LevelState;
 use super::record::ChunkRecord;
 use super::stamp::shifted;
+use super::terrain::ChunkCells;
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::content::TerrainId;
 use crate::geom::Pos;
@@ -27,8 +28,12 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Stored {
     /// Its cells whose terrain differs from the base, by index in its row-major cells.
     terrain: Vec<(u16, TerrainId)>,
-    /// Its cells the player remembers, by index, each with the terrain remembered there.
-    memory: Vec<(u16, TerrainId)>,
+    /// Its cells the player has seen, as run lengths, not seen first (`crate::seen::runs`).
+    seen: Vec<u32>,
+    /// Its cells seen whose terrain changed since, by index, each with the terrain remembered
+    /// there (`terrain.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    outdated: Vec<(u16, TerrainId)>,
     /// Its layers' entries at its own cells: a level of its size, its grids empty, under the
     /// chunk's record as it was stored.
     layers: LevelState,
@@ -43,20 +48,21 @@ impl LevelState {
             return false;
         };
         let record = record.clone();
-        let cells = self.terrain.unload(c).unwrap_or_default();
-        let remembered = self.memory.unload(c).unwrap_or_default();
+        let ChunkCells {
+            cells,
+            seen,
+            outdated,
+        } = self.terrain.store(c).unwrap_or_else(|| unreachable!("loaded"));
         debug_assert!(base.is_none_or(|b| b.len() == CHUNK_CELLS));
         let terrain = (cells.into_iter().enumerate())
             .filter(|&(i, t)| base.is_none_or(|b| b[i] != t))
             .map(|(i, t)| (i as u16, t))
             .collect();
-        let memory = (remembered.into_iter().enumerate())
-            .filter_map(|(i, m)| Some((i as u16, m?)))
-            .collect();
         let layers = self.take_layers(c, record);
         let stored = Stored {
             terrain,
-            memory,
+            seen,
+            outdated,
             layers,
         };
         if let Some(record) = self.chunks.get_mut(&c) {
@@ -73,19 +79,20 @@ impl LevelState {
         };
         let Stored {
             terrain,
-            memory,
+            seen,
+            outdated,
             layers,
         } = *stored;
         let mut cells = base.map_or_else(|| vec![TerrainId(0); CHUNK_CELLS], <[_]>::to_vec);
         for (i, t) in terrain {
             cells[usize::from(i)] = t;
         }
-        let mut remembered = vec![None; CHUNK_CELLS];
-        for (i, t) in memory {
-            remembered[usize::from(i)] = Some(t);
-        }
-        self.terrain.load(c, cells);
-        self.memory.load(c, remembered);
+        let chunk = ChunkCells {
+            cells,
+            seen,
+            outdated,
+        };
+        self.terrain.unstore(c, chunk);
         self.put_layers(c.origin(), layers);
         true
     }
@@ -101,7 +108,6 @@ impl LevelState {
             chunks: _,
             anchor: _,
             terrain: _,
-            memory: _,
             start: _,
             exit: _,
             below: _,

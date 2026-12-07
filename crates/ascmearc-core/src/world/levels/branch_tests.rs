@@ -166,9 +166,9 @@ fn what_the_player_remembers_of_a_level_left_persists() {
     take(&mut world, StairsDir::Down, &mut Vec::new());
     assert!(
         world.state.levels["depths:1"]
-            .memory
-            .iter()
-            .any(|(_, m)| m.is_some())
+            .terrain
+            .remembered_cells()
+            > 0
     );
 }
 
@@ -178,7 +178,7 @@ fn a_generated_level_is_the_generators_for_the_run_seed_and_its_id() {
     take(&mut a, StairsDir::Down, &mut Vec::new());
     let generated =
         crate::mapgen::generate(&CONTENT, ("showcase", 15), "depths:2", None).expect("generates");
-    assert_eq!(a.state.levels["depths:2"].terrain, generated.terrain);
+    assert_eq!(*a.state.levels["depths:2"].terrain, generated.terrain);
 }
 
 #[test]

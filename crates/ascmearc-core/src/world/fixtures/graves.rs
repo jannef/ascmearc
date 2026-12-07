@@ -159,10 +159,7 @@ fn first_of_chain(content: &Content, burial: &Burial) -> bool {
 fn change(level: &mut LevelState, p: crate::geom::Pos, terrain: crate::content::TerrainId) {
     let was = level.terrain[p];
     level.buried.entry(p).or_insert(was);
-    level.terrain.set(p, terrain);
-    if level.memory[p].is_some() {
-        level.memory.set(p, Some(terrain));
-    }
+    level.terrain.decorate(p, terrain);
 }
 
 /// Undoes what [`bury`] did to `level`: the places empty, the way down closed (its link gone),
@@ -170,10 +167,7 @@ fn change(level: &mut LevelState, p: crate::geom::Pos, terrain: crate::content::
 fn unbury(level: &mut LevelState) {
     let buried = std::mem::take(&mut level.buried);
     for (&p, &was) in &buried {
-        level.terrain.set(p, was);
-        if level.memory[p].is_some() {
-            level.memory.set(p, Some(was));
-        }
+        level.terrain.decorate(p, was);
     }
     level.record.stairs.retain(|s| !buried.contains_key(&s.pos));
 }

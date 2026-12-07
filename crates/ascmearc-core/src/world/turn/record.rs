@@ -136,10 +136,9 @@ impl LevelState {
     /// level or its chunk is not loaded. Every change of terrain after a level is made comes here
     /// or through [`crate::world::World::set_terrain`], which does.
     pub(crate) fn put_terrain(&mut self, content: &Content, p: Pos, terrain: TerrainId) -> bool {
-        let Some(&was) = self.terrain.get(p) else {
+        let Some(was) = self.terrain.change(p, terrain) else {
             return false;
         };
-        self.terrain.set(p, terrain);
         let walkable = content.terrain(terrain).walkable;
         if content.terrain(was).walkable != walkable {
             self.recount(p, walkable);
@@ -178,8 +177,7 @@ impl LevelState {
             record,
             chunks: BTreeMap::new(),
             anchor: None,
-            terrain: crate::level_grid::LevelGrid::chunked(width, height),
-            memory: crate::level_grid::LevelGrid::chunked(width, height),
+            terrain: super::terrain::Terrain::world(width, height),
             ground: Default::default(),
             ground_memory: Default::default(),
             start: Default::default(),
@@ -226,8 +224,7 @@ impl LevelState {
     /// Makes chunk `c` of a world-sized level and loads it: its `record`, its `terrain`
     /// (row-major), and nothing remembered of it.
     pub(crate) fn load_chunk(&mut self, c: Chunk, record: ChunkRecord, terrain: Vec<TerrainId>) {
-        self.terrain.load(c, terrain);
-        (self.memory).load(c, vec![None; crate::chunk::CHUNK_CELLS]);
+        self.terrain.load_made(c, terrain);
         self.chunks.insert(c, record);
     }
 }
@@ -237,6 +234,5 @@ impl LevelState {
     /// Unloads chunk `c` of a world-sized level: its record stays (stored).
     pub(crate) fn unload_chunk(&mut self, c: Chunk) {
         self.terrain.unload(c);
-        self.memory.unload(c);
     }
 }
