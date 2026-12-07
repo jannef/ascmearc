@@ -24,8 +24,8 @@ anything, so the score needs no anti-farming limit:
 
 The score is computed when the run ends, written into the graveyard record beside `xp`, and ranks
 the Graveyard screen in place of experience. Records written before it have no score: they are
-shown as unknown and ranked after every scored one (§6, choice 1). The statues keep the order the
-owner approved on #2678 (§6, choice 2).
+shown as unknown and ranked after every scored one (§6, choice 1). The winners' statues are placed
+by score, the first winner still pinned (§6, choice 2).
 
 ## 2. What earns score, and what does not
 
@@ -116,7 +116,7 @@ and every ending row's `score`.
 | **Graveyard screen** (`ui/graveyard_screen.rs`) | sorted by `xp`, then `level`, then `when` (`:240`; `graveyard::by_experience`, `graveyard.rs:312`); a level and an XP column | sorted by score, then `when`, most recent first; unknown scores after all known ones, among themselves as today (`xp`, `level`, `when`). The XP column (`XP_W`) becomes the score column; an unknown score reads "—" |
 | **Death screen** (`ui/death_screen.rs`) | the level reached (`:104`) | one more line: "Score: 970." |
 | **End screen** (`ui/ending_screen.rs`) | the level reached (`:111`) | the same line |
-| **Statues** (Līctūn's mausoleum; Cēaptūn's square and cellars, `docs/design/winners-statues.md`) | by time: the departed oldest first (`world/fixtures/graves.rs`, `bury` step 4); the winners the first ever pinned, then the newest | unchanged (choice 2) |
+| **Statues** (Līctūn's mausoleum; Cēaptūn's square and cellars, `docs/design/winners-statues.md`) | by time: the departed oldest first (`world/fixtures/graves.rs`, `bury` step 4); the winners the first ever pinned, then the newest | the winners by score, the highest first, the first winner still pinned (choice 2; `winners-statues.md` §4). Līctūn's departed unchanged: the ruling is for the winner statues |
 
 The number is never cut into a statue's words: in the world, the game stays vague.
 
@@ -134,9 +134,10 @@ line in `endings.toml`'s reference; the score line and the "—" in `assets/lang
 | `PerceptionView::own_score() -> Option<u32>`, in a new `perception/score.rs`: the five terms of §1, once the run has ended (death or ending), `None` while it goes on. The view already holds the content, the progress, the quests and the ending (`perception/view.rs:23-51`), so this is the one function; there is no `World::score`. The end screens read it as they read `own_experience` (`:253`) | 1 function |
 | `graveyard::Fallen` and `Departed` (`crates/ascmearc/src/graveyard.rs:43`, `:159`) gain `score: Option<u32>`, written by `of_death` and `of_ending` from `own_score`, absent when unknown. The lenient reader already defaults a missing field (`docs/dev/saves.md` "The graveyard") | 2 fields |
 | `graveyard::by_score` replaces `by_experience`; `GraveyardScreen::new` sorts the same way | 1 sort, renamed |
+| `world::Departed` (`world/fixtures/graveyard.rs:53`) gains `score: Option<u32>`, given by `GraveyardStore::departed`; `bury` step 4 places the winners but the first by score, the highest first (no score last, ties the oldest first; `winners-statues.md` §4, §5) | 1 field, 1 sort |
 
 No new system, file, or store. The graveyard file stays the one deliberate exception to version
-pinning: `score` is a new field, never renamed or re-meant. The statues and `bury` are untouched.
+pinning: `score` is a new field, never renamed or re-meant. Līctūn's mausoleum is untouched.
 
 **Determinism**: the score is a pure function of the run's state, and `peak_danger` is set by the
 same arrival that pays arrival XP, so replays verify.
@@ -162,19 +163,21 @@ snapshots `graveyard-screen*`, `death-screen-graveyard` and `ending-screen-loss`
 
 **Homes to edit in the build PR**: `spec/06-content.md` "Saves, permadeath, the graveyard" (the
 score, and that it ranks the Graveyard screen); `docs/dev/saves.md` "The graveyard" (`score`,
-`by_score`); `docs/dev/screens.md` (the Graveyard screen's order and column); the wiki's
+`by_score`); `docs/dev/screens.md` (the Graveyard screen's order and column); `docs/dev/graves.md` and
+`winners-statues.md` §6's statue tests (the winners by score); the wiki's
 `saving.md` "Your characters and the graveyard" (what the score counts, its generated table).
 
 One PR: the change is small and every part needs the others to be seen.
 
 ## 6. The owner's choices
 
-The owner approved the recommendations (2026-12-07, on #3231): "looks good to me."
+The owner approved the recommendations (2026-12-07, on #3231): "looks good to me.", then ruled
+choice 2 the other way for the winners the same day.
 
 | Question | Decided |
 |---|---|
 | 1. Records written before the score | (a): shown as "—", ranked after every scored entry |
-| 2. The statues' order | (b): by time, as approved in #2678; the score ranks only the Graveyard screen |
+| 2. The statues' order | **(a) for the winners**, the owner, 2026-12-07: "for the winner statues: highest scores survice, and the first winner -- in case space runs out", then "first winner stays on the special pedastal, others are sorted by winning score". The first winner pinned; the others by score, highest first; a record without a score below every scored one, ties the oldest first; past 171 the lowest scores are lost. Līctūn's departed keep their time order. `winners-statues.md` §4 records it |
 | 3. The cap on danger reached | (a): `danger_cap = 60` in `[score]` |
 
 The options as they were put:
