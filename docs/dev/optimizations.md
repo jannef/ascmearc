@@ -43,6 +43,42 @@ branch on GitHub so the code can be found again.
 
 ## Rejected
 
+### Sight as bitmaps and line masks; creatures' looks from the player's field of view (#3256), 2026-12-07
+
+- **Context:** the owner asked whether vision could be done with bitmaps: a bit per cell for what
+  stops sight, a precomputed mask of the cells on the line to each cell in reach, and a cell seen
+  when its mask meets no stopping cell. The same was asked for creatures' looks
+  (`World::nearest_in_sight`), and whether the player's field of view could answer "who sees the
+  player" if sight is symmetric.
+- **Measured first, not built:** `perf record -g` (frame pointers, 1,999 Hz; one profile per
+  case) of a walking turn on the surface (`walk`, fresh and after 2,000 squares made) and of the
+  `hub` and `vast` rows, on Linux, release, main at 9b190bc85. The player's shadowcasting
+  (`seeing::line_of_sight`, `compute_fov` inlined in it) was under 3 % of the samples in
+  `World::apply` on every case, and the creatures' line of sight (`LineOfSight::compute`) under
+  0.5 % on the surface and about 2 % on `hub`. All of `nearest_in_sight` was under 5 %, and most
+  of that was choosing whom to look at and the light on their cells, not the line of sight.
+  Bitmaps would save at most those few percent. The turn's cost is light: `lighting::light`,
+  bounce, the sun's shadows, and wall faces (33 to 34 % of `apply` on the surface, 33 % on
+  `vast`) and, before #3256, the chunk search behind every cell read.
+- **Equivalence, not checked by a build:** masks would have to reproduce symmetric
+  shadowcasting (`fov.rs`) exactly. An open cell is seen there when its centre's slope is clear of
+  every nearer blocking tile, which a fixed mask per cell can state. But a wall is shown when any
+  part of it is in the open interval, which a single mask cannot. The game reads both.
+- **Why the player's field of view cannot answer creatures' looks:**
+  - Line of sight is symmetric between two open cells only. A wall cell is shown without the
+    cell behind it seeing back.
+  - Smoke breaks it: a viewer in smoke sees nothing; a cell in smoke is hidden but beside the
+    viewer.
+  - Each eye has its own reach: the player's and the creature's radius differ, and on the surface
+    the player's daylight reach adds talents.
+  - Seeing also needs light on the target's cell enough for the looker's eye, or the looker's
+    darkvision. That is not symmetric: someone in the dark sees someone lit, not the other way.
+  - The player's view is found once per turn, but a creature that opens a door changes what the
+    others see before the snapshot is found again.
+- **Left:** the light step (`perception/lighting.rs`, `light/bounce.rs`, `light/sun.rs`) is where
+  a perception change would pay. #3256 made the cell reads cheap; the reads themselves (several
+  per cell per step) remain.
+
 ### The surface's arrival: its 9 squares made in parallel (#3209), 2026-12-07
 
 - **Context:** the `arrive` row (an arrival on the surface, its 9 focus squares made at once,
