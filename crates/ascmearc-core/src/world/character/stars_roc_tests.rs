@@ -228,7 +228,7 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
     let def = content.creature(creature);
     let actor = Actor {
         id,
-        key: format!("test/{}", id.0),
+        key: format!("test/{}", id.0).into(),
         creature,
         pos: at,
         patrol: None,
@@ -247,7 +247,7 @@ fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
         effects: Default::default(),
         hp_base: hp,
         hp,
-        level: world.state.current_level.clone(),
+        level: world.state.current_level.as_str().into(),
         ..template
     };
     world.state.actors.insert(id, actor);
@@ -425,7 +425,7 @@ fn gatekeeper_blows(stance: crate::content::CombatStance, approaches: u32) -> u3
     let player = w.state.player;
     w.player_mut().stance = stance;
     let here = w.state.player().pos;
-    let level = w.state.player().level.clone();
+    let level = w.state.player().level;
     let foe = (w.state.actors.values())
         .filter(|a| a.id != player && a.level == level)
         .find(|a| w.stance(a.id, player) == crate::content::Stance::Hostile)

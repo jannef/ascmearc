@@ -153,7 +153,7 @@ impl World {
         let from = (fear.by.and_then(|by| self.state.actors.get(&by)))
             .filter(|them| them.level == me.level)
             .map(|them| them.pos);
-        let (Some(from), Some(level)) = (from, self.state.levels.get(&me.level)) else {
+        let (Some(from), Some(level)) = (from, self.state.levels.get(me.level.as_str())) else {
             return plan;
         };
         let away = |p: Pos| (p.chebyshev(from), p.dist2(from));

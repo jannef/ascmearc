@@ -26,7 +26,7 @@ fn bare() -> (World, ActorId) {
 fn alone() -> World {
     let mut w = world_with(Arc::new(quiet()), "wizard");
     let me = w.player_mut();
-    for (_, item) in me.equipment.items() {
+    for (_, item) in me.equipment.items().collect::<Vec<_>>() {
         me.equipment.take_off(item);
     }
     w

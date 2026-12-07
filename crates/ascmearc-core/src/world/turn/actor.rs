@@ -1,5 +1,6 @@
 //! Actors: the player and creatures.
 
+pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
 use crate::action::AttackKind;
 use crate::alignment::{Alignment, Band, Score};
 use crate::burden::Burden;
@@ -16,6 +17,7 @@ use crate::door::{Key, Lock};
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
 use crate::hunger::{Hunger, Satiation};
+use crate::ident::Ident;
 use crate::magic::Mods;
 use crate::noise::Heard;
 use crate::object::{Stack, Weight, weight_of};
@@ -117,9 +119,6 @@ impl AttackSkills {
     }
 }
 
-/// The player's actor key ([`Actor::key`]).
-pub const PLAYER_KEY: &str = "player";
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Actor {
     pub id: ActorId,
@@ -127,7 +126,7 @@ pub struct Actor {
     /// else the level, cell, and second it was made at and a counter of those made there then
     /// (`depths:1/12,5@3600#0`; `Draws::actor_key`). Unique in the run and stable: unlike `id`,
     /// never moved by how many actors were made before it.
-    pub key: String,
+    pub key: ActorKey,
     pub kind: ActorKind,
     /// Its body's type: its own, or a form's while one shapes it ([`Actor::underneath`]). Its
     /// faction and side read [`Actor::true_type`].
@@ -136,7 +135,7 @@ pub struct Actor {
     /// what the form adds to its scores. `None` in its own body, and left out of saves then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub underneath: Option<crate::world::Underneath>,
-    pub level: String,
+    pub level: Ident,
     pub pos: Pos,
     pub patrol: Option<Patrol>,
     /// Scheduler energy (`world/turn/schedule.rs`): the actor may act while this is
@@ -157,8 +156,12 @@ pub struct Actor {
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
     /// `[notice] memory_turns` after it last saw it, at its next look. Left out of saves while
     /// empty; a `BTreeMap`, so no hash order.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub noticed: BTreeMap<String, u64>,
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        serialize_with = "super::actor_key::save_noticed"
+    )]
+    pub noticed: Noticed,
     /// Whether its last action was a wait (the player's `s`, each turn of `S` and `b`; a
     /// creature's AI wait): it is still, and harder to notice (`[notice] still`). Set by each
     /// action it takes.
@@ -314,7 +317,7 @@ pub struct Actor {
     /// The unique character its level made it (`npc` in a level legend entry), whose dialogue it
     /// speaks rather than its type's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub npc: Option<String>,
+    pub npc: Option<Ident>,
     /// How far its talk has got: which line comes next, which mutter, and
     /// whether the player has met it.
     #[serde(default, skip_serializing_if = "Talk::is_new")]
@@ -323,7 +326,7 @@ pub struct Actor {
     /// (`world/levels/stair_followers.rs`), where its kill counts for a quest; `None` for one that
     /// never followed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub home: Option<String>,
+    pub home: Option<Ident>,
     /// Until when the rage of a unique's Wakes power it wears sleeps, once it woke in it
     /// (Beornhama's, `world/health/wakes.rs`); `None` before it ever woke.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -446,7 +449,7 @@ impl Actor {
     /// The key of what it is told when a unique item it wears wards off `status` (Ward), if one
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
-        (self.equipment.items().into_iter()).find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             match content.unique(id)?.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
@@ -812,7 +815,7 @@ impl Actor {
         let parry_skill = self.benefit(content, self.melee_skill(content)).parry + style.parry;
         // The style's Shield bonus, or a grown hand's shield's (`extra_limbs.rs`).
         let block = self.block(content);
-        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment.items().into_iter())
+        let equipped: Vec<(usize, &ObjectDef, Mods, bool)> = (self.equipment.items())
             .filter_map(|(slot, item)| {
                 Some((item, content.slot(slot).hand, self.inventory.get(item)?))
             })
@@ -938,7 +941,7 @@ impl Actor {
         race: Option<&RaceDef>,
         more: i32,
     ) -> Protection {
-        let worn: Vec<&Stack> = (self.equipment.items().into_iter())
+        let worn: Vec<&Stack> = (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
         let base: i32 = worn.iter().map(|s| s.protection(content)).sum();
@@ -963,7 +966,7 @@ impl Actor {
     /// a tunic: none of those, #1173) is no armour, nor is a unique that counts as none
     /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Step of the wind asks for none.
     pub fn wears_body_armour(&self, content: &Content) -> bool {
-        (self.equipment.items().into_iter()).any(|(slot, item)| {
+        self.equipment.items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
                 let unique =
@@ -1008,7 +1011,7 @@ impl Actor {
         &'c self,
         content: &'c Content,
     ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
-        (self.equipment.items().into_iter()).filter_map(move |(_, item)| {
+        self.equipment.items().filter_map(move |(_, item)| {
             let id = self.inventory.get(item)?.magic()?.unique.as_deref()?;
             content.unique(id)
         })
@@ -1024,7 +1027,7 @@ impl Actor {
         let born = race.map_or(&[][..], |r| r.resist.as_slice());
         let def = content.creature(self.creature);
         let innate = (def.resist.iter()).chain(born).copied();
-        let worn = (self.equipment.items().into_iter())
+        let worn = (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .flat_map(|s| s.resists(content).iter().copied());
         let magic = self.mods(content);
@@ -1541,7 +1544,7 @@ impl Actor {
     /// The digging tool it has ready: the first thing it wears or wields, in
     /// slot order, that digs (a pick-axe in the Tool slot), and its power.
     pub fn dig_tool(&self, content: &Content) -> Option<(ObjectId, u16)> {
-        self.equipment.items().into_iter().find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).dig).map(|power| (stack.object, power))
         })
@@ -1551,7 +1554,7 @@ impl Actor {
     /// wields, in slot order, that gives light carried (a lantern in the Tool slot), and where in
     /// its inventory it is. Lit or not.
     pub fn ready_light(&self, content: &Content) -> Option<usize> {
-        self.equipment.items().into_iter().find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).carried_light).map(|_| item)
         })

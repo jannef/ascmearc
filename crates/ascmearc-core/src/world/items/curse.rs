@@ -128,7 +128,7 @@ impl World {
     /// #1758): what a `decurse` service is paid for.
     pub fn cursed_worn(&self) -> u32 {
         let me = self.state.player();
-        let held = (me.equipment.items().into_iter())
+        let held = (me.equipment.items())
             .filter(|&(_, i)| (me.inventory.get(i)).is_some_and(|s| s.is_cursed(&self.content)));
         u32::try_from(held.count()).unwrap_or(u32::MAX)
     }
@@ -139,7 +139,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         let bound = Positions::of(
-            (me.equipment.items().into_iter())
+            (me.equipment.items())
                 .map(|(_, i)| i)
                 .filter(|&i| self.bound(i)),
         );

@@ -81,7 +81,7 @@ impl World {
         // Without the blood rules (`data/rules/blood.toml`) nothing bleeds, and a blow chars only
         // its own share.
         let Some(&amounts) = self.content.blood() else {
-            let (level, at) = (victim.level.clone(), victim.pos);
+            let (level, at) = (victim.level, victim.pos);
             self.sear_blow(blow.kind, (&level, at), 0);
             return;
         };
@@ -100,7 +100,7 @@ impl World {
             amounts,
         };
         let color = self.content.creature(victim.creature).blood;
-        let level = victim.level.clone();
+        let level = victim.level;
         // Fire sears where it strikes (`sear.rs`); a kind that draws no blood stops here (a blow of
         // two kinds draws it if the kind that struck does).
         // Rage deepens the blood, not the char.
@@ -112,7 +112,7 @@ impl World {
         };
         let now = self.state.time;
         let content = &self.content;
-        let Some(level) = self.state.levels.get_mut(&level) else {
+        let Some(level) = self.state.levels.get_mut(level.as_str()) else {
             return;
         };
         if level.record.kind == LevelKind::Overworld {

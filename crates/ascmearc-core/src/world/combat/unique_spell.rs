@@ -77,7 +77,7 @@ impl World {
     /// The Cast power of a unique shield actor `id` holds (the one of base `shield`, if named).
     fn cast_power(&self, id: ActorId, shield: Option<ObjectId>) -> Option<CastPower> {
         let actor = self.state.actors.get(&id)?;
-        (actor.equipment.items().into_iter()).find_map(|(_, item)| {
+        actor.equipment.items().find_map(|(_, item)| {
             let stack = actor.inventory.get(item)?;
             if shield.is_some_and(|s| s != stack.object) {
                 return None;

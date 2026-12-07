@@ -148,7 +148,11 @@ impl World {
             from: dead.creature,
             into,
         };
-        self.state.levels.get_mut(&dead.level)?.risings.push(rising);
+        self.state
+            .levels
+            .get_mut(dead.level.as_str())?
+            .risings
+            .push(rising);
         let seen =
             dead.level == self.state.current_level && self.perception.sees_actors_at(dead.pos);
         seen.then(|| Msg::new(msg::fixtures::CORPSE_TWITCHES).role("dead", fight::creature(def)))

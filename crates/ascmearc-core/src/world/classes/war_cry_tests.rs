@@ -28,7 +28,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
     let def = content.creature(creature);
     let actor = Actor {
         id,
-        key: format!("test/{}", id.0),
+        key: format!("test/{}", id.0).into(),
         creature,
         pos: at,
         patrol: None,
@@ -48,7 +48,7 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
         heard: Vec::new(),
         hp_base: 50,
         hp: 50,
-        level: w.state.current_level.clone(),
+        level: w.state.current_level.as_str().into(),
         ..template
     };
     w.state.actors.insert(id, actor);

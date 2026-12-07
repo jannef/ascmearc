@@ -72,7 +72,7 @@ fn burden_above(burden: Burden) -> i32 {
 /// untrained, more for each level of burden, and 1 more for every `worn` grams worn and wielded.
 pub(crate) fn difficulty(content: &Content, rules: &SwimRules, me: &Actor, burden: Burden) -> i32 {
     let untrained = !me.skills.trains_effect(content, Effect::Swim);
-    let worn: u64 = (me.equipment.items().into_iter())
+    let worn: u64 = (me.equipment.items())
         .filter_map(|(_, at)| me.inventory.get(at))
         .map(|stack| stack.weight(content))
         .sum();

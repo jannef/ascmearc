@@ -22,7 +22,8 @@ pub use audio::{
     Step, Stream, StreamCommand, StreamMaker,
 };
 pub use frame::{
-    CaptureRequest, Falloff, Frame, Frost, MAX_RINGS, Post, Rect, Ring, Sway, Tint, Warp,
+    CaptureRequest, Falloff, Frame, Frost, MAX_RINGS, Multisampling, Post, Rect, Ring, Sway, Tint,
+    Warp,
 };
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{

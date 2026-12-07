@@ -30,7 +30,7 @@ impl World {
         if self.is_undead(actor) {
             return false;
         }
-        let (pos, level) = (actor.pos, actor.level.clone());
+        let (pos, level) = (actor.pos, actor.level);
         let player = self.state.player;
         // The first wearer in reach decides the chance (actor order: fixed); a second stone in
         // reach adds no second roll.

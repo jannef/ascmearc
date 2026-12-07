@@ -67,7 +67,7 @@ impl World {
     /// or `place`.
     pub(in crate::world) fn caster_key(&self, caster: Caster) -> String {
         match caster {
-            Caster::Actor(id) => self.state.actors.key(id).into_owned(),
+            Caster::Actor(id) => self.state.actors.key(id).to_string(),
             Caster::Trap(trap) => format!("trap/{}", trap.0),
             Caster::Place => "place".to_string(),
         }

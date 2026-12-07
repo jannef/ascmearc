@@ -15,6 +15,7 @@ expression: shown
                     │                                                          │
                     │   Font size                 18 px                        │
                     │ > Graphics quality        < Medium >                     │
+                    │   Multisampling             4×                           │
                     │   Color palette             Default                      │
                     │                                                          │
                     │   Back                                                   │

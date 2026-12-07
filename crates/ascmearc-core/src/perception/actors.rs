@@ -164,7 +164,7 @@ fn gear(seen: &[&Actor], images: &[Image]) -> Vec<SeenGear> {
         .filter(|a| a.kind == ActorKind::Creature)
         .flat_map(|a| {
             shown(a, images).into_iter().flat_map(move |id| {
-                (a.equipment.items().into_iter()).filter_map(move |(slot, item)| {
+                a.equipment.items().filter_map(move |(slot, item)| {
                     let stack = a.inventory.get(item)?.clone();
                     Some(SeenGear {
                         actor: id,

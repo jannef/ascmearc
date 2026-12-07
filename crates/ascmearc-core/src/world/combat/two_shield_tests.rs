@@ -194,7 +194,7 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
     assert_eq!(banes(&w).slow, 0);
     // A shield and an empty hand: no banes, no style.
     let me = w.player_mut();
-    let main = (me.equipment.items().into_iter()).map(|(s, _)| s).next();
+    let main = me.equipment.items().map(|(s, _)| s).next();
     me.equipment
         .take_off(me.equipment.get(main.unwrap()).unwrap());
     assert_eq!(w.state.player().shield_banes(w.content()), None);

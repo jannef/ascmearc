@@ -46,7 +46,7 @@ impl LevelState {
 impl World {
     /// How the shrine `actor` stands in treats it, if it stands in one.
     fn shrine_regard(&self, actor: &Actor) -> Option<(&Shrine, Regard)> {
-        let level = self.state.levels.get(&actor.level)?;
+        let level = self.state.levels.get(actor.level.as_str())?;
         let (shrine, side) = level.shrine_at(&self.content, actor.pos)?;
         Some((
             shrine,

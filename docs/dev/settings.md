@@ -9,7 +9,7 @@ key cannot be bound, and what a keymap's export and import report are UI text
 
 The settings screen (`ui/settings_screen.rs`) is a list of pages (#2474): Controls (the
 controls screen, `ScreenName::Controls`, opened over the list; the main and pause menus keep
-their own Controls row), Graphics (font size, graphics quality, color palette), Effects (reduced
+their own Controls row), Graphics (font size, graphics quality, multisampling, color palette), Effects (reduced
 effects and its switches, the lighting, reduce motion sickness, spell glow, blood), Sound (the
 `[audio]` rows), and Language and units (language, clock, temperature), then Where are my
 files?, Reset to defaults (every setting, not the keys), and Back. Enter or the page's top-row
@@ -108,6 +108,39 @@ highest quality whose particle `fill × scale` views the GPU draws within `[limi
 failed, or gave up after 3 s) is Medium, written as nobody's choice, so the next launch
 measures again. Each pick logs one line with its reason; the measure in it is what
 calibrating `[limits.detect]` reads.
+
+## Multisampling
+
+`multisampling` (`"off"`, `"2x"`, `"4x"`; `settings/multisampling.rs`, the engine's
+`frontend::Multisampling`; #3296) is the samples a pixel the scene is drawn with (every layer
+but the UI console): the frame carries it (`Frame::multisampling`) and the renderer draws with the
+most its adapter offers that is no more (`Multisampling::within`), building its scene's target
+and pipelines anew when that changes, with no restart (`Pipelines::resample`; docs/dev/client.md
+"The engine's renderer"). What the adapter offers comes with `InputEvent::Gpu`
+(`GpuInfo::multisampling`, from `Renderer::info`: the counts the device can draw and resolve in
+both the HDR scene's format and the output's; Off always, 2× where the adapter's own format
+features allow it, which the device asks for, `TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES`; a
+browser's WebGPU has only 1 and 4). Its row, Multisampling, sits on the Graphics page under
+Graphics quality, outside the preset: Left and Right step through what the adapter offers alone,
+wrapping, Enter steps on (`settings_screen.rs::step_multisampling`, `multisampling::next`; the
+screens keep the offered list, `ScreenStack::offer`, every one until the host has said), and the
+row shows the value drawn; fixed keys, no `KeyCommand`. What it costs is the samples' texture
+(8 bytes a sample in the HDR format with bloom): with bloom at 2560×1440, 120.6 MB at 4×, 62.9 MB
+at 2×, none Off (measured, wgpu's allocation report, #3296); what it shows is only the edges of
+quads that lie off the pixel grid (a lightning bolt's turns, rain): the map's glyphs and the
+particles are the same to the pixel, or within a few pixels, at every count (#3296's captures). A choice the adapter lacks (a file from
+another machine) is kept, and drawn as the most below it.
+
+It is picked as the graphics quality is, by the same detection and the same rules
+(`graphics_quality::on_gpu`, `on_measured`; `client/quality.rs`), and kept apart:
+`Settings::multisampling_source` is `Unchosen`, `Player`, or `Detected`, kept in
+`[multisampling_detect]` with the adapter's name, the measure's version, and the measure; the
+file writes `multisampling` only once someone chose, and `Settings::default()` (and Reset) is
+4×, unchosen. The quality detected gives it (`multisampling::for_quality`: Off for Low, 2× for
+Medium, 4× for Max), then the most the adapter offers that is no more: a discrete GPU 4×, a
+software one Off, a measured one by its measure. While a measure is out it is 4× (the fill probe
+draws at the scene's samples). A player's quality leaves the multisampling to the game and a
+player's multisampling the quality: a GPU that needs a measure for the one still gets it.
 
 ## Sound
 

@@ -504,7 +504,7 @@ fn many_stair_uses_with_a_follower_keep_the_state_consistent() {
             w.state
                 .actors
                 .values()
-                .all(|a| w.state.levels.contains_key(&a.level)),
+                .all(|a| w.state.levels.contains_key(a.level.as_str())),
             "no actor on a floor that is gone"
         );
     }

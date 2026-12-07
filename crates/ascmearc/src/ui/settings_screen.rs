@@ -1,6 +1,6 @@
 //! The settings screen: a list of pages (#2474), each opened by Enter or its number key, and
 //! the files screen and Reset under them. Controls opens the controls screen; Graphics holds the
-//! font size, the graphics quality, and the color palette; Effects reduced effects and its
+//! font size, the graphics quality, the multisampling, and the color palette; Effects reduced effects and its
 //! per-effect switches, the lighting, motion sickness, spell glow, and blood; Sound the
 //! `[audio]` rows (docs/design/audio.md §7); Language and units the language, the clock, and
 //! the temperature unit (°C or °F). Esc goes from a page back to the list. Changes apply live,
@@ -19,6 +19,7 @@ use crate::render::console::Console;
 use crate::settings::audio::{self, AudioSettings};
 use crate::settings::fixed::{self, PageKey};
 use crate::settings::graphics_quality;
+use crate::settings::multisampling::{self, Multisampling};
 use crate::settings::{
     DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
@@ -292,6 +293,9 @@ enum Row {
     FontSize,
     /// Low, Medium, Max (`settings/graphics_quality.rs`): not under the preset.
     GraphicsQuality,
+    /// Off, 2×, 4×, of those the adapter offers (`settings/multisampling.rs`): not under the
+    /// preset.
+    Multisampling,
     ReducedEffects,
     Effect(Effect),
     /// Reduce motion sickness: the effects that move the whole view off
@@ -354,7 +358,13 @@ const LIST: &[Row] = &[
     Row::Back,
 ];
 
-const GRAPHICS: &[Row] = &[Row::FontSize, Row::GraphicsQuality, Row::Palette, Row::Back];
+const GRAPHICS: &[Row] = &[
+    Row::FontSize,
+    Row::GraphicsQuality,
+    Row::Multisampling,
+    Row::Palette,
+    Row::Back,
+];
 
 const EFFECTS: &[Row] = &[
     Row::ReducedEffects,
@@ -443,6 +453,13 @@ fn step_quality(settings: &mut Settings, back: bool) {
     settings.quality_source = QualitySource::Player;
 }
 
+/// The multisampling row steps to the next of what the adapter `offered` or, `back`, the one
+/// before, wrapping (`settings/multisampling.rs`): the player's, which the game never changes.
+fn step_multisampling(settings: &mut Settings, offered: &[Multisampling], back: bool) {
+    settings.multisampling = multisampling::next(settings.multisampling, offered, back);
+    settings.multisampling_source = QualitySource::Player;
+}
+
 fn toggle_motion_sickness(settings: &mut Settings) {
     settings.reduce_motion_sickness = !settings.reduce_motion_sickness;
 }
@@ -493,8 +510,15 @@ impl SettingsScreen {
         }
     }
 
-    /// Applies a key press to `settings`. Returns what the press asks of the screen stack.
-    pub fn handle(&mut self, press: &Press, settings: &mut Settings) -> ScreenAction {
+    /// Applies a key press to `settings`, the multisampling stepping through what the adapter
+    /// `offered` (every one while it is not known). Returns what the press asks of the screen
+    /// stack.
+    pub fn handle(
+        &mut self,
+        press: &Press,
+        settings: &mut Settings,
+        offered: &[Multisampling],
+    ) -> ScreenAction {
         if self.page.is_none()
             && let Some(page) = numbered(press)
         {
@@ -522,6 +546,7 @@ impl SettingsScreen {
                     settings.font_px = px.clamp(MIN_FONT_PX as i32, MAX_FONT_PX as i32) as u32;
                 }
                 Row::GraphicsQuality => step_quality(settings, step < 0),
+                Row::Multisampling => step_multisampling(settings, offered, step < 0),
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
                 Row::MotionSickness => toggle_motion_sickness(settings),
                 Row::Effect(e) => {
@@ -540,6 +565,7 @@ impl SettingsScreen {
                 Row::Page(page) => return self.open(page),
                 Row::FontSize => {}
                 Row::GraphicsQuality => step_quality(settings, false),
+                Row::Multisampling => step_multisampling(settings, offered, false),
                 Row::ReducedEffects => settings.reduced_effects = !settings.reduced_effects,
                 Row::MotionSickness => toggle_motion_sickness(settings),
                 Row::Effect(e) => {
@@ -564,7 +590,9 @@ impl SettingsScreen {
         ScreenAction::Stay
     }
 
-    pub fn draw(&self, console: &mut Console, settings: &Settings) {
+    /// Draws the screen, the multisampling as drawn: the most the adapter `offered` that is no
+    /// more than the setting.
+    pub fn draw(&self, console: &mut Console, settings: &Settings, offered: &[Multisampling]) {
         let rows = self.rows();
         let lines = lines(rows);
         // Room for every line, the blank lines around them, the help below them, and the
@@ -612,6 +640,10 @@ impl SettingsScreen {
                     ui(T::GRAPHICS_QUALITY),
                     ui(graphics_quality::label(settings.graphics_quality)),
                 ),
+                Row::Multisampling => {
+                    let shown = (settings.multisampling).within(multisampling::offered(offered));
+                    (ui(T::MULTISAMPLING), ui(multisampling::label(shown)))
+                }
                 Row::ReducedEffects => (ui(T::REDUCED_EFFECTS), on_off(settings.reduced_effects)),
                 Row::MotionSickness => (
                     ui(T::REDUCE_MOTION_SICKNESS),
@@ -674,6 +706,7 @@ impl SettingsScreen {
             Row::Page(page) => ui(page.help()),
             Row::FontSize => ui(T::FONT_SIZE_HELP),
             Row::GraphicsQuality => ui(T::GRAPHICS_QUALITY_HELP),
+            Row::Multisampling => ui(T::MULTISAMPLING_HELP),
             Row::ReducedEffects => ui(T::REDUCED_EFFECTS_HELP),
             Row::MotionSickness => ui(T::REDUCE_MOTION_SICKNESS_HELP),
             Row::Effect(e) => ui(e.help()),
@@ -777,7 +810,7 @@ mod tests {
 
     /// Whether the press closes the screen.
     fn press(screen: &mut SettingsScreen, settings: &mut Settings, nav: Nav) -> bool {
-        screen.handle(&Press::nav(nav), settings) == ScreenAction::Close
+        screen.handle(&Press::nav(nav), settings, &[]) == ScreenAction::Close
     }
 
     /// A top-row digit as the router makes it: the character, and its binding.
@@ -793,7 +826,7 @@ mod tests {
     fn on(page: Page) -> (SettingsScreen, Settings) {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
         assert_eq!(
-            screen.handle(&digit(page.digit()), &mut s),
+            screen.handle(&digit(page.digit()), &mut s, &[]),
             ScreenAction::Stay
         );
         assert_eq!(screen.page, Some(page));
@@ -831,7 +864,7 @@ mod tests {
         for (screen, help, footer) in cases {
             for rows in [24, 44] {
                 console.resize(80, rows);
-                screen.draw(&mut console, &settings);
+                screen.draw(&mut console, &settings, &[]);
                 let lines = text(&console);
                 let shown = lines.join("\n");
                 let at = |s: &str| lines.iter().position(|l| l.contains(s));
@@ -851,7 +884,7 @@ mod tests {
     fn the_list_opens_each_page_and_back_returns_to_it() {
         for page in PAGES {
             let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-            let opened = screen.handle(&digit(page.digit()), &mut s);
+            let opened = screen.handle(&digit(page.digit()), &mut s, &[]);
             if page == Page::Controls {
                 assert_eq!(opened, ScreenAction::Open(ScreenName::Controls));
                 assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
@@ -860,7 +893,7 @@ mod tests {
             assert_eq!((opened, screen.page), (ScreenAction::Stay, Some(page)));
             assert_eq!(screen.selected, 0);
             // A number does nothing on a page: Controls is not opened from here.
-            assert_eq!(screen.handle(&digit(1), &mut s), ScreenAction::Stay);
+            assert_eq!(screen.handle(&digit(1), &mut s, &[]), ScreenAction::Stay);
             assert_eq!(screen.page, Some(page));
             assert!(!press(&mut screen, &mut s, Nav::Back));
             assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
@@ -877,10 +910,10 @@ mod tests {
         // Enter on Controls' row opens it too; numbers past the last page are nothing.
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &mut s),
+            screen.handle(&Press::nav(Nav::Enter), &mut s, &[]),
             ScreenAction::Open(ScreenName::Controls)
         );
-        assert_eq!(screen.handle(&digit(9), &mut s), ScreenAction::Stay);
+        assert_eq!(screen.handle(&digit(9), &mut s, &[]), ScreenAction::Stay);
         assert_eq!(screen.page, None);
     }
 
@@ -893,7 +926,7 @@ mod tests {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &mut s),
+            screen.handle(&Press::nav(Nav::Enter), &mut s, &[]),
             ScreenAction::Open(ScreenName::Files)
         );
         press(&mut screen, &mut s, Nav::Down);
@@ -919,9 +952,9 @@ mod tests {
     #[test]
     fn the_palette_clock_temperature_and_language_rows() {
         let (mut screen, mut s) = on(Page::Graphics);
-        press(&mut screen, &mut s, Nav::Down);
-        press(&mut screen, &mut s, Nav::Down);
-        assert_eq!(row(&screen), Row::Palette);
+        while row(&screen) != Row::Palette {
+            press(&mut screen, &mut s, Nav::Down);
+        }
         press(&mut screen, &mut s, Nav::Right);
         assert_eq!(s.palette, Palette::HighContrast);
         let (mut screen, mut s) = on(Page::Language);
@@ -1046,7 +1079,7 @@ mod tests {
             selected: 0,
         };
         let shown = |screen: &SettingsScreen, console: &mut Console| {
-            SettingsScreen::draw(screen, console, &settings);
+            SettingsScreen::draw(screen, console, &settings, &[]);
             text(console)
         };
         // The arrows at the rows' right edge, top to bottom (the footer's are its keys).
@@ -1110,7 +1143,7 @@ mod tests {
         screen.selected = 0;
         let mut console = Console::default();
         console.resize(80, 44);
-        screen.draw(&mut console, &s);
+        screen.draw(&mut console, &s, &[]);
         let lines = text(&console);
         let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
         for label in ["Glyph animation", "Lighting", "Weather"] {
@@ -1163,7 +1196,7 @@ mod tests {
         screen.selected = 0;
         let mut console = Console::default();
         console.resize(100, 48);
-        screen.draw(&mut console, &s);
+        screen.draw(&mut console, &s, &[]);
         let lines = text(&console);
         let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
         let fg = |label: &str| {
@@ -1267,5 +1300,32 @@ mod tests {
             assert_eq!(s.graphics_quality, Medium);
             assert!(s.effects.particles, "the particles' switch is its own");
         }
+    }
+
+    // The multisampling row steps through what the adapter offers alone, both ways and
+    // wrapping, as the player's; the graphics quality is its own (#3296).
+    #[test]
+    fn the_multisampling_row_steps_through_what_is_offered_and_makes_it_the_players() {
+        use Multisampling::{Four, Off, Two};
+        let (mut screen, mut s) = on(Page::Graphics);
+        while row(&screen) != Row::Multisampling {
+            press(&mut screen, &mut s, Nav::Down);
+        }
+        let mut step = |s: &mut Settings, nav, offered: &[Multisampling]| {
+            screen.handle(&Press::nav(nav), s, offered);
+            s.multisampling
+        };
+        let web = [Off, Four];
+        assert_eq!(step(&mut s, Nav::Left, &web), Off);
+        assert_eq!(s.multisampling_source, QualitySource::Player);
+        assert_eq!(step(&mut s, Nav::Left, &web), Four);
+        assert_eq!(step(&mut s, Nav::Right, &web), Off);
+        assert_eq!(step(&mut s, Nav::Enter, &web), Four);
+        assert_eq!(step(&mut s, Nav::Left, &Multisampling::ALL), Two);
+        assert_eq!(
+            s.quality_source,
+            QualitySource::Unchosen,
+            "the quality its own"
+        );
     }
 }

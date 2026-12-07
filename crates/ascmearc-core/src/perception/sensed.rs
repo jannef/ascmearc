@@ -91,8 +91,7 @@ pub(super) fn sensed(v: &Viewing, seeing: &Seeing, disguises: &[Disguise]) -> Ve
         .filter(|a| a.kind != ActorKind::Player && hidden(a.pos))
         .filter(|a| !disguises.iter().any(|d| d.pos == a.pos))
         .filter(|a| {
-            (a.equipment.items().into_iter())
-                .any(|(_, item)| a.inventory.get(item).is_some_and(glints))
+            (a.equipment.items()).any(|(_, item)| a.inventory.get(item).is_some_and(glints))
         });
     let worn: Vec<Pos> = worn.map(|a| a.pos).collect();
     for p in worn {

@@ -247,8 +247,11 @@ pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of, unpaid_parts
 pub use people::talk::{Conversation, Speech, Talk, TopicName, TopicView};
 pub(crate) use skills::forage::forage_ground;
 pub(crate) use skills::gather::{fungus_ways, unskilled};
-pub use turn::actor::{Actor, ActorId, ActorKind, AttackSkills, Mind, PLAYER_KEY, Patrol};
-pub use turn::actors::Actors;
+pub use turn::actor::{
+    Actor, ActorId, ActorKey, ActorKind, AttackSkills, Mind, Noticed, PLAYER_KEY, Patrol,
+};
+pub(crate) use turn::actor_key::by_text as noticed_by_text;
+pub use turn::actors::{Actors, KeyOf};
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
@@ -264,6 +267,7 @@ use crate::content::{
 };
 use crate::geom::{Dir, Pos};
 use crate::hunger::Satiation;
+use crate::ident::Ident;
 use crate::lang::Msg;
 use crate::light::{LightCache, Sky};
 use crate::messages::{Message, MessageLog};
@@ -557,8 +561,8 @@ impl WorldState {
     /// [`WorldState::load`] as it would be were `actor` at `pos` on its level (a step into a
     /// heavy hall).
     pub(crate) fn load_at(&self, content: &Content, actor: &Actor, pos: Pos) -> Load {
-        let room =
-            (self.levels.get(&actor.level)).map_or(100, |l| l.effects_at(content, pos).burden());
+        let room = (self.levels.get(actor.level.as_str()))
+            .map_or(100, |l| l.effects_at(content, pos).burden());
         burden::load(actor, self.race_of(content, actor), content, room)
     }
 
@@ -596,7 +600,7 @@ impl WorldState {
         }
         // Every actor of the run: the state's own check (§6.1).
         for actor in self.actors.values() {
-            let Some(level) = self.levels.get(&actor.level) else {
+            let Some(level) = self.levels.get(actor.level.as_str()) else {
                 return bad(format!("actor {} is on missing level", actor.id));
             };
             if !level.terrain.in_bounds(actor.pos) || actor.id.0 >= self.next_actor_id {
@@ -1039,11 +1043,11 @@ impl World {
         };
         let mut player = Actor {
             id: ActorId(0),
-            key: PLAYER_KEY.into(),
+            key: ActorKey::Player,
             kind: ActorKind::Player,
             creature: player_creature,
             underneath: None,
-            level: start_id.clone(),
+            level: Ident::new(&start_id),
             pos: player_pos,
             patrol: None,
             energy: 0,
