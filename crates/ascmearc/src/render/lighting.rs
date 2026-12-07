@@ -60,8 +60,9 @@
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
 //! so light never bleeds across walls or into unseen or remembered cells, and walls show their own
 //! wall-face light, flat. Unlit cells (remembered terrain, the UI console) are drawn as they are.
-//! Free glyphs are lit on the CPU by [`VisualLight::sample`] and [`shade`], which mirror the
-//! shader: change both together.
+//! Free glyphs are lit by the same functions in `free_glyph.wgsl` (#2544); the death scene's
+//! sheet lights them on the CPU by [`VisualLight::sample`] and [`shade`]
+//! (`FreeGlyph::resolved`), which mirror the shader: change both together.
 
 use super::grid::MapGrid;
 use super::light_sources::{Collector, SourceLight};
