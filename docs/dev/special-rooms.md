@@ -694,7 +694,8 @@ thickness, warmth), open water by (water, warmth) for each warmth the level has
 plus its warmth, so a year's catch-up is still a few groups. A level with a hot or a cold room
 (`LevelState::has_warmth`) gets `pre_roll_ice`'s 30 days of weather when it is made, as a level
 under the open sky does, so a cold room's pool is frozen when first seen; other underground
-levels do not, as before. Neither may pervade (no `level_chance`: a hot level is its
+levels do not, as before. A square of the world reckons a room's warmth into its own curve when
+it is made or loaded (`world/levels/ice_curve.rs`, `docs/dev/temperature.md`). Neither may pervade (no `level_chance`: a hot level is its
 `temperature`).
 
 ## Heavy halls

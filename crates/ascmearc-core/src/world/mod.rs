@@ -639,6 +639,9 @@ pub struct World {
     /// The chunked level whose every chunk's ice was last brought up to the clock, and the
     /// ice's tick then (`world/levels/ice.rs`, [`World::update_ice`]); not state, never saved.
     ice_ticked: Option<(String, u64)>,
+    /// The ice a square's water gets as it is made or loaded, worked out so far
+    /// (`world/levels/ice_curve.rs`); not state, never saved.
+    ice_curves: levels::ice_curve::IceCurves,
     /// The unidentified scrolls' labels of the run; derived from the seed, never saved.
     labels: Labels,
     /// Messages logged since this world was created or loaded (not saved): resting stops when it
@@ -1344,6 +1347,7 @@ impl World {
             chunk_cache: Default::default(),
             worker: Default::default(),
             ice_ticked: None,
+            ice_curves: Default::default(),
             labels,
             said: 0,
             working: false,

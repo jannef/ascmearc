@@ -1,0 +1,227 @@
+//! The ice of a square stored and loaded again (#3269; `world/levels/ice_curve.rs`): on the
+//! `walk` dev scenario's surface, what the player did to the ice of a square is gone once the
+//! square is stored, and a square loaded gets the ice the weather gives it then, whatever its
+//! history; what was in its water is on that ice.
+
+use crate::chunk::Chunk;
+use crate::geom::Pos;
+use crate::replay::Replay;
+use crate::test_support::{run, stand_at, world};
+use crate::world::World;
+use crate::world::turn::record::Residency;
+
+fn anchor(w: &World) -> Chunk {
+    w.state.current().anchor.expect("an anchor")
+}
+
+/// A cell of chunk `c`, `dx` and `dy` into it.
+fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
+    let o = c.origin();
+    Pos::new(o.x + dx, o.y + dy)
+}
+
+/// Its anchor's rule applied until its ring is made, no time passing.
+fn settle(w: &mut World) {
+    let mut count = usize::MAX;
+    while w.state.current().chunks.len() != count {
+        count = w.state.current().chunks.len();
+        w.refocus();
+    }
+}
+
+/// The walk settled around its start (11 November, 08:00).
+fn walk() -> World {
+    let mut w = world("walk");
+    settle(&mut w);
+    w
+}
+
+/// The player stood in the middle of chunk `c` and the anchor's rule applied: the anchor
+/// moves there (no time passes), then its ring is made.
+fn go(w: &mut World, c: Chunk) {
+    stand_at(w, cell(c, 60, 60));
+    w.refocus();
+    assert_eq!(anchor(w), c);
+    settle(w);
+}
+
+/// Three squares east of the start's: far enough that the start's square is stored there.
+fn east(home: Chunk) -> Chunk {
+    Chunk::new(home.x + 3, home.y)
+}
+
+/// The ice at `p`, in µm (0: none).
+fn um(w: &World, p: Pos) -> u32 {
+    w.state.current().ice_at(p).map_or(0, |i| i.um)
+}
+
+/// Still water put at `cells`, as a change of the square's terrain.
+fn water(w: &mut World, cells: &[Pos]) {
+    let content = w.content.clone();
+    let water = content.terrain_id("water").expect("water");
+    for &p in cells {
+        assert!(w.state.current_mut().put_terrain(&content, p, water));
+    }
+}
+
+/// A pond of four cells in chunk `c`, away from its middle, where the player stands.
+fn pond(c: Chunk) -> [Pos; 4] {
+    [
+        cell(c, 30, 30),
+        cell(c, 31, 30),
+        cell(c, 30, 31),
+        cell(c, 31, 31),
+    ]
+}
+
+/// Sixty days on: from 11 November into the frost of January.
+const WINTER: &str = "skip:1440h";
+
+#[test]
+fn a_melt_is_gone_once_its_square_is_stored_and_loaded_again() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let [melted, kept, ..] = pond(home);
+    water(&mut w, &[melted, kept]);
+    run(&mut w, WINTER);
+    assert!(um(&w, kept) > 0, "the pond froze");
+    run(&mut w, &format!("thaw:{},{},0", melted.x, melted.y));
+    assert_eq!(um(&w, melted), 0);
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    go(&mut w, home);
+    assert_eq!(um(&w, melted), um(&w, kept));
+}
+
+/// The start's square with a pond, left for the east by `first` (actions at home) and loaded
+/// again after `second` (actions in the east): the pond's ice as the square is loaded.
+fn pond_loaded_after(first: &str, second: &str) -> Vec<u32> {
+    let mut w = walk();
+    let home = anchor(&w);
+    water(&mut w, &pond(home));
+    run(&mut w, first);
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    run(&mut w, second);
+    go(&mut w, home);
+    pond(home).iter().map(|&p| um(&w, p)).collect()
+}
+
+#[test]
+fn a_square_loaded_gets_the_same_ice_whatever_its_history() {
+    // Stored at once and loaded sixty days on, or kept loaded for thirty and stored for thirty.
+    let at_once = pond_loaded_after("", WINTER);
+    let later = pond_loaded_after("skip:720h", "skip:720h");
+    assert!(at_once.iter().all(|&um| um > 0), "{at_once:?}");
+    assert_eq!(at_once, later);
+}
+
+#[test]
+fn what_was_in_the_water_of_a_square_that_froze_while_stored_is_on_the_ice() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let [p, ..] = pond(home);
+    water(&mut w, &[p]);
+    // A rat swimming there, and a dagger and a rat's corpse at the bottom.
+    let rat = w.content().creature_id("rat").expect("rat");
+    run(&mut w, "summon:rat");
+    let swimmer = (w.state.actors.values())
+        .find(|a| a.creature == rat)
+        .map(|a| a.id)
+        .expect("the rat");
+    w.state.actors.set_pos(swimmer, p);
+    let dagger = w.content().object_id("dagger").expect("dagger");
+    let corpse = w.content().corpse_of(rat).expect("a corpse");
+    let now = w.state.time;
+    let pile = vec![
+        crate::object::Stack::new(dagger, 1),
+        crate::object::Stack::corpse(corpse, now),
+    ];
+    w.state.current_mut().set_pile(p, pile.clone());
+    assert!(w.state.current().is_open_water(&w.content, p));
+    go(&mut w, east(home));
+    run(&mut w, WINTER);
+    go(&mut w, home);
+    let level = w.state.current();
+    let on = w.content().terrain(level.terrain[p]);
+    assert!(on.ice.is_some(), "{} is ice", on.id);
+    assert_eq!(w.state.actors[&swimmer].pos, p);
+    assert_eq!(level.objects_at(p), pile.as_slice());
+}
+
+#[test]
+fn a_replay_of_squares_stored_and_loaded_in_the_frost_verifies() {
+    // From the scenario's start as it is made (a replay starts there), its ring made: thirty
+    // days on, a hole melted in the ice of the start's square, two squares east, then three
+    // (home stored) and sixty days, then back one square at a time, and a hole melted again.
+    // Each part's cells are read when it comes.
+    let mut a = world("walk");
+    let home = anchor(&a);
+    let content = a.content().clone();
+    let mut replay = Replay::new(&a);
+    let near = |dx: i32| Chunk::new(home.x + dx, home.y);
+    let melt = |w: &World| {
+        let ice = w.state.current().ice_in(home);
+        let (p, _) = ice.first().expect("ice at home");
+        format!("thaw:{},{},0", p.x, p.y)
+    };
+    let parts: [&dyn Fn(&World) -> String; 6] = [
+        &|_| "wait*30 skip:720h".to_owned(),
+        &|w| format!("{} {}", melt(w), goto(w, near(2))),
+        &|w| format!("{} {WINTER}", goto(w, east(home))),
+        &|w| goto(w, near(1)),
+        &|w| goto(w, home),
+        &|w| format!("{} wait", melt(w)),
+    ];
+    for (n, part) in parts.into_iter().enumerate() {
+        if n == 3 {
+            assert_eq!(a.state.current().residency(home), Residency::Stored);
+        }
+        let text = part(&a);
+        for action in &crate::action::parse_actions(&text).expect("actions") {
+            a.apply(action);
+            replay.push(action, &a);
+        }
+    }
+    let replayed = replay.run(content).expect("the replay verifies");
+    assert_eq!(replayed.state_hash(), a.state_hash());
+}
+
+/// The actions that put the player on a free cell of loaded chunk `c` nearest its middle
+/// (`goto:`) and wait there while the anchor's ring is made.
+fn goto(w: &World, c: Chunk) -> String {
+    let level = w.state.current();
+    let p = (0..60)
+        .flat_map(|r| (-r..=r).flat_map(move |dy| (-r..=r).map(move |dx| (dx, dy))))
+        .map(|(dx, dy)| cell(c, 60 + dx, 60 + dy))
+        .find(|&p| {
+            level
+                .terrain
+                .get(p)
+                .is_some_and(|t| w.content.terrain(*t).walkable)
+                && !(w.state.actors.at_cell(&level.record.id, p)).any(|a| a.pos == p)
+        })
+        .expect("a walkable cell");
+    format!("goto:{},{} wait*20", p.x, p.y)
+}
+
+#[test]
+fn a_run_saved_while_its_square_is_stored_goes_on_as_the_run_not_saved() {
+    let mut w = walk();
+    let home = anchor(&w);
+    water(&mut w, &pond(home));
+    run(&mut w, "skip:720h");
+    go(&mut w, east(home));
+    run(&mut w, &format!("{WINTER} wait"));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    let bytes = crate::save::encode(&w);
+    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state_hash(), w.state_hash());
+    go(&mut w, home);
+    go(&mut loaded, home);
+    assert_eq!(loaded.state_hash(), w.state_hash());
+    // And saving a run with that square loaded changes nothing.
+    let bytes = crate::save::encode(&w);
+    let again = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(again.state_hash(), w.state_hash());
+}

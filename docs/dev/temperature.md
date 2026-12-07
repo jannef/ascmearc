@@ -58,7 +58,27 @@ room's warmth at the cell; `ice_until` the last tick done) group cells by (water
 warmth), so it is exact however time passed (rests,
 skips, journeys) and a year away is cheap. It runs on the current level as the clock moves
 (`run_turn`) and as perception begins, and for a new sky-exposed level over `ice::PRE_ROLL` (30
-days) on instantiation (and for a new level with a hot or a cold room). Stepping onto ice goes through `World::tread` (player and creatures
+days) on instantiation (and for a new level with a hot or a cold room). **A square of the world
+keeps no ice while it is stored** (#3269; `world/levels/ice_curve.rs`): as a square is stored
+(`World::let_ice_go`, from `evict.rs`) its ice is dropped and its cells show their water again,
+so what the player or a spell did to it is gone; as it is made or loaded
+(`World::ice_as_weather_left_it`, from `surface.rs::make_square` and `evict.rs`) each cell of its
+open water that freezes gets the ice the weather alone gives it then, a pure function of the
+seed and the time, so a square's ice never depends on when it was first visited, made, or
+stored, or what was loaded before it. **One curve per temperature source**, not per cell
+(`IceCurves`, `World`'s, not state): under the open sky, each water's ice at each warmth a room
+adds (with the weather's override), ticked as `advance_ice` ticks from open water at
+`ice::season_start`, the middle of the climate's warmest month (July, 22 °C) at or before the
+moment: the last warm spell, when every summer has melted the winter's ice (computed for the
+built-in climate: ticked without a break over five years for 40 seeds, every water's ice was
+gone by the end of March and none was left at mid-July), so the reckoning starts where the
+water would be anyway, at most a year of ticks, worked out once and
+kept up as the clock moves; where the record's temperature is fixed there is no warm spell, and
+`ice::settled` gives what that temperature held forever leaves (1 m colder than the water
+freezes at, none otherwise), with no ticks. What stood or lay in the water stands or lies on
+the ice: positions are cells and whether a cell is water is its terrain, so nothing is moved
+(creatures, items, corpses alike). A loaded square keeps its ice, changed or not, in the save,
+so saving changes nothing. Stepping onto ice goes through `World::tread` (player and creatures
 alike, and one who makes way for the player onto their old cell, `talk.rs::swap_places`; weight
 from `Actor::weight`, `ice::gives_way`: no draw up to what it holds, a keyed draw up to twice
 that), then `tread_price` (the `climb` action from water onto ice) and `after_tread` (the plunge:
@@ -77,7 +97,9 @@ with `heat`; `Shock::Blast(um)` shatters thinner ice: a spell type with `shatter
 `spell_type.rs::SHATTERS_UM` a point; dev
 `thaw:x,y,r`) are the hooks traps (`world/fixtures/trap.rs`, `docs/dev/traps.md`) and spell types (`docs/dev/spells.md`, a single cell at radius 0) call. Saved and hashed. **Water bodies**: `World::water_body(cell)` (`world/magic/spell_arc.rs`) is the open water (`LevelState::is_open_water`) connected to a cell over 8 neighbours, filled when electricity harms a creature standing in it (`docs/dev/spells.md`): ice looks like ice, so it is not water and it parts a pond; nothing is stored. Tests: `ice.rs`, `temperature.rs`,
 `world/levels/ice_tests.rs` (growth/melt over rests, weight, falling in, climbing out, sinking objects,
-creatures, bursts, saves, replays, a year's catch-up). Tune the look with captures of the Frost
+creatures, bursts, saves, replays, a year's catch-up), `world/levels/ice_load_tests.rs` (a
+square's ice stored and loaded: a melt gone, the same ice whatever the history, what was in the
+water on the ice, a replay and a save across it). Tune the look with captures of the Frost
 Grotto (hub stairs nook, the `>` below the first) and the courtyard in winter (`skip:` into
 Deepwinter) with `--content-dir assets`. Terrain `variants` (presentation-only:
 `TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks.

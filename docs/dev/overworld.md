@@ -432,8 +432,8 @@ rescanned). The rest of "which place is this" reads it too (#3071, S3):
   (`LevelState::advance_ice`, out of line for a chunked level, `ice.rs::update_chunk_ice`): only
   a chunk with a tick due is asked its weather, its ice read from that chunk's columns of the ice
   map and its water from the chunk's own row-major cells (`LevelGrid::chunk`), and a cell whose
-  ice keeps its look is not written again (#3203); a stored chunk, whose cells and ice are out of
-  the level, has its record's clock moved alone, no weather asked, and as every chunk's clock
+  ice keeps its look is not written again (#3203); a stored chunk, whose cells are out of the
+  level and which keeps no ice, has its record's clock moved alone, no weather asked, and as every chunk's clock
   is brought to the same tick, and a chunk made or loaded since starts at its own, the records
   are read again only when the clock reaches the next tick (`World::update_ice`: on 2,000 stored
   chunks the weather asked at each tick and the records read each turn took the `walk-long`
@@ -614,8 +614,8 @@ stands (`World::as_now`), its actors numbered from the next id, then stamped at 
 origin (`LevelState::stamp`, `world/turn/stamp.rs`: every layer of the square made apart moved
 in one destructure that names every field, so a new layer fails to compile until it is moved;
 its creatures made onto the world moved the same way, `travel::make_creatures`) under its own
-record (its static lights and its spawner's walkable cells counted, its ice pre-rolled as a
-level's is). Water, rock, location squares, and the hand-made levels stay unmade until the
+record (its static lights and its spawner's walkable cells counted, its water given the ice the
+weather gives it then, `world/levels/ice_curve.rs`, `docs/dev/temperature.md`). Water, rock, location squares, and the hand-made levels stay unmade until the
 design's O14 and O16 (unloaded: solid to every query, §6.2), and are never queued. Stepping
 back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
 
@@ -627,7 +627,9 @@ reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave t
 memory grids, and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
 record (`ChunkRecord::stored`, saved and hashed) in a level of the chunk's size whose grids hold
-nothing, one destructure naming every field. Its terrain is kept as the cells that differ from
+nothing, one destructure naming every field. Its ice is not kept: it is dropped as it is
+stored, its cells showing their water again, and the weather's is given as it is loaded back
+(`World::let_ice_go`, `World::ice_as_weather_left_it`; `docs/dev/temperature.md`, #3269). Its terrain is kept as the cells that differ from
 its **base**, the terrain its square's generator makes (a pure function of the seed and the
 place; a chunk that holds no square of the surface keeps all of it), and its memory as the cells
 remembered and what each remembers (the compact form and its size are O13a's). Loading it back
