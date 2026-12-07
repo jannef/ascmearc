@@ -6,12 +6,16 @@
 //! level's dense grid is empty, so every read misses it and goes to the chunks, out of line. Both
 //! in one type, an enum or a test before each read, made generation 5 to 15 % slower and an
 //! overworld turn up to 15 %.
+//!
+//! A chunked grid keeps a slot for every chunk on it, row-major, empty while the chunk is not
+//! loaded: a cell's chunk is found by its index, never searched for. Sight and light read every
+//! cell in view this way, and a search of a map of the loaded chunks per cell was a third of a
+//! walking turn on the surface (#3256).
 
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 /// A level's `width × height` grid of `T`: dense, or cut into [`CHUNK`] × [`CHUNK`] chunks of
 /// which only the loaded ones are stored, each row-major. A cell of a chunk not loaded reads as
@@ -25,10 +29,34 @@ pub struct LevelGrid<T> {
     height: i32,
     /// Every cell of a dense grid; empty (0 × 0) on a chunked one.
     dense: Grid<T>,
-    /// A chunked grid's loaded chunks, in world-coordinate order (§6.4); `None` on a dense one.
-    /// Boxed, so that a dense level's grid is one word larger than its `Grid`, not three.
-    #[allow(clippy::box_collection)]
-    chunks: Option<Box<BTreeMap<Chunk, Vec<T>>>>,
+    /// A chunked grid's chunks; `None` on a dense one. Boxed, so that a dense level's grid is one
+    /// word larger than its `Grid`, not more.
+    chunks: Option<Box<Chunks<T>>>,
+}
+
+/// A chunked grid's chunks: a slot per chunk on the grid, row-major, a loaded chunk's holding its
+/// cells and any other empty, and the loaded ones listed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Chunks<T> {
+    /// The grid's width in chunks.
+    wide: i32,
+    slots: Vec<Vec<T>>,
+    /// The loaded chunks, in world-coordinate order (§6.4): read every turn, a few of the
+    /// thousands of slots.
+    loaded: Vec<Chunk>,
+}
+
+impl<T> Chunks<T> {
+    /// The slot of chunk `c`, which must be on the grid.
+    #[inline]
+    fn slot(&self, c: Chunk) -> usize {
+        (c.y * self.wide + c.x) as usize
+    }
+
+    /// The loaded chunks with their cells, in world-coordinate order.
+    fn iter(&self) -> impl Iterator<Item = (Chunk, &Vec<T>)> {
+        (self.loaded.iter()).map(|&c| (c, &self.slots[self.slot(c)]))
+    }
 }
 
 /// A level's grid as written, before its size is checked: a dense one as a [`Grid`] is (its
@@ -47,7 +75,7 @@ impl<T: Serialize> Serialize for LevelGrid<T> {
         struct Chunked<'a, T> {
             width: i32,
             height: i32,
-            chunks: Vec<(&'a Chunk, &'a Vec<T>)>,
+            chunks: Vec<(Chunk, &'a Vec<T>)>,
         }
         match &self.chunks {
             None => self.dense.serialize(s),
@@ -127,11 +155,17 @@ impl<T: Clone> LevelGrid<T> {
     /// chunks loaded.
     pub fn like<U: Clone>(&self, fill: U) -> LevelGrid<U> {
         let chunks = (self.chunks.as_ref()).map(|chunks| {
-            Box::new(
-                (chunks.keys())
-                    .map(|&c| (c, vec![fill.clone(); CHUNK_CELLS]))
-                    .collect(),
-            )
+            let slots = (chunks.slots.iter())
+                .map(|cells| match cells.is_empty() {
+                    true => Vec::new(),
+                    false => vec![fill.clone(); CHUNK_CELLS],
+                })
+                .collect();
+            Box::new(Chunks {
+                wide: chunks.wide,
+                slots,
+                loaded: chunks.loaded.clone(),
+            })
         });
         LevelGrid {
             width: self.width,
@@ -146,7 +180,7 @@ impl<T: Clone> LevelGrid<T> {
         for chunk in self
             .chunks
             .iter_mut()
-            .flat_map(|chunks| chunks.values_mut())
+            .flat_map(|chunks| chunks.slots.iter_mut())
         {
             chunk.fill(value.clone());
         }
@@ -165,7 +199,13 @@ impl<T> LevelGrid<T> {
             width,
             height,
             dense: Grid::from_vec(0, 0, Vec::new()),
-            chunks: Some(Box::default()),
+            chunks: Some(Box::new(Chunks {
+                wide: width / CHUNK,
+                slots: (0..(width / CHUNK) * (height / CHUNK))
+                    .map(|_| Vec::new())
+                    .collect(),
+                loaded: Vec::new(),
+            })),
         }
     }
 
@@ -201,34 +241,47 @@ impl<T> LevelGrid<T> {
         assert!(self.has_chunk(c), "chunk {c:?} is off the grid");
         assert_eq!(cells.len(), CHUNK_CELLS, "a chunk's worth of cells");
         let chunks = self.chunks.as_mut().expect("a dense grid has no chunks");
-        chunks.insert(c, cells);
+        let slot = chunks.slot(c);
+        chunks.slots[slot] = cells;
+        if let Err(at) = chunks.loaded.binary_search(&c) {
+            chunks.loaded.insert(at, c);
+        }
     }
 
     /// Unloads chunk `c`, giving back its cells if it was loaded.
     pub fn unload(&mut self, c: Chunk) -> Option<Vec<T>> {
-        self.chunks.as_mut()?.remove(&c)
+        if !self.has_chunk(c) {
+            return None;
+        }
+        let chunks = self.chunks.as_mut()?;
+        let slot = chunks.slot(c);
+        let cells = std::mem::take(&mut chunks.slots[slot]);
+        chunks.loaded.retain(|&l| l != c);
+        (!cells.is_empty()).then_some(cells)
     }
 
     /// Whether chunk `c` is loaded; a dense grid is not cut into chunks.
     pub fn is_loaded(&self, c: Chunk) -> bool {
-        self.chunks.as_ref().is_some_and(|m| m.contains_key(&c))
+        self.chunk(c).is_some()
     }
 
     /// The loaded chunks of a chunked grid, in world-coordinate order; none on a dense one.
     pub fn loaded(&self) -> impl Iterator<Item = Chunk> + '_ {
-        self.chunks.iter().flat_map(|chunks| chunks.keys().copied())
+        self.chunks.iter().flat_map(|chunks| chunks.iter().map(|(c, _)| c))
     }
 
     /// Chunk `c`'s cells, row-major, if it is loaded; `None` on a dense grid.
     pub fn chunk(&self, c: Chunk) -> Option<&[T]> {
-        self.chunks.as_ref()?.get(&c).map(Vec::as_slice)
+        let chunks = self.chunks.as_ref().filter(|_| self.has_chunk(c))?;
+        let cells = &chunks.slots[chunks.slot(c)];
+        (!cells.is_empty()).then_some(cells.as_slice())
     }
 
     /// Whether `other` has this grid's shape: as large, and, chunked, the same chunks loaded.
     pub fn same_shape<U>(&self, other: &LevelGrid<U>) -> bool {
         let chunks = match (&self.chunks, &other.chunks) {
             (None, None) => true,
-            (Some(a), Some(b)) => a.keys().eq(b.keys()),
+            (Some(a), Some(b)) => a.loaded == b.loaded,
             _ => false,
         };
         chunks && (self.width, self.height) == (other.width, other.height)
@@ -258,14 +311,17 @@ impl<T> LevelGrid<T> {
     #[inline(never)]
     fn chunk_cell(&self, p: Pos) -> Option<&T> {
         let (c, i) = Chunk::split(self.in_bounds(p).then_some(p)?);
-        self.chunks.as_ref()?.get(&c).map(|cells| &cells[i])
+        let chunks = self.chunks.as_ref()?;
+        chunks.slots[chunks.slot(c)].get(i)
     }
 
     #[cold]
     #[inline(never)]
     fn chunk_cell_mut(&mut self, p: Pos) -> Option<&mut T> {
         let (c, i) = Chunk::split(self.in_bounds(p).then_some(p)?);
-        self.chunks.as_mut()?.get_mut(&c).map(|cells| &mut cells[i])
+        let chunks = self.chunks.as_mut()?;
+        let slot = chunks.slot(c);
+        chunks.slots[slot].get_mut(i)
     }
 
     /// Sets the cell at `p`; returns `false` (and does nothing) if `p` is off the grid or its
@@ -359,6 +415,23 @@ mod tests {
         assert_eq!(first[CHUNK as usize].0, Pos::new(120, 1));
         assert_eq!(second[0], (Pos::new(0, 120), 2));
         assert_eq!(second[CHUNK_CELLS - 1], (Pos::new(119, 239), 2));
+    }
+
+    #[test]
+    fn a_chunk_unloaded_reads_as_off_the_grid_and_loads_again() {
+        let mut g = two_chunks();
+        assert_eq!(g.unload(Chunk::new(1, 0)), Some(vec![1; CHUNK_CELLS]));
+        assert_eq!(g.unload(Chunk::new(1, 0)), None);
+        assert_eq!(g.unload(Chunk::new(9, 0)), None);
+        assert_eq!(g.get(Pos::new(130, 7)), None);
+        assert!(!g.is_loaded(Chunk::new(1, 0)) && !g.is_loaded(Chunk::new(-1, 0)));
+        assert_eq!(g.loaded().collect::<Vec<_>>(), [Chunk::new(0, 1)]);
+        g.load(Chunk::new(2, 0), vec![3; CHUNK_CELLS]);
+        assert_eq!(g.get(Pos::new(359, 119)), Some(&3));
+        assert_eq!(
+            g.loaded().collect::<Vec<_>>(),
+            [Chunk::new(2, 0), Chunk::new(0, 1)]
+        );
     }
 
     #[test]
