@@ -85,7 +85,7 @@ impl Build {
 pub enum OverTime {
     /// Toward its maximum (stamina).
     Regenerates { every: u32 },
-    /// Toward 0 (a berserker's rage).
+    /// Toward 0 (a rage).
     Decays { every: u32 },
 }
 
