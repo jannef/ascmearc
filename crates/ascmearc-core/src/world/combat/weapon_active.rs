@@ -491,8 +491,11 @@ impl World {
                 break;
             }
             // Gone, or left behind by a trample step (`trample.rs`).
-            let here = self.player_pos();
-            if !(self.state.actors.get(&target)).is_some_and(|a| a.pos.chebyshev(here) == 1) {
+            let me = self.state.player();
+            let (here, level) = (me.pos, me.level.clone());
+            if !(self.state.actors.get(&target))
+                .is_some_and(|a| a.level == level && a.pos.chebyshev(here) == 1)
+            {
                 continue;
             }
             let me = self.state.player();

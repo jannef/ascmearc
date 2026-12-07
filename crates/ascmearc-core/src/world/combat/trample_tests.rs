@@ -382,3 +382,33 @@ fn the_chain_is_the_same_on_replay() {
     };
     assert_eq!(chain(), chain());
 }
+
+#[test]
+fn a_teleport_mid_chain_ends_it() {
+    // A hidden teleport trap under the foe: trampled onto it, the player is carried off, and the
+    // cleave strikes no one beside where they land (it turns from the fallen, not from afar).
+    let map = "################\n#@f.........f..#\n################\n";
+    let base = raging(map, &["cleave"]);
+    let (first, far) = (at(&base, 2, 1), at(&base, 12, 1));
+    let content = base.content().clone();
+    let kind = content.trap_id("teleport").expect("a teleport trap");
+    let trap = crate::content::Trap::new(kind, content.trap(kind), false, None);
+    let mut found = false;
+    for seed in 0..2_000u64 {
+        let mut w = base.clone();
+        w.state.current_mut().traps.insert(Pos::new(2, 1), trap);
+        w.state_mut().seed = seed;
+        w.apply(&Action::Move(Dir::E));
+        let here = w.player_pos();
+        if alive(&w, first) || here.chebyshev(Pos::new(12, 1)) != 1 {
+            continue;
+        }
+        found = true;
+        assert!(
+            alive(&w, far),
+            "no cleave at a foe beside where the trap set them down"
+        );
+        break;
+    }
+    assert!(found, "a seed lands the player beside the far foe");
+}

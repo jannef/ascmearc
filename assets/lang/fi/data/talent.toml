@@ -406,7 +406,7 @@ description = { text = "Kuuraa keuhkoissasi: voit puhaltaa purevan kylmän puusk
 description = { text = "Et tuhlaa voimastasi mitään: kyvyt maksavat sinulle viidenneksen vähemmän manaa.", of = "6aeb65" }
 
 [fury_hearted]
-description = { text = "Sinussa asuu nyt raivo, joka ei tunne sukuaan: voit raivostua, ja jo raivoava raivoaa syvemmin; raivotessasi et säästä ketään, et ystävää etkä vihollista, ja kun joku kaatuu edessäsi, raivo voi kantaa sinut aukkoon; pienempikin isku voi päästää sen valloilleen, etkä juuri pysty hillitsemään sitä.", of = "a5a101" }
+description = { text = "Sinussa asuu nyt raivo, joka ei tunne sukuaan: voit raivostua, ja jo raivoava raivoaa syvemmin; raivotessasi et säästä ketään, et ystävää etkä vihollista, ja kun joku kaatuu edessäsi, raivo voi kantaa sinut eteenpäin syntyneeseen aukkoon; pienempikin isku voi päästää sen valloilleen, etkä juuri pysty hillitsemään sitä.", of = "a5a101" }
 
 [gale]
 description = { text = "Tuulenpuuska linjaa pitkin (maksaa manaa): jokainen linjalla oleva sinkoutuu taaksepäin, ja tulet sillä sammuvat.", of = "e6cdd3" }
