@@ -51,6 +51,11 @@
 "level.ceaptun" = { word = "Cēaptūn", proper = true }
 "level.ceaptun.legend.f" = "alttari|porras/41*K"
 "level.ceaptun.legend.N" = "palkkio|taulu/1"
+"level.ceaptun_cellar_01" = "Voudin kellari/6 1"
+"level.ceaptun_cellar_02" = "Voudin kellari/6 2"
+"level.ceaptun_cellar_03" = "Voudin kellari/6 3"
+"level.ceaptun_cellar_04" = "Voudin kellari/6 4"
+"level.ceaptun_cellar_05" = "Voudin kellari/6 5"
 "level.drakes_lair" = "Lohikäärmeen pesä/10"
 "level.drytorr" = { word = "Drȳtorr", proper = true }
 "level.drytorr.legend.Q" = "messinki|laatta/9*C"

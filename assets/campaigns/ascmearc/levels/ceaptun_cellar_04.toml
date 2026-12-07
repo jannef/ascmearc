@@ -1,0 +1,61 @@
+# The reeve's cellar 4, "the brewers' vaults" (#3225): below the old well, three long barrel
+# vaults the town's brewers once rented, joined by a hall on their west. Its stairs up (<) lead
+# back to the reeve's cellar 3. No danger, nobody here.
+#
+# Each vault keeps its barrels along both walls and ten pedestals (P) down its middle. The middle
+# vault runs on east to the way down to the last cellar (v), shut until the winners outnumber
+# every pedestal down to here.
+#
+# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+name = "The reeve's cellar 4"
+arrival = "The brewers' vaults: barrels in long rows, and pedestals down the middle of each vault."
+temperature = 8
+ambient = [6, 6, 8, 0]
+item_level = 1
+map = '''
+############################################
+############################################
+###.....####################################
+###.<....○○○○○○○○○○○○○○○○○○○○○○○ı###########
+###..............................###########
+###........P.P.P.P.PtP.P.P.P.P...ŧ##########
+###..............................###########
+###......○○○○○○○○○○○○○○○○○○○○○○○ı###########
+##ŧ.....####################################
+###.....####################################
+###......○○○○○○○○○○○○○○○○○○○○○○○ı###########
+###..............................#####○#####
+###........P.P.P.P.PtP.P.P.P.P.........v####
+###..............................#####○#####
+###......○○○○○○○○○○○○○○○○○○○○○○○ı###########
+###.....####################################
+##ŧ.....####################################
+###......○○○○○○○○○○○○○○○○○○○○○○○ı###########
+###..............................###########
+###........P.P.P.P.PtP.P.P.P.P...ŧ##########
+###..............................###########
+###......○○○○○○○○○○○○○○○○○○○○○○○ı###########
+###ı....####################################
+############################################
+############################################
+############################################
+'''
+
+# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# takes line n modulo the list's length.
+[burial]
+chain = "ceaptun"
+depth = 4
+departed_epitaphs = [
+    "{name}, who {ending} Kept cool, as good ale is.",
+    "{name}: the town drinks to them still.",
+]
+
+[legend]
+"○" = "barrel"
+"ı" = "candles"
+"t" = "sconce"
+"ŧ" = "wall_sconce"
+"P" = { terrain = "empty_pedestal", ground = "floor" }
+"<" = { terrain = "stairs_up", to = "ceaptun_cellar_03" }
+"v" = { terrain = "floor", burial_stairs = "stairs_down" }

@@ -56,7 +56,7 @@ hold (one kind a level): on a victors' level, n counts the winners from the olde
 |---|---|---|
 | A **place** for one of the dead | any cell of a terrain with `burial`: `grave_plot` (yard: a kerb of stones, becomes a `gravestone`), `empty_niche` (in a wall, opaque, becomes `sealed_niche`), `open_sarcophagus` (free-standing, becomes `sarcophagus`) | at least one place or plinth per level; filled in **row order** (top row first, left to right) |
 | A **plinth** for one of the departed | any cell of a terrain with `burial` and `holds = "departed"`: `empty_plinth` (free-standing, becomes `departed_statue`, drawn as a statue) | filled in row order; needs `departed_epitaphs`; never opens the way down |
-| A **pedestal** for one of the winners | any cell of a terrain with `burial` and `holds = "victors"`: `empty_pedestal` (free-standing, becomes `victor_statue`, bronze) | the newest winner first, in row order; needs `departed_epitaphs`; a level of victors has no places for the fallen |
+| A **pedestal** for one of the winners | any cell of a terrain with `burial` and `holds = "victors"`: `empty_pedestal` (free-standing, becomes `victor_statue`, bronze) | by score, the highest first, in row order; needs `departed_epitaphs`; a level of victors has no places for the fallen |
 | The **first winner's pedestal** | `{ terrain = "empty_pedestal", first = true }` | one, only on a victors' pedestal of a chain's depth-0 level: the first winner ever stands there for good (`Burial::first_plinth`, not among `Burial::victor_plinths`) |
 | A **fixed grave** (the town's own dead) | `{ terrain = "gravestone", epitaph = "Here lies ..." }` (or `sarcophagus`, `sealed_niche`: any `grave` terrain), one legend character each | its words exactly as written; no place for the run's dead. A `grave` terrain cell without `epitaph` is refused |
 | The **way down** | `{ terrain = "floor", burial_stairs = "stairs_down" }` | one per level; its cell's own terrain (walkable, seen past, plain ground: no stairs, door, chest, or light; as roofed and as high as the stairs, so indoors `cellar_stairs`) until every place is filled (on a victors' level: until the winners outnumber the pedestals down to it), then those stairs to the next level of the chain. Required on every level but the chain's deepest |
@@ -105,8 +105,12 @@ vault, 26), `_05` (the sexton's store, 26), `_06` (flooded, 25),
 barrow, 36), `_18` (the bone cave, 27), `_19` (the river cave, 24), `_20` (the first grave, 24,
 the deepest); the levels are named "Līctūn crypt N" (N the file's number),
 and each file's header says what it is.
-Cēaptūn's chain: `ceaptun` alone, its square's 21 pedestals (20 and the head one, `first`, at
-(45, 11)) and no way down; the reeve's cellars below it are #3225's.
+Cēaptūn's chain (#3224, #3225): `ceaptun`, its square's 21 pedestals (20 and the head one,
+`first`, at (45, 11)) and its way down at (63, 27) in the reeve's house (`cellar_stairs`, roofed),
+then the reeve's cellars, 30 pedestals each: `ceaptun_cellar_01` (the reeve's stores),
+`_02` (the tithe barn's undercroft), `_03` (the old well), `_04` (the brewers' vaults), `_05`
+(the oldest cellar, cut in the rock; the deepest, no way down), named "The reeve's cellar N". The
+cellars keep the crypts' conventions; the five files are the cap (171 statues).
 
 ## Burial
 
@@ -158,8 +162,12 @@ the roofed way down).
 the first winner there with 1, 22, and 200 winners, the highest score on the first other
 pedestal, no score below every score and ties the oldest first, the lowest score unshown on a
 full square, the words kept as the statues move, only winners, the hash and a replay under any graveyard, a save,
-and the victors' way down (on a test cellar) shut at 21 winners, open at 22, and never opened by
-the dead. `world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
+the victors' way down shut at 21 winners, open at 22, and never opened by the dead; the five
+cellars (30 pedestals each, quiet, stairs up, the fifth without a way down), each cellar's way
+down opening one winner past its last pedestal, the 22nd winner in the first cellar down the
+trapdoor, the cellars by score after the square, the cellars' lines kept as statues move down,
+past the fifth cellar the lowest scores unshown and never the first, and the cellars' statues out
+of the hash. `world/campaigns/lictun_tests.rs`: the way in and out (the player put on the yard's cell by
 `goto:`), the sexton, the chain and the crypts' shape (quiet, 10 to 40 places, statue places,
 stairs up), the ten fixed graves and forty plots, the dead laid oldest first without the
 petrified, the way down opening when full (not one short), each crypt filled in turn (reached by

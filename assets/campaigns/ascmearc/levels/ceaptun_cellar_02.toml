@@ -1,0 +1,55 @@
+# The reeve's cellar 2, "the tithe barn's undercroft" (#3225): below the reeve's stores, the
+# vaulted undercroft of the tithe barn that stood here before the reeve's house, two rows of columns
+# down its nave. Its stairs up (<) lead back to the reeve's cellar 1. No danger, nobody here.
+#
+# A stair hall on the west opens into the undercroft; its pedestals (P) stand in two rows of
+# fifteen along the north and south walls, the nave between the columns (C) kept clear. East, the
+# way down to the next cellar (v), shut until the winners outnumber every pedestal down to here.
+#
+# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+name = "The reeve's cellar 2"
+arrival = "The tithe barn's undercroft: columns down a long nave, and pedestals along its walls."
+temperature = 8
+ambient = [6, 6, 8, 0]
+item_level = 1
+map = '''
+####################################################
+####################################################
+####################ŧ#############ŧ#################
+#########ı...................................ı######
+#########....P.P.P.P.P.P.P.P.P.P.P.P.P.P.P....######
+#########.....................................######
+#########.....................................######
+##....###...C.....C.....C..t..C.....C.....C...######
+##....###.....................................######
+##.<............................................ı###
+##..............................................v###
+##....###.....................................######
+##ı...###...C.....C.....C..t..C.....C.....C...######
+#########.....................................######
+#########.....................................######
+#########....P.P.P.P.P.P.P.P.P.P.P.P.P.P.P....######
+#########ı...................................ı######
+####################ŧ#############ŧ#################
+####################################################
+####################################################
+'''
+
+# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# takes line n modulo the list's length.
+[burial]
+chain = "ceaptun"
+depth = 2
+departed_epitaphs = [
+    "{name}, who {ending} Set here where the tithes were counted.",
+    "Here stands {name}, worth more than any tithe.",
+]
+
+[legend]
+"C" = "column"
+"ı" = "candles"
+"t" = "sconce"
+"ŧ" = "wall_sconce"
+"P" = { terrain = "empty_pedestal", ground = "floor" }
+"<" = { terrain = "stairs_up", to = "ceaptun_cellar_01" }
+"v" = { terrain = "floor", burial_stairs = "stairs_down" }
