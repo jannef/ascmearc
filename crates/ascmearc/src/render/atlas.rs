@@ -53,7 +53,7 @@ impl Font {
     /// the atlas's characters ([`glyph_set`] with the content's glyphs), again when they change.
     pub fn of(chars: &[char]) -> Result<Self, String> {
         let bytes = font_file::mapping_only(source(chars)?, chars)?;
-        fontdue::Font::from_bytes(bytes.as_slice(), fontdue::FontSettings::default())
+        fontdue::Font::from_bytes(bytes.as_slice(), settings())
             .map(|font| Self(font.into(), chars.into()))
             .map_err(|e| format!("cannot load the bundled font: {e}"))
     }
@@ -69,6 +69,16 @@ impl Font {
         fontdue::Font::from_bytes(FONT_BYTES, fontdue::FontSettings::default())
             .map(|font| Self(font.into(), Arc::from([])))
             .map_err(|e| format!("cannot load the bundled font: {e}"))
+    }
+}
+
+/// How fontdue loads the client's font: without the glyphs of the substitution table (GSUB),
+/// which it loads by default whatever the character map names, about 4.7 MB a font for
+/// JuliaMono (#3330). The game draws by character, never by glyph index, so it never reads them.
+fn settings() -> fontdue::FontSettings {
+    fontdue::FontSettings {
+        load_substitutions: false,
+        ..fontdue::FontSettings::default()
     }
 }
 
@@ -669,6 +679,27 @@ mod tests {
             "{other:?} was expanded"
         );
         assert_ne!(font.0.lookup_glyph_index('@'), 0);
+    }
+
+    /// The font made for a set of characters loads the glyphs its character map names and no
+    /// other: none of the substitution table's (GSUB) alternates either, which fontdue loads by
+    /// default and the game, drawing by character only, never reads (#3330). A glyph fontdue
+    /// did not load has no advance; every glyph of the file has one.
+    #[test]
+    fn the_font_loads_no_glyph_beyond_its_characters() {
+        let font = Font::of(&glyph_set([])).unwrap();
+        let mapped: std::collections::BTreeSet<u16> =
+            font.0.chars().values().map(|g| g.get()).collect();
+        let loaded: Vec<u16> = (1..font.0.glyph_count())
+            .filter(|&g| !mapped.contains(&g))
+            .filter(|&g| font.0.metrics_indexed(g, 16.0).advance_width != 0.0)
+            .collect();
+        assert!(
+            loaded.is_empty(),
+            "{} glyphs loaded beyond the {} mapped ones",
+            loaded.len(),
+            mapped.len()
+        );
     }
 
     /// A content set (a mod's) whose creature is drawn with a character outside the font
