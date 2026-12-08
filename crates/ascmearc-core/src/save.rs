@@ -364,6 +364,35 @@ mod tests {
         assert_eq!(restored.state_hash(), by_value.state_hash());
     }
 
+    /// A loaded actor's inventory holds room for its stacks and no more (#3292): the decode
+    /// reads a list with no length ahead of it, so a list kept as it grew keeps the room it grew
+    /// to (four stacks for one).
+    #[test]
+    fn a_loaded_inventory_has_room_for_its_stacks_only() {
+        let restored = decode(&encode(&world()), content()).expect("decode");
+        let carrying: Vec<_> = (restored.ground_truth().1)
+            .filter(|a| !a.inventory.is_empty())
+            .collect();
+        assert!(!carrying.is_empty(), "an actor carries something");
+        for actor in carrying {
+            let inventory = &actor.inventory;
+            assert_eq!(inventory.capacity(), inventory.len(), "actor {}", actor.id);
+        }
+    }
+
+    /// A loaded pile holds room for its stacks and no more (#3292), as an inventory does.
+    #[test]
+    fn a_loaded_pile_has_room_for_its_stacks_only() {
+        let restored = decode(&encode(&world()), content()).expect("decode");
+        let piles: Vec<_> = (restored.state().levels.values())
+            .flat_map(|l| l.objects.values().chain(l.object_memory.values()))
+            .collect();
+        assert!(!piles.is_empty(), "a pile lies somewhere");
+        for pile in piles {
+            assert_eq!(pile.capacity(), pile.len());
+        }
+    }
+
     /// A save's bytes are its envelope's JSON text gzipped whole at the default level, however
     /// the writer hands the text to the compressor (#3268).
     #[test]

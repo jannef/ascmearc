@@ -114,6 +114,26 @@ matters (a replay whose hashes still match is still good, and the tests' replays
 releases). A version other than this build's is said as a warning beside the result, never a
 failure (`Replay::version_note`).
 
+**Memory after a load** (#3292): the decode should leave the heap as a world built in place would,
+without holes between live blocks or lists with room to spare. A save's JSON gives no list's
+length ahead of it, so serde reads a list into a `Vec` that grows by doubling. Two things follow:
+- **A temporary freed after the read leaves holes.** The actors were read into a
+  `BTreeMap<ActorId, Actor>` and then moved into the actor store (#3262); the map's nodes (about
+  13 MB on a run of 16,000 actors) were freed between blocks still in use. `Actors`'
+  `Deserialize` reads each actor straight into the store instead (`ById`,
+  `world/turn/actors.rs`).
+- **A list kept as read keeps its room.** An inventory of one stack had room for four. A stored
+  square's lists (`world/turn/stored.rs`: its terrain, the runs it was seen in, what changed)
+  and the actors' inventories are read with `exact::vec` (`ascmearc-core/src/exact.rs`), and the
+  piles are shrunk as they are read (`piles` in `world/turn/level.rs`).
+
+On a 3,872-square save that took the heap's free-but-held memory after a load from 41 MB to 8 MB
+on the Mac (vmmap's `FRAG`) and from 33 MB to 0.5 MB on Linux (glibc's free bytes in the arena,
+`mallinfo2`); the numbers and how they were taken are in #3292's PR. Reading the maps by
+position and the chunk records straight from their pairs, instead of collecting a `Vec` first,
+did not reduce it and took 3.4 MB more heap on the Mac (built by insertion, a B-tree's nodes are
+half full; collecting fills them), so those are still collected.
+
 **One save per character** (#218; `save.rs`, `save/characters.rs`): every character has a save id,
 a slug of its name and the lowest free number (`characters::fresh_id`: `brakka-1`, then
 `brakka-2`; an id is taken while any file of it is left: its save, a kept `.sav.bad`, its summary,

@@ -22,9 +22,11 @@ use crate::ident::Ident;
 use crate::light::Area;
 use crate::world::{Actor, ActorId, ActorKey, Ally, LevelState};
 use kept::{Kept, KeptFocus};
+use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::ops::Index;
 use store::Store;
 
@@ -86,12 +88,33 @@ impl Serialize for Actors {
 
 impl<'de> Deserialize<'de> for Actors {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let map = BTreeMap::<ActorId, Actor>::deserialize(d)?;
-        if let Some((id, actor)) = map.iter().find(|(id, a)| a.id != **id) {
-            let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
-            return Err(serde::de::Error::custom(msg));
+        d.deserialize_map(ById).map(Self::from_store)
+    }
+}
+
+/// Reads the actors by id straight into a [`Store`], one by one. A map of them built first and
+/// freed once moved into the store left a large run's heap with tens of MB of holes between
+/// what was read after it (#3292, `docs/dev/saves.md` "Memory after a load"). The actors are
+/// written in id order, so the store holds them in the order the map gave.
+struct ById;
+
+impl<'de> Visitor<'de> for ById {
+    type Value = Store;
+
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a map of actors by id")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Store, A::Error> {
+        let mut store = Store::default();
+        while let Some((id, actor)) = map.next_entry::<ActorId, Actor>()? {
+            if actor.id != id {
+                let msg = format!("actor {} is saved under id {id}", actor.id); // lang: error
+                return Err(serde::de::Error::custom(msg));
+            }
+            store.insert(id, actor);
         }
-        Ok(Self::from_map(map))
+        Ok(store)
     }
 }
 
@@ -116,11 +139,7 @@ impl std::fmt::Display for KeyOf {
 pub type Iter<'a> = std::iter::Map<store::Iter<'a>, fn(&'a Actor) -> (&'a ActorId, &'a Actor)>;
 
 impl Actors {
-    fn from_map(map: BTreeMap<ActorId, Actor>) -> Self {
-        let mut store = Store::default();
-        for (id, actor) in map {
-            store.insert(id, actor);
-        }
+    fn from_store(store: Store) -> Self {
         Self {
             by_level: index(&store),
             allied: allied(&store),
@@ -684,6 +703,20 @@ mod tests {
         let loaded: Actors = serde_json::from_str(&json).expect("loads");
         assert_eq!(loaded, actors);
         agrees(&loaded);
+    }
+
+    /// An actor saved under an id not its own is refused (#3292: read straight into the store,
+    /// each is checked as it is read).
+    #[test]
+    fn refuses_an_actor_under_another_id() {
+        let mut actor = model().clone();
+        actor.id = ActorId(7);
+        let json = serde_json::to_string(&BTreeMap::from([(ActorId(3), actor)])).expect("json");
+        let err = serde_json::from_str::<Actors>(&json).expect_err("refused");
+        assert!(
+            err.to_string().contains("actor #7 is saved under id #3"),
+            "{err}"
+        );
     }
 
     /// One actor of the showcase, to be given any id.
