@@ -86,7 +86,12 @@ pub struct Generator<'font> {
 impl Generator<'static> {
     /// The icon `spec` (an `icon.toml`'s text) describes, in `font` (JuliaMono's bytes).
     pub fn new(spec: &str, font: &[u8]) -> Result<Self, String> {
-        let font = fontdue::Font::from_bytes(font, fontdue::FontSettings::default())
+        // Without the substitution table's glyphs (GSUB): the icon draws by character (#3330).
+        let settings = fontdue::FontSettings {
+            load_substitutions: false,
+            ..fontdue::FontSettings::default()
+        };
+        let font = fontdue::Font::from_bytes(font, settings)
             .map_err(|e| format!("the icon's font: {e}"))?;
         Ok(Self {
             spec: Spec::parse(spec)?,
