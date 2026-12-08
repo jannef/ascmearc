@@ -133,7 +133,8 @@ pub(super) fn place_given(state: &mut WorldState, content: &Content, given: &[Ta
     let helpers = content.towns().iter().flat_map(|t| &t.servants);
     for servant in helpers {
         let new = (book.id(&servant.talent)).is_some_and(|t| given.contains(&t));
-        if new && state.levels.contains_key(&servant.level) {
+        let made = crate::world::levels::surface::level_at(state, content, &servant.level);
+        if new && made.is_some() {
             place(state, content, servant);
         }
     }
@@ -157,12 +158,17 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
     let Some(creature) = content.creature_id(servant.creature.of(gender)) else {
         return;
     };
+    // Its town's level, made: itself, or stamped in its chunk of the surface.
+    let Some((on, by)) = crate::world::levels::surface::level_at(state, content, &servant.level)
+    else {
+        return;
+    };
     let spawn = CreatureSpawn {
         creature,
         faction: None,
         alignment: None,
         npc: Some(npc),
-        pos: Pos::new(servant.at[0], servant.at[1]),
+        pos: Pos::new(by.x + servant.at[0], by.y + servant.at[1]),
         route: Vec::new(),
         carry: Vec::new(),
         equipment: Equipment::default(),
@@ -170,7 +176,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         asleep: false,
         status: Vec::new(),
     };
-    crate::world::levels::travel::make_creature(state, content, &servant.level, &spawn);
+    crate::world::levels::travel::make_creature(state, content, &on, &spawn);
 }
 
 impl World {

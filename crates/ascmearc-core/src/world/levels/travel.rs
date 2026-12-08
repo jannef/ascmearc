@@ -451,12 +451,11 @@ impl World {
             self.commit(unmade);
         }
         let target = &self.state.levels[to];
+        // A world's stairs are on the records of the chunks stamped with them (`stamp.rs`).
+        let records = std::iter::once(&target.record).chain(target.chunks.values());
         let arrival = at
             .or_else(|| {
-                target
-                    .record
-                    .stairs
-                    .iter()
+                (records.flat_map(|r| r.stairs.iter()))
                     .find(|s| s.to.as_deref() == Some(from.as_str()))
                     .map(|s| s.pos)
             })

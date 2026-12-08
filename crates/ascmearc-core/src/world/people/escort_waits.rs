@@ -42,6 +42,9 @@ pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content,
         let Some(pos) = spot(state, content, waits) else {
             continue;
         };
+        let Some((on, _)) = crate::world::levels::surface::level_at(state, content, level) else {
+            continue;
+        };
         let spawn = CreatureSpawn {
             creature: waits.creature,
             faction: None,
@@ -55,26 +58,28 @@ pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content,
             asleep: false,
             status: Vec::new(),
         };
-        make_creature(state, content, level, &spawn);
+        make_creature(state, content, &on, &spawn);
     }
 }
 
 /// The cell `waits` puts its escort on: its place's, or the nearest walkable one no one stands
-/// on (ring search, in row order); `None` if there is none.
+/// on (ring search, in row order); `None` if there is none. On its level as made: itself, or
+/// the surface where the level is stamped (`surface.rs::level_at`).
 pub(super) fn spot(state: &WorldState, content: &Content, waits: &Waits) -> Option<Pos> {
-    let here = &state.levels[&waits.level];
+    let (on, by) = crate::world::levels::surface::level_at(state, content, &waits.level)?;
+    let here = &state.levels[&on];
     let named = |places: &std::collections::BTreeMap<Pos, crate::content::Place>| {
         (places.iter())
             .find(|(_, p)| p.name == waits.at)
             .map(|(&at, _)| at)
     };
-    let at = named(&here.places)
-        .or_else(|| content.level(&waits.level).and_then(|l| named(&l.places)))?;
+    let at = named(&here.places).or_else(|| {
+        let at = content.level(&waits.level).and_then(|l| named(&l.places))?;
+        Some(Pos::new(by.x + at.x, by.y + at.y))
+    })?;
     // Put in focus on a world (`docs/design/continuous-world.md` §5.2).
     let free = |q: Pos| {
-        here.in_focus(q)
-            && here.is_walkable(content, q)
-            && state.actor_at(&waits.level, q).is_none()
+        here.in_focus(q) && here.is_walkable(content, q) && state.actor_at(&on, q).is_none()
     };
     let reach = here.focus_reach();
     (0..reach)

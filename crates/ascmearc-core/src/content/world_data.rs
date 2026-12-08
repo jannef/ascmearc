@@ -5,7 +5,10 @@
 //! the level its location leads to. Only the `walk` dev scenario plays the surface yet
 //! (`world/levels/surface.rs`); it goes live for the campaign with the walk (the design's O17b).
 
-use super::{Content, ContentError, ContentFiles, Landscape, LevelTemplate, StairsDir, campaign};
+use super::{
+    Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
+    StairsLink, campaign,
+};
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::{Dir, Pos};
 use serde::Deserialize;
@@ -29,6 +32,32 @@ pub fn parse_rock(id: &str) -> Option<(Chunk, i32)> {
     let mut parts = rest.split(',').map(|n| n.parse::<i32>().ok());
     let (x, y, z) = (parts.next()??, parts.next()??, parts.next()??);
     parts.next().is_none().then_some((Chunk::new(x, y), z))
+}
+
+/// The land a placed level keeps on every side of its chunk (docs/design/ceaptun-chunks.md §3.1):
+/// the rim (1), a road port's stub (3), a road two cells wide along the level (2), the cleared
+/// ring beside a road (1), and one spare (1). A placed level is at most `CHUNK - 2 × MARGIN`
+/// across, 104 × 104.
+pub const MARGIN: i32 = 8;
+
+/// The water terrains no placed level may have on its edge: the land beyond knows nothing of it.
+const WATER: [&str; 4] = ["water", "deep_water", "shallow_water", "running_water"];
+
+/// What a square of the surface holds besides its land, stamped as the square is made
+/// (docs/design/continuous-world.md §9.3, §9.4; `mapgen/local/placed.rs`).
+#[derive(Clone, Copy, Debug)]
+pub enum Placed<'a> {
+    /// A hand-made level, stamped centred: its id and its map.
+    Level(&'a str, &'a LevelTemplate),
+    /// A location's entrance, stamped in the middle: the map's stairs there.
+    Entrance(&'a StairsLink),
+    /// A hidden location's entrance, plain ground in the middle until revealed.
+    Hidden(&'a HiddenLocation),
+}
+
+/// The top-left cell of a `size` level stamped centred in a `square` (a chunk, `CHUNK` across).
+pub fn centred(square: (i32, i32), size: (i32, i32)) -> Pos {
+    Pos::new((square.0 - size.0) / 2, (square.1 - size.1) / 2)
 }
 
 /// What the walk makes of a square of the map with no local area (§9.2): the fill or rock.
@@ -66,6 +95,11 @@ pub enum SurfaceChunk<'a> {
 }
 
 impl WorldDef {
+    /// The chunk hand-made level `level` is placed in, if it is.
+    pub fn chunk_of(&self, level: &str) -> Option<Chunk> {
+        (self.levels.iter()).find_map(|(c, l)| (l == level).then_some(*c))
+    }
+
     /// What surface chunk `chunk` holds; `None` off the map.
     pub fn surface(&self, chunk: Chunk) -> Option<SurfaceChunk<'_>> {
         if !(0..self.width).contains(&chunk.x) || !(0..self.height).contains(&chunk.y) {
@@ -106,32 +140,44 @@ fn locations(map: &LevelTemplate) -> impl Iterator<Item = (Pos, &str)> {
 }
 
 impl Content {
-    /// The map's own square chunk `c` of campaign `campaign`'s surface holds, as the walk makes
-    /// it now (`world/levels/surface.rs`), by the key its terrain is made from
-    /// ([`crate::mapgen::square_terrain`]): its land, the map's local area there (`local:x,y`);
-    /// a lake or a river, the fill, under the same id (the design's O14); the mountains or the
-    /// volcano, the rock chunk at surface level ([`rock_id`], its record [`ROCK`]). `None` for
-    /// what stays unmade until later slices (O15 and O16): a crossing or the pass, a location's
-    /// square, a hand-made level's, and off the map. A campaign without a `data/world.toml` (the
-    /// test world) has no hand-made levels on its surface, and its map's locations are its
-    /// stairs down and hidden locations.
+    /// The square chunk `c` of campaign `campaign`'s surface holds, as the walk makes it now
+    /// (`world/levels/surface.rs`), by the key its terrain is made from
+    /// ([`crate::mapgen::square_terrain`]): its land, the map's local area there (`local:x,y`),
+    /// under the same key a location's square with its entrance, and a hand-made level's with
+    /// the level stamped in it ([`Content::placed_at`], the design's O16); a lake or a river, the
+    /// fill, under the same id (O14); the mountains or the volcano, the rock chunk at surface
+    /// level ([`rock_id`], its record [`ROCK`]). `None` for what stays unmade until a later slice
+    /// (O15): a crossing or the pass, and off the map.
     pub fn surface_square(&self, campaign: &str, c: Chunk) -> Option<String> {
         let map = self.overworld_of(campaign)?;
         let at = Pos::new(c.x, c.y);
-        let square = match self.world_of(campaign) {
-            Some(world) => world.surface(c) == Some(SurfaceChunk::Square),
-            None => !locations(map).any(|(p, _)| p == at),
-        };
-        if !square {
-            return None;
-        }
-        if self.local_area_at(map, at).is_some() {
+        if self.placed_at(campaign, c).is_some() || self.local_area_at(map, at).is_some() {
             return Some(super::local_area_id(at));
         }
         match self.fill_at(map, at)? {
             Fill::Water => Some(super::local_area_id(at)),
             Fill::Rock => Some(rock_id(c, 0)),
         }
+    }
+
+    /// What square `c` of campaign `campaign`'s surface holds besides its land ([`Placed`]): the
+    /// hand-made level `data/world.toml` places there; else the map's location there, its stairs
+    /// down or its hidden location (a steading, whose stairs lead into its own square, is its
+    /// land alone); `None` for any other square and off the map. A campaign without a
+    /// `data/world.toml` (the test world) has no levels placed.
+    pub fn placed_at(&self, campaign: &str, c: Chunk) -> Option<Placed<'_>> {
+        let map = self.overworld_of(campaign)?;
+        let at = Pos::new(c.x, c.y);
+        if let Some(SurfaceChunk::Level(id)) = self.world_of(campaign).and_then(|w| w.surface(c)) {
+            return Some(Placed::Level(id, self.levels.get(id)?));
+        }
+        let own = super::local_area_id(at);
+        let stairs = (map.stairs.iter())
+            .find(|s| s.pos == at && s.dir == StairsDir::Down && s.to.as_deref() != Some(&own));
+        if let Some(link) = stairs {
+            return Some(Placed::Entrance(link));
+        }
+        map.hidden.get(&at).map(Placed::Hidden)
     }
 
     /// What cell `at` of overworld `map` is filled with if it has no local area (§9.2): a lake
@@ -200,9 +246,11 @@ impl Content {
                     ))
                 })?;
             let (w, h) = (level.terrain.width(), level.terrain.height());
-            if w > CHUNK || h > CHUNK {
+            let most = CHUNK - 2 * MARGIN;
+            if w > most || h > most {
                 return Err(err(format!(
-                    "level `{id}` is {w} × {h}: a world level fits one chunk, {CHUNK} × {CHUNK}"
+                    "level `{id}` is {w} × {h}: a world level fits one chunk with {MARGIN} cells \
+                     of land on every side, at most {most} × {most}"
                 )));
             }
             let [x, y] = spec.chunk;
@@ -233,6 +281,7 @@ impl Content {
             }
             self.check_road_ends(map, id, level, Pos::new(x, y))
                 .map_err(err)?;
+            self.check_dry_edges(id, level).map_err(err)?;
             levels.insert(chunk, id.to_string());
         }
         Ok(WorldDef {
@@ -242,6 +291,25 @@ impl Content {
             levels,
             locations,
         })
+    }
+
+    /// Level `id` (`level`), placed in a chunk, has no water on the edge of its map
+    /// (docs/design/ceaptun-chunks.md §3.1): water there would run off into land that knows
+    /// nothing of it, so a placed map's water ends inside it.
+    fn check_dry_edges(&self, id: &str, level: &LevelTemplate) -> Result<(), String> {
+        let water: Vec<_> = WATER.iter().filter_map(|w| self.terrain_id(w)).collect();
+        let (w, h) = (level.terrain.width(), level.terrain.height());
+        let edge = (0..h).flat_map(|y| (0..w).map(move |x| Pos::new(x, y)));
+        let wet = edge
+            .filter(|p| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1)
+            .find(|p| level.terrain.get(*p).is_some_and(|t| water.contains(t)));
+        match wet {
+            Some(p) => Err(format!(
+                "level `{id}`: water at {p} on the edge of its map: a placed level's water ends \
+                 inside it"
+            )),
+            None => Ok(()),
+        }
     }
 
     /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads

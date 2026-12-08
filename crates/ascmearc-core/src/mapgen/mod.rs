@@ -99,7 +99,7 @@ pub use contents::{Shape, Terrain, contents};
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 11;
+pub const MAPGEN_VERSION: u32 = 12;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -668,7 +668,7 @@ pub fn square_terrain(
     if let Some(made) = fill::make(content, at, id, size) {
         return made;
     }
-    local::make(content, at, id, &mut Effort::default(), (&[], size))
+    local::make_square(content, at, id, size)
 }
 
 /// [`terrain`], counting into `effort` what it takes.

@@ -232,7 +232,9 @@ crosses, also towards the mountain it comes out of or the river or lake it runs 
 towards a mountain it would run into: water runs downhill); kinds
 placed in the order road, lane, way, stream, each by an `rng::lattice` hash of the seed and the edge
 among the offsets no band covers (a stream's among all of them: it runs into a band), 3 cells
-from the side's ends and 4 from the ports before it, a road in the middle half where it can;
+from the side's ends and 4 from the ports before it, a road in the middle half where it can
+(on the surface, in line with a placed level's road end: "Location squares and placed levels"
+below);
 ways laid by `ports::lay`, `Fixed`, before the rim is sealed; `road.rs` winds from its junction
 to a point three cells in from each road port, then straight out to the port, paving no other
 rim cell, while a diagonal road winds to the cell inside the corner and paves the corner and the
@@ -629,10 +631,55 @@ square, `Content::square_name`). A rock chunk's record is a dungeon's (no sky, n
 no weather, the underground's fixed temperature) while the land beside it keeps the surface's,
 cell by cell, as every rule reads the record at the cell; a tunnel dug into a mountain's face from
 the field is under that roof at once, with no stair (`docs/dev/digging.md`). Swimming a lake or a
-river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. Crossings and
-the pass, location squares, and the hand-made levels stay unmade until the design's O15 and O16
-(unloaded: solid to every query, §6.2), and are never queued. Stepping
+river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. Location squares
+and the hand-made levels are made too (below). Crossings and the pass stay unmade until the
+design's O15 (unloaded: solid to every query, §6.2), and are never queued. Stepping
 back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
+
+**Location squares and placed levels** (#3305, the design's O16, §9.3, §9.4;
+`docs/design/ceaptun-chunks.md` §3.1, §3.2, §4; `mapgen/local/placed.rs`,
+`world/levels/placed_tests.rs`). What a square holds besides its land is
+`Content::placed_at` (`content::Placed`): the hand-made level `data/world.toml` places there, else
+the map's location there (its stairs down, or its hidden location; a steading, whose stairs lead
+into its own square, is a land square). Each is made under its land square's key (`local:x,y`)
+by `mapgen::square_terrain`, which on the world alone (`local::make_square`, never a local area
+of the map) makes a location's square as a road's square is made (`local::world_area`: the land
+of most of its neighbours, its roads coming in) or, hidden, as the land it shows, and stamps:
+- **a location's entrance** in the middle, laid `Fixed` after the roads, which end at it
+  (`road::lay_to`): the location's terrain with its stairs down to the level it leads to (the
+  dense level behind it, as Meyn Bew's is; floors stay outside the world until U3), named as the
+  location; a hidden one's is the land's plain ground with the hidden location there, revealed
+  as anywhere (`reveal.rs`: on the surface too, and as its square is made if it was before);
+- **a hand-made level**, centred: while the land is made it is a block laid `Fixed`, its ring as
+  its map has it and the rest `void`, so the land grows round it, joins every pocket to its
+  ring, and is checked as any square; then the map is laid whole (`placed::paste`, the ground
+  under its features its legend's or its floor), and as the square is committed its layers
+  (people, things, lights, rooms, shops, stairs, seals, named places) are moved in
+  (`mapgen::local::embed`, one destructure of the level) under the level's own record (its id,
+  name, arrival, danger), so the square is the level. Its streams meet beside it and run round
+  it. **Its roads**: a road port on a side with one of the map's road ends lies in line with it
+  (`placed::aligned`, which both squares of the edge compute from the world's data and the map:
+  `ports::route_in`) and runs straight in; a road on a side with no road end, and a diagonal
+  one, runs from its stub (or the cell inside the corner) round the level to the nearest road
+  end, two cells wide, and a track end is joined one cell wide to the nearest way or lane port,
+  each by `connect::cheapest_path` round what is laid (never `road::wind`), so the roads keep to
+  the 8 cells of land the level leaves. Each per-level step a level takes as it is made runs as
+  the square is committed, at its stamped cells: its statues named and its burial laid (in the
+  square made apart, `graveyard::name_statues_on`, `graves::bury_on`), then the town's class
+  helpers (`stipend.rs`), an escort waiting there (`escort_waits.rs`), and what a forgotten
+  floor dropped (`forgotten.rs`), each finding the level by `surface::level_at` (itself, or its
+  chunk of the surface and its top-left cell there). A stamped level's land is made as the
+  location's square, whose neighbours do not blend their fields towards it (a location has no
+  land of its own on the map): its rim may differ from theirs in class, joined at the ports, until
+  the walk goes live and the map's local areas go.
+
+The stamp moves **stairs and seals** too (`LevelState::stamp`): they are on the chunk's record,
+moved to the chunk's cells, and read at the cell (`LevelState::stairs_at` reads
+`record_at(p)`; a seal's gate and stone are read at the record of the stone's chunk); an arrival
+on a world finds the stairs back among its chunks' records (`World::travel`). A shop restocks
+only while it is in focus (`LevelState::in_focus`; `restock.rs`): one frozen or stored with its
+chunk waits, unmarked, and catches up as an anchor's move brings it into focus (`anchor.rs`);
+its town is the one of the place it stands in (`record_at(shop.min)`).
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
@@ -745,8 +792,12 @@ The surface is `world:0`, and every square of the campaign's overworld map is it
   `Fill`; the walk makes all three, "Chunks" above).
 
 The load checks (`world_data_tests.rs`): a placed level is a hand-made level of the campaign's
-own that fits one chunk (at most 120 × 120), on the map, one level to a chunk and one chunk to a
-level, and in the square of the map's location that leads into it. A placed level meets the
+own that fits one chunk with `content::MARGIN` (8) cells of land on every side (at most
+104 × 104: the rim, a road port's stub, a road two cells wide, the cleared ring beside it, and
+one spare; `docs/design/ceaptun-chunks.md` §3.1), on the map, one level to a chunk and one chunk
+to a level, in the square of the map's location that leads into it, and with no water on the
+edge of its map (it would run off into land that knows nothing of it: Cēaptūn's mill race and
+Steorratorr's lake shore end inside their maps). A placed level meets the
 roads (docs/design/ceaptun-chunks.md §3.2, `Content::check_road_ends`): a run of `dirt_road` on
 its map's edge is one cell (a **track end**: the towers' clearings) or two (a **road end**), and a
 level whose square has a road among its eight neighbours on the overworld has a road end

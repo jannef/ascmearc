@@ -51,7 +51,7 @@ item_level = 1
 # The houses' doors, sconces, hearths, and furniture, and the Mynster's altar, stand on planks.
 ground = "plank_floor"
 map = '''
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.............e...........,,....................................................↓↓..
 ......#.WWWWWWWW................,,.............................................*......↓↓..
 .rrrr.#.WSSpppSW...WWWWWWWWWWWWW,,WWWWWWWWWWW...WWWWWWWWWWW...WWWWWWWWWWW.....~~~~~...↓↓..
@@ -82,7 +82,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 .T....#.""""""""T..#pppppp{pppppp#..,,WpsΠspp○○○ppppW...WWWWWWWWW...WWWWWWWWWWWWWWWWWW↓↓..
 ......#.""""""""...###############..,,WWWWWWWWWWWWWWW..T..............................↓↓..
 ......#.............................,,..c.............................................↓↓..
-TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
+TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 '''
 
 # The winners' statues (#3224, docs/dev/graves.md): the square is the head of the burial chain

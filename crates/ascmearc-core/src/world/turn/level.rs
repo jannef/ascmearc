@@ -601,8 +601,10 @@ impl LevelState {
             .is_some_and(|t| content.terrain(*t).is_shut_chest())
     }
 
+    /// The stairs at `p`: on the record of the place `p` is in ([`LevelState::record_at`]: a
+    /// chunk's on a world-sized level, where its square was stamped with them).
     pub(crate) fn stairs_at(&self, p: Pos) -> Option<&StairsLink> {
-        self.record.stairs.iter().find(|s| s.pos == p)
+        self.record_at(p).stairs.iter().find(|s| s.pos == p)
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,

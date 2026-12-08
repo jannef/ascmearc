@@ -17,6 +17,18 @@ const STUB: i32 = 3;
 /// Lays the road to the road `ports` and towards the diagonal `ways` (directions on the
 /// overworld). Returns its junction.
 pub(super) fn lay(land: &mut Land, rng: &mut Rng, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
+    lay_to(land, rng, ways, ports, None)
+}
+
+/// [`lay`], its junction `at` if given (a location's entrance, `placed.rs`), else drawn near the
+/// middle.
+pub(super) fn lay_to(
+    land: &mut Land,
+    rng: &mut Rng,
+    ways: &[Dir],
+    ports: &[Port],
+    at: Option<Pos>,
+) -> Option<Pos> {
     let corners: Vec<Dir> = (ways.iter().copied())
         .filter(|d| d.delta().0 != 0 && d.delta().1 != 0)
         .collect();
@@ -28,7 +40,7 @@ pub(super) fn lay(land: &mut Land, rng: &mut Rng, ways: &[Dir], ports: &[Port]) 
     }
     let (w, h) = (land.width(), land.height());
     let c = land.center();
-    let junction = Pos::new(c.x + rng.range(-4, 4), c.y + rng.range(-2, 2));
+    let junction = at.unwrap_or_else(|| Pos::new(c.x + rng.range(-4, 4), c.y + rng.range(-2, 2)));
     for port in ports {
         let cells = port.cells((w, h));
         let (ix, iy) = port.side.opposite().delta();

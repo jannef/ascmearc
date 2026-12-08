@@ -1,0 +1,266 @@
+//! Location squares and hand-made levels stamped in their chunks (`docs/design/continuous-world.md`
+//! §9.3, §9.4, §13 O16; `docs/design/ceaptun-chunks.md` §3.1, §3.2, §4): a location's entrance in
+//! the middle of its square, leading on; a hidden one plain ground until revealed; Cēaptūn in its
+//! chunk, joined to the land on every side by its roads, its cellars' way down, its servant, and
+//! its shops' restocking while the chunk is stored.
+
+use crate::chunk::{CHUNK, Chunk};
+use crate::content::{LevelTemplate, SURFACE};
+use crate::geom::{Dir, Pos};
+use crate::test_support::{run, stand_at, world};
+use crate::world::Departed;
+use crate::world::World;
+use crate::world::turn::record::Residency;
+
+/// The showcase's Hall, a location square beside the walk's start, leading to the hub.
+const HALL: Chunk = Chunk::new(46, 23);
+/// Cēaptūn's square on the Ascmearc's map.
+const CEAPTUN: Chunk = Chunk::new(18, 28);
+/// Fyrdelf's square, a hidden location in the hills of Ascdūn.
+const FYRDELF: Chunk = Chunk::new(97, 21);
+
+/// A cell of chunk `c`, `dx` and `dy` into it.
+fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
+    let o = c.origin();
+    Pos::new(o.x + dx, o.y + dy)
+}
+
+/// The middle of chunk `c`.
+fn middle(c: Chunk) -> Pos {
+    cell(c, CHUNK / 2, CHUNK / 2)
+}
+
+/// The player stood in the middle of chunk `c` of the run's surface and the anchor's rule
+/// applied: its focus is made around it (no time passes).
+fn go(w: &mut World, c: Chunk) {
+    stand_at(w, middle(c));
+    w.refocus();
+    assert_eq!(w.state.current().anchor, Some(c));
+}
+
+/// The walk anchored at chunk `c`, its focus made.
+fn walk_at(c: Chunk) -> World {
+    let mut w = world("walk");
+    go(&mut w, c);
+    w
+}
+
+/// A run of the Ascmearc (it starts on the map) taken onto its surface, `world:0`, arriving in
+/// the middle of chunk `c`: its focus made there as an arrival makes it.
+fn ascmearc_at(mut w: World, c: Chunk) -> World {
+    let (campaign, now) = (w.state.campaign.clone(), w.state.time);
+    let surface = super::surface::surface(&w.content, (&campaign, now)).expect("a surface");
+    w.state.insert_level(surface);
+    w.travel(SURFACE, Some(middle(c))).expect("on the surface");
+    w
+}
+
+/// The terrain id at `p` of the run's level.
+fn id_at(w: &World, p: Pos) -> &str {
+    let t = w.state.current().terrain.get(p).expect("loaded");
+    &w.content.terrain(*t).id
+}
+
+/// Cēaptūn's map, and where its top-left cell lies in the world: centred in its chunk.
+fn ceaptun(w: &World) -> (&LevelTemplate, Pos) {
+    let level = w.content.level("ceaptun").expect("Cēaptūn");
+    let (lw, lh) = (level.terrain.width(), level.terrain.height());
+    (level, cell(CEAPTUN, (CHUNK - lw) / 2, (CHUNK - lh) / 2))
+}
+
+/// Cell `p` of Cēaptūn's map, in the world.
+fn in_town(w: &World, p: Pos) -> Pos {
+    let (_, o) = ceaptun(w);
+    Pos::new(o.x + p.x, o.y + p.y)
+}
+
+#[test]
+fn a_location_squares_entrance_stands_in_its_middle_and_leads_to_its_level() {
+    let mut w = walk_at(HALL);
+    assert_eq!(w.state.current().residency(HALL), Residency::Loaded);
+    let at = middle(HALL);
+    assert_eq!(id_at(&w, at), "hall");
+    let link = w
+        .state
+        .current()
+        .stairs_at(at)
+        .expect("the way down")
+        .clone();
+    assert_eq!(link.to.as_deref(), Some("hub"));
+    stand_at(&mut w, at);
+    run(&mut w, "descend");
+    assert_eq!(w.state.current_level, "hub");
+}
+
+#[test]
+fn a_hidden_locations_square_is_plain_ground_until_revealed() {
+    let mut w = ascmearc_at(world("ascmearc"), FYRDELF);
+    let at = middle(FYRDELF);
+    assert_eq!(w.state.current().residency(FYRDELF), Residency::Loaded);
+    assert_ne!(id_at(&w, at), "mine");
+    assert!(w.state.current().stairs_at(at).is_none());
+    run(&mut w, "reveal:fyrdelf");
+    assert_eq!(id_at(&w, at), "mine");
+    let link = w.state.current().stairs_at(at).expect("the way down");
+    assert_eq!(link.to.as_deref(), Some("fyrdelf:1"));
+}
+
+#[test]
+fn ceaptuns_chunk_joins_the_land_on_all_four_sides() {
+    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let level = w.state.current();
+    let (town, _) = ceaptun(&w);
+    let start = in_town(&w, town.player_start.expect("the square"));
+    // Everything walkable in the chunk joined to the square, eight ways, doors opened.
+    let inside = |p: Pos| Chunk::of(p) == CEAPTUN;
+    let open = |p: Pos| {
+        (level.terrain.get(p)).is_some_and(|t| {
+            let def = w.content.terrain(*t);
+            def.walkable || def.is_closed_door()
+        })
+    };
+    let mut seen = std::collections::BTreeSet::from([start]);
+    let mut queue = vec![start];
+    while let Some(p) = queue.pop() {
+        for d in Dir::ALL {
+            let q = p.step(d);
+            if inside(q) && open(q) && seen.insert(q) {
+                queue.push(q);
+            }
+        }
+    }
+    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+        let across = seen.iter().any(|p| {
+            let q = p.step(side);
+            !inside(q) && open(q)
+        });
+        assert!(across, "no way from the square out of its {side:?} side");
+    }
+}
+
+#[test]
+fn a_stamped_levels_road_port_lines_up_with_its_road_end() {
+    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let (town, _) = ceaptun(&w);
+    let (lw, lh) = (town.terrain.width(), town.terrain.height());
+    let road = w.content.terrain_id("dirt_road").expect("dirt road");
+    let o = CEAPTUN.origin();
+    // Each side's road end on the map, and the rim cells in line with it: the chunk's own rim
+    // and the neighbour's facing rim are road there.
+    let sides = [
+        (Dir::N, Pos::new(0, 0), (1, 0), lw),
+        (Dir::S, Pos::new(0, lh - 1), (1, 0), lw),
+        (Dir::W, Pos::new(0, 0), (0, 1), lh),
+        (Dir::E, Pos::new(lw - 1, 0), (0, 1), lh),
+    ];
+    for (side, from, (dx, dy), len) in sides {
+        let end = (0..len)
+            .map(|k| Pos::new(from.x + dx * k, from.y + dy * k))
+            .find(|p| town.terrain.get(*p) == Some(&road))
+            .unwrap_or_else(|| panic!("a road end on Cēaptūn's {side:?} edge"));
+        let at = in_town(&w, end);
+        let rim = match side {
+            Dir::N => Pos::new(at.x, o.y),
+            Dir::S => Pos::new(at.x, o.y + CHUNK - 1),
+            Dir::W => Pos::new(o.x, at.y),
+            _ => Pos::new(o.x + CHUNK - 1, at.y),
+        };
+        let beside = Pos::new(rim.x + dx, rim.y + dy);
+        for p in [rim, beside, rim.step(side), beside.step(side)] {
+            assert_eq!(id_at(&w, p), "dirt_road", "{side:?}: {p:?}");
+        }
+    }
+}
+
+/// Winners enough that the square's pedestals are full and the reeve's trapdoor opens.
+fn winners(n: usize) -> Vec<Departed> {
+    (0..n)
+        .rev()
+        .map(|k| Departed {
+            name: format!("Victor{k}"),
+            race: "human".into(),
+            class: "warrior".into(),
+            ending: "over_beorggeat".into(),
+            record: "Left the Ascmearc over Beorggeat with the ducal ring.".into(),
+            score: Some(1000 - k as u32),
+        })
+        .collect()
+}
+
+#[test]
+fn ceaptuns_stamped_cellar_stairs_lead_to_the_cellars() {
+    let mut w = world("ascmearc");
+    w.set_graveyard(Vec::new(), winners(22));
+    let mut w = ascmearc_at(w, CEAPTUN);
+    let trapdoor = in_town(&w, Pos::new(63, 27));
+    assert_eq!(id_at(&w, trapdoor), "cellar_stairs");
+    let link = w.state.current().stairs_at(trapdoor).expect("the way down");
+    assert_eq!(link.to.as_deref(), Some("ceaptun_cellar_01"));
+    stand_at(&mut w, trapdoor);
+    run(&mut w, "descend");
+    assert_eq!(w.state.current_level, "ceaptun_cellar_01");
+}
+
+/// An aristocrat's run of the Ascmearc: the Stipend from level one.
+fn aristocrat() -> World {
+    let spec: crate::character::CharacterSpec =
+        "human,male,aristocrat".parse().expect("a character");
+    let content = crate::test_support::CONTENT.clone();
+    let book = content.talents();
+    let heritage = book.tree_id("heritage").expect("heritage");
+    let draft = World::draft(content.clone(), "ascmearc", None, &spec).expect("a draft");
+    let mut picks: Vec<String> = Vec::new();
+    loop {
+        let (left, offers) = draft.creation_offers(&picks).expect("the picks hold");
+        if left == 0 {
+            break;
+        }
+        let (id, ways) = (offers.iter())
+            .find(|(id, _)| book.get(*id).tree != heritage)
+            .expect("a talent to pick");
+        picks.push(crate::world::pick_text(
+            &book.get(*id).id,
+            ways[0].as_deref(),
+        ));
+    }
+    let spec = spec.with_talents(picks);
+    World::start_run(content, "ascmearc", None, Some(&spec), None, true).expect("a run")
+}
+
+#[test]
+fn the_stipend_servant_stands_at_its_stamped_cell_once_the_chunk_is_committed() {
+    let w = ascmearc_at(aristocrat(), CEAPTUN);
+    let content = w.content();
+    let servant = (w.state.actors.values())
+        .find(|a| {
+            (content.dialogue_of(a.creature, a.npc.as_deref()))
+                .is_some_and(|d| content.dialogue(d).stipend.is_some())
+        })
+        .expect("the servant");
+    assert_eq!(servant.level.as_str(), SURFACE);
+    assert_eq!(servant.pos, in_town(&w, Pos::new(40, 27)));
+}
+
+#[test]
+fn a_shop_on_a_stored_chunk_is_not_marked_restocked() {
+    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let town = |w: &World| -> Vec<u8> {
+        let level = w.state.current();
+        (level.shops.iter())
+            .filter(|s| Chunk::of(s.min) == CEAPTUN)
+            .map(|s| s.stocked)
+            .collect()
+    };
+    let before = town(&w);
+    assert!(!before.is_empty(), "Cēaptūn's shops");
+    // Far down the east road: the town's chunk is stored.
+    go(&mut w, Chunk::new(CEAPTUN.x + 6, CEAPTUN.y));
+    assert_eq!(w.state.current().residency(CEAPTUN), Residency::Stored);
+    run(&mut w, "xp:2500");
+    assert!(w.player_level() > 1);
+    assert_eq!(town(&w), before);
+    // Back in town, they catch up.
+    go(&mut w, CEAPTUN);
+    let level = w.player_level();
+    assert!(town(&w).iter().all(|&s| s == level), "{:?}", town(&w));
+}

@@ -85,7 +85,7 @@ fn settled_the_walk_has_every_land_square_of_its_5x5_made() {
 }
 
 #[test]
-fn a_locations_square_in_the_5x5_stays_unmade() {
+fn a_locations_square_in_the_5x5_is_made() {
     let w = settled();
     let a = anchor(&w);
     let map = (w.content.overworld_of(&w.state.campaign)).expect("an overworld");
@@ -94,7 +94,7 @@ fn a_locations_square_in_the_5x5_stays_unmade() {
         .map(|s| Chunk::new(s.pos.x, s.pos.y))
         .find(|c| five(a).any(|f| f == *c))
         .expect("a location in the 5 × 5");
-    assert_eq!(w.state.current().residency(location), Residency::Unmade);
+    assert_eq!(w.state.current().residency(location), Residency::Loaded);
 }
 
 #[test]

@@ -23,7 +23,7 @@ use crate::content::Content;
 use crate::geom::Pos;
 use crate::rng::Rng;
 use crate::unhashed::unhashed_vec;
-use crate::world::{World, WorldState};
+use crate::world::{LevelState, World, WorldState};
 use serde::{Deserialize, Serialize};
 
 pub use crate::statue::Fallen;
@@ -114,18 +114,34 @@ impl World {
 
 /// Names the unnamed statues of level `id` from the run's graveyard (module docs).
 pub(in crate::world) fn name_statues(state: &mut WorldState, content: &Content, id: &str) {
-    if !state.graveyard.fallen.iter().any(|f| f.petrified) {
-        return;
-    }
     let seed = state.level_seed(content, id);
     let Some(level) = state.levels.get_mut(id) else {
         return;
     };
+    name_in(level, &state.graveyard, (id, seed));
+}
+
+/// [`name_statues`] for hand-made level `id` stamped in a square of the surface, in `part` (the
+/// square made apart, before it is stamped: `world/levels/surface.rs`).
+pub(in crate::world) fn name_statues_on(
+    state: &WorldState,
+    content: &Content,
+    (id, part): (&str, &mut LevelState),
+) {
+    let seed = state.level_seed(content, id);
+    name_in(part, &state.graveyard, (id, seed));
+}
+
+/// [`name_statues`] in `level`, level `id`'s, whose statue names draw from `seed`.
+fn name_in(level: &mut LevelState, graveyard: &Graveyard, (id, seed): (&str, u64)) {
+    if !graveyard.fallen.iter().any(|f| f.petrified) {
+        return;
+    }
     let named: Vec<&Fallen> = (level.statues.values())
         .filter_map(|s| s.name.as_ref())
         .collect();
     let mut names: Vec<&Fallen> = Vec::new();
-    for fallen in state.graveyard.fallen.iter().filter(|f| f.petrified) {
+    for fallen in graveyard.fallen.iter().filter(|f| f.petrified) {
         if !named.contains(&fallen) && !names.contains(&fallen) {
             names.push(fallen);
         }

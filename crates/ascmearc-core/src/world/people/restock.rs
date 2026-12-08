@@ -56,7 +56,9 @@ impl World {
         quests.saturating_add(invest)
     }
 
-    /// Every shop's goods catch up to the player's level (the module docs).
+    /// Every shop's goods catch up to the player's level (the module docs). A shop out of focus
+    /// on a world (frozen, or stored with its chunk) waits, and catches up as its chunk comes
+    /// into focus (`anchor.rs`).
     pub(in crate::world) fn restock_shops(&mut self) {
         let content = self.content.clone();
         let Some(rules) = content.restock() else {
@@ -68,11 +70,15 @@ impl World {
         }
         let ids: Vec<String> = self.state.levels.keys().cloned().collect();
         for id in ids {
-            let town = content.town_at(&id);
-            let bonus = town.map_or(0, |t| self.restock_bonus(t));
             for i in 0..self.state.levels[&id].shops.len() {
                 let level = &self.state.levels[&id];
                 let shop = &level.shops[i];
+                if !level.in_focus(shop.min) {
+                    continue;
+                }
+                // The town of the place it stands in: its level's, or a stamped level's chunk's.
+                let town = content.town_at(&level.record_at(shop.min).id);
+                let bonus = town.map_or(0, |t| self.restock_bonus(t));
                 // A shop's goods are of the place it stands in (`LevelState::record_at`).
                 let danger = match town {
                     Some(_) => 0,

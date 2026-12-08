@@ -164,6 +164,20 @@ pub(super) fn route(
     setting: &Setting,
     streams: &Streams,
 ) -> Vec<Port> {
+    route_in(content, area, setting, streams, None)
+}
+
+/// [`route`], for a square of campaign `world`'s surface if given (`mapgen::square_terrain`):
+/// its neighbours are the squares the world makes (`super::world_area`: a location's square
+/// too), and a road port on a side where a placed level's road end lies, the square's own or the
+/// one across the edge, lies in line with it (`placed.rs`, docs/design/ceaptun-chunks.md §3.2).
+pub(super) fn route_in(
+    content: &Content,
+    area: &LocalArea<'_>,
+    setting: &Setting,
+    streams: &Streams,
+    world: Option<&str>,
+) -> Vec<Port> {
     let (seed, size) = (setting.world.seed, setting.size);
     let bands = Bands::of(setting, size);
     let walkable = |d: Dir| (area.neighbor(d)).is_some_and(|t| content.terrain(t).walkable);
@@ -186,8 +200,12 @@ pub(super) fn route(
     let covered: Vec<(Dir, Vec<bool>)> = (SIDES.iter())
         .filter(|side| area.neighbor(**side).is_some())
         .map(|&side| {
-            let theirs = (content.local_area_at(area.overworld, area.pos.step(side)))
-                .map(|beside| Setting::read(content, &beside, seed, size));
+            let across = area.pos.step(side);
+            let beside = match world {
+                Some(campaign) => super::world_area(content, campaign, across),
+                None => content.local_area_at(area.overworld, across),
+            };
+            let theirs = beside.map(|beside| Setting::read(content, &beside, seed, size));
             let theirs = theirs.as_ref().map(|s| Bands::of(s, size));
             let under = (0..length(size, side))
                 .map(|o| {
@@ -207,7 +225,9 @@ pub(super) fn route(
         let covered = |o: i32| under.get(o as usize).copied().unwrap_or(true);
         let taken: Vec<Port> = (taken.iter().copied()).filter(|p| p.side == side).collect();
         let (len, way) = (length(size, side), (covered, end));
-        place(seed, key, (side, len), kinds, (way, &taken))
+        let road_at =
+            world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
+        place_at(seed, key, (side, len), kinds, ((way, &taken), road_at))
     };
     let way = [(PortKind::Way, PortKind::Way.width())];
     let mut ports = Vec::new();
@@ -259,18 +279,42 @@ pub(super) fn route(
 /// the ports before it and the ports `taken` already on the side, a way within the quarter of the
 /// side at `end` if it names one, drawn by a hash of the seed, the edge, and the kind. A road
 /// keeps to the middle half of the side where it can.
+#[cfg(test)]
 fn place(
+    seed: u64,
+    key: (u32, (i32, i32)),
+    side: (Dir, i32),
+    kinds: &[(PortKind, i32)],
+    way: ((impl Fn(i32) -> bool, End), &[Port]),
+) -> Vec<Port> {
+    place_at(seed, key, side, kinds, (way, None))
+}
+
+/// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
+/// road end, `placed.rs`) instead of where the hash puts it.
+fn place_at(
     seed: u64,
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
     kinds: &[(PortKind, i32)],
-    ((covered, end), taken): ((impl Fn(i32) -> bool, End), &[Port]),
+    (((covered, end), taken), road_at): (((impl Fn(i32) -> bool, End), &[Port]), Option<i32>),
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
     for kind in PortKind::ALL {
         let Some(&(_, width)) = kinds.iter().find(|(k, _)| *k == kind) else {
             continue;
         };
+        if kind == PortKind::Road
+            && let Some(at) = road_at
+        {
+            placed.push(Port {
+                side,
+                kind,
+                at,
+                width,
+            });
+            continue;
+        }
         let apart = |o: i32| {
             (placed.iter().chain(taken))
                 .all(|q| o + width + GAP <= q.at || q.at + q.width + GAP <= o)

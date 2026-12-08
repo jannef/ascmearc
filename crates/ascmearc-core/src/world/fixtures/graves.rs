@@ -34,29 +34,53 @@
 //! any graveyard, unless it steps on or takes an opened way down. Saves keep them.
 
 use crate::content::{Burial, Content, EndingDef, EndingOutcome, data_line};
+use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::world::{Departed, Fallen, LevelState, WorldState};
+use crate::world::{Departed, Fallen, Graveyard, LevelState, WorldState};
 use std::borrow::Cow;
 
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say; a level without
 /// one is left as it is.
 pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str) {
-    let Some(((above, departed_above, victors_above), burial)) = content.burial_of(id) else {
-        return;
-    };
     let Some(level) = state.levels.get_mut(id) else {
         return;
     };
+    bury_in(level, &state.graveyard, content, (id, Pos::new(0, 0)));
+}
+
+/// [`bury`] for hand-made level `id` stamped in a square of the surface, its top-left cell at
+/// `at` of `part` (the square made apart, before it is stamped: `world/levels/surface.rs`).
+pub(in crate::world) fn bury_on(
+    state: &WorldState,
+    content: &Content,
+    (id, at): (&str, Pos),
+    part: &mut LevelState,
+) {
+    bury_in(part, &state.graveyard, content, (id, at));
+}
+
+/// [`bury`] into `level`, level `id`'s cells moved by `by` there.
+fn bury_in(
+    level: &mut LevelState,
+    graveyard: &Graveyard,
+    content: &Content,
+    (id, by): (&str, Pos),
+) {
+    let Some(((above, departed_above, victors_above), burial)) = content.burial_of(id) else {
+        return;
+    };
+    let by = |p: Pos| Pos::new(p.x + by.x, p.y + by.y);
     unbury(level);
     level.graves = (burial.epitaphs.iter())
-        .map(|(&p, (glyph, _))| (p, Arg::said(data_line::grave(id, *glyph))))
+        .map(|(&p, (glyph, _))| (by(p), Arg::said(data_line::grave(id, *glyph))))
         .collect();
-    let dead: Vec<&Fallen> = (state.graveyard.fallen.iter().rev())
+    let dead: Vec<&Fallen> = (graveyard.fallen.iter().rev())
         .filter(|f| !f.petrified)
         .collect();
     let theirs = dead.iter().skip(above).take(burial.places.len());
     for (&p, fallen) in burial.places.iter().zip(theirs) {
+        let p = by(p);
         let place = level.terrain[p];
         let Some(grave) = content.terrain(place).burial else {
             continue;
@@ -64,7 +88,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
         change(level, p, grave);
         level.graves.insert(p, words(content, id, burial, fallen));
     }
-    let departed: Vec<(&Departed, &EndingDef)> = (state.graveyard.departed.iter().rev())
+    let departed: Vec<(&Departed, &EndingDef)> = (graveyard.departed.iter().rev())
         .filter_map(|d| Some((d, content.ending(&d.ending)?)))
         .filter(|(_, row)| row.outcome == EndingOutcome::Loss)
         .collect();
@@ -72,6 +96,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
         .skip(departed_above)
         .take(burial.plinths.len());
     for (&p, (n, &(departed, row))) in burial.plinths.iter().zip(theirs) {
+        let p = by(p);
         let Some(statue) = content.terrain(level.terrain[p]).burial else {
             continue;
         };
@@ -79,7 +104,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
         let words = departed_words(content, (id, burial), n, departed, row);
         level.graves.insert(p, words);
     }
-    let winners = stand_victors(level, content, (id, burial), &state.graveyard.departed);
+    let winners = stand_victors(level, content, (id, burial, &by), &graveyard.departed);
     let full = if burial.victor_plinths.is_empty() && burial.first_plinth.is_none() {
         dead.len() >= above + burial.places.len()
     } else {
@@ -89,6 +114,10 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
     };
     if full && let Some(link) = burial.opened() {
         let stairs = burial.stairs.as_ref().expect("opened").terrain;
+        let link = crate::content::StairsLink {
+            pos: by(link.pos),
+            ..link
+        };
         change(level, link.pos, stairs);
         level.record.stairs.push(link);
     }
@@ -102,7 +131,7 @@ pub(in crate::world) fn bury(state: &mut WorldState, content: &Content, id: &str
 fn stand_victors(
     level: &mut LevelState,
     content: &Content,
-    (id, burial): (&str, &Burial),
+    (id, burial, by): (&str, &Burial, &dyn Fn(Pos) -> Pos),
     departed: &[Departed],
 ) -> usize {
     let Some(((_, _, above), _)) = content.burial_of(id) else {
@@ -128,7 +157,7 @@ fn stand_victors(
         level.graves.insert(p, words);
     };
     if let (Some(p), Some(first)) = (burial.first_plinth, first) {
-        stand(level, p, first);
+        stand(level, by(p), first);
     }
     let mut rest: Vec<_> = rest.iter().collect();
     // The one place the order of the pedestals is decided: the highest score first, a winner
@@ -140,7 +169,7 @@ fn stand_victors(
         .iter()
         .zip(rest.into_iter().skip(above))
     {
-        stand(level, p, winner);
+        stand(level, by(p), winner);
     }
     winners.len()
 }
@@ -170,6 +199,10 @@ fn unbury(level: &mut LevelState) {
         level.terrain.decorate(p, was);
     }
     level.record.stairs.retain(|s| !buried.contains_key(&s.pos));
+    // A level stamped in a chunk of the surface keeps its way down on the chunk's record.
+    for record in level.chunks.values_mut() {
+        record.stairs.retain(|s| !buried.contains_key(&s.pos));
+    }
 }
 
 impl LevelState {

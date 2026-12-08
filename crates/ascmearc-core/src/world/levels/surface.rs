@@ -22,21 +22,25 @@
 //! stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from the next
 //! id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own record
 //! (its static lights and its spawner's walkable cells counted; a fill or rock named as the map
-//! names its square, the rock's record underground). Crossings, location squares, and the
-//! stamped levels stay unmade (solid, §6.2) until O15 and O16, and are never queued. A made
-//! square the anchor leaves outside the 5 × 5 is stored, and loaded back when it comes into it
-//! again (`evict.rs`).
+//! names its square, the rock's record underground). A location's square holds its entrance in
+//! the middle, a hidden one's revealed as the square is made if it was before; a hand-made
+//! level's square is the level, stamped centred with the land round it, under the level's own
+//! record, its burial and statues laid and its waiting people (a town's servant, an escort, what
+//! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
+//! O16; `mapgen/local/placed.rs`, [`level_at`]). Crossings and the pass stay unmade (solid,
+//! §6.2) until O15, and are never queued. A made square the anchor leaves outside the 5 × 5 is
+//! stored, and loaded back when it comes into it again (`evict.rs`).
 
 use super::travel::{made_level, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, LevelKind, SURFACE};
+use crate::content::{Content, LevelKind, Placed, SURFACE, centred};
 use crate::geom::Pos;
 use crate::lang::Phrase;
 use crate::light::{Light, RING};
 use crate::time::GameTime;
 use crate::world::turn::record::Residency;
 use crate::world::turn::stamp::shifted;
-use crate::world::{ChunkRecord, LevelState, World, WorldError};
+use crate::world::{ChunkRecord, LevelState, World, WorldError, WorldState};
 use std::collections::BTreeMap;
 
 /// The surface of campaign `campaign` at `now`, nothing of it made: as large as its overworld
@@ -67,6 +71,26 @@ pub(in crate::world) fn surface(
     };
     let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
     Some(LevelState::world(record, width, height))
+}
+
+/// Where hand-made level `id` lies in the run, made: as a level of its own (`id`, its cells its
+/// own), or stamped in its chunk of the surface (`world:0`, and its top-left cell there).
+pub(in crate::world) fn level_at(
+    state: &WorldState,
+    content: &Content,
+    id: &str,
+) -> Option<(String, Pos)> {
+    if state.levels.contains_key(id) {
+        return Some((id.to_owned(), Pos::new(0, 0)));
+    }
+    let surface = state.levels.get(SURFACE)?;
+    let c = content.world_of(&state.campaign)?.chunk_of(id)?;
+    if surface.chunks.get(&c)?.id != id {
+        return None;
+    }
+    let map = content.level(id)?;
+    let at = centred((CHUNK, CHUNK), (map.terrain.width(), map.terrain.height()));
+    Some((SURFACE.to_owned(), shifted(at, c.origin())))
 }
 
 impl World {
@@ -211,13 +235,40 @@ impl World {
         let template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
+        // A hand-made level's square is the level, the land made round it (`placed.rs`).
+        let holds = content.placed_at(&self.state.campaign, c);
+        let level = match holds {
+            Some(Placed::Level(level, map)) => Some((
+                level,
+                centred((CHUNK, CHUNK), (map.terrain.width(), map.terrain.height())),
+                map,
+            )),
+            _ => None,
+        };
+        let template = match level {
+            Some((_, at, map)) => crate::mapgen::local::embed(template, map, at),
+            None => template,
+        };
         let state = &mut self.state;
-        let part = made_level(state, &content, &template);
+        let mut part = made_level(state, &content, &template);
         let by = c.origin();
+        if let Some((level, at, _)) = level {
+            // As a level's are when it is made (`travel.rs::instantiate_level`): its named places
+            // its own, its statues named and its burial laid, in its cells in the square.
+            part.places = template.places.clone();
+            crate::world::fixtures::graveyard::name_statues_on(state, &content, (level, &mut part));
+            crate::world::fixtures::graves::bury_on(state, &content, (level, at), &mut part);
+        }
         let mut record = part.record.clone();
-        // A fill or rock is no local area: it goes by its map square's name.
-        if content.local_area(&state.campaign, &id).is_none()
-            && let Some(name) = content.square_name(&state.campaign, c)
+        // A fill or rock is no local area, nor a location's square: each goes by its map square's
+        // name, an entrance by its location's if it has one.
+        let named = match holds {
+            Some(Placed::Entrance(link)) => link.name.clone(),
+            _ => None,
+        };
+        if level.is_none()
+            && content.local_area(&state.campaign, &id).is_none()
+            && let Some(name) = named.or_else(|| content.square_name(&state.campaign, c))
         {
             record.name = name;
         }
@@ -228,6 +279,14 @@ impl World {
             .collect();
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
+        // The hidden locations revealed before it was made, its own among them.
+        super::reveal::apply_revealed(state, &content, on);
+        if let Some((level, ..)) = level {
+            // Its people waiting as a level's are when it is made.
+            crate::world::people::escort_waits::place_waiting(state, &content, level);
+            crate::world::classes::stipend::place_servant(state, &content, level);
+            super::forgotten::place_lost(state, &content, level);
+        }
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);
