@@ -23,8 +23,9 @@ pub enum Draw {
 
 /// Runs the client with a surface of `size` framebuffer pixels at the scale factor `scale`,
 /// told once, until a frame asks for its last capture (the picture is saved:
-/// [`Exit::Captured`]) or says quit; the captures before it are saved as the run goes on. The frames come as fast as the client makes them, and `draw` says which are
-/// drawn.
+/// [`Exit::Captured`]) or says quit; the captures before it are saved as the run goes on. The
+/// frames come as fast as the client makes them and the GPU takes them, no more than one
+/// ahead of it, and `draw` says which are drawn.
 pub fn run(app: &mut dyn App, size: [u32; 2], scale: f32, draw: Draw) -> Result<Exit, String> {
     let interrupt = Interrupt::install();
     drive(app, Gpu::headless()?, size, scale, draw, interrupt)
@@ -46,6 +47,8 @@ fn drive(
     let mut unseen = (draw == Draw::Every).then(|| Offscreen::new(&gpu, size));
     pump.resized(size, scale);
     let mut last = Instant::now();
+    // The last turn's submission, waited for at the end of the next.
+    let mut previous = None;
     loop {
         if interrupt.take() {
             pump.close_requested();
@@ -56,6 +59,7 @@ fn drive(
             renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
             pump.gpu(renderer.info());
             unseen = unseen.map(|_| Offscreen::new(&gpu, size));
+            previous = None;
             pump.surface_lost();
         }
         let now = Instant::now();
@@ -76,9 +80,18 @@ fn drive(
             tracing::debug!("saved {}", capture.path.display());
         } else if let Some(target) = &unseen {
             renderer.draw(target.view(), target.size());
-            // Lets wgpu free what the finished frames held; it waits for nothing. An error is
-            // a lost device, which the loop's next turn sees.
-            let _ = gpu.device.poll(wgpu::PollType::Poll);
+        }
+        // Sends what the frame uploaded with it when it was not drawn (wgpu keeps an upload
+        // until a submission takes it: a long run grew by the frames' uploads, #3295), then
+        // waits for the turn before's work, so that no more than a frame runs ahead of the GPU
+        // and the finished frames' uploads and commands are freed. An error is a lost device,
+        // which the loop's next turn sees.
+        let submitted = gpu.queue.submit([]);
+        if let Some(before) = previous.replace(submitted) {
+            let _ = gpu.device.poll(wgpu::PollType::Wait {
+                submission_index: Some(before),
+                timeout: None,
+            });
         }
         pump.fill_measured(renderer.fill_measured(elapsed));
     }
@@ -236,6 +249,125 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// A client that sends the renderer tests' whole frame every frame, so that every frame
+    /// uploads, and captures its last. As each frame starts it waits for the GPU to finish all
+    /// it was given (`watch`: false) and counts the device's buffers, each upload a staging
+    /// buffer until the GPU has copied it (wgpu's `counters`); or it asks to hear when the work
+    /// given so far is done and notes whether the frame before's ask was answered (`watch`).
+    struct Uploading {
+        gpu: Gpu,
+        dir: std::path::PathBuf,
+        watch: bool,
+        buffers: Vec<isize>,
+        answered: Vec<bool>,
+        done: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl Uploading {
+        fn new(gpu: &Gpu, dir: &Path, watch: bool) -> Self {
+            Uploading {
+                gpu: gpu.clone(),
+                dir: dir.to_path_buf(),
+                watch,
+                buffers: Vec::new(),
+                answered: Vec::new(),
+                done: Default::default(),
+            }
+        }
+    }
+
+    /// How many frames [`Uploading`] makes: a long run, as runs go in a test.
+    const LONG: usize = 200;
+
+    impl App for Uploading {
+        fn frame(&mut self, _: &[InputEvent], _: f32) -> Frame {
+            use std::sync::atomic::Ordering;
+            let n = self.buffers.len() + self.answered.len();
+            if self.watch {
+                let asked = n;
+                self.answered
+                    .push(self.done.load(Ordering::SeqCst) == asked);
+                let done = self.done.clone();
+                (self.gpu.queue).on_submitted_work_done(move || {
+                    done.fetch_add(1, Ordering::SeqCst);
+                });
+            } else {
+                let _ = self.gpu.device.poll(wgpu::PollType::wait_indefinitely());
+                let counters = self.gpu.device.get_internal_counters();
+                self.buffers.push(counters.hal.buffers.read());
+            }
+            let mut frame = crate::renderer::tests::frame();
+            let path = self.dir.join("last.png");
+            let last = n + 1 == LONG;
+            frame.capture = last.then_some(CaptureRequest { path, last });
+            frame
+        }
+    }
+
+    /// A long run holds no more at its end than early on, whether it draws every frame or
+    /// only the one it saves: what the GPU has finished is freed, and the uploads of the frames
+    /// nobody sees are not kept (#3295: they were, and a run grew by about 160 MB a second).
+    #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
+    fn a_long_run_holds_no_more_at_its_end_than_early_on() {
+        let Some(gpu) = crate::renderer::test_gpu::shared() else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("ascmearc-engine-long-{}", std::process::id()));
+        for draw in [Draw::Captured, Draw::Every] {
+            let mut app = Uploading::new(&gpu, &dir, false);
+            let exit = drive(
+                &mut app,
+                gpu.clone(),
+                [32, 16],
+                1.0,
+                draw,
+                Interrupt::default(),
+            );
+            assert_eq!(exit, Ok(Exit::Captured));
+            // Past the first frames, which make the renderer's own buffers.
+            let (early, end) = (app.buffers[20], app.buffers[LONG - 1]);
+            assert!(
+                end <= early,
+                "{draw:?}: {early} buffers at frame 20, {end} at the end"
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// No frame runs more than one ahead of the GPU, whether the run draws every frame or only
+    /// the one it saves: the work given before a frame is done by the frame after it (#3295:
+    /// the frames piled up on the GPU, 1.25 GB resident).
+    #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
+    fn no_frame_runs_more_than_one_ahead_of_the_gpu() {
+        let Some(gpu) = crate::renderer::test_gpu::shared() else {
+            return;
+        };
+        let dir =
+            std::env::temp_dir().join(format!("ascmearc-engine-ahead-{}", std::process::id()));
+        for draw in [Draw::Captured, Draw::Every] {
+            let mut app = Uploading::new(&gpu, &dir, true);
+            let exit = drive(
+                &mut app,
+                gpu.clone(),
+                [32, 16],
+                1.0,
+                draw,
+                Interrupt::default(),
+            );
+            assert_eq!(exit, Ok(Exit::Captured));
+            // From the third frame: the first had nothing given before it to wait for.
+            let late = (2..LONG).filter(|&n| !app.answered[n]).collect::<Vec<_>>();
+            assert_eq!(
+                late,
+                [] as [usize; 0],
+                "{draw:?}: the frames whose frame before's work was not done"
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     /// A client that sends the renderer tests' whole frame when it is asked for everything
     /// (the first `Resized`, `SurfaceLost`) and only the parameters otherwise. It captures its
     /// second frame, loses its device in its third, and captures its fifth, the last.
@@ -258,9 +390,10 @@ mod tests {
                 frame.map.cells = None;
             }
             if n == 3 {
-                // Destroyed, the device is lost once wgpu next looks after it.
+                // Destroyed, the device is lost once wgpu next looks after it with nothing left
+                // to do (the host leaves its last turn's submission running).
                 self.gpu.device.destroy();
-                let _ = self.gpu.device.poll(wgpu::PollType::Poll);
+                let _ = self.gpu.device.poll(wgpu::PollType::wait_indefinitely());
                 assert!(self.gpu.lost());
             }
             let path = self.dir.join(format!("{n}.png"));

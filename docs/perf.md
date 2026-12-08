@@ -11,15 +11,18 @@ turn processing at most 5 ms in the hub and 16 ms in the vast level.
   After the walk it skips (dev `skip`) to 18:00 and times one `rest:dawn`: 7200 six-second turns
   through the normal pipeline unless a creature interrupts it (budget 500 ms).
 - **Frame time**: `cargo xtask bench-frames [WxH]` (release build, default `2560x1440`, scale 1).
-  Runs the game offscreen (a capture has no window and is unpaced: the engine's headless loop
-  waits for no display) with
+  Runs the game offscreen (a capture has no window: the engine's headless loop waits for no
+  display, only for the GPU's previous frame, so it runs at most one frame ahead of it, #3295)
+  with
   `ASCMEARC_DRAW_EVERY_FRAME=1` (a capture's run otherwise draws only the captured frame) and
   `--capture-after-frames` 10 and 2010, 5 runs each, takes the best run of each, and divides the
   wall-clock difference by 2000. Startup, asset loading and the screenshot cancel out. The
   command fails if a level exceeds 1000/60 ms.
 - Caveats: this is offscreen rendering with no presentation or vsync, so it is a throughput proxy
-  for CPU frame cost plus submitted GPU work, not a measured on-screen frame rate. Frames can be
-  pipelined by the driver, so a GPU-bound machine is under-reported. The 1440p integrated-GPU
+  for CPU frame cost plus submitted GPU work, not a measured on-screen frame rate. Since #3295 one
+  frame can be in flight while the next is made, as with a window's swap chain, so the CPU's
+  and the GPU's work overlap but neither runs ahead (before, frames piled up on the GPU and a
+  GPU-bound machine was under-reported). The 1440p integrated-GPU
   claim can only be confirmed on such hardware.
 
 ## Results
