@@ -59,7 +59,7 @@ pub fn fits_escort(content: &Content, stack: &Stack) -> bool {
 impl Actor {
     /// The escort quest it follows the player for, if it is an escort.
     pub fn escorting(&self) -> Option<&str> {
-        match self.ally.as_ref().map(|a| &a.source) {
+        match self.rare().ally.as_ref().map(|a| &a.source) {
             Some(AllySource::Escort { quest, .. }) => Some(quest),
             _ => None,
         }
@@ -83,7 +83,7 @@ impl World {
         dialogue: DialogueId,
         events: &mut Vec<Event>,
     ) -> bool {
-        if self.content.allies().is_none() || self.state.actors[&id].ally.is_some() {
+        if self.content.allies().is_none() || self.state.actors[&id].rare().ally.is_some() {
             return false;
         }
         let Some(q) = self.escort_quest(dialogue) else {
@@ -99,9 +99,9 @@ impl World {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             let source = AllySource::Escort {
                 quest: def.id.clone(),
-                faction: actor.faction_override,
+                faction: actor.rare().faction_override,
             };
-            actor.faction_override = faction;
+            actor.rare_mut().faction_override = faction;
             actor.stance = CombatStance::Coward;
             let ally = Ally {
                 master: player,
@@ -114,7 +114,7 @@ impl World {
             self.state.actors.set_ally(id, Some(ally));
         }
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.talk.met = true;
+            actor.rare_mut().talk.met = true;
         }
         let joins = self.voiced(id, Arg::said(data_line::quest(&def.id, "joins")));
         self.answer(id, joins, None, events);
@@ -173,11 +173,11 @@ impl World {
             return;
         };
         if let Some(AllySource::Escort { faction, .. }) = was.map(|a| a.source) {
-            actor.faction_override = faction;
+            actor.rare_mut().faction_override = faction;
         }
         actor.stance = CombatStance::Neutral;
-        actor.mind = Default::default();
-        actor.mind.post = Some(actor.pos);
+        actor.rare_mut().mind = Default::default();
+        actor.rare_mut().mind.post = Some(actor.pos);
     }
 
     /// `actor` died: an active escort quest whose escort it was fails. The lines to say.

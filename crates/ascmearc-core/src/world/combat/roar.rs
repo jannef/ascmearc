@@ -85,7 +85,7 @@ impl World {
             .map(|a| a.id)
             .collect();
         for id in near {
-            let heard = (self.state.actors.get(&id)).is_none_or(|a| a.mind.heard_roar);
+            let heard = (self.state.actors.get(&id)).is_none_or(|a| a.rare().mind.heard_roar);
             if !self.may_strike(wielder, id) || heard || !self.sees_now(id, wielder) {
                 continue;
             }
@@ -116,7 +116,7 @@ impl World {
             return;
         };
         if fright == Fright::Quails {
-            them.mind.heard_roar = true;
+            them.rare_mut().mind.heard_roar = true;
         }
         let pos = them.pos;
         if fright == Fright::NoHeed

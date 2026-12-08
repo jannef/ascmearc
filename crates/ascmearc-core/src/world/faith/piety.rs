@@ -115,7 +115,7 @@ impl World {
 
     /// Adds what `worth` says the player's faith's table makes of a deed to its score.
     fn please_by(&mut self, worth: impl FnOnce(&crate::content::FaithTable) -> i32) {
-        if let Some(faith) = self.state.player().faith {
+        if let Some(faith) = self.state.player().rare().faith {
             self.please_god(faith, worth, None);
         }
     }
@@ -156,7 +156,7 @@ impl World {
     fn set_piety(&mut self, rules: &PietyRules, faith: FaithId, to: Piety) {
         let from = self.piety_of(faith);
         self.state.progress.piety.insert(faith, to);
-        if self.state.player().faith != Some(faith) {
+        if self.state.player().rare().faith != Some(faith) {
             return;
         }
         let (was, now) = (rules.standing(from.value()), rules.standing(to.value()));
@@ -207,7 +207,7 @@ impl World {
     /// its band and those below are given (`gifts.rs`). Refused
     /// without a faith. Takes no time.
     pub(in crate::world) fn set_piety_dev(&mut self, score: i32) -> Spent {
-        let Some(faith) = self.state.player().faith else {
+        let Some(faith) = self.state.player().rare().faith else {
             self.say(msg::character::NO_FAITH_DEV);
             return Spent::Nothing;
         };

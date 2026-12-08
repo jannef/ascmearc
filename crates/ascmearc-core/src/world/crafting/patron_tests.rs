@@ -30,7 +30,7 @@ fn the_patron(world: &World) -> Option<&Actor> {
     let content = world.content();
     (world.state.actors.values()).find(|a| {
         content
-            .dialogue_of(a.creature, a.npc.as_deref())
+            .dialogue_of(a.creature, a.rare().npc.as_deref())
             .is_some_and(|d| content.dialogue(d).patron.is_some())
     })
 }
@@ -49,7 +49,7 @@ fn skill(name: &str) -> crate::skills::SkillId {
 fn at_the_patron(character: &str) -> World {
     let mut w = run(character);
     act(&mut w, "xp:60000 levelup:auto");
-    assert!(w.state.player().talents.has("patron"), "{character}");
+    assert!(w.state.player().rare().talents.has("patron"), "{character}");
     w.player_mut().skills.add(skill("metalcraft"), 40);
     put_player(&mut w, BESIDE);
     w
@@ -97,13 +97,13 @@ fn the_patron_comes_with_level_12_of_the_players_race_and_to_no_one_else() {
         assert!(the_patron(&w).is_none(), "{character}: not before level 12");
         act(&mut w, "xp:60000 levelup:auto");
         let p = the_patron(&w).unwrap_or_else(|| panic!("{character}: a patron"));
-        assert_eq!(p.npc.as_deref(), Some(npc), "{character}");
+        assert_eq!(p.rare().npc.as_deref(), Some(npc), "{character}");
         assert_eq!((p.pos, p.level.as_str()), (CORNER, "ceaptun"));
         assert_eq!(w.called(p), "your patron");
         // Never twice: more levels place no second one.
         act(&mut w, "xp:200000 levelup:auto");
         let patrons = (w.state.actors.values())
-            .filter(|a| a.npc.as_deref() == Some(npc))
+            .filter(|a| a.rare().npc.as_deref() == Some(npc))
             .count();
         assert_eq!(patrons, 1, "{character}");
     }

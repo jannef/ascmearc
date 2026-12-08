@@ -217,7 +217,7 @@ impl<'a> PerceptionView<'a> {
     /// The equipment screen's note for slot `slot` when a talent of the player's bars it, which
     /// they know: `horns`, shown `— (horns)` (Horned; `world/items/body_slots.rs`).
     pub fn barred(&self, slot: SlotId) -> Option<String> {
-        if self.player.talents.is_empty() {
+        if self.player.rare().talents.is_empty() {
             return None;
         }
         let mods = self.player.talent_mods(self.content);
@@ -227,7 +227,7 @@ impl<'a> PerceptionView<'a> {
     /// The words that refuse anything put in slot `slot` while a talent of the player's bars it
     /// ("Your horns are in the way."), which the equipment choice shows in place of a list.
     pub fn barred_words(&self, slot: SlotId) -> Option<String> {
-        if self.player.talents.is_empty() {
+        if self.player.rare().talents.is_empty() {
             return None;
         }
         let mods = self.player.talent_mods(self.content);
@@ -292,7 +292,7 @@ impl<'a> PerceptionView<'a> {
     pub fn own_oath_kills(&self) -> Option<u32> {
         let rules = self.content.oaths()?;
         let kills = self.progress.oath_kills;
-        let sworn = (rules.tags(self.content, &self.player.talents))
+        let sworn = (rules.tags(self.content, &self.player.rare().talents))
             .next()
             .is_some();
         (sworn || kills > 0).then_some(kills)
@@ -312,7 +312,7 @@ impl<'a> PerceptionView<'a> {
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
         let spec = &self.character?.spec;
-        let talents = &self.player.talents;
+        let talents = &self.player.rare().talents;
         Some((self.content.races()).lineage_of(&spec.race, |t| talents.has(t)))
     }
 

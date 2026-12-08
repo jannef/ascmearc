@@ -456,7 +456,10 @@ fn a_melee_creature_closes_in_and_attacks() {
     assert!(blow(&last_message(&w), "The giant rat", "you"));
     assert_eq!(pos(&w, rat), Pos::new(2, 1));
     // It remembers where it left its routine.
-    assert_eq!(w.state().actors[&rat].mind.post, Some(Pos::new(7, 1)));
+    assert_eq!(
+        w.state().actors[&rat].rare().mind.post,
+        Some(Pos::new(7, 1))
+    );
 }
 
 #[test]
@@ -678,7 +681,6 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             key: "rat".into(),
             kind: ActorKind::Creature,
             creature,
-            underneath: None,
             level: "search".into(),
             pos: Pos::new(4, 1),
             patrol: Some(Patrol {
@@ -687,13 +689,6 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             }),
             energy: 0,
             heard: Vec::new(),
-            mind: Mind {
-                last_seen: Some(Pos::new(7, 2)),
-                noise: None,
-                post: Some(Pos::new(1, 1)),
-                glimpsed: None,
-                heard_roar: false,
-            },
             noticed: Default::default(),
             waited: false,
             inventory: Vec::new(),
@@ -705,39 +700,50 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             mana: 0,
             mana_base: 0,
             mana_regen: 0,
-            resources: Default::default(),
             skills: Default::default(),
             effects: Default::default(),
-            diseases: Default::default(),
-            damage: Default::default(),
-            drained: Default::default(),
             weapon_skills: Default::default(),
-            faction_override: None,
             grade: 0,
-            summoner: None,
-            split_from: None,
-            ally: None,
-            risen: None,
-            alignment: None,
-            alignment_override: None,
-            faith: None,
-            npc: None,
-            talk: Default::default(),
-            home: None,
-            rage_sleeps: None,
-            tallies: Default::default(),
-            planted: None,
-            gathered: None,
-            truce: None,
-            shield: None,
             spells: Default::default(),
-            streak: None,
-            satiation: None,
             stance: Default::default(),
-            free_blows: Default::default(),
-            talents: Default::default(),
-            boons: Vec::new(),
-            stat_marks: Default::default(),
+            rare: crate::world::Rare {
+                underneath: None,
+                mind: Mind {
+                    last_seen: Some(Pos::new(7, 2)),
+                    noise: None,
+                    post: Some(Pos::new(1, 1)),
+                    glimpsed: None,
+                    heard_roar: false,
+                },
+                resources: Default::default(),
+                diseases: Default::default(),
+                damage: Default::default(),
+                drained: Default::default(),
+                faction_override: None,
+                summoner: None,
+                split_from: None,
+                ally: None,
+                risen: None,
+                alignment: None,
+                alignment_override: None,
+                faith: None,
+                npc: None,
+                talk: Default::default(),
+                home: None,
+                rage_sleeps: None,
+                tallies: Default::default(),
+                planted: None,
+                gathered: None,
+                truce: None,
+                shield: None,
+                streak: None,
+                satiation: None,
+                free_blows: Default::default(),
+                talents: Default::default(),
+                boons: Vec::new(),
+                stat_marks: Default::default(),
+            }
+            .boxed(),
         },
     );
     assert_ne!(player, rat);
@@ -758,7 +764,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             Pos::new(1, 1)
         ]
     );
-    assert!(w.state().actors[&rat].mind.is_calm());
+    assert!(w.state().actors[&rat].rare().mind.is_calm());
 }
 
 #[test]
@@ -825,10 +831,13 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
         listening_world("#########\n#.......#\n#.r.#.@.#\n#.d.#...#\n#.......#\n#########\n");
     let (rat, deer) = (ActorId(1), ActorId(2));
     w.apply(&Action::Wait);
-    assert!(w.state().actors[&rat].mind.is_calm(), "a wait is silent");
+    assert!(
+        w.state().actors[&rat].rare().mind.is_calm(),
+        "a wait is silent"
+    );
     // A step behind the pillar is heard; the rat goes to look, the deer (wildlife) does not care.
     w.apply(&Action::Move(Dir::S));
-    let mind = w.state().actors[&rat].mind;
+    let mind = w.state().actors[&rat].rare().mind;
     assert_eq!(mind.noise, Some(Pos::new(6, 3)));
     assert_eq!(mind.post, Some(Pos::new(2, 2)));
     assert_ne!(pos(&w, rat), Pos::new(2, 2), "it set off");
@@ -839,7 +848,7 @@ fn creatures_with_enemies_go_to_look_where_they_heard_something_unseen() {
     }
     assert!(attacked, "it found the player");
     assert_eq!(pos(&w, deer), Pos::new(2, 3));
-    assert!(w.state().actors[&deer].mind.is_calm());
+    assert!(w.state().actors[&deer].rare().mind.is_calm());
 }
 
 #[test]
@@ -996,10 +1005,13 @@ fn creatures_see_by_light_and_search_where_they_last_saw_you() {
     // In the dark the rat does not see the player and keeps to its patrol.
     run(&mut w, "wait*2");
     assert_eq!(pos(&w, rat), Pos::new(1, 2));
-    assert!(w.state().actors[&rat].mind.is_calm());
+    assert!(w.state().actors[&rat].rare().mind.is_calm());
     // Lit, the player is seen nine cells away: it comes.
     w.apply(&Action::UseTool);
-    assert_eq!(w.state().actors[&rat].mind.last_seen, Some(Pos::new(10, 2)));
+    assert_eq!(
+        w.state().actors[&rat].rare().mind.last_seen,
+        Some(Pos::new(10, 2))
+    );
     assert_eq!(pos(&w, rat), Pos::new(2, 2));
     // Doused, and a step aside in the dark: it heads for where it saw the player, does not see
     // them there, and goes back.
@@ -1097,7 +1109,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     // The same giant rat that hunts the player in `duel` leaves them alone in `calm_duel`.
     let mut w = world("calm_duel");
     let rat = ActorId(1);
-    assert!(w.state().actors[&rat].faction_override.is_some());
+    assert!(w.state().actors[&rat].rare().faction_override.is_some());
     assert_eq!(w.stance(PLAYER, rat), Stance::Neutral);
     assert_eq!(w.stance(rat, PLAYER), Stance::Neutral);
     for out in run(&mut w, "wait*40") {
@@ -1127,7 +1139,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
 #[test]
 fn creatures_of_a_hostile_type_still_fight_without_the_override() {
     let mut w = world("duel");
-    assert_eq!(w.state().actors[&ActorId(1)].faction_override, None);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().faction_override, None);
     let fights = run(&mut w, "wait*10")
         .iter()
         .any(|o| !attacks(o).is_empty());
@@ -1149,6 +1161,7 @@ fn the_override_is_seen_saved_and_checked() {
     assert_eq!(restored.state(), w.state());
     assert!(
         restored.state().actors[&ActorId(1)]
+            .rare()
             .faction_override
             .is_some()
     );

@@ -106,7 +106,9 @@ impl World {
             .map(|a| a.id)
             .collect();
         let hurt: Vec<ActorId> = (within.iter())
-            .filter(|a| a.id == player || a.ally.as_ref().is_some_and(|x| x.master == player))
+            .filter(|a| {
+                a.id == player || a.rare().ally.as_ref().is_some_and(|x| x.master == player)
+            })
             .filter(|a| a.hp < a.max_hp(&content) || !self.cured_by_magic(a.id).is_empty())
             .filter(|a| !undead.contains(&a.id))
             .map(|a| a.id)

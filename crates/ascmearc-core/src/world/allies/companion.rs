@@ -63,7 +63,7 @@ impl Actor {
     /// Its companion data, if it is someone's companion (not a familiar: the ranger's own
     /// rules read this).
     pub fn companion(&self) -> Option<&CompanionData> {
-        match &self.ally.as_ref()?.source {
+        match &self.rare().ally.as_ref()?.source {
             AllySource::Companion(data) => Some(data),
             AllySource::Summoned { .. }
             | AllySource::Familiar(_)
@@ -73,7 +73,7 @@ impl Actor {
     }
 
     pub(super) fn companion_mut(&mut self) -> Option<&mut CompanionData> {
-        match &mut self.ally.as_mut()?.source {
+        match &mut self.rare_held_mut().and_then(|r| r.ally.as_mut())?.source {
             AllySource::Companion(data) => Some(data),
             AllySource::Summoned { .. }
             | AllySource::Familiar(_)
@@ -85,11 +85,14 @@ impl Actor {
     /// Its data, if it is someone's **kept** beast, a companion or a familiar
     /// ([`AllySource::kept`]): what the shared rules read (the name, growth, always along).
     pub fn kept(&self) -> Option<&CompanionData> {
-        self.ally.as_ref()?.source.data()
+        self.rare().ally.as_ref()?.source.data()
     }
 
     pub(super) fn kept_mut(&mut self) -> Option<&mut CompanionData> {
-        self.ally.as_mut()?.source.data_mut()
+        self.rare_held_mut()
+            .and_then(|r| r.ally.as_mut())?
+            .source
+            .data_mut()
     }
 
     /// How far its grade stands above its type's level (`[growth]`'s `above`), 0 for anyone
@@ -213,7 +216,7 @@ impl World {
             }
             // Its grade raised its maximum: it starts whole.
             actor.hp = actor.max_hp(&content);
-            if overworld && let Some(ally) = actor.ally.as_mut() {
+            if overworld && let Some(ally) = actor.rare_held_mut().and_then(|r| r.ally.as_mut()) {
                 ally.retinue = true;
             }
         }
@@ -241,8 +244,8 @@ impl World {
         let actor = self.state.actors.get_mut(&id)?;
         let before = actor.max_hp(&content);
         let grade = (rules.growth).grade(level, content.creature(actor.creature).level);
-        actor.faction_override = faction;
-        actor.mind = crate::world::Mind::default();
+        actor.rare_mut().faction_override = faction;
+        actor.rare_mut().mind = crate::world::Mind::default();
         actor.patrol = None;
         let ally = crate::world::Ally {
             master: player,

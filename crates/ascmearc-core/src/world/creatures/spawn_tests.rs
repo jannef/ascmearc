@@ -441,7 +441,10 @@ fn an_attempt_puts_the_next_off_by_the_levels_every() {
 #[test]
 fn off_the_beaten_track_puts_the_next_attempt_off_twice_as_long() {
     let mut w = haunt(4);
-    w.player_mut().talents.take("off_the_beaten_track", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("off_the_beaten_track", None);
     let at = due(&w);
     w.state.time = at;
     w.spawn_tick();

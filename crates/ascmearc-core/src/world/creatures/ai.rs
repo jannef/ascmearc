@@ -262,11 +262,11 @@ impl World {
     /// last acted, does now. Updates its mind.
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
         // An ally has a mind of its own (`ally.rs`): its master's enemies, then its order.
-        if self.state.actors[&id].ally.is_some() {
+        if self.state.actors[&id].rare().ally.is_some() {
             return self.ally_plan(id);
         }
         let seen = self.nearest_hostile_in_sight(id);
-        let mut mind = self.state.actors[&id].mind;
+        let mut mind = self.state.actors[&id].rare().mind;
         let pos = self.state.actors[&id].pos;
         let plan = match seen {
             Some((target, at)) => {
@@ -290,8 +290,11 @@ impl World {
                 self.search_or_return(id, &mut mind)
             }
         };
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.mind = mind;
+        // A calm mind kept by an actor without a block is already in place (no block made).
+        if let Some(actor) =
+            (self.state.actors.get_mut(&id)).filter(|a| a.has_rare() || !mind.is_empty())
+        {
+            actor.rare_mut().mind = mind;
         }
         plan
     }

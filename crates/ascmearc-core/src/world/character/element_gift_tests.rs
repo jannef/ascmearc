@@ -58,13 +58,6 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
         creature,
         pos: at,
         patrol: None,
-        npc: None,
-        faction_override: None,
-        summoner: None,
-        ally: None,
-        risen: None,
-        alignment_override: None,
-        faith: None,
         inventory: Vec::new(),
         equipment: Default::default(),
         stats: def.stats,
@@ -74,6 +67,17 @@ fn beside(world: &mut World, dir: Dir, hp: i32) -> ActorId {
         hp_base: hp,
         hp,
         level: world.state.current_level.as_str().into(),
+        rare: crate::world::Rare {
+            npc: None,
+            faction_override: None,
+            summoner: None,
+            ally: None,
+            risen: None,
+            alignment_override: None,
+            faith: None,
+            ..template.rare().clone()
+        }
+        .boxed(),
         ..template
     };
     world.state.actors.insert(id, actor);

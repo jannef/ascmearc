@@ -318,7 +318,7 @@ fn a_drain_rider_meets_its_check() {
                  difficulty = 40 }]";
     let mut w = world_with(drain, HALL);
     run(&mut w, "wait");
-    assert_eq!(w.state.player().drained[Stat::Willpower], 2);
+    assert_eq!(w.state.player().rare().drained[Stat::Willpower], 2);
     // A gaze that rarely catches the eye: its riders fall only when it does.
     let rare = "range = 4\nchance = 1\nriders = [{ status = \"transfixed\", chance = 100, \
                 severity = 1 }]";
@@ -354,8 +354,8 @@ fn an_averted_gaze_makes_the_player_avert_their_eyes_while_they_see_it() {
     let defence = Defence::from_bonuses([(Category::Dodge, 5)]);
     assert_eq!(w.averted_defence(me, defence).bonus(Category::Dodge), 2);
     let mut blows = w.state.player().clone();
-    blows.free_blows.riposte = true;
-    blows.free_blows.opportunist = true;
+    blows.rare_mut().free_blows.riposte = true;
+    blows.rare_mut().free_blows.opportunist = true;
     assert!(w.free_blows_of(&blows).is_none());
     // Its glance (here its whole chance) still finds the eyes.
     run(&mut w, "wait");

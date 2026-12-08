@@ -18,7 +18,7 @@ use crate::world::{Actor, ActorId, ActorKind, LevelState, World};
 /// side), a creature's nature (creatures have no faith).
 pub(in crate::world) fn shrine_side(actor: &Actor, content: &Content) -> Alignment {
     match actor.kind {
-        ActorKind::Player => (actor.faith)
+        ActorKind::Player => (actor.rare().faith)
             .and_then(|f| content.faith(f).side)
             .unwrap_or(Alignment::Neutral),
         _ => actor.nature(content),

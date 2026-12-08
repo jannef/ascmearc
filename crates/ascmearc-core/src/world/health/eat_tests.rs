@@ -42,7 +42,7 @@ fn content_with(edits: &[(&str, &str)]) -> Arc<Content> {
 }
 
 fn marks(w: &World, stat: Stat) -> i32 {
-    w.state.player().stat_marks[stat]
+    w.state.player().rare().stat_marks[stat]
 }
 
 /// Lays a corpse of `creature` that died `ago` seconds back on the player's cell and eats it,
@@ -61,7 +61,12 @@ fn lay(w: &mut World, creature: &str, ago: u64) {
         .current_mut()
         .set_pile(here, vec![Stack::corpse(corpse, died)]);
     let player = w.state.player;
-    w.state.actors.get_mut(&player).unwrap().satiation = Some(crate::hunger::Satiation::new(1000));
+    w.state
+        .actors
+        .get_mut(&player)
+        .unwrap()
+        .rare_mut()
+        .satiation = Some(crate::hunger::Satiation::new(1000));
 }
 
 fn pantry(content: &Arc<Content>) -> World {
@@ -184,7 +189,7 @@ fn widening() -> Arc<Content> {
 fn widen_drawn(gourmand: bool, draw: u32) -> (World, u8) {
     let mut w = pantry(&widening());
     if gourmand {
-        w.player_mut().talents.take("gourmand", None);
+        w.player_mut().rare_mut().talents.take("gourmand", None);
     }
     lay(&mut w, "beetle", 0);
     let mut meal = w.clone();
@@ -229,7 +234,7 @@ fn a_widened_potential_leaves_the_score() {
 #[test]
 fn gourmand_doubles_a_corpses_marks() {
     let mut w = pantry(&widening());
-    w.player_mut().talents.take("gourmand", None);
+    w.player_mut().rare_mut().talents.take("gourmand", None);
     let before = marks(&w, Stat::Toughness);
     eat(&mut w, "beetle", 0);
     assert_eq!(marks(&w, Stat::Toughness), before + 120);
@@ -433,18 +438,22 @@ fn eater(level: &str, character: &str, score: i32) -> World {
 
 fn set_score(w: &mut World, value: i32) {
     let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").alignment =
-        Some(crate::alignment::Score::new(value));
+    w.state
+        .actors
+        .get_mut(&player)
+        .expect("player")
+        .rare_mut()
+        .alignment = Some(crate::alignment::Score::new(value));
 }
 
 fn score(w: &World) -> i32 {
-    w.state.player().alignment.expect("a score").value()
+    w.state.player().rare().alignment.expect("a score").value()
 }
 
 /// The profane gifts the player holds, by id.
 fn gifts(w: &World) -> Vec<String> {
     let book = w.content.talents();
-    (w.state.player().boons.iter())
+    (w.state.player().rare().boons.iter())
         .filter(|b| {
             book.id(&b.id)
                 .is_some_and(|t| w.content.profane().gift(t).is_some())

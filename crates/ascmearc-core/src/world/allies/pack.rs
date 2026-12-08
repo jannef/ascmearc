@@ -27,7 +27,7 @@ impl World {
     ) -> Profile {
         let player = self.state.player;
         let me = self.state.player();
-        if me.talents.is_empty() {
+        if me.rare().talents.is_empty() {
             return profile;
         }
         let Some(companion) = self.companion() else {

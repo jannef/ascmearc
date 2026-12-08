@@ -125,7 +125,7 @@ fn quick_study_adds_its_bonus_to_the_check() {
         study_odds(me, &content, sp("frost")).expect("odds").check.0
     };
     let before = bonus(&w);
-    w.player_mut().talents.take("quick_study", None);
+    w.player_mut().rare_mut().talents.take("quick_study", None);
     let added = w.state.player().talent_mods(&content).magic.study_bonus;
     assert_eq!(bonus(&w), before + added);
 }
@@ -184,7 +184,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
 fn quick_study_halves_the_time() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);
-    w.player_mut().talents.take("quick_study", None);
+    w.player_mut().rare_mut().talents.take("quick_study", None);
     let out = run(&mut w, "read:c").remove(0);
     assert_eq!(out.elapsed, crate::time::Duration::minutes(11));
 }
@@ -328,12 +328,15 @@ fn each_mishap_does_what_it_says() {
     w.mishap(&mishap(&w, "mana_drain"), frost, &mut events);
     assert_eq!(w.state.player().mana, 2);
     // Marks lost and won.
-    w.player_mut().stat_marks[crate::stats::Stat::Strength] = 1;
+    w.player_mut().rare_mut().stat_marks[crate::stats::Stat::Strength] = 1;
     w.mishap(&mishap(&w, "forgetting"), frost, &mut events);
-    assert_eq!(w.state.player().stat_marks[crate::stats::Stat::Strength], 0);
+    assert_eq!(
+        w.state.player().rare().stat_marks[crate::stats::Stat::Strength],
+        0
+    );
     w.mishap(&mishap(&w, "hard_lesson"), frost, &mut events);
     assert_eq!(
-        w.state.player().stat_marks[crate::stats::Stat::Intelligence],
+        w.state.player().rare().stat_marks[crate::stats::Stat::Intelligence],
         1
     );
     // Learned anyway.

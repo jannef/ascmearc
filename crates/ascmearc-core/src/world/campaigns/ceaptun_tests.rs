@@ -347,7 +347,7 @@ fn everyone_in_town_is_at_peace_with_the_player() {
 fn ceolred_the_apprentice_stands_in_the_smithy_at_peace_and_keeps_no_shop() {
     let mut w = town();
     let id = who(&w, CEOLRED);
-    assert_eq!(w.state.actors[&id].npc.as_deref(), Some("ceolred"));
+    assert_eq!(w.state.actors[&id].rare().npc.as_deref(), Some("ceolred"));
     assert_ne!(w.stance(id, w.state.player), Stance::Hostile);
     assert!((w.state.current().shops.iter()).all(|s| s.keeper != id));
     let smithy = (w.state.current().shops.iter())
@@ -382,7 +382,7 @@ fn the_people_are_known_by_their_names() {
         (WULFRUN, "wulfrun", "Factor Wulfrun"),
     ] {
         let id = who(&w, at);
-        assert_eq!(w.state.actors[&id].npc.as_deref(), Some(npc));
+        assert_eq!(w.state.actors[&id].rare().npc.as_deref(), Some(npc));
         put_player(&mut w, at.step(Dir::W));
         act(&mut w, "chat:E");
         let line = texts(&w).last().unwrap().clone();
@@ -436,8 +436,11 @@ fn ailing() -> World {
     let shakes = CONTENT.disease_id("the_shakes").expect("the shakes");
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");
-    me.diseases.get_mut(shakes).expect("caught").shown = true;
-    assert!(w.state().player().diseases.shows(), "the premise");
+    me.rare_held_mut()
+        .and_then(|r| r.diseases.get_mut(shakes))
+        .expect("caught")
+        .shown = true;
+    assert!(w.state().player().rare().diseases.shows(), "the premise");
     w
 }
 
@@ -445,7 +448,10 @@ fn ailing() -> World {
 fn ailing_the_player_is_cured() {
     let mut w = ailing();
     act(&mut w, "ask:E:cure");
-    assert!(w.state().player().diseases.iter().next().is_none(), "cured");
+    assert!(
+        w.state().player().rare().diseases.iter().next().is_none(),
+        "cured"
+    );
 }
 
 #[test]
@@ -520,7 +526,10 @@ fn at_the_smithy(n: u32) -> World {
 fn eadric_the_smith_teaches_metalcraft_for_two_thousand_gold() {
     let mut w = at_the_smithy(2100);
     let eadric = who(&w, EADRIC);
-    assert_eq!(w.state.actors[&eadric].npc.as_deref(), Some("eadric"));
+    assert_eq!(
+        w.state.actors[&eadric].rare().npc.as_deref(),
+        Some("eadric")
+    );
     let shop = (w.state.current().shops.iter())
         .find(|s| s.keeper == eadric)
         .expect("he keeps the smithy");

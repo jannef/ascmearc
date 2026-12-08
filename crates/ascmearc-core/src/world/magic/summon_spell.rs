@@ -131,7 +131,7 @@ impl World {
         let player = self.state.player;
         (self.allies_of(player).into_iter())
             .filter(|id| {
-                (self.state.actors[id].ally.as_ref())
+                (self.state.actors[id].rare().ally.as_ref())
                     .is_some_and(|a| a.source == AllySource::Summoned { spell: Some(spell) })
             })
             .collect()

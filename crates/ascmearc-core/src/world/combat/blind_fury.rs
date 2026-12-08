@@ -33,7 +33,7 @@ impl World {
     /// raging).
     fn blind_fury(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| {
-            !a.talents.is_empty() && a.talent_mods(&self.content).martial.blind_fury
+            !a.rare().talents.is_empty() && a.talent_mods(&self.content).martial.blind_fury
         })
     }
 }

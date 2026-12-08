@@ -275,7 +275,7 @@ fn a_benison_heals_the_caster_and_allies_in_it_and_no_one_else() {
     run(&mut w, "ally:wolf");
     let player = w.state.player;
     let ally = (w.state.actors.values())
-        .find(|a| a.ally.as_ref().is_some_and(|x| x.master == player))
+        .find(|a| a.rare().ally.as_ref().is_some_and(|x| x.master == player))
         .map(|a| a.id)
         .expect("the wolf");
     let foe = stander(&mut w, cell(3, 4), "kobold");
@@ -302,7 +302,7 @@ fn a_benison_is_refused_when_no_one_is_hurt_and_an_ally_out_of_reach_gets_nothin
     run(&mut w, "ally:wolf");
     let player = w.state.player;
     let ally = (w.state.actors.values())
-        .find(|a| a.ally.as_ref().is_some_and(|x| x.master == player))
+        .find(|a| a.rare().ally.as_ref().is_some_and(|x| x.master == player))
         .map(|a| a.id)
         .expect("the wolf");
     let most = w.state.player().max_hp(w.content());
@@ -325,7 +325,7 @@ fn a_rebuke_burns_an_undead_ally_and_foe_and_the_living_not_at_all() {
     run(&mut w, "ally:zombie");
     let player = w.state.player;
     let friend = (w.state.actors.values())
-        .find(|a| a.ally.as_ref().is_some_and(|x| x.master == player))
+        .find(|a| a.rare().ally.as_ref().is_some_and(|x| x.master == player))
         .map(|a| a.id)
         .expect("the zombie");
     let ally = w.state.actors.get_mut(&friend).expect("there");

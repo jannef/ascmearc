@@ -774,12 +774,12 @@ fn creatures_see_by_a_burning_arrow_too() {
     };
     run(&mut w, "wait*2");
     assert!(!sees_player(&mut w));
-    assert!(w.state().actors[&kobold].mind.is_calm());
+    assert!(w.state().actors[&kobold].rare().mind.is_calm());
     run(&mut w, "fire:2,1");
     assert!(sees_player(&mut w));
     run(&mut w, "wait");
     assert_eq!(
-        w.state().actors[&kobold].mind.last_seen,
+        w.state().actors[&kobold].rare().mind.last_seen,
         Some(Pos::new(1, 1)),
         "it saw the player and comes for them"
     );

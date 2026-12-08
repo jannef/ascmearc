@@ -96,7 +96,7 @@ fn race_change_regrants_racial_talents() {
     );
     assert!(!human.is_empty() && !dwarf.is_empty());
     w.change_species(Species::Race("dwarf"));
-    let talents = &w.state.player().talents;
+    let talents = &w.state.player().rare().talents;
     assert!(dwarf.iter().all(|t| talents.has(t)), "the dwarves' come");
     assert!(human.iter().all(|t| !talents.has(t)), "the humans' go");
 }
@@ -201,7 +201,9 @@ fn half_elf_changed_keeps_the_template() {
     let mut w = world("half_elf,female,bard");
     w.change_species(Species::Race("dwarf"));
     let me = w.state.player();
-    assert!(me.talents.has("half_elf") && me.boons.iter().any(|b| b.id == "half_elf"));
+    assert!(
+        me.rare().talents.has("half_elf") && me.rare().boons.iter().any(|b| b.id == "half_elf")
+    );
 }
 
 /// A wizard changed to another race gets no second starting spell, on a level-up or a restore:
@@ -215,7 +217,7 @@ fn a_polymorphed_wizard_gains_no_other_races_spell() {
     w.grant_class(w.player_level() + 1, false);
     let held: Vec<&str> = (wizard.raced.iter())
         .map(|(t, _)| t.as_str())
-        .filter(|t| w.state().player().talents.has(t))
+        .filter(|t| w.state().player().rare().talents.has(t))
         .collect();
     assert_eq!(held.len(), 1, "{held:?}");
 }

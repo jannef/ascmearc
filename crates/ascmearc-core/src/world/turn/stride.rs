@@ -82,7 +82,9 @@ impl World {
         let radius = self.sight_of(id);
         let player = self.player_pos();
         let near = |p: Pos| p.chebyshev(player) <= radius;
-        !near(me.pos) && !me.mind.last_seen.is_some_and(near) && !me.mind.noise.is_some_and(near)
+        !near(me.pos)
+            && !me.rare().mind.last_seen.is_some_and(near)
+            && !me.rare().mind.noise.is_some_and(near)
     }
 
     /// Idle creature `id`'s action as a stride, kept clear of `foes` (the module docs); returns
@@ -201,7 +203,7 @@ impl World {
         let me = &state.actors[&id];
         let faction = me.faction(content);
         let has_enemies = faction.is_some_and(|f| content.factions().has_enemies(f));
-        if !me.mind.is_calm()
+        if !me.rare().mind.is_calm()
             || (has_enemies && !me.heard.is_empty())
             || !me.effects.is_empty()
             || !self.load_of(id).penalty().can_move()

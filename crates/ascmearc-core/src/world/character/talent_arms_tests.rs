@@ -34,7 +34,7 @@ fn reach(world: &mut World, level: u8) {
 
 /// Gives the player talent `id` (one rank more), for `choice`.
 fn give(w: &mut World, id: &str, choice: Option<&str>) {
-    w.player_mut().talents.take(id, choice);
+    w.player_mut().rare_mut().talents.take(id, choice);
 }
 
 fn skill(w: &World, name: &str) -> WeaponSkillId {
@@ -196,7 +196,7 @@ fn role_talents_add_to_every_skill_of_their_role() {
     let without = defence(&w).bonus(Category::Shield);
     arm(&mut w, &["long_sword", "small_shield"]);
     let shield = defence(&w).bonus(Category::Shield);
-    w.player_mut().talents = Default::default();
+    w.player_mut().rare_mut().talents = Default::default();
     assert_eq!(defence(&w).bonus(Category::Shield), shield - 1);
     assert_eq!(without, 0);
 }
@@ -303,6 +303,7 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     );
     // Weapon specialization asks for more of the chosen skill than Weapon focus.
     w.player_mut()
+        .rare_mut()
         .talents
         .take("weapon_focus", Some("long_blades"));
     run(&mut w, "talent:weapon_specialization:long_blades");
@@ -310,7 +311,7 @@ fn prerequisites_of_the_trees_are_said_in_words() {
         last(&w),
         "You cannot take Weapon specialization (long blades): you need the chosen one at 50.",
     );
-    w.player_mut().talents.forget("weapon_focus");
+    w.player_mut().rare_mut().talents.forget("weapon_focus");
     // A launcher at 30 meets "a missile weapon skill 30".
     w.player_mut().stats = Stats::new(PerStat::splat(13), PerStat::splat(13));
     set_rank(&mut w, "slings", 30);

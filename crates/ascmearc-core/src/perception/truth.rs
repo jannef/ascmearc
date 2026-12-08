@@ -433,7 +433,7 @@ impl<'a> PerceptionView<'a> {
         };
         let band = self.content.chests().band_index(level)?;
         let wise = || {
-            !self.player.talents.is_empty()
+            !self.player.rare().talents.is_empty()
                 && self.player.talent_mods(self.content).delving.chest_wise
         };
         let locked = (state == ChestState::Shut && self.snapshot.is_visible(p) && wise())
@@ -781,7 +781,7 @@ impl<'a> PerceptionView<'a> {
     /// while they wear them and it is something.
     pub fn own_gathered(&self) -> Option<super::OwnGathered> {
         use super::OwnGathered;
-        match self.player.gathered? {
+        match self.player.rare().gathered? {
             world::Gathered::Momentum(_) => {
                 let (n, max, _) = self.player.momentum(self.content)?;
                 Some(if n >= max {
@@ -800,7 +800,7 @@ impl<'a> PerceptionView<'a> {
     /// that have progressed at least once. One that incubates, or has only just shown, is not
     /// here (a showing one makes the player Diseased, [`PerceptionView::own_effects`]).
     pub fn own_diseases(&self) -> impl Iterator<Item = DiseaseId> + 'a {
-        self.player.diseases.known()
+        self.player.rare().diseases.known()
     }
 
     /// What the player may treat now with the Heal skill, each by how they
@@ -967,7 +967,10 @@ impl<'a> PerceptionView<'a> {
                     CellView::Visible(t) | CellView::Remembered(t) => t,
                     CellView::Unknown => return None,
                 };
-                let prayer = match self.content.altar_relation(self.player.faith, &altar) {
+                let prayer = match self
+                    .content
+                    .altar_relation(self.player.rare().faith, &altar)
+                {
                     _ if Some(terrain) == spent => AltarPrayer::Spent,
                     crate::content::Relation::Gamble => AltarPrayer::Gamble,
                     relation => AltarPrayer::Living(relation),
@@ -1306,7 +1309,7 @@ impl<'a> PerceptionView<'a> {
     /// they hold, what it holds now (at most its maximum), and its maximum. Never how fast it
     /// changes.
     pub fn own_resources(&self) -> Vec<OwnResource> {
-        (self.player.resources.iter())
+        (self.player.rare().resources.iter())
             .map(|pool| {
                 let level = self.own_experience().level;
                 let max = self.player.resource_max(self.content, pool.resource, level);
@@ -1405,14 +1408,14 @@ impl<'a> PerceptionView<'a> {
             _ => false,
         };
         // A talent held for the other side (Defile, Smite) is not the player's.
-        (self.player.talents.iter())
+        (self.player.rare().talents.iter())
             .filter_map(|taken| {
                 let id = book.id(&taken.id)?;
                 let def = book.get(id);
                 if !def.held_for(self.player) {
                     return None;
                 }
-                let boon = (self.player.boons.iter())
+                let boon = (self.player.rare().boons.iter())
                     .any(|b| b.id == taken.id && b.choice == taken.choice);
                 let story = boon
                     && self.character.is_some_and(|c| {
@@ -1486,7 +1489,7 @@ impl<'a> PerceptionView<'a> {
                     name: def.name.clone(),
                     tree: def.tree,
                     choice: def.choice,
-                    held: self.player.talents.has(&def.id),
+                    held: self.player.rare().talents.has(&def.id),
                     granted: def.granted,
                     description: def.description.clone(),
                     needs,
@@ -1504,14 +1507,14 @@ impl<'a> PerceptionView<'a> {
 
     /// The faith the player professes, which they know; `None`: none (or no faiths).
     pub fn own_faith(&self) -> Option<crate::content::FaithId> {
-        self.player.faith
+        self.player.rare().faith
     }
 
     /// Where the player stands with their faith's god, which they feel: a word, never the score
     /// (`docs/dev/piety.md`); `None` without a faith, without the piety rules, or for a faith
     /// that notices nothing.
     pub fn own_standing(&self) -> Option<crate::content::Standing> {
-        let faith = self.player.faith?;
+        let faith = self.player.rare().faith?;
         self.content.piety()?.table(faith)?;
         let piety = &self.progress.piety;
         Some(crate::world::standing_of(self.content, piety, faith))
@@ -1527,7 +1530,7 @@ impl<'a> PerceptionView<'a> {
             Some(AltarPrayer::Living(relation)) => relation == Relation::Own,
             Some(_) => false,
         };
-        let faith = self.player.faith.filter(|_| asks)?;
+        let faith = self.player.rare().faith.filter(|_| asks)?;
         let key = crate::world::pray_clause(self.content, &self.progress.piety, faith)?;
         Some(crate::content::data_line::said(key))
     }
@@ -1567,7 +1570,7 @@ impl<'a> PerceptionView<'a> {
                 false => crate::msg::fixtures::ALTAR_CLOSED,
             }));
         }
-        let faith = self.player.faith?;
+        let faith = self.player.rare().faith?;
         let offered = || {
             let living = self.altar_ally(at);
             crate::world::offerings_lie(self.content, self.quests, faith, self.objects(at), living)
@@ -1614,7 +1617,7 @@ impl<'a> PerceptionView<'a> {
         if !rules.asks_too_much(strain) {
             return None;
         }
-        let def = self.content.faith(self.player.faith?);
+        let def = self.content.faith(self.player.rare().faith?);
         let face = def.face?;
         Some(data_line::said(match def.words.get("tired") {
             Some(_) => data_line::faith_words(&def.id, "tired"),
@@ -1689,7 +1692,7 @@ impl<'a> PerceptionView<'a> {
     pub fn may_strike(&self, actor: &SeenActor) -> bool {
         actor.kind != ActorKind::Player
             && (self.stance(actor) == Stance::Hostile
-                || (!self.player.talents.is_empty()
+                || (!self.player.rare().talents.is_empty()
                     && self.player.talent_mods(self.content).martial.blind_fury))
     }
 
@@ -1714,7 +1717,8 @@ impl<'a> PerceptionView<'a> {
     /// How fresh `stack` smells to the player, if it is food and they can tell by smell (Hound's
     /// nose); `None` otherwise.
     pub fn smell(&self, stack: &Stack) -> Option<Freshness> {
-        if self.player.talents.is_empty() || !self.player.talent_mods(self.content).hunger.smell_rot
+        if self.player.rare().talents.is_empty()
+            || !self.player.talent_mods(self.content).hunger.smell_rot
         {
             return None;
         }

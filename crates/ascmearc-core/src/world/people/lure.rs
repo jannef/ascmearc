@@ -122,11 +122,11 @@ impl World {
     /// binding's status on it for good.
     fn bind(&mut self, id: ActorId, binding: &crate::content::Binding, events: &mut Vec<Event>) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.faction_override = Some(binding.faction);
+            actor.rare_mut().faction_override = Some(binding.faction);
             actor.stance = CombatStance::Neutral;
             actor.patrol = None;
-            actor.mind = Default::default();
-            actor.mind.post = Some(binding.post);
+            actor.rare_mut().mind = Default::default();
+            actor.rare_mut().mind.post = Some(binding.post);
         }
         self.afflict_one(id, binding.status, 1, None, events);
     }
@@ -170,8 +170,8 @@ impl World {
         let turn = self.state.turn;
         if let Some(a) = self.state.actors.get_mut(&lured) {
             a.patrol = None;
-            a.mind.post = None;
-            a.mind.last_seen = Some(at);
+            a.rare_mut().mind.post = None;
+            a.rare_mut().mind.last_seen = Some(at);
             // It has noticed the player, so it follows them (`notice.rs`).
             a.noticed.insert(crate::world::ActorKey::Player, turn);
         }

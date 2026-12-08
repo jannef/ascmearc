@@ -88,6 +88,7 @@ fn world(map: &str) -> World {
     let stamina = w.content().resource_id(STAMINA).expect("stamina");
     w.grant_resource(player, stamina);
     w.player_mut()
+        .rare_mut()
         .resources
         .get_mut(stamina)
         .expect("the pool")
@@ -200,7 +201,7 @@ fn a_foe_planted_by_its_stance_is_not_moved() {
     assert!(matches!(rooted, CombatStance::Martial(_)));
     let actor = w.state.actors.get_mut(&post).expect("the post");
     actor.stance = rooted;
-    actor.planted = Some(Planted {
+    actor.rare_mut().planted = Some(Planted {
         at: actor.pos,
         turns: 1,
     });

@@ -84,7 +84,7 @@ fn strike(w: &mut World, foe: ActorId, to_hit: i32) -> Option<crate::combat::Blo
 }
 
 fn owed(w: &World) -> u32 {
-    w.state.player().tallies.owed
+    w.state.player().rare().tallies.owed
 }
 
 /// The player's description of their own `stack`, identified, in English.
@@ -207,7 +207,7 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
         struck(&mut w, a, 1);
     }
     struck(&mut w, b, 1);
-    let grudges = &w.state.player().tallies.grudges;
+    let grudges = &w.state.player().rare().tallies.grudges;
     assert_eq!(grudges.get(&a).map(|g| g.hits), Some(3));
     assert_eq!(grudges.get(&b).map(|g| g.hits), Some(1));
     // Drawn, it deals 2 more a grudge to that one creature: 6 against a, 2 against b.
@@ -232,8 +232,8 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
     );
     // A creature's death ends the grudges against it.
     w.dies(a, Some(player), None, w.state.time, &mut Vec::new());
-    assert!(!w.state.player().tallies.grudges.contains_key(&a));
-    assert!(w.state.player().tallies.grudges.contains_key(&b));
+    assert!(!w.state.player().rare().tallies.grudges.contains_key(&a));
+    assert!(w.state.player().rare().tallies.grudges.contains_key(&b));
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn nothing_is_kept_without_the_weapon_and_saves_leave_it_out() {
     let (mut w, a, _) = arena();
     run(&mut w, "use:rage");
     struck(&mut w, a, 3);
-    assert!(w.state.player().tallies.is_empty());
+    assert!(w.state.player().rare().tallies.is_empty());
     let saved = serde_json::to_string(w.state.player()).expect("saves");
     assert!(!saved.contains("tallies"));
     // Kept, it is saved and comes back.
@@ -250,5 +250,5 @@ fn nothing_is_kept_without_the_weapon_and_saves_leave_it_out() {
     struck(&mut w, a, 3);
     let saved = serde_json::to_string(w.state.player()).expect("saves");
     let back: Actor = serde_json::from_str(&saved).expect("loads");
-    assert_eq!(back.tallies, w.state.player().tallies);
+    assert_eq!(back.rare().tallies, w.state.player().rare().tallies);
 }

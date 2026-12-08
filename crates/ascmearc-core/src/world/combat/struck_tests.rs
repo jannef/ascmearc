@@ -130,7 +130,12 @@ fn told(w: &World, text: &str) -> bool {
 
 fn stamina(w: &World) -> Option<u16> {
     let stamina = w.content().resource_id("stamina").expect("stamina");
-    w.state.player().resources.get(stamina).map(|p| p.value)
+    w.state
+        .player()
+        .rare()
+        .resources
+        .get(stamina)
+        .map(|p| p.value)
 }
 
 /// The player holds their stamina at `value`; its maximum.
@@ -139,7 +144,7 @@ fn hold_stamina(w: &mut World, value: u16) -> u16 {
     let player = w.state.player;
     let max = w.resource_max(player, stamina);
     let me = w.state.actors.get_mut(&player).expect("the player");
-    me.resources.set(stamina, value);
+    me.rare_mut().resources.set(stamina, value);
     max
 }
 

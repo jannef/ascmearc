@@ -91,7 +91,7 @@ fn beside_player(world: &mut World, id: ActorId) {
         .expect("room beside the player");
     world.cross_to(id, &here, cell);
     let a = world.state.actors.get_mut(&id).expect("the guardian");
-    a.mind.last_seen = Some(at);
+    a.rare_mut().mind.last_seen = Some(at);
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(world);
     world.perceive(&mut Vec::new());
@@ -237,7 +237,7 @@ fn the_binding_is_told() {
 #[test]
 fn bound_its_post_is_kerensas_stones() {
     let (w, g) = climbed_with_it(1);
-    assert_eq!(w.state.actors[&g].mind.post, Some(POST));
+    assert_eq!(w.state.actors[&g].rare().mind.post, Some(POST));
 }
 
 /// It walks to its post and stays there (the passing of time is the subject; the reward's

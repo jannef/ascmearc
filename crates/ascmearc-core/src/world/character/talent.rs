@@ -363,7 +363,7 @@ impl World {
         // Its hit points by level come now (each later level grows them), and its gifts.
         let level = self.player_level();
         let player = self.player_mut();
-        player.talents.take(id, choice);
+        player.rare_mut().talents.take(id, choice);
         class::hand_out(&content, player, def, level);
         self.take_up_skills(def.effects.iter().cloned());
         self.train_skills(self.state.player, &def.effects);

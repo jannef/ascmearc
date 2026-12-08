@@ -69,11 +69,11 @@ impl World {
             || def.rooted
             || def.mimic.is_some()
             || (def.lurks && me.hp >= me.max_hp(content))
-            || me.npc.is_some()
+            || me.rare().npc.is_some()
             || content.is_layer_boss(me.creature)
             || (state.current().shops.iter()).any(|shop| shop.keeper == id);
         me.kind == ActorKind::Creature
-            && me.ally.is_none()
+            && me.rare().ally.is_none()
             && !still
             && !keeps_place
             && self.stance(state.player, id) == Stance::Hostile
@@ -99,13 +99,13 @@ impl World {
             if let Some(a) = self.state.actors.get_mut(&id) {
                 a.energy = a.energy.saturating_sub(price);
                 a.patrol = None;
-                a.mind = Mind {
+                a.rare_mut().mind = Mind {
                     last_seen: Some(arrival),
                     noise: None,
                     post: None,
-                    ..a.mind
+                    ..a.rare().mind
                 };
-                a.home.get_or_insert_with(|| Ident::new(from));
+                a.rare_mut().home.get_or_insert_with(|| Ident::new(from));
             }
             if self.perception.shows(id) {
                 seen.push(id);

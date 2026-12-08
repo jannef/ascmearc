@@ -2,6 +2,8 @@
 
 pub(in crate::world) mod actor;
 pub(in crate::world) mod actor_key;
+pub(in crate::world) mod actor_rare;
+mod actor_save;
 pub(in crate::world) mod actors;
 mod anchor;
 mod dev;

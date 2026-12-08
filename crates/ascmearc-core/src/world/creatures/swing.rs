@@ -108,8 +108,8 @@ impl World {
             if rules {
                 me.noticed.insert(their_key, turn);
             }
-            me.mind.noise = Some(to);
-            me.mind.last_seen = None;
+            me.rare_mut().mind.noise = Some(to);
+            me.rare_mut().mind.last_seen = None;
         }
         if back && let Some(other) = self.state.actors.get_mut(&them) {
             other.noticed.insert(my_key, turn);

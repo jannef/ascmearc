@@ -178,7 +178,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
         );
         for grade in GRADES {
             let mut actor = bare(content, id);
-            actor.ally = Some(Ally {
+            actor.rare_mut().ally = Some(Ally {
                 master: actor.id,
                 source: AllySource::Companion(CompanionData {
                     lift: 0,

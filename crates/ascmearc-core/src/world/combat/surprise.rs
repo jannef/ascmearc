@@ -244,8 +244,8 @@ impl World {
             && me.kind == ActorKind::Creature
         {
             let pos = me.pos;
-            me.mind.last_seen = Some(at);
-            me.mind.post.get_or_insert(pos);
+            me.rare_mut().mind.last_seen = Some(at);
+            me.rare_mut().mind.post.get_or_insert(pos);
         }
     }
 }

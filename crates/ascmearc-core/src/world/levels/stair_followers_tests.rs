@@ -177,8 +177,8 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
     let hp = {
         let actor = w.state.actors.get_mut(&k).expect("kobold");
         actor.hp -= 1;
-        actor.mind.post = Some(Pos::new(3, 2));
-        actor.mind.noise = Some(Pos::new(1, 1));
+        actor.rare_mut().mind.post = Some(Pos::new(3, 2));
+        actor.rare_mut().mind.noise = Some(Pos::new(1, 1));
         actor.patrol = Some(Patrol {
             route: vec![crate::geom::Dir::E],
             step: 0,
@@ -192,11 +192,14 @@ fn a_follower_keeps_its_hit_points_and_statuses_and_hunts_on() {
     assert_eq!(actor.level, "test_below");
     assert!(actor.hp <= hp, "no hit points given back");
     assert!(actor.effects.get(bleeding).is_some(), "it still bleeds");
-    assert_eq!(actor.mind.last_seen, Some(w.state.player().pos));
-    assert_eq!((actor.mind.noise, actor.mind.post), (None, None));
+    assert_eq!(actor.rare().mind.last_seen, Some(w.state.player().pos));
+    assert_eq!(
+        (actor.rare().mind.noise, actor.rare().mind.post),
+        (None, None)
+    );
     assert_eq!(actor.patrol, None, "the old level's beat is no use here");
-    assert_eq!(actor.home.as_deref(), Some("test_top"));
-    assert!(actor.ally.is_none(), "no ally, no order, no retinue");
+    assert_eq!(actor.rare().home.as_deref(), Some("test_top"));
+    assert!(actor.rare().ally.is_none(), "no ally, no order, no retinue");
     assert!(
         !w.unaware(k, w.state.player),
         "it is still aware of the player"
@@ -241,7 +244,7 @@ fn one_that_has_not_noticed_the_player_stays() {
     let k = beside(&w);
     let actor = w.state.actors.get_mut(&k).expect("kobold");
     actor.noticed.clear();
-    actor.mind.last_seen = None;
+    actor.rare_mut().mind.last_seen = None;
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_top");
 }
@@ -369,7 +372,7 @@ fn an_ally_keeps_its_place_and_the_follower_stays_behind() {
             run(&mut w, order);
         }
         let wolf = (w.state.actors.values())
-            .find(|a| a.ally.is_some())
+            .find(|a| a.rare().ally.is_some())
             .map(|a| a.id)
             .expect("the wolf");
         // Right beside the player, wherever the order sent it.
@@ -418,7 +421,7 @@ fn it_does_not_come_out_to_the_overworld() {
     run(&mut w, "ascend");
     assert_eq!(w.state.current_level, "overworld");
     assert_eq!(w.state.actors[&k].level, "test_top");
-    assert!(w.state.actors[&k].home.is_none());
+    assert!(w.state.actors[&k].rare().home.is_none());
 }
 
 #[test]
@@ -439,7 +442,12 @@ fn it_counts_toward_the_new_levels_cap_and_its_kill_for_its_home() {
 fn summons_left_behind_do_not_count_against_a_summoner_who_followed() {
     let mut w = world();
     let (k, f) = (beside(&w), far(&w));
-    w.state.actors.get_mut(&f).expect("summon").summoner = Some(k);
+    w.state
+        .actors
+        .get_mut(&f)
+        .expect("summon")
+        .rare_mut()
+        .summoner = Some(k);
     assert_eq!(w.live_summons(k), 1);
     run(&mut w, "descend");
     assert_eq!(w.state.actors[&k].level, "test_below");

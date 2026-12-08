@@ -67,7 +67,7 @@ fn world(scenario: &str) -> World {
 /// again.
 fn give(world: &mut World, id: &str) {
     assert!(CONTENT.talents().id(id).is_some(), "{id}");
-    world.player_mut().talents.take(id, None);
+    world.player_mut().rare_mut().talents.take(id, None);
     world.perceive(&mut Vec::new());
 }
 
@@ -175,7 +175,7 @@ fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
     look(&mut w);
     assert!(sees(&w, rat), "bleeding, within the scent's reach");
     // Without the talent, the same rat stays unseen.
-    w.player_mut().talents = Default::default();
+    w.player_mut().rare_mut().talents = Default::default();
     look(&mut w);
     assert!(!sees(&w, rat));
 }
@@ -198,7 +198,7 @@ fn a_full_moon_lets_hounds_nose_smell_blood_two_cells_farther() {
     look(&mut w);
     assert!(sees(&w, rat), "the full moon: two cells more");
     // Blood scent is no gift: the moon does not lengthen it.
-    w.player_mut().talents = Default::default();
+    w.player_mut().rare_mut().talents = Default::default();
     give(&mut w, "blood_scent");
     let reach = w.state.player().talent_mods(&CONTENT).senses.scent[0].1;
     if reach < 7 {
@@ -253,7 +253,13 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     give(&mut w, "ambusher");
     assert_eq!(w.sneak_multiplier(player, None), 3);
     // A creature hunting someone it has lost sight of is unaware of them all the same (#2656).
-    w.state.actors.get_mut(&rat).expect("rat").mind.last_seen = Some(Pos::new(1, 1));
+    w.state
+        .actors
+        .get_mut(&rat)
+        .expect("rat")
+        .rare_mut()
+        .mind
+        .last_seen = Some(Pos::new(1, 1));
     assert!(w.unaware(rat, player));
     assert!(w.sneaking(player, rat, false));
     // Nor is one that sees the player, in the light.
@@ -313,7 +319,7 @@ fn natures_ward_never_catches_a_disease_wading() {
     // A hundred hours in the marsh: a sure catch for anyone else.
     w.wade(marsh, 360_000);
     assert_eq!(draws(&w), rng, "nothing drawn");
-    assert!(w.state.player().diseases.is_empty());
+    assert!(w.state.player().rare().diseases.is_empty());
     let mut other = world("fen");
     other.wade(marsh, 360_000);
     assert_ne!(draws(&other), rng, "exposed, they check");

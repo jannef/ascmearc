@@ -422,7 +422,7 @@ fn chatting_greets_once_then_rotates_the_lines() {
     }
     assert!(said.windows(2).all(|p| p[0] != p[1]), "{said:?}");
     assert!(!said.iter().any(|l| l.contains("Welcome")));
-    let talk = w.state().actors[&ActorId(1)].talk;
+    let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert_eq!((talk.met, talk.said), (true, 9));
     assert_eq!(w.time().since(start), Duration::seconds(30));
     // The same run says the same lines.
@@ -470,7 +470,10 @@ fn an_npc_says_its_own_lines_and_one_liners_have_no_topics() {
     let out = w.apply(&Action::Chat(Dir::S));
     assert_eq!(last_message(&w), "The sage says: \"I am the elder.\"");
     assert!(talked(&out).expect("an answer").topics.is_empty());
-    assert_eq!(w.state().actors[&ActorId(3)].npc.as_deref(), Some("elder"));
+    assert_eq!(
+        w.state().actors[&ActorId(3)].rare().npc.as_deref(),
+        Some("elder")
+    );
     assert!(w.topics(ActorId(3)).is_empty());
     assert_eq!(w.topics(ActorId(1)).len(), 2);
 }
@@ -540,7 +543,7 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
         w.perception().sounds().is_empty(),
         "a seen voice is no sound"
     );
-    assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 4);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().talk.muttered, 4);
     // Four cells off it still arrives; this content has no hearing check, so it is heard loud,
     // words and all (a faint hearing loses them: `talk.rs::say_mutters`).
     let (_, said) = mutters("faint", 1);
@@ -550,7 +553,7 @@ fn mutters_are_heard_with_their_words_and_seen_with_the_speaker() {
     // Six cells off, beyond earshot, nobody mutters.
     let (w, said) = mutters("far", 5);
     assert!(said.is_empty(), "{said:?}");
-    assert_eq!(w.state().actors[&ActorId(1)].talk.muttered, 0);
+    assert_eq!(w.state().actors[&ActorId(1)].rare().talk.muttered, 0);
 }
 
 /// The crone's mutter messages after a wait four cells off in the dark, under a hearing check
@@ -603,7 +606,7 @@ fn mutters_never_stop_a_rest_nor_draw_on_the_gameplay_stream() {
     // Off its routine (on its way back to a post), it keeps quiet.
     let mut w = world("hall");
     if let Some(crone) = w.state.actors.get_mut(&ActorId(1)) {
-        crone.mind.post = Some(Pos::new(6, 4));
+        crone.rare_mut().mind.post = Some(Pos::new(6, 4));
     }
     run(&mut w, "wait");
     assert!(!texts(&w).iter().any(|t| t.contains("hums")));
@@ -640,13 +643,13 @@ fn moving_into_someone_peaceful_swaps_places_for_a_step() {
     assert_eq!(moved, [ActorId(0), ActorId(1)]);
     // The sage's own turn is unaffected; it walks back to where it stood once the player is gone.
     assert_eq!(
-        w.state().actors[&ActorId(1)].mind.post,
+        w.state().actors[&ActorId(1)].rare().mind.post,
         Some(Pos::new(2, 1))
     );
     run(&mut w, "move:E wait");
     assert_eq!(pos(&w, 1), Pos::new(2, 1));
     run(&mut w, "wait");
-    assert!(w.state().actors[&ActorId(1)].mind.is_calm());
+    assert!(w.state().actors[&ActorId(1)].rare().mind.is_calm());
 }
 
 #[test]
@@ -666,7 +669,7 @@ fn some_creatures_do_not_make_way_and_refusing_takes_no_time() {
     refused(&mut w, Dir::SW, "The warden doesn't budge.");
     // Off its post, it makes way.
     if let Some(warden) = w.state.actors.get_mut(&ActorId(3)) {
-        warden.mind.post = Some(Pos::new(2, 2));
+        warden.rare_mut().mind.post = Some(Pos::new(2, 2));
     }
     assert!(w.apply(&Action::Move(Dir::SW)).took_turn);
     assert!(texts(&w).contains(&"You swap places with the warden.".to_string()));
@@ -738,7 +741,7 @@ fn a_patrol_carries_on_after_a_swap() {
     };
     assert_eq!(cells(&walked), cells(&expected));
     assert!(walked.iter().all(|p| p.y == 5), "{walked:?}");
-    assert!(w.state().actors[&ActorId(goat)].mind.is_calm());
+    assert!(w.state().actors[&ActorId(goat)].rare().mind.is_calm());
 }
 
 #[test]
@@ -750,7 +753,7 @@ fn talk_is_saved_and_replayed() {
         w.apply(action);
         replay.push(action, &w);
     }
-    let talk = w.state().actors[&ActorId(1)].talk;
+    let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert!(talk.met && talk.said > 0);
     let played = replay.run(content()).expect("replay verifies");
     assert_eq!(played.state(), w.state());

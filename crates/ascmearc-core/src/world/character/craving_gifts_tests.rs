@@ -51,7 +51,7 @@ fn receive_all_but(w: &mut World, keep: usize) -> Vec<TalentId> {
 /// The profane gifts the player holds now.
 fn gifts_held(w: &World) -> Vec<String> {
     let content = w.content().clone();
-    (w.state.player().boons.iter())
+    (w.state.player().rare().boons.iter())
         .filter(|b| {
             (content.talents().id(&b.id)).is_some_and(|t| content.profane().gift(t).is_some())
         })
@@ -200,7 +200,13 @@ fn a_twelve_gift_ratfolk_is_taken_at_five_hundred() {
     assert_eq!(w.state.gifts_received.len(), 12);
     assert!(w.death().is_none());
     let before = alignment(&w);
-    let nutrition = w.state.player().satiation.expect("hungers").nutrition;
+    let nutrition = w
+        .state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition;
     cross(&mut w, 500);
     let death = w.death().expect("taken by the Profane");
     assert_eq!(death.cause, Some(Cause::Profane));
@@ -222,7 +228,13 @@ fn a_twelve_gift_ratfolk_is_taken_at_five_hundred() {
     assert_eq!(w.laws_broken().craving_gifts(), 1);
     // The row's deed only (−100 diminished): the gift's never came, nor the meal's food.
     assert!(alignment(&w) > before - 100 && alignment(&w) < before);
-    let after = w.state.player().satiation.expect("hungers").nutrition;
+    let after = w
+        .state
+        .player()
+        .rare()
+        .satiation
+        .expect("hungers")
+        .nutrition;
     assert!(
         after <= nutrition,
         "the corpse never fed: {after} > {nutrition}"

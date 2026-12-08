@@ -31,7 +31,7 @@ fn partner(world: &World) -> Option<&Actor> {
     let content = world.content();
     (world.state.actors.values()).find(|a| {
         content
-            .dialogue_of(a.creature, a.npc.as_deref())
+            .dialogue_of(a.creature, a.rare().npc.as_deref())
             .is_some_and(|d| content.dialogue(d).partner.is_some())
     })
 }

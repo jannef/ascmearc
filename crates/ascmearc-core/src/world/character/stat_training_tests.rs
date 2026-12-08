@@ -44,11 +44,11 @@ fn world_with(content: Arc<Content>) -> World {
 }
 
 fn marks(world: &World) -> PerStat<i32> {
-    world.state.player().stat_marks
+    world.state.player().rare().stat_marks
 }
 
 fn set_marks(world: &mut World, stat: Stat, n: i32) {
-    world.player_mut().stat_marks[stat] = n;
+    world.player_mut().rare_mut().stat_marks[stat] = n;
 }
 
 /// Every score 10, every potential `potential`.
@@ -82,7 +82,7 @@ fn rig_check(w: &mut World, stat: Stat, rises: bool) {
     let rules = w.content().stat_training().clone();
     let p = w.state.player();
     let (marks, score, potential) = (
-        p.stat_marks[stat],
+        p.rare().stat_marks[stat],
         p.stats.score(stat),
         p.stats.potential(stat),
     );
@@ -193,7 +193,11 @@ fn blows_given_and_taken_train_strength_dexterity_toughness_and_willpower() {
     w.train_fight((other, player), AttackKind::Melee, &hit(1, true));
     assert_eq!(marks(&w)[Stat::Toughness], 3);
     // Hungry, a blow that lands trains Willpower too.
-    if let Some(s) = w.player_mut().satiation.as_mut() {
+    if let Some(s) = w
+        .player_mut()
+        .rare_held_mut()
+        .and_then(|r| r.satiation.as_mut())
+    {
         *s = crate::hunger::Satiation::new(0);
     }
     assert!(
@@ -224,7 +228,7 @@ fn a_level_checks_each_stat_and_a_rise_pays_its_price_and_says_so_in_words() {
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Strength), 11);
     assert_eq!(
-        p.stat_marks[Stat::Strength],
+        p.rare().stat_marks[Stat::Strength],
         60_000 - 120,
         "a rise pays the price of 10 to 11 and the surplus waits"
     );
@@ -233,7 +237,7 @@ fn a_level_checks_each_stat_and_a_rise_pays_its_price_and_says_so_in_words() {
         10,
         "a mark is out of play"
     );
-    assert_eq!(p.stat_marks[Stat::Intelligence], 1);
+    assert_eq!(p.rare().stat_marks[Stat::Intelligence], 1);
     for stat in [
         Stat::Dexterity,
         Stat::Toughness,
@@ -271,7 +275,7 @@ fn a_pile_out_of_play_keeps_its_marks_and_several_levels_check_once_each() {
     grant(&mut w, 4);
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Presence), 10);
-    assert_eq!(p.stat_marks[Stat::Presence], 29);
+    assert_eq!(p.rare().stat_marks[Stat::Presence], 29);
     let mut expected = crate::rng::Rng::levels(w.state.seed);
     for _ in 0..18 {
         expected.below(ODDS_SCALE);
@@ -293,7 +297,7 @@ fn a_short_pile_that_rises_goes_to_zero() {
     w.check_stats();
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Willpower), 11);
-    assert_eq!(p.stat_marks[Stat::Willpower], 0, "no debt");
+    assert_eq!(p.rare().stat_marks[Stat::Willpower], 0, "no debt");
 }
 
 #[test]
@@ -305,7 +309,7 @@ fn a_pile_that_does_not_rise_keeps_its_marks() {
     w.check_stats();
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Willpower), 10);
-    assert_eq!(p.stat_marks[Stat::Willpower], 60);
+    assert_eq!(p.rare().stat_marks[Stat::Willpower], 60);
 }
 
 #[test]
@@ -331,7 +335,7 @@ fn a_rise_below_the_potential_keeps_the_surplus() {
     w.check_stats();
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Dexterity), 11);
-    assert_eq!(p.stat_marks[Stat::Dexterity], 120);
+    assert_eq!(p.rare().stat_marks[Stat::Dexterity], 120);
 }
 
 #[test]
@@ -344,7 +348,7 @@ fn a_rise_past_the_potential_pays_the_ramped_price_and_leaves_the_potential() {
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Dexterity), 11);
     assert_eq!(p.stats.potential(Stat::Dexterity), 10);
-    assert_eq!(p.stat_marks[Stat::Dexterity], 0);
+    assert_eq!(p.rare().stat_marks[Stat::Dexterity], 0);
 }
 
 #[test]
@@ -400,14 +404,14 @@ fn marks_are_saved_hashed_and_shown_only_in_the_dev_dump() {
     assert_ne!(w.state_hash(), hash);
     let json = serde_json::to_string(&w.state).expect("json");
     let back: WorldState = serde_json::from_str(&json).expect("state");
-    assert_eq!(back.player().stat_marks, marks(&w));
+    assert_eq!(back.player().rare().stat_marks, marks(&w));
     let rows = dump::ascii(&w, &[Layer::Progress]);
     assert!(rows.contains("stat marks St 1/120, To 1/120"), "{rows}");
     // A negative pile is saved as it is, and shown against the drop's price.
     set_marks(&mut w, Stat::Toughness, -30);
     let json = serde_json::to_string(&w.state).expect("json");
     let back: WorldState = serde_json::from_str(&json).expect("state");
-    assert_eq!(back.player().stat_marks[Stat::Toughness], -30);
+    assert_eq!(back.player().rare().stat_marks[Stat::Toughness], -30);
     let rows = dump::ascii(&w, &[Layer::Progress]);
     assert!(rows.contains("stat marks St 1/120, To -30/55"), "{rows}");
     let stats = dump::ascii(&w, &[Layer::Stats]);
@@ -568,7 +572,7 @@ static DAILY: LazyLock<Arc<Content>> = LazyLock::new(|| {
 /// A world on `DAILY` whose player never hungers (days pass in these tests).
 fn daily_world() -> World {
     let mut w = world_with(DAILY.clone());
-    w.player_mut().satiation = None;
+    w.player_mut().rare_mut().satiation = None;
     w
 }
 
@@ -594,14 +598,14 @@ fn expected_daily(w: &mut World) -> Vec<Stat> {
     for stat in Stat::ALL {
         let actor = w.player_mut();
         let (score, potential) = (actor.stats.score(stat), actor.stats.potential(stat));
-        let marks = actor.stat_marks[stat];
+        let marks = actor.rare().stat_marks[stat];
         let price = rules.price_for(marks, score, potential);
         let price = price.unwrap_or(1);
         let odds = rules.odds(marks.unsigned_abs(), price);
         if w.state.training.below(ODDS_SCALE) < odds && marks > 0 {
             let actor = w.player_mut();
             actor.stats.train(stat);
-            actor.stat_marks[stat] = (marks - price as i32).max(0);
+            actor.rare_mut().stat_marks[stat] = (marks - price as i32).max(0);
             risen.push(stat);
         }
     }
@@ -756,7 +760,7 @@ fn the_next_check_is_saved_scheduled_on_load_and_absent_without_the_data() {
     assert_eq!(w.state.next_stat_check, None);
     let json = serde_json::to_string(&w.state).expect("json");
     assert!(!json.contains("next_stat_check"));
-    w.player_mut().satiation = None;
+    w.player_mut().rare_mut().satiation = None;
     let training = w.state.training.clone();
     live_for(&mut w, 2 * DAY, 3600);
     assert_eq!(w.state.training, training);

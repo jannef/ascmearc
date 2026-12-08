@@ -199,12 +199,12 @@ impl Order {
 impl Actor {
     /// Whether it travels in its master's retinue (the module docs): off every level's play.
     pub fn in_retinue(&self) -> bool {
-        self.ally.as_ref().is_some_and(|a| a.retinue)
+        self.rare().ally.as_ref().is_some_and(|a| a.retinue)
     }
 
     /// Whose ally it is, if anyone's.
     pub fn master(&self) -> Option<ActorId> {
-        self.ally.as_ref().map(|a| a.master)
+        self.rare().ally.as_ref().map(|a| a.master)
     }
 }
 
@@ -332,7 +332,8 @@ impl World {
             }
             let id = self.make_ally(kind, at, AllySource::Summoned { spell: None }, until);
             if overworld
-                && let Some(ally) = (self.state.actors.get_mut(&id)).and_then(|a| a.ally.as_mut())
+                && let Some(ally) = (self.state.actors.get_mut(&id))
+                    .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
             {
                 ally.retinue = true;
             }
@@ -353,7 +354,7 @@ impl World {
     fn ally_mods(&self, id: ActorId) -> Option<crate::talent::AllyMods> {
         let master = self.master_of(id)?;
         let master = self.state.actors.get(&master)?;
-        if master.talents.is_empty() {
+        if master.rare().talents.is_empty() {
             return None;
         }
         Some(master.talent_mods(&self.content).ally.clone())
@@ -376,9 +377,12 @@ impl World {
 
     /// The one arm of `ai.rs::decide` for an ally (the module docs): what ally `id` does now.
     pub(in crate::world) fn ally_plan(&mut self, id: ActorId) -> Plan {
-        let Some((master, order, pos)) = (self.state.actors.get(&id))
-            .and_then(|a| a.ally.as_ref().map(|ally| (ally.master, ally.order, a.pos)))
-        else {
+        let Some((master, order, pos)) = (self.state.actors.get(&id)).and_then(|a| {
+            a.rare()
+                .ally
+                .as_ref()
+                .map(|ally| (ally.master, ally.order, a.pos))
+        }) else {
             return Plan::Wait;
         };
         let Some(rules) = self.content.allies().cloned() else {
@@ -403,7 +407,7 @@ impl World {
         };
         let leashed = order == Order::Follow && pos.chebyshev(home) > rules.leash;
         let escort = (self.state.actors.get(&id))
-            .and_then(|a| a.ally.as_ref())
+            .and_then(|a| a.rare().ally.as_ref())
             .is_some_and(|a| a.source.is_escort());
         let target = match order {
             // An escort is no fighter (`escort.rs`): it strikes only at what stands beside it.
@@ -468,7 +472,9 @@ impl World {
     }
 
     pub(super) fn set_order(&mut self, id: ActorId, order: Order) {
-        if let Some(ally) = (self.state.actors.get_mut(&id)).and_then(|a| a.ally.as_mut()) {
+        if let Some(ally) = (self.state.actors.get_mut(&id))
+            .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut()))
+        {
             ally.order = order;
         }
         // A new order ends a hunt Sic 'em began (`sic.rs`).
@@ -550,7 +556,7 @@ impl World {
             let Some(a) = self.state.actors.get(id) else {
                 continue;
             };
-            if a.kept().is_some() || a.ally.as_ref().is_some_and(|x| x.source.is_escort()) {
+            if a.kept().is_some() || a.rare().ally.as_ref().is_some_and(|x| x.source.is_escort()) {
                 names.push(self.called_phrase(a));
                 continue;
             }
@@ -599,7 +605,7 @@ impl World {
                 continue;
             }
             if matches!(
-                a.ally.as_ref().map(|x| &x.source),
+                a.rare().ally.as_ref().map(|x| &x.source),
                 Some(AllySource::Charmed { .. })
             ) {
                 // A charm never crosses: it ends as the player leaves (`charm.rs`).
@@ -635,7 +641,7 @@ impl World {
         }
         let mut came: Vec<ActorId> = Vec::new();
         for id in coming {
-            let lapsed = (self.state.actors[&id].ally.as_ref())
+            let lapsed = (self.state.actors[&id].rare().ally.as_ref())
                 .and_then(|a| a.until)
                 .is_some_and(|until| until <= now);
             if lapsed {
@@ -649,8 +655,8 @@ impl World {
             };
             self.cross_to(id, to, pos);
             if let Some(a) = self.state.actors.get_mut(&id) {
-                a.mind = Mind::default();
-                if let Some(ally) = a.ally.as_mut() {
+                a.rare_mut().mind = Mind::default();
+                if let Some(ally) = a.rare_held_mut().and_then(|r| r.ally.as_mut()) {
                     ally.retinue = overworld;
                     ally.order = Order::Follow;
                 }
@@ -670,7 +676,7 @@ impl World {
         let gone: Vec<ActorId> = (self.state.actors.of(&here))
             .filter(|a| a.master() == Some(player) && !a.in_retinue())
             .filter(|a| {
-                (a.ally.as_ref())
+                (a.rare().ally.as_ref())
                     .and_then(|x| x.until)
                     .is_some_and(|u| u <= now)
             })
@@ -692,8 +698,8 @@ impl World {
         let lapsed: Vec<ActorId> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue())
             .filter(|a| {
-                (a.ally.as_ref().and_then(|x| x.until))
-                    .or(a.risen)
+                (a.rare().ally.as_ref().and_then(|x| x.until))
+                    .or(a.rare().risen)
                     .is_some_and(|u| u <= now)
             })
             .map(|a| a.id)
@@ -707,7 +713,7 @@ impl World {
     /// where it stands instead (`charm.rs`).
     pub(in crate::world) fn ally_departs(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let charmed = (self.state.actors.get(&id))
-            .and_then(|a| a.ally.as_ref())
+            .and_then(|a| a.rare().ally.as_ref())
             .is_some_and(|a| matches!(a.source, AllySource::Charmed { .. }));
         if charmed {
             self.charm_ends(id, true);

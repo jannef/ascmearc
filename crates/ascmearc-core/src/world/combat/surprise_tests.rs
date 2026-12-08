@@ -149,7 +149,13 @@ fn a_creature_is_unaware_of_what_its_eyes_miss() {
     );
     // Hunting the player, it is unaware of them all the same while it does not see them (#2656).
     let far = goblin(&w, 8);
-    w.state.actors.get_mut(&far).expect("goblin").mind.last_seen = Some(Pos::new(1, 2));
+    w.state
+        .actors
+        .get_mut(&far)
+        .expect("goblin")
+        .rare_mut()
+        .mind
+        .last_seen = Some(Pos::new(1, 2));
     assert!(w.unaware(far, player));
 }
 
@@ -174,7 +180,7 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
     assert!(!w.unaware(near, player), "aware after it");
     let me = w.player_pos();
     assert_eq!(
-        w.state.actors[&near].mind.last_seen,
+        w.state.actors[&near].rare().mind.last_seen,
         Some(me),
         "it hunts the player"
     );
@@ -192,7 +198,7 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
     let far = goblin(&w, 8);
     w.state.actors.get_mut(&far).expect("goblin").hp = 1000;
     strike(&mut w, far);
-    assert_eq!(w.state.actors[&far].mind.last_seen, Some(me));
+    assert_eq!(w.state.actors[&far].rare().mind.last_seen, Some(me));
     assert!(w.unaware(far, player));
     // An intent rolls nothing, and the one behind the wall stays unaware.
     let mut w = world(120, Rules::Shipped);
@@ -258,7 +264,12 @@ fn the_stunned_strike_nothing_out_of_their_turn() {
         gatekeeper: true,
         ..FreeBlows::default()
     };
-    w.state.actors.get_mut(&id).expect("goblin").free_blows = all;
+    w.state
+        .actors
+        .get_mut(&id)
+        .expect("goblin")
+        .rare_mut()
+        .free_blows = all;
     assert_eq!(w.free_blows_of(&w.state.actors[&id]), all);
     let stunned = stunned_status(&w);
     w.afflict(id, stunned, 1, None, &mut Vec::new());
@@ -387,7 +398,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     let id = goblin(&w, 2);
     crate::test_support::noticed(&mut w);
     // Beside the player in the light, having noticed them, it sees them.
-    w.player_mut().talents.take("stalkers_eye", None);
+    w.player_mut().rare_mut().talents.take("stalkers_eye", None);
     assert!(!unaware(&mut w, id));
     // Asleep, it has noticed no one.
     lull(&mut w, id);
@@ -396,7 +407,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     let asleep = w.content.sleep_status().expect("asleep");
     let me = w.state.actors.get_mut(&id).expect("goblin");
     me.effects.remove(asleep);
-    me.mind.last_seen = Some(Pos::new(1, 2));
+    me.rare_mut().mind.last_seen = Some(Pos::new(1, 2));
     assert!(!unaware(&mut w, id));
     // Without the talent the snapshot never says.
     let mut plain = world(120, Rules::Shipped);

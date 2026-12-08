@@ -32,7 +32,7 @@ fn picked(world: &World) -> Vec<String> {
     let given = |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(_, t)| t == id));
     // Nor a birth gift of a tree others pick from (the Griffin's Keen ears).
     let sign = (world.state().character.as_ref()).map_or(Vec::new(), |c| c.grants(world.content()));
-    (world.state().player().talents.iter())
+    (world.state().player().rare().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| !book.get(id).granted))
         .filter(|t| !given(&t.id) && !sign.contains(&t.id.as_str()))
         .map(|t| crate::world::pick_text(&t.id, t.choice.as_deref()))
@@ -193,7 +193,7 @@ fn a_wizard_starts_with_the_spell_of_its_race() {
         for (talent, races) in &wizard.raced {
             let mine = races.contains(&race.id);
             assert_eq!(
-                player.talents.holds(talent, None),
+                player.rare().talents.holds(talent, None),
                 mine,
                 "{} {talent}",
                 race.id

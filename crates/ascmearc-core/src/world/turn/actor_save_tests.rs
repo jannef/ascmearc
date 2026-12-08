@@ -27,8 +27,15 @@ fn an_actor_with_every_rare_field_saves_as_before() {
 }
 
 /// An actor keeps the fields almost every actor leaves empty behind one pointer (#3271): it was
-/// 976 bytes with all of them inline.
+/// 976 bytes with all of them inline, and is 344 without them.
 #[test]
 fn an_actor_keeps_its_rare_fields_behind_one_pointer() {
-    assert!(std::mem::size_of::<Actor>() <= 400);
+    assert!(std::mem::size_of::<Actor>() <= 344);
+}
+
+/// A creature read from a save with none of the rare fields holds no block for them.
+#[test]
+fn a_plain_creature_reads_without_a_block() {
+    let actor: Actor = serde_json::from_str(PLAIN).expect("a saved actor reads");
+    assert!(!actor.has_rare());
 }

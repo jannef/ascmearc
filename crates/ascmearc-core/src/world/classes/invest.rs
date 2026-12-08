@@ -239,7 +239,7 @@ impl World {
             0 => self.said(id, &words.idle),
             gold => self.said(id, &words.worth).with("gold", i64::from(gold)),
         };
-        let met = self.state.actors[&id].talk.met;
+        let met = self.state.actors[&id].rare().talk.met;
         let line = self.opening(id, dialogue);
         self.answer(id, vec![line, worth], None, events);
         self.train_stat(StatUse::Chat);

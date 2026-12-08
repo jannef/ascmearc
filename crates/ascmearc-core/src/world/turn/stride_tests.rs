@@ -132,8 +132,8 @@ fn a_busy_creature_away_from_a_resting_player_goes_slower() {
     // times the price.
     let busy = |w: &mut World| {
         let rat = w.state.actors.get_mut(&RAT).expect("the rat");
-        rat.mind.noise = Some(Pos::new(85, 1));
-        rat.mind.post = Some(rat.pos);
+        rat.rare_mut().mind.noise = Some(Pos::new(85, 1));
+        rat.rare_mut().mind.post = Some(rat.pos);
     };
     let mut rested = world("far");
     busy(&mut rested);

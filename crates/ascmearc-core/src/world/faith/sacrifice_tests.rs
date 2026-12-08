@@ -47,8 +47,8 @@ pub(super) fn world_of(mut files: ContentFiles, altar: &str, faith: &str, piety:
     let mut w = World::new(content, "test_chapel", None).expect("world");
     let faith = w.content.faiths().id(faith).expect("a faith");
     let me = w.player_mut();
-    me.faith = Some(faith);
-    me.alignment = Some(Score::new(0));
+    me.rare_mut().faith = Some(faith);
+    me.rare_mut().alignment = Some(Score::new(0));
     me.hp_base = 1000;
     let max = w.state.player().max_hp(&w.content);
     w.player_mut().hp = max;
@@ -72,7 +72,7 @@ pub(super) fn own(faith: &str) -> String {
 }
 
 pub(super) fn piety(w: &World) -> i32 {
-    w.piety_score(w.state.player().faith.expect("a faith"))
+    w.piety_score(w.state.player().rare().faith.expect("a faith"))
 }
 
 pub(super) fn stack(w: &World, id: &str, count: u32) -> Stack {
@@ -206,7 +206,7 @@ fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
     assert_eq!(piety(&w), 20);
     let content = &w.content;
     let table = (content.piety())
-        .and_then(|p| p.table(w.state.player().faith?))
+        .and_then(|p| p.table(w.state.player().rare().faith?))
         .expect("a table");
     let coins = content.item_class_id("coins").expect("coins");
     assert_eq!(table.offerings.classes.get(&coins), Some(&200));

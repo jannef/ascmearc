@@ -153,7 +153,7 @@ impl World {
     pub(in crate::world) fn free_blows_of(&self, actor: &Actor) -> FreeBlows {
         // Its own switches (class abilities), those its talents turn on, and those its weapon
         // abilities do with what it holds (`weapon_ability.rs`).
-        let blows = (actor.free_blows)
+        let blows = (actor.rare().free_blows)
             .either(actor.talent_mods(&self.content).offence.free_blows)
             .either(self.ability_switches(actor).free_blows);
         // Averted (`avert.rs`), the player strikes no free blow at all.

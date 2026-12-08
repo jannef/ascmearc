@@ -37,7 +37,7 @@ fn kitted(character: &str) -> World {
 }
 
 fn give(w: &mut World, id: &str) {
-    w.player_mut().talents.take(id, None);
+    w.player_mut().rare_mut().talents.take(id, None);
 }
 
 fn mods(w: &World) -> talent::TalentMods {
@@ -59,7 +59,7 @@ fn picked(w: &World) -> usize {
     let class = (w.character()).and_then(|c| c.spec.class(w.content()).ok());
     let tabled =
         |id: &str| class.is_some_and(|c| c.abilities.iter().any(|(l, t)| *l == 1 && t == id));
-    (w.state.player().talents.iter())
+    (w.state.player().rare().talents.iter())
         .filter(|t| book.id(&t.id).is_some_and(|id| !book.get(id).granted))
         .filter(|t| !tabled(&t.id))
         .count()
@@ -121,7 +121,7 @@ fn half_elves_may_take_the_elves_talents_but_humans_and_drow_may_not() {
 fn humans_are_granted_versatile_and_pick_one_more_at_creation_and_at_level_30() {
     let human = kitted("human,male,warrior");
     let book = human.content().talents();
-    assert!(human.state.player().talents.has("versatile"));
+    assert!(human.state.player().rare().talents.has("versatile"));
     let own = human.perception().own_talents();
     let versatile = own.iter().find(|t| t.name == "Versatile").expect("held");
     assert!(versatile.granted && versatile.race && !versatile.class);
@@ -132,7 +132,7 @@ fn humans_are_granted_versatile_and_pick_one_more_at_creation_and_at_level_30() 
     assert_eq!(creation_count(&CONTENT, &spec("elf,other,bard")), 3);
     let dwarf = kitted("dwarf,male,warrior");
     assert_eq!(picked(&dwarf), 3, "two and Old grudges' Sworn foe");
-    assert!(!dwarf.state.player().talents.has("versatile"));
+    assert!(!dwarf.state.player().rare().talents.has("versatile"));
     let versatile = book.id("versatile").expect("versatile");
     assert!(book.get(versatile).granted, "never on a pick list");
     // Level 30 brings two picks to a human, one to anyone else.
@@ -158,7 +158,7 @@ fn versatile_is_granted_again_on_a_restore_and_saves_keep_it() {
     let json = serde_json::to_string(&w.state).expect("serializes");
     let restored = World::from_state(CONTENT.clone(), serde_json::from_str(&json).expect("loads"))
         .expect("restores");
-    assert!(restored.state.player().talents.has("versatile"));
+    assert!(restored.state.player().rare().talents.has("versatile"));
     assert_eq!(restored.state_hash(), w.state_hash());
 }
 
@@ -188,7 +188,7 @@ fn elven_accuracy_threatens_more_with_bows_and_ageless_slows_hunger_and_disease(
         let fever = w.content().disease_id("filth_fever").expect("filth fever");
         let when = w.state.time;
         w.disease_turn(player, fever, when, &mut Vec::new());
-        let left = w.state.player().diseases.get(fever).map(|i| i.left);
+        let left = w.state.player().rare().diseases.get(fever).map(|i| i.left);
         (left, w.content().disease(fever).interval_seconds())
     };
     let (left, every) = interval(&mut w);
@@ -373,7 +373,7 @@ fn a_replay_that_takes_a_racial_talent_verifies() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(w.state.player().talents.has("lucky"));
+    assert!(w.state.player().rare().talents.has("lucky"));
     assert!(mods(&w).offence.reroll_fumble);
     let verified = (crate::replay::Replay::from_json(&replay.to_json()).expect("json"))
         .run(CONTENT.clone())

@@ -32,7 +32,7 @@ pub(crate) fn takes_in(
 ) -> Option<FaithId> {
     let church = altar.faith?;
     let spec = &character?.spec;
-    let lineage = (content.races()).lineage_of(&spec.race, |t| player.talents.has(t));
+    let lineage = (content.races()).lineage_of(&spec.race, |t| player.rare().talents.has(t));
     let race = content.race(lineage)?;
     (content.faiths_open(race))
         .contains(&church)
@@ -59,7 +59,7 @@ impl World {
             self.say(Msg::new(msg::character::NO_FAITH_ID).role("id", Arg::id(id)));
             return Spent::Nothing;
         };
-        self.player_mut().faith = Some(faith);
+        self.player_mut().rare_mut().faith = Some(faith);
         let phrase = self.content.faith_phrase(faith);
         self.say(Msg::new(msg::character::PROFESS_DEV).role("faith", phrase));
         Spent::NoTime
@@ -85,7 +85,7 @@ impl World {
         if noticed {
             (self.state.progress.piety).insert(church, score.unwrap_or(Piety::new(0)));
         }
-        self.player_mut().faith = Some(church);
+        self.player_mut().rare_mut().faith = Some(church);
     }
 }
 

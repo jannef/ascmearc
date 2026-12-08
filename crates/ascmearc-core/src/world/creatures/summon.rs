@@ -58,7 +58,7 @@ impl World {
         };
         let near = self.state.in_focus(&me.level);
         (self.state.actors.of(&near))
-            .filter(|a| a.summoner == Some(id))
+            .filter(|a| a.rare().summoner == Some(id))
             .count()
     }
 
@@ -142,7 +142,7 @@ impl World {
         let me = &self.state.actors[&id];
         // The summoning's own `faction` holds only for a summoner of its type's faction: one set
         // on another side (a gate a warden opened) brings its summons to that side.
-        let faction = match me.faction_override {
+        let faction = match me.rare().faction_override {
             None => summon.faction.or_else(|| me.faction(&content)),
             Some(side) => Some(side),
         };
@@ -179,7 +179,7 @@ impl World {
                 &spawn,
             );
             if let Some(actor) = self.state.actors.get_mut(&made) {
-                actor.summoner = Some(id);
+                actor.rare_mut().summoner = Some(id);
             }
             self.spawned += 1;
             came.push((creature, at));

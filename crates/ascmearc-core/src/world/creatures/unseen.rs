@@ -143,7 +143,7 @@ pub(crate) fn unseen_by_player(
     let mut hidden: Vec<Concealed> = (state.actors.of(&shown))
         .filter(|a| a.id != player.id && !a.in_retinue())
         .filter(|a| !scented.contains(&a.id))
-        .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
+        .filter(|a| !a.rare().mind.glimpsed.is_some_and(|t| t + 1 >= turn))
         .filter_map(|a| {
             let missed = eyes_miss(content, player, a, dim);
             // Seeing shows the unnoticed too: a sense beyond sight shows what it shows.
@@ -249,7 +249,7 @@ impl World {
         }
         let turn = self.state.turn;
         if let Some(them) = self.state.actors.get_mut(&target) {
-            them.mind.glimpsed = Some(turn);
+            them.rare_mut().mind.glimpsed = Some(turn);
         }
     }
 

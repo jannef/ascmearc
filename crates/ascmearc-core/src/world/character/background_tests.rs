@@ -117,7 +117,7 @@ fn each_effect_lands_where_it_should() {
     assert!(story(&before).is_empty());
     let (was, is) = (before.state().player(), after.state().player());
     // The picks are the same: the story comes after them.
-    assert_eq!(was.talents, is.talents);
+    assert_eq!(was.rare().talents, is.rare().talents);
     // The score and its potential together.
     for (stat, by) in [
         (Stat::Strength, 2),
@@ -156,7 +156,7 @@ fn each_effect_lands_where_it_should() {
         is.weapon_skills.get(spears).marks,
         was.weapon_skills.get(spears).marks + 3
     );
-    let score = |a: &Actor| a.alignment.expect("an alignment").value();
+    let score = |a: &Actor| a.rare().alignment.expect("an alignment").value();
     assert_eq!(score(is), score(was) + 50);
     // The story's own, after the kit's (a warrior's long sword).
     let find = |name: &str| {
@@ -463,8 +463,8 @@ fn the_fateful_lines_at_pinned_seeds() {
         story(&w)
     );
     let me = w.state().player();
-    assert!(me.talents.holds("hardy", None));
-    assert!(me.boons.iter().any(|b| b.id == "hardy"));
+    assert!(me.rare().talents.holds("hardy", None));
+    assert!(me.rare().boons.iter().any(|b| b.id == "hardy"));
     assert!(talent_rows(&w).contains(&"Hardy (story)".to_string()));
     // The named blade: a rare weapon, identified.
     let w = run(398);
@@ -512,8 +512,8 @@ fn a_story_talent_is_given_and_kept() {
     let w = kitted(&content, character, &PICKS).expect("starts");
     assert_eq!(story(&w), ["blessed/told"]);
     let me = w.state().player();
-    assert!(me.talents.holds("hardy", None));
-    let boons: Vec<&str> = me.boons.iter().map(|b| b.id.as_str()).collect();
+    assert!(me.rare().talents.holds("hardy", None));
+    let boons: Vec<&str> = me.rare().boons.iter().map(|b| b.id.as_str()).collect();
     assert_eq!(boons, ["hardy"]);
     // What it hands out (Hardy's hit points at level 1), and the pool full.
     let was = before.state().player().max_hp(&STORYLESS);
@@ -527,7 +527,7 @@ fn a_story_talent_is_given_and_kept() {
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
     let again = loaded.state().player();
-    assert!(again.talents.holds("hardy", None));
+    assert!(again.rare().talents.holds("hardy", None));
     assert_eq!(again.max_hp(&content), me.max_hp(&content));
     assert!(talent_rows(&loaded).contains(&"Hardy (story)".to_string()));
 }
@@ -556,12 +556,12 @@ fn a_held_talent_is_never_given_by_a_story() {
     // Given once: the second line, giving it again, does not fit, and its chapter is plain.
     let w = kitted(&content, character, &["keen_ears", "healthy", "pious"]).expect("starts");
     assert_eq!(story(&w), ["first/told", "again/plain"]);
-    assert_eq!(w.state().player().boons.len(), 1);
+    assert_eq!(w.state().player().rare().boons.len(), 1);
     // Picked at creation: neither line is told.
     let picked = kitted(&content, character, &PICKS).expect("starts");
     assert_eq!(story(&picked), ["first/plain", "again/plain"]);
-    assert!(picked.state().player().boons.is_empty());
-    assert!(picked.state().player().talents.holds("lean", None));
+    assert!(picked.state().player().rare().boons.is_empty());
+    assert!(picked.state().player().rare().talents.holds("lean", None));
 }
 
 #[test]
@@ -577,7 +577,7 @@ fn a_class_table_naming_a_story_talent_later_gives_a_pick_in_its_place() {
     let mut w = kitted(&content, "human,male,thief", &PICKS).expect("starts");
     assert_eq!(story(&w), ["nimble/told"]);
     let held = |w: &World| {
-        (w.state().player().talents.iter())
+        (w.state().player().rare().talents.iter())
             .filter(|t| t.id == "evasion")
             .count()
     };
@@ -600,8 +600,8 @@ fn a_class_table_naming_a_story_talent_later_gives_a_pick_in_its_place() {
     };
     assert_eq!((at(&w, 15), at(&w, 18)), (Some(1), Some(2)));
     let me = w.state().player();
-    assert!(me.talents.holds("evasion", None));
-    assert_eq!(me.boons.len(), 1);
+    assert!(me.rare().talents.holds("evasion", None));
+    assert_eq!(me.rare().boons.len(), 1);
     assert!(talent_rows(&w).contains(&"Evasion (story)".to_string()));
 }
 
@@ -614,8 +614,8 @@ fn a_story_flaw_is_a_sign_flaw_marked_as_the_storys() {
     let w = kitted(&content, "human,female,warrior", &PICKS).expect("starts");
     assert_eq!(story(&w), ["sickly/told"]);
     let me = w.state().player();
-    assert!(me.talents.holds("thin_skinned", None));
-    assert_eq!(me.boons.len(), 1);
+    assert!(me.rare().talents.holds("thin_skinned", None));
+    assert_eq!(me.rare().boons.len(), 1);
     let own = w.perception().own_talents();
     let frail = own.iter().find(|t| t.name == "Thin-skinned").expect("held");
     assert!(frail.story && frail.flaw && !frail.boon);

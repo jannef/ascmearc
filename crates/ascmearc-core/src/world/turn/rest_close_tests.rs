@@ -196,7 +196,7 @@ fn hunger_worsening_to_weak_stops_a_rest_with_a_hostile_far_off_in_view() {
     let mut w = world(PEN, "kobold");
     let player = w.state.player;
     let fed = w.state.actors.get_mut(&player).unwrap();
-    fed.satiation = Some(crate::hunger::Satiation::new(725));
+    fed.rare_mut().satiation = Some(crate::hunger::Satiation::new(725));
     assert_eq!(w.perception().own_hunger(), Some(Hunger::Hungry));
     let out = w.apply(&Action::Rest(Rest::Dawn));
     assert_eq!(w.perception().own_hunger(), Some(Hunger::Weak));

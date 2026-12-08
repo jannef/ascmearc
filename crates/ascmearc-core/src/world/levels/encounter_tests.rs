@@ -192,7 +192,7 @@ fn a_chosen_fight_opens_the_area_with_everyone_aware_on_free_walkable_cells() {
         assert_eq!(a.level, id);
         assert!(w.state.current().is_walkable(&w.content, a.pos));
         assert!(w.state.current().water_at(&w.content, a.pos).is_none());
-        assert!(a.mind.last_seen.is_some(), "aware");
+        assert!(a.rare().mind.last_seen.is_some(), "aware");
         cells.push(a.pos);
     }
     cells.sort();
@@ -754,7 +754,7 @@ fn talking_past_failed_opens_the_fight_with_them_aware() {
     assert!(said(&w, "They are not fooled."), "{}", last(&w));
     assert_eq!(party(&w).len(), 2, "the fight opens");
     for m in party(&w) {
-        assert!(w.state.actors[&m].mind.last_seen.is_some(), "aware");
+        assert!(w.state.actors[&m].rare().mind.last_seen.is_some(), "aware");
     }
 }
 
@@ -815,8 +815,8 @@ fn bluff_puts_the_bar_higher() {
 fn devout_bluff(n: i32) -> (World, crate::content::FaithId) {
     let mut w = talker(1, 16, Some(50));
     let hearth = w.content().faiths().id("hearth").expect("the Hearth");
-    w.player_mut().faith = Some(hearth);
-    w.player_mut().alignment = Some(crate::alignment::Score::new(0));
+    w.player_mut().rare_mut().faith = Some(hearth);
+    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(0));
     act(&mut w, "meet:talkers:met");
     rolls(&mut w, "talk_past/player", n);
     act(&mut w, "encounter:bluff");
@@ -829,7 +829,7 @@ fn devout_bluff(n: i32) -> (World, crate::content::FaithId) {
 fn a_party_talked_past_is_peace_made() {
     let (w, hearth) = devout_bluff(crate::combat::FUMBLE);
     let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
-    let alignment = w.state.player().alignment.map(|s| s.value());
+    let alignment = w.state.player().rare().alignment.map(|s| s.value());
     let peace = w.content().alignment().expect("rules").shift.make_peace;
     assert_eq!((piety, alignment), (Some(8), Some(peace)));
 }
@@ -838,6 +838,6 @@ fn a_party_talked_past_is_peace_made() {
 fn a_party_not_fooled_makes_no_peace() {
     let (w, hearth) = devout_bluff(crate::combat::HIGHEST);
     let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
-    let alignment = w.state.player().alignment.map(|s| s.value());
+    let alignment = w.state.player().rare().alignment.map(|s| s.value());
     assert_eq!((piety, alignment), (None, Some(0)));
 }

@@ -64,7 +64,7 @@ fn world(talents: &[&str]) -> World {
         *skills = all.into_iter().collect();
     }
     for talent in talents {
-        w.player_mut().talents.take(talent, None);
+        w.player_mut().rare_mut().talents.take(talent, None);
     }
     w
 }
@@ -110,7 +110,7 @@ fn quick_hands_halves_every_craft() {
     let mut ranger = world(&["quick_hands", "fletcher"]);
     let alone = fletch(&world(&["fletcher"]), arrows);
     assert_eq!(fletch(&ranger, arrows), alone / 2, "the two multiply");
-    ranger.player_mut().talents = Default::default();
+    ranger.player_mut().rare_mut().talents = Default::default();
     assert_eq!(fletch(&ranger, arrows), arrows.seconds);
 }
 

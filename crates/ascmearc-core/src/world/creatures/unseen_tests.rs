@@ -177,7 +177,13 @@ fn blood_scent_and_a_blow_that_found_it_show_the_unseen() {
     assert!(unseen(&w, &[]));
     assert!(!unseen(&w, &[stalker]), "Blood scent finds it");
     let turn = w.state.turn;
-    w.state.actors.get_mut(&stalker).expect("it").mind.glimpsed = Some(turn);
+    w.state
+        .actors
+        .get_mut(&stalker)
+        .expect("it")
+        .rare_mut()
+        .mind
+        .glimpsed = Some(turn);
     assert!(!unseen(&w, &[]), "the turn a blow found it");
     w.state.turn += 2;
     assert!(unseen(&w, &[]), "and gone again after");
@@ -196,9 +202,12 @@ fn the_companions_nose_finds_the_unseen() {
         scent: None,
         quarry: None,
     };
-    (w.state.actors.get_mut(&hound).and_then(|a| a.ally.as_mut()))
-        .expect("an ally")
-        .source = AllySource::Companion(snel);
+    (w.state
+        .actors
+        .get_mut(&hound)
+        .and_then(|a| a.rare_held_mut().and_then(|r| r.ally.as_mut())))
+    .expect("an ally")
+    .source = AllySource::Companion(snel);
     put(&mut w, hound, Pos::new(1, 4));
     let nose = w.content().creature(w.state.actors[&hound].creature).nose;
     assert!(nose.is_some_and(|n| n >= 5), "a hound's nose");
@@ -492,7 +501,7 @@ fn a_creature_hears_the_invisible_player_and_strikes_at_where_they_stand() {
         let from = w.messages().len();
         run(&mut w, "wait");
         let them = &w.state.actors[&kobold];
-        assert_eq!(them.mind.last_seen, None, "it never sees them");
+        assert_eq!(them.rare().mind.last_seen, None, "it never sees them");
         struck |= (w.messages().iter().skip(from))
             .any(|m| m.display().starts_with("The kobold") && m.display().contains("you"));
         if struck {

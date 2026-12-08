@@ -81,7 +81,10 @@ fn a_lurker_waits_where_it_stands_aware_of_the_player() {
     let events = waits(&mut w, 6);
     assert_eq!(pos(&w, m), at, "it stays put");
     assert!(!attacked_by(&events, m));
-    assert_eq!(w.state.actors[&m].mind.last_seen, Some(w.player_pos()));
+    assert_eq!(
+        w.state.actors[&m].rare().mind.last_seen,
+        Some(w.player_pos())
+    );
     let player = w.state.player;
     assert!(!w.unaware(m, player), "it saw the player");
 }
@@ -139,7 +142,7 @@ fn lurkers_wait_out_a_rest_away_from_the_player() {
         let me = &w.state.actors[&id];
         assert_eq!(me.pos, at);
         assert_eq!(me.hp, me.max_hp(&w.content));
-        assert!(me.mind.last_seen.is_some(), "it saw the other court");
+        assert!(me.rare().mind.last_seen.is_some(), "it saw the other court");
     }
     let mut w = world_with(ROOMS, false);
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));

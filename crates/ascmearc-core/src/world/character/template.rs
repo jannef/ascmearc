@@ -34,7 +34,7 @@ impl World {
         let Some(me) = self.state.actors.get(&actor) else {
             return false;
         };
-        let holds = |t: TalentId| me.talents.has(&content.talents().get(t).id);
+        let holds = |t: TalentId| me.rare().talents.has(&content.talents().get(t).id);
         !holds(talent)
             && !template.excludes.iter().any(|&t| holds(t))
             && template
@@ -116,7 +116,7 @@ impl World {
     /// story, a talent's `race`).
     pub fn lineage(&self) -> Option<&str> {
         let character = self.state.character.as_ref()?;
-        let talents = &self.state.player().talents;
+        let talents = &self.state.player().rare().talents;
         Some((self.content.races()).lineage_of(&character.spec.race, |t| talents.has(t)))
     }
 

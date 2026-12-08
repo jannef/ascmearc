@@ -101,7 +101,7 @@ fn wizard(content: Arc<Content>) -> World {
     crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
-    w.player_mut().talents.forget("frugal_caster");
+    w.player_mut().rare_mut().talents.forget("frugal_caster");
     w
 }
 
@@ -174,7 +174,10 @@ fn of_thrift_cuts_every_mana_cost_until_taken_off() {
 #[test]
 fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
     let mut w = wizard(content(false));
-    w.player_mut().talents.take("frugal_caster", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("frugal_caster", None);
     // Frugal caster alone: 7 × 0.8 = 5.6, 6.
     assert_eq!(cost(&w, 7), 6);
     // With 10 % more off, summed before the one rounding: 7 × 0.7 = 4.9, 5.
@@ -279,7 +282,10 @@ fn the_magus_potent_and_lingering_join_the_hooks() {
     scores(&mut w, &[(Stat::Intelligence, 16), (Stat::Dexterity, 16)]);
     assert_eq!(read(&w).1, "5d6+2");
     // Keen mind's bigger dice on top, for its school only.
-    w.player_mut().talents.take("keen_mind", Some("evocation"));
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("keen_mind", Some("evocation"));
     assert_eq!(read(&w).1, "5d7+2");
     run(&mut w, "remove:left_ring remove:right_ring remove:neck");
     scores(&mut w, &[(Stat::Dexterity, 16)]);

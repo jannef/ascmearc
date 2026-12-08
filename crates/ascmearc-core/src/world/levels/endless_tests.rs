@@ -387,7 +387,13 @@ fn follower_on(w: &mut World, dir: StairsDir) -> ActorId {
     take_with(w, dir, |w| {
         let k = put_beside(w, "kobold");
         let me = w.player_pos();
-        w.state.actors.get_mut(&k).expect("kobold").mind.last_seen = Some(me);
+        w.state
+            .actors
+            .get_mut(&k)
+            .expect("kobold")
+            .rare_mut()
+            .mind
+            .last_seen = Some(me);
         crate::test_support::noticed(w);
         id = Some(k);
     });
@@ -404,7 +410,7 @@ fn a_hostile_beside_follows_down_and_up_and_the_floors_left_are_gone() {
     assert_eq!(kobold.level, floor(2), "it came down");
     assert_eq!(kobold.pos.chebyshev(me), 1, "and stands beside the player");
     assert_eq!(floors(&w), vec![&floor(2)], "floor 1 is forgotten");
-    assert_eq!(kobold.home.as_deref(), Some(floor(1).as_str()));
+    assert_eq!(kobold.rare().home.as_deref(), Some(floor(1).as_str()));
     w.state.check().expect("consistent");
     // The kobold is beside them still: it comes up too, and floor 2 goes.
     let me = w.player_pos();
@@ -448,7 +454,13 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
     take_with(&mut w, StairsDir::Down, |w| {
         let id = put_beside(w, "kobold");
         let me = w.player_pos();
-        w.state.actors.get_mut(&id).expect("kobold").mind.last_seen = Some(me);
+        w.state
+            .actors
+            .get_mut(&id)
+            .expect("kobold")
+            .rare_mut()
+            .mind
+            .last_seen = Some(me);
         crate::test_support::noticed(w);
         let here = w.state.current_level.clone();
         let level = w.state.levels.get_mut(&here).expect("level");

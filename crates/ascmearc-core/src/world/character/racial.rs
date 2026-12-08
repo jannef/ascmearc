@@ -60,7 +60,7 @@ impl World {
         ) else {
             return struck;
         };
-        if t.talents.is_empty() {
+        if t.rare().talents.is_empty() {
             return struck;
         }
         let content = &self.content;

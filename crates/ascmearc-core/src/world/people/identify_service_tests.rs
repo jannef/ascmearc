@@ -114,7 +114,7 @@ fn it_is_listed_at_its_price_each_with_the_count_of_unidentified_stacks() {
     assert_eq!(w.unidentified().len(), 3);
     assert_eq!(topic(&w), ("identify".into(), Some(100), Some(3)));
     // Pious halves a temple's price, never an appraisal's.
-    w.player_mut().talents.take("pious", None);
+    w.player_mut().rare_mut().talents.take("pious", None);
     assert_eq!(topic(&w).1, Some(100));
 }
 

@@ -38,7 +38,7 @@ fn world_with(content: Arc<Content>) -> World {
     state.character.as_mut().expect("a character").sign = None;
     let mut w = World::from_state(content.clone(), state).expect("restores");
     // Nor the race's grant (a human's Versatile, world/character/racial_tests.rs) until a restore.
-    w.player_mut().talents.regrant(&content, &[]);
+    w.player_mut().rare_mut().talents.regrant(&content, &[]);
     w
 }
 
@@ -110,7 +110,7 @@ fn a_third_level_asks_for_a_talent_and_refuses_everything_else_until_it_is_made(
     run(&mut w, "talent:healthy");
     assert_eq!(last(&w), "You learn Healthy.");
     assert_eq!(w.due(), None);
-    assert!(player(&w).talents.holds("healthy", None));
+    assert!(player(&w).rare().talents.holds("healthy", None));
     run(&mut w, "wait");
     assert_eq!(w.turn(), turn + 1, "free to act again");
     run(&mut w, "talent:healthy");
@@ -158,7 +158,7 @@ fn hardy_is_taken_once_and_grows_with_the_levels() {
     run(&mut w, "talent:hardy");
     assert_eq!(last(&w), "You have Hardy already.");
     run(&mut w, "levelup:auto");
-    assert!(player(&w).talents.holds("hardy", None));
+    assert!(player(&w).rare().talents.holds("hardy", None));
     reach(&mut w, 12);
     run(&mut w, "levelup:auto");
     assert_eq!(w.due(), None);
@@ -188,7 +188,7 @@ fn several_levels_at_once_queue_their_picks_and_auto_spends_them_in_order() {
     assert_eq!(w.due().map(|d| d.level), Some(6));
     run(&mut w, "levelup:auto");
     assert_eq!(w.due(), None);
-    assert_eq!(player(&w).talents.len(), 2);
+    assert_eq!(player(&w).rare().talents.len(), 2);
     // Auto took the first talent of the first tree it may take: Vigour's, in file order,
     // Clotting.
     assert_eq!(last(&w), "You learn Clotting.");
@@ -232,7 +232,10 @@ fn take_every_offer(w: &mut World) {
         for (id, choices) in offers {
             let name = content.talents().get(id).id.clone();
             for choice in choices {
-                w.player_mut().talents.take(&name, choice.as_deref());
+                w.player_mut()
+                    .rare_mut()
+                    .talents
+                    .take(&name, choice.as_deref());
             }
         }
     }
@@ -304,9 +307,13 @@ fn each_talent_changes_the_rule_it_names() {
     assert_eq!(w.hunger_percent(), 100);
     take(&mut w, 21, "lean");
     assert_eq!(w.hunger_percent(), 85);
-    let fed = player(&w).satiation.expect("the player hungers").nutrition;
+    let fed = player(&w)
+        .rare()
+        .satiation
+        .expect("the player hungers")
+        .nutrition;
     w.exert(ActionKind::Melee);
-    assert_eq!(player(&w).satiation.expect("hungers").nutrition, fed);
+    assert_eq!(player(&w).rare().satiation.expect("hungers").nutrition, fed);
 
     // Quick learner: one skill roll more every level.
     let rolls = w.level_rolls();
@@ -369,7 +376,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
     ];
     for (id, moves) in rows {
         let mut w = world();
-        w.player_mut().talents.take(id, None);
+        w.player_mut().rare_mut().talents.take(id, None);
         let held = stats(&w);
         let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
         assert_eq!(moved, moves, "{id}");
@@ -384,7 +391,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         "tracker",
         "heavy_footed",
     ] {
-        w.player_mut().talents.take(id, None);
+        w.player_mut().rare_mut().talents.take(id, None);
     }
     assert_eq!(stats(&w), [base[0] + 2, base[1], base[2] + 4, base[3] + 4]);
     // Stealth and Spot make Hide, Quiet, and Notice; a talent adds to the skill's.
@@ -426,7 +433,10 @@ fn the_renamed_talents_load_and_the_old_ids_do_not() {
     }
     // Predator's senses (Blood-nosed renamed): the scent of blood and +2 Listen.
     let mut w = world();
-    w.player_mut().talents.take("predators_senses", None);
+    w.player_mut()
+        .rare_mut()
+        .talents
+        .take("predators_senses", None);
     let mods = player(&w).talent_mods(&BUILTIN);
     let bleeding = BUILTIN.status_id("bleeding").expect("bleeding");
     assert_eq!(mods.senses.scent, [(bleeding, 8)]);
@@ -481,7 +491,7 @@ fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
     let (a, replay) = play();
     // The sign's gifts and the race's Versatile, then the pick.
     let gifts = (a.character()).map_or(0, |c| c.grants(a.content()).len()) + 1;
-    assert_eq!(player(&a).talents.len(), gifts + 1);
+    assert_eq!(player(&a).rare().talents.len(), gifts + 1);
     let content = a.content().clone();
     let verified = Replay::from_json(&replay.to_json())
         .expect("json")

@@ -65,7 +65,7 @@ impl Actor {
     /// Whether a form it took itself shapes it (Bear shape, cast on oneself): one it may leave
     /// at will ([`crate::ability::Ability::Resume`]); never one another gave it (a hex).
     pub fn shaped_by_itself(&self) -> bool {
-        (self.underneath.as_ref())
+        (self.rare().underneath.as_ref())
             .and_then(|u| self.effects.get(u.status))
             .is_some_and(|e| e.by == Some(self.id))
     }
@@ -73,7 +73,7 @@ impl Actor {
     /// Its melded pack and gear back on it as it dies in a form, so that what it carried falls
     /// with it (`World::creature_dies`); nothing in its own body.
     pub(in crate::world) fn unmeld_at_death(&mut self, content: &Content) {
-        let Some(under) = self.underneath.as_mut() else {
+        let Some(under) = self.rare_held_mut().and_then(|r| r.underneath.as_mut()) else {
             return;
         };
         let (inventory, equipment) = (
@@ -109,7 +109,7 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
 /// refuses, [`crate::ability::Unavailable::InBody`]).
 pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
     let beast = !content.has_tag(actor.creature, SAPIENT) && content.beast_blocks().contains(&kind);
-    beast || (actor.underneath.is_some() && content.temporary_blocks().contains(&kind))
+    beast || (actor.rare().underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 
 impl WorldState {
@@ -144,7 +144,7 @@ impl World {
         let form = |s: StatusId| content.status(s).form.filter(|_| actor.effects.has(s));
         let shaping = (began.filter(|&s| form(s).is_some()))
             .or_else(|| {
-                (actor.underneath.as_ref())
+                (actor.rare().underneath.as_ref())
                     .map(|u| u.status)
                     .filter(|&s| form(s).is_some())
             })
@@ -154,7 +154,7 @@ impl World {
                     .filter(|&s| form(s).is_some())
                     .last()
             });
-        if shaping == actor.underneath.as_ref().map(|u| u.status) {
+        if shaping == actor.rare().underneath.as_ref().map(|u| u.status) {
             return;
         }
         let own = actor.true_type();
@@ -178,7 +178,8 @@ impl World {
             return;
         };
         // What is melded: kept from the form before, else everything carried now.
-        let (inventory, equipment) = match actor.underneath.take() {
+        let old = actor.rare_mut().underneath.take();
+        let (inventory, equipment) = match old {
             Some(old) => (old.inventory, old.equipment),
             None => (
                 std::mem::take(&mut actor.inventory),
@@ -188,7 +189,7 @@ impl World {
         let back = underneath.is_none();
         match underneath {
             Some(u) => {
-                actor.underneath = Some(Underneath {
+                actor.rare_mut().underneath = Some(Underneath {
                     inventory,
                     equipment,
                     ..u
@@ -197,7 +198,7 @@ impl World {
             None => unmeld(actor, inventory, equipment, &content),
         }
         actor.creature = shaping.and_then(|s| content.status(s).form).unwrap_or(own);
-        actor.talents.resum();
+        actor.rare_mut().talents.resum();
         let after = actor.max_hp(&content);
         actor.hp = kept_share(actor.hp, before, after);
         let max_mana = actor.max_mana(&content);
@@ -215,7 +216,8 @@ impl World {
     pub(in crate::world) fn resume_shape(&mut self, events: &mut Vec<Event>) -> Spent {
         let player = self.state.player;
         let me = self.state.player();
-        let shaping = (me.underneath.as_ref()).and_then(|u| me.effects.get(u.status).copied());
+        let shaping =
+            (me.rare().underneath.as_ref()).and_then(|u| me.effects.get(u.status).copied());
         let Some(effect) = shaping.filter(|_| me.shaped_by_itself()) else {
             self.say(msg::health::NO_SHAPE_TO_RESUME);
             return Spent::Nothing;

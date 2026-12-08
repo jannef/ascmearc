@@ -95,14 +95,17 @@ fn a_sneak_critical_rolls_crit_times_sneak_and_nothing_caps_it() {
         assert_eq!(sneak - plain, 20, "{plain} {sneak}");
     }
     // Ambusher's step and a ×3 critical: 9 rolls against 3.
-    let ambusher = |w: &mut World| w.player_mut().talents.take("ambusher", None);
+    let ambusher = |w: &mut World| w.player_mut().rare_mut().talents.take("ambusher", None);
     for (plain, sneak) in plain_and_sneak(ambusher, |w| fixed(w, player(w), 10, (3, true))) {
         assert_eq!(sneak - plain, 60, "{plain} {sneak}");
     }
     // Improved sneak attack's on top: ×4 on a ×3 critical, 12 rolls; no clamp anywhere.
     let both = |w: &mut World| {
-        w.player_mut().talents.take("ambusher", None);
-        w.player_mut().talents.take("improved_sneak_attack", None);
+        w.player_mut().rare_mut().talents.take("ambusher", None);
+        w.player_mut()
+            .rare_mut()
+            .talents
+            .take("improved_sneak_attack", None);
     };
     let (mut w, _) = beside();
     both(&mut w);
@@ -118,7 +121,7 @@ fn the_multiplier_is_the_rules_and_the_talents_steps() {
     let player = w.state.player;
     assert_eq!(w.sneak_multiplier(player, None), 2, "everyone's");
     assert_eq!(w.sneak_multiplier(goblin, None), 2, "a creature's too");
-    w.player_mut().talents.take("ambusher", None);
+    w.player_mut().rare_mut().talents.take("ambusher", None);
     assert_eq!(w.sneak_multiplier(player, None), 3);
     // An attack that is no sneak attack keeps ×1.
     let profile = fixed(&w, player, 1, (2, false));
@@ -342,7 +345,7 @@ fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
     assert!(at(&mut w, 6, true));
     assert!(!at(&mut w, 7, true), "a shot from too far");
     assert!(at(&mut w, 7, false), "a blow, however far it reaches");
-    w.player_mut().talents.take("long_reach", None);
+    w.player_mut().rare_mut().talents.take("long_reach", None);
     assert!(at(&mut w, 9, true));
     assert!(!at(&mut w, 10, true));
 }
@@ -357,6 +360,7 @@ fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
         .actors
         .get_mut(&goblin)
         .expect("goblin")
+        .rare_mut()
         .mind
         .last_seen = Some(Pos::new(1, 1));
     assert!(!w.sneaking(player, goblin, false));
@@ -421,6 +425,9 @@ fn a_spell_that_rolls_to_hit_sneak_attacks_as_a_shot_does() {
     };
     let (near, far) = (harm(&base, 6), harm(&base, 7));
     assert!(near >= far + 3, "the multiplier near: {near} against {far}");
-    base.player_mut().talents.take("long_reach", None);
+    base.player_mut()
+        .rare_mut()
+        .talents
+        .take("long_reach", None);
     assert_eq!(harm(&base, 7), near, "Long reach");
 }

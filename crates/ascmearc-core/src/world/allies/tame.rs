@@ -79,7 +79,7 @@ impl World {
             self.say(about(msg::allies::YOURS_ALREADY));
             return Spent::Nothing;
         }
-        if actor.ally.is_some() || !content.creature(actor.creature).tameable {
+        if actor.rare().ally.is_some() || !content.creature(actor.creature).tameable {
             self.say(about(msg::allies::CANNOT_BE_TAMED));
             return Spent::Nothing;
         }
@@ -159,7 +159,7 @@ impl World {
         (self.state.actors.get(&taming.beast)).is_some_and(|b| {
             b.level == me.level
                 && b.hp > 0
-                && b.ally.is_none()
+                && b.rare().ally.is_none()
                 && b.pos != me.pos
                 && b.pos.chebyshev(me.pos) <= 1
         })
@@ -230,7 +230,7 @@ impl World {
             let at = self.player_pos();
             let hostile = self.stance(self.state.player, beast) == Stance::Hostile;
             if let Some(actor) = self.state.actors.get_mut(&beast).filter(|_| hostile) {
-                actor.mind.last_seen = Some(at);
+                actor.rare_mut().mind.last_seen = Some(at);
             }
             self.say(Msg::new(msg::allies::SNAPS_AND_BACKS_AWAY).role("who", who));
         }

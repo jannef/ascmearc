@@ -221,6 +221,6 @@ fn a_berserker_starts_in_the_howl_with_rage() {
     // from the start, its `heard` gift, Rage, given.
     let w = start("human,male,berserker", 1);
     let howl = w.content().faiths().id("howl").expect("the Howl");
-    assert_eq!(w.state.player().faith, Some(howl));
-    assert!(w.state.player().talents.holds("rage", None));
+    assert_eq!(w.state.player().rare().faith, Some(howl));
+    assert!(w.state.player().rare().talents.holds("rage", None));
 }

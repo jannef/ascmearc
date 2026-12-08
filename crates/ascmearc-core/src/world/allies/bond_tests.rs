@@ -42,6 +42,7 @@ fn keep(w: &mut World, id: ActorId, source: AllySource) {
         .actors
         .get_mut(&id)
         .unwrap()
+        .rare_mut()
         .ally
         .as_mut()
         .unwrap()
@@ -77,7 +78,7 @@ fn hall_content(kobold: bool, door: char) -> Arc<Content> {
 }
 
 fn bond(w: &mut World) {
-    w.player_mut().talents.take("hunters_bond", None);
+    w.player_mut().rare_mut().talents.take("hunters_bond", None);
 }
 
 fn put(w: &mut World, id: ActorId, at: Pos) {
