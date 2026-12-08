@@ -79,8 +79,8 @@ pub fn english(content: &Content, entry: &Entry, keys: Keys<'_>) -> String {
 /// `entry` in the language `code`, English for what it lacks (an unknown code is English), its
 /// repeats counted, each key it names by `keys`: the app's log, a dump with `--lang`.
 pub fn render_in(content: &Content, code: &str, entry: &Entry, keys: Keys<'_>) -> String {
-    let chain = content.shown_chain(code);
-    crate::lang::render_entry(&chain, entry, content.lexicon(), keys)
+    let shown = content.shown_chain(code);
+    crate::lang::render_entry(&shown.chain(), entry, content.lexicon(), keys)
 }
 
 /// A message not logged (a quest log's objective) in the language `code`, keys left written.
@@ -93,7 +93,7 @@ pub fn msg_in(content: &Content, code: &str, msg: &Msg) -> String {
 /// is its lines said in turn (the dialogue screen).
 pub fn arg_in(content: &Content, code: &str, arg: &Arg, form: &str) -> String {
     let mut failed = None;
-    for language in content.shown_chain(code) {
+    for language in content.shown_chain(code).chain() {
         match language.try_arg(arg, form, content.lexicon(), &written_key) {
             Ok(text) => return text,
             Err(e) => failed = failed.or(Some(e)),

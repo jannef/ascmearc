@@ -624,7 +624,10 @@ file's character map names when it loads it (the whole of JuliaMono: 39 MB of he
 (`glyph_set` with the content's glyphs; `render/font_file.rs`: the file's bytes as they are, a new
 `cmap` table appended and the table directory pointed at it). Every other table is the same, so
 each glyph draws exactly as from the whole file (`the_font_draws_what_the_whole_file_draws`), and
-the copy is dropped once loaded. The client makes it at its start for the content, and again when
+the copy is dropped once loaded. fontdue would also load every glyph the substitution table
+(GSUB) names, whatever the map says (about 1 000 more, 4.7 MB of heap); the game draws by
+character, never by glyph index, so it loads with `load_substitutions: false` (`atlas::settings`,
+#3330; `the_font_loads_no_glyph_beyond_its_characters`), as the icon's own load does. The client makes it at its start for the content, and again when
 the atlas is rebuilt for other characters (the Mods screen's Apply), so a mod's glyph outside
 `GLYPH_RANGES` draws as itself (`a_content_glyph_outside_the_subset_draws`). The app icon is drawn
 in this font too: its glyphs are all in `GLYPH_RANGES`

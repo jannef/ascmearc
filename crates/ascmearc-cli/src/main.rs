@@ -405,7 +405,7 @@ fn departed(args: &RunArgs, content: &Content) -> Vec<Departed> {
 
 fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
     let layers = dump::parse_layers(&args.layers)?;
-    if content.language(&args.lang).is_none() {
+    if !content.has_language(&args.lang) {
         let known: Vec<&str> = content.languages().map(|l| l.code()).collect();
         let known = known.join(", ");
         return Err(format!("unknown language `{}` (known: {known})", args.lang));
