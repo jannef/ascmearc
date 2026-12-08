@@ -206,18 +206,21 @@ pub struct RareMut<'a>(&'a mut Option<Box<Rare>>);
 impl Deref for RareMut<'_> {
     type Target = Rare;
 
+    #[inline]
     fn deref(&self) -> &Rare {
         self.0.as_deref().unwrap_or(&EMPTY)
     }
 }
 
 impl DerefMut for RareMut<'_> {
+    #[inline]
     fn deref_mut(&mut self) -> &mut Rare {
         self.0.get_or_insert_with(Box::default)
     }
 }
 
 impl Drop for RareMut<'_> {
+    #[inline]
     fn drop(&mut self) {
         if self.0.as_deref().is_some_and(Rare::is_empty) {
             *self.0 = None;
@@ -234,6 +237,7 @@ impl Actor {
     }
 
     /// Its rare fields (module docs): the empty block while it holds none.
+    #[inline]
     pub fn rare(&self) -> &Rare {
         self.rare.as_deref().unwrap_or(&EMPTY)
     }
@@ -241,6 +245,7 @@ impl Actor {
     /// Its rare fields to change: the block is made on the first write through it, and
     /// dropped when the writes leave every field empty (module docs). Reading through it makes
     /// nothing.
+    #[inline]
     pub fn rare_mut(&mut self) -> RareMut<'_> {
         RareMut(&mut self.rare)
     }
@@ -249,11 +254,13 @@ impl Actor {
     /// already set that leaves it set (an infection's progress, a grudge's hits), where
     /// [`Actor::rare_mut`]'s guard would hold the actor borrowed. A change that may leave every
     /// field empty goes through [`Actor::rare_mut`], which drops the block then.
+    #[inline]
     pub fn rare_held_mut(&mut self) -> Option<&mut Rare> {
         self.rare.as_deref_mut()
     }
 
     /// Whether it holds a block of rare fields: whether any of them is set.
+    #[inline]
     pub fn has_rare(&self) -> bool {
         self.rare.is_some()
     }

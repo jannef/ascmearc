@@ -841,6 +841,7 @@ impl Actor {
     }
 
     /// The unique items it wears or wields, in equipment order.
+    #[inline]
     pub fn worn_uniques<'c>(
         &'c self,
         content: &'c Content,
