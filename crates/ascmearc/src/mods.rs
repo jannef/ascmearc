@@ -98,8 +98,10 @@ pub fn apply(
             continue;
         };
         let (_, found) = found(args);
-        let loaded =
-            base_files(args).and_then(|base| pick(ids, &found).and_then(|mods| load(base, &mods)));
+        let loaded = base_files(args).and_then(|mut base| {
+            base.will_show(&settings.language);
+            pick(ids, &found).and_then(|mods| load(base, &mods))
+        });
         match loaded {
             Ok(new) => {
                 crate::ui::text::use_content(new.clone());

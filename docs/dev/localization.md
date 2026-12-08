@@ -1284,7 +1284,10 @@ they cost no heap). `Content::shown_language(code)` loads the language from them
 the one held and holds it in that one's place; `Content::show(code)` does so and, for English,
 holds none. English stays loaded: it is the data itself and every language's fallback. The app
 calls `show` when the language changes (`text::use_language`) and when the content does
-(`text::use_content`); a dump or a test loads its language when it first renders in it.
+(`text::use_content`, once a language is chosen); a dump or a test loads its language when it
+first renders in it. The app names the settings' language before the load
+(`ContentFiles::will_show`, `game::load_content` and the Mods screen's Apply), and the load holds
+that one as it checked it, so a game started in Finnish parses Finnish once.
 
 **A language's lexicon** (#1894's first slice): `lang/<code>/lexicon/<kind>.toml`, one file per
 kind of lexicon id, in no folder, the file's stem the kind and each key the rest of the id

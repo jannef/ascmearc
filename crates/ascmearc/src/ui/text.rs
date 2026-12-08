@@ -41,9 +41,12 @@ impl From<UiText> for Msg {
 static CONTENT: RwLock<Option<Arc<Content>>> = RwLock::new(None);
 
 /// Makes `content` the source of the UI text (startup, `main.rs`; the Mods screen's Apply),
-/// holding the language shown.
+/// holding the language shown once one is chosen (at startup, [`use_language`] then shows it:
+/// the load holds the settings' language already, `ContentFiles::will_show`).
 pub fn use_content(content: Arc<Content>) {
-    content.show(&language_code());
+    if let Some(code) = chosen_language() {
+        content.show(&code);
+    }
     if let Ok(mut current) = CONTENT.write() {
         *current = Some(content);
     }
@@ -88,14 +91,16 @@ pub fn use_language(code: &str) {
 
 /// The code of the language shown: English until one is chosen.
 pub fn language_code() -> String {
+    chosen_language().unwrap_or_else(|| crate::settings::DEFAULT_LANGUAGE.to_string())
+}
+
+/// The code of the language chosen ([`use_language`]), if one is.
+fn chosen_language() -> Option<String> {
     #[cfg(not(test))]
     let code = LANGUAGE.read().map(|c| c.clone()).unwrap_or_default();
     #[cfg(test)]
     let code = LANGUAGE.with(|l| l.borrow().clone());
-    match code.is_empty() {
-        true => crate::settings::DEFAULT_LANGUAGE.to_string(),
-        false => code,
-    }
+    (!code.is_empty()).then_some(code)
 }
 
 /// The languages the content has, `(code, its own name)`, English first: what the settings

@@ -85,6 +85,11 @@ impl Content {
                 code: code.clone(),
                 name,
             });
+            // The language the settings will show is held as checked, not parsed again.
+            if files.shown.as_deref() == Some(code.as_str()) {
+                let held = self.languages.held.get_mut();
+                *held.unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(language));
+            }
             self.languages
                 .kept
                 .push((code.clone(), files.language(&code)));
@@ -237,6 +242,18 @@ mod tests {
         // English is shown without one.
         assert_eq!(door_opens(&content, "en"), "You open the door.");
         assert_eq!(held(&content), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_content_loaded_to_show_a_language_holds_it_parsed() {
+        let mut files = ContentFiles::builtin();
+        files.will_show("fi");
+        let content = Content::load(&files).expect("loads");
+        assert_eq!(held(&content), ["fi"]);
+        // Showing it takes the one the load parsed, not a second parse.
+        let loaded = content.languages.held.read().expect("held").clone();
+        let shown = content.shown_language("fi").expect("fi");
+        assert!(loaded.is_some_and(|l| Arc::ptr_eq(&l, &shown)));
     }
 
     #[test]

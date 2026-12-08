@@ -26,6 +26,8 @@ pub struct ContentFiles {
     /// mods'): a language file merges by id ([`ContentFiles::overlay`]), so [`ContentFiles::
     /// in_dir`] gives these before the file itself.
     pub(super) layers: BTreeMap<String, Vec<String>>,
+    /// The language the content will be shown in ([`ContentFiles::will_show`]).
+    pub(super) shown: Option<String>,
 }
 
 impl ContentFiles {
@@ -69,6 +71,12 @@ impl ContentFiles {
         self.layers.remove(path);
         self.files
             .insert(path.to_string(), Cow::Owned(text.to_string()));
+    }
+
+    /// Names the language the content will be shown in (the settings' `language`): the load
+    /// holds it parsed from its check, so showing it parses it no second time (#3294).
+    pub fn will_show(&mut self, code: &str) {
+        self.shown = Some(code.to_string());
     }
 
     /// [`ContentFiles::insert`] for a text compiled into the binary, borrowed, not copied.
