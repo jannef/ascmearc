@@ -705,6 +705,20 @@ mod tests {
         agrees(&loaded);
     }
 
+    /// An actor saved under an id not its own is refused (#3292: read straight into the store,
+    /// each is checked as it is read).
+    #[test]
+    fn refuses_an_actor_under_another_id() {
+        let mut actor = model().clone();
+        actor.id = ActorId(7);
+        let json = serde_json::to_string(&BTreeMap::from([(ActorId(3), actor)])).expect("json");
+        let err = serde_json::from_str::<Actors>(&json).expect_err("refused");
+        assert!(
+            err.to_string().contains("actor #7 is saved under id #3"),
+            "{err}"
+        );
+    }
+
     /// One actor of the showcase, to be given any id.
     fn model() -> &'static Actor {
         static MODEL: std::sync::OnceLock<Actor> = std::sync::OnceLock::new();
