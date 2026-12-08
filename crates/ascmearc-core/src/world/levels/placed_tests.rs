@@ -264,3 +264,14 @@ fn a_shop_on_a_stored_chunk_is_not_marked_restocked() {
     let level = w.player_level();
     assert!(town(&w).iter().all(|&s| s == level), "{:?}", town(&w));
 }
+
+#[test]
+fn ceaptuns_chunk_is_made_alike_every_time() {
+    let mut a = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let mut b = ascmearc_at(world("ascmearc"), CEAPTUN);
+    assert_eq!(a.state_hash(), b.state_hash());
+    // And walked about in alike.
+    run(&mut a, "wait move:E move:E move:S wait");
+    run(&mut b, "wait move:E move:E move:S wait");
+    assert_eq!(a.state_hash(), b.state_hash());
+}

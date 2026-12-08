@@ -227,7 +227,7 @@ pub(super) fn route_in(
         let (len, way) = (length(size, side), (covered, end));
         let road_at =
             world.and_then(|c| super::placed::aligned(content, (c, area.pos), side, size));
-        place_at(seed, key, (side, len), kinds, ((way, &taken), road_at))
+        place_at(seed, key, (side, len), kinds, (way, &taken), road_at)
     };
     let way = [(PortKind::Way, PortKind::Way.width())];
     let mut ports = Vec::new();
@@ -287,7 +287,7 @@ fn place(
     kinds: &[(PortKind, i32)],
     way: ((impl Fn(i32) -> bool, End), &[Port]),
 ) -> Vec<Port> {
-    place_at(seed, key, side, kinds, (way, None))
+    place_at(seed, key, side, kinds, way, None)
 }
 
 /// [`place`], a road at `road_at` cells along the side if given (in line with a placed level's
@@ -297,7 +297,8 @@ fn place_at(
     (across, cell): (u32, (i32, i32)),
     (side, len): (Dir, i32),
     kinds: &[(PortKind, i32)],
-    (((covered, end), taken), road_at): (((impl Fn(i32) -> bool, End), &[Port]), Option<i32>),
+    ((covered, end), taken): ((impl Fn(i32) -> bool, End), &[Port]),
+    road_at: Option<i32>,
 ) -> Vec<Port> {
     let mut placed: Vec<Port> = Vec::new();
     for kind in PortKind::ALL {
