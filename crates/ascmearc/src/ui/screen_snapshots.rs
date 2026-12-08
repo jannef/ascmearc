@@ -1,7 +1,8 @@
 //! Text snapshots of the UI console (#301): each case starts a run as a golden entry would
 //! (scenario, character, kit, actions, `--screen`, `--keys`), runs the real router and screen
 //! systems headlessly, and snapshots the UI console as text with `insta`. The map layer is not in
-//! it (map content is `ascmearc-cli dump --layers view`), nor colors.
+//! it (map content is `ascmearc-cli dump --layers view`), nor colors; a case about the map as the
+//! client draws it snapshots the map grid instead ([`check_map`]).
 //!
 //! Screens belong here, not in `tests/golden/`: a text diff is exact, readable in review, and
 //! needs no GPU. Add a case to the `cases!` of its group's file in `screen_snapshots/` (#1504),
@@ -218,6 +219,39 @@ fn check_with(case: &Case, content: Arc<Content>) {
         case.name,
         overflows.join("\n")
     );
+}
+
+/// The snapshot `case.name` of the map itself, which the other cases leave out: `case` started,
+/// then one whole frame of the client (`Client::frame`: the layout on a surface of `size` pixels,
+/// the camera, the map's presentation), and the map grid told as [`map_text`]. The app is
+/// returned for the case's own checks.
+fn check_map(case: &Case, size: [u32; 2]) -> App {
+    let mut app = start(case, CONTENT.clone());
+    let resized = crate::frontend::InputEvent::Resized { size, scale: 1.0 };
+    app.client.frame(&[resized], 0.0);
+    insta::assert_snapshot!(case.name, map_text(&app));
+    app
+}
+
+/// The map grid's glyphs, one line a row, trailing blanks trimmed: a cell it leaves empty (an
+/// unknown one) is a blank, and the player is drawn `@` on their cell (creatures are free
+/// glyphs, drawn over the grid, not in it).
+fn map_text(app: &App) -> String {
+    let grid = app.client.map_grid();
+    let player = app.game().world.perception().viewer();
+    let cols = grid.console.cols() as usize;
+    let at = (player.x - grid.level_origin.x, player.y - grid.level_origin.y);
+    let lines: Vec<String> = (grid.console.cells().chunks(cols).enumerate())
+        .map(|(y, row)| {
+            let glyph = |(x, c): (usize, &Option<Cell>)| {
+                let here = (x as i32, y as i32) == at;
+                if here { '@' } else { c.map_or(' ', |c| c.ch) }
+            };
+            let line: String = row.iter().enumerate().map(glyph).collect();
+            line.trim_end().to_string()
+        })
+        .collect();
+    lines.join("\n")
 }
 
 /// Text known not to fit in English, as `(case, the text's start)`, each with its issue: the

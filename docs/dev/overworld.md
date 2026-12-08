@@ -564,6 +564,17 @@ unexplored one is. The level's width and height are read in three places only:
 - the creature shadows' edge test (`crates/ascmearc/src/render/shadows.rs`), within a light's
   radius.
 
+The client is checked on the `walk` scenario's surface (#3302, the design's S6b; it has no map
+screen and no minimap, so the map view is all there is), at the Hall's square, a location's and
+so unmade, beside three made land squares. The screen snapshot `walk-chunk-corner`
+(`crates/ascmearc/src/ui/screen_snapshots/play.rs`, the map grid as text through
+`check_map`, `crates/ascmearc/src/ui/screen_snapshots.rs`) shows the made squares as one map
+and the unmade one as empty cells. The client tests (`crates/ascmearc/src/ui/chunked_tests.rs`,
+each a whole `Client::frame` on the run): the step that moves the anchor eases the camera one
+cell, and the map grid is empty exactly where perception is unknown on both sides of it; the
+look cursor on a cell of an unmade or a stored chunk describes it as any unknown cell; the aim
+cursor moves onto the unmade square a cell a step, its line of fire passing cells never seen.
+
 **The floods and scans bounded** (#3068, the design's S1b; `world/turn/focus.rs`). A
 world-sized level's rules that would flood or scan the whole level take their bound from its
 **anchor** (`LevelState::anchor`, the chunk focus is around, below). A dense level has none, and
