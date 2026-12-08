@@ -436,8 +436,8 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `vast`: the 420×300 cavern level (scrolling camera, river, rooms, peaceful patrols, many
   lights), for captures and perf checks (`cargo xtask gen-vast` makes it).
 - `walk`: the Wildlands as one seamless world, `world:0` (`docs/dev/overworld.md` "The surface,
-  loaded around the anchor"): on the road beside the Hall, the land squares around the player
-  made as they walk.
+  loaded around the anchor"): on the road beside the Hall, the squares around the player made
+  as they walk: the land, the lakes and rivers as deep water, the mountains as rock.
 
 ### The run and the character
 
