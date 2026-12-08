@@ -706,6 +706,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
             grade: 0,
             spells: Default::default(),
             stance: Default::default(),
+            frozen_at: None,
             rare: crate::world::Rare {
                 underneath: None,
                 mind: Mind {
@@ -736,7 +737,6 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
                 gathered: None,
                 truce: None,
                 shield: None,
-                frozen_at: None,
                 streak: None,
                 satiation: None,
                 free_blows: Default::default(),

@@ -65,7 +65,6 @@ impl From<In> for Actor {
             gathered: i.gathered,
             truce: i.truce,
             shield: i.shield,
-            frozen_at: i.frozen_at,
         };
         Actor {
             id: i.id,
@@ -94,6 +93,7 @@ impl From<In> for Actor {
             grade: i.grade,
             stance: i.stance,
             spells: i.spells,
+            frozen_at: i.frozen_at,
             rare: rare.boxed(),
         }
     }
@@ -370,7 +370,7 @@ impl<'a> Out<'a> {
             gathered: &r.gathered,
             truce: &r.truce,
             shield: &r.shield,
-            frozen_at: &r.frozen_at,
+            frozen_at: &a.frozen_at,
         }
     }
 }

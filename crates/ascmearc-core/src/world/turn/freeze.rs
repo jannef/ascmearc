@@ -65,7 +65,7 @@ impl World {
         let player = self.state.player;
         for a in self.in_chunk(id, c) {
             if let Some(actor) = (self.state.actors.get_mut(&a)).filter(|_| a != player) {
-                actor.rare_mut().frozen_at.get_or_insert(now);
+                actor.frozen_at.get_or_insert(now);
             }
         }
     }
@@ -101,9 +101,7 @@ impl World {
             let Some(actor) = self.state.actors.get_mut(&a) else {
                 continue;
             };
-            let since = actor.rare().frozen_at;
-            if let Some(since) = since {
-                actor.rare_mut().frozen_at = None;
+            if let Some(since) = actor.frozen_at.take() {
                 // An ally's `until` changes, never whether it is one: the allied index holds.
                 actor.shift(now.since(since));
             }
@@ -429,6 +427,8 @@ impl Actor {
             grade: _,
             stance: _,
             spells: _,
+            // Its thaw's, taken by it.
+            frozen_at: _,
             inventory,
             rare,
         } = self;
@@ -469,8 +469,6 @@ impl crate::world::Rare {
             planted: _,
             gathered: _,
             truce: _,
-            // Its thaw's, taken by it.
-            frozen_at: _,
             underneath,
             ally,
             risen,

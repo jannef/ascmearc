@@ -323,7 +323,7 @@ fn the_anchors_move_freezes_a_chunk_it_leaves_out_of_focus() {
     assert_eq!(w.state.current().anchor, Some(Chunk::new(1, 1)));
     assert_eq!(w.state.current().chunks[&FROZEN].frozen_at, Some(now));
     for id in rats {
-        assert_eq!(w.state.actors[&id].rare().frozen_at, Some(now), "{id:?}");
+        assert_eq!(w.state.actors[&id].frozen_at, Some(now), "{id:?}");
     }
 }
 

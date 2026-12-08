@@ -206,6 +206,11 @@ pub struct Actor {
     pub spells: BTreeMap<SpellId, u8>,
     /// The fields almost every actor leaves empty (`world/turn/actor_rare.rs`): read them with
     /// [`Actor::rare`], change them with [`Actor::rare_mut`]. `None` while every one is empty.
+    /// When it froze, while it stands in a chunk of a world out of focus
+    /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it
+    /// may have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly
+    /// every creature of a stored square holds one (#3271 measured).
+    pub frozen_at: Option<crate::time::GameTime>,
     pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
 }
 

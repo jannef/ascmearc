@@ -872,6 +872,7 @@ pub(in crate::world) fn make_creature(
         grade,
         spells: Default::default(),
         stance: CombatStance::Neutral,
+        frozen_at: None,
         // The rare fields a level gives (`world/turn/actor_rare.rs`), set below: none for
         // most creatures, which hold no block.
         rare: None,

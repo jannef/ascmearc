@@ -130,10 +130,6 @@ pub struct Rare {
     /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
     /// none.
     pub shield: Option<Shield>,
-    /// When it froze, while it stands in a chunk of a world out of focus
-    /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it
-    /// may have come there after the chunk froze. `None` while it runs.
-    pub frozen_at: Option<GameTime>,
 }
 
 /// The block every actor without one reads: [`Rare::default`], made at compile time, so a read
@@ -188,7 +184,6 @@ static EMPTY: Rare = Rare {
     gathered: None,
     truce: None,
     shield: None,
-    frozen_at: None,
 };
 
 impl Rare {

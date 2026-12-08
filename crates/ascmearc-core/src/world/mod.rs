@@ -1070,6 +1070,7 @@ impl World {
             // The scenario's spells, known from the start (a test world's fixture).
             spells: def.spells.iter().map(|&s| (s, 1)).collect(),
             stance: CombatStance::Neutral,
+            frozen_at: None,
             rare: crate::world::Rare {
                 underneath: None,
                 mind: Mind::default(),
@@ -1096,7 +1097,6 @@ impl World {
                 gathered: None,
                 truce: None,
                 shield: None,
-                frozen_at: None,
                 streak: None,
                 satiation: content.hunger().map(|h| Satiation::new(h.start)),
                 free_blows: FreeBlows::default(),
