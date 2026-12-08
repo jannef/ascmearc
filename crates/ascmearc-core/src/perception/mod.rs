@@ -570,7 +570,7 @@ impl Perception {
         }
         for &p in &self.visible_cells {
             let terrain = self.disguise_at(p).map_or(level.terrain[p], |d| d.terrain);
-            level.memory.set(p, Some(terrain));
+            level.terrain.remember(p, terrain);
             // The ground a feature is seen standing on.
             let feature = content.terrain(terrain).ground.is_some();
             match level.ground_at(content, p).filter(|_| feature) {
