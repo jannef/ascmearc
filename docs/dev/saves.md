@@ -262,7 +262,7 @@ list it began with. Statues are named from the petrified (`docs/dev/mapgen.md`),
 are laid in Līctūn's graves and crypts (`docs/dev/graves.md`; `set_graveyard` lays them again on
 the levels made already). The lists (`Graveyard`: the fallen and the departed),
 `Statue::name`, `LevelState::graves`, and `LevelState::buried` are left out of the state hash
-(`unhashed.rs::unhashed_vec`/`unhashed_option`/`unhashed_map`, skipped while `WorldState::hash` serializes, and
+(`unhashed.rs::unhashed`, skipped while `WorldState::hash` serializes, and
 `hash.rs::levels`), so a replay verifies under any graveyard; saves keep them.
 `ascmearc-cli --fallen NAME:RACE[:CLASS][:stone],...` gives a dev run one.
 

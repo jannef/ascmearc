@@ -757,7 +757,10 @@ mod tests {
         ];
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut found = std::collections::BTreeMap::new();
-        let mut dirs = vec![crates.join("ascmearc-core/src"), crates.join("ascmearc-lang/src")];
+        let mut dirs = vec![
+            crates.join("ascmearc-core/src"),
+            crates.join("ascmearc-lang/src"),
+        ];
         while let Some(dir) = dirs.pop() {
             for entry in std::fs::read_dir(&dir).expect("a source folder") {
                 let path = entry.expect("an entry").path();

@@ -193,6 +193,7 @@ dependencies = [
  "fontdue",
  "glam",
  "insta",
+ "postcard",
  "read-fonts",
  "serde",
  "serde_json",
