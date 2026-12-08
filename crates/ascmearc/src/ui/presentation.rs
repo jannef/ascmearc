@@ -176,6 +176,14 @@ struct Memory {
     burn: death_burn::Memory,
 }
 
+#[cfg(test)]
+impl MapPresentation {
+    /// The bytes the title scene holds on the heap (`title_scene::Memory::held`).
+    pub(crate) fn title_held(&self) -> usize {
+        self.memory.title.held()
+    }
+}
+
 /// Who draws on the map's layers: a run, with none the title scene, and behind the death
 /// screen the death scene (the title scene under its cover).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,17 +195,22 @@ enum Layers {
 
 impl MapPresentation {
     /// Gives the map's layers to `owner`. When they change hands, what the other drew is
-    /// forgotten, so each draws its own in full again: the map grid's key, the title's key, the
-    /// particles' cell mask, the light's last composite, and the title's sky mask.
+    /// forgotten, so each draws its own in full again: the map grid's key, the particles' cell
+    /// mask, the light's last composite, and the title's sky mask. The title scene, painted
+    /// anew whoever takes them, is dropped with its buffers, and the room the free glyphs and the
+    /// emitters took with it (the scene's dabs and tiles are many): a run holds none of the
+    /// scene (#3293).
     fn take(&mut self, owner: Layers) {
         let m = &mut self.memory;
         if m.owner.replace(owner) != Some(owner) {
             m.drawn = None;
-            m.title.forget();
+            m.title = title_scene::Memory::default();
             m.death.forget();
             m.mask = particle_mask::Mask::default();
             self.light.invalidate();
             self.free.sky = Default::default();
+            self.free.release();
+            self.particles.emitters.release();
         }
     }
 

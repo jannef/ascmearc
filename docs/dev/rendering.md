@@ -368,8 +368,13 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   stretched by it and a plume is as tall against its mountain at any window size. The title's
   particles are not darkened (`ParticleParams::dim` 0).
 - **A run takes the layers back**: `MapPresentation::take` forgets the other side's state when
-  the layers change hands (the map's key, the title's, the particles' cell mask, the light's
-  last composite, the sky mask).
+  the layers change hands (the map's key, the particles' cell mask, the light's last composite,
+  the sky mask). The title scene is dropped then, its painting and the buffers it fills
+  (`title_scene::Memory`, about 4.6 MB at 1280×720), and the room the free glyphs and the
+  emitter rows took for its dabs and tiles is let go (`FreeGlyphs::release`, `Emitters::release`), so a run holds
+  none of the scene (#3293). Every way back to the title (death, save and quit, a run left
+  any other way) paints it anew in its first frame, as a change of hands always did; the
+  title's music follows the run, not the picture (`audio/music.rs::place`).
 - **Switches**: `motion` stills the clouds and the flashes, `flicker` the stars, the windows,
   the lava, and the fire's breath, `glyph_animation` the water's glitter, `particles` the ash,
   smoke, sparks, and embers, `glow` the bloom; reduced effects leave a still painting.

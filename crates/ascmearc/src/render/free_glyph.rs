@@ -282,6 +282,13 @@ impl FreeGlyphs {
         self.first = Some(self.glyphs.len());
     }
 
+    /// Lets go of the room the glyphs took beyond the ones pushed (a scene's thousands of dabs,
+    /// when the layer changes hands): the next frames grow it as far as theirs need. Debug
+    /// builds' copy of the last frame's keeps its room.
+    pub fn release(&mut self) {
+        self.glyphs.shrink_to_fit();
+    }
+
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push(glyph);
         self.fresh = true;
@@ -293,6 +300,12 @@ impl FreeGlyphs {
     /// that they are.
     pub fn keep(&mut self, glyphs: &[FreeGlyph]) {
         self.glyphs.extend_from_slice(glyphs);
+    }
+
+    /// How many glyphs the layer has room for.
+    #[cfg(test)]
+    pub fn room(&self) -> usize {
+        self.glyphs.capacity()
     }
 
     /// The glyphs pushed this frame, in order.
@@ -345,7 +358,8 @@ pub(crate) fn compose(
     };
     let sky = (resend || sent.sky.0 != free.sky.size || sent.sky.1 != free.sky.open).then(|| {
         sent.sky.0 = free.sky.size;
-        sent.sky.1.clone_from(&free.sky.open);
+        // A copy as large as the mask, not the last one's room: the title's is a cell a pixel.
+        sent.sky.1 = free.sky.open.clone();
         let size = [free.sky.size.x.max(1), free.sky.size.y.max(1)];
         let mut pixels: Vec<u8> = (free.sky.open.iter())
             .map(|&open| if open { 255 } else { 0 })
