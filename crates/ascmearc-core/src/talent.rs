@@ -151,6 +151,11 @@ struct Kept {
 }
 
 impl Talents {
+    /// No talent: what [`Default`] gives, at compile time (an actor's empty rare fields).
+    pub(crate) const fn none() -> Self {
+        Self(Vec::new(), ModsCache(OnceLock::new()))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

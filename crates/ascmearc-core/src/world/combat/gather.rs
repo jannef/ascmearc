@@ -110,7 +110,7 @@ impl World {
         if actor.rare().gathered.is_none() && !stepped {
             return;
         }
-        actor.rare_mut().gathered = match (actor.gathering(content), actor.rare().gathered) {
+        let gathered = match (actor.gathering(content), actor.rare().gathered) {
             (Some(Power::Momentum { max, .. }), was) if stepped => {
                 let n = match was {
                     Some(Gathered::Momentum(n)) => n.saturating_add(1).min(max),
@@ -121,6 +121,11 @@ impl World {
             (Some(Power::Gather), Some(Gathered::Dodge(n))) => Some(Gathered::Dodge(n)),
             _ => None,
         };
+        // Written only when it changes: every step of every creature comes here, and most
+        // gather nothing (no block of rare fields made for an unchanged `None`).
+        if gathered != actor.rare().gathered {
+            actor.rare_mut().gathered = gathered;
+        }
     }
 
     /// `blow`, an attack of `kind` made `with` a missile, a shield, or the off hand's weapon (or

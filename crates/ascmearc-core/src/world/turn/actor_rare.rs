@@ -26,7 +26,6 @@ use crate::world::{
     ActorId, Ally, FreeBlows, Gathered, Planted, Shield, Streak, Talk, Truce, Underneath,
 };
 use std::ops::{Deref, DerefMut};
-use std::sync::LazyLock;
 
 /// The rare fields of an [`Actor`] (module docs), each its empty value while the actor holds no
 /// block.
@@ -133,13 +132,64 @@ pub struct Rare {
     pub shield: Option<Shield>,
 }
 
-/// The block every actor without one reads.
-static EMPTY: LazyLock<Rare> = LazyLock::new(Rare::default);
+/// The block every actor without one reads: [`Rare::default`], made at compile time, so a read
+/// of an actor without a block checks nothing else.
+static EMPTY: Rare = Rare {
+    underneath: None,
+    mind: Mind {
+        last_seen: None,
+        noise: None,
+        post: None,
+        glimpsed: None,
+        heard_roar: false,
+    },
+    resources: Pools::none(),
+    stat_marks: PerStat::splat(0),
+    diseases: Diseases::none(),
+    damage: StatDamage::none(),
+    drained: PerStat::splat(0),
+    faction_override: None,
+    summoner: None,
+    split_from: None,
+    ally: None,
+    risen: None,
+    alignment: None,
+    alignment_override: None,
+    faith: None,
+    satiation: None,
+    free_blows: FreeBlows {
+        cleave: false,
+        great_cleave: false,
+        riposte: false,
+        opportunist: false,
+        flurry: false,
+        gatekeeper: false,
+    },
+    talents: Talents::none(),
+    boons: Vec::new(),
+    streak: None,
+    npc: None,
+    talk: Talk {
+        said: 0,
+        muttered: 0,
+        met: false,
+    },
+    home: None,
+    rage_sleeps: None,
+    tallies: Tallies {
+        owed: 0,
+        grudges: std::collections::BTreeMap::new(),
+    },
+    planted: None,
+    gathered: None,
+    truce: None,
+    shield: None,
+};
 
 impl Rare {
     /// Whether every field is empty: what an actor without a block reads.
     pub fn is_empty(&self) -> bool {
-        *self == *EMPTY
+        *self == EMPTY
     }
 
     /// The block to keep for these fields: none while every one is empty.
@@ -213,6 +263,12 @@ impl Actor {
 mod tests {
     use crate::test_support;
     use crate::world::{Mind, World};
+
+    /// The block an actor without one reads is the default block.
+    #[test]
+    fn the_empty_block_is_the_default() {
+        assert_eq!(super::EMPTY, super::Rare::default());
+    }
 
     fn creature(w: &World) -> crate::world::ActorId {
         let player = w.state.player;

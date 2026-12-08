@@ -24,8 +24,7 @@ use crate::object::Stack;
 use crate::world::creatures::spawn::Spawner;
 use crate::world::people::talk::Refusal;
 use crate::world::{
-    Actor, ActorId, ActorKind, FreeBlows, LevelState, Mind, Patrol, Shop, Spent, Talk, World,
-    WorldError, WorldState,
+    Actor, ActorId, ActorKind, LevelState, Patrol, Shop, Spent, World, WorldError, WorldState,
 };
 use std::borrow::Cow;
 
@@ -858,39 +857,17 @@ pub(in crate::world) fn make_creature(
         grade,
         spells: Default::default(),
         stance: CombatStance::Neutral,
-        rare: crate::world::Rare {
-            underneath: None,
-            mind: Mind::default(),
-            resources: Default::default(),
-            diseases: Default::default(),
-            damage: Default::default(),
-            drained: Default::default(),
-            faction_override,
-            summoner: None,
-            split_from: None,
-            ally: None,
-            risen: None,
-            alignment: None,
-            alignment_override: spawn.alignment,
-            faith: None,
-            npc: spawn.npc.as_deref().map(Ident::new),
-            talk: Talk::default(),
-            home: None,
-            rage_sleeps: None,
-            tallies: Default::default(),
-            planted: None,
-            gathered: None,
-            truce: None,
-            shield: None,
-            streak: None,
-            satiation: None,
-            free_blows: FreeBlows::default(),
-            talents: Default::default(),
-            boons: Vec::new(),
-            stat_marks: Default::default(),
-        }
-        .boxed(),
+        // The rare fields a level gives (`world/turn/actor_rare.rs`), set below: none for
+        // most creatures, which hold no block.
+        rare: None,
     };
+    let npc = spawn.npc.as_deref().map(Ident::new);
+    if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
+        let mut rare = actor.rare_mut();
+        rare.faction_override = faction_override;
+        rare.alignment_override = spawn.alignment;
+        rare.npc = npc;
+    }
     actor.hp = actor.max_hp(content);
     actor.mana = actor.max_mana(content);
     // A teeming den's sleeper (`den.rs`).
