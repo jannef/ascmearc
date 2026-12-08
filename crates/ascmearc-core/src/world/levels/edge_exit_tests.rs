@@ -148,6 +148,4 @@ fn the_edge_exit_survives_a_save() {
     }
     assert_eq!(a.state(), b.state());
     assert_eq!(b.player_pos(), Pos::new(0, offset));
-    // Left out of a save when empty.
-    assert!(saved(&b).get("edge_exit").is_none());
 }

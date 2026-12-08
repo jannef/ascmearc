@@ -392,8 +392,6 @@ fn without_training_data_nothing_trains_and_a_level_draws_nothing() {
 fn marks_are_saved_hashed_and_shown_only_in_the_dev_dump() {
     let mut w = world_with(SURE.clone());
     set_stats(&mut w, 18);
-    let plain = serde_json::to_string(&w.state).expect("json");
-    assert!(!plain.contains("stat_marks"), "left out while none");
     let hash = w.state_hash();
     w.train_stat(StatUse::Blow);
     w.train_stat(StatUse::Hurt);
@@ -754,8 +752,6 @@ fn the_next_check_is_saved_scheduled_on_load_and_absent_without_the_data() {
     let content = Arc::new(Content::load(&files).expect("content without stats.toml"));
     let mut w = world_with(content);
     assert_eq!(w.state.next_stat_check, None);
-    let json = serde_json::to_string(&w.state).expect("json");
-    assert!(!json.contains("next_stat_check"));
     w.player_mut().satiation = None;
     let training = w.state.training.clone();
     live_for(&mut w, 2 * DAY, 3600);

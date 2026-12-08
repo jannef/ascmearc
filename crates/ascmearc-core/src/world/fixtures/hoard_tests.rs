@@ -266,13 +266,6 @@ fn a_sealed_hoard_is_the_same_game_after_a_save() {
     let copy = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(copy.state_hash(), w.state_hash());
     assert!(copy.state.current().rooms[0].sealed);
-    // A room never lifted from hashes as before: nothing about it is saved.
-    let fresh = world();
-    let json = serde_json::to_string(&fresh.state.current().rooms[0]).expect("json");
-    assert!(
-        !json.contains("lifted") && !json.contains("sealed"),
-        "{json}"
-    );
 }
 
 /// A rooms branch whose every special room is a tempting hoard.

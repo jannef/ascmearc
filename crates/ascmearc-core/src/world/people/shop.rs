@@ -84,25 +84,21 @@ pub struct Shop {
     pub post: Pos,
     /// The ways out, as the level was made: the walkable cells (and doors) around the shop floor.
     /// A step onto one owing anything is turned back; leaving any other way is theft.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub exits: Vec<Pos>,
     /// What the player has picked up here and not paid for, by object (one stack each).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub unpaid: Vec<Stack>,
-    #[serde(default, skip_serializing_if = "ShopStatus::is_open")]
+    #[serde(default)]
     pub status: ShopStatus,
     /// The player level its goods are restocked up to (`restock.rs`); 0 until the first.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub stocked: u8,
     /// The keeper warned the player, owing more gold than they carry, that walking out is theft
     /// ([`World::turned_back`]): their next step out of the door, still short, goes through.
     /// Cleared when the debt is.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub warned: bool,
-}
-
-fn is_zero(n: &u8) -> bool {
-    *n == 0
 }
 
 impl Shop {

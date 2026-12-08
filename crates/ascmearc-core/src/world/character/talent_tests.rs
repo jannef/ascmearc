@@ -493,16 +493,10 @@ fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
     assert_eq!(loaded.state(), a.state());
     assert_eq!(loaded.perception().own_talents()[gifts].name, "Healthy");
 
-    // A run that picked nothing carries none of it: no stream, no dues, no talents.
+    // A run that picked nothing makes no levels stream: it is made on its first draw.
     let mut w = world();
     run(&mut w, "move:E wait");
-    let json = serde_json::to_string(w.state()).expect("json");
-    assert!(
-        !json.contains("levels_rng"),
-        "the levels stream is made on its first draw"
-    );
-    assert!(!json.contains("\"due\""), "{json}");
-    assert!(!json.contains("\"talents\""), "{json}");
+    assert!(w.state.levels_rng.is_none());
 }
 
 #[test]

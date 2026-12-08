@@ -9,6 +9,7 @@
 //! ascmearc-cli dump --character dwarf,male,warrior --talents healthy,lean --layers talents
 //! ascmearc-cli replay --create --scenario showcase --actions "move:N wait" -o run.json
 //! ascmearc-cli replay --verify run.json
+//! ascmearc-cli save brakka-1.sav > brakka-1.json
 //! ascmearc-cli gen --level depths:3 --seed ascmearc
 //! ascmearc-cli gen --level local:25,20 --edge "E:way@17,W:road@30"
 //! ascmearc-cli dump --mod mods/pride_month --scenario ceaptun --layers view
@@ -67,6 +68,9 @@ enum Command {
     Dump(DumpArgs),
     /// Create or verify a replay file.
     Replay(ReplayArgs),
+    /// Print a save file of this version as JSON (its header's fields and its state), to read a
+    /// save by eye (dev only).
+    Save(SaveArgs),
     /// Print a generated level (dev-only ground truth) without playing to it.
     Gen(GenArgs),
     /// Print the whole loaded content (its `Debug`), to diff a refactor against `main`.
@@ -185,6 +189,12 @@ enum Format {
 }
 
 #[derive(Debug, Args)]
+struct SaveArgs {
+    /// The save file (`saves/<id>.sav`, or a snapshot).
+    file: PathBuf,
+}
+
+#[derive(Debug, Args)]
 struct ReplayArgs {
     /// Verify the state hash after every step of this replay file.
     #[arg(long, value_name = "FILE", conflicts_with = "create")]
@@ -269,6 +279,7 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         Command::Dump(args) => dump_command(content, args),
         Command::Replay(args) => replay_command(content, args),
+        Command::Save(args) => save_command(&args.file),
         Command::Gen(args) => gen_command(&content, &args),
         Command::Content => {
             println!("{content:#?}");
@@ -429,6 +440,15 @@ fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
             println!("{text}");
         }
     }
+    Ok(())
+}
+
+/// Prints the save in `path` as JSON.
+fn save_command(path: &Path) -> Result<(), String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let json =
+        ascmearc_core::save::to_json(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("{json}");
     Ok(())
 }
 

@@ -3,7 +3,7 @@
 //! `hellegeat@S:N` made from the run seed and the id alone (`mapgen`, `endless.rs`), so all a run
 //! keeps of one is its record here and the mouth on the level it opened on.
 //!
-//! - **The record** ([`WorldState::pits`], saved; left out while empty): `S`, the Pit's integer,
+//! - **The record** ([`WorldState::pits`], saved): `S`, the Pit's integer,
 //!   drawn from the gameplay stream at the miscast (`rng.below(u32::MAX) + 1`, drawn again while
 //!   it is taken), and [`Pit`]: `from`, the level the mouth is on, and `sealed` (its warden is
 //!   dead, below).
@@ -54,7 +54,7 @@ pub struct Pit {
     /// The level its mouth is on: where its first floor's `<` leads.
     pub(crate) from: String,
     /// Its warden is dead (#1298).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub(crate) sealed: bool,
 }
 

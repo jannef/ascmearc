@@ -35,7 +35,7 @@ the danger, never the depth, #2094).
 
 **Secret doors** are per-cell ground truth beside the wall they look like, like locks:
 `content::Secret { door, difficulty }` in `LevelTemplate::secrets` and `LevelState::secrets`
-(saved, hashed, left out of the JSON while empty, so levels without them hash as before). The
+(saved, hashed). The
 terrain grid holds the wall (`content::secret_look`, one rule for legends and the generator), so
 everything that reads terrain (sight, light masks, memory, look mode, dumps, movement, the AI,
 noise, digging, blasts) treats a secret door as that wall with no code of its own; perception

@@ -582,7 +582,7 @@ pub struct StairsLink {
     pub to: Option<String>,
     /// What the place it leads to is called, when not its level's name: a legend's named
     /// place's, a revealed hidden location's (lines of data), the Pit's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub name: Option<Arg>,
 }
 
@@ -600,7 +600,7 @@ pub struct HiddenLocation {
     pub name: String,
     /// What the player is told as a quest reveals it, instead of "<Giver> marks <name> on your
     /// map." (a way that opens before their eyes: Gimmwīc's crystal portal).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub opens: Option<String>,
 }
 
@@ -616,7 +616,7 @@ pub struct Place {
     pub name: String,
     /// A sentence look mode adds about it (and the line an announced terrain's arrival says
     /// after its description, `world/fixtures/feature.rs`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub note: Option<String>,
 }
 

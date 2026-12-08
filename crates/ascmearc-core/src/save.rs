@@ -1,4 +1,9 @@
-//! Save format: an envelope around [`WorldState`], as gzip-compressed JSON.
+//! Save format: a header and the [`WorldState`] in postcard, gzip-compressed (#3326).
+//!
+//! Postcard is a compact binary serde format: every field in its order, with no names, and every
+//! list and map with its count ahead of it, so a list is read into room for its items and no
+//! more. It is not self-describing, so what a save type writes is exactly what it reads: no
+//! field is ever left out when written (`docs/dev/saves.md` "The format").
 //!
 //! This module only turns a world into bytes and back; where the bytes live is the app's concern.
 //! A save is pinned to the game version that wrote it ([`crate::GAME_VERSION`], the workspace
@@ -10,28 +15,29 @@ use crate::world::{World, WorldState};
 use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
-use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
-use std::io::{BufReader, BufWriter, Read};
+use std::io::{BufReader, BufWriter, Read, Take};
 use std::sync::Arc;
 
-/// Marker identifying a save of the game inside the envelope. It keeps the game's old name
-/// (Warlock, until 0.18; #1680), so a save from before the rename still reads as one made by
-/// another version rather than as no save at all.
+/// Marker identifying a save of the game, its header's first field. It keeps the game's old
+/// name (Warlock, until 0.18; #1680).
 const MAGIC: &str = "WARLOCK-SAVE";
-/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory. The text is
-/// streamed, never held whole, and the state read from it takes about two thirds of its size
-/// (#3268: 124 MB for a text of 185 MB, a run of 3,958 squares), so this allows runs of about
-/// 11,000 squares at a peak near 0.4 GB.
-const MAX_JSON_BYTES: u64 = 512 * 1024 * 1024;
+/// Upper bound on the decompressed size, so a hostile file cannot exhaust memory: the state
+/// takes about five times its bytes in memory (a run of 4,307 squares and 16,267 actors is
+/// 10.3 MB, #3326), so this allows runs of about 25,000 squares at a peak near 0.4 GB.
+const MAX_BYTES: u64 = 64 << 20;
+/// Room for the longest text of a save: each is read through it, never borrowed from the
+/// stream. A longer one is damage (a name is at most 20 characters, a line of the log a few
+/// hundred bytes).
+const SCRATCH: usize = 64 << 10;
 
 /// Why a save could not be read. Messages are meant for the player.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum SaveError {
     #[error("this is not an Ascmearc save file")]
     NotASave,
-    /// Made by another version of the game (`found`; empty when the save does not say).
-    #[error("this save was made by {}, and only that version can continue it", version_words(.found))]
+    /// Made by another version of the game (`found`).
+    #[error("this save was made by version {found}, and only that version can continue it")]
     OtherVersion { found: String },
     /// Made with another set of mods (#1731): `found` and `active` in words
     /// ([`describe_mods`]).
@@ -47,9 +53,9 @@ pub enum SaveError {
     GeneratorMismatch,
     #[error("the save file is damaged: {0}")]
     Corrupt(String),
-    /// Its text is longer than the decoder reads ([`MAX_JSON_BYTES`]): refused unread, so a
-    /// hostile file cannot exhaust memory (#3268).
-    #[error("this save is larger than the game reads (over {} MiB)", MAX_JSON_BYTES >> 20)]
+    /// Its bytes run past what the decoder reads ([`MAX_BYTES`]): refused, so a hostile file
+    /// cannot exhaust memory (#3268).
+    #[error("this save is larger than the game reads (over {} MiB)", MAX_BYTES >> 20)]
     TooLarge,
     /// The state could not be turned into bytes (#1580): nothing is written, so the save
     /// already there is kept.
@@ -57,111 +63,39 @@ pub enum SaveError {
     Unwritable(String),
 }
 
-/// `version 0.8.0`, or for a save that does not say, `an older version`.
-fn version_words(found: &str) -> String {
-    if found.is_empty() {
-        "an older version".into()
-    } else {
-        format!("version {found}")
-    }
-}
-
+/// The header as written, ahead of the state: what the checks read before the state is read.
+/// Its first two fields, `magic` and `game_version`, stay as they are in every version, so any
+/// build can tell another version's save from damage ([`Head`]).
 #[derive(Serialize)]
-struct EnvelopeOut<'a> {
-    magic: &'static str,
+struct HeaderOut<'a> {
+    magic: &'a str,
     game_version: &'a str,
     content_fingerprint: u64,
     mapgen_version: u32,
-    /// The content mods the run was played with, in order (#1731); left out without any. Text
-    /// mods are never listed (#1892): a save loads with or without them.
-    #[serde(skip_serializing_if = "<[ModStamp]>::is_empty")]
+    /// The content mods the run was played with, in order (#1731). Text mods are never listed
+    /// (#1892): a save loads with or without them.
     mods: &'a [ModStamp],
-    state: &'a WorldState,
+    /// The state's campaign and scenario, whose content fingerprint the save carries
+    /// ([`campaign_of`]).
+    campaign: &'a str,
+    scenario: &'a str,
 }
 
-/// The envelope as read, its state read as `S`: straight into a [`WorldState`], or for the
-/// refusals of a save whose state does not read, into a [`StateHead`]. No `serde_json::Value`
-/// stands between the text and the state (#3268: a run of 4,000 squares took 5 GB that way).
+/// The header's first fields, read first.
 #[derive(Deserialize)]
-struct EnvelopeIn<S> {
+struct Head {
     magic: String,
-    #[serde(default)]
     game_version: String,
-    #[serde(default)]
+}
+
+/// The rest of the header, read once [`Head`] names this build.
+#[derive(Deserialize)]
+struct Rest {
     content_fingerprint: u64,
-    #[serde(default)]
     mapgen_version: u32,
-    #[serde(default)]
     mods: Vec<ModStamp>,
-    state: S,
-}
-
-/// What the envelope's checks read of a state, its campaign and scenario (each only when a
-/// string), from any JSON value; the rest is skipped unread.
-#[derive(Default)]
-struct StateHead {
-    campaign: Option<String>,
-    scenario: Option<String>,
-}
-
-impl<'de> Deserialize<'de> for StateHead {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        d.deserialize_any(StateHeadVisitor)
-    }
-}
-
-struct StateHeadVisitor;
-
-impl<'de> serde::de::Visitor<'de> for StateHeadVisitor {
-    type Value = StateHead;
-
-    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str("any JSON value")
-    }
-
-    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<StateHead, A::Error> {
-        let text = |v: serde_json::Value| v.as_str().map(str::to_owned);
-        let mut head = StateHead::default();
-        while let Some(key) = map.next_key::<String>()? {
-            match key.as_str() {
-                "campaign" => head.campaign = text(map.next_value()?),
-                "scenario" => head.scenario = text(map.next_value()?),
-                _ => {
-                    map.next_value::<IgnoredAny>()?;
-                }
-            }
-        }
-        Ok(head)
-    }
-
-    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<StateHead, A::Error> {
-        while seq.next_element::<IgnoredAny>()?.is_some() {}
-        Ok(StateHead::default())
-    }
-
-    fn visit_unit<E>(self) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
-
-    fn visit_bool<E>(self, _: bool) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
-
-    fn visit_i64<E>(self, _: i64) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
-
-    fn visit_u64<E>(self, _: u64) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
-
-    fn visit_f64<E>(self, _: f64) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
-
-    fn visit_str<E>(self, _: &str) -> Result<StateHead, E> {
-        Ok(StateHead::default())
-    }
+    campaign: String,
+    scenario: String,
 }
 
 /// Serializes the world's state into save bytes.
@@ -174,21 +108,24 @@ pub fn try_encode(world: &World) -> Result<Vec<u8>, SaveError> {
 }
 
 /// Serializes a state (for example a clone taken earlier) with the content fingerprint and the
-/// mods of the content it was played with. An error (a map keyed by a struct, say: JSON keys are strings)
-/// is returned, never an empty save that would be written over a good one (#1580).
+/// mods of the content it was played with. An error (a list that does not know its length, say:
+/// postcard writes the count ahead) is returned, never an empty save that would be written over a
+/// good one (#1580).
 pub fn try_encode_state(
     state: &WorldState,
     content_fingerprint: u64,
     mods: &[ModStamp],
 ) -> Result<Vec<u8>, SaveError> {
-    compress(&EnvelopeOut {
+    let header = HeaderOut {
         magic: MAGIC,
         game_version: crate::GAME_VERSION,
         content_fingerprint,
         mapgen_version: crate::mapgen::MAPGEN_VERSION,
         mods,
-        state,
-    })
+        campaign: &state.campaign,
+        scenario: &state.scenario,
+    };
+    compress(&(header, state))
 }
 
 /// [`try_encode`] for tests, which may panic.
@@ -203,77 +140,111 @@ pub fn encode_state(state: &WorldState, content_fingerprint: u64) -> Vec<u8> {
     try_encode_state(state, content_fingerprint, &[]).expect("the state serializes")
 }
 
-/// `value` as gzip-compressed JSON, the text streamed into the compressor (never held whole).
+/// `value` in postcard, gzip-compressed at the fastest level, streamed into the compressor
+/// (never held whole). The fastest level writes a save in a fifth of the default's time, for a
+/// quarter more bytes (#3326's measurements).
 fn compress(value: &impl Serialize) -> Result<Vec<u8>, SaveError> {
     let unwritable = |e: &dyn std::fmt::Display| SaveError::Unwritable(e.to_string());
-    let mut text = BufWriter::new(GzEncoder::new(Vec::new(), Compression::default()));
-    serde_json::to_writer(&mut text, value).map_err(|e| unwritable(&e))?;
-    let gz = text.into_inner().map_err(|e| unwritable(e.error()))?;
+    let gz = BufWriter::new(GzEncoder::new(Vec::new(), Compression::fast()));
+    let gz = postcard::to_io(value, gz).map_err(|e| unwritable(&e))?;
+    let gz = gz.into_inner().map_err(|e| unwritable(e.error()))?;
     gz.finish().map_err(|e| unwritable(&e))
 }
 
-/// The envelope in `bytes` (gzip-compressed JSON) with its state read as `S`, streamed from the
-/// decompressor: no text of the whole save is held. A text longer than [`MAX_JSON_BYTES`] is
-/// [`Unread::TooLarge`], even when what lies past the limit is only blank.
-fn read<S: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<EnvelopeIn<S>, Unread> {
-    let mut text = BufReader::new(GzDecoder::new(bytes).take(MAX_JSON_BYTES + 1));
-    let mut de = serde_json::Deserializer::from_reader(&mut text);
-    let read = EnvelopeIn::deserialize(&mut de).and_then(|envelope| de.end().map(|()| envelope));
-    if text.get_ref().limit() == 0 {
-        return Err(Unread::TooLarge);
-    }
-    read.map_err(Unread::Json)
+/// A save's bytes read in order, decompressed as they are read: its header, then its state.
+struct Reader<'a> {
+    input: BufReader<Take<GzDecoder<&'a [u8]>>>,
+    scratch: Vec<u8>,
 }
 
-/// Why [`read`] read no envelope.
+/// Why [`Reader`] read nothing.
 enum Unread {
+    /// The decompressed bytes ran past [`MAX_BYTES`].
     TooLarge,
-    Json(serde_json::Error),
+    /// They do not read as what was asked for: damaged, or not a save.
+    Damaged(String),
 }
 
 impl From<Unread> for SaveError {
-    /// A text that is not an envelope is not a save; one that breaks off or is not JSON is
-    /// damaged.
     fn from(unread: Unread) -> Self {
         match unread {
             Unread::TooLarge => SaveError::TooLarge,
-            Unread::Json(e) if e.is_data() => SaveError::NotASave,
-            Unread::Json(e) => SaveError::Corrupt(e.to_string()),
+            Unread::Damaged(why) => SaveError::Corrupt(why),
         }
+    }
+}
+
+impl<'a> Reader<'a> {
+    /// The reader of save bytes `bytes`; `None` where they are not gzip.
+    fn new(bytes: &'a [u8]) -> Option<Self> {
+        bytes.starts_with(&[0x1f, 0x8b]).then(|| Self {
+            input: BufReader::new(GzDecoder::new(bytes).take(MAX_BYTES + 1)),
+            scratch: vec![0; SCRATCH],
+        })
+    }
+
+    /// The next value, of type `T`.
+    fn read<T: serde::de::DeserializeOwned>(&mut self) -> Result<T, Unread> {
+        let read = postcard::from_io((&mut self.input, &mut self.scratch[..]))
+            .map(|(value, _)| value)
+            .map_err(|e| e.to_string());
+        match read {
+            Err(_) if self.input.get_ref().limit() == 0 => Err(Unread::TooLarge),
+            read => read.map_err(Unread::Damaged),
+        }
+    }
+
+    /// That nothing follows what was read.
+    fn end(mut self) -> Result<(), Unread> {
+        let left = std::io::copy(&mut self.input, &mut std::io::sink());
+        match left {
+            _ if self.input.get_ref().limit() == 0 => Err(Unread::TooLarge),
+            Ok(0) => Ok(()),
+            Ok(n) => Err(Unread::Damaged(format!("{n} bytes after the state"))), // lang: error
+            Err(e) => Err(Unread::Damaged(e.to_string())),
+        }
+    }
+
+    /// The header's first fields, and refusal unless they name a save of this version: read
+    /// alone, so another version's save is refused for its version whatever follows.
+    fn head(&mut self) -> Result<(), SaveError> {
+        let head: Head = self.read().map_err(|_| SaveError::NotASave)?;
+        if head.magic != MAGIC {
+            return Err(SaveError::NotASave);
+        }
+        if head.game_version != crate::GAME_VERSION {
+            return Err(SaveError::OtherVersion {
+                found: head.game_version,
+            });
+        }
+        Ok(())
     }
 }
 
 /// The campaign of a saved state with `campaign` and `scenario`: its own, or for a state without
 /// one its scenario's.
-fn campaign_of(campaign: Option<&str>, scenario: Option<&str>, content: &Content) -> String {
-    match campaign.filter(|c| !c.is_empty()) {
-        Some(campaign) => campaign.to_string(),
-        None => (scenario.and_then(|s| content.scenario(s)))
+fn campaign_of(campaign: &str, scenario: &str, content: &Content) -> String {
+    match campaign {
+        "" => (content.scenario(scenario))
             .and_then(|s| s.campaign.clone())
             .unwrap_or_default(),
+        campaign => campaign.to_string(),
     }
 }
 
-/// The envelope's checks, in order, for a state of `campaign` (its [`campaign_of`]).
-fn check<S>(envelope: &EnvelopeIn<S>, campaign: &str, content: &Content) -> Result<(), SaveError> {
-    if envelope.magic != MAGIC {
-        return Err(SaveError::NotASave);
-    }
-    if envelope.game_version != crate::GAME_VERSION {
-        return Err(SaveError::OtherVersion {
-            found: envelope.game_version.clone(),
-        });
-    }
-    if envelope.mods != content.content_mods() {
+/// The header's checks after its version, in order.
+fn check(rest: &Rest, content: &Content) -> Result<(), SaveError> {
+    if rest.mods != content.content_mods() {
         return Err(SaveError::OtherMods {
-            found: describe_mods(&envelope.mods),
+            found: describe_mods(&rest.mods),
             active: describe_mods(content.content_mods()),
         });
     }
-    if envelope.content_fingerprint != content.fingerprint_for(campaign) {
+    let campaign = campaign_of(&rest.campaign, &rest.scenario, content);
+    if rest.content_fingerprint != content.fingerprint_for(&campaign) {
         return Err(SaveError::ContentMismatch);
     }
-    if envelope.mapgen_version != crate::mapgen::MAPGEN_VERSION {
+    if rest.mapgen_version != crate::mapgen::MAPGEN_VERSION {
         return Err(SaveError::GeneratorMismatch);
     }
     Ok(())
@@ -281,51 +252,61 @@ fn check<S>(envelope: &EnvelopeIn<S>, campaign: &str, content: &Content) -> Resu
 
 /// Restores a world from save bytes, validating it against `content`.
 ///
-/// The state is read straight into its type with the envelope, in one pass, and the envelope's
-/// checks then decide. A save whose state does not read is read again for its header alone, so
-/// it gets the refusal its header gives (another version, other mods, ...) before `Corrupt`.
+/// The header is read and checked first, so a save of another version, other mods, other
+/// content, or other generators is refused before its state is read; then the state is read
+/// straight into its type, streamed from the decompressor.
 pub fn decode(bytes: &[u8], content: Arc<Content>) -> Result<World, SaveError> {
-    if !bytes.starts_with(&[0x1f, 0x8b]) {
-        return Err(SaveError::NotASave);
+    let mut reader = Reader::new(bytes).ok_or(SaveError::NotASave)?;
+    reader.head()?;
+    let rest: Rest = reader.read()?;
+    check(&rest, &content)?;
+    let state: WorldState = reader.read()?;
+    reader.end()?;
+    World::from_state(content, state).map_err(|e| SaveError::Corrupt(e.to_string()))
+}
+
+/// A save of this version as pretty JSON, its header's fields and its `state`, for reading by
+/// eye (`ascmearc-cli save`; dev only). The content is not checked: the state reads without it.
+pub fn to_json(bytes: &[u8]) -> Result<String, SaveError> {
+    let mut reader = Reader::new(bytes).ok_or(SaveError::NotASave)?;
+    reader.head()?;
+    let rest: Rest = reader.read()?;
+    let state: WorldState = reader.read()?;
+    reader.end()?;
+    /// The save as printed.
+    #[derive(Serialize)]
+    struct Printed<'a> {
+        magic: &'a str,
+        game_version: &'a str,
+        content_fingerprint: u64,
+        mapgen_version: u32,
+        mods: &'a [ModStamp],
+        campaign: &'a str,
+        scenario: &'a str,
+        state: &'a WorldState,
     }
-    let envelope = match read::<WorldState>(bytes) {
-        Ok(envelope) => envelope,
-        Err(Unread::TooLarge) => return Err(SaveError::TooLarge),
-        Err(Unread::Json(e)) => {
-            let head = read::<StateHead>(bytes)?;
-            let state = &head.state;
-            let campaign = campaign_of(
-                state.campaign.as_deref(),
-                state.scenario.as_deref(),
-                &content,
-            );
-            check(&head, &campaign, &content)?;
-            return Err(SaveError::Corrupt(e.to_string()));
-        }
+    let printed = Printed {
+        magic: MAGIC,
+        game_version: crate::GAME_VERSION,
+        content_fingerprint: rest.content_fingerprint,
+        mapgen_version: rest.mapgen_version,
+        mods: &rest.mods,
+        campaign: &rest.campaign,
+        scenario: &rest.scenario,
+        state: &state,
     };
-    let state = &envelope.state;
-    let campaign = campaign_of(Some(&state.campaign), Some(&state.scenario), &content);
-    check(&envelope, &campaign, &content)?;
-    World::from_state(content, envelope.state).map_err(|e| SaveError::Corrupt(e.to_string()))
+    serde_json::to_string_pretty(&printed).map_err(|e| SaveError::Unwritable(e.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::world::ActorId;
     use crate::{Action, Dir, GAME_VERSION};
     use std::io::Write;
 
     fn content() -> Arc<Content> {
         crate::test_support::builtin()
-    }
-
-    /// A value serde_json cannot write (a map keyed by a tuple) is an error, never an empty
-    /// save written over a good one (#1580).
-    #[test]
-    fn a_state_that_cannot_be_serialized_is_an_error() {
-        let map = std::collections::BTreeMap::from([((1u8, 2u8), 3u8)]);
-        let err = compress(&map).expect_err("JSON keys are strings");
-        assert!(matches!(err, SaveError::Unwritable(_)), "{err:?}");
     }
 
     fn world() -> World {
@@ -336,37 +317,87 @@ mod tests {
         w
     }
 
-    fn gz(json: &str) -> Vec<u8> {
-        let mut e = GzEncoder::new(Vec::new(), Compression::default());
-        e.write_all(json.as_bytes()).expect("write");
+    /// `bytes` gunzipped: the save's postcard.
+    fn plain(bytes: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        GzDecoder::new(bytes).read_to_end(&mut out).expect("gunzip");
+        out
+    }
+
+    /// `plain` gzipped as a save is.
+    fn gz(plain: &[u8]) -> Vec<u8> {
+        let mut e = GzEncoder::new(Vec::new(), Compression::fast());
+        e.write_all(plain).expect("write");
         e.finish().expect("finish")
     }
 
-    /// `bytes` gunzipped.
-    fn text_of(bytes: &[u8]) -> Vec<u8> {
-        let mut json = Vec::new();
-        GzDecoder::new(bytes)
-            .read_to_end(&mut json)
-            .expect("gunzip");
-        json
+    /// `w`'s header.
+    fn header(w: &World) -> HeaderOut<'_> {
+        HeaderOut {
+            magic: MAGIC,
+            game_version: GAME_VERSION,
+            content_fingerprint: w.fingerprint(),
+            mapgen_version: crate::mapgen::MAPGEN_VERSION,
+            mods: &[],
+            campaign: &w.state().campaign,
+            scenario: &w.state().scenario,
+        }
     }
 
-    /// A save reads exactly as it did through a `serde_json::Value` (before #3268): the same
-    /// world, the same state hash.
+    /// A save of `header` followed by the bytes `state`.
+    fn save_of(header: &HeaderOut, state: &[u8]) -> Vec<u8> {
+        let mut bytes = postcard::to_allocvec(header).expect("header");
+        bytes.extend_from_slice(state);
+        gz(&bytes)
+    }
+
+    /// `bytes` with its one run of `old` replaced by `new`.
+    fn splice(bytes: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
+        let at: Vec<usize> = (0..=bytes.len() - old.len())
+            .filter(|&i| bytes[i..].starts_with(old))
+            .collect();
+        assert_eq!(at.len(), 1, "the bytes to replace are there once");
+        [&bytes[..at[0]], new, &bytes[at[0] + old.len()..]].concat()
+    }
+
+    /// A value whose list does not say its length (a filtered iterator) cannot be written:
+    /// postcard writes every count ahead. An error, never an empty save written over a good one
+    /// (#1580).
     #[test]
-    fn a_save_reads_as_it_did_through_a_value() {
-        let bytes = encode(&world());
-        let envelope: serde_json::Value = serde_json::from_slice(&text_of(&bytes)).expect("json");
-        let state = serde_json::from_value(envelope["state"].clone()).expect("state");
-        let by_value = World::from_state(content(), state).expect("world");
-        let restored = decode(&bytes, content()).expect("decode");
-        assert_eq!(restored.state(), by_value.state());
-        assert_eq!(restored.state_hash(), by_value.state_hash());
+    fn a_state_that_cannot_be_serialized_is_an_error() {
+        struct Unsized;
+        impl Serialize for Unsized {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                s.collect_seq((0..3).filter(|_| true))
+            }
+        }
+        let err = compress(&Unsized).expect_err("a list of no known length");
+        assert!(matches!(err, SaveError::Unwritable(_)), "{err:?}");
     }
 
-    /// A loaded actor's inventory holds room for its stacks and no more (#3292): the decode
-    /// reads a list with no length ahead of it, so a list kept as it grew keeps the room it grew
-    /// to (four stacks for one).
+    /// A save's bytes are its header and then its state in postcard, gzipped whole at the
+    /// fastest level (#3326).
+    #[test]
+    fn a_save_is_its_header_and_state_in_postcard_gzipped() {
+        let w = world();
+        let state = postcard::to_allocvec(w.state()).expect("state");
+        assert_eq!(plain(&encode(&w)), plain(&save_of(&header(&w), &state)));
+    }
+
+    /// The same state gives the same bytes, also once read back: the format is canonical (every
+    /// map is ordered, a number has one encoding), which the state hash rests on
+    /// (`world/turn/hash.rs`).
+    #[test]
+    fn the_same_state_gives_the_same_bytes() {
+        let w = world();
+        let bytes = encode(&w);
+        assert_eq!(encode(&w), bytes);
+        let restored = decode(&bytes, content()).expect("decode");
+        assert_eq!(encode(&restored), bytes);
+    }
+
+    /// A loaded actor's inventory holds room for its stacks and no more (#3292): each list's
+    /// count comes ahead of it.
     #[test]
     fn a_loaded_inventory_has_room_for_its_stacks_only() {
         let restored = decode(&encode(&world()), content()).expect("decode");
@@ -393,42 +424,52 @@ mod tests {
         }
     }
 
-    /// A save's bytes are its envelope's JSON text gzipped whole at the default level, however
-    /// the writer hands the text to the compressor (#3268).
+    /// A list whose count is far beyond the bytes there are (a damaged or crafted save) is
+    /// refused as damaged, never given room for that count: the reader takes room for at most
+    /// a MiB of items ahead (serde's cautious size hint) and stops at the end of the bytes.
     #[test]
-    fn a_save_is_its_text_gzipped_whole() {
+    fn a_corrupt_count_is_refused_as_damaged() {
         let w = world();
-        let text = serde_json::to_vec(&EnvelopeOut {
-            magic: MAGIC,
-            game_version: GAME_VERSION,
-            content_fingerprint: w.fingerprint(),
-            mapgen_version: crate::mapgen::MAPGEN_VERSION,
-            mods: &[],
-            state: w.state(),
-        })
-        .expect("text");
-        let mut whole = GzEncoder::new(Vec::new(), Compression::default());
-        whole.write_all(&text).expect("write");
-        assert_eq!(encode(&w), whole.finish().expect("finish"));
+        let (id, carrier) = (w.state().actors.iter())
+            .find(|(_, a)| !a.inventory.is_empty())
+            .expect("an actor carries something");
+        let entry = postcard::to_allocvec(&(id, carrier)).expect("entry");
+        let inventory = postcard::to_allocvec(&carrier.inventory).expect("inventory");
+        let count = postcard::to_allocvec(&carrier.inventory.len()).expect("count");
+        let huge = postcard::to_allocvec(&(usize::MAX >> 1)).expect("count");
+        let counted = [&huge[..], &inventory[count.len()..]].concat();
+        let damaged = splice(
+            &plain(&encode(&w)),
+            &entry,
+            &splice(&entry, &inventory, &counted),
+        );
+        assert!(matches!(
+            decode(&gz(&damaged), content()),
+            Err(SaveError::Corrupt(_))
+        ));
     }
 
-    /// A save whose text runs past [`MAX_JSON_BYTES`] is refused as too large, even when what
-    /// lies past the limit is only blank (#3268).
+    /// A save whose bytes run past [`MAX_BYTES`] is refused as too large, even when what lies
+    /// past the limit is only zeros (#3268).
     #[test]
     fn an_oversize_save_is_refused() {
-        let w = world();
-        let text = text_of(&encode(&w));
-        let mut gz = GzEncoder::new(Vec::new(), Compression::fast());
-        gz.write_all(&text).expect("write");
-        let blank = vec![b' '; 1 << 20];
-        for _ in 0..(MAX_JSON_BYTES >> 20) {
-            gz.write_all(&blank).expect("write");
-        }
-        let oversize = gz.finish().expect("finish");
+        let mut bytes = plain(&encode(&world()));
+        bytes.resize(MAX_BYTES as usize + 1, 0);
         assert_eq!(
-            decode(&oversize, content()).err(),
+            decode(&gz(&bytes), content()).err(),
             Some(SaveError::TooLarge)
         );
+    }
+
+    /// A save with bytes after its state is damaged.
+    #[test]
+    fn bytes_after_the_state_are_damage() {
+        let mut bytes = plain(&encode(&world()));
+        bytes.push(0);
+        assert!(matches!(
+            decode(&gz(&bytes), content()),
+            Err(SaveError::Corrupt(_))
+        ));
     }
 
     #[test]
@@ -458,72 +499,50 @@ mod tests {
 
     #[test]
     fn a_save_records_the_version_that_wrote_it() {
-        let mut json = Vec::new();
-        let bytes = encode(&world());
-        GzDecoder::new(&bytes[..])
-            .read_to_end(&mut json)
-            .expect("gunzip");
-        let envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
-        assert_eq!(envelope["game_version"], GAME_VERSION);
+        let bytes = plain(&encode(&world()));
+        let (head, _): (Head, _) = postcard::take_from_bytes(&bytes).expect("head");
+        assert_eq!(head.magic, MAGIC);
+        assert_eq!(head.game_version, GAME_VERSION);
     }
 
-    /// A save of another version is refused before its state is read, however well it would
-    /// read; one that names no version (older than the pin) too.
+    /// A save of another version is refused for its version, before anything after the version
+    /// is read: what follows may be laid out as that version lays it.
     #[test]
     fn rejects_another_version() {
-        let w = world();
-        let mut state = serde_json::to_value(w.state()).expect("state");
-        let other = |version: Option<&str>, state: &mut serde_json::Value| {
-            let mut envelope = serde_json::json!({
-                "magic": MAGIC,
-                "content_fingerprint": w.fingerprint(),
-            });
-            if let Some(version) = version {
-                envelope["game_version"] = version.into();
-            }
-            envelope["state"] = state.take();
-            decode(&gz(&envelope.to_string()), content()).err()
-        };
+        let head = postcard::to_allocvec(&(MAGIC, "0.1.0")).expect("head");
+        let bytes = gz(&[&head[..], b"whatever that version wrote"].concat());
         assert_eq!(
-            other(Some("0.1.0"), &mut state.clone()),
+            decode(&bytes, content()).err(),
             Some(SaveError::OtherVersion {
                 found: "0.1.0".into()
             })
         );
-        let unnamed = other(None, &mut state);
-        assert_eq!(
-            unnamed,
-            Some(SaveError::OtherVersion {
-                found: String::new()
-            })
-        );
-        let text = unnamed.map(|e| e.to_string()).unwrap_or_default();
-        assert!(text.contains("an older version"), "{text}");
     }
 
     /// A save made by another version of the generators is refused before its state is read
     /// (docs/design/continuous-world.md §3.3, §13 G2).
     #[test]
     fn rejects_another_generator() {
-        let mut json = Vec::new();
-        GzDecoder::new(&encode(&world())[..])
-            .read_to_end(&mut json)
-            .expect("gunzip");
-        let mut envelope: serde_json::Value = serde_json::from_slice(&json).expect("json");
-        envelope["mapgen_version"] = (crate::mapgen::MAPGEN_VERSION + 1).into();
+        let w = world();
+        let other = HeaderOut {
+            mapgen_version: crate::mapgen::MAPGEN_VERSION + 1,
+            ..header(&w)
+        };
         assert_eq!(
-            decode(&gz(&envelope.to_string()), content()).err(),
+            decode(&save_of(&other, &[]), content()).err(),
             Some(SaveError::GeneratorMismatch)
         );
     }
 
     #[test]
     fn rejects_content_mismatch() {
-        let json = format!(
-            r#"{{"magic":"WARLOCK-SAVE","game_version":"{GAME_VERSION}","content_fingerprint":1,"state":null}}"#
-        );
+        let w = world();
+        let other = HeaderOut {
+            content_fingerprint: 1,
+            ..header(&w)
+        };
         assert_eq!(
-            decode(&gz(&json), content()).err(),
+            decode(&save_of(&other, &[]), content()).err(),
             Some(SaveError::ContentMismatch)
         );
     }
@@ -633,60 +652,57 @@ mod tests {
         assert_eq!(restored.state(), modded.state());
     }
 
+    /// Bytes that are not gzip, gzip of another header, and a save in the JSON of the versions
+    /// before #3326 are no save.
     #[test]
     fn rejects_foreign_data() {
         assert_eq!(decode(b"hello", content()).err(), Some(SaveError::NotASave));
-        let other = gz(r#"{"magic":"OTHER","game_version":"0.1.0","state":1}"#);
-        assert_eq!(decode(&other, content()).err(), Some(SaveError::NotASave));
+        let other = postcard::to_allocvec(&("OTHER", GAME_VERSION)).expect("head");
+        assert_eq!(
+            decode(&gz(&other), content()).err(),
+            Some(SaveError::NotASave)
+        );
+        let json = format!(r#"{{"magic":"{MAGIC}","game_version":"{GAME_VERSION}"}}"#);
+        assert_eq!(
+            decode(&gz(json.as_bytes()), content()).err(),
+            Some(SaveError::NotASave)
+        );
     }
 
     #[test]
     fn rejects_corrupt_and_truncated_data() {
-        let bytes = encode(&world());
+        let w = world();
+        let bytes = encode(&w);
         let truncated = &bytes[..bytes.len() / 2];
         assert!(matches!(
             decode(truncated, content()),
             Err(SaveError::Corrupt(_))
         ));
         assert!(matches!(
-            decode(&gz("{ not json"), content()),
+            decode(&save_of(&header(&w), b"not a state"), content()),
             Err(SaveError::Corrupt(_))
         ));
-        let bad_state = format!(
-            r#"{{"magic":"WARLOCK-SAVE","game_version":"{GAME_VERSION}","content_fingerprint":{},"mapgen_version":{},"state":{{"seed":"x"}}}}"#,
-            content().fingerprint_for(""),
-            crate::mapgen::MAPGEN_VERSION
-        );
+    }
+
+    /// A save whose actor is filed under an id beyond any run's (a damaged or crafted id
+    /// near `u32::MAX`) is refused as damaged as it is read (`Actors`' reader), before the
+    /// store's index is sized for that id (#3283).
+    #[test]
+    fn rejects_an_actor_id_beyond_any_runs() {
+        let w = world();
+        let (&id, actor) = (w.state().actors.iter())
+            .find(|&(&id, _)| id != w.state().player)
+            .expect("an actor besides the player");
+        let far = ActorId(u32::MAX - 1);
+        let mut moved = actor.clone();
+        moved.id = far;
+        let entry = postcard::to_allocvec(&(id, actor)).expect("entry");
+        let crafted = postcard::to_allocvec(&(far, &moved)).expect("entry");
+        let bytes = gz(&splice(&plain(&encode(&w)), &entry, &crafted));
         assert!(matches!(
-            decode(&gz(&bad_state), content()),
+            decode(&bytes, content()),
             Err(SaveError::Corrupt(_))
         ));
-    }
-
-    /// The first JSON object (depth first) that has `key`.
-    fn find_with<'a>(v: &'a mut serde_json::Value, key: &str) -> Option<&'a mut serde_json::Value> {
-        if v.get(key).is_some() {
-            return Some(v);
-        }
-        match v {
-            serde_json::Value::Object(m) => m.values_mut().find_map(|c| find_with(c, key)),
-            serde_json::Value::Array(a) => a.iter_mut().find_map(|c| find_with(c, key)),
-            _ => None,
-        }
-    }
-
-    /// `w`'s save with its state changed by `change`.
-    fn tampered(w: &World, change: impl FnOnce(&mut serde_json::Value)) -> Vec<u8> {
-        let mut state = serde_json::to_value(w.state()).expect("state");
-        change(&mut state);
-        let envelope = serde_json::json!({
-            "magic": MAGIC,
-            "game_version": GAME_VERSION,
-            "content_fingerprint": w.fingerprint(),
-            "mapgen_version": crate::mapgen::MAPGEN_VERSION,
-            "state": state,
-        });
-        gz(&envelope.to_string())
     }
 
     /// A grid whose cells do not fill it, or a memory not the terrain's size, is a damaged
@@ -694,21 +710,85 @@ mod tests {
     #[test]
     fn rejects_grids_of_the_wrong_size() {
         let w = world();
-        let short = tampered(&w, |state| {
-            let grid = find_with(state, "cells").expect("a grid");
-            grid["cells"].as_array_mut().expect("cells").pop();
-        });
+        let level = &w.state().levels[&w.state().current_level];
+        let grid = level.terrain.dense().expect("a dense level");
+        let cells = grid.cells();
+        let none = None::<Vec<(crate::chunk::Chunk, Vec<u8>)>>;
+        let written = |cells: &[crate::content::TerrainId]| {
+            postcard::to_allocvec(&(grid.width(), grid.height(), Some(cells), &none)).expect("grid")
+        };
+        let bytes = plain(&encode(&w));
+        let short = splice(&bytes, &written(cells), &written(&cells[1..]));
         assert!(matches!(
-            decode(&short, content()),
+            decode(&gz(&short), content()),
             Err(SaveError::Corrupt(_))
         ));
-        let small_memory = tampered(&w, |state| {
-            let terrain = find_with(state, "seen").expect("a level's terrain");
-            terrain["seen"] = serde_json::json!({"width": 1, "height": 1, "runs": []});
-        });
+        // The terrain is its grid, its memory, and what changed since it was seen: nothing yet.
+        let terrain = postcard::to_allocvec(&level.terrain).expect("terrain");
+        assert_eq!(terrain.last(), Some(&0), "nothing changed since seen");
+        let seen = &terrain[written(cells).len()..];
+        let small =
+            postcard::to_allocvec(&(1i32, 1i32, Some(Vec::<u32>::new()), &none)).expect("seen");
+        let small_memory = splice(
+            &bytes,
+            &terrain,
+            &[&written(cells)[..], &small[..], &seen[seen.len() - 1..]].concat(),
+        );
         assert!(matches!(
-            decode(&small_memory, content()),
+            decode(&gz(&small_memory), content()),
             Err(SaveError::Corrupt(_))
         ));
+    }
+
+    /// No save type leaves a field out as it is written (`skip_serializing_if`): postcard reads
+    /// every field in order, so a field left out would be misread. Only decoration the state
+    /// hash leaves out may be (`crate::unhashed`), and the few types no save holds (perception,
+    /// replays, dumps), counted by file, so a field added to one of their files is looked at.
+    #[test]
+    fn no_save_type_leaves_a_field_out() {
+        let others = [
+            ("ascmearc-core/src/action/mod.rs", 5),
+            ("ascmearc-core/src/burden.rs", 1),
+            ("ascmearc-core/src/combat.rs", 1),
+            ("ascmearc-core/src/content/light.rs", 4),
+            ("ascmearc-core/src/messages.rs", 1),
+            ("ascmearc-core/src/replay.rs", 4),
+            ("ascmearc-core/src/world/people/talk.rs", 4),
+        ];
+        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut found = std::collections::BTreeMap::new();
+        let mut dirs = vec![crates.join("ascmearc-core/src"), crates.join("ascmearc-lang/src")];
+        while let Some(dir) = dirs.pop() {
+            for entry in std::fs::read_dir(&dir).expect("a source folder") {
+                let path = entry.expect("an entry").path();
+                if path.is_dir() {
+                    dirs.push(path);
+                    continue;
+                }
+                let text = std::fs::read_to_string(&path).expect("a source file");
+                let skips = (text.lines())
+                    .filter(|line| !line.trim_start().starts_with("//"))
+                    .filter(|line| line.contains("skip_serializing"))
+                    .filter(|line| !line.contains("\"crate::unhashed::unhashed\""))
+                    .count();
+                if skips > 0 {
+                    let name = path.strip_prefix(&crates).expect("under the crates");
+                    found.insert(name.to_string_lossy().replace('\\', "/"), skips);
+                }
+            }
+        }
+        let others: std::collections::BTreeMap<String, usize> =
+            (others.iter()).map(|&(f, n)| (f.to_owned(), n)).collect();
+        assert_eq!(found, others);
+    }
+
+    /// A save prints as JSON with its header's fields and its state (`ascmearc-cli save`).
+    #[test]
+    fn a_save_prints_as_json() {
+        let w = world();
+        let json = to_json(&encode(&w)).expect("prints");
+        let printed: serde_json::Value = serde_json::from_str(&json).expect("JSON");
+        assert_eq!(printed["game_version"], GAME_VERSION);
+        assert_eq!(printed["state"]["turn"], w.turn());
     }
 }

@@ -67,23 +67,23 @@ pub enum Stage {
 pub struct QuestRecord {
     pub stage: Stage,
     /// How many times the player has completed it.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub completed: u32,
     /// A picked or repeated kill quest: the kills already counted when it was given.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub counted: u32,
     /// A reach quest: the player has been there.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub reached: bool,
     /// A rolled quest: what was drawn as it was given (never drawn again until it is done).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub roll: Option<Roll>,
     /// A quarrel (`quarrel.rs`): where each of its wizards stands with the player, by npc id;
     /// one absent has not been met (the giver: the ally).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub sides: BTreeMap<String, super::quarrel::Side>,
     /// A quarrel's parting has been answered (`quarrel.rs`): it is never asked again.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub parted: bool,
 }
 
@@ -102,27 +102,23 @@ impl QuestRecord {
     }
 }
 
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
 /// The player's quests and the kills they count (saved and hashed; left out of the state while
 /// empty).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Quests {
     /// The quests the player has heard of, by id.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     pub(in crate::world) records: BTreeMap<String, QuestRecord>,
     /// The player's kills of every creature type: by level id, then by creature type id.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default)]
     kills: BTreeMap<String, BTreeMap<String, u32>>,
     /// The unique creature types (named monsters) that have died, at any hand (design §8.4):
     /// a kill quest after one is met by its death.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     slain: BTreeSet<String>,
     /// The `on_accept.once` keys already paid (#1991): a quest carrying one of them pays
     /// nothing as it is given.
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    #[serde(default)]
     once: BTreeSet<String>,
 }
 

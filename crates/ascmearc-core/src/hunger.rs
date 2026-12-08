@@ -133,19 +133,11 @@ pub struct Satiation {
     /// Nutrition points: below 0 the player is starving.
     pub nutrition: i32,
     /// Burn banked toward the next point: seconds of game time times the race's hunger percent.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub banked: u64,
     /// Seconds of starving toward the next hit point lost.
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[serde(default)]
     pub starving: u32,
-}
-
-fn is_zero(n: &u64) -> bool {
-    *n == 0
-}
-
-fn is_zero_u32(n: &u32) -> bool {
-    *n == 0
 }
 
 impl Satiation {

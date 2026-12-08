@@ -51,43 +51,43 @@ pub struct Stack {
     pub count: u32,
     /// What a magic or rare item rolled (boxed: most stacks have none). Ground truth: the rules
     /// read it, presentation only through [`Stack::known_magic`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     magic: Option<Box<Magic>>,
     /// What it is made of where it differs from its base item ([`crate::item_parts`]): a loose
     /// gem's gem, a gem it was set with. Boxed: most stacks have none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     parts: Option<Box<[ItemPart]>>,
     /// Food: when it was made (a corpse: when its creature died), the moment it rots from (rules
     /// and dev tools only: food does not show its age, so presentation cannot read it). `None`
     /// for everything else, and for food in content that has not come into the world yet
     /// ([`crate::rot::made_at`]).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) died: Option<GameTime>,
     /// A wand's charges used and what the player knows of them; `None` for everything else, and for
     /// a wand as it is made: full, its charges unknown. Ground truth: presentation reads them only
     /// through [`Stack::known_charges`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     charges: Option<Charges>,
     /// A wand's rung on its spell's damage ladder (the spell
     /// scaling design §7.4), drawn evenly in its kind's `rungs` as it is made
     /// ([`Stack::draw_wand_rung`]); `None` for everything else. A wand without one casts at rung
     /// 0. Ground truth: presentation reads it only through [`Stack::known_wand_rung`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     wand_rung: Option<u8>,
     /// A carried light's mode (a lantern unlit, lit, or hooded), kept
     /// with the item wherever it goes; it gives light only ready in the Tool slot
     /// (`WorldState::carried_light`). Unlit for everything else.
-    #[serde(default, skip_serializing_if = "LightMode::is_unlit")]
+    #[serde(default)]
     light: LightMode,
     /// What an anvil's work has done to it (Temper; [`Worked`]), or the make of a stack of
     /// ammunition as found or fletched; `None` for an item no one has worked. Boxed: most stacks
     /// have none. A worked item is like no other and never stacks, but for ammunition of one
     /// make. Its attempts are ground truth, for the rules and the dev dump.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     worked: Option<Box<Worked>>,
     /// The scars a unique with the Scars power took from its wearers' critical hits
     /// ([`crate::magic::scars`]); `None` for every other item, and for one unscarred.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     scars: Option<Box<Scars>>,
 }
 
@@ -123,24 +123,12 @@ impl LightMode {
 /// knows how many it has left, and how long they have carried it not knowing (Connoisseur).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 struct Charges {
-    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    #[serde(default)]
     used: u8,
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     known: bool,
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    #[serde(default)]
     carried: u32,
-}
-
-fn is_zero_u8(n: &u8) -> bool {
-    *n == 0
-}
-
-fn is_zero_u32(n: &u32) -> bool {
-    *n == 0
-}
-
-fn is_false(b: &bool) -> bool {
-    !*b
 }
 
 impl Stack {

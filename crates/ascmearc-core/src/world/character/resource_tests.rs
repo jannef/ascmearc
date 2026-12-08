@@ -499,12 +499,6 @@ fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
 
 #[test]
 fn resources_are_saved_and_hashed_and_replay() {
-    let w = world("hall");
-    let before = serde_json::to_string(w.state.player()).expect("json");
-    assert!(
-        !before.contains("resources"),
-        "an actor without any saves as before"
-    );
     let content = content(false);
     let mut w = World::new(content.clone(), "hall", None).expect("world");
     let mut replay = Replay::new(&w);

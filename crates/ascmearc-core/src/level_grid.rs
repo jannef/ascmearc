@@ -68,8 +68,9 @@ impl<T> Chunks<T> {
     }
 }
 
-/// A level's grid as written, before its size is checked: a dense one as a [`Grid`] is (its
-/// `cells`), a chunked one with its `chunks`.
+/// A level's grid as written, before its size is checked: a dense one with its `cells`, a
+/// chunked one with its `chunks`, the other `None` (both always written: a save's format reads
+/// its fields by their order, `docs/dev/saves.md`).
 #[derive(Deserialize)]
 struct RawLevelGrid<T> {
     width: i32,
@@ -80,21 +81,22 @@ struct RawLevelGrid<T> {
 
 impl<T: Serialize> Serialize for LevelGrid<T> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        /// [`RawLevelGrid`] as written, borrowing the cells.
         #[derive(Serialize)]
-        struct Chunked<'a, T> {
+        struct Written<'a, T> {
             width: i32,
             height: i32,
-            chunks: Vec<(Chunk, &'a Vec<T>)>,
+            cells: Option<&'a [T]>,
+            chunks: Option<Vec<(Chunk, &'a Vec<T>)>>,
         }
-        match &self.chunks {
-            None => self.dense.serialize(s),
-            Some(chunks) => Chunked {
-                width: self.width,
-                height: self.height,
-                chunks: chunks.iter().collect(),
-            }
-            .serialize(s),
+        let chunks = self.chunks.as_ref();
+        Written {
+            width: self.width,
+            height: self.height,
+            cells: chunks.is_none().then(|| self.dense.cells()),
+            chunks: chunks.map(|chunks| chunks.iter().collect()),
         }
+        .serialize(s)
     }
 }
 
@@ -408,14 +410,14 @@ mod tests {
         g
     }
 
+    /// A dense grid reads back as written, and one whose cells do not fill it does not read.
     #[test]
-    fn a_dense_level_grid_is_written_as_a_grid_is() {
+    fn a_dense_level_grid_reads_back_whole_only() {
         let grid = Grid::from_vec(2, 2, vec![1u8, 2, 3, 4]);
         let json = serde_json::to_string(&LevelGrid::from(grid.clone())).expect("writes");
-        assert_eq!(json, serde_json::to_string(&grid).expect("writes"));
         let back: LevelGrid<u8> = serde_json::from_str(&json).expect("reads");
         assert_eq!(back, grid);
-        let short = r#"{"width":2,"height":2,"cells":[1,2,3]}"#;
+        let short = r#"{"width":2,"height":2,"cells":[1,2,3],"chunks":null}"#;
         assert!(serde_json::from_str::<LevelGrid<u8>>(short).is_err());
     }
 

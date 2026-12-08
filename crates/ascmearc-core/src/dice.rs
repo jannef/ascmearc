@@ -239,7 +239,7 @@ impl Serialize for Dice {
 }
 
 impl<'de> Deserialize<'de> for Dice {
-    /// From the text form, or from an integer (a fixed number).
+    /// From the text form, or in a text format from an integer (a fixed number).
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct DiceVisitor;
 
@@ -267,7 +267,12 @@ impl<'de> Deserialize<'de> for Dice {
             }
         }
 
-        deserializer.deserialize_any(DiceVisitor)
+        // A text format (the content's TOML) says which; a save's binary one holds the text.
+        if deserializer.is_human_readable() {
+            deserializer.deserialize_any(DiceVisitor)
+        } else {
+            deserializer.deserialize_string(DiceVisitor)
+        }
     }
 }
 

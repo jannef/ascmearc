@@ -34,10 +34,10 @@ pub struct Altar {
     pub side: Alignment,
     /// The faith it belongs to; `None` on an old altar (and on a hallowed or unhallowed altar
     /// only in content without faiths).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub faith: Option<FaithId>,
     /// Its church's own altar (the Mynster of Cēaptūn, the Glimmering): only with a `faith`.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub home: bool,
 }
 

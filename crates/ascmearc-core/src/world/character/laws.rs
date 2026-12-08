@@ -25,18 +25,18 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Broken {
     /// Corpses of thinking creatures eaten.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub(crate) eaten: u32,
     /// Fiends summoned.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    #[serde(default)]
     pub(crate) summoned: u32,
     /// The ratfolk craving's profane draws made, a gift given or not (`craving.rs`): none is
     /// made twice.
-    #[serde(default, skip_serializing_if = "is_zero_u16")]
+    #[serde(default)]
     pub(crate) craving_gifts: u16,
     /// The count of `eaten` at Surrender to hunger's pick, for one who took it (`craving.rs`):
     /// their craving counts the corpses eaten since.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub(crate) craving_from: Option<u32>,
 }
 
@@ -67,14 +67,6 @@ impl Broken {
     pub fn craving_gifts(&self) -> u16 {
         self.craving_gifts
     }
-}
-
-fn is_zero(n: &u32) -> bool {
-    *n == 0
-}
-
-fn is_zero_u16(n: &u16) -> bool {
-    *n == 0
 }
 
 impl World {

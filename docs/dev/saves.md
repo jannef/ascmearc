@@ -21,24 +21,26 @@ panics. A page-hide save that fails is only a warning in the browser console (no
 be done once the page is going), so what can be lost is the turns since the last autosave: at
 most `AUTOSAVE_TURNS` (50) turns, or the last change of level (#1591). Only the `web-sys` features in `crates/ascmearc/Cargo.toml` are enabled (size).
 
-**Saves are pinned to the game version that wrote them** (#840; `spec/06-content.md` "Saves, permadeath, the graveyard"). The envelope (`ascmearc-core/src/save.rs`) is `magic`, `game_version`
+**Saves are pinned to the game version that wrote them** (#840; `spec/06-content.md` "Saves, permadeath, the graveyard"). A save (`ascmearc-core/src/save.rs`) is a header and then the state, in postcard (below,
+"The format"), gzipped at the fastest level. The header is `magic`, `game_version`
 (`ascmearc_core::GAME_VERSION`, the workspace version), `content_fingerprint`, `mapgen_version`
 (`mapgen::MAPGEN_VERSION`, the generators' version: `docs/dev/mapgen.md` "The generator's
 version"), `mods` (the content mods
-the run was played with, `[{id, version}]` in load order, left out without any; #1731,
-docs/dev/mods.md; text mods are never listed, #1892, docs/dev/mods.md "Text mods"), and the state; `save::decode` refuses a save whose `game_version` is not this
-build's (`SaveError::OtherVersion`; a save that names none, from before
-the pin, is "an older version"), then one made with other mods (`OtherMods`, saying both sets),
-then one whose fingerprint differs (`ContentMismatch`), then one made by other generators
-(`GeneratorMismatch`; a save that names none, from before #3075, too: a stored chunk is kept as
-its differences from regenerated terrain), then one that does not read (`Corrupt`). The state is
-read straight into `WorldState`, streamed from the decompressor in the one pass with the envelope
-(no JSON value tree and no whole text in memory, #3268); the checks then decide, and a save
-whose state does not read is read again for its header alone (`save::StateHead`: the state's
-`campaign` and `scenario`, the rest skipped), so its header's refusal still comes before
-`Corrupt`. A save whose text runs past `MAX_JSON_BYTES` (512 MiB) is `TooLarge`, refused unread, so a
-hostile file cannot exhaust memory. The writer streams the text into the compressor the same way;
-the bytes are those of the whole text gzipped (`save::tests::a_save_is_its_text_gzipped_whole`). The client
+the run was played with, `[{id, version}]` in load order; #1731,
+docs/dev/mods.md; text mods are never listed, #1892, docs/dev/mods.md "Text mods"), and the
+state's `campaign` and `scenario` (whose content fingerprint it carries). `save::decode` reads
+`magic` and `game_version` first, alone, and refuses a save whose `game_version` is not this
+build's (`SaveError::OtherVersion`), whatever follows: those two fields keep their place in every
+version. Then it reads the rest of the header and refuses one made with other mods
+(`OtherMods`, saying both sets), then one whose fingerprint differs (`ContentMismatch`), then one
+made by other generators (`GeneratorMismatch`: a stored chunk is kept as its differences from
+regenerated terrain), all before the state is read; then one whose state does not read, or has
+bytes after it (`Corrupt`). Bytes that are not gzip, or whose header is not a save's (another
+file, or a save in the JSON of the versions before #3326), are `NotASave`. The state is read
+straight into `WorldState`, streamed from the decompressor (no whole save in memory, #3268); a
+save whose decompressed bytes run past `MAX_BYTES` (64 MiB; a run of 4,307 squares is 10.3 MB)
+is `TooLarge`, so a hostile file cannot exhaust memory. The writer streams into the compressor
+the same way (`save::tests::a_save_is_its_header_and_state_in_postcard_gzipped`). The client
 says `GeneratorMismatch` in the player's words (`save.other_generator` in `assets/lang/`), the
 other refusals in the error's own.
 Nothing carries a save across versions: no format number, no id maps, no lenient reads.
@@ -47,7 +49,7 @@ that cannot be serialized writes nothing, so `SaveStore::write` and the web page
 the save already there and say why (`encode`/`encode_state` are their panicking `#[cfg(test)]`
 forms). A `Grid` reads back only if its cells fill its width and height (`#[serde(try_from =
 "RawGrid")]`), a level's `LevelGrid` the same, or, chunked, only if each chunk it holds is a whole
-chunk on it (`level_grid.rs`; a dense one is written as a `Grid` is), and
+chunk on it (`level_grid.rs`; written with both `cells` and `chunks`, the one it is not `None`), and
 a level's terrain reads back only with its cells seen the grid's shape and every cell remembered
 as changed a cell seen (`world/turn/terrain.rs`, #1585), so a short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
 naming something the content does not have (a talent, a story line, an affix value outside its
@@ -62,16 +64,15 @@ releases every development build shares the version, so there the content finger
 decoder are what refuse a save a build cannot read (a renamed `.sav.bad`, as below); saves are
 not promised across development builds.
 
-An aristocrat's stipend (`world/classes/stipend.rs`, #1405) is `WorldState::stipend` (`Stipend`: the
-gold and the finds put by, each left out while empty, the whole left out while both are), saved
+An aristocrat's stipend (`world/classes/stipend.rs`, #1405) is `WorldState::stipend` (`Stipend`: the gold and the finds put by), saved
 and hashed; its servant is an actor like any other (its `npc` names its dialogue). The merchant's
 stake with Factor Wulfrun (`world/classes/invest.rs`, #1407, #3041) is `WorldState::fund` (`Fund`: `cents`, hundredths of a coin,
-and `week`, the last week whose return it took; left out until something is first put in), saved
+and `week`, the last week whose return it took), saved
 and hashed; Wulfrun is an actor like any other.
 
 The message log (`WorldState::messages`, `messages.rs`) is saved and hashed as composition
 entries, never as text (#1885; `docs/dev/localization.md` "The log"): each `{turn, id, args,
-count}`, `args` left out while empty and `count` while 1, `passing` neither saved nor hashed. The
+count}`, `passing` neither saved nor hashed. The
 few lines said as text, each language-neutral with its reason (a typed name, an error's own
 words, a dev line; `docs/dev/localization.md` "Language-neutral text"), are the `literal` entry
 with its text (`{"id":"literal","args":{"text":{"text":"…"}}}`). So a changed English word
@@ -84,12 +85,11 @@ while `None`) put back when the charm ends, and `Ally::until`. A save of this bu
 does not load in a build before it (the variant is new), as the version pin already says.
 
 A save holds only the current floor of an endless branch (`docs/dev/mapgen.md`,
-`world/levels/endless.rs`): `WorldState::endless` is a count of floors made and the deepest depth by
-branch, left out while empty, so its size does not grow with depth. A Pit (`world/levels/pit.rs`) is kept the same way: `WorldState::pits` holds a record per Pit by its integer
-(`Pit { from, sealed }`: the mouth's level and the warden's death; left out while empty), the
+`world/levels/endless.rs`): `WorldState::endless` is a count of floors made and the deepest depth by branch, so its size does not grow with depth. A Pit (`world/levels/pit.rs`) is kept the same way: `WorldState::pits` holds a record per Pit by its integer
+(`Pit { from, sealed }`: the mouth's level and the warden's death), the
 mouth is a `StairsLink` saved with its level as every link is, and the only Pit floor in the
 save is the current one. `WorldState::seals_struck` (#2693) holds the marks of the run struck so
-far, a sorted set of ids, left out while empty; a level's gates of one open as the player arrives
+far, a sorted set of ids; a level's gates of one open as the player arrives
 there (`world/fixtures/seal.rs`), so the levels themselves keep no copy.
 
 The summary beside a save records the version too (`Summary::version`; empty in a summary from
@@ -114,25 +114,51 @@ matters (a replay whose hashes still match is still good, and the tests' replays
 releases). A version other than this build's is said as a warning beside the result, never a
 failure (`Replay::version_note`).
 
-**Memory after a load** (#3292): the decode should leave the heap as a world built in place would,
-without holes between live blocks or lists with room to spare. A save's JSON gives no list's
-length ahead of it, so serde reads a list into a `Vec` that grows by doubling. Two things follow:
-- **A temporary freed after the read leaves holes.** The actors were read into a
-  `BTreeMap<ActorId, Actor>` and then moved into the actor store (#3262); the map's nodes (about
-  13 MB on a run of 16,000 actors) were freed between blocks still in use. `Actors`'
-  `Deserialize` reads each actor straight into the store instead (`ById`,
-  `world/turn/actors.rs`).
-- **A list kept as read keeps its room.** An inventory of one stack had room for four. A stored
-  square's lists (`world/turn/stored.rs`: its terrain, the runs it was seen in, what changed)
-  and the actors' inventories are read with `exact::vec` (`ascmearc-core/src/exact.rs`), and the
-  piles are shrunk as they are read (`piles` in `world/turn/level.rs`).
+**The format** (#3326): postcard (the `postcard` crate), a compact binary serde format. It writes
+every field of a struct in its order with no name, a number as a varint, and every list and map
+with its count ahead of it; it is not self-describing, so a type reads back only what it wrote,
+field for field. So every type a save holds keeps to these rules:
+- **No field is left out when written**: no `skip_serializing_if` or `skip_serializing`, or the
+  field after it would be read in its place. The one exception is decoration the state hash
+  leaves out (`skip_serializing_if = "crate::unhashed::unhashed"`), skipped only while hashing.
+  `save::tests::no_save_type_leaves_a_field_out` reads the sources of `ascmearc-core` and
+  `ascmearc-lang` and allows the others only in the files of types no save holds (perception,
+  replays, dumps), counted by file. `#[serde(skip)]` (neither written nor read) is fine.
+- **No shape read by looking at the data**: no `#[serde(flatten)]`, untagged or internally
+  tagged enum, or `deserialize_any`. An enum is written by its variant's index (the default,
+  externally tagged). `Dice` and `Roll`, read from TOML as text or a number, read a save's text
+  only (`is_human_readable`).
+- **A custom `Serialize` writes the shape its `Deserialize` reads**: `LevelGrid` writes `cells`
+  and `chunks` both, one `None`, as `RawLevelGrid` reads them; `Seen` writes `RawSeen`.
+- **Text is read owned** (`deserialize_string`, as `Ident` and `ActorKey` do): the reader
+  streams through a scratch of `SCRATCH` (64 KiB) for each text, so a longer one is damage.
+- **Counts are checked by the bytes, never trusted**: a list takes room for at most a MiB of
+  items ahead (serde's cautious size hint) and stops at the end of the bytes, so a damaged or
+  crafted count is `Corrupt`, never an allocation (`save::tests::a_corrupt_count_is_refused_as_damaged`).
+  An actor id must be below `actors::MAX_IDS` (2^24) as it is read, before the store's index
+  (4 bytes an id, up to the highest) is sized for it, so an id near `u32::MAX` is `Corrupt`
+  instead of a 16 GiB index (#3283; `save::tests::rejects_an_actor_id_beyond_any_runs`);
+  `World::from_state` then checks every id against `WorldState::next_actor_id`.
 
-On a 3,872-square save that took the heap's free-but-held memory after a load from 41 MB to 8 MB
-on the Mac (vmmap's `FRAG`) and from 33 MB to 0.5 MB on Linux (glibc's free bytes in the arena,
-`mallinfo2`); the numbers and how they were taken are in #3292's PR. Reading the maps by
-position and the chunk records straight from their pairs, instead of collecting a `Vec` first,
-did not reduce it and took 3.4 MB more heap on the Mac (built by insertion, a B-tree's nodes are
-half full; collecting fills them), so those are still collected.
+The format is canonical (every map is a `BTreeMap`, a number has one encoding:
+`save::tests::the_same_state_gives_the_same_bytes`), so the state hash is FNV-1a over the
+state's postcard bytes (`world/turn/hash.rs`, `docs/dev/merging.md` "Random streams"). On a run of
+4,307 squares and 16,267 actors (#3326's measurements, Linux, release) a save is 1.56 MB, written
+in 39 ms and read in 92 ms, against 1.52 MB, 354 ms, and 199 ms as gzipped JSON; hashing the
+state takes 17 ms against 32 ms. `ascmearc-cli save FILE` prints a save as JSON
+(`save::to_json`; `docs/dev/cli.md`).
+
+**Memory after a load** (#3292): the decode should leave the heap as a world built in place would,
+without holes between live blocks or lists with room to spare. A temporary freed after the read
+leaves holes: the actors were once read into a `BTreeMap<ActorId, Actor>` and then moved into
+the actor store (#3262), whose nodes (about 13 MB on a run of 16,000 actors) were freed between
+blocks still in use. `Actors`' `Deserialize` reads each actor straight into the store instead
+(`ById`, `world/turn/actors.rs`). A list is read into room for its count, so an inventory of
+one stack has room for one (`save::tests::a_loaded_inventory_has_room_for_its_stacks_only`,
+`world::turn::stored::tests::a_stored_chunk_read_back_has_room_for_its_cells_only`). Reading the
+maps by position and the chunk records straight from their pairs, instead of collecting a `Vec`
+first, took 3.4 MB more heap on the Mac (built by insertion, a B-tree's nodes are half full;
+collecting fills them), so those are still collected.
 
 **One save per character** (#218; `save.rs`, `save/characters.rs`): every character has a save id,
 a slug of its name and the lowest free number (`characters::fresh_id`: `brakka-1`, then
@@ -169,20 +195,17 @@ last (`docs/dev/merging.md`). An incompatible `WorldState` change, or adding or 
 terrain, creatures, lights, levels, objects, equipment slots, skills, weapon skills (fighting
 styles too), statuses, diseases, traps, or dungeon branches, invalidates development saves of
 the same version too (affixes are saved by id: adding them does not, removing one a save uses
-does); say so in the PR. A new optional field (`#[serde(default, skip_serializing_if)]`) changes
-nothing a save from before holds: a level's zones (`LevelState::zones` and `zone_memory`, #1000;
-`docs/dev/spells.md` "Zones") are left out while empty. `Actor::grade` (#1135, `grade.rs`) too: left out at 0, so a level
-of ungraded creatures saves and hashes as before; and `Actor::shield` (#3121,
-`world/health/shield.rs`), saved with its time while one is held, left out while `None`. `WorldState::edge_exit` (#2698, the side and
-offset an outdoor area was last walked off, kept for one overworld step: docs/dev/overworld.md)
-is saved, since a save can fall between the leave and the step, and left out while none.
+does); say so in the PR. A new field changes every save, as the format reads fields by their
+order. `WorldState::edge_exit` (#2698, the side and offset an outdoor area was last walked off,
+kept for one overworld step: docs/dev/overworld.md) is saved, since a save can fall between the
+leave and the step.
 
 **Permadeath**: when the player dies, `screens::on_death` deletes that character's files, and no
 other character's (`SaveStore::delete_character(&game.save_id)`: its save, summary, and snapshot)
 and opens the death screen; `SaveStore::save_run` never writes a dead run (it deletes instead), so
 autosave, quitting, and closing the window cannot bring it back, and the web build parks no state
 for the page being hidden. A run that ended by an ending (`WorldState::ending`, an
-`Ending { turn, time, place, id }` beside `death`, saved and hashed, left out while none;
+`Ending { turn, time, place, id }` beside `death`, saved and hashed;
 `docs/dev/campaign.md` "Endings") is over the same way: these seams read `World::run_over()`
 (death or ending), never `death()` alone. `screens::on_ending` (after `on_death` in the frame's
 follow) deletes that character's files as `on_death` does and opens the end screen

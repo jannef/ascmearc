@@ -75,8 +75,7 @@ stream, no draw at a whole hundred, so a plain race's stream never moves): human
 `potential_percent` multiplies its potentials at creation (`docs/dev/character-creation.md`).
 Tests: `world/character/race_growth_tests.rs`.
 
-`Actor::stat_marks` (`PerStat<i32>`, signed, saturating) is saved and hashed, left out while all
-zero (the JSON map of `u16` piles saved before #722 reads as the same numbers). Nothing shows the
+`Actor::stat_marks` (`PerStat<i32>`, signed, saturating) is saved and hashed. Nothing shows the
 marks but the dev `progress` dump layer (`stat marks St 120/160, To -30/75`: each pile with its
 price in force); the wiki tables are `xtask/src/wiki/stats.rs` (`stat-training.md` with the
 chances, `stat-losses.md` with the deeds and the drop's price and warning point by score,
@@ -94,7 +93,7 @@ Points off a stat **for good**, unlike stat damage, which mends:
 | `stats.rs` | `Stats::drain(stat, points, floor)` (the score only, never below `floor` or 1; returns the points taken), `Stats::restore` (back up, the potential raised if passed), `DRAIN_FLOOR` (3). |
 | `world/health/drain.rs` | `World::drain` (one arm in `after_blow`'s `on_hit` loop, after the chance): a `random` stat draws `below(6)` first, then the check (`check::check`: effective modifier + `VigourMods::check(stat)` + `VigourMods::drain_checks`); made: `train_resisting` and, for the player, the `held_out` mark (Willpower; only drains give it, #2654), `Event::Drained { stat: None }`; failed: the floor is `DRAIN_FLOOR` or the stat damage + 1 (saves require a score to carry its damage), `Actor::drained` counts what was taken, hit points and mana are cut to the new maxima (hit points never below 1: never a kill), `Event::Drained { stat }` (`None` when at the floor). `restore_drained` (from `World::mend`, the temple's `mend` service, `world/people/service.rs`; a mend is offered with only drained points too). `drained_message` is the player's line, said by `perceive_events` (stops a rest). |
 | Miscasts (#1290) | `MishapEffect::Drain`'s `times` (default 1): `World::miscast` (and a study's mishap, `learn.rs`) calls `World::drain` that many times, each its own `random` draw and check (`twofold_`, `threefold_`, `ruinous_withering`). Below the protected line a miscast takes **stat damage** instead (`MishapEffect::StatDamage`, `world/magic/miscast.rs::miscast_stat_damage`): `StatDamage::take` on `Actor::damage`, the second source of stat damage beside diseases, mending a point a day through `disease.rs::mending` with no disease at all (`ache`, `racked`). Tests: `world/magic/miscast_stat_tests.rs`. |
-| `Actor::drained` | `PerStat<u8>`, saved and hashed, left out while all zero (`undrained`); the scores themselves are already lowered. The dev `actors` dump shows `; drained St 2`. |
+| `Actor::drained` | `PerStat<u8>`, saved and hashed; the scores themselves are already lowered. The dev `actors` dump shows `; drained St 2`. |
 
 The potential stays, so drained points come back slowly by training and corpses too (those
 leave `drained` as it is: a mending later restores what drains took on top of the growth).

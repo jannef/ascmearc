@@ -942,16 +942,6 @@ fn a_save_naming_a_quest_the_content_lacks_is_refused() {
 }
 
 #[test]
-fn a_run_without_quests_keeps_its_state_as_before() {
-    // Nothing quest-related is saved (or hashed) until the player hears of a quest or kills
-    // something a kill quest asks for.
-    let mut w = world_on(YARD);
-    run(&mut w, "move:S pickup wait");
-    let json = serde_json::to_string(w.state()).expect("json");
-    assert!(!json.contains("quests"), "{json}");
-}
-
-#[test]
 fn quest_files_are_validated() {
     let bad = |quests: &str, expect: &str| {
         let err = Content::load(&files_with(YARD, quests)).expect_err(quests);

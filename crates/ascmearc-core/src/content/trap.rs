@@ -619,17 +619,17 @@ pub struct Trap {
     pub kind: TrapId,
     /// Whether the player knows it is there: they set it off, saw a creature do it, or the level
     /// shows it (`known = true`). Known traps show as their glyph and stay in memory.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub known: bool,
     /// Charges left; `None`: it never runs out. At 0 it is spent and gone.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub charges: Option<u16>,
     /// The way a bolt runs from it; `None`: along the longest clear line from it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub dir: Option<Dir>,
     /// Rigged by the player (Rig a trap, `world/crafting/rig.rs`): what it kills is
     /// the player's kill.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     pub rigged: bool,
 }
 

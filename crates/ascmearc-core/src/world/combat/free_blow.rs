@@ -38,22 +38,22 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FreeBlows {
     /// A blow of its melee attack that kills gives it a blow at another hostile beside it.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub cleave: bool,
     /// Cleaving goes on while the blows kill (it cleaves as `cleave` does, and more).
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub great_cleave: bool,
     /// A melee attack on it that its Parry made miss gives it a blow back.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub riposte: bool,
     /// A hostile stepping away from beside it gives it a blow.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub opportunist: bool,
     /// Its melee attacks with nothing in hand strike twice, the second blow at −2.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub flurry: bool,
     /// A hostile stepping up beside it gives it a blow (Gatekeeper).
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default)]
     pub gatekeeper: bool,
 }
 
@@ -74,10 +74,6 @@ impl FreeBlows {
             gatekeeper: self.gatekeeper || other.gatekeeper,
         }
     }
-}
-
-fn is_false(b: &bool) -> bool {
-    !*b
 }
 
 /// What happened that may give a blow more, as [`World::second_blow`] is asked: by the striker,

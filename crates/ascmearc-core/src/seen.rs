@@ -87,9 +87,9 @@ pub fn from_runs(runs: &[u32], n: usize) -> Option<Vec<u64>> {
 struct RawSeen {
     width: i32,
     height: i32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     runs: Option<Vec<u32>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     chunks: Option<Vec<(Chunk, Vec<u32>)>>,
 }
 
