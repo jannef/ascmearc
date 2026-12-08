@@ -755,6 +755,8 @@ mod tests {
             ("ascmearc-core/src/replay.rs", 4),
             ("ascmearc-core/src/world/people/talk.rs", 4),
         ];
+        // Spelled in two, so this test's own line is not counted.
+        let attribute = ["skip_", "serializing"].concat();
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut found = std::collections::BTreeMap::new();
         let mut dirs = vec![
@@ -771,7 +773,7 @@ mod tests {
                 let text = std::fs::read_to_string(&path).expect("a source file");
                 let skips = (text.lines())
                     .filter(|line| !line.trim_start().starts_with("//"))
-                    .filter(|line| line.contains("skip_serializing"))
+                    .filter(|line| line.contains(&attribute))
                     .filter(|line| !line.contains("\"crate::unhashed::unhashed\""))
                     .count();
                 if skips > 0 {

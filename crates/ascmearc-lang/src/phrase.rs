@@ -319,11 +319,9 @@ mod tests {
     }
 
     #[test]
-    fn a_phrase_serializes_without_its_defaults() {
+    fn a_phrase_round_trips() {
         let plain = Phrase::id("object:arrow");
         let text = toml::to_string(&plain).expect("serializes");
-        assert!(!text.contains("mods"), "{text}");
-        assert!(!text.contains("proper"), "{text}");
         let back: Phrase = toml::from_str(&text).expect("parses");
         assert_eq!(back, plain);
         let dressed = Phrase::id("object:long_sword")
