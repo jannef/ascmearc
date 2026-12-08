@@ -85,8 +85,7 @@ fn rock(
             let count = rng.range(i32::from(veins.count[0]), i32::from(veins.count[1]));
             for _ in 0..count {
                 let starts: Vec<Pos> = (terrain.iter())
-                    .filter(|(p, _)| solid(&terrain, *p))
-                    .map(|(p, _)| p)
+                    .filter_map(|(p, _)| solid(&terrain, p).then_some(p))
                     .collect();
                 if !super::vein::grow(&mut terrain, &mut rng, (rules, &table), &starts, &solid) {
                     break;
