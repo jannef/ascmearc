@@ -28,7 +28,8 @@
 //! Rules: the cells are fixed, it never spreads; a new zone replaces an old one on the shared
 //! cells; it takes the caster and their allies like anyone (`by` is whose kill it is, never who
 //! it spares); leaving the level keeps it; past its `until` it does nothing, and it is dropped at
-//! the end of the turn ([`World::zones_fade`]), quietly. No zone on the overworld.
+//! the end of the turn ([`World::zones_fade`]), quietly. No zone on the overworld. On a world,
+//! nothing is laid on a frozen chunk, and a zone there pauses with it (`world/turn/freeze.rs`).
 //!
 //! What the player knows is `Perception::zones`, the zones on the cells they see, and what they
 //! saw is remembered as terrain is (`LevelState::zone_memory`), through
@@ -234,8 +235,10 @@ impl World {
     ) {
         let content = self.content.clone();
         let level = self.state.current();
+        // Nothing is laid on a frozen chunk (`docs/design/continuous-world.md` §5.4).
         let lies = |p: &Pos| {
-            !level.is_opaque(&content, *p)
+            level.in_focus(*p)
+                && !level.is_opaque(&content, *p)
                 && (!kind.on_ground()
                     || (level.is_walkable(&content, *p) && !level.is_open_water(&content, *p)))
         };
@@ -503,12 +506,17 @@ impl World {
         self.afflict(id, staggered, 1, Some(zone.by), events);
     }
 
-    /// The end of a turn: the current level's zones past their end are dropped, quietly.
+    /// The end of a turn: the current level's zones past their end are dropped, quietly; one in
+    /// a frozen chunk of a world, which lies wholly in it, is kept: it pauses with the chunk, its
+    /// end shifted as the chunk thaws (`world/turn/freeze.rs`).
     pub(in crate::world) fn zones_fade(&mut self) {
         let now = self.state.time;
         let level = self.state.current_mut();
         if !level.zones.is_empty() {
-            level.zones.retain(|z| z.until > now);
+            let focus = level.focus_bound();
+            let frozen =
+                |z: &Zone| focus.is_some_and(|f| z.cells.first().is_some_and(|p| !f.contains(*p)));
+            level.zones.retain(|z| z.until > now || frozen(z));
         }
     }
 

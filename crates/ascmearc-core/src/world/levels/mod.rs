@@ -47,6 +47,7 @@ cfg_if! {
         mod escape_tests;
         mod everlasting_tests;
         mod evict_tests;
+        mod fill_tests;
         mod fire_exposure_tests;
         mod fire_tests;
         mod forgotten_tests;

@@ -270,6 +270,13 @@ impl Emitters {
         self.rows.is_empty()
     }
 
+    /// Lets go of the room the rows took beyond the ones pushed (a scene's thousands of field
+    /// tiles, when the layer changes hands): the next frames grow it as far as theirs need.
+    pub fn release(&mut self) {
+        self.rows.shrink_to_fit();
+        self.far.shrink_to_fit();
+    }
+
     /// A row that is always drawn: a burst, a trail, a creature's, a field.
     pub fn push(&mut self, row: EmitterRow) {
         self.rows.push(row);

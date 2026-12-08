@@ -68,6 +68,14 @@ impl LevelState {
         self.anchor.map(|_| self.focus())
     }
 
+    /// Whether cell `p` is in focus: every cell of a dense level is (one test of the anchor),
+    /// and on a world-sized one a cell of a chunk out of focus is frozen, so nothing writes
+    /// there (`docs/design/continuous-world.md` §5.4, `world/turn/freeze.rs`).
+    #[inline]
+    pub(crate) fn in_focus(&self, p: Pos) -> bool {
+        self.anchor.is_none() || self.focus().contains(p)
+    }
+
     /// The anchor's chunk: the whole level on a dense one.
     pub(crate) fn anchor_area(&self) -> Area {
         self.around_anchor(0)

@@ -166,6 +166,10 @@ impl World {
         let mut broken = 0;
         for p in from.ray(at).take(reach.max(1) as usize) {
             let level = self.state.current();
+            // A frozen chunk of a world stops it (§5.4).
+            if !level.in_focus(p) {
+                break;
+            }
             let hardness = (level.terrain.get(p))
                 .and_then(|t| content.terrain(*t).breaks)
                 .map(|b| b.hardness);

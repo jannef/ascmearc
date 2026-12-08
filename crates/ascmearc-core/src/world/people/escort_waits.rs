@@ -70,7 +70,12 @@ pub(super) fn spot(state: &WorldState, content: &Content, waits: &Waits) -> Opti
     };
     let at = named(&here.places)
         .or_else(|| content.level(&waits.level).and_then(|l| named(&l.places)))?;
-    let free = |q: Pos| here.is_walkable(content, q) && state.actor_at(&waits.level, q).is_none();
+    // Put in focus on a world (`docs/design/continuous-world.md` §5.2).
+    let free = |q: Pos| {
+        here.in_focus(q)
+            && here.is_walkable(content, q)
+            && state.actor_at(&waits.level, q).is_none()
+    };
     let reach = here.focus_reach();
     (0..reach)
         .flat_map(|r| {

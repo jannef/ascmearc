@@ -49,7 +49,7 @@
 //! | Rooms floor or caves on an endless floor | `floor_kind/<level id>` |
 //! | A vault's phases | `vault_phases/<vault id>` |
 //! | Deep water in a cave | `deep_water/<level id>` |
-//! | Ore veins | `veins/<level id>` |
+//! | Ore veins | `veins/<level id>`; a rock chunk's `veins/rock:x,y,z` (`mapgen/fill.rs`) |
 //! | Hidden traps | `traps/<level id>` |
 //! | Secret doors | `secrets/<level id>` |
 //! | Loot: vaults' loot cells and floor loot, then dens' hoards, tempting hoards, and special rooms' own loot, the stream going on (`mapgen::Loot`); each cell, floor, and hoard one fork, its items and its purse on the fork's generators ([`Rng::fork`]) | `loot/<level id>` |

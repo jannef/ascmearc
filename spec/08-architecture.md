@@ -22,6 +22,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - An energy scheduler runs everyone. Leftover energy carries over, so action counts stay exactly proportional to speed and cost, with no drift.
 - Ties go to the player first, then by creation order.
 - Creatures on other levels are frozen: returning sets off no burst of actions.
+- On a world in chunks, a chunk out of focus is frozen: nothing in it acts or changes, nothing outside writes into it, and when it comes back every moment in it (fires, zones, risings, blood, rot, its spawner, its creatures' stays) is shifted by the time it was away, so it goes on exactly as it was (docs/design/continuous-world.md §5.3). A dense level left keeps the old rule: what came due while away happens on return.
 - Speed is hidden from the player everywhere.
 
 ## Rest

@@ -160,6 +160,7 @@ impl World {
                 let p = Pos::new(x, y);
                 let def = level.terrain.get(p).map(|t| content.terrain(*t));
                 if burst.contains(p)
+                    && level.in_focus(p)
                     && def.is_some_and(|d| d.is_closed_door() && d.kicked_in.is_some())
                 {
                     doors.push(p);
@@ -252,7 +253,8 @@ impl World {
         let until = self.state.time + Duration::seconds(u64::from(seconds));
         let content = self.content.clone();
         let level = self.state.current_mut();
-        if !level.is_walkable(&content, cell) {
+        // None on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !level.is_walkable(&content, cell) || !level.in_focus(cell) {
             return;
         }
         let fire = (level.fires.entry(cell)).or_insert(Fire { light, until });

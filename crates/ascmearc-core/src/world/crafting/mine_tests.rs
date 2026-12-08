@@ -419,6 +419,28 @@ fn a_vein_gives_more_lumps_by_the_margin() {
     assert_eq!(found(&w, at)[0].count, 2);
 }
 
+/// A mountain of the `walk` scenario's surface is a rock chunk (docs/design/continuous-world.md
+/// §9.2): a vein dug through there gives its ore as on a branch's floor, the rock's ore unlimited.
+#[test]
+fn a_vein_in_a_mountain_gives_its_ore() {
+    let mut w = crate::test_support::world("walk");
+    let (mountain, hills) = (
+        crate::chunk::Chunk::new(52, 4),
+        crate::chunk::Chunk::new(52, 5),
+    );
+    let middle = |c: crate::chunk::Chunk| Pos::new(c.origin().x + 60, c.origin().y + 60);
+    crate::test_support::stand_at(&mut w, middle(hills));
+    w.refocus();
+    train(&mut w, "mining", Some(1));
+    let copper = w.content.terrain_id("vein_copper").expect("a copper vein");
+    let at = middle(mountain);
+    assert_eq!(w.place_at(at), "rock");
+    w.mine(at, copper);
+    let found = found(&w, at);
+    assert_eq!(found.len(), 1);
+    assert_eq!(metal(&w, &found[0]), "copper");
+}
+
 /// A forge room with an anvil north of the player, a dwarf craftsperson carrying `ore`.
 fn forge(seed: u64) -> World {
     let mut files = ContentFiles::builtin();

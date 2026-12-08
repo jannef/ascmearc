@@ -46,9 +46,12 @@ impl World {
         let Some(light) = self.content.spell_type(kind).and_then(|t| t.flash) else {
             return;
         };
-        let flashes = &mut self.state.current_mut().flashes;
-        for &p in std::iter::once(&origin).chain(cells) {
-            flashes.entry(p).or_insert(light);
+        let level = self.state.current_mut();
+        // None on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        let focus = level.focus_bound();
+        let cells = std::iter::once(&origin).chain(cells);
+        for &p in cells.filter(|p| focus.is_none_or(|f| f.contains(**p))) {
+            level.flashes.entry(p).or_insert(light);
         }
     }
 

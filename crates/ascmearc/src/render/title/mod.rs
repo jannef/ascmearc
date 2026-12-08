@@ -144,6 +144,17 @@ impl Painting {
         self.back.len() + self.puffs.len() + self.front.len()
     }
 
+    /// The bytes the painting holds on the heap.
+    #[cfg(test)]
+    pub fn held(&self) -> usize {
+        heap(&self.back)
+            + heap(&self.layers)
+            + heap(&self.puffs)
+            + heap(&self.front)
+            + heap(&self.skyline)
+            + heap(&self.under)
+    }
+
     /// How much of the light the calm behind the menu's window leaves at the pixel `at`.
     fn calm(scene: &TitleScene, easel: &Easel, at: Vec2) -> f32 {
         let calm = &scene.calm;
@@ -309,6 +320,12 @@ impl Painting {
             out.push(rgb);
         }
     }
+}
+
+/// The bytes `list` holds on the heap: its capacity.
+#[cfg(test)]
+pub fn heap<T>(list: &Vec<T>) -> usize {
+    list.capacity() * std::mem::size_of::<T>()
 }
 
 #[cfg(test)]

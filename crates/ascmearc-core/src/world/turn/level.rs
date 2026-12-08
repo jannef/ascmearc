@@ -475,7 +475,8 @@ impl LevelState {
     /// stain there; water, lava, and the like take none.
     pub(crate) fn stain(&mut self, content: &Content, spatter: Spatter, color: Rgb, now: GameTime) {
         let holds = (self.terrain.get(spatter.at)).is_some_and(|t| content.terrain(*t).stains);
-        if !holds || spatter.amount == 0 {
+        // No blood lands on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !holds || spatter.amount == 0 || !self.in_focus(spatter.at) {
             return;
         }
         let Spatter { at, amount, face } = spatter;
@@ -495,7 +496,8 @@ impl LevelState {
         now: GameTime,
     ) {
         let holds = (self.terrain.get(burn.at)).is_some_and(|t| content.terrain(*t).stains);
-        if !holds || burn.amount == 0 {
+        // No char lands on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !holds || burn.amount == 0 || !self.in_focus(burn.at) {
             return;
         }
         let old = self.scorch.get(&burn.at).copied();
