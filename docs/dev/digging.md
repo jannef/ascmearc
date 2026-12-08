@@ -37,6 +37,12 @@ Creatures do not dig, and no one digs down or up: digging is sideways, into a wa
 way between levels is the stairs. Times are in the wiki's generated `digging.md` tables.
 A blast also blows apart a shut chest whose band's hardness is below it (`World::blast`;
 `docs/dev/chests.md`); digging at a chest is refused, a chest having no `hardness` as terrain.
+**A mountain on the surface** (the continuous world's `walk`, #3304; `docs/dev/overworld.md`
+"Chunks") is a rock chunk: `void` behind a rim of `wall`, so its face toward the field is a wall
+to dig into like any other. A cell dug there opens from the field straight into the tunnel, with
+no stair, and is under the rock chunk's record (no sky or weather, the underground's
+temperature) while the field beside it keeps the surface's; only the world's outer edge stays
+unbreakable (`LevelState::on_edge` reads the world level's size, never a chunk's).
 A statue of the stoned (`petrified`, #1126, `world/creatures/statue.rs`) is a breaking wall of hardness 1500
 (a quarter hour with a pick-axe; no fireball's blast of 1000 breaks it); whatever changes its
 terrain, `set_terrain` calls `World::statue_gone`, which spills what it held onto the rubble.
@@ -47,7 +53,8 @@ terrain, `set_terrain` calls `World::statue_gone`, which spills what it held ont
 (`content/mining.rs`: `MiningRules`, `MiningBand`, `MiningFind`, `Mined`; `Content::mining()`,
 loaded after the branches, so their `ores` are checked against its ore rows). `World::dig` calls
 `World::mine(at, wall)` once, after its "crumbles" line, when the wall it dug at no longer stands
-(the one line in `dig.rs`). `mine` gives nothing off a branch floor (`Content::branch_level`),
+(the one line in `dig.rs`). `mine` gives nothing off a branch floor (`Content::branch_level`)
+and open rock (a rock chunk's place, `content::ROCK`: every ore allowed, at its danger),
 for a statue (`TerrainDef::statue`), or to one untrained in the file's `skill` (Mining; no draws
 then). Draws, all on the strike's keyed stream `mine/player`, in this order: the band's `chance` (`MiningRules::band`: the
 hardest band not harder than the wall's `hardness`), the check (`combat::roll_natural`: stat

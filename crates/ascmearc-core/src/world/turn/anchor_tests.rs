@@ -1,14 +1,13 @@
 //! The anchor follows the player (`docs/design/continuous-world.md` §5.2, §13 O10a), on the
 //! world-sized fixture made at the run's moment ([`crate::test_support::chunked_run_now`]): it
 //! moves when the player stands more than H cells outside its square, before any creature acts,
-//! and a chunk it brings into focus puts its spawner off.
+//! and a frozen chunk it brings into focus goes on where it froze (`freeze.rs`).
 
 use super::focus::MARGIN;
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::CreatureSpawn;
 use crate::geom::{Dir, Pos};
 use crate::test_support::{chunked_run_now, run, stand_at};
-use crate::time::GameTime;
 use crate::world::{ActorId, World};
 
 /// The anchor of the tests, and the row of chunks it stands in: (0, 1) to (4, 1), each made and
@@ -103,20 +102,21 @@ fn a_creature_the_anchors_move_brings_into_focus_is_in_that_turn() {
 }
 
 #[test]
-fn a_chunk_coming_into_focus_puts_its_overdue_spawner_off() {
-    // Chunk (3, 1) is a floor of Lytelscræf's, with a spawner, its attempts long overdue.
+fn a_frozen_chunk_coming_into_focus_resumes_its_spawners_wait_where_it_froze() {
+    // Chunk (3, 1) is a floor of Lytelscræf's, with a spawner, its next attempt 30 seconds off
+    // as it froze; a day passes before the anchor's move brings it into focus.
     let comes = Chunk::new(3, 1);
     let mut w = row_with(comes, "lytelscraef:1", cell(ANCHOR, CHUNK - 1 + MARGIN, 60));
-    let (_, _, spawning) = w.content.spawning("lytelscraef:1").expect("a danger");
-    let every = spawning.every;
-    let now = w.state.time;
+    let wait = crate::time::Duration::seconds(30);
+    let at = w.state.time + wait;
     let record = (w.state.current_mut().chunks.get_mut(&comes)).expect("a made chunk");
-    let spawner = record.spawner.as_mut().expect("a spawner");
-    let overdue = 10 * every.as_seconds() + 1;
-    spawner.at = GameTime::from_seconds(now.seconds().saturating_sub(overdue));
+    record.spawner.as_mut().expect("a spawner").at = at;
+    w.freeze_chunk("world:0", comes);
+    w.state.time += crate::time::Duration::hours(24);
+    let thaw = w.state.time;
     run(&mut w, "move:E");
     let record = &w.state.current().chunks[&comes];
-    assert_eq!(record.spawner.as_ref().expect("a spawner").at, now + every);
+    assert_eq!(record.spawner.as_ref().expect("a spawner").at, thaw + wait);
 }
 
 /// Stands the player on each of `path` in turn, the anchor's rule applied after each (no time

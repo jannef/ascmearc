@@ -308,10 +308,7 @@ fn the_pedlar_hailed_talks_and_tells_the_ways() {
     );
     let overworld = &w.state.levels["ascmearc"];
     assert!(
-        overworld
-            .memory
-            .get(Pos::new(87, 28))
-            .is_some_and(|m| m.is_some()),
+        overworld.terrain.remembered(Pos::new(87, 28)).is_some(),
         "the ford"
     );
 }

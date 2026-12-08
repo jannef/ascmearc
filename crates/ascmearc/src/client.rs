@@ -153,7 +153,9 @@ impl Client {
     /// `--keys`. Then the warnings held since the start are logged.
     pub(crate) fn new(args: &Args, start: Start) -> Self {
         let saves = SaveStore::from_args(args);
-        let font = Font::load().expect("the bundled font is valid");
+        // The atlas's characters, so that the font holds what it draws (the content's glyphs).
+        let chars = crate::render::atlas::glyph_set(start.content.glyphs());
+        let font = Font::of(&chars).expect("the bundled font is valid");
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -1244,6 +1246,38 @@ mod tests {
         let back = client.frame(&[], 0.0);
         assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
         assert!(back.light.is_some());
+    }
+
+    // The title scene's painting and the buffers it fills are freed while a run holds the map's
+    // layers, and the free glyphs' room for its dabs with them (#3293); they are made again, as
+    // large, when the run is left for the title.
+    #[test]
+    fn the_title_scenes_buffers_are_freed_in_a_run_and_made_again_on_return() {
+        let mut client = client();
+        let resized = InputEvent::Resized {
+            size: [1280, 720],
+            scale: 1.0,
+        };
+        client.frame(&[resized], 0.0);
+        let title = client.map.title_held();
+        let dabs = client.map.free.glyphs().len();
+        assert!(title > 0, "the title scene is painted");
+        // A second frame of it: debug builds keep the last frame's glyphs as well.
+        client.frame(&[], 0.01);
+
+        client.run = Some(run());
+        client.frame(&[], 0.0);
+        assert_eq!(client.map.title_held(), 0, "nothing of the scene in a run");
+        let room = client.map.free.room();
+        assert!(
+            room < dabs,
+            "the free glyphs keep no room for the dabs: {room}"
+        );
+
+        client.run = None;
+        client.map.leave_run();
+        client.frame(&[], 0.0);
+        assert_eq!(client.map.title_held(), title, "the scene again");
     }
 
     // A still screen lets the host wait for the scene's next frame (the shipped pace at Max, the

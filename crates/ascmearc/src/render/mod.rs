@@ -16,6 +16,7 @@ pub mod clouds;
 pub mod color;
 pub mod console;
 pub mod death;
+mod font_file;
 pub mod free_glyph;
 pub mod glow;
 pub mod glyph_glow;
@@ -210,7 +211,11 @@ impl Rendering {
         }
         let content = &content.0;
         if rebuild {
-            atlas.rebuild(&self.font.0, px, &glyph_set(content.glyphs()));
+            let chars = glyph_set(content.glyphs());
+            if !self.font.is_for(&chars) {
+                self.font = Font::of(&chars).expect("the bundled font is valid");
+            }
+            atlas.rebuild(&self.font.0, px, &chars);
         }
         if rebuild || animation_changed {
             self.anims = AnimTable::new(content, |c| atlas.glyph(c), animate, settings.palette);

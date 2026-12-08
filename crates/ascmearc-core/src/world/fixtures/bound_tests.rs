@@ -63,14 +63,13 @@ fn walled(level: &mut LevelState) {
     let door = content.terrain_id("door_closed").expect("door");
     for y in 0..CHUNK {
         for x in 0..CHUNK + MARGIN + 1 {
-            level.terrain.set(at(x, y), wall);
+            level.put_terrain(&content, at(x, y), wall);
         }
     }
-    level
-        .terrain
-        .set(cell(), content.terrain_id("grass").expect("grass"));
+    let grass = content.terrain_id("grass").expect("grass");
+    level.put_terrain(&content, cell(), grass);
     for x in 61..=CHUNK + MARGIN {
-        level.terrain.set(at(x, 60), door);
+        level.put_terrain(&content, at(x, 60), door);
     }
     level.start = Some(cell());
 }

@@ -136,7 +136,8 @@ impl World {
         let mut center = from;
         let steps = from.chebyshev(at).clamp(0, range.max(0)) as usize;
         for cell in from.ray(at).take(steps) {
-            if level.is_opaque(&self.content, cell) {
+            // A frozen chunk of a world stops it as a wall does (§5.4).
+            if level.is_opaque(&self.content, cell) || !level.in_focus(cell) {
                 break;
             }
             center = cell;
@@ -151,8 +152,10 @@ impl World {
     /// `from`, at most `length` cells, cut short before the first opaque cell.
     pub(in crate::world) fn bolt_line(&self, from: Pos, at: Pos, length: i32) -> Vec<Pos> {
         let level = self.state.current();
+        // A frozen chunk of a world stops it as a wall does (`docs/design/continuous-world.md`
+        // §5.4).
         (from.ray(at).take(length.max(1) as usize))
-            .take_while(|&p| !level.is_opaque(&self.content, p))
+            .take_while(|&p| !level.is_opaque(&self.content, p) && level.in_focus(p))
             .collect()
     }
 

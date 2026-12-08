@@ -30,6 +30,10 @@
 //!   a kill is no one's.
 //! - **Douse** ([`World::douse_fires`]): a spell that douses fire puts the cells out; each is
 //!   what it was before it caught, and starts its wait again beside a fire still burning.
+//! - **A frozen chunk** of a world (`world/turn/freeze.rs`, §5.4): nothing catches there and a
+//!   neighbour there is given no catch moment; its own fires and waiting cells keep their moments
+//!   with their events out of the queue ([`LevelState::pause_fires`]), and go on as it thaws, as
+//!   each burnable cell beside fire across its lines starts its wait ([`World::fire_across`]).
 //! - **Creatures** go round burning cells (`ai.rs::route` adds the rules' `avoid`) and step out
 //!   of one they stand in ([`World::flee_fire`]), unless fire cannot hurt them.
 //!
@@ -38,6 +42,7 @@
 //! nothing else draws.
 
 use crate::action::Event;
+use crate::chunk::{CHUNK, Chunk};
 use crate::combat::Blow;
 use crate::content::{ActionKind, DamageTypeId, LevelKind};
 use crate::damage::{Damage, IMMUNE};
@@ -49,8 +54,10 @@ use crate::time::{Duration, GameTime};
 use crate::weather::{self, Weather};
 use crate::world::combat::fight::{self, Harm};
 use crate::world::creatures::ai::Plan;
+use crate::world::turn::freeze::of_chunk;
 use crate::world::{ActorId, LevelState, World};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 /// A burning cell (module docs): the terrain it was, which says how it burns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +102,29 @@ impl LevelState {
             self.burn_due.remove(&(at, p));
         }
     }
+
+    /// Chunk `c` of a world freezes (`world/turn/freeze.rs`): the events of its burning and
+    /// catching cells leave the queue, so none is taken while it is frozen; the cells keep their
+    /// moments.
+    pub(crate) fn pause_fires(&mut self, content: &crate::content::Content, c: Chunk) {
+        let due: Vec<(GameTime, Pos)> = (of_chunk(&self.burning, c))
+            .map(|(&p, b)| (b.due(content), p))
+            .chain(of_chunk(&self.catching, c).map(|(&p, &at)| (at, p)))
+            .collect();
+        for event in due {
+            self.burn_due.remove(&event);
+        }
+    }
+
+    /// Chunk `c` of a world thaws, its moments shifted (`world/turn/freeze.rs`): the events of
+    /// its burning and catching cells go back in the queue.
+    pub(crate) fn resume_fires(&mut self, content: &crate::content::Content, c: Chunk) {
+        let due: Vec<(GameTime, Pos)> = (of_chunk(&self.burning, c))
+            .map(|(&p, b)| (b.due(content), p))
+            .chain(of_chunk(&self.catching, c).map(|(&p, &at)| (at, p)))
+            .collect();
+        self.burn_due.extend(due);
+    }
 }
 
 impl World {
@@ -124,7 +154,8 @@ impl World {
     /// the overworld. Whether it did.
     fn set_alight(&mut self, p: Pos, at: GameTime) -> bool {
         let level = self.state.current();
-        if level.record.kind == LevelKind::Overworld {
+        // Nothing catches in a frozen chunk (§5.4).
+        if level.record.kind == LevelKind::Overworld || !level.in_focus(p) {
             return false;
         }
         let Some(from) = level.terrain_at(p) else {
@@ -153,7 +184,9 @@ impl World {
     /// weather over it then. `open` caches the weather under the open sky at `since`.
     fn wait_to_catch(&mut self, p: Pos, since: GameTime, open: &mut Option<Weather>) {
         let level = self.state.current();
-        if level.is_burning(p) || level.catching.contains_key(&p) {
+        // A cell of a frozen chunk is given no catch moment: it starts its wait as it thaws
+        // ([`World::fire_across`]).
+        if level.is_burning(p) || level.catching.contains_key(&p) || !level.in_focus(p) {
             return;
         }
         let Some(burn) = (level.terrain_at(p)).and_then(|t| self.content.terrain(t).burn) else {
@@ -210,8 +243,9 @@ impl World {
         for d in Dir::ALL {
             let q = p.step(d);
             let level = self.state.current_mut();
-            if level.catching.get(&q).is_some_and(|&at| at > when) && !level.fire_beside_at(q, when)
-            {
+            let waits = level.catching.get(&q).is_some_and(|&at| at > when);
+            // A cell of a frozen chunk is spared, if at all, as it thaws.
+            if waits && level.in_focus(q) && !level.fire_beside_at(q, when) {
                 level.spare(q);
             }
         }
@@ -299,6 +333,55 @@ impl World {
             if self.state.current().fire_beside(p) {
                 self.wait_to_catch(p, now, &mut wet);
             }
+        }
+    }
+
+    /// Chunks `thawed` of the current level came into focus (`world/turn/freeze.rs`): across each
+    /// of their lines, each burnable cell beside a burning one starts its wait now, as beside a
+    /// fire newly lit, and each cell waiting to catch with no fire beside it any more is spared
+    /// (§5.4: while one side was frozen, neither gave the other anything).
+    pub(in crate::world) fn fire_across(&mut self, thawed: &[Chunk]) {
+        let level = self.state.current();
+        if level.burning.is_empty() && level.catching.is_empty() {
+            return;
+        }
+        let (mut beside, mut broken) = (BTreeSet::new(), BTreeSet::new());
+        for &c in thawed {
+            let o = c.origin();
+            // The cells within one of the chunk's edge, on either side: its columns and one more
+            // each way, its rows and one more each way.
+            let cols = Pos::new(o.x - 1, i32::MIN)..Pos::new(o.x + CHUNK + 1, i32::MIN);
+            let rows = o.y - 1..=o.y + CHUNK;
+            let band = |p: Pos| {
+                rows.contains(&p.y)
+                    && (Chunk::of(p) != c || Dir::ALL.iter().any(|&d| Chunk::of(p.step(d)) != c))
+            };
+            for &b in level.burning.range(cols.clone()).map(|(p, _)| p) {
+                if !band(b) || !level.in_focus(b) {
+                    continue;
+                }
+                for d in Dir::ALL {
+                    let n = b.step(d);
+                    let across =
+                        Chunk::of(n) != Chunk::of(b) && (Chunk::of(n) == c || Chunk::of(b) == c);
+                    if across && level.in_focus(n) {
+                        beside.insert(n);
+                    }
+                }
+            }
+            for &q in level.catching.range(cols).map(|(p, _)| p) {
+                if band(q) && level.in_focus(q) && !level.fire_beside(q) {
+                    broken.insert(q);
+                }
+            }
+        }
+        let level = self.state.current_mut();
+        for q in broken {
+            level.spare(q);
+        }
+        let (now, mut wet) = (self.state.time, None);
+        for n in beside {
+            self.wait_to_catch(n, now, &mut wet);
         }
     }
 

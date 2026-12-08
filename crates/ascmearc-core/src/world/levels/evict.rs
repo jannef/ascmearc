@@ -10,7 +10,7 @@
 
 use super::chunk_cache::Base;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::SURFACE;
+use crate::content::{ROCK, SURFACE, parse_rock};
 use crate::light::RING;
 use crate::world::World;
 use crate::world::turn::record::Residency;
@@ -60,13 +60,18 @@ impl World {
     }
 
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
-    /// surface's square it holds (`surface.rs`), row-major, taken from the worker if it made it
-    /// ahead (`worker.rs`), else made now; `None` for a chunk that holds no square of the
-    /// surface (all its terrain is stored).
+    /// surface's square it holds (`surface.rs`: land, a fill, or rock), row-major, taken from the
+    /// worker if it made it ahead (`worker.rs`), else made now; `None` for a chunk that holds no
+    /// square of the surface (all its terrain is stored).
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
+        // A rock chunk's record is `rock`, whatever its key.
+        let holds = |square: &str| match parse_rock(square) {
+            Some(_) => record.id == ROCK,
+            None => record.id == square,
+        };
         let square = (self.content.surface_square(&self.state.campaign, c))
-            .filter(|square| id == SURFACE && *square == record.id)?;
+            .filter(|square| id == SURFACE && holds(square))?;
         let key = (self.state.campaign.clone(), self.state.seed, square);
         let made = match self.worker.take(&key) {
             Some(made) => made,

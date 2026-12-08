@@ -65,6 +65,7 @@ impl From<In> for Actor {
             gathered: i.gathered,
             truce: i.truce,
             shield: i.shield,
+            frozen_at: i.frozen_at,
         };
         Actor {
             id: i.id,
@@ -119,7 +120,7 @@ pub(super) struct In {
     noticed: Noticed,
     #[serde(default)]
     waited: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::exact::vec")]
     inventory: Vec<Stack>,
     #[serde(default)]
     equipment: Equipment,
@@ -200,6 +201,8 @@ pub(super) struct In {
     truce: Option<Truce>,
     #[serde(default)]
     shield: Option<Shield>,
+    #[serde(default)]
+    frozen_at: Option<GameTime>,
 }
 
 /// An actor as it writes: its fields borrowed, inline or rare, in save order.
@@ -304,6 +307,8 @@ struct Out<'a> {
     truce: &'a Option<Truce>,
     #[serde(skip_serializing_if = "none")]
     shield: &'a Option<Shield>,
+    #[serde(skip_serializing_if = "none")]
+    frozen_at: &'a Option<GameTime>,
 }
 
 impl<'a> Out<'a> {
@@ -365,6 +370,7 @@ impl<'a> Out<'a> {
             gathered: &r.gathered,
             truce: &r.truce,
             shield: &r.shield,
+            frozen_at: &r.frozen_at,
         }
     }
 }

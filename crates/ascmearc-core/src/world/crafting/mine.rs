@@ -2,8 +2,10 @@
 //! through gives, by `data/mining.toml` ([`crate::content::MiningRules`]).
 //!
 //! - **When**: the player breaks through a wall by digging ([`World::dig`]) on a floor of a
-//!   dungeon branch, trained in the file's skill (Mining). Untrained, on a hand-made level, the
-//!   overworld or its areas, by a blast or a rod, or through a statue (no rock), nothing.
+//!   dungeon branch or in open rock (a rock chunk: a mountain's at the surface,
+//!   `mapgen/fill.rs`, every ore allowed), trained in the file's skill (Mining). Untrained, on a
+//!   hand-made level, the overworld or its areas, by a blast or a rod, or through a statue (no
+//!   rock), nothing.
 //! - **The chance**: the wall's hardness band (the hardest band not harder than it) gives the
 //!   percent chance (one draw) that a check is made at all.
 //! - **The check**: two draws (2d12, [`combat::roll_natural`]) plus the file's stat modifier
@@ -52,9 +54,11 @@ impl World {
             return;
         };
         let here = self.place_at(at).to_owned();
-        let Some((branch, depth)) = content.branch_level(&here) else {
+        // A branch's floor, or open rock (a mountain's at the surface): its ores unlimited.
+        let branch = content.branch_level(&here);
+        if branch.is_none() && here != crate::content::ROCK {
             return;
-        };
+        }
         let def = content.terrain(wall);
         // A statue or a makeshift anvil (a station set by hand) holds no rock.
         let Some(breaks) = (def.breaks).filter(|_| def.statue.is_none() && def.works_as.is_none())
@@ -88,7 +92,8 @@ impl World {
         if !made {
             return;
         }
-        let ores: Option<Vec<MaterialId>> = (branch.plan(depth).and_then(|p| p.ores.as_ref()))
+        let ores: Option<Vec<MaterialId>> = (branch)
+            .and_then(|(branch, depth)| branch.plan(depth)?.ores.as_ref())
             .map(|list| list.iter().filter_map(|m| content.material_id(m)).collect());
         let danger = content.floor_danger(&here, self.player_level());
         let table = rules.at(danger, ores.as_deref());

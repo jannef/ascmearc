@@ -193,6 +193,7 @@ dependencies = [
  "fontdue",
  "glam",
  "insta",
+ "read-fonts",
  "serde",
  "serde_json",
  "toml",

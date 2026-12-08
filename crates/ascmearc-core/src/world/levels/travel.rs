@@ -58,6 +58,12 @@ impl World {
     /// stays only on a closed door or a shut chest, a door's trap goes with the door (kicked in), and a secret
     /// door is gone with the wall it looked like.
     pub(in crate::world) fn set_terrain(&mut self, p: Pos, terrain: TerrainId) {
+        // A frozen chunk of a world is not changed (`docs/design/continuous-world.md` §5.4,
+        // `world/turn/freeze.rs`): a burst, a blast, a douse, a web, or a creature at the line
+        // leaves the frozen side as it was.
+        if !self.state.current().in_focus(p) {
+            return;
+        }
         let def = self.content.terrain(terrain);
         // A lock stays on a closed door or a shut chest.
         let (closed_door, door) = (def.is_closed_door() || def.is_shut_chest(), def.is_door());
@@ -456,8 +462,9 @@ impl World {
             .or(target.start)
             .or_else(|| target.record.stairs.first().map(|s| s.pos))
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
-        // On a world-sized level the arrival anchors it, its 5 × 5 made (`anchor.rs`).
-        self.anchor_arrival(to, arrival);
+        // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
+        // (`anchor.rs`, `world/turn/freeze.rs`).
+        let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
@@ -465,6 +472,8 @@ impl World {
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        // Fire across the lines of the chunks that thawed, now the level is the player's.
+        self.fire_across(&thawed);
         self.state.overworld_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
@@ -481,6 +490,10 @@ impl World {
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
+        // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`).
+        if from != to {
+            self.freeze_focus(&from);
+        }
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
         // A lure quest's creature waits on its level, formed anew if it was killed (`lure.rs`).
@@ -575,8 +588,10 @@ impl World {
         allowed: impl Fn(Pos) -> bool,
     ) -> Option<Pos> {
         let level = &self.state.levels[level_id];
+        // Never a cell of a frozen chunk: what is put there by a rule is put in focus (§5.2).
         let free = |q: Pos| {
-            level.is_walkable(&self.content, q)
+            level.in_focus(q)
+                && level.is_walkable(&self.content, q)
                 && self.state.actor_at(level_id, q).is_none()
                 && allowed(q)
         };

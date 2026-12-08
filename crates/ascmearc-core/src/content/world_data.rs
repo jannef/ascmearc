@@ -14,6 +14,32 @@ use std::collections::BTreeMap;
 /// The surface's level id: the world level the walk is on (§3.2).
 pub const SURFACE: &str = "world:0";
 
+/// The level id of a rock chunk's record (§3.2, §10.1): underground, wherever it is.
+pub const ROCK: &str = "rock";
+
+/// The key of the rock chunk at chunk `c` and depth `z`, `rock:x,y,z`: what its terrain is made
+/// from (`mapgen/fill.rs`), never its record's id, which is [`ROCK`].
+pub fn rock_id(c: Chunk, z: i32) -> String {
+    format!("{ROCK}:{},{},{z}", c.x, c.y)
+}
+
+/// The chunk and depth of a rock chunk's key `rock:x,y,z` ([`rock_id`]).
+pub fn parse_rock(id: &str) -> Option<(Chunk, i32)> {
+    let rest = id.strip_prefix(ROCK)?.strip_prefix(':')?;
+    let mut parts = rest.split(',').map(|n| n.parse::<i32>().ok());
+    let (x, y, z) = (parts.next()??, parts.next()??, parts.next()??);
+    parts.next().is_none().then_some((Chunk::new(x, y), z))
+}
+
+/// What the walk makes of a square of the map with no local area (§9.2): the fill or rock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fill {
+    /// A lake or a river: deep water.
+    Water,
+    /// The mountains or the volcano: a rock chunk at surface level.
+    Rock,
+}
+
 /// A campaign's world: what each chunk of its surface holds.
 #[derive(Clone, Debug)]
 pub struct WorldDef {
@@ -80,12 +106,15 @@ fn locations(map: &LevelTemplate) -> impl Iterator<Item = (Pos, &str)> {
 }
 
 impl Content {
-    /// The land square chunk `c` of campaign `campaign`'s surface holds, as the walk makes it
-    /// now (`world/levels/surface.rs`): the id of the map's local area there (`local:x,y`).
-    /// `None` for what stays unmade until later slices (the design's O14 and O16): water, rock,
-    /// a location's square, a hand-made level's, and off the map. A campaign without a
-    /// `data/world.toml` (the test world) has no hand-made levels on its surface, and its map's
-    /// locations are its stairs down and hidden locations.
+    /// The map's own square chunk `c` of campaign `campaign`'s surface holds, as the walk makes
+    /// it now (`world/levels/surface.rs`), by the key its terrain is made from
+    /// ([`crate::mapgen::square_terrain`]): its land, the map's local area there (`local:x,y`);
+    /// a lake or a river, the fill, under the same id (the design's O14); the mountains or the
+    /// volcano, the rock chunk at surface level ([`rock_id`], its record [`ROCK`]). `None` for
+    /// what stays unmade until later slices (O15 and O16): a crossing or the pass, a location's
+    /// square, a hand-made level's, and off the map. A campaign without a `data/world.toml` (the
+    /// test world) has no hand-made levels on its surface, and its map's locations are its
+    /// stairs down and hidden locations.
     pub fn surface_square(&self, campaign: &str, c: Chunk) -> Option<String> {
         let map = self.overworld_of(campaign)?;
         let at = Pos::new(c.x, c.y);
@@ -93,8 +122,36 @@ impl Content {
             Some(world) => world.surface(c) == Some(SurfaceChunk::Square),
             None => !locations(map).any(|(p, _)| p == at),
         };
-        let area = self.local_area_at(map, at).filter(|_| square)?;
-        Some(super::local_area_id(area.pos))
+        if !square {
+            return None;
+        }
+        if self.local_area_at(map, at).is_some() {
+            return Some(super::local_area_id(at));
+        }
+        match self.fill_at(map, at)? {
+            Fill::Water => Some(super::local_area_id(at)),
+            Fill::Rock => Some(rock_id(c, 0)),
+        }
+    }
+
+    /// What cell `at` of overworld `map` is filled with if it has no local area (§9.2): a lake
+    /// or a river (their `landscape`) water; the mountains and the volcano, the terrain the land
+    /// beside rises towards (its `levels`) and nobody walks, rock; `None` for anything else.
+    pub fn fill_at(&self, map: &LevelTemplate, at: Pos) -> Option<Fill> {
+        let def = self.terrain(*map.terrain.get(at)?);
+        match def.landscape {
+            Some(Landscape::River | Landscape::Lake) => Some(Fill::Water),
+            _ if def.levels.is_some() && !def.walkable => Some(Fill::Rock),
+            _ => None,
+        }
+    }
+
+    /// The name of square `c` of campaign `campaign`'s surface as the game says it: its map
+    /// terrain's (a lake, a mountain range), for a square that is no local area.
+    pub fn square_name(&self, campaign: &str, c: Chunk) -> Option<crate::lang::Arg> {
+        let map = self.overworld_of(campaign)?;
+        let terrain = &self.terrain(*map.terrain.get(Pos::new(c.x, c.y))?).id;
+        Some(crate::lang::Phrase::id(format!("terrain:{terrain}")).into())
     }
 
     /// Campaign `campaign`'s world, if it has a `data/world.toml`.

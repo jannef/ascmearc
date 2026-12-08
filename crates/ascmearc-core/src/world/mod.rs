@@ -1096,6 +1096,7 @@ impl World {
                 gathered: None,
                 truce: None,
                 shield: None,
+                frozen_at: None,
                 streak: None,
                 satiation: content.hunger().map(|h| Satiation::new(h.start)),
                 free_blows: FreeBlows::default(),

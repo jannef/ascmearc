@@ -6,7 +6,8 @@
 //! **Loading**: on arrival and each time the anchor moves (`world/turn/anchor.rs`), every unmade
 //! land square of the anchor's focus (its 3 × 3) is made at once ([`World::load_around`]). Those
 //! of the frozen ring around it (the 16 around focus) wait: right after each player action, the
-//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]), so
+//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]),
+//! frozen from then on, as all of the ring is (`world/turn/freeze.rs`), so
 //! an action makes one square at the most but on an arrival (`docs/design/continuous-world.md`
 //! §8.3: the player is 159 actions from reading a square of the ring, and a move leaves 9 of
 //! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
@@ -15,14 +16,16 @@
 //! squares' terrain ahead, and those a move of the anchor would queue next, so the action that
 //! commits a square only draws its contents (`worker.rs`, [`World::ask_ahead`]); and the bases
 //! of the stored squares that move would load back, when the cache no longer keeps them. A
-//! land square ([`Content::surface_square`]) is made at 120 × 120 by the square
-//! generator ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the
-//! run as it stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from
-//! the next id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own
-//! record (its static lights and its spawner's walkable cells counted). Water, rock, location
-//! squares, and the stamped levels stay unmade (solid, §6.2) until O14 and O16, and are never
-//! queued. A made square the anchor leaves outside the 5 × 5 is stored, and loaded back when it
-//! comes into it again (`evict.rs`).
+//! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
+//! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
+//! ([`crate::mapgen::square_terrain`]), its contents drawn as it is committed, from the run as it
+//! stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from the next
+//! id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own record
+//! (its static lights and its spawner's walkable cells counted; a fill or rock named as the map
+//! names its square, the rock's record underground). Crossings, location squares, and the
+//! stamped levels stay unmade (solid, §6.2) until O15 and O16, and are never queued. A made
+//! square the anchor leaves outside the 5 × 5 is stored, and loaded back when it comes into it
+//! again (`evict.rs`).
 
 use super::travel::{made_level, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
@@ -190,8 +193,9 @@ impl World {
             .collect()
     }
 
-    /// Makes the land square chunk `c` of the surface holds, if it holds one, and stamps it into
-    /// world-sized level `on` (module docs). Returns its start, moved to the chunk.
+    /// Makes the square chunk `c` of the surface holds, if it holds one the walk makes, and stamps
+    /// it into world-sized level `on` (module docs). Returns its start, moved to the chunk (a fill
+    /// or rock has none).
     fn make_square(&mut self, on: &str, c: Chunk) -> Option<Pos> {
         let content = self.content.clone();
         let id = content.surface_square(&self.state.campaign, c)?;
@@ -211,6 +215,12 @@ impl World {
         let part = made_level(state, &content, &template);
         let by = c.origin();
         let mut record = part.record.clone();
+        // A fill or rock is no local area: it goes by its map square's name.
+        if content.local_area(&state.campaign, &id).is_none()
+            && let Some(name) = content.square_name(&state.campaign, c)
+        {
+            record.name = name;
+        }
         let statics = crate::light::statics_of(&part, &content);
         record.statics = statics
             .into_iter()
@@ -221,6 +231,12 @@ impl World {
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);
+        // A square of the ring is out of focus: frozen from the moment it is made
+        // (`world/turn/freeze.rs`).
+        let anchor = self.state.levels.get(on).and_then(|l| l.anchor);
+        if anchor.is_some_and(|a| (c.x - a.x).abs() > 1 || (c.y - a.y).abs() > 1) {
+            self.freeze_chunk(on, c);
+        }
         template.player_start.map(|p| shifted(p, by))
     }
 }

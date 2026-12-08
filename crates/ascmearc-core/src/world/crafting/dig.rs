@@ -220,7 +220,9 @@ impl World {
                 let hardness = (level.terrain.get(p))
                     .and_then(|t| content.terrain(*t).breaks)
                     .map(|b| b.hardness);
+                // A frozen chunk's walls are unchanged (`docs/design/continuous-world.md` §5.4).
                 if burst.contains(p)
+                    && level.in_focus(p)
                     && level.breaks_at(&content, p)
                     && hardness.is_some_and(|h| h < blast)
                 {

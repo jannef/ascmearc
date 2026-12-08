@@ -12,7 +12,9 @@
 //! next attempt is put off to `every` after the player's arrival, `travel.rs`). On a world level
 //! with focus each chunk in it with a spawner makes its own attempts, counts its own hostiles,
 //! and draws its cells in itself, chunk by chunk in row order; chunks out of focus are frozen
-//! (`docs/design/continuous-world.md` §6.1); a dense level is one place. An attempt is
+//! (`docs/design/continuous-world.md` §6.1), and a chunk's next attempt is shifted by the time
+//! it was frozen as it thaws (`world/turn/freeze.rs`), so it makes none it missed; a dense level
+//! is one place. An attempt is
 //! skipped while its place holds as many creatures hostile to the player as its cap (by the
 //! record's count, never a scan of the terrain); else, with
 //! its chance, it draws a type of the level's population by the danger, now and then a stray
@@ -199,11 +201,12 @@ impl World {
         Duration::seconds(every.max(1))
     }
 
-    /// When the player arrives on level `id` at cell `to`: the next attempt of the place there is
-    /// `every` from now, as if no time had passed there (floors the player is not on stay
-    /// frozen).
+    /// When the player arrives on dense level `id` at cell `to`: the next attempt of the place
+    /// there is `every` from now, as if no time had passed there (floors the player is not on
+    /// stay frozen). A world-sized level's chunks pause theirs as they freeze, and each goes on
+    /// from where it was as it thaws (`world/turn/freeze.rs`): the one rule there.
     pub(in crate::world) fn arrive_spawner(&mut self, id: &str, to: Pos) {
-        let Some(level) = self.state.levels.get(id) else {
+        let Some(level) = self.state.levels.get(id).filter(|l| l.chunks.is_empty()) else {
             return;
         };
         let Some((_, _, spawning)) = self.content.spawning(&level.record_at(to).id) else {

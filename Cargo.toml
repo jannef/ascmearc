@@ -91,8 +91,9 @@ midi-msg = "0.9"
 proptest = "1.12"
 rand_chacha = { version = "0.10", features = ["serde"] }
 rand_core = "0.10"
-# The web build's font subsetter (ascmearc-assets' build script, `font-subset` only): read-fonts
-# at the version skera uses.
+# The font file's character map, read without expanding an outline (the game's
+# `render/font_file.rs`), and the web build's font subsetter (ascmearc-assets' build script,
+# `font-subset` only): read-fonts at the version skera uses.
 read-fonts = { version = "0.47", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

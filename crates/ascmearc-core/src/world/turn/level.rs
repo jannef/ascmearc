@@ -55,13 +55,13 @@ pub struct LevelState {
     /// floods and scans. `None` on a dense level, whose bound is the whole level.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) anchor: Option<Chunk>,
-    pub(crate) terrain: LevelGrid<TerrainId>,
+    /// Its terrain and what the player remembers of it (`terrain.rs`): read freely, changed
+    /// only through [`LevelState::put_terrain`] and the few writers named there.
+    pub(crate) terrain: super::terrain::Terrain,
     /// The ground under features and doors, by position, where it is not the level's `floor`
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground: BTreeMap<Pos, TerrainId>,
-    /// Terrain as last seen by the player; `None` where never seen.
-    pub(crate) memory: LevelGrid<Option<TerrainId>>,
     /// The ground under each feature as last seen by the player, by position.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) ground_memory: BTreeMap<Pos, TerrainId>,
@@ -80,11 +80,11 @@ pub struct LevelState {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
     pub(crate) flow: BTreeMap<Pos, Flow>,
     /// Piles of objects lying on cells, by position, each top first and never empty.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
     pub(crate) objects: BTreeMap<Pos, Vec<Stack>>,
     /// Piles as the player last saw them, by position: a pile seen taken
     /// away is forgotten, one that changed out of sight is remembered as it was.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "by_pos")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "piles")]
     pub(crate) object_memory: BTreeMap<Pos, Vec<Stack>>,
     /// Burning objects lying on cells, by position: light sources until they burn out. The
     /// burning objects themselves lie in the pile there.
@@ -233,8 +233,8 @@ impl LevelState {
         content: &Content,
         (campaign, now): (&str, GameTime),
     ) -> Self {
-        let terrain = LevelGrid::from(template.terrain.clone());
-        let memory = terrain.like(None);
+        // Made now: nobody has seen it.
+        let terrain = super::terrain::Terrain::generated(LevelGrid::from(template.terrain.clone()));
         let ice = (template.ice.iter())
             .map(|(&p, &um)| {
                 let water = terrain[p];
@@ -267,7 +267,6 @@ impl LevelState {
             anchor: None,
             terrain,
             ground: template.ground.clone(),
-            memory,
             ground_memory: BTreeMap::new(),
             start: template.player_start,
             exit: template.exit.clone(),
@@ -476,7 +475,8 @@ impl LevelState {
     /// stain there; water, lava, and the like take none.
     pub(crate) fn stain(&mut self, content: &Content, spatter: Spatter, color: Rgb, now: GameTime) {
         let holds = (self.terrain.get(spatter.at)).is_some_and(|t| content.terrain(*t).stains);
-        if !holds || spatter.amount == 0 {
+        // No blood lands on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !holds || spatter.amount == 0 || !self.in_focus(spatter.at) {
             return;
         }
         let Spatter { at, amount, face } = spatter;
@@ -496,7 +496,8 @@ impl LevelState {
         now: GameTime,
     ) {
         let holds = (self.terrain.get(burn.at)).is_some_and(|t| content.terrain(*t).stains);
-        if !holds || burn.amount == 0 {
+        // No char lands on a frozen chunk of a world (`docs/design/continuous-world.md` §5.4).
+        if !holds || burn.amount == 0 || !self.in_focus(burn.at) {
             return;
         }
         let old = self.scorch.get(&burn.at).copied();
@@ -605,7 +606,7 @@ impl LevelState {
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,
-    /// the memory is the terrain's size (#1585), and the special rooms are well formed and apart
+    /// the memory is the terrain's size (#1585, checked as it is read: `terrain.rs`), and the special rooms are well formed and apart
     /// (a guard for loaded saves).
     pub(crate) fn ids_valid_for(&self, content: &Content) -> bool {
         let effects = content.room_effects().defs().len();
@@ -627,13 +628,8 @@ impl LevelState {
         let mut trap_kinds =
             (self.traps.values().map(|t| t.kind)).chain(self.trap_memory.values().copied());
         let water = |t: &TerrainId| known(t) && content.terrain(*t).freeze.is_some();
-        self.memory.same_shape(&self.terrain)
-            && self.terrain.iter().all(|(_, t)| known(t))
-            && self
-                .memory
-                .iter()
-                .filter_map(|(_, t)| t.as_ref())
-                .all(known)
+        self.terrain.iter().all(|(_, t)| known(t))
+            && self.terrain.outdated().all(known)
             && self.lights.values().all(|l| usize::from(l.0) < lights)
             && self.fires.values().all(|f| usize::from(f.light.0) < lights)
             && piles.flatten().all(|s| s.is_valid_for(content))
@@ -698,5 +694,22 @@ pub(in crate::world) mod by_pos {
     ) -> Result<BTreeMap<Pos, V>, D::Error> {
         let pairs: Vec<(Pos, V)> = Vec::deserialize(d)?;
         Ok(pairs.into_iter().collect())
+    }
+}
+
+/// Serde adapter: piles by position, written and read as [`by_pos`] does, each pile then given
+/// room for its stacks and no more (#3292, `crate::exact`).
+mod piles {
+    use super::*;
+    use serde::Deserializer;
+
+    pub use super::by_pos::serialize;
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<BTreeMap<Pos, Vec<Stack>>, D::Error> {
+        let mut piles = super::by_pos::deserialize(d)?;
+        piles.values_mut().for_each(Vec::shrink_to_fit);
+        Ok(piles)
     }
 }

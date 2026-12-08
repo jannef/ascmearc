@@ -134,7 +134,7 @@ impl<'a> PerceptionView<'a> {
     /// one's chunk by chunk, put in row order after.
     pub fn known_leavings(&self) -> Vec<(Pos, crate::content::Leaving)> {
         let mut known = Vec::new();
-        for (p, _) in self.level.memory.iter() {
+        for (p, _) in self.level.terrain.iter() {
             if let CellView::Visible(t) | CellView::Remembered(t) = self.cell(p)
                 && let Some(leaving) = self.content.leaving_terrain(t)
             {
@@ -144,7 +144,7 @@ impl<'a> PerceptionView<'a> {
                 known.push((p, crate::content::Leaving::TornCloth));
             }
         }
-        if self.level.memory.dense().is_none() {
+        if self.level.terrain.dense().is_none() {
             known.sort_by_key(|&(p, _)| (p.y, p.x));
         }
         known

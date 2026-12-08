@@ -38,12 +38,13 @@ fn arena() -> World {
         w.content().terrain_id("wall").expect("wall"),
     );
     let me = w.player_pos();
+    let content = w.content().clone();
     for dy in -6i32..=6 {
         for dx in -1..=21 {
             let edge = dy.abs() == 6 || dx == -1 || dx == 21;
             let p = Pos::new(me.x + dx, me.y + dy);
             let level = w.state.current_mut();
-            level.terrain.set(p, if edge { wall } else { floor });
+            level.put_terrain(&content, p, if edge { wall } else { floor });
             level.traps.remove(&p);
         }
     }
@@ -450,12 +451,11 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     w.state.actors.retain(|&id, _| id == player);
     // Out of its sight: a wall across the room (a door it cannot open, for all it knows)
     // hides every cell beside the player.
-    let wall = w.content().terrain_id("wall").expect("wall");
+    let content = w.content().clone();
+    let wall = content.terrain_id("wall").expect("wall");
     for dy in -5..=5 {
-        w.state
-            .current_mut()
-            .terrain
-            .set(Pos::new(me.x + 2, me.y + dy), wall);
+        let p = Pos::new(me.x + 2, me.y + dy);
+        w.state.current_mut().put_terrain(&content, p, wall);
     }
     let shut = put(&mut w, "blink_dog", Pos::new(me.x + 4, me.y));
     assert!(w.blink_landings(shut, me).is_empty());
@@ -478,12 +478,11 @@ fn an_unseen_blink_says_nothing_and_the_blink_is_deterministic() {
     // Beside a kobold behind a wall the player cannot see through, nothing is said.
     let mut w = arena();
     let me = w.player_pos();
-    let wall = w.content().terrain_id("wall").expect("wall");
+    let content = w.content().clone();
+    let wall = content.terrain_id("wall").expect("wall");
     for dy in -5..=5 {
-        w.state
-            .current_mut()
-            .terrain
-            .set(Pos::new(me.x + 2, me.y + dy), wall);
+        let p = Pos::new(me.x + 2, me.y + dy);
+        w.state.current_mut().put_terrain(&content, p, wall);
     }
     let dog = put(&mut w, "blink_dog", Pos::new(me.x + 8, me.y));
     let prey = Pos::new(me.x + 12, me.y);
