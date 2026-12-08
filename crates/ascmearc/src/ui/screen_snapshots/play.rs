@@ -173,7 +173,10 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
     let cols = grid.console.cols() as i32;
     let mut shown = 0;
     for (i, cell) in grid.console.cells().iter().enumerate() {
-        let p = Pos::new(grid.level_origin.x + i as i32 % cols, grid.level_origin.y + i as i32 / cols);
+        let p = Pos::new(
+            grid.level_origin.x + i as i32 % cols,
+            grid.level_origin.y + i as i32 / cols,
+        );
         if ascmearc_core::chunk::Chunk::of(p) == hall {
             assert!(cell.is_none(), "{p:?} of the unmade square drew {cell:?}");
             shown += 1;

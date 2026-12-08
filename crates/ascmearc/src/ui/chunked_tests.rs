@@ -115,7 +115,11 @@ fn the_camera_eases_one_cell_on_the_step_that_moves_the_anchor() {
     run.apply(&Action::Move(Dir::W));
     assert_eq!(window(&client), "window (5520, 2640) to (5879, 2999)");
     client.frame(&[], 0.0);
-    assert_eq!(client.map_grid().level_origin, before, "eased from where it was");
+    assert_eq!(
+        client.map_grid().level_origin,
+        before,
+        "eased from where it was"
+    );
     assert_grid_shows_perception(&client);
     client.frame(&[], 1.0);
     let after = client.map_grid().level_origin;
@@ -179,6 +183,9 @@ fn the_aim_cursor_on_an_unmade_chunk_stays_on_the_world() {
     let view = client.run().expect("a run").world.perception();
     let line = aim.line(&view);
     assert!(!line.blocked);
-    let between = [Pos::new(CORNER.x - 1, CORNER.y), Pos::new(CORNER.x - 2, CORNER.y)];
+    let between = [
+        Pos::new(CORNER.x - 1, CORNER.y),
+        Pos::new(CORNER.x - 2, CORNER.y),
+    ];
     assert_eq!(line.cells, between);
 }

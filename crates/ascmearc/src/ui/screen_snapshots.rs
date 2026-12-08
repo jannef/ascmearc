@@ -240,7 +240,10 @@ fn map_text(app: &App) -> String {
     let grid = app.client.map_grid();
     let player = app.game().world.perception().viewer();
     let cols = grid.console.cols() as usize;
-    let at = (player.x - grid.level_origin.x, player.y - grid.level_origin.y);
+    let at = (
+        player.x - grid.level_origin.x,
+        player.y - grid.level_origin.y,
+    );
     let lines: Vec<String> = (grid.console.cells().chunks(cols).enumerate())
         .map(|(y, row)| {
             let glyph = |(x, c): (usize, &Option<Cell>)| {
