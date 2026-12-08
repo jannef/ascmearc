@@ -144,7 +144,7 @@ The format is canonical (every map is a `BTreeMap`, a number has one encoding:
 `save::tests::the_same_state_gives_the_same_bytes`), so the state hash is FNV-1a over the
 state's postcard bytes (`world/turn/hash.rs`, `docs/dev/merging.md` "Random streams"). On a run of
 4,307 squares and 16,267 actors (#3326's measurements, Linux, release) a save is 1.56 MB, written
-in 39 ms and read in 92 ms, against 1.52 MB, 354 ms, and 199 ms as gzipped JSON; hashing the
+in 39 ms and read in 92 ms, against 1.52 MB, 305 ms, and 199 ms as gzipped JSON; hashing the
 state takes 17 ms against 32 ms. `ascmearc-cli save FILE` prints a save as JSON
 (`save::to_json`; `docs/dev/cli.md`).
 
