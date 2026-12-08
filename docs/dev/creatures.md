@@ -535,7 +535,19 @@ through `index`, in id order, and the save is a map by id, the bytes a `BTreeMap
 `home` are interned ids (`ident.rs`'s `Ident`: one pointer to the text's one copy, ordered,
 printed, and saved as the text), and its `key` is `ActorKey` (`world/turn/actor_key.rs`): the
 player's, or the parts of a made key (level, cell, second, counter), printed and saved as the
-key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. The 29 fields almost every actor leaves empty (a form, a mind away from its routine, allies, factions and alignments set by a level, diseases and stat damage, resources, talents and boons, talk, the uniques' counters, ...) sit in one `Rare` block behind `Actor::rare` (`world/turn/actor_rare.rs`, #3271): `None` while all are empty, so a creature is 360 bytes, not 992. `rare()` reads them (the empty block when there is none); `rare_mut()` writes them, making the block on the first write and dropping it when a write leaves every field empty, so no actor holds an empty block (a debug assertion after every action checks it); `rare_held_mut()` changes a field already set in place. A hot write that may write an empty value checks first, so it makes no block (the AI's mind, Plant's count, a spent shield). Saves are unchanged: `world/turn/actor_save.rs` writes every field by name in the order the fields had inline. Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
+key's text, so draw labels, saves, and hashes hold the bytes a `String` gave. The 29 fields almost
+every actor leaves empty (a form, a mind away from its routine, allies, factions and alignments set
+by a level, diseases and stat damage, resources, talents and boons, talk, the uniques' counters,
+...) sit in one `Rare` block behind `Actor::rare` (`world/turn/actor_rare.rs`, #3271): `None` while
+all are empty, so a creature is 360 bytes, not 992. `frozen_at` stays inline: nearly every creature
+of a stored square holds one. `rare()` reads them (the empty block when there is none); `rare_mut()`
+writes them, making the block on the first write and dropping it when a write leaves every field
+empty, so no actor holds an empty block (a debug assertion after every action checks it);
+`rare_held_mut()` changes a field already set in place. A hot write that may write an empty value
+checks first, so it makes no block (the AI's mind, a step's gathering, Plant's count, a spent
+shield). Saves are unchanged: `world/turn/actor_save.rs` writes every field by name in the order the
+fields had inline.
+Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and
 `values_mut` must not change `level`, `pos`, `ally`, or `npc` (a debug assertion after every
