@@ -247,3 +247,72 @@ fn a_square_kept_loaded_has_the_ice_it_would_get_loaded_again() {
     assert!(kept.iter().all(|&um| um > 0), "{kept:?}");
     assert_eq!(kept, pond_loaded_after("", WINTER));
 }
+
+/// The player remembers each of `cells` as it is now (as if seen before).
+fn remembered_as_they_are(w: &mut World, cells: &[Pos]) {
+    let level = w.state.current_mut();
+    for &p in cells {
+        let now = level.terrain[p];
+        level.terrain.remember(p, now);
+    }
+}
+
+#[test]
+fn water_frozen_while_its_square_was_stored_is_remembered_open() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let cells = pond(home);
+    water(&mut w, &cells);
+    remembered_as_they_are(&mut w, &cells);
+    let open = w.state.current().terrain[cells[0]];
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    run(&mut w, WINTER);
+    go(&mut w, home);
+    let level = w.state.current();
+    for p in cells {
+        assert_ne!(level.terrain[p], open, "frozen as the square loaded");
+        assert_eq!(level.terrain.remembered(p), Some(open));
+    }
+}
+
+/// From the frost of January into June.
+const SUMMER: &str = "skip:3600h";
+
+#[test]
+fn ice_thawed_while_its_square_was_stored_is_remembered_frozen() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let cells = pond(home);
+    water(&mut w, &cells);
+    run(&mut w, WINTER);
+    remembered_as_they_are(&mut w, &cells);
+    let ice = w.state.current().terrain[cells[0]];
+    assert!(w.content().terrain(ice).ice.is_some(), "frozen");
+    go(&mut w, east(home));
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    run(&mut w, SUMMER);
+    go(&mut w, home);
+    let level = w.state.current();
+    for p in cells {
+        assert_ne!(level.terrain[p], ice, "open as the square loaded");
+        assert_eq!(level.terrain.remembered(p), Some(ice));
+    }
+}
+
+#[test]
+fn a_run_saved_with_a_stored_square_remembered_as_it_was_reloads_to_the_same_hash() {
+    let mut w = walk();
+    let home = anchor(&w);
+    let cells = pond(home);
+    water(&mut w, &cells);
+    run(&mut w, WINTER);
+    remembered_as_they_are(&mut w, &cells);
+    go(&mut w, east(home));
+    // A turn there, so the player has seen where they stand (a run loaded looks around it).
+    run(&mut w, "wait");
+    assert_eq!(w.state.current().residency(home), Residency::Stored);
+    let bytes = crate::save::encode(&w);
+    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
+    assert_eq!(loaded.state_hash(), w.state_hash());
+}

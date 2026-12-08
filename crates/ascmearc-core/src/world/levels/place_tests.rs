@@ -95,8 +95,9 @@ fn open_water_freezes_in_the_cold_place_alone() {
     record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
     let water = w.content.terrain_id("water").expect("water");
     let (cold, warm) = (west_edge().step(Dir::W), east_edge().step(Dir::E));
+    let content = w.content().clone();
     for p in [cold, warm] {
-        w.state.current_mut().terrain[p] = water;
+        w.state.current_mut().put_terrain(&content, p, water);
     }
     run(&mut w, "skip:1h");
     let level = w.state.current();

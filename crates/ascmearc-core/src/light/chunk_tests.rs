@@ -21,7 +21,7 @@ fn lit(chunks: &[Chunk], lamp: Pos) -> (WorldState, LightCache) {
     let mut state = world("showcase").state().clone();
     let mut level = chunked_world(chunks);
     let brazier = content.terrain_id("brazier").expect("brazier");
-    assert!(level.terrain.set(lamp, brazier));
+    assert!(level.put_terrain(&content, lamp, brazier));
     let mut lights = LightCache::default();
     lights.terrain_changed(&mut level, &content, lamp);
     state.current_level = level.record.id.clone();
@@ -103,7 +103,7 @@ fn a_chunks_record_keeps_its_static_lights_as_its_terrain_changes() {
     let light = builtin().terrain(level.terrain[lamp]).light;
     assert_eq!(level.chunks[&EAST].statics.get(&lamp).copied(), light);
     let grass = builtin().terrain_id("grass").expect("grass");
-    level.terrain.set(lamp, grass);
+    level.put_terrain(&builtin(), lamp, grass);
     lights.terrain_changed(level, &builtin(), lamp);
     assert!(level.chunks[&EAST].statics.is_empty());
 }

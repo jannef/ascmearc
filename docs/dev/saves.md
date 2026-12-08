@@ -48,8 +48,8 @@ the save already there and say why (`encode`/`encode_state` are their panicking 
 forms). A `Grid` reads back only if its cells fill its width and height (`#[serde(try_from =
 "RawGrid")]`), a level's `LevelGrid` the same, or, chunked, only if each chunk it holds is a whole
 chunk on it (`level_grid.rs`; a dense one is written as a `Grid` is), and
-`LevelState::ids_valid_for` wants the memory the terrain's shape (#1585), so a
-short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
+a level's terrain reads back only with its cells seen the grid's shape and every cell remembered
+as changed a cell seen (`world/turn/terrain.rs`, #1585), so a short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
 naming something the content does not have (a talent, a story line, an affix value outside its
 tier, ...) is refused by `World::from_state`'s checks, never dropped or mapped.
 `#[serde(default)]` on new fields stays (harmless, and it keeps replays readable). What a run remembers once and for all lives in `Progress` and is saved with it: the first kills

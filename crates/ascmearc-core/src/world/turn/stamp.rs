@@ -53,7 +53,6 @@ impl LevelState {
             record: _,
             chunks: _,
             anchor: _,
-            memory: _,
             start: _,
             exit: _,
             below: _,

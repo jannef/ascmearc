@@ -394,8 +394,8 @@ by how the encounter went. A rest and a forage on the overworld roll too, each t
 The storage the continuous world is built on (#3028, design `docs/design/continuous-world.md`
 §3.2, §3.3), used in a run only by the `walk` dev scenario's surface (below). `crate::chunk`: a **chunk** is a 120 × 120
 square of cells (`CHUNK`), `Chunk::of(p)` the one holding a cell; chunks order by row, then
-column, the world-coordinate order every iteration across chunks keeps. A level's terrain and
-memory are a `LevelGrid` (`level_grid.rs`): **dense** (every level today, written to a save as a
+column, the world-coordinate order every iteration across chunks keeps. A level's terrain is a
+`LevelGrid` (`level_grid.rs`), and the cells seen of its memory (`seen.rs`) are shaped the same: **dense** (every level today, written to a save as a
 `Grid` is) or **chunked** (`LevelGrid::chunked`: a slot for every chunk on the grid, row-major,
 empty until it is loaded, so a cell's chunk is found by its index and never searched for, #3256;
 `load`, `unload`, `is_loaded`); a cell of a chunk not loaded reads as `None`, as one off the grid does,
@@ -629,16 +629,18 @@ back and forth across a chunk line or circling a corner makes nothing (`surface_
 the anchor moves, every chunk loaded outside the 5 × 5 around it is **stored**, and every stored
 chunk inside it is loaded back, then and there, not by the queue (`World::evict_around`, from
 the anchor's move and an arrival), each in world-coordinate order. Storing is the stamp in
-reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain and
-memory grids, and every position-keyed layer's entries in it are taken out by its columns
+reverse (`LevelState::store`, `world/turn/stored.rs`): the chunk's cells leave the terrain grid
+with their memory (`Terrain::store`, `world/turn/terrain.rs`), and every position-keyed layer's entries in it are taken out by its columns
 (a range of each map: cells order by x, then y), moved to the chunk's own cells, and kept in its
 record (`ChunkRecord::stored`, saved and hashed) in a level of the chunk's size whose grids hold
 nothing, one destructure naming every field. Its ice is not kept: it is dropped as it is
 stored, its cells showing their water again, and the weather's is given as it is loaded back
 (`World::let_ice_go`, `World::ice_as_weather_left_it`; `docs/dev/temperature.md`, #3269). Its terrain is kept as the cells that differ from
 its **base**, the terrain its square's generator makes (a pure function of the seed and the
-place; a chunk that holds no square of the surface keeps all of it), and its memory as the cells
-remembered and what each remembers (the compact form and its size are O13a's). Loading it back
+place; a chunk that holds no square of the surface keeps all of it), and its memory as the run
+lengths of its cells seen and not, and the cells seen whose terrain changed since, each with what
+is remembered there (#3269; a cell of thin ice seen is one of them once its ice is let go).
+Loading it back
 (`LevelState::unstore`) puts each where it was, and `LevelState::put_layers` (the stamp's own)
 puts back its layers. The level's lists (its special rooms, shops, spell zones, and risings) stay
 in the level (a rising due on a chunk out of focus waits until it is in focus again,

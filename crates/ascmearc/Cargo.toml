@@ -19,6 +19,8 @@ path = "src/main.rs"
 clap.workspace = true
 fontdue.workspace = true
 glam.workspace = true
+# The font file's character map (`render/font_file.rs`).
+read-fonts.workspace = true
 serde.workspace = true
 toml.workspace = true
 tracing.workspace = true

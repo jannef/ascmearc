@@ -513,8 +513,7 @@ fn wildfire_cost() {
             terrain.set(Pos::new(0, y), wall);
             terrain.set(Pos::new(width - 1, y), wall);
         }
-        level.terrain = terrain.into();
-        level.memory = crate::grid::Grid::new(width, height, None).into();
+        level.terrain = crate::world::turn::terrain::Terrain::generated(terrain.into());
     }
     let player = state.player;
     let mid = Pos::new(width / 2, height / 2);

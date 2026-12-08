@@ -13,13 +13,14 @@
 //! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the textures.
 
 use crate::frontend;
-use crate::render::{Rect, sdf};
+use crate::render::{Rect, font_file, sdf};
 use glam::{UVec2, Vec2};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719).
-const FONT_BYTES: &[u8] = ascmearc_assets::FONT;
+/// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719); [`Font::of`]
+/// loads only the outlines in use from it.
+static FONT_BYTES: &[u8] = ascmearc_assets::FONT;
 
 /// Linear size of the supersampled atlas relative to the 1:1 atlas.
 pub const SUPERSAMPLE: u32 = 2;
@@ -39,16 +40,56 @@ const GLYPH_RANGES: &[(char, char)] = &[
     ('\u{2600}', '\u{26FF}'), // Miscellaneous Symbols
 ];
 
-/// The loaded font, parsed once.
+/// The loaded font: the glyphs of the characters it was made for, expanded by fontdue, and
+/// those characters ([`Font::of`]).
 #[derive(Clone)]
-pub struct Font(pub Arc<fontdue::Font>);
+pub struct Font(pub Arc<fontdue::Font>, Arc<[char]>);
 
 impl Font {
-    pub fn load() -> Result<Self, String> {
-        fontdue::Font::from_bytes(FONT_BYTES, fontdue::FontSettings::default())
-            .map(|font| Self(font.into()))
+    /// The font with the outlines of `chars` and no other (#3289; docs/dev/rendering.md "The
+    /// font"): fontdue expands every glyph a font file maps when it loads it, 39 MB of heap for
+    /// the whole of JuliaMono, so it is given a copy whose character map holds only `chars`
+    /// (`font_file.rs`). Each draws exactly as from the whole file. The client's is made for
+    /// the atlas's characters ([`glyph_set`] with the content's glyphs), again when they change.
+    pub fn of(chars: &[char]) -> Result<Self, String> {
+        let bytes = font_file::mapping_only(source(chars)?, chars)?;
+        fontdue::Font::from_bytes(bytes.as_slice(), fontdue::FontSettings::default())
+            .map(|font| Self(font.into(), chars.into()))
             .map_err(|e| format!("cannot load the bundled font: {e}"))
     }
+
+    /// Whether this is the font [`Font::of`] makes for `chars`.
+    pub fn is_for(&self, chars: &[char]) -> bool {
+        *self.1 == *chars
+    }
+
+    /// The whole font, every outline expanded: the tests' (many contents, one parse).
+    #[cfg(test)]
+    pub fn load() -> Result<Self, String> {
+        fontdue::Font::from_bytes(FONT_BYTES, fontdue::FontSettings::default())
+            .map(|font| Self(font.into(), Arc::from([])))
+            .map_err(|e| format!("cannot load the bundled font: {e}"))
+    }
+}
+
+/// The font file to draw `chars` from: the embedded one ([`FONT_BYTES`]), or, when that is the
+/// subset and a character of `chars` is in the whole font only (a mod's), the whole font. The
+/// web build, which loads no mods, has the subset only.
+fn source(chars: &[char]) -> Result<&'static [u8], String> {
+    #[cfg(all(feature = "font-subset", not(target_arch = "wasm32")))]
+    {
+        let (subset, whole) = (
+            font_file::char_map(FONT_BYTES)?,
+            font_file::char_map(ascmearc_assets::FULL_FONT)?,
+        );
+        let outside = |&c: &char| !font_file::has(&subset, c) && font_file::has(&whole, c);
+        if let Some(c) = chars.iter().copied().find(outside) {
+            tracing::info!("{c:?} is not in the font subset: drawing from the whole font");
+            return Ok(ascmearc_assets::FULL_FONT);
+        }
+    }
+    let _ = chars;
+    Ok(FONT_BYTES)
 }
 
 /// A rasterized atlas in CPU memory (single-channel coverage).
@@ -181,11 +222,11 @@ pub fn draws(c: char) -> bool {
         std::sync::OnceLock::new();
     DRAWN
         .get_or_init(|| {
-            let Ok(Font(font)) = Font::load() else {
+            let Ok(font) = font_file::char_map(FONT_BYTES) else {
                 return Default::default();
             };
             (glyph_set([]).into_iter())
-                .filter(|&c| c == ' ' || font.lookup_glyph_index(c) != 0)
+                .filter(|&c| c == ' ' || font_file::has(&font, c))
                 .collect()
         })
         .contains(&c)
@@ -599,6 +640,102 @@ mod tests {
                 assert_eq!(full.rasterize(c, px), subset.rasterize(c, px), "{c:?}");
             }
         }
+    }
+
+    /// A character the whole font has but the glyph set does not (a mod's creature could use
+    /// it): Cyrillic capital Zhe, written as a number so that no source file holds it and the
+    /// web build's subset, which keeps the characters of the sources, lacks it.
+    fn zhe() -> char {
+        char::from_u32(0x0416).unwrap()
+    }
+
+    /// Whether the whole font file maps `c` to a glyph, read without expanding any outline.
+    fn whole_font_has(c: char) -> bool {
+        font_file::has(&font_file::char_map(ascmearc_assets::FULL_FONT).unwrap(), c)
+    }
+
+    /// The font made for a set of characters expands their outlines and no other (#3289:
+    /// the whole font's are 39 MB of heap).
+    #[test]
+    fn the_font_holds_only_the_characters_it_is_made_for() {
+        let other = zhe();
+        assert!(whole_font_has(other));
+        let chars = glyph_set([]);
+        assert!(!chars.contains(&other));
+        let font = Font::of(&chars).unwrap();
+        assert_eq!(
+            font.0.lookup_glyph_index(other),
+            0,
+            "{other:?} was expanded"
+        );
+        assert_ne!(font.0.lookup_glyph_index('@'), 0);
+    }
+
+    /// A content set (a mod's) whose creature is drawn with a character outside the font
+    /// subset and the fixed glyph set still draws it as itself, not as `?` (#3289), as the
+    /// whole font draws it. With the `font-subset` feature the embedded font lacks it.
+    #[test]
+    fn a_content_glyph_outside_the_subset_draws() {
+        let zhe = zhe();
+        assert!(whole_font_has(zhe));
+        let path = "data/creatures/kobold.toml";
+        let disk = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let text = std::fs::read_to_string(disk.join(path)).unwrap();
+        let modded = text.replace("glyph = \"k\"", &format!("glyph = \"{zhe}\""));
+        assert_ne!(modded, text, "the kobold's glyph replaced");
+        let mut files = ascmearc_assets::files();
+        files.insert(path, &modded);
+        let content = ascmearc_core::content::Content::load(&files).unwrap();
+        let chars = glyph_set(content.glyphs());
+        let font = Font::of(&chars).unwrap();
+        let atlas = GlyphAtlas::new(&font.0, 18.0, &chars);
+        assert_ne!(atlas.glyph(zhe), atlas.glyph('?'), "{zhe:?} draws as `?`");
+        let whole =
+            fontdue::Font::from_bytes(ascmearc_assets::FULL_FONT, fontdue::FontSettings::default())
+                .unwrap();
+        assert_eq!(font.0.rasterize(zhe, 18.0), whole.rasterize(zhe, 18.0));
+    }
+
+    /// The font made for the atlas's characters draws each of them exactly as the whole font
+    /// file does, and lacks only what that lacks: the character map is all that differs.
+    #[test]
+    fn the_font_draws_what_the_whole_file_draws() {
+        let content = ascmearc_assets::content().unwrap();
+        let chars = glyph_set(content.glyphs());
+        let font = Font::of(&chars).unwrap();
+        let whole =
+            fontdue::Font::from_bytes(FONT_BYTES, fontdue::FontSettings::default()).unwrap();
+        let px = 16.0;
+        assert_eq!(
+            font.0.horizontal_line_metrics(px),
+            whole.horizontal_line_metrics(px)
+        );
+        for &c in &chars {
+            let has = |f: &fontdue::Font| f.lookup_glyph_index(c) != 0;
+            assert_eq!(has(&font.0), has(&whole), "{c:?} (U+{:04X})", c as u32);
+            if has(&whole) {
+                assert_eq!(font.0.rasterize(c, px), whole.rasterize(c, px), "{c:?}");
+            }
+        }
+    }
+
+    /// The app icon (drawn in the client's font for the window, `desktop.rs`) draws the same in
+    /// the font made for the atlas's characters as in the whole font: every glyph it uses is
+    /// in the atlas (#3289).
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn the_icon_draws_the_same_in_the_clients_font() {
+        let content = ascmearc_assets::content().unwrap();
+        let ours = Font::of(&glyph_set(content.glyphs())).unwrap();
+        let whole = Font::load().unwrap();
+        let draw = |font| {
+            (ascmearc_icon::Generator::built_in_with(font).unwrap())
+                .set(&[512, 256, 32], ascmearc_icon::Shape::Rounded)
+                .into_iter()
+                .map(|image| image.rgba)
+                .collect::<Vec<_>>()
+        };
+        assert!(draw(&ours.0) == draw(&whole.0), "the icons differ");
     }
 
     /// The chests' glyphs (shut, open, smashed) are in the font.

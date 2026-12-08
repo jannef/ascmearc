@@ -22,6 +22,7 @@ mod schedule;
 pub(in crate::world) mod stamp;
 pub(in crate::world) mod stored;
 pub(in crate::world) mod stride;
+pub(in crate::world) mod terrain;
 mod voice;
 cfg_if! {
     if #[cfg(test)] {
@@ -33,6 +34,7 @@ cfg_if! {
         mod hearing_check_tests;
         mod hearing_tests;
         pub(in crate::world) mod light_tests;
+        mod memory_tests;
         mod moon_tests;
         mod npc_tests;
         mod numbers_tests;
