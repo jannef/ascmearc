@@ -219,7 +219,7 @@ fn a_reveal_before_the_overworld_is_made_waits_for_it() {
         .terrain_id("dungeon_entrance")
         .expect("entrance");
     assert_eq!(level.terrain[BARROW], entrance);
-    assert_eq!(level.memory[BARROW], Some(entrance));
+    assert_eq!(level.terrain.remembered(BARROW), Some(entrance));
     assert!(level.hidden.is_empty());
     let link = level.stairs_at(BARROW).expect("a way in");
     assert_eq!(link.to.as_deref(), Some("depths:1"));

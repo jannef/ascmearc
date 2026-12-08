@@ -57,7 +57,7 @@ impl World {
         if carried.is_empty() {
             return;
         }
-        let (level, at) = (cut.level.clone(), cut.pos);
+        let (level, at) = (cut.level, cut.pos);
         let ids = self.state.in_focus(&level);
         let near: Vec<ActorId> = (self.state.actors.of(&ids))
             .filter(|a| a.id != target && a.id != wielder && !a.in_retinue())

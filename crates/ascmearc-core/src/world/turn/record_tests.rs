@@ -21,9 +21,9 @@ fn a_loaded_chunk_of_the_world_reads_and_writes_its_cells() {
     let wall = builtin().terrain_id("wall").expect("wall");
     let p = at(CHUNK - 1, 7);
     assert_eq!(level.terrain_at(p), builtin().terrain_id("grass"));
-    assert!(level.terrain.set(p, wall));
+    assert!(level.put_terrain(&builtin(), p, wall));
     assert_eq!(level.terrain_at(p), Some(wall));
-    assert_eq!(level.memory.get(p), Some(&None), "nothing remembered yet");
+    assert_eq!(level.terrain.remembered(p), None, "nothing remembered yet");
 }
 
 #[test]
@@ -32,7 +32,7 @@ fn a_cell_outside_the_loaded_chunk_reads_as_unloaded() {
     let p = at(CHUNK, 7);
     assert!(level.terrain.in_bounds(p), "on the world");
     assert_eq!(level.terrain_at(p), None);
-    assert_eq!(level.memory.get(p), None);
+    assert_eq!(level.terrain.remembered(p), None);
     let (here, east) = (SQUARE, Chunk::of(p));
     assert_eq!(level.residency(here), Residency::Loaded);
     assert_eq!(level.residency(east), Residency::Unmade);
@@ -41,7 +41,8 @@ fn a_cell_outside_the_loaded_chunk_reads_as_unloaded() {
 #[test]
 fn a_chunked_world_level_reads_back_as_written() {
     let mut level = chunked_world(&[SQUARE]);
-    level.memory.set(at(3, 4), builtin().terrain_id("grass"));
+    let grass = builtin().terrain_id("grass").expect("grass");
+    level.terrain.remember(at(3, 4), grass);
     let json = serde_json::to_string(&level).expect("writes");
     let back: crate::world::LevelState = serde_json::from_str(&json).expect("reads");
     assert_eq!(back, level);
@@ -93,8 +94,8 @@ fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order
         Pos::new(EAST.origin().x + 10, EAST.origin().y + 20),
     );
     for p in [low, high] {
-        level.terrain.set(p, web);
-        level.memory.set(p, Some(web));
+        level.put_terrain(&builtin(), p, web);
+        level.terrain.remember(p, web);
     }
     let w = crate::test_support::on_chunked_world(level, at(60, 60));
     let known = w.perception().known_leavings();

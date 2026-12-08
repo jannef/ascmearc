@@ -31,7 +31,7 @@ impl Actor {
         let Some(rules) = content.spell_rules().and_then(|r| r.somatic.as_ref()) else {
             return Vec::new();
         };
-        (self.equipment.items().into_iter())
+        (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .filter(|s| rules.hinders(content.object(s.object)))
             .map(|s| {

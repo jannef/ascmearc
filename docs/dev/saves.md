@@ -48,8 +48,8 @@ the save already there and say why (`encode`/`encode_state` are their panicking 
 forms). A `Grid` reads back only if its cells fill its width and height (`#[serde(try_from =
 "RawGrid")]`), a level's `LevelGrid` the same, or, chunked, only if each chunk it holds is a whole
 chunk on it (`level_grid.rs`; a dense one is written as a `Grid` is), and
-`LevelState::ids_valid_for` wants the memory the terrain's shape (#1585), so a
-short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
+a level's terrain reads back only with its cells seen the grid's shape and every cell remembered
+as changed a cell seen (`world/turn/terrain.rs`, #1585), so a short grid is `Corrupt` (renamed `.sav.bad`), never a panic on Continue. A state
 naming something the content does not have (a talent, a story line, an affix value outside its
 tier, ...) is refused by `World::from_state`'s checks, never dropped or mapped.
 `#[serde(default)]` on new fields stays (harmless, and it keeps replays readable). What a run remembers once and for all lives in `Progress` and is saved with it: the first kills
@@ -123,9 +123,9 @@ length ahead of it, so serde reads a list into a `Vec` that grows by doubling. T
   `Deserialize` reads each actor straight into the store instead (`ById`,
   `world/turn/actors.rs`).
 - **A list kept as read keeps its room.** An inventory of one stack had room for four. A stored
-  square's terrain and memory lists (`world/turn/stored.rs`) and the actors' inventories are read
-  with `exact::vec` (`ascmearc-core/src/exact.rs`), and the piles are shrunk as they are read
-  (`piles` in `world/turn/level.rs`).
+  square's lists (`world/turn/stored.rs`: its terrain, the runs it was seen in, what changed)
+  and the actors' inventories are read with `exact::vec` (`ascmearc-core/src/exact.rs`), and the
+  piles are shrunk as they are read (`piles` in `world/turn/level.rs`).
 
 On a 3,872-square save that took the heap's free-but-held memory after a load from 41 MB to 8 MB
 on the Mac (vmmap's `FRAG`) and from 33 MB to 0.5 MB on Linux (glibc's free bytes in the arena,

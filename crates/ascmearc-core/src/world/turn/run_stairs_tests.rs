@@ -260,14 +260,17 @@ fn row_of_chunks(east: i32, stairs: (i32, i32)) -> World {
     for c in &chunks {
         let o = c.origin();
         for (x, y) in (0..CHUNK).flat_map(|y| (0..CHUNK).map(move |x| (x, y))) {
-            level.memory.set(Pos::new(o.x + x, o.y + y), grass);
+            if let Some(grass) = grass {
+                level.terrain.remember(Pos::new(o.x + x, o.y + y), grass);
+            }
         }
     }
     let o = Chunk::new(anchor.x + east, anchor.y).origin();
     let p = Pos::new(o.x + stairs.0, o.y + stairs.1);
     let down = content.terrain_id("stairs_down");
-    level.terrain.set(p, down.expect("stairs down"));
-    level.memory.set(p, down);
+    let down = down.expect("stairs down");
+    level.put_terrain(&content, p, down);
+    level.terrain.remember(p, down);
     let middle = anchor.origin();
     on_chunked_world(level, Pos::new(middle.x + CHUNK / 2, middle.y + CHUNK / 2))
 }

@@ -81,7 +81,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             } else {
                 carried.join(", ")
             };
-            let equipped: Vec<String> = (a.equipment.items().into_iter())
+            let equipped: Vec<String> = a.equipment.items()
                 .filter_map(|(slot, item)| {
                     let stack = a.inventory.get(item)?;
                     Some(format!(
@@ -306,7 +306,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let talk = if a.noticed.is_empty() {
                 talk
             } else {
-                let seen: Vec<String> = (a.noticed.iter())
+                let seen: Vec<String> = (crate::world::noticed_by_text(&a.noticed).iter())
                     .map(|(key, turn)| format!("{key} turn {turn}"))
                     .collect();
                 format!("{talk}; noticed {}", seen.join(", "))

@@ -209,7 +209,7 @@ fn what_the_companion_sees_is_remembered() {
         // Shut in the east room: the door is one a hound cannot open.
         put(&mut w, hound, Pos::new(10, 2));
         run(&mut w, "wait");
-        assert_eq!(w.state.current().memory[far].is_some(), shared);
+        assert_eq!(w.state.current().terrain.remembered(far).is_some(), shared);
     }
 }
 
@@ -298,7 +298,10 @@ fn a_greater_familiar_shares_its_sight() {
     w.set_familiar_tier(2);
     assert!(compute(&mut w).in_sight(far), "the room behind the wall");
     run(&mut w, "wait");
-    assert!(w.state.current().memory[far].is_some(), "and remembered");
+    assert!(
+        w.state.current().terrain.remembered(far).is_some(),
+        "and remembered"
+    );
 }
 
 #[test]

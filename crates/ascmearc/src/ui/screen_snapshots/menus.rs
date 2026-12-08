@@ -235,7 +235,7 @@ cases! {
         keys: Some("3 Esc"),
         ..BASE
     },
-    // The Graphics page, by its number: font size, graphics quality, palette.
+    // The Graphics page, by its number: font size, graphics quality, multisampling, palette.
     settings_screen_graphics: Case {
         name: "settings-screen-graphics",
         actions: "wait",
@@ -249,6 +249,15 @@ cases! {
         actions: "wait",
         screen: Some("settings"),
         keys: Some("2 Down Left"),
+        ..BASE
+    },
+    // The multisampling row (#3296), turned from 4× down to 2× (every count offered: no host
+    // has named its adapter): its help line below.
+    settings_screen_multisampling: Case {
+        name: "settings-screen-multisampling",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("2 Down Down Left"),
         ..BASE
     },
     // The Effects page, opened with Enter on its row.

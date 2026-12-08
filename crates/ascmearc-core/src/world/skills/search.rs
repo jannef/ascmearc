@@ -358,14 +358,15 @@ impl World {
                     return;
                 };
                 self.set_terrain(at, secret.door);
-                self.state.current_mut().memory.set(at, Some(secret.door));
+                self.state.current_mut().terrain.remember(at, secret.door);
                 self.say(msg::skills::SECRET_DOOR);
             }
             Hidden::Hollow => {
                 let level = self.state.current_mut();
                 level.hollows.insert(at);
-                let wall = level.terrain.get(at).copied();
-                level.memory.set(at, wall);
+                if let Some(&wall) = level.terrain.get(at) {
+                    level.terrain.remember(at, wall);
+                }
                 self.say(msg::skills::SOUNDS_HOLLOW);
             }
             Hidden::Trap(_) => {

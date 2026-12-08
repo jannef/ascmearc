@@ -309,7 +309,7 @@ impl World {
             true => slipping(&content, me, stat),
             false => me.check_modifier(&content, stat),
         };
-        let (key, pos) = (me.key.clone(), me.pos);
+        let (key, pos) = (me.key, me.pos);
         if !check(
             &mut draw!(self, "hold/struggle/{}", key),
             modifier,

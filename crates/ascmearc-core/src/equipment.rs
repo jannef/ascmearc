@@ -32,14 +32,11 @@ impl Equipment {
     }
 
     /// Each equipped inventory stack once, with the first slot it is in, in display order.
-    pub fn items(&self) -> Vec<(SlotId, usize)> {
-        let mut items: Vec<(SlotId, usize)> = Vec::new();
-        for (slot, item) in self.iter() {
-            if !items.iter().any(|&(_, i)| i == item) {
-                items.push((slot, item));
-            }
-        }
-        items
+    /// Built on the fly: an entry is skipped when an earlier slot holds the same stack.
+    pub fn items(&self) -> impl Iterator<Item = (SlotId, usize)> + '_ {
+        (self.iter().enumerate())
+            .filter(|&(n, (_, item))| !self.0.values().take(n).any(|&i| i == item))
+            .map(|(_, entry)| entry)
     }
 
     /// The slots inventory stack `item` is in (two for a two-handed object), in display order.
@@ -80,7 +77,7 @@ impl Equipment {
     /// Whether everything equipped is in `inventory` and in the slots it takes (a guard for
     /// saves and spawn data).
     pub(crate) fn is_valid_for(&self, inventory: &[Stack], content: &Content) -> bool {
-        self.items().into_iter().all(|(_, item)| {
+        self.items().all(|(_, item)| {
             let Some(stack) = inventory.get(item) else {
                 return false;
             };
@@ -207,7 +204,7 @@ mod tests {
         let mut held = Equipment::default();
         held.put(&slots_taken(&c, staff, main), 2);
         assert_eq!(held.slots_of(2), [main, off]);
-        assert_eq!(held.items(), [(main, 2)]);
+        assert_eq!(held.items().collect::<Vec<_>>(), [(main, 2)]);
         let english = |m: Arg| c.english_word(m, "bare");
         assert_eq!(
             mark(&c, &held, 2).map(english).as_deref(),

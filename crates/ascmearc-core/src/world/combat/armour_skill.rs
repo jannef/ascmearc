@@ -23,7 +23,7 @@ impl Actor {
     /// only those of pieces that hinder casting (`[somatic]`).
     fn armour_skills_worn(&self, content: &Content, hindering: bool) -> Vec<WeaponSkillId> {
         let somatic = content.spell_rules().and_then(|r| r.somatic.as_ref());
-        let mut skills: Vec<WeaponSkillId> = (self.equipment.items().into_iter())
+        let mut skills: Vec<WeaponSkillId> = (self.equipment.items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .map(|stack| content.object(stack.object))
             .filter(|def| !hindering || somatic.is_some_and(|s| s.hinders(def)))
@@ -44,7 +44,7 @@ impl Actor {
     /// The Protection its armour skill gives: the `protection` of the skill its body armour
     /// (what it wears in a body armour slot) names.
     pub fn armour_protection(&self, content: &Content) -> i32 {
-        (self.equipment.items().into_iter())
+        (self.equipment.items())
             .filter(|&(slot, _)| content.slot(slot).action == ActionKind::BodyArmor)
             .filter_map(|(_, item)| self.inventory.get(item))
             .filter_map(|stack| content.object(stack.object).armour_skill)

@@ -451,7 +451,7 @@ fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() 
             continue;
         }
         kobolds += 1;
-        let key = actor.key.clone();
+        let key = actor.key.to_string();
         let mut rng = Rng::gear(traps.state.seed, &key);
         let mut pack = gear::roll(&builtin, &mut rng, kobold, item_level);
         let mut condition = crate::gear::condition::stream(traps.state.seed, &key);

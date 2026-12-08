@@ -24,7 +24,7 @@ impl Actor {
     /// The pipe it has ready: the first thing it wears or wields, in slot order, that is a pipe
     /// (in the Tool slot), and where in its inventory it is.
     pub fn ready_pipe(&self, content: &crate::content::Content) -> Option<usize> {
-        self.equipment.items().into_iter().find_map(|(_, item)| {
+        self.equipment.items().find_map(|(_, item)| {
             let stack = self.inventory.get(item)?;
             (content.object(stack.object).kind == Some(ItemKind::Pipe)).then_some(item)
         })

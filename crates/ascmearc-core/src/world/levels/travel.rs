@@ -15,6 +15,7 @@ use crate::content::{
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
+use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::mapgen::Shape;
 use crate::mapgen::local::arrival;
@@ -611,7 +612,7 @@ impl World {
             // A vault's monster pool stands outside its level's cap; on another level it counts.
             a.heard.clear();
             if let Some(s) =
-                (self.state.levels.get_mut(&from)).and_then(|l| l.record.spawner.as_mut())
+                (self.state.levels.get_mut(from.as_str())).and_then(|l| l.record.spawner.as_mut())
             {
                 s.outside.remove(&id);
             }
@@ -805,7 +806,8 @@ pub(in crate::world) fn make_creature(
     let actor_id = ActorId(state.next_actor_id);
     state.next_actor_id += 1;
     // Its key for keyed draws: where and when it was made (`rng.rs`, "Actor keys").
-    let key = (state.draws).actor_key(state.seed, state.time.seconds(), id, spawn.pos);
+    let level = Ident::new(id);
+    let key = (state.draws).actor_key(state.seed, state.time.seconds(), level, spawn.pos);
     let def = content.creature(spawn.creature);
     // A unique type comes once a run, however it came.
     if def.unique {
@@ -813,25 +815,26 @@ pub(in crate::world) fn make_creature(
     }
     // Its gear is of the place it comes to (`LevelState::record_at`).
     let place = (state.levels.get(id)).map_or(id, |l| l.record_at(spawn.pos).id.as_str());
-    let (carry, equipment) = placed_gear(content, state.seed, place, &key, spawn);
+    let text = key.to_string();
+    let (carry, equipment) = placed_gear(content, state.seed, place, &text, spawn);
     // An animated thing is made of its body or its pieces.
-    let mut rng = crate::animated::stream(state.seed, &key);
+    let mut rng = crate::animated::stream(state.seed, &text);
     let (carry, equipment) =
         crate::animated::kit(content, &mut rng, spawn.creature, (carry, equipment));
     let weapon_skills = crate::animated::weapon_skills(content, spawn.creature, &carry, &equipment)
         .unwrap_or_else(|| def.weapon_skills.clone());
     // Its court and grade, each one draw on its own stream of the actor's key.
     let faction_override = (spawn.faction).or_else(|| {
-        crate::world::creatures::court::join(content, state.seed, &key, spawn.creature)
+        crate::world::creatures::court::join(content, state.seed, &text, spawn.creature)
     });
-    let grade = crate::grade::draw(content, state.seed, &key, spawn);
+    let grade = crate::grade::draw(content, state.seed, &text, spawn);
     let mut actor = Actor {
         id: actor_id,
         key,
         kind: ActorKind::Creature,
         creature: spawn.creature,
         underneath: None,
-        level: id.to_string(),
+        level,
         pos: spawn.pos,
         patrol: (!spawn.route.is_empty()).then(|| Patrol {
             route: spawn.route.clone(),
@@ -867,7 +870,7 @@ pub(in crate::world) fn make_creature(
         alignment: None,
         alignment_override: spawn.alignment,
         faith: None,
-        npc: spawn.npc.clone(),
+        npc: spawn.npc.as_deref().map(Ident::new),
         talk: Talk::default(),
         home: None,
         rage_sleeps: None,

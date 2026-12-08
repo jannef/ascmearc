@@ -227,7 +227,7 @@ fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     let rules = content.swim().expect("rules").clone();
     let worn = |w: &World| {
         let me = w.state.player();
-        let grams: u64 = (me.equipment.items().into_iter())
+        let grams: u64 = (me.equipment.items())
             .map(|(_, at)| me.inventory[at].weight(&content))
             .sum();
         i32::try_from(grams / 2000).expect("grams")

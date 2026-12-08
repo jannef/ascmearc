@@ -840,7 +840,7 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     let mut w = haunt(seed.expect("a seed brings one armed"));
     let id = came(&mut w).expect("rigged to come armed");
     let actor = &w.state.actors[&id];
-    let key = actor.key.clone();
+    let key = actor.key.to_string();
     let mut rng = crate::rng::Rng::gear(w.state.seed, &key);
     let mut pack = crate::gear::roll(&w.content, &mut rng, actor.creature, 1);
     let mut condition = crate::gear::condition::stream(w.state.seed, &key);

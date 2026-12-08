@@ -385,7 +385,7 @@ impl World {
         let Some(near) = self.content.miscast_rules().map(|r| r.near) else {
             return Vec::new();
         };
-        let (level, here) = (me.level.clone(), me.pos);
+        let (level, here) = (me.level, me.pos);
         let ids = self.state.in_focus(&level);
         (self.state.actors.of(&ids))
             .filter(|a| a.id != caster && a.hp > 0)

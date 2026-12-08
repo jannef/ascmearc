@@ -53,7 +53,7 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
     let def = content.creature(creature);
     let actor = Actor {
         id,
-        key: format!("test/{}", id.0),
+        key: format!("test/{}", id.0).into(),
         creature,
         pos: at,
         patrol: None,
@@ -72,7 +72,7 @@ fn foe_at(w: &mut World, at: Pos) -> ActorId {
         effects: Default::default(),
         hp_base: 10,
         hp: 10,
-        level: w.state.current_level.clone(),
+        level: w.state.current_level.as_str().into(),
         ..template
     };
     w.state.actors.insert(id, actor);

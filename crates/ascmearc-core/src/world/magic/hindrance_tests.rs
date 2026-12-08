@@ -15,7 +15,7 @@ use crate::world::*;
 fn bare_with(content: Arc<Content>) -> World {
     let mut w = world_with(content, "wizard");
     let me = w.player_mut();
-    for (_, item) in me.equipment.items() {
+    for (_, item) in me.equipment.items().collect::<Vec<_>>() {
         me.equipment.take_off(item);
     }
     w

@@ -65,7 +65,7 @@ fn joined_and_drawn(w: &World, creature: &str) -> Vec<(String, Option<String>)> 
         .filter(|a| a.creature == creature && a.pos.y != 4)
         .map(|a| {
             let joined = a.faction(&w.content).expect("a faction");
-            let drawn = super::court::join(&w.content, w.state.seed, &a.key, creature);
+            let drawn = super::court::join(&w.content, w.state.seed, &a.key.to_string(), creature);
             let id = |f| w.content.factions().def(f).id.clone();
             (id(joined), drawn.map(id))
         })

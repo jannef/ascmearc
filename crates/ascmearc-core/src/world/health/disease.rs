@@ -179,7 +179,7 @@ impl World {
                 u32::try_from(scaled).unwrap_or(u32::MAX)
             }
         };
-        let key = actor.key.clone();
+        let key = actor.key;
         let Some(infection) = actor.diseases.get_mut(disease) else {
             return true;
         };

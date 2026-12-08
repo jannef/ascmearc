@@ -59,6 +59,10 @@ pub struct Frame {
     /// host that lost its graphics meanwhile never answers (it sends
     /// [`InputEvent::Gpu`](super::InputEvent::Gpu) again).
     pub measure_fill: bool,
+    /// Samples a pixel of the scene: the renderer draws the most its adapter offers that is no
+    /// more than this ([`Multisampling::within`], [`GpuInfo::multisampling`](super::GpuInfo)),
+    /// and builds its scene's target and pipelines anew when that changes.
+    pub multisampling: Multisampling,
     /// How long the host may let pass before the next frame if nothing happens meanwhile:
     /// nothing this frame shows changes sooner (a still screen, whose scene moves in steps).
     /// Input, a new size, or the system asking for a redraw brings the next frame at once.
@@ -66,6 +70,41 @@ pub struct Frame {
     /// `host::pump::MAX_WAIT`; one with no window waits for nothing. While a fill measure is out
     /// ([`Frame::measure_fill`]) a client asks for none: the host steps it once a tick.
     pub wait: std::time::Duration,
+}
+
+/// Samples a pixel of the scene's pass (every layer but the UI console). The layers' shaders run
+/// once a pixel whatever it is; more samples smooth the edge of a quad that lies off the pixel
+/// grid (a lightning bolt's turned segments, slanting rain), which with one is a pixel wholly
+/// in or wholly out. Glyph edges are smoothed in the atlas either way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Multisampling {
+    /// One sample a pixel.
+    Off,
+    Two,
+    #[default]
+    Four,
+}
+
+impl Multisampling {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Two, Self::Four];
+
+    /// Samples a pixel.
+    pub fn samples(self) -> u32 {
+        match self {
+            Self::Off => 1,
+            Self::Two => 2,
+            Self::Four => 4,
+        }
+    }
+
+    /// The most of `offered` that is no more than this one; [`Multisampling::Off`] when none
+    /// is.
+    pub fn within(self, offered: &[Self]) -> Self {
+        (offered.iter().copied())
+            .filter(|m| *m <= self)
+            .max()
+            .unwrap_or(Self::Off)
+    }
 }
 
 /// Post-processing settings for a frame.
@@ -252,6 +291,17 @@ pub struct CaptureRequest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A browser offers Off and Four: Two draws Off there, Four and Off draw as asked.
+    #[test]
+    fn multisampling_is_the_most_offered_that_is_no_more() {
+        use Multisampling::{Four, Off, Two};
+        let web = [Off, Four];
+        assert_eq!([Off, Two, Four].map(|m| m.within(&web)), [Off, Off, Four]);
+        assert_eq!(Four.within(&Multisampling::ALL), Four);
+        assert_eq!(Four.within(&[Off, Two]), Two);
+        assert_eq!(Two.within(&[]), Off);
+    }
 
     /// A black tint over a clip of 200 by 100 pixels.
     fn black(falloff: Option<Falloff>) -> Tint {

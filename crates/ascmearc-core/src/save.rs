@@ -703,8 +703,8 @@ mod tests {
             Err(SaveError::Corrupt(_))
         ));
         let small_memory = tampered(&w, |state| {
-            let level = find_with(state, "memory").expect("a level");
-            level["memory"] = serde_json::json!({"width": 1, "height": 1, "cells": [null]});
+            let terrain = find_with(state, "seen").expect("a level's terrain");
+            terrain["seen"] = serde_json::json!({"width": 1, "height": 1, "runs": []});
         });
         assert!(matches!(
             decode(&small_memory, content()),
