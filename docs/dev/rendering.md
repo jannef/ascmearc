@@ -599,7 +599,19 @@ fields refuse it (`atlas::draws`). Two tests in `render/atlas.rs` keep text from
 language's text under `assets/lang/`, where the player's words live: `docs/dev/localization.md`) and
 `every_ui_string_draws` (the string literals of `crates/ascmearc/src` and
 `crates/ascmearc-core/src` outside comments and test modules); a character either fails is
-added to `GLYPH_RANGES` (and `SAFETY_RANGES`), or the text changes. ascmearc-assets embeds it (`FONT`). The web build embeds a
+added to `GLYPH_RANGES` (and `SAFETY_RANGES`), or the text changes. ascmearc-assets embeds it (`FONT`).
+**Only the outlines in use are loaded** (#3289): fontdue expands the outline of every glyph a font
+file's character map names when it loads it (the whole of JuliaMono: 39 MB of heap), so
+`atlas::Font::of` gives it a copy of the file whose map holds only the atlas's characters
+(`glyph_set` with the content's glyphs; `render/font_file.rs`: the file's bytes as they are, a new
+`cmap` table appended and the table directory pointed at it). Every other table is the same, so
+each glyph draws exactly as from the whole file (`the_font_draws_what_the_whole_file_draws`), and
+the copy is dropped once loaded. The client makes it at its start for the content, and again when
+the atlas is rebuilt for other characters (the Mods screen's Apply), so a mod's glyph outside
+`GLYPH_RANGES` draws as itself (`a_content_glyph_outside_the_subset_draws`). The app icon is drawn
+in this font too: its glyphs are all in `GLYPH_RANGES`
+(`the_icon_draws_the_same_in_the_clients_font`). Text fields ask `atlas::draws`, which reads the
+character map alone. The web build embeds a
 **subset** instead (#1719): the Cargo feature `font-subset` (of `crates/ascmearc`, forwarded to
 ascmearc-assets; `cargo xtask web` turns it on, native builds keep the whole font) makes
 ascmearc-assets' build script cut the font down (`crates/ascmearc-assets/font_subset.rs`, pure
@@ -616,7 +628,10 @@ miscellaneous symbols): change the two lists together. It drops hinting and Open
 modified copy keeps only the copyright and licence records. The test
 `the_subset_draws_what_the_full_font_draws` (`render/atlas.rs`) checks that the subset rasterizes
 every atlas character exactly as the whole font does; it checks something only with the feature
-on: `cargo test -p ascmearc --features font-subset the_subset`.
+on: `cargo test -p ascmearc --features font-subset the_subset`. Should a character of the atlas be
+outside the subset (a mod's glyph; the web build loads no mods), a native build with the feature
+draws it from the whole font, mapped the same way (`atlas::source`); desktop builds embed the
+whole font and need no subset, since only the outlines in use are loaded.
 
 **Visual lighting** (`render/lighting.rs` + the engine's `lighting.wgsl`, joined before
 `console.wgsl`): every frame `lighting::update` composites the perceived light for the map grid's
