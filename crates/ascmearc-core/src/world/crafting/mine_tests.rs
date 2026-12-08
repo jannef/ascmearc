@@ -455,7 +455,7 @@ fn the_ore_says_its_metal_iron_too() {
     let iron = super::mine::ore(&w.content, rules, iron, 1);
     let copper = copper_ore(&w, 1);
     assert_eq!(iron.describe(&w.content), "a lump of iron ore");
-    let fi = w.content.language("fi").expect("fi");
+    let fi = w.content.shown_language("fi").expect("fi");
     let said = |s: &Stack| fi.phrase(&s.made_phrase(&w.content), "nom", w.content.lexicon());
     assert_eq!(said(&iron), "rautamalmikimpale");
     assert_eq!(said(&copper), "kuparimalmikimpale");

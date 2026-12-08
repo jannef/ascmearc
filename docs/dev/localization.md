@@ -1272,10 +1272,19 @@ ids and its load warnings (the log), and the keymap file's comments, stay as wri
 `messages/<file>.toml`, its `ui/<module>.toml` (ids `ui.<module>.<name>`), its lexicon
 (`lexicon/<kind>.toml`, below), and its lines of data (`data/<kind>.toml`, `dialogue/<file>.toml`,
 "Lines of data"). A folder under `lang/` without a `lang.toml` is refused (no loader reads its
-files). `Content::languages` lists them,
-English first; `Content::language(code)` finds one; `Content::shown_chain(code)` is the chain a
-line is rendered through: the language, then English, which has every id (an unknown code is
+files). `Content::languages` lists them (code and name),
+English first; `Content::has_language(code)` asks for one; `Content::shown_chain(code)` is the
+chain a line is rendered through: the language, then English, which has every id (an unknown code is
 English alone).
+
+**Only the language shown is held** (#3294). The load parses every language, so a broken file
+(a mod's too) still fails it, but keeps only English and each other language's files
+(`ContentFiles::language`; the built-in texts stay borrowed from the binary, `insert_static`, so
+they cost no heap). `Content::shown_language(code)` loads the language from them when it is not
+the one held and holds it in that one's place; `Content::show(code)` does so and, for English,
+holds none. English stays loaded: it is the data itself and every language's fallback. The app
+calls `show` when the language changes (`text::use_language`) and when the content does
+(`text::use_content`); a dump or a test loads its language when it first renders in it.
 
 **A language's lexicon** (#1894's first slice): `lang/<code>/lexicon/<kind>.toml`, one file per
 kind of lexicon id, in no folder, the file's stem the kind and each key the rest of the id

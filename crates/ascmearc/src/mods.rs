@@ -102,6 +102,7 @@ pub fn apply(
             base_files(args).and_then(|base| pick(ids, &found).and_then(|mods| load(base, &mods)));
         match loaded {
             Ok(new) => {
+                crate::ui::text::use_content(new.clone());
                 content.0 = new;
                 settings.mods = ids.clone();
                 stack.mods_applied(Ok(ids.clone()));

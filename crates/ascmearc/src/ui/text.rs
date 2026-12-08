@@ -40,8 +40,10 @@ impl From<UiText> for Msg {
 /// The content the UI text comes from, once the game has loaded it.
 static CONTENT: RwLock<Option<Arc<Content>>> = RwLock::new(None);
 
-/// Makes `content` the source of the UI text (startup, `main.rs`).
+/// Makes `content` the source of the UI text (startup, `main.rs`; the Mods screen's Apply),
+/// holding the language shown.
 pub fn use_content(content: Arc<Content>) {
+    content.show(&language_code());
     if let Ok(mut current) = CONTENT.write() {
         *current = Some(content);
     }
@@ -68,13 +70,17 @@ thread_local! {
 
 /// Shows the game in the language `code` from now on: the UI text, the message log, what is
 /// said in a conversation. Every screen and the log render each frame, so the switch is live.
-/// A code the content lacks shows English.
+/// A code the content lacks shows English. The content loads the language now and lets go of
+/// the one shown before (`Content::show`, #3294); in the tests, whose language is the
+/// thread's own, it loads when first rendered.
 pub fn use_language(code: &str) {
     #[cfg(not(test))]
     if let Ok(mut current) = LANGUAGE.write()
         && *current != code
     {
         *current = code.to_string();
+        drop(current);
+        content().show(code);
     }
     #[cfg(test)]
     LANGUAGE.with(|l| *l.borrow_mut() = code.to_string());

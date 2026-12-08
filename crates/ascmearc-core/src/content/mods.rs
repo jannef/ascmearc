@@ -64,7 +64,9 @@ impl ContentFiles {
         let mut text = true;
         for (path, new) in files {
             text &= is_text_path(path);
-            let under = self.files.get(path).cloned().filter(|_| merges_by_id(path));
+            let under = (self.files.get(path))
+                .filter(|_| merges_by_id(path))
+                .map(|text| text.to_string());
             let mut layers = self.layers.remove(path).unwrap_or_default();
             self.insert(path, new);
             if let Some(under) = under {
