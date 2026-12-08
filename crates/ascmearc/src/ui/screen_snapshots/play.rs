@@ -154,6 +154,37 @@ fn looking_far_below() {
     }
 }
 
+/// #3302: the map on the seamless surface (`walk`) beside a corner where four chunks meet: the
+/// Hall's square west, a location's, unmade (solid and unknown), and three made land squares,
+/// (47, 23) the player's, (46, 24) south-west and (47, 24) south (`chunked_tests.rs`). The made
+/// ones draw as one map with no seam; the Hall's draws nothing, as unknown cells do, never stale
+/// or garbage cells.
+#[test]
+fn a_four_chunk_corner_beside_an_unmade_square() {
+    let case = Case {
+        name: "walk-chunk-corner",
+        scenario: "walk",
+        actions: "goto:5640,2879 wait",
+        ..BASE
+    };
+    let app = check_map(&case, [960, 540]);
+    let grid = app.client.map_grid();
+    let hall = ascmearc_core::chunk::Chunk::of(Pos::new(5639, 2879));
+    let cols = grid.console.cols() as i32;
+    let mut shown = 0;
+    for (i, cell) in grid.console.cells().iter().enumerate() {
+        let p = Pos::new(
+            grid.level_origin.x + i as i32 % cols,
+            grid.level_origin.y + i as i32 / cols,
+        );
+        if ascmearc_core::chunk::Chunk::of(p) == hall {
+            assert!(cell.is_none(), "{p:?} of the unmade square drew {cell:?}");
+            shown += 1;
+        }
+    }
+    assert!(shown > 0, "the unmade square is in the map");
+}
+
 /// #1750: the run prefix asks the way on the message line.
 #[test]
 fn the_run_prefix_asks_the_way_as_text() {
