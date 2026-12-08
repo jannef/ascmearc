@@ -120,9 +120,7 @@ fn looking_down_writes_the_clearings_memory_and_the_memory_is_shown_again() {
     assert_eq!(w.state.current_level, "clearing");
     let memory = rows(&w, Layer::Memory);
     insta::assert_snapshot!("clearing_memory_after_a_climb", &memory);
-    let remembered = (w.state.current().memory.iter())
-        .filter(|(_, m)| m.is_some())
-        .count();
+    let remembered = w.state.current().terrain.remembered_cells();
     assert!(
         remembered >= seen_below,
         "{remembered} remembered, {seen_below} seen below"

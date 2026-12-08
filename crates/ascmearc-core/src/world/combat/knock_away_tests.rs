@@ -34,12 +34,13 @@ fn arena(seed: u64) -> World {
         w.content().terrain_id("wall").expect("wall"),
     );
     let me = w.player_pos();
+    let content = w.content().clone();
     for dy in -6i32..=6 {
         for dx in -1..=21 {
             let edge = dy.abs() == 6 || dx == -1 || dx == 21;
             let p = Pos::new(me.x + dx, me.y + dy);
             let level = w.state.current_mut();
-            level.terrain.set(p, if edge { wall } else { floor });
+            level.put_terrain(&content, p, if edge { wall } else { floor });
             level.traps.remove(&p);
             level.set_pile(p, Vec::new());
         }
@@ -226,9 +227,12 @@ fn with_no_open_cell_beside_the_player_the_weapon_stays_in_hand() {
     let (mut w, foe) = beside_the_ultroloth();
     let me = w.player_pos();
     let wall = w.content().terrain_id("wall").expect("wall");
+    let content = w.content().clone();
     for dir in Dir::ALL {
         if dir != Dir::E {
-            w.state.current_mut().terrain.set(me.step(dir), wall);
+            w.state
+                .current_mut()
+                .put_terrain(&content, me.step(dir), wall);
         }
     }
     w.perceive(&mut Vec::new());

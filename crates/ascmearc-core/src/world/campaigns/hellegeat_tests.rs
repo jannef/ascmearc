@@ -63,7 +63,7 @@ fn a_pits_floor_is_forgotten_when_left_and_made_the_same_again() {
         !w.state.levels.contains_key("grundleas:1"),
         "the way in is gone"
     );
-    let first = w.state.current().terrain.clone();
+    let first = (*w.state.current().terrain).clone();
     take(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, "hellegeat@7:2");
     assert_eq!(
@@ -75,7 +75,7 @@ fn a_pits_floor_is_forgotten_when_left_and_made_the_same_again() {
     assert_eq!(w.state.current_level, "hellegeat@7:1");
     assert_eq!(pit_floors(&w), ["hellegeat@7:1"]);
     assert_eq!(
-        w.state.current().terrain,
+        *w.state.current().terrain,
         first,
         "the same map, from its id"
     );
