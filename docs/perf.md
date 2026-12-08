@@ -220,3 +220,42 @@ nanosecond an instance: over the whole grid and its margin at 2560x1440 the thre
 some 120 000 instances and 0.09 ms a frame (rain 0.91 ms against 0.82). So a field's rectangle
 is what is in sight (`ui/particle_mask.rs::Mask::sight`), and the rain costs what is seen of
 it.
+
+The headless loop paced (#3295, 2026-12-08, release). Each turn now submits what its frame
+uploaded, drawn or not, and waits for the turn before's work: before, frames piled up on the GPU
+with every frame drawn, and a run that drew only its capture kept every frame's uploads. Measured
+with `/usr/bin/time -l` on the Mac (M5 Pro, Metal), 2000 frames at 1280x720, before and after:
+the title scene with every frame drawn 1189 MB resident and 5357 MB peak footprint, after 161 MB
+and 451 MB; the hub drawing only its capture 305 MB and 523 MB, after 138 MB and 347 MB. The
+existing rows barely move: on Linux (RTX 4080, Vulkan, under the measurement lock), main and the
+branch alternated, best of five each, two rounds, 2560x1440, the hub 0.503 and 0.501 ms before
+against 0.522 and 0.515 after, vast 0.503/0.508 against 0.523/0.515, glow 0.729/0.737 against
+0.736/0.740; steady, g-off, rain, fire, and f-off moved by less than 0.035 ms either way,
+within their rounds' spread. The hub and vast are about 3 % slower in both rounds: the cost of
+no longer running ahead of the GPU.
+
+`bench-frames`' `title` row (#3295; the title scene behind the main menu, some 15,000 painted
+dabs): on Linux 0.297 ms a frame at 1280x720 and 0.623 ms at 2560x1440 (measured, load under 2).
+What bounds it differs by machine:
+
+| 2560x1440, ms a frame | Linux, RTX 4080 | Mac, M5 Pro |
+|---|---|---|
+| every frame drawn, the defaults (4× multisampling, glow) | 0.60 (CPU 0.44) | 2.13 |
+| multisampling off | 0.54 | 2.01 |
+| glow off | 0.49 | 1.90 |
+| both off | 0.41 | 1.82 |
+| drawn not at all: the client and its uploads | 0.18 | 0.16 |
+
+Measured as `bench-frames` measures (best of five, the 2010-frame run less the 10-frame one;
+the CPU is the process's user and system time); on the Mac at a load of 6 to 8, on Linux at 5
+to 11 (other agents' builds). At 1280x720 the same order: Linux 0.29, 0.29, 0.18, 0.18, 0.10; the Mac 0.82, 0.76, 0.71,
+0.63, 0.13. On the Mac the frame is the GPU's: the main thread spends 65 to 70 % of its time in
+wgpu's fence wait (`sample`, 8 s of each size), and the frame grows with the pixels (2.6 times
+for 4 times the pixels); bloom is 0.1 to 0.2 ms of it, multisampling 0.06 to 0.11 ms, and the
+rest is the scene pass's fill (the dabs over the sky), the frost, and the composite, which this
+cannot tell apart. On Linux the frame is the CPU's: at 1280x720 its CPU time equals its wall
+time, and `perf` (frame pointers, 3000 frames) puts a third of it in the game (the client's
+frame 26 % at 720 and 36 % at 1440, inclusive: the dabs' `title_scene::present`, the free glyphs'
+instances, the particles' rows compared), a quarter in libc (its symbols unresolved), and a fifth in NVIDIA's
+driver; `Renderer::draw`, the commands recorded, is 18 % and 12 %. Presenting is not in any of
+it: a capture has no surface.
