@@ -1,15 +1,18 @@
 //! The raw content files a [`Content`] is loaded from, and which of them were read.
 
 use super::{CAMPAIGNS, ContentError, ModStamp, walk};
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 /// Raw content files keyed by path relative to the assets root, e.g. `data/creatures/rat.toml`.
+/// A text compiled into the binary is borrowed ([`ContentFiles::insert_static`]), so the
+/// languages a [`Content`](super::Content) keeps to load later cost no heap (#3294).
 #[derive(Clone, Debug, Default)]
 pub struct ContentFiles {
-    pub(super) files: BTreeMap<String, String>,
+    pub(super) files: BTreeMap<String, Cow<'static, str>>,
     /// The paths a loader has looked up (#1530): [`Content::load`] fails on any file it was
     /// given that is not among them ([`ContentFiles::check_all_read`]).
     pub(super) read: RefCell<BTreeSet<String>>,
@@ -23,6 +26,8 @@ pub struct ContentFiles {
     /// mods'): a language file merges by id ([`ContentFiles::overlay`]), so [`ContentFiles::
     /// in_dir`] gives these before the file itself.
     pub(super) layers: BTreeMap<String, Vec<String>>,
+    /// The language the content will be shown in ([`ContentFiles::will_show`]).
+    pub(super) shown: Option<String>,
 }
 
 impl ContentFiles {
@@ -31,7 +36,8 @@ impl ContentFiles {
     /// its tests. The binaries take the embedded copy from `ascmearc-assets`.
     #[cfg(test)]
     pub(crate) fn builtin() -> Self {
-        static ASSETS: std::sync::OnceLock<BTreeMap<String, String>> = std::sync::OnceLock::new();
+        static ASSETS: std::sync::OnceLock<BTreeMap<String, Cow<'static, str>>> =
+            std::sync::OnceLock::new();
         let files = ASSETS.get_or_init(|| {
             let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
             Self::from_dir(&root, true).expect("read assets/").files
@@ -63,7 +69,20 @@ impl ContentFiles {
     /// Puts `text` at `path`, replacing a file there whole (with any language layers under it).
     pub fn insert(&mut self, path: &str, text: &str) {
         self.layers.remove(path);
-        self.files.insert(path.to_string(), text.to_string());
+        self.files
+            .insert(path.to_string(), Cow::Owned(text.to_string()));
+    }
+
+    /// Names the language the content will be shown in (the settings' `language`): the load
+    /// holds it parsed from its check, so showing it parses it no second time (#3294).
+    pub fn will_show(&mut self, code: &str) {
+        self.shown = Some(code.to_string());
+    }
+
+    /// [`ContentFiles::insert`] for a text compiled into the binary, borrowed, not copied.
+    pub fn insert_static(&mut self, path: &str, text: &'static str) {
+        self.layers.remove(path);
+        self.files.insert(path.to_string(), Cow::Borrowed(text));
     }
 
     /// Leaves a file out, e.g. `data/weather.toml` for an always clear sky, or a whole directory
@@ -90,7 +109,7 @@ impl ContentFiles {
     pub(super) fn table_unread<'a>(&'a self, name: &str) -> Vec<(&'a str, &'a str)> {
         let single = format!("data/{name}.toml");
         let mut all: Vec<(&str, &str)> = (self.files.get_key_value(&single).into_iter())
-            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .map(|(p, t)| (p.as_str(), t.as_ref()))
             .collect();
         let campaigns = self.campaign_order();
         let dirs = std::iter::once(format!("data/{name}/")).chain(
@@ -102,7 +121,7 @@ impl ContentFiles {
             let files = (self.files.range(dir.clone()..))
                 .take_while(|(p, _)| p.starts_with(&dir))
                 .filter(|(p, _)| p.ends_with(".toml"));
-            all.extend(files.map(|(p, t)| (p.as_str(), t.as_str())));
+            all.extend(files.map(|(p, t)| (p.as_str(), t.as_ref())));
         }
         all
     }
@@ -191,7 +210,7 @@ impl ContentFiles {
 
     pub(super) fn get_optional(&self, path: &str) -> Option<&str> {
         self.mark([path]);
-        self.files.get(path).map(String::as_str)
+        self.files.get(path).map(AsRef::as_ref)
     }
 
     /// Counts `paths` as read by a loader.
@@ -223,12 +242,36 @@ impl ContentFiles {
         }
     }
 
+    /// The files of the language `code` alone, kept to load it again when it is shown
+    /// (`Content::shown_language`, #3294): `lang/<code>/` and each campaign's, with the layers
+    /// a mod laid them over, and the campaigns' `campaign.toml`, which order them. A text
+    /// compiled into the binary stays borrowed.
+    pub(super) fn language(&self, code: &str) -> Kept {
+        let own = format!("lang/{code}/");
+        let campaign = |path: &str| {
+            let rest = path.strip_prefix(CAMPAIGNS)?.strip_prefix('/')?;
+            let (_, rest) = rest.split_once('/')?;
+            Some(rest == "campaign.toml" || rest.starts_with(&own))
+        };
+        let keep = |path: &str| path.starts_with(&own) || campaign(path).unwrap_or(false);
+        Kept {
+            files: (self.files.iter())
+                .filter(|(path, _)| keep(path))
+                .map(|(path, text)| (path.clone(), text.clone()))
+                .collect(),
+            layers: (self.layers.iter())
+                .filter(|(path, _)| keep(path))
+                .map(|(path, texts)| (path.clone(), texts.clone()))
+                .collect(),
+        }
+    }
+
     /// Every file under `dir` (with its slash: `music/`), subfolders included, in path order,
     /// each `(path, text)`. Not counted as read: the caller marks what it reads ([`Self::mark`]).
     pub(super) fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
         (self.files.range(dir.to_string()..))
             .take_while(|(p, _)| p.starts_with(dir))
-            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .map(|(p, t)| (p.as_str(), t.as_ref()))
             .collect()
     }
 
@@ -247,7 +290,7 @@ impl ContentFiles {
                     self.layers.get(path).map_or(&[][..], Vec::as_slice)
                 });
                 (layers.iter().map(String::as_str))
-                    .chain(std::iter::once(text.as_str()))
+                    .chain(std::iter::once(text.as_ref()))
                     .filter_map(move |text| Some((path.as_str(), stem?, text)))
             })
         };
@@ -257,5 +300,24 @@ impl ContentFiles {
         }
         self.mark(all.iter().map(|(p, ..)| *p));
         all
+    }
+}
+
+/// Some of a [`ContentFiles`]' files, kept after the load ([`ContentFiles::language`]): unlike
+/// it, shared between threads, as the content is.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Kept {
+    files: BTreeMap<String, Cow<'static, str>>,
+    layers: BTreeMap<String, Vec<String>>,
+}
+
+impl Kept {
+    /// The files to load from again.
+    pub(super) fn files(&self) -> ContentFiles {
+        ContentFiles {
+            files: self.files.clone(),
+            layers: self.layers.clone(),
+            ..ContentFiles::default()
+        }
     }
 }

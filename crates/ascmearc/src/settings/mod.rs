@@ -817,7 +817,7 @@ pub fn check_language(
     settings: &Settings,
     content: &ascmearc_core::content::Content,
 ) -> Result<(), String> {
-    if content.language(&settings.language).is_some() {
+    if content.has_language(&settings.language) {
         return Ok(());
     }
     let known: Vec<&str> = content.languages().map(|l| l.code()).collect();
