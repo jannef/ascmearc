@@ -82,8 +82,9 @@ impl World {
             rot::stage(&content, s, now) == Some(Stage::Gone) && !kept.contains(&s.object)
         };
         let level = self.state.current_mut();
+        // A pile in a frozen chunk of a world rots on as it thaws (`world/turn/freeze.rs`).
         let cells: Vec<_> = (level.objects.iter())
-            .filter(|(_, pile)| pile.iter().any(gone))
+            .filter(|(p, pile)| level.in_focus(**p) && pile.iter().any(gone))
             .map(|(p, _)| *p)
             .collect();
         for p in cells {

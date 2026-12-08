@@ -1091,6 +1091,7 @@ impl World {
             gathered: None,
             truce: None,
             shield: None,
+            frozen_at: None,
             // The scenario's spells, known from the start (a test world's fixture).
             spells: def.spells.iter().map(|&s| (s, 1)).collect(),
             streak: None,

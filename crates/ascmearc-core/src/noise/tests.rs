@@ -164,6 +164,7 @@ fn actor(content: &Content, creature: &str) -> Actor {
         gathered: None,
         truce: None,
         shield: None,
+        frozen_at: None,
         spells: Default::default(),
         streak: None,
         satiation: None,

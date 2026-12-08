@@ -6,7 +6,8 @@
 //! **Loading**: on arrival and each time the anchor moves (`world/turn/anchor.rs`), every unmade
 //! land square of the anchor's focus (its 3 × 3) is made at once ([`World::load_around`]). Those
 //! of the frozen ring around it (the 16 around focus) wait: right after each player action, the
-//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]), so
+//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]),
+//! frozen from then on, as all of the ring is (`world/turn/freeze.rs`), so
 //! an action makes one square at the most but on an arrival (`docs/design/continuous-world.md`
 //! §8.3: the player is 159 actions from reading a square of the ring, and a move leaves 9 of
 //! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
@@ -221,6 +222,12 @@ impl World {
         self.chunk_cache.loaded((on, c), base);
         // Its water as the weather left it (`ice_curve.rs`).
         self.ice_as_weather_left_it(on, c);
+        // A square of the ring is out of focus: frozen from the moment it is made
+        // (`world/turn/freeze.rs`).
+        let anchor = self.state.levels.get(on).and_then(|l| l.anchor);
+        if anchor.is_some_and(|a| (c.x - a.x).abs() > 1 || (c.y - a.y).abs() > 1) {
+            self.freeze_chunk(on, c);
+        }
         template.player_start.map(|p| shifted(p, by))
     }
 }

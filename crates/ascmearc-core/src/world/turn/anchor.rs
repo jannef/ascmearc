@@ -6,18 +6,19 @@
 //! where four chunks meet, keeps them within H of the square, so the anchor stays put; moving it
 //! back after a move takes 42 steps at the least.
 //!
-//! A made chunk that comes into focus as the anchor moves has its spawner put off as arrival
-//! puts a level's off ([`World::arrive_spawner`]), so it makes no attempts it missed while away.
-//! The chunks the move leaves outside the 5 × 5 are stored, and the stored ones it brings back
-//! into it loaded, at once (`world/levels/evict.rs`). Then the new anchor's focus is made and
-//! its ring queued (`world/levels/surface.rs`,
+//! The chunks the move leaves out of focus freeze, and the frozen ones it brings into focus thaw,
+//! their moments shifted by the time they were away (`freeze.rs`, §5.3): a spawner among them
+//! makes no attempt it missed. The chunks it leaves outside the 5 × 5 are stored, and the stored
+//! ones it brings back into it loaded, at once (`world/levels/evict.rs`), before those coming
+//! into focus thaw. Then the new anchor's focus is made and its ring queued
+//! (`world/levels/surface.rs`,
 //! [`World::load_around`]). On every action on a world-sized level, the queue's first square is
 //! made then ([`World::commit_queued`]): before any creature acts, so the turn sees it; then the
 //! worker is asked for the terrain the next actions commit ([`World::ask_ahead`]).
 //!
 //! An arrival on a world-sized level (`World::travel`) anchors it at the arrival's chunk
-//! whatever its anchor was, makes its focus at once, and queues its ring
-//! ([`World::anchor_arrival`]).
+//! whatever its anchor was, thaws its focus, makes the rest of it at once, and queues its ring
+//! ([`World::anchor_arrival`]); leaving one freezes its focus ([`World::freeze_focus`]).
 //!
 //! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
 
@@ -41,7 +42,8 @@ impl World {
         let was = self.state.current().anchor;
         let id = self.state.current_level.clone();
         if !was.is_some_and(|a| outside(a, at) <= MARGIN) {
-            self.anchor_at(&id, was, Chunk::of(at));
+            let thawed = self.anchor_at(&id, Chunk::of(at));
+            self.fire_across(&thawed);
         }
         self.commit_queued(&id);
         self.ask_ahead(&id, Chunk::of(at));
@@ -51,35 +53,42 @@ impl World {
 
     /// An arrival on level `id` at cell `at` (stairs, a fall, a portal: `travel.rs`): on a
     /// world-sized level the anchor becomes the arrival's chunk whatever it was (§5.2: only an
-    /// arrival re-anchors), every made chunk of its focus puts its spawner off, the level having
-    /// been left, its focus is made, and its ring queued. A dense level has no anchor.
-    pub(in crate::world) fn anchor_arrival(&mut self, id: &str, at: Pos) {
+    /// arrival re-anchors), the made chunks of its focus thaw, the rest of it is made, and its
+    /// ring queued. Returns the chunks that thawed, for the fire across their lines once the
+    /// level is the current one ([`World::fire_across`]). A dense level has no anchor.
+    pub(in crate::world) fn anchor_arrival(&mut self, id: &str, at: Pos) -> Vec<Chunk> {
         let chunked = (self.state.levels.get(id)).is_some_and(|l| l.terrain.dense().is_none());
         if chunked {
-            self.anchor_at(id, None, Chunk::of(at));
+            self.anchor_at(id, Chunk::of(at))
+        } else {
+            Vec::new()
         }
     }
 
-    /// Moves level `id`'s anchor from `was` to `to`: the chunks it leaves outside the 5 × 5 are
-    /// stored and the stored ones inside it loaded ([`World::evict_around`]), the made chunks
-    /// that come into focus put their spawners off, then `to`'s focus is made and its ring
-    /// queued ([`World::load_around`]).
-    fn anchor_at(&mut self, id: &str, was: Option<Chunk>, to: Chunk) {
+    /// Moves level `id`'s anchor to `to`: the chunks of its focus before that `to`'s focus does
+    /// not hold freeze ([`World::freeze_chunk`]); those outside the 5 × 5 are stored and the
+    /// stored ones inside it loaded ([`World::evict_around`]); the frozen chunks of `to`'s focus
+    /// thaw ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
+    /// ([`World::load_around`]). Returns the chunks that thawed, in row order.
+    fn anchor_at(&mut self, id: &str, to: Chunk) -> Vec<Chunk> {
         let Some(level) = self.state.levels.get_mut(id) else {
-            return;
+            return Vec::new();
         };
-        let coming: Vec<Chunk> = (focus_of(to))
-            .filter(|c| !was.is_some_and(|a| focus_of(a).any(|f| f == *c)))
-            .filter(|c| level.chunks.contains_key(c))
+        let inside = |c: Chunk| (c.x - to.x).abs() <= 1 && (c.y - to.y).abs() <= 1;
+        let leaving: Vec<Chunk> = (level.anchor.into_iter())
+            .flat_map(focus_of)
+            .filter(|&c| !inside(c))
             .collect();
         level.anchor = Some(to);
-        self.evict_around(id);
-        for c in coming {
-            self.arrive_spawner(id, c.origin());
+        for c in leaving {
+            self.freeze_chunk(id, c);
         }
+        self.evict_around(id);
+        let thawed: Vec<Chunk> = focus_of(to).filter(|&c| self.thaw_chunk(id, c)).collect();
         // The ring's terrain asked for first: the worker makes it while focus is made.
         self.ask_ahead(id, to);
         self.load_around(id);
+        thawed
     }
 }
 
@@ -91,6 +100,6 @@ fn outside(c: Chunk, p: Pos) -> i32 {
 }
 
 /// The chunks in focus around anchor `a`: it and its eight neighbours, in row order.
-fn focus_of(a: Chunk) -> impl Iterator<Item = Chunk> {
+pub(super) fn focus_of(a: Chunk) -> impl Iterator<Item = Chunk> {
     (a.y - 1..=a.y + 1).flat_map(move |y| (a.x - 1..=a.x + 1).map(move |x| Chunk::new(x, y)))
 }

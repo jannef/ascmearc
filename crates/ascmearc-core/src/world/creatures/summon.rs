@@ -76,7 +76,8 @@ impl World {
             .flat_map(|dy| (-spread..=spread).map(move |dx| (dx, dy)))
             .map(|(dx, dy)| Pos::new(me.pos.x + dx, me.pos.y + dy))
             .filter(|&p| p != me.pos && los.contains(p))
-            .filter(|&p| level.is_walkable(&self.content, p))
+            // A summon is put in focus (`docs/design/continuous-world.md` §5.2).
+            .filter(|&p| level.in_focus(p) && level.is_walkable(&self.content, p))
             .filter(|&p| self.state.actor_at(&level.record.id, p).is_none() && !shuns(p))
             .collect();
         cells.sort_by_key(|p| (p.chebyshev(me.pos), p.dist2(me.pos), p.y, p.x));

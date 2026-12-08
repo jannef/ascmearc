@@ -591,9 +591,9 @@ has none yet, or when the player stands more than H cells outside its square (th
 distance to the square, both axes at once). Stepping back and forth across a chunk line, or
 circling a corner where four chunks meet, keeps the player within H of the square, so the anchor
 stays put; moving it back after a move takes 42 steps at the least. Every move that is not a step
-keeps to the margin (above), so only a step moves it. A made chunk that comes into focus as the
-anchor moves has its spawner put off as an arrival puts a level's off (`World::arrive_spawner`):
-its next attempt is a spawn interval from then, never the attempts it missed. On a dense level the
+keeps to the margin (above), so only a step moves it. The chunks the move leaves out of focus
+freeze, and the frozen ones it brings into focus thaw (below, "Freezing"): a spawner among them
+goes on with the wait it had as it froze, never the attempts it missed. On a dense level the
 rule is one test of the level's kind per action. Then the 5 × 5 around the new anchor is loaded
 (below). An arrival on a world-sized level (stairs, a fall, a portal: `World::travel`) anchors it
 at the arrival's chunk at once, whatever its anchor was (`World::anchor_arrival`), before the
@@ -643,8 +643,9 @@ is remembered there (#3269; a cell of thin ice seen is one of them once its ice 
 Loading it back
 (`LevelState::unstore`) puts each where it was, and `LevelState::put_layers` (the stamp's own)
 puts back its layers. The level's lists (its special rooms, shops, spell zones, and risings) stay
-in the level (a rising due on a stored chunk waits until it is loaded back,
-`World::rise_tick`), and a stored chunk's actors stay in the one actor map (§7.1). The **cache**
+in the level (a rising due on a chunk out of focus waits until it is in focus again,
+`World::rise_tick`), and a stored chunk's actors stay in the one actor map (§7.1). A stored
+chunk keeps its `frozen_at`, so one loaded back thaws as one kept in the ring does. The **cache**
 (`world/levels/chunk_cache.rs`, `World`'s, not state) keeps the base of each chunk loaded (storing
 reads it) and of the 32 most recently evicted (8 on the web), the least recently in the 5 × 5
 first out, so a chunk that comes back soon is loaded without generating; a base not kept (after a
@@ -652,6 +653,45 @@ load, or past the cache) is made ahead by the worker as the player heads its way
 generated again in the action. A chunk stored and loaded back is the chunk it was
 (the property test in `world/turn/stored_tests.rs`), so a run with the cache and one without hash
 the same, and leaving and coming back restores every chunk exactly (`evict_tests.rs`).
+
+**Freezing** (#3303, the design's O11, §5.3, §5.4; `world/turn/freeze.rs`). A chunk of a
+world-sized level out of focus is frozen, and comes back exactly as it was. It **freezes** as
+the anchor's move leaves it out of focus, as the player leaves the level (`World::freeze_focus`,
+from `World::travel`, §5.2's z rule), or as it is made in the ring (`surface.rs`): its record's
+`frozen_at` is set to now, and so is each actor's standing in it (`Actor::frozen_at`: an actor
+may come there later than the chunk froze, §7.3), its fires' events leave the queue
+(`LevelState::pause_fires`, `world/levels/fire.rs`), and a spell zone with cells on both sides of
+its line is cut in two there, so a zone lies wholly in focus or wholly in one frozen chunk. A
+chunk frozen already keeps its moment. It **thaws** as a move or an arrival brings it into focus
+at `now` (after the chunks the move loads back are loaded): every moment in it moves on by `now −
+frozen_at` (`LevelState::shift_chunk`: burning and catching cells, burning objects, blood and
+char, what lies in piles, chests, and statues, its risings and its zones, its spawner's next
+attempt), its fires' events go back in the queue, each actor in it moves on by its own gap (its
+stay, `risen`, `rage_sleeps`, its shield, what it carries), and `frozen_at` is `None` again.
+Each is one function per timed type written as an exhaustive destructure (no `..`), so a field
+added to one fails to compile until it is shifted or named as untimed. Not shifted: the ice and
+`ice_until`, which follow the weather (a chunk out of focus is not brought up in its cells, and
+a stored one gets the weather's ice as it is loaded, above); statuses and diseases, which are
+banks of seconds lived, advanced only for actors in focus; what counts turns, not the clock;
+and the player's memory. **Nothing writes into a frozen chunk** (`LevelState::in_focus`, one
+test of the anchor on a dense level): a burning cell gives no catch moment to a neighbour there,
+and as the chunk thaws each burnable cell beside fire across its lines starts its wait then
+(`World::fire_across`); a fire, a burning object, a zone, a rising, or rotting food there waits
+(`fires_burn` never sees its events, `burn_out`, `zones_fade`, `rise_tick`, `rot_away`); a burst,
+a cone (a breath), a blast, a zone laid, char, and ice's frost and shock touch only cells in
+focus. The guards sit at the writers every rule goes through: `LevelState::stain` and
+`LevelState::char`, `World::set_terrain`, `World::free_cell_within`, `World::lands_on`,
+`World::flash`, `World::ruin_items`, `World::lay_web`, and a spell type's fire cell; a missile
+falls, and a bolt or a ray stops, at a frozen chunk's line as at a wall, and a rule's choice of
+cell (a summon's, a trap's, an escort's) skips frozen cells. A creature stepping in is O12's
+(§7.3); a write beside the player needs no guard, for the player stands 100 cells or more from
+the edge of focus. The spawner keeps one rule: its wait is shifted as its chunk thaws, and an arrival puts
+off only a dense level's (`World::arrive_spawner`). Dense levels and the levels outside the world
+keep today's rule: what came due while the player was away happens on their return. The freeze
+and the thaw run on the anchor's move, an arrival, a departure, and a square made in the ring,
+never on an ordinary step, and each visits only the chunk's entries (a range of each map by its
+columns) and the actors the index keys to it (`world/turn/freeze_tests.rs`: a chunk frozen a day
+then run 50 turns makes the same events as one frozen for no time).
 
 **The worker** (#3209, the design's O10c, §8.3; `world/levels/worker.rs`). Natively, a thread
 of the `World`'s own (not state: never saved or hashed, a fresh one for a world cloned or loaded,

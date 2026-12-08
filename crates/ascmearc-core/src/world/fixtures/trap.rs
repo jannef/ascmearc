@@ -374,7 +374,8 @@ impl World {
         let mut struck = false;
         for cell in slit.ray(target).take(reach) {
             let level = self.state.current();
-            if level.is_opaque(&content, cell) {
+            // A frozen chunk of a world stops it as a wall does (§5.4).
+            if level.is_opaque(&content, cell) || !level.in_focus(cell) {
                 break;
             }
             path.push(cell);
@@ -457,7 +458,8 @@ impl World {
         let mut p = at;
         while path.len() < length.max(1) as usize {
             p = p.step(dir);
-            if level.is_opaque(&self.content, p) {
+            // A frozen chunk of a world stops it as a wall does (§5.4).
+            if level.is_opaque(&self.content, p) || !level.in_focus(p) {
                 break;
             }
             path.push(p);
@@ -537,7 +539,9 @@ impl World {
     /// A creature's blink (`blink.rs`) lands the same way, beside its target.
     pub(in crate::world) fn lands_on(&self, p: Pos) -> bool {
         let level = self.state.current();
-        level.is_walkable(&self.content, p)
+        // Never on a frozen chunk of a world (`docs/design/continuous-world.md` §5.2).
+        level.in_focus(p)
+            && level.is_walkable(&self.content, p)
             && !level.traps.contains_key(&p)
             && level.ice_at(p).is_none()
     }

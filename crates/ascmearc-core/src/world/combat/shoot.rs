@@ -434,7 +434,8 @@ impl World {
         let mut dummy = None;
         for cell in from.ray(at) {
             let level = self.state.current();
-            if cell.dist2(from) > reach {
+            // A frozen chunk of a world stops it, falling before it (§5.4).
+            if cell.dist2(from) > reach || !level.in_focus(cell) {
                 break;
             }
             if level.is_opaque(&content, cell) {
@@ -581,8 +582,10 @@ impl World {
     /// fires still burning.)
     pub(in crate::world) fn burn_out(&mut self) {
         let now = self.state.time;
-        let out: Vec<Pos> = (self.state.current().fires.iter())
-            .filter(|(_, f)| f.until <= now)
+        let level = self.state.current();
+        // One in a frozen chunk of a world burns on as it thaws (`world/turn/freeze.rs`).
+        let out: Vec<Pos> = (level.fires.iter())
+            .filter(|(p, f)| f.until <= now && level.in_focus(**p))
             .map(|(p, _)| *p)
             .collect();
         for p in out {
