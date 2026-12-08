@@ -13,6 +13,7 @@ use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::render::Rendering;
 use crate::render::atlas::Font;
 use crate::render::console::Console;
+use crate::render::grid::MapGrid;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::MapPresentation;
@@ -150,6 +151,11 @@ impl Client {
     /// The UI console as it was last drawn (`Client::draw`).
     pub(crate) fn console(&self) -> &Console {
         &self.console
+    }
+
+    /// The map grid as the last frame's presentation placed and drew it (`Client::frame`).
+    pub(crate) fn map_grid(&self) -> &MapGrid {
+        &self.map.grid
     }
 
     /// The same client with a UI console of `cols` by `rows` cells, as a layout would fit it.
