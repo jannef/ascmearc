@@ -151,8 +151,8 @@ impl LevelState {
             // The level's own, and what has no moment.
             record: _,
             anchor: _,
+            // With the player's memory of it, which is theirs (module docs).
             terrain: _,
-            memory: _,
             ground: _,
             ground_memory: _,
             start: _,
