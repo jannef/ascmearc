@@ -72,11 +72,25 @@ records the version, and a build with another refuses it (`SaveError::GeneratorM
 place: its code, a table it reads, or data that tunes it (a land's terrain shares, a vault's map);
 a change to contents alone (creatures, loot, traps, drawn at commit) leaves it. The check is
 `mapgen/golden_tests.rs`: the terrain (`mapgen::terrain`, `Shape::default()`) of a forest square
-of the Ascmearc at 120 × 120 (`local::make`, as `local::generate_sized` makes it) and of
+of the Ascmearc at 120 × 120 (`local::make`, as `local::generate_sized` makes it), of a rock chunk
+(the Ascmearc's mountain square (4, 12), `square_terrain` of `rock:4,12,0`), and of
 Lytelscræf's bottom floor, its hand-made cache stamped, each for seeds 1 to 3, hashed (FNV-1a
 over the size, every cell's terrain id by name, and the `ground` entries) against committed
-values. When one fails, bump the version and put the new hashes in the test. The rock chunk's
-hash joins them with O14, which makes the rock chunk.
+values. When one fails, bump the version and put the new hashes in the test.
+
+**The fill and the rock chunk** (#3304, design `docs/design/continuous-world.md` §9.2, §10.1;
+`mapgen/fill.rs`, made through `mapgen::square_terrain` like a land square, so the worker makes
+them ahead and a stored one keeps its differences from them): the surface's squares with no
+local area (`Content::fill_at`: a lake or a river by its `landscape`, the mountains and the
+volcano by their `levels`). **The fill**: a lake's or a river's square (`local:x,y`) is
+`deep_water` in every cell, outdoors; the land beside it lays the shore, its band along that side
+covering its rim (`local/water.rs`). **The rock chunk** (`rock:x,y,z`, `content::rock_id`; its
+record's id `rock`, `content::ROCK`): `void` behind a rim of `wall` (its face, so the land sees a
+cliff and can dig into it), a dungeon's kind (no sky, the underground's fixed temperature), and
+ore veins grown as a floor's are (`vein::grow`) from interior rock, by `data/mining.toml`'s
+`[veins]` chance and count and the vein table at its square's danger (0 at the surface today),
+from its own stream `veins/rock:x,y,z`. Neither has creatures, loot, or a start, and neither can
+fail. U1 fills the depths with the same chunk.
 
 **Shallow water's depths** (#3148; `mapgen/shallows.rs`, tests `mapgen/shallows_tests.rs`): the
 generators lay `shallow_water`, and once a level is made and validated (`local::make` before it

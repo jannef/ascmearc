@@ -143,8 +143,8 @@ pub(super) fn lay(
 
 /// A vein of an ore drawn from `table`, started at one of `starts` and grown through cells `rock`
 /// takes (the module docs' draws). `false` when no vein can be laid (no ore, or no start): the
-/// caller lays no more.
-fn grow(
+/// caller lays no more. A rock chunk's veins grow the same way (`fill.rs`).
+pub(super) fn grow(
     terrain: &mut Grid<TerrainId>,
     rng: &mut Rng,
     (rules, table): (&MiningRules, &[(usize, u32)]),

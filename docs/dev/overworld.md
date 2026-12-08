@@ -613,16 +613,25 @@ square an action, so a turn that moves the anchor makes one, not five. The playe
 at the least from reading a square of the ring, and a move leaves 9 of them unmade at the most
 (§8.3). The queue is no field of its own: it is the state as it stands (the anchor and the chunks
 made), so it is saved and hashed with them, and a square that leaves the 5 × 5 before its turn is
-no longer queued (made when it comes back). A **land square** (`Content::surface_square`: the map's square with a
-local area, not a location's or a hand-made level's) is made at 120 × 120 by the square
-generator (`mapgen::square_terrain`), its contents drawn as it is committed from the run as it
+no longer queued (made when it comes back). A **square of the map's own** (`Content::surface_square`,
+not a location's or a hand-made level's: its land, the local area `local:x,y`; a lake or a river,
+**the fill**, `deep_water` in every cell under the same id; the mountains or the volcano, **a
+rock chunk** at surface level, `rock:x,y,0`, under the underground record `rock`;
+`mapgen/fill.rs`, `docs/dev/mapgen.md` "The fill and the rock chunk", #3304) is made at 120 × 120
+by the square generator (`mapgen::square_terrain`), its contents drawn as it is committed from the run as it
 stands (`World::as_now`), its actors numbered from the next id, then stamped at its chunk's
 origin (`LevelState::stamp`, `world/turn/stamp.rs`: every layer of the square made apart moved
 in one destructure that names every field, so a new layer fails to compile until it is moved;
 its creatures made onto the world moved the same way, `travel::make_creatures`) under its own
 record (its static lights and its spawner's walkable cells counted, its water given the ice the
-weather gives it then, `world/levels/ice_curve.rs`, `docs/dev/temperature.md`). Water, rock, location squares, and the hand-made levels stay unmade until the
-design's O14 and O16 (unloaded: solid to every query, §6.2), and are never queued. Stepping
+weather gives it then, `world/levels/ice_curve.rs`, `docs/dev/temperature.md`; a fill or rock is named as the map names its
+square, `Content::square_name`). A rock chunk's record is a dungeon's (no sky, no sun or moon,
+no weather, the underground's fixed temperature) while the land beside it keeps the surface's,
+cell by cell, as every rule reads the record at the cell; a tunnel dug into a mountain's face from
+the field is under that roof at once, with no stair (`docs/dev/digging.md`). Swimming a lake or a
+river square is today's rule (`world/levels/swim.rs`), 120 cells of deep water. Crossings and
+the pass, location squares, and the hand-made levels stay unmade until the design's O15 and O16
+(unloaded: solid to every query, §6.2), and are never queued. Stepping
 back and forth across a chunk line or circling a corner makes nothing (`surface_tests.rs`).
 
 **Eviction and the cache** (#3205, the design's O10b, §3.3, §8.4; `world/levels/evict.rs`). When
@@ -690,7 +699,8 @@ The surface is `world:0`, and every square of the campaign's overworld map is it
   the world, and the dungeons' floors are the underground's;
 - **a location's square** (`Location`): a cell of the map with stairs down or a hidden location,
   named by the level it leads to, read from the map, not the file;
-- **the map's own square** (`Square`): its land (`local:x,y`), water, or rock.
+- **the map's own square** (`Square`): its land (`local:x,y`), water, or rock (`Content::fill_at`,
+  `Fill`; the walk makes all three, "Chunks" above).
 
 The load checks (`world_data_tests.rs`): a placed level is a hand-made level of the campaign's
 own that fits one chunk (at most 120 × 120), on the map, one level to a chunk and one chunk to a

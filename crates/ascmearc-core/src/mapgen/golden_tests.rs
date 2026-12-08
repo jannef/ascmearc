@@ -1,11 +1,9 @@
 //! The golden chunk hashes (docs/design/continuous-world.md §3.3, §13 G2): the terrain the
-//! generators make for a square and for a floor, each for three seeds, hashed against committed
-//! values. A stored chunk is kept as its differences from regenerated terrain, so a change to a
-//! generator's output would corrupt it silently: when one of these fails, bump
+//! generators make for a square, a rock chunk, and a floor, each for three seeds, hashed against
+//! committed values. A stored chunk is kept as its differences from regenerated terrain, so a
+//! change to a generator's output would corrupt it silently: when one of these fails, bump
 //! [`MAPGEN_VERSION`] and put the new hashes here (docs/dev/mapgen.md "The generator's
 //! version").
-//!
-//! The rock chunk's hash comes with O14, which makes the rock chunk.
 
 use super::*;
 use crate::content::local_area_id;
@@ -95,5 +93,20 @@ fn a_floor_s_terrain_is_unchanged() {
                 Shape::default(),
             )
         },
+    );
+}
+
+/// A rock chunk at surface level: the mountain square (4, 12) of the Ascmearc, with veins for
+/// seed 2 (docs/design/continuous-world.md §9.2, §10.1; `fill.rs`).
+#[test]
+fn a_rock_chunk_s_terrain_is_unchanged() {
+    check(
+        "the rock chunk",
+        [
+            8530572715220496549,
+            18312553933748691293,
+            8530572715220496549,
+        ],
+        |seed| square_terrain(&CONTENT, ("ascmearc", seed), "rock:4,12,0", SQUARE),
     );
 }
