@@ -48,7 +48,11 @@ impl World {
         let quest = self.quest_objects();
         // Nothing on a frozen chunk of a world is lost (`docs/design/continuous-world.md` §5.4).
         let level = self.state.current();
-        let cells: BTreeSet<Pos> = cells.iter().copied().filter(|&p| level.in_focus(p)).collect();
+        let cells: BTreeSet<Pos> = cells
+            .iter()
+            .copied()
+            .filter(|&p| level.in_focus(p))
+            .collect();
         let seed = self.state.seed;
         // What the player saw go, by what it is and what is said of it, in the order first lost.
         let mut told: Vec<(Stack, &RuinRow)> = Vec::new();

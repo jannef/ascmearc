@@ -150,7 +150,10 @@ fn what_was_in_the_water_of_a_square_that_froze_while_stored_is_on_the_ice() {
     // The square was frozen while away, so the corpse rots on from where it was
     // (`world/turn/freeze.rs`): its death moved on by the time away.
     let away = w.state.time.since(left);
-    let pile = vec![pile[0].clone(), crate::object::Stack::corpse(corpse, now + away)];
+    let pile = vec![
+        pile[0].clone(),
+        crate::object::Stack::corpse(corpse, now + away),
+    ];
     assert_eq!(level.objects_at(p), pile.as_slice());
 }
 

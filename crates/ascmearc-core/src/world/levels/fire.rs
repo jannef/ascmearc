@@ -54,8 +54,8 @@ use crate::time::{Duration, GameTime};
 use crate::weather::{self, Weather};
 use crate::world::combat::fight::{self, Harm};
 use crate::world::creatures::ai::Plan;
-use crate::world::{ActorId, LevelState, World};
 use crate::world::turn::freeze::of_chunk;
+use crate::world::{ActorId, LevelState, World};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -362,7 +362,8 @@ impl World {
                 }
                 for d in Dir::ALL {
                     let n = b.step(d);
-                    let across = Chunk::of(n) != Chunk::of(b) && (Chunk::of(n) == c || Chunk::of(b) == c);
+                    let across =
+                        Chunk::of(n) != Chunk::of(b) && (Chunk::of(n) == c || Chunk::of(b) == c);
                     if across && level.in_focus(n) {
                         beside.insert(n);
                     }

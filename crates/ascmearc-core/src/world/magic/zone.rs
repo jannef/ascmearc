@@ -514,9 +514,8 @@ impl World {
         let level = self.state.current_mut();
         if !level.zones.is_empty() {
             let focus = level.focus_bound();
-            let frozen = |z: &Zone| {
-                focus.is_some_and(|f| z.cells.first().is_some_and(|p| !f.contains(*p)))
-            };
+            let frozen =
+                |z: &Zone| focus.is_some_and(|f| z.cells.first().is_some_and(|p| !f.contains(*p)));
             level.zones.retain(|z| z.until > now || frozen(z));
         }
     }

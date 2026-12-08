@@ -39,7 +39,14 @@ fn row() -> World {
     let places: Vec<(Chunk, &str)> = (0..5)
         .map(|x| {
             let c = Chunk::new(x, 1);
-            (c, if c == FROZEN { "lytelscraef:1" } else { ids[x as usize].as_str() })
+            (
+                c,
+                if c == FROZEN {
+                    "lytelscraef:1"
+                } else {
+                    ids[x as usize].as_str()
+                },
+            )
         })
         .collect();
     let mut w = chunked_run_now(&places, cell(ANCHOR, 60, 60));
@@ -87,7 +94,9 @@ fn fill(w: &mut World) -> [ActorId; 2] {
     let light = content.light_id("torch").expect("a torch's light");
     let level = w.state.current_mut();
     let until = at(60);
-    level.fires.insert(cell(FROZEN, 95, 40), crate::world::Fire { light, until });
+    level
+        .fires
+        .insert(cell(FROZEN, 95, 40), crate::world::Fire { light, until });
     level.zones.push(Zone {
         kind: crate::content::ZoneKind::Smoke,
         cells: [cell(FROZEN, 90, 20), cell(FROZEN, 91, 20)].into(),
@@ -111,7 +120,10 @@ fn fill(w: &mut World) -> [ActorId; 2] {
     };
     level.blood.insert(cell(FROZEN, 100, 60), stain);
     level.scorch.insert(cell(FROZEN, 101, 60), stain);
-    level.set_pile(cell(FROZEN, 100, 90), vec![crate::object::Stack::corpse(corpse, now)]);
+    level.set_pile(
+        cell(FROZEN, 100, 90),
+        vec![crate::object::Stack::corpse(corpse, now)],
+    );
     let spawner = (level.chunks.get_mut(&FROZEN))
         .and_then(|r| r.spawner.as_mut())
         .expect("a spawner");
@@ -171,7 +183,12 @@ fn seen(w: &World, rats: [ActorId; 2]) -> Vec<String> {
         out.push(format!("fire {p:?} {}", rel(w, fire.until)));
     }
     for z in level.zones.iter().filter(|z| z.cells.iter().any(inside)) {
-        out.push(format!("zone {:?} {:?} {}", z.kind, z.cells, rel(w, z.until)));
+        out.push(format!(
+            "zone {:?} {:?} {}",
+            z.kind,
+            z.cells,
+            rel(w, z.until)
+        ));
     }
     for r in level.risings.iter().filter(|r| inside(&r.pos)) {
         out.push(format!("rising {:?} {}", r.pos, rel(w, r.at)));
@@ -324,8 +341,9 @@ fn a_run_saved_with_a_frozen_chunk_goes_on_as_the_run_not_saved() {
     fill(&mut w);
     w.freeze_chunk("world:0", FROZEN);
     w.state.time += DAY;
-    // The fixture, made by hand, has not looked yet; a load looks (and remembers what it sees).
-    w.look_again();
+    // A turn, so what the player sees is remembered, as a load remembers it (the fixture, made
+    // by hand, has not looked yet).
+    run(&mut w, "wait");
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
@@ -359,7 +377,10 @@ fn a_fire_zone_at_the_focus_edge_leaves_the_frozen_side_as_it_was() {
     run(&mut w, &format!("zone:fire@{},{},3", edge.x, edge.y));
     let level = w.state.current();
     let inside = |p: &Pos| Chunk::of(*p) == FROZEN;
-    assert!(level.burning.keys().any(|p| !inside(p)), "it burns in focus");
+    assert!(
+        level.burning.keys().any(|p| !inside(p)),
+        "it burns in focus"
+    );
     assert!(!level.burning.keys().any(inside));
     assert!(!level.catching.keys().any(inside));
     assert!(!level.scorch.keys().any(inside));

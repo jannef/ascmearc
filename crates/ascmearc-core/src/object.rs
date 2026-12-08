@@ -189,7 +189,7 @@ impl Stack {
             scars: _,
         } = self;
         if let Some(died) = died {
-            *died = *died + by;
+            *died += by;
         }
     }
 

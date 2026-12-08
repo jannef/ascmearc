@@ -222,7 +222,7 @@ impl LevelState {
             blaze.shift(by);
         }
         for (_, at) in of_chunk_mut(catching, c) {
-            *at = *at + by;
+            *at += by;
         }
         for rising in risings.iter_mut().filter(|r| Chunk::of(r.pos) == c) {
             rising.shift(by);
@@ -295,7 +295,7 @@ impl Spawner {
             outside: _,
             walkable: _,
         } = self;
-        *at = *at + by;
+        *at += by;
     }
 }
 
@@ -303,7 +303,7 @@ impl Blaze {
     /// When it caught, moved on by `by`: it burns out as long after the thaw as it had left.
     fn shift(&mut self, by: Duration) {
         let Blaze { from: _, lit } = self;
-        *lit = *lit + by;
+        *lit += by;
     }
 }
 
@@ -311,7 +311,7 @@ impl Fire {
     /// When it burns out, moved on by `by`.
     fn shift(&mut self, by: Duration) {
         let Fire { light: _, until } = self;
-        *until = *until + by;
+        *until += by;
     }
 }
 
@@ -324,7 +324,7 @@ impl crate::blood::Stain {
             spilled,
             faces: _,
         } = self;
-        *spilled = *spilled + by;
+        *spilled += by;
     }
 }
 
@@ -337,7 +337,7 @@ impl Rising {
             from: _,
             into: _,
         } = self;
-        *at = *at + by;
+        *at += by;
     }
 }
 
@@ -353,7 +353,7 @@ impl Zone {
             light: _,
             spell: _,
         } = self;
-        *until = *until + by;
+        *until += by;
     }
 }
 
@@ -369,7 +369,7 @@ impl Ally {
             rooted: _,
         } = self;
         if let Some(until) = until {
-            *until = *until + by;
+            *until += by;
         }
     }
 }
@@ -378,7 +378,7 @@ impl Shield {
     /// When it is gone, moved on by `by`.
     fn shift(&mut self, by: Duration) {
         let Shield { hp: _, until } = self;
-        *until = *until + by;
+        *until += by;
     }
 }
 
@@ -468,7 +468,7 @@ impl Actor {
             ally.shift(by);
         }
         for t in [risen, rage_sleeps].into_iter().flatten() {
-            *t = *t + by;
+            *t += by;
         }
         if let Some(shield) = shield {
             shield.shift(by);

@@ -221,9 +221,10 @@ fn a_rising_due_on_a_stored_chunk_waits_for_it() {
 
 #[test]
 fn a_rising_that_waited_rises_once_its_chunk_is_in_focus_again() {
-    // Two west of home, in the ring when the anchor is home: one west brings it into focus.
+    // Two west of home, in the ring when the anchor is home: one west, on its row, brings it
+    // into focus.
     let (mut w, home, at) = rising_stored();
-    go(&mut w, Chunk::new(home.x - 1, home.y));
+    go(&mut w, Chunk::new(home.x - 1, Chunk::of(at).y));
     run(&mut w, "wait");
     assert!(w.risings().is_empty());
     assert!(
